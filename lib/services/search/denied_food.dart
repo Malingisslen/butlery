@@ -1,6 +1,7 @@
 import 'package:butlery/models/menu/dislike_vocabulary.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/search/refusal_words.dart';
 import 'package:butlery/services/search/wish_text.dart';
 
 /// What a food someone said no to stands for: which allergen it is, and
@@ -107,7 +108,12 @@ class DeniedFood {
       if (forms.any(token.startsWith)) return true;
       // The last part of a Swedish compound says what it is: "jätteräkor".
       final root = stem(token);
-      return forms.any((f) => f.length > 2 && root.endsWith(f));
+      if (forms.any((f) => f.length > 2 && root.endsWith(f))) return true;
+      // "Grädden" is without its last letter here, "vispgrädde" is not.
+      final bareRoot = _withoutE(root);
+      return forms
+          .map(_withoutE)
+          .any((f) => f.length > 3 && bareRoot.endsWith(f));
     }
 
     for (final line in recipe.ingredients) {
@@ -126,12 +132,14 @@ class DeniedFood {
       .firstOrNull;
 
   /// [word] without its ending, and the other shapes the same word takes:
-  /// "mandlar" is "mandel", "morötter" is "morot", "cashewnötter" may be
-  /// written "cashew".
+  /// "mandlar" is "mandel", "morötter" is "morot", "peston" is "pesto",
+  /// "cashewnötter" may be written "cashew".
   static List<String> _forms(String word) {
     final root = stem(word);
+    final name = RefusalWords.nameBehind(word);
     return [
       root,
+      if (name != null) stem(name),
       if (RegExp(r'[^aeiouy]l$').hasMatch(root))
         '${root.substring(0, root.length - 1)}el',
       if (RegExp(r'[^aeiouy]el$').hasMatch(root))
@@ -140,6 +148,9 @@ class DeniedFood {
       ?RegExp(r'^(.{4,})nott?$').firstMatch(root)?.group(1),
     ];
   }
+
+  static String _withoutE(String word) =>
+      word.endsWith('e') ? word.substring(0, word.length - 1) : word;
 
   static String stem(String word) {
     for (final ending in _endings) {

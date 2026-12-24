@@ -76,7 +76,7 @@ abstract final class RecipePlacePhrases {
     '$_start(?:'
     '(?:$_wholeSv(?:$_gap$_fillSv|$_linkSv|$_withSv$_isAtSv$_fillSv'
     ')'
-    '|receptet\\s+$_isAtSv$_fillSv|recept\\s+$_isAtSv$_fillSv)'
+    '|recept(?:et|skrivningen)\\s+$_isAtSv$_fillSv|recept\\s+$_isAtSv$_fillSv)'
     '(?:på|i|via|under)\\s+$_whose$_place'
     '|(?:$_wholeEn(?:$_gap$_fillEn|$_linkEn|$_withEn$_isAtEn$_fillEn)'
     '|recipe\\s+$_isAtEn$_fillEn)'
@@ -105,6 +105,7 @@ abstract final class RecipePlacePhrases {
     '(?:på|i|till|besök|kolla|se|länk(?:en)?\\s+i)\\s+$_whose$_site$_gap'
     '(?:för|hittar\\s+(?:du|ni)|finns|ligger|har\\s+(?:du|ni))\\s+'
     '(?:att\\s+(?:få|se|läsa)\\s+)?$_wholeSv(?!\\w)'
+    '|länk(?:en)?\\s+i\\s+$_whose$_site\\s+för\\s+recept(?:et)?$_end'
     '|(?:on|in|to|at|visit|check|see)\\s+(?:out\\s+)?$_whose$_site$_gap'
     "(?:for|to\\s+(?:get|see|find|read)|you(?:['’]ll|\\s+will|\\s+can)\\s+find)"
     '\\s+(?:the\\s+|my\\s+)?$_wholeEn(?!s)$_end'

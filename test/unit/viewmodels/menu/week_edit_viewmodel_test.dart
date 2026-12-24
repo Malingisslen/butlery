@@ -408,6 +408,170 @@ void main() {
     });
   });
 
+  group('a swap that also says something of the week (BUT-2674)', () {
+    const both = 'byt tisdag till pasta, vi tål inte nötter';
+
+    test('the dishes with nuts come first, the day named last and once, and '
+        'the week remembers', () async {
+      await load(
+        _week([
+          _dish('e-tue', DayOfWeek.tue, 'Lasagne'),
+          _dish('e-wed', DayOfWeek.wed, 'Tacos'),
+          _dish('e-thu', DayOfWeek.thu, 'Lasagne'),
+        ]),
+      );
+      await field.submit(both);
+
+      final shown = <String>[];
+      for (var i = 1; i <= 3; i++) {
+        shown.add((field.preview as SwapPreview).entry.id);
+        expect(field.avoidQueue!.position, i);
+        expect(field.avoidQueue!.total, 3);
+        if (i < 3) field.skipQueued();
+      }
+
+      expect(shown, ['e-thu', 'e-wed', 'e-tue']);
+      final pastas = (field.preview as SwapPreview).candidates;
+      expect(pastas.map((c) => c.recipe.id), ['Laxpasta']);
+      expect(saved, isEmpty, reason: 'nothing changes before the tap');
+      expect((await wishes.of(_monday)).keepsOut(nutty), isFalse);
+
+      await field.apply();
+      expect(saved.single.entries.first.recipeId, 'Laxpasta');
+    });
+
+    test('a food with no allergen of its own is kept out of the pasta and '
+        'remembered', () async {
+      final tomato = _recipe('Tomatpasta', tags: {'pasta-dish'});
+      library.add(tomato);
+      addTearDown(() => library.remove(tomato));
+      await load(_week([_dish('e-tue', DayOfWeek.tue, 'Lasagne')]));
+
+      await field.submit('byt tisdag till pasta, vi tål inte lax');
+      while (field.avoidQueue!.position < field.avoidQueue!.total) {
+        field.skipQueued();
+      }
+
+      final pastas = (field.preview as SwapPreview).candidates;
+      expect(pastas.map((c) => c.recipe.id), ['Tomatpasta']);
+      expect((await wishes.of(_monday)).foods, {'lax'});
+    });
+
+    test('passing the day named by says its dish still has nuts', () async {
+      await load(standard);
+      await field.submit(both);
+      field
+        ..skipQueued()
+        ..skipQueued();
+
+      final done = field.preview as AvoidPreview;
+      expect(done.containing.map((e) => e.id), ['e-tue']);
+      expect(field.avoidQueue, isNull);
+    });
+
+    test('a day without a dish is said after the list', () async {
+      await load(_week([_dish('e-wed', DayOfWeek.wed, 'Lasagne')]));
+      await field.submit(both);
+      expect((field.preview as SwapPreview).entry.id, 'e-wed');
+
+      field.skipQueued();
+
+      expect(field.preview, isA<EmptyDayPreview>());
+      expect(field.avoidQueue, isNull);
+    });
+
+    test('the name of an own recipe is one dish, and nothing is '
+        'remembered', () async {
+      final named = _recipe(
+        'Pasta, nötfri',
+        allergens: {'nötter': TriState.free},
+      );
+      library.add(named);
+      addTearDown(() => library.remove(named));
+      await load(standard);
+
+      await field.submit('byt tisdag till pasta, nötfri');
+
+      expect((field.preview as SwapPreview).entry.id, 'e-tue');
+      expect(field.avoidQueue, isNull);
+      expect((await wishes.of(_monday)).keepsOut(nutty), isTrue);
+    });
+  });
+
+  group('what the week remembers of a food taken away (BUT-2674)', () {
+    Future<Set<String>> remembered() async => (await wishes.of(_monday)).foods;
+
+    List<String> offered() => switch (field.preview) {
+      SwapPreview(:final candidates) => [
+        for (final c in candidates) c.recipe.id,
+      ],
+      NoMatchPreview(:final suggestions) => [
+        for (final c in suggestions) c.recipe.id,
+      ],
+      final other => fail('no dish offered: $other'),
+    };
+
+    test('salmon is not suggested again', () async {
+      await load(standard);
+      await field.submit('ta bort laxen');
+      expect(await remembered(), {'laxen'});
+
+      for (var i = 0; i < 8; i++) {
+        await field.submit('byt tisdag');
+        expect(offered(), isNotEmpty);
+        expect(offered(), isNot(contains('Laxpasta')));
+      }
+    });
+
+    for (final said in ['ta bort laxen', 'vi tål inte lax']) {
+      test('after "$said" a named salmon dish is not offered', () async {
+        await load(
+          _week([
+            _dish('e-tue', DayOfWeek.tue, 'Lasagne'),
+            _dish('e-fri', DayOfWeek.fri, 'Soppa'),
+          ]),
+        );
+        await field.submit('byt fredag till laxpasta');
+        expect(offered(), ['Laxpasta'], reason: 'premise');
+
+        await field.submit(said);
+        await field.submit('byt fredag till laxpasta');
+
+        expect(offered(), isNot(contains('Laxpasta')));
+      });
+    }
+
+    test('"byt fredagens tacos" leaves tacos for Saturday', () async {
+      final more = _recipe('Fisktacos', tags: {'taco'});
+      library.add(more);
+      addTearDown(() => library.remove(more));
+      await load(
+        _week([
+          _dish('e-fri', DayOfWeek.fri, 'Tacos'),
+          _dish('e-sat', DayOfWeek.sat, 'Soppa'),
+        ]),
+      );
+      await field.submit('byt fredagens tacos');
+      expect((field.preview as SwapPreview).entry.id, 'e-fri');
+
+      await field.submit('byt lördag till tacos');
+
+      expect(offered(), contains('Fisktacos'));
+    });
+
+    test('onion, tacos and pasta are not remembered, unless someone cannot '
+        'eat them', () async {
+      await load(standard);
+      for (final food in ['löken', 'tacos', 'pastan']) {
+        await field.submit('ta bort $food');
+      }
+      expect(await remembered(), isEmpty);
+
+      await field.submit('vi tål inte lök');
+      expect(await remembered(), {'lök'});
+    });
+  });
+
   group('the week\'s wish (BUT-2628)', () {
     Future<bool> nutsKeptOut() async =>
         !(await wishes.of(_monday)).keepsOut(nutty);

@@ -9331,3 +9331,31 @@ Malin approved the plan (`tasks/but-2483-b-plan.md`) on 2026-12-24. No screen us
 - **Rules cost.** `_isValidLineChoices` was rewritten to spend less without checking less: with ten choice lines and the
   household block, undoing a cook passed the 1000-expression limit (emulator test).
 
+## BUT-2674 — the week remembers a food taken away, beside its seven wishes (2026-12-24, default taken, awaiting Malin)
+
+SUPERSEDES "at most seven" in the BUT-2628 entry of 2026-12-22 ("the week's wish lives on the phone that made the week"),
+for a food taken away in "Vad vill du ändra?". That a dish the person names follows what the week is to be without stands.
+
+- **What is kept.** A food that may be an allergy but is no allergen the app follows: "ta bort laxen", ansjovis, tahini,
+  hummus, bread. Two lists say what is left out: the harmless foods a named day may narrow (`_noAllergen`: lök, potatis,
+  kyckling) and the dishes (`_dishes`: tacos, pasta, pizza, soppa, köttbullar), both in `week_edit_refusal.dart`. A food on
+  neither list is kept. When the sentence says someone cannot eat it, or is allergic, all it names is kept, lök and pasta included.
+- **Where.** `WeekWishStore.writeFoods`, a list of its own under the week's key with the suffix `_foods`, so that ten foods
+  cannot push out "utan nötter". The same phone, the same account key and the same cleanup as the wishes: earlier weeks are
+  dropped at a write, all of it goes on an explicit sign-out, and a week made anew starts empty (Ångra puts it back).
+- **It holds for what the person types too.** After "ta bort laxen", "byt fredag till laxpasta" finds no salmon that week, and
+  neither does "lax" on an empty day. The app cannot know whether salmon went for taste or for an allergy. The recipe
+  picker shows every recipe and is the way around, as is making the week anew.
+- **Not shown.** No screen says what a week remembers, as none shows the week's wishes. That needs a design of its own.
+- **A swap that says more.** "Byt tisdag till pasta, vi tål inte nötter" is read as two sentences: the no holds for the whole
+  week, and Tuesday's swap comes last. A no after a comma may be meant for the dish alone; the cost is a few extra cards,
+  where the other reading could miss an allergy. A sentence that cannot be parted safely is asked about.
+- **A recipe with no ingredient rows** is held out only if its title or tags name the food.
+
+## BUT-2609 — a caption without line breaks may be read by the app's own splitter (2026-12-24)
+
+SUPERSEDES, in the TikTok caption entry of 2026-12-22, the rule that such a text is never answered by the rules.
+
+- **What it does.** With the Remote Config flag `enable_own_text_split` on, `RunTogetherSplitter` cuts the caption into rows. The recipe is used without AI only when the split shows no sign of doubt, every food named in the list is among the ingredients, and the text parser reads as many ingredients as the split has rows. Everything else goes to the AI, as before. When the AI could not read (quota used, unavailable), the check of the named foods is not made.
+- **Cost.** A split that is wrong without showing it would give a wrong row. Seven real captions gave three whole recipes, four handed to the AI and none wrong.
+- **Whose choice.** The coordinator's, not Malin's; she asked for the splitter to be improved first (2026-12-23). It is measured again in the next phone trial, and the flag turns it off without a new app version.

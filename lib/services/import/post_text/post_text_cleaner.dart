@@ -1,5 +1,8 @@
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/import/post_text/post_food_words.dart';
+import 'package:butlery/services/import/post_text/post_junk_words.dart';
+import 'package:butlery/services/import/post_text/recipe_place_phrases.dart';
+import 'package:butlery/services/import/post_text/styled_letters.dart';
 
 /// Takes the junk out of the text under a video or a post before the recipe
 /// rules read it.
@@ -13,9 +16,15 @@ abstract final class PostTextCleaner {
   static String clean(String text) {
     final lines = _withoutTips(
       _withoutIntro(
-        text.replaceAll(_invisible, '').split(RegExp(r'\r\n?|\n')),
+        StyledLetters.plain(
+              text,
+            )
+            .replaceAll(_invisible, '')
+            .replaceAllMapped(_listFor, _asTwoHeadings)
+            .split(RegExp(r'\r\n?|\n')),
       ),
     );
+    final linkRows = _linkRows(lines);
     final chapters = {
       for (var i = 0; i < lines.length; i++)
         if (_chapterLabel(lines[i]) != null) i,
@@ -27,9 +36,12 @@ abstract final class PostTextCleaner {
     final kept = <int, String>{
       for (var i = 0; i < lines.length; i++)
         if (!chapters.contains(i) &&
+            !linkRows.contains(i) &&
             !_isJunk(lines[i]) &&
             !_isQuestionToViewers(lines, i))
-          i: _saysNothing(lines[i]) ? '' : _withoutTagSigns(lines[i]),
+          i: _saysNothing(lines[i])
+              ? ''
+              : _onlyPortions(_withoutTagSigns(lines[i])),
     };
     final said = {
       for (final line in kept.values) ...PostFoodWords.wordsOf(line),
@@ -43,6 +55,64 @@ abstract final class PostTextCleaner {
       for (var i = 0; i < lines.length; i++) ?kept[i],
     ].join('\n');
   }
+
+  /// "Ingredienser - Köttfärssås" as the list's heading and the group's.
+  static String _asTwoHeadings(Match m) => 'Ingredienser:\n${m[1]}:';
+
+  static final _listFor = RegExp(
+    r'^[^\p{L}\p{N}\n]*ingredienser\s*[-–—]\s*(\p{L}[\p{L} ]{2,30}?)[ :]*$',
+    caseSensitive: false,
+    multiLine: true,
+    unicode: true,
+  );
+
+  /// The rows that hand over a link ("Stekpanna: https://…") and the heading
+  /// or the plea over them ("Min köksutrustning:"). A row that names a food
+  /// stays, also when the food is said elsewhere, and so does a step.
+  static Set<int> _linkRows(List<String> lines) {
+    final rows = {
+      for (var i = 0; i < lines.length; i++)
+        if (_link.hasMatch(lines[i]) &&
+            _onlyHandsOverLink(lines[i].replaceAll(_link, ' ')))
+          i,
+    };
+    var below = false;
+    for (var i = lines.length - 1; i >= 0; i--) {
+      final line = lines[i].trim();
+      if (line.isEmpty) continue;
+      if (rows.contains(i)) {
+        below = true;
+        continue;
+      }
+      if (below &&
+          line.endsWith(':') &&
+          !_digit.hasMatch(line) &&
+          !_isHeading(line) &&
+          _onlyHandsOverLink(line)) {
+        rows.add(i);
+      }
+      below = false;
+    }
+    return rows;
+  }
+
+  static bool _onlyHandsOverLink(String label) =>
+      !_opensWithAmount.hasMatch(label) &&
+      !_isSaidLikeAStep(label) &&
+      PostFoodWords.foodsIn(label).every(PostJunkWords.tool.hasMatch);
+
+  static final _link = RegExp(r'https?://\S+|www\.\S+', caseSensitive: false);
+
+  /// "Ca 2 portioner - 8 st små pannkakor" as "2 portioner": the count after
+  /// it was read as a row.
+  static String _onlyPortions(String line) =>
+      _portionsAndCount.firstMatch(line)?.group(1) ?? line;
+
+  static final _portionsAndCount = RegExp(
+    r'^\W*(?:ca\.?\s*|cirka\s+)?(\d{1,3}(?:\s*[-–]\s*\d{1,3})?\s*portioner)'
+    r'\s*(?:[-–/=(]|eller)\s*(?:ca\.?\s*)?\d{1,3}\s*(?:st|bitar)(?![a-zåäö]).*$',
+    caseSensitive: false,
+  );
 
   // Zero-width signs some apps put on empty lines, and half an emoji.
   static final _invisible = RegExp(
@@ -210,7 +280,7 @@ abstract final class PostTextCleaner {
       PostFoodWords.wordsOf(label).every(
         (w) =>
             w.length < 2 ||
-            _chapterWords.contains(w) ||
+            PostJunkWords.chapterWords.contains(w) ||
             said.any((s) => _sameWord(w, s)),
       );
 
@@ -230,7 +300,9 @@ abstract final class PostTextCleaner {
   static bool _isJunk(String line) {
     final text = line.trim();
     if (text.isEmpty) return false;
-    if (_isOnlyHashtags(text) || _isPlace(text)) return true;
+    if (_isOnlyHashtags(text) || _isPlace(text) || _handle.hasMatch(text)) {
+      return true;
+    }
     // Read without its links and account names: neither is an ingredient.
     final words = text.replaceAll(_linkOrAccount, ' ').trim();
     // "200 g @oatly" is an amount of something sold under that name.
@@ -239,6 +311,7 @@ abstract final class PostTextCleaner {
     }
     if (!_copyright.hasMatch(text) &&
         !_follow.hasMatch(text) &&
+        !RecipePlacePhrases.isElsewhere(text) &&
         !_isOnlyAboutTheVideo(text) &&
         !_discount.hasMatch(text)) {
       return false;
@@ -248,6 +321,13 @@ abstract final class PostTextCleaner {
         !_namesUnknownGoods(text) &&
         !_isSaidLikeAStep(text);
   }
+
+  // "Mitt PS5-handle: annalagar".
+  static final _handle = RegExp(
+    r'^[^\p{L}\p{N}]*mitt\s+\S+-handle(?:\s+är)?\s*:?\s*\S+$',
+    caseSensitive: false,
+    unicode: true,
+  );
 
   // "📍 Malmö, Sverige". A pin over an amount or a food may be a row.
   static bool _isPlace(String text) =>
@@ -275,9 +355,10 @@ abstract final class PostTextCleaner {
     caseSensitive: false,
   );
 
-  // "Jag heter Anna", "På min blogg finns mer".
+  // "Jag heter Anna", "På min blogg finns mer", "Tips i beskrivningen".
   static final _aboutWriter = RegExp(
-    r'(?<![a-zåäö])(?:jag\s+heter|mitt\s+namn\s+är|min\s+(?:blogg|kanal|'
+    r'(?<![a-zåäö])(?:i\s+(?:video)?beskrivningen|'
+    r'in\s+the\s+description|jag\s+heter|mitt\s+namn\s+är|min\s+(?:blogg|kanal|'
     r'hemsida|kokbok)|mina\s+(?:sociala|andra)\s+(?:medier|videor|recept)|'
     r'my\s+name\s+is|my\s+(?:blog|channel|website|cookbook))(?![a-zåäö])',
     caseSensitive: false,
@@ -334,7 +415,7 @@ abstract final class PostTextCleaner {
 
   static bool _onlyAccountLabels(String words) => PostFoodWords.wordsOf(
     words,
-  ).every((w) => w.length < 2 || _accountWords.contains(w));
+  ).every((w) => w.length < 2 || PostJunkWords.accountWords.contains(w));
 
   static final _follow = RegExp(
     r'(?<![a-zåäö])(?:följ\s+(?:mig|oss|med|gärna|kanalen|@|\S+\s+för\s+(?:fler|mer|nya))|prenumerera|'
@@ -365,7 +446,7 @@ abstract final class PostTextCleaner {
 
   static bool _namesUnknownGoods(String text) => _goods
       .allMatches(text.replaceAll(_linkOrAccount, ' '))
-      .any((m) => !_shopWords.contains(m.group(1)!.toLowerCase()));
+      .any((m) => !PostJunkWords.shopWords.contains(m.group(1)!.toLowerCase()));
 
   /// An amount, a time or a temperature: the line does more than advertise.
   static final _measured = RegExp(
@@ -395,63 +476,4 @@ abstract final class PostTextCleaner {
 
   static String _withoutTagSigns(String line) =>
       line.replaceAllMapped(_taggedFood, (m) => '${m[1]}${m[2]}');
-
-  static const _accountWords = {
-    'instagram', 'insta', 'ig', 'tiktok', 'facebook', 'fb', 'youtube', //
-    'pinterest', 'snapchat', 'twitter', 'threads', 'blogg', 'blog', 'hemsida',
-    'website', 'web', 'webb', 'mail', 'email', 'mejl', 'e', 'min', 'mitt',
-    'mina', 'my', 'och', 'and', 'på', 'on', 'följ', 'follow', 'mig', 'me',
-    'oss', 'us', 'kontakt', 'contact', 'kanal', 'channel', 'konto',
-  };
-
-  static const _shopWords = {
-    'allt', 'hela', 'din', 'ditt', 'dina', 'första', 'köp', 'köpet', //
-    'beställning', 'beställningen', 'everything', 'your', 'the', 'first',
-    'order', 'all', 'any', 'site', 'sitewide', 'with', 'using', 'at', 'when',
-    'use', 'code', 'discount', 'med', 'hos', 'sortimentet', 'valfri', 'on',
-  };
-
-  static const _chapterWords = {
-    // Swedish.
-    'intro', 'introduktion', 'inledning', 'hej', 'välkommen', 'välkomna', //
-    'start', 'början', 'slut', 'slutet', 'avslutning', 'sammanfattning',
-    'tack', 'outro', 'ingredienser', 'ingredienserna', 'tillagning',
-    'tillagningen', 'förberedelse', 'förberedelser', 'recept', 'receptet',
-    'instruktioner', 'steg', 'servering', 'servera', 'uppläggning',
-    'provsmakning', 'smakprov', 'smakar', 'smaka', 'resultat', 'resultatet',
-    'tips', 'trix', 'bonus', 'förvaring', 'utrustning', 'redskap', 'reklam',
-    'gör', 'göra', 'så', 'här', 'hur', 'man', 'vad', 'är', 'och', 'med',
-    'du',
-    'ni',
-    'av',
-    'på',
-    'för',
-    'till',
-    'den',
-    'det',
-    'de',
-    'vi',
-    'jag',
-    'en',
-    'ett',
-    'dags', 'nu', 'klart', 'färdig', 'färdigt', 'del', 'allt', 'ihop',
-    'steka', 'stekning', 'koka', 'kokning', 'baka', 'bakning', 'grädda',
-    'gräddning', 'blanda', 'skära', 'hacka', 'montera', 'montering', 'knåda',
-    'knådning', 'jäsning', 'jäsa', 'vila', 'ugnen', 'forma', 'formning',
-    // English.
-    'the', 'an', 'to', 'of', 'in', 'on', 'for', 'with', 'how', 'what',
-    'is', 'my', 'your', 'our', 'it', 'this', 'and', 'or', 'we', 'you',
-    'welcome', 'introduction', 'overview', 'ingredients', 'ingredient',
-    'recipe', 'method', 'directions', 'instructions', 'step', 'steps',
-    'prep', 'preparation', 'preparing', 'prepare', 'making', 'make',
-    'cooking', 'cook', 'baking', 'bake', 'frying', 'fry', 'boiling', 'boil',
-    'mixing', 'mix', 'cutting', 'cut', 'chopping', 'chop', 'slicing',
-    'adding', 'add', 'assembling', 'assembly', 'assemble', 'kneading',
-    'knead', 'resting', 'rest', 'proofing', 'shaping', 'shape', 'plating',
-    'serving', 'serve', 'tasting', 'taste', 'test', 'final', 'result',
-    'results', 'tip', 'tricks', 'storage', 'storing', 'equipment', 'tools',
-    'sponsor', 'ad', 'end', 'ending', 'conclusion', 'thanks', 'thank',
-    'bye', 'first', 'second', 'last', 'next', 'part', 'everything', 'all',
-    'together', 'let', 'cool', 'cooling', 'oven', 'pan',
-  };
 }

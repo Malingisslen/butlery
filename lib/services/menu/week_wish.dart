@@ -12,16 +12,25 @@ import 'package:butlery/services/menu_service.dart';
 /// recipe into a generated week (Malin 2026-12-04), but a suggestion here
 /// needs a trusted FREE.
 class WeekWish {
-  const WeekWish(this.requests);
+  const WeekWish(this.requests, {this.foods = const {}});
 
   static const none = WeekWish([]);
 
   /// One per wish the week was built from; a dish offered follows them all.
   final List<ParsedMenuRequest> requests;
 
+  /// Foods taken away from the week in "Vad vill du ändra?" ("laxen"), found
+  /// as the list of dishes there finds them, the title included.
+  final Set<String> foods;
+
+  bool _holdsATakenFood(Recipe recipe) =>
+      foods.any((food) => IngredientExclusion.holds(recipe, food));
+
   /// Whether [recipe] is free of all a wish said "utan" about: allergens and
-  /// single ingredients ("utan cashewnötter" is no allergen to the parser).
+  /// single ingredients ("utan cashewnötter" is no allergen to the parser),
+  /// and of [foods].
   bool keepsOut(Recipe recipe) {
+    if (_holdsATakenFood(recipe)) return false;
     final avoid = {
       for (final r in requests) ...r.globalAllergenAvoid,
       ..._perDishAllergens,
@@ -86,6 +95,7 @@ class WeekWish {
   /// [fits], or [keepsOut] when the person [asked] for something new, but an
   /// unlabelled recipe passes "utan nötter" as it did when the week was made.
   bool joins(Recipe recipe, MealSlot meal, {required bool asked}) {
+    if (_holdsATakenFood(recipe)) return false;
     if (recipe.tagResult == null && _perDishAllergens.isEmpty) {
       return requests.every(
         (r) =>

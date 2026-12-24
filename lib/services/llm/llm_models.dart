@@ -363,6 +363,17 @@ class LlmException implements Exception {
   /// processing (`functions/src/llm/ai-consent.ts`).
   static const aiConsentRequiredCode = 'ai-consent-required';
 
+  static const _refusals = {
+    costCeilingCode,
+    guestImportLimitCode,
+    guestCallLimitCode,
+    guestCapacityCode,
+    aiConsentRequiredCode,
+  };
+
+  /// Whether a healthy backend refused the call before it asked the model.
+  bool get isRefusal => _refusals.contains(code);
+
   @override
   String toString() => 'LlmException: $message';
 

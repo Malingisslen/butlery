@@ -20,6 +20,24 @@ void main() {
 
   setUpAll(() => all = retestRecipes());
 
+  // BUT-2674. The search box is unsure of a definite form and finds nothing;
+  // the plain name is read, and finds the food in a compound.
+  for (final (definite, plain, row) in const [
+    ('peston', 'pesto', '1 burk pesto'),
+    ('grädden', 'grädde', '2 dl vispgrädde'),
+    ('tofun', null, '200 g tofu'),
+  ]) {
+    test('"utan $definite" lets no dish with "$row" through', () {
+      final has = wishRecipe('has', ingredients: [row]);
+      expect(_read('utan $definite').unclear, isNotNull);
+      expect(_read('utan $definite').allows(has), isFalse);
+      if (plain == null) return;
+      expect(_read('utan $plain').unclear, isNull);
+      expect(_read('utan $plain').allows(has), isFalse);
+      expect(_read('utan $plain').allows(wishRecipe('plain')), isTrue);
+    });
+  }
+
   Set<String> allowed(String text) {
     final wish = _read(text);
     return {
