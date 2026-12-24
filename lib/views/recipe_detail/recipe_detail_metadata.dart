@@ -33,6 +33,9 @@ class RecipeDetailMetadata extends StatefulWidget {
   /// "Från …", drawn to the right of the facts.
   final Widget? source;
 
+  /// The nutrition link, the last of the facts.
+  final Widget? nutritionLink;
+
   /// A public copy: the owner's rating, cook count and household rating are
   /// not shown and nothing here writes.
   final bool publicCopy;
@@ -43,6 +46,7 @@ class RecipeDetailMetadata extends StatefulWidget {
     required this.viewModel,
     required this.currentPortions,
     this.source,
+    this.nutritionLink,
   });
 
   @override
@@ -145,6 +149,7 @@ class _RecipeDetailMetadataState extends State<RecipeDetailMetadata> {
           viewModel: widget.viewModel,
           publicCopy: widget.publicCopy,
           source: widget.source,
+          nutritionLink: widget.nutritionLink,
           onOpenRating: () => _openRatingSheet(context),
           onMarkCooked: () => _markAsCooked(context),
         ),

@@ -159,7 +159,11 @@ void main() {
               context,
             ).copyWith(textScaler: TextScaler.linear(textScale)),
             child: SingleChildScrollView(
-              child: RecipeNutritionSection(recipe: _recipe(), portions: 4),
+              child: RecipeNutritionSection(
+                factRow: (link) => link ?? const SizedBox.shrink(),
+                recipe: _recipe(),
+                portions: 4,
+              ),
             ),
           ),
         ),
@@ -335,7 +339,7 @@ void main() {
       await pumpSection(tester);
       // No strip to draw, so the button is the way to the sheet.
       expect(find.byKey(const ValueKey('nutrition-strip')), findsNothing);
-      await tester.tap(find.widgetWithText(TextButton, sv.nutritionButton));
+      await tester.tap(find.text(sv.nutritionButton));
       await tester.pumpAndSettle();
 
       expect(find.text(sv.nutritionUnreliableTitle), findsOneWidget);
@@ -520,7 +524,11 @@ void main() {
               child: Theme(
                 data: theme,
                 child: Scaffold(
-                  body: RecipeNutritionSection(recipe: _recipe(), portions: 4),
+                  body: RecipeNutritionSection(
+                    factRow: (link) => link ?? const SizedBox.shrink(),
+                    recipe: _recipe(),
+                    portions: 4,
+                  ),
                 ),
               ),
             ),

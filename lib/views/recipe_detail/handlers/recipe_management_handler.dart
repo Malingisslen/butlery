@@ -1,6 +1,7 @@
 // lib/views/recipe_detail/handlers/recipe_management_handler.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/widgets/recipe/collaboration_enable_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
@@ -183,6 +184,15 @@ class RecipeManagementHandler {
 
     final viewModel = context.read<RecipeDetailViewModel>();
     final shareService = ServiceLocator.get<ShareService>();
+
+    // Sharing out of the app is sharing: only grossly rude words stop it.
+    if (!recipeTextIsPublishable(viewModel.recipe)) {
+      SnackBarUtils.showFailure(
+        context,
+        what: context.l10n.contentFilterWarning,
+      );
+      return;
+    }
 
     try {
       await shareService.shareRecipe(viewModel.recipe);

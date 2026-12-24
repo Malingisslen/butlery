@@ -130,21 +130,24 @@ abstract final class RecipeDetailSharedWidgets {
           if (invitation != null)
             InvitedOwnerLine(ownerName: invitation.ownerDisplayName),
           if (copiedFrom != null) CopiedFromLine(userId: copiedFrom),
+          // BUT-643: the nutrition link in the fact row, or the strip under it.
+          // The reach wraps the section, or its column would swallow a touch
+          // just above the facts.
           ButleryExpandedHitArea(
             reach: metadataReach,
-            child: RecipeDetailMetadata(
-              publicCopy: publicCopy,
-              viewModel: viewModel,
-              currentPortions: actions.currentPortions,
-              source: hasSource && !videoCard
-                  ? buildSourceRow(context, recipe)
-                  : null,
+            child: RecipeNutritionSection(
+              recipe: recipe,
+              portions: actions.currentPortions,
+              factRow: (nutritionLink) => RecipeDetailMetadata(
+                publicCopy: publicCopy,
+                viewModel: viewModel,
+                currentPortions: actions.currentPortions,
+                nutritionLink: nutritionLink,
+                source: hasSource && !videoCard
+                    ? buildSourceRow(context, recipe)
+                    : null,
+              ),
             ),
-          ),
-          // BUT-643: the nutrition line, or the button to the full values.
-          RecipeNutritionSection(
-            recipe: recipe,
-            portions: actions.currentPortions,
           ),
           if (recipe.isOwnerCopy)
             Padding(
