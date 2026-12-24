@@ -12041,3 +12041,12 @@ follows `allSettings`, not "any settings key written", so the allergen floor sti
 settings were not read. `completeOnboardingWithPreferences` leaves `isSearchable` out for an
 anonymous user, as the `public_profiles` create and update limbs refuse it. No new principle: the
 PROVENANCE flag bullet in reads-cache-offline covers it.
+
+
+## 2026-12-24 - BUT-2681, raised terms ask everyone at start (gate review, one blocking)
+
+`isCurrentTermsVersion` compares with equality. Now that a yes in the start question writes
+`termsVersion`, an app or web tab from before a raise asks a person who already accepted the newer
+terms, and their yes overwrites the newer version and its time with the older one. An acceptance
+record needs an ordered comparison (`compareConsentVersions` exists), and it must ship before the
+first raise, since installed apps cannot be changed afterwards.

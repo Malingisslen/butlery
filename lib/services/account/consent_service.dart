@@ -250,14 +250,23 @@ class ConsentService extends BaseService implements Listenable {
   }
 
   /// Check if user needs to renew consent (version changed). Without a consent
-  /// record every optional purpose is off, so the question is asked only of
-  /// someone whose acceptance of the current terms is not on record. False when
-  /// either could not be read: the question waits for the next start.
+  /// record every optional purpose is off, so there is nothing to renew. False
+  /// when the record could not be read: the question waits for the next start.
   Future<bool> needsConsentRenewal() async {
     try {
       final consent = await readConsent();
-      if (consent != null) return consent.needsRenewal(_currentConsentVersion);
+      return consent != null && consent.needsRenewal(_currentConsentVersion);
+    } catch (e) {
+      app_logger.AppLogger.warning('[$_logTag] Renewal check skipped: $e');
+      return false;
+    }
+  }
 
+  /// Whether the signed-in person has no acceptance of the current terms on
+  /// record, whatever their consents say. False when it could not be read: the
+  /// question waits for the next start.
+  Future<bool> needsTermsAcceptance() async {
+    try {
       final userId = _authRepository.currentUserId;
       if (userId == null) return false;
       final accepted = await _consentRepository.fetchAcceptedTermsVersion(
@@ -265,7 +274,7 @@ class ConsentService extends BaseService implements Listenable {
       );
       return !isCurrentTermsVersion(accepted);
     } catch (e) {
-      app_logger.AppLogger.warning('[$_logTag] Renewal check skipped: $e');
+      app_logger.AppLogger.warning('[$_logTag] Terms check skipped: $e');
       return false;
     }
   }

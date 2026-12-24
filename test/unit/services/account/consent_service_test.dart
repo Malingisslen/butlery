@@ -529,10 +529,6 @@ void main() {
         when(
           () => mockConsentRepository.getUserConsent(testUserId),
         ).thenAnswer((_) async => testUserConsent);
-        // The consent record answers alone, whatever terms were accepted.
-        when(
-          () => mockConsentRepository.fetchAcceptedTermsVersion(testUserId),
-        ).thenAnswer((_) async => null);
 
         // Act
         final result = await service.needsConsentRenewal();
@@ -549,67 +545,76 @@ void main() {
         expect(await service.needsConsentRenewal(), isFalse);
       });
 
-      group('without a consent record', () {
-        setUp(() {
-          when(
-            () => mockConsentRepository.getUserConsent(testUserId),
-          ).thenAnswer((_) async => null);
-        });
+      test('without a consent record there is nothing to renew', () async {
+        when(
+          () => mockConsentRepository.getUserConsent(testUserId),
+        ).thenAnswer((_) async => null);
 
-        void acceptedTerms(String? version) => when(
-          () => mockConsentRepository.fetchAcceptedTermsVersion(testUserId),
-        ).thenAnswer((_) async => version);
+        expect(await service.needsConsentRenewal(), isFalse);
+      });
+    });
 
-        test('a new account that accepted the current terms is not asked, and '
-            'nothing optional counts as granted', () async {
-          acceptedTerms(UserService.currentTermsVersion);
+    // ===== RAISED TERMS =====
 
-          expect(await service.needsConsentRenewal(), isFalse);
-          for (final purpose in ConsentPurpose.values) {
-            expect(await service.hasConsent(purpose), isFalse);
-          }
-          verifyNever(() => mockConsentRepository.saveConsent(any(), any()));
-        });
+    group('Raised terms', () {
+      void acceptedTerms(String? version) => when(
+        () => mockConsentRepository.fetchAcceptedTermsVersion(testUserId),
+      ).thenAnswer((_) async => version);
 
-        test('someone with no acceptance on record is asked', () async {
-          acceptedTerms(null);
-
-          expect(await service.needsConsentRenewal(), isTrue);
-        });
-
-        test('someone who accepted an older version is asked', () async {
-          acceptedTerms('0.9');
-
-          expect(await service.needsConsentRenewal(), isTrue);
-        });
-
-        test(
-          'an acceptance that cannot be read waits for the next start',
-          () async {
+      for (final (name, record) in [
+        ('without a consent record', null),
+        ('with a current consent record', testUserConsent),
+      ]) {
+        group(name, () {
+          setUp(() {
             when(
-              () => mockConsentRepository.fetchAcceptedTermsVersion(testUserId),
-            ).thenThrow(Exception('offline'));
+              () => mockConsentRepository.getUserConsent(testUserId),
+            ).thenAnswer((_) async => record);
+          });
 
-            expect(await service.needsConsentRenewal(), isFalse);
-          },
-        );
+          test('someone who accepted the current terms is not asked', () async {
+            acceptedTerms(UserService.currentTermsVersion);
+
+            expect(await service.needsTermsAcceptance(), isFalse);
+          });
+
+          test('an app older than the acceptance does not ask', () async {
+            acceptedTerms('99.0');
+
+            expect(await service.needsTermsAcceptance(), isFalse);
+          });
+
+          test('someone who accepted an older version is asked', () async {
+            acceptedTerms('0.9');
+
+            expect(await service.needsTermsAcceptance(), isTrue);
+          });
+
+          test('someone with no acceptance on record is asked', () async {
+            acceptedTerms(null);
+
+            expect(await service.needsTermsAcceptance(), isTrue);
+          });
+        });
+      }
+
+      test('a new account has nothing optional granted', () async {
+        when(
+          () => mockConsentRepository.getUserConsent(testUserId),
+        ).thenAnswer((_) async => null);
+
+        for (final purpose in ConsentPurpose.values) {
+          expect(await service.hasConsent(purpose), isFalse);
+        }
       });
 
-      test(
-        'an outdated consent is asked about whatever terms were accepted',
-        () async {
-          when(
-            () => mockConsentRepository.getUserConsent(testUserId),
-          ).thenAnswer(
-            (_) async => testUserConsent.copyWith(consentVersion: '0.9.0'),
-          );
-          when(
-            () => mockConsentRepository.fetchAcceptedTermsVersion(testUserId),
-          ).thenAnswer((_) async => UserService.currentTermsVersion);
+      test('an acceptance that cannot be read waits', () async {
+        when(
+          () => mockConsentRepository.fetchAcceptedTermsVersion(testUserId),
+        ).thenThrow(Exception('offline'));
 
-          expect(await service.needsConsentRenewal(), isTrue);
-        },
-      );
+        expect(await service.needsTermsAcceptance(), isFalse);
+      });
     });
 
     // ===== REQUIRED CONSENTS =====
