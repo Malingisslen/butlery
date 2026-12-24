@@ -53,6 +53,9 @@ class FakeIngredientRepository implements IngredientRepository {
   Future<Set<String>> idsForKey(String name) async => {};
 
   @override
+  Future<Set<String>> idsNear(String name) async => {};
+
+  @override
   Future<List<IngredientData>> getByProperty(String property) async => [];
 
   @override

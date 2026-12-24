@@ -18,13 +18,14 @@ void main() {
     String id, {
     required String swedish,
     List<String> aliasesSv = const [],
+    List<String> properties = const [],
   }) async {
     await firestore.collection(FirestoreCollections.ingredients).doc(id).set({
       'id': id,
       'swedish': swedish,
       'english': id,
       'group': 'protein/meat',
-      'properties': <String>[],
+      'properties': properties,
       'aliasesSv': aliasesSv,
       'aliasesEn': <String>[],
     });
@@ -58,5 +59,40 @@ void main() {
   test('the returned set is a copy the caller cannot corrupt', () async {
     (await repo.idsForKey('bringa')).add('intruder');
     expect(await repo.idsForKey('bringa'), {'beef-brisket', 'lamb-brisket'});
+  });
+
+  group('idsNear', () {
+    setUp(() async {
+      await seed(
+        'peanut-butter',
+        swedish: 'Jordnötssmör',
+        aliasesSv: ['jordnöts smör'],
+        properties: ['peanut'],
+      );
+      await seed('stock', swedish: 'Buljong', properties: ['animal-product']);
+    });
+
+    test('a food with an allergen or an animal, one slip away', () async {
+      expect(await repo.idsNear('jordnötssmö'), {'peanut-butter'});
+      expect(await repo.idsNear('jordnotsssmor'), {'peanut-butter'});
+      expect(await repo.idsNear('buljnog'), {'stock'});
+    });
+
+    test('a space is no slip, typed or in the name', () async {
+      expect(await repo.idsNear('jordnöts smr'), {'peanut-butter'});
+      expect(await repo.idsNear('jord nötssmör'), {'peanut-butter'});
+    });
+
+    test('not two slips away, nor a food with neither', () async {
+      expect(await repo.idsNear('buljno'), isEmpty);
+      expect(await repo.idsNear('oxbrnga'), isEmpty);
+    });
+
+    test('a food added to a loaded registry is found', () async {
+      expect(await repo.idsNear('selleir'), isEmpty);
+      await seed('celery', swedish: 'Selleri', properties: ['celery']);
+      repo.clearCache();
+      expect(await repo.idsNear('selleir'), {'celery'});
+    });
   });
 }

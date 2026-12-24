@@ -29,6 +29,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   `lib/services/tagging/rival_name.dart` (pure functions — what of the match a line says it is
   free of, which ingredients a run-together row holds, and whether the row names another
   registry food; no async, no Firebase)
+- `lib/services/tagging/unshown_food.dart` (stateless — whether a row names a misspelled or unread
+  food; it asks the registry through functions it is handed, no Firebase handle)
 - `lib/services/tagging/household_meaning_key.dart`, `household_lookup_reader.dart` and
   `household_statuses.dart` beside it (pure functions — which line the household may answer for
   and under which key, and what its answers make of a lookup and of the statuses; no async, no
@@ -66,7 +68,7 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/menu/week_wish.dart` (pure function — whether a recipe follows what a week
   was asked to be; no async, no Firebase)
 - `lib/services/search/typed_wish.dart`, `refusal_reader.dart`, `refusal_words.dart`, `wish_text.dart`, `denied_food.dart`,
-  `plain_wish.dart`, `plain_words.dart`, `said_of_food.dart`, `refusal_rewrites.dart` and `side_food.dart` beside it (pure functions — what a typed text about recipes demands and what it looks for; no
+  `plain_wish.dart`, `plain_words.dart`, `said_of_food.dart`, `refusal_rewrites.dart`, `risk_slip.dart` and `side_food.dart` beside it (pure functions — what a typed text about recipes demands and what it looks for; no
   async, no Firebase)
 - `lib/services/menu/parser/week_edit_places.dart`, `week_edit_dish.dart`,
   `week_edit_apart.dart` and `week_edit_refusal.dart` beside `week_edit_reader.dart` (pure

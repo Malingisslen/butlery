@@ -70,6 +70,7 @@ void main() {
     });
     when(() => repo.findByAlias(any())).thenAnswer((_) async => []);
     when(() => repo.idsForKey(any())).thenAnswer((_) async => {});
+    when(() => repo.idsNear(any())).thenAnswer((_) async => {});
     when(
       () => userRepo.findByName(any(), any()),
     ).thenAnswer((_) async => null);

@@ -1365,4 +1365,28 @@ void main() {
       expect(RecipeSearchMatcher.filter([cashewWok()], 'nötter'), hasLength(1));
     });
   });
+
+  // BUT-2679: "utan rämor" showed the shrimp dishes.
+  for (final (typed, meant) in const [
+    ('utan rämor', 'utan räkor'),
+    ('utan mande', 'utan mandel'),
+    ('utan sja', 'utan soja'),
+    ('inte risk', 'inte fisk'),
+  ]) {
+    test('"$typed" lets nothing through that "$meant" keeps out', () {
+      expect(allowed(typed).difference(allowed(meant)), isEmpty);
+      expect(allowed(meant), hasLength(lessThan(all.length)));
+    });
+  }
+
+  for (final (typed, meant) in const [
+    ('tan mandel', 'utan mandel'),
+    ('ite fisk', 'inte fisk'),
+    ('ing nötter', 'inga nötter'),
+  ]) {
+    test('"$typed" is read as "$meant"', () {
+      expect(allowed(typed), allowed(meant));
+      expect(allowed(typed), isNotEmpty);
+    });
+  }
 }

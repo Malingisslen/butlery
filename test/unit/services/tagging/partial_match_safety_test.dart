@@ -102,6 +102,46 @@ void main() {
     }
   });
 
+  group('a misspelled or unread food is never read free (BUT-2678)', () {
+    for (final (row, allergen) in [
+      ('2 msk jordnltssmör', 'jordnötter'),
+      ('2 msk jordnötsmör', 'jordnötter'),
+      ('2 dl ris, rakro', 'kräftdjur'),
+      ('2 dl ris med räkro', 'kräftdjur'),
+      ('2 dl ris (selelri)', 'selleri'),
+      ('1 msk olja + 1 msk sennap', 'senap'),
+      ('2 dl manelmjöl', 'trädnötter'),
+      ('1 dl sesmaolja', 'sesam'),
+      ('2 dl peanut buter', 'jordnötter'),
+    ]) {
+      test('"$row" and $allergen', () async {
+        expect(await status([row], allergen), isNot(TriState.free));
+      });
+    }
+
+    test('it takes only the free away', () async {
+      expect(await status(['2 msk jordnltssmör'], 'mjölk'), TriState.contains);
+      expect(
+        await status(['2 msk jordnltssmör'], 'jordnötter'),
+        TriState.unknown,
+      );
+    });
+  });
+
+  group('a word near a food is not one (BUT-2678)', () {
+    for (final (row, allergen) in [
+      ('4 port ris', 'sulfiter'),
+      ('1 kilo potatis', 'gluten'),
+      ('1 msk hackade blad persilja', 'mjölk'),
+      ('2 dl mjöl', 'mjölk'),
+      ('1 burk Arla Köket matlagningsgrädde', 'blötdjur'),
+    ]) {
+      test('"$row" and $allergen', () async {
+        expect(await status([row], allergen), TriState.free);
+      });
+    }
+  });
+
   group('a plain ingredient still reads free', () {
     for (final (row, allergen) in [
       ('500 g potatis', 'mjölk'),
