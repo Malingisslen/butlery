@@ -9257,3 +9257,10 @@ recipe, so they did. With invitations on (`system/config.recipeInvitationsEnable
   it off. Menus and shopping lists are untouched. Accepting "Be om recept" still opens the live recipe, as before.
 
 All of it is a default taken except R-74 and that live sharing of recipes goes; the export half awaits Malin.
+
+## BUT-2649 and BUT-2651 — two defaults confirmed by Malin (2026-12-24)
+
+SUPERSEDES "default taken, awaiting Malin" in the BUT-2649 entry of 2026-12-22 and in the BUT-2651 members' copy entry of 2026-12-23. No behaviour changes.
+
+- **Sharing again keeps an editor (BUT-2649).** Card "Ska en vän som får ändra ett recept behålla det när du delar om det?", answer "Ja, som i dag".
+- **Friends' copies stay out of the owner's export (BUT-2651).** Card "Ska vännernas kopior av dina delade recept vara med i din dataexport?", answer "Nej, bara originalet".
