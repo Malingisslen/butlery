@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 24 december 2026
-**Version:** 1.78
+**Version:** 1.79
 
 ---
 
