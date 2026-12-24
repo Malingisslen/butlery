@@ -1,6 +1,7 @@
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/search/denied_food.dart';
+import 'package:butlery/services/search/free_words.dart';
 import 'package:butlery/services/search/wish_text.dart';
 
 /// Which foods beside a no are more often refused as well than wished for:
@@ -35,6 +36,32 @@ class SideFood {
     final allergen = DeniedFood.allergenNamed(word, nouns);
     return allergen != null && !wishable.contains(allergen) ||
         _addition.hasMatch(word);
+  }
+
+  /// [unsure], when it is a food that a search for something else to be free
+  /// from may refuse too: "smör, nötfritt", but not "pannkakor mjölk", nor
+  /// "ost och glutenfritt" and "laktosfri mjölk", which are what they say.
+  static String? refusedIn(
+    String text,
+    String? unsure,
+    Map<String, String> nouns,
+    Lexicon lexicon,
+  ) {
+    if (unsure == null || !isRarelyWished(WishText.fold(unsure), nouns)) {
+      return null;
+    }
+    final parts = [
+      for (final m in WishText.wordOrComma.allMatches(WishText.prepare(text)))
+        m.group(0)!,
+    ];
+    if (!parts.any((word) => isAllergyWord(word, lexicon))) return null;
+    if (FreeWords.isAskedFor(text, unsure)) return null;
+    final at = parts.indexOf(unsure);
+    final before = at > 0 ? parts[at - 1] : '';
+    final isKind =
+        RegExp(r'fria?$').hasMatch(before) &&
+        allergenFreeKey(before, lexicon) != null;
+    return isKind ? null : unsure;
   }
 
   /// Whether the food at [i] of [parts] (words and commas of [text]) is wished

@@ -1013,6 +1013,70 @@ void main() {
   });
 
   group('the search boxes', () {
+    test('a title found by its name never breaks the demand in it', () {
+      const title = 'Nötfri lax som ger mersmak';
+      List<Recipe> search(TriState nuts) => RecipeSearchMatcher.filter([
+        wishRecipe('x', title: title, ingredients: ['600 g lax'], nuts: nuts),
+      ], title);
+      expect(search(TriState.contains), isEmpty);
+      expect(search(TriState.free), hasLength(1));
+    });
+
+    test('a dish or a name beside a food is an ordinary search', () {
+      Recipe dish(String title, String row) =>
+          wishRecipe(title, title: title, ingredients: [row]);
+      final dishes = [
+        dish('Pannkakor med sylt', '6 dl mjölk'),
+        dish('Mammas ostkaka', '1 l mjölk'),
+        dish('Kycklinggryta', '2 dl jordnötter'),
+        dish('Lax som ger mersmak', '600 g lax'),
+      ];
+      const finds = {
+        'pannkakor mjolk': 'Pannkakor med sylt',
+        'pannkakor mjölk': 'Pannkakor med sylt',
+        'mjölk pannkakor': 'Pannkakor med sylt',
+        'mammas ostkaka': 'Mammas ostkaka',
+        'kyckling jordnötter': 'Kycklinggryta',
+        // "Ger" may say no to a food, but not in the name of a dish.
+        'lax som ger mersmak': 'Lax som ger mersmak',
+        'lax som ger': 'Lax som ger mersmak',
+      };
+      finds.forEach((text, title) {
+        expect(
+          RecipeSearchMatcher.filter(dishes, text).map((r) => r.title),
+          [title],
+          reason: text,
+        );
+      });
+      for (final text in ['laktosfri mjölk', 'pannkakor mjölk']) {
+        expect(RecipeSearchMatcher.unclear(text), isNull, reason: text);
+      }
+      for (final text in [
+        'mjölk, nötallergi',
+        'smör, nötfritt',
+        'glutenfri, mjölk',
+        'lax får du själv äta',
+        'mjölk får du själv dricka',
+      ]) {
+        expect(
+          RecipeSearchMatcher.filter(dishes, text),
+          isEmpty,
+          reason: text,
+        );
+        expect(RecipeSearchMatcher.unclear(text), isNotNull, reason: text);
+      }
+    });
+
+    test('a title is matched by whole words, not by the start of one', () {
+      final other = wishRecipe(
+        'x',
+        title: 'Räkor germanska',
+        ingredients: ['200 g räkor'],
+      );
+      // "Ger" may say what the shrimps do to someone; here it only starts a word.
+      expect(RecipeSearchMatcher.filter([other], 'räkor ger'), isEmpty);
+    });
+
     test('the rest of the query is still looked for', () {
       expect(found('soppa utan räkor'), isNot(contains(shrimpSoup)));
       expect(found('soppa'), contains(shrimpSoup));

@@ -145,25 +145,17 @@ class RecipeSearchMatcher {
     if (!TypedWish.saysNo(text, lexicon)) {
       final unsure = TypedWish.read(text, lexicon).unclear;
       final unread = PlainWish.unknownIn(text, lexicon);
-      // "smör, nötfritt", but not "ost och glutenfritt": that is a dish with
-      // cheese and without gluten, as "räkor och glutenfritt" is.
-      final refused =
-          unsure != null &&
-              SideFood.isRarelyWished(WishText.fold(unsure), nouns) &&
-              !FreeWords.isAskedFor(text, unsure)
-          ? unsure
-          : null;
+      final refused = SideFood.refusedIn(text, unsure, nouns, lexicon);
       return _Reading(
         [...said, ...SearchTerms.read(text)],
         asTitle: asTitle,
         unclear: beside ?? _unknownFreeFrom(text, lexicon) ?? unread ?? refused,
         // A word the search skips would leave "jag dör av jordnötter" a search
         // for peanuts, and a "0" is a number in every recipe.
-        asks:
-            beside != null ||
-            refused != null ||
+        titleOnly:
             unread != null &&
-                (unread == '0' || SearchTerms.isFiller(WishText.fold(unread))),
+            (unread == '0' || SearchTerms.isFiller(WishText.fold(unread))),
+        asks: beside != null || refused != null,
         // "mindre gluten" and "räkor blä" are no word searches to be widened.
         fixed: unsure != null,
       );
@@ -455,6 +447,7 @@ class _Reading {
     this.unclear,
     this.fixed = false,
     this.asks = false,
+    this.titleOnly = false,
   });
 
   /// Null when nothing was typed.
@@ -469,6 +462,9 @@ class _Reading {
   /// Whether [unclear] may be a food to keep out, so nothing is shown.
   final bool asks;
 
+  /// Whether only a recipe called what was typed is shown.
+  final bool titleOnly;
+
   /// Whether no food, diet or allergen is refused or asked to be kept out.
   bool get isPlain =>
       wish == null &&
@@ -482,17 +478,20 @@ class _Reading {
     asTitle: asTitle,
     unclear: unclear,
     asks: asks,
+    titleOnly: titleOnly,
   );
 
   bool test(Recipe recipe) {
     if (asks) return false;
-    if ((wish?.allows(recipe) ?? true) &&
+    if (!titleOnly &&
+        (wish?.allows(recipe) ?? true) &&
         terms!.every((term) => RecipeText.meets(recipe, term))) {
       return true;
     }
     // "Kaka utan ägg" is found by its own name although the app does not
     // know, but not when the app knows that there is egg in it.
-    return RecipeText.of(recipe).isCalled(asTitle) &&
+    final text = RecipeText.of(recipe);
+    return (titleOnly ? text.isTitled(asTitle) : text.isCalled(asTitle)) &&
         !(wish?.isBrokenBy(recipe) ?? false) &&
         !terms!.any((t) => t.isDemand && !RecipeText.meets(recipe, t));
   }
