@@ -31,11 +31,18 @@ function answer(
   };
 }
 
+/** The guard's answer for a text that does hold the recipe. */
+function kept(recipe: ExtractedRecipe, text: string): ExtractedRecipe {
+  const result = keepWhatTextSays(recipe, text);
+  if (!result) throw new Error(`refused: ${text}`);
+  return result;
+}
+
 const steps = (text: string, recipe: ExtractedRecipe) =>
-  JSON.stringify(keepWhatTextSays(recipe, text).instructions);
+  JSON.stringify(kept(recipe, text).instructions);
 
 const numbers = (text: string, rest: Partial<ExtractedRecipe>) => {
-  const r = keepWhatTextSays(answer(["ägg"], [], rest), text);
+  const r = kept(answer(["ägg"], [], rest), `Ägg\n${text}`);
   return JSON.stringify([r.portions, r.prepTimeMinutes, r.cookTimeMinutes]);
 };
 
@@ -181,7 +188,7 @@ const cases: UnitCase[] = [
       const step = "Tillsätt tomaterna och låt sjuda i 20 minuter.";
       const text = "Fräs löken och vitlöken. Ha i tomaterna, sjud 20 min.";
       assertEqual(
-        keepWhatTextSays(answer(["tomater", "lök", "vitlök"], [step]), text).instructions.length,
+        kept(answer(["tomater", "lök", "vitlök"], [step]), text).instructions.length,
         1,
         "kept"
       );
@@ -230,9 +237,110 @@ const cases: UnitCase[] = [
   {
     name: "the description goes, the ingredients stay",
     fn: () => {
-      const r = keepWhatTextSays(answer(["ägg", "mjölk"], [], { description: "Fantastisk!" }), "ägg mjölk");
+      const r = kept(answer(["ägg", "mjölk"], [], { description: "Fantastisk!" }), "ägg mjölk");
       assertEqual(r.description, null, "description");
       assertEqual(r.ingredients.length, 2, "ingredients");
+    },
+  },
+  {
+    name: "a whole list made up from the dish's name is refused",
+    fn: () => {
+      const soup = answer(["körsbärstomater", "gul lök", "vitlök", "olivolja", "grönsaksbuljong", "grädde", "salt"], []);
+      for (const text of [
+        "Rostad tomatsoppa, det bästa på hösten 😍 #tomatsoppa #recept",
+        "Rostad tomatsoppa, det bästa på hösten 😍 #lök #vitlök #grädde #olivolja #salt",
+        "Roasted tomato soup, the best thing in the fall #soup",
+      ]) {
+        assertEqual(keepWhatTextSays(soup, text), null, text);
+      }
+    },
+  },
+  {
+    name: "a list keeps every ingredient, also one the text spells another way",
+    fn: () => {
+      const foods = ["vitlök", "tomatpuré", "crème fraîche", "sojasås", "räkor"];
+      const text = "2 vitlöksklyftor 2 msk tomarpuré 1 dl creme freiche 2 msk #sojasås 200 g räkor";
+      assertEqual(kept(answer(foods, []), text).ingredients.length, foods.length, "all kept");
+    },
+  },
+  {
+    name: "foods named only in the steps are from the text",
+    fn: () => {
+      const text = "Koka pastan, fräs vitlöken i smör och rör ner parmesanen.";
+      assertEqual(kept(answer(["pasta", "vitlök", "smör", "parmesan"], []), text).ingredients.length, 4, "kept");
+    },
+  },
+  {
+    name: "a foreign list answered in Swedish is kept, with and without amounts",
+    fn: () => {
+      const foods = ["mjöl", "smör", "ägg", "socker"];
+      for (const text of [
+        "2 cups flour 1/2 cup butter 3 eggs 1 cup sugar",
+        "What you need for this: flour, butter, eggs, sugar and a bit of love",
+        "200 g Mehl\n100 g Butter\n3 Eier\n50 g Zucker",
+      ]) {
+        assertEqual(kept(answer(foods, []), text).ingredients.length, 4, text);
+      }
+    },
+  },
+  {
+    name: "a Swedish or Finnish list answered in English is kept",
+    fn: () => {
+      const foods = ["flour", "sugar", "eggs", "butter", "cocoa powder", "salt"];
+      for (const text of [
+        "Kladdkaka\n1,5 dl vetemjöl\n3 dl socker\n2 ägg\n100 g smör\n4 msk kakao\n1 krm salt",
+        "Suklaakakku\n2 dl vehnäjauhoja\n3 dl sokeria\n2 kananmunaa\n100 g voita\n4 rkl kaakaota ja 1 tl suolaa",
+      ]) {
+        assertEqual(kept(answer(foods, []), text).ingredients.length, 6, text);
+      }
+    },
+  },
+  {
+    name: "a foreign list that looks Swedish by a letter or a word is kept",
+    fn: () => {
+      const lists: Array<[string, string[]]> = [
+        ["Käsenudeln\n200 g Käse\n100 g Nudeln\n3 Eier\n2 EL Öl", ["ost", "pasta", "ägg", "olja"]],
+        [
+          "Pannukakku\n3 dl vehnäjauhoja\n1 dl sokeria\n2 kananmunaa\n50 g voita\n8 dl maitoa",
+          ["vetemjöl", "socker", "ägg", "smör", "mjölk"],
+        ],
+        ["Middag på 20 min\n400 g kylling\n1 løk\n3 dl fløte\n2 dl ris", ["kyckling", "lök", "grädde", "ris"]],
+        [
+          "I love these cookies so much I make them weekly!\n200 g flour\n2 eggs\n100 g butter\n90 g sugar",
+          ["mjöl", "ägg", "smör", "socker"],
+        ],
+      ];
+      for (const [text, foods] of lists) {
+        assertEqual(kept(answer(foods, []), text).ingredients.length, foods.length, text);
+      }
+    },
+  },
+  {
+    name: "times and portions are no list for a made-up recipe",
+    fn: () => {
+      const text = "Godaste soppan på 30 min till 4 personer! Ugnen på 200° i 25 min #middag";
+      assertEqual(keepWhatTextSays(answer(["tomat", "lök", "grädde"], []), text), null, "refused");
+    },
+  },
+  {
+    name: "loose dots and bold letters are read as the letters they stand for",
+    fn: () => {
+      const foods = ["grädde", "lök", "räkor"];
+      const text = "2 dl grädde, 1 lök, 200 g räkor";
+      assertEqual(kept(answer(foods, []), text.normalize("NFD")).ingredients.length, 3, "NFD");
+      const bold = "2 dl 𝐦𝐣𝐨𝐥𝐤, 𝟏 𝐨𝐬𝐭";
+      assertEqual(kept(answer(["mjolk", "ost"], []), bold).ingredients.length, 2, "bold");
+    },
+  },
+  {
+    name: "a long hostile text is judged quickly",
+    fn: () => {
+      const soup = answer(["lök", "grädde"], []);
+      const started = Date.now();
+      for (const part of ["#", "1 a#", "a ", " -", "\t \t", "½ ", "#a "]) {
+        keepWhatTextSays(soup, part.repeat(Math.floor(50000 / part.length)));
+      }
+      assertEqual(Date.now() - started < 5000, true, `${Date.now() - started} ms`);
     },
   },
 ];

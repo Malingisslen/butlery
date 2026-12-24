@@ -9280,3 +9280,11 @@ SUPERSEDES "default taken, awaiting Malin" in the BUT-2649 entry of 2026-12-22 a
 
 - **Sharing again keeps an editor (BUT-2649).** Card "Ska en vän som får ändra ett recept behålla det när du delar om det?", answer "Ja, som i dag".
 - **Friends' copies stay out of the owner's export (BUT-2651).** Card "Ska vännernas kopior av dina delade recept vara med i din dataexport?", answer "Nej, bara originalet".
+
+## BUT-2609 — a caption without line breaks may be read by the app's own splitter (2026-12-24)
+
+SUPERSEDES, in the TikTok caption entry of 2026-12-22, the rule that such a text is never answered by the rules.
+
+- **What it does.** With the Remote Config flag `enable_own_text_split` on, `RunTogetherSplitter` cuts the caption into rows. The recipe is used without AI only when the split shows no sign of doubt, every food named in the list is among the ingredients, and the text parser reads as many ingredients as the split has rows. Everything else goes to the AI, as before. When the AI could not read (quota used, unavailable), the check of the named foods is not made.
+- **Cost.** A split that is wrong without showing it would give a wrong row. Seven real captions gave three whole recipes, four handed to the AI and none wrong.
+- **Whose choice.** The coordinator's, not Malin's; she asked for the splitter to be improved first (2026-12-23). It is measured again in the next phone trial, and the flag turns it off without a new app version.

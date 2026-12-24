@@ -357,7 +357,8 @@ void main() {
     const input = 'https://www.tiktok.com/@testkocken/video/71';
     const linked = 'https://exempel.se/recept/pasta';
     const whole = 'Snabb pasta! Hela receptet: $linked';
-    const mentioned = 'Min snabba vardagsfavorit. Recept på pastan $linked';
+    const mentioned =
+        'Snabb favorit med 3 dl pasta och 1 dl grädde. Recept på pastan $linked';
 
     TikTokPipeline pipelineFor(
       String caption,
@@ -546,6 +547,7 @@ Pannkakor receptet jag lovat! ✨
 🥛 5 dl mjölk
 🧈 50 g smör
 🧂 1 krm salt
+Tid: 20 min
 #recept #pannkakor''';
 
     test('returns ImportSuccess with tier=2 / method=emoji-llm / '
@@ -621,7 +623,8 @@ Pannkakor receptet jag lovat! ✨
 🥚 3 st ägg
 🥛 5 dl mjölk
 🧈 50 g smör
-🧂 1 krm salt''';
+🧂 1 krm salt
+Tid: 20 min''';
       // LLM intentionally returns a recipe with NO source data — pipeline
       // must wire it in.
       llm.responses.add(_llmSuccess(recipe: _recipe(title: 'Pannkakor')));
@@ -633,6 +636,7 @@ Pannkakor receptet jag lovat! ✨
 
       final result = await pipeline.importV2(input) as ImportSuccess;
 
+      expect(result.tier, 2);
       expect(
         result.recipe.sourceUrl,
         input,
@@ -691,7 +695,8 @@ Pannkakor receptet jag lovat! ✨
     const emojiCaption = '''
 🥚 3 st ägg
 🥛 5 dl mjölk
-🧈 50 g smör''';
+🧈 50 g smör
+Tid: 20 min''';
 
     test('the emoji-structured caption is the only model call: a failure '
         'is not followed by a second (BUT-2239)', () async {
@@ -727,14 +732,14 @@ Pannkakor receptet jag lovat! ✨
     const input =
         'https://www.tiktok.com/@testkocken/video/7123456789012345678';
     const caption =
-        'En lång och fin beskrivning av mitt favoritrecept på pannkakor som '
-        'är längre än femtio tecken så vi hamnar i lång-caption-grenen.';
+        'En lång och fin beskrivning av mitt favoritrecept på pannkakor med '
+        '3 dl mjöl, längre än femtio tecken så vi hamnar i lång-caption-grenen.';
 
     test('a caption AI did not read says why, also when it is too short to '
         'mark up', () async {
       for (final (text, reason) in [
         (caption, AiNotRead.consentMissing),
-        ('Pasta med grädde och lök', AiNotRead.unavailable),
+        ('Pasta med 2 dl grädde och lök', AiNotRead.unavailable),
       ]) {
         llm.responses.add(
           ImportFailure(
@@ -805,8 +810,8 @@ Pannkakor receptet jag lovat! ✨
     test('long caption (>50 chars) with no LLM recipe ⇒ '
         'ImportNeedsAssistance (paste path)', () async {
       const caption =
-          'En lång prosa-beskrivning utan recept-struktur men över femtio '
-          'tecken så användaren får ändå en chans att markera manuellt.';
+          'En lång prosa-beskrivning med 3 dl mjöl utan recept-struktur men '
+          'över femtio tecken så användaren får ändå en chans att markera.';
       // Verify the test premise.
       expect(caption.length, greaterThan(50));
 
@@ -833,6 +838,7 @@ Pannkakor receptet jag lovat! ✨
       // not be a silently dropped passthrough of the LLM's variant.
       expect(a.extractedText, caption);
       expect(a.partialData?['videoUrl'], input);
+      expect(llm.seenTexts, hasLength(1));
     });
 
     test('a caption the AI read and found nothing in asks for a screenshot '
@@ -847,7 +853,11 @@ Pannkakor receptet jag lovat! ✨
       final pipeline = _pipelineWith(
         llm: llm,
         responder: (_) async => _videoPage(
-          'En saftig lasagne som alla älskar #lasagne #ost #smör #mjölk #recept',
+          'En saftig lasagne som alla i familjen verkligen älskar, och som vi '
+          'gärna gör om och om igen när det är mörkt ute och man vill ha det '
+          'mysigt hemma med dem man tycker om allra mest en sådan kväll, så '
+          'spara den här och prova själv någon gång i helgen '
+          '#lasagne #ost #smör #mjölk #recept',
         ),
       );
       final result = await pipeline.importV2(input) as ImportNeedsScreenshot;
@@ -947,8 +957,8 @@ Pannkakor receptet jag lovat! ✨
     test('ImportNeedsAssistance flows through with extractedText preserved '
         '(needsAssistance=true)', () async {
       const caption =
-          'En lång prosa-beskrivning utan recept-struktur men över femtio '
-          'tecken så användaren får ändå chans att markera manuellt.';
+          'En lång prosa-beskrivning med 3 dl mjöl utan recept-struktur men '
+          'över femtio tecken så användaren får ändå chans att markera.';
       llm.responses.add(
         ImportNeedsAssistance(
           extractedText: caption,
@@ -967,6 +977,7 @@ Pannkakor receptet jag lovat! ✨
       expect(legacy.needsAssistance, isTrue);
       expect(legacy.extractedText, caption);
       expect(legacy.metadata?['videoUrl'], input);
+      expect(llm.seenTexts, hasLength(1));
     });
   });
 
@@ -974,8 +985,8 @@ Pannkakor receptet jag lovat! ✨
     const input =
         'https://www.tiktok.com/@testkocken/video/7123456789012345678';
     const caption =
-        'En lång och fin beskrivning av mitt favoritrecept på pannkakor som '
-        'är längre än femtio tecken så vi hamnar i lång-caption-grenen.';
+        'En lång och fin beskrivning av mitt favoritrecept på pannkakor med '
+        '3 dl mjöl, längre än femtio tecken så vi hamnar i lång-caption-grenen.';
 
     test('"utan AI" hands the caption to the user without a call', () async {
       final pipeline = _pipelineWith(
@@ -994,9 +1005,9 @@ Pannkakor receptet jag lovat! ✨
     });
 
     for (final (short, asked) in [
-      ('Middag på bara tio', false), // 18
-      ('Middag på tio minut', false), // 19
-      ('Middag på tio minuts', true), // 20
+      ('Ägg, mjöl och ost!', false), // 18
+      ('Ägg, mjöl och ost!!', false), // 19
+      ('Ägg, mjöl och mjölk!', true), // 20
     ]) {
       test(
         'a caption of ${short.length} characters is '
@@ -1121,6 +1132,54 @@ Pannkakor receptet jag lovat! ✨
       );
 
       expect((result as ImportSuccess).method, 'caption-rules');
+    });
+  });
+
+  group('BUT-2609: the text\'s own recipe', () {
+    const listed =
+        'Lax med ris\n\nIngredienser:\n600 g lax\n3 dl ris\n2 msk smör\n'
+        '1 tsk salt\n\nGör så här:\nKoka riset.\nStek laxen.';
+    const unsure = 'Pannkakor\n\n3 dl mjöl\n6 dl mjölk\n3 ägg\n\nTid: 45 min';
+    const nothing = 'En mysig kväll hos oss, tack för idag';
+
+    const input =
+        'https://www.tiktok.com/@testkocken/video/7123456789012345678';
+
+    Future<ImportResultV2> imported(String caption) => _pipelineWith(
+      llm: llm,
+      responder: (_) async => _videoPage(caption),
+    ).importV2(input);
+
+    test('is used when the page it points to cannot be read', () async {
+      final result = await imported(
+        '$listed\n\nHela receptet: https://testkocken.example.com/lax',
+      );
+
+      expect((result as ImportSuccess).recipe.ingredients, hasLength(4));
+      expect(llm.seenTexts, isEmpty);
+    });
+
+    for (final reason in [AiNotRead.quotaUsed, AiNotRead.unavailable]) {
+      test('gives its ingredients when the AI is $reason', () async {
+        llm.responses.add(
+          ImportFailure(
+            message: 'nej',
+            errorCode: ImportErrorCode.parsingFailed,
+            aiNotRead: reason,
+          ),
+        );
+
+        final result = await imported(unsure) as ImportSuccess;
+
+        expect(llm.seenTexts, hasLength(1));
+        expect(result.recipe.ingredients, hasLength(3));
+        expect(AiNotRead.of(result.metadata), reason);
+      });
+    }
+
+    test('that holds no amount or food is never sent to the AI', () async {
+      expect(await imported(nothing), isA<ImportNeedsScreenshot>());
+      expect(llm.seenTexts, isEmpty);
     });
   });
 }

@@ -19,6 +19,9 @@ abstract final class ReadingCover {
     'cirka', 'ungefär', 'några', 'lite', 'gärna', 'eventuellt', 'valfri',
     'valfritt', 'the', 'for', 'some',
   };
+
+  /// "1 citron (skal och saft)".
+  static const _partOfFood = {'saft', 'saften', 'juice', 'zest'};
   static final _definite = RegExp(r'^(.{3,}?)(?:en|et|na)$');
   static final _definiteAfterVowel = RegExp(r'^(.{2,}[aeiouyåäö])[nt]$');
 
@@ -47,6 +50,72 @@ abstract final class ReadingCover {
     final inIngredients = _formsIn(read);
     final anywhere = {...inIngredients, ..._formsIn(steps)};
     return found.every((line) => _covered(line, inIngredients, anywhere));
+  }
+
+  /// Whether every food named in [lines] is among [recipe]'s ingredients. A
+  /// group's name ("Tomatsås:") with rows under it is no ingredient.
+  static bool holdsFoodsOf(List<String> lines, Recipe recipe) {
+    final inIngredients = _formsIn(ingredientsOf(recipe));
+    bool isHeading(int i) => lines[i].trim().endsWith(':');
+    for (var i = 0; i < lines.length; i++) {
+      if (isHeading(i) && i + 1 < lines.length && !isHeading(i + 1)) continue;
+      for (final food in PostFoodWords.foodsIn(lines[i])) {
+        if (_partOfFood.contains(food)) continue;
+        final words = PostFoodWords.wordsOf(food);
+        if (!words.every((w) => _forms(w).any(inIngredients.contains))) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  /// Whether no row of a list cut short is left in [steps], where no one looks
+  /// for an allergen. Such rows stand first, or carry an amount, so only the
+  /// first sentence and what follows a number are held to the ingredients:
+  /// "stek i smör" further down is a step like any other.
+  static bool stepsHoldNoRow(String steps, Recipe recipe) {
+    final inIngredients = _formsIn(ingredientsOf(recipe));
+    return [
+      steps.split(_sentenceEnd).first,
+      for (final m in _afterNumber.allMatches(steps)) m.group(0)!,
+    ].every(
+      (part) => PostFoodWords.foodsIn(part)
+          .expand(PostFoodWords.wordsOf)
+          .every(
+            (word) =>
+                _partOfFood.contains(word) ||
+                _cookingWords.contains(word) ||
+                _forms(word).any(
+                  (form) =>
+                      inIngredients.any((known) => _sameFood(form, known)),
+                ),
+          ),
+    );
+  }
+
+  static final _sentenceEnd = RegExp(r'[.!?](?:\s|$)');
+  static final _afterNumber = RegExp(r'[\d½¼¾⅓⅔⅛][^.!?\d½¼¾⅓⅔⅛]*');
+
+  /// Words of a step that the food lists read as food.
+  static const _cookingWords = {
+    'lägg', 'krydda', 'kryddorna', 'grädda', 'gräddning', 'glasyr', //
+    'glasyren', 'sås', 'såsen',
+  };
+
+  // "Ostron" is no "ost", and "pepparkakor" no "peppar".
+  static final _otherFood = RegExp(r'^(?:ron|kak)');
+
+  /// "Yoghurtblandningen" and "yoghurt", "lax" and "laxbitar", but not
+  /// "smörgåsbröd" and "smör": there the rest of the word is a food too.
+  static bool _sameFood(String a, String b) {
+    if (a == b) return true;
+    final (short, long) = a.length < b.length ? (a, b) : (b, a);
+    return short.length >= _minWordLength &&
+        long.length >= short.length + _minWordLength &&
+        long.startsWith(short) &&
+        !_otherFood.hasMatch(long.substring(short.length)) &&
+        !PostFoodWords.isFood(long.substring(short.length));
   }
 
   /// Every food in [line] must be an ingredient, and every other word of it be

@@ -3,7 +3,7 @@ import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/import/post_text/post_food_words.dart';
 
 /// The list of ingredients in a post: a paragraph where at least three rows
-/// open with an amount, with or without a heading over it.
+/// open or end with an amount, with or without a heading over it.
 ///
 /// The rows without an amount in such a paragraph ("Bladspenat, färsk eller
 /// fryst", "Kryddor (jag hade paprikapulver, lökpulver)") are ingredients
@@ -31,7 +31,7 @@ abstract final class PostIngredientBlock {
   static Iterable<int> _rowsIn(List<String> lines, int start, int end) {
     final amounts = [
       for (var i = start; i < end; i++)
-        if (_opensOnAmount.hasMatch(lines[i]) && !_isSentence(lines[i])) i,
+        if (_statesAmount(lines[i]) && !_isSentence(lines[i])) i,
     ];
     if (amounts.length < _minAmountRows) return const [];
     return [
@@ -42,6 +42,11 @@ abstract final class PostIngredientBlock {
           i,
     ];
   }
+
+  /// "2 dl mjölk", or the amount last: "Mjölk, 2 dl (gärna mer)".
+  static bool _statesAmount(String line) =>
+      _opensOnAmount.hasMatch(line) ||
+      _amountLast.hasMatch(line.replaceAll(_inParentheses, ''));
 
   /// A step ends the list, since a writer who starts on the method does not
   /// go back to the list in the same paragraph.
@@ -71,6 +76,11 @@ abstract final class PostIngredientBlock {
       text.split(_whitespace).length >= 3 &&
       !PostFoodWords.namesFood(text);
 
+  static final _inParentheses = RegExp(r'\s*\([^)]*\)');
+  static final _amountLast = RegExp(
+    r',\s*(?:ca\.?\s*)?\p{N}[\p{N}.,/–-]*\s*\p{L}{0,8}\s*$',
+    unicode: true,
+  );
   static final _digitOrFraction = RegExp(r'\p{N}', unicode: true);
 
   // "Tid: 30 min", "Ugn 200 grader", "450 kcal", "Portioner: 4".

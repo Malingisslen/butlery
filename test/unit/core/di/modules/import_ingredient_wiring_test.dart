@@ -16,6 +16,7 @@ import 'package:butlery/core/di/modules/content_module.dart';
 import 'package:butlery/core/di/modules/import_registrations.dart';
 import 'package:butlery/models/parsing/field_result.dart';
 import 'package:butlery/models/parsing/parsed_ingredient.dart';
+import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/import/import_links.dart';
 import 'package:butlery/services/import/import_manager.dart';
@@ -292,5 +293,25 @@ void main() {
         expect(browser.attempts, on ? 1 : 0);
       },
     );
+  }
+
+  for (final on in [false, true]) {
+    test('the switch enable_own_text_split ${on ? 'on' : 'off'} '
+        '${on ? 'splits' : 'does not split'} a run-together caption', () async {
+      final flags = _Flags();
+      when(
+        () => flags.isEnabled(FeatureFlags.enableOwnTextSplit),
+      ).thenReturn(on);
+      userScope.registerSingleton<FeatureFlagService>(flags);
+
+      final recipe = await ImportRegistrations.captionRules(userScope).read(
+        'Gryta Ingredienser: 500 g köttfärs 1 gul lök 2 dl grädde 1 tsk salt '
+        'Gör så här: Hacka löken fint. Bryn färsen i en stor panna.',
+        artefactType: SourceArtefactType.tiktokCaption,
+        sourceUrl: 'https://www.tiktok.com/@a/video/1',
+      );
+
+      expect(recipe, on ? isNotNull : isNull);
+    });
   }
 }

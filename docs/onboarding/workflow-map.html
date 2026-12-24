@@ -5748,7 +5748,7 @@
         {
           "from": "svc-import-manager",
           "to": "svc-tiktok-pipeline",
-          "payload": "canHandle(tiktok-URL) → importV2 (videosidans bildtext → regeltolkning → länkad receptsida → emoji-heuristik → LLM)",
+          "payload": "canHandle(tiktok-URL) → importV2 (videosidans bildtext → regeltolkning, som själv delar upp en text utan radbrytningar när det är säkert (enable_own_text_split) → länkad receptsida → emoji-heuristik → LLM)",
           "transport": "method-call",
           "verified": true
         },
