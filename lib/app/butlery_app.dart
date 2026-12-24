@@ -16,6 +16,7 @@ import 'package:uuid/uuid.dart';
 
 import 'package:butlery/app/auth/auth_wrapper.dart';
 import 'package:butlery/app/local_reminder_bootstrap.dart';
+import 'package:butlery/app/auth/terms_gate.dart';
 import 'package:butlery/app/startup_renewals.dart';
 import 'package:butlery/core/bootstrap/application_bootstrap.dart';
 import 'package:butlery/core/bootstrap/firebase_env.dart';
@@ -214,6 +215,12 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
   LocalReminderBootstrap? _reminderBootstrap;
   String? _lastPromptedClipboardUrl;
   static final _inputDetector = InputDetector();
+  final _termsGate = GlobalKey<TermsGateState>();
+
+  /// Asked before the app's navigator is, since this observer was added first.
+  @override
+  Future<bool> didPopRoute() async =>
+      await _termsGate.currentState?.handleBack() ?? false;
 
   @override
   void initState() {
@@ -228,7 +235,7 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
     _initializeConsentRenewalCheck();
   }
 
-  /// Asks about raised terms and renewed consents at start. Awaits bootstrap
+  /// Asks about renewed consents at start. Awaits bootstrap
   /// so the services are registered. A failure never blocks the start.
   Future<void> _initializeConsentRenewalCheck() async {
     try {
@@ -237,11 +244,9 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
       if (!bootstrap.isInitialized) return;
 
       final container = bootstrap.container;
-      await askStartupRenewals(
+      await askConsentRenewal(
         consentService: container.get<ConsentService>(),
         userService: container.get<UserService>(),
-        acceptTerms: (uid) =>
-            acceptCurrentTerms(container.get<UserRepository>(), uid),
         currentContext: () => appNavigatorKey.currentContext,
       );
     } catch (e) {
@@ -672,17 +677,29 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
           env: FirebaseEnv.current,
           child: ButleryAppFocusRing(
             child: MaintenanceModeGate(
-              child: AppKeyboardLayer(
-                child: appRootInsets(
-                  FeedbackAwareScaffoldMessenger(
-                    child: Stack(
-                      children: [
-                        RepaintBoundary(
-                          key: feedbackRepaintBoundaryKey,
-                          child: child,
-                        ),
-                        const FeedbackFAB(),
-                      ],
+              child: TermsGate(
+                key: _termsGate,
+                user: () => ServiceLocator.get<UserService>(),
+                needsAcceptance: () =>
+                    ServiceLocator.get<ConsentService>().needsTermsAcceptance(),
+                acceptTerms: (uid) => acceptCurrentTerms(
+                  ServiceLocator.get<UserRepository>(),
+                  uid,
+                ),
+                appNavigator: appNavigatorKey,
+                insets: appRootInsets,
+                child: AppKeyboardLayer(
+                  child: appRootInsets(
+                    FeedbackAwareScaffoldMessenger(
+                      child: Stack(
+                        children: [
+                          RepaintBoundary(
+                            key: feedbackRepaintBoundaryKey,
+                            child: child,
+                          ),
+                          const FeedbackFAB(),
+                        ],
+                      ),
                     ),
                   ),
                 ),
