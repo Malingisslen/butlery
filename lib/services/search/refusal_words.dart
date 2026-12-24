@@ -174,6 +174,14 @@ class RefusalWords {
     'smaklos', 'smaklost', 'smaklosa', 'mesig', 'mesigt', 'mesiga',
   };
 
+  /// What someone eats for dinner and nobody refuses in one breath with nuts.
+  /// Bread and cakes are left out: "utan ägg bröd" may refuse both.
+  static const dishes = {
+    'pasta', 'soppa', 'gryta', 'sallad', 'wok', 'tacos', 'paj', 'pizza', //
+    'lasagne', 'risotto', 'curry', 'gratang', 'middag', 'lunch', 'frukost',
+    'dessert', 'efterratt',
+  };
+
   static const diets = ['vegetari', 'vegan', 'vegansk', 'pescetar', 'vego'];
 
   /// Words that are no food whatever they look like.

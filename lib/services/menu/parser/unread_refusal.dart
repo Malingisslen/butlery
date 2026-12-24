@@ -8,6 +8,7 @@ import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/search/denied_food.dart';
 import 'package:butlery/services/search/plain_wish.dart';
+import 'package:butlery/services/search/plain_words.dart';
 import 'package:butlery/services/search/refusal_reader.dart';
 import 'package:butlery/services/search/refusal_words.dart';
 import 'package:butlery/services/search/side_food.dart';
@@ -69,8 +70,7 @@ void addUnreadRefusals(
   }
 
   bool isRisk(String word) => PlainWish.isRiskFood(WishText.fold(word), folded);
-  bool isFood(String word) =>
-      isRisk(word) || RefusalWords.isFood(WishText.fold(word), folded);
+  bool isFood(String word) => PlainWish.isFood(WishText.fold(word), folded);
   final foods = WishText.tokens(text).where(isFood).toSet();
   if (foods.isEmpty) return;
   // "Räkor, ta bort dem" leaves out "dem", which no recipe holds, and the
@@ -93,8 +93,8 @@ void addUnreadRefusals(
   final turnedDown = _turnedDownIn(text, folded);
   // The parser cuts "hellre kyckling än räkor" in pieces, and the piece with
   // the food then says nothing about it.
-  final saysMore =
-      PlainWish.unknownIn(_withoutHarmless(text, lexicon), lexicon) != null;
+  final more = PlainWish.unknownIn(_withoutHarmless(text, lexicon), lexicon);
+  final saysMore = more != null;
   for (final entry in notUnderstood) {
     final words = WishText.tokens(entry);
     if (!words.any(turnedDown.contains) &&
@@ -121,6 +121,15 @@ void addUnreadRefusals(
       ),
     );
   }
+  // The parser read these as dishes, so no unread part names them: "kyckling
+  // hatar mamma", "kyckling bara för pappa".
+  for (final word in turnedDown) {
+    if (doubts.isNotEmpty || isRisk(word) || leftOut.contains(word)) continue;
+    doubts.add(AllergyDoubt(phrase: word));
+  }
+  if (more != null && doubts.isEmpty && !foods.any(isRisk)) {
+    doubts.add(AllergyDoubt(phrase: more));
+  }
 }
 
 /// Whether [text] holds a "nej" that is neither to a food after it ("nej till
@@ -146,8 +155,17 @@ final _lone = RegExp(
 );
 
 /// Whether [word], which the wish leaves out, names nothing itself and so is
-/// about a food said elsewhere: "dem", "sånt", "allt", "maten".
-bool _pointsBack(String word) => _pointers.contains(WishText.fold(word));
+/// about a food said elsewhere: "dem", "sånt", "allt", "maten", the "gott" of
+/// "räkor inte gott" or the "bollar" of "räkor inte bollar".
+bool _pointsBack(String word) {
+  final folded = WishText.fold(word);
+  return _pointers.contains(folded) ||
+      PlainWords.praise.contains(folded) ||
+      PlainWords.shapes.contains(folded) ||
+      _saidOfFood.contains(folded);
+}
+
+const _saidOfFood = {'endast', 'enbart', 'racker', 'doftar'};
 
 const _pointers = {
   'dem', 'den', 'det', 'dom', 'de', 'denna', 'denne', 'detta', 'dessa', //
@@ -170,10 +188,12 @@ Set<String> _turnedDownIn(String text, Map<String, String> folded) => {
   if (_notForSomeone.hasMatch(text)) ...WishText.tokens(text),
   for (final m in _noAfterVerb.allMatches(text)) m.group(1)!,
   for (final m in _swapped.allMatches(text)) m.group(1)!,
-}..removeWhere((word) => !PlainWish.isRiskFood(WishText.fold(word), folded));
+  for (final m in _noAfterFood.allMatches(text))
+    if (!PlainWish.isFood(WishText.fold(m.group(2)!), folded)) m.group(1)!,
+}..removeWhere((word) => !PlainWish.isFood(WishText.fold(word), folded));
 
 final _notForSomeone = RegExp(
-  r'(?<![a-zåäö])(?:inte|ej|aldrig)\s+(?:för\s+)?'
+  r'(?<![a-zåäö])(?:inte|ej|aldrig|utom|förutom)\s+(?:för\s+)?'
   '(?:jag|vi|mig|oss|han|hon|hen|mamma|pappa|sonen|dottern|barnen)'
   '(?![a-zåäö])',
 );
@@ -184,6 +204,14 @@ final _noAfterVerb = RegExp(
   '(?![a-zåäö]))'
   r'[a-zåäö]+\s+(?:(?:jag|vi|man|hon|han|hen|de|dom)\s+)?'
   r'(?:inte|inget|ingen|ej|aldrig)(?![a-zåäö]))',
+);
+
+/// "Räkor hatar mamma": the no is to the food before it when what follows is no
+/// food. "Kyckling, inget krångel" says nothing of the chicken.
+final _noAfterFood = RegExp(
+  r'(?<![a-zåäö])(?=([a-zåäö]+)\s+'
+  '(?:hatar|ogillar|slipper|undviker)'
+  r'\s+([a-zåäö]+))',
 );
 final _noThenWord = RegExp(r'(?<![a-zåäö])nej,?\s+([a-zåäö]+)');
 final _swapped = RegExp(r'(?<![a-zåäö])byta?\s+ut\s+([a-zåäö]+)');

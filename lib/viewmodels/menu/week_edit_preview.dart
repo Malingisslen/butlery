@@ -16,6 +16,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/menu/day_suggestion_picker.dart';
+import 'package:butlery/services/menu/ingredient_exclusion.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
@@ -54,7 +55,7 @@ abstract final class WeekEditPreviewer {
       SwapRequest() => _swap(
         request,
         plan: plan,
-        recipes: recipes,
+        recipes: _withoutWords(recipes, request.want.excludedTags),
         recipeFor: recipeFor,
         scope: scope,
         now: now,
@@ -79,6 +80,17 @@ abstract final class WeekEditPreviewer {
       NotUnderstood() => const NotUnderstoodPreview(),
     };
   }
+
+  // A tag is all [MenuService.matchesConstraint] looks for: "pasta utan lök"
+  // offered pasta with onion in it.
+  static List<Recipe> _withoutWords(List<Recipe> recipes, Set<String> words) =>
+      words.isEmpty
+      ? recipes
+      : [
+          for (final r in recipes)
+            if (!words.any((w) => IngredientExclusion.recipeContainsWord(r, w)))
+              r,
+        ];
 
   /// The week's dishes that contain one of [allergens], and apart from them
   /// the dishes not read as trusted FREE of every one of them, in week

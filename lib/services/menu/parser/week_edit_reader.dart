@@ -14,6 +14,8 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
+import 'package:butlery/services/search/denied_food.dart';
+import 'package:butlery/services/search/wish_text.dart';
 
 // Dart's \b is ASCII-only, so Swedish words are bounded by lookarounds.
 const _r = r'(?![a-zåäö0-9])';
@@ -116,7 +118,7 @@ abstract final class WeekEditReader {
         // dish in the wish does.
         allergenFree: {...base.allergenFree, ...read.globalAllergenAvoid},
         requiredTags: base.requiredTags,
-        excludedTags: {...base.excludedTags, ...read.globalExcludedTags},
+        excludedTags: {...base.excludedTags, ..._wordsLeftOut(read, lexicon)},
         requiredCuisines: base.requiredCuisines,
         maxTimeMinutes: base.maxTimeMinutes ?? read.weekMaxTimeMinutes,
         proteinCategory: base.proteinCategory,
@@ -150,6 +152,19 @@ abstract final class WeekEditReader {
     return RemoveRequest(day: corrected ?? place.day, slot: place.slot);
   }
 
+  // "utan räkor" keeps the shellfish out by its verdict, which says more than
+  // the word does.
+  static Set<String> _wordsLeftOut(ParsedMenuRequest read, Lexicon lexicon) {
+    final nouns = DeniedFood.allergenNouns(lexicon);
+    return {
+      for (final word in read.globalExcludedTags)
+        if (!read.globalAllergenAvoid.contains(
+          DeniedFood.allergenNamed(WishText.fold(word), nouns),
+        ))
+          word,
+    };
+  }
+
   static int _changeCount(ParsedMenuRequest read) =>
       read.eaterCounts.length + (read.globalAllergenAvoid.isEmpty ? 0 : 1);
 
@@ -171,7 +186,7 @@ abstract final class WeekEditReader {
         read.globalDietaryRequire.isNotEmpty ||
         read.weekMaxTimeMinutes != null ||
         (read.globalAllergenAvoid.isNotEmpty &&
-            read.globalExcludedTags.isNotEmpty);
+            _wordsLeftOut(read, lexicon).isNotEmpty);
     if (changes > 1 || more) return const OneAtATime();
     if (read.eaterCounts.isNotEmpty) {
       final pin = read.eaterCounts.single;
