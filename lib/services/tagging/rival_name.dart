@@ -11,9 +11,9 @@ abstract final class RivalName {
   /// and pork blend, and is read as beef mince all the same.
   static const _meatKinds = {'beef', 'pork'};
 
-  /// "Torkad frukt" is read as fruit, and `kPackageCheckIngredients` carries
-  /// its sulfites as a warning to read the package.
-  static const _leftToPackage = 'sulfites';
+  /// Dried fruit read as fresh is `DriedFruit`'s: it leaves only sulfites
+  /// open, not the whole row.
+  static const _leftToDriedFruit = 'sulfites';
 
   static final _edge = RegExp(r'^[^a-zåäöéèêüñ0-9]+|[^a-zåäöéèêüñ0-9%]+$');
 
@@ -71,7 +71,7 @@ abstract final class RivalName {
         (p) =>
             p == 'animal-product' ||
             kAllergenRelevantProperties.contains(p) &&
-                (sulfites || p != _leftToPackage) &&
+                (sulfites || p != _leftToDriedFruit) &&
                 !(_meatKinds.contains(p) && hit.contains('meat')),
       );
 }

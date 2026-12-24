@@ -4,12 +4,15 @@ import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_line.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/services/tagging/config/dietary_config.dart';
+import 'package:butlery/services/tagging/dried_fruit.dart';
+import 'package:butlery/services/tagging/foods_beside.dart';
 import 'package:butlery/services/tagging/free_of_claim.dart';
 import 'package:butlery/services/tagging/household_lookup_reader.dart';
 import 'package:butlery/services/tagging/ingredient_line_parts.dart';
 import 'package:butlery/services/tagging/match_certainty.dart';
 import 'package:butlery/services/tagging/merged_row.dart';
 import 'package:butlery/services/tagging/rival_name.dart';
+import 'package:butlery/services/tagging/unsaid_animal.dart';
 import 'package:butlery/services/tagging/unshown_food.dart';
 
 /// A recipe line as read: its text, the names in it and the choice it offers.
@@ -63,6 +66,7 @@ IngredientLookupResult certifiedLookup(
   IngredientLine judged(
     String raw,
     ({String parsed, String normalized}) part,
+    Iterable<String> others,
   ) {
     final line =
         byName[part.normalized] ??
@@ -71,8 +75,24 @@ IngredientLookupResult certifiedLookup(
           ingredients: const [],
           known: false,
         );
-    if (!line.known) return line;
-    final hit = line.ingredients.single;
+    if (!line.known) {
+      // Matching a pantry never asks for a "marinerad" or a "tillbehör".
+      return line.ingredients.isEmpty &&
+              FoodsBeside.saysNoFood(line.names.single)
+          ? IngredientLine(
+              names: line.names,
+              ingredients: const [],
+              known: false,
+              partialName: line.names.single,
+            )
+          : line;
+    }
+    final hit = DriedFruit.mark(
+      raw,
+      part.normalized,
+      UnsaidAnimal.mark(part.parsed, line.ingredients.single),
+      others: others,
+    );
     final gone = FreeOfClaim.ruledOut(raw, part.normalized, hit);
     if (gone.isNotEmpty) {
       final left = hit.properties.difference(gone);
@@ -110,11 +130,10 @@ IngredientLookupResult certifiedLookup(
             hit: hit,
             isFood: foods.contains,
           );
-    if (partialName == null) return line;
     return IngredientLine(
       names: line.names,
-      ingredients: line.ingredients,
-      known: false,
+      ingredients: [hit],
+      known: partialName == null,
       partialName: partialName,
     );
   }
@@ -125,7 +144,11 @@ IngredientLookupResult certifiedLookup(
     final merged = MergedRow.isMerged(read.raw);
     if (merged) unmatched.add(read.raw.trim());
     final judgedParts = [
-      for (final part in read.names) judged(read.raw, part),
+      for (final part in read.names)
+        judged(read.raw, part, [
+          for (final other in read.names)
+            if (other != part) other.parsed,
+        ]),
     ];
     final parts = [
       for (final p in judgedParts)
@@ -169,7 +192,8 @@ IngredientLookupResult certifiedLookup(
   final matched = [
     for (final data in household.withGiven(found.matched))
       if (kept[data.id] case final properties?)
-        properties.length == data.properties.length
+        properties.length == data.properties.length &&
+                data.properties.containsAll(properties)
             ? data
             : data.copyWith(properties: properties),
   ];
@@ -192,7 +216,7 @@ bool _readInFull(
   List<IngredientLine> parts,
 ) {
   final partial = part.partialName;
-  if (partial == null) return false;
+  if (partial == null || part.ingredients.isEmpty) return false;
   final words = partial.split(' ').toSet();
   for (var i = 0; i < parts.length; i++) {
     final other = parts[i];

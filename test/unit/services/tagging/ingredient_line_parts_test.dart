@@ -89,4 +89,13 @@ void main() {
     expect(choice('2 dl ris eller potatis'), isNotNull);
     expect(choice('2 dl ris eller potatis (med mjölk)'), isNull);
   });
+
+  test('the food before "with" is a name of its own, before "med" the lookup '
+      'finds it', () {
+    expect(
+      names('2 dl ris med potatis'),
+      unorderedEquals(['ris med potatis', 'potatis']),
+    );
+    expect(names('ris with smör'), contains('ris'));
+  });
 }
