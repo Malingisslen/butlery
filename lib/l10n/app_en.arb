@@ -8487,6 +8487,19 @@
       }
     }
   },
+  "householdLeaveRow": "Leave the household",
+  "householdLeaveTitle": "Leave the household?",
+  "householdLeaveMessage": "You also leave the group “{name}”.",
+  "@householdLeaveMessage": {
+    "description": "Confirmation for leaving the household from Mitt hushåll: the household is left by leaving its group.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "householdYouLeft": "You have left the household",
+  "householdLeaveFailed": "Couldn't leave the household.",
   "householdLeaveWeekCopyNote": "If you share a week, you get a copy of this week's and coming weeks' dishes as your own week. The list, the pantry and the meal boxes stay with the household. You can no longer open recipes from others.",
   "@householdLeaveWeekCopyNote": {
     "description": "Extra paragraph in the leave-group confirmation for a household group: the household week is copied to the leaver as their own weeks."

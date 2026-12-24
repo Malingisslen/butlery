@@ -57,6 +57,14 @@ class MinFamiljViewModel extends BaseViewModel {
 
   String? get householdId => _household?.id;
 
+  /// The group the household is left through (H-66), or null when there is
+  /// none or nobody else in it.
+  String? get leaveGroupId {
+    final household = _household;
+    if (household == null || !household.isLinkedToGroup) return null;
+    return accounts.length > 1 ? household.sourceGroupId : null;
+  }
+
   /// Whether [userId] is an admin of the current household (drives the "admin"
   /// tag on an account row).
   bool isAdmin(String userId) => _household?.canAdmin(userId) ?? false;

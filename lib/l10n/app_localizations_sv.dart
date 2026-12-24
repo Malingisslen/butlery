@@ -12677,6 +12677,23 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get householdLeaveRow => 'Lämna hushållet';
+
+  @override
+  String get householdLeaveTitle => 'Lämna hushållet?';
+
+  @override
+  String householdLeaveMessage(String name) {
+    return 'Du lämnar också gruppen ”$name”.';
+  }
+
+  @override
+  String get householdYouLeft => 'Du har lämnat hushållet';
+
+  @override
+  String get householdLeaveFailed => 'Det gick inte att lämna hushållet.';
+
+  @override
   String get householdLeaveWeekCopyNote =>
       'Har ni en gemensam vecka får du en kopia av veckans och kommande veckors rätter som din egen vecka. Listan, skafferiet och matlådorna stannar i hushållet. Recept från andra kan du inte öppna längre.';
 

@@ -5,21 +5,14 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'dart:async';
-import 'package:butlery/services/feature_flags/feature_flag_service.dart';
-import 'package:butlery/services/unified/unified_friends_service.dart';
-import 'package:butlery/services/user_service.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/user_profile.dart';
-import 'package:butlery/models/social/group_hand_over_outcome.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/social/groups/group_dialogs.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/views/social/add_members_to_group_view.dart';
-import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/core/mixins/error_handling_mixin.dart';
-import 'package:butlery/core/utils/common_dialog_actions.dart';
 
 // Import focused components
 import 'package:butlery/views/social/group_detail/group_detail_header.dart';
@@ -29,8 +22,7 @@ import 'package:butlery/widgets/social/groups/group_shared_content_section.dart'
 
 // Import ViewModel and new dialogs
 import 'package:butlery/viewmodels/social_group_detail_viewmodel.dart';
-import 'package:butlery/widgets/social/groups/empty_group_delete_dialog.dart';
-import 'package:butlery/widgets/social/groups/ownership_transfer_dialog.dart';
+import 'package:butlery/widgets/social/groups/leave_group_flow.dart';
 import 'package:butlery/views/social/group_detail/group_share_actions.dart';
 import 'package:butlery/views/social/group_detail/group_share_section.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
@@ -74,12 +66,7 @@ class _GroupDetailViewState extends State<GroupDetailView>
 
   /// Initialize ViewModel with dependencies and set up listener
   void _initializeViewModel() {
-    _viewModel = SocialGroupDetailViewModel(
-      groupId: widget.groupId,
-      friendsService: ServiceLocator.get<UnifiedFriendsService>(),
-      userService: ServiceLocator.get<UserService>(),
-      permissionService: ServiceLocator.get<PermissionService>(),
-    );
+    _viewModel = SocialGroupDetailViewModel.forGroup(widget.groupId);
 
     // Listen to ViewModel changes to trigger UI updates
     _viewModel.addListener(_onViewModelChanged);
@@ -250,130 +237,20 @@ class _GroupDetailViewState extends State<GroupDetailView>
     );
   }
 
-  /// ✅ REFACTORED: Leave group with ownership succession handling (MVVM pattern)
-  /// Business logic delegated to ViewModel, View handles only UI concerns.
-  Future<void> _leaveGroup(FriendCategory group) async {
-    if (!mounted || _viewModel.isResolvingLeave) return;
-
-    // Get decision from ViewModel (business logic). A refusal is re-read once
-    // inside the call before it comes back as a refusal.
-    final decision = await _viewModel.resolveLeaveGroupRequirements();
-    if (!mounted) return;
-
-    // A subset cannot be told apart from a whole group, so neither owner
-    // branch may run on one (BUT-2027).
-    if (decision.rosterIncomplete) {
-      if (!mounted) return;
-      SnackBarUtils.showFailure(
+  Future<void> _leaveGroup(FriendCategory group) => LeaveGroupFlow.run(
+    context,
+    viewModel: _viewModel,
+    group: group,
+    onDeleteEmptyGroup: () => _showDeleteGroupDialog(group),
+    onLeft: (message) {
+      SnackBarUtils.showSuccess(context, message);
+      Navigator.pushReplacementNamed(
         context,
-        what: context.l10n.groupRosterIncomplete,
+        '/friends',
+        arguments: {'tabIndex': 2},
       );
-      return;
-    }
-
-    // Handle empty group scenario
-    if (decision.groupIsEmpty) {
-      final shouldDeleteEmptyGroup = await EmptyGroupDeleteDialog.show(
-        context: context,
-        group: group,
-      );
-      if (shouldDeleteEmptyGroup == true) {
-        await _showDeleteGroupDialog(group);
-      }
-      return;
-    }
-
-    // An owner leaves by handing the group to a member, which the server does
-    // in one step together with the leave.
-    if (decision.requiresOwnershipTransfer) {
-      final newOwner = await OwnershipTransferDialog.show(
-        context: context,
-        group: group,
-        availableMembers: decision.availableNewOwners,
-      );
-      if (newOwner == null || !mounted) return;
-
-      final shouldLeave = await CommonDialogActions.showLeaveGroupConfirmation(
-        context: context,
-        groupName: group.name,
-        extra: _householdLeaveNote(),
-      );
-      if (shouldLeave != true || !mounted) return;
-
-      final outcome = await _viewModel.handOverGroup(newOwner);
-      if (!mounted) return;
-      switch (outcome) {
-        case GroupHandOverOutcome.done:
-          SnackBarUtils.showSuccess(
-            context,
-            context.l10n.groupOwnershipTransferredAndLeft,
-          );
-          Navigator.pushReplacementNamed(
-            context,
-            '/friends',
-            arguments: {'tabIndex': 2},
-          );
-        case GroupHandOverOutcome.newOwnerNotInHousehold:
-          SnackBarUtils.showFailure(
-            context,
-            what: context.l10n.groupHandOverNotInHousehold(
-              newOwner.displayName,
-            ),
-          );
-        case GroupHandOverOutcome.unavailable:
-          SnackBarUtils.showFailure(
-            context,
-            what: context.l10n.groupHandOverUnavailable,
-          );
-        case GroupHandOverOutcome.failed:
-          SnackBarUtils.showFailure(
-            context,
-            what: context.l10n.groupCouldNotTransferOwnership,
-          );
-      }
-      return;
-    }
-
-    // Standard leave confirmation
-    if (!mounted) return;
-    final shouldLeave = await CommonDialogActions.showLeaveGroupConfirmation(
-      context: context,
-      groupName: group.name,
-      extra: _householdLeaveNote(),
-    );
-
-    if (shouldLeave == true && mounted) {
-      // Leave group via ViewModel
-      final success = await _viewModel.leaveGroup();
-
-      if (success && mounted) {
-        SnackBarUtils.showSuccess(context, context.l10n.groupYouLeftGroup);
-        // Navigate to groups tab
-        Navigator.pushReplacementNamed(
-          context,
-          '/friends',
-          arguments: {'tabIndex': 2},
-        );
-      } else if (!success && mounted) {
-        SnackBarUtils.showFailure(
-          context,
-          what: context.l10n.groupLeaveFailed,
-        );
-      }
-    }
-  }
-
-  /// Leaving a household group hands the household week over as the leaver's
-  /// own weeks (`onHouseholdWritten`), so the confirmation says what stays.
-  String? _householdLeaveNote() {
-    final flags = ServiceLocator.tryGet<FeatureFlagService>();
-    if (!_viewModel.isHousehold ||
-        flags == null ||
-        !flags.isEnabled(FeatureFlags.enableHouseholdWeek)) {
-      return null;
-    }
-    return context.l10n.householdLeaveWeekCopyNote;
-  }
+    },
+  );
 
   @override
   Widget build(BuildContext context) {

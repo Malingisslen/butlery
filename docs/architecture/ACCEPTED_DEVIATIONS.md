@@ -9371,6 +9371,29 @@ SUPERSEDES, in the TikTok caption entry of 2026-12-22, the rule that such a text
 - **Cost.** A split that is wrong without showing it would give a wrong row. Seven real captions gave three whole recipes, four handed to the AI and none wrong.
 - **Whose choice.** The coordinator's, not Malin's; she asked for the splitter to be improved first (2026-12-23). It is measured again in the next phone trial, and the flag turns it off without a new app version.
 
+## A leaver's choices leave the household's week at once (H-84, 2026-12-24)
+
+SUPERSEDES, in "Household week choices in the app (H-56/H-57, 2026-12-20)", "so a leaver's or a non-sharer's swap
+stays on the week until then", and, in "Household weeks accept allergy choices without a person (H-56/H-57,
+2026-12-20)", that the rows stay after a member leaves or is erased. For household weeks it also
+retires BUT-2569's "until the week is deleted"; a person's own week is unchanged. Malin decided on 2026-12-06 that the swaps go
+when someone leaves or stops sharing.
+
+- **What.** `onHouseholdAllergenShareWritten` runs on every write to `household_allergen_shares`. A write that takes no
+  key away reads nothing. Every way out of a household deletes the share, so one trigger covers leaving too.
+- **Whose key counts.** A key is kept when a current member's share or a diner profile holds it, whatever consent
+  version the share carries: a choice kept too long is a smaller fault than another person's choice taken away.
+- **One choice, several people.** A row stores the first key it was made for. When that key goes and the same
+  alternative still serves another held key, the row stays under that key: the server reads the dish's recipe, only
+  when its stated owner is a current member; the app (`EntryChoiceWriter.withoutUnexplained`) uses the recipe in memory.
+  When the recipe cannot show it the row goes, and the calendar marks the dish as it does without a choice.
+- **Ten seconds.** A renewed consent is `revoke()` followed by `create()`, so a deleted share is given ten seconds.
+- **What stays possible.** A phone whose sources are up to five minutes old, or a dish edited on two phones at once
+  (`HouseholdWeekMerge` keeps the whole dish), can write a removed choice back until the next calendar save. A deleted
+  or changed diner profile starts no server run; the next calendar save takes those choices, as before.
+- **Cost.** Three queries per removal, and the household's weeks only when a key is gone. `onHouseholdWeekWritten` runs
+  for each week changed.
+
 ## BUT-2598 — the original's web page inside the app (2026-12-24)
 
 "Från {sajt}" opens the original's own page inside the app (`OriginalWebPage`). Only ordinary https sites with a name are

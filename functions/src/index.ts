@@ -259,6 +259,9 @@ export { onHouseholdGroupWritten } from "./family/on-household-group-written";
 // member who leaves is taken out of the weeks' role fields, and a deleted
 // household's weeks go with it.
 export { onHouseholdWritten } from "./family/on-household-written";
+// H-84: choices made for an allergen or diet leave the household's weeks when
+// the last person holding it leaves or stops sharing.
+export { onHouseholdAllergenShareWritten } from "./family/on-household-allergen-share-written";
 // Hushållet del 3a: a dish its owner puts in the household's week opens the
 // recipe to the household's other members; the Monday pass opens weeks that
 // come within eight weeks and checks readers against each household.

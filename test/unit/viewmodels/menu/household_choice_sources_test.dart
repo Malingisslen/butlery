@@ -124,7 +124,7 @@ void main() {
         ],
       );
       expect(snap.whoFor('mjölk'), isNull);
-      expect(snap.explained, isEmpty);
+      expect(snap.avoided.trackedAllergens, isEmpty);
     });
 
     test('the signed-in member\'s own share is "self", never named', () {
@@ -202,7 +202,7 @@ void main() {
     });
   });
 
-  group('avoided and explained', () {
+  group('avoided', () {
     final snap = _snap(
       shares: [
         _share(_me, allergens: {'mjölk'}, diets: {'vegetarisk'}),
@@ -215,14 +215,12 @@ void main() {
     test('are the union over every source, allergens and diets', () {
       expect(snap.avoided.trackedAllergens, {'mjölk', 'ägg'});
       expect(snap.avoided.trackedDietary, {'vegetarisk', 'vegansk'});
-      expect(snap.explained, {'mjölk', 'ägg', 'vegetarisk', 'vegansk'});
     });
 
     test('are empty with no source', () {
       final none = _snap();
       expect(none.avoided.trackedAllergens, isEmpty);
       expect(none.avoided.trackedDietary, isEmpty);
-      expect(none.explained, isEmpty);
     });
   });
 

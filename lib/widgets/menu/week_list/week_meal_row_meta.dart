@@ -32,7 +32,7 @@ Widget? weekMealRowMeta(
   final facts = <String>[
     if (swappedFrom != null) l10n.weeklyMenuSwappedFrom(swappedFrom),
     if (vm.isRecentlyPlaced(entry.id)) l10n.weeklyMenuNewMark,
-    ?_eatersAndBoxes(l10n, plan, entry, roster),
+    ?_eatersAndBoxes(l10n, vm, plan, entry, roster),
   ];
   // Who cooks and who changed it, always in words (V-162).
   final cook = household?.active == true
@@ -124,19 +124,31 @@ Widget? weekMealRowSwapBack(
 
 String? _eatersAndBoxes(
   AppLocalizations l10n,
+  WeeklyMenuPlanViewModel vm,
   WeeklyMenuPlan plan,
   WeeklyMenuPlanEntry entry,
   List<HouseholdRosterMember> roster,
 ) {
   int? eaters;
+  int? whileAway;
   if (roster.length > 1) {
-    eaters = plan.eaterCountFor(entry.day, entry.slot);
-    if (eaters == null) {
-      final ids = plan.presentMemberIdsFor(entry.day, entry.slot);
-      eaters = ids == null
-          ? roster.length
-          : roster.where((m) => ids.contains(m.memberId)).length;
-    }
+    final ids = [for (final m in roster) m.memberId];
+    final trips = vm.tripOverlay;
+    eaters = trips.eatersWithoutOtherTravellers(
+      plan,
+      entry.day,
+      entry.slot,
+      plan.eaterCountFor(entry.day, entry.slot) ??
+          plan
+              .presentMemberIdsFor(entry.day, entry.slot)
+              ?.where(ids.contains)
+              .length ??
+          ids.length,
+      ids,
+    );
+    whileAway = plan.householdId == null
+        ? null
+        : trips.eatersWithoutOwnTrip(plan, entry.day, entry.slot, eaters, ids);
   }
   final boxes = entry.slot == MealSlot.middag
       ? plan.lunchboxes.values
@@ -146,8 +158,11 @@ String? _eatersAndBoxes(
   if (boxes > 0) {
     return eaters == null
         ? l10n.weeklyMenuCellBoxesOnly(boxes)
+        : whileAway != null
+        ? l10n.weeklyMenuCellEatersBoxesTraveller(whileAway, boxes)
         : l10n.weeklyMenuCellEatersAndBoxes(eaters, boxes);
   }
+  if (whileAway != null) return l10n.weeklyMenuCellEatersTraveller(whileAway);
   return eaters == null ? null : l10n.weeklyMenuCellEaters(eaters);
 }
 
