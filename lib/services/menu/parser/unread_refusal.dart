@@ -270,8 +270,20 @@ String _withoutHarmless(String entry, Lexicon lexicon) {
             ? ' ${m.group(1)}'
             : m[0]!,
       )
-      .replaceAllMapped(_away, (m) => isFood(m.group(1)) ? m[0]! : ' ');
+      .replaceAllMapped(
+        _away,
+        (m) =>
+            isFood(m.group(1)) ||
+                _whileAway.hasMatch(m.input.substring(0, m.end))
+            ? m[0]!
+            : ' ',
+      );
 }
+
+/// "Fisk när pappa är borta", but not "pasta när vi är borta".
+final _whileAway = RegExp(
+  r'(?<![a-zåäö])(?:när|om|medan)\s+(?!(?:vi|jag|alla)\s)[a-zåäö]+\s+är\s+borta?$',
+);
 
 final _swapOut = RegExp(r'(?<![a-zåäö])byta?\s+ut(?![a-zåäö])');
 final _takeAway = RegExp(r'(?<![a-zåäö])ta\s+bort\s+([a-zåäö]+)');

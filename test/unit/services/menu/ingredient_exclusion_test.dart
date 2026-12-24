@@ -94,6 +94,17 @@ void main() {
       expect(excludes('ost', ['300 g ostron']), isTrue);
     });
 
+    test('a food with an ending, or last in a compound, is that food', () {
+      expect(excludes('löken', ['1 gul lök']), isTrue);
+      expect(excludes('löken', ['1 vitlök']), isFalse);
+      expect(excludes('laxen', ['400 g lax']), isTrue);
+      expect(excludes('korv', ['1 falukorv']), isTrue);
+    });
+
+    test('a word that is no food keeps its ending', () {
+      expect(excludes('maten', ['1 msk matolja']), isFalse);
+    });
+
     test('does not match a word that merely contains it', () {
       expect(excludes('ost', ['2 dl bostongurka']), isFalse);
     });

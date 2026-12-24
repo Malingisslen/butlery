@@ -124,6 +124,46 @@ void main() {
     expect(find.text(l10n.recipeSuggestionAccepted), findsOneWidget);
   });
 
+  for (final status in [
+    RecipeSuggestionStatus.accepted,
+    RecipeSuggestionStatus.dismissed,
+  ]) {
+    testWidgets('the suggester reads what became of a decided one, not that it '
+        'still waits (${status.name})', (tester) async {
+      when(
+        () => service.diffAgainstLive(any()),
+      ).thenAnswer((_) async => const ConflictDiff([]));
+      await open(
+        tester,
+        asOwner: false,
+        suggestion: RecipeSuggestion(
+          id: 's1',
+          recipeId: 'r1',
+          ownerId: 'owner',
+          suggesterId: 'member',
+          suggestion: _suggestion.suggestion,
+          status: status,
+          createdAt: _suggestion.createdAt,
+          expiresAt: _suggestion.expiresAt,
+        ),
+      );
+
+      final accepted = status == RecipeSuggestionStatus.accepted;
+      expect(
+        find.textContaining(
+          accepted ? 'Ägaren tog in ditt förslag' : 'Ägaren avvisade ditt',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Receptet ändras bara om'), findsNothing);
+      expect(
+        find.text(l10n.recipeSuggestionNoChanges),
+        accepted ? findsNothing : findsOneWidget,
+      );
+      expect(find.textContaining('3 oktober'), findsOneWidget);
+    });
+  }
+
   // Q6-12 = B (produktbeslut 2026-09-27b): a suggestion the member replaced
   // with a newer edit says so, to the owner and to the member.
   final replaced = _suggestion.replacedWith(const {
