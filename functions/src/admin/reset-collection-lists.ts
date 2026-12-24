@@ -59,6 +59,8 @@ export const COLLECTIONS_TO_DELETE: CollectionTarget[] = [
       "pantry",
       // The profile copies written by `syncPublicRecipe` (steg 10E).
       "public_recipes",
+      // How many people have saved each of them (BUT-2525).
+      "public_recipe_stats",
       // What members read of a shared recipe (BUT-2651).
       "member_recipes",
       // What the user reads of recipes they are invited to.

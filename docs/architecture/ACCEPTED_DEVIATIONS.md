@@ -9575,3 +9575,23 @@ Asked because Pinterest's terms (read 2026-12-24) forbid automated access withou
   old prices is not tagged again until the next version.
 
 Malin chose "Bara det billigaste" on the decision card.
+
+## The feed row for a published recipe, and "Sparat av" (BUT-2525, 2026-12-24)
+
+Malin approved the plan on 2026-12-24. The choices a reviewer is likely to question:
+
+- **One row per person and day.** Twelve recipes put on the profile the same day are one row, not twelve. The id is
+  `published_{uid}_{Stockholm day}`, so a repeated or late trigger writes the same row again.
+- **The server writes it alone.** `firestore.rules` refuses a client row of the type and a client row under such an id.
+- **Off until the apps know it.** `ActivityEventType.fromString` reads an unknown type as a cooked recipe, so new rows are
+  written only while `system/config.publishedFeedEnabled` is true. A row already written is still updated and removed when
+  it is off. The counts and `publishedAt` do not wait for the switch.
+- **No backfill.** Recipes already on the profile when the switch goes on give no row. There are no users before the test group.
+- **The choice and a hidden profile** stop new rows. Rows already written stay until they are erased with the account.
+- **The count is approximate by choice.** It counts accounts holding a copy of the public recipe and stops at 100 copies
+  read, so a popular recipe does not cost a read per saver. `copiedFromRecipeId` is written by the saver's client, and the
+  rules do not check it against the public recipe: the harm is a wrong number the owner alone sees, and up to
+  200 reads for each write that moves the id from one recipe to another. The number must not be
+  used for safety, ranking or moderation.
+- **Erasure.** The row and the counts go with the account, and `eraseCopiedFrom` takes the recipe id off other people's
+  copies together with the person.

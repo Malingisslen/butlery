@@ -876,6 +876,12 @@ service cloud.firestore {
         allow read: if isAdmin();
       }
 
+      // BUT-2525: `saves`, how many people have saved each recipe the owner
+      // shows on their profile. Only the recipe trigger writes it.
+      match /public_recipe_stats/{docId} {
+        allow read: if isOwner(userId);
+      }
+
       // User's unified shopping lists
       match /unified_shopping_lists/{listId} {
         allow read, write: if isOwner(userId);
@@ -3111,6 +3117,10 @@ service cloud.firestore {
         && hasRequiredFields(['actorId', 'type', 'recipeId', 'createdAt'])
         && request.resource.data.actorId is string
         && request.resource.data.type is string
+        // BUT-2525: `published` rows and their ids are the server's
+        // (functions/src/recipes/published-activity.ts).
+        && request.resource.data.type != 'published'
+        && !eventId.matches('published_.*')
         && request.resource.data.recipeId is string
         && request.resource.data.recipeId.size() <= 200
         && (
@@ -3123,6 +3133,8 @@ service cloud.firestore {
       // Update: only the actor, and the identity/anchor fields are immutable.
       allow update: if isAuthenticated()
         && request.auth.uid == resource.data.actorId
+        && resource.data.type != 'published'
+        && request.resource.data.type != 'published'
         && cannotModify(['actorId', 'recipeId', 'createdAt']);
 
       // Delete: only the actor (also the GDPR self-cascade path; the

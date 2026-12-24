@@ -1251,10 +1251,16 @@ async function erasingCopiedFrom(): Promise<void> {
   await sendRecipeInvitationsWithDeps(db, s.friend, ask({ recipeId: keptId, userIds: [guest] }), noPush);
   await acceptRecipeInvitationWithDeps(db, guest, invitationId(s.friend, keptId, guest));
   const guestCopy = `users/${guest}/invited_recipes/${s.friend}_${keptId}`;
-  const inTrash = (uid: string) => ({ payload: { core: { title: "x" }, copiedFromUserId: uid }, expireAt: 1 });
+  const inTrash = (uid: string) => ({
+    payload: { core: { title: "x" }, copiedFromUserId: uid, copiedFromRecipeId: "r9" },
+    expireAt: 1,
+  });
   await db.doc(`users/${s.friend}/trash/t1`).set(inTrash(s.owner));
   await db.doc(`users/${s.friend}/trash/t2`).set(inTrash("someone"));
   await db.doc(`users/${s.friend}/recipes/other`).set({ core: {}, copiedFromUserId: "someone" });
+  // Saved from the owner's profile (BUT-2525), so it names the recipe too.
+  await db.doc(`users/${s.friend}/recipes/saved`)
+    .set({ core: { title: "x" }, copiedFromUserId: s.owner, copiedFromRecipeId: "r9" });
   const before = await get(keptPath) as Data;
   const guestBefore = JSON.stringify(await get(guestCopy));
   const told = async () => (await db.collection("notification_history")
@@ -1262,13 +1268,15 @@ async function erasingCopiedFrom(): Promise<void> {
   const toldBefore = await told();
 
   check("no copy made for someone else names the owner", !guestBefore.includes(s.owner));
-  check("the probe sees the recipe and the one in the trash", (await probeRecipeInvitations(db, s.owner)) === 2);
+  check("the probe sees both recipes and the one in the trash", (await probeRecipeInvitations(db, s.owner)) === 3);
   check("the uid is taken off", await eraseCopiedFrom(db, s.owner, 1));
   check("and nothing is left to find", (await probeRecipeInvitations(db, s.owner)) === 0);
   const after = await get(keptPath) as Data;
   const { copiedFromUserId: _gone, ...expected } = before;
   check("the recipe is otherwise as it was",
     JSON.stringify(Object.entries(after).sort()) === JSON.stringify(Object.entries(expected).sort()), after);
+  check("a recipe saved from the profile loses the recipe's id with the uid",
+    JSON.stringify(await get(`users/${s.friend}/recipes/saved`)) === '{"core":{"title":"x"}}');
   const trashed = await get(`users/${s.friend}/trash/t1`);
   check("the trash row too",
     JSON.stringify(trashed?.payload) === '{"core":{"title":"x"}}' && trashed?.expireAt === 1, trashed);
@@ -1288,6 +1296,7 @@ async function erasingCopiedFrom(): Promise<void> {
       return syncInvitedStep(db, owner, recipe);
     },
     endInvitedSeats: async () => void ran.push("ended"),
+    recountSaves: async () => void ran.push("saves"),
   }, s.friend, keptId, before, after);
   // An account removed directly in Auth never meets the cascade.
   await db.doc(keptPath).update({ copiedFromUserId: s.owner });

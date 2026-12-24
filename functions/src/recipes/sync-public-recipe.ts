@@ -10,7 +10,7 @@
  * the copy already in the state it wants and moves the counter by nothing.
  */
 
-import { DocumentData, DocumentSnapshot, FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { DocumentData, DocumentReference, DocumentSnapshot, FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { getStorage } from "firebase-admin/storage";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
@@ -29,6 +29,24 @@ import {
 import { memberCopyChanged } from "./member-recipe-copy";
 import { syncMemberCopy } from "./sync-member-recipe";
 import { invitedContentChanged } from "./invited-recipe-copy";
+import {
+  PublishedRecipe,
+  publishedEntry,
+  publishedEventId,
+  publishedFeedOn,
+  publishedRecipes,
+  publishedRow,
+  sharesPublished,
+  withEntry,
+} from "./published-activity";
+import {
+  SavedFrom,
+  countSaves,
+  recountSaves,
+  savesRef,
+  savesToRecount,
+  writeSaves,
+} from "./public-recipe-saves";
 import {
   InvitedSyncAction,
   endSeatsOfDeletedRecipe,
@@ -144,6 +162,10 @@ function refusalFor(
   return undefined;
 }
 
+function entryChanged(before: PublishedRecipe, after: PublishedRecipe): boolean {
+  return before.title !== after.title || before.imageUrl !== after.imageUrl;
+}
+
 /** The owner's photos the copy of [data] would show. */
 function photoSources(uid: string, recipeId: string, data: Data): string[] {
   const draft = buildPublicCopy(uid, recipeId, data);
@@ -180,6 +202,9 @@ export async function reconcilePublicRecipe(
   const copyRef = userRef.collection(PUBLIC_RECIPES).doc(recipeId);
   const profileRef = db.collection(Collections.publicProfiles).doc(uid);
   const markerRef = db.collection(Collections.erasuresInProgress).doc(uid);
+  const statsRef = savesRef(db, uid);
+  const rowRef = (publishedAt: Timestamp) =>
+    db.collection(Collections.activityEvents).doc(publishedEventId(uid, publishedAt));
 
   // Storage cannot join a Firestore transaction, so the public photos are
   // made first, from the recipe as read now, and only when nothing already
@@ -218,7 +243,13 @@ export async function reconcilePublicRecipe(
       refusal = "limit";
     }
 
+    // Missing on a copy from before BUT-2525, which has no feed row.
+    const storedAt = copy.get("publishedAt");
+    const publishedAt = storedAt instanceof Timestamp ? storedAt : null;
+
     if (refusal) {
+      const row = publishedAt ? await tx.get(rowRef(publishedAt)) : null;
+      const stats = copy.exists ? await tx.get(statsRef) : null;
       // Co-owners never agreed to publish, and unsharing later must not put
       // the recipe back on the profile without the owner choosing it again.
       if (
@@ -235,6 +266,16 @@ export async function reconcilePublicRecipe(
       }
       if (!copy.exists) return { action: "unchanged", refusal };
       tx.delete(copyRef);
+      if (stats) writeSaves(tx, stats, recipeId, 0);
+      const listed = row ? publishedRecipes(row, uid) : null;
+      if (row && listed) {
+        const left = listed.filter((r) => r.id !== recipeId);
+        if (left.length === 0) {
+          tx.delete(row.ref);
+        } else if (left.length < listed.length) {
+          tx.set(row.ref, publishedRow(uid, row.get("actorDisplayName"), left));
+        }
+      }
       // update() never creates: an erasure that already removed the profile
       // must not get it back from a late event.
       if (profile.exists) {
@@ -257,12 +298,40 @@ export async function reconcilePublicRecipe(
       .filter((u): u is string => typeof u === "string");
     const thumbnailUrl =
       typeof built.thumbnailUrl === "string" ? prepared.get(built.thumbnailUrl) ?? null : null;
+    const shownAt = copy.exists ? publishedAt : Timestamp.fromMillis(nowMs);
+    const shown = { ...built, imageUrls, thumbnailUrl };
+    const entry = shownAt ? publishedEntry(shown, shownAt) : null;
+
+    let row: { ref: DocumentReference; recipes: PublishedRecipe[] } | null = null;
+    let saves: { stats: DocumentSnapshot; count: number } | null = null;
+    if (!copy.exists) {
+      const [stats, count, config] = await Promise.all([
+        tx.get(statsRef),
+        countSaves(tx, db, uid, recipeId),
+        tx.get(db.doc("system/config")),
+      ]);
+      saves = { stats, count };
+      if (entry && publishedFeedOn(config) && sharesPublished(profile)) {
+        const today = await tx.get(rowRef(entry.publishedAt));
+        row = { ref: today.ref, recipes: withEntry(publishedRecipes(today, uid) ?? [], entry) };
+      }
+    } else if (entry && entryChanged(publishedEntry(copy.data() as Data, entry.publishedAt), entry)) {
+      const stored = await tx.get(rowRef(entry.publishedAt));
+      const listed = publishedRecipes(stored, uid);
+      // The owner may have removed the row, or shown the recipe with the
+      // choice turned off: a changed title does not bring it into the feed.
+      if (listed?.some((r) => r.id === recipeId)) {
+        row = { ref: stored.ref, recipes: withEntry(listed, entry) };
+      }
+    }
+
     tx.set(copyRef, {
-      ...built,
-      imageUrls,
-      thumbnailUrl,
+      ...shown,
+      ...(shownAt ? { publishedAt: shownAt } : {}),
       syncedAt: FieldValue.serverTimestamp(),
     });
+    if (row) tx.set(row.ref, publishedRow(uid, profile.get("displayName"), row.recipes));
+    if (saves) writeSaves(tx, saves.stats, recipeId, saves.count);
     if (!copy.exists) {
       tx.update(profileRef, {
         publicRecipeCount: FieldValue.increment(1),
@@ -317,6 +386,16 @@ export interface RecipeWriteSteps {
   syncInvitedCopies: (uid: string, recipeId: string) => Promise<InvitedSyncAction>;
   /** Ends the invitations of a recipe that is gone, each person keeping a copy of [last]. */
   endInvitedSeats: (uid: string, recipeId: string, last: Data) => Promise<unknown>;
+  /** BUT-2525: counts who has saved a public recipe, when a saved copy comes or goes. */
+  recountSaves: (from: SavedFrom) => Promise<void>;
+}
+
+/** Thrown last, so the trigger's retry counts the saves again. */
+export class SaveCountFailedError extends Error {
+  constructor() {
+    super("public recipe save count failed");
+    this.name = "SaveCountFailedError";
+  }
 }
 
 /** Thrown last, so the trigger's retry brings the invited copies into step. */
@@ -399,9 +478,35 @@ export async function handleRecipeWritten(
       invited = "failed";
     }
   }
+  const savesCounted = await recountSavesStep(steps, uid, recipeId, before, after);
   if (invited === "failed") throw new InvitedCopiesFailedError();
   if (memberCopyFailed) throw new MemberCopyFailedError();
   if (mark === "failed") throw new HouseholdIndexMarkFailedError();
+  if (!savesCounted) throw new SaveCountFailedError();
+}
+
+/** False when a count failed. An ordinary recipe save has nothing to count and reads nothing. */
+async function recountSavesStep(
+  steps: RecipeWriteSteps,
+  uid: string,
+  recipeId: string,
+  before: Data | null,
+  after: Data | null,
+): Promise<boolean> {
+  let counted = true;
+  for (const from of savesToRecount(uid, before, after)) {
+    try {
+      await steps.recountSaves(from);
+    } catch (err) {
+      counted = false;
+      logger.error("public_recipe_saves.failed", {
+        recipeId,
+        errCode: (err as { code?: unknown } | null)?.code ?? null,
+        errName: err instanceof Error ? err.name : typeof err,
+      });
+    }
+  }
+  return counted;
 }
 
 function logInvitedFailure(recipeId: string, err: unknown): void {
@@ -477,6 +582,7 @@ export const syncPublicRecipe = onDocumentWritten(
           doc: last,
           deletedAtMs: eventMillis(event.time),
         }),
+      recountSaves: (from) => recountSaves(getFirestore(), from),
     }, uid, recipeId, before, after);
   },
 );

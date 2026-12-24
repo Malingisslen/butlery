@@ -222,6 +222,18 @@ function indexesDeclared(): void {
     JSON.stringify(trash),
   );
 
+  // BUT-2525: who saved a public recipe, counted on both ids in a transaction.
+  const composite = (JSON.parse(readSource("firestore.indexes.json")) as {
+    indexes: { collectionGroup: string; queryScope: string; fields: { fieldPath: string }[] }[];
+  }).indexes.filter((i) => i.collectionGroup === "recipes" && i.queryScope === "COLLECTION_GROUP");
+  record(
+    "recipes/copiedFromUserId+copiedFromRecipeId has a COLLECTION_GROUP composite index",
+    composite.some(
+      (i) => i.fields.map((f) => f.fieldPath).join() === "copiedFromUserId,copiedFromRecipeId",
+    ),
+    JSON.stringify(composite),
+  );
+
   const declared = recipeOverrides.map((o) => o.fieldPath).sort();
   const missing = EXPECTED_RECIPE_FIELD_PATHS.filter(
     (f) => !declared.includes(f),
