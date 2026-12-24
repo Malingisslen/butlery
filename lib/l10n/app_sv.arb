@@ -3099,7 +3099,6 @@
   "importFromArchive": "Importera från Butlerys arkiv",
   "importFromFile": "Importera från fil",
   "importFromFileTitle": "Importera recept från CSV eller Excel",
-  "importFromSocialMedia": "Från sociala medier",
   "importImporting": "Importerar …",
   "importImportingRecipes": "Importerar {count} recept …",
   "@importImportingRecipes": {
@@ -3113,8 +3112,6 @@
   "importWaitForCompletion": "Vänta tills importen är klar …",
   "importNoFileOrNoRecipes": "Ingen fil vald eller filen innehåller inga recept",
   "importNoRecipesMatchedFilters": "Inga recept matchade filtren",
-  "importParsingText": "Tolkar text …",
-  "importPasteRecipeHint": "Klistra in recepttext här …",
   "importRecipesImported": "Recepten är importerade.",
   "importSearchArchive": "Sök i arkiv …",
   "importSelectFileAndImport": "Välj fil och importera",
@@ -3578,12 +3575,9 @@
   "importImprovementSuggestions": "Förbättringsförslag:",
   "importInterpretedText": "Tolkad text:",
   "importLowQuality": "Låg kvalitet",
-  "importManually": "Importera manuellt",
   "importOcrMayFail": "Textavläsningen kan misslyckas eller ge dåliga resultat.",
-  "importPasteFromClipboard": "Klistra in från urklipp",
   "importClipboardUrlDetected": "Receptlänk hittad i urklipp",
   "importClipboardUseUrl": "Använd",
-  "importPasteLinkOrText": "Klistra in länk eller text här …",
   "importAddManually": "Skriv själv",
   "importPhotoImport": "Fotoimport",
   "importProceedToEdit": "Gå vidare till redigera",
@@ -8397,10 +8391,6 @@
       }
     }
   },
-  "errorPreservedLink": "Länken ligger kvar i fältet.",
-  "@errorPreservedLink": {
-    "description": "Del 2 i felmeddelandets struktur: vad bevarades. Visas under felet i importflodena, dar den inklistrade lanken star kvar i faltet."
-  },
   "errorPreservedPhoto": "Bilden ligger kvar.",
   "@errorPreservedPhoto": {
     "description": "Del 2 i felmeddelandets struktur: vad bevarades. Visas nar tolkningen av en bild misslyckades men bilden inte kastats."
@@ -8901,10 +8891,6 @@
       }
     }
   },
-  "importPendingRetryPrompt": "Du har en väntande import – försök igen?",
-  "importPendingRetry": "Försök igen",
-  "importPendingDismiss": "Släng",
-  "importSavedForLater": "URL sparad – importeras när du är online igen",
   "importOfflineMessage": "Du är offline – anslut till internet och försök igen.",
   "@importOfflineMessage": {
     "description": "Shown when a recipe import (URL or photo/OCR) is attempted while the device has no internet connection, so the import is aborted immediately instead of waiting for a network timeout."
@@ -17651,12 +17637,6 @@
       }
     }
   },
-  "importLinkOrCaptionLabel": "Länk eller bildtext",
-  "importPasteHelp": "Klistra in länken till inlägget, eller hela bildtexten om du redan kopierat den.",
-  "importCaptionWarningLead": "Ett inlägg har ingen receptstruktur – bara bildtexten. Jag tar bort emoji och städar mängderna, men ",
-  "importCaptionWarningEmphasis": "du får ofta rätta något",
-  "importVideoNotRead": "Videons innehåll läses aldrig. Det som inte står i text finns inte för importen – och det ska sägas innan, inte upptäckas efter.",
-  "importFetchRecipe": "Hämta receptet",
   "importMoreFilters": "Fler",
   "importArchivedHeading": "Arkiverade recept · {count}",
   "@importArchivedHeading": {
@@ -21977,5 +21957,25 @@
   "recipeSharingStopOlder": "Ta bort äldre delningar",
   "recipeSharingStopOlderConfirm": "De som fick receptet genom en äldre delning tas bort. Inbjudningarna påverkas inte.",
   "recipeSharingStopOlderSuccess": "De äldre delningarna är borttagna",
-  "recipeInviteNoneNew": "Ingen ny inbjudan skickades."
+  "recipeInviteNoneNew": "Ingen ny inbjudan skickades.",
+  "importBoxHint": "Klistra in en länk eller text",
+  "@importBoxHint": {"description": "Hint in the import box field"},
+  "importBoxPaste": "Klistra in",
+  "@importBoxPaste": {"description": "Main button of the empty import box"},
+  "importBoxPhoto": "Foto",
+  "@importBoxPhoto": {"description": "Button in the import box that opens photo import"},
+  "importBoxVoice": "Tala in",
+  "@importBoxVoice": {"description": "Button in the import box that opens voice input"},
+  "importWaitingTitle": "Väntar",
+  "@importWaitingTitle": {"description": "Heading of the saved links waiting to be fetched"},
+  "importWaitingOffline": "Hämtas när du har nät igen",
+  "@importWaitingOffline": {"description": "Subtitle of a waiting link while offline"},
+  "importWaitingReady": "Redo att hämtas",
+  "@importWaitingReady": {"description": "Subtitle of a waiting link while online"},
+  "importWaitingSaved": "Inget nät. Länken är sparad.",
+  "@importWaitingSaved": {"description": "Snackbar when a link is saved for later"},
+  "importWaitingRemove": "Ta bort länken från {site}",
+  "@importWaitingRemove": {"description": "Screen reader label of the button that removes a waiting link", "placeholders": {"site": {"type": "String"}}},
+  "importWaitingFull": "Listan Väntar är full. Ta bort en länk först.",
+  "@importWaitingFull": {"description": "Error when the saved links list is full"}
 }

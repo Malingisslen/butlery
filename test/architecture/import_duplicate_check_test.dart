@@ -30,7 +30,7 @@ const _assisted =
 
 List<String> _bypasses(String path, String source) {
   if (path == _handler) return const [];
-  final body = path == 'lib/views/smart_import_view.dart'
+  final body = path == 'lib/views/smart_import/import_flows.dart'
       ? source.replaceFirst(_assisted, '')
       : source;
   return [

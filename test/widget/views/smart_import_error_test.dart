@@ -123,7 +123,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ImportErrorMessage(
-            message: _sv.importSavedForLater,
+            message: _sv.importWaitingFull,
             routes: const [],
             onRoute: (_) {},
           ),

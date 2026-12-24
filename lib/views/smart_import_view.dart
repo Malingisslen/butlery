@@ -1,11 +1,8 @@
-/// Unified Smart Import View for recipe imports.
+/// The import box: one field for a link or a recipe text, with photo, speech
+/// and the other ways in beside it (BUT-2484).
 ///
-/// A single entry point for all recipe imports supporting:
-/// - URL paste (YouTube, TikTok, Instagram, websites)
-/// - Text paste (copied recipe text)
-/// - Automatic platform detection
-/// - Simple 3-step progress (Fetching → Analyzing → Creating)
-/// - User-assisted fallback for difficult imports
+/// A link goes through [SmartImportViewModel]; recipe text through
+/// [TextImportViewModel].
 library;
 
 import 'dart:async';
@@ -14,41 +11,66 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/core/constants/routes.dart';
-import 'package:butlery/core/router/photo_part_route.dart';
+import 'package:butlery/core/router/shared_import_route.dart';
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/models/parsing/parse_metadata.dart';
-import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/auth/local_user_data_registry.dart';
 import 'package:butlery/services/import/import_manager.dart';
-import 'package:butlery/services/import/models/import_result_v2.dart'
-    show ImportErrorCode;
 import 'package:butlery/services/import/youtube/youtube_link.dart';
+import 'package:butlery/services/persistence/auto_save_manager.dart';
+import 'package:butlery/viewmodels/import/waiting_list.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
+import 'package:butlery/viewmodels/text_import_viewmodel.dart';
+import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/import/ai_not_read_dialog.dart';
+import 'package:butlery/widgets/common/source_url_display.dart';
+import 'package:butlery/widgets/import/confidence_indicator.dart';
 import 'package:butlery/widgets/import/import_progress_widget.dart';
-import 'package:butlery/widgets/import/platform_badge_widget.dart';
-import 'package:butlery/widgets/import/youtube_import_outcomes.dart';
-import 'package:butlery/widgets/import/assisted_import_dialog.dart';
-import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
-import 'package:butlery/widgets/common/dialogs/rate_limit_dialog.dart';
-import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/views/smart_import/import_widgets.dart';
-import 'package:butlery/views/smart_import/import_result_handler.dart';
+import 'package:butlery/views/smart_import/import_flows.dart';
 import 'package:butlery/widgets/guest/guest_import_limit_listener.dart';
 
 /// Main view for unified recipe imports.
 class SmartImportView extends StatelessWidget {
-  /// When set it prefills the import field and takes precedence over the
-  /// clipboard check.
-  final String? initialUrl;
+  /// A link or a recipe text to start with. It wins over the saved draft and
+  /// the clipboard.
+  final String? initialText;
 
   final bool autoStart;
 
-  const SmartImportView({super.key, this.initialUrl, this.autoStart = false});
+  /// The link a shared recipe text carried, kept as the recipe's source.
+  final String? sourceUrl;
+
+  /// How sure the photo's text reading was, when [initialText] came from it.
+  final double? ocrConfidence;
+
+  /// True when the photo import hands its text over.
+  final bool continuesImport;
+
+  const SmartImportView({
+    super.key,
+    this.initialText,
+    this.autoStart = false,
+    this.sourceUrl,
+    this.ocrConfidence,
+    this.continuesImport = false,
+  });
+
+  /// A plain String only prefills the field.
+  factory SmartImportView.fromRouteArguments(Object? arguments) =>
+      switch (arguments) {
+        final SmartImportRouteArgs args => SmartImportView(
+          initialText: args.text,
+          autoStart: args.autoStart,
+          sourceUrl: args.sourceUrl,
+          ocrConfidence: args.ocrConfidence,
+          continuesImport: args.continuesImport,
+        ),
+        final String text => SmartImportView(initialText: text),
+        _ => const SmartImportView(),
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -57,20 +79,17 @@ class SmartImportView extends StatelessWidget {
         importManager: ServiceLocator.get<ImportManager>(),
       ),
       child: GuestImportLimitListener(
-        child: _SmartImportViewContent(
-          initialUrl: initialUrl,
-          autoStart: autoStart,
-        ),
+        startsImport: !continuesImport,
+        child: _SmartImportViewContent(this),
       ),
     );
   }
 }
 
 class _SmartImportViewContent extends StatefulWidget {
-  final String? initialUrl;
-  final bool autoStart;
+  final SmartImportView args;
 
-  const _SmartImportViewContent({this.initialUrl, this.autoStart = false});
+  const _SmartImportViewContent(this.args);
 
   @override
   State<_SmartImportViewContent> createState() =>
@@ -80,51 +99,184 @@ class _SmartImportViewContent extends StatefulWidget {
 class _SmartImportViewContentState extends State<_SmartImportViewContent> {
   final _inputController = TextEditingController();
   final _focusNode = FocusNode();
+  final _waiting = WaitingList();
+
+  /// Typed text survives leaving the box (BUT-915).
+  final _draft = AutoSaveManager<String>(
+    storageKey: LocalUserDataRegistry.textImportDraftKey,
+    encode: (text) => text,
+    decode: (raw) => raw,
+    logLabel: 'SmartImportView',
+  );
+
+  /// Made when recipe text is first imported.
+  TextImportViewModel? _textViewModel;
+
+  // What came with a handed-over text. It goes when that text is replaced.
+  late String? _sharedSource = (widget.args.initialText?.isNotEmpty ?? false)
+      ? widget.args.sourceUrl
+      : null;
+  late double? _ocrConfidence = widget.args.ocrConfidence;
+  late bool _fromPhoto =
+      widget.args.continuesImport &&
+      (widget.args.initialText?.isNotEmpty ?? false);
+
+  bool _fetching = false;
+
+  /// The network came back while something else covered the box.
+  bool _missedFetch = false;
+
+  SmartImportViewModel? _linkViewModel;
+  bool _wasOnline = true;
+
+  TextImportViewModel get _text =>
+      _textViewModel ??= ServiceLocator.get<TextImportViewModel>()
+        ..addListener(_rebuild);
+
+  void _dropHandover() {
+    _sharedSource = null;
+    _ocrConfidence = null;
+    _fromPhoto = false;
+  }
+
+  void _rebuild() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      _focusNode.requestFocus();
+    _waiting.addListener(_rebuild);
+    _linkViewModel = context.read<SmartImportViewModel>()
+      ..addListener(_onConnectionMaybeChanged);
+    _wasOnline = _linkViewModel!.isOnline;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+  }
 
-      final viewModel = context.read<SmartImportViewModel>();
+  Future<void> _open() async {
+    if (!mounted) return;
+    final viewModel = _linkViewModel!;
+    await _waiting.reload();
+    if (!mounted) return;
 
-      // A URL wins over the clipboard. Prefill
-      // the field and sync the VM (programmatic text doesn't fire onChanged).
-      final shared = widget.initialUrl;
-      if (shared != null && shared.isNotEmpty) {
-        _inputController.text = shared;
-        viewModel.updateInput(shared);
-        if (widget.autoStart) await _handleImport(context, viewModel);
-        return;
+    final given = widget.args.initialText;
+    if (given != null && given.isNotEmpty) {
+      _setInput(given);
+      if (widget.args.autoStart || widget.args.continuesImport) {
+        await _import(context, fromOutside: true);
       }
+      return;
+    }
 
-      // Auto-check clipboard for recipe URLs
-      await viewModel.checkClipboardForUrl();
-      if (!mounted) return;
-      final url = viewModel.clipboardUrl;
-      if (url != null) {
-        _showClipboardSuggestion(url, viewModel);
+    final draft = await _draft.load();
+    if (!mounted) return;
+    if (draft != null && draft.isNotEmpty) {
+      _setInput(draft);
+      return;
+    }
+
+    await _fetchWaiting();
+    if (!mounted || _inputController.text.isNotEmpty) return;
+    await viewModel.checkClipboardForUrl();
+    if (!mounted) return;
+    final url = viewModel.clipboardUrl;
+    if (url != null) _showClipboardSuggestion(url, viewModel);
+  }
+
+  void _onConnectionMaybeChanged() {
+    final online = _linkViewModel!.isOnline;
+    if (online && !_wasOnline) {
+      if (ModalRoute.of(context)?.isCurrent ?? true) {
+        unawaited(_fetchWaiting());
+      } else {
+        _missedFetch = true;
       }
-    });
+    }
+    _wasOnline = online;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Runs again when a screen or dialog over the box closes.
+    if ((ModalRoute.of(context)?.isCurrent ?? true) && _missedFetch) {
+      _missedFetch = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fetchWaiting());
+    }
+  }
+
+  /// Starts the oldest waiting link when the box is idle and has a network.
+  Future<void> _fetchWaiting() async {
+    bool idle() =>
+        mounted &&
+        _linkViewModel!.isOnline &&
+        !_linkViewModel!.isImporting &&
+        _inputController.text.isEmpty &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+    if (_fetching || !idle()) return;
+    _fetching = true;
+    try {
+      final link = await _waiting.next();
+      if (link == null || !idle() || !mounted) return;
+      await _import(context, waiting: link);
+    } finally {
+      _fetching = false;
+    }
   }
 
   @override
   void dispose() {
+    _linkViewModel?.removeListener(_onConnectionMaybeChanged);
+    _textViewModel?.removeListener(_rebuild);
+    _textViewModel?.dispose();
+    _waiting.dispose();
+    _draft.dispose();
     _inputController.dispose();
     _focusNode.dispose();
     super.dispose();
   }
 
+  void _setInput(String text) {
+    _inputController.text = text;
+    _linkViewModel!.updateInput(text);
+    _rebuild();
+  }
+
+  void _onChanged(String text) {
+    _linkViewModel!.updateInput(text);
+    _textViewModel?.clearError();
+    if (text.isEmpty) _dropHandover();
+    _draft.save(text);
+    _rebuild();
+  }
+
+  /// The link is in "Väntar" now, so the field and its draft let go of it.
+  void _forgetInput() {
+    _inputController.clear();
+    _dropHandover();
+    unawaited(_draft.clear());
+    _rebuild();
+  }
+
+  void _clear() {
+    _inputController.clear();
+    _dropHandover();
+    _textViewModel?.clearError();
+    _linkViewModel!.clearInput();
+    unawaited(_draft.clear());
+    _rebuild();
+  }
+
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<SmartImportViewModel>();
+    final parsing = _textViewModel?.isParsing ?? false;
+    final busy = viewModel.isImporting || parsing;
 
     return PopScope(
-      canPop: !viewModel.isImporting,
+      canPop: !busy,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && viewModel.isImporting) {
+        if (!didPop && busy) {
           SnackBarUtils.showWarning(
             context,
             context.l10n.importWaitForCompletion,
@@ -134,150 +286,181 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
       child: ButleryPage.undersida(
         title: context.l10n.importRecipeTitle,
         body:
-            _youTubeOutcome(context, viewModel) ??
+            LinkImportFlow.youTubeOutcome(
+              context,
+              viewModel,
+              onRetry: () => unawaited(_import(context)),
+            ) ??
             GestureDetector(
               onTap: () => FocusScope.of(context).unfocus(),
               behavior: HitTestBehavior.translucent,
               // Tapping outside a field closes the keyboard; it is not a control,
               // so a screen reader must not announce the whole page as one.
               excludeFromSemantics: true,
-              child: Padding(
-                padding: const EdgeInsets.all(AppDimensions.space16),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    return SingleChildScrollView(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: constraints.maxHeight,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                // Pending import retry banner
-                                if (viewModel.hasPendingImport &&
-                                    viewModel.isOnline)
-                                  PendingImportBanner(
-                                    onRetry: viewModel.retryPendingImport,
-                                    onDismiss: viewModel.dismissPendingImport,
-                                  ),
-
-                                // Input section
-                                ImportInputSection(
-                                  controller: _inputController,
-                                  focusNode: _focusNode,
-                                  viewModel: viewModel,
-                                  onChanged: viewModel.updateInput,
-                                ),
-
-                                // Platform badge
-                                if (viewModel.detection != null &&
-                                    viewModel.detection!.input.isNotEmpty) ...[
-                                  const SizedBox(
-                                    height: AppDimensions.space12,
-                                  ),
-                                  PlatformBadgeWidget(
-                                    detection: viewModel.detection,
-                                  ),
-                                ],
-
-                                // Progress indicator
-                                if (viewModel.isImporting ||
-                                    viewModel.phase ==
-                                        ImportPhase.complete) ...[
-                                  const SizedBox(
-                                    height: AppDimensions.space24,
-                                  ),
-                                  ImportProgressWidget(
-                                    currentStep: viewModel.currentStep,
-                                    message: viewModel.progressMessage,
-                                    analyzingLabel:
-                                        YouTubeLink.isYouTube(viewModel.input)
-                                        ? context
-                                              .l10n
-                                              .importStepReadingVideoText
-                                        : null,
-                                    isLoading: viewModel.isImporting,
-                                    isVisible: true,
-                                    elapsed: viewModel.isImporting
-                                        ? viewModel.elapsed
-                                        : null,
-                                    onCancel: viewModel.isImporting
-                                        ? viewModel.cancelImport
-                                        : null,
-                                  ),
-                                ],
-
-                                // Error message
-                                if (viewModel.error != null &&
-                                    viewModel.phase == ImportPhase.error) ...[
-                                  const SizedBox(
-                                    height: AppDimensions.space16,
-                                  ),
-                                  ImportErrorMessage(
-                                    message: viewModel.error!,
-                                    preserved: viewModel.failurePreserved,
-                                    routes: viewModel.failureRoutes,
-                                    onRoute: (route) =>
-                                        _openRoute(context, viewModel, route),
-                                  ),
-                                ],
-                              ],
-                            ),
-
-                            // Action buttons
-                            ImportActionSection(
-                              viewModel: viewModel,
-                              onImport: () => _handleImport(context, viewModel),
-                              onManualImport: () =>
-                                  _handleManualImport(context, viewModel),
-                              onPaste: () => _handlePaste(viewModel),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: _fields(context, viewModel, busy)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppDimensions.space16,
+                      AppDimensions.space8,
+                      AppDimensions.space16,
+                      AppDimensions.space16,
+                    ),
+                    child: ImportFooter(
+                      empty: _inputController.text.trim().isEmpty,
+                      busy: busy,
+                      canImport: _inputController.text.trim().isNotEmpty,
+                      onPaste: () => unawaited(_handlePaste(viewModel)),
+                      onImport: () => unawaited(_import(context)),
+                    ),
+                  ),
+                ],
               ),
             ),
       ),
     );
   }
 
-  /// The page a YouTube link that gave no recipe ends on, or null for every
-  /// other state.
-  Widget? _youTubeOutcome(
+  Widget _fields(
     BuildContext context,
     SmartImportViewModel viewModel,
+    bool busy,
   ) {
-    final videoUrl = viewModel.youTubeNeedingScreenshot;
-    if (videoUrl != null) {
-      return YouTubeScreenshotHelp(
-        videoUrl: videoUrl,
-        onPickScreenshot: () => _openPhotoImport(context, videoUrl: videoUrl),
-      );
-    }
-    return switch (viewModel.failureCode) {
-      ImportErrorCode.videoNotFound => YouTubeImportError.videoMissing(
-        onAction: () => Navigator.of(context).maybePop(),
-      ),
-      ImportErrorCode.youtubeUnavailable => YouTubeImportError.unavailable(
-        onAction: () => unawaited(_handleImport(context, viewModel)),
-      ),
-      _ => null,
-    };
+    const gap = SizedBox(height: AppDimensions.space16);
+    final empty = _inputController.text.isEmpty;
+    final textError = _textViewModel?.error;
+    return ListView(
+      padding: const EdgeInsets.all(AppDimensions.space16),
+      children: [
+        if (_sharedSource != null) ...[
+          SourceUrlDisplay(sourceUrl: _sharedSource!),
+          const SizedBox(height: AppDimensions.space8),
+        ],
+        if (_ocrConfidence != null) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ConfidenceIndicator(confidence: _ocrConfidence!),
+          ),
+          const SizedBox(height: AppDimensions.space8),
+        ],
+        ImportInputSection(
+          controller: _inputController,
+          focusNode: _focusNode,
+          enabled: !busy,
+          onChanged: _onChanged,
+          onClear: _clear,
+        ),
+        if (viewModel.isImporting ||
+            viewModel.phase == ImportPhase.complete) ...[
+          gap,
+          ImportProgressWidget(
+            currentStep: viewModel.currentStep,
+            message: viewModel.progressMessage,
+            analyzingLabel: YouTubeLink.isYouTube(viewModel.input)
+                ? context.l10n.importStepReadingVideoText
+                : null,
+            isLoading: viewModel.isImporting,
+            isVisible: true,
+            elapsed: viewModel.isImporting ? viewModel.elapsed : null,
+            onCancel: viewModel.isImporting ? viewModel.cancelImport : null,
+          ),
+        ],
+        if (viewModel.error != null &&
+            viewModel.phase == ImportPhase.error) ...[
+          gap,
+          ImportErrorMessage(
+            message: viewModel.error!,
+            preserved: viewModel.failurePreserved,
+            routes: viewModel.failureRoutes,
+            onRoute: (route) => LinkImportFlow.openRoute(
+              context,
+              route,
+              onPaste: () => unawaited(_handlePaste(viewModel)),
+            ),
+          ),
+        ],
+        if (textError != null) ...[
+          gap,
+          InlineError(
+            what: textError,
+            preserved: context.l10n.importFailurePreservedText,
+          ),
+        ],
+        if (empty && !busy) ...[
+          gap,
+          ImportQuickButtons(
+            onPhoto: () => _push(Routes.photoImport),
+            onVoice: () => _push(Routes.voiceImport),
+          ),
+          if (_waiting.links.isNotEmpty)
+            ImportWaitingSection(
+              links: _waiting.links,
+              online: viewModel.isOnline,
+              onOpen: (link) => unawaited(_import(context, waiting: link)),
+              onRemove: (link) => unawaited(_waiting.remove(link)),
+            ),
+          ImportMoreWaysSection(
+            onArchive: () => _push(Routes.importFromArchive),
+            onFile: () => _push(Routes.fileImport),
+          ),
+        ],
+      ],
+    );
   }
 
-  void _openPhotoImport(BuildContext context, {String? videoUrl}) => unawaited(
-    Navigator.of(context).pushReplacementNamed(
-      Routes.photoImport,
-      arguments: PhotoContinuesImportRouteArgs(sourceUrl: videoUrl),
-    ),
-  );
+  void _push(String route) => unawaited(Navigator.of(context).pushNamed(route));
+
+  /// Sends what is in the field, or the [waiting] link, the right way: a link
+  /// to the link import, recipe text to the text import.
+  Future<void> _import(
+    BuildContext context, {
+    String? waiting,
+    bool fromOutside = false,
+  }) async {
+    FocusScope.of(context).unfocus();
+    final viewModel = _linkViewModel!;
+    if (waiting != null) {
+      _dropHandover();
+      _setInput(waiting);
+    }
+    final input = _inputController.text.trim();
+    if (input.isEmpty) return;
+
+    // A photo's text is the recipe, whatever links it happens to hold.
+    final link = _fromPhoto ? null : importLinkIn(input);
+    if (link != null && link != input) _setInput(link);
+    // A recipe that opens with its link parses as an address too.
+    final addressOnly =
+        !_fromPhoto &&
+        viewModel.detection?.isUrl == true &&
+        !input.contains(RegExp(r'\s'));
+    if (link != null || addressOnly) {
+      final result = await viewModel.startImport();
+      if (!context.mounted) return;
+      await LinkImportFlow.handleResult(
+        context,
+        viewModel,
+        result,
+        onRead: _draft.clear,
+        onSavedForLater: _forgetInput,
+      );
+      return;
+    }
+
+    final source = _sharedSource ?? firstLinkIn(input);
+    _text.textIsFromPhoto = _fromPhoto;
+    _text.updateTextAndSource(input, sourceUrl: source);
+    // The view model outlives a text, so an earlier source must not stay.
+    if (source == null) _text.setSourceUrl(null);
+    await PastedTextImport.run(
+      context,
+      _text,
+      confirmNonRecipe: !fromOutside,
+      onParsed: _draft.clear,
+    );
+  }
 
   void _showClipboardSuggestion(String url, SmartImportViewModel viewModel) {
     SnackBarUtils.showInfo(
@@ -286,236 +469,20 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
       actionLabel: context.l10n.importClipboardUseUrl,
       onAction: () {
         if (!mounted) return;
-        _inputController.text = url;
-        viewModel.updateInput(url);
+        _dropHandover();
+        _setInput(url);
         viewModel.clearClipboardSuggestion();
       },
       duration: SnackBarConfig.normalDuration,
     );
   }
 
-  /// P5-U06: the error's other ways to the same recipe
-  void _openRoute(
-    BuildContext context,
-    SmartImportViewModel viewModel,
-    ImportRoute route,
-  ) {
-    switch (route) {
-      case ImportRoute.photo:
-        unawaited(Navigator.pushNamed(context, Routes.photoImport));
-      case ImportRoute.pasteText:
-        unawaited(_handlePaste(viewModel));
-      case ImportRoute.manual:
-        unawaited(Navigator.pushNamed(context, Routes.manualEntry));
-    }
-  }
-
   Future<void> _handlePaste(SmartImportViewModel viewModel) async {
     final clipboardData = await Clipboard.getData(Clipboard.kTextPlain);
-    if (clipboardData?.text != null) {
-      _inputController.text = clipboardData!.text!;
-      viewModel.updateInput(clipboardData.text!);
-    }
-  }
-
-  Future<void> _handleImport(
-    BuildContext context,
-    SmartImportViewModel viewModel,
-  ) async {
-    FocusScope.of(context).unfocus();
-
-    final result = await viewModel.startImport();
-    if (!context.mounted) return;
-    await _handleResult(context, viewModel, result);
-  }
-
-  Future<void> _handleResult(
-    BuildContext context,
-    SmartImportViewModel viewModel,
-    SmartImportResult result,
-  ) async {
-    switch (result) {
-      case ImportSucceeded(:final recipe, :final relatedNames):
-        await ImportResultHandler.openInEditor(
-          context,
-          recipe,
-          relatedNames: relatedNames,
-        );
-
-      case ImportSucceededMultiple(:final recipes):
-        await ImportResultHandler.pickAndSaveMultiple(
-          context,
-          viewModel,
-          recipes,
-        );
-
-      case ImportNeedsUserHelp():
-        await _showAssistedImportDialog(context, viewModel, result);
-
-      case ImportAiNotRead(:final reason):
-        final readWithAi = await askAboutAiReading(context, reason);
-        if (!context.mounted) return;
-        final next = readWithAi
-            ? await viewModel.readWithAi()
-            : await viewModel.goOnWithoutAi();
-        if (!context.mounted) return;
-        await _handleResult(context, viewModel, next);
-
-      case ImportRateLimited(:final rateLimitResult):
-        await _showRateLimitDialog(context, viewModel, rateLimitResult);
-
-      case ImportFailed():
-        // Error is shown in UI — no additional action needed
-        break;
-    }
-  }
-
-  Future<void> _handleManualImport(
-    BuildContext context,
-    SmartImportViewModel viewModel,
-  ) async {
-    if (!viewModel.canImport) return;
-
-    final isUrl = viewModel.detection?.isUrl == true;
-    final recipe = await showAssistedImportDialog(
-      context: context,
-      extractedText: viewModel.input,
-      sourceUrl: isUrl ? viewModel.input : null,
-      source: isUrl ? ImportSource.url : ImportSource.text,
-    );
-
-    if (!context.mounted || recipe == null) return;
-    await _saveAssisted(context, viewModel, recipe);
-  }
-
-  Future<void> _showAssistedImportDialog(
-    BuildContext context,
-    SmartImportViewModel viewModel,
-    ImportNeedsUserHelp helpResult,
-  ) async {
-    // The page itself shows how: [_youTubeOutcome].
-    if (viewModel.youTubeNeedingScreenshot != null) return;
-
-    // With no text there is nothing to finish by hand, whatever the reason.
-    if (helpResult.needsScreenshot || helpResult.extractedText.trim().isEmpty) {
-      await _showNeedsScreenshotDialog(context, helpResult);
-      return;
-    }
-
-    final recipe = await showAssistedImportDialog(
-      context: context,
-      extractedText: helpResult.extractedText,
-      suggestedTitle: helpResult.suggestedTitle,
-      thumbnailUrl: helpResult.thumbnailUrl,
-      sourceUrl: helpResult.sourceUrl,
-      // The needs-help fallback fires from the URL/video/social pipeline: a
-      // present sourceUrl means a URL-origin import; its absence means the
-      // extracted text came from a non-URL strategy (e.g. pasted text).
-      source: helpResult.sourceUrl != null
-          ? ImportSource.url
-          : ImportSource.text,
-      preDetectedIngredientLines: helpResult.likelyIngredientLines,
-    );
-
-    if (!context.mounted || recipe == null) return;
-    await _saveAssisted(context, viewModel, recipe);
-  }
-
-  /// Saves an assisted import. A refused save is a failure snackbar whose
-  /// Försök igen saves the same recipe again (P5-U06;
-  /// content-style-guide.md:87-97).
-  Future<void> _saveAssisted(
-    BuildContext context,
-    SmartImportViewModel viewModel,
-    Recipe recipe, {
-    bool askAboutDuplicate = true,
-  }) async {
-    // Asked before the save, after which the recipe would match itself.
-    if (askAboutDuplicate &&
-        !await ImportResultHandler.checkForDuplicates(context, recipe)) {
-      return;
-    }
-    if (!context.mounted) return;
-    final result = await viewModel.handleAssistedRecipe(recipe);
-    if (!context.mounted) return;
-    switch (result) {
-      case ImportSucceeded(:final recipe):
-        ImportResultHandler.navigateToRecipeEditor(context, recipe);
-      case ImportFailed(:final message):
-        SnackBarUtils.showFailure(
-          context,
-          what: message,
-          action: FailureAction.retry(
-            () => unawaited(
-              _saveAssisted(
-                context,
-                viewModel,
-                recipe,
-                askAboutDuplicate: false,
-              ),
-            ),
-          ),
-        );
-      case ImportNeedsUserHelp() ||
-          ImportAiNotRead() ||
-          ImportRateLimited() ||
-          ImportSucceededMultiple():
-        break;
-    }
-  }
-
-  Future<void> _showNeedsScreenshotDialog(
-    BuildContext context,
-    ImportNeedsUserHelp helpResult,
-  ) async {
-    final action = await showButleryDialog<String>(
-      context: context,
-      builder: (dialogContext) => ButleryDialog.confirm(
-        title: context.l10n.importPostNoRecipe,
-        message: context.l10n.importPostNoRecipeDescription,
-        primaryLabel: context.l10n.importPhotoImport,
-        primaryIcon: ButleryIcons.camera,
-        onPrimary: () => Navigator.of(dialogContext).pop('photo'),
-      ),
-    );
-
-    if (!context.mounted || action != 'photo') return;
-
-    _openPhotoImport(context);
-  }
-
-  Future<void> _showRateLimitDialog(
-    BuildContext context,
-    SmartImportViewModel viewModel,
-    rateLimitResult,
-  ) async {
-    final action = await RateLimitDialog.show(
-      context,
-      rateLimitResult: rateLimitResult,
-      onTryWithoutAi: () {},
-      onManualImport: () {},
-    );
-
-    if (!context.mounted || action == null) return;
-
-    switch (action) {
-      case FallbackAction.skipLlm:
-        final result = await viewModel.retryWithoutLlm();
-        if (context.mounted && result is ImportSucceeded) {
-          await ImportResultHandler.openInEditor(
-            context,
-            result.recipe,
-            relatedNames: result.relatedNames,
-          );
-        }
-
-      case FallbackAction.useUserAssisted:
-        await _handleManualImport(context, viewModel);
-
-      case FallbackAction.retryLater:
-      case FallbackAction.useCache:
-        // User chose to retry later or use cache — nothing to do
-        break;
-    }
+    final text = clipboardData?.text;
+    if (!mounted || text == null) return;
+    _dropHandover();
+    _setInput(text);
+    _draft.save(text);
   }
 }

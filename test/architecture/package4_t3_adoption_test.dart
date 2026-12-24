@@ -40,7 +40,6 @@ const _topBarFiles = [
   'lib/widgets/menu/group_weekly_menu_widget.dart',
   'lib/views/smart_import_view.dart',
   'lib/views/file_import_view.dart',
-  'lib/views/fran_sociala_medier_view.dart',
   'lib/views/importera_fran_arkiv_view.dart',
   'lib/widgets/import/batch_import_preview.dart',
   'lib/views/family/min_familj_view.dart',

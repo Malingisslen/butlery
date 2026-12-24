@@ -151,3 +151,4 @@
   Assert the side-effect call, not only the written fields.
 
 - **A "cancel aborts the request" test needs a `BaseClient` that answers only when `(request as http.Abortable).abortTrigger` completes**, asserted not aborted BEFORE the cancel and aborted after; send it through `PinnedHttpClient(inner:)` so the production wrapper is in the path (BUT-2484).
+- **A device list keyed by account reads EMPTY under the default `AutoSaveManager.defaultOwnerIdProvider`** (it answers nobody), so "nothing waiting, nothing fetched" passes vacuously. Set the provider (or inject `currentUserId`) and restore it (BUT-2484).

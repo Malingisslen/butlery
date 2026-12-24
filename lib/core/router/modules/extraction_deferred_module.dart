@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/router/deferred_module_loader.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/photo_part_route.dart';
-import 'package:butlery/core/router/shared_import_route.dart';
 
 // Deferred imports for extraction views
 import 'package:butlery/views/smart_import_view.dart' deferred as smart_import;
@@ -57,12 +56,7 @@ class ExtractionDeferredModule implements DeferredModule {
     switch (routeName) {
       case Routes.smartImport:
         final arguments = settings.arguments;
-        return switch (arguments) {
-          SmartImportRouteArgs(:final url, :final autoStart) =>
-            smart_import.SmartImportView(initialUrl: url, autoStart: autoStart),
-          String() => smart_import.SmartImportView(initialUrl: arguments),
-          _ => smart_import.SmartImportView(),
-        };
+        return smart_import.SmartImportView.fromRouteArguments(arguments);
 
       case Routes.photoImport:
         // BUT-941: a List<String> argument is photo paths shared into the app

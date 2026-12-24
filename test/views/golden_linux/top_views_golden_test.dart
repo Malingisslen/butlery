@@ -30,7 +30,6 @@ class _TopView {
 const _views = <_TopView>[
   _TopView('faq', hostKey: 'FaqView'),
   _TopView('importera_fil', hostKey: 'FileImportView'),
-  _TopView('fran_sociala_medier', hostKey: 'FranSocialaMedierView'),
   _TopView('importera_fran_arkiv', hostKey: 'ImporteraFranArkivView'),
   _TopView('egna_taggar', hostKey: 'PersonalTagsView'),
   _TopView('importera_foto', hostKey: 'PhotoImportView'),

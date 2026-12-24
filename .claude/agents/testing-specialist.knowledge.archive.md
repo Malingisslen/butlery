@@ -40398,3 +40398,6 @@ Harness `test/corpus/url_import_baseline_test.dart`, 48 Swedish saved pages: 25 
 truncated steps, HTML tags in steps); one page's title is NFD. Wiring: `RecipeParserService(cache: Fake
 LocalRecipeCache, siteConfigRepository: SiteConfigRepository(firestore: FakeFirebaseFirestore()))`,
 `TestWidgetsFlutterBinding` so the CRF asset loads; assert `strategy.hasCrf` or the run measures regex.
+
+### 2026-12-24 — BUT-2484 import box: account-keyed device list in widget tests
+Trigger: writing tests for the "Väntar" list (`WaitingLinksStore`). Its default owner comes from `AutoSaveManager.defaultOwnerIdProvider`, which answers nobody until the app sets it, so `load()` returns an empty list. `test/widget/views/import_box_support.dart` (`setUpImportBox(ownerId:)`) sets and restores it.

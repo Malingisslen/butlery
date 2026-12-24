@@ -13,6 +13,7 @@ import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/router/manual_entry_route.dart';
 import 'package:butlery/core/router/photo_part_route.dart';
+import 'package:butlery/core/router/shared_import_route.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -26,7 +27,7 @@ import 'package:butlery/viewmodels/photo_import/photo_import_draft.dart';
 import 'package:butlery/viewmodels/photo_import/photo_import_ai_offer_mixin.dart';
 import 'package:butlery/viewmodels/photo_import_viewmodel.dart';
 import 'package:butlery/viewmodels/text_import_viewmodel.dart';
-import 'package:butlery/views/fran_sociala_medier_view.dart';
+import 'package:butlery/views/smart_import_view.dart';
 import 'package:butlery/views/photo_import_view.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -328,9 +329,11 @@ void main() {
     await pressProceed(tester, const []);
 
     expect(pushed, hasLength(1));
-    expect(pushed.single.name, Routes.fromSocialMedia);
-    final args = pushed.single.arguments! as Map<String, Object?>;
-    expect(args['text'], '1. Blanda allt.\nGrädda i ugnen.');
+    expect(pushed.single.name, Routes.smartImport);
+    final args = pushed.single.arguments! as SmartImportRouteArgs;
+    expect(args.text, '1. Blanda allt.\nGrädda i ugnen.');
+    // The box carries on the photo's import and reads the text as the photo's.
+    expect(args.continuesImport, isTrue);
     verifyNever(() => bridge.bindToAll(any()));
     verifyNever(() => textVm.parseText());
   });
@@ -437,8 +440,8 @@ void main() {
       (tester) async {
         await pressProceed(tester, const [], view: ofVideo);
 
-        expect(pushed.single.name, Routes.fromSocialMedia);
-        final screen = FranSocialaMedierView.fromRouteArguments(
+        expect(pushed.single.name, Routes.smartImport);
+        final screen = SmartImportView.fromRouteArguments(
           pushed.single.arguments,
         );
         expect(screen.sourceUrl, video);

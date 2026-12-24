@@ -29,9 +29,6 @@ class Routes {
   /// Manual recipe creation route. URL value kept (BUT-967).
   static const String manualEntry = '/skrivSjalv';
 
-  /// Social media import route. URL value kept (BUT-967).
-  static const String fromSocialMedia = '/franSocialaMedier';
-
   /// Archive import route. URL value kept (BUT-967).
   static const String importFromArchive = '/importFranArkiv';
 
@@ -135,7 +132,6 @@ class Routes {
     photoImport,
     voiceImport,
     manualEntry,
-    fromSocialMedia,
     importFromArchive,
     smartImport,
     fileImport,
@@ -187,7 +183,6 @@ class Routes {
     photoImport,
     voiceImport,
     manualEntry,
-    fromSocialMedia,
     importFromArchive,
     smartImport,
     fileImport,
@@ -292,7 +287,6 @@ class Routes {
     photoImport,
     voiceImport,
     manualEntry,
-    fromSocialMedia,
     importFromArchive,
     smartImport,
     fileImport,
@@ -385,7 +379,6 @@ class Routes {
       photoImport,
       voiceImport,
       manualEntry,
-      fromSocialMedia,
       importFromArchive,
       recipeDetail,
       editRecipe,

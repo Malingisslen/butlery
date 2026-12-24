@@ -1,8 +1,7 @@
-/// Pins behaviours of the text-import view that a move onto shared
-/// components must not change: the "does not look like a recipe" confirm
-/// only lets the import through on the primary choice, the paste field
-/// stops at 10000 characters, and a pasted link imports the way Smart import
-/// does.
+/// Recipe text in the import box: the "does not look like a recipe" confirm
+/// only lets the import through on the primary choice, the field stops at
+/// 10000 characters, a link goes to the link import, and the duplicate and AI
+/// questions come before anything is opened.
 library;
 
 import 'dart:typed_data';
@@ -13,46 +12,33 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/constants/routes.dart';
-import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/router/shared_import_route.dart';
-import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe/heirloom_draft.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/heirloom_bridge.dart';
 import 'package:butlery/services/import/heirloom_uploader.dart';
-import 'package:butlery/models/user_allergen_preferences.dart';
-import 'package:butlery/services/unified/unified_recipe_service.dart';
-import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
-import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/text_import_viewmodel.dart';
-import 'package:butlery/views/fran_sociala_medier_view.dart';
+import 'package:butlery/views/smart_import_view.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../test_support/base_unit_test.dart';
-
-class _MockTextImportViewModel extends Mock implements TextImportViewModel {}
+import 'import_box_support.dart';
 
 class _MockHeirloomUploader extends Mock implements HeirloomUploader {}
 
-class _MockUserService extends Mock implements UserService {}
-
 const _kTextKey = 'text_import_draft_v1';
 const _notARecipe = 'hej';
-
-Widget _wrap(Widget child) => MaterialApp(
-  theme: AppTheme.lightTheme,
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  locale: const Locale('sv'),
-  home: child,
-);
+const _recipeText = 'Pannkakor\n3 dl mjöl\n6 dl mjölk\nVispa och stek.';
 
 void main() {
-  late _MockTextImportViewModel mockVm;
+  late MockTextImportViewModel mockVm;
+  late MockBoxImportManager importManager;
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -60,72 +46,46 @@ void main() {
   });
 
   setUp(() async {
-    await TestServiceLocator.initialize();
-    production.ServiceLocator.initialize(DIContainer());
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    mockVm = _MockTextImportViewModel();
-    when(() => mockVm.canParse).thenReturn(true);
-    when(() => mockVm.error).thenReturn(null);
-    when(() => mockVm.hasError).thenReturn(false);
-    when(() => mockVm.inputText).thenReturn(_notARecipe);
-    when(() => mockVm.isParsing).thenReturn(false);
-    when(() => mockVm.parsedRecipe).thenReturn(null);
-    when(() => mockVm.sourceUrl).thenReturn(null);
-    when(() => mockVm.hasMultipleParsedRecipes).thenReturn(false);
-    when(() => mockVm.updateInputText(any())).thenReturn(null);
-    when(() => mockVm.parseText()).thenAnswer((_) async => false);
+    importManager = await setUpImportBox();
+    mockVm = textImportMock(inputText: _notARecipe);
     TestServiceLocator.registerMock<TextImportViewModel>(mockVm);
   });
 
-  tearDown(() async {
-    await TestServiceLocator.reset();
-  });
+  tearDown(tearDownImportBox);
 
   tearDownAll(() async {
     await BaseUnitTest.teardownUnit();
   });
 
+  Future<AppLocalizations> importText(
+    WidgetTester tester,
+    String text, {
+    List<RouteSettings>? pushed,
+  }) async {
+    await pumpImportBox(
+      tester,
+      SmartImportView(initialText: text),
+      pushed: pushed,
+    );
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(SmartImportView)),
+    );
+    await tester.tap(find.byKey(importButton));
+    await tester.pumpAndSettle();
+    return l10n;
+  }
+
   group('a pasted recipe the user already has', () {
-    const text = 'Pannkakor\n3 dl mjöl\n6 dl mjölk\nVispa och stek.';
     late List<RouteSettings> pushed;
     late Recipe parsed;
 
     setUp(() {
       pushed = [];
       parsed = RecipeFactory.build(title: 'Pannkakor');
-      when(() => mockVm.inputText).thenReturn(text);
+      when(() => mockVm.inputText).thenReturn(_recipeText);
       when(() => mockVm.parseText()).thenAnswer((_) async => true);
       when(() => mockVm.parsedRecipe).thenReturn(parsed);
-      when(() => mockVm.relatedRecipeNames).thenReturn(const []);
-      final userService = _MockUserService();
-      when(
-        () => userService.allergenPreferences,
-      ).thenReturn(UserAllergenPreferences.defaults);
-      TestServiceLocator.registerMock<UserService>(userService);
     });
-
-    Future<AppLocalizations> fetch(WidgetTester tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: const Locale('sv'),
-          home: const FranSocialaMedierView(),
-          onGenerateRoute: (settings) {
-            pushed.add(settings);
-            return MaterialPageRoute<void>(builder: (_) => const SizedBox());
-          },
-        ),
-      );
-      await tester.pumpAndSettle();
-      final l10n = AppLocalizations.of(
-        tester.element(find.byType(FranSocialaMedierView)),
-      );
-      await tester.tap(find.text(l10n.importFetchRecipe));
-      await tester.pumpAndSettle();
-      return l10n;
-    }
 
     void alreadyStored() {
       final service =
@@ -140,7 +100,7 @@ void main() {
       tester,
     ) async {
       alreadyStored();
-      final l10n = await fetch(tester);
+      final l10n = await importText(tester, _recipeText, pushed: pushed);
 
       expect(find.text(l10n.duplicateMergeSaveAsNew), findsOneWidget);
       expect(pushed, isEmpty);
@@ -174,7 +134,7 @@ void main() {
               as MockUnifiedRecipeService;
       when(() => service.updateRecipe(any())).thenAnswer((_) async => true);
       when(() => service.deleteSourceText(any())).thenAnswer((_) async => true);
-      final l10n = await fetch(tester);
+      final l10n = await importText(tester, _recipeText, pushed: pushed);
 
       await tester.tap(find.text(l10n.duplicateMergeReplaceWithNew));
       await tester.pumpAndSettle();
@@ -190,7 +150,7 @@ void main() {
     testWidgets('without a match the form opens with no question', (
       tester,
     ) async {
-      final l10n = await fetch(tester);
+      final l10n = await importText(tester, _recipeText, pushed: pushed);
 
       expect(find.text(l10n.duplicateMergeSaveAsNew), findsNothing);
       expect(pushed.single.name, Routes.manualEntry);
@@ -201,13 +161,7 @@ void main() {
     late AppLocalizations l10n;
 
     Future<void> openConfirm(WidgetTester tester) async {
-      await tester.pumpWidget(_wrap(const FranSocialaMedierView()));
-      await tester.pumpAndSettle();
-      l10n = AppLocalizations.of(
-        tester.element(find.byType(FranSocialaMedierView)),
-      );
-      await tester.tap(find.text(l10n.importFetchRecipe));
-      await tester.pumpAndSettle();
+      l10n = await importText(tester, _notARecipe);
       expect(find.text(l10n.importNotRecipeTitle), findsOneWidget);
     }
 
@@ -231,54 +185,39 @@ void main() {
     });
   });
 
-  testWidgets('the paste field stops at 10000 characters', (tester) async {
-    await tester.pumpWidget(_wrap(const FranSocialaMedierView()));
+  testWidgets('the field stops at 10000 characters', (tester) async {
+    await pumpImportBox(tester, const SmartImportView());
+
+    await tester.enterText(find.byType(TextField), 'a' * 10050);
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).first, 'a' * 10050);
-    await tester.pumpAndSettle();
-
+    expect(fieldText(tester).length, 10000);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(_kTextKey)?.length, 10000);
   });
 
-  testWidgets('a pasted social link goes to Smart import, not the text '
+  testWidgets('a pasted social link goes to the link import, not the text '
       'parser', (tester) async {
     const link = 'https://www.tiktok.com/@kock/video/7300000000000000000';
-    when(() => mockVm.inputText).thenReturn(link);
-    Object? pushedArgs;
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.lightTheme,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('sv'),
-        home: const FranSocialaMedierView(),
-        onGenerateRoute: (settings) {
-          if (settings.name != Routes.smartImport) return null;
-          pushedArgs = settings.arguments;
-          return MaterialPageRoute<void>(builder: (_) => const SizedBox());
-        },
-      ),
-    );
-    await tester.pumpAndSettle();
-    final l10n = AppLocalizations.of(
-      tester.element(find.byType(FranSocialaMedierView)),
-    );
+    when(
+      () =>
+          importManager.autoImport(link, onProgress: any(named: 'onProgress')),
+    ).thenAnswer((_) async => ImportManagerResult.failure('nej'));
 
-    await tester.tap(find.text(l10n.importFetchRecipe));
-    await tester.pumpAndSettle();
+    await importText(tester, link);
 
+    verify(
+      () =>
+          importManager.autoImport(link, onProgress: any(named: 'onProgress')),
+    ).called(1);
     verifyNever(() => mockVm.parseText());
-    expect((pushedArgs as SmartImportRouteArgs?)?.url, link);
   });
 
   testWidgets('a text that needs AI asks, and a yes reads it again', (
     tester,
   ) async {
-    const text = 'Pannkakor\n3 dl mjöl\n6 dl mjölk\nVispa och stek.';
     AiNotRead? reason;
-    when(() => mockVm.inputText).thenReturn(text);
+    when(() => mockVm.inputText).thenReturn(_recipeText);
     when(() => mockVm.aiNotRead).thenAnswer((_) => reason);
     when(() => mockVm.parseText()).thenAnswer((_) async {
       reason = AiNotRead.consentMissing;
@@ -288,10 +227,7 @@ void main() {
       reason = null;
       return false;
     });
-    await tester.pumpWidget(_wrap(const FranSocialaMedierView()));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Hämta receptet'));
-    await tester.pumpAndSettle();
+    await importText(tester, _recipeText);
 
     await tester.tap(find.text('Ja, läs texten'));
     await tester.pumpAndSettle();
@@ -304,12 +240,6 @@ void main() {
   testWidgets('a shared text asks on arrival, and a no keeps what the rules '
       'read', (tester) async {
     AiNotRead? reason;
-    when(
-      () => mockVm.updateTextAndSource(
-        any(),
-        sourceUrl: any(named: 'sourceUrl'),
-      ),
-    ).thenReturn(null);
     when(() => mockVm.aiNotRead).thenAnswer((_) => reason);
     when(() => mockVm.parseText()).thenAnswer((_) async {
       reason = AiNotRead.consentMissing;
@@ -319,17 +249,15 @@ void main() {
       reason = null;
       return true;
     });
-    await tester.pumpWidget(
-      _wrap(
-        FranSocialaMedierView.fromRouteArguments(
-          const SharedTextImportArgs(
-            'Pannkakor och mjölk',
-            sourceUrl: 'https://exempel.se/r',
-          ),
+    await pumpImportBox(
+      tester,
+      SmartImportView.fromRouteArguments(
+        const SmartImportRouteArgs(
+          'Pannkakor och mjölk',
+          sourceUrl: 'https://exempel.se/r',
         ),
       ),
     );
-    await tester.pumpAndSettle();
     expect(find.text('Vill du att AI läser texten?'), findsOneWidget);
 
     await tester.tap(find.text('Nej tack'));
@@ -342,25 +270,19 @@ void main() {
   testWidgets(
     'a shared recipe text keeps the link it came with as its source',
     (tester) async {
-      const text = 'Pannkakor\n3 dl mjöl\n6 dl mjölk\nVispa och stek.';
       const link = 'https://www.ica.se/recept/pannkakor-1/';
-      when(
-        () => mockVm.updateTextAndSource(
-          any(),
-          sourceUrl: any(named: 'sourceUrl'),
-        ),
-      ).thenReturn(null);
 
-      await tester.pumpWidget(
-        _wrap(
-          FranSocialaMedierView.fromRouteArguments(
-            const SharedTextImportArgs(text, sourceUrl: link),
-          ),
+      await pumpImportBox(
+        tester,
+        SmartImportView.fromRouteArguments(
+          const SmartImportRouteArgs(_recipeText, sourceUrl: link),
         ),
       );
-      await tester.pumpAndSettle();
 
-      verify(() => mockVm.updateTextAndSource(text, sourceUrl: link)).called(1);
+      expect(find.textContaining('ica.se'), findsWidgets);
+      verify(
+        () => mockVm.updateTextAndSource(_recipeText, sourceUrl: link),
+      ).called(1);
       verify(() => mockVm.parseText()).called(1);
     },
   );
