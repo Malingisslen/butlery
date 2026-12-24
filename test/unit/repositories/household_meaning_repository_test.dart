@@ -6,6 +6,7 @@ import 'package:butlery/models/household.dart';
 import 'package:butlery/models/ingredient_meanings.dart';
 import 'package:butlery/repositories/firebase/firebase_household_meaning_repository.dart';
 import 'package:butlery/repositories/interfaces/household_meaning_repository.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,6 +17,19 @@ const _viewer = 'user-viewer';
 const _admin = 'user-admin';
 const _stranger = 'user-stranger';
 const _hid = 'hh-1';
+
+/// A server that answers every transaction with [code].
+class _FailingFirestore extends FakeFirebaseFirestore {
+  _FailingFirestore(this.code);
+  final String code;
+
+  @override
+  Future<T> runTransaction<T>(
+    TransactionHandler<T> transactionHandler, {
+    Duration timeout = const Duration(seconds: 30),
+    int maxAttempts = 5,
+  }) async => throw FirebaseException(plugin: 'cloud_firestore', code: code);
+}
 
 FirebaseHouseholdMeaningRepository _repo(
   FakeFirebaseFirestore fs,
@@ -133,6 +147,22 @@ void main() {
     );
     await repo.setMeaning(householdId: _hid, key: 'k0', ingredientId: 'salt');
     expect(((await doc())['ingredientMeanings'] as Map)['k0'], 'salt');
+  });
+
+  test('what the server answers decides the reason given', () async {
+    for (final (code, reason) in [
+      ('permission-denied', HouseholdMeaningFailure.refused),
+      ('unavailable', HouseholdMeaningFailure.offline),
+      ('aborted', HouseholdMeaningFailure.unknown),
+    ]) {
+      await expectLater(
+        _repo(
+          _FailingFirestore(code),
+          _admin,
+        ).setMeaning(householdId: _hid, key: 'zhoug', ingredientId: 'onion'),
+        _fails(reason),
+      );
+    }
   });
 
   test('a key or id the rules would refuse is never sent', () async {

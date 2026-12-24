@@ -4,6 +4,7 @@
 library;
 
 import 'package:butlery/models/recipe/embedded_part.dart';
+import 'package:butlery/models/tagging/household_tag_result.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/condition_operator.dart';
 import 'package:butlery/models/tagging/condition_type.dart';
@@ -332,6 +333,24 @@ void main() {
       expect(r.tagResult!.household, isNotNull);
       expect(r.tagResult!.household!.coverage, lessThan(1));
       expect(await read(rows, ids, 'mjölk'), TriState.unknown);
+    });
+
+    test('a stored FREE with a name still unknown is not free', () async {
+      const ids = {'zhoug': 'koriander'};
+      await readAs(ids);
+      final r = await tagged(['2 msk zhoug', '1 lök'], ids);
+      Recipe covering(double coverage) => r.copyWith(
+        tagResult: r.tagResult!.copyWith(
+          household: HouseholdTagResult(
+            answers: r.tagResult!.household!.answers,
+            coverage: coverage,
+            allergenStatus: const {'mjölk': TriState.free},
+            dietaryStatus: const {},
+          ),
+        ),
+      );
+      expect(effective(covering(1), 'mjölk'), TriState.free);
+      expect(effective(covering(0.5), 'mjölk'), TriState.unknown);
     });
 
     test('a choice line elsewhere keeps its own doubt', () async {

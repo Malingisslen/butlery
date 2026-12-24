@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:butlery/models/household.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/household_tag_result.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/repositories/firebase/firebase_ingredient_repository.dart';
@@ -364,6 +365,61 @@ void main() {
       expect(service.currentStamp('zhoug'), isNull);
     });
 
+    test('no answers: tagging does not wait for the registry', () async {
+      await households([_home({})]);
+      final gate = Completer<void>();
+      registry.onRead = () => gate.future;
+      // A lookup for an answer that is then taken away is left hanging.
+      repository.streams['malin']!.add([
+        _home({'zhoug': 'koriander'}),
+      ]);
+      await pumpEventQueue();
+      repository.streams['malin']!.add([_home({})]);
+      await pumpEventQueue();
+
+      Map<String, IngredientData>? given;
+      final asked = service.meaningsForTagging().then((m) => given = m);
+      await pumpEventQueue();
+      expect(given, isEmpty);
+
+      gate.complete();
+      await asked;
+      await settle();
+    });
+
+    test('a new home before the first read does not count as read', () async {
+      final stored = (await tag(_recipe('r', ['1 dl zhoug']))).tagResult!;
+      final r = _recipe('r', ['1 dl zhoug']).copyWith(
+        tagResult: stored.copyWith(
+          household: const HouseholdTagResult(
+            answers: {'zhoug': 'koriander#1'},
+            coverage: 1,
+            allergenStatus: {},
+            dietaryStatus: {},
+          ),
+        ),
+      );
+      final fresh = HouseholdMeaningService(
+        repository: repository,
+        ingredients: registry,
+        homeHouseholdFor: (_) => homeId,
+        ensureHousehold: (_) async => 'new-home',
+        currentUserId: () => uid,
+        accountChanges: const Stream.empty(),
+        lookup: () => lookup,
+        tagging: () => tagging,
+        ownRecipes: () => own,
+        saveRecipe: (_) async {},
+      );
+      await fresh.initialize();
+      addTearDown(fresh.dispose);
+
+      fresh.homeHouseholdChanged();
+      await pumpEventQueue();
+
+      expect(await fresh.answersDiffer(r), isFalse);
+    });
+
     test('a change is announced to the views', () async {
       var told = 0;
       void listener() => told++;
@@ -408,6 +464,43 @@ void main() {
       await households([_home({})]);
       expect(await check(after), isTrue);
       expect(await check(await tag(after)), isFalse);
+    });
+  });
+
+  group('nothing to compare is not a difference', () {
+    test('a recipe that was never tagged is not retagged', () async {
+      await households([_home({})]);
+      own = [
+        _recipe('untagged', ['1 dl zhoug']),
+      ];
+      expect(
+        await service.saveAnswer(rawLine: 'zhoug', ingredientId: 'koriander'),
+        0,
+      );
+      expect(tagging.asked, isEmpty);
+      expect(await service.answersDiffer(own.single), isFalse);
+    });
+
+    test('nobody signed in', () async {
+      await households([_home({})]);
+      final r = await tag(_recipe('r', ['1 dl zhoug']));
+      await households([
+        _home({'zhoug': 'koriander'}),
+      ]);
+      expect(await service.answersDiffer(r), isTrue);
+      uid = null;
+      expect(await service.answersDiffer(r), isFalse);
+    });
+
+    test('a recipe tagged with every name known is not parsed', () async {
+      final tags = (await tag(_recipe('r', ['1 dl zhoug']))).tagResult!;
+      final r = _recipe('r', [
+        '1 dl zhoug',
+      ]).copyWith(tagResult: tags.copyWith(unknownIngredients: const []));
+      await households([
+        _home({'zhoug': 'koriander'}),
+      ]);
+      expect(await service.answersDiffer(r), isFalse);
     });
   });
 
@@ -593,6 +686,25 @@ void main() {
       );
       expect(created, isEmpty);
     });
+  });
+
+  test('other members\' answers share one budget for retagging', () async {
+    await households([_home({})]);
+    own = [
+      for (final name in ['zhoug', 'mirepoix'])
+        for (var i = 0; i < 60; i++)
+          await tag(_recipe('$name$i', ['1 dl $name'])),
+    ];
+    await households([
+      _home({'zhoug': 'koriander'}),
+    ]);
+    await households([
+      _home({'zhoug': 'koriander', 'mirepoix': 'onion'}),
+    ]);
+    expect(
+      [for (final round in tagging.asked) round.length],
+      [60, HouseholdMeaningService.maxRetags - 60],
+    );
   });
 
   test(
