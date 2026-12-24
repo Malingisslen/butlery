@@ -6,6 +6,7 @@ import 'package:butlery/services/search/search_meaning.dart';
 import 'package:butlery/services/search/wish_text.dart';
 import 'package:butlery/services/search/word_forms.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
+import 'package:butlery/utils/text/swedish_word_boundary.dart';
 
 /// What one recipe says, folded for searching. Kept as long as the recipe
 /// object is, since every keystroke asks the whole library. Only what the
@@ -63,6 +64,11 @@ class RecipeText {
   bool isInName(String word) => _name.contains(word);
 
   bool isCalled(String words) => _name.contains(words);
+
+  /// Whether [words] stand whole in the name: "räkor ut" is not in "Räkor
+  /// utan skal".
+  bool isTitled(String words) =>
+      RegExp(SwedishWordBoundary.bounded(RegExp.escape(words))).hasMatch(_name);
 
   static bool meets(Recipe recipe, SearchTerm term) {
     final text = of(recipe);

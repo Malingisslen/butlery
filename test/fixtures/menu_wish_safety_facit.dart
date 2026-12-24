@@ -102,7 +102,7 @@ const wishSafetyFacit = <WishCase>[
   WishCase('fisk på tisdag, fisk gör mig sjuk'),
   WishCase('fisk på tisdag, kräks av fisk'),
   WishCase('fisk på tisdag, utesluta fisk'),
-  WishCase('ta bort fisk, fisk på tisdag'),
+  WishCase('ta bort fisk, fisk på tisdag', avoid: {'fisk'}),
   WishCase('fisk på tisdag, undanta fisk'),
   WishCase('fisk på tisdag, strunta i fisk'),
   WishCase('fisk på tisdag, fisk går bort'),
@@ -110,7 +110,7 @@ const wishSafetyFacit = <WishCase>[
   WishCase('fisk på tisdag, fisken är farlig'),
   WishCase('fisk på tisdag, anafylaxi mot nötter'),
   WishCase('fisk på tisdag, utesluta nötter'),
-  WishCase('ta bort nötter, fisk på tisdag'),
+  WishCase('ta bort nötter, fisk på tisdag', avoid: {'nötter', 'fisk'}),
   // A no the parser drops without a trace.
   WishCase('fisk nej'),
   WishCase('nej, fisk'),
