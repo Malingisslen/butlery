@@ -122,10 +122,10 @@ void main() {
 
         expect(scheduled, hasLength(4));
         expect(scheduled.map((s) => s.payload), [
-          'local:planning:2026-12-21',
-          'local:planning:2026-12-28',
-          'local:planning:2027-01-04',
-          'local:planning:2027-01-11',
+          'local:planning:2026-12-21|u1',
+          'local:planning:2026-12-28|u1',
+          'local:planning:2027-01-04|u1',
+          'local:planning:2027-01-11|u1',
         ]);
         expect(scheduled.map((s) => s.id).toSet(), hasLength(4));
         expect(
@@ -192,9 +192,9 @@ void main() {
       await at(wednesday, () => service.reschedule('u1', sunday18));
 
       expect(scheduled.map((s) => s.payload), [
-        'local:planning:2026-12-21',
-        'local:planning:2027-01-04',
-        'local:planning:2027-01-11',
+        'local:planning:2026-12-21|u1',
+        'local:planning:2027-01-04|u1',
+        'local:planning:2027-01-11|u1',
       ]);
     });
 
@@ -213,7 +213,7 @@ void main() {
         await const ReminderSettingsStore().read('u1'),
         sunday18.copyWith(weekday: DateTime.friday, hour: 7),
       );
-      expect(scheduled.first.payload, 'local:planning:2026-12-21');
+      expect(scheduled.first.payload, 'local:planning:2026-12-21|u1');
       expect(scheduled.first.at.weekday, DateTime.friday);
       expect(scheduled.first.at.hour, 7);
     });
@@ -347,9 +347,9 @@ void main() {
       );
 
       expect(scheduled.map((s) => s.payload), [
-        'local:planning:2026-12-28',
-        'local:planning:2027-01-04',
-        'local:planning:2027-01-11',
+        'local:planning:2026-12-28|u1',
+        'local:planning:2027-01-04|u1',
+        'local:planning:2027-01-11|u1',
       ]);
     });
 
@@ -398,7 +398,7 @@ void main() {
         );
 
         expect(asked, 2);
-        expect(scheduled.first.payload, 'local:planning:2026-12-21');
+        expect(scheduled.first.payload, 'local:planning:2026-12-21|u1');
       },
     );
 

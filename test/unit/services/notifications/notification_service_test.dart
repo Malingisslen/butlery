@@ -7,6 +7,7 @@ library;
 import 'dart:async';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart' show VoidCallback;
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -533,6 +534,36 @@ void main() {
             consentService: any(named: 'consentService'),
           ),
         ]);
+      });
+
+      test('a push that arrives while the app is open is marked as delivered, '
+          'unless it was sent to another account', () async {
+        final service = buildWith(_FakeConsent(false));
+        await service.initialize();
+        final receive =
+            verify(
+                  () => fcm.bindUserContext(
+                    onMessageReceived: captureAny(named: 'onMessageReceived'),
+                    onMessageOpenedApp: any(named: 'onMessageOpenedApp'),
+                    consentService: any(named: 'consentService'),
+                  ),
+                ).captured.single
+                as void Function(RemoteMessage);
+        RemoteMessage push(String row, String? recipient) => RemoteMessage(
+          data: {'notificationId': row, 'recipientUid': ?recipient},
+        );
+
+        receive(push('theirs', 'someone-else'));
+        receive(push('mine', 'test-user-123'));
+        receive(push('unnamed', null));
+
+        verifyNever(() => mockHistoryRepo.markNotificationDelivered('theirs'));
+        verify(
+          () => mockHistoryRepo.markNotificationDelivered('mine'),
+        ).called(1);
+        verify(
+          () => mockHistoryRepo.markNotificationDelivered('unnamed'),
+        ).called(1);
       });
 
       test('sign-out unbinds FCM even when nothing was ever started', () async {

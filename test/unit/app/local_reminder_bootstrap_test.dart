@@ -341,6 +341,31 @@ void main() {
     verify(() => plugin.getNotificationAppLaunchDetails()).called(1);
   });
 
+  test('a switch straight to another account cancels the old one\'s reminders '
+      'before the next sync starts', () async {
+    const store = ReminderSettingsStore();
+    final log = <String>[];
+    final bootstrap = LocalReminderBootstrap(
+      authChanges: auth,
+      currentUserId: () => auth.uid,
+      reminders: _OrderedService(log),
+      flagOn: () => true,
+      weekHasMenu: (_) async => false,
+      openPayload: (_) {},
+    )..start();
+    addTearDown(bootstrap.dispose);
+    auth.signIn('u1');
+    await pumpEventQueue();
+    await store.writeThawSynced('u1', DateTime(2026, 12, 21, 8));
+    log.clear();
+
+    auth.signIn('u2');
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(log, ['cancel start', 'cancel end', 'sync u2']);
+    expect(await store.readThawSynced('u1'), isNull);
+  });
+
   test('a sign-out followed at once by another account finishes the cancel '
       'before the next sync starts', () async {
     final log = <String>[];

@@ -71,6 +71,7 @@ void main() {
   late List<(String, Map<String, String?>)> opened;
   late List<VoidCallback> frames;
   late _Auth auth;
+  late _History history;
 
   setUpAll(() async {
     await BaseUnitTest.setupUnit();
@@ -88,6 +89,10 @@ void main() {
     opened = [];
     frames = [];
     auth = _Auth();
+    history = _History();
+    when(
+      () => history.markNotificationOpened(any()),
+    ).thenAnswer((_) async {});
   });
 
   tearDown(() {
@@ -107,7 +112,7 @@ void main() {
     final service = NotificationService(
       notificationsRepository: MockNotificationsRepository(),
       authRepository: _AuthRepo(),
-      historyRepository: _History(),
+      historyRepository: history,
       deviceRepository: _Device(),
       analyticsRepository: _Analytics(),
       fcmService: FCMService(
@@ -221,6 +226,40 @@ void main() {
 
     expect(opened, isEmpty);
     expect(NotificationService.hasHeldTap, isFalse);
+  });
+
+  test('a push sent to another account is never held, opened or marked '
+      'as read', () async {
+    const tapped = {
+      'route': '/recipe',
+      'targetId': 'recipe-1',
+      'notificationId': 'row-1',
+      'recipientUid': 'user-b',
+    };
+    await startServices(tapped: tapped);
+    expect(NotificationService.hasHeldTap, isFalse);
+
+    // The same with the router already in place.
+    wireRouter();
+    await startServices(tapped: tapped);
+    expect(opened, isEmpty);
+    verifyNever(() => history.markNotificationOpened(any()));
+  });
+
+  test('a push sent to the account that is signed in opens its page and is '
+      'marked as read', () async {
+    wireRouter();
+    await startServices(
+      tapped: const {
+        'route': '/recipe',
+        'targetId': 'recipe-1',
+        'notificationId': 'row-1',
+        'recipientUid': 'user-a',
+      },
+    );
+
+    expect(opened.single.$1, '/recipe');
+    verify(() => history.markNotificationOpened('row-1')).called(1);
   });
 
   test('an account change before the frame does not open the tap for the '

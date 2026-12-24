@@ -151,8 +151,8 @@ void main() {
     );
     await at(monday, () => syncOver(build(), planner).sync(uid));
     expect(scheduled.map((s) => s.payload), [
-      'local:thaw:2026-12-23',
-      'local:thaw:2026-12-24',
+      'local:thaw:2026-12-23|$uid',
+      'local:thaw:2026-12-24|$uid',
     ]);
     expect(scheduled.first.body, contains('köttfärs'));
     expect(scheduled.first.body, contains('Köttfärssås'));
