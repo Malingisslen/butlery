@@ -3307,7 +3307,7 @@ void main() {
 
       group('budgetvänlig', () {
         test(
-          'adds budgetvänlig when all ingredients are budget/medium price',
+          'adds budgetvänlig when all ingredients have a low price',
           () {
             final recipe = RecipeBuilder()
                 .withTitle('Budget Pasta')
@@ -3318,19 +3318,19 @@ void main() {
                 'pasta',
                 'grain',
                 {},
-                priceCategory: 'budget',
+                avgPriceSek: 30,
               ),
               TaggingTestHelper.ingredient(
                 'tomato sauce',
                 'sauce',
                 {},
-                priceCategory: 'budget',
+                avgPriceSek: 30,
               ),
               TaggingTestHelper.ingredient(
                 'onion',
                 'vegetable',
                 {},
-                priceCategory: 'budget',
+                avgPriceSek: 30,
               ),
             ]);
 
@@ -3343,7 +3343,7 @@ void main() {
           },
         );
 
-        test('a premium ingredient that is not a main one is allowed', () {
+        test('a dear ingredient that is not a main one is allowed', () {
           final recipe = RecipeBuilder()
               .withTitle('Mixed Budget')
               .withIngredients(['a', 'b', 'c', 'd', 'e'])
@@ -3356,7 +3356,7 @@ void main() {
                 'a',
                 'vegetable',
                 {},
-                priceCategory: 'budget',
+                avgPriceSek: 30,
               ),
               200,
             ),
@@ -3365,7 +3365,7 @@ void main() {
                 'b',
                 'vegetable',
                 {},
-                priceCategory: 'budget',
+                avgPriceSek: 30,
               ),
               200,
             ),
@@ -3374,7 +3374,7 @@ void main() {
                 'c',
                 'vegetable',
                 {},
-                priceCategory: 'medium',
+                avgPriceSek: 60,
               ),
               200,
             ),
@@ -3383,7 +3383,7 @@ void main() {
                 'd',
                 'vegetable',
                 {},
-                priceCategory: 'budget',
+                avgPriceSek: 30,
               ),
               200,
             ),
@@ -3393,6 +3393,7 @@ void main() {
                 'protein/seafood',
                 {},
                 priceCategory: 'premium',
+                avgPriceSek: 400,
               ),
               20,
             ),
@@ -3406,7 +3407,7 @@ void main() {
           expect(result.hasTag('budgetvänlig'), isTrue);
         });
 
-        test('no budgetvänlig when too many premium ingredients', () {
+        test('no budgetvänlig when the mains are dear', () {
           final recipe = RecipeBuilder()
               .withTitle('Luxury Dinner')
               .withIngredients(['wagyu', 'truffles', 'caviar'])
@@ -3417,18 +3418,21 @@ void main() {
               'protein/meat',
               {},
               priceCategory: 'premium',
+              avgPriceSek: 400,
             ),
             TaggingTestHelper.ingredient(
               'truffles',
               'other',
               {},
               priceCategory: 'premium',
+              avgPriceSek: 400,
             ),
             TaggingTestHelper.ingredient(
               'caviar',
               'protein/seafood',
               {},
               priceCategory: 'premium',
+              avgPriceSek: 400,
             ),
           ]);
 
@@ -3468,7 +3472,7 @@ void main() {
               'rice',
               'grain',
               {},
-              priceCategory: 'budget',
+              avgPriceSek: 30,
             ),
             TaggingTestHelper.ingredient(
               'unknown',

@@ -52,7 +52,7 @@ void main() {
   }
 
   group('budgetvänlig', () {
-    Set<String> tagsFor(String? price) {
+    Set<String> tagsFor(double? price) {
       final base = Phase1Result(
         tags: const {},
         allergenStatus: const {},
@@ -63,7 +63,8 @@ void main() {
               'linser',
               'protein/legume',
               const {},
-              priceCategory: price,
+              priceCategory: 'medium',
+              avgPriceSek: price,
             ),
             400,
           ),
@@ -72,8 +73,8 @@ void main() {
       return phase3.calculate(base, p2(base), recipe(ingredientCount: 1)).tags;
     }
 
-    test('a priced main that is not premium gets it', () {
-      expect(tagsFor('budget'), contains('budgetvänlig'));
+    test('a main with a low price gets it', () {
+      expect(tagsFor(42), contains('budgetvänlig'));
     });
 
     test('a main with no price does not', () {

@@ -112,7 +112,8 @@ Map<String, num> readTagFloors(File f) =>
 
 /// Over the registry copy in
 /// `scripts/crf/data` (`test/tools/ingredient_snapshot_test.dart` keeps it
-/// equal to the registry's own file).
+/// equal to the registry's own file). The copy holds no prices, so [pricePerKilo]
+/// (ingredient id to kronor) adds them for a test that needs them.
 Future<
   ({
     IngredientLookupService lookup,
@@ -120,7 +121,7 @@ Future<
     TaggingService tagger,
   })
 >
-buildTagger() async {
+buildTagger({Map<String, double> pricePerKilo = const {}}) async {
   final firestore = FakeFirebaseFirestore();
   final rows =
       jsonDecode(
@@ -133,7 +134,10 @@ buildTagger() async {
     await firestore
         .collection(FirestoreCollections.ingredients)
         .doc(row['id'] as String)
-        .set(row);
+        .set({
+          ...row,
+          'avgPriceSek': ?pricePerKilo[row['id']],
+        });
   }
   final repo = FirebaseIngredientRepository(firestore: firestore);
   await repo.initialize();

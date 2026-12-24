@@ -9554,3 +9554,24 @@ apricots and free of sulfites. Malin chose "Ja, visa Ej kontrollerat" on the dec
 A Pinterest link is followed on the phone: the app reads the pin's public page and imports the source page its `og:see_also` or `pinterestapp:source` tag names, otherwise reads the link as before; Pinterest's terms forbid automated reading and are taken up again before open launch; no remote flag (BUT-2484, Malin 2026-12-24, card "Ja, för testgruppen"; not tried against a real pin)
 
 Asked because Pinterest's terms (read 2026-12-24) forbid automated access without permission. Malin chose to build it for the test group, as for TikTok and Instagram. Policy 1.77 names it.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.15" in the BUT-2683 entry: "budgetvänlig" means at most 100 kr per kilo (BUT-2495 del 0, Malin 2026-12-24)
+
+- **Version.** `kTagGeneratorVersion` is 2.4.16.
+- **The rule.** Every main ingredient is known, at least one of them has a price that counts, and none of those
+  costs over 100 kr per kilo (`TaggingThresholds.cheapPricePerKilo`) or is in the premium class. It replaces "none is
+  premium" (Malin 2026-10-30). The menu wish "billig" and the recipe search read the same tag.
+- **What does not count.** Spices, fats, butter, sauces, baking goods, sweeteners and drinks
+  (`TaggingThresholds.groupsWithoutPrice`), a default taken: so little is used that a price per kilo misleads.
+- **An unknown price withholds the tag.** Too few cheap dishes is better than a wrong one, so a food a user added
+  without a price never gives it.
+- **The prices are estimates.** 596 rows of the ingredient registry got a new price or class, set by judgement and
+  spot-checked against PRO's price survey of November 2025 and Coop's unit prices of December 2026. No list was copied,
+  and no price is shown in the app.
+- **Cost.** On 88 measured dinners the tag went from 64 to 33. Until the cheap week is built (BUT-2495 del 2) "billig"
+  is still a demand in the menu, so more places can stay empty. Lax, torsk, räkor and many cheeses are now premium, so
+  a title word such as "festlig" can give such a dish "lyxig".
+- **Order.** The registry prices must be in production before an app with 2.4.16 is released: a recipe tagged on the
+  old prices is not tagged again until the next version.
+
+Malin chose "Bara det billigaste" on the decision card.

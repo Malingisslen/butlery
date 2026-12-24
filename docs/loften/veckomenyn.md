@@ -264,11 +264,12 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-187 | Blev det färre säkra kort än önskat står hur många av rätterna som är säkra kort i kvittot, och överst i Lista med "Fler rätter blir säkra kort när ni har lagat dem." Inget sägs när önskemålet gick ihop | Skissen godkänd av Malin 24 dec 2026 (BUT-2537) | BYGGT | wish_tally.dart, placement_receipt_text.dart, `MenuWishTallyNote`; wish_tally_test.dart, menu_viewmodel_pick_reasons_test.dart, veckomeny_auto_placed_toast_test.dart |
 | V-188 | Varför? säger "Säkert kort" eller "Ny, inte lagad förut" först | Skissen godkänd av Malin 24 dec 2026 (BUT-2537) | BYGGT | menu_pick_reasons.dart, menu_why_section.dart; menu_pick_reasons_test.dart |
 | V-189 | Ett felskrivet nej eller en felskriven allergi ("utan mjökl", "utannötter", "glutefnritt", "sojabömor"): veckans önskemål och "Vad vill du ändra?" frågar när appen ser att ordet ligger nära en allergimat, och receptsöket håller då maten ute eller hittar inget. Inget rättas tyst i önskemålen. Undantag: ett felslag som blir ett eget ord ("mjöl" för "mjölk") går inte att se, och en del felskriven mat i en hel mening ("marispan") står kvar som "ej förstått"; på 150 nya felskrivna meningar tegs ingen ihjäl och 10 blev "ej förstått" (2026-12-24) | BUT-2679, Malin 2026-12-24, kortet "Ja, allergierna först" | BYGGT | risk_slip.dart, unread_refusal.dart, refusal_reader.dart och allergy_doubt_dialog.dart; risk_slip_test.dart, unread_refusal_test.dart och typed_wish_test.dart |
+| V-190 | "Billig" betyder att ingen huvudvara kostar mer än 100 kr per kilo. Märket Budgetvänlig, önskemålet "billig" och receptsöket följer samma gräns. Kryddor, fett, smör, såser, bakvaror, sötning och dryck räknas inte, eftersom det går åt så lite av dem, och ett recept med en huvudvara appen inte kan priset på får inget märke. Priserna är ungefärliga och visas aldrig | Malin 24 dec 2026, kort "Bara det billigaste", och "Ja, bygg" samma dag (BUT-2495 del 0). Vilka varor som inte räknas är ett förval | BYGGT | tagging_thresholds.dart (cheapPricePerKilo, groupsWithoutPrice), tag_phase3_complex.dart; main_ingredient_tags_test.dart och price_category_registry_test.dart |
 
 ## Summering
 
-- Antal rader: 183 <!-- claim-lint:ok ögonblicksbild 2026-12-24, raden skrivs om när koden ändras -->
-- BYGGT: 175 <!-- claim-lint:ok ögonblicksbild 2026-12-24, raden skrivs om när koden ändras -->
+- Antal rader: 184 <!-- claim-lint:ok ögonblicksbild 2026-12-24, raden skrivs om när koden ändras -->
+- BYGGT: 176 <!-- claim-lint:ok ögonblicksbild 2026-12-24, raden skrivs om när koden ändras -->
 - DELVIS: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-24, raden skrivs om när koden ändras -->
 - EJ BYGGT: 2 <!-- claim-lint:ok ögonblicksbild 2026-12-23, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-23, raden skrivs om när koden ändras -->

@@ -14,6 +14,7 @@ _Line _r(
   double? grams, {
   Set<String> props = const {},
   String? price,
+  double? kr,
   String? carbon,
 }) => (
   TaggingTestHelper.ingredient(
@@ -21,6 +22,7 @@ _Line _r(
     group,
     props,
     priceCategory: price,
+    avgPriceSek: kr,
     carbonFootprintCategory: carbon,
   ),
   grams,
@@ -257,73 +259,90 @@ void main() {
     });
   });
 
-  group('budgetvänlig: every main known, priced, and not premium', () {
-    test('priced low and medium mains give the tag', () {
-      final tags = _tags([
-        _r('pasta', 'grain', 300, price: 'low'),
-        _r('tomat', 'vegetable', 300, price: 'medium'),
+  group('budgetvänlig: no main costs more than 100 kr per kilo', () {
+    test('a main at 100 gives the tag, one at 101 does not', () {
+      Set<String> withMeatAt(double kr) => _tags([
+        _r('pasta', 'grain', 300, kr: 36),
+        _r('färs', 'protein/meat/beef', 300, kr: kr),
       ]);
 
-      expect(tags, contains('budgetvänlig'));
+      expect(withMeatAt(100), contains('budgetvänlig'));
+      expect(withMeatAt(101), isNot(contains('budgetvänlig')));
     });
 
-    test('a premium ingredient keeps it while it is not a main', () {
+    test('a dear ingredient keeps it while it is not a main', () {
       // 40 / 540 = 7 %.
       final tags = _tags([
-        _r('pasta', 'grain', 500, price: 'low'),
-        _r('saffran', 'spice', 40, price: 'premium'),
+        _r('pasta', 'grain', 500, kr: 36),
+        _r('räkor', 'protein/seafood/shellfish', 40, kr: 200),
       ]);
 
       expect(tags, contains('budgetvänlig'));
     });
 
-    test('a premium main blocks it', () {
+    test('a main with no usable price blocks it, whatever its class', () {
+      for (final kr in [null, 0.0, -5.0]) {
+        final tags = _tags([
+          _r('pasta', 'grain', 300, kr: 36),
+          _r('mysterium', 'other', 300, price: 'budget', kr: kr),
+        ]);
+
+        expect(tags, isNot(contains('budgetvänlig')), reason: '$kr');
+      }
+    });
+
+    test('a main of a premium class blocks it, whatever its price', () {
       final tags = _tags([
-        _r('pasta', 'grain', 100, price: 'low'),
-        _r('hummer', 'protein/seafood/shellfish', 500, price: 'premium'),
+        _r('pasta', 'grain', 300, kr: 36),
+        _r('kaviar', 'protein/seafood', 300, price: 'premium', kr: 90),
       ]);
 
       expect(tags, isNot(contains('budgetvänlig')));
     });
 
-    test('a premium spice among the mains does not block it', () {
-      final tags = _tags([
-        _r('pasta', 'grain', 100, price: 'low'),
-        _r('saffran', 'spice/ground', null, price: 'premium'),
-      ]);
+    test('seasoning, fat, sauces, baking goods and drinks are left out', () {
+      for (final group in [
+        'spice/ground',
+        'fat/solid',
+        'other/condiment',
+        'other/baking',
+        'other/sweetener',
+        'other/beverage',
+      ]) {
+        final tags = _tags([
+          _r('pasta', 'grain', 300, kr: 36),
+          _r('tillbehör', group, 300, price: 'premium', kr: 900),
+        ]);
 
-      expect(tags, contains('budgetvänlig'));
+        expect(tags, contains('budgetvänlig'), reason: group);
+      }
     });
 
-    test('a main with no price blocks it', () {
-      final tags = _tags([
-        _r('pasta', 'grain', 300, price: 'low'),
-        _r('mysterium', 'other', 300),
+    test('butter filed under dairy is left out, cheese there is not', () {
+      Set<String> withDairy(String name) => _tags([
+        _r('mjöl', 'grain', 300, kr: 23),
+        _r(name, 'protein/dairy', 300, kr: 140),
       ]);
 
-      expect(tags, isNot(contains('budgetvänlig')));
+      expect(withDairy('osaltat smör'), contains('budgetvänlig'));
+      expect(withDairy('fetaost'), isNot(contains('budgetvänlig')));
+    });
+
+    test('a dish whose every main is left out does not get it', () {
+      expect(
+        _tags([_r('ketchup', 'other/condiment', 300, kr: 30)]),
+        isNot(contains('budgetvänlig')),
+      );
     });
 
     test('an unknown main ingredient blocks it', () {
       final tags = _tags(
-        [_r('pasta', 'grain', 400, price: 'low')],
+        [_r('pasta', 'grain', 400, kr: 36)],
         unmatched: ['mystisk sås'],
       );
 
       expect(tags, isNot(contains('budgetvänlig')));
     });
-
-    test(
-      'a priced staple does not matter, an unpriced one does not either',
-      () {
-        final tags = _tags([
-          _r('olivolja', 'fat/oil', null, price: 'premium'),
-          _r('pasta', 'grain', 300, price: 'low'),
-        ]);
-
-        expect(tags, contains('budgetvänlig'));
-      },
-    );
   });
 
   group('fisk-och-skaldjur: a main ingredient is seafood', () {
