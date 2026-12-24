@@ -29,6 +29,8 @@ import 'package:butlery/viewmodels/group_invitations_viewmodel.dart';
 import 'package:butlery/viewmodels/list_invitations_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
 import 'package:butlery/viewmodels/text_import_viewmodel.dart';
+import 'package:butlery/viewmodels/import/background_import.dart';
+import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 import 'package:butlery/viewmodels/photo_import_viewmodel.dart';
 import 'package:butlery/viewmodels/archive_import_viewmodel.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
@@ -148,6 +150,7 @@ class UIModule implements DIModule {
     GroupInvitationsViewModel,
     ListInvitationsViewModel,
     // Import ViewModels
+    BackgroundImport,
     TextImportViewModel,
     PhotoImportViewModel,
     ArchiveImportViewModel,
@@ -182,6 +185,15 @@ class UIModule implements DIModule {
     );
     container.registerLazySingleton<CookbookViewModel>(
       () => CookbookViewModel(),
+      dispose: (s) => s.dispose(),
+    );
+    // In the user scope, so every sign-out stops a running import (BUT-2484).
+    container.registerLazySingleton<BackgroundImport>(
+      () => BackgroundImport(
+        createViewModel: () => SmartImportViewModel(
+          importManager: container<ImportManager>(),
+        ),
+      ),
       dispose: (s) => s.dispose(),
     );
   }

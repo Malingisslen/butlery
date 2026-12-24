@@ -12030,3 +12030,14 @@ asks; a failed read waits; optional purposes stay off (`hasConsent` false withou
 self-access before the read, matching `allow read: if isOwner(userId) || isAdmin()`. Older gap,
 not caused by the change: with a consent document the terms version is never compared, and
 answering the question writes the consent document but not `termsVersion`.
+
+
+## 2026-12-24 - BUT-2677, guest onboarding flag and guest search (gate review, clean)
+
+`verifySignupAge` can create `settings/preferences` before the first profile save, so
+`planNewProfileFields` chose `publicOnly` and a guest's `hasCompletedOnboarding` was never written.
+The fix adds that one field; `saveProfile` merges, so stored allergens stay. `settingsMerged` now
+follows `allSettings`, not "any settings key written", so the allergen floor still applies when the
+settings were not read. `completeOnboardingWithPreferences` leaves `isSearchable` out for an
+anonymous user, as the `public_profiles` create and update limbs refuse it. No new principle: the
+PROVENANCE flag bullet in reads-cache-offline covers it.

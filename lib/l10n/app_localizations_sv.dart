@@ -26152,6 +26152,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importWaitingReady => 'Redo att hämtas';
 
   @override
+  String get importWaitingQueued => 'Länken väntar på sin tur.';
+
+  @override
   String get importWaitingSaved => 'Inget nät. Länken är sparad.';
 
   @override
@@ -26162,4 +26165,25 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get importWaitingFull =>
       'Listan Väntar är full. Ta bort en länk först.';
+
+  @override
+  String get importContinueInApp => 'Fortsätt i appen';
+
+  @override
+  String get backgroundImportFetching => 'Hämtar receptet';
+
+  @override
+  String get backgroundImportReady => 'Receptet är klart att granska';
+
+  @override
+  String get backgroundImportReview => 'Granska';
+
+  @override
+  String get backgroundImportNeedsYou => 'Receptet behöver dig';
+
+  @override
+  String get backgroundImportFailed => 'Receptet gick inte att hämta';
+
+  @override
+  String get backgroundImportOpen => 'Visa';
 }

@@ -165,6 +165,24 @@ void main() {
     expect(service.currentUserProfile?.uid, 'uid-bo');
   });
 
+  test('a loaded profile gets its search words filled, and a failure there '
+      'does not cost the profile (BUT-2614)', () async {
+    when(
+      () => repo.fetchProfile('uid-anna'),
+    ).thenAnswer((_) async => _profile('uid-anna', 'Anna Svensson'));
+    when(
+      () => repo.fillOwnNameWordPrefixes(any()),
+    ).thenAnswer((_) async => throw StateError('no cache'));
+
+    final service = buildService();
+    await service.initialize();
+    await pumpEventQueue();
+
+    verify(() => repo.fillOwnNameWordPrefixes('uid-anna')).called(1);
+    expect(service.currentUserProfile?.uid, 'uid-anna');
+    expect(service.hasError, isFalse);
+  });
+
   test(
     'a load that loses its account to a sign-out leaves nothing behind',
     () async {

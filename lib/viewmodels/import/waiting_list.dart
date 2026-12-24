@@ -36,6 +36,9 @@ class WaitingList extends ChangeNotifier {
     return null;
   }
 
+  /// Keeps [link] from being fetched by itself; it stays in the list.
+  void skip(String link) => _tried.add(link);
+
   Future<void> remove(String link) => _store.remove(link);
 
   @override

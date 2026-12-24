@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:clock/clock.dart';
 import 'package:firebase_auth/firebase_auth.dart' show User;
 
@@ -142,10 +144,14 @@ class OwnProfileLoader with ErrorHandlingMixin {
           profile = profile.copyWith(householdSize: householdSize as int?);
         }
       } else {
-        final plan = await planNewProfileFields(_repository, user.uid);
+        final plan = await planNewProfileFields(
+          _repository,
+          user.uid,
+          completedOnboarding: newProfileCompletedOnboarding,
+        );
         fields = plan.fields;
         settingsKnownToExist = plan.settingsExist;
-        firstSettingsWritten = fields.any((f) => f.settingsKeys.isNotEmpty);
+        firstSettingsWritten = plan.allSettings;
         if (!_isStillSignedInAs(user.uid)) return null;
         final now = clock.now();
         profile = UserProfile(
@@ -371,6 +377,7 @@ class OwnProfileLoader with ErrorHandlingMixin {
       if (switched()) return;
       if (_port.profile != null) {
         _port.cacheProfile(user.uid, _port.profile!);
+        unawaited(_fillOwnNameWordPrefixes(user.uid));
         AppLogger.info(
           '👤 Nuvarande profil laddad: ${_port.profile!.displayName}',
         );
@@ -441,6 +448,14 @@ class OwnProfileLoader with ErrorHandlingMixin {
     _port.clearError();
     _port.notifyListeners();
     await loadCurrentUserProfile();
+  }
+
+  Future<void> _fillOwnNameWordPrefixes(String userId) async {
+    try {
+      await _repository.fillOwnNameWordPrefixes(userId);
+    } catch (e) {
+      AppLogger.warning('Could not fill the name search words: $e');
+    }
   }
 
   /// Ensures base user document exists in 'users' collection for friends system

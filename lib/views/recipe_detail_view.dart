@@ -73,6 +73,7 @@ import 'package:butlery/models/social/content_type.dart';
 import 'package:butlery/models/shared_recipe.dart';
 import 'package:butlery/models/social_request.dart';
 import 'package:butlery/widgets/recipe/received_copy_flow.dart';
+import 'package:butlery/widgets/recipe/save_others_copy.dart';
 import 'package:butlery/widgets/recipe/received_copy_message.dart';
 import 'package:butlery/services/recipe_print_service.dart' as print_service;
 import 'package:butlery/widgets/image/image_picker_dialogs.dart';
@@ -471,16 +472,18 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                 viewModel,
                 recipe,
               );
-            // A recipe without steps: "Skriv stegen" opens the editor, or
-            // the copy path when the recipe is not the user's to edit.
+            // A recipe without steps: "Skriv stegen" opens the editor, on an
+            // unsaved copy when the recipe is not the user's to edit.
             case CookingModeExit.editRecipe:
-              if (widget.readOnly || isOthersRecipe) {
+              if (widget.receivedCopy != null) {
                 await _handleMenuAction(
                   context,
                   _MenuAction.fork,
                   viewModel,
                   recipe,
                 );
+              } else if (widget.readOnly || isOthersRecipe) {
+                _openCopyInEditor(context, recipe);
               } else {
                 await _actions.editRecipe(context);
               }
@@ -1192,6 +1195,22 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
     await print_service.printRecipeHtml(recipe);
   }
 
+  Recipe _copySource(Recipe recipe) =>
+      widget.publicCopy ? withoutPublicPhotos(recipe) : recipe;
+
+  void _openCopyInEditor(BuildContext context, Recipe recipe) {
+    Navigator.pushNamed(
+      context,
+      Routes.manualEntry,
+      arguments: {
+        'initialRecipe': _copySource(
+          recipe,
+        ).copyWith(title: context.l10n.recipeDuplicateTitle(recipe.title)),
+        'isTemplate': true,
+      },
+    );
+  }
+
   Future<void> _handleMenuAction(
     BuildContext context,
     _MenuAction action,
@@ -1216,19 +1235,18 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
         setState(() => _savingCopy = true);
         await saveReceivedCopy(context, widget.receivedCopy!);
         if (mounted) setState(() => _savingCopy = false);
+      case _MenuAction.fork
+          when showForkInAppBar(
+            recipe.createdBy,
+            ServiceLocator.get<PermissionService>().currentUserId,
+          ):
+        if (_savingCopy) return;
+        setState(() => _savingCopy = true);
+        await saveOthersRecipeCopy(context, _copySource(recipe));
+        if (mounted) setState(() => _savingCopy = false);
+      // Duplicating one's own recipe.
       case _MenuAction.fork:
-        Navigator.pushNamed(
-          context,
-          Routes.manualEntry,
-          arguments: {
-            'initialRecipe':
-                (widget.publicCopy ? withoutPublicPhotos(recipe) : recipe)
-                    .copyWith(
-                      title: context.l10n.recipeDuplicateTitle(recipe.title),
-                    ),
-            'isTemplate': true,
-          },
-        );
+        _openCopyInEditor(context, recipe);
       case _MenuAction.addToMenu:
         await _actions.addToMenu(context);
       case _MenuAction.generateShoppingList:
