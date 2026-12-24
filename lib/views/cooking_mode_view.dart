@@ -857,41 +857,50 @@ class _IngredientsPanel extends StatelessWidget {
             // narrow for label and stepper on one line
             // so the stepper wraps under
             // the label instead of overflowing.
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: AppDimensions.space16,
-              runSpacing: AppDimensions.space8,
-              children: [
-                Text(
-                  l10n.cookingModePortions,
-                  style: AppTextStyles.bodyBold.copyWith(color: muted),
-                ),
-                // The box is light in both modes' own sense, so its focus rings
-                // follow the theme and not the dark page around it.
-                FocusRingSurface(
-                  brightness: cs.brightness,
-                  child: BoxedStepper(
-                    fewerLabel: l10n.portionDecrease,
-                    moreLabel: l10n.portionIncrease,
-                    onFewer:
-                        vm.currentPortions > CookingModeViewModel.minPortions
-                        ? () => vm.updatePortions(vm.currentPortions - 1)
-                        : null,
-                    onMore:
-                        vm.currentPortions < CookingModeViewModel.maxPortions
-                        ? () => vm.updatePortions(vm.currentPortions + 1)
-                        : null,
-                    value: Text(
-                      '${vm.currentPortions}',
-                      style: AppTextStyles.bodyBold.copyWith(
-                        color: cs.onSurface,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+            child: !vm.canScalePortions
+                ? Text(
+                    l10n.recipePortionsUnknown,
+                    style: AppTextStyles.bodyBold.copyWith(color: muted),
+                  )
+                : Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppDimensions.space16,
+                    runSpacing: AppDimensions.space8,
+                    children: [
+                      Text(
+                        l10n.cookingModePortions,
+                        style: AppTextStyles.bodyBold.copyWith(color: muted),
                       ),
-                    ),
+                      // The box is light in both modes' own sense, so its focus rings
+                      // follow the theme and not the dark page around it.
+                      FocusRingSurface(
+                        brightness: cs.brightness,
+                        child: BoxedStepper(
+                          fewerLabel: l10n.portionDecrease,
+                          moreLabel: l10n.portionIncrease,
+                          onFewer:
+                              vm.currentPortions >
+                                  CookingModeViewModel.minPortions
+                              ? () => vm.updatePortions(vm.currentPortions - 1)
+                              : null,
+                          onMore:
+                              vm.currentPortions <
+                                  CookingModeViewModel.maxPortions
+                              ? () => vm.updatePortions(vm.currentPortions + 1)
+                              : null,
+                          value: Text(
+                            '${vm.currentPortions}',
+                            style: AppTextStyles.bodyBold.copyWith(
+                              color: cs.onSurface,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
           // Ingredient list. It takes only the room it needs, so the step
           // below keeps the rest when the screen stacks the two.
