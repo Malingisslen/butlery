@@ -10,6 +10,7 @@ import 'package:butlery/core/constants/http_constants.dart';
 import 'package:butlery/services/extraction/web_scraper.dart';
 import 'package:butlery/services/extraction/platform_detector.dart' as pd;
 import 'package:butlery/services/import/fetchers/html_fetch.dart';
+import 'package:butlery/services/import/import_cancel.dart';
 import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/services/security/pinned_http_client_factory.dart';
 
@@ -197,7 +198,14 @@ class HttpContentFetcher {
     Uri uri,
     Duration timeout,
   ) {
-    final request = http.Request('GET', uri)..followRedirects = false;
+    if (ImportCancel.requested) {
+      return Future.error(http.RequestAbortedException(uri));
+    }
+    final request = http.AbortableRequest(
+      'GET',
+      uri,
+      abortTrigger: ImportCancel.current?.whenCancelled,
+    )..followRedirects = false;
     request.headers.addAll({
       'User-Agent': _userAgent,
       'Accept':
@@ -400,61 +408,27 @@ class HttpContentFetcher {
     }
   }
 
-  /// Fetches raw HTML via headless browser (for sites that block simple HTTP).
-  Future<String?> tryWebScraperHtml(String url) async {
+  /// Loads a page once in the headless browser (for sites that block simple
+  /// HTTP or build themselves with JavaScript) and hands out both its HTML and
+  /// the text a reader would see.
+  Future<WebPage?> tryWebPage(String url) async {
     try {
       final detector = pd.PlatformDetector();
       final platform = detector.detectPlatform(url);
       final webUrl = detector.convertToWebUrl(url);
-      if (!await _mayBrowse(webUrl)) return null;
+      if (!await _mayBrowse(webUrl) || ImportCancel.requested) return null;
 
       final webScraper = _webScraperFactory?.call() ?? WebScraper();
 
       try {
-        final html = await webScraper.fetchRawHtml(webUrl, platform);
-        if (html != null && html.length > 100) {
-          return html;
-        }
-        return null;
+        final page = await webScraper.fetchPage(webUrl, platform);
+        return (page?.html.length ?? 0) > 100 ? page : null;
       } finally {
         webScraper.dispose();
       }
     } catch (e) {
       AppLogger.warning(
-        'HttpContentFetcher: WebScraper HTML fetch failed (${_causeOf(e)})',
-      );
-      return null;
-    }
-  }
-
-  /// Attempts extraction using WebScraper for platform-specific handling.
-  Future<String?> tryWebScraper(String url) async {
-    try {
-      final detector = pd.PlatformDetector();
-      final platform = detector.detectPlatform(url);
-      final webUrl = detector.convertToWebUrl(url);
-      if (!await _mayBrowse(webUrl)) return null;
-
-      final webScraper = _webScraperFactory?.call() ?? WebScraper();
-
-      try {
-        final extractionResult = await webScraper.performExtraction(
-          webUrl,
-          platform,
-        );
-
-        if (extractionResult.success &&
-            extractionResult.extractedText != null) {
-          return extractionResult.extractedText;
-        }
-
-        return null;
-      } finally {
-        webScraper.dispose();
-      }
-    } catch (e) {
-      AppLogger.warning(
-        'HttpContentFetcher: WebScraper failed (${_causeOf(e)})',
+        'HttpContentFetcher: WebScraper page fetch failed (${_causeOf(e)})',
       );
       return null;
     }

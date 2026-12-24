@@ -11,6 +11,7 @@ import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/import/import_strategy.dart';
+import 'package:butlery/services/import/import_cancel.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
@@ -185,6 +186,8 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
         'UrlImportStrategy: HTTP fetch for $domain → ${httpHtml == null ? "null" : "${httpHtml.length} chars"}',
       );
 
+      if (ImportCancel.requested) return _cancelled();
+
       // A page can be YouTube's without the address saying so.
       if (httpHtml != null && _youTubePage.hasMatch(httpHtml)) {
         return _youTubeRefused();
@@ -239,9 +242,10 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       // Tier 3: Headless browser HTML — retry parser + structured extraction
       // Covers JS-rendered pages and sites blocking simple HTTP
       final mayBrowse = options?[plainHttpOnlyOption] != true;
-      final scraperHtml = mayBrowse
-          ? await _fetcher.tryWebScraperHtml(url)
-          : null;
+      // Loaded once: the text tier below reads the same load.
+      final page = mayBrowse ? await _fetcher.tryWebPage(url) : null;
+      if (ImportCancel.requested) return _cancelled();
+      final scraperHtml = page?.html;
       AppLogger.debug(
         'UrlImportStrategy: WebScraper HTML for $domain → ${scraperHtml == null ? "null" : "${scraperHtml.length} chars"}',
       );
@@ -287,8 +291,9 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       }
 
       // Tier 4: Web scraper text extraction fallback
-      final scraperResult = mayBrowse
-          ? await _tryWebScraperFallback(url)
+      final shownText = page?.text;
+      final scraperResult = shownText != null && shownText.isNotEmpty
+          ? await _tryShownText(url, shownText)
           : null;
       if (scraperResult != null) {
         return _atTier(
@@ -323,6 +328,7 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       var llm = LlmFallbackOutcome.none;
       // The server refuses shorter text, and three refusals in a row pause all
       // AI calls. A page that strips to almost nothing is not sent.
+      if (ImportCancel.requested) return _cancelled();
       if (pageText != null &&
           pageText.trim().length >= 20 &&
           options?['skipLlm'] != true) {
@@ -442,10 +448,16 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     );
   }
 
-  Future<ImportResult?> _tryWebScraperFallback(String url) async {
-    final webScraperResult = await _fetcher.tryWebScraper(url);
-    if (webScraperResult == null) return null;
+  ImportResult _cancelled() => ImportResult.failure(
+    'Import cancelled.',
+    metadata: {'strategy': strategyName},
+  );
 
+  /// Reads the text the loaded page showed.
+  Future<ImportResult?> _tryShownText(
+    String url,
+    String webScraperResult,
+  ) async {
     final textStrategy = _newTextStrategy();
     final textResult = await textStrategy.import(webScraperResult);
 
@@ -533,7 +545,7 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       ),
     );
     // BUT-1469: re-tag the inner text snapshot as url+domain (see
-    // _tryWebScraperFallback) — same recipe id, last write wins.
+    // _tryShownText) — same recipe id, last write wins.
     ImportCorrectionSnapshot.capture(
       recipe,
       source: ImportSource.url,

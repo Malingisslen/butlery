@@ -26,7 +26,6 @@ import 'package:butlery/services/extraction/site_parsers/ica_recipe_parser.dart'
 import 'package:butlery/services/extraction/site_parsers/arla_recipe_parser.dart';
 import 'package:butlery/services/extraction/site_parsers/koket_recipe_parser.dart';
 import 'package:butlery/services/extraction/site_parsers/recept_recipe_parser.dart';
-import 'package:butlery/services/social_media_extractor.dart';
 
 // Test infrastructure
 import '../../fixtures/swedish_sites/ica_test_data.dart';
@@ -63,15 +62,8 @@ void main() {
       networkDown = false;
       mockWebScraper = MockWebScraper();
 
-      when(() => mockWebScraper.fetchRawHtml(any(), any())).thenAnswer(
+      when(() => mockWebScraper.fetchPage(any(), any())).thenAnswer(
         (_) async => null,
-      );
-      when(() => mockWebScraper.performExtraction(any(), any())).thenAnswer(
-        (_) async => ExtractionResult(
-          success: false,
-          error: 'WebScraper not needed for structured data',
-          metadata: {},
-        ),
       );
       when(() => mockWebScraper.dispose()).thenReturn(null);
 

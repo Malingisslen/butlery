@@ -20,12 +20,14 @@ import 'package:butlery/models/account/user_consent.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/views/onboarding/onboarding_import_page.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/mocks/production_mocks.dart';
 
 class _MockImportManager extends Mock implements ImportManager {}
 
@@ -124,12 +126,18 @@ Color? _glyphColor(WidgetTester tester, IconData icon) =>
 
 void main() {
   late _MockImportManager manager;
+  late MockUnifiedRecipeService recipes;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await GetIt.instance.reset();
     manager = _MockImportManager();
     GetIt.instance.registerSingleton<ImportManager>(manager);
+    // Every successful import asks whether the user already has the recipe.
+    recipes = MockUnifiedRecipeService();
+    when(() => recipes.findBySourceUrl(any())).thenAnswer((_) async => []);
+    when(() => recipes.findByTitle(any())).thenAnswer((_) async => []);
+    GetIt.instance.registerSingleton<UnifiedRecipeService>(recipes);
     prod.ServiceLocator.initialize(DIContainer());
   });
 
@@ -308,6 +316,62 @@ void main() {
 
       expect(find.text('Import misslyckades'), findsOneWidget);
       expect(routes, isEmpty);
+    });
+  });
+
+  group('a link the user already has a recipe for (BUT-2484)', () {
+    late List<String?> routes;
+
+    Future<void> import(WidgetTester tester) async {
+      final existing = RecipeFactory.build(id: 'old', title: 'Köttbullar');
+      when(
+        () => recipes.findByTitle(any()),
+      ).thenAnswer((_) async => [existing]);
+      when(
+        () => manager.autoImport(
+          any(),
+          onProgress: any(named: 'onProgress'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
+        ),
+      ).thenAnswer(
+        (_) async => ImportManagerResult.success(
+          RecipeFactory.build(id: 'new', title: 'Köttbullar'),
+        ),
+      );
+      await _pump(tester, AppTheme.lightTheme, routes: routes = []);
+      await tester.enterText(
+        find.byType(TextField),
+        'https://example.com/kottbullar',
+      );
+      await tester.pump();
+      await tester.tap(find.byType(OutlinedButton).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Behåll befintligt'), findsOneWidget);
+      expect(routes, isNot(contains(Routes.manualEntry)));
+    }
+
+    testWidgets('keeping the existing one opens nothing and stays here', (
+      tester,
+    ) async {
+      await import(tester);
+      // The wizard's page offers no write to the stored recipe.
+      expect(find.text('Ersätt med nytt'), findsNothing);
+
+      await tester.tap(find.text('Behåll befintligt'));
+      await tester.pumpAndSettle();
+
+      expect(routes, isNot(contains(Routes.manualEntry)));
+      expect(routes, isNot(contains(Routes.recipeDetail)));
+      expect(find.byType(OnboardingImportPage), findsOneWidget);
+    });
+
+    testWidgets('saving as new opens the editor', (tester) async {
+      await import(tester);
+
+      await tester.tap(find.text('Spara som nytt'));
+      await tester.pumpAndSettle();
+
+      expect(routes.last, Routes.manualEntry);
     });
   });
 }

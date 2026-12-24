@@ -20,7 +20,6 @@ import 'package:http/testing.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:butlery/services/social_media_extractor.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/photo_import_strategy.dart';
@@ -74,15 +73,8 @@ void main() {
       mockPersonalOps = MockPersonalRecipeOperations();
       ocrRecognizer = FakeDeviceTextRecognizer();
 
-      when(() => mockWebScraper.fetchRawHtml(any(), any())).thenAnswer(
+      when(() => mockWebScraper.fetchPage(any(), any())).thenAnswer(
         (_) async => null,
-      );
-      when(() => mockWebScraper.performExtraction(any(), any())).thenAnswer(
-        (_) async => ExtractionResult(
-          success: false,
-          error: 'WebScraper found nothing',
-          metadata: {},
-        ),
       );
       when(() => mockWebScraper.dispose()).thenReturn(null);
 
@@ -199,12 +191,11 @@ void main() {
           // headless browser can answer.
           const testUrl = 'https://example.com/recipe/js-rendered';
           when(
-            () => mockWebScraper.performExtraction(any(), any()),
+            () => mockWebScraper.fetchPage(any(), any()),
           ).thenAnswer(
-            (_) async => ExtractionResult(
-              success: true,
-              extractedText: ImportTextFixtures.wellStructuredRecipe,
-              metadata: {'extraction_method': 'webscraper_mock'},
+            (_) async => (
+              html: '<html><body>${'tom ' * 40}</body></html>',
+              text: ImportTextFixtures.wellStructuredRecipe,
             ),
           );
 
@@ -228,14 +219,13 @@ void main() {
         () async {
           const testUrl = 'https://example.com/recipe/only-a-title';
           when(
-            () => mockWebScraper.performExtraction(any(), any()),
+            () => mockWebScraper.fetchPage(any(), any()),
           ).thenAnswer(
-            (_) async => ExtractionResult(
-              success: true,
-              extractedText:
+            (_) async => (
+              html: '<html><body>${'tom ' * 40}</body></html>',
+              text:
                   'Pannkakor\nEn klassiker som alla i familjen '
                   'tycker om, perfekt en vanlig tisdag.',
-              metadata: {'extraction_method': 'webscraper_mock'},
             ),
           );
 
