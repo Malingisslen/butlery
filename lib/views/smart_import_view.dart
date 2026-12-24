@@ -14,8 +14,7 @@ import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/shared_import_route.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/auth/local_user_data_registry.dart';
-import 'package:butlery/services/import/import_manager.dart';
-import 'package:butlery/services/import/youtube/youtube_link.dart';
+import 'package:butlery/viewmodels/import/background_import.dart';
 import 'package:butlery/services/persistence/auto_save_manager.dart';
 import 'package:butlery/viewmodels/import/waiting_list.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
@@ -24,13 +23,12 @@ import 'package:butlery/widgets/common/feedback/inline_error.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/source_url_display.dart';
 import 'package:butlery/widgets/import/confidence_indicator.dart';
-import 'package:butlery/widgets/import/import_progress_widget.dart';
+import 'package:butlery/widgets/import/import_job_host.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/views/smart_import/import_widgets.dart';
 import 'package:butlery/views/smart_import/import_flows.dart';
-import 'package:butlery/widgets/guest/guest_import_limit_listener.dart';
 
 /// Main view for unified recipe imports.
 class SmartImportView extends StatelessWidget {
@@ -73,23 +71,18 @@ class SmartImportView extends StatelessWidget {
       };
 
   @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => SmartImportViewModel(
-        importManager: ServiceLocator.get<ImportManager>(),
-      ),
-      child: GuestImportLimitListener(
-        startsImport: !continuesImport,
-        child: _SmartImportViewContent(this),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ImportJobHost(
+    initialText: initialText,
+    continuesImport: continuesImport,
+    builder: (job) => _SmartImportViewContent(this, job),
+  );
 }
 
 class _SmartImportViewContent extends StatefulWidget {
   final SmartImportView args;
+  final BackgroundImport job;
 
-  const _SmartImportViewContent(this.args);
+  const _SmartImportViewContent(this.args, this.job);
 
   @override
   State<_SmartImportViewContent> createState() =>
@@ -121,13 +114,15 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
       widget.args.continuesImport &&
       (widget.args.initialText?.isNotEmpty ?? false);
 
-  bool _fetching = false;
-
-  /// The network came back while something else covered the box.
-  bool _missedFetch = false;
-
   SmartImportViewModel? _linkViewModel;
-  bool _wasOnline = true;
+
+  /// An answer from the import is being shown.
+  bool _showing = false;
+
+  /// The box has set itself up, so an answer is not wiped by that.
+  bool _opened = false;
+
+  BackgroundImport get _job => widget.job;
 
   TextImportViewModel get _text =>
       _textViewModel ??= ServiceLocator.get<TextImportViewModel>()
@@ -147,9 +142,8 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
   void initState() {
     super.initState();
     _waiting.addListener(_rebuild);
-    _linkViewModel = context.read<SmartImportViewModel>()
-      ..addListener(_onConnectionMaybeChanged);
-    _wasOnline = _linkViewModel!.isOnline;
+    _linkViewModel = context.read<SmartImportViewModel>();
+    _job.addListener(_onJob);
     WidgetsBinding.instance.addPostFrameCallback((_) => _open());
   }
 
@@ -160,6 +154,25 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
     if (!mounted) return;
 
     final given = widget.args.initialText;
+    if (_job.isOccupied) {
+      // One import at a time: a new link waits its turn.
+      if (given != null && given.isNotEmpty) {
+        final link = importLinkIn(given);
+        if (link != null && link != _job.link) {
+          await LinkImportFlow.queueLink(context, link);
+          if (!mounted) return;
+        }
+      }
+      _inputController.text = _job.link;
+      _rebuild();
+      _opened = true;
+      await _showOutcome();
+      return;
+    }
+    // The view model outlives the box, so an earlier answer must not stay.
+    viewModel.clearInput();
+    _opened = true;
+
     if (given != null && given.isNotEmpty) {
       _setInput(given);
       if (widget.args.autoStart || widget.args.continuesImport) {
@@ -175,58 +188,72 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
       return;
     }
 
-    await _fetchWaiting();
+    _job.fieldInUse = false;
+    await _job.fetchWaiting();
     if (!mounted || _inputController.text.isNotEmpty) return;
     await viewModel.checkClipboardForUrl();
     if (!mounted) return;
     final url = viewModel.clipboardUrl;
-    if (url != null) _showClipboardSuggestion(url, viewModel);
+    if (url == null) return;
+    LinkImportFlow.suggestClipboard(context, () {
+      if (!mounted) return;
+      _dropHandover();
+      _setInput(url);
+      viewModel.clearClipboardSuggestion();
+    });
   }
 
-  void _onConnectionMaybeChanged() {
-    final online = _linkViewModel!.isOnline;
-    if (online && !_wasOnline) {
-      if (ModalRoute.of(context)?.isCurrent ?? true) {
-        unawaited(_fetchWaiting());
-      } else {
-        _missedFetch = true;
-      }
+  void _onJob() {
+    if (!mounted) return;
+    // A link the app fetched by itself shows in the field while it runs.
+    if (_job.isRunning && _inputController.text != _job.link) {
+      _inputController.text = _job.link;
     }
-    _wasOnline = online;
+    _rebuild();
+    unawaited(_showOutcome());
+  }
+
+  /// Takes the import's answer when the box is in front.
+  Future<void> _showOutcome() async {
+    if (!_opened ||
+        _showing ||
+        !mounted ||
+        !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return;
+    }
+    final result = _job.take();
+    if (result == null) return;
+    _showing = true;
+    try {
+      await LinkImportFlow.handleResult(
+        context,
+        _job,
+        result,
+        onRead: _draft.clear,
+        onSavedForLater: _forgetInput,
+      );
+    } finally {
+      _showing = false;
+    }
+    // An answer that arrived while the last one was shown.
+    unawaited(_showOutcome());
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Runs again when a screen or dialog over the box closes.
-    if ((ModalRoute.of(context)?.isCurrent ?? true) && _missedFetch) {
-      _missedFetch = false;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _fetchWaiting());
-    }
-  }
-
-  /// Starts the oldest waiting link when the box is idle and has a network.
-  Future<void> _fetchWaiting() async {
-    bool idle() =>
-        mounted &&
-        _linkViewModel!.isOnline &&
-        !_linkViewModel!.isImporting &&
-        _inputController.text.isEmpty &&
-        (ModalRoute.of(context)?.isCurrent ?? true);
-    if (_fetching || !idle()) return;
-    _fetching = true;
-    try {
-      final link = await _waiting.next();
-      if (link == null || !idle() || !mounted) return;
-      await _import(context, waiting: link);
-    } finally {
-      _fetching = false;
+    if (ModalRoute.of(context)?.isCurrent ?? true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showOutcome());
     }
   }
 
   @override
   void dispose() {
-    _linkViewModel?.removeListener(_onConnectionMaybeChanged);
+    _job.removeListener(_onJob);
+    _job.fieldInUse = false;
+    // A link that waited its turn starts once the box is out of the way.
+    if (_job.persists) unawaited(_job.fetchWaiting());
     _textViewModel?.removeListener(_rebuild);
     _textViewModel?.dispose();
     _waiting.dispose();
@@ -238,11 +265,13 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
 
   void _setInput(String text) {
     _inputController.text = text;
+    _job.fieldInUse = text.isNotEmpty;
     _linkViewModel!.updateInput(text);
     _rebuild();
   }
 
   void _onChanged(String text) {
+    _job.fieldInUse = text.isNotEmpty;
     _linkViewModel!.updateInput(text);
     _textViewModel?.clearError();
     if (text.isEmpty) _dropHandover();
@@ -252,6 +281,7 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
 
   /// The link is in "Väntar" now, so the field and its draft let go of it.
   void _forgetInput() {
+    _job.fieldInUse = false;
     _inputController.clear();
     _dropHandover();
     unawaited(_draft.clear());
@@ -259,6 +289,7 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
   }
 
   void _clear() {
+    _job.fieldInUse = false;
     _inputController.clear();
     _dropHandover();
     _textViewModel?.clearError();
@@ -273,10 +304,12 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
     final parsing = _textViewModel?.isParsing ?? false;
     final busy = viewModel.isImporting || parsing;
 
+    // A link goes on without the box; recipe text does not.
+    final held = parsing || (viewModel.isImporting && !_job.persists);
     return PopScope(
-      canPop: !busy,
+      canPop: !held,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && busy) {
+        if (!didPop && held) {
           SnackBarUtils.showWarning(
             context,
             context.l10n.importWaitForCompletion,
@@ -355,16 +388,11 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
         if (viewModel.isImporting ||
             viewModel.phase == ImportPhase.complete) ...[
           gap,
-          ImportProgressWidget(
-            currentStep: viewModel.currentStep,
-            message: viewModel.progressMessage,
-            analyzingLabel: YouTubeLink.isYouTube(viewModel.input)
-                ? context.l10n.importStepReadingVideoText
-                : null,
-            isLoading: viewModel.isImporting,
-            isVisible: true,
-            elapsed: viewModel.isImporting ? viewModel.elapsed : null,
-            onCancel: viewModel.isImporting ? viewModel.cancelImport : null,
+          ImportRunningSection(
+            viewModel: viewModel,
+            onCancel: _job.cancel,
+            // Only a shared import goes on after the box is closed.
+            onContinue: _job.persists ? _leave : null,
           ),
         ],
         if (viewModel.error != null &&
@@ -410,6 +438,12 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
     );
   }
 
+  void _leave() {
+    // The link is the import's now, so the next visit starts clean.
+    unawaited(_draft.clear());
+    unawaited(Navigator.of(context).maybePop());
+  }
+
   void _push(String route) => unawaited(Navigator.of(context).pushNamed(route));
 
   /// Sends what is in the field, or the [waiting] link, the right way: a link
@@ -437,15 +471,7 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
         viewModel.detection?.isUrl == true &&
         !input.contains(RegExp(r'\s'));
     if (link != null || addressOnly) {
-      final result = await viewModel.startImport();
-      if (!context.mounted) return;
-      await LinkImportFlow.handleResult(
-        context,
-        viewModel,
-        result,
-        onRead: _draft.clear,
-        onSavedForLater: _forgetInput,
-      );
+      await _job.start();
       return;
     }
 
@@ -459,21 +485,6 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
       _text,
       confirmNonRecipe: !fromOutside,
       onParsed: _draft.clear,
-    );
-  }
-
-  void _showClipboardSuggestion(String url, SmartImportViewModel viewModel) {
-    SnackBarUtils.showInfo(
-      context,
-      context.l10n.importClipboardUrlDetected,
-      actionLabel: context.l10n.importClipboardUseUrl,
-      onAction: () {
-        if (!mounted) return;
-        _dropHandover();
-        _setInput(url);
-        viewModel.clearClipboardSuggestion();
-      },
-      duration: SnackBarConfig.normalDuration,
     );
   }
 

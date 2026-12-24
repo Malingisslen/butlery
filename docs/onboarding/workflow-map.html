@@ -288,6 +288,18 @@
       "path": "lib/viewmodels/smart_import_viewmodel.dart"
     },
     {
+      "id": "vm-background-import",
+      "label": "Importen som lever kvar när rutan stängs",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/import/background_import.dart"
+    },
+    {
+      "id": "v-background-import-bar",
+      "label": "Raden ovanför flikarna om importen",
+      "context": "view",
+      "path": "lib/widgets/import/background_import_bar.dart"
+    },
+    {
       "id": "vm-waiting-list",
       "label": "Väntar-listan i importrutan",
       "context": "viewmodel",
@@ -985,7 +997,7 @@
     },
     {
       "id": "ds-local-prefs",
-      "label": "Lokal enhetslagring (sökhistorik, väntande länkar)",
+      "label": "Lokal enhetslagring (sökhistorik, väntande länkar, pågående import)",
       "context": "datastore",
       "path": "SharedPreferences"
     },
@@ -1198,6 +1210,12 @@
       "label": "Väntande länkar (på enheten)",
       "context": "service",
       "path": "lib/services/import/waiting_links_store.dart"
+    },
+    {
+      "id": "svc-pending-import",
+      "label": "Pågående eller färdig import (på enheten, per konto)",
+      "context": "service",
+      "path": "lib/services/import/pending_import_store.dart"
     },
     {
       "id": "svc-incoming-share",
@@ -3190,7 +3208,7 @@
         {
           "from": "v-smart-import",
           "to": "vm-waiting-list",
-          "payload": "När rutan öppnas eller nätet kommer tillbaka: äldsta länken som inte redan prövats (en gång per länk medan rutan är öppen), eller den användaren trycker på",
+          "payload": "När rutan öppnas eller nätet kommer tillbaka: äldsta länken som inte redan prövats (en gång per länk och inloggad session; körs också när rutan stängs, efter avbrott, vid återupptagning och när nätet kommer tillbaka, via BackgroundImport.fetchWaiting), eller den användaren trycker på",
           "transport": "method-call",
           "verified": true
         },
@@ -3205,6 +3223,27 @@
           "from": "vm-smart-import",
           "to": "svc-waiting-links",
           "payload": "En länk lämnar listan bara när ett recept kom ur den",
+          "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "v-smart-import",
+          "to": "vm-background-import",
+          "payload": "Länkimporten körs här, så den fortsätter när rutan stängs",
+          "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "vm-background-import",
+          "to": "svc-pending-import",
+          "payload": "Sparar pågående länk eller färdigt recept; tar bort vid avbrott, misslyckande eller granskning",
+          "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "v-background-import-bar",
+          "to": "vm-background-import",
+          "payload": "Raden ovanför flikarna: Avbryt, eller Granska för ett färdigt recept",
           "transport": "method-call",
           "verified": true
         }
@@ -4480,7 +4519,7 @@
         {
           "from": "svc-account-deletion",
           "to": "svc-waiting-links",
-          "payload": "Radera nu: listan ”Väntar” rensas så fort servern raderat, före utloggningen (WaitingLinksStore.clearAll); AuthService.deleteAccount gör detsamma",
+          "payload": "Radera nu: listan ”Väntar” rensas så fort servern raderat, före utloggningen (WaitingLinksStore.clearAll och PendingImportStore.clearAll); AuthService.deleteAccount gör detsamma",
           "transport": "method call",
           "verified": true
         }
@@ -4642,7 +4681,7 @@
         {
           "from": "svc-auth",
           "to": "svc-waiting-links",
-          "payload": "Uttrycklig utloggning rensar listan ”Väntar” (LocalUserDataRegistry.clearDrafts); en automatisk utloggning behåller den för ägaren",
+          "payload": "Uttrycklig utloggning rensar listan ”Väntar” och den bakgrundsimport som ligger kvar på enheten (LocalUserDataRegistry.clearDrafts → WaitingLinksStore.clearAll, PendingImportStore.clearAll); en automatisk utloggning behåller båda för ägaren. Varje utloggning stoppar en pågående import (BackgroundImport ligger i användarscopet)",
           "transport": "method call",
           "verified": true
         },
@@ -4698,7 +4737,7 @@
     {
       "id": "flow-auth-4",
       "label": "onboarding",
-      "description": "Val av allergener och kostpreferenser i guiden, slutförande med sparade preferenser, samt möjlighet att återuppta en avbruten guide i en senare session. BUT-2513: completeOnboardingWithPreferences skriver bara hasCompletedOnboarding, de valda allergenerna och isSearchable: av för en minderårig, på för en vuxen vars ålder kontrollerats i samma session (BUT-2600; en ny profil skapas inte sökbar). BUT-1939: exempelmenyn sås inte alls om veckan inte gick att läsa — idempotensvakten (hoppa över om veckan redan har innehåll) kunde inte se skillnad på en tom vecka och en misslyckad läsning.",
+      "description": "Val av allergener och kostpreferenser i guiden, slutförande med sparade preferenser, samt möjlighet att återuppta en avbruten guide i en senare session. BUT-2513: completeOnboardingWithPreferences skriver bara hasCompletedOnboarding, de valda allergenerna och isSearchable: av för en minderårig, på för en vuxen vars ålder kontrollerats i samma session, men aldrig för en gäst, som blir sökbar först när hen skapar konto (BUT-2600, BUT-2677; en ny profil skapas inte sökbar). BUT-1939: exempelmenyn sås inte alls om veckan inte gick att läsa — idempotensvakten (hoppa över om veckan redan har innehåll) kunde inte se skillnad på en tom vecka och en misslyckad läsning.",
       "features": [
         "AUTH-07",
         "AUTH-08"

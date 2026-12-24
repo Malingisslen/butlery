@@ -204,3 +204,4 @@ the wrong belief and has been corrected in place):**
 - **A `Text.rich` line is found by its whole plain text**: a `textContaining('5 dl')` also matches an unscaled "ca 2,5 dl", so match the whole line; assert the bold run through `textSpan.visitChildren`. **Hit reach past a child only exists if the parent has room there**: host the production section, not a padded harness, and tap the margin.
 
 - `setState(() => _f = load())` returns the Future and throws in debug only: tap every "Försök igen" that reloads, and grep that shape.
+- **A box taking a shared controller's answer AND resetting it on open** races: act on the answer after reopening (BUT-2484).

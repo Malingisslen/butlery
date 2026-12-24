@@ -22040,10 +22040,40 @@
   "@importWaitingOffline": {"description": "Subtitle of a waiting link while offline"},
   "importWaitingReady": "Redo att hämtas",
   "@importWaitingReady": {"description": "Subtitle of a waiting link while online"},
+  "importWaitingQueued": "Länken väntar på sin tur.",
+  "@importWaitingQueued": {"description": "Snackbar when a second shared link is queued behind a running import"},
   "importWaitingSaved": "Inget nät. Länken är sparad.",
   "@importWaitingSaved": {"description": "Snackbar when a link is saved for later"},
   "importWaitingRemove": "Ta bort länken från {site}",
   "@importWaitingRemove": {"description": "Screen reader label of the button that removes a waiting link", "placeholders": {"site": {"type": "String"}}},
   "importWaitingFull": "Listan Väntar är full. Ta bort en länk först.",
-  "@importWaitingFull": {"description": "Error when the saved links list is full"}
+  "@importWaitingFull": {"description": "Error when the saved links list is full"},
+  "importContinueInApp": "Fortsätt i appen",
+  "@importContinueInApp": {
+    "description": "Button under a running link import in the import box; closes the box without cancelling (BUT-2484)"
+  },
+  "backgroundImportFetching": "Hämtar receptet",
+  "@backgroundImportFetching": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportReady": "Receptet är klart att granska",
+  "@backgroundImportReady": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportReview": "Granska",
+  "@backgroundImportReview": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportNeedsYou": "Receptet behöver dig",
+  "@backgroundImportNeedsYou": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportFailed": "Receptet gick inte att hämta",
+  "@backgroundImportFailed": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  },
+  "backgroundImportOpen": "Visa",
+  "@backgroundImportOpen": {
+    "description": "Row above the tabs while a recipe import runs outside the import box (BUT-2484)"
+  }
 }

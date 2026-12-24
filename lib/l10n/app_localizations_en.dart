@@ -26446,6 +26446,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importWaitingReady => 'Ready to fetch';
 
   @override
+  String get importWaitingQueued => 'The link is waiting its turn.';
+
+  @override
   String get importWaitingSaved => 'No network. The link is saved.';
 
   @override
@@ -26456,4 +26459,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get importWaitingFull =>
       'The waiting list is full. Remove a link first.';
+
+  @override
+  String get importContinueInApp => 'Keep using the app';
+
+  @override
+  String get backgroundImportFetching => 'Fetching the recipe';
+
+  @override
+  String get backgroundImportReady => 'The recipe is ready to review';
+
+  @override
+  String get backgroundImportReview => 'Review';
+
+  @override
+  String get backgroundImportNeedsYou => 'The recipe needs you';
+
+  @override
+  String get backgroundImportFailed => 'The recipe could not be fetched';
+
+  @override
+  String get backgroundImportOpen => 'Show';
 }
