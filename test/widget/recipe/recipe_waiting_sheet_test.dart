@@ -582,16 +582,34 @@ void main() {
         expect(find.byType(RecipeWaitingSheet), findsNothing);
       });
 
-      testWidgets('the suggester\'s own opens at once, without a decision', (
-        tester,
-      ) async {
-        mine = [ownSuggestion(RecipeSuggestionStatus.accepted)];
+      testWidgets('the suggester\'s own waiting one opens at once, without a '
+          'decision', (tester) async {
+        mine = [ownSuggestion(RecipeSuggestionStatus.pending)];
         await pumpHost(tester, isOwner: false);
         await openSheet(tester);
 
         expect(find.byType(RecipeSuggestionSheet), findsOneWidget);
         expect(find.byKey(RecipeSuggestionSheet.acceptKey), findsNothing);
       });
+
+      for (final status in [
+        RecipeSuggestionStatus.accepted,
+        RecipeSuggestionStatus.dismissed,
+      ]) {
+        testWidgets(
+          'a decided one of the suggester\'s own opens the list first '
+          '(${status.name})',
+          (tester) async {
+            mine = [ownSuggestion(status)];
+            await pumpHost(tester, isOwner: false);
+            await openSheet(tester);
+
+            expect(find.byType(RecipeSuggestionSheet), findsNothing);
+            expect(find.byType(RecipeWaitingSheet), findsOneWidget);
+            expect(find.text('Se ditt förslag'), findsOneWidget);
+          },
+        );
+      }
 
       testWidgets('a suggestion beside something else is listed, by the name '
           'of someone who is not a friend', (tester) async {

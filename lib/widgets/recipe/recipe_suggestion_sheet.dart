@@ -276,7 +276,10 @@ class _RecipeSuggestionSheetState extends State<RecipeSuggestionSheet> {
       children: [
         _intro(fields, name),
         const SizedBox(height: AppDimensions.space16),
-        if (fields.isEmpty)
+        // An accepted suggestion is the recipe by now, so an empty list says
+        // nothing new.
+        if (fields.isEmpty &&
+            _suggestion.status != RecipeSuggestionStatus.accepted)
           Text(l10n.recipeSuggestionNoChanges, style: secondary),
         for (final field in fields) ...[
           SuggestionFieldRow(field: field),
@@ -293,7 +296,9 @@ class _RecipeSuggestionSheetState extends State<RecipeSuggestionSheet> {
         ],
         if (widget.asOwner && _suggestion.isPending)
           ..._decisions(context)
-        else
+        // The suggester's dismissed intro already names the date.
+        else if (widget.asOwner ||
+            _suggestion.status != RecipeSuggestionStatus.dismissed)
           Text(
             l10n.recipeSuggestionKeptNote(_keptUntil),
             textAlign: TextAlign.center,
@@ -315,12 +320,18 @@ class _RecipeSuggestionSheetState extends State<RecipeSuggestionSheet> {
         RecipeSuggestionService.titleOf(_suggestion);
     final replaced = _suggestion.wasReplaced;
     if (!widget.asOwner) {
-      return BoldInText(
-        replaced
-            ? l10n.recipeSuggestionIntroMineUpdated(title)
-            : l10n.recipeSuggestionIntroMine(title),
-        bold: [title],
-      );
+      return switch (_suggestion.status) {
+        RecipeSuggestionStatus.pending => BoldInText(
+          replaced
+              ? l10n.recipeSuggestionIntroMineUpdated(title)
+              : l10n.recipeSuggestionIntroMine(title),
+          bold: [title],
+        ),
+        RecipeSuggestionStatus.accepted => Text(l10n.recipeWaitingMineAccepted),
+        RecipeSuggestionStatus.dismissed => Text(
+          l10n.recipeWaitingMineDismissed(_keptUntil),
+        ),
+      };
     }
     return BoldInText(
       replaced
