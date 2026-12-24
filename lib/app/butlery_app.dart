@@ -36,6 +36,7 @@ import 'package:butlery/core/utils/accessibility_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/repositories/firebase/firebase_social_request_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/viewmodels/account/consent_viewmodel.dart';
@@ -47,11 +48,14 @@ import 'package:butlery/services/feedback/interaction_logger.dart';
 import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/services/notifications/notification_deep_link_router.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
+import 'package:butlery/services/notifications/tapped_share_request.dart';
+import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/auth/email_verification_refresh.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/theme_service.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -787,6 +791,24 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
         id,
         library: ServiceLocator.tryGet<UnifiedRecipeService>(),
         read: (id) => ServiceLocator.get<RecipeRepository>().read(id),
+      ),
+      fetchShareRequest: (recipeId) => findTappedShareRequest(
+        recipeId,
+        pendingFor: (id) async {
+          // A tap that started the app can run before the block list is in.
+          await ServiceLocator.tryGet<FriendsSession>()?.initialize();
+          return ServiceLocator.get<FirebaseSocialRequestRepository>()
+              .pendingRecipeShareRequestsFor(id);
+        },
+        isBlocked: (uid) =>
+            ServiceLocator.tryGet<FriendsReader>()?.blockedUsers.contains(
+              uid,
+            ) ??
+            false,
+        nameOf: (uid) async =>
+            (await ServiceLocator.get<ProfileDirectory>().getUserProfile(
+              uid,
+            ))?.displayName,
       ),
     );
     NotificationService.onNotificationTapped = notificationRouter.handle;
