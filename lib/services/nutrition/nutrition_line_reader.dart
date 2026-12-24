@@ -1,3 +1,4 @@
+import 'package:butlery/utils/text/quantity_parser.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/services/nutrition/nutrition_line_shapes.dart';
@@ -31,7 +32,7 @@ class NutritionLineReader {
   NutritionLineReader._();
 
   static final _needsReading = RegExp(
-    r'\s\+\s|\seller\s|^eller\s|\bknippa\b|\(|:|\s[àá]\s|styck\b|/\s*(?:st|styck|stycke|skiva|bit)\b|\sper\s(?:st|styck|stycke|skiva|bit)\b|\d\s*[–-]\s*\d|(?<!\d),\s*\d|^(saft|saften|juice|juicen|skal|rivet|knippa|drygt|knappt|nästan|ungefär|cirka|ca\.?|runt)(?=\s|$)|(^|\s)(eventuellt|ev\.?|valfritt|valfri)(\s|$)|till (pensling|bestrykning|dekoration|dekor|garnering|garnityr)\b|•|\s·\s|\si olika färger\b',
+    r'\s\+\s|\seller\s|^eller\s|\bknippa\b|\(|:|\s[àá]\s|styck\b|/\s*(?:st|styck|stycke|skiva|bit)\b|\sper\s(?:st|styck|stycke|skiva|bit)\b|[\d½¼¾⅓⅔]\s*[–—‒-]\s*[\d½¼¾⅓⅔]|(?<!\d),\s*\d|^(saft|saften|juice|juicen|skal|rivet|knippa|drygt|knappt|nästan|ungefär|cirka|ca\.?|runt)(?=\s|$)|(^|\s)(eventuellt|ev\.?|valfritt|valfri)(\s|$)|till (pensling|bestrykning|dekoration|dekor|garnering|garnityr)\b|•|\s·\s|\si olika färger\b',
     caseSensitive: false,
   );
   // A cookbook page read by the camera can put a whole row of ingredients on
@@ -55,7 +56,8 @@ class NutritionLineReader {
     caseSensitive: false,
   );
   static final _range = RegExp(
-    r'^([\d½¼¾][\d½¼¾.,/ ]*?)\s*[–-]\s*([\d½¼¾][\d½¼¾.,/]*)(?=\s|$)',
+    r'^([\d½¼¾⅓⅔][\d½¼¾⅓⅔.,/ ]*?)\s*[–—‒-]\s*'
+    r'((?:\d+ (?=\d+/|[½¼¾⅓⅔]))?[\d½¼¾⅓⅔][\d½¼¾⅓⅔.,/]*)(?=\s|$)',
   );
   static const _containers = {
     'burk',
@@ -323,7 +325,7 @@ class NutritionLineReader {
     double? total(String text) {
       var sum = 0.0;
       for (final token in text.trim().split(RegExp(r'\s+'))) {
-        final n = _number(token);
+        final n = QuantityParser.amountValue(token) ?? _number(token);
         if (n == null) return null;
         sum += n;
       }

@@ -44,7 +44,7 @@ void main() {
       expect(ing.amount, 1.5);
     });
 
-    test('reads a written-out half and mixed numbers, leaves "1/2" alone', () {
+    test('reads halves, fractions and the low end of a range', () {
       double? amountOf(String quantity) => RecipeIngredient.fromParsed(
         ParsedIngredient.structured(
           name: 'vaniljkräm',
@@ -56,14 +56,13 @@ void main() {
       expect(amountOf('½'), 0.5);
       expect(amountOf('2 ½'), 2.5);
       expect(amountOf('1,5'), 1.5);
-      expect(amountOf('1/2'), isNull);
-      // A range has no single amount; before the glyph branch it was null.
-      expect(amountOf('½–1'), isNull);
-      expect(amountOf('1–1½'), isNull);
-      expect(amountOf('1-1 ½'), isNull);
+      expect(amountOf('1/2'), 0.5);
+      expect(amountOf('½–1'), 0.5);
+      expect(amountOf('1–1½'), 1);
+      expect(amountOf('1-1 ½'), 1);
     });
 
-    test('unparseable quantity (range) yields null amount but keeps raw', () {
+    test('a range keeps its low end as amount and the range in raw', () {
       final ing = RecipeIngredient.fromParsed(
         ParsedIngredient.structured(
           name: 'vitlöksklyftor',
@@ -71,9 +70,20 @@ void main() {
           quantity: '1-2',
         ),
       );
-      expect(ing.amount, isNull);
+      expect(ing.amount, 1);
       expect(ing.raw, '1-2 vitlöksklyftor');
-      expect(ing.isStructured, isFalse);
+      expect(ing.isStructured, isTrue);
+    });
+
+    test('a quantity in words yields null amount', () {
+      final ing = RecipeIngredient.fromParsed(
+        ParsedIngredient.structured(
+          name: 'salt',
+          originalLine: 'en nypa salt',
+          quantity: 'en',
+        ),
+      );
+      expect(ing.amount, isNull);
     });
   });
 
