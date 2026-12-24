@@ -14,7 +14,7 @@ import 'package:butlery/services/extraction/platform_detector.dart' as pd;
 import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/url_import_strategy.dart';
-import 'package:butlery/services/social_media_extractor.dart';
+import 'package:butlery/services/extraction/web_scraper.dart';
 
 class _MockWebScraper extends Mock implements WebScraper {}
 
@@ -33,11 +33,8 @@ void main() {
     requested = [];
     scraper = _MockWebScraper();
     when(
-      () => scraper.fetchRawHtml(any(), any()),
+      () => scraper.fetchPage(any(), any()),
     ).thenAnswer((_) async => null);
-    when(() => scraper.performExtraction(any(), any())).thenAnswer(
-      (_) async => ExtractionResult(success: false, error: 'none'),
-    );
     when(() => scraper.dispose()).thenReturn(null);
   });
 
@@ -160,8 +157,7 @@ void main() {
         );
 
     void expectNoBrowser() {
-      verifyNever(() => scraper.fetchRawHtml(any(), any()));
-      verifyNever(() => scraper.performExtraction(any(), any()));
+      verifyNever(() => scraper.fetchPage(any(), any()));
     }
 
     test('a recipe link that redirects to YouTube is refused', () async {
@@ -199,14 +195,13 @@ void main() {
         options: const {UrlImportStrategy.plainHttpOnlyOption: true},
       );
       expect(requested, ['https://blogg.se/paj']);
-      verifyNever(() => scraper.fetchRawHtml(any(), any()));
-      verifyNever(() => scraper.performExtraction(any(), any()));
+      verifyNever(() => scraper.fetchPage(any(), any()));
     });
 
     test('an ordinary page without a recipe still gets the browser', () async {
       await strategy(const {}).import('https://blogg.se/paj');
       verify(
-        () => scraper.fetchRawHtml('https://blogg.se/paj', any()),
+        () => scraper.fetchPage('https://blogg.se/paj', any()),
       ).called(1);
     });
   });
@@ -243,10 +238,8 @@ void main() {
       'https://inside.example/',
       'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
     ]) {
-      expect(await f.tryWebScraperHtml(url), isNull);
-      expect(await f.tryWebScraper(url), isNull);
+      expect(await f.tryWebPage(url), isNull);
     }
-    verifyNever(() => scraper.fetchRawHtml(any(), any()));
-    verifyNever(() => scraper.performExtraction(any(), any()));
+    verifyNever(() => scraper.fetchPage(any(), any()));
   });
 }

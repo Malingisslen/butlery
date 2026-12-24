@@ -11,6 +11,7 @@ import 'package:butlery/services/unified/operations/personal_recipe_operations.d
 import 'package:butlery/services/import/missing_part_seeder.dart';
 import 'package:butlery/services/import/import_links.dart';
 import 'package:butlery/services/import/import_strategy.dart';
+import 'package:butlery/services/import/import_cancel.dart';
 import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/import/caption_rules_reader.dart';
@@ -1164,6 +1165,10 @@ class ImportManager {
     String input,
     Map<String, dynamic>? options,
   ) async {
+    // No further strategy starts for an import that was cancelled.
+    if (ImportCancel.requested) {
+      return ImportManagerResult.failure('Import cancelled.');
+    }
     try {
       // Execute import strategy to parse recipe
       final importResult = await strategy.import(input, options: options);

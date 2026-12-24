@@ -42,6 +42,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/import/import_cancel.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
@@ -423,7 +424,7 @@ void main() {
         viewModel.startImport().then((r) => result = r);
 
         async.elapse(
-          SmartImportViewModel.importTimeLimit - const Duration(seconds: 1),
+          SmartImportViewModel.linkTimeLimit - const Duration(seconds: 1),
         );
         expect(viewModel.isImporting, isTrue);
 
@@ -584,6 +585,89 @@ void main() {
       expect(await running, isA<ImportFailed>());
       expect(viewModel.phase, ImportPhase.idle);
       expect(viewModel.importedRecipe, isNull);
+    });
+  });
+
+  group('how long the wait is, and what giving up stops (BUT-2484)', () {
+    /// Starts an import that never answers and hands out its cancel switch.
+    ImportCancel? Function() hangingImport() {
+      ImportCancel? seen;
+      when(
+        () => mockImportManager.autoImport(
+          any(),
+          onProgress: any(named: 'onProgress'),
+          aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
+        ),
+      ).thenAnswer((_) {
+        seen = ImportCancel.current;
+        return Completer<ImportManagerResult>().future;
+      });
+      return () => seen;
+    }
+
+    test('a web link gives up after 45 seconds and cancels its work', () {
+      fakeAsync((async) {
+        final switchOf = hangingImport();
+        viewModel.updateInput('https://www.ica.se/recept/pannkakor-123');
+
+        viewModel.startImport();
+        async.elapse(const Duration(seconds: 44));
+        expect(viewModel.isImporting, isTrue);
+        expect(switchOf()!.isCancelled, isFalse);
+
+        async.elapse(const Duration(seconds: 1));
+        expect(viewModel.error, AppLocale.current.errorImportTimeout);
+        expect(switchOf()!.isCancelled, isTrue);
+      });
+    });
+
+    for (final (what, input) in [
+      ('a TikTok link', 'https://www.tiktok.com/@a/video/123'),
+      ('an Instagram link', 'https://www.instagram.com/p/abc/'),
+      ('a YouTube link', 'https://youtu.be/dQw4w9WgXcQ'),
+      ('pasted text', 'Räksallad med dill'),
+    ]) {
+      test('$what keeps the 150 second limit', () {
+        fakeAsync((async) {
+          final switchOf = hangingImport();
+          viewModel.updateInput(input);
+
+          viewModel.startImport();
+          async.elapse(const Duration(seconds: 149));
+          expect(viewModel.isImporting, isTrue);
+          expect(switchOf()!.isCancelled, isFalse);
+
+          async.elapse(const Duration(seconds: 1));
+          expect(viewModel.error, AppLocale.current.errorImportTimeout);
+        });
+      });
+    }
+
+    test('Avbryt cancels the running work', () {
+      fakeAsync((async) {
+        final switchOf = hangingImport();
+        viewModel.updateInput('https://www.ica.se/recept/pannkakor-123');
+        viewModel.startImport();
+        async.flushMicrotasks();
+        expect(switchOf()!.isCancelled, isFalse);
+
+        viewModel.cancelImport();
+
+        expect(switchOf()!.isCancelled, isTrue);
+      });
+    });
+
+    test('leaving the page cancels the running work', () {
+      fakeAsync((async) {
+        final switchOf = hangingImport();
+        viewModel.updateInput('https://www.ica.se/recept/pannkakor-123');
+        viewModel.startImport();
+        async.flushMicrotasks();
+
+        viewModel.dispose();
+
+        expect(switchOf()!.isCancelled, isTrue);
+      });
     });
   });
 

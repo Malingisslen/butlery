@@ -35,7 +35,7 @@ class CircuitBreaker {
   /// awaiting its outcome. Guarantees the "one request tests recovery" promise:
   /// while a probe is in flight, further callers are rejected so N queued
   /// requests don't all hit the recovering backend at once. Cleared by
-  /// recordSuccess / recordFailure / reset.
+  /// recordSuccess / recordFailure / releaseProbe / reset.
   bool _halfOpenProbeInFlight = false;
 
   CircuitBreaker({
@@ -52,8 +52,9 @@ class CircuitBreaker {
   ///
   /// At the reset boundary exactly ONE caller is admitted to test recovery;
   /// concurrent callers get `false` until that probe resolves via
-  /// recordSuccess / recordFailure. The caller MUST record the outcome (every
-  /// production caller does), or the breaker stays latched in half-open.
+  /// recordSuccess / recordFailure. The caller MUST record the outcome, or call
+  /// releaseProbe if it never sends the request, or the breaker stays latched
+  /// in half-open.
   bool allowRequest() {
     if (!_isOpen) return true;
 
@@ -80,6 +81,14 @@ class CircuitBreaker {
 
   /// Current failure count.
   int get failureCount => _failureCount;
+
+  /// Give back a half-open probe whose request was never sent, so the next
+  /// caller can test recovery. Nothing was learned about the backend, so the
+  /// circuit stays open. Does nothing when no probe is out.
+  void releaseProbe() {
+    _isHalfOpen = false;
+    _halfOpenProbeInFlight = false;
+  }
 
   /// Record a successful operation.
   ///

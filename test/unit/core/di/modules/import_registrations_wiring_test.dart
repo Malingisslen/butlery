@@ -151,11 +151,8 @@ void main() {
     setUp(() {
       browser = _Browser();
       when(
-        () => browser.fetchRawHtml(any(), any()),
+        () => browser.fetchPage(any(), any()),
       ).thenAnswer((_) async => null);
-      when(() => browser.performExtraction(any(), any())).thenAnswer(
-        (_) async => ExtractionResult(success: false, error: 'none'),
-      );
       when(() => browser.dispose()).thenReturn(null);
       // Enough text to be worth sending to an AI, and no recipe in it.
       final body = 'Ingen mat här, bara prat om vädret. ' * 5;
@@ -219,8 +216,7 @@ void main() {
           httpClient: client,
           webScraperFactory: () => browser,
         ).import(url);
-        verify(() => browser.fetchRawHtml(any(), any())).called(1);
-        verify(() => browser.performExtraction(any(), any())).called(1);
+        verify(() => browser.fetchPage(any(), any())).called(1);
       },
     );
 

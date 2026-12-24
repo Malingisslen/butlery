@@ -10,6 +10,7 @@ import 'package:butlery/core/constants/http_constants.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/extraction/bot_challenge_page.dart';
 import 'package:butlery/services/extraction/platform_detector.dart' as pd;
+import 'package:butlery/services/import/import_cancel.dart';
 import 'package:butlery/services/social_media_extractor.dart';
 
 // Extractor imports
@@ -22,6 +23,10 @@ const Duration _instagramSettleWait = Duration(milliseconds: 350);
 
 /// A wait, not motion (produktbeslut R8-9 = A).
 const Duration _pageSettleWait = Duration(milliseconds: 200);
+
+/// One loaded page: its HTML and the text a reader would see, null when none
+/// could be taken.
+typedef WebPage = ({String html, String? text});
 
 /// Headless web scraper with platform-specific content extraction.
 class WebScraper {
@@ -353,10 +358,24 @@ class WebScraper {
     }
   }
 
-  /// Fetches raw HTML from a URL via headless browser.
+  /// Fetches a page's HTML via headless browser, and reads its text from the
+  /// same load.
   /// Use when simple HTTP fails (bot protection, JS-rendered pages).
-  Future<String?> fetchRawHtml(String url, pd.SourcePlatform platform) =>
-      _loadHtml(url, userAgent: _getUserAgent(platform));
+  Future<WebPage?> fetchPage(String url, pd.SourcePlatform platform) async {
+    String? text;
+    final html = await _loadHtml(
+      url,
+      userAgent: _getUserAgent(platform),
+      read: (controller) async {
+        try {
+          text = await _extractTextForPlatform(controller, platform);
+        } catch (e) {
+          AppLogger.debug('WebScraper: text extraction failed: $e');
+        }
+      },
+    );
+    return html == null ? null : (html: html, text: text);
+  }
 
   /// The page of an Instagram post, handed out once [isLoaded] says that what
   /// is wanted is there, or as it stands when the time is up.
@@ -375,8 +394,9 @@ class WebScraper {
     String url, {
     required String userAgent,
     bool Function(String html)? isLoaded,
+    Future<void> Function(InAppWebViewController controller)? read,
   }) async {
-    if (_isDisposed) return null;
+    if (_isDisposed || ImportCancel.requested) return null;
 
     // Clean up any previous WebView
     if (_headlessWebView != null) {
@@ -404,6 +424,17 @@ class WebScraper {
         });
       }
     });
+
+    // A cancelled import ends the load where it stands.
+    unawaited(
+      ImportCancel.current?.whenCancelled.then((_) {
+        if (hasCompleted) return;
+        hasCompleted = true;
+        timeoutTimer.cancel();
+        completer.complete(null);
+        _safeCleanup();
+      }),
+    );
 
     try {
       _headlessWebView = HeadlessInAppWebView(
@@ -446,6 +477,12 @@ class WebScraper {
             if (isLoaded != null && (html == null || !isLoaded(html))) {
               latestHtml = html ?? latestHtml;
               continue;
+            }
+            if (read != null) {
+              // What the time limit hands out if reading the text hangs.
+              latestHtml = html;
+              await read(controller);
+              if (hasCompleted || _isDisposed) return;
             }
             hasCompleted = true;
             timeoutTimer.cancel();

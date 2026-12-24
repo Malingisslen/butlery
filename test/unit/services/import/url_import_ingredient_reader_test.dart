@@ -16,7 +16,7 @@ import 'package:butlery/models/parsing/parsed_ingredient.dart';
 import 'package:butlery/services/extraction/platform_detector.dart' as pd;
 import 'package:butlery/services/import/url_import_strategy.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
-import 'package:butlery/services/social_media_extractor.dart';
+import 'package:butlery/services/extraction/web_scraper.dart';
 
 const _url = 'https://8.8.8.8/recept/pannkakor';
 
@@ -53,16 +53,10 @@ class _Scraper extends Fake implements WebScraper {
   final String? extractedText;
 
   @override
-  Future<String?> fetchRawHtml(String url, pd.SourcePlatform platform) async =>
-      null;
-
-  @override
-  Future<ExtractionResult> performExtraction(
-    String url,
-    pd.SourcePlatform platform,
-  ) async => extractedText == null
-      ? ExtractionResult(success: false)
-      : ExtractionResult(success: true, extractedText: extractedText);
+  Future<WebPage?> fetchPage(String url, pd.SourcePlatform platform) async =>
+      extractedText == null
+      ? null
+      : (html: '<html><body>${'tom ' * 40}</body></html>', text: extractedText);
 
   @override
   void dispose() {}

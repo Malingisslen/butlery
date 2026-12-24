@@ -1,5 +1,6 @@
 /// Import first recipe page for the onboarding wizard.
 /// Provides inline URL import instead of navigating to a separate screen.
+import 'package:butlery/views/smart_import/import_result_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -286,6 +287,13 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
       } catch (_) {
         // Standalone page (not inside the wizard) — nothing to mark.
       }
+      // Stays on this page whatever the answer, so the wizard goes on.
+      final isNew = await ImportResultHandler.checkForDuplicates(
+        context,
+        result.recipe,
+        stayHere: true,
+      );
+      if (!isNew || !mounted) return;
       // The manualEntry route reads 'initialRecipe' (see app_router.dart) —
       // 'recipe' was silently dropped, opening the editor blank.
       Navigator.of(context).pushNamed(

@@ -18,6 +18,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/connectivity_monitoring_service.dart';
+import 'package:butlery/services/import/import_cancel.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
@@ -418,7 +419,9 @@ class SmartImportViewModel extends BaseViewModel
       if (_detection?.isUrl != true &&
           ImportManager.recipeBlocks(input).length > 1) {
         _setPhase(ImportPhase.analyzing);
-        final batch = await _inTime(_importManager.autoParseMulti(input));
+        final batch = await _inTime(
+          () => _importManager.autoParseMulti(input),
+        );
         if (cancelled()) return _cancelledResult();
         await _clearPendingImportUrl();
         if (cancelled()) return _cancelledResult();
@@ -432,7 +435,7 @@ class SmartImportViewModel extends BaseViewModel
       final result = earlier != null && earlier.text == input
           ? earlier.result
           : await _inTime(
-              _importManager
+              () => _importManager
                   .autoImport(
                     input,
                     onProgress: (step) {
@@ -475,6 +478,7 @@ class SmartImportViewModel extends BaseViewModel
   void cancelImport() {
     if (isDisposed || !isImporting) return;
     _importRun++;
+    _cancel?.cancel();
     _progressTracker.stop();
     _lastResult = null;
     _setPhase(ImportPhase.idle);
@@ -485,12 +489,34 @@ class SmartImportViewModel extends BaseViewModel
   /// Longer than any single step: the AI call may take 60 s, a video fetch 30 s.
   static const Duration importTimeLimit = Duration(seconds: 150);
 
+  /// The longest wait for a link to an ordinary web page (BUT-2484).
+  static const Duration linkTimeLimit = Duration(seconds: 45);
+
+  /// A social link keeps the longer limit: its video text and AI reading can
+  /// take longer than a web page.
+  Duration get _timeLimit {
+    final detection = _detection;
+    final webPage =
+        detection != null &&
+        detection.isUrl &&
+        (detection.platform == Platform.website ||
+            detection.platform == Platform.unknown);
+    return webPage ? linkTimeLimit : importTimeLimit;
+  }
+
+  /// The running import's cancel switch.
+  ImportCancel? _cancel;
+
   /// Running limits, held so that [dispose] can stop them.
   final _limits = <Timer>{};
 
-  Future<T> _inTime<T>(Future<T> work) {
+  Future<T> _inTime<T>(Future<T> Function() start) {
+    // A run this one replaces is stopped, so Avbryt never loses hold of one.
+    _cancel?.cancel();
+    final cancel = _cancel = ImportCancel();
+    final work = cancel.run(start);
     final done = Completer<T>();
-    final limit = Timer(importTimeLimit, () {
+    final limit = Timer(_timeLimit, () {
       if (!done.isCompleted) done.completeError(const _ImportTimedOut());
     });
     _limits.add(limit);
@@ -513,8 +539,9 @@ class SmartImportViewModel extends BaseViewModel
   /// Like [cancelImport], whatever arrives later is thrown away.
   ImportFailed _giveUpWaiting() {
     _importRun++;
+    _cancel?.cancel();
     _progressTracker.stop();
-    AppLogger.warning('Smart import gave up after $importTimeLimit');
+    AppLogger.warning('Smart import gave up after $_timeLimit');
     return _fail(AppLocale.current.errorImportTimeout);
   }
 
@@ -767,7 +794,7 @@ class SmartImportViewModel extends BaseViewModel
 
       // Execute import with skipLlm option and real phase callbacks
       final result = await _inTime(
-        _importManager.autoImport(
+        () => _importManager.autoImport(
           _input.trim(),
           options: {'skipLlm': true},
           onProgress: (step) {
@@ -913,6 +940,7 @@ class SmartImportViewModel extends BaseViewModel
 
   @override
   void dispose() {
+    _cancel?.cancel();
     for (final limit in _limits) {
       limit.cancel();
     }
