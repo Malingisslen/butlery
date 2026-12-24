@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/shopping/shopping_claim_trailing.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/core/keyboard/app_actions.dart'
     show mainTabSwitchRequest, weekShoppingRequest;
@@ -157,9 +158,17 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
     final items = viewModel.items;
     final categoryOrder = viewModel.categoryOrder;
 
-    // Hash that captures item count, categories, and completion state
+    // A changed row is a new object, so identity also catches edits that keep
+    // id, category and tick: who takes it, its name, its amount.
     final itemsHash = Object.hashAll(
-      items.map((i) => Object.hash(i.id, i.category, i.isCompleted)),
+      items.map(
+        (i) => Object.hash(
+          identityHashCode(i),
+          i.id,
+          i.category,
+          i.isCompleted,
+        ),
+      ),
     );
     final orderChanged =
         _lastCategoryOrder == null ||
@@ -420,6 +429,31 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
           : null,
       visualIndex: visualIndex,
       showBoughtBy: widget.viewModel.activeList?.isHousehold == true,
+      claim: _claimFor(context, item),
+    );
+  }
+
+  ShoppingRowClaim? _claimFor(BuildContext context, UnifiedShoppingItem item) {
+    final viewModel = widget.viewModel;
+    final list = viewModel.activeList;
+    if (list == null || !list.isCollaborative) return null;
+    final uid = viewModel.currentUserId;
+    final canEdit = viewModel.canEditActiveList;
+    final mine = !item.bought && item.assignedToUserId == uid && uid != null;
+    return ShoppingRowClaim(
+      currentUserId: uid,
+      onClaim: canEdit
+          ? () => runShoppingClaim(
+              context,
+              () => viewModel.claimItem(item.id, listId: list.id),
+            )
+          : null,
+      onRelease: canEdit && mine
+          ? () => runShoppingClaim(
+              context,
+              () => viewModel.unclaimItem(item.id, listId: list.id),
+            )
+          : null,
     );
   }
 

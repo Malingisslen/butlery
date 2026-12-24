@@ -456,3 +456,20 @@ Se `tasks/receptsidan-r50-plan.md`.
 # Aktiv plan (2026-12-23): U-12 till U-24 gemensamma delar
 
 Se `tasks/dialoger-falt-plan.md`.
+
+# Aktiv plan (2026-12-24): vem tar vad även på fliken Inköp
+
+Malin 2026-12-24, kortet i projektchatten: "Ja, visa det även där".
+
+1. Delad del `shopping_claim_trailing.dart` ur den delade listans kort ("Du tar", "Alex tar",
+   "Tar jag", köparen på köpt rad). Båda vyerna ritar med den.
+2. `UnifiedShoppingViewModel.claimItem/unclaimItem` går genom samma regler som den delade vyn
+   (`ShoppingItemOperationsManager`), samma skrivning, inga nya läsningar.
+3. Bara delade listor. Hushållslistan och egna listor är oförändrade.
+4. "Lämna tillbaka" ligger i radens långtryck, eftersom svep på Inköp redigerar och tar bort.
+5. Radcachen på Inköp ser även en ändring av vem som tar raden.
+
+Router: nivå "single", inga högriskträffar; arkitekt- och produktvillkoren (samma delar, inte
+plottrigt) är punkt 1 och 3, ingen panel kallad.
+
+För Malin: du ser på Inköp vem som tar vad i en delad lista, och kan trycka "Tar jag" där.

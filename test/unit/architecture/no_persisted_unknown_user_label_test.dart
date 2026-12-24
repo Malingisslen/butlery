@@ -39,10 +39,10 @@ const _allowlist = <String, String>{
       'reader: active shopper presence line',
   'lib/views/social/collaborative_shopping/collaborative_shopping_items.dart':
       'reader: assignee section title',
-  'lib/views/social/collaborative_shopping/collaborative_shopping_items/collaborative_item_card.dart':
-      'reader: claim conflict message',
   'lib/views/unified_shopping/widgets/dialogs/shopping_list_operations.dart':
       'reader: friend rows and not-invited summary',
+  'lib/widgets/shopping/shopping_claim_trailing.dart':
+      'reader: who takes a row and the claim conflict message',
   'lib/widgets/cooking/cooking_session_card.dart':
       'reader: cooking-together names',
   'lib/widgets/social/household_now.dart':

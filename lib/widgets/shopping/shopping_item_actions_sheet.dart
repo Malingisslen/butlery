@@ -11,7 +11,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 
-enum ShoppingItemAction { showOrigins, edit, move, delete }
+enum ShoppingItemAction { showOrigins, release, edit, move, delete }
 
 /// Opens the actions sheet for [itemName] and returns the chosen action, or
 /// null when it is dismissed. [canMove] and [hasOrigins] hide the rows that do
@@ -21,6 +21,7 @@ Future<ShoppingItemAction?> showShoppingItemActionsSheet(
   required String itemName,
   required bool canMove,
   required bool hasOrigins,
+  bool canRelease = false,
 }) {
   return showButlerySheet<ShoppingItemAction>(
     context: context,
@@ -43,6 +44,12 @@ Future<ShoppingItemAction?> showShoppingItemActionsSheet(
                     key: const ValueKey('shopping-item-action-origins'),
                     label: l10n.shoppingShowOrigins,
                     onTap: () => choose(ShoppingItemAction.showOrigins),
+                  ),
+                if (canRelease)
+                  ButleryListRow(
+                    key: const ValueKey('shopping-item-action-release'),
+                    label: l10n.lamnaTillbaka,
+                    onTap: () => choose(ShoppingItemAction.release),
                   ),
                 ButleryListRow(
                   key: const ValueKey('shopping-item-action-edit'),
