@@ -9257,3 +9257,17 @@ recipe, so they did. With invitations on (`system/config.recipeInvitationsEnable
   it off. Menus and shopping lists are untouched. Accepting "Be om recept" still opens the live recipe, as before.
 
 All of it is a default taken except R-74 and that live sharing of recipes goes; the export half awaits Malin.
+
+**2026-12-24 — a yes to "vill se ditt recept" sends a copy (BUT-2660).** SUPERSEDES "Accepting "Be om recept" still opens
+the live recipe, as before" above. Malin's card the same day, "Skicka en kopia": the one who asks gets a copy of their own
+and can never read the original or later changes. `acceptRecipeShareRequest` uses the coordinator's `copies`, the same
+condition as "Dela en kopia"; with invitations off it grants read access to the original, as before.
+
+- **No fallback.** A copy that does not arrive gives no access instead. The request stays pending and can be answered
+  again: the copy's id is made from its content, so a retry after a failed status write sends nothing twice.
+- **Who can be reached.** The server sends to a named person only when both have the other as a friend and neither has
+  blocked the other. The app offers "Be om recept" from the friends' feed only, so that covers those who ask there. A
+  friendship that ended, or a request written by a hand-rolled client, is not reached; such a request expires after
+  7 days. The owner is told that the recipe could not be shared, never why.
+- **Not undone.** Read access given by an earlier yes, or by an app without this change, stays until the owner takes it
+  back.
