@@ -21605,7 +21605,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get textAiQuotaBody =>
-      'Appen hittade inget helt recept på egen hand, och du har använt alla AI-tolkningar för den här gången. Du kan gå vidare utan AI.';
+      'Appen hittade inget helt recept på egen hand, och dina AI-tolkningar är slut för tillfället. Du kan gå vidare utan AI.';
 
   @override
   String get photoAiConsentSaveFailed =>

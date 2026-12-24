@@ -168,4 +168,12 @@ void main() {
       expect(OcrErrorCorrector.correctLine('11 äpplen'), '11 äpplen');
     });
   });
+
+  test('a sign that opens a parenthesis is kept', () {
+    expect(
+      OcrErrorCorrector.correctLine('2 dl ris (vatten'),
+      '2 dl ris (vatten',
+    );
+    expect(OcrErrorCorrector.correctLine('1 st (rnorot'), '1 st (morot');
+  });
 }

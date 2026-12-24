@@ -47,8 +47,22 @@ class RefusalWords {
   /// [isFood], so it is for a word that already stands after a no.
   static bool isNamed(String word) {
     final stem = DeniedFood.stem(word);
-    return !fillers.contains(stem) && _names.contains(stem);
+    return !fillers.contains(stem) &&
+        (_names.contains(stem) || nameBehind(word) != null);
   }
+
+  /// The food or dish the folded [word] is a definite form of when its name
+  /// ends in a vowel: "peston" is "pesto", "gradden" is "gradde". Null when it
+  /// is no such form, so "hallon" is not "hallo".
+  static String? nameBehind(String word) {
+    if (!_definite.hasMatch(word)) return null;
+    final name = word.substring(0, word.length - 1);
+    // "Magen" is no food, "sake" is.
+    if (name.length < (name.endsWith('e') ? 5 : 4)) return null;
+    return _names.contains(DeniedFood.stem(name)) ? name : null;
+  }
+
+  static final _definite = RegExp(r'[aeiouy][nt]$');
 
   /// Whether the folded [word] is a food, however it is known.
   static bool isFood(String word, Map<String, String> nouns) =>

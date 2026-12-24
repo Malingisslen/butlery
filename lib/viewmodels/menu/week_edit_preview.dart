@@ -22,8 +22,6 @@ import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu_service.dart';
-import 'package:butlery/services/search/denied_food.dart';
-import 'package:butlery/services/search/wish_text.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/viewmodels/menu/manual_add_check.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
@@ -90,15 +88,8 @@ abstract final class WeekEditPreviewer {
       ? recipes
       : [
           for (final r in recipes)
-            if (!words.any((w) => _holds(r, w))) r,
+            if (!words.any((w) => IngredientExclusion.holds(r, w))) r,
         ];
-
-  // The rule of the wish, and the one of an empty day, which also reads the
-  // title and "löken" as "lök".
-  static bool _holds(Recipe recipe, String word) =>
-      (recipe.tagResult?.tags.contains(word) ?? false) ||
-      IngredientExclusion.recipeContainsWord(recipe, word) ||
-      DeniedFood.isIn(recipe, WishText.fold(word));
 
   /// The dishes [request] is about that contain what it keeps out, and apart
   /// from them the dishes not read as trusted FREE of every allergen in it or
@@ -130,7 +121,9 @@ abstract final class WeekEditPreviewer {
                 AllergenVerdict.forAllergen(recipe, a).effective ==
                 TriState.contains,
           ) ||
-          words.followedBy(tags).any((w) => _holds(recipe, w))) {
+          words
+              .followedBy(tags)
+              .any((w) => IngredientExclusion.holds(recipe, w))) {
         containing.add(entry);
       } else if (!MenuService.matchesConstraint(recipe, free) ||
           words.isNotEmpty && recipe.ingredients.isEmpty) {

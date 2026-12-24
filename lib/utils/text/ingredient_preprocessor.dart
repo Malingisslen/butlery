@@ -260,7 +260,11 @@ class IngredientPreprocessor {
     var result = text;
 
     for (final word in optionals) {
-      final pattern = RegExp(_boundedWord(word), caseSensitive: false);
+      // "paprika av valfri färg" says nothing without the word.
+      final pattern = RegExp(
+        '(?<!(?<![a-zåäö0-9])av\\s)${_boundedWord(word)}',
+        caseSensitive: false,
+      );
       if (result.contains(pattern)) {
         result = result.replaceAll(pattern, '').trim();
         modified = true;
@@ -272,8 +276,13 @@ class IngredientPreprocessor {
 
   /// Remove "till [noun]" instruction phrases ("smör till formen" → "smör").
   static ({String text, bool modified}) _removeInstructionPhrases(String text) {
-    // Non-greedy: stop at comma/semicolon to preserve subsequent ingredients
-    final pattern = RegExp(r'\s+till\s+\w+[^,;]*', caseSensitive: false);
+    // Stops at a comma or semicolon to preserve subsequent ingredients. A
+    // parenthesis inside the phrase goes with it; the one the phrase stands in
+    // stays a pair.
+    final pattern = RegExp(
+      r'\s+till\s+\w+(?:\([^)]*(?:\)|$)|[^,;()])*',
+      caseSensitive: false,
+    );
 
     if (text.contains(pattern)) {
       final result = text.replaceAll(pattern, '').trim();

@@ -33240,7 +33240,7 @@ abstract class AppLocalizations {
   /// BUT-2609: an import whose text AI did not read.
   ///
   /// In sv, this message translates to:
-  /// **'Appen hittade inget helt recept på egen hand, och du har använt alla AI-tolkningar för den här gången. Du kan gå vidare utan AI.'**
+  /// **'Appen hittade inget helt recept på egen hand, och dina AI-tolkningar är slut för tillfället. Du kan gå vidare utan AI.'**
   String get textAiQuotaBody;
 
   /// Photo import: saving the AI consent failed, nothing was sent

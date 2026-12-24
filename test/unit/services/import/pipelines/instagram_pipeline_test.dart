@@ -7,6 +7,7 @@ import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/pipelines/instagram_pipeline.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -212,7 +213,7 @@ void main() {
     for (final length in [18, 19, 20]) {
       test('a caption of $length characters is '
           '${length < 20 ? 'not sent' : 'sent'}', () async {
-        final caption = 'Mumsig vardagsmiddag'.substring(0, length);
+        final caption = 'Ägg, mjöl och mjölk!'.substring(0, length);
 
         final result = await pipelineFor(_page(caption)).importV2(_post);
 
@@ -275,7 +276,8 @@ void main() {
 
       await pipelineFor(
         _page(
-          'Min snabba favorit. Recept på pastan https://exempel.se/recept/x',
+          'Snabb favorit med 2 dl grädde. Recept på pastan '
+          'https://exempel.se/recept/x',
         ),
       ).importV2(_post);
 
@@ -322,6 +324,49 @@ void main() {
       expect(fetched, isEmpty);
       expect(llm.seenTexts, isEmpty);
       expect((result as ImportNeedsScreenshot).url, _post);
+    });
+  });
+
+  group('BUT-2609: the text\'s own recipe', () {
+    const listed =
+        'Lax med ris\n\nIngredienser:\n600 g lax\n3 dl ris\n2 msk smör\n'
+        '1 tsk salt\n\nGör så här:\nKoka riset.\nStek laxen.';
+    const unsure = 'Pannkakor\n\n3 dl mjöl\n6 dl mjölk\n3 ägg\n\nTid: 45 min';
+    const nothing = 'En mysig kväll hos oss, tack för idag';
+
+    Future<ImportResultV2> imported(String caption) =>
+        pipelineFor(_page(caption)).importV2(_post);
+
+    test('is used also when it says the recipe is on a site', () async {
+      final result = await imported(
+        '$listed\n\nHela receptet finns på bloggen',
+      );
+
+      expect((result as ImportSuccess).recipe.ingredients, hasLength(4));
+      expect(llm.seenTexts, isEmpty);
+    });
+
+    for (final reason in [AiNotRead.quotaUsed, AiNotRead.unavailable]) {
+      test('gives its ingredients when the AI is $reason', () async {
+        llm.responses.add(
+          ImportFailure(
+            message: 'nej',
+            errorCode: ImportErrorCode.parsingFailed,
+            aiNotRead: reason,
+          ),
+        );
+
+        final result = await imported(unsure) as ImportSuccess;
+
+        expect(llm.seenTexts, hasLength(1));
+        expect(result.recipe.ingredients, hasLength(3));
+        expect(AiNotRead.of(result.metadata), reason);
+      });
+    }
+
+    test('that holds no amount or food is never sent to the AI', () async {
+      expect(await imported(nothing), isA<ImportNeedsScreenshot>());
+      expect(llm.seenTexts, isEmpty);
     });
   });
 }

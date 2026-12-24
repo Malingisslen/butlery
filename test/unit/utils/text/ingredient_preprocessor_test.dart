@@ -470,4 +470,33 @@ void main() {
     );
     expect(IngredientPreprocessor.preprocess('6-8 ägg').cleaned, '8 ägg');
   });
+
+  group('BUT-2609: words and parentheses that have to stay', () {
+    String cleaned(String row) =>
+        IngredientPreprocessor.preprocess(row).cleaned;
+
+    test('"till servering" inside a parenthesis leaves no half of it', () {
+      final row = cleaned('2 dl grädde (+ ev extra till servering)');
+      expect('('.allMatches(row).length, ')'.allMatches(row).length);
+    });
+
+    for (final (row, expected) in [
+      ('smör till formen (1 msk)', 'smör'),
+      ('olja till stekning (eller smör)', 'olja'),
+      ('smör till formen (mjölkfritt), 1 msk', 'smör, 1 msk'),
+      ('smör till formen (1 msk', 'smör'),
+    ]) {
+      test('a parenthesis inside the phrase goes with it: $row', () {
+        expect(cleaned(row), expected);
+      });
+    }
+
+    test('"av valfri färg" keeps the word it needs', () {
+      expect(cleaned('1 paprika av valfri färg'), '1 paprika av valfri färg');
+    });
+
+    test('"valfri" elsewhere still goes', () {
+      expect(cleaned('1 dl valfri nöt'), '1 dl nöt');
+    });
+  });
 }

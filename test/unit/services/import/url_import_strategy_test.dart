@@ -1925,7 +1925,7 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
             ? http.Response(
                 '<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">'
                 '{"__DEFAULT_SCOPE__":{"v":{"itemInfo":{"itemStruct":'
-                '{"desc":"Kvallsmat for hela familjen!"}}}}}</script>',
+                '{"desc":"Kvallsmat med 2 dl gradde till alla!"}}}}}</script>',
                 200,
                 headers: {'content-type': 'text/html; charset=utf-8'},
               )
@@ -1958,7 +1958,7 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
 
       expect(
         llm.seen,
-        ['Kvallsmat for hela familjen!'],
+        ['Kvallsmat med 2 dl gradde till alla!'],
         reason: 'TikTok asked, and the link fallback asks no second time',
       );
       expect(spy.events.single.usedLlm, isTrue);

@@ -115,6 +115,28 @@ abstract final class WeekEditDish {
     return false;
   }
 
+  /// "Menade du utan nötter?" when [text] names one allergen, otherwise that
+  /// the app did not understand.
+  static AllergyQuestion askAbout(String text, Lexicon lexicon) {
+    final named = allergensIn(text, lexicon);
+    return AllergyQuestion(
+      AllergyDoubt(
+        phrase: text,
+        suggestedAllergen: named.length == 1 ? named.single : null,
+      ),
+    );
+  }
+
+  static Set<String> allergensIn(String text, Lexicon lexicon) {
+    final nouns = DeniedFood.allergenNouns(lexicon);
+    return {
+      for (final word in WishText.tokens(text))
+        ?allergenFreeKey(word, lexicon) ??
+            allergyCompoundKey(word, lexicon) ??
+            DeniedFood.allergenOf(WishText.fold(word), nouns),
+    }..removeWhere(DeniedFood.isNoAllergen);
+  }
+
   static bool _isAllergen(String folded, Map<String, String> nouns) {
     final allergen = DeniedFood.allergenOf(folded, nouns);
     return allergen != null && !DeniedFood.isNoAllergen(allergen);

@@ -161,14 +161,43 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
       }
     }
 
+    final listed = CaptionRulesReader.listsIngredients(text);
+    if (listed) {
+      final own = await _rules.readUnstored(
+        text,
+        title: title,
+        sourceUrl: url,
+        bar: CaptionBar.pageUnread,
+      );
+      if (own != null) {
+        return _success(own, tier: 1, method: 'description-rules');
+      }
+    }
+
     // What this text holds is a part of a recipe that is somewhere else. The
     // AI would present the part as the whole.
     if (skipLlm ||
-        RecipeLinkFinder.saysRecipeIsElsewhere(text) &&
-            !CaptionRulesReader.listsIngredients(text)) {
+        !CaptionRulesReader.mayHoldRecipe('${video.title}\n$text') ||
+        RecipeLinkFinder.saysRecipeIsElsewhere(text) && !listed) {
       return _screenshot(url);
     }
-    return _readWithAi(PostTextCleaner.clean(text), title, url);
+    final answer = await _readWithAi(PostTextCleaner.clean(text), title, url);
+    final notRead = answer is ImportNeedsScreenshot ? answer.aiNotRead : null;
+    if (notRead == null) return answer;
+    final part = await _rules.readUnstored(
+      text,
+      title: title,
+      sourceUrl: url,
+      bar: CaptionBar.aiUnread,
+    );
+    return part == null
+        ? answer
+        : _success(
+            part,
+            tier: 1,
+            method: 'description-rules-part',
+            notRead: notRead,
+          );
   }
 
   Future<Recipe?> _recipeAt(String page) async {
@@ -244,6 +273,7 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
     required int tier,
     required String method,
     Map<String, dynamic> llmUse = const {},
+    AiNotRead? notRead,
   }) => ImportSuccess(
     recipe: recipe,
     confidence: 0.6,
@@ -254,6 +284,7 @@ class YouTubeImportStrategy extends ImportStrategy with ImportValidationMixin {
     requiresReview: true,
     metadata: {
       ...llmUse,
+      ...?notRead?.asMetadata,
       'successfulTier': llmUse.isEmpty ? 'RuleBased' : 'LLM',
     },
   );

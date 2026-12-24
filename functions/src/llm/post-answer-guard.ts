@@ -21,9 +21,11 @@ const ENGLISH_WORDS = new Set([
   "cups", "tbsp", "tsp", "oz", "lb", "lbs", "or", "on", "this",
 ]);
 
-// German, Danish and Norwegian share letters and small words with Swedish.
+// German, Danish, Norwegian and Finnish share letters and small words with
+// Swedish.
 const OTHER_WORDS = new Set([
   "und", "mit", "die", "der", "das", "ein", "eine", "dann", "og", "til", "ikke", "af",
+  "ja", "tai", "rkl", "tl", "kunnes", "sekä",
 ]);
 const ONLY_SWEDISH_WORDS = new Set(["och", "att", "är", "till", "för", "ett"]);
 
@@ -174,10 +176,81 @@ function onlyIfStated(value: number | null, stated: Set<number>): number | null 
   return value !== null && stated.has(value) ? value : null;
 }
 
-/** [recipe] without the steps, times, portions and description [postText] lacks. */
-export function keepWhatTextSays(recipe: ExtractedRecipe, postText: string): ExtractedRecipe {
+const NOT_FOODS = new Set([
+  "dl", "cl", "ml", "gram", "burk", "burkar", "paket", "förp", "påse", "kruka",
+  "klyfta", "klyftor", "nypa", "knippe", "färsk", "färska", "riven", "rivna",
+  "hackad", "hackade", "gul", "gula", "röd", "röda", "stor", "stora", "liten",
+  "små", "torkad", "torkade", "fresh", "dried", "large", "small", "chopped",
+  "grated", "red", "yellow", "white", "can", "pack",
+]);
+
+/** "Vitlök" in "vitlöksklyftor", and "tomarpuré" for "tomatpuré". */
+function namesSameFood(a: string, b: string): boolean {
+  if (sameWord(a, b)) return true;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.length >= 4 && (long.startsWith(short) || long.endsWith(short));
+}
+
+const SEPARATOR = /[,\n\t•·|/]|\s[-–]\s|\s{2,}/g;
+const TAG_WITHOUT_AMOUNT = /(?<![\d½¼¾⅓⅔⅛]\s?\p{L}{0,8}\s?)#[\p{L}\p{N}_]+/gu;
+// "30 min", "4 portioner" and "200°C" are no amounts of anything to eat.
+const AMOUNT =
+  /(?<![\d.,/])(?:\d+(?:[.,/]\d+)?|[½¼¾⅓⅔⅛])(?![\d.,/]*\s*(?:min|tim|h(?!\p{L})|hour|port|pers|serv|bitar|grad|°|%|kr(?!\p{L})|:-))/giu;
+
+/**
+ * Whether [text] can be where the ingredients come from. The model writes a
+ * whole list from a dish's name when a post holds no recipe.
+ *
+ * All or nothing: one ingredient whose name the text lacks may be a corrected
+ * spelling, and dropping it could drop an allergen.
+ */
+function ingredientsAreFromText(recipe: ExtractedRecipe, rawText: string): boolean {
+  // Hashtags name the dish and its foods in posts without a recipe too. After
+  // an amount ("2 msk #sojasås") the tag is the ingredient.
+  const text = rawText.replace(TAG_WITHOUT_AMOUNT, " ");
+  const textWords = [...new Set(wordsOf(text))].filter(
+    (w) => w.length >= 3 && !STOP_WORDS.has(w) && !NOT_FOODS.has(w)
+  );
+  const foods = recipe.ingredients.map((i) =>
+    wordsOf(i.name).filter((w) => w.length >= 3 && !STOP_WORDS.has(w) && !NOT_FOODS.has(w))
+  );
+  const comparable = foods.filter((words) => words.length > 0);
+  const named = comparable.filter((words) =>
+    words.some((w) => textWords.some((t) => namesSameFood(w, t)))
+  );
+  if (named.length * 2 >= comparable.length) return true;
+  // The answer to a foreign text is translated and shares no names with it, so
+  // there the text only has to look like a list as long as the answer's half.
+  const textLanguage = languageOf(wordsOf(text));
+  const answerLanguage = languageOf(recipe.ingredients.flatMap((i) => wordsOf(i.name)));
+  const amounts = (text.match(AMOUNT) ?? []).length;
+  // "Käse" and "på" pass for Swedish, so that guess refuses nothing by itself:
+  // it only asks for amounts, where commas are enough in another language.
+  const listed = textLanguage === "sv" && answerLanguage === "sv"
+    ? amounts
+    : Math.max(amounts, (text.trim().match(SEPARATOR) ?? []).length);
+  return listed * 2 >= recipe.ingredients.length;
+}
+
+/** Bold letters and "a" with loose dots as the letters they stand for. */
+function plainLetters(text: string): string {
+  return text
+    .normalize("NFC")
+    .replace(/[\u{1D400}-\u{1D7FF}\uFF01-\uFF5E]/gu, (c) => c.normalize("NFKC"));
+}
+
+/**
+ * [recipe] without the steps, times, portions and description [postText]
+ * lacks, or null when the text holds no recipe and the model made one up.
+ */
+export function keepWhatTextSays(
+  recipe: ExtractedRecipe,
+  postText: string
+): ExtractedRecipe | null {
+  const plain = plainLetters(postText);
+  if (!ingredientsAreFromText(recipe, plain)) return null;
   // Long runs of blanks make the patterns above quadratic.
-  const text = postText.replace(/\s+/g, " ");
+  const text = plain.replace(/\s+/g, " ");
   const minutes = statedMinutes(text);
   return {
     ...recipe,
