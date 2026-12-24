@@ -1,5 +1,6 @@
 /// Text Import Strategy - Parses structured/unstructured text into recipes (social media, manual input).
 
+import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
 import 'package:clock/clock.dart';
 import 'package:uuid/uuid.dart';
@@ -1526,7 +1527,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       );
     }
 
-    final portions = _extractPortions(text);
+    final portions = portionsInText(text);
     // A LABELLED time beats a scavenged one. `_extractTime` reads a label in
     // its first pattern but falls through to an unanchored `(\d+)\s*min`, so
     // on a page with no clean label it takes a step timer, and on a page that
@@ -1913,31 +1914,6 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       text.toLowerCase().replaceAll(_nonKeyChar, '');
 
   static final _nonKeyChar = RegExp(r'[^a-zåäöéü0-9]');
-
-  int? _extractPortions(String text) {
-    // "4-5 portioner" is read as 4, the range's lower bound.
-    const range = r'(\d+)(?:\s*[-–]\s*\d+)?';
-    // "2 persiljekvistar" is an ingredient, not two servings.
-    const persons = r'pers(?:on(?:er)?|\.)?(?![a-zåäö])';
-    final patterns = [
-      RegExp('portioner?\\s*:\\s*$range', caseSensitive: false),
-      RegExp('servings?\\s*:\\s*$range', caseSensitive: false),
-      RegExp('$range\\s*port(?:ion[a-zåäö]*)?(?![a-zåäö])'),
-      // A unit after the number, so a shop offer ("betala för 2") is not a
-      // yield.
-      RegExp('för\\s*$range\\s*(?:$persons|port)'),
-      RegExp('$range\\s*$persons'),
-    ];
-
-    for (final pattern in patterns) {
-      final match = pattern.firstMatch(text.toLowerCase());
-      if (match != null) {
-        return int.tryParse(match.group(1)!);
-      }
-    }
-
-    return null;
-  }
 
   /// [scavengeFrom] is the text without its step lines: a timer inside a
   /// step ("låt sjuda i 15 minuter") is not the recipe's time, so the

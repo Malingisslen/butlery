@@ -6,6 +6,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/router/photo_part_route.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/import/gap_text_reader.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/photo_import_viewmodel.dart';
@@ -33,6 +34,47 @@ abstract final class PhotoPartHandback {
     return result is PhotoPartOutcome ? result : null;
   }
 
+  /// Opens the photo screen to read [gap]; null when the user left without an
+  /// answer.
+  static Future<PhotoGapOutcome?> openForGap(
+    BuildContext context,
+    ImportGap gap,
+  ) async {
+    final result = await Navigator.pushNamed(
+      context,
+      Routes.photoImport,
+      arguments: PhotoGapRouteArgs(gap),
+    );
+    return result is PhotoGapOutcome ? result : null;
+  }
+
+  /// Hands a gap's reading back, asking which recipe when the picture held
+  /// several.
+  static Future<void> finishGap(
+    BuildContext context,
+    PhotoImportViewModel viewModel,
+    String part,
+  ) async {
+    final recipes = viewModel.parsedRecipes;
+    var chosen = recipes.length == 1 ? recipes.first : null;
+    if (recipes.length > 1) {
+      chosen = await _choose(
+        context,
+        context.l10n.importGapPhotoWhich(part),
+        recipes,
+      );
+      if (chosen == null) return;
+    }
+    if (!context.mounted) return;
+    Navigator.pop(
+      context,
+      PhotoGapRead(recipe: chosen, text: viewModel.ocrText),
+    );
+  }
+
+  static void writeInGap(BuildContext context) =>
+      Navigator.pop(context, const PhotoGapWriteIn());
+
   /// Hands the page's recipe back. A page with several recipes gives the one
   /// named like the part, and asks when no title settles it; cancelling the
   /// question leaves the photo screen open.
@@ -58,7 +100,11 @@ abstract final class PhotoPartHandback {
       );
       chosen = named.length == 1
           ? named.first
-          : await _choose(context, args.name, named.isEmpty ? recipes : named);
+          : await _choose(
+              context,
+              context.l10n.missingPartPhotoWhich(args.name),
+              named.isEmpty ? recipes : named,
+            );
     }
     if (chosen == null || !context.mounted) return;
     Navigator.pop(context, PhotoPartRead(chosen));
@@ -69,7 +115,7 @@ abstract final class PhotoPartHandback {
 
   static Future<Recipe?> _choose(
     BuildContext context,
-    String name,
+    String question,
     List<Recipe> recipes,
   ) {
     return showButlerySheet<Recipe>(
@@ -86,7 +132,7 @@ abstract final class PhotoPartHandback {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  sheetContext.l10n.missingPartPhotoWhich(name),
+                  question,
                   style: AppTextStyles.sectionHeader.copyWith(
                     color: cs.onSurface,
                   ),
