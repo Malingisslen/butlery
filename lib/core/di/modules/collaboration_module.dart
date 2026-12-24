@@ -39,6 +39,7 @@ import 'package:butlery/repositories/firebase/firebase_recipe_suggestion_reposit
 import 'package:butlery/services/recipe_suggestion_service.dart';
 import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_invited_recipe_repository.dart';
+import 'package:butlery/repositories/firebase/friends/incoming_invitations.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -125,6 +126,7 @@ class CollaborationModule implements DIModule {
       () => FirebaseInvitedRecipeRepository(
         authRepository: app<AuthRepository>(),
         gate: container<RecipeInvitationsGate>(),
+        incoming: container<IncomingInvitations>(),
       ),
     );
 

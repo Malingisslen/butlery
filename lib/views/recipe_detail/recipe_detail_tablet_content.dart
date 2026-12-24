@@ -93,7 +93,7 @@ class _RecipeDetailTabletContentState extends State<RecipeDetailTabletContent> {
               onChanged: () => setState(() {}),
               tabbed: false,
             ),
-            if (!widget.publicCopy) ...[
+            if (!widget.publicCopy && recipe.invitation == null) ...[
               const SizedBox(height: AppDimensions.space16),
               RecipeDetailSharingStatus(
                 recipe: recipe,

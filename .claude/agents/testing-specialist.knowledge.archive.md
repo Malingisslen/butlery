@@ -40380,3 +40380,7 @@ Trigger: `ImportResultHandler.saveTicked`, two ticked recipes matching one store
 the first one's clearSourceText, so `deleteSourceText` was not called. Found with a throwaway
 probe, reported, fixed in production by the lead; `import_result_handler_batch_test.dart`
 now verifies the call.
+
+## 2026-12-23 [gate-review, BUT-2660 slice 9] completed Future in a widget test; guard lists after a rebase
+- A stub answering with a `Future.value()` built in `setUp` (field initializer of a fake) never completes inside `testWidgets`: its continuation is queued in the outer zone, so the tap leaves the spinner up and `pumpAndSettle` times out. Build the answer inside the call (`answer ?? Future.value()`).
+- Caught: after rebasing, `test/architecture` was red twice. `own_recipes_callers_test` still listed `notification_navigator.dart`, deleted by #1909 after #1910 added the list (both already on main); `import_duplicate_check_test` did not list the new `invited_recipe_actions.dart`, which hands the form a copy. Run `test/architecture` after every rebase, not only when the diff looks architectural.

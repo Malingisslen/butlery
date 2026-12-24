@@ -21624,5 +21624,80 @@
               "type": "String"
           }
       }
+  },
+  "recipeInvitedOwner": "{name}'s recipe",
+  "@recipeInvitedOwner": {
+      "description": "Whose recipe an invited recipe is (BUT-2660). genitive is the Swedish possessive of the name.",
+      "placeholders": {
+          "genitive": {
+              "type": "String"
+          },
+          "name": {
+              "type": "String"
+          }
+      }
+  },
+  "recipeFromPerson": "From {name}",
+  "@recipeFromPerson": {
+      "placeholders": {
+          "name": {
+              "type": "String"
+          }
+      }
+  },
+  "recipeInvitationsSection": "Invitations",
+  "recipeInvitationBody": "{name} invites you to their recipe. You always see the latest version and can suggest changes.",
+  "@recipeInvitationBody": {
+      "placeholders": {
+          "name": {
+              "type": "String"
+          }
+      }
+  },
+  "recipeInvitationAccept": "Accept",
+  "recipeInvitationAccepted": "The recipe is now among your recipes.",
+  "recipeInvitationDeclined": "Invitation declined.",
+  "recipeInvitationNoLongerValid": "The invitation is no longer valid.",
+  "recipeInvitationFailed": "Could not answer the invitation",
+  "recipeInvitationReport": "Report",
+  "recipeLeave": "Leave recipe",
+  "recipeLeaveSubtitle": "It disappears from your recipes",
+  "recipeLeaveTitle": "Leave the recipe?",
+  "recipeLeaveBody": "It disappears from your recipes. If you want to keep it you can make your own copy first.",
+  "recipeLeaveManyTitle": "{count, plural, =1{Leave {count} recipe?} other{Leave {count} recipes?}}",
+  "@recipeLeaveManyTitle": {
+      "placeholders": {
+          "count": {
+              "type": "int"
+          }
+      }
+  },
+  "recipeLeaveManyBody": "They disappear from your recipes. If you want to keep any of them you can make your own copy first.",
+  "recipeLeaveAction": "Leave",
+  "recipeLeft": "You have left the recipe.",
+  "recipeLeftMany": "{count, plural, =1{You have left {count} recipe.} other{You have left {count} recipes.}}",
+  "@recipeLeftMany": {
+      "placeholders": {
+          "count": {
+              "type": "int"
+          }
+      }
+  },
+  "recipeLeaveFailed": "Could not leave the recipe",
+  "bulkLeaveCount": "{count, plural, =1{Leave {count} recipe} other{Leave {count} recipes}}",
+  "@bulkLeaveCount": {
+      "placeholders": {
+          "count": {
+              "type": "int"
+          }
+      }
+  },
+  "bulkInvitedSkipped": "{count, plural, =1{1 invited recipe is skipped, it is someone else's} other{{count} invited recipes are skipped, they are someone else's}}",
+  "@bulkInvitedSkipped": {
+      "placeholders": {
+          "count": {
+              "type": "int"
+          }
+      }
   }
 }

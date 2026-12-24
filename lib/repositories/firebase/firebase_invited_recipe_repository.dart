@@ -1,17 +1,22 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:rxdart/rxdart.dart';
 
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/models/recipe/received_recipe_invitation.dart';
+import 'package:butlery/models/recipe/sent_recipe_invitations.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/social_request.dart';
 import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/firebase/friends/incoming_invitations.dart';
 import 'package:butlery/repositories/firebase/invited_mine_write.dart';
 import 'package:butlery/repositories/firebase/invited_recipe_mapper.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_tag_operations.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
+import 'package:butlery/repositories/firebase/sent_recipe_invitations_mapper.dart';
 import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
 import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
 
@@ -28,10 +33,12 @@ class FirebaseInvitedRecipeRepository extends BaseFirebaseRepository<Recipe>
     super.firestore,
     required super.authRepository,
     required RecipeInvitationsGate gate,
+    required IncomingInvitations incoming,
     super.auditRepository,
     super.timestampProvider,
     FirebaseFunctions? functions,
   }) : _gate = gate,
+       _incoming = incoming,
        _injectedFunctions = functions;
 
   /// Mirrors MAX_INVITED_RECIPES_PER_PERSON in
@@ -39,6 +46,7 @@ class FirebaseInvitedRecipeRepository extends BaseFirebaseRepository<Recipe>
   static const int maxCopies = 100;
 
   final RecipeInvitationsGate _gate;
+  final IncomingInvitations _incoming;
   final FirebaseFunctions? _injectedFunctions;
 
   // Resolved lazily so constructing the repository never needs a Firebase app.
@@ -116,6 +124,50 @@ class FirebaseInvitedRecipeRepository extends BaseFirebaseRepository<Recipe>
   }
 
   @override
+  Stream<List<ReceivedRecipeInvitation>> watchReceived() {
+    if (!_gate.isOn) return Stream.value(const []);
+    return _incoming
+        .watch(requireCurrentUserId(), SocialRequestType.recipeInvitation)
+        .map(
+          (rows) => [
+            if (_gate.isOn)
+              for (final row in rows)
+                ?ReceivedRecipeInvitation.fromRequest(row),
+          ],
+        );
+  }
+
+  /// No limit on either query: a recipe that was cut off would look as if
+  /// nobody had access to it.
+  @override
+  Stream<Map<String, SentRecipeInvitations>> watchSent() {
+    if (!_gate.isOn) return Stream.value(const {});
+    final uid = requireCurrentUserId();
+    return Rx.combineLatest2(
+      firestore
+          .collection(FirestoreCollections.recipeInviteMembers)
+          .where('ownerId', isEqualTo: uid)
+          .snapshots(),
+      // The rules let a sender read only rows with their own `fromUserId`, and
+      // the server leaves it out on a group's: no name can come back from one.
+      firestore
+          .collection(FirestoreCollections.socialRequests)
+          .where('fromUserId', isEqualTo: uid)
+          .where('type', isEqualTo: SocialRequestType.recipeInvitation.name)
+          .where('status', isEqualTo: SocialRequestStatus.pending.name)
+          .snapshots(),
+      (members, named) => _gate.isOn
+          ? sentRecipeInvitationsFrom(
+              members: members.docs.map((doc) => doc.data()),
+              named: named.docs.map(
+                (doc) => SocialRequest.fromMap(doc.id, doc.data()),
+              ),
+            )
+          : const {},
+    );
+  }
+
+  @override
   Future<SendRecipeInvitationsResult> send({
     required String recipeId,
     List<String> userIds = const [],
@@ -184,6 +236,13 @@ class FirebaseInvitedRecipeRepository extends BaseFirebaseRepository<Recipe>
     required String recipeId,
     required String userId,
   }) => _call('endRecipeInvitation', {'recipeId': recipeId, 'userId': userId});
+
+  @override
+  Future<void> withdrawGroup({
+    required String recipeId,
+    required String groupId,
+  }) =>
+      _call('endRecipeInvitation', {'recipeId': recipeId, 'groupId': groupId});
 
   @override
   Future<void> leave({

@@ -10,6 +10,7 @@ import 'package:butlery/core/cache/cache_dao_interface.dart';
 import 'package:butlery/core/providers/application_provider.dart'
     as app_provider;
 import 'package:butlery/core/storage/drift/app_database.dart';
+import 'package:butlery/models/recipe/sent_recipe_invitations.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -151,6 +152,49 @@ void main() {
     });
   });
 
+  group('a recipe that is on its way', () {
+    test('is null at once while the gate is off', () async {
+      on = false;
+      expect(await service.awaitInvitedRecipe('r1'), isNull);
+    });
+
+    test('is answered when the copy arrives, as after a yes', () async {
+      await service.initialize();
+      copies.deliver(const []);
+      final waiting = service.awaitInvitedRecipe('r1');
+
+      copies.deliver([invited('r1')]);
+
+      expect((await waiting)?.invitation?.ownerId, 'anna');
+    });
+
+    test(
+      'a tapped notice gets the first snapshot and then stops waiting',
+      () async {
+        await service.initialize();
+        final waiting = service.awaitInvitedRecipe('r1', firstReadOnly: true);
+        copies.deliver([invited('r1')]);
+        expect((await waiting)?.id, 'r1');
+
+        expect(
+          await service.awaitInvitedRecipe('other', firstReadOnly: true),
+          isNull,
+        );
+      },
+    );
+
+    test('leaving names the owner and the recipe to the server', () async {
+      await service.initialize();
+      copies.deliver([invited('r1')]);
+
+      expect(
+        await service.leaveInvitedRecipe(service.libraryRecipeById('r1')!),
+        isTrue,
+      );
+      expect(copies.writes, ['leave anna_r1']);
+    });
+  });
+
   group('with the gate on', () {
     test('the start watches the copies, and a refresh does not add a '
         'listener', () async {
@@ -195,6 +239,29 @@ void main() {
       service.optimisticRemove('r1');
       copies.deliver(const []);
       expect(service.libraryRecipeById('r1')?.id, 'kept');
+    });
+
+    test('who has got a recipe is told for the user\'s own only, and is let '
+        'go of at sign-out', () async {
+      await service.initialize();
+      service.optimisticRestore(own('a'));
+      copies.deliver([invited('r1')]);
+      expect((await service.watchSentInvitations('r1').first).isEmpty, isTrue);
+      expect(copies.askedSent, 0);
+
+      final seen = <SentRecipeInvitations>[];
+      final sub = service.watchSentInvitations('a').listen(seen.add);
+      addTearDown(sub.cancel);
+      copies.deliverSent({
+        'a': const SentRecipeInvitations(
+          accepted: [AcceptedRecipeInvitee(userId: 'cia')],
+        ),
+      });
+      await pumpEventQueue();
+      expect(seen.single.accepted.single.userId, 'cia');
+
+      service.resetForLogout();
+      expect(copies.listeningSent, 0);
     });
 
     test('deleting one is refused before anything is asked of the '

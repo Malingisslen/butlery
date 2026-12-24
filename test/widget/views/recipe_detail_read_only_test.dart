@@ -49,6 +49,7 @@ import 'package:butlery/widgets/recipe/recipe_waiting_row.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
+import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
 import 'package:butlery/widgets/recipe/recipe_hero_header.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:butlery/widgets/common/illustrations/vegetable_illustration.dart';
@@ -63,6 +64,7 @@ import '../../infrastructure/factories/mock_factory.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../infrastructure/mocks/widget_mocks.dart';
+import '../../test_support/invited_recipes.dart';
 import '../../views/helpers/view_test_helpers.dart';
 
 // Minimal CookSnapService fake — gallery only needs its stream.
@@ -894,6 +896,59 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text(l10n.recipeShareExternal), findsOneWidget);
       expect(find.text(l10n.recipeShareWithFriends), findsNothing);
+    });
+  });
+
+  // BUT-2660: a recipe the user is invited to belongs to its owner.
+  group('RecipeDetailView — an invited recipe', () {
+    testWidgets('names the owner, keeps the heart and offers a copy and Lämna, '
+        'never edit, share or delete', (tester) async {
+      final invited = invitedRecipe('r1', title: 'Annas lasagne');
+      await pumpView(tester, RecipeDetailView(recipe: invited));
+
+      expect(tester.takeException(), isNull);
+      final l10n = AppLocalizationsSv();
+      expect(
+        find.text(l10n.recipeInvitedOwner('Annas', 'Anna')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('test-recipe-detail-favorite')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('test-recipe-detail-save-copy')),
+        findsNothing,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('test-recipe-detail-more')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('test-recipe-detail-leave')),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.commonEdit), findsNothing);
+      expect(
+        find.byKey(const ValueKey('test-recipe-detail-share-recipe')),
+        findsNothing,
+      );
+      expect(find.text(l10n.recipeDeleteAction), findsNothing);
+    });
+
+    testWidgets('an own recipe has no Lämna', (tester) async {
+      await pumpView(tester, RecipeDetailView(recipe: ownedRecipe));
+      expect(
+        find.byType(RecipeDetailComments, skipOffstage: false),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('test-recipe-detail-more')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('test-recipe-detail-leave')),
+        findsNothing,
+      );
     });
   });
 }

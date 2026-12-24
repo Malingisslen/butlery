@@ -4,6 +4,7 @@ library;
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -14,6 +15,7 @@ import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/utils/timestamp_provider.dart';
 import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/repositories/firebase/firebase_invited_recipe_repository.dart';
+import 'package:butlery/repositories/firebase/friends/incoming_invitations.dart';
 import 'package:butlery/repositories/firebase/invited_mine_write.dart';
 import 'package:butlery/repositories/firebase/invited_recipe_mapper.dart';
 import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
@@ -86,16 +88,23 @@ void main() {
   FirebaseInvitedRecipeRepository repo({
     FirebaseFirestore? store,
     bool complete = true,
-  }) => FirebaseInvitedRecipeRepository(
-    firestore: store ?? firestore,
-    authRepository: FakeAuthRepository()..setAuthState(userId: 'bob'),
-    gate: RecipeInvitationsGate(
+  }) {
+    final gate = RecipeInvitationsGate(
       featureFlags: () => flags,
       complete: complete,
-    ),
-    timestampProvider: const TestTimestampProvider(),
-    functions: functions,
-  );
+    );
+    return FirebaseInvitedRecipeRepository(
+      firestore: store ?? firestore,
+      authRepository: FakeAuthRepository()..setAuthState(userId: 'bob'),
+      gate: gate,
+      incoming: IncomingInvitations(
+        firestore: store ?? firestore,
+        recipeInvitationsOn: () => gate.isOn,
+      ),
+      timestampProvider: const TestTimestampProvider(),
+      functions: functions,
+    );
+  }
 
   void callableReturns(String name, Map<String, dynamic> data) {
     final result = _MockResult();
@@ -159,6 +168,142 @@ void main() {
         expect(seen.last, 0);
       },
     );
+  });
+
+  group('invitations sent and received', () {
+    final now = clock.now();
+    final later = now.add(const Duration(days: 5));
+    final earlier = now.subtract(const Duration(days: 1));
+
+    Future<void> seedRow(
+      String id, {
+      required String to,
+      String owner = 'bob',
+      String recipeId = 'r1',
+      String status = 'pending',
+      DateTime? expiresAt,
+      String? viaGroupId,
+    }) => firestore.doc('social_requests/$id').set({
+      'type': 'recipeInvitation',
+      if (viaGroupId == null) 'fromUserId': owner,
+      'recipeOwnerId': owner,
+      'toUserId': to,
+      'status': status,
+      'sentAt': Timestamp.fromDate(earlier),
+      'expiresAt': Timestamp.fromDate(expiresAt ?? later),
+      'recipeId': recipeId,
+      'recipeTitle': 'Linssoppa',
+      'recipeImageUrl': null,
+      'timeMinutes': 30,
+      'portions': 4,
+      'message': 'Prova!',
+      'viaGroupId': viaGroupId,
+      'viaGroupName': viaGroupId == null ? null : 'Matlaget',
+      'fromUserName': 'Anna',
+    });
+
+    test('one received by name and one through a group both say whose the '
+        'recipe is', () async {
+      await seedRow('ri_name', to: 'bob', owner: 'anna');
+      await seedRow('ri_group', to: 'bob', owner: 'eva', viaGroupId: 'g1');
+      await seedRow('ri_ownerless', to: 'bob', owner: '');
+      await seedRow('ri_late', to: 'bob', owner: 'anna', expiresAt: earlier);
+      await seedRow('ri_no', to: 'bob', owner: 'anna', status: 'rejected');
+      await seedRow('ri_cia', to: 'cia', owner: 'anna');
+
+      final received = {
+        for (final r in await repo().watchReceived().first) r.id: r,
+      };
+
+      expect(received.keys, unorderedEquals(['ri_name', 'ri_group']));
+      final byName = received['ri_name']!;
+      expect(byName.ownerId, 'anna');
+      expect(byName.ownerDisplayName, 'Anna');
+      expect(byName.recipeId, 'r1');
+      expect(byName.recipeTitle, 'Linssoppa');
+      expect(byName.timeMinutes, 30);
+      expect(byName.portions, 4);
+      expect(byName.message, 'Prova!');
+      expect(byName.viaGroupName, isNull);
+      expect(received['ri_group']!.ownerId, 'eva');
+      expect(received['ri_group']!.viaGroupName, 'Matlaget');
+    });
+
+    test('the owner sees who has said yes and when, who is asked by name, '
+        'and of a group only a number', () async {
+      final yes = DateTime.utc(2026, 12, 3);
+      await firestore.doc('recipe_invite_members/bob_r1').set({
+        'ownerId': 'bob',
+        'recipeId': 'r1',
+        'memberIds': ['dan', 'cia'],
+        'seats': {
+          'cia': {'since': Timestamp.fromDate(yes), 'viaGroupId': 'g1'},
+          'dan': {
+            'since': Timestamp.fromDate(yes.add(const Duration(days: 1))),
+            'viaGroupId': null,
+          },
+        },
+        'groupInvites': {
+          'g1': {
+            'count': 6,
+            'sentAt': Timestamp.fromDate(earlier),
+            'expiresAt': Timestamp.fromDate(later),
+          },
+          'g_late': {
+            'count': 2,
+            'sentAt': Timestamp.fromDate(earlier),
+            'expiresAt': Timestamp.fromDate(earlier),
+          },
+        },
+      });
+      await firestore.doc('recipe_invite_members/anna_r9').set({
+        'ownerId': 'anna',
+        'recipeId': 'r9',
+        'memberIds': ['bob'],
+      });
+      await seedRow('ri_eva', to: 'eva');
+      // Said yes, and the row is not yet taken away.
+      await seedRow('ri_cia', to: 'cia');
+      await seedRow('ri_late', to: 'fia', expiresAt: earlier);
+      await seedRow('ri_no', to: 'gun', status: 'rejected');
+      await seedRow('ri_group', to: 'hedda', viaGroupId: 'g1');
+      await seedRow('ri_r2', to: 'eva', recipeId: 'r2');
+
+      final sent = await repo().watchSent().first;
+
+      expect(sent.keys, unorderedEquals(['r1', 'r2']));
+      final r1 = sent['r1']!;
+      expect(r1.accepted.map((a) => a.userId), ['cia', 'dan']);
+      expect(r1.accepted.first.since!.isAtSameMomentAs(yes), isTrue);
+      expect(r1.waiting.map((w) => w.userId), ['eva']);
+      expect(r1.groups.map((g) => (g.groupId, g.invitedCount)), [('g1', 6)]);
+      expect(sent['r2']!.waiting.single.userId, 'eva');
+      expect(sent['r2']!.accepted, isEmpty);
+    });
+
+    test('someone with access is listed though their seat cannot be '
+        'read', () async {
+      await firestore.doc('recipe_invite_members/bob_r1').set({
+        'ownerId': 'bob',
+        'recipeId': 'r1',
+        'memberIds': ['cia'],
+        'seats': 'trasig',
+        'groupInvites': null,
+      });
+
+      final r1 = (await repo().watchSent().first)['r1']!;
+
+      expect(r1.accepted.single.userId, 'cia');
+      expect(r1.accepted.single.since, isNull);
+    });
+
+    test('with the gate off nothing is listened to', () async {
+      flags.on = false;
+      final off = repo(store: _MockFirestore());
+
+      expect(await off.watchReceived().toList(), [isEmpty]);
+      expect(await off.watchSent().toList(), [isEmpty]);
+    });
   });
 
   group('callables', () {
@@ -250,6 +395,8 @@ void main() {
 
       await repo().withdraw(recipeId: 'r1', userId: 'cia');
       expect(sentInput(), {'recipeId': 'r1', 'userId': 'cia'});
+      await repo().withdrawGroup(recipeId: 'r1', groupId: 'g1');
+      expect(sentInput(), {'recipeId': 'r1', 'groupId': 'g1'});
       await repo().leave(recipeId: 'r1', ownerId: 'anna');
       expect(sentInput(), {'recipeId': 'r1', 'ownerId': 'anna'});
     });
@@ -265,8 +412,9 @@ void main() {
       await expectLater(repo().accept('ri_1'), throwsUnavailable());
       await repo().leave(recipeId: 'r1', ownerId: 'anna');
       await repo().withdraw(recipeId: 'r1', userId: 'cia');
+      await repo().withdrawGroup(recipeId: 'r1', groupId: 'g1');
 
-      verify(() => functions.httpsCallable('endRecipeInvitation')).called(2);
+      verify(() => functions.httpsCallable('endRecipeInvitation')).called(3);
       verifyNoMoreInteractions(functions);
     });
   });

@@ -16,6 +16,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/repositories/firebase/firebase_social_request_repository.dart';
 import 'package:butlery/repositories/firebase/friends/friend_relationship_repository.dart';
 import 'package:butlery/repositories/firebase/friends/friend_category_repository.dart';
+import 'package:butlery/repositories/firebase/friends/incoming_invitations.dart';
 import 'package:butlery/repositories/firebase/friends/list_invitation_repository.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 
@@ -39,6 +40,7 @@ class FirebaseFriendsRepository extends BaseFirebaseRepository<UserProfile>
     // Injectable so unit tests can supply a mock instead of touching
     // FirebaseFunctions.instanceFor (which throws with no Firebase app).
     FirebaseFunctions? functions,
+    IncomingInvitations? incomingInvitations,
   }) : super(
          authRepository: authRepository ?? FirebaseAuthRepository(),
        ) {
@@ -58,6 +60,7 @@ class FirebaseFriendsRepository extends BaseFirebaseRepository<UserProfile>
       socialRequests: _socialRequestRepo,
       timestampProvider: timestampProvider,
       functions: functions,
+      incoming: incomingInvitations,
     );
     _friendCategoryRepo = FriendCategoryRepository(
       firestore: firestore,

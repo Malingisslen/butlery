@@ -51,6 +51,9 @@ import 'package:butlery/widgets/common/layout/layout_scaffolds.dart'
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe/recipe_query_viewmodel.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
+import 'package:butlery/viewmodels/recipe_invitations_viewmodel.dart';
+import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
+import 'package:butlery/views/social/recipe_invitations_host.dart';
 import 'package:butlery/viewmodels/shared_content/shared_content_coordinator_viewmodel.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 
@@ -119,6 +122,11 @@ class _MinaReceptViewState extends State<MinaReceptView> {
   late final FriendsViewModel _friendsViewModel;
   late final HemViewModel _hemViewModel;
 
+  /// Null while recipe invitations are off (BUT-2660).
+  final RecipeInvitationsViewModel? _invitations = recipeInvitationsOn()
+      ? RecipeInvitationsViewModel.fromServices()
+      : null;
+
   @override
   void initState() {
     super.initState();
@@ -138,6 +146,7 @@ class _MinaReceptViewState extends State<MinaReceptView> {
     _queryViewModel.dispose();
     _friendsViewModel.dispose();
     _hemViewModel.dispose();
+    _invitations?.dispose();
     super.dispose();
   }
 
@@ -172,14 +181,16 @@ class _MinaReceptViewState extends State<MinaReceptView> {
         ),
         ChangeNotifierProvider<HemViewModel>.value(value: _hemViewModel),
       ],
-      child: const _MinaReceptViewContent(),
+      child: _MinaReceptViewContent(invitations: _invitations),
     );
   }
 }
 
 /// Stateful content widget for recipe view with filter and social data management.
 class _MinaReceptViewContent extends StatefulWidget {
-  const _MinaReceptViewContent();
+  const _MinaReceptViewContent({this.invitations});
+
+  final RecipeInvitationsViewModel? invitations;
 
   @override
   State<_MinaReceptViewContent> createState() => _MinaReceptViewContentState();
@@ -584,6 +595,7 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
   /// grow past the screen at large text sizes.
   List<Widget> _libraryExtras(RecipeListViewModel viewModel) {
     return [
+      ?_invitationCards(),
       SliverToBoxAdapter(
         child: Selector<UserService, Set<String>>(
           selector: (_, svc) => svc.allergenPreferences.trackedAllergens,
@@ -614,6 +626,23 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
         ),
       ),
     ];
+  }
+
+  /// The waiting recipe invitations, on top of the library (BUT-2660).
+  Widget? _invitationCards() {
+    final invitations = widget.invitations;
+    if (invitations == null) return null;
+    return SliverToBoxAdapter(
+      child: RecipeInvitationsHost(
+        viewModel: invitations,
+        builder: (context, cards) => Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppDimensions.layoutMargin,
+          ),
+          child: Column(children: cards),
+        ),
+      ),
+    );
   }
 
   // While selecting it stays in view, so "Klar" is never scrolled away.
@@ -725,7 +754,8 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
           viewModel.searchQuery.isEmpty && !viewModel.hasActiveFilters;
       return HemLibraryScroll.boxBody(
         leading: libraryIsEmpty
-            ? const []
+            // An invitation is also seen by someone with no recipes yet.
+            ? [?_invitationCards()]
             : [
                 ..._libraryExtras(viewModel),
                 if (viewModel.isSelectionMode) _libraryHeading(viewModel),

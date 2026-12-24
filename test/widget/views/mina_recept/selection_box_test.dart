@@ -5,12 +5,21 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
+
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart' as production;
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/views/mina_recept/selection_box.dart';
+
+import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../test_support/invited_recipes.dart';
 
 class _VM extends Mock implements RecipeListViewModel {}
 
@@ -119,5 +128,50 @@ void main() {
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
+  });
+
+  // BUT-2660: an invited recipe can be left, never deleted.
+  group('with recipe invitations on', () {
+    setUpAll(() => production.ServiceLocator.initialize(DIContainer()));
+
+    setUp(() {
+      GetIt.instance.registerSingleton<RecipeInvitationsGate>(
+        invitationsGate(() => true),
+      );
+    });
+
+    tearDown(() => GetIt.instance.reset());
+
+    _VM selecting(List<Recipe> recipes) {
+      final vm = _vm(selected: recipes.length);
+      when(() => vm.selectedRecipes).thenReturn(recipes);
+      return vm;
+    }
+
+    testWidgets('Radera counts the own recipes and Lämna the invited ones', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        selecting([RecipeFactory.build(id: 'own'), invitedRecipe('r1')]),
+      );
+
+      expect(find.text('2 valda'), findsOneWidget);
+      expect(find.text('Radera 1 recept'), findsOneWidget);
+      expect(find.text('Lämna 1 recept'), findsOneWidget);
+    });
+
+    testWidgets('only invited ones selected: no Radera', (tester) async {
+      await _pump(tester, selecting([invitedRecipe('r1')]));
+
+      expect(
+        find.byKey(const ValueKey('mina-recept-bulk-delete')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('mina-recept-bulk-leave')),
+        findsOneWidget,
+      );
+    });
   });
 }

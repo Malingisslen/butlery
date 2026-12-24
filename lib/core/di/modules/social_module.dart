@@ -100,6 +100,8 @@ import 'package:butlery/services/moderation/pool_moderation_service.dart';
 import 'package:butlery/services/moderation/report_outcomes_service.dart';
 import 'package:butlery/services/moderation/report_service.dart';
 import 'package:butlery/services/moderation/content_filter_service.dart';
+import 'package:butlery/repositories/firebase/friends/incoming_invitations.dart';
+import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
 import 'package:butlery/core/di/modules/core_module.dart';
 import 'package:butlery/core/di/modules/content_module.dart';
 import 'package:butlery/core/di/service_roles_registration.dart';
@@ -118,6 +120,7 @@ class SocialModule implements DIModule {
     UserService,
     FriendsRepository,
     FirebaseSocialRequestRepository,
+    IncomingInvitations,
     UnifiedFriendsService,
     CommentsRepository,
     RatingsRepository,
@@ -165,6 +168,16 @@ class SocialModule implements DIModule {
 
     // UserService is in app scope (needed by AuthWrapper before login)
 
+    // BUT-2660: one listener for list and recipe invitations.
+    container.registerLazySingleton<IncomingInvitations>(
+      () => IncomingInvitations(
+        firestore: app<FirestoreRepository>().firestore,
+        recipeInvitationsOn: () =>
+            container.isRegistered<RecipeInvitationsGate>() &&
+            container<RecipeInvitationsGate>().isOn,
+      ),
+    );
+
     container.registerLazySingleton<UnifiedFriendsService>(
       () => UnifiedFriendsService(
         firestoreRepository: app<FirestoreRepository>(),
@@ -180,6 +193,7 @@ class SocialModule implements DIModule {
         getAnalyticsService: () => app.isRegistered<AnalyticsService>()
             ? app<AnalyticsService>()
             : null,
+        incomingInvitations: container<IncomingInvitations>(),
       ),
       dispose: (s) => s.dispose(),
     );

@@ -6,6 +6,7 @@ import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/utils/timestamp_provider.dart';
 import 'package:butlery/models/social_request.dart';
 import 'package:butlery/repositories/firebase/firebase_social_request_repository.dart';
+import 'package:butlery/repositories/firebase/friends/incoming_invitations.dart';
 
 enum ListInviteSkipReason {
   self,
@@ -55,12 +56,20 @@ class ListInvitationRepository {
     required FirebaseSocialRequestRepository socialRequests,
     TimestampProvider? timestampProvider,
     FirebaseFunctions? functions,
+    IncomingInvitations? incoming,
   }) : _firestore = firestore,
+       _incoming =
+           incoming ??
+           IncomingInvitations(
+             firestore: firestore,
+             recipeInvitationsOn: () => false,
+           ),
        _timestamps = timestampProvider ?? const ServerTimestampProvider(),
        _socialRequests = socialRequests,
        _injectedFunctions = functions;
 
   final FirebaseFirestore _firestore;
+  final IncomingInvitations _incoming;
   final TimestampProvider _timestamps;
   final FirebaseSocialRequestRepository _socialRequests;
   final FirebaseFunctions? _injectedFunctions;
@@ -126,24 +135,8 @@ class ListInvitationRepository {
   }
 
   /// Pending, unexpired list invitations addressed to [userId], newest first.
-  /// Equality filters only, so the automatic single-field indexes serve it and
-  /// no composite index is needed; the order is applied here.
-  Stream<List<SocialRequest>> receivedListInvitationsStream(String userId) {
-    return _requestsRef
-        .where('toUserId', isEqualTo: userId)
-        .where('type', isEqualTo: SocialRequestType.listInvitation.name)
-        .where('status', isEqualTo: SocialRequestStatus.pending.name)
-        .limit(50)
-        .snapshots()
-        .map(
-          (snapshot) =>
-              snapshot.docs
-                  .map((doc) => SocialRequest.fromMap(doc.id, doc.data()))
-                  .where((r) => r.isListInvitation && !r.isExpired)
-                  .toList()
-                ..sort((a, b) => b.sentAt.compareTo(a.sentAt)),
-        );
-  }
+  Stream<List<SocialRequest>> receivedListInvitationsStream(String userId) =>
+      _incoming.watch(userId, SocialRequestType.listInvitation);
 
   /// Pending, unexpired invitations to [listId] that [userId] sent, oldest
   /// first. `fromUserId` stays in the query because the `social_requests`

@@ -45,7 +45,8 @@ class RecipeFactRow extends StatelessWidget {
     const style = ButleryFactButtonStyle.strong;
 
     final facts = <Widget>[];
-    if (!publicCopy) {
+    // No ratings on an invited recipe (R-72).
+    if (!publicCopy && recipe.invitation == null) {
       final rating = recipe.rating ?? 0;
       facts.add(
         ButleryFactButton(

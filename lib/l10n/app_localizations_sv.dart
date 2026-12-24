@@ -25662,4 +25662,92 @@ class AppLocalizationsSv extends AppLocalizations {
   String shoppingRowTakes(String name) {
     return '$name tar';
   }
+
+  @override
+  String recipeInvitedOwner(String genitive, String name) {
+    return '$genitive recept';
+  }
+
+  @override
+  String recipeFromPerson(String name) {
+    return 'Från $name';
+  }
+
+  @override
+  String get recipeInvitationsSection => 'Inbjudningar';
+
+  @override
+  String recipeInvitationBody(String name) {
+    return '$name bjuder in dig till sitt recept. Du ser alltid den senaste versionen och kan föreslå ändringar.';
+  }
+
+  @override
+  String get recipeInvitationAccept => 'Tacka ja';
+
+  @override
+  String get recipeInvitationAccepted => 'Receptet ligger bland dina recept.';
+
+  @override
+  String get recipeInvitationDeclined => 'Inbjudan är avböjd.';
+
+  @override
+  String get recipeInvitationNoLongerValid => 'Inbjudan gäller inte längre.';
+
+  @override
+  String get recipeInvitationFailed => 'Det gick inte att svara på inbjudan';
+
+  @override
+  String get recipeInvitationReport => 'Anmäl';
+
+  @override
+  String get recipeLeave => 'Lämna receptet';
+
+  @override
+  String get recipeLeaveSubtitle => 'Det försvinner från dina recept';
+
+  @override
+  String get recipeLeaveTitle => 'Lämna receptet?';
+
+  @override
+  String get recipeLeaveBody =>
+      'Det försvinner från dina recept. Vill du ha kvar det kan du skapa en egen kopia först.';
+
+  @override
+  String recipeLeaveManyTitle(int count) {
+    return 'Lämna $count recept?';
+  }
+
+  @override
+  String get recipeLeaveManyBody =>
+      'De försvinner från dina recept. Vill du ha kvar något av dem kan du skapa en egen kopia först.';
+
+  @override
+  String get recipeLeaveAction => 'Lämna';
+
+  @override
+  String get recipeLeft => 'Du har lämnat receptet.';
+
+  @override
+  String recipeLeftMany(int count) {
+    return 'Du har lämnat $count recept.';
+  }
+
+  @override
+  String get recipeLeaveFailed => 'Det gick inte att lämna receptet';
+
+  @override
+  String bulkLeaveCount(int count) {
+    return 'Lämna $count recept';
+  }
+
+  @override
+  String bulkInvitedSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count inbjudna recept hoppas över, de är någon annans',
+      one: '1 inbjudet recept hoppas över, det är någon annans',
+    );
+    return '$_temp0';
+  }
 }

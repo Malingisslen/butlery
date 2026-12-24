@@ -71,6 +71,22 @@ class _Recipes extends MockUnifiedRecipeService {
       super.libraryRecipeById(id) ?? kept[id];
 }
 
+class _Waiting extends MockUnifiedRecipeService {
+  _Waiting(this.copy);
+
+  final Recipe copy;
+  final List<(String, bool)> asked = [];
+
+  @override
+  Future<Recipe?> awaitInvitedRecipe(
+    String id, {
+    bool firstReadOnly = false,
+  }) async {
+    asked.add((id, firstReadOnly));
+    return copy;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -314,6 +330,18 @@ void main() {
       final (found, read) = await tap('r1');
       expect(found, same(invited));
       expect(read, isEmpty);
+    });
+
+    test('one tapped before its copy arrived, waited for', () async {
+      final late = invitedRecipe('r9', title: 'Sent');
+      final waiting = _Waiting(late);
+      final found = await fetchTappedRecipe(
+        'r9',
+        library: waiting,
+        read: (_) async => null,
+      );
+      expect(found, same(late));
+      expect(waiting.asked, [('r9', true)]);
     });
 
     test('the person\'s own, and one nobody knows, from the server', () async {

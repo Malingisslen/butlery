@@ -24,6 +24,7 @@ import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../test_support/base_unit_test.dart';
+import '../../../test_support/invited_recipes.dart';
 
 class _MockRecipeListViewModel extends Mock implements RecipeListViewModel {}
 
@@ -177,6 +178,70 @@ void main() {
     await pumpCard(tester, grid: false);
 
     expect(find.byType(Dismissible), findsOneWidget);
+  });
+
+  // BUT-2660: a recipe the user is invited to is not theirs to edit, share or
+  // delete.
+  Future<void> pumpInvited(WidgetTester tester, {required bool grid}) async {
+    when(() => viewModel.isGridView).thenReturn(grid);
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        wrapInScaffold: false,
+        child: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 360,
+              child: MinaReceptRecipeCard(
+                viewModel: viewModel,
+                recipe: invitedRecipe('r1', title: 'Annas lasagne'),
+                onDelete: deleted.add,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  for (final grid in [false, true]) {
+    final style = grid ? 'grid' : 'list';
+
+    testWidgets('$style: an invited recipe says whose it is and offers Lämna '
+        'in place of Redigera, Dela and Radera', (tester) async {
+      await pumpInvited(tester, grid: grid);
+      expect(
+        find.text(l10n.recipeInvitedOwner('Annas', 'Anna')),
+        findsOneWidget,
+      );
+
+      await tester.tap(menuButton);
+      await tester.pumpAndSettle();
+
+      for (final name in ['weekMenu', 'shoppingList', 'copy', 'select']) {
+        expect(action(name), findsOneWidget, reason: name);
+      }
+      expect(action('leave'), findsOneWidget);
+      for (final name in ['edit', 'share', 'delete']) {
+        expect(action(name), findsNothing, reason: name);
+      }
+    });
+  }
+
+  testWidgets('an invited recipe swipes one way only, to Lämna', (
+    tester,
+  ) async {
+    await pumpInvited(tester, grid: false);
+
+    expect(
+      tester.widget<Dismissible>(find.byType(Dismissible)).direction,
+      DismissDirection.endToStart,
+    );
+  });
+
+  testWidgets('an own recipe has no owner line', (tester) async {
+    await pumpCard(tester, grid: false);
+
+    expect(find.textContaining('recept'), findsNothing);
   });
 
   // The card sits in the Mina recept list, where no RecipeDetailViewModel

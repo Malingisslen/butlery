@@ -19,6 +19,7 @@ const _allowedInitialRecipe = {
   'lib/widgets/import/recipe_form_handoff.dart', // only reached from it
   'lib/core/router/manual_entry_route.dart', // reads the argument
   'lib/views/recipe_detail_view.dart', // a copy of an own or shared recipe
+  'lib/views/mina_recept/invited_recipe_actions.dart', // a copy of an invited one
   'lib/views/onboarding/onboarding_import_page.dart', // a new, empty account
   'lib/widgets/import/batch_import_preview.dart', // review inside a picker
 };

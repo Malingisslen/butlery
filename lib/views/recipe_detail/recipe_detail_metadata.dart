@@ -72,10 +72,11 @@ class _RecipeDetailMetadataState extends State<RecipeDetailMetadata> {
     if (widget.publicCopy) return;
     _checkUserRating();
     _pooledEnabled =
-        ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
-          FeatureFlags.enablePooledRatings,
-        ) ??
-        false;
+        widget.viewModel.recipe.invitation == null &&
+        (ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
+              FeatureFlags.enablePooledRatings,
+            ) ??
+            false);
     if (_pooledEnabled) _loadPooledStats();
   }
 
