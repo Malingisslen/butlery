@@ -4861,3 +4861,9 @@ Date: 2026-12-23
 Trigger: BUT-2660. Sviten för receptinbjudningar var grön i varje enskild körning och i CI, och stoppade sedan regelkörningen till produktion. Två samtidiga återkallelser fick emulatorn att svara INVALID_ARGUMENT "Transaction is invalid or closed." på den andra läsningen i transaktionen, och SDK:n försöker bara om på "transaction has expired".
 Rule: Ett prov som med flit låter två transaktioner mötas körs upprepat, även med flera processer samtidigt, innan det läggs in. En transaktion med en läsning efter den första behöver omförsöket som recipe-invitations.integration.test.ts har. claim-lint:ok beskriver ett beteende hos emulatorn, inte en mätning
 Example: 2026-12-23, `db.runTransaction` överst i recipe-invitations.integration.test.ts.
+
+## [Code] Ett nytt ofarligt ord kan ändra hur ett nej läses (BUT-2666, 2026-12-24)
+
+Ord som läggs i den slutna listan i `search/plain_words.dart` ändrade även hur ett nej bredvid dem
+lästes i veckofältet. Inget test fångade det. Det hittades genom att köra gammal och ny kod på
+genererade texter och jämföra. Gör den jämförelsen när tolkens ordlistor ändras.

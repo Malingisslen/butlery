@@ -964,8 +964,159 @@ void main() {
         expect(_read(text).words, isEmpty, reason: text);
       }
       // These may refuse the second food too, so they stay questions.
-      for (final text in ['utan nötter pasta', 'utan nötter med mandel']) {
+      for (final text in [
+        'utan nötter med mandel',
+        'utan nötter pasta och räkor',
+        'utan nötter pasta, räkor',
+        'utan nötter pasta med mandel',
+        'utan nötter pasta med tofu',
+        'utan nötter pasta med tahini',
+        'utan nötter gryta till halloumi',
+        'nötter passar alla vuxna',
+        'räkor passar ikväll',
+        'räkor passar idag',
+        'utan mjölk gryta med kyckling',
+        'utan nötter kyckling',
+        'utan ägg bröd',
+        'utan nötter pasta, på fredag',
+        'utan nötter pasta med fredag',
+        'utan nötter pasta och fredag',
+        'utan nötter pasta på tahini',
+        'utan nötter gryta på halloumi',
+        'utan nötter tack pasta',
+        'tål inte nötter pasta',
+        'skippa nötter pasta',
+        'räkor utan nötter pasta',
+      ]) {
         expect(_read(text).unclear, isNotNull, reason: text);
+      }
+    });
+
+    test('a dish right after "utan nötter" is the wish (BUT-2666)', () {
+      const wishes = {
+        'utan nötter pasta': ['pasta'],
+        'utan ägg soppa': ['soppa'],
+        'utan mjölk gryta på fredag': ['gryta', 'fredag'],
+        'utan nötter middag': <String>[],
+      };
+      wishes.forEach((text, words) {
+        final wish = _read(text);
+        expect(wish.unclear, isNull, reason: text);
+        expect(wish.words, words, reason: text);
+        final unknown = wishRecipe('x', nuts: TriState.unknown);
+        expect(wish.allows(unknown), isFalse, reason: text);
+      });
+      expect(
+        allowed('utan nötter pasta'),
+        isNot(contains(cashewWokId)),
+      );
+    });
+
+    // BUT-2666: every word is plain, and together they say no.
+    test('a food left to someone else is asked about', () {
+      const texts = {
+        'rakor': [
+          'räkor bara för pappa',
+          'räkor bara till sambon',
+          'räkor, bara mamma',
+          'bara pappa äter räkor',
+          'bara jag kan äta räkor',
+          'räkor äter bara mamma',
+          'räkor är bara min grej',
+          'räkor enbart till mamma',
+          'räkor endast för de vuxna',
+          'räkor är för pappa',
+          'räkor kan du ta',
+          'räkor äter han',
+          'räkor tar pappa',
+          'räkor vet ni hur det går',
+          'allt men räkor',
+          'vad som helst men räkor',
+          'lite av varje men räkor',
+          'räkor räcker det med',
+          'räkor blir jag röd av',
+          'räkor bara för',
+          'räkor bara i gryta',
+          'räkor bara till gryta',
+          'räkor bara gäster',
+          'räkor hon passar alla',
+          'räkor passar',
+          'räkor passar, tack',
+        ],
+        'fisk': ['det är bara mamma som äter fisk', 'fisk är till farsan'],
+        'avokado': ['avokado bara för pappa'],
+      };
+      texts.forEach((food, all) {
+        for (final text in all) {
+          isKeptOut(text, food);
+        }
+      });
+    });
+
+    test('what someone gets from a food outside the allergens is asked', () {
+      const texts = {
+        'kiwi': [
+          'kiwi svider',
+          'kiwi sticker i munnen',
+          'kiwi retar halsen',
+          'kiwi kan svida',
+          'kiwi mår jag konstigt av',
+          'svider av kiwi',
+          'kiwi passar jag',
+        ],
+        'tomat': [
+          'tomat bränner',
+          'jag blir röd av tomat',
+          'tomat är läskigt',
+          'blåsor av tomat',
+          'tomat klias jag av',
+          'tomat passar vi',
+        ],
+        'banan': ['banan ger blåsor', 'banan gör mig prickig'],
+        'ananas': ['ananas får tungan att domna'],
+      };
+      texts.forEach((food, all) {
+        for (final text in all) {
+          isKeptOut(text, food);
+        }
+      });
+    });
+
+    test('praise, an amount and a day beside a food are plain', () {
+      for (final text in [
+        'ägg mums',
+        'mums med lax',
+        'lax är underbart',
+        'jättegoda räkor',
+        'lax passar på fredag',
+        'lax passar oss på fredag',
+        'ostpaj passar på torsdag',
+        'bara räkor och aioli',
+        'räkor bara på fredag',
+        'bara en gång med fisk',
+        'bara något enkelt med lax',
+        'jag vill bara ha lax',
+        'enbart räkor',
+        'räkor äter mamma gärna',
+        'lax kan du föreslå',
+        // Foods outside the allergens, as they are searched for.
+        'kyckling lår',
+        'puré av palsternacka',
+        'kyckling passar på fredag',
+        'kyckling räcker till alla',
+        'kyckling gör vi på tisdag',
+        'det blir soppa av morot',
+        'kyckling som ger mersmak',
+        'hirs flingor',
+        'körsbär sur',
+        'räkor, bara hemma',
+        'räkor doftar gott',
+        'lax doftar underbart',
+        'lax som passar på fredag',
+        'fisk som passar barnen',
+      ]) {
+        expect(_read(text).unclear, isNull, reason: text);
+        expect(RecipeSearchMatcher.unclear(text), isNull, reason: text);
       }
     });
 
@@ -1065,6 +1216,15 @@ void main() {
         );
         expect(RecipeSearchMatcher.unclear(text), isNotNull, reason: text);
       }
+    });
+
+    test('a no that is not read finds a title by whole words (BUT-2666)', () {
+      final peeled = wishRecipe('x', title: 'Räkor utan skal');
+      List<Recipe> search(String text) =>
+          RecipeSearchMatcher.filter([peeled], text);
+      expect(search('räkor ut'), isEmpty);
+      expect(RecipeSearchMatcher.unclear('räkor ut'), isNotNull);
+      expect(search('räkor utan skal'), hasLength(1));
     });
 
     test('a title is matched by whole words, not by the start of one', () {

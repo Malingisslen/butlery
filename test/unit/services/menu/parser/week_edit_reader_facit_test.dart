@@ -92,6 +92,18 @@ void main() {
     }
   });
 
+  // Left out by the word as well, a dish the verdict reads as free of shellfish
+  // would be dropped for saying "räkor".
+  test('a dish asked for without an allergen is left to its verdict', () {
+    final read = WeekEditReader.read(
+      'byt tisdag till pasta utan räkor',
+      lexicon,
+    );
+    final want = (read! as SwapRequest).want;
+    expect(want.allergenFree, {'kräftdjur'});
+    expect(want.excludedTags, isEmpty);
+  });
+
   test('empty text reads as nothing', () {
     expect(WeekEditReader.read('', lexicon), isNull);
     expect(WeekEditReader.read('   ', lexicon), isNull);
