@@ -30,6 +30,8 @@ import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/shared_import_route.dart';
 import 'package:butlery/core/router/photo_part_route.dart';
 import 'package:butlery/widgets/import/photo_part_handback.dart';
+import 'package:butlery/services/import/gap_text_reader.dart';
+import 'package:butlery/widgets/recipe/recipe_form/import_gap_fill.dart';
 import 'package:butlery/core/keyboard/app_actions.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -55,6 +57,7 @@ class PhotoImportView extends StatefulWidget {
     super.key,
     this.initialImagePaths,
     this.part,
+    this.gap,
     this.continuesImport = false,
     this.sourceUrl,
   });
@@ -69,6 +72,10 @@ class PhotoImportView extends StatefulWidget {
   /// Set when the screen reads one missing part of a dish: the answer goes
   /// back to the recipe form instead of opening the form with a new recipe.
   final PhotoPartRouteArgs? part;
+
+  /// Set when the screen reads one gap of the recipe under review: the reading
+  /// goes back to that form.
+  final ImportGap? gap;
 
   /// BUT-941: photos shared into the app via the OS share sheet. When present,
   /// they seed the import pages on open (single- and multi-photo share reuse
@@ -98,16 +105,17 @@ class _PhotoImportViewState extends State<PhotoImportView> {
             : null);
     _viewModel = ServiceLocator.get<PhotoImportViewModel>();
     _viewModel.permissionResolver = _resolvePermission;
-    // The part's photo must not overwrite, or offer, a draft of an ordinary
-    // import.
-    if (widget.part != null) _viewModel.disableDraftPersistence();
+    // The part's or gap's photo must not overwrite, or offer, a draft of an
+    // ordinary import.
+    final fillsForm = widget.part != null || widget.gap != null;
+    if (fillsForm) _viewModel.disableDraftPersistence();
     _viewModel.addListener(_announceOcrCompletion);
     final shared = widget.initialImagePaths;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       // BUT-941: a share-launched open seeds the shared photos and skips the
       // draft-restore prompt (the share is the explicit intent this time).
-      if (widget.part != null) {
+      if (fillsForm) {
         unawaited(_viewModel.pickImageFromCamera());
       } else if (shared != null && shared.isNotEmpty) {
         _seedSharedImages(shared);
@@ -245,6 +253,7 @@ class _PhotoImportViewState extends State<PhotoImportView> {
           startsImport: !widget.continuesImport && _videoUrl == null,
           child: _PhotoImportViewContent(
             part: widget.part,
+            gap: widget.gap,
             videoUrl: _videoUrl,
           ),
         ),
@@ -254,9 +263,10 @@ class _PhotoImportViewState extends State<PhotoImportView> {
 }
 
 class _PhotoImportViewContent extends StatelessWidget {
-  const _PhotoImportViewContent({this.part, this.videoUrl});
+  const _PhotoImportViewContent({this.part, this.gap, this.videoUrl});
 
   final PhotoPartRouteArgs? part;
+  final ImportGap? gap;
   final String? videoUrl;
 
   Recipe _withVideoAsSource(Recipe recipe) =>
@@ -267,6 +277,17 @@ class _PhotoImportViewContent extends StatelessWidget {
     PhotoImportViewModel viewModel,
   ) {
     if (!viewModel.hasOcrResult) return;
+    final gap = this.gap;
+    if (gap != null) {
+      unawaited(
+        PhotoPartHandback.finishGap(
+          context,
+          viewModel,
+          importGapPart(context.l10n, gap),
+        ),
+      );
+      return;
+    }
     final part = this.part;
     if (part != null) {
       unawaited(PhotoPartHandback.finish(context, viewModel, part));
@@ -377,6 +398,10 @@ class _PhotoImportViewContent extends StatelessWidget {
       PhotoPartHandback.writeIn(context);
       return;
     }
+    if (gap != null) {
+      PhotoPartHandback.writeInGap(context);
+      return;
+    }
     _stashHeirloomDraftIfActive(viewModel);
     // Navigate even without OCR success - critical escape route
     Navigator.pushNamed(
@@ -418,8 +443,13 @@ class _PhotoImportViewContent extends StatelessWidget {
     final viewModel = context.watch<PhotoImportViewModel>();
     final readPages = viewModel.unreadPageCount > 0 && !viewModel.hasError;
 
+    final gapPart = gap == null ? null : importGapPart(context.l10n, gap!);
     return ButleryPage.undersida(
-      title: part?.name ?? context.l10n.importFromPhoto,
+      title:
+          part?.name ??
+          (gapPart == null
+              ? context.l10n.importFromPhoto
+              : context.l10n.a11yImportGapPhoto(gapPart)),
       body: Column(
         children: [
           LayoutComponents.offlineIndicator(),
@@ -459,6 +489,10 @@ class _PhotoImportViewContent extends StatelessWidget {
                         viewModel.clearPermissionNotice();
                         if (part != null) {
                           PhotoPartHandback.writeIn(context);
+                          return;
+                        }
+                        if (gap != null) {
+                          PhotoPartHandback.writeInGap(context);
                           return;
                         }
                         Navigator.pushNamed(context, Routes.manualEntry);
@@ -541,6 +575,15 @@ class _PhotoImportViewContent extends StatelessWidget {
                         part!.name,
                         part!.dish,
                       ),
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurfaceVariant,
+                      ),
+                    )
+                  else if (gapPart != null)
+                    Text(
+                      context.l10n.importGapPhotoExplain(gapPart),
                       style: AppTextStyles.bodyMedium.copyWith(
                         color: Theme.of(
                           context,
@@ -631,7 +674,7 @@ class _PhotoImportViewContent extends StatelessWidget {
                     const SizedBox(height: AppDimensions.space8),
                     TextDisplayCard(text: viewModel.ocrText),
                     const SizedBox(height: AppDimensions.space16),
-                    if (viewModel.hasMultipleRecipes)
+                    if (viewModel.hasMultipleRecipes && gap == null)
                       UtilityComponents.primaryButton(
                         context,
                         label: context.l10n.importMultipleRecipesFound(
@@ -655,7 +698,9 @@ class _PhotoImportViewContent extends StatelessWidget {
                     else
                       UtilityComponents.primaryButton(
                         context,
-                        label: part != null
+                        label: gap != null
+                            ? context.l10n.importGapPhotoUse
+                            : part != null
                             ? context.l10n.missingPartPhotoPutIn(part!.dish)
                             : context.l10n.importProceedToEdit,
                         icon: ButleryIcons.arrowRight,
@@ -664,7 +709,9 @@ class _PhotoImportViewContent extends StatelessWidget {
                             : () => _navigateToTextImport(context, viewModel),
                         isExpanded: true,
                       ),
-                    PhotoAiExtrasSection(viewModel: viewModel),
+                    // Its offers save recipes of their own, which a gap's
+                    // photo does not.
+                    if (gap == null) PhotoAiExtrasSection(viewModel: viewModel),
                   ],
                 ],
               ),

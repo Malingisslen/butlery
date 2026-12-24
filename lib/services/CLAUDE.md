@@ -106,6 +106,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   later"; same reason as `password_reset_service.dart`)
 - `lib/services/menu/cook_quick_pool.dart` (pure function — narrows a household dish's swap
   suggestions to quick recipes when a child cooks; no async, no Firebase)
+- `lib/services/import/gap_text_reader.dart` (pure functions — what an import left out of a
+  recipe and what a pasted text gives for that one gap; no async, no Firebase)
 - `lib/services/import/page_reference_cleaner.dart` (pure function — takes cookbook page
   references such as "se sidan 87" out of an imported recipe's rows and steps; no async,
   no Firebase)

@@ -5548,7 +5548,7 @@
           "payload": "I delrecept-läge går inte receptet till ett nytt formulär: PhotoPartHandback.finish ger tillbaka PhotoPartRead (receptet; vid flera väljs det som heter som delen, annars frågar appen) eller PhotoPartWriteIn (sidan gick inte att läsa). MissingParts.photographed lägger rader och steg under en rubrik med delens namn; delen räknas som ifylld först när en rad under rubriken är ifylld",
           "transport": "navigation (pop med resultat)",
           "verified": true
-        },
+        }, {"from": "v-recipe-form", "to": "v-photo-import", "payload": "Saknas titel, ingredienser, steg eller portioner efter en import visas en lucka med Fota, Klistra in och Skriv själv (ImportGapSection); varje väg fyller bara den luckan. Klistra in och Skriv själv stannar i formuläret (GapTextReader). Fota öppnar fotoskärmen i luckläge (PhotoGapRouteArgs): kameran startar och inget utkast sparas", "transport": "navigation", "verified": true}, {"from": "v-photo-import", "to": "v-recipe-form", "payload": "PhotoGapRead (receptet, vid flera frågar appen, och sidans text; ger receptet inget för luckan väljs det ur texten) eller PhotoGapWriteIn", "transport": "navigation (pop med resultat)", "verified": true},
         {
           "from": "v-photo-import",
           "to": "v-smart-import",
@@ -6067,7 +6067,7 @@
     {
       "id": "flow-imp-5",
       "label": "Assisterad import",
-      "description": "En 3-stegsguide där användaren TRYCKER FRAM ingrediens- och instruktionsrader från extraherad/OCR:ad/inklistrad text, styrd av rena regel-heuristiker (nyckelord, radmönster) — själva radplockningen i guiden är fortfarande ren heuristik. Den ML-baserade ingrediensrad-kaskaden (CRF → NER/ONNX) körs sedan BUT-1501 även för klistra in-/foto-/röst-importer via TextImportStrategy (den fyller BARA det additiva structuredIngredients-fältet; den platta ingredienslistan som allergimärkningen läser rörs aldrig), men matas inte av guidens manuella radval. Sedan BUT-1501 ankrar guiden dessutom en PII-skrubbad korrigeringssnapshot (BUT-1469-loopen) från det färdiga receptet, så senare redigeringar diffas till aktivt lärande — tidigare var endast Tier-1 URL-importer kopplade till parsing_corrections. Innan ett importerat recept öppnas eller sparas frågar appen om det redan finns (ImportResultHandler, DuplicateRecipeFinder), även för flera ikryssade recept (BUT-2552).",
+      "description": "En 3-stegsguide där användaren TRYCKER FRAM ingrediens- och instruktionsrader från extraherad/OCR:ad/inklistrad text, styrd av rena regel-heuristiker (nyckelord, radmönster) — själva radplockningen i guiden är fortfarande ren heuristik. Den ML-baserade ingrediensrad-kaskaden (CRF → NER/ONNX) körs sedan BUT-1501 även för klistra in-/foto-/röst-importer via TextImportStrategy (den fyller BARA det additiva structuredIngredients-fältet; den platta ingredienslistan som allergimärkningen läser rörs aldrig), men matas inte av guidens manuella radval. Sedan BUT-1501 ankrar guiden dessutom en PII-skrubbad korrigeringssnapshot (BUT-1469-loopen) från det färdiga receptet, så senare redigeringar diffas till aktivt lärande — tidigare var endast Tier-1 URL-importer kopplade till parsing_corrections. Innan ett importerat recept öppnas eller sparas frågar appen om det redan finns (ImportResultHandler, DuplicateRecipeFinder), även för flera ikryssade recept (BUT-2552). Portioner lämnas tomma tills användaren skriver dem; appen hittar aldrig på ett antal.",
       "features": [
         "IMP-10",
         "IMP-11",
