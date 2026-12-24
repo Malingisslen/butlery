@@ -31,6 +31,7 @@ class TaggingService extends BaseService {
   final UserIngredientRepository? _userIngredientRepository;
   final TaggingEventsTracker? _eventsTracker;
   final NutritionService? _nutritionService;
+  final HouseholdMeanings? _householdMeanings;
 
   /// BUT-553: per-phase budgeted pipeline. Replaces the previous single
   /// 30s wrapper-timeout so a slow Phase doesn't starve downstream phases.
@@ -39,6 +40,7 @@ class TaggingService extends BaseService {
     lookupService: _lookupService,
     generator: _tagGenerator,
     nutritionTable: _nutritionService?.table,
+    householdMeanings: _householdMeanings,
   );
 
   /// MED-5: Tracks if config validation failed during initialization.
@@ -61,6 +63,7 @@ class TaggingService extends BaseService {
     TaggingEventsTracker? eventsTracker,
     NutritionService? nutritionService,
     FeatureFlagService? featureFlags,
+    HouseholdMeanings? householdMeanings,
   }) : _lookupService = lookupService,
        _permissionService = permissionService,
        _tagGenerator =
@@ -72,7 +75,8 @@ class TaggingService extends BaseService {
            ),
        _userIngredientRepository = userIngredientRepository,
        _eventsTracker = eventsTracker,
-       _nutritionService = nutritionService;
+       _nutritionService = nutritionService,
+       _householdMeanings = householdMeanings;
 
   /// Generates tags for a recipe.
   ///

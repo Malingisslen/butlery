@@ -210,6 +210,9 @@ class FamilyExportManager {
         for (final e in household.nutritionAmountChoices.entries)
           e.key: e.value.toMap(),
       },
+      // BUT-2483: what the household says its unknown ingredients are, the
+      // whole map for the same reason.
+      'ingredient_meanings': household.ingredientMeanings,
       // Hushållet del 1: the household's shared weeks, every one. Other
       // members' names on dishes, who eats and who is away stay, as the
       // household sees them in the app; `contributorUserIds` is withheld as

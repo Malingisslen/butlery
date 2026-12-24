@@ -83,7 +83,7 @@ Källor: P = but-2499/plan.md, GP = grundsatt-plan.md, KR = kcal-ratt-plan.md, A
 | ID | Löfte | Källa | Status | Bevis/Saknas |
 |---|---|---|---|---|
 | N-59 | "Välj livsmedel" på känd rad utan livsmedel | P:164 | BYGGT | app_sv.arb; nutrition_viewmodel.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
-| N-60 | Okänd rad får "Säg vad varan är" (efter BUT-2483 steg 2) | P:160-167 | EJ BYGGT | 0 träffar | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| N-60 | Okänd rad får "Säg vad varan är" (efter BUT-2483 steg 2) | P:160-167 | DELVIS | Svaret kan sparas, räknas i hushållets allergimärkning och exporteras (`household_meaning_service.dart`, PR 1, 2026-12-24); ingen vy visar det, och näringen läser det inte | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-61 | Anonym kanal: livsmedelsval skickas, Claude granskar, tröskel 3 | P:84-91 | EJ BYGGT | väntar BUT-2483 steg 4 | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-62 | Av-knappen "Allergener & kost" styr insändningen | P:87 | EJ BYGGT | ingen kod | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | N-63 | Väljarens text "Valet gäller alla recept…" | P:176-180 | BYGGT | app_sv.arb nutritionPickerHint i nutrition_food_picker.dart; test "the picker says who the choice is for" i test/widget/recipe_detail/nutrition/nutrition_unreliable_test.dart. | <!-- claim-lint:ok avstämd 2026-12-24, raden skrivs om när koden ändras -->

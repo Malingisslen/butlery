@@ -748,9 +748,13 @@ void main() {
     // keys().hasOnly over the `mine` map, guarded in allowlists.
     // BUT-2660 slice 12 added one: the shared_content update's
     // affectedKeys().hasOnly(['sharedToUserIds']) on a copy, a diff restriction.
+    // BUT-2483 added three: the keys().hasOnly over a tag result's `household`
+    // map, guarded in allowlists, and two affectedKeys().hasOnly for the
+    // household's `ingredientMeanings` (the update's fields and the one key a
+    // write may change), both diff restrictions.
     expect(
       'hasOnly('.allMatches(rules).length,
-      93,
+      96,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

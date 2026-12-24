@@ -225,7 +225,8 @@ service cloud.firestore {
                                   'coverage', 'unknownIngredients', 'generatedAt',
                                   'generatorVersion', 'isPartial', 'schemaVersion',
                                   'errorReason', 'hasDraftIngredients',
-                                  'configRevision', 'lineChoices']) &&
+                                  'configRevision', 'lineChoices',
+                                  'household']) &&
         // BUT-1482: configRevision is the combined tagConfigs version the tags
         // were generated under. Int, or absent when tagging ran on the static
         // fallback. Bounded so it cannot be used as free storage.
@@ -246,7 +247,29 @@ service cloud.firestore {
         _isValidTriStateMap(tagResult.get('dietaryStatus', {})) &&
         // BUT-2483: a recipe's choice lines (`LineChoices` in
         // lib/models/tagging/line_choices.dart), absent on most recipes.
-        _isValidLineChoices(tagResult.get('lineChoices', null))
+        _isValidLineChoices(tagResult.get('lineChoices', null)) &&
+        // BUT-2483: the reading made with the household's own answers
+        // (`HouseholdTagResult`), absent on most recipes.
+        _isValidHouseholdTags(tagResult.get('household', null))
+      );
+    }
+
+    // BUT-2483: the bounds `HouseholdTagResult` keeps (kMaxHouseholdAnswers).
+    // Rules cannot loop over a map, so the keys and the values are each joined
+    // and checked as one string.
+    function _isValidHouseholdTags(household) {
+      return household == null || (
+        household is map &&
+        household.keys().hasOnly(['answers', 'coverage', 'allergenStatus',
+                                  'dietaryStatus']) &&
+        household.answers is map &&
+        household.answers.size() > 0 && household.answers.size() <= 50 &&
+        household.answers.keys().join('').size() <= 3000 &&
+        household.answers.values().join('').size() <= 8000 &&
+        household.coverage is number &&
+        household.coverage >= 0 && household.coverage <= 1 &&
+        _isValidTriStateMap(household.get('allergenStatus', {})) &&
+        _isValidTriStateMap(household.get('dietaryStatus', {}))
       );
     }
 
@@ -277,25 +300,25 @@ service cloud.firestore {
         choices.get('freeAllergens', []).size() <= 50 &&
         choices.get('freeDiets', []) is list &&
         choices.get('freeDiets', []).size() <= 50 &&
-        _choiceLineOk(choices.get('lines', []), 0) &&
-        _choiceLineOk(choices.get('lines', []), 1) &&
-        _choiceLineOk(choices.get('lines', []), 2) &&
-        _choiceLineOk(choices.get('lines', []), 3) &&
-        _choiceLineOk(choices.get('lines', []), 4) &&
-        _choiceLineOk(choices.get('lines', []), 5) &&
-        _choiceLineOk(choices.get('lines', []), 6) &&
-        _choiceLineOk(choices.get('lines', []), 7) &&
-        _choiceLineOk(choices.get('lines', []), 8) &&
-        _choiceLineOk(choices.get('lines', []), 9)
+        _choiceLinesOk(choices.get('lines', []))
       );
     }
 
+    // The list is passed in once: a recipe update has to fit this, the
+    // household block and the undo of a cook in one 1000-expression budget.
+    function _choiceLinesOk(lines) {
+      return _choiceLineOk(lines, 0) && _choiceLineOk(lines, 1) &&
+             _choiceLineOk(lines, 2) && _choiceLineOk(lines, 3) &&
+             _choiceLineOk(lines, 4) && _choiceLineOk(lines, 5) &&
+             _choiceLineOk(lines, 6) && _choiceLineOk(lines, 7) &&
+             _choiceLineOk(lines, 8) && _choiceLineOk(lines, 9);
+    }
+
+    // `get` is a map's method and `concat` a list's, so a line or an
+    // `alternatives` of another type is an evaluation error, which denies.
     function _choiceLineOk(lines, i) {
-      return lines.size() <= i || (
-        lines[i] is map &&
-        lines[i].get('alternatives', []) is list &&
-        lines[i].get('alternatives', []).size() <= 4
-      );
+      return lines.size() <= i
+        || lines[i].get('alternatives', []).concat([]).size() <= 4;
     }
 
     // P3-14: Check if the requesting user is blocked by the target user
@@ -585,6 +608,29 @@ service cloud.firestore {
         && after.size() <= 300
         && after.diff(before).affectedKeys().hasOnly([key])
         && (!(key in after) || nutritionAmountValueValid(after[key]))
+        && request.resource.data.updatedAt == request.time;
+    }
+    // BUT-2483: what the household says an ingredient the app does not know
+    // is, `ingredientMeanings` = {line key: id in `ingredients`}. One key per
+    // write, named in `ingredientMeaningKey`, as for the food choices above.
+    // The id is checked as a string without a slash before it is put in a
+    // path. One `get()`.
+    function ingredientMeaningLive(id) {
+      return id is string
+        && id.matches('^[^/]{1,128}$')
+        && get(/databases/$(database)/documents/ingredients/$(id))
+             .data.get('status', '') != 'deleted';
+    }
+    function ingredientMeaningWriteValid() {
+      let key = request.resource.data.get('ingredientMeaningKey', '');
+      let before = resource.data.get('ingredientMeanings', {});
+      let after = request.resource.data.get('ingredientMeanings', {});
+      return key is string
+        && key.matches('^[a-zåäö0-9_]{1,60}$')
+        && after is map
+        && after.size() <= 300
+        && after.diff(before).affectedKeys().hasOnly([key])
+        && (!(key in after) || ingredientMeaningLive(after[key]))
         && request.resource.data.updatedAt == request.time;
     }
     function familyStarsValid(stars) {
@@ -2001,6 +2047,8 @@ service cloud.firestore {
         && !('nutritionChoiceKey' in request.resource.data)
         && !('nutritionAmountChoices' in request.resource.data)
         && !('nutritionAmountKey' in request.resource.data)
+        && !('ingredientMeanings' in request.resource.data)
+        && !('ingredientMeaningKey' in request.resource.data)
         && !('recipeSharerIds' in request.resource.data)
         && !('pantryMergedBy' in request.resource.data)
         && !('mealBoxesMergedBy' in request.resource.data)
@@ -2016,7 +2064,8 @@ service cloud.firestore {
         && cannotModify(['createdBy', 'createdAt', 'members', 'memberUserIds',
              'memberPermissions', 'sourceGroupId', 'sourceGroupOwnerId',
              'conversationId', 'householdWeekStartedAt', 'recipeSharerIds',
-             'pantryMergedBy', 'mealBoxesMergedBy'])
+             'pantryMergedBy', 'mealBoxesMergedBy',
+             'ingredientMeanings', 'ingredientMeaningKey'])
         && (!nutritionChoicesTouched() || nutritionChoiceWriteValid())
         && (!nutritionAmountsTouched() || nutritionAmountWriteValid());
 
@@ -2036,6 +2085,15 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
              ['nutritionAmountChoices', 'nutritionAmountKey', 'updatedAt'])
         && nutritionAmountWriteValid();
+
+      // BUT-2483: an adult member, `view` included, says what an unknown
+      // ingredient is. The admin's update above refuses the fields.
+      allow update: if isAgeCompliant()
+        && request.auth.uid in resource.data.memberUserIds
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+             ['ingredientMeanings', 'ingredientMeaningKey', 'updatedAt'])
+        && ingredientMeaningWriteValid()
+        && isAccountAdult();
 
       // No client delete: the other members' allergen shares are deleted by
       // the server, which a client delete would skip.

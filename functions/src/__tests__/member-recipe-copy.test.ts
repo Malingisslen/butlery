@@ -82,6 +82,16 @@ function allowlist(): void {
   check("no field of the owner's own is in the copy", leaked.length === 0, leaked);
   check("the top level is the recipe's shape and nothing more",
     JSON.stringify(Object.keys(copy).sort()) === JSON.stringify(["core", "socialData", "type"]), Object.keys(copy));
+    // BUT-2483: a household's own answers about unknown ingredients.
+    const answered = {
+      generatorVersion: "2",
+      coverage: 0.5,
+      household: { answers: { zhoug: "koriander#0" }, coverage: 1, allergenStatus: { mjölk: "free" } },
+    };
+    const outside = buildMemberCopy("o", recipe({ tagResult: answered }))!.core as Data;
+    check("the copy leaves out what the household answered, and keeps the rest of the tags",
+      JSON.stringify(outside.tagResult) === JSON.stringify({ generatorVersion: "2", coverage: 0.5 }), outside.tagResult);
+    check("the recipe itself is not changed by making the copy", "household" in answered);
   check("content, allergens and the members' average stay",
     copy.core.title === "Lasagne" && copy.core.averageRating === 4.5 &&
       JSON.stringify(copy.core.tagResult) === JSON.stringify((recipe().core as Data).tagResult), copy.core);

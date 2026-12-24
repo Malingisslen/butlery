@@ -41,6 +41,10 @@ class IngredientLine {
   /// other line.
   final List<ChoiceNames>? choice;
 
+  /// The key a household may say what this line is under, when it is a line
+  /// the household may answer for (`certifiedLookup`); null for any other.
+  final String? answerKey;
+
   const IngredientLine({
     required this.names,
     required this.ingredients,
@@ -50,10 +54,23 @@ class IngredientLine {
     this.grams,
     this.parts = const [],
     this.choice,
+    this.answerKey,
   });
 
   /// [ingredients] are read off the line, not guessed from a dish's name.
   bool get saysWhatItContains => known || partialName != null || claimed;
+
+  IngredientLine answerableAs(String key) => IngredientLine(
+    names: names,
+    ingredients: ingredients,
+    known: known,
+    partialName: partialName,
+    claimed: claimed,
+    grams: grams,
+    parts: parts,
+    choice: choice,
+    answerKey: key,
+  );
 
   IngredientLine withGrams(double? grams) => IngredientLine(
     names: names,
@@ -64,6 +81,7 @@ class IngredientLine {
     grams: grams,
     parts: parts,
     choice: choice,
+    answerKey: answerKey,
   );
 
   @override
