@@ -1,6 +1,7 @@
 /// ViewModel for the "Skafferiet" (pantry) feature.
 library;
 
+import 'package:butlery/services/search/typo_search.dart';
 import 'package:clock/clock.dart';
 
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -389,10 +390,18 @@ class PantryViewModel extends BaseViewModel with DebounceMixin {
       return;
     }
     debounce('search', const Duration(milliseconds: 300), () async {
-      final results = await _ingredientRepository.searchIngredients(
+      var results = await _ingredientRepository.searchIngredients(
         trimmed,
         limit: 10,
       );
+      // Nothing as typed: look for a slip among the same cached ingredients.
+      if (results.isEmpty) {
+        results = TypoSearch.nearest(
+          await _ingredientRepository.getAll(),
+          trimmed,
+          (i) => [i.swedish, ...i.aliasesSv],
+        ).take(10).toList();
+      }
       if (isDisposed) return;
       _searchResults = results;
       notifyListeners();

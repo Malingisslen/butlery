@@ -40413,3 +40413,6 @@ Scratch probe over `GapTextReader.lines` with the real `TextImportStrategy` as `
 - steps '1. Koka pastan / 2. Stek löken / 3. Blanda allt och servera.' -> [Stek löken., Blanda allt och servera.]
 - steps 'Koka 2 dl ris / 2 msk smör smälts i pannan / 1 dl grädde vispas / Servera direkt.' -> [Servera direkt.]
 - no parser, ingredients '600 g lax / Ingredienser till såsen: / 2 dl grädde' -> [2 dl grädde]
+
+### 2026-12-24 — "Delat med mig" search box never filtered (BUT-2679)
+Trigger: integration review. `SharedContentCoordinatorViewModel.performUnifiedSearch` told only the search VM, while the page draws from the three type VMs' `filteredContent`. The existing test verified the call to the mocked search VM and was green over the bug. Pin: `test/unit/viewmodels/shared_content/shared_content_coordinator_search_test.dart` (real type VMs, assert shown ids, one misspelled query, clear).

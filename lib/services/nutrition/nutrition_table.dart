@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:butlery/services/search/typo_search.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/nutrition/nutrient_values.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
@@ -186,10 +187,15 @@ class NutritionTable {
     ).split(' ').where((w) => w.isNotEmpty).toList();
     if (words.isEmpty) return const [];
     final hits =
-        _foods.values.where((f) {
-          final name = _searchNames[f.id].orEmpty();
-          return words.every(name.contains);
-        }).toList()..sort((a, b) {
+        TypoSearch.filter(
+          _foods.values,
+          query,
+          exact: (f) {
+            final name = _searchNames[f.id].orEmpty();
+            return words.every(name.contains);
+          },
+          texts: (f) => [_searchNames[f.id].orEmpty()],
+        )..sort((a, b) {
           final byLength = a.name.length.compareTo(b.name.length);
           return byLength != 0 ? byLength : a.name.compareTo(b.name);
         });

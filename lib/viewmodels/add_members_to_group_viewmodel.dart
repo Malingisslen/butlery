@@ -113,14 +113,7 @@ class AddMembersToGroupViewModel extends ChangeNotifier
   /// Friends who already belong to the group, shown unselectable so the list
   /// reads as the whole friend list; the search narrows them like the rest.
   List<UserProfile> get memberFriends {
-    final query = _searchManager.searchQuery;
-    return List.unmodifiable(
-      query.isEmpty
-          ? _memberFriends
-          : _memberFriends.where(
-              (friend) => friend.displayName.toLowerCase().contains(query),
-            ),
-    );
+    return List.unmodifiable(_searchManager.narrow(_memberFriends));
   }
 
   // Search manager delegations
@@ -235,6 +228,7 @@ class AddMembersToGroupViewModel extends ChangeNotifier
     _availableFriends.sort((a, b) => a.displayName.compareTo(b.displayName));
 
     // Uppdatera filtrerad lista i search manager
+    _searchManager.alsoListed = _memberFriends;
     _searchManager.setAvailableFriends(_availableFriends);
 
     AppLogger.info(
