@@ -15,6 +15,7 @@ final _fullList = RegExp(r'\bDietaryConfig\.(all|allKeys)\b');
 const _allowed = {
   // Parses stored statuses; dropping a hidden key here would lose it.
   'lib/models/tagging/tag_result.dart',
+  'lib/models/tagging/household_tag_result.dart',
 };
 
 bool _isTagging(String path) => path.startsWith('lib/services/tagging/');

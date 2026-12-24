@@ -16,7 +16,8 @@ type Data = Record<string, unknown>;
 export const MEMBER_RECIPES = Collections.memberRecipes;
 
 /**
- * `core` keys a member reads, copied as stored. `tagResult` and the
+ * `core` keys a member reads, copied as stored but for what
+ * [withoutHousehold] takes off `tagResult`. `tagResult` and the
  * corrections are among them, so the copy never looks safer than the recipe.
  * A new key in `RecipeCore.toFirestore` goes here or in [OWNER_ONLY_CORE_KEYS];
  * a test fails until it does.
@@ -125,6 +126,19 @@ export function memberTagOverrides(value: unknown): Data | null {
   };
 }
 
+/**
+ * [tagResult] without the reading made with the household's own answers about
+ * unknown ingredients (BUT-2483), as `TagResult.withoutHousehold` in the app.
+ * Those answers are the household's: nobody outside it is shown a "free from"
+ * that rests on them, or what they were.
+ */
+export function withoutHousehold(tagResult: unknown): unknown {
+  if (!isData(tagResult) || !("household" in tagResult)) return tagResult;
+  const rest = { ...tagResult };
+  delete rest.household;
+  return rest;
+}
+
 /** The `core` another person may read of [ownerId]'s recipe [doc]. */
 export function buildMemberCore(ownerId: string, doc: Data): Data {
   const core = coreOf(doc) ?? {};
@@ -134,6 +148,7 @@ export function buildMemberCore(ownerId: string, doc: Data): Data {
     createdBy: ownerId,
     tagOverrides: memberTagOverrides(core.tagOverrides),
   };
+  if ("tagResult" in copy) copy.tagResult = withoutHousehold(copy.tagResult);
   const parts = embeddedPartList(core.embeddedParts);
   if (parts !== null) copy.embeddedParts = parts;
   return copy;

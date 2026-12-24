@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -17,56 +18,13 @@ import 'package:butlery/services/tagging/phases/tag_phase4_mood.dart';
 import 'package:butlery/services/tagging/phases/tag_phase5_cuisine.dart';
 import 'package:butlery/services/tagging/tag_generator.dart';
 import 'package:butlery/services/tagging/tagging_phase_budgets.dart';
+import 'package:butlery/services/tagging/tagging_phase_outcome.dart';
 import 'package:clock/clock.dart';
 
-/// Outcome of a single phase invocation. Used by the runner's structured
-/// log emit and (in tests) to assert which phases timed out.
-class TaggingPhaseOutcome {
-  final String phaseName;
-  final int phaseIndex;
-  final int elapsedMs;
-  final int budgetMs;
+export 'package:butlery/services/tagging/tagging_phase_outcome.dart';
 
-  /// One of: `'ok'`, `'timeout'`, `'error'`.
-  final String result;
-
-  /// Class name of the thrown error (only set when [result] == `'error'`).
-  final String? errorClass;
-
-  const TaggingPhaseOutcome({
-    required this.phaseName,
-    required this.phaseIndex,
-    required this.elapsedMs,
-    required this.budgetMs,
-    required this.result,
-    this.errorClass,
-  });
-
-  Map<String, Object?> toLogMap() => {
-    'phase_index': phaseIndex,
-    'phase_name': phaseName,
-    'elapsed_ms': elapsedMs,
-    'budget_ms': budgetMs,
-    'result': result,
-    if (errorClass != null) 'error_class': errorClass,
-  };
-}
-
-/// Result bundle returned by [TaggingPipelineRunner.run].
-///
-/// Exposes both the final [TagResult] (what callers consume) and the
-/// per-phase [outcomes] list (what tests assert on, what observability
-/// can scrape later). Outcomes are emitted to AppLogger in real time;
-/// the list is a captured trace for the same events.
-class TaggingPipelineResult {
-  final TagResult tagResult;
-  final List<TaggingPhaseOutcome> outcomes;
-
-  const TaggingPipelineResult({
-    required this.tagResult,
-    required this.outcomes,
-  });
-}
+/// What the household says its unknown lines are, by line key.
+typedef HouseholdMeanings = Future<Map<String, IngredientData>> Function();
 
 /// Bundle of injectable phase callables. Tests pass custom Future-returning
 /// implementations to simulate hangs; production passes the
@@ -136,14 +94,18 @@ TaggingPhaseCallables _defaultPhaseCallables(
   IngredientLookupService lookupService,
   TagGenerator generator,
   Future<NutritionTable> Function()? nutritionTable,
+  HouseholdMeanings? householdMeanings,
 ) {
   // BUT-1483: phase1/phase5/phase5FromPhase1 are intentionally omitted (null).
   // The config-backed phases are resolved once per run inside [run] and passed
   // to the generator there, so a concurrent config rebuild can't swap them
   // mid-run. Only the config-independent phases are bound here.
   return TaggingPhaseCallables(
-    lookup: (ingredients, userId) =>
-        lookupService.lookupFromRaw(ingredients, userId: userId),
+    lookup: (ingredients, userId) async => lookupService.lookupFromRaw(
+      ingredients,
+      userId: userId,
+      meanings: await householdMeanings?.call() ?? const {},
+    ),
     phase2: (p1, recipe) =>
         Future<Phase2Result>(() => generator.runPhase2(p1, recipe)),
     phase3: (p1, p2, recipe) =>
@@ -189,11 +151,17 @@ class TaggingPipelineRunner {
     required TagGenerator generator,
     TaggingPhaseCallables? phaseCallables,
     Future<NutritionTable> Function()? nutritionTable,
+    HouseholdMeanings? householdMeanings,
     this.onPhaseOutcome,
   }) : _generator = generator,
        _phases =
            phaseCallables ??
-           _defaultPhaseCallables(lookupService, generator, nutritionTable);
+           _defaultPhaseCallables(
+             lookupService,
+             generator,
+             nutritionTable,
+             householdMeanings,
+           );
 
   /// Test-only constructor: injects [TaggingPhaseCallables] without
   /// requiring a real lookup service. The generator is still required for
@@ -395,6 +363,7 @@ class TaggingPipelineRunner {
       // a fresh resolve inside assembleResult — the memoised cache may have
       // advanced to a newer config during the awaited phases above.
       configVersion: configPhases?.configVersion,
+      phase1: configPhases?.phase1,
     );
 
     return TaggingPipelineResult(tagResult: tagResult, outcomes: outcomes);

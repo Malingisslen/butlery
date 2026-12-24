@@ -33,6 +33,10 @@ const _readers = <String, (int, String)>{
     3,
     'shares, sends copies of owned recipes only, and whether the user owns a recipe',
   ),
+  'lib/core/di/modules/tagging_module.dart': (
+    1,
+    'retagging after a household answer writes the recipe',
+  ),
   'lib/core/di/modules/collaboration_module.dart': (
     1,
     'the owner uses a suggestion on it',

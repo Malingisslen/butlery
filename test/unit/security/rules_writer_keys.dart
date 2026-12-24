@@ -17,6 +17,7 @@ import 'package:butlery/models/recipe_suggestion.dart';
 import 'package:butlery/models/trash_item.dart';
 import 'package:butlery/models/realtime/realtime_menu.dart';
 import 'package:butlery/models/realtime/realtime_resource.dart';
+import 'package:butlery/models/tagging/household_tag_result.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_decision.dart';
 import 'package:butlery/models/household_allergen_share.dart';
@@ -77,6 +78,14 @@ const allowlists = <Allowlist>[
     mustContain: 'freeAllergens',
     anchor: 'function _isValidLineChoices',
     writer: 'lib/models/tagging/line_choices.dart LineChoices.toFirestore',
+  ),
+  Allowlist(
+    label: 'recipes: core.tagResult.household',
+    mustContain: 'answers',
+    anchor: 'function _isValidHouseholdTags',
+    writer:
+        'lib/models/tagging/household_tag_result.dart '
+        'HouseholdTagResult.toFirestore',
   ),
   Allowlist(
     label: 'weekly_menu_plans: variants row',
@@ -333,6 +342,7 @@ Map<String, Set<String>> writtenKeys() => {
     errorReason: 'x',
     configRevision: 1,
     lineChoices: _lineChoicesFixture,
+    household: _householdFixture,
     // NON-EMPTY on purpose. An empty list would be the NARROWEST non-null value,
     // and the emission shape this is meant to see is
     // `decisions != null && decisions!.isNotEmpty` — which an empty list fails,
@@ -364,6 +374,11 @@ Map<String, Set<String>> writtenKeys() => {
   // BUT-2483. Derived from the model, so a new field in toFirestore reddens
   // here.
   'recipes: core.tagResult.lineChoices': _lineChoicesFixture
+      .toFirestore()
+      .keys
+      .toSet(),
+  // BUT-2483. Derived from the model, as the line above.
+  'recipes: core.tagResult.household': _householdFixture
       .toFirestore()
       .keys
       .toSet(),
@@ -662,6 +677,13 @@ const _nutritionEditFixture = NutritionRowEdit(
   state: '-',
   gPerDl: '',
   units: '',
+);
+
+const _householdFixture = HouseholdTagResult(
+  answers: {'sambal': 'chili#0000000000000000'},
+  coverage: 1,
+  allergenStatus: {'mjölk': TriState.free},
+  dietaryStatus: {'vegansk': TriState.free},
 );
 
 const _lineChoicesFixture = LineChoices(

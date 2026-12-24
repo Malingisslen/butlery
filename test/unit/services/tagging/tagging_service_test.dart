@@ -223,6 +223,7 @@ void main() {
             phase5PartialResult: any(named: 'phase5PartialResult'),
             isPartial: any(named: 'isPartial'),
             configVersion: any(named: 'configVersion'),
+            phase1: any(named: 'phase1'),
           ),
         ).thenReturn(fakeAssemble);
 
@@ -402,6 +403,7 @@ void main() {
             phase5PartialResult: any(named: 'phase5PartialResult'),
             isPartial: any(named: 'isPartial'),
             configVersion: any(named: 'configVersion'),
+            phase1: any(named: 'phase1'),
           ),
         ).thenReturn(assembled);
       }

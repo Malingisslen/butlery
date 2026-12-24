@@ -192,6 +192,84 @@ void main() {
       });
     });
 
+    // BUT-2483
+    group('household answers', () {
+      RetaggingScheduler withCheck(
+        Future<Future<bool> Function(Recipe)?> Function() check,
+      ) {
+        final made = RetaggingScheduler(
+          taggingService: mockTaggingService,
+          getRecipes: () async => recipes,
+          saveRecipe: (recipe) async => savedRecipes[recipe.id] = recipe,
+          answerCheck: check,
+        );
+        addTearDown(made.dispose);
+        return made;
+      }
+
+      setUp(() {
+        recipes = [
+          buildRecipe(id: 'known', tagResult: successTagResult()),
+          buildRecipe(
+            id: 'unknown',
+            tagResult: TagResult.allUnknown(['zhoug']),
+          ),
+        ];
+        when(
+          () => mockTaggingService.generateTags(any()),
+        ).thenAnswer((_) async => successTagResult());
+      });
+
+      test(
+        'a recipe with other answers is retagged, also one with nothing known',
+        () async {
+          final all = withCheck(
+            () async =>
+                (_) async => true,
+          );
+          expect(await all.triggerManualRetagging(), 2);
+          expect(savedRecipes.keys, unorderedEquals(['known', 'unknown']));
+        },
+      );
+
+      test('only the recipes that differ', () async {
+        final one = withCheck(
+          () async =>
+              (r) async => r.id == 'unknown',
+        );
+        expect(await one.triggerManualRetagging(), 1);
+        expect(savedRecipes.keys, ['unknown']);
+      });
+
+      test('nothing while the answers are not read', () async {
+        expect(await withCheck(() async => null).triggerManualRetagging(), 0);
+      });
+
+      test('a comparison that fails does not stop the other recipes', () async {
+        recipes = [...recipes, buildRecipe(id: 'untagged')];
+        final all = withCheck(
+          () async =>
+              (r) async => throw StateError('offline'),
+        );
+        expect(await all.triggerManualRetagging(), 1);
+        expect(savedRecipes.keys, ['untagged']);
+      });
+
+      test('a recipe that keeps failing is still left alone', () async {
+        when(
+          () => mockTaggingService.generateTags(any()),
+        ).thenAnswer((_) async => null);
+        final all = withCheck(
+          () async =>
+              (_) async => true,
+        );
+        for (var i = 0; i < 4; i++) {
+          await all.triggerManualRetagging();
+        }
+        verify(() => mockTaggingService.generateTags(any())).called(6);
+      });
+    });
+
     group('failure tracking', () {
       test('should skip recipe after 3 consecutive failures', () async {
         final recipe = buildRecipe(

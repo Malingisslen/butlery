@@ -17,6 +17,7 @@
  */
 
 import { DocumentData, Timestamp } from "firebase-admin/firestore";
+import { withoutHousehold } from "../recipes/member-recipe-copy";
 import { memberIdsOf } from "./group-household";
 import { isAccountAdult } from "./start-household-week";
 
@@ -81,6 +82,17 @@ function partsStatusOnly(raw: unknown): unknown {
   return raw.map((p) => (isData(p) ? { status: p.status ?? null } : null));
 }
 
+/**
+ * One index field. The index has one document per owner, and its readers can
+ * belong to another household than the one whose answers `tagResult.household`
+ * rests on (BUT-2483), so the row never carries it.
+ */
+function indexValue(key: string, value: unknown): unknown {
+  if (key === "embeddedParts") return partsStatusOnly(value);
+  if (key === "tagResult") return withoutHousehold(value);
+  return value;
+}
+
 /** The index row for a recipe document, or null when there is none. */
 export function indexRowOf(doc: DocumentData | null | undefined): Data | null {
   if (!isData(doc)) return null;
@@ -88,7 +100,7 @@ export function indexRowOf(doc: DocumentData | null | undefined): Data | null {
   const out: Data = {};
   for (const key of INDEX_ROW_CORE_KEYS) {
     if (!(key in core) || core[key] === undefined) continue;
-    out[key] = key === "embeddedParts" ? partsStatusOnly(core[key]) : core[key];
+    out[key] = indexValue(key, core[key]);
   }
   return { core: out };
 }

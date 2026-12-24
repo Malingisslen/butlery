@@ -5,6 +5,7 @@ import 'package:butlery/models/tagging/ingredient_line.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/services/tagging/config/dietary_config.dart';
 import 'package:butlery/services/tagging/free_of_claim.dart';
+import 'package:butlery/services/tagging/household_lookup_reader.dart';
 import 'package:butlery/services/tagging/ingredient_line_parts.dart';
 import 'package:butlery/services/tagging/match_certainty.dart';
 import 'package:butlery/services/tagging/merged_row.dart';
@@ -40,12 +41,14 @@ final _countsAgainst = {
 /// ([FreeOfClaim]) loses that, and one that names such a food at all is not
 /// known. A row several ingredients ran together in ([MergedRow]) is never
 /// fully known. [owners] holds the registry foods a phrase of a row is a name
-/// of ([RivalName]).
+/// of ([RivalName]). [meanings] holds what the household says a line is, by
+/// the line's key ([HouseholdLookupReader]).
 IngredientLookupResult certifiedLookup(
   IngredientLookupResult found,
   List<IngredientLineRead> reads,
   Set<String>? registryNames, {
   Map<String, List<IngredientData>> owners = const {},
+  Map<String, IngredientData> meanings = const {},
 }) {
   if (reads.isEmpty) return found;
   final foods = registryNames ?? KnownIngredients.all;
@@ -110,6 +113,7 @@ IngredientLookupResult certifiedLookup(
     );
   }
 
+  final household = HouseholdLookupReader(meanings, foods);
   final lines = <IngredientLine>[];
   for (final read in reads) {
     final merged = MergedRow.isMerged(read.raw);
@@ -132,16 +136,20 @@ IngredientLookupResult certifiedLookup(
       (p.known ? certain : unmatched).add(p.partialName ?? p.names.single);
     }
     lines.add(
-      IngredientLine(
-        names: [for (final p in read.names) p.normalized],
-        ingredients: [for (final p in parts) ...p.ingredients],
-        known: !merged && parts.isNotEmpty && parts.every((p) => p.known),
-        partialName: merged
-            ? read.raw.trim()
-            : parts.map((p) => p.partialName).nonNulls.firstOrNull,
-        claimed: parts.any((p) => p.claimed),
-        parts: parts,
-        choice: read.choice,
+      household.take(
+        read.raw,
+        IngredientLine(
+          names: [for (final p in read.names) p.normalized],
+          ingredients: [for (final p in parts) ...p.ingredients],
+          known: !merged && parts.isNotEmpty && parts.every((p) => p.known),
+          partialName: merged
+              ? read.raw.trim()
+              : parts.map((p) => p.partialName).nonNulls.firstOrNull,
+          claimed: parts.any((p) => p.claimed),
+          parts: parts,
+          choice: read.choice,
+        ),
+        merged: merged,
       ),
     );
   }
@@ -152,17 +160,19 @@ IngredientLookupResult certifiedLookup(
     kept.putIfAbsent(data.id, () => {}).addAll(data.properties);
   }
   final total = certain.length + unmatched.length;
+  final matched = [
+    for (final data in household.withGiven(found.matched))
+      if (kept[data.id] case final properties?)
+        properties.length == data.properties.length
+            ? data
+            : data.copyWith(properties: properties),
+  ];
   return IngredientLookupResult(
-    matched: [
-      for (final data in found.matched)
-        if (kept[data.id] case final properties?)
-          properties.length == data.properties.length
-              ? data
-              : data.copyWith(properties: properties),
-    ],
+    matched: matched,
     unmatched: unmatched.toList(),
     coverage: total == 0 ? 0.0 : certain.length / total,
     lines: lines,
+    household: household.result(matched),
   );
 }
 

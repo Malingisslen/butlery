@@ -328,6 +328,75 @@ test("recipes: free keys or alternatives that are not a list are denied", async 
   }
 });
 
+// BUT-2483 `household` (lib/models/tagging/household_tag_result.dart): the
+// recipe read with the household's own answers. The accepted case carries
+// everything the rule checks at its bound, line choices included, since one
+// write may evaluate at most 1000 expressions.
+const ALLERGEN_KEYS = Array.from({ length: 14 }, (_, i) => `allergen${i}`);
+const DIET_KEYS = Array.from({ length: 12 }, (_, i) => `diet${i}`);
+
+function householdBlock(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    answers: Object.fromEntries(Array.from({ length: 50 }, (_, i) =>
+      [`${"k".repeat(56)}_${i}`, `${"i".repeat(100)}#0123456789abcdef`])),
+    coverage: 0.5,
+    allergenStatus: Object.fromEntries(ALLERGEN_KEYS.map((k) => [k, "unknown"])),
+    dietaryStatus: Object.fromEntries(DIET_KEYS.map((k) => [k, "unknown"])),
+    ...extra,
+  };
+}
+
+function fullRecipe(household: unknown): Record<string, unknown> {
+  const body = recipeWithChoices({
+    lines: Array.from({ length: 10 }, (_, i) => choiceLine(i, 4)),
+    freeAllergens: Array.from({ length: 50 }, (_, i) => `a${i}`),
+    freeDiets: Array.from({ length: 50 }, (_, i) => `d${i}`),
+  });
+  const core = body.core as { tagResult: Record<string, unknown> };
+  core.tagResult.household = household;
+  core.tagResult.configRevision = 7;
+  core.tagResult.hasDraftIngredients = false;
+  core.tagResult.errorReason = "x";
+  return body;
+}
+
+test("recipes: the largest tagResult, household block and line choices, is accepted on create and update", async () => {
+  const ref = env.authenticatedContext(OWNER_UID).firestore()
+    .doc(`users/${OWNER_UID}/recipes/r-household-${RUN}`);
+  await assertSucceeds(ref.set(fullRecipe(householdBlock())));
+  await assertSucceeds(ref.update({
+    ...fullRecipe(householdBlock({ coverage: 1 })), rev: increment(1),
+  }));
+  await assertSucceeds(ref.update({
+    "core.tagResult": (fullRecipe(null).core as Record<string, unknown>).tagResult,
+  }));
+});
+
+test("recipes: a malformed household block is denied", async () => {
+  const answers = (n: number) => Object.fromEntries(
+    Array.from({ length: n }, (_, i) => [`k${i}`, "lok#0123456789abcdef"]));
+  const bad: Record<string, unknown> = {
+    list: ["x"],
+    text: "x",
+    unknownKey: householdBlock({ author: "someone" }),
+    noAnswers: householdBlock({ answers: {} }),
+    answersList: householdBlock({ answers: ["x"] }),
+    tooMany: householdBlock({ answers: answers(51) }),
+    longKey: householdBlock({ answers: Object.fromEntries(
+      Array.from({ length: 31 }, (_, i) => [`${i}`.padStart(100, "k"), "x"])) }),
+    longValue: householdBlock({ answers: { k: "x".repeat(8001) } }),
+    coverageHigh: householdBlock({ coverage: 1.1 }),
+    coverageText: householdBlock({ coverage: "1" }),
+    statusValue: householdBlock({ allergenStatus: { gluten: "maybe" } }),
+    dietValue: householdBlock({ dietaryStatus: { vegansk: true } }),
+  };
+  for (const [name, household] of Object.entries(bad)) {
+    await assertFails(env.authenticatedContext(OWNER_UID).firestore()
+      .doc(`users/${OWNER_UID}/recipes/r-household-${name}-${RUN}`)
+      .set(fullRecipe(household)));
+  }
+});
+
 test("recipes: a tagResult with lineChoices present as null is accepted", async () => {
   await assertSucceeds(writeChoices("r-choices-null", null));
 });
@@ -494,6 +563,18 @@ test("recipes: undo lowers cookCount by one with its cook event deleted in the s
       throw new Error(`expected cookCount 2, got ${snap.get("core.cookCount")}`);
     }
   });
+});
+
+// The undo limb runs after everything the tagResult check costs.
+test("recipes: a cook and its undo pass on a recipe with the largest tagResult", async () => {
+  const r = `r-undo-full-${RUN}`;
+  const e = `evfull${RUN}`;
+  const { tagResult } = fullRecipe(householdBlock()).core as Record<string, unknown>;
+  await seedCookedRecipe(r, e, { core: { tagResult } });
+  await assertSucceeds(env.authenticatedContext(OWNER_UID).firestore()
+    .doc(`users/${OWNER_UID}/recipes/${r}`)
+    .update({ "core.cookCount": increment(1) }));
+  await assertSucceeds(undoBatch(OWNER_UID, r, e));
 });
 
 test("recipes: undo may remove lastCookedAt", async () => {

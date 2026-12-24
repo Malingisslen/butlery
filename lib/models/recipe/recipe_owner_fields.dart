@@ -46,7 +46,12 @@ class RecipeOwnerFields {
 
   /// [core] as a menu other people read stores it.
   static Map<String, dynamic> dishOf(RecipeCore core) =>
-      sharedCore(core).copyWith(updatedAt: core.updatedAt).toFirestore()
+      sharedCore(core)
+          .copyWith(
+            updatedAt: core.updatedAt,
+            tagResult: core.tagResult?.withoutHousehold(),
+          )
+          .toFirestore()
         ..removeWhere((key, _) => notInDish.contains(key));
 
   /// [core] as the members read it. `personalTagIds` stays, so the owner's

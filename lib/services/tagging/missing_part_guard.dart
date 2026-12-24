@@ -26,9 +26,14 @@ class MissingPartGuard {
   /// part; otherwise [result] itself.
   static TagResult capResult(Recipe recipe, TagResult result) {
     if (!recipe.hasMissingParts) return result;
+    final household = result.household;
     return result.copyWith(
       allergenStatus: _capAll(result.allergenStatus),
       dietaryStatus: _capAll(result.dietaryStatus),
+      household: household?.copyWith(
+        allergenStatus: _capAll(household.allergenStatus),
+        dietaryStatus: _capAll(household.dietaryStatus),
+      ),
     );
   }
 

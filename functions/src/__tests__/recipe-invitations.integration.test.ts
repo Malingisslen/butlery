@@ -346,6 +346,8 @@ async function groups(): Promise<void> {
   check("and the grown-up's does not", !!(await get(`users/${adult}/invited_recipes/${s.owner}_r1`)));
 
   await probing();
+  await groupNumber();
+  await sendingAgain();
 
   const late = await scene("late");
   const lateGroup = `lategroup${RUN}`;
@@ -392,6 +394,171 @@ async function probing(): Promise<void> {
   }
   check("and the name is refused with one word for all three",
     seen.every((r) => JSON.stringify(r) === '["unavailable"]'), seen);
+}
+
+/** Whoever says yes stands by name, and no longer in the group's number. */
+async function groupNumber(): Promise<void> {
+  const s = await scene("number");
+  const [adult, friendTeen, refuser, named] =
+    ["adult", "teen", "refuser", "named"].map((n) => `number${n}${RUN}`);
+  await Promise.all([
+    ...[adult, refuser, named].map((uid) => db.doc(`users/${uid}`).set({ isMinor: false })),
+    db.doc(`users/${friendTeen}`).set({ isMinor: true }),
+    befriend(s.owner, friendTeen),
+    befriend(s.owner, named),
+  ]);
+  const groupId = `numbergroup${RUN}`;
+  const everyone = [s.friend, adult, friendTeen, refuser, named];
+  const ref = await socialGroup(s.owner, groupId, everyone, everyone);
+  const entry = async () =>
+    ((await get(s.members))?.groupInvites as Record<string, Data> | undefined)?.[groupId];
+  const number = async () => (await entry())?.count;
+  const decline = (uid: string) => db.doc(`social_requests/${invitationId(s.owner, "r1", uid)}`)
+    .update({ status: "rejected", respondedAt: Timestamp.now() });
+
+  await send(s.owner, { groups: [ref] });
+  const first = await entry();
+  check("everyone reached is in the number while they wait", first?.count === 5, first);
+  await accept(adult, s.owner);
+  const afterYes = await entry();
+  check("a yes takes one off and leaves the dates",
+    afterYes?.count === 4 && (afterYes.sentAt as Timestamp).isEqual(first?.sentAt as Timestamp) &&
+      (afterYes.expiresAt as Timestamp).isEqual(first?.expiresAt as Timestamp), afterYes);
+  await accept(adult, s.owner);
+  check("a second tap takes off nothing more", (await number()) === 4, await number());
+  await accept(friendTeen, s.owner);
+  check("a teen's yes moves the number as a grown-up's does", (await number()) === 3, await number());
+  await decline(refuser);
+  check("a no does not show", (await number()) === 3, await number());
+  await send(s.owner, { userIds: [named] });
+  await accept(named, s.owner);
+  check("a yes to an invitation by name does not say the group reached them",
+    (await number()) === 3, await number());
+
+  const late = `numberlate${RUN}`;
+  await db.doc(`users/${late}`).set({ isMinor: false });
+  await socialGroup(s.owner, groupId, [...everyone, late], [late]);
+  const round = await send(s.owner, { groups: [ref] });
+  check("a second round adds only the new one",
+    round.groups[0].sent === 1 && (await number()) === 4, { round, number: await number() });
+  await endRecipeInvitationWithDeps(db, s.owner, { recipeId: "r1", groupId }, world().deps);
+  const members = await get(s.members);
+  check("taking the group back ends those who wait and leaves those who said yes",
+    (await number()) === undefined && !(await rowFor(s.owner, late)) && !(await rowFor(s.owner, s.friend)) &&
+      JSON.stringify([...members?.memberIds as string[]].sort()) ===
+        JSON.stringify([adult, friendTeen, named].sort()), members);
+
+  const pair = await scene("numberpair");
+  const pairId = `numberpair${RUN}`;
+  const pairRef = await socialGroup(pair.owner, pairId, [pair.friend, adult], [pair.friend, adult]);
+  await send(pair.owner, { groups: [pairRef] });
+  await Promise.all([accept(pair.friend, pair.owner), accept(adult, pair.owner)]);
+  const all = await get(pair.members);
+  check("when everyone has said yes, also at once, the group is gone",
+    JSON.stringify(all?.groupInvites) === "{}" && (all?.memberIds as string[]).length === 2, all);
+  const { deps } = world();
+  await endRecipeInvitationWithDeps(db, pair.owner, { recipeId: "r1", groupId: pairId }, deps);
+  check("taking back a group that is gone touches nobody",
+    ((await get(pair.members))?.memberIds as string[]).length === 2);
+  for (const userId of [pair.friend, adult]) {
+    await endRecipeInvitationWithDeps(db, pair.owner, { recipeId: "r1", userId }, deps);
+  }
+  check("and the owner's document goes with the last seat", !(await get(pair.members)));
+}
+
+/** A new round never counts a person the number already holds. */
+async function sendingAgain(): Promise<void> {
+  const s = await scene("again");
+  const [adult, refuser, blocker, joiner, stopper] =
+    ["adult", "refuser", "blocker", "joiner", "stopper"].map((n) => `again${n}${RUN}`);
+  await Promise.all([adult, refuser, blocker, joiner, stopper].map((uid) =>
+    db.doc(`users/${uid}`).set({ isMinor: false })));
+  const groupId = `againgroup${RUN}`;
+  const first = [s.friend, adult, refuser, blocker, stopper];
+  const ref = await socialGroup(s.owner, groupId, first, [adult, refuser, blocker, stopper]);
+  const row = (uid: string) => db.doc(`social_requests/${invitationId(s.owner, "r1", uid)}`);
+  const invites = async () =>
+    ((await get(s.members))?.groupInvites ?? {}) as Record<string, Data>;
+  const number = async (id = groupId) => (await invites())[id]?.count;
+  const daysAgo = (days: number) => Timestamp.fromMillis(Date.now() - days * 86400000);
+  /** As if everything so far had happened [days] ago; the entry was renewed since. */
+  const age = async (uids: string[], days: number) => {
+    const sentAt = daysAgo(days);
+    await Promise.all(uids.map((uid) => row(uid).update({ sentAt, expiresAt: daysAgo(days - 7) })));
+    await db.doc(s.members).update({ [`groupInvites.${groupId}.since`]: sentAt });
+  };
+
+  await send(s.owner, { groups: [ref] });
+  check("the first round counts all five", (await number()) === 5, await number());
+
+  // One of each way: the invited person blocks, and the owner blocks.
+  const pairs = [[blocker, s.owner], [s.owner, stopper]];
+  for (const [by, whom] of pairs) {
+    await block(by, whom);
+    await endInvitationsBetween(db, by, whom, "blocked", world().deps);
+  }
+  const trace = (await row(blocker).get()).data();
+  check("a block leaves a trace that names nobody invited and shows no recipe",
+    JSON.stringify(Object.keys(trace ?? {}).sort()) === JSON.stringify(
+      ["expiresAt", "recipeId", "recipeOwnerId", "sentAt", "status", "type", "viaGroupId"]) &&
+      trace?.status === "expired" && !JSON.stringify(trace).includes(blocker), trace);
+  await refused("which cannot be accepted", () => accept(blocker, s.owner), "failed-precondition");
+  for (const [by, whom] of pairs) await db.doc(`blocks/${by}_${whom}`).delete();
+  const unblocked = await send(s.owner, { groups: [ref] });
+  check("a round after a block and an unblock looks as if they still waited",
+    unblocked.groups[0].sent === 0 && unblocked.groups[0].full === 0 && (await number()) === 5,
+    { unblocked, number: await number() });
+
+  await row(refuser).update({ status: "rejected", respondedAt: Timestamp.now() });
+  await socialGroup(s.owner, groupId, [...first, joiner], [joiner]);
+  await age(first, 8);
+  await row(adult).update({ status: "expired" });
+  const later = await send(s.owner, { groups: [ref] });
+  check("a round after the first ran out invites them again and counts only the new one",
+    later.groups[0].sent === 5 && (await number()) === 6, { later, number: await number() });
+  check("also the one who was blocked", (await rowFor(s.owner, blocker))?.status === "pending" &&
+    (await rowFor(s.owner, blocker))?.toUserId === blocker);
+  check("and leaves the no alone", (await rowFor(s.owner, refuser))?.status === "rejected");
+
+  await age([refuser], 40);
+  await row(refuser).update({ respondedAt: daysAgo(31) });
+  const old = await send(s.owner, { groups: [ref] });
+  check("a no from long ago is invited again and not counted again",
+    old.groups[0].sent === 1 && (await number()) === 6, { old, number: await number() });
+
+  await accept(blocker, s.owner);
+  check("a yes after all that takes one off", (await number()) === 5, await number());
+  await endRecipeInvitationWithDeps(db, blocker, { recipeId: "r1", leaveOwner: s.owner }, world().deps);
+  await send(s.owner, { groups: [ref] });
+  check("someone who said yes, left and is invited again is counted once",
+    (await number()) === 6, await number());
+
+  const otherId = `againother${RUN}`;
+  const other = await socialGroup(s.owner, otherId, [adult, s.friend], [adult]);
+  await age([adult], 8);
+  const through = await send(s.owner, { groups: [other] });
+  check("through another group they move from the one number to the other",
+    through.groups[0].sent === 1 && (await number()) === 5 && (await number(otherId)) === 1, await invites());
+
+  // The entry's own time ran out: the number starts from zero.
+  await age([s.friend, blocker, stopper, joiner, refuser], 8);
+  await db.doc(s.members).update({ [`groupInvites.${groupId}.expiresAt`]: daysAgo(1) });
+  const fresh = await send(s.owner, { groups: [ref] });
+  check("a number that ran out starts over",
+    fresh.groups[0].sent === 5 && (await number()) === 5, { fresh, number: await number() });
+
+  await block(joiner, s.owner);
+  await endInvitationsBetween(db, joiner, s.owner, "blocked", world().deps);
+  await db.doc(`blocks/${joiner}_${s.owner}`).delete();
+  await endRecipeInvitationWithDeps(db, s.owner, { recipeId: "r1", groupId }, world().deps);
+  const anew = await send(s.owner, { groups: [ref] });
+  check("nor does a trace hold anyone back once the group was taken back",
+    anew.groups[0].sent === 5 && (await number()) === 5, { anew, number: await number() });
+
+  await block(joiner, s.owner);
+  await endInvitationsBetween(db, joiner, s.owner, "blocked", world().deps);
+  await eraseOwnedRecipeInvitations(db, s.owner, world().deps);
+  check("the trace goes with the owner's account", !(await row(joiner).get()).exists);
 }
 
 const rowFor = (owner: string, uid: string) => get(`social_requests/${invitationId(owner, "r1", uid)}`);

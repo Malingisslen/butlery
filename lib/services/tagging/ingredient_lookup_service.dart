@@ -493,9 +493,13 @@ class IngredientLookupService extends BaseService {
   /// M2: Parses raw strings to extract ingredient names, then normalizes.
   /// Handles strings like "2 dl mjölk" → parses to "mjölk" → normalizes.
   /// H2: Deduplicates ingredients before lookup to avoid skewed coverage.
+  ///
+  /// [meanings] is what the household says its unknown lines are
+  /// (`HouseholdMeaningService`); only recipe tagging passes it.
   Future<IngredientLookupResult> lookupFromRaw(
     List<String> rawIngredients, {
     String? userId,
+    Map<String, IngredientData> meanings = const {},
   }) async {
     // H2: Deduplicate before lookup, preserving order
     final seen = <String>{};
@@ -517,6 +521,7 @@ class IngredientLookupService extends BaseService {
       reads,
       enrichedKnown,
       owners: await _ownersOf(reads),
+      meanings: meanings,
     );
   }
 

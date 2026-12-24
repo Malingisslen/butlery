@@ -320,7 +320,9 @@ class RecipeFactory {
         thumbnailUrl: core.thumbnailUrl,
         createdBy: ownerId,
         ingredientsNormalized: core.ingredientsNormalized,
-        tagResult: core.tagResult,
+        tagResult: foreign
+            ? core.tagResult?.withoutHousehold()
+            : core.tagResult,
         tagOverrides: RecipeOwnerFields.correctionsFor(core, ownerId),
         // A copy under a new id would share the scan file with its source,
         // and deleting either recipe deletes that file (BUT-2286).
@@ -381,7 +383,7 @@ class RecipeFactory {
         sourceUrl: AppLocale.current.recipeCopiedFrom(sourceRecipe.core.title),
         imageUrls: [...sourceRecipe.core.imageUrls],
         isPublic: false, // Personal copies are private by default
-        tagResult: sourceRecipe.core.tagResult,
+        tagResult: sourceRecipe.core.tagResult?.withoutHousehold(),
         tagOverrides: RecipeOwnerFields.correctionsFor(
           sourceRecipe.core,
           newOwnerId,

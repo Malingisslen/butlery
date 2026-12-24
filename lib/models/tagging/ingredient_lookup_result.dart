@@ -2,6 +2,24 @@ import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_line.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 
+/// A lookup where the lines the household has answered for count as known
+/// (BUT-2483).
+class HouseholdLookup {
+  /// Line key to `HouseholdMeaningKey.stamp` of the ingredient it was given.
+  final Map<String, String> answers;
+
+  /// The ingredients given, one per distinct id.
+  final List<IngredientData> given;
+
+  final IngredientLookupResult lookup;
+
+  const HouseholdLookup({
+    required this.answers,
+    required this.given,
+    required this.lookup,
+  });
+}
+
 /// Result of looking up ingredients from the database.
 ///
 /// Contains matched ingredients with their properties,
@@ -16,11 +34,15 @@ class IngredientLookupResult {
 
   final List<IngredientLine>? _lines;
 
+  /// The same lines read with the household's answers, when one was used.
+  final HouseholdLookup? household;
+
   const IngredientLookupResult({
     required this.matched,
     required this.unmatched,
     required this.coverage,
     List<IngredientLine>? lines,
+    this.household,
   }) : _lines = lines;
 
   /// The recipe's lines in recipe order. A result built without them counts
@@ -44,6 +66,7 @@ class IngredientLookupResult {
         unmatched: unmatched,
         coverage: coverage,
         lines: lines,
+        household: household,
       );
 
   /// Creates an empty result for recipes with no ingredients.
