@@ -24,6 +24,8 @@ import '../design_states/hosts/review_hosts_a.dart' show reviewAHosts;
 import '../design_states/hosts/review_hosts_account.dart'
     show reviewAccountHosts;
 import '../design_states/hosts/review_hosts_c.dart' show reviewCHosts;
+import '../design_states/hosts/review_hosts_compare.dart'
+    show reviewCompareHosts;
 import '../design_states/hosts/review_hosts_social2.dart'
     show reviewSocial2Hosts;
 import '../design_states/hosts/shell_hosts.dart' show shellHosts;
@@ -134,6 +136,11 @@ final _screens = <_KeyScreen>[
     textScale: 2.0,
   ),
   _KeyScreen('mina_recept_200', host: minaReceptHost, textScale: 2.0),
+  _KeyScreen(
+    'skillnader_mot_originalet_200',
+    host: reviewCompareHosts['OriginalDiffView']!,
+    textScale: 2.0,
+  ),
   // The household week (BUT-2561 del 2c): another member's change on a dish,
   // the one line for a bigger save, the week for an account that cannot edit
   // it as calendar and as list, and the dialog for a change that did not

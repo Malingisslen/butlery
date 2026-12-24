@@ -67,7 +67,11 @@ abstract final class RecipeDetailSharedWidgets {
   /// Gating on the value BEING a link also makes a hostile `javascript:` source
   /// untappable rather than tappable-and-refused — the real protection for
   /// anything stored before the repository sanitizer started running.
-  static Widget buildSourceRow(BuildContext context, Recipe recipe) {
+  static Widget buildSourceRow(
+    BuildContext context,
+    Recipe recipe, {
+    required VoidCallback onCompare,
+  }) {
     final cs = Theme.of(context).colorScheme;
     final url = recipe.sourceUrl;
     if (url == null || url.isEmpty) return const SizedBox.shrink();
@@ -85,8 +89,14 @@ abstract final class RecipeDetailSharedWidgets {
     return RecipeSourceLink(
       sourceUrl: url,
       sourceAuthor: recipe.sourceAuthor,
+      onTap: onCompare,
     );
   }
+
+  /// Whether the page draws "Från {site}", which opens the comparison; a
+  /// recipe without it needs the way in from the menu.
+  static bool hasSourceLink(Recipe recipe) =>
+      isSafeExternalUrl(recipe.sourceUrl) && !_isVideoCard(recipe);
 
   /// YouTube's own logo and "Öppna videon" keep their card (R-48); every other
   /// source is the line beside the facts.
@@ -106,6 +116,7 @@ abstract final class RecipeDetailSharedWidgets {
     required Recipe recipe,
     required RecipeDetailViewModel viewModel,
     required RecipeDetailActions actions,
+    required VoidCallback onCompare,
     bool canAddPhoto = false,
     bool publicCopy = false,
     Widget? waitingRow,
@@ -144,7 +155,7 @@ abstract final class RecipeDetailSharedWidgets {
                 currentPortions: actions.currentPortions,
                 nutritionLink: nutritionLink,
                 source: hasSource && !videoCard
-                    ? buildSourceRow(context, recipe)
+                    ? buildSourceRow(context, recipe, onCompare: onCompare)
                     : null,
               ),
             ),

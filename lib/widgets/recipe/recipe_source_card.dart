@@ -164,8 +164,7 @@ class RecipeSourceCard extends StatelessWidget {
   /// for values that predicate accepts, so a `false` here means the OS refused
   /// a link the user could see and reasonably expect to work. This used to
   /// fail silently, which made that case a dead tap with no explanation — the
-  /// same shape of lie the render guard was built to remove. Mirrors
-  /// `RecipeDetailActions.handleSourceUrlClick`, which had the message already.
+  /// same shape of lie the render guard was built to remove.
   static Future<void> launchSourceUrl(
     BuildContext context,
     String url, {

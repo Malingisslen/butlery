@@ -9309,3 +9309,20 @@ SUPERSEDES, in the TikTok caption entry of 2026-12-22, the rule that such a text
 - **What it does.** With the Remote Config flag `enable_own_text_split` on, `RunTogetherSplitter` cuts the caption into rows. The recipe is used without AI only when the split shows no sign of doubt, every food named in the list is among the ingredients, and the text parser reads as many ingredients as the split has rows. Everything else goes to the AI, as before. When the AI could not read (quota used, unavailable), the check of the named foods is not made.
 - **Cost.** A split that is wrong without showing it would give a wrong row. Seven real captions gave three whole recipes, four handed to the AI and none wrong.
 - **Whose choice.** The coordinator's, not Malin's; she asked for the splitter to be improved first (2026-12-23). It is measured again in the next phone trial, and the flag turns it off without a new app version.
+
+## BUT-2598 — the original's web page inside the app (2026-12-24)
+
+"Från {sajt}" opens the original's own page inside the app (`OriginalWebPage`). Only ordinary https sites with a name are
+opened (`OriginalPagePolicy`); social sites, local addresses and other apps are refused, and the browser keeps nothing.
+Four things are left as they are:
+
+- **The plugin's script bridge.** `flutter_inappwebview` puts its own object in every page and has no switch for it. The
+  app registers no handler, so a page that calls it gets no answer.
+- **The file chooser.** A page with an upload button can open the phone's chooser when the user taps it. The user picks
+  the file; the page cannot.
+- **What is not a page change.** Pictures, scripts and, on Android, POSTs do not pass the navigation check. Mixed content
+  is refused by the browser.
+- **An app killed with a page open.** Its cookies stay until the next original is opened, which empties the store first.
+  The privacy policy says so (section 3.3, version 1.74, text approved by Malin 2026-12-24).
+
+Default taken after the security review of the plan; none of it reaches the recipe or the account.

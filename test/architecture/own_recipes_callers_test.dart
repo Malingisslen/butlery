@@ -64,6 +64,10 @@ const _readers = <String, (int, String)>{
   // Changes or deletes the recipe document.
   'lib/viewmodels/recipe_list/recipe_delete_manager.dart': (2, 'deletes'),
   'lib/views/cooking_mode_view.dart': (1, 'writes'),
+  'lib/viewmodels/recipe_compare_viewmodel.dart': (
+    5,
+    'takes rows from the original into the recipe, and undoes it',
+  ),
   'lib/services/recipe/ingredient_swap_action.dart': (2, 'writes'),
   'lib/widgets/recipe/recipe_form/embedded_part_sheets.dart': (
     1,

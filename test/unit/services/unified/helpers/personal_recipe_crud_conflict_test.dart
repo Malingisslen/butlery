@@ -43,7 +43,10 @@ void main() {
       notifyListeners: () {},
     );
     when(
-      () => personal.updatePersonalRecipeOutcome(any()),
+      () => personal.updatePersonalRecipeOutcome(
+        any(),
+        onSaved: any(named: 'onSaved'),
+      ),
     ).thenAnswer((_) async => RecipeUpdateOutcome.saved);
     when(() => personal.saveRecipeRaw(any())).thenAnswer((_) async {});
   });
@@ -74,10 +77,32 @@ void main() {
     expect(recipes.single.title, 'Min version');
   });
 
+  test('the list gets the recipe as it was saved, not the one handed in, '
+      'whose allergen answers belong to the old ingredients', () async {
+    when(() => personal.takeConflictWinner('r1')).thenReturn(null);
+    final tagged = mine.copyWith(title: 'Sparad med nya svar');
+    when(
+      () => personal.updatePersonalRecipeOutcome(
+        any(),
+        onSaved: any(named: 'onSaved'),
+      ),
+    ).thenAnswer((call) async {
+      (call.namedArguments[#onSaved] as void Function(Recipe))(tagged);
+      return RecipeUpdateOutcome.saved;
+    });
+
+    await crud.updateRecipe(mine);
+
+    expect(recipes.single, same(tagged));
+  });
+
   test('an update that may have written leaves the list as it was, and the '
       'bool API reports it as not saved', () async {
     when(
-      () => personal.updatePersonalRecipeOutcome(any()),
+      () => personal.updatePersonalRecipeOutcome(
+        any(),
+        onSaved: any(named: 'onSaved'),
+      ),
     ).thenAnswer((_) async => RecipeUpdateOutcome.mayHaveWritten);
 
     expect(
@@ -91,7 +116,12 @@ void main() {
   test('a refusal after an attempt that threw counts as may have written, '
       'since the thrown attempt may have written', () async {
     var calls = 0;
-    when(() => personal.updatePersonalRecipeOutcome(any())).thenAnswer((
+    when(
+      () => personal.updatePersonalRecipeOutcome(
+        any(),
+        onSaved: any(named: 'onSaved'),
+      ),
+    ).thenAnswer((
       _,
     ) async {
       calls++;
@@ -108,14 +138,22 @@ void main() {
 
   test('a refusal with no thrown attempt stays refused before write', () async {
     when(
-      () => personal.updatePersonalRecipeOutcome(any()),
+      () => personal.updatePersonalRecipeOutcome(
+        any(),
+        onSaved: any(named: 'onSaved'),
+      ),
     ).thenAnswer((_) async => RecipeUpdateOutcome.refusedBeforeWrite);
 
     expect(
       await crud.updateRecipeOutcome(mine),
       RecipeUpdateOutcome.refusedBeforeWrite,
     );
-    verify(() => personal.updatePersonalRecipeOutcome(any())).called(1);
+    verify(
+      () => personal.updatePersonalRecipeOutcome(
+        any(),
+        onSaved: any(named: 'onSaved'),
+      ),
+    ).called(1);
   });
 
   test('a deleted recipe is scrubbed from the weekly menus', () async {

@@ -232,10 +232,10 @@ class RecipeCore with JsonSerializableMixin {
   /// BUT-1045: the raw source artefact this recipe was extracted from
   /// (transcript, caption, pasted text, OCR output, or just the URL).
   /// Persisted so the import pipeline can be re-run offline without
-  /// re-fetching — unblocks BUT-940 "Re-extract from source".
+  /// re-fetching.
   ///
   /// Nullable: recipes created before this field shipped will be null
-  /// and simply won't show the re-extract affordance.
+  /// and are read from their web address instead.
   SourceArtefact? sourceArtefact;
 
   /// BUT-2518: a heading per step, parallel to [instructions] ('' = none).

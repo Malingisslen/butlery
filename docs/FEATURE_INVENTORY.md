@@ -91,7 +91,7 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 | REC-10 | Edit recipe | Partial |
 | REC-11 | Recipe detail view | Partial |
 | REC-12 | Cook-snap gallery (recipe surface) | Untested |
-| REC-13 | Re-extract recipe from source | Verified |
+| REC-13 | Compare recipe with its original | Verified |
 | REC-14 | Personal tags & collections | Partial |
 | REC-15 | Tag detail + automation rules | Partial |
 | REC-16 | Voice recipe search (Tala in din sökning) | Verified |
@@ -417,9 +417,9 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 #### REC-11: Recipe detail view
 - **Entry:** `/receptDetalj` — tap a card; also from notifications (read-only / share-request modes).
 - **User story:** As a home cook, I want a full recipe page with image, ingredients, instructions, metadata and actions so that I can cook and manage it.
-- **Expected behavior:** Collapsing hero image (tap → fullscreen; no-image → illustration). Hero actions: start cooking, favorite (owner), share, save-a-copy/fork. Overflow: edit, duplicate, add-to-menu, generate shopping list, re-tag, edit-tags, delete, collaboration toggle, view source, print (web), report. FAB → add to shopping list. Body: title, heirloom section, completeness banner, portion-scaled ingredients, sharing status, cook-snap gallery, comments. Tablet two-column.
+- **Expected behavior:** Collapsing hero image (tap → fullscreen; no-image → illustration). Hero actions: start cooking, favorite (owner), share, save-a-copy/fork. Overflow: edit, duplicate, add-to-menu, generate shopping list, re-tag, edit-tags, delete, collaboration toggle, compare with the original, print (web), report. FAB → add to shopping list. Body: title, heirloom section, completeness banner, portion-scaled ingredients, sharing status, cook-snap gallery, comments. Tablet two-column.
 - **Edge cases:** `readOnly` hides owner actions for friends' recipes; `shareRequest` shows accept/dismiss banner.
-- **Test coverage:** Partial (reasonably well covered) — `recipe_detail_view_test.dart`, `recipe_detail_read_only_test.dart`, `recipe_detail_completeness_banner_test.dart`, `recipe_detail_metadata_rating_format_test.dart`, `recipe_detail_headings_a11y_test.dart`, `recipe_detail_source_icon_test.dart`, `recipe_detail_viewmodel_test.dart` (+ reextract).
+- **Test coverage:** Partial (reasonably well covered) — `recipe_detail_view_test.dart`, `recipe_detail_read_only_test.dart`, `recipe_detail_completeness_banner_test.dart`, `recipe_detail_metadata_rating_format_test.dart`, `recipe_detail_headings_a11y_test.dart`, `recipe_detail_source_icon_test.dart`, `recipe_detail_viewmodel_test.dart`.
 
 #### REC-12: Cook-snap gallery (recipe surface)
 - **Entry:** Cook-snap gallery section in recipe detail. *(Same feature as SOC-16, viewed from the recipe page.)*
@@ -428,12 +428,12 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 - **Edge cases:** Private recipes skip disclosure. Friend names fall back to a count.
 - **Test coverage:** **Untested at the recipe-management surface** (see SOC-16 / `cook_snap` model+service tests).
 
-#### REC-13: Re-extract recipe from source artefact
-- **Entry:** Recipe detail overflow → "Visa fångad källa" → re-extract.
-- **User story:** As a cook, I want to re-parse a recipe from its captured source so that I can recover from a bad parse without re-importing.
-- **Expected behavior:** Confirmation (warns it discards manual edits), then re-runs extraction preserving id/createdAt/sourceArtefact.
-- **Edge cases:** Only when `sourceArtefact != null`; discards manual edits.
-- **Test coverage:** Verified — `recipe_detail_viewmodel_reextract_test.dart`.
+#### REC-13: Compare recipe with its original
+- **Entry:** "Från {site}" on the recipe page, or overflow → "Jämför med originalet" when there is no such link.
+- **User story:** As a cook, I want to see my recipe beside its original and take over single rows.
+- **Expected behavior:** Tabs for the recipe and its original (web page, or the saved text); "Visa skillnader" marks the differences in the recipe, and only the chosen rows are saved, with Ångra.
+- **Edge cases:** Rows can be taken over by the owner only; nothing is saved over an edit made meanwhile.
+- **Test coverage:** Verified — `recipe_compare_view_test.dart`, `recipe_compare_viewmodel_test.dart`, `original_diff_test.dart`.
 
 #### REC-14: Personal tags & collections management
 - **Entry:** `/settings/personal-tags` (`PersonalTagsView`); also from filter panel + tag selectors.

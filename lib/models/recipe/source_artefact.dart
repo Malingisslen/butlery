@@ -5,7 +5,7 @@
 /// payloads — see [SourceArtefactType] for the per-type semantics.
 ///
 /// Backward compat: nullable on RecipeCore. Recipes created before the
-/// field shipped have `null` and just lose the re-extract affordance.
+/// field shipped have `null`.
 library;
 
 import 'package:butlery/core/utils/serialization_utils.dart' as utils;
@@ -53,9 +53,7 @@ class SourceArtefact {
   /// Interpretation is per [type].
   final String payload;
 
-  /// When the artefact was originally captured. Lets the re-extract
-  /// flow surface "Source captured X days ago — re-fetching may differ"
-  /// when the artefact is stale.
+  /// When the artefact was originally captured.
   final DateTime fetchedAt;
 
   const SourceArtefact({

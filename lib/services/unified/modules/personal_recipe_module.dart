@@ -323,9 +323,13 @@ class PersonalRecipeModule {
       await updatePersonalRecipeOutcome(updatedRecipe) ==
       RecipeUpdateOutcome.saved;
 
+  /// [onSaved] gets the recipe as it was saved. Its allergen answers are new,
+  /// while the ones on [updatedRecipe] were worked out from the old
+  /// ingredients, so a caller that shows the recipe must not keep the latter.
   Future<RecipeUpdateOutcome> updatePersonalRecipeOutcome(
-    Recipe updatedRecipe,
-  ) async {
+    Recipe updatedRecipe, {
+    void Function(Recipe saved)? onSaved,
+  }) async {
     final currentUserId = PermissionHelper.requireAuthWithError(
       getCurrentUserId: _getCurrentUserId,
       setError: _setError,
@@ -399,6 +403,7 @@ class PersonalRecipeModule {
               '✅ Personal recipe "${editedRecipe.title}" updated and synced',
             );
           }
+          onSaved?.call(editedRecipe);
           return RecipeUpdateOutcome.saved;
         },
       );

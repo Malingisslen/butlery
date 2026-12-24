@@ -25,6 +25,11 @@ const _weekListFollowNotice =
 const _portionAmountsRow =
     'lib/widgets/recipe/recipe_form/portion_amounts_row.dart';
 
+/// Not a snackbar: the row's own button on "Skillnader mot originalet" takes
+/// back a choice that nothing has been saved from (Malin 2026-12-24, sketch
+/// "En knapp per rad").
+const _comparedRecipe = 'lib/widgets/recipe/compared_recipe.dart';
+
 // The week menu's 30 s conflict snackbar no longer reads `commonUndo`: its
 // action carries the drawn words "Behåll min"
 // so the primitive is the only reader left.
@@ -40,7 +45,8 @@ void main() {
       // (produktbeslut 2026-09-23) puts its Ångra on the primitive too.
       if (path == _primitive ||
           path == _weekListFollowNotice ||
-          path == _portionAmountsRow) {
+          path == _portionAmountsRow ||
+          path == _comparedRecipe) {
         continue;
       }
       final lines = entity.readAsLinesSync();

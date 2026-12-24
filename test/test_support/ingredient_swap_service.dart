@@ -30,15 +30,18 @@ class InMemorySwapRecipeService extends Fake
 
   late final RecipeContentOperations _ops = RecipeContentOperations(
     lookupRecipe: getRecipeById,
-    saveRecipe: (recipe) async {
-      saveCalls++;
-      if (!saves) return false;
-      stored = recipe;
-      notifyListeners();
-      _states.add(RecipeStateData(recipes: [recipe]));
-      return true;
-    },
+    saveRecipe: updateRecipe,
   );
+
+  @override
+  Future<bool> updateRecipe(Recipe recipe) async {
+    saveCalls++;
+    if (!saves) return false;
+    stored = recipe;
+    notifyListeners();
+    _states.add(RecipeStateData(recipes: [recipe]));
+    return true;
+  }
 
   @override
   Recipe? getRecipeById(String id) => id == stored.id ? stored : null;

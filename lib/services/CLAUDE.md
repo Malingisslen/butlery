@@ -183,6 +183,10 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/offline/offline_purge_store.dart` (pure local storage — the uids whose
   offline data is owed a purge after a failed clear, BUT-2298; same category as the notice
   store)
+- `lib/services/recipe/original_diff.dart`, `lib/services/recipe/original_row_matcher.dart` and
+  `lib/services/recipe/original_page_policy.dart` (pure rules over strings and recipes, no state)
+- `lib/services/extraction/web_page_data.dart` (static door to the browser's own store on the
+  device; no Firebase, never throws)
 
 If a new service fits one of these patterns, document the reason inline and skip the `BaseService` extension. Otherwise, extend it.
 

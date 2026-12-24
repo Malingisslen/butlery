@@ -15,9 +15,6 @@ import 'package:butlery/views/recipe_detail/handlers/recipe_menu_handler.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_shopping_handler.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_tagging_handler.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_personal_tag_handler.dart';
-import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/core/utils/snackbar_utils.dart';
-import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/widgets/guest/guest_account_sheet.dart';
 import 'package:butlery/widgets/guest/guest_gate.dart';
 
@@ -45,15 +42,30 @@ class RecipeDetailActions {
   /// The unscaled lines [_scaledIngredients] was built from.
   List<String> _sourceIngredients = const [];
 
-  /// Rescales when the recipe's lines were rewritten while the page is open
-  /// (an ingredient swap or its Ångra), at the portion count already shown.
+  /// The recipe's own portion count [_scaledIngredients] was scaled from.
+  int? _sourcePortions;
+
+  /// Rescales when the recipe was rewritten while the page is open (an
+  /// ingredient swap, rows taken over from the original, or their Ångra).
   /// A stale list would offer the same swap again and apply its ratio twice.
+  /// The portion count shown is kept, unless the recipe's own count changed
+  /// and the user has not chosen one: the amounts belong to the new count.
   void syncWithRecipe(Recipe recipe) {
     if (recipe.id != _recipeId) return;
-    if (listEquals(recipe.ingredients, _sourceIngredients)) return;
-    _sourceIngredients = List.of(recipe.ingredients);
     final base = recipe.portions;
-    _scaledIngredients = base != null && base > 0 && base != _currentPortions
+    final samePortions = base == _sourcePortions;
+    if (samePortions && listEquals(recipe.ingredients, _sourceIngredients)) {
+      return;
+    }
+    _sourceIngredients = List.of(recipe.ingredients);
+    _sourcePortions = base;
+    final hasBase = base != null && base > 0;
+    if (!samePortions && !(_manualOverride && hasBase)) {
+      _currentPortions = hasBase
+          ? _resolveHouseholdDefault() ?? base
+          : base ?? 1;
+    }
+    _scaledIngredients = hasBase && base != _currentPortions
         ? PortionScalerLogic.scaleEntries(
             recipe.structuredIngredients,
             base,
@@ -92,6 +104,7 @@ class RecipeDetailActions {
         : null;
     _currentPortions = household ?? base;
     _sourceIngredients = List.of(recipe.ingredients);
+    _sourcePortions = declared;
     if (_currentPortions != base) {
       _scaledIngredients = PortionScalerLogic.scaleEntries(
         recipe.structuredIngredients,
@@ -144,6 +157,7 @@ class RecipeDetailActions {
 
     _currentPortions = household;
     _sourceIngredients = List.of(recipe.ingredients);
+    _sourcePortions = declared;
     _scaledIngredients = PortionScalerLogic.scaleEntries(
       recipe.structuredIngredients,
       declared,
@@ -300,29 +314,6 @@ class RecipeDetailActions {
         ),
       ),
     );
-  }
-
-  /// Handle source URL click
-  Future<void> handleSourceUrlClick(BuildContext context, String url) async {
-    if (!context.mounted) return;
-
-    try {
-      final Uri uri = Uri.parse(url);
-      // BUT-1819: `openExternalLink` refuses anything that is not http/https
-      // with a host, so a `javascript:` source cannot be launched from here
-      // either. The menu entry is hidden for such values, making this the
-      // second of two guards rather than the only one.
-      if (!await openExternalLink(uri, inAppBrowser: true)) {
-        if (!context.mounted) return;
-        SnackBarUtils.showFailure(
-          context,
-          what: context.l10n.errorCouldNotOpenLink,
-        );
-      }
-    } catch (e) {
-      if (!context.mounted) return;
-      SnackBarUtils.showFailure(context, what: context.l10n.errorInvalidLink);
-    }
   }
 
   // STATE MANAGEMENT METHODS
