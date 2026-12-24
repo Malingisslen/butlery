@@ -12,6 +12,7 @@ import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/views/social/friends_list/group_invitation_card.dart';
+import 'package:butlery/views/social/recipe_invitations_host.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
@@ -26,14 +27,27 @@ class GroupsTab {
     BuildContext context,
     UnifiedFriendsService friendsService, {
     VoidCallback? onCreateGroup,
+  }) => RecipeInvitationsHost(
+    builder: (context, recipeCards) => _content(
+      context,
+      friendsService,
+      recipeCards,
+      onCreateGroup: onCreateGroup,
+    ),
+  );
+
+  static Widget _content(
+    BuildContext context,
+    UnifiedFriendsService friendsService,
+    List<Widget> recipeCards, {
+    VoidCallback? onCreateGroup,
   }) {
     final groups = friendsService.categories.getMemberCategories();
     final pendingInvitations =
         friendsService.invitations.pendingReceivedInvitations;
+    final noInvitations = pendingInvitations.isEmpty && recipeCards.isEmpty;
 
-    if (friendsService.isLoading &&
-        groups.isEmpty &&
-        pendingInvitations.isEmpty) {
+    if (friendsService.isLoading && groups.isEmpty && noInvitations) {
       return StateWidget.loading(message: context.l10n.groupLoadingGroups);
     }
 
@@ -47,10 +61,22 @@ class GroupsTab {
       child: CustomScrollView(
         slivers: [
           // Pending invitations section
-          if (pendingInvitations.isNotEmpty) ...[
+          if (!noInvitations) ...[
             SliverToBoxAdapter(
-              child: _buildInvitationsHeader(context, pendingInvitations),
+              child: _buildInvitationsHeader(
+                context,
+                pendingInvitations,
+                recipeCards.length,
+              ),
             ),
+            if (recipeCards.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimensions.space12,
+                  vertical: AppDimensions.space4,
+                ),
+                sliver: SliverList.list(children: recipeCards),
+              ),
             SliverList(
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
@@ -88,9 +114,7 @@ class GroupsTab {
             ),
 
           // A user with only invitations still needs a way to start a group.
-          if (groups.isEmpty &&
-              pendingInvitations.isNotEmpty &&
-              onCreateGroup != null)
+          if (groups.isEmpty && !noInvitations && onCreateGroup != null)
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.symmetric(
@@ -113,7 +137,7 @@ class GroupsTab {
           // `groupNoGroupsDescription` keys stay in the arb files for any
           // unrelated callers but this widget now flows the friendlier
           // `emptyNoGroupsTitle` ("Matlagning tillsammans, enklare").
-          if (groups.isEmpty && pendingInvitations.isEmpty) ...[
+          if (groups.isEmpty && noInvitations) ...[
             SliverFillRemaining(
               child: StateWidget.noGroups(
                 actionLabel: onCreateGroup != null
@@ -131,6 +155,7 @@ class GroupsTab {
   static Widget _buildInvitationsHeader(
     BuildContext context,
     List<GroupInvitation> invitations,
+    int recipeCount,
   ) {
     return Padding(
       padding: EdgeInsets.symmetric(
@@ -140,16 +165,20 @@ class GroupsTab {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ButleryListSection(
-            title: context.l10n.groupInvitationsCount(invitations.length),
+            title: recipeCount > 0
+                ? context.l10n.recipeInvitationsSection
+                : context.l10n.groupInvitationsCount(invitations.length),
             rows: const [],
           ),
-          const SizedBox(height: AppDimensions.space4),
-          Text(
-            context.l10n.groupInvitationsDescription,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+          if (recipeCount == 0) ...[
+            const SizedBox(height: AppDimensions.space4),
+            Text(
+              context.l10n.groupInvitationsDescription,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

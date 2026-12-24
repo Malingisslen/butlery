@@ -1,3 +1,13 @@
+# Aktiv plan (2026-12-24): rättningar efter provet av receptsökningen (BUT-2628)
+
+1. `importera_fran_arkiv_view.dart`: raden om vad sökningen gjorde rullar med recepten, och
+   huvudet får högst hälften av höjden tangentbordet lämnar, så att knappen får plats.
+2. `word_forms.dart`: "pasta" hittar inte currypasta, leverpastej eller pastöriserad mjölk.
+3. Verifiering: ett test per rättning, mätningen mot de 620 sökningarna, granskarna.
+
+För Malin: knappen i arkivet syns även med stor text, och "pasta" visar inte grytor som bara har
+currypasta i sig.
+
 # Aktiv plan (2026-12-23): BUT-2650, 2661, 2659, 2605 radering, export, samtycken
 
 Se `tasks/erasure-export-consent-plan.md`.

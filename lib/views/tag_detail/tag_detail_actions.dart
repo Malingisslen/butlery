@@ -2,6 +2,7 @@
 /// stays a layout.
 library;
 
+import 'package:butlery/utils/text/swedish_genitive.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:provider/provider.dart';
@@ -147,11 +148,7 @@ abstract final class TagDetailActions {
 
   /// "Kör Helgs regler": Swedish genitive adds an s unless the name already
   /// ends in one.
-  static String genitive(String name) {
-    final last = name.trimRight().toLowerCase();
-    if (last.isEmpty) return name;
-    return RegExp(r'[sxz]$').hasMatch(last) ? name : '${name}s';
-  }
+  static String genitive(String name) => swedishGenitive(name);
 
   static Future<void> toggleRule(
     BuildContext context,

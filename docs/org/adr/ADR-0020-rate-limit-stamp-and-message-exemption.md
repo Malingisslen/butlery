@@ -43,6 +43,7 @@ Escalated to Malin, who decided, 2026-09-14:
    covered pings in any number of groups in one request (50 allowed on the emulator); keyed with
    `_`, a group/ping split of the same characters still let one stamp cover several pings (29
    allowed). `/` cannot occur in a document id.
+   Superseded 2026-12-23: the ping and its rules are removed (BUT-2648).
 
 ## Stakes (per role)
 - **Trust & Safety:** harassment through repeated cross-user writes; recipe-rating sweeps.

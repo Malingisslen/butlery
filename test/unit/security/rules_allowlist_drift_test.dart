@@ -161,9 +161,6 @@ const _knowinglyUncovered = <_Uncovered>[
     'match /user_moderation/{userId}',
   ),
   _Uncovered('recipe_comments/{id}/likes', 'match /likes/{userId}'),
-  // The app no longer sends pings (BUT-2648); the block stands until the
-  // versions that do are gone.
-  _Uncovered('pings/{groupId}/pings', 'function pingShapeOk'),
   // A week's `review` map (hushållet del 8): written inline by
   // FirebaseWeekReviewRepository, with no toFirestore to compare against;
   // the repository's own test reads the map it writes.
@@ -743,7 +740,6 @@ void main() {
     // Hushållet del 8 added three: the keys().hasOnly of a week's `review`
     // when set and when undone (both in _knowinglyUncovered), and the member
     // update's affectedKeys().hasOnly, a diff restriction.
-    // BUT-2616 added one: the keys().hasOnly over a ping in pingShapeOk().
     // BUT-2644 swapped one for one on notification_history: the client create's
     // keys().hasOnly is gone with the create, and the owner's update is now an
     // affectedKeys().hasOnly, compared against the repository's writes above.
@@ -752,7 +748,7 @@ void main() {
     // keys().hasOnly over the `mine` map, guarded in allowlists.
     expect(
       'hasOnly('.allMatches(rules).length,
-      94,
+      92,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/recipe/received_recipe_invitation.dart';
+import 'package:butlery/models/recipe/sent_recipe_invitations.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
@@ -94,6 +96,27 @@ class FakeInvitedRecipes extends Fake implements InvitedRecipeRepository {
     return stream.stream;
   }
 
+  final List<StreamController<Map<String, SentRecipeInvitations>>> _sent = [];
+
+  /// How many times the invitations the user has sent have been asked for.
+  int get askedSent => _sent.length;
+
+  /// How many are listening to them now.
+  int get listeningSent => _sent.where((s) => s.hasListener).length;
+
+  @override
+  Stream<Map<String, SentRecipeInvitations>> watchSent() {
+    final stream = StreamController<Map<String, SentRecipeInvitations>>(
+      sync: true,
+    );
+    _sent.add(stream);
+    return stream.stream;
+  }
+
+  void deliverSent(Map<String, SentRecipeInvitations> byRecipe) =>
+      _sent.last.add(byRecipe);
+  void failSent(Object error) => _sent.last.addError(error);
+
   /// What was written to the user's own part, in order, and what to refuse it
   /// with.
   final List<String> writes = [];
@@ -135,6 +158,41 @@ class FakeInvitedRecipes extends Fake implements InvitedRecipeRepository {
     _write('replace $fromTagId ${toTagRichEntry['tagId']}');
     return 1;
   }
+
+  final List<StreamController<List<ReceivedRecipeInvitation>>> _received = [];
+
+  /// How many times the waiting invitations have been asked for.
+  int get askedReceived => _received.length;
+
+  @override
+  Stream<List<ReceivedRecipeInvitation>> watchReceived() {
+    final stream = StreamController<List<ReceivedRecipeInvitation>>(sync: true);
+    _received.add(stream);
+    return stream.stream;
+  }
+
+  void deliverReceived(List<ReceivedRecipeInvitation> invitations) =>
+      _received.last.add(invitations);
+
+  @override
+  Future<AcceptedRecipeInvitation> accept(String invitationId) async {
+    _write('accept $invitationId');
+    return AcceptedRecipeInvitation(
+      copyId: 'anna_r1',
+      ownerId: 'anna',
+      recipeId: 'r1',
+    );
+  }
+
+  @override
+  Future<void> decline(String invitationId) async =>
+      _write('decline $invitationId');
+
+  @override
+  Future<void> leave({
+    required String recipeId,
+    required String ownerId,
+  }) async => _write('leave ${ownerId}_$recipeId');
 
   void deliver(List<Recipe> recipes) => _streams.last.add(recipes);
 

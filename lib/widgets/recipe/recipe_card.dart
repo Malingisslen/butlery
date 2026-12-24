@@ -19,6 +19,7 @@ import 'package:butlery/core/utils/time_format_utils.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/repositories/interfaces/ratings_repository.dart';
 import 'package:butlery/widgets/recipe/butlery_betyg_pill.dart';
+import 'package:butlery/widgets/recipe/invited_owner_line.dart';
 
 /// One recipe in a list or a grid
 ///
@@ -208,6 +209,7 @@ class RecipeCard extends StatelessWidget {
                 const SizedBox(height: AppDimensions.space8),
               ],
               _buildTitle(context, reserveTwoLines: true),
+              ..._buildOwnerLine(),
               if (showMetadata && _hasAnyMetadata) ...[
                 const SizedBox(height: AppDimensions.space4),
                 _buildMetadataRow(context),
@@ -265,6 +267,7 @@ class RecipeCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _buildTitle(context),
+                  ..._buildOwnerLine(),
                   if (showMetadata && _hasAnyMetadata) ...[
                     const SizedBox(height: AppDimensions.space4),
                     _buildMetadataRow(context),
@@ -283,6 +286,15 @@ class RecipeCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  List<Widget> _buildOwnerLine() {
+    final invitation = recipe.invitation;
+    if (invitation == null) return const [];
+    return [
+      const SizedBox(height: AppDimensions.space4),
+      InvitedOwnerLine(ownerName: invitation.ownerDisplayName),
+    ];
   }
 
   List<Widget> _buildChoiceNote(BuildContext context) {

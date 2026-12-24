@@ -25906,4 +25906,112 @@ class AppLocalizationsEn extends AppLocalizations {
   String shoppingRowTakes(String name) {
     return '$name has it';
   }
+
+  @override
+  String recipeInvitedOwner(String genitive, String name) {
+    return '$name\'s recipe';
+  }
+
+  @override
+  String recipeFromPerson(String name) {
+    return 'From $name';
+  }
+
+  @override
+  String get recipeInvitationsSection => 'Invitations';
+
+  @override
+  String recipeInvitationBody(String name) {
+    return '$name invites you to their recipe. You always see the latest version and can suggest changes.';
+  }
+
+  @override
+  String get recipeInvitationAccept => 'Accept';
+
+  @override
+  String get recipeInvitationAccepted =>
+      'The recipe is now among your recipes.';
+
+  @override
+  String get recipeInvitationDeclined => 'Invitation declined.';
+
+  @override
+  String get recipeInvitationNoLongerValid =>
+      'The invitation is no longer valid.';
+
+  @override
+  String get recipeInvitationFailed => 'Could not answer the invitation';
+
+  @override
+  String get recipeInvitationReport => 'Report';
+
+  @override
+  String get recipeLeave => 'Leave recipe';
+
+  @override
+  String get recipeLeaveSubtitle => 'It disappears from your recipes';
+
+  @override
+  String get recipeLeaveTitle => 'Leave the recipe?';
+
+  @override
+  String get recipeLeaveBody =>
+      'It disappears from your recipes. If you want to keep it you can make your own copy first.';
+
+  @override
+  String recipeLeaveManyTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Leave $count recipes?',
+      one: 'Leave $count recipe?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recipeLeaveManyBody =>
+      'They disappear from your recipes. If you want to keep any of them you can make your own copy first.';
+
+  @override
+  String get recipeLeaveAction => 'Leave';
+
+  @override
+  String get recipeLeft => 'You have left the recipe.';
+
+  @override
+  String recipeLeftMany(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You have left $count recipes.',
+      one: 'You have left $count recipe.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recipeLeaveFailed => 'Could not leave the recipe';
+
+  @override
+  String bulkLeaveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Leave $count recipes',
+      one: 'Leave $count recipe',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bulkInvitedSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count invited recipes are skipped, they are someone else\'s',
+      one: '1 invited recipe is skipped, it is someone else\'s',
+    );
+    return '$_temp0';
+  }
 }

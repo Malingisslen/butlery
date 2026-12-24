@@ -2,6 +2,7 @@
 /// compared.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
@@ -157,7 +158,7 @@ SharedRecipe _shared(String id, String title, {int minutes = 30}) =>
       id: id,
       sharedByUserId: 'friend-1',
       sharedByDisplayName: 'Erik',
-      sharedAt: DateTime.now().subtract(const Duration(days: 2)),
+      sharedAt: clock.now().subtract(const Duration(days: 2)),
       shareMessage: 'Den här måste du prova!',
       originalRecipeId: 'orig-$id',
       recipeTitle: title,
@@ -278,7 +279,7 @@ final reviewSocial2Hosts = <String, StateHost>{
           type: 'recipe',
           sharedByUserId: 'u-anna',
           sharedByDisplayName: 'Anna Lindqvist',
-          sharedAt: DateTime.now().subtract(const Duration(days: 2)),
+          sharedAt: clock.now().subtract(const Duration(days: 2)),
           data: const {},
         ),
       ];
@@ -309,7 +310,7 @@ final reviewSocial2Hosts = <String, StateHost>{
         id: 'menu-1',
         sharedByUserId: 'u1',
         sharedByDisplayName: 'Anna',
-        sharedAt: DateTime.now().subtract(const Duration(days: 2)),
+        sharedAt: clock.now().subtract(const Duration(days: 2)),
         menuTitle: 'Veckomeny vecka 40',
         menuSnapshot: {
           'Måndag': [RecipeFactory.build(id: 'm1', title: 'Pannkakor')],

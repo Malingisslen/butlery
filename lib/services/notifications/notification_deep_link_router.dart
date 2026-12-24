@@ -67,7 +67,10 @@ Future<Recipe?> fetchTappedRecipe(
 }) async {
   final isOwn = library?.getRecipeById(id) != null;
   final notOwn = isOwn ? null : library?.libraryRecipeById(id);
-  return notOwn ?? await read(id);
+  return notOwn ??
+      await read(id) ??
+      // Tapped before the invited copies had arrived.
+      await library?.awaitInvitedRecipe(id, firstReadOnly: true);
 }
 
 /// Handles a notification tap by navigating using [navigator] and logging

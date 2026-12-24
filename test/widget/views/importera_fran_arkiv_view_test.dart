@@ -97,6 +97,25 @@ void main() {
     expect(find.textContaining('Vi är osäkra på ”kliar”'), findsOneWidget);
   });
 
+  testWidgets('the note fits with large text and the keyboard up', (
+    tester,
+  ) async {
+    await pumpView(tester);
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final first = archive.archivedRecipes.first.title;
+
+    await tester.enterText(find.byType(TextField), '$first krokofant');
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final note = find.textContaining('hoppade över ”krokofant”');
+    expect(note.hitTestable(at: Alignment.topCenter), findsOneWidget);
+    expect(find.text('Återställ 1 recept').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('a failed restore shows the error view; Försök igen runs it '
       'again', (tester) async {
     var calls = 0;

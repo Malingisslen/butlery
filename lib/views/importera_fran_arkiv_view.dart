@@ -1,5 +1,7 @@
 // lib/views/importera_fran_arkiv_view.dart
 
+import 'dart:math' as math;
+
 import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -100,39 +102,42 @@ class _ImporteraFranArkivViewContent extends StatelessWidget {
       ],
       body: Stack(
         children: [
-          Column(
-            children: [
-              // Natural height, but scrolls on its own when it would take more
-              // than a third of the screen (a phone on its side), so the list
-              // below keeps room.
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height / 3,
-                ),
-                child: SingleChildScrollView(
-                  padding: AppDimensions.responsiveContentPadding(context),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ButlerySearchBox(
-                        hintText: context.l10n.importSearchArchive,
-                        onChanged: viewModel.updateSearch,
-                      ),
-                      const SizedBox(height: AppDimensions.space12),
-                      _buildFilterPills(context, viewModel),
-                      const SizedBox(height: AppDimensions.space8),
-                      _buildHeadingRow(context, viewModel),
-                    ],
+          LayoutBuilder(
+            builder: (context, page) => Column(
+              children: [
+                // Natural height, but scrolls on its own when it would take more
+                // than a third of the screen (a phone on its side) or half of
+                // what the keyboard leaves, so the list below keeps room.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: math.min(
+                      MediaQuery.sizeOf(context).height / 3,
+                      page.maxHeight / 2,
+                    ),
+                  ),
+                  child: SingleChildScrollView(
+                    padding: AppDimensions.responsiveContentPadding(context),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ButlerySearchBox(
+                          hintText: context.l10n.importSearchArchive,
+                          onChanged: viewModel.updateSearch,
+                        ),
+                        const SizedBox(height: AppDimensions.space12),
+                        _buildFilterPills(context, viewModel),
+                        const SizedBox(height: AppDimensions.space8),
+                        _buildHeadingRow(context, viewModel),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              if (viewModel.filteredRecipes.isNotEmpty)
-                SearchNoteRow(viewModel.searchQuery),
-              Expanded(child: _buildRecipeList(context, viewModel)),
-              BottomActionContainer(
-                child: _buildImportButton(context, viewModel),
-              ),
-            ],
+                Expanded(child: _buildRecipeList(context, viewModel)),
+                BottomActionContainer(
+                  child: _buildImportButton(context, viewModel),
+                ),
+              ],
+            ),
           ),
           if (viewModel.isImporting)
             UtilityComponents.loadingOverlay(
@@ -245,19 +250,30 @@ class _ImporteraFranArkivViewContent extends StatelessWidget {
 
     final sideInset =
         AppDimensions.responsiveContentPadding(context).horizontal / 2;
-    return ListView.builder(
-      padding: EdgeInsets.symmetric(horizontal: sideInset),
-      itemCount: recipes.length,
-      itemBuilder: (context, index) {
-        final recipe = recipes[index];
-        return CheckRow(
-          key: ValueKey(recipe.id),
-          title: recipe.title,
-          subtitle: _subtitle(context, recipe),
-          checked: viewModel.selectedRecipeIds.contains(recipe.id),
-          onChanged: (_) => viewModel.toggleRecipeSelection(recipe.id),
-        );
-      },
+    return CustomScrollView(
+      // A new search starts at the top, where its note is.
+      key: ValueKey(viewModel.searchQuery),
+      slivers: [
+        // Scrolls with the recipes: with large text and the keyboard up there
+        // is no height to spare for it above them.
+        SliverToBoxAdapter(child: SearchNoteRow(viewModel.searchQuery)),
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: sideInset),
+          sliver: SliverList.builder(
+            itemCount: recipes.length,
+            itemBuilder: (context, index) {
+              final recipe = recipes[index];
+              return CheckRow(
+                key: ValueKey(recipe.id),
+                title: recipe.title,
+                subtitle: _subtitle(context, recipe),
+                checked: viewModel.selectedRecipeIds.contains(recipe.id),
+                onChanged: (_) => viewModel.toggleRecipeSelection(recipe.id),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 

@@ -1078,6 +1078,12 @@ class MockUnifiedRecipeService extends Mock
   Future<bool> savePersonalTags(Recipe updated) => updateRecipe(updated);
 
   @override
+  Future<Recipe?> awaitInvitedRecipe(
+    String id, {
+    bool firstReadOnly = false,
+  }) async => null;
+
+  @override
   List<Recipe> get personalRecipes =>
       _recipes.where((r) => r.isPersonal).toList();
 

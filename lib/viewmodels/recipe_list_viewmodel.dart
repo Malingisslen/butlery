@@ -794,7 +794,7 @@ class RecipeListViewModel extends BaseViewModel {
   List<Recipe> get selectedRecipes {
     final result = <Recipe>[];
     for (final id in _selectionManager.selectedIds) {
-      final recipe = _recipeService.getRecipeById(id);
+      final recipe = _recipeService.libraryRecipeById(id);
       if (recipe != null) result.add(recipe);
     }
     return result;

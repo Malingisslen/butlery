@@ -15,9 +15,11 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/di/modules/social_module.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/search/search_result.dart';
+import 'package:butlery/models/social_request.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_block_repository.dart';
+import 'package:butlery/repositories/firebase/friends/incoming_invitations.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/services/analytics/trackers/social_events_tracker.dart';
@@ -83,6 +85,16 @@ UserProfile _profile(String uid, String name) => UserProfile(
   joinedAt: DateTime(2026),
   lastActiveAt: DateTime(2026),
 );
+
+class _SpyIncoming extends Fake implements IncomingInvitations {
+  final List<SocialRequestType> asked = [];
+
+  @override
+  Stream<List<SocialRequest>> watch(String userId, SocialRequestType type) {
+    asked.add(type);
+    return Stream.value(const []);
+  }
+}
 
 final _getIt = GetIt.instance;
 
@@ -285,6 +297,25 @@ void main() {
     expect(identical(_getIt<FriendsActions>(), friends), isTrue);
     expect(identical(_getIt<FriendsSession>(), friends), isTrue);
     return friends;
+  });
+
+  test('the module gives the list invitations the listener that recipe '
+      'invitations use', () async {
+    await putSharedServices();
+    putDecoys();
+    await SocialModule().configureUserScope(_getIt);
+    final incoming = _SpyIncoming();
+    _getIt
+      ..unregister<IncomingInvitations>()
+      ..registerSingleton<IncomingInvitations>(incoming);
+
+    final rows = _getIt<UnifiedFriendsService>()
+        .invitations
+        .listInvitations
+        .pendingReceived;
+
+    expect(await rows.first, isEmpty);
+    expect(incoming.asked, [SocialRequestType.listInvitation]);
   });
 
   defineSuite('built directly while the locator holds other instances', ({

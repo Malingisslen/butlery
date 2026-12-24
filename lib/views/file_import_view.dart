@@ -12,6 +12,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/viewmodels/file_import_viewmodel.dart';
 import 'package:butlery/widgets/import/batch_import_preview.dart';
+import 'package:butlery/views/smart_import/import_result_handler.dart';
 
 /// File import view for CSV and Excel recipe imports
 class FileImportView extends StatefulWidget {
@@ -52,11 +53,26 @@ class _FileImportViewState extends State<FileImportView> {
       return;
     }
 
-    await _vm.importSelected(selected);
+    var saved = false;
+    final wrote = await ImportResultHandler.saveTicked(
+      context,
+      ticked: selected,
+      parsed: parsed,
+      localOnly: true,
+      save: (fresh) async {
+        saved = true;
+        await _vm.importSelected(fresh);
+        return true;
+      },
+      failedSaves: () => _vm.failedCount,
+      saveError: () => context.l10n.recipeSaveFailed,
+    );
     if (!mounted) return;
+    // Every tick was answered without a new recipe to save.
+    if (!saved) _vm.reset();
 
     // Auto-close once everything imported cleanly.
-    if (_vm.allSucceeded) {
+    if (saved ? _vm.allSucceeded : wrote) {
       await Future.delayed(const Duration(seconds: 2));
       // Not if the user has already moved on to another page.
       if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
