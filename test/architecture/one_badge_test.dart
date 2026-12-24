@@ -18,8 +18,6 @@ const _notYetMoved = <String>{
   // Marks over a photo, on its own overlay plate.
   'lib/widgets/recipe/cook_snap_gallery.dart _PhotoCountBadge',
   'lib/widgets/recipe/cook_snap_photo_carousel.dart _CounterBadge',
-  // The import platform with its brand glyph.
-  'lib/widgets/import/platform_badge_widget.dart PlatformBadgeWidget',
   // The rating pill, an accepted mockup departure.
   'lib/widgets/recipe/butlery_betyg_pill.dart ButleryBetygPill',
   // Allergen and diet verdicts; their tone and wording are safety copy.
