@@ -354,6 +354,7 @@ class RecipeFormViewModel extends BaseViewModel
   @override
   bool get hasError => _state.hasError;
   bool get isEditing => _state.isEditing;
+  bool get startedFromTemplate => _state.startedFromTemplate;
   bool get isValid => _state.isValid;
   RecipeSaveBlocker? get saveBlocker => _state.saveBlocker;
   List<RecipeSaveBlocker> get saveBlockers => _state.saveBlockers;

@@ -628,4 +628,27 @@ void main() {
       'middag\n4 portioner',
     );
   });
+
+  test('"ingredienser" inside a sentence breaks no line', () {
+    const step = 'Blanda alla torra ingredienser i en bunke.';
+    expect(TextImportNormalizer.preprocessText(step), contains(step));
+    expect(
+      TextImportNormalizer.preprocessText('Ingredienser 3 dl mjöl'),
+      startsWith('Ingredienser\n'),
+    );
+  });
+
+  test('a count on a line of its own joins the food under it', () {
+    expect(
+      TextImportNormalizer.preprocessText('6 dl mjölk\n3\nägg\nsmör'),
+      contains('3 ägg'),
+    );
+    for (final text in [
+      '2\nblanda allt',
+      '3\nvispa ägg, mjölk och en nypa salt',
+      '1\nvispa ägg\n2\ntillsätt mjölk',
+    ]) {
+      expect(TextImportNormalizer.preprocessText(text), text);
+    }
+  });
 }

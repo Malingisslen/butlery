@@ -312,4 +312,63 @@ Insta @kock99 och TikTok @kock99
       ]);
     });
   });
+
+  test('an advert goes with its link, a food with a link stays', () {
+    const recipe = '''Pannkakor
+
+Ingredienser:
+3 dl mjöl
+2 ägg
+
+Gör så här:
+Vispa ihop allt och stek i smör.
+''';
+    expect(
+      cleaned('''$recipe
+Missa inte: "5 saker som är goda"
+https://example.com/a
+
+Plastflaska med olja i: https://example.com/b'''),
+      cleaned(recipe),
+    );
+    for (final row in [
+      'Jordnötter',
+      'Jordnötssås',
+      'Mjölkflaska med mjölk i',
+    ]) {
+      expect(
+        cleaned('$recipe\nTopping:\n$row: https://example.com/b'),
+        contains(contains(row)),
+      );
+    }
+  });
+
+  test('a food or a step right over a bare link stays', () {
+    for (final row in [
+      'Och så lite zorbinokräm förstås',
+      'Missa inte lite smör på toppen',
+      'Zorbinokräm',
+    ]) {
+      expect(cleaned('$row\nhttps://example.com/a').first, row);
+    }
+    expect(
+      cleaned('2 dl zorbinopulver: https://example.com/a').first,
+      startsWith('2 dl zorbinopulver'),
+    );
+    expect(
+      cleaned('Smör till stekning\nhttps://example.com/a'),
+      contains('Smör till stekning'),
+    );
+    expect(
+      cleaned('Vispa och grädda i ugnen\nhttps://example.com/a'),
+      contains('Vispa och grädda i ugnen'),
+    );
+  });
+
+  test('a row that says the recipe is further down is no title', () {
+    expect(
+      cleaned('Pannkakor\n📌 Recept och ingredienser längre ner 👇\n3 dl mjöl'),
+      ['Pannkakor', '3 dl mjöl'],
+    );
+  });
 }

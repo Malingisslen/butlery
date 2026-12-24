@@ -343,6 +343,27 @@ const cases: UnitCase[] = [
       assertEqual(Date.now() - started < 5000, true, `${Date.now() - started} ms`);
     },
   },
+  {
+    name: "a step of small words and foods is kept when the text says it",
+    fn: () => {
+      const text =
+        "Gräddsås\n25 g smör\n3 msk vetemjöl\n4 dl grädde\nsalt och peppar efter smak\n" +
+        "Smält smöret. Ha ner vetemjöl. Ner med grädde, salt och peppar.";
+      const said = ["Smält smöret.", "Ha ner vetemjöl.", "Ner med grädde, salt och peppar."];
+      const foods = ["smör", "vetemjöl", "grädde", "salt", "peppar"];
+      assertEqual(steps(text, answer(foods, said)), JSON.stringify(said), "all three");
+      // The first is only a row of the list; the others no sentence says.
+      const invented = ["Salt och peppar.", "Ha i vetemjöl och grädde.", "Ner med smör."];
+      assertEqual(steps(text, answer(foods, invented)), "[]", "no invented step");
+      const split = "Sås\n2 dl grädde\n1 msk smör och salt\nHa i 2 dl grädde. Ner med\nsmör och salt.";
+      const whole = ["Ha i 2 dl grädde.", "Ner med smör och salt."];
+      assertEqual(steps(split, answer(["grädde", "smör", "salt"], whole)), JSON.stringify(whole), "amounts and breaks");
+      const row = ["1 msk smör och salt"];
+      assertEqual(steps(split, answer(["grädde", "smör", "salt"], row)), "[]", "a row is no step");
+      const grown = ["Ner med grädde, salt och peppar, oregano, timjan och rosmarin."];
+      assertEqual(steps(text, answer([...foods, "oregano", "timjan", "rosmarin"], grown)), "[]", "nothing added");
+    },
+  },
 ];
 
 runTests("post-answer-guard", cases);

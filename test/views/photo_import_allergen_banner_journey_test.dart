@@ -71,16 +71,18 @@ void main() {
     required bool saveOk,
     Set<String> tracked = const {},
     bool readByAi = false,
+    bool hasResult = true,
   }) {
     final vm = mocks.MockPhotoImportViewModel();
     vm.setPhotoImportState(
-      hasOcrResult: true,
-      ocrText: 'some recipes',
-      hasMultipleRecipes: true,
+      hasOcrResult: hasResult,
+      ocrText: hasResult ? 'some recipes' : '',
+      hasMultipleRecipes: hasResult,
       parsedRecipes: recipes,
     );
     when(() => vm.saveSelectedRecipes(any())).thenAnswer((_) async => saveOk);
     when(() => vm.clearPhoto()).thenReturn(null);
+    when(vm.loadPersistedDraft).thenAnswer((_) async => null);
     vm.recipesReadByAiValue = readByAi;
     when(() => vm.dispose()).thenReturn(null);
     TestServiceLocator.registerMock<PhotoImportViewModel>(vm);
@@ -106,10 +108,9 @@ void main() {
     await BaseUnitTest.teardownUnit();
   });
 
-  testWidgets('with no pages waiting to be read the page keeps the tab bar', (
-    tester,
-  ) async {
-    arrange(recipes: const [], saveOk: true);
+  testWidgets('with nothing to read and nothing read the page keeps the tab '
+      'bar', (tester) async {
+    arrange(recipes: const [], saveOk: true, hasResult: false);
     await tester.pumpWidget(_wrap(const PhotoImportView()));
     await tester.pumpAndSettle();
 

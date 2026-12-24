@@ -73,6 +73,9 @@ function sameWord(a: string, b: string): boolean {
  * invented step names the ingredients too.
  */
 function stepsInText(recipe: ExtractedRecipe, text: string): string[] {
+  // An amount or a new line ends a passage: rows are no sentences.
+  const whole = sequenceOf(text);
+  const passages = text.split(/[\p{N}\n•·|/]+/u).map(wordsOf);
   const foods = new Set(
     recipe.ingredients.flatMap((i) =>
       wordsOf(`${i.name} ${i.preparation ?? ""} ${i.section ?? ""}`)
@@ -103,8 +106,64 @@ function stepsInText(recipe: ExtractedRecipe, text: string): string[] {
       (w) => w.length >= 3 && !STOP_WORDS.has(w) && !isFood(w)
     );
     const found = own.filter((w) => [...said].some((s) => sameWord(s, w)));
-    return own.length > 0 && found.length * 2 >= own.length;
+    return own.length > 0 && found.length * 2 >= own.length
+      || isWrittenIn(wordsOf(step), passages, isFood)
+      || isWrittenWhole(step, whole, isFood);
   });
+}
+
+// "Salt och peppar efter smak" is how a row reads, not a step.
+const ROW_WORDS = new Set(["ca", "och", "and", "eller", "or", "efter", "smak", "to", "taste"]);
+const UNITS = new Set([
+  "dl", "cl", "ml", "l", "msk", "tsk", "krm", "kg", "hg", "g", "st", "nypa",
+  "tbsp", "tsp", "cup", "cups", "oz",
+]);
+
+const readsAsRow = (words: string[], isFood: (word: string) => boolean): boolean =>
+  words.every((w) => ROW_WORDS.has(w) || UNITS.has(w) || isFood(w));
+
+/** The words and numbers of [text] in order, with a space on each side. */
+const sequenceOf = (text: string): string =>
+  ` ${(text.toLowerCase().match(/\p{L}+|\p{N}+/gu) ?? []).join(" ")} `;
+
+/**
+ * Whether the text says [step] word for word, amounts and line breaks
+ * included: "Ha i 2 dl grädde".
+ */
+function isWrittenWhole(
+  step: string,
+  whole: string,
+  isFood: (word: string) => boolean
+): boolean {
+  const words = wordsOf(step);
+  return words.length >= 3
+    && !readsAsRow(words, isFood)
+    && whole.includes(sequenceOf(step));
+}
+
+const WORDS_IN_A_PASSAGE = 5;
+
+/**
+ * Whether [step] repeats a passage of the text. "Ha ner vetemjöl" has only
+ * small words and a food, so none of its words says by itself that it is there.
+ */
+function isWrittenIn(
+  step: string[],
+  passages: string[][],
+  isFood: (word: string) => boolean
+): boolean {
+  if (step.length < 3) return false;
+  const length = Math.min(step.length, WORDS_IN_A_PASSAGE);
+  for (let from = 0; from + length <= step.length; from++) {
+    const run = step.slice(from, from + length);
+    if (readsAsRow(run, isFood)) continue;
+    const written = passages.some((words) =>
+      words.some((_, at) => run.every((w, n) => words[at + n] !== undefined && sameWord(words[at + n], w)))
+    );
+    // What stands around the passage is said somewhere too.
+    if (written) return step.every((w) => passages.some((words) => words.some((t) => sameWord(t, w))));
+  }
+  return false;
 }
 
 const MIN_PROSE_WORDS = 12;
@@ -258,6 +317,6 @@ export function keepWhatTextSays(
     portions: onlyIfStated(recipe.portions, statedPortions(text)),
     prepTimeMinutes: onlyIfStated(recipe.prepTimeMinutes, minutes),
     cookTimeMinutes: onlyIfStated(recipe.cookTimeMinutes, minutes),
-    instructions: stepsInText(recipe, text),
+    instructions: stepsInText(recipe, plain),
   };
 }
