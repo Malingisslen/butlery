@@ -131,7 +131,7 @@ void main() {
         final old = _entry('old', variants: [variantFor('ägg')]);
         final week = _week([old], household: 'h');
         final snapshot = HouseholdChoiceSnapshot([
-          _source({'mjölk'}),
+          _source({'nötter'}),
         ], readAt: _readAt);
         final next = withClock(
           Clock.fixed(_readAt.add(const Duration(minutes: 1))),
@@ -140,6 +140,19 @@ void main() {
         expect(next.entries.single.variants, isEmpty);
       },
     );
+
+    test('keeps a choice another source still needs, under its key', () {
+      final old = _entry('old', variants: [variantFor('laktos')]);
+      final week = _week([old], household: 'h');
+      final snapshot = HouseholdChoiceSnapshot([
+        _source({'mjölk'}),
+      ], readAt: _readAt);
+      final next = withClock(
+        Clock.fixed(_readAt),
+        () => choices(snapshot).apply(week, week),
+      );
+      expect(next.entries.single.variants, [variantFor('mjölk')]);
+    });
 
     test('keeps a choice a source explains', () {
       final old = _entry('old', variants: [variantFor('mjölk')]);

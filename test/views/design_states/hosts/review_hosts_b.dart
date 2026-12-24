@@ -2,6 +2,7 @@
 /// on their own.
 library;
 
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -111,7 +112,8 @@ MockUserService _users({UserProfile? current}) {
 }
 
 /// Signed in as [_me], with a household holding two family members.
-Future<void> _household() async {
+/// [shared] links it to a group with a second account, Erik.
+Future<void> _household({bool shared = false}) async {
   (TestServiceLocator.get<AuthRepository>() as FakeAuthRepository).setAuthState(
     user: FakeUser(uid: _me),
     userId: _me,
@@ -120,6 +122,11 @@ Future<void> _household() async {
   (TestServiceLocator.get<UserService>() as MockUserService).setUserState(
     users: {
       _me: MockFactory.createUserProfile(userId: _me, displayName: 'Malin'),
+      if (shared)
+        'erik': MockFactory.createUserProfile(
+          userId: 'erik',
+          displayName: 'Erik',
+        ),
     },
   );
   TestServiceLocator.registerSingleton<PermissionService>(
@@ -157,6 +164,17 @@ Future<void> _household() async {
     ),
   );
   final household = await households.ensureForUser(_me);
+  if (shared) {
+    await fs.doc('households/${household.id}').update({
+      'sourceGroupId': 'g1',
+      'sourceGroupOwnerId': household.createdBy,
+      'members': [
+        for (final id in [_me, 'erik'])
+          {'userId': id, 'permission': 'edit', 'addedAt': Timestamp.now()},
+      ],
+      'memberUserIds': [_me, 'erik'],
+    });
+  }
   for (final (name, band) in [
     ('Emma', DinerAgeBand.child),
     ('Albin', DinerAgeBand.teen),
@@ -292,7 +310,7 @@ final reviewBHosts = <String, StateHost>{
   ),
   'MinFamiljView': StateHost(
     build: (ctx) async {
-      await _household();
+      await _household(shared: true);
       return const MinFamiljView(backTo: 'Mer');
     },
     reach: (tester, ctx) async {

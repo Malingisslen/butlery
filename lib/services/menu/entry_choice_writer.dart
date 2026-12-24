@@ -71,12 +71,17 @@ abstract final class EntryChoiceWriter {
   static int maxVariantsOn(WeeklyMenuPlan plan) =>
       plan.householdId != null ? kMaxHouseholdWeekVariants : kMaxWeekVariants;
 
-  /// [plan] without each choice whose `reasonKey` is not in [explained].
-  /// Returns [plan] itself when every choice is explained.
+  /// [plan] without each choice made for a key [avoided] does not hold. A
+  /// choice stores only the first key it was made for, so one that also
+  /// serves a key still avoided stays, under that key instead; that takes the
+  /// recipe in memory ([recipeFor]). Returns [plan] itself when every choice
+  /// is explained.
   static WeeklyMenuPlan withoutUnexplained(
-    WeeklyMenuPlan plan,
-    Set<String> explained,
-  ) {
+    WeeklyMenuPlan plan, {
+    required UserAllergenPreferences avoided,
+    required Recipe? Function(String recipeId) recipeFor,
+  }) {
+    final explained = {...avoided.trackedAllergens, ...avoided.trackedDietary};
     var changed = false;
     final entries = [
       for (final entry in plan.entries)
@@ -85,15 +90,51 @@ abstract final class EntryChoiceWriter {
         else
           () {
             changed = true;
+            final recipe = recipeFor(entry.recipeId);
             return entry.copyWith(
               variants: List.unmodifiable([
                 for (final v in entry.variants)
-                  if (explained.contains(v.reasonKey)) v,
+                  if (explained.contains(v.reasonKey))
+                    v
+                  else if (_keyStillServed(recipe, entry, v, avoided)
+                      case final key?)
+                    EntryVariant(
+                      ingredientIndex: v.ingredientIndex,
+                      lineHash: v.lineHash,
+                      chosen: v.chosen,
+                      kind: v.kind,
+                      reasonKey: key,
+                      auto: v.auto,
+                      personId: v.personId,
+                    ),
               ]),
             );
           }(),
     ];
     return changed ? plan.copyWith(entries: entries) : plan;
+  }
+
+  /// The first key in [avoided], allergens before diets, that [variant] helps
+  /// make [entry] free of; null when there is none or the recipe is unknown.
+  static String? _keyStillServed(
+    Recipe? recipe,
+    WeeklyMenuPlanEntry entry,
+    EntryVariant variant,
+    UserAllergenPreferences avoided,
+  ) {
+    if (recipe == null || variant.reasonKey == null) return null;
+    final verdict = AllergenVerdict.forEntry(
+      recipe,
+      entry.variants,
+      allergens: avoided.trackedAllergens,
+      diets: avoided.trackedDietary,
+    );
+    for (final byKey in [verdict.allergens, verdict.diets]) {
+      for (final key in byKey.keys.toList()..sort()) {
+        if (byKey[key]!.picks.containsKey(variant.ingredientIndex)) return key;
+      }
+    }
+    return null;
   }
 
   /// The choices that make [recipe] "fritt med val" for someone avoiding

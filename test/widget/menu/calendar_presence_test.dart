@@ -19,6 +19,7 @@ import 'package:butlery/views/family/family_widgets.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
 import 'package:butlery/widgets/menu/calendar/presence_overview.dart';
+import '../../infrastructure/helpers/no_trips.dart';
 import '../../infrastructure/helpers/ink_fill.dart';
 import '../../test_support/semantics_announcement.dart';
 
@@ -95,6 +96,7 @@ void main() {
 
   setUp(() {
     vm = _MockVm();
+    when(() => vm.tripOverlay).thenReturn(noTrips());
     when(() => vm.selectionMode).thenReturn(false);
     when(() => vm.isRecentlyPlaced(any())).thenReturn(false);
     when(() => vm.isSelected(any())).thenReturn(false);

@@ -74,7 +74,10 @@ class FamilyAvatar extends StatelessWidget {
       return ButleryDisc(
         size: size,
         color: color,
-        child: Center(child: label),
+        // Two letters outgrow the circle at large text sizes.
+        child: Center(
+          child: FittedBox(fit: BoxFit.scaleDown, child: label),
+        ),
       );
     }
     return Container(

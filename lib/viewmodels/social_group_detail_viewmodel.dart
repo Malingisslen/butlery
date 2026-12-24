@@ -14,12 +14,7 @@
 /// - Constructor injection for testability
 /// **Usage**:
 /// ```dart
-/// final viewModel = SocialGroupDetailViewModel(
-///   groupId: 'group_123',
-///   friendsService: ServiceLocator.get<UnifiedFriendsService>(),
-///   userService: ServiceLocator.get<UserService>(),
-///   permissionService: ServiceLocator.get<PermissionService>(),
-/// );
+/// final viewModel = SocialGroupDetailViewModel.forGroup('group_123');
 /// await viewModel.loadGroupData();
 /// ```
 library;
@@ -85,6 +80,15 @@ class SocialGroupDetailViewModel extends ChangeNotifier
        _permissionService = permissionService {
     _initialize();
   }
+
+  /// With the app's own services, for a page or row that opens [groupId].
+  factory SocialGroupDetailViewModel.forGroup(String groupId) =>
+      SocialGroupDetailViewModel(
+        groupId: groupId,
+        friendsService: ServiceLocator.get<UnifiedFriendsService>(),
+        userService: ServiceLocator.get<UserService>(),
+        permissionService: ServiceLocator.get<PermissionService>(),
+      );
 
   /// Current group data (null if not loaded or deleted).
   FriendCategory? get group => _group;

@@ -45,7 +45,11 @@ class WeekEntryChoices {
       final avoided = household.avoided;
       return EntryChoiceWriter.apply(
         household.isFresh
-            ? EntryChoiceWriter.withoutUnexplained(next, household.explained)
+            ? EntryChoiceWriter.withoutUnexplained(
+                next,
+                avoided: avoided,
+                recipeFor: _recipeFor,
+              )
             : next,
         previous: previous,
         recipeFor: _recipeFor,
