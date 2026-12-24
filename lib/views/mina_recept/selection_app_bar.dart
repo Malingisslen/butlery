@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -294,6 +295,13 @@ Future<void> minaReceptBulkExport(
     ],
   );
   if (choice == null || !context.mounted) return;
+
+  // Sharing out of the app is sharing; copying to the own clipboard is not.
+  if (choice == _ExportChoice.shareFile &&
+      !recipes.every(recipeTextIsPublishable)) {
+    SnackBarUtils.showFailure(context, what: context.l10n.contentFilterWarning);
+    return;
+  }
 
   final markdown = _formatRecipesAsMarkdown(recipes);
 

@@ -303,9 +303,14 @@ void main() {
                         width: 360,
                         child: Padding(
                           padding: const EdgeInsets.all(16),
-                          child: RecipeNutritionSection(
-                            recipe: _recipe(),
-                            portions: 2,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: RecipeNutritionSection(
+                              factRow: (link) =>
+                                  link ?? const SizedBox.shrink(),
+                              recipe: _recipe(),
+                              portions: 2,
+                            ),
                           ),
                         ),
                       ),

@@ -9,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/buttons/butlery_fact_button.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -503,5 +504,27 @@ void main() {
 
     expect(cookSnaps.watchCount, 2);
     expect(retry, findsNothing);
+  });
+
+  testWidgets('without figures the nutrition link stands in the fact row '
+      '(R-53)', (tester) async {
+    await pump(
+      tester,
+      RecipeFactory.build(
+        id: 'r53',
+        title: 'Krämig svamppasta',
+        createdBy: _me,
+        imageUrls: [],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.ancestor(
+        of: find.text('Näringsvärden'),
+        matching: find.byType(ButleryFactLine),
+      ),
+      findsOneWidget,
+    );
   });
 }

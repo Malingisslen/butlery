@@ -170,6 +170,16 @@ void main() {
     await tester.tap(find.textContaining('köttfärs'));
     await tester.pump();
     expect(tester.getSemantics(row), isSemantics(isToggled: true));
+    // R-08: a ticked row is drawn on a faint fill.
+    final fill = tester.widget<ColoredBox>(
+      find
+          .ancestor(
+            of: find.textContaining('köttfärs'),
+            matching: find.byType(ColoredBox),
+          )
+          .first,
+    );
+    expect(fill.color.a, inExclusiveRange(0, 1));
     await tester.tap(find.textContaining('köttfärs'));
     await tester.pump();
     expect(tester.getSemantics(row), isSemantics(isToggled: false));

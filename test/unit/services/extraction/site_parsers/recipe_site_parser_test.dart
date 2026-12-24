@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 
+import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/services/extraction/site_parsers/recipe_site_parser.dart';
 
 /// A parser with no site-specific overrides — exercises the default no-op
@@ -198,6 +199,16 @@ void main() {
 
   group('extractPortions', () {
     final parser = _NoopParser();
+
+    test('a count of pieces in the running text keeps its unit, so it is not '
+        'read as portions (R-43)', () {
+      final text = parser.extractPortions(
+        html_parser.parse('<p>Portioner: 26 stycken</p>'),
+      );
+
+      expect(text, '26 stycken');
+      expect(portionsFromYield(text), isNull);
+    });
 
     test('the site selector is tried after .recipe-portions', () {
       final doc = html_parser.parse(

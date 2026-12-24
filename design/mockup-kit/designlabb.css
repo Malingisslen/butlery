@@ -508,12 +508,12 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .rd2-band .rd2-cam { position: absolute; right: 12px; bottom: 12px; }
 .phone .rd2-over { margin: 62px 8px 0; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; line-height: 15px; text-transform: uppercase; }
 .phone .rd2-title { margin: 2px 8px 0; font-family: var(--butlery-font-display, inherit); font-size: 25px; font-weight: 700; line-height: 29px; white-space: nowrap; }
-.phone .rd2-pills { display: flex; align-items: center; gap: 9px; margin-top: 24px; height: 20px; }
-.phone .rd2-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 14.55px; font-weight: 700; line-height: 20px; }
+.phone .rd2-pills { display: flex; flex-wrap: wrap; align-items: center; column-gap: 9px; margin-top: 24px; }
+.phone .rd2-pill { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; font-size: 14.55px; font-weight: 700; line-height: 20px; }
 .phone .rd2-pills .dot { color: var(--cs-on-surface-variant); }
 .phone .rd2-pill .i { width: 16px; height: 16px; }
 .phone .rd2-acts { margin-top: 18px; display: flex; align-items: center; height: 28px; }
-.phone .rd2-nv { display: flex; align-items: center; gap: 3px; padding: 0 0 0 20px; color: #8A5212; font-size: 13.7px; font-weight: 700; }
+.phone .rd2-nv { display: flex; align-items: center; gap: 3px; height: 20px; padding: 0; color: #8A5212; font-size: 13.7px; font-weight: 700; }
 .phone .rd2-nv .i { width: 18px; height: 18px; }
 .phone .rd2-tags { margin: 14px 0 0; padding: 0; }
 .phone .rd2-tags .h { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; height: 24px; }
@@ -536,7 +536,7 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .rd2-row .sw { flex: none; width: 14px; height: 14px; margin: 18px 12px 0 0; color: var(--cs-on-surface-variant); }
 .phone .rd2-sec { margin: 0 12px; padding: 13px 0 8px; height: 39px; box-sizing: border-box; font-size: 12.5px; font-weight: 700; letter-spacing: 1.2px; line-height: 17px; text-transform: uppercase; color: var(--cs-on-surface-variant); border-bottom: 1px solid var(--cs-outline-variant); }
 .phone .rd2-sec + .rd2-row { border-top: 0; height: 52px; padding-top: 11px; }
-.phone .rd2-ut { margin: 26px 0 0; }
+.phone .rd2-ut { margin: 16px 0 0; }
 .phone .rd2-ut .tab.active { font-weight: 700; font-size: 14px; }
 .phone .rd2-fold { display: flex; align-items: center; justify-content: space-between; height: 61px; box-sizing: border-box; margin-top: 24px; padding: 0 16px; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(36,56,44,.14); font-size: 15px; font-weight: 700; }
 [data-theme="dark"].phone .rd2-fold, [data-theme="dark"] .phone .rd2-fold { background: var(--cs-raised); }

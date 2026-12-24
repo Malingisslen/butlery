@@ -172,7 +172,11 @@ void main() {
               context,
             ).copyWith(textScaler: TextScaler.linear(textScale)),
             child: SingleChildScrollView(
-              child: RecipeNutritionSection(recipe: _recipe(), portions: 4),
+              child: RecipeNutritionSection(
+                factRow: (link) => link ?? const SizedBox.shrink(),
+                recipe: _recipe(),
+                portions: 4,
+              ),
             ),
           ),
         ),

@@ -11,13 +11,16 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
+import 'package:butlery/widgets/common/list/butlery_chevron.dart';
 
 /// Which colour the glyph takes. The words always stay on the ink colour.
 enum ButleryFactButtonTone { neutral, rating, success }
 
 /// How the fact is drawn: a filled pill, plain text, or underlined text.
 /// [strong] is plain text in the heavier weight, for the line under a title.
-enum ButleryFactButtonStyle { pill, text, link, strong }
+/// [open] is a text link in the accent colour with a chevron after it, for a
+/// fact that opens more.
+enum ButleryFactButtonStyle { pill, text, link, strong, open }
 
 class ButleryFactButton extends StatelessWidget {
   const ButleryFactButton({
@@ -47,6 +50,7 @@ class ButleryFactButton extends StatelessWidget {
     final modeColors = context.modeColors;
     final enabled = onPressed != null;
     final isPill = style == ButleryFactButtonStyle.pill;
+    final opens = style == ButleryFactButtonStyle.open;
     final glyphColor = !enabled
         ? cs.onSurfaceVariant
         : switch (tone) {
@@ -65,11 +69,15 @@ class ButleryFactButton extends StatelessWidget {
           child: Text(
             label,
             style:
-                (style == ButleryFactButtonStyle.strong
+                (style == ButleryFactButtonStyle.strong || opens
                         ? AppTextStyles.bodyBold
                         : AppTextStyles.bodySmall)
                     .copyWith(
-                      color: enabled ? cs.onSurface : cs.onSurfaceVariant,
+                      color: !enabled
+                          ? cs.onSurfaceVariant
+                          : opens
+                          ? modeColors.textLink
+                          : cs.onSurface,
                       decoration: style == ButleryFactButtonStyle.link
                           ? TextDecoration.underline
                           : null,
@@ -77,6 +85,10 @@ class ButleryFactButton extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
+        if (opens) ...[
+          const SizedBox(width: AppDimensions.space4),
+          ButleryChevron(color: modeColors.textLink),
+        ],
       ],
     );
     final pill = isPill
