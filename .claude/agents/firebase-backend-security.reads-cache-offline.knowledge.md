@@ -84,6 +84,10 @@
   so "stale until LRU or a server read" is the honest wording. Offline, the read half is only
   half the feature: an awaited `set()` never completes until the server acks. A parser/lookup that can
   turn 1 input into N reads needs a cap at the split site.
+- A BACKFILL that derives a field from the user's own document must read that document from
+  the SERVER before it writes, even when "is the field missing" is answered from cache:
+  `getDocCacheFirst` never refreshes a cached hit, so a second device can hold a value the
+  user has since changed, and the derived write puts the old value back on a readable document.
 - A read-failed FLAG is only half the repair: the same object's public SCOPE getter
   (`currentWeekStart`, the id/date a sibling VM is handed to write against) usually falls
   back to a DEFAULT — today's week, the current user — the moment its loaded entity is null,
