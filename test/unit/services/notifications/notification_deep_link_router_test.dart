@@ -251,6 +251,7 @@ void main() {
         router = NotificationDeepLinkRouter(
           navigatorResolver: () => nav,
           analyticsResolver: () => analytics,
+          currentUserId: () => signedIn,
           fetchRecipe: (id) => fetchRecipe(id),
           fetchShareRequest: (id) => fetchShareRequest(id),
           fetchSentCopy: (id) async {
