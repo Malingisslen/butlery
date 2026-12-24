@@ -40420,3 +40420,6 @@ Trigger: integration review. `SharedContentCoordinatorViewModel.performUnifiedSe
 Trigger: review probe. Typing `www.facebook.com/a/posts/1`, importing (failure) and tapping "Öppna inlägget" launched nothing and showed "Kunde inte öppna länk": postWithoutRecipe passes the raw input on. Journey suite used https links only.
 ### 2026-12-24 — BUT-2685: a glyph in the range regex that the number reader cannot read [trigger: nutrition range test]
 `NutritionLineReader._range`/`_needsReading` gained ⅓⅔, but `_midpoint` reads through `NutritionLineShapes.number` (½¼¾ only) and returns the match unchanged, so "⅓‒⅔ dl grädde" counts 0.333 (low end) instead of 0.5. Found by a fixture asserting the value; the ½, 1½ and 1/2 fixtures were all green.
+
+### 2026-12-24 — Pinterest pin follow (BUT-2484 del 7) [trigger: import-manager-fetch]
+`PinterestLink.follow` is called in `ImportManager._autoImport` with `HttpContentFetcher(httpClient: _links.httpClient()).fetchHtml`. `_refusalOf` calls `InternetAddress.lookup` before the client is used, so no manager-level routing test without real DNS; covered `PinterestLink` with a fake fetch in `test/unit/services/import/pinterest_link_test.dart`.

@@ -12,6 +12,8 @@ import 'package:butlery/services/import/missing_part_seeder.dart';
 import 'package:butlery/services/import/import_links.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/import_cancel.dart';
+import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
+import 'package:butlery/services/import/pinterest_link.dart';
 import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/import/caption_rules_reader.dart';
@@ -324,6 +326,12 @@ class ImportManager {
         spent = _llmUseOf(result);
         options = {...?options, 'skipLlm': true};
       }
+
+      // Before the routing below: a pin's source may be a video.
+      input = await PinterestLink.follow(
+        input,
+        HttpContentFetcher(httpClient: _links.httpClient()).fetchHtml,
+      );
 
       final youtubeStrategy = _youtubeStrategy;
       if (youtubeStrategy != null && youtubeStrategy.canHandle(input)) {
