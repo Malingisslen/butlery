@@ -541,7 +541,7 @@ class RealtimeRecipe extends RealtimeResource {
         createdBy: newOwnerId,
         isPublic: false,
         lastCookedAt: null,
-        tagResult: recipe.core.tagResult,
+        tagResult: recipe.core.tagResult?.withoutHousehold(),
         tagOverrides: RecipeOwnerFields.correctionsFor(
           recipe.core,
           newOwnerId,

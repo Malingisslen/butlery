@@ -14,10 +14,19 @@ class RecipeSerialization {
     return recipe.toFirestore();
   }
 
-  /// Serialize complete realtime recipe content
+  /// Serialize complete realtime recipe content. Other people read it, so the
+  /// reading made with the household's own answers stays out (BUT-2483).
   static Map<String, dynamic> serializeRealtimeContent(Recipe recipe) {
+    final tags = recipe.tagResult;
     return {
-      'recipe': serializeRecipe(recipe),
+      'recipe': serializeRecipe(
+        tags?.household == null
+            ? recipe
+            : recipe.copyWith(
+                tagResult: tags!.withoutHousehold(),
+                updatedAt: recipe.updatedAt,
+              ),
+      ),
       'activeEditors':
           [], // Initialize as empty array for realtime collaboration tracking
     };

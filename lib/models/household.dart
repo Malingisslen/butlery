@@ -17,6 +17,7 @@ library;
 import 'package:clock/clock.dart';
 import 'package:butlery/core/types/app_timestamp.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/models/ingredient_meanings.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart'
     show SharedListPermission;
@@ -129,6 +130,10 @@ class Household {
   /// Read-only here for the same reason as [nutritionFoodChoices].
   final Map<String, NutritionAmountChoice> nutritionAmountChoices;
 
+  /// What the household says its unknown ingredients are ([IngredientMeanings]).
+  /// Read-only here for the same reason as [nutritionFoodChoices].
+  final Map<String, String> ingredientMeanings;
+
   /// When `startHouseholdWeek` moved the group's coming weeks into the
   /// household's week (BUT-2561), or null before it has. Written only by that
   /// callable; read here, never written by [toFirestore].
@@ -151,6 +156,7 @@ class Household {
     this.sourceGroupOwnerId,
     this.nutritionFoodChoices = const {},
     this.nutritionAmountChoices = const {},
+    this.ingredientMeanings = const {},
     this.householdWeekStartedAt,
     this.recipeSharerIds = const [],
   });
@@ -326,6 +332,7 @@ class Household {
       sourceGroupOwnerId: sourceGroupOwnerId,
       nutritionFoodChoices: nutritionFoodChoices,
       nutritionAmountChoices: nutritionAmountChoices,
+      ingredientMeanings: ingredientMeanings,
       householdWeekStartedAt: householdWeekStartedAt,
       recipeSharerIds: recipeSharerIds,
     );
@@ -376,6 +383,7 @@ class Household {
       ),
       nutritionFoodChoices: _readChoices(data['nutritionFoodChoices']),
       nutritionAmountChoices: _readAmounts(data['nutritionAmountChoices']),
+      ingredientMeanings: IngredientMeanings.read(data['ingredientMeanings']),
       householdWeekStartedAt: SerializationUtils.safeDateTime(
         data,
         'householdWeekStartedAt',
@@ -428,6 +436,7 @@ class Household {
       'nutritionAmountChoices': {
         for (final e in nutritionAmountChoices.entries) e.key: e.value.toMap(),
       },
+    if (ingredientMeanings.isNotEmpty) 'ingredientMeanings': ingredientMeanings,
   };
 
   factory Household.fromJson(Map<String, dynamic> json) {
@@ -463,6 +472,7 @@ class Household {
       ),
       nutritionFoodChoices: _readChoices(json['nutritionFoodChoices']),
       nutritionAmountChoices: _readAmounts(json['nutritionAmountChoices']),
+      ingredientMeanings: IngredientMeanings.read(json['ingredientMeanings']),
     );
   }
 

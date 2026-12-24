@@ -47,19 +47,40 @@ class NutritionKey {
   /// Lowercase, accents folded except å/ä/ö, punctuation as spaces, single
   /// spaces: "Crème fraiche," and "creme  fraiche" give the same key.
   static String lookupKey(String name) {
+    final s = _folded(name).replaceAll(RegExp(r'[^a-zåäö0-9%\- ]'), ' ');
+    return s.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  static String _folded(String name) {
     var s = name.toLowerCase();
     _decomposed.forEach((from, to) => s = s.replaceAll(from, to));
     _accents.forEach((from, to) => s = s.replaceAll(from, to));
-    s = s.replaceAll(RegExp(r'[^a-zåäö0-9%\- ]'), ' ');
-    return s.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return s;
   }
+
+  static final _letterOrMark = RegExp(r'[\p{L}\p{M}]', unicode: true);
+  static final _keptLetter = RegExp('[a-zåäö]');
+
+  /// [storageKey] when it still says the whole name: null when the name is
+  /// longer than a key may be, or holds a letter a key cannot, so two foods
+  /// never meet under one key because the difference was cut away.
+  static String? wholeStorageKey(String name) {
+    final letters = _letterOrMark.allMatches(_folded(name)).map((m) => m[0]!);
+    if (!letters.every(_keptLetter.hasMatch)) return null;
+    final whole = _shaped(name);
+    return whole.isEmpty || whole.length > maxStorageKeyLength ? null : whole;
+  }
+
+  static String _shaped(String name) => lookupKey(name)
+      .replaceAll(RegExp(r'[%\- ]'), '_')
+      .replaceAll(RegExp(r'_+'), '_')
+      .replaceAll(RegExp(r'^_|_$'), '');
 
   /// The key a household choice is stored under; matches the shape
   /// `firestore.rules` accepts (`^[a-zåäö0-9_]{1,60}$`). Null when nothing
   /// usable is left.
   static String? storageKey(String name) {
-    var s = lookupKey(name).replaceAll(RegExp(r'[%\- ]'), '_');
-    s = s.replaceAll(RegExp(r'_+'), '_').replaceAll(RegExp(r'^_|_$'), '');
+    var s = _shaped(name);
     if (s.length > maxStorageKeyLength) {
       s = s.substring(0, maxStorageKeyLength).replaceAll(RegExp(r'_$'), '');
     }

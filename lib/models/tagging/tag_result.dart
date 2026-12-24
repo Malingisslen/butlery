@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/models/tagging/household_tag_result.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_decision.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -103,6 +104,11 @@ class TagResult {
   /// [allergenStatus] or [dietaryStatus], which keep the worst case.
   final LineChoices? lineChoices;
 
+  /// BUT-2483: the recipe read with the household's own answers about unknown
+  /// ingredients. Null when no line has one. It never changes the fields
+  /// above; `AllergenVerdict` is its one reader.
+  final HouseholdTagResult? household;
+
   /// Creates a TagResult with the given properties.
   ///
   /// CRIT-2: Coverage is validated to be in [0.0, 1.0] range.
@@ -122,6 +128,7 @@ class TagResult {
     this.hasDraftIngredients = false,
     this.configRevision,
     this.lineChoices,
+    this.household,
     bool? hasCoverageAnomaly,
   }) : coverage = _validateAndClampCoverage(coverage),
        hasCoverageAnomaly =
@@ -348,6 +355,7 @@ class TagResult {
         'configRevision',
       ),
       lineChoices: LineChoices.fromFirestore(migratedData['lineChoices']),
+      household: HouseholdTagResult.fromFirestore(migratedData['household']),
       // CRIT-2: Track coverage anomaly from stored data
       hasCoverageAnomaly: hasCoverageAnomaly,
     );
@@ -364,8 +372,8 @@ class TagResult {
   /// `test/unit/security/rules_allowlist_drift_test.dart` compares the two and
   /// derives the key
   /// set by calling this method — but only for the fields its fixture actually
-  /// emits. Keys here are CONDITIONAL (`configRevision`, `errorReason` and
-  /// `lineChoices` are written only when non-null), and a fixture that leaves them null derives a
+  /// emits. Keys here are CONDITIONAL (`configRevision`, `errorReason`,
+  /// `lineChoices` and `household` are written only when non-null), and a fixture that leaves them null derives a
   /// key set without them. That is not hypothetical: the guard's first version
   /// did exactly that and would have stayed green through this outage. So: add
   /// a field here, add it to the rules, AND make sure the guard's fixture
@@ -445,6 +453,10 @@ class TagResult {
       result['lineChoices'] = lineChoices!.toFirestore();
     }
 
+    if (household != null) {
+      result['household'] = household!.toFirestore();
+    }
+
     return result;
   }
 
@@ -477,6 +489,7 @@ class TagResult {
       // BUT-1482: stamp the config revision when known (null = static fallback)
       if (configRevision != null) 'configRevision': configRevision,
       if (lineChoices != null) 'lineChoices': lineChoices!.toFirestore(),
+      if (household != null) 'household': household!.toFirestore(),
       // H3: Include decisions if present (for debugging)
       if (decisions != null && decisions!.isNotEmpty)
         'decisions': decisions!.map((d) => d.toJson()).toList(),
@@ -558,6 +571,7 @@ class TagResult {
         'configRevision',
       ),
       lineChoices: LineChoices.fromFirestore(migratedData['lineChoices']),
+      household: HouseholdTagResult.fromFirestore(migratedData['household']),
       // CRIT-2: Track coverage anomaly from stored data
       hasCoverageAnomaly: hasCoverageAnomaly,
     );
@@ -882,6 +896,7 @@ class TagResult {
           hasDraftIngredients == other.hasDraftIngredients &&
           configRevision == other.configRevision && // BUT-1482
           lineChoices == other.lineChoices &&
+          household == other.household &&
           _decisionsEqual(decisions, other.decisions) &&
           errorReason == other.errorReason;
 
@@ -920,6 +935,7 @@ class TagResult {
     hasDraftIngredients,
     configRevision, // BUT-1482
     lineChoices,
+    household,
     decisions != null ? Object.hashAll(decisions!) : null,
     errorReason,
   );
@@ -945,6 +961,7 @@ class TagResult {
     bool? hasDraftIngredients,
     int? configRevision,
     LineChoices? lineChoices,
+    HouseholdTagResult? household,
   }) {
     return TagResult(
       tags: tags ?? this.tags,
@@ -961,8 +978,29 @@ class TagResult {
       hasDraftIngredients: hasDraftIngredients ?? this.hasDraftIngredients,
       configRevision: configRevision ?? this.configRevision,
       lineChoices: lineChoices ?? this.lineChoices,
+      household: household ?? this.household,
     );
   }
+
+  /// This result as anyone outside the household may have it.
+  TagResult withoutHousehold() => household == null
+      ? this
+      : TagResult(
+          tags: tags,
+          allergenStatus: allergenStatus,
+          dietaryStatus: dietaryStatus,
+          coverage: coverage,
+          unknownIngredients: unknownIngredients,
+          generatedAt: generatedAt,
+          generatorVersion: generatorVersion,
+          isPartial: isPartial,
+          decisions: decisions,
+          errorReason: errorReason,
+          hasCoverageAnomaly: hasCoverageAnomaly,
+          hasDraftIngredients: hasDraftIngredients,
+          configRevision: configRevision,
+          lineChoices: lineChoices,
+        );
 
   /// Merges tags from another TagResult (used for combining phases).
   TagResult mergeTags(Set<String> additionalTags) {

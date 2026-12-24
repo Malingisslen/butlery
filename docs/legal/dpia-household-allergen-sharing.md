@@ -489,6 +489,26 @@ shares given under consent wording `v3` only:
   Art. 15 export.
 - **Residual:** Low.
 
+### R15 — One member's answer decides what the others are shown as free of (2026-12-24, BUT-2483)
+- **What happens:** any adult member can say which ingredient an unknown line is.
+  The answer counts in every recipe the household reads, so a wrong one can show a
+  recipe as free of an allergen that another member avoids.
+- **Mitigation:** an answer only settles what the app did not know: it never takes
+  away an allergen the app found, a line that may hold several foods cannot be
+  answered, a dish is never settled by one ingredient, and an ingredient that varies
+  by brand stays unchecked for what it may hold. It stops counting when the
+  ingredient's data changes. It counts only for a reader whose own household gives the
+  same answers, and is left out of every copy, the shared recipe index and shared
+  texts. A member of another household of the owner's, let in to a recipe by a
+  household week, can read in the recipe itself what a line was said to be.
+- **New data:** ingredient line to ingredient, on the household. No author, no time
+  per answer, nothing about anyone's allergies. It outlives a leaving member and goes
+  with the household; it is in the Art. 15 export.
+- **Open before a screen uses it:** the full name and what the chosen ingredient
+  contains are shown before saving, and the answer is shown and can be changed on the
+  recipe (plan, condition 13).
+- **Residual:** not yet put to the controller.
+
 ---
 
 ## 4. Relationship to the parent DPIA's premise

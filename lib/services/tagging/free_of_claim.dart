@@ -136,6 +136,26 @@ abstract final class FreeOfClaim {
                 _claims.any((claim) => claim.$1.hasMatch(own)),
           );
 
+  /// Wider than [_claims], for a text nobody has matched to a food: any word
+  /// that says something is left out, swapped, or up to the cook.
+  static final _anyClaim = RegExp(
+    r'\b(utan|fri(tt|a)?|ej|inte|icke|ingen|inga|inget|without|no|not|non|free|'
+    r'valbar(t|a)?|optional|liknande|motsvarande|annan|annat|andra|'
+    r't\.? ?ex|exempel(vis)?|e\.? ?g|efter smak|to taste)\b|'
+    r'(fri|fritt|fria|free|less)\b|'
+    r'laktos|lactose|vego|vegan|veget|vegg|vaxtba|plant|imitation|'
+    r'ersattning|ersattare|alternativ|substitut',
+  );
+
+  /// Whether [text] says that its food is without something, plant-based,
+  /// vegan, lactose-free or the cook's own choice, whichever food it names.
+  static bool isSaidIn(String text) {
+    final folded = _fold(text);
+    return _anyClaim.hasMatch(folded) ||
+        _anyKind.hasMatch(folded) ||
+        _claims.any((claim) => claim.$1.hasMatch(folded));
+  }
+
   static const _folds = {'å': 'a', 'ä': 'a', 'ö': 'o', 'é': 'e'};
 
   static String _fold(String text) =>

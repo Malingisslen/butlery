@@ -26,11 +26,14 @@ import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/tagging/household_meaning_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 class _MockFlags extends Mock implements FeatureFlagService {}
 
 class _MockAuth extends Mock implements AuthRepository {}
+
+class _MockMeanings extends Mock implements HouseholdMeaningService {}
 
 class _MockAudit extends Mock implements FirebaseAuditRepository {}
 
@@ -186,6 +189,17 @@ void main() {
       await askBoth();
 
       expect((weekResolves, pantryReads), (2, 2));
+    });
+
+    test('the household answers follow a new home too', () {
+      final meanings = _MockMeanings();
+      container.registerSingleton<HouseholdMeaningService>(meanings);
+      registerHomeHouseholdScopeSync(container);
+      verifyNever(meanings.homeHouseholdChanged);
+
+      profiles.load(_profile('u1', home: 'hh-home'));
+
+      verify(meanings.homeHouseholdChanged).called(1);
     });
 
     test('a profile load without a home keeps what they hold', () async {
