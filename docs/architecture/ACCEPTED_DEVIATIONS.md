@@ -9496,6 +9496,12 @@ of a name unread proves nothing free.
   what follows "till", "för", "att", "se", "utan", "ej" and "inte".
 - **The household's answer** for such a row counts for that household as for any unknown row: they say what the food is.
 
+## Stavfel i sökrutorna (BUT-2679, 2026-12-24)
+
+- SUPERSEDES "The shared-content search, which matches the whole typed phrase, is left alone" in the BUT-2628 typed-no line: every list search box that finds nothing as typed, shared content included, shows the names fewest slips away (`TypoSearch`; shared content by title and sender only), never for a query holding "utan" or a "-fri" word; recipe search keeps its own correction (BUT-2679, the shared-content half chosen by the coordinator 2026-12-24, not by Malin)
+
+Why: Malin asked (2026-12-24) that the app tolerate misspellings. Exact hits are unchanged; the guess runs only on an empty result, over items the box already holds, so it reads nothing more and lists nobody the box could not list before.
+
 ## Pinterest links are followed to the source page (BUT-2484, 2026-12-24)
 
 A Pinterest link is followed on the phone: the app reads the pin's public page and imports the source page its `og:see_also` or `pinterestapp:source` tag names, otherwise reads the link as before; Pinterest's terms forbid automated reading and are taken up again before open launch; no remote flag (BUT-2484, Malin 2026-12-24, card "Ja, för testgruppen"; not tried against a real pin)

@@ -112,6 +112,12 @@ class SharedRecipeViewModel extends BaseSharedContentViewModel<SharedRecipe> {
   }
 
   @override
+  List<String> searchNames(SharedRecipe content) => [
+    content.recipeTitle,
+    content.sharedByDisplayName,
+  ];
+
+  @override
   bool contentMatchesSearch(SharedRecipe content, String searchQuery) {
     final query = searchQuery.toLowerCase();
 

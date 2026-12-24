@@ -1,5 +1,6 @@
 // lib/widgets/common/share_dialog/share_target_selection_enhanced.dart
 
+import 'package:butlery/services/search/typo_search.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/butlery_segment_switch.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
@@ -127,12 +128,13 @@ class ShareTargetSelectionEnhanced {
     existingCollaborators, // PHASE 2: Add existing collaborators info
   }) {
     // Filter friends based on search query
-    final filteredFriends = friends.where((friend) {
-      if (searchQuery.isEmpty) return true;
-      return friend.displayName.toLowerCase().contains(
-        searchQuery.toLowerCase(),
-      );
-    }).toList();
+    final filteredFriends = TypoSearch.filter(
+      friends,
+      searchQuery,
+      exact: (f) =>
+          f.displayName.toLowerCase().contains(searchQuery.toLowerCase()),
+      texts: (f) => [f.displayName],
+    );
 
     if (filteredFriends.isEmpty) {
       return _buildEmptyState(
@@ -216,10 +218,12 @@ class ShareTargetSelectionEnhanced {
     Function(String) onGroupToggled,
   ) {
     // Filter groups based on search query
-    final filteredGroups = groups.where((group) {
-      if (searchQuery.isEmpty) return true;
-      return group.name.toLowerCase().contains(searchQuery.toLowerCase());
-    }).toList();
+    final filteredGroups = TypoSearch.filter(
+      groups,
+      searchQuery,
+      exact: (g) => g.name.toLowerCase().contains(searchQuery.toLowerCase()),
+      texts: (g) => [g.name],
+    );
 
     if (filteredGroups.isEmpty) {
       return _buildEmptyState(
