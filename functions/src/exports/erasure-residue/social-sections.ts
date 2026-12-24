@@ -23,6 +23,7 @@ import {
   scalars,
   sortRows,
 } from "./project";
+import { COPY_SENDER_ID } from "../../social/share-sender";
 import { MAX_SECTION_ROWS, SectionDef } from "./account-sections";
 
 /** Bounds the owned-share read, as `exportSharedResidue` does. */
@@ -33,6 +34,9 @@ export const MAX_SHARES_SENT = 500;
  * so their raw read is bounded on its own.
  */
 export const RAW_READ_FACTOR = 10;
+
+export const RECIPE_COPY_SENT_KEYS: Allowlist =
+  scalars("originalRecipeId", "recipeTitle", "sharedAt", "shareMessage");
 
 /**
  * The top-level keys the app writes on a recipe, menu or list share. The
@@ -223,6 +227,23 @@ export const SOCIAL_SECTIONS: readonly SectionDef[] = [
           )
         ).map((doc) => ({ shareId: doc.id, ...project(doc.data(), SHARE_SENT_KEYS) })),
         "shareId",
+      ),
+  },
+  {
+    // removeFromSharedContent, the owned-share leg, for copies of a recipe.
+    // No recipient and no row id, which is made from the recipient's: the
+    // sender is told how many a copy reached and never who (KNOWN_GAPS).
+    name: "recipe_copies_sent",
+    read: async (database, uid) =>
+      sortRows(
+        (
+          await cappedDocs(
+            database.collection(Collections.sharedContent).where(COPY_SENDER_ID, "==", uid),
+            MAX_SECTION_ROWS,
+            "recipe_copies_sent",
+          )
+        ).map((doc) => project(doc.data(), RECIPE_COPY_SENT_KEYS)),
+        "originalRecipeId",
       ),
   },
   {

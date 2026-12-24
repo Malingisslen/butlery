@@ -233,6 +233,36 @@ class SharedRecipeViewModel extends BaseSharedContentViewModel<SharedRecipe> {
     SharedRecipe sharedRecipe, {
     String? newTitle,
   }) async {
+    final copyId = await _import(sharedRecipe, newTitle);
+    return copyId == null ? null : sharedRecipe.id;
+  }
+
+  /// Saves the copy [sharedRecipe] carries among the user's own recipes
+  /// (BUT-2660). A saved recipe that could not be read back is null.
+  Future<({bool saved, Recipe? recipe})> saveSentCopy(
+    SharedRecipe sharedRecipe,
+  ) async {
+    final copyId = await _import(sharedRecipe, null);
+    if (copyId == null) return (saved: false, recipe: null);
+    try {
+      return (saved: true, recipe: await _ownRecipe(copyId));
+    } catch (e) {
+      AppLogger.warning('Saved copy not read: ${e.runtimeType}');
+      return (saved: true, recipe: null);
+    }
+  }
+
+  Future<Recipe?> _ownRecipe(String recipeId) async {
+    final uid = currentUserId;
+    if (uid == null) return null;
+    return ServiceLocator.get<UnifiedRecipeService>().fetchFriendRecipe(
+      ownerId: uid,
+      recipeId: recipeId,
+    );
+  }
+
+  /// The id of the user's own copy.
+  Future<String?> _import(SharedRecipe sharedRecipe, String? newTitle) async {
     return await executeOperation(
       'Import recipe "${getContentTitle(sharedRecipe)}"',
       () async {
@@ -250,7 +280,7 @@ class SharedRecipeViewModel extends BaseSharedContentViewModel<SharedRecipe> {
           newTitle: newTitle,
           copyId: copyId,
         );
-        return sharedRecipe.id;
+        return copyId;
       },
     );
   }
@@ -260,11 +290,7 @@ class SharedRecipeViewModel extends BaseSharedContentViewModel<SharedRecipe> {
   Future<bool> _hasOwnRecipe(String recipeId) async {
     final override = _hasOwnRecipeOverride;
     if (override != null) return override(recipeId);
-    final uid = currentUserId;
-    if (uid == null) return false;
-    final recipe = await ServiceLocator.get<UnifiedRecipeService>()
-        .fetchFriendRecipe(ownerId: uid, recipeId: recipeId);
-    return recipe != null;
+    return await _ownRecipe(recipeId) != null;
   }
 
   /// The new recipe's id, or null when nothing was saved.

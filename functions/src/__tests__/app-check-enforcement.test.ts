@@ -78,6 +78,7 @@ const USER_FACING: ReadonlySet<string> = new Set([
   "sendListInvitations", // social/send-list-invitations.ts — BUT-2089 invite friends to a shared list (enforceAppCheck: true)
   "acceptListInvitation", // social/accept-list-invitation.ts — BUT-2089 take a shared-list seat (enforceAppCheck: true)
   "sendRecipeInvitations", // social/send-recipe-invitations.ts — invite people and groups to a recipe (enforceAppCheck: true)
+  "shareRecipeCopies", // social/share-recipe-copies.ts — send a recipe as a copy of its own (enforceAppCheck: true)
   "acceptRecipeInvitation", // social/accept-recipe-invitation.ts — take the reading copy (enforceAppCheck: true)
   "endRecipeInvitation", // social/end-recipe-invitation.ts — take an invitation back, or leave (enforceAppCheck: true)
   "findUserByEmail", // social/find-user-by-email.ts — BUT-2264 friend search by exact address (enforceAppCheck: true)

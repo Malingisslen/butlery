@@ -339,7 +339,10 @@ class FirebaseSharedRecipeRepository
   /// The share row carries only a summary; the read rides on the recipe's
   /// `memberPermissions` grant, which the share itself writes. A share made
   /// before BUT-2268 granted no read, and an unshare revokes it.
+  ///
+  /// A sent copy is its own source: it never follows the original.
   Future<Recipe?> getSourceRecipe(SharedRecipe shared) async {
+    if (shared.sentCopy case final copy?) return copy;
     final doc = await MemberRecipeReader(firestore).read(
       ownerId: shared.sharedByUserId,
       recipeId: shared.originalRecipeId,

@@ -35,6 +35,7 @@ import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/models/social/decision_detail_args.dart';
 import 'package:butlery/services/notifications/local_notification_payload_parser.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
+import 'package:butlery/services/unified/modules/social_recipe/opened_copy.dart';
 import 'package:butlery/services/notifications/thaw_reminder_schedule.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 
@@ -57,6 +58,10 @@ typedef RecordNotificationOpenedFn =
 /// without Firebase. Returns null when the recipe is missing or not
 /// accessible to the current user (`read` is user-scoped).
 typedef RecipeFetchFn = Future<Recipe?> Function(String id);
+
+/// The copy a "has shared a recipe with you" notice names by its row
+/// (BUT-2660), or null when the notice names the recipe itself.
+typedef SentCopyFetchFn = Future<OpenedCopy?> Function(String id);
 
 /// Finds the open request behind a "X wants to see your recipe" notice, or null
 /// when there is none left to answer.
@@ -87,6 +92,7 @@ class NotificationDeepLinkRouter {
   final RecordNotificationOpenedFn _recordOpened;
   final RecipeFetchFn _fetchRecipe;
   final ShareRequestFetchFn _fetchShareRequest;
+  final SentCopyFetchFn? _fetchSentCopy;
 
   /// The most the share request lookup may take, counted from the tap.
   static const shareRequestTimeout = Duration(seconds: 3);
@@ -98,12 +104,14 @@ class NotificationDeepLinkRouter {
     RecordNotificationOpenedFn? recordOpened,
     required RecipeFetchFn fetchRecipe,
     required ShareRequestFetchFn fetchShareRequest,
+    SentCopyFetchFn? fetchSentCopy,
   }) : _navigatorResolver = navigatorResolver,
        _analyticsResolver = analyticsResolver,
        _currentUserId = currentUserId,
        _recordOpened = recordOpened ?? _defaultRecordOpened,
        _fetchRecipe = fetchRecipe,
-       _fetchShareRequest = fetchShareRequest;
+       _fetchShareRequest = fetchShareRequest,
+       _fetchSentCopy = fetchSentCopy;
 
   /// Default production wiring — invokes the `recordNotificationOpened`
   /// callable in the europe-west1 region (where every Cloud Function for
@@ -261,6 +269,8 @@ class NotificationDeepLinkRouter {
               asksToShare:
                   notificationType ==
                   NotificationPayloadType.recipeShareRequest,
+              mayBeSentCopy:
+                  notificationType == NotificationPayloadType.recipeShared,
             ),
           );
         } else {
@@ -361,7 +371,9 @@ class NotificationDeepLinkRouter {
     String id, {
     required bool scrollToComments,
     bool asksToShare = false,
+    bool mayBeSentCopy = false,
   }) async {
+    if (mayBeSentCopy && await _openSentCopy(navigator, id)) return;
     final pendingRequest = asksToShare ? _shareRequestOrNull(id) : null;
     Recipe? recipe;
     try {
@@ -391,6 +403,24 @@ class NotificationDeepLinkRouter {
         'shareRequest': ?shareRequest,
       },
     );
+  }
+
+  /// False when [id] is not a sent copy, and then it is read as a recipe.
+  Future<bool> _openSentCopy(NavigatorState navigator, String id) async {
+    OpenedCopy? opened;
+    try {
+      opened = await _fetchSentCopy?.call(id);
+    } catch (e) {
+      AppLogger.warning('🔔 Sent copy not read: ${e.runtimeType}');
+    }
+    if (opened == null) return false;
+    if (navigator.mounted) {
+      navigator.pushNamed(
+        Routes.recipeDetail,
+        arguments: opened.routeArguments,
+      );
+    }
+    return true;
   }
 
   /// Never fails and never waits past [shareRequestTimeout]: without the

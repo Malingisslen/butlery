@@ -143,6 +143,7 @@ void main() {
               'tagsRemoved': ['Fredag'],
               'tagsAdded': ['Snabbt', 'Billigt'],
               'sourceUrl': 'https://a.example',
+              'headings': ['Sås'],
               'title': 'Gryta',
             },
           }),
@@ -150,6 +151,7 @@ void main() {
         expect(e.suggestedPhoto, isTrue);
         expect(e.text, [
           ('title', 'Gryta'),
+          ('headings', 'Sås'),
           ('sourceUrl', 'https://a.example'),
           ('tagsAdded', 'Snabbt\nBilligt'),
           ('tagsRemoved', 'Fredag'),

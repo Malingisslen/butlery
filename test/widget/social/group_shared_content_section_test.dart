@@ -1,21 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/services/group_shared_content_service.dart';
+import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/viewmodels/shared_content/shared_recipe_viewmodel.dart';
 import 'package:butlery/widgets/social/groups/group_shared_content_section.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/social_factory.dart';
 import '../../infrastructure/mocks/fallback_values.dart';
+import '../../test_support/sent_recipe_copy.dart';
 
 class _MockSharedRecipeViewModel extends Mock
     implements SharedRecipeViewModel {}
+
+class _NothingSaved extends Fake implements SocialRecipeCoordinator {
+  @override
+  Future<String?> savedCopyId(String sharedRecipeId) async => null;
+}
 
 /// Counts subscriptions per stream so a rebuild that re-subscribes shows up.
 class _Service extends Fake implements GroupSharedContentService {
@@ -60,6 +68,7 @@ void main() {
     WidgetTester tester,
     _Service service, {
     FriendCategory? shown,
+    List<RouteSettings>? routes,
   }) async {
     TestServiceLocator.registerMock<GroupSharedContentService>(service);
     await tester.pumpWidget(
@@ -67,6 +76,10 @@ void main() {
         locale: const Locale('sv'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        onGenerateRoute: (settings) {
+          routes?.add(settings);
+          return MaterialPageRoute<void>(builder: (_) => const Scaffold());
+        },
         home: Scaffold(
           body: SingleChildScrollView(
             child: SizedBox(
@@ -222,6 +235,32 @@ void main() {
       find.text(sv.groupRecipeImportedSuccess('Delat recipe')),
       findsNothing,
     );
+  });
+
+  testWidgets('a sent copy opens read-only from the group page (BUT-2660)', (
+    tester,
+  ) async {
+    final shared = sentCopy();
+    final vm = _MockSharedRecipeViewModel();
+    when(() => vm.getSharedRecipeById(any())).thenAnswer((_) async => shared);
+    TestServiceLocator.registerMock<SharedRecipeViewModel>(vm);
+    TestServiceLocator.registerMock<SocialRecipeCoordinator>(_NothingSaved());
+    final service = _Service(
+      recipesByGroup: {
+        group.id: [item('recipe')],
+      },
+    );
+    final routes = <RouteSettings>[];
+    await pump(tester, service, routes: routes);
+    await tester.tap(find.text(sv.groupSharedRecipesLabel(1)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Delat recipe'));
+    await tester.pumpAndSettle();
+
+    expect(routes.single.name, Routes.recipeDetail);
+    final args = routes.single.arguments! as Map<String, dynamic>;
+    expect(args['receivedCopy'], same(shared));
   });
 
   testWidgets('a shared menu offers no Importera', (tester) async {

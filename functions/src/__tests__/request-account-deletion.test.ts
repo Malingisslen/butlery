@@ -324,6 +324,7 @@ function makeFakeDb(state: FakeDbState): Firestore {
       ): typeof query;
       limit(): typeof query;
       orderBy(): typeof query;
+      select(): typeof query;
       startAt(): typeof query;
       endAt(): typeof query;
       count(): { get(): Promise<{ data(): { count: number } }> };
@@ -417,6 +418,10 @@ function makeFakeDb(state: FakeDbState): Firestore {
       // cascade (orderBy(documentId()).startAt(...).endAt(...)); the fake
       // must return itself for each so the chain resolves to `get()`.
       orderBy() {
+        return query;
+      },
+      // BUT-2660: the shared_content steps read references only.
+      select() {
         return query;
       },
       startAt() {

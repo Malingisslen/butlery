@@ -306,6 +306,27 @@ export const CASES: SectionCase[] = [
     overCap: (db) => many(db, 501, (i) => `shared_content/o${i}`, { sharedByUserId: UID }),
   },
   {
+    section: "recipe_copies_sent",
+    idKey: "originalRecipeId",
+    rows: ["r1"],
+    seed: (db) => {
+      db.seed("shared_content/rc_1", {
+        copySenderId: UID, sharedToUserIds: [OTHER], sharedByDisplayName: "Me", sharedAt: T0,
+        shareMessage: "Prova!", originalRecipeId: "r1", recipeTitle: "Soppa",
+        recipeCopy: { title: "Soppa", createdBy: UID }, ...STRAY,
+      });
+      db.seed("shared_content/rc_2", { copySenderId: OTHER, sharedToUserIds: [UID], originalRecipeId: "r2" });
+    },
+    check: ([row]) => {
+      expect(
+        JSON.stringify(Object.keys(row).sort()) ===
+          '["originalRecipeId","recipeTitle","shareMessage","sharedAt"]',
+        "the sender's own words, never a recipient or the row's id",
+      );
+    },
+    overCap: (db) => many(db, ROWS, (i) => `shared_content/rc${i}`, { copySenderId: UID }),
+  },
+  {
     section: "share_memberships",
     idKey: "shareId",
     rows: ["S1", "S2"],

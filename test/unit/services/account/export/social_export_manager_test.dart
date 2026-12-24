@@ -2244,6 +2244,39 @@ void main() {
       expect(data.containsKey('sharedByAvatarUrl'), isFalse);
     });
 
+    test('a sent copy keeps its title and sender, not its recipe '
+        '(BUT-2660)', () async {
+      final result = await SocialExportManager(
+        dataExportRepository: _FakeDataExportRepository(
+          sharedRecipes: [
+            {
+              'id': 'rc_1',
+              'data': {
+                'recipeTitle': 'Pasta',
+                'copySenderId': otherUid,
+                'sharedByDisplayName': 'Anna',
+                'shareMessage': 'Prova',
+                'recipeCopy': {
+                  'ingredients': ['hemlig sås'],
+                },
+              },
+            },
+          ],
+        ),
+      ).exportSharedContent(userId);
+      final row = (result['shared_recipes_received'] as List).single as Map;
+      expect(row['data'], {
+        'recipeTitle': 'Pasta',
+        'copySenderId': otherUid,
+        'sharedByDisplayName': 'Anna',
+        'shareMessage': 'Prova',
+      });
+      expect(
+        result['data_minimisation'],
+        contains('The ingredients and steps of a recipe sent to you as a copy'),
+      );
+    });
+
     /// FAIL CLOSED, same rule as the conversations section: a row whose owner
     /// id is missing or of an unexpected type is treated as somebody else's.
     /// Passing it through would ship the URL while the section's

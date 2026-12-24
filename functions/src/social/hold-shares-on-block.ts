@@ -42,12 +42,13 @@ import { DocumentData, DocumentReference, DocumentSnapshot, FieldValue, Firestor
 import { Collections } from "../shared/collections";
 import { hashUid } from "../shared/hash-uid";
 import { endInvitationsBetween } from "../recipes/end-invitations-between";
+import { SHARE_SENDER_FIELDS, isRecipeCopy, shareSender } from "./share-sender";
 import { accountExists, isUsableUidSegment } from "./sync-block-mirror";
 
 export const SHARED_CONTENT = "shared_content";
 
 /**
- * Rows read per direction per event. Blocks are rare and two people rarely
+ * Rows read per direction and sender field per event. Blocks are rare and two people rarely
  * share hundreds of things, so the cap is a bound on hostile input, not on use.
  * Above it the pass works on the first rows and logs at ERROR; the blocker's
  * own app still hides the rest of what the blocked person shared.
@@ -114,7 +115,8 @@ function blockRefs(db: Db, a: string, b: string): [Ref, Ref] {
 }
 
 function recipeRefFor(db: Db, row: DocumentData): Ref | null {
-  if (row.contentType !== "recipe") return null;
+  // A copy opened no recipe, so there is none to close.
+  if (row.contentType !== "recipe" || isRecipeCopy(row)) return null;
   const owner = row.sharedByUserId;
   const recipeId = row.originalRecipeId;
   if (!isUsableUidSegment(owner) || !isUsableUidSegment(recipeId)) return null;
@@ -134,7 +136,7 @@ export async function holdRow(db: Db, rowRef: Ref, other: string): Promise<boole
     if (!data) return false;
     const recipients = Array.isArray(data.sharedToUserIds) ? data.sharedToUserIds : [];
     if (!recipients.includes(other)) return false;
-    const sharer = data.sharedByUserId;
+    const sharer = shareSender(data);
     if (!isUsableUidKey(sharer)) return false;
     const [ab, ba] = blockRefs(db, sharer, other);
     const blocks = [await tx.get(ab), await tx.get(ba)];
@@ -198,7 +200,7 @@ export async function releaseRow(db: Db, rowRef: Ref, other: string): Promise<bo
     if (!data) return false;
     const held = Array.isArray(data.blockHeldUserIds) ? data.blockHeldUserIds : [];
     if (!held.includes(other)) return false;
-    const sharer = data.sharedByUserId;
+    const sharer = shareSender(data);
     if (!isUsableUidKey(sharer)) return false;
     const [ab, ba] = blockRefs(db, sharer, other);
     const blocks = [await tx.get(ab), await tx.get(ba)];
@@ -251,20 +253,25 @@ async function rowsBetween(
   field: "sharedToUserIds" | "blockHeldUserIds",
   other: string,
 ): Promise<Ref[]> {
-  const snap = await db
-    .collection(SHARED_CONTENT)
-    .where("sharedByUserId", "==", sharer)
-    .where(field, "array-contains", other)
-    .limit(MAX_ROWS_PER_DIRECTION + 1)
-    .get();
-  if (snap.size > MAX_ROWS_PER_DIRECTION) {
-    logger.error("[block-shares] row cap exceeded; pass is partial", {
-      sharer_hash: hashUid(sharer),
-      field,
-      cap: MAX_ROWS_PER_DIRECTION,
-    });
+  const refs: Ref[] = [];
+  for (const senderField of SHARE_SENDER_FIELDS) {
+    const snap = await db
+      .collection(SHARED_CONTENT)
+      .where(senderField, "==", sharer)
+      .where(field, "array-contains", other)
+      .limit(MAX_ROWS_PER_DIRECTION + 1)
+      .get();
+    if (snap.size > MAX_ROWS_PER_DIRECTION) {
+      logger.error("[block-shares] row cap exceeded; pass is partial", {
+        sharer_hash: hashUid(sharer),
+        senderField,
+        field,
+        cap: MAX_ROWS_PER_DIRECTION,
+      });
+    }
+    refs.push(...snap.docs.slice(0, MAX_ROWS_PER_DIRECTION).map((d) => d.ref as Ref));
   }
-  return snap.docs.slice(0, MAX_ROWS_PER_DIRECTION).map((d) => d.ref as Ref);
+  return refs;
 }
 
 /** Hides what [a] and [b] shared with each other, both directions. */
@@ -369,7 +376,7 @@ export async function handleBlockEvent(
   return { kind: "released", count };
 }
 
-/** Two directions of at most `MAX_ROWS_PER_DIRECTION` sequential transactions. */
+/** Two directions and two sender fields of at most `MAX_ROWS_PER_DIRECTION` sequential transactions. */
 export const HOLD_TIMEOUT_SECONDS = 300;
 
 export const holdSharesOnBlock = onDocumentWritten(

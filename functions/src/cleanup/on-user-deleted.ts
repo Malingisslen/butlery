@@ -28,6 +28,7 @@ import { eraseSeatedBy } from "../account/cascade/chat-group-seats";
 import { collectFriendIds, eraseFriendships } from "../account/cascade/friendships";
 import { scrubIngredientChangeRequestAuthors } from "../account/cascade/ingredient-change-requests";
 import { cascadeArrayRemove, commitInChunks } from "../shared/batch-update";
+import { SHARE_SENDER_FIELDS } from "../social/share-sender";
 import {
   stageCascadeAuditEntry,
   writeCascadeAuditEntry,
@@ -312,15 +313,11 @@ export async function tombstoneSharedByDisplayNameWithDb(
   database: Firestore,
   userId: string
 ): Promise<number> {
-  const snapshot = await database
-    .collection("shared_content")
-    .where("sharedByUserId", "==", userId)
-    .get();
-
-  if (snapshot.empty) return 0;
+  const snapshots = await Promise.all(SHARE_SENDER_FIELDS.map((field) =>
+    database.collection("shared_content").where(field, "==", userId).get()));
 
   // Pre-filter already-tombstoned docs so the queued count reflects real work.
-  const docsToUpdate = snapshot.docs.filter((doc) => {
+  const docsToUpdate = snapshots.flatMap((snapshot) => snapshot.docs).filter((doc) => {
     const data = doc.data();
     const displayNameAlreadyTombstoned =
       data.sharedByDisplayName === SHARED_BY_DISPLAY_NAME_TOMBSTONE;

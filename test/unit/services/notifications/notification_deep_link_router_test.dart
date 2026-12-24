@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/services/unified/modules/social_recipe/opened_copy.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/recipe_detail_route_args.dart';
 import 'package:butlery/models/menu/weekly_menu_launch.dart';
@@ -31,6 +32,7 @@ import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/notifications/notification_deep_link_router.dart';
 import 'package:butlery/services/notifications/notification_types.dart';
 
+import '../../../test_support/sent_recipe_copy.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 
 class _FakeAnalyticsRepository extends Fake implements AnalyticsRepository {
@@ -237,6 +239,66 @@ void main() {
         expect(nav.calls.single.route, Routes.home);
       },
     );
+
+    group('a copy somebody sent (BUT-2660)', () {
+      const tapped = {'id': 'rc_1', 'notificationType': 'recipe_shared'};
+      final asked = <String>[];
+      OpenedCopy? opened;
+
+      setUp(() {
+        asked.clear();
+        opened = null;
+        router = NotificationDeepLinkRouter(
+          navigatorResolver: () => nav,
+          analyticsResolver: () => analytics,
+          currentUserId: () => signedIn,
+          fetchRecipe: (id) => fetchRecipe(id),
+          fetchShareRequest: (id) => fetchShareRequest(id),
+          fetchSentCopy: (id) async {
+            asked.add(id);
+            return opened;
+          },
+        );
+      });
+
+      Map<String, dynamic> args() =>
+          nav.calls.single.arguments! as Map<String, dynamic>;
+
+      test('opens the copy, without looking for a recipe', () async {
+        final shared = sentCopy();
+        opened = OpenedCopy(shared.sentCopy!, received: shared);
+        router.handle('/recipe', tapped);
+        await drain();
+        expect(nav.calls.single.route, Routes.recipeDetail);
+        expect(args()['receivedCopy'], same(shared));
+        expect(fetchedIds, isEmpty);
+      });
+
+      test('opens the recipe it became when it is already saved', () async {
+        opened = OpenedCopy(RecipeFactory.build(id: 'mine'));
+        router.handle('/recipe', tapped);
+        await drain();
+        expect((args()['recipe'] as Recipe).id, 'mine');
+        expect(args().containsKey('receivedCopy'), isFalse);
+      });
+
+      test('a notice about an older share opens its recipe', () async {
+        router.handle('/recipe', tapped);
+        await drain();
+        expect(fetchedIds, ['rc_1']);
+        expect((args()['recipe'] as Recipe).id, 'rc_1');
+      });
+
+      test('no other notice asks for a copy', () async {
+        router.handle('/recipe', {'id': 'r1', 'notificationType': 'share'});
+        router.handle('/comment_thread', {
+          'id': 'r1',
+          'notificationType': 'recipe_comment',
+        });
+        await drain();
+        expect(asked, isEmpty);
+      });
+    });
 
     group('a request to share a recipe', () {
       const tapped = {'id': 'r1', 'notificationType': 'recipe_share_request'};

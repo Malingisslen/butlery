@@ -12005,3 +12005,11 @@ only search does. Fixed in the review with a widget test that reddens without th
 `watchSent` pins `ownerId` and `fromUserId`, the fields the list rules gate on, and a group's rows
 have no `fromUserId`; the mapper drops a seat's `viaGroupId`; `IncomingInvitations` keys its shared
 listener on uid. No new principle: "every direct-fetch consumer also filters it" covers it.
+
+## 2026-12-24 - BUT-2660 slice 12, recipe copies: predictable id as an existence oracle
+
+`shareRecipeCopies` hides from the sender who was left out (minor, blocked, not accepted): no
+`sharedByUserId`, numbers only. But the row id is `rc_` + sha256 of sender, recipe, recipient, message
+and content, all known to the sender, and `shared_content` create did not constrain `contentId`.
+Emulator probe on the staged rules: a sender's stamped create was DENIED at an id holding a copy and
+ALLOWED at an id holding none. Filed High; proposed `!contentId.matches('^rc_.*')` in the create limb.

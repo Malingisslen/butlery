@@ -54,6 +54,25 @@ class SendRecipeInvitationsResult {
   final Map<String, RecipeInviteGroupCount> groups;
 }
 
+/// How many a shared copy reached. The server never says who, or that somebody
+/// was left out.
+class RecipeCopiesResult {
+  const RecipeCopiesResult({this.people = 0, this.groups = const {}});
+
+  /// Of those picked by name.
+  final int people;
+
+  /// Group id to how many it reached who were not picked by name.
+  final Map<String, int> groups;
+
+  int get reached => groups.values.fold(people, (sum, count) => sum + count);
+
+  RecipeCopiesResult operator +(RecipeCopiesResult other) => RecipeCopiesResult(
+    people: people + other.people,
+    groups: {...groups, ...other.groups},
+  );
+}
+
 class AcceptedRecipeInvitation {
   const AcceptedRecipeInvitation({
     required this.copyId,
@@ -98,6 +117,15 @@ abstract class InvitedRecipeRepository {
   });
 
   Future<AcceptedRecipeInvitation> accept(String invitationId);
+
+  /// Gives each of them a copy of the recipe as it is now, one that does not
+  /// follow later changes. The server also sends the notice.
+  Future<RecipeCopiesResult> shareCopies({
+    required String recipeId,
+    List<String> userIds,
+    List<RecipeInviteGroup> groups,
+    String? message,
+  });
 
   /// Says no. Needs a connection, since the server's own time is what the 30
   /// days a no is remembered count from. Throws `ResourceNotFoundException`

@@ -17411,6 +17411,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeSuggestionNotThere => 'Finns inte i receptet';
 
   @override
+  String get moderatorEvidenceHeadings => 'Rubriker';
+
+  @override
   String get moderatorEvidenceTagsAdded => 'Föreslagna taggar';
 
   @override
@@ -25893,6 +25896,12 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get recipeShareGroupNoteCopy =>
       'Alla i gruppen får receptet, även de du inte är vän med, utom tonåringar du inte är vän med. Ett meddelande når bara dina vänner.';
+
+  @override
+  String get recipeCopyNobody => 'Kopian gick inte fram till någon.';
+
+  @override
+  String get recipeReceivedCopySaved => 'Receptet är sparat bland dina egna.';
 
   @override
   String get recipeShareCopyAction => 'Dela kopia';

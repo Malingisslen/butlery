@@ -96,7 +96,7 @@ const COVERAGE: Record<string, Coverage[]> = {
   shared_content: [
     { client: "shared_content" },
     { client: "shared_lists_left" },
-    { residue: ["shares_sent", "share_memberships", "share_engagements"] },
+    { residue: ["shares_sent", "recipe_copies_sent", "share_memberships", "share_engagements"] },
     { residue: ["legacy_shared_with"] },
   ],
   comments_ratings: [

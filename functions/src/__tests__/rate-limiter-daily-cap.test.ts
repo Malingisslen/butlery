@@ -382,6 +382,16 @@ const cases: UnitCase[] = [
       );
     },
   },
+  {
+    name: "RATE_LIMIT_CONFIGS: shareRecipeCopies daily cap is 100",
+    fn: async () => {
+      assertEqual(
+        RATE_LIMIT_CONFIGS.shareRecipeCopies.dailyLimit,
+        100,
+        "shareRecipeCopies.dailyLimit"
+      );
+    },
+  },
   // BUT-2089. One call writes up to 50 list invitations.
   {
     name: "RATE_LIMIT_CONFIGS: sendListInvitations daily cap is 50",
@@ -575,6 +585,7 @@ const cases: UnitCase[] = [
         "sendGroupInvitations",
         "sendListInvitations",
         "sendRecipeInvitations",
+        "shareRecipeCopies",
         "findUserByEmail",
         "setHouseholdRecipeShare",
         "mergeOwnPantryIntoHousehold",

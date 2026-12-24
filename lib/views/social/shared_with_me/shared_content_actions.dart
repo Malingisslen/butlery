@@ -16,6 +16,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/services/messaging_service.dart';
 import 'package:butlery/views/messaging/chat_view/chat_view_facade.dart';
+import 'package:butlery/widgets/recipe/received_copy_flow.dart';
 
 /// SharedContentActions - Action methods for shared content
 /// Handles import, dismiss, and other actions for shared content.
@@ -31,6 +32,7 @@ class SharedContentActions {
   }) async {
     final recipeViewModel = viewModel.recipeViewModel;
     if (!isRead) recipeViewModel.markAsViewed(sharedRecipe);
+    if (await openReceivedCopy(context, sharedRecipe)) return;
     final recipe = await recipeViewModel.loadFullRecipe(sharedRecipe);
     if (!context.mounted) return;
     await Navigator.pushNamed(context, Routes.recipeDetail, arguments: recipe);

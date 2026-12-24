@@ -232,6 +232,8 @@ export { sendListInvitations } from "./social/send-list-invitations";
 export { acceptListInvitation } from "./social/accept-list-invitation";
 // Invitations to a recipe: the invited person reads a server-kept copy.
 export { sendRecipeInvitations } from "./social/send-recipe-invitations";
+// "Dela en kopia": each recipient gets a frozen copy of their own to save.
+export { shareRecipeCopies } from "./social/share-recipe-copies";
 export { acceptRecipeInvitation } from "./social/accept-recipe-invitation";
 export { endRecipeInvitation } from "./social/end-recipe-invitation";
 // A suggested change to such a recipe: who is told, and when its photos go.

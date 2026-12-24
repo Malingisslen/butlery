@@ -6535,3 +6535,10 @@ Rebuilt every mutant on the round-2 rules bytes (each splice asserted to match e
 - m10 drop household create `!('review' in …)`: 32/33, killed by the review-create test.
 The emulator printed "maximum of 1000 expressions" for L2016 (member limb) on most denies, beside "false" for the same line. Each conjunct mutant still flipped its own deny, so those denies are decided by the conjunct and not by the budget (probing chapter, BUT-2115 principle).
 Writer check: the teen write (`firebase_week_review_repository.dart` `_revision`) sends `updatedAt: FieldValue.serverTimestamp()`. `weeklyMenuPlanToFirestore` writes `review`/`cooked` only when the plan carries them, and `copyWith`/`nextRevision` keep `weekStartDate`, so a copy to another week does not carry them into a create.
+
+## 2026-12-24 — BUT-2660 slice 12, `shared_content` recipe copies (`rc_` ids)
+Suite `shared-content-block-rules` 37/37. Mutants applied in memory (a `node -r` preload that patches `readFileSync` for `firestore.rules`, so neither the rules nor the suite is touched):
+- drop the `rc_` reservation: 36/37, kills "the sender cannot create at a copy's id". Widen it to `rc.*`: 36/37, kills the same test through its `rcx_` allow.
+- drop the copy-row `hasOnly` arm: kills "the recipient changes nothing on it". Drop `copySenderId` or `recipeCopy` from the create deny-list, or `copySenderId` from `cannotModify`: each kills "a client cannot make one".
+- let `copySenderId` into `get` or `list`: 35/37 each.
+- drop `recipeCopy` from `cannotModify`: 37/37, survived. On a copy the `hasOnly` arm masks it, and no test has a sharer add it to an own row.

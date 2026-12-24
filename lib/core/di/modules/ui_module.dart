@@ -34,6 +34,7 @@ import 'package:butlery/viewmodels/archive_import_viewmodel.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_content_coordinator_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_menu_viewmodel.dart';
+import 'package:butlery/viewmodels/shared_content/shared_recipe_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/viewmodels/collaborative_status_viewmodel.dart';
@@ -142,6 +143,7 @@ class UIModule implements DIModule {
     ActivityFeedViewModel,
     SharedContentCoordinatorViewModel,
     SharedMenuViewModel,
+    SharedRecipeViewModel,
     CreateGroupViewModel,
     GroupInvitationsViewModel,
     ListInvitationsViewModel,
@@ -357,6 +359,11 @@ class UIModule implements DIModule {
         () => SharedContentCoordinatorViewModel(
           // ViewModels created internally if not provided
         ),
+      );
+
+      // The group page and a received copy each open one share on their own.
+      container.registerFactory<SharedRecipeViewModel>(
+        () => SharedRecipeViewModel(),
       );
 
       // Shared Menu ViewModel - Week 2 Task 1 Completion

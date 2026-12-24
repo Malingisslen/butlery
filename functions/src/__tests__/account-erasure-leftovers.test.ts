@@ -64,6 +64,30 @@ function names(db: FakeFirestore, docPath: string): boolean {
 }
 
 /**
+ * What someone else shared with the erased user: a copy made for them alone
+ * goes whole, while a share others also read stays, without them.
+ */
+async function scenario_receivedCopyGoesAndSharedRowStays(): Promise<void> {
+  const db = new FakeFirestore();
+  db.set("shared_content/rc_copy", { copySenderId: OTHER, sharedToUserIds: [UID] });
+  db.set(`shared_content/rc_copy/members/${UID}`, { userId: UID });
+  db.set("shared_content/share", { sharedByUserId: OTHER, sharedToUserIds: [UID, THIRD] });
+  db.set("shared_content/share/members/third", { userId: THIRD });
+
+  check("shares from others: the step succeeds", await removeFromSharedContent(asDb(db), UID));
+  check(
+    "a copy sent to the user goes whole",
+    !db.has("shared_content/rc_copy") && !db.has(`shared_content/rc_copy/members/${UID}`),
+  );
+  check(
+    "a share others read stays, without the user",
+    JSON.stringify(db.get("shared_content/share")?.sharedToUserIds) === JSON.stringify([THIRD]) &&
+      db.has("shared_content/share/members/third"),
+    JSON.stringify(db.get("shared_content/share")),
+  );
+}
+
+/**
  * One rewrite per step fails. The step must report it and leave the row naming
  * the user, and a second run must finish it.
  */
@@ -470,6 +494,7 @@ function scenario_noSilentChunkInTheCascade(): void {
 }
 
 async function main(): Promise<void> {
+  await scenario_receivedCopyGoesAndSharedRowStays();
   await scenario_everyRewriteStepReportsAFailure();
   await scenario_failedVoteKeepsTheRosterEntry();
   await scenario_keptReportsSurviveAFailure();

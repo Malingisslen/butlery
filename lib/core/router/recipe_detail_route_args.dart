@@ -1,5 +1,6 @@
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/shared_recipe.dart';
 import 'package:butlery/models/social_request.dart';
 
 /// The decoded `settings.arguments` for `Routes.recipeDetail`.
@@ -26,6 +27,7 @@ class RecipeDetailRouteArgs {
     this.householdRecipe = false,
     this.householdOwnerName,
     this.weekVariants,
+    this.receivedCopy,
   });
 
   final Recipe? recipe;
@@ -55,6 +57,10 @@ class RecipeDetailRouteArgs {
   /// empty one, when it was, and the view then reads the recipe only with
   /// these choices.
   final List<EntryVariant>? weekVariants;
+
+  /// The share [recipe] was read from, when it is a copy somebody sent that
+  /// is not saved yet (BUT-2660). The view is then read-only.
+  final SharedRecipe? receivedCopy;
 }
 
 /// A bare id String decodes to a null [RecipeDetailRouteArgs.recipe], which is
@@ -79,6 +85,7 @@ RecipeDetailRouteArgs decodeRecipeDetailRouteArgs(Object? arguments) {
       weekVariants: (arguments['weekVariants'] as List?)
           ?.whereType<EntryVariant>()
           .toList(growable: false),
+      receivedCopy: arguments['receivedCopy'] as SharedRecipe?,
     );
   }
   return const RecipeDetailRouteArgs();

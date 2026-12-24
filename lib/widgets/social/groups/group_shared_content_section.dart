@@ -11,6 +11,7 @@ import 'package:butlery/viewmodels/shared_content/shared_menu_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/views/veckomeny_view.dart';
+import 'package:butlery/widgets/recipe/received_copy_flow.dart';
 import 'package:butlery/widgets/social/groups/shared_content_card.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
@@ -159,10 +160,12 @@ class _GroupSharedContentSectionState extends State<GroupSharedContentSection> {
       }
 
       if (!mounted) return;
+      if (await openReceivedCopy(context, sharedRecipe)) return;
+      final recipe = await sharedRecipeViewModel.loadFullRecipe(sharedRecipe);
+      if (!mounted) return;
       await Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (context) =>
-              RecipeDetailView(recipe: sharedRecipe.contentSnapshot),
+          builder: (context) => RecipeDetailView(recipe: recipe),
         ),
       );
     } catch (e) {

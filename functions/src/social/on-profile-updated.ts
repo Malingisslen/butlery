@@ -31,6 +31,7 @@ import {
   batchUpdateRefs,
 } from "../shared/batch-update";
 import { Collections } from "../shared/collections";
+import { SHARE_SENDER_FIELDS } from "./share-sender";
 
 const getDb = () => getFirestore();
 
@@ -155,13 +156,15 @@ export async function propagateProfileUpdate(
       );
     }
 
-    steps.push(
-      batchUpdateQueryPaginated(
-        db.collection(Collections.sharedContent).where("sharedByUserId", "==", userId),
-        { sharedByDisplayName: newName },
-        db
-      ).catch((e) => { logger.error(`Failed to update ${Collections.sharedContent} for ${userHash}`, e); return 0; })
-    );
+    for (const field of SHARE_SENDER_FIELDS) {
+      steps.push(
+        batchUpdateQueryPaginated(
+          db.collection(Collections.sharedContent).where(field, "==", userId),
+          { sharedByDisplayName: newName },
+          db
+        ).catch((e) => { logger.error(`Failed to update ${Collections.sharedContent} for ${userHash}`, e); return 0; })
+      );
+    }
 
     // Shared shopping lists — owner + last-activity denorm names. A real
     // top-level collection with unbounded fan-out (the user can be a member of

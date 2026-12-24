@@ -175,16 +175,10 @@ class FirebaseInvitedRecipeRepository extends BaseFirebaseRepository<Recipe>
     String? message,
   }) async {
     _requireOn();
-    final answer = await _call('sendRecipeInvitations', {
-      'recipeId': recipeId,
-      'userIds': userIds,
-      if (groups.isNotEmpty)
-        'groups': [
-          for (final group in groups)
-            {'ownerId': group.ownerId, 'groupId': group.groupId},
-        ],
-      'message': ?message,
-    });
+    final answer = await _call(
+      'sendRecipeInvitations',
+      _recipients(recipeId, userIds, groups, message),
+    );
     final sent = (answer['sent'] as List?) ?? const [];
     final skipped = (answer['skipped'] as List?) ?? const [];
     final counts = (answer['groups'] as List?) ?? const [];
@@ -209,6 +203,49 @@ class FirebaseInvitedRecipeRepository extends BaseFirebaseRepository<Recipe>
       },
     );
   }
+
+  @override
+  Future<RecipeCopiesResult> shareCopies({
+    required String recipeId,
+    List<String> userIds = const [],
+    List<RecipeInviteGroup> groups = const [],
+    String? message,
+  }) async {
+    _requireOn();
+    final answer = await _call(
+      'shareRecipeCopies',
+      _recipients(recipeId, userIds, groups, message),
+      timeout: _copiesTimeout,
+    );
+    return RecipeCopiesResult(
+      people: (answer['people'] as num).toInt(),
+      groups: {
+        for (final entry
+            in ((answer['groups'] as List?) ?? const []).cast<Map>())
+          entry['groupId'] as String: (entry['reached'] as num).toInt(),
+      },
+    );
+  }
+
+  /// The server's own limit (`share-recipe-copies.ts`): one call may write
+  /// hundreds of copies, and giving up earlier would call a sent copy failed.
+  static const _copiesTimeout = Duration(seconds: 300);
+
+  static Map<String, dynamic> _recipients(
+    String recipeId,
+    List<String> userIds,
+    List<RecipeInviteGroup> groups,
+    String? message,
+  ) => {
+    'recipeId': recipeId,
+    'userIds': userIds,
+    if (groups.isNotEmpty)
+      'groups': [
+        for (final group in groups)
+          {'ownerId': group.ownerId, 'groupId': group.groupId},
+      ],
+    'message': ?message,
+  };
 
   static RecipeInviteSkipReason _skipReasonOf(Object? raw) => switch (raw) {
     'self' => RecipeInviteSkipReason.self,
@@ -338,11 +375,17 @@ class FirebaseInvitedRecipeRepository extends BaseFirebaseRepository<Recipe>
 
   Future<Map<String, dynamic>> _call(
     String name,
-    Map<String, dynamic> input,
-  ) async {
+    Map<String, dynamic> input, {
+    Duration? timeout,
+  }) async {
     requireCurrentUserId();
     final result = await _functions
-        .httpsCallable(name)
+        .httpsCallable(
+          name,
+          options: timeout == null
+              ? null
+              : HttpsCallableOptions(timeout: timeout),
+        )
         .call<Map<String, dynamic>>(input);
     return result.data;
   }
