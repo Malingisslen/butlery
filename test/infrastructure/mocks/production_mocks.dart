@@ -2390,16 +2390,12 @@ class FakeSocialRecipeOperations extends Fake
   @override
   Future<List<Recipe>> getSharedWithMe({
     int limit = 50,
-    List<String>? categoryFilter,
-    String? searchQuery,
   }) async => [];
 
   @override
   Future<List<Recipe>> getSharedByMe({
     int limit = 50,
     bool includeEmpty = false,
-    List<String>? categoryFilter,
-    String? searchQuery,
   }) async => [];
 
   @override

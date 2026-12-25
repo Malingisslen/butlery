@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkLedger, parseLedger } from './check_loften.mjs';
+import { checkChange, checkLedger, parseLedger } from './check_loften.mjs';
 
 const ok = '| X-01 | Löfte | plan.md | BYGGT | lib/a.dart |\n';
 
@@ -53,4 +53,23 @@ test('an unbaselined error fails', () => {
 test('a stale baseline entry fails', () => {
   const good = '| X-01 | L | s | SKIPPAD | Malin 2026-12-20 |\n';
   assert.match(checkRepo(fixture(good, [entry])).errors[0], /delete the entry/);
+});
+
+const row = (status, evidence = 'lib/a.dart') => ({ 'docs/loften/x.md': `| X-01 | Löfte | plan.md | ${status} | ${evidence} |\n` });
+const change = (over) => checkChange({ before: row('DELVIS'), after: row('DELVIS'), changed: ['lib/a.dart'], text: 'feat: X-01', tracked: new Set(['a.dart']), ...over });
+
+test('an open row named by a code change must be updated', () => {
+  assert.match(change({})[0], /X-01: named by this change/);
+});
+test('an updated, excused, finished or unnamed row passes, and so does a change without code', () => {
+  assert.deepEqual(change({ after: row('BYGGT') }), []);
+  assert.deepEqual(change({ text: 'feat: X-01\nLoften-unchanged: X-01 waits for a phone' }), []);
+  assert.deepEqual(change({ before: row('BYGGT'), after: row('BYGGT') }), []);
+  assert.deepEqual(change({ text: 'feat: something else' }), []);
+  assert.deepEqual(change({ changed: ['docs/a.md'] }), []);
+});
+test('a newly built row needs proof that can be checked', () => {
+  assert.match(change({ after: row('BYGGT', 'det är klart') })[0], /newly BYGGT/);
+  assert.match(change({ after: row('BYGGT', 'lib/borta.dart') })[0], /newly BYGGT/);
+  assert.deepEqual(change({ after: row('BYGGT', 'körning 123') }), []);
 });

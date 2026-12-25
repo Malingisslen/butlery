@@ -1098,24 +1098,7 @@ class ContentModule implements DIModule {
         services['InstagramPipeline'] = container<InstagramPipeline>();
       }
 
-      // Perform health checks on services that support it
-      for (final entry in services.entries) {
-        final service = entry.value;
-
-        if (service is HealthCheckable) {
-          final isHealthy = await service.healthCheck();
-          if (!isHealthy) {
-            return false;
-          }
-        }
-
-        // Basic validation - service is not null
-        if (service == null) {
-          return false;
-        }
-      }
-
-      return true;
+      return await areServicesHealthy(services);
     } catch (e) {
       return false;
     }

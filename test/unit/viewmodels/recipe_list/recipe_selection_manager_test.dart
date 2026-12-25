@@ -101,6 +101,14 @@ void main() {
       expect(manager.selectedCount, 3);
       expect(notifyCount, 1);
     });
+
+    test('from cold ticks without entering selection mode', () {
+      manager.selectAll(['recipe-1', 'recipe-2']);
+
+      expect(manager.selectedIds, {'recipe-1', 'recipe-2'});
+      expect(manager.isSelectionMode, false);
+      expect(notifyCount, 1);
+    });
   });
 
   group('RecipeSelectionManager - clearSelection', () {

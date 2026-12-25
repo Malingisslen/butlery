@@ -293,28 +293,6 @@ void main() {
         expect(recipes.length, equals(1)); // Only collab_1 where user is owner
         expect(recipes[0].id, equals('collab_1'));
       });
-
-      test('should filter shared recipes by category', () async {
-        // Act
-        final recipes = await discoveryService.getSharedWithMe(
-          categoryFilter: ['category_2'],
-        );
-
-        // Assert
-        expect(recipes.length, equals(1));
-        expect(recipes[0].id, equals('collab_2'));
-      });
-
-      test('should search shared recipes by owner name', () async {
-        // Act
-        final recipes = await discoveryService.getSharedWithMe(
-          searchQuery: 'Other User',
-        );
-
-        // Assert
-        expect(recipes.length, equals(1));
-        expect(recipes[0].id, equals('collab_2'));
-      });
     });
 
     group('Recommendation Engine Tests', () {
