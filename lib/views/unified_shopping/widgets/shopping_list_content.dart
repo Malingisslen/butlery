@@ -15,6 +15,7 @@ import 'package:butlery/widgets/common/list/section_band.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_item_tiles.dart';
 import 'package:butlery/views/unified_shopping/widgets/category_picker_sheet.dart';
+import 'package:butlery/views/unified_shopping/widgets/have_at_home_action.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/shopping/shopping_dietary_hints_scope.dart';
 import 'package:butlery/widgets/shopping/shopping_from_recipe.dart';
@@ -430,7 +431,19 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
       visualIndex: visualIndex,
       showBoughtBy: widget.viewModel.activeList?.isHousehold == true,
       claim: _claimFor(context, item),
+      onHaveAtHome: _haveAtHomeFor(context, item),
     );
+  }
+
+  Future<void> Function()? _haveAtHomeFor(
+    BuildContext context,
+    UnifiedShoppingItem item,
+  ) {
+    final viewModel = widget.viewModel;
+    final list = viewModel.activeList;
+    if (list == null || !viewModel.canMarkAtHome(list)) return null;
+    // The row leaves the list, so the snackbar is captured from the list.
+    return () => markRowAtHome(this.context, viewModel, item, list.id);
   }
 
   ShoppingRowClaim? _claimFor(BuildContext context, UnifiedShoppingItem item) {

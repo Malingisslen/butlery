@@ -16157,11 +16157,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String shoppingMergePantryCovered(String names) {
-    return 'Finns hemma i tillräcklig mängd: $names';
-  }
-
-  @override
   String get shoppingMergePantryUnavailable =>
       'Skafferiet gick inte att läsa, så listan görs utan skafferiavdrag.';
 
@@ -16272,9 +16267,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get shoppingMergeUndoFailedKept => 'Varorna finns kvar i listan.';
-
-  @override
-  String get shoppingMergeMarkMaybeHome => 'Kanske hemma';
 
   @override
   String shoppingRowInsteadOf(String original) {
@@ -17045,9 +17037,6 @@ class AppLocalizationsSv extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get pantryItemAmountUnknown => 'har hemma';
 
   @override
   String get pantryStapleTitle => 'Finns alltid hemma';
@@ -26494,5 +26483,73 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String a11yNutritionFact(String basis) {
     return 'Näringsvärden, $basis';
+  }
+
+  @override
+  String a11yShoppingHaveAtHome(String name) {
+    return '$name finns hemma';
+  }
+
+  @override
+  String shoppingNowInPantry(String name) {
+    return '$name finns i skafferiet';
+  }
+
+  @override
+  String shoppingNowInHouseholdPantry(String name) {
+    return '$name finns i hushållets skafferi';
+  }
+
+  @override
+  String shoppingHaveAtHomeUndoChanged(String name) {
+    return '$name är tillbaka på listan, men någon annan har redan ändrat skafferiet.';
+  }
+
+  @override
+  String shoppingHaveAtHomeUndoFailed(String name) {
+    return 'Kunde inte ångra allt för $name. Titta på listan och i skafferiet.';
+  }
+
+  @override
+  String shoppingHaveAtHomeFailed(String name) {
+    return 'Kunde inte spara att $name finns hemma.';
+  }
+
+  @override
+  String get shoppingMergeAtHomeHeading => 'Finns hemma';
+
+  @override
+  String a11yShoppingMergeRanOut(String name) {
+    return 'Slut, $name';
+  }
+
+  @override
+  String a11yShoppingMergeHaveAtHome(String name) {
+    return 'Har hemma, $name';
+  }
+
+  @override
+  String get shoppingMergeRanOut => 'Slut';
+
+  @override
+  String get shoppingMergeHaveAtHome => 'Har hemma';
+
+  @override
+  String get shoppingMergeGoesOnList => 'Hamnar på listan';
+
+  @override
+  String get shoppingMergeBoughtToday => 'Tillagd i dag';
+
+  @override
+  String get shoppingMergeBoughtYesterday => 'Tillagd i går';
+
+  @override
+  String shoppingMergeBoughtOn(String day) {
+    return 'Tillagd i ${day}s';
+  }
+
+  @override
+  String shoppingMergePantryCovered(String names) {
+    return 'Finns hemma i tillräcklig mängd: $names';
   }
 }

@@ -59,6 +59,7 @@ Future<void> _pumpContent(WidgetTester tester, UnifiedShoppingList list) async {
   when(() => vm.totalItems).thenReturn(list.items.length);
   when(() => vm.categoryOrder).thenReturn(['Mejeri']);
   when(() => vm.canEditActiveList).thenReturn(true);
+  when(() => vm.canMarkAtHome(list)).thenReturn(true);
   await tester.pumpWidget(
     createLocalizedTestApp(
       child: Builder(

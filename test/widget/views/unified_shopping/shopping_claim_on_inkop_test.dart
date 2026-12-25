@@ -47,6 +47,9 @@ _MockVm _vm(UnifiedShoppingList list, {bool canEdit = true}) {
   when(() => vm.categoryOrder).thenReturn(['Mejeri']);
   when(() => vm.canEditActiveList).thenReturn(canEdit);
   when(() => vm.currentUserId).thenReturn('me');
+  when(
+    () => vm.canMarkAtHome(list),
+  ).thenReturn(!list.isCollaborative && canEdit);
   return vm;
 }
 
@@ -233,6 +236,7 @@ void main() {
     ]);
     when(() => vm.activeList).thenReturn(taken);
     when(() => vm.items).thenReturn(taken.items);
+    when(() => vm.canMarkAtHome(taken)).thenReturn(false);
     rebuild(() {});
     await tester.pump();
 

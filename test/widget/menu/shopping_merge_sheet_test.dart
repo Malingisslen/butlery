@@ -243,17 +243,89 @@ void main() {
     expect(harness.closed, isFalse);
     expect(find.byKey(ShoppingMergeSheet.confirmKey), findsOneWidget);
   });
-  testWidgets('what is at home in full is named under the pantry switch', (
+  testWidgets('what is at home is listed with why it was left off', (
     tester,
   ) async {
     await _open(tester, pantry: MenuShoppingPantry.read([_pasta]));
-    await tester.tap(find.byKey(ShoppingMergeSheet.detailsToggleKey));
-    await tester.pumpAndSettle();
 
+    final card = find.byKey(ShoppingMergeSheet.coveredKey);
     expect(
-      find.text('Finns hemma i tillräcklig mängd: pasta'),
+      find.descendant(of: card, matching: find.text('pasta')),
       findsOneWidget,
     );
+    expect(
+      find.descendant(of: card, matching: find.text('1 kg · Skafferi')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+    'Slut puts the row on the list and Har hemma takes it off again',
+    (
+      tester,
+    ) async {
+      final harness = await _open(
+        tester,
+        pantry: MenuShoppingPantry.read([_pasta]),
+      );
+      expect(_hero('Lägg till 2 varor'), findsOneWidget);
+
+      await tester.tap(find.byKey(ShoppingMergeSheet.ranOutKey('pasta')));
+      await tester.pumpAndSettle();
+      expect(_hero('Lägg till 3 varor'), findsOneWidget);
+      expect(find.text('Hamnar på listan'), findsOneWidget);
+
+      await tester.tap(find.byKey(ShoppingMergeSheet.ranOutKey('pasta')));
+      await tester.pumpAndSettle();
+      expect(_hero('Lägg till 2 varor'), findsOneWidget);
+      expect(find.text('Hamnar på listan'), findsNothing);
+
+      await tester.tap(find.byKey(ShoppingMergeSheet.ranOutKey('pasta')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ShoppingMergeSheet.confirmKey));
+      await tester.pumpAndSettle();
+      expect(
+        [for (final item in harness.result!.merge.usedUp) item.id],
+        ['p1'],
+      );
+    },
+  );
+
+  testWidgets('a screen reader hears which row Slut and Har hemma answer for', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    try {
+      await _open(tester, pantry: MenuShoppingPantry.read([_pasta]));
+
+      final ranOut = find.bySemanticsLabel('Slut, pasta');
+      expect(
+        tester.getSemantics(ranOut),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+
+      tester.semantics.tap(find.semantics.byLabel('Slut, pasta'));
+      await tester.pumpAndSettle();
+
+      expect(_hero('Lägg till 3 varor'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Har hemma, pasta')),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      expect(find.bySemanticsLabel('Slut, pasta'), findsNothing);
+    } finally {
+      handle.dispose();
+    }
+  });
+
+  testWidgets('a staple is at home with no Slut', (tester) async {
+    await _open(
+      tester,
+      pantry: MenuShoppingPantry.read([_pasta.copyWith(isStaple: true)]),
+    );
+
+    expect(find.byKey(ShoppingMergeSheet.coveredKey), findsOneWidget);
+    expect(find.byKey(ShoppingMergeSheet.ranOutKey('pasta')), findsNothing);
   });
 
   testWidgets('an unreadable pantry is said, with Försök igen that reads it '

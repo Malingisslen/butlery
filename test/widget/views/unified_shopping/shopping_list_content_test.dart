@@ -157,6 +157,7 @@ void main() {
       ).thenReturn(ShoppingCategory.defaultStoreOrder);
       when(() => vm.boughtItems).thenReturn(0);
       when(() => vm.canEditActiveList).thenReturn(true);
+      when(() => vm.canMarkAtHome(list)).thenReturn(true);
       when(
         () => vm.moveItemToCategory(
           any(),
@@ -377,16 +378,16 @@ void main() {
     }) async {
       SharedPreferences.setMockInitialValues({});
       final vm = _MockVm();
+      final list = ShoppingListFactory.build(
+        id: 'list',
+        items: [butter],
+        createdAt: butter.addedAt,
+        updatedAt: butter.addedAt,
+      );
       when(() => vm.isLoading).thenReturn(false);
       when(() => vm.hasError).thenReturn(false);
-      when(() => vm.activeList).thenReturn(
-        ShoppingListFactory.build(
-          id: 'list',
-          items: [butter],
-          createdAt: butter.addedAt,
-          updatedAt: butter.addedAt,
-        ),
-      );
+      when(() => vm.activeList).thenReturn(list);
+      when(() => vm.canMarkAtHome(list)).thenReturn(true);
       when(() => vm.hasItems).thenReturn(true);
       when(() => vm.items).thenReturn([butter]);
       when(

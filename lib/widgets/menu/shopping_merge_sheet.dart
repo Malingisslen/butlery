@@ -4,6 +4,11 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/services/pantry/food_keeping.dart';
+import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
@@ -113,6 +118,10 @@ class ShoppingMergeSheet extends StatefulWidget {
     'shopping-merge-updates-list',
   );
 
+  /// "Slut" or "Har hemma" on one row at home.
+  static Key ranOutKey(String name) =>
+      ValueKey<String>('shopping-merge-ran-out-$name');
+
   static const Key targetKey = ValueKey<String>('shopping-merge-target');
 
   /// One list in the list picker; null is the week's list.
@@ -137,6 +146,9 @@ class _ShoppingMergeSheetState extends State<ShoppingMergeSheet> {
   var _detailsOpen = false;
   var _retrying = false;
 
+  /// The covered rows said to have run out ("Slut"), by name.
+  final _ranOut = <String>{};
+
   /// The list picked in the sheet; null is the week's list.
   String? _targetId;
 
@@ -158,7 +170,13 @@ class _ShoppingMergeSheetState extends State<ShoppingMergeSheet> {
       widget.source,
       _pantry,
       _options,
+      ranOut: _ranOut,
     );
+    // The rows at home before any was said to have run out: the card keeps
+    // them, so "Slut" can be taken back.
+    final atHome = _ranOut.isEmpty
+        ? merge
+        : MenuShoppingListGenerator.preview(widget.source, _pantry, _options);
     final targets = widget.targets;
     // Another list only gets the rows added; only the week's list is synced.
     final updatesList = widget.updatesList && _targetId == null;
@@ -238,6 +256,19 @@ class _ShoppingMergeSheetState extends State<ShoppingMergeSheet> {
             const SizedBox(height: AppDimensions.space12),
             _Figures(merge: merge),
           ],
+          if (atHome.covered.isNotEmpty) ...[
+            const SizedBox(height: AppDimensions.space12),
+            _AtHome(
+              key: ShoppingMergeSheet.coveredKey,
+              preview: atHome,
+              ranOut: _ranOut,
+              onToggle: (name) => setState(
+                () => _ranOut.contains(name)
+                    ? _ranOut.remove(name)
+                    : _ranOut.add(name),
+              ),
+            ),
+          ],
           const SizedBox(height: AppDimensions.space12),
           _DetailsToggle(
             open: _detailsOpen,
@@ -269,17 +300,6 @@ class _ShoppingMergeSheetState extends State<ShoppingMergeSheet> {
                   which: ShoppingMergeSwitch.pantry,
                   title: l.shoppingMergePantryTitle,
                   body: l.shoppingMergePantryBody(merge.atHomeCount),
-                  extra: merge.coveredAtHome.isEmpty
-                      ? null
-                      : Text(
-                          l.shoppingMergePantryCovered(
-                            merge.coveredAtHome.join(', '),
-                          ),
-                          key: ShoppingMergeSheet.coveredKey,
-                          style: AppTextStyles.captionBase.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
                   value: _options.subtractPantry,
                   onChanged: (v) => setState(
                     () => _options = _options.copyWith(subtractPantry: v),

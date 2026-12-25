@@ -38,6 +38,7 @@ void main() {
     when(() => viewModel.totalItems).thenReturn(3);
     when(() => viewModel.categoryOrder).thenReturn(['Mejeri', 'Bageri']);
     when(() => viewModel.canEditActiveList).thenReturn(true);
+    when(() => viewModel.canMarkAtHome(list)).thenReturn(true);
   });
 
   testWidgets('shows the folded "Köpt (2)" row and hides the bought rows', (

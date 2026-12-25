@@ -45,6 +45,7 @@ _MockVm _vm(List<UnifiedShoppingItem> items) {
   when(() => vm.categoryOrder).thenReturn(ShoppingCategory.defaultStoreOrder);
   when(() => vm.boughtItems).thenReturn(items.where((i) => i.bought).length);
   when(() => vm.canEditActiveList).thenReturn(true);
+  when(() => vm.canMarkAtHome(list)).thenReturn(true);
   return vm;
 }
 

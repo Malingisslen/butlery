@@ -6668,7 +6668,7 @@
     {
       "id": "flow-menu-2",
       "label": "Inköpslista från meny",
-      "description": "I båda flikarna (Kalender och Lista) genererar användaren en enda inköpslista av den SPARADE veckans alla recept (ett förslag läggs alltid i veckan först, 2026-11-30): ingredienser aggregeras och summeras, skafferivaror exkluderas, och listan skapas eller uppdateras idempotent per ISO-vecka.",
+      "description": "I båda flikarna (Kalender och Lista) genererar användaren en enda inköpslista av den SPARADE veckans alla recept (ett förslag läggs alltid i veckan först, 2026-11-30): ingredienser aggregeras och summeras, skafferivaror exkluderas, och listan skapas eller uppdateras idempotent per ISO-vecka. Arket visar det som utelämnas för att det finns hemma, och \"Slut\" lägger raden på listan och tar skafferiraden när listan skrivs (BUT-2491).",
       "features": [
         "MENU-06"
       ],
@@ -6982,7 +6982,7 @@
         {
           "from": "vm-unified-shopping",
           "to": "svc-unified-shopping",
-          "payload": "CRUD på listans rader; ta/lämna en vara på fliken Inköp (Tar jag, claimItem/unclaimItem, updateCollaborativeItem)",
+          "payload": "CRUD på listans rader; ta/lämna en vara på fliken Inköp (Tar jag, claimItem/unclaimItem, updateCollaborativeItem); huset på en oköpt rad (egen lista och hushållets): markAtHome flyttar raden till skafferiet, med Ångra (BUT-2491)",
           "transport": "method call",
           "verified": true
         },
@@ -8932,7 +8932,7 @@
     {
       "id": "flow-cook-4",
       "label": "skafferi — automatiskt tillägg av köpta varor",
-      "description": "När en inköpslistevara bockas av som köpt läggs varan i skafferiet, på från start tills användaren stängt av det i inställningarna (H-39), med ihopslagning mot en befintlig rad med samma namn och enhet istället för en dubblett; namnet städas först och ett räkneord räknas som ingen enhet, så \"3 ägg\" ökar \"2 st ägg\" (BUT-2639). En snackbar \"Lagt i skafferiet\" / \"Lagt i hushållets skafferi\" har Ångra, som tar tillbaka exakt det avbockningen lade in och sedan bockar ur raden.",
+      "description": "När en inköpslistevara bockas av som köpt läggs varan i skafferiet, på från start tills användaren stängt av det i inställningarna (H-39), med ihopslagning mot en befintlig rad med samma namn och enhet istället för en dubblett; namnet städas först och ett räkneord räknas som ingen enhet, så \"3 ägg\" ökar \"2 st ägg\" (BUT-2639). En snackbar \"Lagt i skafferiet\" / \"Lagt i hushållets skafferi\" har Ångra, som tar tillbaka exakt det avbockningen lade in och sedan bockar ur raden. Huset på en inköpsrad (markAtHome) lägger varan i samma skafferi utan avbockning och har eget Ångra (BUT-2491).",
       "features": [
         "COOK-10"
       ],
