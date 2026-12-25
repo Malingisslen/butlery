@@ -183,6 +183,78 @@ void main() {
     }
   });
 
+  group('bought foods that vary (BUT-2688)', () {
+    for (final (row, open, free) in [
+      ('1 tsk kryddsalt', ['gluten', 'mjölk', 'soja'], 'ägg'),
+      ('2 msk flytande matfett', ['mjölk', 'laktos', 'soja'], 'gluten'),
+      ('2 msk kebabsås', ['senap'], 'fisk'),
+      ('4 hamburgare', ['fläsk'], 'mjölk'),
+      ('2 msk harissa', ['sulfiter'], 'mjölk'),
+    ]) {
+      test(row, () async {
+        for (final allergen in open) {
+          expect(await status([row], allergen), TriState.unknown);
+        }
+        expect(await status([row], free), TriState.free);
+      });
+    }
+
+    test('a burger said to be beef is free of pork', () async {
+      for (final row in ['4 hamburgare av nötkött', '4 hamburgare (nöt)']) {
+        expect(await status([row], 'fläsk'), TriState.free, reason: row);
+      }
+      for (final row in [
+        '4 hamburgare av fläsk',
+        '4 hamburgare av fläskfärs',
+        '4 hamburgare av vildsvin',
+      ]) {
+        final result = await tagged([row]);
+        expect(
+          result.allergenStatus['fläsk'],
+          isNot(TriState.free),
+          reason: row,
+        );
+        expect(
+          result.dietaryStatus['halalanpassad'],
+          isNot(TriState.free),
+          reason: row,
+        );
+      }
+      expect(await status(['4 hamburgerbröd'], 'fläsk'), TriState.free);
+    });
+
+    test('crisp chilli is not chilli and oil', () async {
+      for (final row in [
+        '2 msk krispig chili i olja',
+        '1 msk crispy chili',
+        '1 msk chili crisp',
+      ]) {
+        for (final allergen in ['jordnötter', 'sesam', 'soja']) {
+          expect(await status([row], allergen), TriState.unknown, reason: row);
+        }
+      }
+      for (final row in ['1 röd chili', '2 msk chili i olja']) {
+        expect(await status([row], 'jordnötter'), TriState.free, reason: row);
+      }
+    });
+
+    test('margarine proves no dish vegan, and still no meat', () async {
+      for (final row in ['50 g margarin', '2 msk matfett']) {
+        final diets = (await tagged([row])).dietaryStatus;
+        expect(diets['vegansk'], TriState.unknown, reason: row);
+        expect(diets['vegetarisk'], TriState.free, reason: row);
+      }
+      expect(
+        (await tagged(['50 g smör'])).dietaryStatus['vegansk'],
+        TriState.contains,
+      );
+      expect(
+        (await tagged(['1 msk olja'])).dietaryStatus['vegansk'],
+        TriState.free,
+      );
+    });
+  });
+
   test('a partial match still says what it contains', () async {
     expect(await status(['1 Kexchoklad'], 'gluten'), TriState.contains);
     expect(await status(['100 g Geisha choklad'], 'mjölk'), TriState.contains);

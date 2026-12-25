@@ -155,6 +155,29 @@ void main() {
       }
     });
 
+    test('[$branch] margarine proves no diet without milk, takes nothing else '
+        'away and says so once', () {
+      const plain = {'plant-based', 'vegan-friendly'};
+      final before = diet([_row('oil-generic', 'olja', plain)]);
+      final result = Phase1DietaryCalculator.calculate(
+        _lookup([_row('margarine', 'margarin', plain)]),
+        config,
+      );
+      expect(before['vegansk'], TriState.free);
+      expect(result.status['vegansk'], TriState.unknown);
+      expect(result.status['vegetarisk'], TriState.free);
+      for (final key in before.keys) {
+        expect(
+          result.decisions.where((d) => d.key == key),
+          hasLength(1),
+          reason: key,
+        );
+      }
+
+      final withButter = diet([_smor, _row('margarine', 'margarin', plain)]);
+      expect(withButter['vegansk'], TriState.contains);
+    });
+
     group('[$branch] allergens', () {
       test('a known product alone stays FREE (the control)', () {
         final status = allergens([_potatis]);
