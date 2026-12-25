@@ -15,7 +15,8 @@ abstract final class RecipeSuggestionContent {
   static Map<String, Object?> _text(Recipe r) => {
     'title': r.title,
     'description': r.description,
-    'portions': r.portions,
+    // One field to the reader: a recipe has a portion count or a yield.
+    'portions': r.portions ?? r.yieldText,
     'timeMinutes': r.timeMinutes,
     'mealType': r.mealType,
   };
@@ -34,6 +35,7 @@ abstract final class RecipeSuggestionContent {
         instructions: core.instructions,
         instructionSections: core.instructionSections,
         portions: core.portions,
+        yieldText: core.yieldText,
         timeMinutes: core.timeMinutes,
         mealType: core.mealType,
         imageUrls: core.imageUrls,
@@ -58,6 +60,7 @@ abstract final class RecipeSuggestionContent {
       title: takes('title') ? s.title : own.title,
       description: takes('description') ? s.description : own.description,
       portions: takes('portions') ? s.portions : own.portions,
+      yieldText: takes('portions') ? s.yieldText : own.yieldText,
       timeMinutes: takes('timeMinutes') ? s.timeMinutes : own.timeMinutes,
       mealType: takes('mealType') ? s.mealType : own.mealType,
     );

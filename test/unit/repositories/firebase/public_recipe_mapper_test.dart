@@ -59,6 +59,15 @@ void main() {
     expect(r.showOnProfile, isFalse);
   });
 
+  test('maps what a recipe without portions makes', () {
+    final r = recipeFromPublicCopy('owner-1', 'rid', {
+      ...fullCopy(),
+      'portions': null,
+      'yieldText': '20 bullar',
+    });
+    expect(r.yieldText, '20 bullar');
+  });
+
   test('createdBy is the path owner even when data.ownerId differs', () {
     final r = recipeFromPublicCopy('owner-1', 'rid', fullCopy());
 

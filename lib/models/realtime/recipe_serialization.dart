@@ -94,6 +94,7 @@ class RecipeSerialization {
         title: SerializationUtils.safeString(coreData, 'title'),
         description: SerializationUtils.safeString(coreData, 'description'),
         portions: SerializationUtils.safeNullableInt(coreData, 'portions'),
+        yieldText: SerializationUtils.safeNullableString(coreData, 'yieldText'),
         timeMinutes: SerializationUtils.safeNullableInt(
           coreData,
           'timeMinutes',

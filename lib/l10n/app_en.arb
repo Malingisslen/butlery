@@ -6730,6 +6730,14 @@
   "importErrorInvalidUrl": "Invalid URL",
   "importErrorCouldNotReachPage": "The link could not be read",
   "importErrorLoginRequired": "The page requires sign-in",
+  "recipeYield": "Makes {amount}",
+  "@recipeYield": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "recipePortionsUnknown": "Servings missing",
   "importErrorBotCheck": "The site blocked the app with a robot check. Paste the recipe text instead.",
   "importErrorNoRecipeFound": "We found no recipe on the page",

@@ -107,6 +107,7 @@ class ImportCorrectionSnapshot {
       portions: recipe.portions != null
           ? FieldResult.success(recipe.portions!)
           : FieldResult.failed('No portions'),
+      yieldText: recipe.core.yieldText,
       ingredients: ingredients.isNotEmpty
           ? FieldResult.success(ingredients)
           : FieldResult.failed('No ingredients'),

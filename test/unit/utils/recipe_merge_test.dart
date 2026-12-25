@@ -79,6 +79,15 @@ void main() {
     expect(merged.core.ingredientsNormalized, isNull);
   });
 
+  test('what a later part makes is kept only when no part has portions', () {
+    final plain = frosting.copyWith(portions: null);
+    final buns = cake.copyWith(portions: null, yieldText: '20 bullar');
+    expect(RecipeMerge.merge([plain, buns]).yieldText, '20 bullar');
+    final counted = RecipeMerge.merge([buns, cake]);
+    expect(counted.portions, 8);
+    expect(counted.yieldText, isNull);
+  });
+
   test(
     'portions and time fall back to a later part when the first has none',
     () {

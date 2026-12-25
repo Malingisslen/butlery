@@ -62,6 +62,7 @@ class DuplicateMergeResult {
       instructionSections: newRecipe.core.instructionSections,
       timeMinutes: newRecipe.timeMinutes,
       portions: newRecipe.portions,
+      yieldText: newRecipe.yieldText,
       imageUrls: newRecipe.hasImages
           ? newRecipe.imageUrls
           : existingRecipe.imageUrls,
@@ -96,6 +97,7 @@ class DuplicateMergeResult {
       instructionSections: steps.core.instructionSections,
       timeMinutes: newRecipe.timeMinutes ?? existingRecipe.timeMinutes,
       portions: newRecipe.portions ?? existingRecipe.portions,
+      yieldText: newRecipe.yieldText ?? existingRecipe.yieldText,
       imageUrls: newRecipe.hasImages
           ? newRecipe.imageUrls
           : existingRecipe.imageUrls,

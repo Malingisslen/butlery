@@ -412,6 +412,28 @@ void main() {
       expect(stored.isOwnerCopy, isTrue);
     });
 
+    test('a restored recipe keeps what it makes', () async {
+      mockRecipeService.setRecipeState(
+        recipes: [],
+        personalOperations: mockPersonalOps,
+      );
+      final buns = RecipeFactory.build(
+        title: 'Kanelbullar',
+      ).copyWith(portions: null, yieldText: '20 bullar');
+      fakeFilePicker.respondWithBytes(
+        _utf8Bytes(_backupEnvelope(recipes: [buns])),
+      );
+
+      await service.importFromFile();
+
+      final stored =
+          verify(
+                () => mockPersonalOps.addUnifiedRecipe(captureAny()),
+              ).captured.single
+              as Recipe;
+      expect(stored.yieldText, '20 bullar');
+    });
+
     test(
       'a restored owner copy keeps a missing part and its step headings',
       () async {

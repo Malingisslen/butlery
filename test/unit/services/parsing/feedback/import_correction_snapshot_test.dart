@@ -50,6 +50,14 @@ void main() {
   }
 
   group('ImportCorrectionSnapshot.build', () {
+    test('keeps what the recipe makes', () {
+      final snapshot = ImportCorrectionSnapshot.build(
+        makeRecipe(portions: null).copyWith(yieldText: '20 bullar'),
+        source: ImportSource.photo,
+      );
+      expect(snapshot.yieldText, '20 bullar');
+    });
+
     test(
       'tags the snapshot with the given source and the sentinel version',
       () {

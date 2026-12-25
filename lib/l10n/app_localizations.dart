@@ -16814,6 +16814,12 @@ abstract class AppLocalizations {
   /// **'Sidan kräver inloggning'**
   String get importErrorLoginRequired;
 
+  /// No description provided for @recipeYield.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ger {amount}'**
+  String recipeYield(String amount);
+
   /// No description provided for @recipePortionsUnknown.
   ///
   /// In sv, this message translates to:

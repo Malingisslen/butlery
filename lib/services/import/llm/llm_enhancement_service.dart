@@ -23,6 +23,7 @@ import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/services/parsing/tiers/parsing_tier.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
 
 /// Service for LLM-based recipe enhancement in the import pipeline.
 class LlmEnhancementService extends BaseService {
@@ -101,7 +102,7 @@ class LlmEnhancementService extends BaseService {
       }
 
       // Convert to Recipe
-      final recipe = _extractedToRecipe(response.recipe!);
+      final recipe = _extractedToRecipe(response.recipe!, text: text);
 
       AppLogger.info(
         'LlmEnhancementService: Successfully enhanced to "${recipe.title}"',
@@ -180,7 +181,9 @@ class LlmEnhancementService extends BaseService {
       );
 
       if (response.success && response.recipes.isNotEmpty) {
-        final recipes = response.recipes.map(_extractedToRecipe).toList();
+        final recipes = response.recipes
+            .map((r) => _extractedToRecipe(r))
+            .toList();
         final recipe = recipes.first;
         AppLogger.info(
           'LlmEnhancementService: Successfully extracted ${recipes.length} recipe(s) from image',
@@ -290,7 +293,7 @@ class LlmEnhancementService extends BaseService {
       );
 
       if (response.success && response.recipe != null) {
-        final recipe = _extractedToRecipe(response.recipe!);
+        final recipe = _extractedToRecipe(response.recipe!, text: pageText);
         return ImportSuccess(
           recipe: recipe,
           confidence: 0.8,
@@ -362,7 +365,10 @@ class LlmEnhancementService extends BaseService {
       );
 
       if (response.success && response.recipe != null) {
-        final recipe = _extractedToRecipe(response.recipe!);
+        final recipe = _extractedToRecipe(
+          response.recipe!,
+          text: transcript,
+        );
         return ImportSuccess(
           recipe: recipe,
           confidence: 0.75, // Transcripts are harder to parse
@@ -429,7 +435,12 @@ class LlmEnhancementService extends BaseService {
   };
 
   /// Convert ExtractedRecipe (from LLM) to Recipe model.
-  Recipe _extractedToRecipe(ExtractedRecipe extracted) {
+  Recipe _extractedToRecipe(ExtractedRecipe extracted, {String text = ''}) {
+    final makes = makesInText(text);
+    final portions = portionsBesideYield(
+      _plausiblePortions(extracted.portions),
+      makes,
+    );
     // Infer meal type from tags if available
     final mealType = _inferMealType(extracted.tags);
 
@@ -447,7 +458,8 @@ class LlmEnhancementService extends BaseService {
       title: extracted.title,
       description: extracted.description.orEmpty(),
       mealType: mealType,
-      portions: _plausiblePortions(extracted.portions),
+      portions: portions,
+      yieldText: makes,
       timeMinutes: _plausibleMinutes(extracted.totalTimeMinutes),
       ingredients: parsedIngredients.map((i) => i.originalLine).toList(),
       structuredIngredients: parsedIngredients

@@ -116,6 +116,7 @@ class ReportEvidence {
     'name',
     'displayName',
     'description',
+    'yieldText',
     'bio',
     'ingredients',
     'instructions',

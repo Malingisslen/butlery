@@ -10664,6 +10664,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importErrorLoginRequired => 'Sidan kräver inloggning';
 
   @override
+  String recipeYield(String amount) {
+    return 'Ger $amount';
+  }
+
+  @override
   String get recipePortionsUnknown => 'Portioner saknas';
 
   @override

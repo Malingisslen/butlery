@@ -38,7 +38,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  * A new one in `MEMBER_CORE_KEYS` reaches them too, so it is decided here.
  */
 const INVITED_CORE_KEYS = [
-  "id", "title", "titleLower", "description", "portions", "timeMinutes", "prepTimeMinutes",
+  "id", "title", "titleLower", "description", "portions", "yieldText", "timeMinutes", "prepTimeMinutes",
   "cookTimeMinutes", "ingredients", "structuredIngredients", "ingredientsNormalized",
   "instructions", "instructionSections", "mealType", "cuisine", "difficulty", "sourceUrl",
   "sourceAuthor", "imageUrls", "thumbnailUrl", "isOwnerCopy", "isPublic", "dataChecksum",

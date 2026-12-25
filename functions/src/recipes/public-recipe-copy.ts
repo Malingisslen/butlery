@@ -21,6 +21,8 @@ export const MAX_PUBLIC_RECIPES_PER_USER = 100;
 
 const MAX_TEXT = 2000;
 const MAX_TITLE = 200;
+/** `RecipeCore.maxYieldLength` in the app. */
+const MAX_YIELD = 60;
 const MAX_LIST = 200;
 const MAX_IMAGES = 10;
 
@@ -34,6 +36,7 @@ const COPY_INPUT_FIELDS = [
   "title",
   "description",
   "portions",
+  "yieldText",
   "timeMinutes",
   "prepTimeMinutes",
   "cookTimeMinutes",
@@ -253,6 +256,7 @@ export function buildPublicCopy(uid: string, recipeId: string, doc: Data): Data 
     title: text(core.title, MAX_TITLE) ?? "",
     description: text(core.description),
     portions: count(core.portions),
+    yieldText: text(core.yieldText, MAX_YIELD),
     timeMinutes: count(core.timeMinutes),
     prepTimeMinutes: count(core.prepTimeMinutes),
     cookTimeMinutes: count(core.cookTimeMinutes),
@@ -284,6 +288,7 @@ export const PUBLIC_COPY_KEYS = [
   "title",
   "description",
   "portions",
+  "yieldText",
   "timeMinutes",
   "prepTimeMinutes",
   "cookTimeMinutes",

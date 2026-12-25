@@ -4,7 +4,7 @@
     "source": "ArlaTestFixtures.chokladbollarComplete",
     "title": "Chokladbollar",
     "steps": 4,
-    "portions": 20,
+    "makes": "20 bollar",
     "timeMinutes": 15,
     "ingredients": [
       {
@@ -286,7 +286,7 @@
     "source": "ReceptTestFixtures.kanelbullarComplete",
     "title": "Klassiska kanelbullar",
     "steps": 4,
-    "portions": 25,
+    "makes": "25 bullar",
     "timeMinutes": 45,
     "ingredients": [
       {
@@ -654,7 +654,7 @@
     "title": "Platshållarrätt nio",
     "steps": 5,
     "lastStepKey": "Platshållarsteg fyra",
-    "portions": 12,
+    "makes": "12 bitar",
     "timeMinutes": 80,
     "ingredients": [
       {

@@ -197,6 +197,7 @@ void main() {
       ingredientLines: recipe?.ingredients ?? const [],
       stepLines: recipe?.instructions ?? const [],
       portions: recipe?.portions,
+      makes: recipe?.core.yieldText,
       timeMinutes: recipe?.timeMinutes,
       llmCalls: llmCallsNow() - llmBefore,
       failure: recipe == null ? (result.errorMessage ?? 'inget recept') : null,

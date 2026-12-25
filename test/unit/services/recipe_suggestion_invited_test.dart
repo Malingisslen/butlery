@@ -147,12 +147,12 @@ void main() {
     signIn(_guest);
   });
 
-  Future<RecipeSuggestion> suggest(Recipe edited) async {
+  Future<RecipeSuggestion> suggest(Recipe edited, {Recipe? original}) async {
     final kept = await service.suggestEdit(
       edited: edited,
       ownerId: _owner,
       suggesterId: _guest,
-      original: _recipe(),
+      original: original ?? _recipe(),
     );
     signIn(_owner);
     return kept;
@@ -246,6 +246,40 @@ void main() {
         expect(await status(), RecipeSuggestionStatus.accepted);
       });
     }
+
+    test('a yield in place of the portions is one change, and only one of '
+        'them is left', () async {
+      final s = await suggest(
+        _recipe().copyWith(portions: null, yieldText: '20 bullar'),
+      );
+      expect(s.suggestion['changedFields'], ['portions']);
+      expect(await shownFields(s), ['portions']);
+      await service.accept(s);
+      expect(written.single.portions, isNull);
+      expect(written.single.yieldText, '20 bullar');
+    });
+
+    test('another yield alone is a change the owner sees and takes', () async {
+      own = own.copyWith(portions: null, yieldText: '20 bullar');
+      final s = await suggest(
+        own.copyWith(yieldText: '24 bullar'),
+        original: own,
+      );
+      expect(s.suggestion['changedFields'], ['portions']);
+      final shown = (await service.diffAgainstLive(s)).changedFields.single;
+      expect(shown.remoteText, '20 bullar');
+      expect(shown.localText, '24 bullar');
+      await service.accept(s);
+      expect(written.single.yieldText, '24 bullar');
+    });
+
+    test('another change leaves the yield the owner has', () async {
+      own = own.copyWith(portions: null, yieldText: '20 bullar');
+      final s = await suggest(_recipe().copyWith(title: 'Ny'));
+      await service.accept(s);
+      expect(written.single.title, 'Ny');
+      expect(written.single.yieldText, '20 bullar');
+    });
 
     for (final (name, source, author) in [
       ('a new source leaves the old author', 'https://annan.example', null),

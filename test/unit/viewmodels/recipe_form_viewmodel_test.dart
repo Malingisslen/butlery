@@ -246,6 +246,28 @@ void main() {
         expect(viewModel.mealType, equals('Middag')); // Default meal type
       });
 
+      test('a changed "Ger" is unsaved only while no portions are set', () {
+        final vm = RecipeFormViewModel(
+          recipeService: mockRecipeService,
+          initialRecipe: testRecipe.copyWith(
+            portions: null,
+            yieldText: '20 bullar',
+          ),
+        );
+        addTearDown(vm.dispose);
+        expect(vm.hasUnsavedChanges, isFalse);
+        vm.state.setYieldText('26 st');
+        expect(vm.hasUnsavedChanges, isTrue);
+
+        final served = RecipeFormViewModel(
+          recipeService: mockRecipeService,
+          initialRecipe: testRecipe,
+        );
+        addTearDown(served.dispose);
+        served.state.setYieldText('26 st');
+        expect(served.hasUnsavedChanges, isFalse);
+      });
+
       test('should initialize in editing mode with existing recipe', () async {
         // Arrange & Act - create new viewModel in edit mode
         final editViewModel = RecipeFormViewModel(

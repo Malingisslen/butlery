@@ -780,6 +780,7 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
             .toList(),
         instructions: instructions,
         portions: parsed.portions.value,
+        yieldText: parsed.yieldText,
         timeMinutes: parsed.totalTime.value?.inMinutes,
         mealType: 'Middag',
         imageUrls: parsed.imageUrl != null ? [parsed.imageUrl!] : [],
