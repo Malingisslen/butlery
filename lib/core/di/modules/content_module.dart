@@ -16,6 +16,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Core interfaces
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -808,6 +809,7 @@ class ContentModule implements DIModule {
             for (final day in container<UsualWeekDays>().dinnerDays)
               day.isoWeekday,
           },
+          readsLeftovers: leftoverDinnersEnabled,
         ),
       );
 
@@ -899,6 +901,7 @@ class ContentModule implements DIModule {
             analytics: () => container.isRegistered<AnalyticsService>()
                 ? container<AnalyticsService>()
                 : null,
+            householdSize: leftoverHouseholdSize,
           ),
         ),
       );

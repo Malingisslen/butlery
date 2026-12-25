@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-25): rester i förslaget, del 1 (BUT-2540)
+
+Se `tasks/but-2540-plan.md`.
+
 # Aktiv plan (2026-12-25): tre äldre fel i menyn
 
 Se `tasks/menyfel-plan.md`.

@@ -1,0 +1,2570 @@
+[
+ {
+  "title": "Köttfärssås",
+  "lines": [
+   "500 g nötfärs",
+   "1 gul lök",
+   "2 vitlöksklyftor",
+   "1 morot",
+   "400 g krossade tomater",
+   "2 msk tomatpuré",
+   "1 tärning köttbuljong",
+   "400 g spaghetti"
+  ],
+  "tags": [
+   "nötkött",
+   "pastabaserad",
+   "sås",
+   "pasta-dish",
+   "mild",
+   "grönsaksrik",
+   "sommar"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Mormors köttbullar med gräddsås",
+  "lines": [
+   "500 g blandfärs",
+   "1 ägg",
+   "0,5 dl ströbröd",
+   "1 dl mjölk",
+   "1 gul lök",
+   "3 dl vispgrädde",
+   "1 tärning köttbuljong",
+   "900 g potatis",
+   "lingonsylt"
+  ],
+  "tags": [
+   "nötkött",
+   "ägg",
+   "potatisbaserad",
+   "brödbaserad",
+   "köttbullar",
+   "sås",
+   "potato-dish",
+   "bread-dish",
+   "mild",
+   "frysbar",
+   "meal-prep",
+   "budgetvänlig",
+   "svensk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Krämig laxpasta",
+  "lines": [
+   "400 g laxfilé",
+   "350 g tagliatelle",
+   "2,5 dl matlagningsgrädde",
+   "1 gul lök",
+   "70 g babyspenat",
+   "1 citron",
+   "salt och peppar"
+  ],
+  "tags": [
+   "fisk",
+   "lax",
+   "pastabaserad",
+   "pasta-dish",
+   "mild",
+   "få-ingredienser",
+   "krämig",
+   "barnvänlig",
+   "fisk-och-skaldjur",
+   "frysbar",
+   "meal-prep",
+   "comfort-food",
+   "italiensk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Chicken tikka masala",
+  "lines": [
+   "600 g kycklingfilé",
+   "2 dl naturell yoghurt",
+   "2 msk garam masala",
+   "1 gul lök",
+   "2 vitlöksklyftor",
+   "1 msk riven ingefära",
+   "400 g krossade tomater",
+   "2 dl vispgrädde",
+   "3 dl basmatiris"
+  ],
+  "tags": [
+   "fågel",
+   "kyckling",
+   "fullkorn",
+   "mild",
+   "fiberrik",
+   "grönsaksrik",
+   "barnvänlig",
+   "indisk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Röd linssoppa med kokosmjölk",
+  "lines": [
+   "3 dl röda linser",
+   "1 gul lök",
+   "2 vitlöksklyftor",
+   "1 msk riven ingefära",
+   "1 msk curry",
+   "400 g krossade tomater",
+   "4 dl kokosmjölk",
+   "2 tärningar grönsaksbuljong"
+  ],
+  "tags": [
+   "baljväxter",
+   "soppa",
+   "mild",
+   "varm-rätt",
+   "fiberrik",
+   "grönsaksrik",
+   "barnvänlig",
+   "budgetvänlig",
+   "värmande"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Tacopaj",
+  "lines": [
+   "3 dl vetemjöl",
+   "125 g smör",
+   "500 g nötfärs",
+   "1 påse Santa Maria tacokrydda",
+   "1 gul lök",
+   "2 dl gräddfil",
+   "150 g riven ost",
+   "2 tomater",
+   "1 dl majs"
+  ],
+  "tags": [
+   "nötkött",
+   "taco",
+   "paj",
+   "mild",
+   "ostig",
+   "grönsaksrik",
+   "barnvänlig",
+   "storkok",
+   "fredagsmys",
+   "sommar",
+   "mexikansk"
+  ],
+  "portions": 6,
+  "good": true
+ },
+ {
+  "title": "Julskinka",
+  "lines": [
+   "3 kg rimmad julskinka",
+   "2 msk senap",
+   "1 äggula",
+   "1 msk strösocker",
+   "ströbröd",
+   "nejlikor"
+  ],
+  "tags": [
+   "fläskkött",
+   "ägg",
+   "brödbaserad",
+   "bread-dish",
+   "mild",
+   "få-ingredienser",
+   "proteinrik",
+   "barnvänlig",
+   "storkok",
+   "budgetvänlig",
+   "jul"
+  ],
+  "portions": 12,
+  "good": false
+ },
+ {
+  "title": "Fläskfilégryta med champinjoner",
+  "lines": [
+   "600 g fläskfilé",
+   "250 g champinjoner",
+   "1 gul lök",
+   "3 dl vispgrädde",
+   "1 msk dijonsenap",
+   "1 msk japansk soja (glutenfri tamari)",
+   "1 tärning kycklingbuljong",
+   "3 dl ris"
+  ],
+  "tags": [
+   "fläskkött",
+   "risbaserad",
+   "fullkorn",
+   "gryta",
+   "rice-dish",
+   "mild",
+   "varm-rätt",
+   "fiberrik",
+   "frysbar",
+   "meal-prep",
+   "värmande"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Vegetarisk lasagne med spenat och ricotta",
+  "lines": [
+   "12 lasagneplattor",
+   "250 g ricotta",
+   "200 g spenat",
+   "400 g krossade tomater",
+   "1 gul lök",
+   "1 morot",
+   "1 selleristjälk",
+   "5 dl mjölk",
+   "50 g smör",
+   "0,5 dl vetemjöl",
+   "150 g riven ost"
+  ],
+  "tags": [
+   "pastabaserad",
+   "lasagne",
+   "pasta-dish",
+   "mild",
+   "ostig",
+   "grönsaksrik",
+   "barnvänlig",
+   "storkok",
+   "budgetvänlig",
+   "vinter",
+   "italiensk"
+  ],
+  "portions": 6,
+  "good": true
+ },
+ {
+  "title": "Lasagne al forno",
+  "lines": [
+   "500 g nötfärs",
+   "12 lasagneplattor",
+   "1 gul lök",
+   "1 morot",
+   "1 selleristjälk",
+   "400 g krossade tomater",
+   "5 dl mjölk",
+   "50 g smör",
+   "0,5 dl vetemjöl",
+   "150 g riven parmesan"
+  ],
+  "tags": [
+   "nötkött",
+   "pastabaserad",
+   "lasagne",
+   "pasta-dish",
+   "mild",
+   "ostig",
+   "grönsaksrik",
+   "barnvänlig",
+   "storkok",
+   "vinter",
+   "italiensk"
+  ],
+  "portions": 6,
+  "good": true
+ },
+ {
+  "title": "Kycklinggryta med curry och ananas",
+  "lines": [
+   "500 g kycklingfilé",
+   "1 gul lök",
+   "2 tsk curry",
+   "2,5 dl matlagningsgrädde",
+   "1 burk ananas",
+   "1 tärning kycklingbuljong",
+   "3 dl ris"
+  ],
+  "tags": [
+   "fågel",
+   "kyckling",
+   "risbaserad",
+   "fullkorn",
+   "gryta",
+   "curry",
+   "rice-dish",
+   "mild",
+   "varm-rätt",
+   "fiberrik",
+   "barnvänlig",
+   "frysbar",
+   "meal-prep",
+   "värmande",
+   "indisk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Pad thai med räkor",
+  "lines": [
+   "250 g risnudlar",
+   "300 g räkor",
+   "2 ägg",
+   "3 msk fisksås",
+   "2 msk tamarindpasta",
+   "1 msk socker",
+   "100 g böngroddar",
+   "salladslök",
+   "50 g jordnötter",
+   "1 lime"
+  ],
+  "tags": [
+   "ägg",
+   "nudelbaserad",
+   "noodle-dish",
+   "mild",
+   "barnvänlig",
+   "fisk-och-skaldjur",
+   "thailändsk",
+   "vietnamesisk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Thailändsk grön curry med kyckling",
+  "lines": [
+   "500 g kycklingfilé",
+   "2 msk grön currypasta",
+   "4 dl kokosmjölk",
+   "1 zucchini",
+   "1 röd paprika",
+   "1 msk fisksås",
+   "1 lime",
+   "thaibasilika",
+   "3 dl jasminris"
+  ],
+  "tags": [
+   "fågel",
+   "kyckling",
+   "fullkorn",
+   "curry",
+   "stark",
+   "fiberrik",
+   "kryddrik",
+   "sommar",
+   "thailändsk",
+   "indisk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Vegansk kikärtscurry",
+  "lines": [
+   "2 burkar kikärtor",
+   "1 gul lök",
+   "2 vitlöksklyftor",
+   "2 msk currypulver",
+   "4 dl kokosmjölk",
+   "400 g krossade tomater",
+   "70 g babyspenat",
+   "3 dl ris"
+  ],
+  "tags": [
+   "baljväxter",
+   "risbaserad",
+   "fullkorn",
+   "curry",
+   "rice-dish",
+   "mild",
+   "fiberrik",
+   "grönsaksrik",
+   "barnvänlig",
+   "budgetvänlig",
+   "indisk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Fish and chips",
+  "lines": [
+   "600 g torskrygg",
+   "800 g potatis",
+   "2 dl vetemjöl",
+   "2 dl öl (alkoholfri)",
+   "1 tsk bakpulver",
+   "1 l rapsolja",
+   "1 dl majonnäs",
+   "citron"
+  ],
+  "tags": [
+   "fisk",
+   "torsk",
+   "potatisbaserad",
+   "potato-dish",
+   "mild",
+   "fisk-och-skaldjur"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Ugnsbakad torsk med äggsås",
+  "lines": [
+   "600 g torskfilé",
+   "900 g potatis",
+   "3 ägg",
+   "50 g smör",
+   "3 msk vetemjöl",
+   "5 dl mjölk",
+   "dill",
+   "citron"
+  ],
+  "tags": [
+   "fisk",
+   "torsk",
+   "ägg",
+   "potatisbaserad",
+   "sås",
+   "potato-dish",
+   "mild",
+   "barnvänlig",
+   "fisk-och-skaldjur"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Stekt strömming med potatismos",
+  "lines": [
+   "600 g strömmingsfilé",
+   "2 dl rågmjöl",
+   "3 msk smör",
+   "1 kg potatis",
+   "2 dl mjölk",
+   "lingonsylt",
+   "dill"
+  ],
+  "tags": [
+   "potatisbaserad",
+   "potato-dish",
+   "mild",
+   "barnvänlig",
+   "fisk-och-skaldjur",
+   "budgetvänlig",
+   "svensk",
+   "nordisk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Moules marinières",
+  "lines": [
+   "2 kg blåmusslor",
+   "2 schalottenlökar",
+   "2 vitlöksklyftor",
+   "1 selleristjälk",
+   "3 dl vitt vin",
+   "1 dl vispgrädde",
+   "25 g smör",
+   "persilja"
+  ],
+  "tags": [
+   "skaldjur",
+   "mild",
+   "proteinrik",
+   "grönsaksrik",
+   "fisk-och-skaldjur",
+   "budgetvänlig",
+   "vinter",
+   "argentinsk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Spaghetti carbonara",
+  "lines": [
+   "400 g spaghetti",
+   "150 g bacon",
+   "3 äggulor",
+   "1 ägg",
+   "80 g parmesan",
+   "svartpeppar"
+  ],
+  "tags": [
+   "fläskkött",
+   "ägg",
+   "pastabaserad",
+   "pasta-dish",
+   "mild",
+   "få-ingredienser",
+   "barnvänlig",
+   "frysbar",
+   "meal-prep",
+   "italiensk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Ärtsoppa",
+  "lines": [
+   "500 g gula ärtor",
+   "500 g rimmat fläsk",
+   "2 gula lökar",
+   "1 tsk timjan",
+   "1 tsk mejram",
+   "senap"
+  ],
+  "tags": [
+   "fläskkött",
+   "baljväxter",
+   "soppa",
+   "mild",
+   "få-ingredienser",
+   "varm-rätt",
+   "örtig",
+   "fiberrik",
+   "barnvänlig",
+   "frysbar",
+   "meal-prep",
+   "storkok",
+   "budgetvänlig",
+   "värmande"
+  ],
+  "portions": 6,
+  "good": true
+ },
+ {
+  "title": "Pannkakor",
+  "lines": [
+   "3 dl vetemjöl",
+   "6 dl mjölk",
+   "3 ägg",
+   "0,5 tsk salt",
+   "2 msk smör",
+   "sylt"
+  ],
+  "tags": [
+   "ägg",
+   "pannkaka",
+   "mild",
+   "få-ingredienser",
+   "frukost",
+   "barnvänlig",
+   "budgetvänlig",
+   "svensk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Ugnspannkaka med fläsk",
+  "lines": [
+   "3 dl vetemjöl",
+   "6 dl mjölk",
+   "3 ägg",
+   "300 g rimmat fläsk",
+   "0,5 tsk salt",
+   "lingonsylt"
+  ],
+  "tags": [
+   "fläskkött",
+   "ägg",
+   "pannkaka",
+   "mild",
+   "få-ingredienser",
+   "frukost",
+   "barnvänlig",
+   "budgetvänlig"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Falafel med tahinisås",
+  "lines": [
+   "300 g torkade kikärtor",
+   "1 gul lök",
+   "2 vitlöksklyftor",
+   "1 kruka persilja",
+   "2 tsk spiskummin",
+   "rapsolja",
+   "3 msk tahini",
+   "citron",
+   "4 pitabröd"
+  ],
+  "tags": [
+   "växtprotein",
+   "brödbaserad",
+   "sås",
+   "bread-dish",
+   "mild",
+   "barnvänlig",
+   "budgetvänlig",
+   "mellanöstern",
+   "argentinsk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Sushi maki",
+  "lines": [
+   "4 dl sushiris",
+   "4 noriark",
+   "300 g lax",
+   "1 avokado",
+   "0,5 gurka",
+   "0,5 dl risvinäger",
+   "japansk soja",
+   "wasabi"
+  ],
+  "tags": [
+   "fisk",
+   "lax",
+   "fullkorn",
+   "stark",
+   "fiberrik",
+   "grönsaksrik",
+   "fisk-och-skaldjur",
+   "japansk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Ramen med fläsk och ägg",
+  "lines": [
+   "600 g fläsksida",
+   "4 portioner ramennudlar",
+   "4 ägg",
+   "1 dl japansk soja",
+   "2 msk miso",
+   "ingefära",
+   "salladslök",
+   "1 msk sesamolja"
+  ],
+  "tags": [
+   "fläskkött",
+   "ägg",
+   "nudelbaserad",
+   "noodle-dish",
+   "mild",
+   "japansk",
+   "kinesisk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Wok med tofu och grönsaker",
+  "lines": [
+   "270 g tofu",
+   "250 g äggfria vetenudlar",
+   "1 broccoli",
+   "1 morot",
+   "1 röd paprika",
+   "3 msk japansk soja",
+   "1 msk sesamolja",
+   "ingefära"
+  ],
+  "tags": [
+   "växtprotein",
+   "tofu",
+   "wok",
+   "grönsaksrik",
+   "kinesisk",
+   "asiatisk"
+  ],
+  "portions": 3,
+  "good": false
+ },
+ {
+  "title": "Biff med broccoli i ostronsås",
+  "lines": [
+   "500 g lövbiff",
+   "1 broccoli",
+   "3 msk ostronsås",
+   "2 msk japansk soja",
+   "2 vitlöksklyftor",
+   "1 msk majsstärkelse",
+   "3 dl ris"
+  ],
+  "tags": [
+   "nötkött",
+   "risbaserad",
+   "fullkorn",
+   "biff",
+   "sås",
+   "rice-dish",
+   "mild",
+   "fiberrik",
+   "barnvänlig",
+   "kinesisk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Koreansk bibimbap",
+  "lines": [
+   "3 dl ris",
+   "400 g nötfärs",
+   "2 msk gochujang",
+   "2 msk japansk soja",
+   "4 ägg",
+   "200 g spenat",
+   "2 morötter",
+   "sesamolja",
+   "kimchi"
+  ],
+  "tags": [
+   "nötkött",
+   "ägg",
+   "risbaserad",
+   "fullkorn",
+   "rice-dish",
+   "stark",
+   "fiberrik",
+   "grönsaksrik",
+   "vinter",
+   "koreansk",
+   "kinesisk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Tacos med nötfärs",
+  "lines": [
+   "500 g nötfärs",
+   "1 påse Santa Maria tacokrydda",
+   "8 mjuka tortillas",
+   "1 isbergssallad",
+   "3 tomater",
+   "150 g riven ost",
+   "2 dl gräddfil",
+   "tacosås"
+  ],
+  "tags": [
+   "nötkött",
+   "taco",
+   "mild",
+   "ostig",
+   "fredagsmys",
+   "sommar",
+   "mexikansk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Vegetarisk chili sin carne",
+  "lines": [
+   "1 burk kidneybönor",
+   "1 burk svarta bönor",
+   "1 gul lök",
+   "1 röd paprika",
+   "800 g krossade tomater",
+   "1 dl majs",
+   "2 tsk chilipulver",
+   "1 tärning grönsaksbuljong",
+   "2 dl ris"
+  ],
+  "tags": [
+   "växtprotein",
+   "baljväxter",
+   "risbaserad",
+   "fullkorn",
+   "rice-dish",
+   "stark",
+   "fiberrik",
+   "grönsaksrik",
+   "storkok",
+   "budgetvänlig",
+   "sommar"
+  ],
+  "portions": 6,
+  "good": true
+ },
+ {
+  "title": "Chili con carne",
+  "lines": [
+   "600 g nötfärs",
+   "2 gula lökar",
+   "2 burkar kidneybönor",
+   "800 g krossade tomater",
+   "2 msk tomatpuré",
+   "2 tsk chilipulver",
+   "1 tsk spiskummin",
+   "1 tärning köttbuljong"
+  ],
+  "tags": [
+   "nötkött",
+   "baljväxter",
+   "stark",
+   "fiberrik",
+   "grönsaksrik",
+   "storkok",
+   "sommar"
+  ],
+  "portions": 6,
+  "good": true
+ },
+ {
+  "title": "Hemgjorda hamburgare",
+  "lines": [
+   "600 g högrevsfärs",
+   "4 hamburgerbröd med sesam",
+   "4 skivor cheddar",
+   "1 tomat",
+   "sallad",
+   "1 rödlök",
+   "majonnäs",
+   "ketchup",
+   "600 g potatis"
+  ],
+  "tags": [
+   "nötkött",
+   "potatisbaserad",
+   "brödbaserad",
+   "hamburgare",
+   "potato-dish",
+   "bread-dish",
+   "mild",
+   "grönsaksrik",
+   "barnvänlig",
+   "fredagsmys",
+   "sommar",
+   "amerikansk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Halloumiburgare",
+  "lines": [
+   "400 g halloumi",
+   "4 hamburgerbröd",
+   "1 avokado",
+   "1 tomat",
+   "rödlök",
+   "0,5 dl majonnäs",
+   "sweet chilisås"
+  ],
+  "tags": [
+   "brödbaserad",
+   "bread-dish",
+   "stark",
+   "ostig",
+   "grönsaksrik",
+   "thailändsk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Pizza margherita",
+  "lines": [
+   "25 g jäst",
+   "3 dl vatten",
+   "8 dl vetemjöl",
+   "1 msk olivolja",
+   "400 g krossade tomater",
+   "250 g mozzarella",
+   "basilika"
+  ],
+  "tags": [
+   "pizza",
+   "mild",
+   "få-ingredienser",
+   "ostig",
+   "barnvänlig",
+   "budgetvänlig",
+   "fredagsmys",
+   "sommar",
+   "italiensk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Korvstroganoff",
+  "lines": [
+   "500 g falukorv",
+   "1 gul lök",
+   "2 msk tomatpuré",
+   "3 dl matlagningsgrädde",
+   "1 tsk senap",
+   "3 dl ris"
+  ],
+  "tags": [
+   "fläskkött",
+   "risbaserad",
+   "fullkorn",
+   "rice-dish",
+   "mild",
+   "få-ingredienser",
+   "fiberrik",
+   "barnvänlig",
+   "budgetvänlig"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Falukorv i ugn",
+  "lines": [
+   "600 g falukorv",
+   "2 msk senap",
+   "1 äpple",
+   "1 gul lök",
+   "100 g riven ost",
+   "800 g potatis",
+   "2 dl mjölk"
+  ],
+  "tags": [
+   "fläskkött",
+   "potatisbaserad",
+   "potato-dish",
+   "mild",
+   "ostig",
+   "barnvänlig",
+   "budgetvänlig",
+   "svensk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Kalops",
+  "lines": [
+   "1 kg högrev",
+   "2 gula lökar",
+   "3 morötter",
+   "10 kryddpepparkorn",
+   "2 lagerblad",
+   "2 msk vetemjöl",
+   "2 tärningar köttbuljong",
+   "inlagda rödbetor"
+  ],
+  "tags": [
+   "nötkött",
+   "mild",
+   "grönsaksrik",
+   "storkok",
+   "vinter"
+  ],
+  "portions": 6,
+  "good": true
+ },
+ {
+  "title": "Slow cooker pulled pork",
+  "lines": [
+   "1,5 kg fläskkarré",
+   "2 dl bbq-sås",
+   "1 gul lök",
+   "1 msk dijonsenap",
+   "2 tsk paprikapulver",
+   "8 hamburgerbröd"
+  ],
+  "tags": [
+   "fläskkött",
+   "brödbaserad",
+   "bread-dish",
+   "mild",
+   "få-ingredienser",
+   "barnvänlig",
+   "storkok",
+   "budgetvänlig"
+  ],
+  "portions": 8,
+  "good": true
+ },
+ {
+  "title": "Airfryer kycklingvingar",
+  "lines": [
+   "1 kg kycklingvingar",
+   "1 msk olja",
+   "2 tsk paprikapulver",
+   "1 tsk vitlökspulver",
+   "0,5 dl srirachasås"
+  ],
+  "tags": [
+   "fågel",
+   "kyckling",
+   "stark",
+   "få-ingredienser",
+   "proteinrik",
+   "budgetvänlig"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Söndagskyckling med rotfrukter",
+  "lines": [
+   "1 hel kyckling",
+   "500 g potatis",
+   "3 morötter",
+   "2 palsternackor",
+   "1 citron",
+   "1 vitlök",
+   "timjan",
+   "olivolja"
+  ],
+  "tags": [
+   "fågel",
+   "kyckling",
+   "potatisbaserad",
+   "potato-dish",
+   "mild",
+   "grönsaksrik",
+   "barnvänlig",
+   "budgetvänlig",
+   "vinter",
+   "medelhavsmat"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Ankbröst med apelsinsås",
+  "lines": [
+   "2 ankbröst",
+   "2 apelsiner",
+   "2 dl kalvfond",
+   "1 msk honung",
+   "25 g smör",
+   "400 g potatis"
+  ],
+  "tags": [
+   "fågel",
+   "anka",
+   "potatisbaserad",
+   "sås",
+   "potato-dish",
+   "mild",
+   "få-ingredienser",
+   "barnvänlig"
+  ],
+  "portions": 2,
+  "good": false
+ },
+ {
+  "title": "Lammfärsbiffar med tzatziki",
+  "lines": [
+   "500 g lammfärs",
+   "1 ägg",
+   "0,5 dl ströbröd",
+   "1 gul lök",
+   "oregano",
+   "3 dl turkisk yoghurt",
+   "1 gurka",
+   "2 vitlöksklyftor"
+  ],
+  "tags": [
+   "lamm",
+   "ägg",
+   "brödbaserad",
+   "bread-dish",
+   "mild",
+   "grönsaksrik",
+   "barnvänlig",
+   "påsk",
+   "grekisk",
+   "italiensk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Viltgryta med kantareller",
+  "lines": [
+   "800 g älgkött",
+   "250 g kantareller",
+   "1 gul lök",
+   "3 dl vispgrädde",
+   "2 msk viltfond (med selleri)",
+   "10 enbär",
+   "svartvinbärsgelé"
+  ],
+  "tags": [
+   "vilt",
+   "gryta",
+   "mild",
+   "varm-rätt",
+   "grönsaksrik",
+   "barnvänlig",
+   "frysbar",
+   "meal-prep",
+   "storkok",
+   "värmande",
+   "höst"
+  ],
+  "portions": 6,
+  "good": true
+ },
+ {
+  "title": "Pasta med bacon",
+  "lines": [
+   "150 g pasta, gärna fullkorn",
+   "70 g bacon",
+   "2 dl Kelda® Pastasås mild ost",
+   "2 äggulor",
+   "2 msk riven lagrad ost",
+   "färsk oregano"
+  ],
+  "tags": [
+   "fläskkött",
+   "ägg",
+   "pastabaserad",
+   "pasta-dish",
+   "mild",
+   "få-ingredienser",
+   "frysbar",
+   "italiensk"
+  ],
+  "portions": 2,
+  "good": false
+ },
+ {
+  "title": "Penne med svamp och pinjenötter",
+  "lines": [
+   "360 g pasta penne, gärna fullkorn",
+   "50 g rostade pinjenötter",
+   "500 g champinjoner",
+   "1 msk Arla Köket® Smör- & rapsolja",
+   "1 tsk salt",
+   "65 g babyspenat",
+   "2 dl Arla Köket® Lätt crème fraiche parmesan & vitlök",
+   "50 g finriven Arla Ko® Svecia",
+   "svartpeppar"
+  ],
+  "tags": [
+   "pastabaserad",
+   "pasta-dish",
+   "få-ingredienser"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Gnocchi ",
+  "lines": [
+   "500 g mjölig potatis",
+   "1 ägg",
+   "1 tsk salt",
+   "150 g Kvibille® Riven ost cheddar",
+   "ca 2 dl vetemjöl",
+   "Svenskt Smör från Arla®, till stekning"
+  ],
+  "tags": [
+   "ägg",
+   "potatisbaserad",
+   "potato-dish",
+   "mild",
+   "få-ingredienser",
+   "ostig"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Kyckling- och baconrullar",
+  "lines": [
+   "4 kycklingfiléer",
+   "140 g bacon",
+   "100 g ost, valfri",
+   "4 msk ketchup",
+   "salt",
+   "peppar",
+   "färska örter",
+   "flingsalt"
+  ],
+  "tags": [
+   "fågel",
+   "kyckling",
+   "fläskkött",
+   "mild",
+   "få-ingredienser",
+   "ostig",
+   "kryddrik"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Pastasallad med pesto och tonfisk",
+  "lines": [
+   "4 port pasta (t ex farfalle)",
+   "1 msk rapsolja",
+   "250 g körsbärstomat, delade",
+   "2 burkar tonfisk i olja, avrunnen",
+   "50 g parmesanost, riven",
+   "Pesto",
+   "100 g pinjenötter, Rostade",
+   "2 krukor färsk basilika",
+   "1 kruka färsk persilja",
+   "1 schalottenlök, finhackad",
+   "100 g parmesanost, finriven",
+   "2,25 dl olivolja, kall",
+   "1 tsk salt",
+   "1 citron, färskpressad saft"
+  ],
+  "tags": [
+   "fisk",
+   "pastabaserad",
+   "sallad",
+   "pasta-dish",
+   "mild",
+   "ostig",
+   "kall-rätt",
+   "örtig",
+   "grönsaksrik",
+   "kryddrik",
+   "fisk-och-skaldjur",
+   "fräsch",
+   "sommar",
+   "italiensk",
+   "medelhavsmat"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Enkel fried rice med kyckling och het ketchup",
+  "lines": [
+   "3 dl basmatiris",
+   "2 klyftor vitlök",
+   "3 salladslökar",
+   "400 g kycklingfilé, strimlad",
+   "2 morötter",
+   "150 g sockerärtor",
+   "olja, till stekning",
+   "4 ägg",
+   "3 msk japansk soja",
+   "1 msk sesamolja",
+   "2 msk fisksås",
+   "0,5 dl Felix ketchup",
+   "salt",
+   "peppar",
+   "1 limefrukt",
+   "Het ketchup",
+   "1 dl Felix ketchup",
+   "2-3 tsk sriracha"
+  ],
+  "tags": [
+   "fågel",
+   "kyckling",
+   "baljväxter",
+   "ägg",
+   "fullkorn",
+   "stark",
+   "fiberrik",
+   "grönsaksrik",
+   "vinter",
+   "vietnamesisk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Dantes ravioli med ricotta och spenat",
+  "lines": [
+   "Pastadeg",
+   "400 g tipo 00 mjöl (eller ersätt med 50% manitoba och 50% vetemjöl special)",
+   "4 ägg",
+   "Till utbakning",
+   "ca 120 g durumvetemjöl",
+   "vatten",
+   "Fyllning",
+   "150 g färsk spenat",
+   "ca 30 g lagrad ost, finriven",
+   "100 g ricotta",
+   "muskot, efter smak",
+   "olivolja",
+   "salt",
+   "svartpeppar",
+   "Sås",
+   "1 dl vitt vin",
+   "1 dl kycklingfond (utspädd, ej koncentrerad)",
+   "100 g smör, i tärningar",
+   "färsk salvia, finhackad",
+   "1 citron, finrivet skal",
+   "citronsaft, några droppar för att balansera såsen",
+   "salt",
+   "Till servering",
+   "parmesanost"
+  ],
+  "tags": [
+   "fågel",
+   "kyckling",
+   "fläskkött",
+   "ägg",
+   "pastabaserad",
+   "brödbaserad",
+   "pasta-dish",
+   "bread-dish",
+   "mild",
+   "ostig",
+   "kryddrik",
+   "italiensk",
+   "medelhavsmat"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Ugnsrostad aubergine",
+  "lines": [
+   "1 aubergine",
+   "ca 1 dl olivolja",
+   "salt"
+  ],
+  "tags": [
+   "mild",
+   "få-ingredienser",
+   "barnvänlig",
+   "budgetvänlig"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Grillad kyckling med bulgur och grillade grönsaker",
+  "lines": [
+   "2 dl bulgur",
+   "3 spetspaprikor",
+   "4 tomater",
+   "2 zucchini",
+   "1 chilifrukt",
+   "500 g kycklinglårfilé, utan skinn",
+   "salt",
+   "peppar",
+   "0,5 dl rostade sesamfrön",
+   "1 kruka färsk oregano"
+  ],
+  "tags": [
+   "fågel",
+   "kyckling",
+   "fisk",
+   "fullkorn",
+   "stark",
+   "fiberrik",
+   "grönsaksrik",
+   "kryddrik",
+   "fisk-och-skaldjur",
+   "sommar"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Tortellini med lufttorkad skinka, ost och salvia",
+  "lines": [
+   "1 förp Rana Tortellini med lufttorkad skinka och ost",
+   "2 msk smör",
+   "3 färska salviablad, finstrimlade",
+   "parmesanost",
+   "4 skivor lufttorkad skinka, tunna",
+   "4 bitar baguette, rostad",
+   "salt",
+   "peppar"
+  ],
+  "tags": [
+   "fläskkött",
+   "pastabaserad",
+   "pasta-dish",
+   "mild",
+   "få-ingredienser",
+   "kryddrik",
+   "frysbar",
+   "italiensk"
+  ],
+  "portions": 2,
+  "good": false
+ },
+ {
+  "title": "Linssoppa",
+  "lines": [
+   "2 gula lökar",
+   "2 vitlöksklyftor",
+   "1 msk olivolja",
+   "2 paprikor, gärna gul och röd",
+   "2 msk tomatpuré",
+   "2 tsk malen spiskummin",
+   "400 g passerade tomater",
+   "8 dl vatten",
+   "2 tärningar grönsaksbuljong",
+   "2½ dl torkade torkade röda linser",
+   "½ tsk salt",
+   "1 krm nymalen svartpeppar",
+   "2 dl Arla Köket® Lätt crème fraiche paprika & chili",
+   "1 msk rödvinsvinäger",
+   "150 g Apetina® Vitost 10%",
+   "1 dl bladpersilja",
+   "1 surdegsbaguette"
+  ],
+  "tags": [
+   "soppa",
+   "ostig",
+   "varm-rätt",
+   "fiberrik",
+   "grönsaksrik",
+   "kryddrik",
+   "värmande",
+   "sommar",
+   "argentinsk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Blomkålssoppa",
+  "lines": [
+   "700 g blomkål",
+   "7 dl vatten",
+   "1 tärning grönsaksbuljong",
+   "2 dl Arla Köket® Vispgrädde",
+   "1 krm svartpeppar",
+   "ev ½ tsk salt",
+   "½ dl hackad färsk persilja"
+  ],
+  "tags": [
+   "soppa",
+   "mild",
+   "få-ingredienser",
+   "krämig",
+   "varm-rätt",
+   "kryddrik",
+   "barnvänlig",
+   "frysbar",
+   "meal-prep",
+   "budgetvänlig",
+   "comfort-food",
+   "värmande"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Minestronesoppa",
+  "lines": [
+   "1 gul lök",
+   "4 vitlöksklyftor",
+   "250 g morot",
+   "4 stjälkar blekselleri",
+   "2 msk Svenskt Smör från Arla®",
+   "2 msk tomatpuré",
+   "7 dl vatten",
+   "400 g konserverade körsbärstomater",
+   "3 tärningar grönsaksbuljong",
+   "1 förp torkade vita bönor, gärna cannelinibönor",
+   "100 g svartkål, grönkål eller mangold",
+   "salt och svartpeppar",
+   "1 msk fänkålsfrön",
+   "4 msk pesto"
+  ],
+  "tags": [
+   "växtprotein",
+   "soppa",
+   "mild",
+   "varm-rätt",
+   "grönsaksrik",
+   "kryddrik",
+   "budgetvänlig",
+   "värmande",
+   "sommar",
+   "höst",
+   "vinter"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Fransk löksoppa",
+  "lines": [
+   "4 gula lökar",
+   "2 vitlöksklyftor",
+   "2 msk Arla Köket® Smör- & rapsolja",
+   "1 tsk torkad timjan",
+   "2 dl vitt vin",
+   "1 liter grönsaksbuljong eller kycklingbuljong",
+   "1 msk soja",
+   "salt och svartpeppar",
+   "8 skivor baguette",
+   "100 g Falbygdens® Gruyère",
+   "färsk timjan"
+  ],
+  "tags": [
+   "soppa",
+   "mild",
+   "ostig",
+   "varm-rätt",
+   "kryddrik",
+   "frysbar",
+   "meal-prep",
+   "värmande",
+   "fransk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Gräddig räksoppa",
+  "lines": [
+   "800 g räkor med skal",
+   "2 bananschalottenlökar, finhackade",
+   "1 morot, finhackad (liten)",
+   "0,5 röd chilifrukt, finhackad",
+   "1 klyfta vitlök, finhackad",
+   "1 msk tomatpuré",
+   "5 dl grädde",
+   "3 dl mjölk",
+   "salt",
+   "cognac"
+  ],
+  "tags": [
+   "skaldjur",
+   "räkor",
+   "soppa",
+   "stark",
+   "varm-rätt",
+   "proteinrik",
+   "grönsaksrik",
+   "fisk-och-skaldjur",
+   "frysbar",
+   "meal-prep",
+   "värmande",
+   "argentinsk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Smakrik kycklingsoppa med risoni, tomat och örter",
+  "lines": [
+   "1,5 l kycklingbuljong",
+   "400 g kycklingfilé",
+   "Zeta extra jungfruolivolja classico",
+   "1 gul lök, hackad",
+   "1 morot, hackad",
+   "1 stjälk stjälkselleri, hackad",
+   "3 klyftor vitlök, skivade",
+   "0,5 dl Zeta Tomatpuré",
+   "1 förp krossade tomater",
+   "2 lagerblad",
+   "1 msk torkad timjan",
+   "1 förp Zeta Cerignolaoliver urkärnade",
+   "3 dl Zeta Risoni",
+   "salt",
+   "nymalen svartpeppar",
+   "färsk timjan",
+   "Pestobröd",
+   "4 skivor surdegsbröd",
+   "4 msk Zeta Pesto alla Genovese",
+   "1 dl Zeta Parmigiano Reggiano 14 mån, riven"
+  ],
+  "tags": [
+   "fågel",
+   "kyckling",
+   "brödbaserad",
+   "soppa",
+   "bread-dish",
+   "varm-rätt",
+   "grönsaksrik",
+   "kryddrik",
+   "värmande",
+   "sommar",
+   "vinter",
+   "italiensk",
+   "medelhavsmat"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Högrevsgryta med syrad grädde och sambal",
+  "lines": [
+   "600 g högrev",
+   "2 gula lökar",
+   "1 röd paprika",
+   "3 msk Svenskt Smör från Arla®",
+   "1 tsk salt",
+   "3 dl köttbuljong",
+   "1 msk sambal oelek",
+   "3 dl Arla Ko® Syrad grädde",
+   "3 dl ris",
+   "½ dl hackad bladpersilja",
+   "300 g strimlad spetskål",
+   "1 tsk salt",
+   "1 krm svartpeppar",
+   "3 msk rapsolja",
+   "1 msk champagnevinäger",
+   "½ dl bladpersilja"
+  ],
+  "tags": [
+   "nötkött",
+   "risbaserad",
+   "fullkorn",
+   "gryta",
+   "rice-dish",
+   "stark",
+   "varm-rätt",
+   "fiberrik",
+   "kryddrik",
+   "frysbar",
+   "meal-prep",
+   "värmande"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Kycklinggryta ",
+  "lines": [
+   "900 g potatis",
+   "450 g kycklinglårfilé",
+   "1 msk Arla Köket® Smör- & rapsolja",
+   "½ tsk salt",
+   "1 krm svartpeppar",
+   "250 g broccoli",
+   "2 dl Arla Köket® Lätt crème fraiche feta & soltorkad tomat",
+   "100 g Apetina® Vitost 10%"
+  ],
+  "tags": [
+   "fågel",
+   "kyckling",
+   "potatisbaserad",
+   "gryta",
+   "potato-dish",
+   "få-ingredienser",
+   "ostig",
+   "varm-rätt",
+   "frysbar",
+   "meal-prep",
+   "värmande"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Chicken Tikka Masala",
+  "lines": [
+   "4 cm färsk ingefära",
+   "4 vitlöksklyftor",
+   "2 tsk garam masala",
+   "1 tsk malen gurkmeja",
+   "1 tsk malen spiskummin",
+   "1 tsk chilipulver",
+   "1 dl Arla Köket® Turkisk yoghurt 200 g",
+   "½ citron, pressad saft",
+   "½ tsk salt",
+   "450 g kycklinglårfilé",
+   "2 gula lökar",
+   "4 vitlöksklyftor",
+   "1 msk Svenskt Smör från Arla®",
+   "3 msk tomatpuré",
+   "1 msk garam masala",
+   "800 g krossade tomater",
+   "1 msk sambal oelek",
+   "½ tsk salt",
+   "2 dl Arla Köket® Vispgrädde",
+   "½ isbergssallad",
+   "1 gurka",
+   "1 lime",
+   "3½ dl basmatiris",
+   "1 kruka färsk koriander"
+  ],
+  "tags": [
+   "fågel",
+   "kyckling",
+   "fullkorn",
+   "stark",
+   "fiberrik",
+   "grönsaksrik",
+   "kryddrik",
+   "sommar",
+   "indisk",
+   "thailändsk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Linsgryta med kokosmjölk",
+  "lines": [
+   "1 liten butternutpumpa",
+   "1 tsk salt",
+   "2 msk matolja",
+   "1 aubergine",
+   "1 gul lök",
+   "2 vitlöksklyftor",
+   "2 msk färsk ingefära, riven",
+   "1 dl torkade röda linser",
+   "1 msk garam masala",
+   "2 tsk malen gurkmeja",
+   "2 tsk malen koriander",
+   "½ tsk malen kardemumma",
+   "2½ dl kokosgrädde",
+   "2½ dl Arla Köket® Matlagningsgrädde",
+   "400 g konserverade körsbärstomater",
+   "½ dl jordnötssmör",
+   "3 dl vatten",
+   "2 tärningar grönsaksbuljong",
+   "1 lime",
+   "1 kruka färsk koriander",
+   "4 port kokt ris"
+  ],
+  "tags": [
+   "baljväxter",
+   "risbaserad",
+   "fullkorn",
+   "gryta",
+   "rice-dish",
+   "mild",
+   "varm-rätt",
+   "fiberrik",
+   "grönsaksrik",
+   "kryddrik",
+   "barnvänlig",
+   "budgetvänlig",
+   "värmande",
+   "indisk",
+   "thailändsk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Älggryta",
+  "lines": [
+   "600 g grytbitar av älgkött, ca 2x2 cm",
+   "1 gul lök",
+   "2 vitlöksklyftor",
+   "200 g rotselleri",
+   "25 g Svenskt Smör från Arla® Ekologiskt",
+   "½ tsk salt",
+   "1 krm svartpeppar",
+   "1 msk vetemjöl",
+   "3 dl rödvin",
+   "2 dl vatten",
+   "2 msk viltfond eller oxfond",
+   "6 enbär, krossade",
+   "1 tsk torkad timjan",
+   "1 lagerblad",
+   "2 morötter",
+   "3 msk Svenskt Smör från Arla®",
+   "potatismos",
+   "färsk haricots verts",
+   "gelé av rönnbär eller vinbär"
+  ],
+  "tags": [
+   "nötkött",
+   "baljväxter",
+   "potatisbaserad",
+   "gryta",
+   "potato-dish",
+   "mild",
+   "varm-rätt",
+   "fiberrik",
+   "grönsaksrik",
+   "kryddrik",
+   "frysbar",
+   "meal-prep",
+   "värmande",
+   "vinter"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Ratatouille",
+  "lines": [
+   "1 aubergine, ca 275 g",
+   "1 zucchini, ca 200g",
+   "1 röd paprika",
+   "1 gul lök",
+   "2 vitlöksklyftor",
+   "1 msk tomatpuré",
+   "1 lagerblad",
+   "1 rosmarinkvist",
+   "1 burk krossade tomater à 400 g",
+   "2½ dl grönsaksbuljong",
+   "1 dl hackad bladpersilja",
+   "2 hackade vitlöksklyftor",
+   "rivet skal av 1 citron",
+   "2 dl Arla Köket® Smetana"
+  ],
+  "tags": [
+   "mild",
+   "örtig",
+   "grönsaksrik",
+   "kryddrik",
+   "barnvänlig",
+   "budgetvänlig",
+   "sommar",
+   "fransk",
+   "argentinsk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Tacogryta",
+  "lines": [
+   "400 g lövbiff",
+   "1 gul lök",
+   "2 vitlöksklyftor",
+   "250 g champinjoner",
+   "1 tsk Arla Köket® Smör- & rapsolja",
+   "1 påse taco kryddmix à 28 g",
+   "400 g krossade tomater",
+   "1 tsk salt",
+   "2 dl Arla Köket® Crème fraiche",
+   "1 gurka",
+   "1 knippe salladslök",
+   "1 kruka färsk koriander",
+   "1 lime, finrivet skal och pressad saft",
+   "salt",
+   "3½ dl ris, gärna fullkorn",
+   "1 dl Arla Köket® Texmex riven ost jalapeno & chili",
+   "40 majschips"
+  ],
+  "tags": [
+   "nötkött",
+   "risbaserad",
+   "fullkorn",
+   "gryta",
+   "taco",
+   "rice-dish",
+   "mild",
+   "varm-rätt",
+   "fiberrik",
+   "grönsaksrik",
+   "kryddrik",
+   "fredagsmys",
+   "värmande",
+   "sommar",
+   "mexikansk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Stekt ryggbiff",
+  "lines": [
+   "4 skivor ryggbiff, a 150 g",
+   "salt och svartpeppar",
+   "1 msk matolja",
+   "25 g Svenskt Smör från Arla®",
+   "2 vitlöksklyftor",
+   "2 kvistar färsk timjan",
+   "krossad rosépeppar"
+  ],
+  "tags": [
+   "nötkött",
+   "mild",
+   "få-ingredienser",
+   "kryddrik"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Laxburgare med mangosalsa",
+  "lines": [
+   "500 g laxfilé",
+   "2 färsk röd chili",
+   "1 tsk salt",
+   "rivet skal och pressad saft av 1 lime",
+   "1 msk potatismjöl",
+   "2 dl Arla Köket® Turkisk yoghurt 200 g",
+   "1 mango",
+   "1 salladslök"
+  ],
+  "tags": [
+   "fisk",
+   "lax",
+   "stark",
+   "fisk-och-skaldjur"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Pasta med rökt lax",
+  "lines": [
+   "360 g tagliatelle, gärna fullkorn",
+   "4 msk pinjenötter",
+   "1 vitlöksklyfta",
+   "1 tsk Arla Köket® Smör- & rapsolja",
+   "2 dl Arla Köket® Crème fraiche",
+   "140 g Kvibille® Ädel Grädd",
+   "1 tsk sambal oelek",
+   "salt och svartpeppar",
+   "250 g varmrökt lax",
+   "1 kruka färsk basilika",
+   "1 citron"
+  ],
+  "tags": [
+   "fisk",
+   "lax",
+   "pastabaserad",
+   "pasta-dish",
+   "stark",
+   "krämig",
+   "kryddrik",
+   "fisk-och-skaldjur",
+   "comfort-food",
+   "italiensk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Tonfisksallad",
+  "lines": [
+   "900 g potatis",
+   "4 ägg",
+   "200 g vaxbönor",
+   "1 citron, finrivet skal och saft",
+   "2 burkar tonfisk i olja",
+   "1 rödlök",
+   "225 g körsbärstomater",
+   "1 dl gröna oliver",
+   "1 msk kapris",
+   "100 g salladsmix",
+   "1 kruka färsk oregano, hackad",
+   "1 citron, i klyftor",
+   "1 dl Arla Ko® Gräddfil",
+   "1 dl lättmajonnäs",
+   "1 vitlöksklyfta",
+   "1 msk färsk gräslök, hackad",
+   "1 msk färsk persilja, hackad",
+   "1 citron, finrivet skal och saft",
+   "½ tsk salt",
+   "1 krm svartpeppar"
+  ],
+  "tags": [
+   "fisk",
+   "baljväxter",
+   "ägg",
+   "potatisbaserad",
+   "sallad",
+   "potato-dish",
+   "mild",
+   "kall-rätt",
+   "örtig",
+   "fiberrik",
+   "grönsaksrik",
+   "kryddrik",
+   "barnvänlig",
+   "budgetvänlig",
+   "fräsch",
+   "sommar",
+   "vinter",
+   "argentinsk",
+   "medelhavsmat"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Norska fiskbullar i mild citronsås",
+  "lines": [
+   "500 g torskfilé, skinn- och benfri",
+   "1 gul lök",
+   "3 msk Svenskt Smör från Arla®",
+   "2 ägg",
+   "1 dl ströbröd",
+   "1 tsk salt",
+   "2 krm svartpeppar",
+   "3 dl Arla Ko® Syrad grädde",
+   "1 citron, finrivet skal och saft",
+   "½ dl finskuren färsk gräslök",
+   "2 msk stenbitsrom"
+  ],
+  "tags": [
+   "fisk",
+   "torsk",
+   "ägg",
+   "brödbaserad",
+   "sås",
+   "bread-dish",
+   "mild",
+   "grönsaksrik",
+   "barnvänlig",
+   "fisk-och-skaldjur"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Panerad rödspätta",
+  "lines": [
+   "400 g rödspättafiléer",
+   "1 tsk salt",
+   "1 citron",
+   "1 dl vetemjöl",
+   "2 ägg",
+   "3 dl panko",
+   "3 msk matolja",
+   "50 g Svenskt Smör från Arla®",
+   "900 g kokt potatis",
+   "dillvippor",
+   "2 dl Arla Köket® Lätt crème fraiche franska örter",
+   "1 citron"
+  ],
+  "tags": [
+   "fisk",
+   "ägg",
+   "potatisbaserad",
+   "potato-dish",
+   "mild",
+   "örtig",
+   "kryddrik",
+   "fisk-och-skaldjur",
+   "vår",
+   "svensk",
+   "nordisk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Ugnsrostade grönsaker",
+  "lines": [
+   "500 g morot",
+   "500 g palsternacka",
+   "2 rödlökar",
+   "1 röd paprika",
+   "2 msk olivolja",
+   "2 vitlöksklyftor",
+   "1 tsk salt",
+   "2 krm nymalen svartpeppar",
+   "150 g Apetina® Vitost 20%",
+   "1 citron, finrivet skal",
+   "1 kruka färsk timjan",
+   "½ tsk chili flakes"
+  ],
+  "tags": [
+   "stark",
+   "ostig",
+   "grönsaksrik",
+   "kryddrik",
+   "budgetvänlig",
+   "vinter",
+   "medelhavsmat"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Biff Stroganoff",
+  "lines": [
+   "600 g benfritt nötkött, innanlår eller biff",
+   "3 msk Arla Köket® Smör- & rapsolja",
+   "2 gula lökar",
+   "2 vitlöksklyftor",
+   "250 g champinjoner",
+   "3 msk tomatpuré",
+   "2 tsk paprikapulver",
+   "3 dl Arla Köket® Vispgrädde",
+   "2 dl vatten",
+   "1 msk kalvfond",
+   "1 tsk kinesisk soja",
+   "1 - 2 msk dijonsenap",
+   "½ tsk salt",
+   "1 krm svartpeppar",
+   "900 g mjölig potatis",
+   "3 dl Arla Ko® Standardmjölk",
+   "1 msk Svenskt Smör från Arla®",
+   "1 krm färskriven muskotnöt",
+   "½ tsk salt",
+   "2 krm svartpeppar",
+   "1 kruka färsk persilja",
+   "4 saltgurkor"
+  ],
+  "tags": [
+   "nötkött",
+   "potatisbaserad",
+   "biff",
+   "potato-dish",
+   "mild",
+   "grönsaksrik",
+   "kryddrik",
+   "sommar",
+   "argentinsk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Revbensspjäll med honungsglaze",
+  "lines": [
+   "1 kg tjockskurna revbensspjäll",
+   "2 msk Arla Köket® Smör- & rapsolja",
+   "1 tsk salt",
+   "4 msk honung",
+   "4 msk Arla Köket® Smör- & rapsolja",
+   "2 tsk kinesisk soja",
+   "2 tsk malen ingefära",
+   "2 krm svartpeppar"
+  ],
+  "tags": [
+   "fläskkött",
+   "mild",
+   "få-ingredienser",
+   "storkok",
+   "budgetvänlig",
+   "kinesisk"
+  ],
+  "portions": 6,
+  "good": false
+ },
+ {
+  "title": "Pulled pork",
+  "lines": [
+   "1 kg benfri fläskkarré",
+   "1 tsk salt",
+   "½ tsk nymalen svartpeppar",
+   "2 msk rapsolja",
+   "2 gula lökar",
+   "4 vitlöksklyftor",
+   "3 msk chipotlepasta",
+   "3 msk barbequesås",
+   "1 msk malen spiskummin",
+   "1 msk paprikapulver",
+   "1 röd chili",
+   "5 dl porter",
+   "2 msk kalvfond",
+   "12 tortillabröd",
+   "6 dl coleslaw",
+   "2 dl picklad rödlök",
+   "3 dl Arla Ko® Gräddfil"
+  ],
+  "tags": [
+   "fläskkött",
+   "stark",
+   "grönsaksrik",
+   "kryddrik",
+   "storkok",
+   "budgetvänlig",
+   "mexikansk"
+  ],
+  "portions": 6,
+  "good": true
+ },
+ {
+  "title": "Wallenbergare av kalkonbröst",
+  "lines": [
+   "400 g kalkonfilé",
+   "3 äggulor",
+   "2 dl Arla Köket® Vispgrädde",
+   "1 tsk salt",
+   "1 krm kryddpeppar",
+   "Svenskt Smör från Arla®"
+  ],
+  "tags": [
+   "fågel",
+   "kalkon",
+   "ägg",
+   "mild",
+   "få-ingredienser",
+   "barnvänlig"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Ugnsrostade rotfruker med linsyoghurt",
+  "lines": [
+   "1½ kg potatis och rotfrukter",
+   "3 msk Arla Köket® Smör- & rapsolja",
+   "3 kvistar färsk rosmarin",
+   "150 g Apetina® Vitost 20%",
+   "2 msk flytande honung",
+   "1 kruka färsk basilika",
+   "salt och svartpeppar",
+   "2 dl kokta gröna linser",
+   "2 dl Arla Köket® Lätt crème fraiche paprika & chili"
+  ],
+  "tags": [
+   "baljväxter",
+   "potatisbaserad",
+   "potato-dish",
+   "mild",
+   "ostig",
+   "örtig",
+   "fiberrik",
+   "grönsaksrik",
+   "kryddrik",
+   "budgetvänlig"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Kebab i pitabröd",
+  "lines": [
+   "2 dl Arla Köket® Turkisk yoghurt 200 g",
+   "1 liten vitlöksklyfta",
+   "2 msk Arla Ko® Standardmjölk",
+   "salt",
+   "½ rödlök",
+   "1 vitlöksklyfta",
+   "1 msk Arla Köket® Smör- & rapsolja",
+   "½ burk krossade tomater",
+   "salt och svartpeppar",
+   "400 g entrecote, lövbiff eller fläskkarré",
+   "2 msk kebabkrydda",
+   "1 tsk salt",
+   "2 msk olja",
+   "1 gurka",
+   "½ rödlök",
+   "4 tomater",
+   "½ isbergssallad",
+   "4 pitabröd",
+   "feferoni"
+  ],
+  "tags": [
+   "nötkött",
+   "fläskkött",
+   "brödbaserad",
+   "bröd",
+   "bread-dish",
+   "mild",
+   "grönsaksrik",
+   "kryddrik",
+   "middagsbjudning",
+   "lyxig",
+   "sommar",
+   "mellanöstern"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Kycklingspett i ugn",
+  "lines": [
+   "600 g kycklingbröstfilé",
+   "½ dl matolja",
+   "2 msk flytande honung",
+   "1½ msk japansk soja",
+   "1 vitlöksklyfta",
+   "1 citron, finrivet skal och saft",
+   "1 krm salt",
+   "1 krm svartpeppar",
+   "1 kruka färsk rosmarin",
+   "1 kruka färsk timjan",
+   "1 kruka färsk oregano",
+   "8 grillspett",
+   "140 g Kvibille® Ädel",
+   "2 dl Arla Ko® Gräddfil",
+   "2 krm cayennepeppar",
+   "900 g potatis",
+   "1 msk Arla Köket® Smör- & rapsolja",
+   "¾ tsk salt",
+   "4 stjälkar stjälkselleri",
+   "250 g morot",
+   "1 gurka"
+  ],
+  "tags": [
+   "fågel",
+   "kyckling",
+   "fisk",
+   "potatisbaserad",
+   "potato-dish",
+   "stark",
+   "örtig",
+   "grönsaksrik",
+   "kryddrik",
+   "vinter",
+   "argentinsk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Kyckling-nuggets med parmesansmul",
+  "lines": [
+   "1 kg kycklingbröstfilé (skinnfria)",
+   "2 klyftor vitlök",
+   "1 tsk rökt paprikapulver (milt)",
+   "1 msk grekisk yoghurt (rågad msk)",
+   "1 ägg (stort)",
+   "1 citron",
+   "250 g fullkornsbröd",
+   "50 parmesanostar",
+   "olivolja"
+  ],
+  "tags": [
+   "fågel",
+   "kyckling",
+   "brödbaserad",
+   "bread-dish",
+   "storkok",
+   "medelhavsmat",
+   "italiensk"
+  ],
+  "portions": 10,
+  "good": false
+ },
+ {
+  "title": "Chili sin carne",
+  "lines": [
+   "400 g sojafärs eller annan vegetarisk färs",
+   "1 gul lök",
+   "1 paprika",
+   "200 g zucchini",
+   "1 msk Svenskt Smör från Arla®",
+   "1 msk tomatpuré",
+   "1 msk paprikapulver",
+   "1 tsk torkad oregano",
+   "1 pressad vitlöksklyfta",
+   "1 burk krossade tomater à 400 g",
+   "1 tsk salt",
+   "1 burk stora torkade vita bönor à 400 g",
+   "1 dl Arla Köket® Lätt crème fraiche paprika & chili",
+   "60 g rucola",
+   "1 surdegsbaguette",
+   "nachochips"
+  ],
+  "tags": [
+   "växtprotein",
+   "växtfärs",
+   "mild",
+   "grönsaksrik",
+   "kryddrik",
+   "budgetvänlig",
+   "sommar",
+   "italiensk",
+   "spansk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Snabba spenatlasagnen",
+  "lines": [
+   "250 g bladspenat",
+   "2 vitlöksklyftor",
+   "Svenskt Smör från Arla®",
+   "400 g pastasås",
+   "4 dl Kelda® Pastasås mild ost",
+   "8 färska lasagneplattor",
+   "2 dl Arla Köket® Riven ost gratäng"
+  ],
+  "tags": [
+   "pastabaserad",
+   "lasagne",
+   "pasta-dish",
+   "frysbar",
+   "meal-prep",
+   "italiensk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Blomkålscurry",
+  "lines": [
+   "1 gul lök",
+   "3 vitlöksklyftor",
+   "25 g färsk ingefära",
+   "1 bakpotatis",
+   "25 g Svenskt Smör från Arla®",
+   "3 msk röd currypasta",
+   "1 msk tomatpuré",
+   "250 ml kokosmjölk",
+   "2 dl Arla Köket® Crème fraiche",
+   "1 dl vatten",
+   "1 tärning buljong",
+   "1 blomkålshuvud, ca 500",
+   "ca 400 g kokta kikärter, ca 2 förp",
+   "8 cocktailtomater",
+   "salt",
+   "1 kruka färsk koriander",
+   "2 dl Arla Köket® Turkisk yoghurt 200 g",
+   "2 naanbröd"
+  ],
+  "tags": [
+   "växtprotein",
+   "potatisbaserad",
+   "brödbaserad",
+   "curry",
+   "potato-dish",
+   "bread-dish",
+   "mild",
+   "grönsaksrik",
+   "kryddrik",
+   "barnvänlig",
+   "budgetvänlig",
+   "sommar",
+   "indisk",
+   "thailändsk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Majsplättar med ris",
+  "lines": [
+   "2 tsk jäst",
+   "6 dl mjölk",
+   "4 dl vetemjöl",
+   "1 tsk salt",
+   "1 tsk strösocker",
+   "3 ägg",
+   "2 dl majskorn",
+   "4 tsk neutral olja",
+   "1 msk gräslök, finskuren",
+   "Till servering:",
+   "4 port ris, kokt",
+   "sweet chilisås"
+  ],
+  "tags": [
+   "fläskkött",
+   "ägg",
+   "risbaserad",
+   "fullkorn",
+   "rice-dish",
+   "stark",
+   "fiberrik",
+   "budgetvänlig",
+   "svensk",
+   "thailändsk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Marockanska kikärtsburgare",
+  "lines": [
+   "400 g kikärtor",
+   "60 g ströbröd",
+   "1 msk tahinipasta eller slätt jordnötssmör",
+   "1 ägg",
+   "2 klyftor vitlök",
+   "1 tsk malen koriander",
+   "1 tsk malen spiskummin",
+   "3 salladslökar",
+   "0,5 citron",
+   "2 msk rapsolja",
+   "150 g yoghurt",
+   "1 tsk garam masala",
+   "havssalt",
+   "svartpeppar",
+   "Servering",
+   "4 pitabröd",
+   "salladsblad",
+   "böngroddar"
+  ],
+  "tags": [
+   "fläskkött",
+   "baljväxter",
+   "ägg",
+   "brödbaserad",
+   "bread-dish",
+   "mild",
+   "fiberrik",
+   "grönsaksrik",
+   "kryddrik",
+   "barnvänlig",
+   "budgetvänlig",
+   "sommar",
+   "marockansk",
+   "indisk"
+  ],
+  "portions": 4,
+  "good": false
+ },
+ {
+  "title": "Tomatsoppa med ostgratinerat vitlöksbröd",
+  "lines": [
+   "Tomatsoppa",
+   "ca 900 g tomat",
+   "1 röd paprika",
+   "1 rödlök",
+   "1 röd chilifrukt (valfritt)",
+   "4-5 klyftor vitlök",
+   "2 msk färsk oregano (eller 2 tsk torkad oregano)",
+   "3 msk olivolja",
+   "1 tsk salt",
+   "1,5 dl pasta vermicelli (tunn spaghetti)",
+   "2 dl grädde",
+   "8 dl vatten, kokhett",
+   "2 grönsaksbuljongtärningar",
+   "salt",
+   "svartpeppar",
+   "Ostgratinerat vitlöksbröd",
+   "8 skivor bröd",
+   "30 g smör",
+   "1 msk olivolja",
+   "1-2 klyftor vitlök, pressade",
+   "1 msk torkad oregano",
+   "ost (t ex parmesan)"
+  ],
+  "tags": [
+   "pastabaserad",
+   "brödbaserad",
+   "soppa",
+   "bröd",
+   "pasta-dish",
+   "bread-dish",
+   "stark",
+   "varm-rätt",
+   "grönsaksrik",
+   "kryddrik",
+   "värmande",
+   "sommar",
+   "italiensk",
+   "argentinsk"
+  ],
+  "portions": 4,
+  "good": true
+ },
+ {
+  "title": "Teriyakiwraps med pak choi och tofu",
+  "lines": [
+   "3 klyftor vitlök",
+   "1 bit ingefära",
+   "1 broccoli",
+   "ca 1-2 dl haricots verts",
+   "2 pak choi",
+   "300 g fast tofu",
+   "rapsolja",
+   "2 msk teriyakisås",
+   "8 tortillabröd",
+   "Gott till",
+   "rostade sesamfrön",
+   "srirachamajonnäs"
+  ],
+  "tags": [
+   "växtprotein",
+   "tofu",
+   "baljväxter",
+   "stark",
+   "fiberrik",
+   "grönsaksrik",
+   "budgetvänlig",
+   "japansk",
+   "kinesisk"
+  ],
+  "portions": 4,
+  "good": false
+ }
+]

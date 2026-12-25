@@ -15,6 +15,7 @@ extension WeekEditWrites on WeeklyMenuPlanViewModel {
   /// 1..20, övrigt, an unread week and an unchanged count save nothing.
   Future<bool> setEaterCount(DayOfWeek day, MealSlot slot, int? count) async {
     if (_readFailed || slot.isMulti) return false;
+    if (_warmEvenings() case final same? when !await same) return false;
     final current = _plan;
     if (current == null) return false;
     if (count != null && !isValidEaterCount(count)) return false;

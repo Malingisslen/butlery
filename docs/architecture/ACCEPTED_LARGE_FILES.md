@@ -126,11 +126,12 @@ Already modular services or well-organized modules within service facades. Furth
 | `url_import_strategy.dart` | 812 | Single multi-tier URL extraction strategy; coherent pipeline |
 | `recipe_auto_save_manager.dart` | 649 | Single-concern auto-save + draft management for recipe form |
 | `recipe_member_manager.dart` | 652 | Focused module for collaborative membership only. The grant algebra behind BUT-1797's real group revoke lives in its own file (`recipe_share_grants.dart`) rather than here, so the decided behaviour is testable without this module's five injected seams. |
-| `weekly_menu_plan_service.dart` | 1407 | Single-algorithm service: today-anchored menu auto-distribution; coherent domain |
+| `weekly_menu_plan_service.dart` | 1516 | Single-algorithm service: today-anchored menu auto-distribution; coherent domain |
 | `analytics_service.dart` | 605 | Explicit facade delegating to 7 specialized tracker modules. Refreshed 2026-12-09: 578 before the källtext follow-ups added `logRecipeOriginalTextRead` and the merge with the redesign branch, 605 after. |
 | `cache_optimization.dart` | 527 | Single-concern LRU + periodic cache cleanup utility |
 | `social_shopping_coordinator.dart` | 492 | Direct-collaboration coordinator extending base; single shopping-list domain |
-| `menu_service.dart` | 689 | Single-algorithm service for Swedish NLP menu generation; coherent domain; the weighted draw and the variety pass live in `menu_draw.dart` (BUT-2537) |
+| `menu_service.dart` | 701 | Single-algorithm service for Swedish NLP menu generation; coherent domain; the weighted draw and the variety pass live in `menu_draw.dart` (BUT-2537) |
+| `menu_constraint_parser.dart` | 538 | One pass over the wish whose steps depend on the order they run in; each reader (`novelty_reader.dart`, `thrift_reader.dart`, `leftover_reader.dart`, `fish_wish.dart`) is already its own file, and what is left is the order (BUT-2540) |
 | `persistence_service.dart` | 693 | SharedPreferences local persistence service; large due to many recipe+menu fields across platforms |
 | `personal_tag_crud_service.dart` | 750 | CRUD service extracted from PersonalTagService to keep each service under 500 lines | <!-- claim-lint:ok the 500 is the file-size limit, not a repo count; only the Lines figure was recounted -->
 | `universal_share_dialog_viewmodel.dart` | 566 | Dialog VM for multi-content sharing (recipes, menus, lists); single dialog scope |
@@ -179,15 +180,15 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `recipe_parser_service.dart` | 826 | Multi-tier recipe text parsing pipeline |
 | `recipe_list_viewmodel.dart` | 1,323 | Recipe list with filtering, search, tags |
 | `recipe_detail_view.dart` | 1400 | Recipe detail screen (comparing with the original in recipe_detail/recipe_compare_view.dart, sticky action bar in recipe_detail/recipe_action_bar.dart) |
-| `weekly_menu_plan_viewmodel.dart` | 2334 | Weekly-menu VM: the week read, the write paths, the optimistic-publish/rollback pair and the overflow tray. The write paths split cleanly into a manager if it grows further (BUT-1975); the suggested week's fridge and freezer boxes are read and planned in `stock_lunch_fill.dart`, leaving the VM only the wiring (BUT-2486 part 6), and so are its leftover lunches in `leftover_lunch_fill.dart` (meny-inkop 3c) |
+| `weekly_menu_plan_viewmodel.dart` | 2501 | Weekly-menu VM: the week read, the write paths, the optimistic-publish/rollback pair and the overflow tray. The write paths split cleanly into a manager if it grows further (BUT-1975); the suggested week's fridge and freezer boxes are read and planned in `stock_lunch_fill.dart`, leaving the VM only the wiring (BUT-2486 part 6), and so are its leftover lunches in `leftover_lunch_fill.dart` (meny-inkop 3c) |
 | `personal_tag_viewmodel.dart` | 824 | Personal tag management VM |
 | `recipe_detail_content.dart` | 1057 | Body content widget for recipe detail |
 | `butlery_top_bar.dart` | 778 | The shared top bar; a split is not yet designed (BUT-2394) |
 | `mina_recept_view.dart` | 909 | Main recipe list screen, the Hem tab — facade-extracted to `lib/views/mina_recept/` per BUT-441; the Hem top (greeting, tonight, empty state) lives in `lib/views/hem/` (HEM-HERO) |
 | `recipe_card.dart` | 741 | Recipe list card widget. |
 | `di_container.dart` | 585 | DI registrations — grows with each new service/repo |
-| `content_module.dart` | 1114 | DI registrations for content layer |
-| `ui_module.dart` | 532 | DI registrations for view models — pure registration, no business logic; grows with each new view model (BUT-2089 took it over the line) |
+| `content_module.dart` | 1154 | DI registrations for content layer |
+| `ui_module.dart` | 537 | DI registrations for view models — pure registration, no business logic; grows with each new view model (BUT-2089 took it over the line) |
 | `user_profile_edit_view.dart` | 353 | Facade-extracted to `lib/views/social/user_profile_edit/` per BUT-1154 (was 832, now 390 — well under 500; kept in table for history) |
 | `ocr_extraction_service.dart` | 865 | OCR-based recipe image extraction (+121 for the free on-device tier 0, 2026-08-02) |
 | `text_layout.dart` (`lib/services/ocr/`) | 558 | The OCR page model: pure value types plus the contract prose every consumer defers to (line-index-is-row-number, the sanitize law, capture-vs-reading order, which figures are proxy). ~55 % is doc comment, and that is the point — the split path has already shipped four false comments about this file, so the prose is load-bearing. `glyph_metrics.dart` was extracted from it 2026-08-07; what remains is one cohesive contract that a facade would only scatter. 2026-08-08 |

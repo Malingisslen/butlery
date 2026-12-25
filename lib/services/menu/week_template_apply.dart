@@ -1,7 +1,9 @@
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/leftover_dinner_follow.dart';
 
 /// What is known about a template dish's recipe when the template is used.
 enum TemplateDishState {
@@ -43,17 +45,26 @@ enum WeekTemplateApplyMode {
 }
 
 class WeekTemplateApplyResult {
+  /// The week the template was put on.
+  final WeeklyMenuPlan before;
   final WeeklyMenuPlan plan;
   final List<String> addedEntryIds;
   final List<WeeklyMenuPlanEntry> removedEntries;
   final int missingCount;
 
   const WeekTemplateApplyResult({
+    required this.before,
     required this.plan,
     required this.addedEntryIds,
     required this.removedEntries,
     required this.missingCount,
   });
+
+  /// The leftover evenings that came from a dish the template replaced.
+  Map<DayOfWeek, Lunchbox> get removedEvenings => {
+    for (final e in before.leftoverEvenings.entries)
+      if (!plan.leftoverEvenings.containsKey(e.key)) e.key: e.value,
+  };
 
   bool get changed => addedEntryIds.isNotEmpty || removedEntries.isNotEmpty;
 }
@@ -118,7 +129,11 @@ class WeekTemplateApply {
     }
 
     return WeekTemplateApplyResult(
-      plan: plan.copyWith(entries: entries),
+      before: plan,
+      plan: LeftoverDinnerFollow.withoutChanged(
+        plan.copyWith(entries: entries),
+        before: plan,
+      ),
       addedEntryIds: added,
       removedEntries: removed,
       missingCount: missing,
@@ -143,7 +158,14 @@ class WeekTemplateApply {
       if (_occupied(entries, e.day, e.slot, e.recipeId)) continue;
       entries.add(e);
     }
-    return current.copyWith(entries: entries);
+    // An evening returns only to the dish it was leftovers of.
+    return LeftoverDinnerFollow.afterMerge(
+      current
+          .copyWith(entries: entries)
+          .withEveningsBack(result.removedEvenings),
+      mine: result.before,
+      theirs: current,
+    );
   }
 
   /// A place holds one dish, except övrigt, which holds several but not the

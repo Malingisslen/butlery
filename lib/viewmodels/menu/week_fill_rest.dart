@@ -122,6 +122,7 @@ abstract final class WeekFillRest {
       fillsWeek: parsed.fillsWeek,
       novelty: parsed.novelty,
       cheapWeek: parsed.cheapWeek,
+      leftovers: parsed.leftovers,
       trace: parsed.trace,
       rawPrompt: parsed.rawPrompt,
     );

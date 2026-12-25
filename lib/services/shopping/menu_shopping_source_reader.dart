@@ -105,7 +105,11 @@ class MenuShoppingSourceReader {
       );
     }
 
-    final boxes = LunchboxShoppingPortions.of(plan, (id) => recipeById[id]);
+    final boxes = LunchboxShoppingPortions.of(
+      plan,
+      (id) => recipeById[id],
+      householdSize: _links.householdSize?.call(plan),
+    );
     final week = MenuWeekPlacements.of(plan, recipeById, boxes);
     return MenuShoppingSource(
       week: date,

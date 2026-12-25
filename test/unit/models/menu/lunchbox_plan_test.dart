@@ -6,11 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
-import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/models/tagging/tag_overrides.dart';
-import 'package:butlery/models/tagging/tag_result.dart';
-
-import '../../../infrastructure/factories/recipe_factory.dart';
 
 WeeklyMenuPlan _week({
   List<WeeklyMenuPlanEntry> entries = const [],
@@ -281,6 +276,29 @@ void main() {
       });
     });
 
+    test('withoutLunchboxesOf removes an evening whose middag is gone, and '
+        'keeps a lunch of it', () {
+      const evening = Lunchbox(
+        source: LunchboxSource.leftovers,
+        fromDay: DayOfWeek.mon,
+        dinner: LeftoverDinner.suggested,
+      );
+      const lunch = Lunchbox(
+        source: LunchboxSource.leftovers,
+        fromDay: DayOfWeek.mon,
+      );
+      final week = _week(
+        lunchboxes: {
+          (day: DayOfWeek.wed, slot: MealSlot.middag): evening,
+          BoxSlots.lunch(DayOfWeek.tue): lunch,
+        },
+      );
+
+      expect(week.withoutLunchboxesOf('r-gone').lunchboxes.keys, [
+        BoxSlots.lunch(DayOfWeek.tue),
+      ]);
+    });
+
     test('withoutLunchboxesOf removes boxes storing the dish and keeps '
         'same-week leftovers', () {
       const otherPrep = Lunchbox(
@@ -401,64 +419,6 @@ void main() {
       final next = week.withoutLunchboxesOf('r-stock');
 
       expect(next.lunchboxes.keys, [BoxSlots.lunch(DayOfWeek.tue)]);
-    });
-  });
-
-  group('LunchboxSuitability', () {
-    Recipe recipe({
-      Set<String> autoTags = const {},
-      TagOverrides? overrides,
-      bool withTagResult = true,
-    }) {
-      final base = RecipeFactory.build(id: 'r1', title: 'r1');
-      return Recipe(
-        core: base.core.copyWith(
-          tagResult: withTagResult
-              ? TagResult(
-                  tags: autoTags,
-                  allergenStatus: const {},
-                  dietaryStatus: const {},
-                  coverage: 1.0,
-                  generatedAt: DateTime(2026),
-                )
-              : null,
-        ),
-        type: base.type,
-      ).copyWith(tagOverrides: overrides);
-    }
-
-    test('the automatic meal-prep tag suits', () {
-      expect(
-        LunchboxSuitability.suits(recipe(autoTags: {'meal-prep'})),
-        isTrue,
-      );
-    });
-
-    test('a user removing the tag overrides the automatic one', () {
-      expect(
-        LunchboxSuitability.suits(
-          recipe(
-            autoTags: {'meal-prep'},
-            overrides: const TagOverrides(removedTags: {'meal-prep'}),
-          ),
-        ),
-        isFalse,
-      );
-    });
-
-    test('a user adding the tag suits without the automatic one', () {
-      expect(
-        LunchboxSuitability.suits(
-          recipe(overrides: const TagOverrides(addedTags: {'meal-prep'})),
-        ),
-        isTrue,
-      );
-    });
-
-    test('no tag and no override does not suit, with or without a tag '
-        'result', () {
-      expect(LunchboxSuitability.suits(recipe(autoTags: {'pasta'})), isFalse);
-      expect(LunchboxSuitability.suits(recipe(withTagResult: false)), isFalse);
     });
   });
 }

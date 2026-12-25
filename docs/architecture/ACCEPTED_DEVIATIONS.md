@@ -9816,3 +9816,26 @@ security review.
 - **Safety** is read from the registry each time. The column "passar när" says what a row was written for and is never
   shown as a promise.
 - **Review.** The rows were written by Claude and read by a separate Claude run; only rows with a reviewer are built.
+
+## SUPERSEDES "nearest `meal-prep` middag" in the meny-inkop 3c entry: what makes lunchboxes and leftovers (BUT-2540, 2026-12-25)
+
+- **Decision.** Malin approved the plan 2026-12-25: the same rule decides leftovers for dinner and lunchboxes. `ReheatRule`
+  reads the recipe's name, rows and tags. The tag missed köttfärssås, chili and lasagne, and took carbonara and prawn soup.
+- **Not a tag.** Nothing is stored, so no recipe is retagged. The user's own correction of the tag still wins.
+- **When unsure it says no.** Fish and shellfish are always no.
+- **Not safety.** It is about quality. Allergens are judged beside it, by the checks that were there.
+- **Cost.** Some dishes that would do are not used. The rule reached lunchboxes with no switch to turn it off.
+
+## Leftover evenings are judged again after an edit, a hand-made box is not (BUT-2540, 2026-12-25, default taken)
+
+- **What.** An evening the app made of leftovers is a box at middag marked `dinner`. The mark is what separates it from a
+  box someone put there by hand, which keeps the meny-inkop 3c behaviour. Do not harmonise.
+- **Safety.** Placed only when everyone eating that evening passes the bar the suggested lunches use. After an edit that
+  touches it, it is judged again; one that no longer holds becomes a safe dish or an empty evening. That also runs with
+  `enable_leftover_dinners` off, since such weeks may exist.
+- **Merge.** Two members' saves of a household week are merged with nobody to judge: an evening that stands otherwise than
+  either saved it is removed and the evening left empty. "Lägg i menyn", a copied
+  week and a template put on a week do the same.
+- **Older app.** It drops `dinner` on save. The box is then an ordinary one: the calendar marks it, nothing re-judges it.
+- **Unknown eaters.** With neither "Vilka äter?" nor the household size filled in there are no leftovers.
+- **Rules.** `firestore.rules` bounds the box keys as before and does not check `dinner`, which the reader does.
