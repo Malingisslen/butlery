@@ -112,9 +112,9 @@ void main() {
     expect(find.textContaining('ändrad'), findsNothing);
   });
 
-  // Q5-03 = B (produktbeslut 2026-09-24): a row without an amount says
-  // "har hemma", never a lone unit.
-  testWidgets('a row without an amount says har hemma and when it changed', (
+  // Malin 2026-12-24: a row without an amount shows the name alone, never a
+  // lone unit.
+  testWidgets('a row without an amount shows only when it changed', (
     tester,
   ) async {
     await withClock(Clock.fixed(now), () async {
@@ -124,16 +124,17 @@ void main() {
       );
     });
 
-    expect(find.text('har hemma · ändrad 3 min sedan'), findsOneWidget);
+    expect(find.text('ändrad 3 min sedan'), findsOneWidget);
+    expect(find.textContaining('har hemma'), findsNothing);
     expect(find.text('l'), findsNothing);
   });
 
-  testWidgets('a row without an amount or a change time says har hemma', (
+  testWidgets('a row without an amount or a change time shows the name only', (
     tester,
   ) async {
     await pumpCard(tester, item());
 
-    expect(find.text('har hemma'), findsOneWidget);
+    expect(find.text('har hemma'), findsNothing);
     expect(find.text('l'), findsNothing);
     expect(find.textContaining('ändrad'), findsNothing);
   });

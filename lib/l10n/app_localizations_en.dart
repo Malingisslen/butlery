@@ -16263,11 +16263,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String shoppingMergePantryCovered(String names) {
-    return 'At home in full: $names';
-  }
-
-  @override
   String get shoppingMergePantryUnavailable =>
       'The pantry could not be read, so the list is made without pantry deduction.';
 
@@ -16375,9 +16370,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingMergeUndoFailedKept => 'The items are still on the list.';
-
-  @override
-  String get shoppingMergeMarkMaybeHome => 'Maybe at home';
 
   @override
   String shoppingRowInsteadOf(String original) {
@@ -17152,9 +17144,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get pantryItemAmountUnknown => 'at home';
 
   @override
   String get pantryStapleTitle => 'Always at home';
@@ -26725,5 +26714,73 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String a11yNutritionFact(String basis) {
     return 'Nutrition, $basis';
+  }
+
+  @override
+  String a11yShoppingHaveAtHome(String name) {
+    return '$name is at home';
+  }
+
+  @override
+  String shoppingNowInPantry(String name) {
+    return '$name is in the pantry';
+  }
+
+  @override
+  String shoppingNowInHouseholdPantry(String name) {
+    return '$name is in the household pantry';
+  }
+
+  @override
+  String shoppingHaveAtHomeUndoChanged(String name) {
+    return '$name is back on the list, but someone else has already changed the pantry.';
+  }
+
+  @override
+  String shoppingHaveAtHomeUndoFailed(String name) {
+    return 'Could not undo everything for $name. Check the list and the pantry.';
+  }
+
+  @override
+  String shoppingHaveAtHomeFailed(String name) {
+    return 'Could not save that $name is at home.';
+  }
+
+  @override
+  String get shoppingMergeAtHomeHeading => 'At home';
+
+  @override
+  String a11yShoppingMergeRanOut(String name) {
+    return 'Ran out, $name';
+  }
+
+  @override
+  String a11yShoppingMergeHaveAtHome(String name) {
+    return 'Have it, $name';
+  }
+
+  @override
+  String get shoppingMergeRanOut => 'Ran out';
+
+  @override
+  String get shoppingMergeHaveAtHome => 'Have it';
+
+  @override
+  String get shoppingMergeGoesOnList => 'Goes on the list';
+
+  @override
+  String get shoppingMergeBoughtToday => 'Bought today';
+
+  @override
+  String get shoppingMergeBoughtYesterday => 'Bought yesterday';
+
+  @override
+  String shoppingMergeBoughtOn(String day) {
+    return 'Bought on $day';
+  }
+
+  @override
+  String shoppingMergePantryCovered(String names) {
+    return 'At home in full: $names';
   }
 }

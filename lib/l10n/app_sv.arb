@@ -11785,15 +11785,6 @@
       }
     }
   },
-  "shoppingMergePantryCovered": "Finns hemma i tillräcklig mängd: {names}",
-  "@shoppingMergePantryCovered": {
-    "description": "P6-U02: rows the pantry left off, named.",
-    "placeholders": {
-      "names": {
-        "type": "String"
-      }
-    }
-  },
   "shoppingMergePantryUnavailable": "Skafferiet gick inte att läsa, så listan görs utan skafferiavdrag.",
   "@shoppingMergePantryUnavailable": {
     "description": "P6-U02: degraded mode."
@@ -11913,10 +11904,6 @@
   "shoppingMergeUndoFailedKept": "Varorna finns kvar i listan.",
   "@shoppingMergeUndoFailedKept": {
     "description": "P6-U02: failure, what is kept."
-  },
-  "shoppingMergeMarkMaybeHome": "Kanske hemma",
-  "@shoppingMergeMarkMaybeHome": {
-    "description": "P6-U02: row mark."
   },
   "shoppingRowInsteadOf": "I stället för {original}",
   "@shoppingRowInsteadOf": {
@@ -12388,10 +12375,6 @@
         "type": "int"
       }
     }
-  },
-  "pantryItemAmountUnknown": "har hemma",
-  "@pantryItemAmountUnknown": {
-    "description": "Q5-03 = B: the meta line of a pantry row without an amount."
   },
   "pantryStapleTitle": "Finns alltid hemma",
   "@pantryStapleTitle": {
@@ -22460,6 +22443,120 @@
     "description": "BUT-2483 the recipe page's fact row.",
     "placeholders": {
       "basis": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yShoppingHaveAtHome": "{name} finns hemma",
+  "@a11yShoppingHaveAtHome": {
+    "description": "Screen reader label of the house button on a shopping row",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingNowInPantry": "{name} finns i skafferiet",
+  "@shoppingNowInPantry": {
+    "description": "Snackbar after the house button on a shopping row",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingNowInHouseholdPantry": "{name} finns i hushållets skafferi",
+  "@shoppingNowInHouseholdPantry": {
+    "description": "Snackbar after the house button, household pantry",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingHaveAtHomeUndoChanged": "{name} är tillbaka på listan, men någon annan har redan ändrat skafferiet.",
+  "@shoppingHaveAtHomeUndoChanged": {
+    "description": "Ångra after the house button, pantry changed by another member",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingHaveAtHomeUndoFailed": "Kunde inte ångra allt för {name}. Titta på listan och i skafferiet.",
+  "@shoppingHaveAtHomeUndoFailed": {
+    "description": "Ångra after the house button failed",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingHaveAtHomeFailed": "Kunde inte spara att {name} finns hemma.",
+  "@shoppingHaveAtHomeFailed": {
+    "description": "The house button failed",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingMergeAtHomeHeading": "Finns hemma",
+  "@shoppingMergeAtHomeHeading": {
+    "description": "Heading over the rows left off because they are at home"
+  },
+  "a11yShoppingMergeRanOut": "Slut, {name}",
+  "@a11yShoppingMergeRanOut": {
+    "description": "Screen reader: the ran-out button of one row",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yShoppingMergeHaveAtHome": "Har hemma, {name}",
+  "@a11yShoppingMergeHaveAtHome": {
+    "description": "Screen reader: the take-back button of one row",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingMergeRanOut": "Slut",
+  "@shoppingMergeRanOut": {
+    "description": "Button: a row at home has run out, buy it"
+  },
+  "shoppingMergeHaveAtHome": "Har hemma",
+  "@shoppingMergeHaveAtHome": {
+    "description": "Button: take back Slut"
+  },
+  "shoppingMergeGoesOnList": "Hamnar på listan",
+  "@shoppingMergeGoesOnList": {
+    "description": "Under a row said to have run out"
+  },
+  "shoppingMergeBoughtToday": "Köpt i dag",
+  "@shoppingMergeBoughtToday": {
+    "description": "Why a fresh row is at home"
+  },
+  "shoppingMergeBoughtYesterday": "Köpt i går",
+  "@shoppingMergeBoughtYesterday": {
+    "description": "Why a fresh row is at home"
+  },
+  "shoppingMergeBoughtOn": "Köpt i {day}s",
+  "@shoppingMergeBoughtOn": {
+    "description": "Why a fresh row is at home; day is the weekday name",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingMergePantryCovered": "Finns hemma i tillräcklig mängd: {names}",
+  "@shoppingMergePantryCovered": {
+    "description": "P6-U02: rows the pantry left off, named.",
+    "placeholders": {
+      "names": {
         "type": "String"
       }
     }

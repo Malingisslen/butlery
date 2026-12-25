@@ -269,5 +269,20 @@ void main() {
 
       verify(() => checkoff.takeBack(_me, receipt)).called(1);
     });
+
+    test('a row that cannot be put back is a failure also when someone else '
+        'changed the pantry', () async {
+      when(
+        () => shopping.restoreItemsTo(any(), any()),
+      ).thenAnswer((_) async => false);
+      when(() => checkoff.takeBack(any(), any())).thenAnswer(
+        (_) async => throw const PantryRowChangedByOtherException(),
+      );
+
+      expect(
+        await viewModel.undoMarkAtHome(marked),
+        PantryUndoOutcome.failed,
+      );
+    });
   });
 }

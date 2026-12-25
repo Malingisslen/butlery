@@ -40423,3 +40423,14 @@ Trigger: review probe. Typing `www.facebook.com/a/posts/1`, importing (failure) 
 
 ### 2026-12-24 — Pinterest pin follow (BUT-2484 del 7) [trigger: import-manager-fetch]
 `PinterestLink.follow` is called in `ImportManager._autoImport` with `HttpContentFetcher(httpClient: _links.httpClient()).fetchHtml`. `_refusalOf` calls `InternetAddress.lookup` before the client is used, so no manager-level routing test without real DNS; covered `PinterestLink` with a fake fetch in `test/unit/services/import/pinterest_link_test.dart`.
+
+### 2026-12-25 — BUT-2491 views: a re-seeded shopping mock does not notify
+Trigger: MockUnifiedShoppingService, setShoppingState, emitState, row still on screen.
+`shopping_have_at_home_test.dart`: the `removeItemsFrom` stub re-seeded the list without the row and the house for it stayed on screen until the stub also called `service.emitState(const ShoppingStateLoading())` (the view model ignores the value).
+
+Retired verbatim from the mock-harness chapter (cap), 2026-12-25:
+- **Dart's lcov mis-attributes lines around an `await`** — an `await service.save(...)` line can
+  carry no `DA:` record at all while a hit lands two lines past it, which reads as the opposite
+  of the truth. The decisive probe is TEST-side and needs no `lib/` write: copy the suite to a
+  scratch `_zz_probe_test.dart`, insert `verify(() => mock.<seam>(any())).called(greaterThan(0))`
+  in every case, run with `--plain-name`, delete (BUT-1962).

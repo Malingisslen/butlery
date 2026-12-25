@@ -11546,7 +11546,6 @@
   "shoppingMergeConvertBody": "2 dl + 100 ml becomes 3 dl. Volume and weight are never converted into each other – they stay two lines.",
   "shoppingMergePantryTitle": "Subtract pantry items",
   "shoppingMergePantryBody": "{count, plural, =0{None of the items are at home.} =1{1 item is at home.} other{{count} items are at home.}}",
-  "shoppingMergePantryCovered": "At home in full: {names}",
   "shoppingMergePantryUnavailable": "The pantry could not be read, so the list is made without pantry deduction.",
   "shoppingMergeAdd": "{count, plural, =1{Add 1 item} other{Add {count} items}}",
   "shoppingMergeUpdate": "Update the list",
@@ -11617,7 +11616,6 @@
   },
   "shoppingMergeUndoFailed": "The undo could not be completed",
   "shoppingMergeUndoFailedKept": "The items are still on the list.",
-  "shoppingMergeMarkMaybeHome": "Maybe at home",
   "shoppingRowInsteadOf": "Instead of {original}",
   "@shoppingRowInsteadOf": {
     "description": "BUT-2483, V-104: badge on a shopping row bought as another alternative than the one the recipe names first (margarine where the recipe says butter or margarine). {original} is the recipe's first alternative. States the swap only, never that the item is safe.",
@@ -12085,10 +12083,6 @@
         "type": "int"
       }
     }
-  },
-  "pantryItemAmountUnknown": "at home",
-  "@pantryItemAmountUnknown": {
-    "description": "Q5-03 = B: the meta line of a pantry row without an amount."
   },
   "pantryStapleTitle": "Always at home",
   "@pantryStapleTitle": {
@@ -17573,14 +17567,6 @@
       }
     }
   },
-  "@shoppingMergePantryCovered": {
-    "description": "P6-U02: rows the pantry left off, named.",
-    "placeholders": {
-      "names": {
-        "type": "String"
-      }
-    }
-  },
   "@shoppingMergePantryUnavailable": {
     "description": "P6-U02: degraded mode."
   },
@@ -17630,9 +17616,6 @@
   },
   "@shoppingMergeUndoFailedKept": {
     "description": "P6-U02: failure, what is kept."
-  },
-  "@shoppingMergeMarkMaybeHome": {
-    "description": "P6-U02: row mark."
   },
   "@shoppingMergeMarkCheckDate": {
     "description": "P6-U02: row mark."
@@ -22448,6 +22431,120 @@
     "description": "BUT-2483 the recipe page's fact row.",
     "placeholders": {
       "basis": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yShoppingHaveAtHome": "{name} is at home",
+  "@a11yShoppingHaveAtHome": {
+    "description": "Screen reader label of the house button on a shopping row",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingNowInPantry": "{name} is in the pantry",
+  "@shoppingNowInPantry": {
+    "description": "Snackbar after the house button on a shopping row",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingNowInHouseholdPantry": "{name} is in the household pantry",
+  "@shoppingNowInHouseholdPantry": {
+    "description": "Snackbar after the house button, household pantry",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingHaveAtHomeUndoChanged": "{name} is back on the list, but someone else has already changed the pantry.",
+  "@shoppingHaveAtHomeUndoChanged": {
+    "description": "Ångra after the house button, pantry changed by another member",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingHaveAtHomeUndoFailed": "Could not undo everything for {name}. Check the list and the pantry.",
+  "@shoppingHaveAtHomeUndoFailed": {
+    "description": "Ångra after the house button failed",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingHaveAtHomeFailed": "Could not save that {name} is at home.",
+  "@shoppingHaveAtHomeFailed": {
+    "description": "The house button failed",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingMergeAtHomeHeading": "At home",
+  "@shoppingMergeAtHomeHeading": {
+    "description": "Heading over the rows left off because they are at home"
+  },
+  "a11yShoppingMergeRanOut": "Ran out, {name}",
+  "@a11yShoppingMergeRanOut": {
+    "description": "Screen reader: the ran-out button of one row",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yShoppingMergeHaveAtHome": "Have it, {name}",
+  "@a11yShoppingMergeHaveAtHome": {
+    "description": "Screen reader: the take-back button of one row",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingMergeRanOut": "Ran out",
+  "@shoppingMergeRanOut": {
+    "description": "Button: a row at home has run out, buy it"
+  },
+  "shoppingMergeHaveAtHome": "Have it",
+  "@shoppingMergeHaveAtHome": {
+    "description": "Button: take back Slut"
+  },
+  "shoppingMergeGoesOnList": "Goes on the list",
+  "@shoppingMergeGoesOnList": {
+    "description": "Under a row said to have run out"
+  },
+  "shoppingMergeBoughtToday": "Bought today",
+  "@shoppingMergeBoughtToday": {
+    "description": "Why a fresh row is at home"
+  },
+  "shoppingMergeBoughtYesterday": "Bought yesterday",
+  "@shoppingMergeBoughtYesterday": {
+    "description": "Why a fresh row is at home"
+  },
+  "shoppingMergeBoughtOn": "Bought on {day}",
+  "@shoppingMergeBoughtOn": {
+    "description": "Why a fresh row is at home; day is the weekday name",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingMergePantryCovered": "At home in full: {names}",
+  "@shoppingMergePantryCovered": {
+    "description": "P6-U02: rows the pantry left off, named.",
+    "placeholders": {
+      "names": {
         "type": "String"
       }
     }

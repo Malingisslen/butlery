@@ -24976,12 +24976,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{Ingen av varorna finns hemma.} =1{1 vara finns hemma.} other{{count} varor finns hemma.}}'**
   String shoppingMergePantryBody(int count);
 
-  /// P6-U02: rows the pantry left off, named.
-  ///
-  /// In sv, this message translates to:
-  /// **'Finns hemma i tillräcklig mängd: {names}'**
-  String shoppingMergePantryCovered(String names);
-
   /// P6-U02: degraded mode.
   ///
   /// In sv, this message translates to:
@@ -25089,12 +25083,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Varorna finns kvar i listan.'**
   String get shoppingMergeUndoFailedKept;
-
-  /// P6-U02: row mark.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kanske hemma'**
-  String get shoppingMergeMarkMaybeHome;
 
   /// BUT-2483, V-104: badge on a shopping row bought as another alternative than the one the recipe names first (margarine where the recipe says butter or margarine). {original} is the recipe's first alternative. States the swap only, never that the item is safe.
   ///
@@ -26193,12 +26181,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count, plural, =1{1 rätt slängdes ur brickan} other{{count} rätter slängdes ur brickan}}'**
   String weeklyMenuOverflowDiscarded(int count);
-
-  /// Q5-03 = B: the meta line of a pantry row without an amount.
-  ///
-  /// In sv, this message translates to:
-  /// **'har hemma'**
-  String get pantryItemAmountUnknown;
 
   /// 10G: switch in the pantry add/edit sheet marking a staple.
   ///
@@ -40139,6 +40121,102 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Näringsvärden, {basis}'**
   String a11yNutritionFact(String basis);
+
+  /// Screen reader label of the house button on a shopping row
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} finns hemma'**
+  String a11yShoppingHaveAtHome(String name);
+
+  /// Snackbar after the house button on a shopping row
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} finns i skafferiet'**
+  String shoppingNowInPantry(String name);
+
+  /// Snackbar after the house button, household pantry
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} finns i hushållets skafferi'**
+  String shoppingNowInHouseholdPantry(String name);
+
+  /// Ångra after the house button, pantry changed by another member
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} är tillbaka på listan, men någon annan har redan ändrat skafferiet.'**
+  String shoppingHaveAtHomeUndoChanged(String name);
+
+  /// Ångra after the house button failed
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte ångra allt för {name}. Titta på listan och i skafferiet.'**
+  String shoppingHaveAtHomeUndoFailed(String name);
+
+  /// The house button failed
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte spara att {name} finns hemma.'**
+  String shoppingHaveAtHomeFailed(String name);
+
+  /// Heading over the rows left off because they are at home
+  ///
+  /// In sv, this message translates to:
+  /// **'Finns hemma'**
+  String get shoppingMergeAtHomeHeading;
+
+  /// Screen reader: the ran-out button of one row
+  ///
+  /// In sv, this message translates to:
+  /// **'Slut, {name}'**
+  String a11yShoppingMergeRanOut(String name);
+
+  /// Screen reader: the take-back button of one row
+  ///
+  /// In sv, this message translates to:
+  /// **'Har hemma, {name}'**
+  String a11yShoppingMergeHaveAtHome(String name);
+
+  /// Button: a row at home has run out, buy it
+  ///
+  /// In sv, this message translates to:
+  /// **'Slut'**
+  String get shoppingMergeRanOut;
+
+  /// Button: take back Slut
+  ///
+  /// In sv, this message translates to:
+  /// **'Har hemma'**
+  String get shoppingMergeHaveAtHome;
+
+  /// Under a row said to have run out
+  ///
+  /// In sv, this message translates to:
+  /// **'Hamnar på listan'**
+  String get shoppingMergeGoesOnList;
+
+  /// Why a fresh row is at home
+  ///
+  /// In sv, this message translates to:
+  /// **'Köpt i dag'**
+  String get shoppingMergeBoughtToday;
+
+  /// Why a fresh row is at home
+  ///
+  /// In sv, this message translates to:
+  /// **'Köpt i går'**
+  String get shoppingMergeBoughtYesterday;
+
+  /// Why a fresh row is at home; day is the weekday name
+  ///
+  /// In sv, this message translates to:
+  /// **'Köpt i {day}s'**
+  String shoppingMergeBoughtOn(String day);
+
+  /// P6-U02: rows the pantry left off, named.
+  ///
+  /// In sv, this message translates to:
+  /// **'Finns hemma i tillräcklig mängd: {names}'**
+  String shoppingMergePantryCovered(String names);
 }
 
 class _AppLocalizationsDelegate
