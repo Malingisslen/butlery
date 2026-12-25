@@ -25,7 +25,7 @@ cheese-grated;cheese-generic;cheese-sliced;cheddar;cheddarost;cheddar-mature;che
 mozzarella;mozzarella-buffalo,vegan-mozzarella,,1,mjölk;laktos;vegansk,ja,ja,Smälter lite sämre än vanlig mozzarella.,claude,claude
 parmesan;parmesanost;parmigiano-vecchio;pecorino;pecorino-romano,vegan-parmesan,,1,mjölk;vegansk;laktos,ja,ja,Strö över vid serveringen.,claude,claude
 parmesan;parmesanost;parmigiano-vecchio;pecorino;pecorino-romano,nutritional-yeast,,0.4,mjölk;vegansk;laktos,ja,ja,Ger ostsmak men smälter inte.,claude,claude
-pasta;penne;macaroni;whole-wheat-pasta;tagliatelle;fusilli;farfalle;fettuccine;rigatoni,gluten-free-pasta,,1,gluten;ägg;vegansk,ja,ja,Koka i egen kastrull och passa koktiden.,claude,claude
+pasta;penne;macaroni;whole-wheat-pasta;tagliatelle;fusilli;farfalle;fettuccine;rigatoni,gluten-free-pasta,,1,gluten;vegansk,ja,ja,Koka i egen kastrull och passa koktiden.,claude,claude
 spaghetti;linguine,gf-spaghetti,,1,gluten,ja,ja,Koka i egen kastrull och passa koktiden.,claude,claude
 lasagna-sheets;lasagneplatta,gf-lasagna-sheets,,1,gluten,nej,ja,"Läs på paketet, en del innehåller ägg.",claude,claude
 soy-sauce;soy-sauce-generic;chinese-soy-sauce;japanese-soy-sauce;ljus-soja;mörk-soja,tamari,,1,gluten,nej,ja,Smakar lite rundare. Kontrollera att den är glutenfri.,claude,claude

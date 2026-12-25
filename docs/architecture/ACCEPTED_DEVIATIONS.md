@@ -9762,6 +9762,17 @@ security review.
 - **Diets otherwise as before.** "Vegetariska köttbullar" and "glutenfritt bröd" still read as vegan while ägg is
   "Ej kontrollerat", as Malin's answer on margarine of 2026-12-25. Glutenfri pasta is not open for ägg, like other pasta.
 
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.21" and "Glutenfri pasta is not open for ägg" in the BUT-2695 entry above: the other gluten-free foods (BUT-2695, 2026-12-25)
+
+- **Version.** `kTagGeneratorVersion` is 2.4.22. Default taken, reported to Malin.
+- **Glutenfri tortilla** is not free of ägg, mjölk, laktos or soja, like glutenfritt bröd.
+- **Glutenfri mjölmix and glutenfritt mjöl** are not free of mjölk or laktos: Semper Mix, Schär Mix and Finax Original
+  list skimmed milk powder. Ägg and soja stay free: none of the six mixes read on 2026-12-25 lists them.
+- **Glutenfri pasta** is not free of ägg, since tagliatelle and fresh pasta are sold with it. **Glutenfri spaghetti** stays
+  free: it is maize and rice.
+- "Majspasta" and "rispasta" are names of the pasta row and follow it.
+- **Diets unchanged.** These foods can still read as vegan while ägg or mjölk is "Ej kontrollerat", as in the entry above.
+
 ## A week's dish is judged with its swaps made (BUT-2488 part 1, 2026-12-25)
 
 - **Why reading comes before writing.** A swap can make a safe dish unsafe: oat cream holds gluten. An app that does not

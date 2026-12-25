@@ -359,7 +359,7 @@ const List<SubstitutionRow> kSubstitutionTable = [
     to: 'gluten-free-pasta',
     name: 'glutenfri pasta',
     ratio: 1.0,
-    fits: {'gluten', 'ägg', 'vegansk'},
+    fits: {'gluten', 'vegansk'},
     cookedApart: true,
     counted: true,
     note: 'Koka i egen kastrull och passa koktiden.',

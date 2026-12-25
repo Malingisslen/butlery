@@ -93,7 +93,9 @@ typedef ConfigBackedPhases = ({
 /// 2.4.21: wild boar is pork, game that names no animal is never free of it, and
 /// corn tortillas, gluten-free bread and lasagne sheets are open for what makers
 /// add (BUT-2695).
-const String kTagGeneratorVersion = '2.4.21';
+/// 2.4.22: gluten-free tortillas, flour mixes and pasta are open for what makers
+/// add (BUT-2695).
+const String kTagGeneratorVersion = '2.4.22';
 
 /// Orchestrates the 5-phase tag generation process.
 ///
