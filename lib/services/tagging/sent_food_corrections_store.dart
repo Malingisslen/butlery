@@ -16,7 +16,7 @@ import 'package:butlery/core/utils/logger.dart';
 class SentFoodCorrectionsStore {
   const SentFoodCorrectionsStore();
 
-  static const String keyPrefix = 'sent_food_corrections_v1_';
+  static const String keyPrefix = 'sent_corrections_v1_';
 
   /// The oldest go first above this.
   static const int maxKept = 500;
