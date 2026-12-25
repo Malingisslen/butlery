@@ -23,6 +23,7 @@ class CalendarNewDot extends StatelessWidget {
   const CalendarNewDot({super.key});
 
   static const Key dotKey = ValueKey('calendar-new-dot');
+  static const double size = _kDotSize;
 
   @override
   Widget build(BuildContext context) {

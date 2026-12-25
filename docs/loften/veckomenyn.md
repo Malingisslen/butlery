@@ -279,11 +279,14 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-199 | Blev det färre billiga rätter än önskat står hur många av rätterna som är billiga i kvittot och överst i Lista, i samma ruta som raden om säkra kort. Inget sägs när önskemålet gick ihop, och appen lovar aldrig kronor eller besparing | Skissen godkänd av Malin 24 dec 2026 (BUT-2542) | BYGGT | wish_tally.dart, placement_receipt_text.dart, `MenuWishTallyNote`; wish_tally_test.dart, veckomeny_auto_placed_toast_test.dart |
 | V-203 | Rätter som delar färsk mat (spenat, grädde, färska örter) får dras lite oftare tillsammans, mer i en Storsparvecka, men aldrig en tredje rätt på samma vara. Hållbara varor och sådant som köps styckvis räknas inte. I "Vad vill du ändra?" väger det inte in | Plan BUT-2495, godkänd av Malin 24 dec 2026. Att det inte väger in i ändringsfältet är ett förval | BYGGT | shared_fresh_foods.dart, menu_draw.dart; shared_fresh_foods_test.dart. Mätt på 4 000 veckor med 88 middagar: antalet köttslag och kök ändras högst 0,03 per vanlig vecka |
 | V-204 | Varför? säger "Billig" när veckan skulle bli billig, och "Delar spenat med Linssoppa" när två rätter i förslaget delar en färsk vara. Raden försvinner när den andra rätten byts bort | Skissen godkänd av Malin 24 dec 2026 (BUT-2542) | BYGGT | menu_why_section.dart, menu_pick_reasons.dart; menu_why_section_test.dart, menu_viewmodel_pick_reasons_test.dart |
+| V-205 | Fisk som önskad rätt förstås även bredvid ord som säger hur gärna, hur många eller hur veckan ska vara: "4 middagar, gärna snabba, fisk på fredag", "varav 2 med fisk", "Storsparvecka, fisk på fredag". Ett nej i önskemålet stoppar fisken som förut | Rättning av fel, vald av koordinatorn 25 dec 2026, inte av Malin | BYGGT | fish_wish.dart; fish_wish_test.dart |
+| V-206 | Nämner önskemålet en rätt och sist ett nej för sig ("pasta på fredag, nä fisk") föreslår allergifrågan den mat nejet gäller; kan nejet gälla fler matvaror frågar appen utan förslag, som förut | Rättning av fel, vald av koordinatorn 25 dec 2026, inte av Malin | BYGGT | unread_refusal.dart; unread_refusal_test.dart |
+| V-207 | Ett långt ord i ett rättnamn hamnar aldrig under siffran i kalenderrutans hörn: får det inte plats bredvid står siffran på en egen rad över namnet | Rättning av fel, vald av koordinatorn 25 dec 2026, inte av Malin | BYGGT | calendar_slot_cells.dart; calendar_long_name_mark_test.dart |
 
 ## Summering
 
-- Antal rader: 198 <!-- claim-lint:ok ögonblicksbild 2026-12-25, raden skrivs om när koden ändras -->
-- BYGGT: 190 <!-- claim-lint:ok ögonblicksbild 2026-12-25, raden skrivs om när koden ändras -->
+- Antal rader: 201 <!-- claim-lint:ok ögonblicksbild 2026-12-25, raden skrivs om när koden ändras -->
+- BYGGT: 193 <!-- claim-lint:ok ögonblicksbild 2026-12-25, raden skrivs om när koden ändras -->
 - DELVIS: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-24, raden skrivs om när koden ändras -->
 - EJ BYGGT: 1 <!-- claim-lint:ok ögonblicksbild 2026-12-23, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-23, raden skrivs om när koden ändras -->

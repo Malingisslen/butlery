@@ -7,6 +7,8 @@
 /// here (B-40); it opens from a tap on the cell.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -198,6 +200,20 @@ class CalendarCellMarks {
       (cookName != null ? AvatarCircleSize.inline.pixels : 0) +
       (changeNote != null ? 14.0 : 0) +
       (placementOrder != null ? 14.0 : 0);
+
+  /// The room the corner really takes. A number grows with the text, and the
+  /// dot pushes the mark beside it toward the name; [reservedWidth] knows
+  /// neither.
+  double drawnWidth(BuildContext context) {
+    final reserved = reservedWidth;
+    if (reserved == 0) return 0;
+    final number = placementOrder == null
+        ? 0.0
+        : singleLineWidth(context, '$placementOrder', AppTextStyles.labelSmall);
+    return reserved +
+        math.max(0, number + AppDimensions.space4 - 14) +
+        (isNew ? CalendarNewDot.size + AppDimensions.space4 : 0);
+  }
 }
 
 const double _kEdgeWidth = 4;
@@ -268,16 +284,27 @@ class CalendarDishCell extends StatelessWidget {
       height: 1.15,
     );
     final cellWidth = CalendarCellWidth.maybeOf(context);
+    final fullWidth = cellWidth == null
+        ? null
+        : cellWidth -
+              kCalendarCellChrome -
+              (edgeColor == null ? 0 : _kEdgeRoom);
+    final shownTitle = extraCount > 0 ? '$title +$extraCount' : title;
+    final cornerWidth = marks.drawnWidth(context);
+    // A long word beside a number, or beside a mark and a dot, would be drawn
+    // too small to read, so the corner takes a line of its own over the name.
+    final cornerOnOwnLine =
+        !selectionMode &&
+        cornerWidth > 0 &&
+        (marks.placementOrder != null || marks.isNew) &&
+        fullWidth != null &&
+        widestWord(context, [shownTitle], style) > fullWidth - cornerWidth;
+    final cornerRoom = selectionMode || cornerOnOwnLine ? 0.0 : cornerWidth;
     final name = WholeWordText(
-      extraCount > 0 ? '$title +$extraCount' : title,
+      shownTitle,
       style: style,
       maxLines: maxTitleLines,
-      width: cellWidth == null
-          ? null
-          : cellWidth -
-                kCalendarCellChrome -
-                marks.reservedWidth -
-                (edgeColor == null ? 0 : _kEdgeRoom),
+      width: fullWidth == null ? null : fullWidth - cornerRoom,
     );
     final corner = <Widget>[
       if (marks.placementOrder != null)
@@ -329,12 +356,21 @@ class CalendarDishCell extends StatelessWidget {
                     Padding(
                       padding: EdgeInsetsDirectional.only(
                         start: edgeColor == null ? 0 : _kEdgeRoom,
-                        end: selectionMode ? 0 : marks.reservedWidth,
+                        end: cornerRoom,
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (cornerOnOwnLine)
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: Wrap(
+                                alignment: WrapAlignment.end,
+                                spacing: AppDimensions.space4,
+                                children: corner,
+                              ),
+                            ),
                           name,
                           if (marks.swappedFrom != null || meta != null)
                             Row(
@@ -370,23 +406,24 @@ class CalendarDishCell extends StatelessWidget {
                         ],
                       ),
                     ),
-                    PositionedDirectional(
-                      top: 0,
-                      end: 0,
-                      child: selectionMode
-                          ? ButleryIcon(
-                              selected
-                                  ? ButleryIcons.circleCheck
-                                  : ButleryIcons.circle,
-                              size: AppDimensions.iconSize14,
-                              color: cs.secondary,
-                            )
-                          : Row(
-                              mainAxisSize: MainAxisSize.min,
-                              spacing: AppDimensions.space4,
-                              children: corner,
-                            ),
-                    ),
+                    if (!cornerOnOwnLine)
+                      PositionedDirectional(
+                        top: 0,
+                        end: 0,
+                        child: selectionMode
+                            ? ButleryIcon(
+                                selected
+                                    ? ButleryIcons.circleCheck
+                                    : ButleryIcons.circle,
+                                size: AppDimensions.iconSize14,
+                                color: cs.secondary,
+                              )
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: AppDimensions.space4,
+                                children: corner,
+                              ),
+                      ),
                   ],
                 ),
               ),
