@@ -70,7 +70,8 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.systemOverlayStyle,
     this.elevation = 0,
     super.key,
-  }) : pattern = ButleryTopBarPattern.rot,
+  }) : titleField = null,
+       pattern = ButleryTopBarPattern.rot,
        backTo = null,
        onBack = null,
        implyBack = false;
@@ -102,6 +103,7 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.backgroundColor,
     this.foregroundColor,
     this.titleStyle,
+    this.titleField,
     this.systemOverlayStyle,
     this.elevation = 0,
     super.key,
@@ -115,6 +117,10 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   /// Vyns titel. Visas som den skrivs — fältet ändrar aldrig skiftläget.
   final String title;
+
+  /// Drawn in the title's place, for the page whose title is its search field
+  /// ("Sök recept på nätet", Malin 2026-12-24). [title] is then not drawn.
+  final Widget? titleField;
 
   /// Raden under titeln, till exempel "Veckans inköp · 4 av 16 klara".
   final String? secondaryLine;
@@ -265,6 +271,8 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
     if (progress != null) {
       text += AppDimensions.space8 + ButleryProgressRule.height;
     }
+    // Room for the field's own padding above and below its text.
+    if (titleField != null) text += AppDimensions.space24;
     final content = text > hitbox ? text : hitbox;
     var height = _isRoot
         ? _padTop + content + _padBottom
@@ -417,7 +425,7 @@ class ButleryTopBar extends StatelessWidget implements PreferredSizeWidget {
           _Hitbox(child: leadingWidget),
           const SizedBox(width: _leadingGap),
         ],
-        Expanded(child: titleColumn),
+        Expanded(child: titleField ?? titleColumn),
         // P4-U19, PQ-04 = B: a root bar puts the queue counter in front of
         // its actions, only while something needs the user
         if (_isRoot)

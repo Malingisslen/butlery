@@ -126,7 +126,7 @@ Future<List<Violation>> judgeState(WidgetTester tester, StateRun run) async {
 /// Takes the host off screen and undoes the shared services.
 Future<void> finishState(WidgetTester tester, StateRun run) async {
   await tester.pumpWidget(const SizedBox.shrink());
-  await tester.pump();
+  await tester.pump(run.ctx?.closing ?? Duration.zero);
   final before = run.capture.exceptions.length;
   drainExceptions(tester, run.capture);
   if (run.capture.exceptions.length > before &&

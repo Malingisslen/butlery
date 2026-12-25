@@ -24,6 +24,7 @@ import 'package:butlery/widgets/import/import_job_host.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/views/recipe_web_search_view.dart';
 import 'package:butlery/views/smart_import/import_widgets.dart';
 import 'package:butlery/views/smart_import/import_flows.dart';
 
@@ -182,16 +183,7 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
     _job.fieldInUse = false;
     await _job.fetchWaiting();
     if (!mounted || _inputController.text.isNotEmpty) return;
-    await viewModel.checkClipboardForUrl();
-    if (!mounted) return;
-    final url = viewModel.clipboardUrl;
-    if (url == null) return;
-    LinkImportFlow.suggestClipboard(context, () {
-      if (!mounted) return;
-      _dropHandover();
-      _setInput(url);
-      viewModel.clearClipboardSuggestion();
-    });
+    await LinkImportFlow.offerClipboard(context, viewModel, _replaceInput);
   }
 
   void _onJob() {
@@ -261,6 +253,11 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
     _rebuild();
   }
 
+  void _replaceInput(String text) {
+    _dropHandover();
+    _setInput(text);
+  }
+
   void _onChanged(String text) {
     _job.fieldInUse = text.isNotEmpty;
     _linkViewModel!.updateInput(text);
@@ -280,13 +277,9 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
   }
 
   void _clear() {
-    _job.fieldInUse = false;
-    _inputController.clear();
-    _dropHandover();
     _textViewModel?.clearError();
     _linkViewModel!.clearInput();
-    unawaited(_draft.clear());
-    _rebuild();
+    _forgetInput();
   }
 
   @override
@@ -406,6 +399,7 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
               onRemove: (link) => unawaited(_waiting.remove(link)),
             ),
           ImportMoreWaysSection(
+            onWebSearch: RecipeWebSearchView.isAvailable ? _searchTheWeb : null,
             onArchive: () => _push(Routes.importFromArchive),
             onFile: () => _push(Routes.fileImport),
           ),
@@ -437,6 +431,16 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
     unawaited(Navigator.of(context).maybePop());
   }
 
+  void _searchTheWeb() => unawaited(
+    RecipeWebSearchView.importInto(
+      context,
+      _job,
+      onChosen: _replaceInput,
+      onQueued: _waiting.reload,
+      fieldIsEmpty: () => _inputController.text.isEmpty,
+    ),
+  );
+
   void _push(String route) => unawaited(Navigator.of(context).pushNamed(route));
 
   /// Sends what is in the field, or the [waiting] link, the right way: a link
@@ -448,10 +452,7 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
   }) async {
     FocusScope.of(context).unfocus();
     final viewModel = _linkViewModel!;
-    if (waiting != null) {
-      _dropHandover();
-      _setInput(waiting);
-    }
+    if (waiting != null) _replaceInput(waiting);
     final input = _inputController.text.trim();
     if (input.isEmpty) return;
 

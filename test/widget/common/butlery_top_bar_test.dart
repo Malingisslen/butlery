@@ -163,6 +163,31 @@ void main() {
   });
 
   group('pattern 2 · undersida', () {
+    testWidgets('a title field takes the title\'s place beside the back '
+        'arrow, also at double text size', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const bar = ButleryTopBar.undersida(
+        title: 'Sök recept på nätet',
+        titleField: TextField(
+          key: ValueKey('field'),
+          decoration: InputDecoration(hintText: 'Sök'),
+        ),
+      );
+      await tester.pumpWidget(_app(bar, pushed: true, textScale: 2));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sök recept på nätet'), findsNothing);
+      final field = tester.getRect(find.byKey(const ValueKey('field')));
+      final back = tester.getRect(find.byKey(_backKey));
+      final barRect = tester.getRect(find.byType(ButleryTopBar));
+      expect(field.left, greaterThanOrEqualTo(back.right));
+      expect(field.bottom, lessThanOrEqualTo(barRect.bottom));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('title is 14/700 on a single line', (tester) async {
       await tester.pumpWidget(
         _app(const ButleryTopBar.undersida(title: 'Krämig svamppasta')),

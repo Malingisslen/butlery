@@ -4,6 +4,10 @@ import 'package:butlery/services/import/models/photo_ai_recipes.dart';
 
 /// Strategy pattern interface for recipe import (text, URL, photo, archive).
 abstract class ImportStrategy {
+  /// The page's markup, for a page the user already has on the screen: it is
+  /// not fetched again.
+  static const pageHtmlOption = 'pageHtml';
+
   String get strategyName;
   bool canHandle(String input);
   Future<ImportResult> import(String input, {Map<String, dynamic>? options});

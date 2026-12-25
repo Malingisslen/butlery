@@ -2552,6 +2552,42 @@ abstract class AppLocalizations {
   /// **'Läser originalet …'**
   String get recipeCompareRereading;
 
+  /// No description provided for @webSearchTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök recept på nätet'**
+  String get webSearchTitle;
+
+  /// No description provided for @webSearchIntro.
+  ///
+  /// In sv, this message translates to:
+  /// **'Träffarna kommer från sökmotorn DuckDuckGo. När en sida har ett recept kan du hämta det.'**
+  String get webSearchIntro;
+
+  /// No description provided for @webSearchFetch.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hämta'**
+  String get webSearchFetch;
+
+  /// No description provided for @webSearchLoading.
+  ///
+  /// In sv, this message translates to:
+  /// **'Söker …'**
+  String get webSearchLoading;
+
+  /// No description provided for @webSearchFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sidan kunde inte visas. Kontrollera nätet och försök igen.'**
+  String get webSearchFailed;
+
+  /// No description provided for @webSearchNotHere.
+  ///
+  /// In sv, this message translates to:
+  /// **'{site} går inte att visa här.'**
+  String webSearchNotHere(String site);
+
   /// No description provided for @recipeCompareLoadingPage.
   ///
   /// In sv, this message translates to:

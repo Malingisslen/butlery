@@ -1,3 +1,8 @@
+# Aktiv plan (2026-12-24): sök recept på nätet (BUT-2484 del 8)
+
+Se `tasks/but-2484-del8-plan.md`.
+
+
 # Aktiv plan (2026-12-24): ta bort "I säsong" från Hem
 
 Malin valde "Ta bort" på kortet 24 dec (cmsg_01F5P6nMEdkertEC5ocVYr7S9bZgSmpnojEKqdu4iW8ToU). Ingen känslig del.
