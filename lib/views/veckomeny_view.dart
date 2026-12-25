@@ -445,6 +445,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
         wishOpen: wishOpen,
         onWishClose: closeWish,
         weekEditKey: weekEditKey,
+        readAs: wishReadAsRow(),
         onReplanInstead: () => unawaited(
           runWeekAction(
             _weekState(planVm) == WeekFillState.partial

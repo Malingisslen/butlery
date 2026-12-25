@@ -65,6 +65,8 @@ class ParsedMenuRequest {
     List<DayPin>? dayPins,
     Set<int>? dinnerDays,
     bool? fillsWeek,
+    ExtractionTrace? trace,
+    String? rawPrompt,
   }) => ParsedMenuRequest(
     slotRequests: slotRequests ?? this.slotRequests,
     globalAllergenAvoid: globalAllergenAvoid,
@@ -78,8 +80,8 @@ class ParsedMenuRequest {
     weekMaxTimeMinutes: weekMaxTimeMinutes,
     fillsWeek: fillsWeek ?? this.fillsWeek,
     novelty: novelty,
-    trace: trace,
-    rawPrompt: rawPrompt,
+    trace: trace ?? this.trace,
+    rawPrompt: rawPrompt ?? this.rawPrompt,
   );
 
   /// The same wish with only the dishes it asks for at [mealType].
@@ -322,17 +324,32 @@ class ExtractionTrace {
   /// for them (Malin 2026-12-04: stanna och fråga).
   final List<AllergyDoubt> allergyDoubts;
 
+  /// Misspelled words the wish was read with put right, in the order they
+  /// stand. Always shown to the user (Malin 2026-12-24).
+  final List<WishSlip> slips;
+
   const ExtractionTrace({
     this.understood = const [],
     this.notUnderstood = const [],
     this.warnings = const [],
     this.allergyDoubts = const [],
+    this.slips = const [],
   });
 
   bool get hasGaps => notUnderstood.isNotEmpty || warnings.isNotEmpty;
 }
 
-/// A phrase in the wish that may name an allergy the parser did not read.
+/// A word as it was [typed] and as it was [read]: "snabt", "snabbt".
+class WishSlip {
+  const WishSlip({required this.typed, required this.read});
+
+  /// Lower-cased, as [read].
+  final String typed;
+  final String read;
+}
+
+/// A phrase in the wish that may name an allergy or a diet the parser did not
+/// read.
 class AllergyDoubt {
   /// The words as the user wrote them, lower-cased.
   final String phrase;
@@ -340,7 +357,14 @@ class AllergyDoubt {
   /// The allergen it most likely means ("nötter"), when only one fits.
   final String? suggestedAllergen;
 
-  const AllergyDoubt({required this.phrase, this.suggestedAllergen});
+  /// The diet word it most likely is ("veganskt"), never with an allergen.
+  final String? suggestedDiet;
+
+  const AllergyDoubt({
+    required this.phrase,
+    this.suggestedAllergen,
+    this.suggestedDiet,
+  });
 }
 
 /// One understood fragment, ready to render as a chip.

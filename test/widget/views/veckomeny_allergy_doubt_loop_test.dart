@@ -96,6 +96,8 @@ class _HostState extends State<_Host>
   @override
   void markSuggestionPlaced(bool placed) {}
   @override
+  Future<void> rememberReading(String text, {required bool isWish}) async {}
+  @override
   bool get fillPantryFocus => false;
   @override
   Set<DayOfWeek> get usualDinnerDays => const {};
@@ -281,5 +283,43 @@ void main() {
     expect(find.text('Det är ingen allergi'), findsNothing);
     expect(host.asked, isTrue);
     expect(host.answered, isEmpty);
+  });
+
+  testWidgets('a misspelled diet is asked about, and a yes puts it in the '
+      'wish', (tester) async {
+    final host = await open(tester, '5 middagar, nöttfri, vegna');
+    // The allergy first.
+    await tester.tap(find.text('Ja, utan nötter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Menade du veganskt?'), findsOneWidget);
+    await tester.tap(find.text('Ja, veganskt'));
+    await tester.pumpAndSettle();
+
+    expect(host.promptController.text, '5 middagar, utan nötter, veganskt');
+  });
+
+  testWidgets('a misspelled diet makes no menu until it is answered', (
+    tester,
+  ) async {
+    final host = await open(tester, '5 middagar, vegna');
+    await tester.tap(find.text('Ändra önskemålet'));
+    await tester.pumpAndSettle();
+    expect(
+      await menuIds(tester, host, MenuGenerationEnd.needsAllergyAnswer),
+      isEmpty,
+    );
+  });
+
+  testWidgets('"Nej, hoppa över ordet" makes the menu without the diet', (
+    tester,
+  ) async {
+    final host = await open(tester, '5 middagar, vegna');
+    await tester.tap(find.text('Nej, hoppa över ordet'));
+    await tester.pumpAndSettle();
+    expect(host.promptController.text, '5 middagar, vegna');
+    expect(
+      await menuIds(tester, host, MenuGenerationEnd.completed),
+      hasLength(5),
+    );
   });
 }

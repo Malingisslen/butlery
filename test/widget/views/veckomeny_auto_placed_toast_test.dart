@@ -52,6 +52,8 @@ class _HostState extends State<_Host>
   @override
   void markSuggestionPlaced(bool placed) {}
   @override
+  Future<void> rememberReading(String text, {required bool isWish}) async {}
+  @override
   bool get fillPantryFocus => false;
   @override
   Set<DayOfWeek> get usualDinnerDays => const {};

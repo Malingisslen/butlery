@@ -317,7 +317,6 @@ RecipeConstraint extractModifierSet(
   final requiredCuisines = <String>{};
   int? maxTimeMinutes;
 
-  final dietary = lexicon.of(LexiconCategory.dietaryStems);
   final cuisines = lexicon.of(LexiconCategory.cuisineStems);
   final formats = lexicon.of(LexiconCategory.formatStems);
   final themes = lexicon.of(LexiconCategory.themeStems);
@@ -358,7 +357,7 @@ RecipeConstraint extractModifierSet(
       continue;
     }
 
-    var key = lexiconLookup(tok, dietary);
+    var key = dietLookup(tok, lexicon);
     if (key != null) {
       dietaryFree.add(key);
       understood.add(TraceEntry(label: tok, category: TraceCategory.dietary));

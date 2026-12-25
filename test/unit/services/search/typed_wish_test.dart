@@ -1389,4 +1389,18 @@ void main() {
       expect(allowed(typed), isNotEmpty);
     });
   }
+
+  test(
+    'a misspelled diet in a search still rules out what is not that diet',
+    () {
+      final meat = wishRecipe(
+        'meat',
+        title: 'Pasta',
+        vegetarian: TriState.contains,
+      );
+      final green = wishRecipe('green', title: 'Pasta');
+      expect(_read('vegetarsk pasta').allows(green), isTrue);
+      expect(_read('vegetarsk pasta').allows(meat), isFalse);
+    },
+  );
 }

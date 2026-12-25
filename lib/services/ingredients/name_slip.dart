@@ -1,5 +1,5 @@
 import 'package:butlery/services/ingredients/words_near_food.dart';
-import 'package:butlery/utils/text/one_slip.dart';
+import 'package:butlery/utils/text/likely_slip.dart';
 
 /// The name of an ingredient a typed word is one slip of the thumbs, or one
 /// usual spelling mistake, away from: "mjökl" is "mjölk". Pure: no I/O.
@@ -31,11 +31,11 @@ class NameSlip {
     }
     final near = [
       for (final name in _known)
-        if (isOneSlip(word, name) && _isLikely(word, name)) name,
+        if (isLikelySlip(word, name)) name,
     ];
     // Two letters in the wrong order say more than a letter too many: "mjökl"
     // is "mjölk", though "mjöl" is as near.
-    final swapped = near.where((name) => _isSwapped(word, name)).toList();
+    final swapped = near.where((name) => isSwappedSlip(word, name)).toList();
     String? found;
     for (final name in swapped.length == 1 ? swapped : near) {
       // "mjöll" can be "mjöl" as well as "mjölk".
@@ -83,73 +83,4 @@ class NameSlip {
 
   static String _clean(String name) =>
       name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
-
-  /// Whether the one difference between [word] and [name] is one that thumbs
-  /// or spelling make, and not another form of the word.
-  static bool _isLikely(String word, String name) {
-    var at = 0;
-    while (at < word.length && at < name.length && word[at] == name[at]) {
-      at++;
-    }
-    if (word.length > name.length) return _isExtra(word, at);
-    if (word.length < name.length) {
-      // "grönsallad" is as right as "grön sallad".
-      return at < word.length && !' -'.contains(name[at]);
-    }
-    final rest = at + 1;
-    if (word.substring(rest) != name.substring(rest)) return true; // Swapped.
-    if (rest == word.length && _endings.contains(word[at])) {
-      return name[at] == 'é';
-    }
-    return _isBeside(word[at], name[at]) || _soundsAs(word[at], name[at]);
-  }
-
-  /// A letter that slipped in is the one before it again, or a key beside a
-  /// neighbour in the word.
-  static bool _isExtra(String word, int at) {
-    final letter = word[at];
-    if (at == word.length - 1) {
-      return letter == word[at - 1] ||
-          !_endings.contains(letter) && _isBeside(letter, word[at - 1]);
-    }
-    return at > 0 &&
-            (letter == word[at - 1] || _isBeside(letter, word[at - 1])) ||
-        _isBeside(letter, word[at + 1]);
-  }
-
-  /// The letters Swedish words are inflected with: "äpplen" is no slip.
-  static const _endings = 'aenrst';
-
-  static const _rows = ['qwertyuiopå', 'asdfghjklöä', 'zxcvbnm'];
-
-  static bool _isSwapped(String word, String name) {
-    if (word.length != name.length) return false;
-    final letters = word.split('')..sort();
-    return letters.join() == (name.split('')..sort()).join();
-  }
-
-  static bool _isBeside(String a, String b) {
-    final (rowA, colA) = _place(a);
-    final (rowB, colB) = _place(b);
-    if (rowA < 0 || rowB < 0) return false;
-    // Each row sits half a key to the right of the one above.
-    final across = (colA + rowA * 0.5 - colB - rowB * 0.5).abs();
-    return (rowA - rowB).abs() <= 1 && across <= 1;
-  }
-
-  static (int, int) _place(String letter) {
-    for (var row = 0; row < _rows.length; row++) {
-      final column = _rows[row].indexOf(letter);
-      if (column >= 0) return (row, column);
-    }
-    return (-1, -1);
-  }
-
-  static bool _soundsAs(String a, String b) =>
-      _sounds.any((letters) => letters.contains(a) && letters.contains(b));
-
-  static const _sounds = [
-    'ck', 'cs', 'sz', 'ij', 'iy', 'yu', 'gj', 'vw', 'oå', 'eä', 'aåä', 'oö', //
-    'eé',
-  ];
 }

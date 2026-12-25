@@ -195,17 +195,26 @@ class WeekEditPreviewCard extends StatelessWidget {
         ),
       AvoidPreview() => _avoidCard(context, preview, card, okay),
       QuestionPreview(:final doubt) =>
-        doubt.suggestedAllergen == null
+        doubt.suggestedAllergen == null && doubt.suggestedDiet == null
             ? card(
                 title: l10n.weekEditNotUnderstood,
                 body: [_Note(l10n.weekEditAskBody(doubt.phrase))],
                 actions: [okay()],
               )
             : card(
-                title: l10n.weekEditAskTitle(
-                  context.weekEditAllergens([doubt.suggestedAllergen!]),
-                ),
-                body: [_Note(l10n.weekEditAskBody(doubt.phrase))],
+                title: switch (doubt.suggestedDiet) {
+                  final diet? => l10n.menuDietDoubtTitle(diet),
+                  null => l10n.weekEditAskTitle(
+                    context.weekEditAllergens([doubt.suggestedAllergen!]),
+                  ),
+                },
+                body: [
+                  _Note(
+                    doubt.suggestedDiet == null
+                        ? l10n.weekEditAskBody(doubt.phrase)
+                        : l10n.weekEditAskDietBody(doubt.phrase),
+                  ),
+                ],
                 actions: [
                   ActionButtons.textButton(
                     context,

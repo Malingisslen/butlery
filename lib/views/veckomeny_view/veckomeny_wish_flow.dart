@@ -6,6 +6,9 @@ import 'package:provider/provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/theme/app_motion.dart';
+import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/services/menu/parser/wish_slips.dart';
+import 'package:butlery/utils/text/one_slip.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_wishes_viewmodel.dart';
@@ -14,6 +17,7 @@ import 'package:butlery/widgets/menu/menu_wishes_sheet.dart';
 import 'package:butlery/widgets/menu/veckomeny_quick_picks.dart';
 import 'package:butlery/widgets/menu/veckomeny_wish_top.dart';
 import 'package:butlery/widgets/menu/week_edit/week_edit_composer.dart';
+import 'package:butlery/widgets/menu/wish_read_as_row.dart';
 
 /// BUT-2529: what the week menu does with wishes around a generation, and
 /// the "Mina önskemål" sheet.
@@ -88,7 +92,78 @@ mixin VeckomenyWishFlow<T extends StatefulWidget> on State<T> {
   bool get _isLastWish {
     final text = promptController.text.trim();
     return text.isNotEmpty &&
-        text == context.read<MenuViewModel>().lastPrompt.trim();
+        (text == context.read<MenuViewModel>().lastPrompt.trim() ||
+            _isLastWishPutRight);
+  }
+
+  /// The text the misspelled words were read in, and what they were read as.
+  ({String text, List<WishSlip> slips, bool isWish})? _read;
+
+  /// What stood around the word "Ändra" marked in the last wish. The wish with
+  /// only that word changed is the wish put right, not a change of the week.
+  ({String before, String after, String read})? _around;
+
+  bool get _isLastWishPutRight {
+    final around = _around;
+    if (around == null) return false;
+    final (:before, :after, :read) = around;
+    final text = promptController.text;
+    if (text.length < before.length + after.length ||
+        !text.startsWith(before) ||
+        !text.endsWith(after)) {
+      return false;
+    }
+    final word = text
+        .substring(before.length, text.length - after.length)
+        .trim()
+        .toLowerCase();
+    return word == read || isOneSlip(word, read);
+  }
+
+  // Also asked for by VeckomenyPlacementFlow.
+  Future<void> rememberReading(String text, {required bool isWish}) async {
+    final slips = await context.read<MenuViewModel>().wishSlipsFor(text);
+    if (!mounted) return;
+    setState(() {
+      _read = (text: text, slips: slips, isWish: isWish);
+      _around = null;
+    });
+  }
+
+  /// Null when nothing was misspelled or the text has changed since.
+  Widget? wishReadAsRow() {
+    final read = _read;
+    if (read == null ||
+        read.slips.isEmpty ||
+        read.text != promptController.text) {
+      return null;
+    }
+    return WishReadAsRow(slips: read.slips, onEdit: _editSlip);
+  }
+
+  void _editSlip(WishSlip slip) {
+    final text = promptController.text;
+    final place = WishSlips.placeOf(slip.typed, text);
+    if (place == null) return;
+    final (:start, :end) = place;
+    if (_read?.isWish ?? false) {
+      _around = (
+        before: text.substring(0, start),
+        after: text.substring(end),
+        read: slip.read,
+      );
+    }
+    // The field moves when the box opens, and in a browser the keyboard does
+    // not follow it there, so it takes focus in its new place.
+    setState(() => wishOpen = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || promptController.text != text) return;
+      promptController.selection = TextSelection(
+        baseOffset: start,
+        extentOffset: end,
+      );
+      promptFocusNode.requestFocus();
+    });
   }
 
   /// The box's main button and the footer's run this for the week on screen.
@@ -110,6 +185,9 @@ mixin VeckomenyWishFlow<T extends StatefulWidget> on State<T> {
             promptController.text,
             keepWhenNotUnderstood: state == WeekFillState.full,
           )) {
+        if (mounted && composer.isUnderstood) {
+          await rememberReading(promptController.text, isWish: false);
+        }
         return;
       }
       if (!mounted) return;

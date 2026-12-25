@@ -9708,3 +9708,18 @@ security review.
 - **"Säg vad varan är".** A food with something left open says "Läs förpackningen" where it is chosen (`FoodAllergens.readPackage`).
 - **Not covered.** The shopping list's reminders say only what the registry says a food holds, and the lists of
   substitutes that claim no safety (cooking mode) are not filtered by allergens.
+
+## Misspelled words in the week's wish (wish slips, 2026-12-24)
+
+- **Decision.** Malin 2026-12-24: put clear slips right and show what was read ("Ja, och visa vad som lästes"), shown as
+  one row under the field ("A: En rad under rutan"). Diets and allergies always ask first.
+- **One word can be meant.** A word is put right only when the parser could not read it (or only guessed), it is a likely
+  slip of words that all mean the same thing, and it is not a real word near one (`wordsNearWish`).
+- **No demand gets weaker.** The wish is read again with the word put right, and the reading is used only when every
+  allergen, diet, no and per-dish demand it had is still there.
+- **Diets ask.** The parser used to take "vegetarsk" for "vegetarisk" by its Levenshtein fallback. In the week's wish, the
+  change field and fixed days it now asks; the recipe search still guesses, since a wrong guess there only hides recipes.
+- **"-fri" words ask.** "mjölfri" can mean flour or milk, and was read as milk-free.
+- **Cost.** A misspelled diet takes one tap more than before. A slip that is itself a word is not seen.
+- **Nothing is stored.** The slips live in memory with the reading. The typed wish is kept as before, as typed; a personal
+  fixed day is saved with the word put right.

@@ -29,6 +29,9 @@ Malin valde "Ta bort" på kortet 24 dec (cmsg_01F5P6nMEdkertEC5ocVYr7S9bZgSmpnoj
 - [ ] Tester och spärrar gröna; veckomenyns "Passar säsongen" rörs inte
 
 Kort för Malin: hyllan på Hem får två flikar i stället för tre. Inget annat ändras.
+# Aktiv plan (2026-12-24): önskemålet förstår stavfel (BUT-2679)
+
+Se `tasks/wish-slips-plan.md`.
 
 # Aktiv plan (2026-12-24): höjda villkor måste godkännas för att fortsätta (BUT-2686)
 
