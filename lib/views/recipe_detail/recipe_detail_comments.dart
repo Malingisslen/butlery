@@ -36,7 +36,7 @@ import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/list/butlery_disclosure_row.dart';
 import 'package:butlery/widgets/recipe/recipe_row_card.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/core/utils/stored_display_name.dart';
 
 /// Recipe detail comments widget with expandable section.
@@ -266,37 +266,32 @@ class _RecipeDetailCommentsState extends State<RecipeDetailComments> {
   }
 
   Widget _buildCommentsSection(BuildContext context, SocialRecipeViewModel vm) {
-    final cs = Theme.of(context).colorScheme;
-
-    return ButleryOutlinedBox(
-      paintOnly: true,
-      color: cs.surfaceContainerHighest,
-      radius: AppDimensions.radiusCard,
-      borderColor: cs.outlineVariant,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space16),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Comment form - uses extracted widget
+          // On the paper, so the white field stays visible (U-16).
           if (vm.currentUser == null)
             _buildLoginPrompt()
-          else
-            Padding(
-              padding: const EdgeInsets.all(AppDimensions.space12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildVisibilityLine(context, vm),
-                  CommentFormWidget(
-                    socialViewModel: vm,
-                    recipeId: widget.recipe.id,
-                    recipeName: widget.recipe.title,
-                    onShowMessage: _showMessage,
-                    onCommentPosted: widget.onCommentPosted,
-                  ),
-                ],
-              ),
+          else ...[
+            _buildVisibilityLine(context, vm),
+            CommentFormWidget(
+              socialViewModel: vm,
+              recipeId: widget.recipe.id,
+              recipeName: widget.recipe.title,
+              onShowMessage: _showMessage,
+              onCommentPosted: widget.onCommentPosted,
             ),
-          // Comments list
-          _buildCommentsList(context, vm),
+          ],
+          const SizedBox(height: AppDimensions.space8),
+          ButleryCardSurface(
+            clipBehavior: Clip.antiAlias,
+            child: Material(
+              type: MaterialType.transparency,
+              child: _buildCommentsList(context, vm),
+            ),
+          ),
         ],
       ),
     );

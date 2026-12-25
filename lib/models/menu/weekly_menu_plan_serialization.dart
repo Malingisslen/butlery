@@ -188,14 +188,22 @@ WeeklyMenuPlan weeklyMenuPlanFromMap(String id, Map<String, dynamic> data) {
 
 /// The first variants within bounds, in dish order: [kMaxWeekVariants] on a
 /// person's own week. A household week takes [kMaxHouseholdWeekVariants],
-/// only rows with a `reasonKey`, and never names a person (H-56/H-57).
+/// only choices with a `reasonKey`, and never names a person (H-56/H-57).
+///
+/// A swap or an unreadable row (BUT-2488) goes back exactly as it was read
+/// and before the choices: a dish that lost one would be judged as the recipe
+/// is written, while a dish that lost a choice only reads as less safe.
 List<Map<String, dynamic>> _variantRows(
   WeeklyMenuPlan plan, {
   required bool household,
 }) => [
   for (final entry in plan.entries)
     for (final variant in entry.variants)
-      if (variant.isWithinBounds &&
+      if (!variant.isChoice) variant.toFirestore(entry.id),
+  for (final entry in plan.entries)
+    for (final variant in entry.variants)
+      if (variant.isChoice &&
+          variant.isWithinBounds &&
           entry.id.length <= kMaxVariantIdLength &&
           (!household || variant.reasonKey != null))
         (household ? _withoutPerson(variant) : variant).toFirestore(entry.id),
@@ -213,8 +221,9 @@ EntryVariant _withoutPerson(EntryVariant v) => v.personId == null
       );
 
 /// [entries] with each stored variant on its dish, at most the week's cap of
-/// them. A malformed row and a row naming no dish on the week are dropped;
-/// on a household week so is a row naming a person or no `reasonKey`.
+/// choices. A malformed choice and a row naming no dish on the week are
+/// dropped; on a household week so is a choice naming a person or no
+/// `reasonKey`. Every other row stays, past the cap too (BUT-2488).
 List<WeeklyMenuPlanEntry> _withVariants(
   List<WeeklyMenuPlanEntry> entries,
   Object? raw, {
@@ -226,16 +235,19 @@ List<WeeklyMenuPlanEntry> _withVariants(
   final onWeek = {for (final e in entries) e.id};
   var taken = 0;
   for (final row in raw) {
-    if (taken >= cap) break;
     final parsed = EntryVariant.fromFirestore(row);
     // A row whose dish was removed (a recipe scrub leaves it) does not use
     // up the cap.
     if (parsed == null || !onWeek.contains(parsed.entryId)) continue;
-    if (household &&
-        (parsed.variant.personId != null || parsed.variant.reasonKey == null)) {
-      continue;
+    if (parsed.variant.isChoice) {
+      if (taken >= cap) continue;
+      if (household &&
+          (parsed.variant.personId != null ||
+              parsed.variant.reasonKey == null)) {
+        continue;
+      }
+      taken++;
     }
-    taken++;
     byEntry.putIfAbsent(parsed.entryId, () => []).add(parsed.variant);
   }
   return [

@@ -14,6 +14,19 @@ String? _swap(String line, {double ratio = 1}) => swappedIngredientLine(
 );
 
 void main() {
+  test('a substitute not counted in pieces has no counted line', () {
+    const loose = IngredientSubstitution(
+      name: 'sojabitar',
+      ratio: 1,
+      counted: false,
+    );
+    expect(swappedIngredientLine('4 kycklingfiléer', loose), isNull);
+    expect(
+      swappedIngredientLine('600 g kycklingfilé', loose),
+      '600 g sojabitar',
+    );
+  });
+
   group('swappedIngredientLine', () {
     const x = IngredientSubstitution(name: 'X', ratio: 1);
 

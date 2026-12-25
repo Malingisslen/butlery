@@ -2,11 +2,11 @@
 /// pantry state, behind the meal-box flag.
 library;
 
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
@@ -781,7 +781,10 @@ void main() {
       await withClock(Clock.fixed(DateTime(2026, 11, 25, 12)), () async {
         await pump(tester);
         // The sv date symbols load with the app's locale, so format after it.
-        oldDate = DateFormat.yMMMd('sv').format(DateTime(2026, 11, 20));
+        oldDate = ContextualTimeFormatter.shortDateWithYear(
+          DateTime(2026, 11, 20),
+          localeName: 'sv',
+        );
         await openMenu(tester, 'Chili');
         await tester.tap(find.byKey(const ValueKey('meal-box-action-edit')));
         await tester.pumpAndSettle();

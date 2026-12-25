@@ -26,7 +26,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 /// Hem when the library is empty.
 class HemEmptyState extends StatelessWidget {
@@ -79,48 +79,43 @@ class HemEmptyState extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // The card: border.subtle outline (colorScheme.outlineVariant,
-          // #CCD1C2 light, rgba(245,244,237,.18) dark; tokens.json:124-127).
-          ButleryOutlinedBox(
-            padding: const EdgeInsets.fromLTRB(
-              AppDimensions.space24,
-              AppDimensions.space24,
-              AppDimensions.space24,
-              AppDimensions.space24,
-            ),
-            borderColor: cs.outlineVariant,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.hemEmptyTitle,
-                    style: AppTextStyles.titleLargeBold.copyWith(
-                      color: cs.onSurface,
+          ButleryCardSurface(
+            padding: const EdgeInsets.all(AppDimensions.space24),
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.hemEmptyTitle,
+                      style: AppTextStyles.titleLargeBold.copyWith(
+                        color: cs.onSurface,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: AppDimensions.space8),
-                Text(
-                  l10n.hemEmptyBody,
-                  // text.secondary (onSurfaceVariant), as drawn.
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: cs.onSurfaceVariant,
+                  const SizedBox(height: AppDimensions.space8),
+                  Text(
+                    l10n.hemEmptyBody,
+                    // text.secondary (onSurfaceVariant), as drawn.
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppDimensions.space16),
-                // The one saffron action.
-                Semantics(
-                  identifier: 'btn-add-recipe',
-                  child: HeroButton(
-                    key: addRecipeKey,
-                    onPressed: () => showButleryAddSheet(context),
-                    icon: ButleryIcons.plus,
-                    label: l10n.addRecipeTitle,
+                  const SizedBox(height: AppDimensions.space16),
+                  // The one saffron action.
+                  Semantics(
+                    identifier: 'btn-add-recipe',
+                    child: HeroButton(
+                      key: addRecipeKey,
+                      onPressed: () => showButleryAddSheet(context),
+                      icon: ButleryIcons.plus,
+                      label: l10n.addRecipeTitle,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: AppDimensions.space24),

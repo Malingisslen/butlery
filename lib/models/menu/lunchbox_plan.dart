@@ -138,10 +138,15 @@ class Lunchbox {
   /// The recipe this box holds in [plan], or null when it cannot be told:
   /// same-week leftovers from a day without a middag, or a box with no dish.
   String? recipeIdIn(WeeklyMenuPlan plan) {
-    if (followsMiddag) return plan.entryAt(fromDay!, MealSlot.middag)?.recipeId;
+    if (followsMiddag) return middagIn(plan)?.recipeId;
     final id = recipeId;
     return id == null || id.isEmpty ? null : id;
   }
+
+  /// The middag of [plan] this box is leftovers of; null for a box that does
+  /// not follow one.
+  WeeklyMenuPlanEntry? middagIn(WeeklyMenuPlan plan) =>
+      followsMiddag ? plan.entryAt(fromDay!, MealSlot.middag) : null;
 
   Map<String, dynamic> toMap() => {
     'source': source.name,

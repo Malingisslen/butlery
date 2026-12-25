@@ -27,6 +27,7 @@ import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 
@@ -186,26 +187,12 @@ class _ShoppingMergeSheetState extends State<ShoppingMergeSheet> {
         ? l.shoppingMergeUpdate
         : l.shoppingMergeAdd(merge.itemCount);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        AppDimensions.space24,
-        AppDimensions.space12,
-        AppDimensions.space24,
-        AppDimensions.space24,
-      ),
+    return ButlerySheetFrame(
+      title: l.shoppingMergeTitle,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l.shoppingMergeTitle,
-              style: AppTextStyles.headlineSmall.copyWith(
-                color: cs.onSurface,
-              ),
-            ),
-          ),
           if (targets != null && targets.others.isNotEmpty) ...[
             const SizedBox(height: AppDimensions.space8),
             ButlerySheetCard(

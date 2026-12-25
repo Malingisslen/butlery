@@ -3,9 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
+import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
@@ -266,6 +269,44 @@ void main() {
         expect(viewModel.ratingDisplay, equals('–'));
         expect(viewModel.hasImages, isFalse);
         expect(viewModel.hasRating, isFalse);
+      });
+
+      test('cookedRecipe is free of nothing while a swap is not read', () {
+        final recipe = RecipeBuilder()
+            .withId('swapped')
+            .withIngredients(['2 dl mjölk'])
+            .withTagResult(
+              TagResult(
+                tags: const {},
+                allergenStatus: const {'gluten': TriState.free},
+                dietaryStatus: const {},
+                coverage: 1,
+                generatedAt: DateTime(2026),
+                generatorVersion: 'x',
+              ),
+            )
+            .build();
+        final page = RecipeDetailViewModel(
+          recipe: recipe,
+          recipeService: mockRecipeService,
+          analyticsService: mockAnalyticsService,
+          cookingService: mockCookingService,
+          weekVariants: [
+            EntryVariant(
+              kind: EntryVariantKind.swap,
+              ingredientIndex: 0,
+              lineHash: LineChoices.hashOf('2 dl mjölk'),
+              chosen: 'havredryck',
+            ),
+          ],
+        );
+        addTearDown(page.dispose);
+
+        expect(page.cookedRecipe.tagResult?.allergenStatus, {
+          'gluten': TriState.unknown,
+        });
+        expect(page.recipe, same(recipe));
+        expect(viewModel.cookedRecipe, same(viewModel.recipe));
       });
 
       test('should handle recipe with no tags', () {

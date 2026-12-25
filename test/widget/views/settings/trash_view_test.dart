@@ -154,7 +154,7 @@ void main() {
           .whereType<String>()
           .firstWhere((t) => t != title);
 
-      expect(subtitleOf('Tre kvar'), 'Raderad 15 sep. · 3 dagar kvar');
+      expect(subtitleOf('Tre kvar'), 'Raderad 15 sep · 3 dagar kvar');
       expect(
         subtitleOf('Två kvar'),
         '2 dagar kvar – raderas för gott på onsdag',

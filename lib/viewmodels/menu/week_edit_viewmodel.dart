@@ -51,6 +51,7 @@ import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/search/wish_text.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/week_edit_applied.dart';
@@ -451,7 +452,14 @@ class WeekEditViewModel extends BaseViewModel {
   void _onWeekChanged() {
     final request = _request;
     if (isDisposed || _applying || request == null) return;
-    if (identical(_week.plan, _builtFor) &&
+    // The list "utan X" gives also changes when a swap on a dish has been read
+    // (BUT-2488), which is no change of the week.
+    final swapMayBeRead =
+        request is AvoidRequest &&
+        (_week.plan?.entries.any((e) => SwappedDish.hasSwap(e.variants)) ??
+            false);
+    if (!swapMayBeRead &&
+        identical(_week.plan, _builtFor) &&
         (_scope() != null) == _builtWithScope) {
       return;
     }

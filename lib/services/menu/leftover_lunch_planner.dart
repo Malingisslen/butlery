@@ -14,13 +14,13 @@ class LeftoverLunchPlanner {
   /// One leftovers box per open day in [days], made from the middag
   /// [LunchboxFollow.sourceFor] picks. The middag must be cooked today or
   /// later, so an earlier middag is never taken, and [isSafe] must accept its
-  /// recipe as that day's lunch. [portionsFor] gives the number of boxes.
+  /// dish as that day's lunch. [portionsFor] gives the number of boxes.
   static Map<DayOfWeek, Lunchbox> plan({
     required WeeklyMenuPlan week,
     required Set<DayOfWeek> days,
     required DateTime today,
     required bool Function(String recipeId) suitsLunchbox,
-    required bool Function(String recipeId, DayOfWeek day) isSafe,
+    required bool Function(WeeklyMenuPlanEntry middag, DayOfWeek day) isSafe,
     required int Function(DayOfWeek day) portionsFor,
   }) {
     final earliest = _firstDayFrom(week, today);
@@ -39,7 +39,7 @@ class LeftoverLunchPlanner {
       );
       if (from == null) continue;
       final middag = week.entryAt(from, MealSlot.middag)!;
-      if (!isSafe(middag.recipeId, day)) continue;
+      if (!isSafe(middag, day)) continue;
       final portions = portionsFor(day);
       placed[day] = Lunchbox(
         source: LunchboxSource.leftovers,
@@ -61,7 +61,7 @@ class LeftoverLunchPlanner {
     required DateTime today,
     required Set<String> movableIds,
     required bool Function(String recipeId) suitsLunchbox,
-    required bool Function(String recipeId, DayOfWeek day) canMoveTo,
+    required bool Function(WeeklyMenuPlanEntry middag, DayOfWeek day) canMoveTo,
   }) {
     final earliest = _firstDayFrom(week, today);
     if (earliest == null || movableIds.length < 2) return week;
@@ -94,7 +94,7 @@ class LeftoverLunchPlanner {
     required List<DayOfWeek> lunchDays,
     required Set<String> movableIds,
     required bool Function(String recipeId) suitsLunchbox,
-    required bool Function(String recipeId, DayOfWeek day) canMoveTo,
+    required bool Function(WeeklyMenuPlanEntry middag, DayOfWeek day) canMoveTo,
   }) {
     final servedBefore = _servedCount(week, lunchDays, earliest, suitsLunchbox);
     final middagar = [
@@ -113,8 +113,8 @@ class LeftoverLunchPlanner {
       for (final candidate in middagar) {
         if (candidate.id == there.id) continue;
         if (!suitsLunchbox(candidate.recipeId)) continue;
-        if (!canMoveTo(candidate.recipeId, target)) continue;
-        if (!canMoveTo(there.recipeId, candidate.day)) continue;
+        if (!canMoveTo(candidate, target)) continue;
+        if (!canMoveTo(there, candidate.day)) continue;
         final swapped = week.copyWith(
           entries: [
             for (final e in week.entries)

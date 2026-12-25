@@ -1,14 +1,14 @@
 // lib/widgets/common/cards/styled_card.dart
 //
-// The one card (BUT-2370). Its surface, edge, corner and lack of shadow come
-// from the theme's cardTheme alone, so changing the card is a change there and
-// every card follows. A card that paints its own box, such as the hover cards
-// in content_cards/, takes the same surface from [StyledCard.decorationOf].
+// The one card (BUT-2370): the white card on paper of [ButleryCardSurface],
+// with padding, margin, tap and the chosen state. A card that paints its own
+// box, such as the hover cards in content_cards/, takes the same surface from
+// [StyledCard.decorationOf].
 library;
 
 import 'package:flutter/material.dart';
 
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 
@@ -38,34 +38,19 @@ class StyledCard extends StatelessWidget {
   final String? semanticLabel;
 
   /// The card's resting box, for a card that paints its own decoration.
-  static BoxDecoration decorationOf(BuildContext context) {
-    final cardTheme = Theme.of(context).cardTheme;
-    final shape = cardTheme.shape;
-    final side = shape is OutlinedBorder ? shape.side : BorderSide.none;
-    return ButleryOutlinedBox.decoration(
-      color: cardTheme.color,
-      radius: AppDimensions.radiusCard,
-      border: side == BorderSide.none ? null : Border.fromBorderSide(side),
-    );
-  }
+  static BoxDecoration decorationOf(BuildContext context) =>
+      ButleryCardSurface.decorationOf(context);
 
-  /// The card under a pointer: the fill a press on the card's surface takes
-  /// (B83-1 = A; BUT-2205), and still no shadow.
+  /// The card under a pointer: the fill a press on the card takes
+  /// (B83-1 = A; BUT-2205), the shadow unchanged.
   static BoxDecoration hoverDecorationOf(BuildContext context) {
     return decorationOf(context).copyWith(color: pressFillOf(context));
   }
 
-  /// The pressed and hovered fill for the card's surface: surface.raised on
-  /// paper, surface.pressed.onRaised on surface.raised.
-  static Color pressFillOf(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final onRaised =
-        Theme.of(context).cardTheme.color == cs.surfaceContainerHighest;
-    return PressFill.fillFor(
-      context,
-      onRaised ? PressSurface.raised : PressSurface.base,
-    );
-  }
+  /// The pressed and hovered fill of a white card, the one a row in a card
+  /// takes.
+  static Color pressFillOf(BuildContext context) =>
+      PressFill.fillFor(context, PressSurface.base);
 
   /// The InkWell overlay inside a card: the press fill while pressed, nothing
   /// while hovered (the hover decoration carries it), the theme's otherwise.
@@ -88,30 +73,34 @@ class StyledCard extends StatelessWidget {
         ? Padding(padding: padding!, child: child)
         : child;
 
-    final Widget card = Card(
-      margin: margin ?? EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      color: selected ? cs.surfaceContainerHighest : null,
-      shape: selected
-          ? RoundedRectangleBorder(
-              borderRadius: radius,
-              side: BorderSide(
-                color: cs.onSurface,
-                width: AppDimensions.borderWidthStandard,
-              ),
-            )
-          : null,
-      child: onTap == null
-          ? content
-          : InkWell(
-              onTap: onTap,
-              overlayColor: selected
-                  ? _overlayWith(
-                      PressFill.fillFor(context, PressSurface.raised),
-                    )
-                  : inkOverlayOf(context),
-              child: content,
-            ),
+    final Widget card = Semantics(
+      container: true,
+      child: Padding(
+        padding: margin ?? EdgeInsets.zero,
+        child: ButleryCardSurface(
+          color: selected ? cs.surfaceContainerHighest : null,
+          edgeColor: selected ? cs.onSurface : null,
+          edgeWidth: AppDimensions.borderWidthStandard,
+          // The ink needs a Material above the fill. The clip is here, inside
+          // the box, so the shadow stays whole.
+          child: Material(
+            type: MaterialType.transparency,
+            borderRadius: radius,
+            clipBehavior: Clip.antiAlias,
+            child: onTap == null
+                ? content
+                : InkWell(
+                    onTap: onTap,
+                    overlayColor: selected
+                        ? _overlayWith(
+                            PressFill.fillFor(context, PressSurface.raised),
+                          )
+                        : inkOverlayOf(context),
+                    child: content,
+                  ),
+          ),
+        ),
+      ),
     );
 
     if (onTap == null) return card;

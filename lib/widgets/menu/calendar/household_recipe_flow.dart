@@ -13,7 +13,8 @@ import 'package:butlery/widgets/common/layout/detail_pane.dart';
 /// A tap on a dish another household member put in the week, when the recipe
 /// is not in the reader's own cache: reads it from the owner and opens it
 /// read-only, or says calmly why it cannot be opened. Does nothing for a dish
-/// that is not such a recipe. [opener] is for tests.
+/// that is not such a recipe. [entryId] is the dish tapped: the same recipe
+/// twice in a week may be cooked in two ways (BUT-2488). [opener] is for tests.
 Future<void> openHouseholdRecipe(
   BuildContext context, {
   required WeeklyMenuPlan? plan,
@@ -21,10 +22,12 @@ Future<void> openHouseholdRecipe(
   required String? currentUserId,
   required List<HouseholdRosterMember> roster,
   int? presentServings,
+  String? entryId,
   HouseholdRecipeOpener? opener,
 }) async {
   final entry = plan?.entries
       .where((e) => e.recipeId == recipeId)
+      .where((e) => entryId == null || e.id == entryId)
       .where((e) => e.recipeOwnerId != null)
       .firstOrNull;
   if (plan == null || entry == null) return;
@@ -63,6 +66,7 @@ Future<void> openHouseholdRecipe(
     currentUserId: currentUserId,
     roster: roster,
     presentServings: presentServings,
+    entryId: entryId,
     opener: opener,
   );
 

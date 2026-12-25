@@ -35,7 +35,14 @@ class WishReadAsRow extends StatelessWidget {
     final margin = ButleryTopBar.sideMargin(context);
     return Padding(
       key: const ValueKey('wish-read-as'),
-      padding: EdgeInsetsDirectional.fromSTEB(margin, 0, margin, 0),
+      // The dense button insets its words 12 (8 and the label's 4), so they
+      // end on the page margin.
+      padding: EdgeInsetsDirectional.fromSTEB(
+        margin,
+        0,
+        margin - AppDimensions.space12,
+        0,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -61,6 +68,7 @@ class WishReadAsRow extends StatelessWidget {
           ),
           const SizedBox(width: AppDimensions.space8),
           ButleryTextButton(
+            dense: true,
             label: l.menuReadAsEdit,
             semanticLabel: l.menuReadAsEditLabel(slips.first.typed),
             onPressed: () => onEdit(slips.first),

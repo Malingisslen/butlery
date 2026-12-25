@@ -61,7 +61,7 @@ Future<void> openEatersForMeal(
   final entry = vm.plan?.entryAt(day, slot);
   final allergens = entry == null
       ? null
-      : await _checkDish(vm, roster, entry.recipeId, reader);
+      : await _checkDish(vm, roster, entry, reader);
   if (!context.mounted) return;
   final locale = Localizations.localeOf(context).toString();
   final date = vm.currentWeekStart.add(Duration(days: day.index));
@@ -119,7 +119,7 @@ Future<void> openEatersForMeal(
 Future<MealEaterAllergens?> _checkDish(
   WeeklyMenuPlanViewModel vm,
   List<HouseholdRosterMember> roster,
-  String recipeId,
+  WeeklyMenuPlanEntry entry,
   MealEaterAllergenReader? reader,
 ) async {
   try {
@@ -132,7 +132,7 @@ Future<MealEaterAllergens?> _checkDish(
         );
     final sources = await source.sourcesFor(roster);
     return MealEaterAllergens.check(
-      mealRecipe(recipeId, vm.resolveForNavigation),
+      mealRecipe(entry, vm.resolveForNavigation),
       sources,
     );
   } catch (e) {

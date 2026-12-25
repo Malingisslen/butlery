@@ -272,7 +272,8 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             onTapOvrigt: (d) => _onTapOvrigt(context, vm, plan, d),
             roster: _roster,
             readOnly: readOnly,
-            onTapRecipe: (id) => _navigateToRecipe(context, id),
+            onTapRecipe: (entry) =>
+                _navigateToRecipe(context, entry.recipeId, entry: entry),
             household: household,
           )
         else
@@ -283,10 +284,11 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
             roster: _roster,
             onTapEmptySlot: (d, s) => _onTapEmptySlot(context, vm, d, s),
             // Only a teen's read-only household week opens a dish here.
-            onTapRecipe: (id, {presentServings}) => _navigateToRecipe(
+            onTapRecipe: (entry, {presentServings}) => _navigateToRecipe(
               context,
-              id,
+              entry.recipeId,
               presentServings: presentServings,
+              entry: entry,
             ),
             onTapOvrigt: (d) => _onTapOvrigt(context, vm, plan, d),
             onTapPresence: (d, s) => _onTapPresence(context, vm, d, s),
@@ -459,6 +461,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
         currentUserId: ServiceLocator.get<PermissionService>().currentUserId,
         roster: _roster,
         presentServings: presentServings,
+        entryId: entry?.id,
       );
     }
     if (context.mounted) {

@@ -6,10 +6,12 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/week_edit_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -578,6 +580,29 @@ void main() {
       );
 
       expect((preview as AvoidPreview).allFree, isTrue);
+    });
+
+    test('a free dish is unchecked while a swap on it is not read', () {
+      final nutFree = _recipe('nutfree', allergens: {'nötter': _free});
+      final dish = _dish('e-tue', DayOfWeek.tue, 'nutfree').copyWith(
+        variants: [
+          EntryVariant(
+            kind: EntryVariantKind.swap,
+            ingredientIndex: 0,
+            lineHash: LineChoices.hashOf(nutFree.core.ingredients.first),
+            chosen: 'mandelmjölk',
+          ),
+        ],
+      );
+      final avoid =
+          build(
+                const AvoidRequest({'nötter'}),
+                [nutFree],
+                plan: _week([dish]),
+              )
+              as AvoidPreview;
+      expect(avoid.unchecked.map((e) => e.id), ['e-tue']);
+      expect(avoid.allFree, isFalse);
     });
   });
 

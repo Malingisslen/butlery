@@ -14,6 +14,7 @@ import 'package:butlery/services/recipe/ingredient_swap_action.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/models/recipe/ingredient_display_row.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/cooking/step_timer_service.dart';
 import 'package:butlery/services/notifications/local_timer_notification_service.dart';
@@ -145,11 +146,14 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
   /// for every ingredient row.
   RecipeChoiceReading? _choices;
 
+  /// The recipe the rows are judged by, read once per build as [_choices].
+  late Recipe _cooked;
+
   @override
   Widget build(BuildContext context) {
-    final recipe = viewModel.recipe;
+    _cooked = viewModel.cookedRecipe;
     _choices = RecipeChoiceReading.of(
-      recipe,
+      _cooked,
       weekVariants: viewModel.weekVariants,
       allergens: userAllergenPrefs,
       diets: userDietaryPrefs,
@@ -482,6 +486,12 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
             ingredientName: parsed.name,
             allergenKeys: userAllergenPrefs!,
             onSwap: (swap) => _applySwap(ingredientIndex, swap),
+            fitsLine: (swap) =>
+                swappedIngredientLine(
+                  viewModel.recipe.ingredients[ingredientIndex],
+                  swap,
+                ) !=
+                null,
           ),
       ],
     );
@@ -495,9 +505,15 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
         ServiceLocator.tryGet<PermissionService>()?.currentUserId,
       );
 
-  /// False for a line a swap would garble; see [swappedIngredientLine].
+  /// False for a line a swap would garble (see [swappedIngredientLine]), and
+  /// for one the week's dish already swapped.
   bool _lineCanBeSwapped(int index) {
     final lines = viewModel.recipe.ingredients;
+    if (index >= 0 &&
+        index < lines.length &&
+        _cooked.ingredients[index] != lines[index]) {
+      return false;
+    }
     const probe = IngredientSubstitution(name: 'x', ratio: 1);
     return index >= 0 &&
         index < lines.length &&
@@ -659,7 +675,6 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
   String? _matchedAllergen(String ingredientName) {
     final tracked = userAllergenPrefs;
     if (tracked == null || tracked.isEmpty) return null;
-    final recipe = viewModel.recipe;
     // The page says "Blir … om du väljer …" for these; a row must not say otherwise.
     final freeWithChoice = _choices?.allergensFreeWithChoice ?? const {};
 
@@ -667,7 +682,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     final nameNormalized = SwedishCharacterNormalizer.normalize(ingredientName);
     for (final key in tracked) {
       if (freeWithChoice.contains(key)) continue;
-      if (AllergenVerdict.forAllergen(recipe, key).effective !=
+      if (AllergenVerdict.forAllergen(_cooked, key).effective !=
           TriState.contains) {
         continue;
       }

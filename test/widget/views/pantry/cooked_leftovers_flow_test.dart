@@ -681,7 +681,7 @@ void main() {
     ) async {
       await run(tester, useRealLeftoversSheet: true);
 
-      expect(find.text('Klart! Du lagade 6 portioner'), findsOneWidget);
+      expect(find.text('Klart. Du lagade 6 portioner'), findsOneWidget);
       expect(find.text('BLEV DET ÖVER?'), findsOneWidget);
       expect(find.text('Ni var 4 som åt'), findsOneWidget);
       expect(find.text('DRA AV FRÅN SKAFFERIET'), findsOneWidget);

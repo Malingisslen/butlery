@@ -2,6 +2,8 @@
 /// (BUT-2483, veckomenyn Del 4b).
 library;
 
+import 'package:collection/collection.dart' show DeepCollectionEquality;
+
 /// At most this many variants are stored on one week; `firestore.rules`
 /// (`weekVariantsBounded`) checks each of them by index.
 const int kMaxWeekVariants = 12;
@@ -27,7 +29,10 @@ const int kMaxVariantIdLength = 128;
 
 /// [choice] picks one alternative a recipe line offers ("smör eller
 /// margarin"); [swap] replaces an ingredient (BUT-2488, not written yet).
-enum EntryVariantKind { choice, swap }
+/// [unreadable] is a row from a later app version: it changes the dish in a
+/// way this version cannot read, so nothing here may say what the dish is
+/// free of, and the row goes back as it was stored ([EntryVariant.raw]).
+enum EntryVariantKind { choice, swap, unreadable }
 
 class EntryVariant {
   /// The line's index in `recipe.core.ingredients`.
@@ -52,6 +57,10 @@ class EntryVariant {
   /// The household member the variant is for; null for the whole dish.
   final String? personId;
 
+  /// The stored row of an [EntryVariantKind.unreadable] variant; null for
+  /// every other.
+  final Map<String, dynamic>? raw;
+
   const EntryVariant({
     required this.ingredientIndex,
     required this.lineHash,
@@ -60,7 +69,18 @@ class EntryVariant {
     this.reasonKey,
     this.auto = false,
     this.personId,
-  });
+  }) : raw = null;
+
+  const EntryVariant._unreadable(Map<String, dynamic> this.raw)
+    : ingredientIndex = 0,
+      lineHash = '',
+      chosen = '',
+      kind = EntryVariantKind.unreadable,
+      reasonKey = null,
+      auto = false,
+      personId = null;
+
+  bool get isChoice => kind == EntryVariantKind.choice;
 
   /// Whether this variant fits every bound `firestore.rules` checks.
   bool get isWithinBounds =>
@@ -77,7 +97,12 @@ class EntryVariant {
 
   /// The stored row; [entryId] ties it to its dish on the week.
   Map<String, dynamic> toFirestore(String entryId) => {
+    ...?raw,
     'entryId': entryId,
+    if (raw == null) ..._fields,
+  };
+
+  Map<String, dynamic> get _fields => {
     'ingredientIndex': ingredientIndex,
     'lineHash': lineHash,
     'chosen': chosen,
@@ -98,9 +123,25 @@ class EntryVariant {
     'personId',
   };
 
-  /// The row's dish id and variant, or null for a row that does not have
-  /// exactly the stored shape within its bounds. Every key must be present.
+  /// The row's dish id and variant. A row without exactly the stored shape
+  /// within its bounds is [EntryVariantKind.unreadable]. Null for a row that
+  /// names no dish, and for a malformed choice: a dish judged without its
+  /// choice reads as the recipe does, which is never safer than it is.
   static ({String entryId, EntryVariant variant})? fromFirestore(Object? raw) {
+    final read = _read(raw);
+    if (read != null) return read;
+    if (raw is! Map || raw['kind'] == EntryVariantKind.choice.name) return null;
+    final entryId = raw['entryId'];
+    if (entryId is! String || entryId.isEmpty) return null;
+    return (
+      entryId: entryId,
+      variant: EntryVariant._unreadable({
+        for (final e in raw.entries) '${e.key}': e.value,
+      }),
+    );
+  }
+
+  static ({String entryId, EntryVariant variant})? _read(Object? raw) {
     if (raw is! Map ||
         raw.length != _keys.length ||
         !raw.keys.every(_keys.contains)) {
@@ -121,6 +162,7 @@ class EntryVariant {
         hash is! String ||
         chosen is! String ||
         kind == null ||
+        kind == EntryVariantKind.unreadable ||
         (reasonKey != null && reasonKey is! String) ||
         auto is! bool ||
         (personId != null && personId is! String)) {
@@ -147,7 +189,8 @@ class EntryVariant {
       other.kind == kind &&
       other.reasonKey == reasonKey &&
       other.auto == auto &&
-      other.personId == personId;
+      other.personId == personId &&
+      const DeepCollectionEquality().equals(other.raw, raw);
 
   @override
   int get hashCode => Object.hash(
@@ -158,5 +201,6 @@ class EntryVariant {
     reasonKey,
     auto,
     personId,
+    const DeepCollectionEquality().hash(raw),
   );
 }

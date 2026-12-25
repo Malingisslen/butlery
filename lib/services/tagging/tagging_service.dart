@@ -262,6 +262,25 @@ class TaggingService extends BaseService {
     );
   }
 
+  /// The tags [recipe] would get, worked out by the pipeline that stores
+  /// them, for a dish that is only judged and never saved (BUT-2488): no
+  /// analytics, so a swapped dish does not count as a tagged recipe. Null when
+  /// it failed; the caller decides what an incomplete result is worth.
+  Future<TagResult?> readTags(Recipe recipe) => executeServiceOperation(
+    () async {
+      final ingredients = recipe.core.ingredients;
+      if (ingredients.isEmpty) return TagResult.empty();
+      final read = await _pipelineRunner.run(
+        recipe: recipe,
+        ingredients: ingredients,
+        userId: _getCurrentUserId(),
+      );
+      return MissingPartGuard.capResult(recipe, read.tagResult);
+    },
+    operationName: 'Read tags',
+    requiresAuth: false,
+  );
+
   /// Looks up ingredients without generating tags.
   ///
   /// Useful for showing unknown ingredients to the user.

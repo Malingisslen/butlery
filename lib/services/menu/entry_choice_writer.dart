@@ -6,6 +6,8 @@
 /// the calendar's verdict is always worked out from the recipe.
 library;
 
+import 'package:collection/collection.dart' show ListEquality;
+
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -14,6 +16,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/household_choice_verdict.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 
 abstract final class EntryChoiceWriter {
   /// [next] with automatic choices on each dish that is new since [previous]
@@ -76,6 +79,10 @@ abstract final class EntryChoiceWriter {
   /// serves a key still avoided stays, under that key instead; that takes the
   /// recipe in memory ([recipeFor]). Returns [plan] itself when every choice
   /// is explained.
+  ///
+  /// Only choices are taken away: without its swap a dish would be judged as
+  /// the recipe is written (BUT-2488). A choice on a dish whose swap cannot
+  /// be read now stays too, since nothing can be said of what it serves.
   static WeeklyMenuPlan withoutUnexplained(
     WeeklyMenuPlan plan, {
     required UserAllergenPreferences avoided,
@@ -85,30 +92,42 @@ abstract final class EntryChoiceWriter {
     var changed = false;
     final entries = [
       for (final entry in plan.entries)
-        if (entry.variants.every((v) => explained.contains(v.reasonKey)))
+        if (entry.variants.every(
+          (v) => !v.isChoice || explained.contains(v.reasonKey),
+        ))
           entry
         else
           () {
-            changed = true;
             final recipe = recipeFor(entry.recipeId);
-            return entry.copyWith(
-              variants: List.unmodifiable([
-                for (final v in entry.variants)
-                  if (explained.contains(v.reasonKey))
-                    v
-                  else if (_keyStillServed(recipe, entry, v, avoided)
-                      case final key?)
-                    EntryVariant(
-                      ingredientIndex: v.ingredientIndex,
-                      lineHash: v.lineHash,
-                      chosen: v.chosen,
-                      kind: v.kind,
-                      reasonKey: key,
-                      auto: v.auto,
-                      personId: v.personId,
-                    ),
-              ]),
-            );
+            final cooked = recipe == null
+                ? null
+                : SwappedDish.asCooked(recipe, entry.variants);
+            final kept = [
+              for (final v in entry.variants)
+                if (!v.isChoice ||
+                    explained.contains(v.reasonKey) ||
+                    cooked?.settled == false)
+                  v
+                else if (_keyStillServed(cooked?.recipe, entry, v, avoided)
+                    case final key?)
+                  EntryVariant(
+                    ingredientIndex: v.ingredientIndex,
+                    lineHash: v.lineHash,
+                    chosen: v.chosen,
+                    kind: v.kind,
+                    reasonKey: key,
+                    auto: v.auto,
+                    personId: v.personId,
+                  ),
+            ];
+            if (const ListEquality<EntryVariant>().equals(
+              kept,
+              entry.variants,
+            )) {
+              return entry;
+            }
+            changed = true;
+            return entry.copyWith(variants: List.unmodifiable(kept));
           }(),
     ];
     return changed ? plan.copyWith(entries: entries) : plan;
@@ -197,7 +216,7 @@ abstract final class EntryChoiceWriter {
     final entry = plan.entries[at];
     final kept = [
       for (final v in entry.variants)
-        if (v.ingredientIndex != ingredientIndex) v,
+        if (!v.isChoice || v.ingredientIndex != ingredientIndex) v,
     ];
     if (kept.length == entry.variants.length) return plan;
     final entries = List<WeeklyMenuPlanEntry>.of(plan.entries);
@@ -218,7 +237,7 @@ abstract final class EntryChoiceWriter {
     final entry = plan.entries[at];
     final kept = [
       for (final v in entry.variants)
-        if (v.ingredientIndex != variant.ingredientIndex) v,
+        if (!v.isChoice || v.ingredientIndex != variant.ingredientIndex) v,
       variant,
     ]..sort((a, b) => a.ingredientIndex.compareTo(b.ingredientIndex));
     final elsewhere = plan.entries
