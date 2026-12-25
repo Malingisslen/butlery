@@ -139,6 +139,30 @@ bool isJsonLdMediaType(String? typeAttribute) {
       'application/ld+json';
 }
 
+/// Decodes the text of a JSON-LD block.
+///
+/// Strict first. Some sites leave a raw line break inside a string, which JSON
+/// forbids and which would cost the whole recipe, so a block that fails is
+/// read once more with the control characters inside its strings escaped
+/// (BUT-2697). Throws [FormatException] when that fails too.
+dynamic decodeJsonLd(String source) {
+  try {
+    return json.decode(source);
+  } on FormatException {
+    final escaped = source.replaceAllMapped(
+      _jsonString,
+      (string) => string[0]!.replaceAllMapped(
+        _controlCharacter,
+        (c) => '\\u${c[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
+      ),
+    );
+    return json.decode(escaped);
+  }
+}
+
+final _jsonString = RegExp(r'"[^"\\]*(?:\\.[^"\\]*)*"', dotAll: true);
+final _controlCharacter = RegExp(r'[\u0000-\u001F]');
+
 /// Finds a `<script …>` opening tag in raw source. Deliberately dumber than a
 /// media-type matcher: it locates the tag, and [isJsonLdScriptOpeningTag]
 /// decides what the tag IS.
@@ -193,7 +217,7 @@ _JsonLdResult _extractJsonLd(Document document) {
     final content = script.text.trim();
     if (content.isEmpty) continue;
     try {
-      final decoded = json.decode(content);
+      final decoded = decodeJsonLd(content);
       // If JSON-LD is a list, search through each object
       if (decoded is List) {
         for (final item in decoded) {
@@ -393,8 +417,30 @@ List<String> recipeInstructionTexts(dynamic value) {
     final trimmed = decodeHtmlEntities(text).trim();
     if (trimmed.isNotEmpty) steps.add(trimmed);
   }
-  return steps;
+  return steps.length == 1 ? _splitAtNumbers(steps.single) : steps;
 }
+
+/// A whole method in one text with its own numbers ("… 1. Rör. 2. Grädda.
+/// 3. Servera."), one step per number. Fewer than three numbers in order, or
+/// one that opens no sentence, leaves the text as it is. What stands before
+/// "1." is kept as a step of its own.
+List<String> _splitAtNumbers(String text) {
+  final numbers = <Match>[];
+  for (final match in _stepNumber.allMatches(text)) {
+    if (match[1] == '${numbers.length + 1}') numbers.add(match);
+  }
+  if (numbers.length < 3) return [text];
+  return [
+    text.substring(0, numbers.first.start),
+    for (final (i, number) in numbers.indexed)
+      text.substring(number.end, numbers.elementAtOrNull(i + 1)?.start),
+  ].map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+}
+
+final _stepNumber = RegExp(
+  r'(?<=^|[.!?)]\s{0,3}|:\s{0,3}(?=1\.))(\d{1,2})\.\s*(?=\p{Lu})',
+  unicode: true,
+);
 
 String? _stepText(Map<dynamic, dynamic> entry) {
   final text = entry['text'];

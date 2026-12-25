@@ -1,8 +1,11 @@
 import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/services/import/parsers/line_role.dart';
 import 'package:butlery/services/import/recipe_web_search.dart';
+import 'package:butlery/utils/recipe_html_headings.dart';
 import 'package:butlery/utils/recipe_scraper.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:flutter/foundation.dart';
+import 'package:html/parser.dart' show parse;
 
 /// A page the user found a recipe on, as it stood on the screen.
 typedef FoundRecipePage = ({String url, String html, RecipeOnPage recipe});
@@ -12,15 +15,28 @@ typedef RecipeOnPage = ({String title, int ingredients});
 
 /// The recipe the import would read out of [html] without AI, or null.
 RecipeOnPage? recipeOnPage(String html) {
-  final data = extractRecipeFromHtml(html);
-  final rows = switch (data?['recipeIngredient']) {
-    final List<dynamic> rows => rows.map((row) => '$row'),
-    final String text => text.split('\n'),
-    _ => const <String>[],
-  }.where((row) => row.trim().isNotEmpty).length;
-  if (rows == 0) return null;
+  final page = parse(html);
+  final data = extractRecipeFromDocument(page).data;
+  final entries = [
+    for (final row in switch (data?['recipeIngredient']) {
+      final List<dynamic> rows => rows.map((row) => '$row'),
+      final String text => text.split('\n'),
+      _ => const <String>[],
+    })
+      if (decodeHtmlEntities(row).trim() case final text when text.isNotEmpty)
+        text,
+  ];
+  // Some sites list their group headings among the ingredients.
+  final headings = entriesShownAsHeadings(page, entries);
+  final ingredients = entries.indexed.where((entry) {
+    final kind = LineRoles.of(entry.$2).kind;
+    return !headings.contains(entry.$1) &&
+        kind != LineRoleKind.heading &&
+        kind != LineRoleKind.blockMarker;
+  }).length;
+  if (ingredients == 0) return null;
   final name = data?['name'];
-  return (title: name is String ? name.trim() : '', ingredients: rows);
+  return (title: name is String ? name.trim() : '', ingredients: ingredients);
 }
 
 /// Off the UI thread: a recipe page can be megabytes of markup.

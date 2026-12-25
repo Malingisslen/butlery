@@ -1,14 +1,11 @@
 /// Shared recipe text normalization primitives.
 ///
-/// Extracted verbatim from [ContentFingerprint] (plan decision 3 / condition
+/// Extracted from [ContentFingerprint] (plan decision 3 / condition
 /// C2) so that [ContentFingerprint] and CanonicalPoolKey build on one
 /// normalization core. This file contains ONLY the base logic — the
 /// pooled-ratings "strengthened"
 /// transforms (diacritic folding, OCR digit repair, hashtag stripping) live on
 /// the CanonicalPoolKey path alone and must NEVER be added here.
-///
-/// Behavior-preserving extraction: the constants, regexes, and method bodies
-/// are moved unchanged.
 library;
 
 import 'package:butlery/utils/text/swedish_word_boundary.dart';
@@ -114,6 +111,14 @@ class RecipeTextNormalizer {
   static final punctuationRe = RegExp(r'[^\wåäö\s]');
   static final multiSpaceRe = RegExp(r'\s+');
   static final leadingNumbersRe = RegExp(r'^\s*\d+[\s,./]*\d*\s*');
+
+  /// A whole leading amount: "½", "2½", "2 1/2", "1-2". Apart from
+  /// [leadingNumbersRe] because CanonicalPoolKey's stored keys depend on that
+  /// one.
+  static final _leadingAmountRe = RegExp(
+    r'^\s*[\d½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚]+'
+    r'(?:(?:[\s,./]+|\s*[-–]\s*)[\d½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚]+)*[\s,./]*',
+  );
   // ASCII `\b` here is assessed and deliberate (BUT-1713): no member of
   // [approximateWords] starts or ends with å/ä/ö, so neither the missing- nor
   // the phantom-boundary failure can fire.
@@ -156,14 +161,14 @@ class RecipeTextNormalizer {
   static String normalizeIngredientName(String ingredient) {
     var normalized = ingredient.toLowerCase().trim();
 
-    // BUT-1739: the approximate word goes FIRST. [leadingNumbersRe] is anchored
+    // BUT-1739: the approximate word goes FIRST. [_leadingAmountRe] is anchored
     // at `^`, so on "ca 2 dl grädde" it found no leading digit (the line starts
     // with "ca"), and stripping "ca" afterwards left the amount stranded —
     // "2 grädde". Removing the qualifier first exposes the amount to the same
     // anchored regex, so the quantity is stripped whether or not a qualifier
-    // preceded it. Order is the whole fix; neither regex changed.
+    // preceded it. Order is the whole fix.
     normalized = normalized.replaceAll(approximateWordsRe, '');
-    normalized = normalized.replaceAll(leadingNumbersRe, '');
+    normalized = normalized.replaceFirst(_leadingAmountRe, '');
     normalized = normalized.replaceAll(_allUnitsRe, '');
     normalized = normalized.replaceAll(parentheticalRe, '');
     normalized = normalized.replaceAll(multiSpaceRe, ' ').trim();

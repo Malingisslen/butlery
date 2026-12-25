@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -598,7 +597,7 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
 
       dynamic decoded;
       try {
-        decoded = jsonDecode(body);
+        decoded = decodeJsonLd(body);
       } catch (_) {
         continue;
       }

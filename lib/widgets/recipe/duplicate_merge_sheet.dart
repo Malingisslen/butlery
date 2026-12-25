@@ -275,6 +275,7 @@ class _DuplicateMergeSheetContent extends StatelessWidget {
                 children: [
                   // Column headers
                   duplicateMergeColumns(
+                    context,
                     label: '',
                     existing: Text(
                       l10n.duplicateMergeExisting,
@@ -294,6 +295,7 @@ class _DuplicateMergeSheetContent extends StatelessWidget {
                   const SizedBox(height: AppDimensions.space8),
                   // Images
                   duplicateMergeColumns(
+                    context,
                     label: '',
                     existing: _buildImage(
                       existingRecipe.displayThumbnailUrl,

@@ -1270,6 +1270,34 @@ void main() {
     });
   });
 
+  test('a row the AI gives that is never food is left out, and the rows stay '
+      'aligned (BUT-2697)', () async {
+    llm.structureResponse = StructureRecipeResponse(
+      success: true,
+      recipe: _extracted(
+        ingredients: const [
+          ExtractedIngredient(amount: 3, name: 'ägg'),
+          ExtractedIngredient(name: 'Dekoration'),
+          ExtractedIngredient(name: 'muffinsformar'),
+          ExtractedIngredient(name: 'dekoration', preparation: 'strössel'),
+        ],
+      ),
+      estimatedCost: 0,
+    );
+
+    final result =
+        await service.extractFromTranscript('caption text', 'https://u.test')
+            as ImportSuccess;
+
+    expect(result.recipe.ingredients, hasLength(2));
+    expect(result.recipe.ingredients.first, contains('ägg'));
+    expect(result.recipe.ingredients.last, contains('strössel'));
+    expect(
+      result.recipe.core.structuredIngredients!.map((i) => i.raw),
+      result.recipe.ingredients,
+    );
+  });
+
   group('isAvailable', () {
     test('delegates to LlmService.isAvailable (true)', () async {
       llm.isAvailableValue = true;

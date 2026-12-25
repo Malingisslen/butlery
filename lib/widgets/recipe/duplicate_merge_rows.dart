@@ -1,6 +1,8 @@
 /// The comparison rows of the duplicate merge sheet.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
@@ -8,7 +10,15 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 
-const double _labelWidth = 80;
+/// Room for the longest label ("Ingredienser") on one line, growing with the
+/// text size up to what leaves the two recipes readable.
+double _labelWidth(BuildContext context) {
+  // Android scales large sizes less than small ones, so the factor is read at
+  // the label's own size.
+  final size = AppTextStyles.labelMedium.fontSize!;
+  final factor = MediaQuery.textScalerOf(context).scale(size) / size;
+  return math.min(92 * factor, MediaQuery.sizeOf(context).width * 0.45);
+}
 
 /// The fill of a differing value on the white card. In dark mode the card and
 /// the light box are the same colour, so the page colour is used there.
@@ -24,7 +34,8 @@ List<Widget> duplicateMergeDivided(List<Widget> rows) => [
 ];
 
 /// A label column and the two recipes side by side.
-Widget duplicateMergeColumns({
+Widget duplicateMergeColumns(
+  BuildContext context, {
   required String label,
   required Widget existing,
   required Widget incoming,
@@ -32,7 +43,7 @@ Widget duplicateMergeColumns({
   return Row(
     children: [
       SizedBox(
-        width: _labelWidth,
+        width: _labelWidth(context),
         child: label.isNotEmpty
             ? Text(label, style: AppTextStyles.labelMedium)
             : const SizedBox.shrink(),
@@ -70,7 +81,7 @@ class DuplicateMergeFieldRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: _labelWidth,
+            width: _labelWidth(context),
             child: Text(
               label,
               style: AppTextStyles.labelMedium.copyWith(

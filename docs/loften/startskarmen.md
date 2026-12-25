@@ -130,7 +130,7 @@ Källa: plan `/mnt/project-files/startskarmen/plan.md` (utkast 2, 7 dec), underl
 | S-89 | BUT-2541: familjens önskningar NU, "Vems meny: alla i hushållet" | Linear BUT-2541, Malins beslut (intervju 6 dec 2026) | EJ BYGGT | Status Backlog i Linear 2026-12-20; ej byggt. Tidigare SKIPPAD utan Malins beslut | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | S-90 | BUT-2543: bild av veckan via delningsmenyn | Linear BUT-2543, Malins beslut (intervju 6 dec 2026) | BYGGT | lib/widgets/menu/week_share_image.dart, lib/views/veckomeny_view/veckomeny_share_image_sheet.dart; Linear Done | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | S-91 | Push från servern, bara i mobilappen (inte på webben) | plan Utanför; Malin 2026-12-20, kort i tråden "Gör decemberplanen till löfteslista per vy" | BYGGT | Servern hoppar över tokens med platform web (functions/src/shared/fcm-tokens.ts, test functions/src/__tests__/fcm-tokens.test.ts); webbygget begär inget tillstånd och sparar ingen token (fcm_token_manager.dart, fcm_service.dart, tester i test/unit/services/notifications). Kräver deploy av functions. | <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
-| S-92 | "Dela veckan" och textexport är död kod | underlag 2543 | EJ BEVISAT | Rör inte denna yta | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| S-92 | "Dela veckan" rörs inte (underlagets ord "död kod" stämde inte för "Dela veckan") | underlag 2543 | BYGGT | "Dela veckan" är en menyrad i `lib/views/veckomeny_view/veckomeny_root_actions.dart` (`menuSave`), kontrollerat 2026-12-25 |
 
 ## Summering
 
