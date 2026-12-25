@@ -186,6 +186,18 @@
       "path": "lib/views/smart_import_view.dart"
     },
     {
+      "id": "v-recipe-web-search",
+      "label": "Sök recept på nätet",
+      "context": "view",
+      "path": "lib/views/recipe_web_search_view.dart"
+    },
+    {
+      "id": "vm-recipe-web-search",
+      "label": "RecipeWebSearchViewModel",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/recipe_web_search_viewmodel.dart"
+    },
+    {
       "id": "v-recipe-form",
       "label": "Receptformulär (nytt, redigera, granska, förslag)",
       "context": "view",
@@ -3237,6 +3249,27 @@
           "from": "v-smart-import",
           "to": "v-photo-import",
           "payload": "Instagram-, TikTok- eller Facebook-inlägg utan recept → PostWithoutRecipePage; skärmbild → fotoimport med inlägget som källa. Sidan kan också klistra in text (inlägget blir källa) och öppna inlägget",
+          "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-smart-import",
+          "to": "v-recipe-web-search",
+          "payload": "Fler sätt → Sök recept på nätet (bara Android och iPhone, flagga enable_recipe_web_search)",
+          "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-web-search",
+          "to": "vm-recipe-web-search",
+          "payload": "sökord → DuckDuckGo i skyddad webbvy; sidans HTML läses på enheten och kortet visas när den har ett recept",
+          "transport": "method-call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-web-search",
+          "to": "v-smart-import",
+          "payload": "Hämta: länk + sidans HTML tillbaka; importen läser HTML:en utan ny hämtning och utan AI",
           "transport": "navigation",
           "verified": true
         },
@@ -6671,7 +6704,7 @@
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-menu-shopping-aggregator",
-          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter; räkneord summeras ihop, så \"3 ägg\" och \"2 st ägg\" blir en rad, och \"citron, finrivet skal\" blir citron (BUT-2639), exkludera skafferivaror); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning; en rätt där veckan valt ett annat alternativ än det receptet nämner först bär insteadOf i sin origins-post, och raden visar ”I stället för smör” när alla dess rätter bytt bort samma sak (ShoppingItemOrigins.insteadOf → ShoppingRowExtras)",
+          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter; räkneord summeras ihop, så \"3 ägg\" och \"2 st ägg\" blir en rad, och \"citron, finrivet skal\" blir citron (BUT-2639), dra av skafferiet: färskt räknas i 5 dagar, hållbart tills det tar slut, vid känd brist köps skillnaden (MenuShoppingPantryDeduction, FoodKeeping, BUT-2491)); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning; en rätt där veckan valt ett annat alternativ än det receptet nämner först bär insteadOf i sin origins-post, och raden visar ”I stället för smör” när alla dess rätter bytt bort samma sak (ShoppingItemOrigins.insteadOf → ShoppingRowExtras)",
           "transport": "method call",
           "verified": true
         },
@@ -7353,7 +7386,7 @@
         {
           "from": "v-profile-edit",
           "to": "vm-profile-edit",
-          "payload": "saveProfile() — displayName, bio, isSearchable, shareActivityToFeed, activityEventTypes{cooked,shared,startedCooking}. Denna vy anropar ALDRIG updateHouseholdSize() (BUT-1322), så _householdSizeEdited är alltid false här. BUT-1629: själva sökbarhetsreglaget (privacy_section) går inte via saveProfile utan anropar setSearchableOptIn(value), och reglaget är avstängt medan vm.isSaving är true",
+          "payload": "saveProfile() — displayName, bio, isSearchable, shareActivityToFeed, activityEventTypes{cooked,shared,startedCooking,published}. Denna vy anropar ALDRIG updateHouseholdSize() (BUT-1322), så _householdSizeEdited är alltid false här. BUT-1629: själva sökbarhetsreglaget (privacy_section) går inte via saveProfile utan anropar setSearchableOptIn(value), och reglaget är avstängt medan vm.isSaving är true",
           "transport": "method call",
           "verified": true
         },
@@ -7412,7 +7445,7 @@
     {
       "id": "flow-soc-public-recipes",
       "label": "recept på profilen",
-      "description": "Steg 10E. Ägaren väljer \"Visa på min profil\" i receptets ⋯-meny (eller inställningen \"Nya recept är publika\" för recept hen skriver själv). Appen skriver bara flaggan core.showOnProfile på det egna receptet; reglerna låter bara en verifierad vuxen slå på den. Funktionen syncPublicRecipe läser om receptet, kontot och kopian i en transaktion och skriver en kopia med en vitlista av visningsfält (där ingår receptets instruktionssektioner och inbakade delrecept, de senare bara med rubrik, namn, mängd och status) i users/{uid}/public_recipes, med egna bildkopior i Storage (foton som sparats från någon annans recept, filnamn shared_*, tas aldrig med), och flyttar public_profiles.publicRecipeCount med ±1. Andra inloggade läser bara kopian, 20 åt gången; själva receptet förblir stängt för dem. BUT-2525: när receptet hamnar på profilen skrivs i samma transaktion en rad per person och dag i activity_events (typ published, bara när system/config.publishedFeedEnabled är true; appen ritar den inte ännu), och när någon sparar, ändrar eller tar bort en kopia sparad från profilen räknas ägarens users/{uid}/public_recipe_stats/saves om, som bara ägaren läser. Samma körning uppdaterar läskopiorna hos dem som bjudits in till receptet (users/{uid}/invited_recipes) och gör om dem till egna recept när receptet är borta för gott (BUT-2660); vyerna styrs av RecipeInvitationsGate: konstanten recipeInvitationsComplete är true och flaggan enable_recipe_invitations avgör.",
+      "description": "Steg 10E. Ägaren väljer \"Visa på min profil\" i receptets ⋯-meny (eller inställningen \"Nya recept är publika\" för recept hen skriver själv). Appen skriver bara flaggan core.showOnProfile på det egna receptet; reglerna låter bara en verifierad vuxen slå på den. Funktionen syncPublicRecipe läser om receptet, kontot och kopian i en transaktion och skriver en kopia med en vitlista av visningsfält (där ingår receptets instruktionssektioner och inbakade delrecept, de senare bara med rubrik, namn, mängd och status) i users/{uid}/public_recipes, med egna bildkopior i Storage (foton som sparats från någon annans recept, filnamn shared_*, tas aldrig med), och flyttar public_profiles.publicRecipeCount med ±1. Andra inloggade läser bara kopian, 20 åt gången; själva receptet förblir stängt för dem. BUT-2525: när receptet hamnar på profilen skrivs i samma transaktion en rad per person och dag i activity_events (typ published, bara när system/config.publishedFeedEnabled är true; Flöde ritar den, se aktivitetsflöde), och när någon sparar, ändrar eller tar bort en kopia sparad från profilen räknas ägarens users/{uid}/public_recipe_stats/saves om, som bara ägaren läser. Samma körning uppdaterar läskopiorna hos dem som bjudits in till receptet (users/{uid}/invited_recipes) och gör om dem till egna recept när receptet är borta för gott (BUT-2660); vyerna styrs av RecipeInvitationsGate: konstanten recipeInvitationsComplete är true och flaggan enable_recipe_invitations avgör.",
       "features": [
         "SOC-06",
         "SOC-21"
@@ -7814,7 +7847,7 @@
     {
       "id": "flow-soc-5",
       "label": "aktivitetsflöde",
-      "description": "Flödesfliken visar vad vänner har lagat, med eller utan foto (BUT-2647), och recept de delat från en grupps sida, paginerat och filtrerbart. En delning med en enda vän skriver ingen händelse. Läser samma activity_events-samling som Klart- och cook-snap-flödena skriver till. Ett flödeskort utan foto visar receptbilden (activity_event.recipeImageUrl, bara avsändarens egen); en lagad rätt utan bild får en tom bildruta.",
+      "description": "Flödesfliken visar vad vänner har lagat, med eller utan foto (BUT-2647), recept de delat från en grupps sida och recept de nyligen visat på sin profil (BUT-2525), paginerat och filtrerbart. Personer som moderering dolt visas inte. Ett tryck på ett publicerat recept öppnar profilkopian skrivskyddad, aldrig vännens eget recept. En delning med en enda vän skriver ingen händelse. Läser samma activity_events-samling som Klart- och cook-snap-flödena skriver till. Ett flödeskort utan foto visar receptbilden (activity_event.recipeImageUrl, bara avsändarens egen); en lagad rätt utan bild får en tom bildruta.",
       "features": [
         "SOC-17"
       ],
@@ -7822,7 +7855,7 @@
         {
           "from": "v-feed",
           "to": "vm-activity-feed",
-          "payload": "loadFeed()/loadMore(before)/refresh() — sida 20 åt gången",
+          "payload": "loadFeed()/loadMore()/refresh() — sida 20 åt gången",
           "transport": "method call",
           "verified": true
         },
@@ -7859,6 +7892,13 @@
           "to": "svc-unified-recipe",
           "payload": "tryck på receptförhandsvisning → fetchFriendRecipe; går det inte att läsa öppnas den nyaste kopian läsaren redan fått (receivedCopiesOf, bara när RecipeInvitationsGate är på, BUT-2660); annars erbjuds 'begär recept' (samma väg som redan kartlagd i receptdelnings-flödet)",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-feed",
+          "to": "ds-public-recipes",
+          "payload": "tryck på publicerat recept → PublicRecipeService.fetchPublicRecipe(ownerId, recipeId) läser profilkopian; borttagen eller ej läsbar visar ett felmeddelande",
+          "transport": "method call → Firestore read",
           "verified": true
         }
       ],
@@ -8908,7 +8948,7 @@
         {
           "from": "svc-checkoff-pantry",
           "to": "svc-pantry",
-          "payload": "watchAllWithSource(userId): en lyssnare per inköpsbesök (väntar högst 3 s på serverns kopia, stängs efter 10 min utan avbockning); dedup by städat namn+enhet (ShoppingLineCleaner, räkneord utan enhet) → adjustQuantity / fillUnknownQuantity / addFromShoppingItem",
+          "payload": "watchAllWithSource(userId): en lyssnare per inköpsbesök (väntar högst 3 s på serverns kopia, stängs efter 10 min utan avbockning); dedup by städat namn+enhet (ShoppingLineCleaner, räkneord utan enhet) → PantryPurchase.checkOff ger radens ändring och addedAt (senast köpt) → writeRows / addFromShoppingItem",
           "transport": "service-call",
           "verified": true,
           "status": "live"
@@ -8924,7 +8964,7 @@
         {
           "from": "svc-checkoff-pantry",
           "to": "svc-pantry",
-          "payload": "takeBack(receipt) → takeBackCheckoff: skapad rad tas bort, tillagd mängd dras av, ifylld mängd tas bort; i hushållets skafferi i transaktion som nekas om någon annan skrev raden sist (PantryRowChangedByOtherException)",
+          "payload": "takeBack(receipt) → takeBackCheckoff: raden får tillbaka mängd, enhet och datum så länge ingen köpt varan sedan dess (annars dras bara den tillagda mängden av), skapad rad tas bort, borttagen rad läggs tillbaka; i hushållets skafferi i transaktion som nekas om någon annan skrev raden sist (PantryRowChangedByOtherException)",
           "transport": "service-call",
           "verified": true,
           "status": "live"

@@ -496,6 +496,19 @@ void main() {
       return result.recipe?.portions;
     }
 
+    test('"20 bullar" is what the recipe makes, not portions', () async {
+      final result = await tier.parse(
+        urlContextFor(
+          htmlWithJsonLd(
+            '{"@type":"Recipe","name":"x","recipeYield":"20 bullar",'
+            '"recipeIngredient":["1 c"],"recipeInstructions":["s"]}',
+          ),
+        ),
+      );
+      expect(result.recipe!.yieldText, '20 bullar');
+      expect(result.recipe!.portions.value, isNull);
+    });
+
     test('numeric recipeYield → high confidence', () async {
       final p = await portionsFor('4');
       expect(p!.value, 4);

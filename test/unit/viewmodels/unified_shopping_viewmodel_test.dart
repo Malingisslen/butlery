@@ -16,7 +16,6 @@ import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/shopping/shopping_checkoff_pantry_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/unified/types/service_states.dart';
-import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/repositories/interfaces/pantry_repository.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
@@ -39,6 +38,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../infrastructure/factories/shopping_list_factory.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
+import '../../test_support/pantry_receipts.dart';
 
 // Local plain mocks for the BUT-1306 checkoff -> pantry seam. Kept as bare
 // `extends Mock` (no concrete bodies) so `when()`/`verify()` work cleanly,
@@ -1061,11 +1061,7 @@ void main() {
     });
 
     group('what went into the pantry, and Ångra (H-39)', () {
-      const receipt = PantryCheckoffReceipt(
-        itemId: 'p1',
-        kind: PantryCheckoffKind.created,
-        amount: 1,
-      );
+      final receipt = createdReceipt();
 
       void seed({required bool bought, bool household = false}) {
         final id = household ? UnifiedShoppingList.householdListId : testListId;
@@ -1104,13 +1100,14 @@ void main() {
         test('a check-off on the ${household ? 'household' : 'own'} list '
             'that added something is handed over once', () async {
           seed(bought: false, household: household);
+          final written = createdReceipt(household: household);
           when(
             () => mockCheckoff.onItemCheckedOff(
               any(),
               any(),
               wasBought: any(named: 'wasBought'),
             ),
-          ).thenAnswer((_) async => receipt);
+          ).thenAnswer((_) async => written);
           var notifications = 0;
           viewModel.addListener(() => notifications++);
 
@@ -1126,9 +1123,33 @@ void main() {
             household ? UnifiedShoppingList.householdListId : testListId,
           );
           expect(added?.household, household);
-          expect(added?.receipt, same(receipt));
+          expect(added?.receipt, same(written));
           expect(viewModel.consumePantryAdded(), isNull);
         });
+      }
+
+      // BUT-2491: the message follows the pantry that was written, which is
+      // not always the list's.
+      for (final wrote in [false, true]) {
+        test(
+          'a check-off on the ${wrote ? 'own' : 'household'} list that '
+          'wrote the ${wrote ? "household's" : 'own'} pantry says so',
+          () async {
+            seed(bought: false, household: !wrote);
+            when(
+              () => mockCheckoff.onItemCheckedOff(
+                any(),
+                any(),
+                wasBought: any(named: 'wasBought'),
+              ),
+            ).thenAnswer((_) async => createdReceipt(household: wrote));
+
+            await viewModel.toggleItemBought('item-1');
+            await pumpEventQueue();
+
+            expect(viewModel.consumePantryAdded()?.household, wrote);
+          },
+        );
       }
 
       test('a check-off that added nothing hands nothing over', () async {
@@ -1140,7 +1161,7 @@ void main() {
         expect(viewModel.consumePantryAdded(), isNull);
       });
 
-      const PantryAdded added = (
+      final PantryAdded added = (
         itemId: 'item-1',
         listId: testListId,
         household: false,

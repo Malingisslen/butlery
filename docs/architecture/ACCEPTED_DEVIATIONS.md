@@ -9596,6 +9596,26 @@ Malin approved the plan on 2026-12-24. The choices a reviewer is likely to quest
 - **Erasure.** The row and the counts go with the account, and `eraseCopiedFrom` takes the recipe id off other people's
   copies together with the person.
 
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.16" in the BUT-2495 entry, and "not covered: meatballs" in the BUT-2683 entry: ready-made seasoning and margarine (BUT-2688, Malin 2026-12-24)
+
+- **Version.** `kTagGeneratorVersion` is 2.4.17.
+- **Malin's choice.** On the card "Vilka fler varor ska visa 'Ej kontrollerat' i stället för 'fri'?" she chose
+  "Färdigkryddor och margarin": neither shows as free of gluten, mjölk or soja. Laktos follows mjölk. She was offered curry
+  and garam masala, and "eller annan X", and did not choose them.
+- **Margarine and gluten.** Margarine seldom holds gluten. It is withheld because the card named all three for both.
+- **"Smör eller margarin" is still a choice.** Malin's "Ja, men med varning" (2026-12-08, BUT-2483) stands: beside another
+  food, margarine is picked for a household that avoids mjölk, and the choice says "läs förpackningen"
+  (`kPackageCheckedProperty`). That holds for mjölk and laktos, not for gluten or soja. The recipe's own status follows the card of 2026-12-24.
+  So a household that avoids mjölk together with gluten or soja gets no margarine pick, and reads the line as containing mjölk.
+- **Seasoning is listed by id** (`UnknownMake._readySeasoning`), since whole spices for baking and pickling also end in "krydda".
+- **Bought foods, default taken.** Chilli oil: jordnötter, sesam, soja. "Dressing": sesam. Ganache, which "chokladkräm" is a
+  name of, and truffles of it: trädnötter, gluten, soja. Hamburgers: gluten, soja. Meatballs: gluten, mjölk, laktos, ägg, soja.
+- **Pig read as something else.** "Pluma" was read as plum and "ibericogris" as "ris". Such a word matched to a food that is
+  no pork makes the row unknown.
+- **"Grill krydda" in two words** was read as pepparkakskrydda. "Krydda" beside or without another word is now unknown,
+  unless the registry has the whole as a name.
+- **Diets are not touched.** Margarine still reads as vegan although its milk is not checked, as "dressing" already did.
+- **Not covered.** Sulfites in bought sauces and pastes, selleri in falafel, soja and lupin in vegetable mixes.
 
 ## SUPERSEDES the allergen rows on the recipe page head: small tags, "Hantera taggar" and "Säg vad varan är" (BUT-2483 PR 2, Malin 2026-12-24)
 
@@ -9630,3 +9650,20 @@ approved sketch 3. Ledger rows R-83, R-84, R-85, N-02 and N-60.
 - **The strip setting is gone** (N-02). The app neither reads nor writes `showNutritionStrip`. The rules never named the
   field, so an older app can still write it. A value already stored is left as it is, and the Art. 15 export still gives it
   with the rest of the settings document.
+
+## "Har du hemma?": what counts as at home, and the answer (BUT-2491, Malin 2026-12-24)
+
+- **Decided.** Malin approved the plan with the card "Ja, men utan 'Kanske hemma'": no mark on uncertain rows, and a house
+  on every unbought row instead, since people have food at home that is not in the pantry.
+- **`addedAt`** is reused as "last bought or confirmed" rather than adding a field, so no rule, export or erasure changes.
+  Rows from before keep their date; a missing one is an unknown age. Unknown fresh food is bought again.
+- **The table** is generated because the registry lookup is asynchronous and the list may cost no extra reads. A new ingredient is judged by its words and its aisle until the table is rebuilt.
+- **The need, not the row.** A partly covered row shows only the difference, so the answer raises the pantry to what the
+  row's dishes ask for; otherwise the row returns at the week's next follow.
+- **Undo** compares `addedAt` with what the write set. Without that, a later purchase by the same person would be erased,
+  since the household guard only checks who wrote last and the own pantry had no check.
+- **"Slut"** removes a row only if its `addedAt` is still the one the sheet showed, so a purchase made meanwhile stays.
+  The row is read just before the delete, not in a transaction, so that it works offline.
+- **Accepted races.** Two people on the same household row, and writes queued offline, as the household list lines of
+  2026-12-16 already accept for check-offs.
+- SUPERSEDES the take-back description in the H-39 entry; the rest of that entry stands.

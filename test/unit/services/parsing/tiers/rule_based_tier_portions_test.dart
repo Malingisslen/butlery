@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/models/parsing/field_result.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/parsing/parsed_ingredient.dart';
+import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/tiers/parsing_context.dart';
 import 'package:butlery/services/parsing/tiers/rule_based_tier.dart';
@@ -29,7 +30,10 @@ class _EchoStrategy extends IngredientParsingStrategy {
   }
 }
 
-Future<FieldResult<int>> portionsOf(String text) async {
+Future<FieldResult<int>> portionsOf(String text) async =>
+    (await recipeOf(text)).portions;
+
+Future<ParsedRecipe> recipeOf(String text) async {
   final tier = RuleBasedTier(
     ingredientStrategy: _EchoStrategy(),
     getFeatureFlags: () => null,
@@ -43,7 +47,7 @@ Future<FieldResult<int>> portionsOf(String text) async {
     ),
   );
   expect(result.recipe, isNotNull, reason: 'the recipe should parse');
-  return result.recipe!.portions;
+  return result.recipe!;
 }
 
 void main() {
@@ -63,6 +67,13 @@ Servera.
 
     expect(portions.value, isNull);
     expect(portions.confidence, ParseConfidence.failed);
+  });
+
+  test('text that says what the recipe makes keeps that', () async {
+    final recipe = await recipeOf('Kanelbullar\nGer 20 bullar\n\n$body');
+
+    expect(recipe.portions.value, isNull);
+    expect(recipe.yieldText, '20 bullar');
   });
 
   test('text that states servings keeps them', () async {

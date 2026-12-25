@@ -83,6 +83,14 @@ void main() {
       );
     });
 
+    test('what the recipe makes counts as its portions', () {
+      final before = RecipeBuilder().withPortions(null).build();
+      expect(
+        diffRecipeFields(before, before.copyWith(yieldText: '20 bullar')),
+        equals([RecipeDiffField.portions]),
+      );
+    });
+
     test('description and meal type changes are detected', () {
       final before = RecipeBuilder()
           .withDescription('orig')

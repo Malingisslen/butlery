@@ -2,6 +2,7 @@
 /// row on the list and is never covered by the ordinary one at home.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -71,7 +72,8 @@ void main() {
           quantity: 10,
           unit: 'dl',
           location: PantryLocation.fridge,
-          addedAt: DateTime(2026),
+          // Bought yesterday, so fresh food still counts (BUT-2491).
+          addedAt: clock.now().subtract(const Duration(days: 1)),
         ),
       ],
     );

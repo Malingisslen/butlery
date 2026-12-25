@@ -54,13 +54,14 @@ class RecipeMerge {
       ),
       embeddedParts: RecipeCore.joinEmbeddedParts(parts.map((p) => p.core)),
       portions: _firstNonNull(parts.map((p) => p.portions)),
+      yieldText: _firstNonNull(parts.map((p) => p.yieldText)),
       timeMinutes: _firstNonNull(parts.map((p) => p.timeMinutes)),
       tagResult: null,
       ingredientsNormalized: null,
     );
   }
 
-  static int? _firstNonNull(Iterable<int?> values) {
+  static T? _firstNonNull<T>(Iterable<T?> values) {
     for (final v in values) {
       if (v != null) return v;
     }

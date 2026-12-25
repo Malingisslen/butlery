@@ -12,9 +12,9 @@ import 'package:butlery/models/parsing/tier_result.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/tiers/parsing_context.dart';
-import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/services/parsing/tiers/parsing_tier.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
 
 /// Tier 2: Site-specific CSS selector extraction.
 ///
@@ -175,7 +175,10 @@ class SiteConfigTier extends ParsingTier with QualityScoring {
 
     // Extract portions
     final portionsText = _extractBySelector(document, config.portionsSelector);
-    final portions = _parsePortions(portionsText);
+    final recipeYield = readYield(
+      portionsText,
+      max: ParsingTier.kMaxPortions,
+    );
 
     // Extract time
     final timeText = _extractBySelector(document, config.timeSelector);
@@ -210,7 +213,13 @@ class SiteConfigTier extends ParsingTier with QualityScoring {
       title: title != null && title.isNotEmpty
           ? FieldResult.success(title)
           : FieldResult.failed('No title found'),
-      portions: portions,
+      portions: recipeYield.portions != null
+          ? FieldResult.mediumConfidence(
+              recipeYield.portions!,
+              'Extracted from page',
+            )
+          : FieldResult.failed('No portions found'),
+      yieldText: recipeYield.makes,
       ingredients: ingredients,
       instructions: instructions,
       totalTime: totalTime,
@@ -315,19 +324,6 @@ class SiteConfigTier extends ParsingTier with QualityScoring {
       cleaned,
       'Extracted via CSS selectors',
     );
-  }
-
-  FieldResult<int> _parsePortions(String? text) {
-    if (text == null || text.isEmpty) {
-      return FieldResult.failed('No portions found');
-    }
-
-    final portions = portionsFromYield(text, max: ParsingTier.kMaxPortions);
-    if (portions != null) {
-      return FieldResult.mediumConfidence(portions, 'Extracted from page');
-    }
-
-    return FieldResult.failed('Could not parse portions');
   }
 
   FieldResult<Duration> _parseTime(String? text) {

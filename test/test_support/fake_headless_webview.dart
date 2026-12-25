@@ -21,6 +21,24 @@ class FakeWebViewPlatform extends InAppWebViewPlatform {
 
   int reads = 0;
 
+  /// Reads through the plugin's own `getHtml`.
+  int htmlAsked = 0;
+
+  /// The address the page on screen is at, as the browser answers it.
+  WebUri? shownUrl;
+
+  /// The address the page itself gives, when the browser is already naming
+  /// the next one.
+  String? pageAddress;
+
+  /// Runs while the markup is being handed over.
+  void Function()? onReadHtml;
+
+  /// Earlier pages the browser on screen can step back to.
+  int history = 0;
+
+  int stepsBack = 0;
+
   /// What a script run in the page answers, such as its readable text.
   Object? scriptResult;
 
@@ -74,6 +92,25 @@ class FakePageView extends PlatformInAppWebViewWidget {
       request: URLRequest(url: WebUri(url)),
     ),
   );
+
+  /// The browser is made, as the platform does before anything loads.
+  void create() => params.onWebViewCreated!(controller);
+
+  /// A new page starts loading.
+  void start(String url) {
+    _platform.shownUrl = WebUri(url);
+    params.onLoadStart!(controller, WebUri(url));
+  }
+
+  /// The address changes, with or without a load.
+  void visit(String url) {
+    _platform.shownUrl = WebUri(url);
+    params.onUpdateVisitedHistory!(controller, WebUri(url), false);
+  }
+
+  void commit() => params.onPageCommitVisible!(controller, _platform.shownUrl);
+
+  void stop() => params.onLoadStop!(controller, null);
 
   WebResourceRequest _request(bool mainFrame) => WebResourceRequest(
     url: WebUri('https://example.com/x'),
@@ -167,12 +204,32 @@ class _FakeController extends Fake implements PlatformInAppWebViewController {
     ContentWorld? contentWorld,
   }) async {
     if (_platform.scriptThrows) throw StateError('script failed');
+    if (source.contains('location.href')) {
+      final address = _platform.pageAddress ?? '${_platform.shownUrl}';
+      final html = _nextPage();
+      return html.isEmpty ? null : [address, html];
+    }
     return _platform.scriptResult;
   }
 
   @override
+  Future<bool> canGoBack() async => _platform.history > 0;
+
+  @override
+  Future<void> goBack() async {
+    _platform.history--;
+    _platform.stepsBack++;
+  }
+
+  @override
   Future<String?> getHtml() async {
+    _platform.htmlAsked++;
+    return _nextPage();
+  }
+
+  String _nextPage() {
     final i = _platform.reads++;
+    _platform.onReadHtml?.call();
     return _platform.pages[i < _platform.pages.length
         ? i
         : _platform.pages.length - 1];

@@ -4,6 +4,7 @@ import 'package:butlery/models/parsing/parsed_ingredient.dart';
 import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/models/parsing/tier_result.dart';
 import 'package:butlery/services/parsing/common/recipe_merger.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/services/parsing/tiers/llm_tier.dart';
 import 'package:butlery/services/parsing/tiers/rule_based_tier.dart';
 import 'package:butlery/services/parsing/tiers/schema_org_tier.dart';
@@ -96,6 +97,61 @@ void main() {
       duration: const Duration(milliseconds: 10),
     );
   }
+
+  group('what the recipe makes', () {
+    ParsedRecipe bare(FieldResult<int> portions, {String? yieldText}) =>
+        makeRecipe().copyWith(portions: portions, yieldText: yieldText);
+    final none = FieldResult<int>.failed('none');
+
+    ParsedRecipe merged(ParsedRecipe a, ParsedRecipe b) =>
+        merger.merge([tierSuccess(a), tierSuccess(b, tierName: 'T2')])!;
+
+    test('replaces the same count read as servings, in either order', () {
+      final makes = bare(none, yieldText: '20 bullar');
+      final servings = bare(FieldResult.mediumConfidence(20, 'AI'));
+      for (final r in [
+        merged(makes, servings),
+        merged(servings, makes),
+        merger.patchWeakFields(makes, servings),
+      ]) {
+        expect(r.portions.value, isNull);
+        expect(r.yieldText, '20 bullar');
+      }
+    });
+
+    test('gives way to servings with another number', () {
+      final r = merged(
+        bare(none, yieldText: '20 bullar'),
+        bare(FieldResult.mediumConfidence(4, 'page')),
+      );
+      expect(r.portions.value, 4);
+      expect(r.toRecipeData().containsKey('yieldText'), isFalse);
+    });
+
+    test('does not drop servings the text says outright', () {
+      final r = merged(
+        bare(none, yieldText: '12 bitar'),
+        bare(FieldResult.mediumConfidence(12, kPortionsSaidInText)),
+      );
+      expect(r.portions.value, 12);
+    });
+
+    test('does not drop servings the page data states', () {
+      final r = merged(
+        bare(FieldResult.success(4)),
+        bare(none, yieldText: '4 st'),
+      );
+      expect(r.portions.value, 4);
+    });
+
+    test('is no weak field and survives JSON', () {
+      final makes = bare(none, yieldText: '20 bullar');
+      expect(makes.fieldsNeedingImprovement, isNot(contains('portions')));
+      expect(makes.overallQuality, makeRecipe().overallQuality);
+      expect(ParsedRecipe.fromJson(makes.toJson()).yieldText, '20 bullar');
+      expect(bare(none).fieldsNeedingImprovement, contains('portions'));
+    });
+  });
 
   // ---------------------------------------------------------------------------
   // BUG-4: Word-set ingredient deduplication

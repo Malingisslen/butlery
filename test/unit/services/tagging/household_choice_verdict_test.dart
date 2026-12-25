@@ -569,11 +569,49 @@ void main() {
     final verdict = (await household(
       [
         ...rest,
-        'margarin eller olja',
+        'rapsolja eller olja',
       ],
       allergens: {'gluten'},
     )).allergens['gluten']!;
     expect(verdict.verdict, ChoiceVerdict.free);
+  });
+
+  test('margarine beside butter is a choice for milk, with the package '
+      'warning, though a row of margarine is free of nothing its makers add '
+      '(BUT-2688)', () async {
+    Future<KeyChoiceVerdict> read(String row, String key) async =>
+        (await household([...rest, row], allergens: {key})).allergens[key]!;
+
+    final milk = await read('50 g smör eller margarin', 'mjölk');
+    expect(milk.verdict, ChoiceVerdict.freeWithChoice);
+    expect(milk.checkPackage, isTrue);
+
+    final lactose = await read('50 g smör eller margarin', 'laktos');
+    expect(lactose.verdict, ChoiceVerdict.freeWithChoice);
+    final both = await household(
+      [
+        ...rest,
+        '50 g smör eller margarin',
+      ],
+      allergens: {'mjölk', 'soja'},
+    );
+    expect(both.allergens['mjölk']!.verdict, ChoiceVerdict.contains);
+
+    // The warning speaks for milk only.
+    for (final (row, key) in [
+      ('1 msk sojasås eller margarin', 'soja'),
+      ('1 msk sojasås eller margarin', 'gluten'),
+    ]) {
+      expect((await read(row, key)).verdict, ChoiceVerdict.contains);
+    }
+
+    for (final key in ['mjölk', 'gluten', 'soja']) {
+      expect(
+        (await read('50 g margarin', key)).verdict,
+        ChoiceVerdict.unknown,
+        reason: key,
+      );
+    }
   });
 }
 

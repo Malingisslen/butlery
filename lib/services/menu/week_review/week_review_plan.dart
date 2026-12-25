@@ -132,6 +132,13 @@ List<WeekReviewPantryTake> weekReviewTakes(
             'unit': item.unit,
             'location': item.location.name,
             if (item.isStaple) 'isStaple': true,
+            // Only a row that goes away loses its dates; one that stays keeps
+            // its own, which someone may have changed by Ångra.
+            if (!left.contains(entry.key)) ...{
+              if (item.addedAtKnown)
+                'addedAtMs': item.addedAt.millisecondsSinceEpoch,
+              'expiryDateMs': ?item.expiryDate?.millisecondsSinceEpoch,
+            },
           },
         ),
   ];

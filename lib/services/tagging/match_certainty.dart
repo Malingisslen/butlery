@@ -97,6 +97,7 @@ abstract final class MatchCertainty {
     if (_onlyInTheTail(bare, hit) ||
         _splitDish(bare, hit) ||
         _isRisotto(line, hit) ||
+        _isUnreadPig(bare, hit) ||
         _isAnyMixture(bare, hit)) {
       return name;
     }
@@ -165,11 +166,18 @@ abstract final class MatchCertainty {
         !words.any((w) => w.endsWith('ris') || w.endsWith('rice'));
   }
 
+  /// Pig the registry has no name for, read as a food its name happens to hold:
+  /// "pluma" as plum, "ibericogris" as "ris".
+  static final _pig = RegExp(r'^(?:pluma|.*gris)$');
+
+  static bool _isUnreadPig(String written, IngredientData hit) =>
+      !hit.properties.contains('pork') && _words(written).any(_pig.hasMatch);
+
   /// Names of any mixture of their kind. The registry has them as one of its
-  /// own ("kryddblandning" as berbere), or as a row that says nothing of what
+  /// own ("kryddblandning" as berbere, "grill krydda" as pepparkakskrydda), or as a row that says nothing of what
   /// is in it ("currysås" as "sås").
   static final _anyMixture = RegExp(
-    r'^(?:.*sas(?:er)?|sauces?|krydd(?:or|orna|mix|mixen|blandning|blandningen))$',
+    r'^(?:.*sas(?:er)?|sauces?|krydd(?:a|an|or|orna|mix|mixen|blandning|blandningen))$',
   );
 
   /// A marinade, or a filled food, that does not say of what. The registry has

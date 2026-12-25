@@ -430,6 +430,19 @@ void main() {
       },
     );
 
+    test('a really coarse word in what it makes refuses the share', () async {
+      final h = _Harness(currentUserId: 'me-uid');
+      h.seed(
+        _personal(id: 'r1').copyWith(portions: null, yieldText: '20 fuck'),
+      );
+      final ok = await h.build().shareRecipeWithUsers('r1', [
+        'friend-A',
+      ], ResourcePermission.editor);
+
+      expect(ok, RecipeShareResult.failed);
+      expect(h.repo.calls, isEmpty);
+    });
+
     test('mild words in ordinary recipe text do not block the share', () async {
       final h = _Harness(currentUserId: 'me-uid');
       h.seed(

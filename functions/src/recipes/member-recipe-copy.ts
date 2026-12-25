@@ -28,6 +28,7 @@ export const MEMBER_CORE_KEYS = [
   "titleLower",
   "description",
   "portions",
+  "yieldText",
   "timeMinutes",
   "prepTimeMinutes",
   "cookTimeMinutes",

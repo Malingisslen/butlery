@@ -355,13 +355,14 @@ void main() {
           );
 
           // Assert - Metadata extracted via CSS. The fixture's yield is
-          // "8 bitar", a count of pieces, which portionsFromYield reads as no
-          // portions (R-43: the recipe then shows "Portioner saknas").
+          // "8 bitar", a count of pieces, which is what the
+          // recipe makes and not portions (FO-74).
           expect(
             result.recipe!.portions,
             isNull,
             reason: 'A piece count ("8 bitar") is not a portion count',
           );
+          expect(result.recipe!.core.yieldText, '8 bitar');
           expect(
             result.recipe!.timeMinutes,
             isNotNull,
@@ -587,11 +588,8 @@ void main() {
           );
 
           // Assert - Metadata parsed
-          expect(
-            result.recipe!.portions,
-            isNotNull,
-            reason: 'Should extract portions',
-          );
+          expect(result.recipe!.portions, isNull);
+          expect(result.recipe!.core.yieldText, '20 bollar');
           expect(
             result.recipe!.timeMinutes,
             equals(15),
@@ -1107,7 +1105,8 @@ void main() {
           );
           expect(result.recipe!.ingredients.length, equals(9));
           expect(result.recipe!.instructions.length, equals(4));
-          expect(result.recipe!.portions, equals(25));
+          expect(result.recipe!.portions, isNull);
+          expect(result.recipe!.core.yieldText, '25 bullar');
           expect(result.recipe!.timeMinutes, equals(45));
 
           // Assert - Metadata indicates site-specific parser used

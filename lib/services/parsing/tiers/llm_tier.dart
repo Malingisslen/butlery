@@ -20,6 +20,7 @@ import 'package:butlery/services/parsing/tiers/parsing_context.dart';
 import 'package:butlery/services/parsing/tiers/parsing_tier.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/retry_helper.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
 
 /// Tier 4: LLM-based extraction with P0-2 schema validation.
 ///
@@ -176,6 +177,7 @@ class LlmTier extends ParsingTier with QualityScoring {
           extractedRecipe,
           context,
           validationErrors,
+          text,
         );
 
         if (recipe != null) {
@@ -201,7 +203,7 @@ class LlmTier extends ParsingTier with QualityScoring {
       }
 
       // Convert to ParsedRecipe
-      final recipe = _convertToRecipe(extractedRecipe, context);
+      final recipe = _convertToRecipe(extractedRecipe, context, text);
 
       if (recipe == null || !recipe.isComplete) {
         return TierResult.noData(
@@ -529,6 +531,7 @@ class LlmTier extends ParsingTier with QualityScoring {
     ExtractedRecipe extracted,
     ParsingContext context,
     List<String> validationErrors,
+    String text,
   ) {
     final hasValidTitle =
         !validationErrors.contains('title_length') &&
@@ -548,14 +551,17 @@ class LlmTier extends ParsingTier with QualityScoring {
     final hasValidTime = !validationErrors.contains('time_range');
 
     final metadata = _buildMetadata(context);
+    final makes = makesInText(text);
+    final portions = portionsBesideYield(extracted.portions, makes);
 
     return ParsedRecipe(
       title: hasValidTitle
           ? FieldResult.mediumConfidence(extracted.title, 'LLM extraction')
           : FieldResult.failed('Invalid title from LLM'),
-      portions: hasValidPortions && extracted.portions != null
-          ? FieldResult.mediumConfidence(extracted.portions!, 'LLM extraction')
+      portions: hasValidPortions && portions != null
+          ? FieldResult.mediumConfidence(portions, 'LLM extraction')
           : FieldResult.failed('No portions found'),
+      yieldText: portions == null ? makes : null,
       ingredients: hasValidIngredients
           ? _convertIngredients(extracted.ingredients)
           : FieldResult.failed('Invalid ingredients from LLM'),
@@ -588,6 +594,7 @@ class LlmTier extends ParsingTier with QualityScoring {
   ParsedRecipe? _convertToRecipe(
     ExtractedRecipe extracted,
     ParsingContext context,
+    String text,
   ) {
     final ingredients = _convertIngredients(extracted.ingredients);
     final instructions = _convertInstructions(extracted.instructions);
@@ -597,12 +604,15 @@ class LlmTier extends ParsingTier with QualityScoring {
         : null;
 
     final metadata = _buildMetadata(context);
+    final makes = makesInText(text);
+    final portions = portionsBesideYield(extracted.portions, makes);
 
     return ParsedRecipe(
       title: FieldResult.mediumConfidence(extracted.title, 'LLM extraction'),
-      portions: extracted.portions != null
-          ? FieldResult.mediumConfidence(extracted.portions!, 'LLM extraction')
+      portions: portions != null
+          ? FieldResult.mediumConfidence(portions, 'LLM extraction')
           : FieldResult.failed('No portions found'),
+      yieldText: portions == null ? makes : null,
       ingredients: ingredients,
       instructions: instructions,
       totalTime: totalTime != null

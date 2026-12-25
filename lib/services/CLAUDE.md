@@ -55,6 +55,11 @@ These services intentionally don't extend `BaseService` because they're pure-com
   food name a typed word is one slip away from; no I/O)
 - `lib/services/ingredients/product_marks.dart` (pure function — which words in a name say it
   is not the ordinary product, as the recipe match reads them; no async, no Firebase)
+- `lib/services/pantry/food_keeping.dart`, `food_keeping_words.dart`, `food_keeping_table.dart` and
+  `pantry_purchase.dart` beside them, and `lib/services/shopping/menu_shopping_pantry_deduction.dart`
+  (pure functions and generated data — whether food at home still counts, what a check-off or "Har
+  hemma" writes, and what the pantry takes off a list; no async, no Firebase). The table is made by
+  `dart run tools/food_keeping_build.dart` from the ingredient registry
 - `lib/services/shopping/ingredient_categorizer.dart` (pure-compute rule engine — no async, no Firebase)
 - `lib/services/shopping/shopping_dietary_hints.dart` (pure function — which allergy reminder
   a shopping row gets from its ingredient properties; no async, no Firebase)
@@ -127,6 +132,7 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/import/source_text_capture.dart` (pure function — the page text a link
   import keeps, personal details scrubbed and length capped; no async,
   no Firebase)
+- `lib/services/import/recipe_web_search.dart` (pure functions — the address a web search opens; no async, no Firebase)
 - `lib/services/import/pinterest_link.dart` (pure functions — the source page a Pinterest pin names)
 - `lib/services/import/youtube/youtube_link.dart` (pure function — whether a link is
   YouTube's and which video it names; no async, no Firebase)

@@ -2,6 +2,7 @@
 /// caller as its own type, not as the generic "restore failed" StateError.
 library;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -65,20 +66,38 @@ void main() {
   tearDown(() => GetIt.instance.reset());
 
   // H-39: Ångra after a check-off, over the real repository.
-  for (final (kind, left) in [
-    (PantryCheckoffKind.added, 0.5),
-    (PantryCheckoffKind.filled, null),
+  for (final (name, quantity, left) in [
+    ('an added amount', 2.0 as double?, 0.5 as double?),
+    ('a filled "har hemma" row', null, null),
   ]) {
-    test('taking back ${kind.name} leaves quantity $left', () async {
+    test('taking back $name leaves quantity $left', () async {
+      final ref = db.doc('households/h1/household_pantry/p1');
+      if (quantity == null) {
+        await ref.update({'quantity': null});
+      }
+      final row = (await ref.get()).data()!;
+      final before = PantryItem.fromMap(row, 'p1');
+      final now = DateTime.utc(2026, 1, 2);
+      final change = PantryRowChange.changed(
+        before,
+        before.copyWith(addedAt: now, quantity: (before.quantity ?? 0) + 1.5),
+        changes: {
+          'addedAt': Timestamp.fromDate(now),
+          'quantity': FieldValue.increment(1.5),
+        },
+        amount: 1.5,
+      );
+      await service.writeRows('u1', [change]);
+      expect((await ref.get()).data()!['quantity'], (quantity ?? 0) + 1.5);
+
       await service.takeBackCheckoff(
         'u1',
-        PantryCheckoffReceipt(itemId: 'p1', kind: kind, amount: 1.5),
+        PantryCheckoffReceipt([change], household: true),
       );
 
-      final data = (await db.doc('households/h1/household_pantry/p1').get())
-          .data();
-      expect(data, isNotNull);
-      expect(data!['quantity'], left);
+      final data = (await ref.get()).data()!;
+      expect(data['quantity'], quantity);
+      expect(data['addedAt'], Timestamp.fromDate(before.addedAt));
     });
   }
 

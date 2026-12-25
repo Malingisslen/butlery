@@ -41,6 +41,7 @@ import 'package:butlery/viewmodels/shopping/shopping_item_operations_manager.dar
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/validation_utils.dart';
 import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/services/pantry/food_keeping.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
 
@@ -54,6 +55,14 @@ typedef PantryAdded = ({
 
 /// What Ångra on "Lagt i skafferiet" came to (H-39).
 enum PantryUndoOutcome { done, changedByOther, failed }
+
+/// "Har hemma" on a list row (BUT-2491): the row that left [listId], and what
+/// the answer did to the pantry. [receipt] says which pantry that was.
+typedef MarkedAtHome = ({
+  UnifiedShoppingItem item,
+  String listId,
+  PantryCheckoffReceipt receipt,
+});
 
 /// Unified shopping ViewModel coordinating shopping operations through service delegation.
 class UnifiedShoppingViewModel extends BaseViewModel {
@@ -585,7 +594,7 @@ class UnifiedShoppingViewModel extends BaseViewModel {
       _pantryAdded = (
         itemId: item.id,
         listId: list.id,
-        household: list.isHousehold,
+        household: receipt.household,
         receipt: receipt,
       );
       notifyListeners();
@@ -600,6 +609,61 @@ class UnifiedShoppingViewModel extends BaseViewModel {
       _pantryAddError = item.name;
       notifyListeners();
     }
+  }
+
+  /// Whether a row on [list] can be answered with "Har hemma": the person's
+  /// own lists and the household's, since the answer is about their pantry.
+  bool canMarkAtHome(UnifiedShoppingList list) =>
+      (list.isPersonal || list.isHousehold) && canEditList(list.id);
+
+  /// "Har hemma" (BUT-2491): the pantry is written first, then the row leaves
+  /// the list. Null when either failed; the row is then still on the list,
+  /// and the pantry is as it was unless putting it back failed too.
+  Future<MarkedAtHome?> markAtHome(String itemId, {String? listId}) async {
+    final userId = currentUserId;
+    final service = _checkoffPantryService;
+    final list = listId == null ? activeList : listById(listId);
+    final item = list?.items.where((i) => i.id == itemId).firstOrNull;
+    if (userId == null || service == null || list == null || item == null) {
+      return null;
+    }
+    if (item.bought || !canMarkAtHome(list)) return null;
+    try {
+      final receipt = await service.haveAtHome(userId, item);
+      if (!await _shoppingService.removeItemsFrom(list.id, [item.id])) {
+        await service.takeBack(userId, receipt);
+        return null;
+      }
+      final before = [for (final row in receipt.rows) ?row.before];
+      unawaited(
+        _analytics?.shopping.logPantryHaveAtHomeTapped(
+          inPantry: before.isNotEmpty,
+          age: before.isEmpty ? null : FoodKeeping.ageBucket(before),
+        ),
+      );
+      return (item: item, listId: list.id, receipt: receipt);
+    } catch (e, st) {
+      AppLogger.error('Marking a list row as at home failed', e, null, st);
+      return null;
+    }
+  }
+
+  /// Ångra for [markAtHome]. The row comes back on the list also when the
+  /// pantry could not be put back: buying one too many is the safe side.
+  Future<PantryUndoOutcome> undoMarkAtHome(MarkedAtHome marked) async {
+    final restored = await restoreItems(marked.listId, [marked.item]);
+    final userId = currentUserId;
+    final service = _checkoffPantryService;
+    if (userId == null || service == null) return PantryUndoOutcome.failed;
+    try {
+      await service.takeBack(userId, marked.receipt);
+    } on PantryRowChangedByOtherException {
+      return PantryUndoOutcome.changedByOther;
+    } catch (e, st) {
+      AppLogger.error('Pantry undo after "Har hemma" failed', e, null, st);
+      return PantryUndoOutcome.failed;
+    }
+    return restored ? PantryUndoOutcome.done : PantryUndoOutcome.failed;
   }
 
   Future<bool> removeItem(String itemId, {String? listId}) =>

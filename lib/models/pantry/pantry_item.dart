@@ -60,7 +60,14 @@ class PantryItem {
   final String unit;
   final PantryLocation location;
   final DateTime? expiryDate;
+
+  /// When the item was last bought or confirmed to be at home (BUT-2491).
+  /// Cooking, editing and merging leave it as it is.
   final DateTime addedAt;
+
+  /// False when the stored row has no [addedAt]: its age is then unknown, not
+  /// zero.
+  final bool addedAtKnown;
   final String? note;
 
   /// BUT-1279: a "staple" the user always keeps on hand (salt, olja, peppar).
@@ -87,6 +94,7 @@ class PantryItem {
     required this.unit,
     required this.location,
     required this.addedAt,
+    this.addedAtKnown = true,
     this.ingredientId,
     this.expiryDate,
     this.note,
@@ -119,6 +127,7 @@ class PantryItem {
       ),
       expiryDate: SerializationUtils.safeDateTime(data, 'expiryDate'),
       addedAt: SerializationUtils.safeRequiredDateTime(data, 'addedAt'),
+      addedAtKnown: SerializationUtils.safeDateTime(data, 'addedAt') != null,
       note: SerializationUtils.safeNullableString(data, 'note'),
       isStaple: SerializationUtils.safeBool(data, 'isStaple'),
       updatedAt: SerializationUtils.safeDateTime(data, 'updatedAt'),
@@ -138,7 +147,7 @@ class PantryItem {
       'unit': unit,
       'location': location.name,
       if (expiryDate != null) 'expiryDate': Timestamp.fromDate(expiryDate!),
-      'addedAt': Timestamp.fromDate(addedAt),
+      if (addedAtKnown) 'addedAt': Timestamp.fromDate(addedAt),
       if (note != null) 'note': note,
       if (isStaple) 'isStaple': true,
     };
@@ -256,6 +265,7 @@ class PantryItem {
       location: location ?? this.location,
       expiryDate: clearExpiryDate ? null : (expiryDate ?? this.expiryDate),
       addedAt: addedAt ?? this.addedAt,
+      addedAtKnown: addedAt != null || addedAtKnown,
       note: clearNote ? null : (note ?? this.note),
       isStaple: isStaple ?? this.isStaple,
       updatedAt: updatedAt ?? this.updatedAt,

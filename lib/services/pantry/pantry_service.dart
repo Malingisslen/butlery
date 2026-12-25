@@ -138,9 +138,11 @@ class PantryService extends BaseService {
     UnifiedShoppingItem item, {
     PantryLocation? location,
     String? note,
+    bool withAmount = true,
   }) {
-    // A row bought without an amount ("salt") goes in as "har hemma".
-    final known = item.amount > 0;
+    // A row bought without an amount ("salt") goes in as "har hemma", and so
+    // does one [withAmount] says no to.
+    final known = withAmount && item.amount > 0;
     return addFromText(
       userId,
       item.name,
@@ -250,37 +252,6 @@ class PantryService extends BaseService {
     return written ?? false;
   }
 
-  /// Q5-02 = A (produktbeslut 2026-09-24): a row without an amount ("har
-  /// hemma") takes a bought [amount] in [unit]. The amount is sent as a
-  /// relative change: the store's increment starts a
-  /// missing amount at the delta, so two purchases that land on the same
-  /// row at once add up instead of one overwriting the other. The unit is
-  /// written first; if the amount then fails, the row is still "har hemma".
-  /// Returns whether both were written; false for a zero or negative
-  /// [amount], a row that already has an amount, and a failed write.
-  Future<bool> fillUnknownQuantity(
-    String userId,
-    PantryItem item,
-    double amount,
-    String unit,
-  ) async {
-    if (item.quantity != null || amount <= 0) return false;
-    final written = await executeServiceOperation<bool>(
-      () async {
-        if (item.unit != unit) {
-          await _pantryRepository.updateFields(userId, item.id, {
-            'unit': unit,
-          });
-        }
-        await _pantryRepository.adjustQuantity(userId, item.id, amount);
-        return true;
-      },
-      operationName: 'fillUnknownQuantity',
-      defaultValue: false,
-    );
-    return written ?? false;
-  }
-
   /// Kärnflöde steg 9C: takes what a cooked recipe used out of the pantry.
   /// A take that empties its row removes the row. A refused write stops the
   /// pass and throws [CookedPantryTakeFailed], which carries the takes
@@ -334,28 +305,51 @@ class PantryService extends BaseService {
   Future<void> removeItem(String userId, String itemId) =>
       _pantryRepository.remove(userId, itemId);
 
-  /// Ångra after a check-off (H-39): takes back exactly what [receipt] put
-  /// in the pantry. In a household's pantry it is refused with
+  /// Writes [rows]' changes as one. Throws when they are refused, so what is
+  /// shown never claims more than is stored.
+  Future<void> writeRows(String userId, List<PantryRowChange> rows) =>
+      _pantryRepository.updateRows(userId, {
+        for (final row in rows) row.itemId: row.changes,
+      });
+
+  /// "Slut" (BUT-2491): takes [items] out of the pantry as one, but not one
+  /// bought or confirmed since they were read. The receipt puts them back.
+  Future<PantryCheckoffReceipt> removeUsedUp(
+    String userId,
+    List<PantryItem> items,
+  ) async {
+    // Asked first: a failure after the delete would leave no way back.
+    final household = await _pantryRepository.isHousehold(userId);
+    final removed = await _pantryRepository.removeRows(userId, items);
+    return PantryCheckoffReceipt(
+      List.unmodifiable([
+        for (final item in removed) PantryRowChange.removed(item),
+      ]),
+      household: household,
+    );
+  }
+
+  Future<PantryCheckoffReceipt> receiptFor(
+    String userId,
+    List<PantryRowChange> rows,
+  ) async => PantryCheckoffReceipt(
+    List.unmodifiable(rows),
+    household: await _pantryRepository.isHousehold(userId),
+  );
+
+  /// Ångra after a check-off (H-39) or an answer to "Har du hemma?": undoes
+  /// exactly what [receipt] holds. In a household's pantry it is refused with
   /// [PantryRowChangedByOtherException] when someone else changed the row
-  /// since, and their change stands.
+  /// since, and their change stands. Refused the same way when the person has
+  /// joined or left a household since: the rows are in the other pantry.
   Future<void> takeBackCheckoff(
     String userId,
     PantryCheckoffReceipt receipt,
   ) async {
-    if (receipt.kind == PantryCheckoffKind.created) {
-      await _pantryRepository.remove(
-        userId,
-        receipt.itemId,
-        requireOwnLastChange: true,
-      );
-      return;
+    if (await _pantryRepository.isHousehold(userId) != receipt.household) {
+      throw const PantryRowChangedByOtherException();
     }
-    await _pantryRepository.updateFields(
-      userId,
-      receipt.itemId,
-      receipt.takeBackChanges,
-      requireOwnLastChange: true,
-    );
+    await _pantryRepository.takeBack(userId, receipt.rows);
   }
 
   /// BUT-954: re-persists a just-removed item for the snackbar-undo flow.

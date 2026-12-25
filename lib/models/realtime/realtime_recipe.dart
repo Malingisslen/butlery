@@ -521,6 +521,7 @@ class RealtimeRecipe extends RealtimeResource {
             .toList(),
         mealType: recipe.mealType,
         portions: recipe.portions,
+        yieldText: recipe.yieldText,
         timeMinutes: recipe.timeMinutes,
         rating: recipe.rating,
         personalTagIds: recipe.personalTagIds != null

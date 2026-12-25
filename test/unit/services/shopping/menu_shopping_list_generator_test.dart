@@ -20,6 +20,7 @@
 /// that null is the documented failure signal.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -79,13 +80,15 @@ PantryItem _pantryItem(
   String unit = 'st',
   DateTime? expiryDate,
   bool isStaple = false,
+  int daysAgo = 1,
 }) => PantryItem(
   id: 'pantry-$name',
   ingredientName: name,
   quantity: quantity,
   unit: unit,
   location: PantryLocation.pantry,
-  addedAt: DateTime(2026, 6, 8),
+  // Bought yesterday unless told otherwise (BUT-2491).
+  addedAt: clock.now().subtract(Duration(days: daysAgo)),
   expiryDate: expiryDate,
   isStaple: isStaple,
 );
@@ -1120,8 +1123,8 @@ void main() {
       expect(written['mjölk']!.unit, 'dl');
     });
 
-    test('PQ-11 = A: an unknown amount or an unconvertible unit gives no '
-        'deduction and Kanske hemma; a row past its date gives '
+    test('PQ-11 = A: an old unknown amount or unconvertible unit gives no '
+        'deduction and no mark; a row past its date gives '
         'Kolla datum', () async {
       when(
         () => menuService.readWeek(any()),
@@ -1138,8 +1141,8 @@ void main() {
       );
       when(() => pantryService.watchAll(any())).thenAnswer(
         (_) => Stream.value([
-          _pantryItem('grädde'),
-          _pantryItem('smör', quantity: 1, unit: 'dl'),
+          _pantryItem('grädde', daysAgo: 6),
+          _pantryItem('smör', quantity: 1, unit: 'dl', daysAgo: 6),
           _pantryItem(
             'ägg',
             quantity: 12,
@@ -1155,11 +1158,11 @@ void main() {
       // BUT-2485: the mark is its own field; the note is left to the user.
       final written = writtenByName();
       expect(written['grädde']!.amount, 2);
-      expect(written['grädde']!.pantryMark, ShoppingRowPantryMark.maybeAtHome);
+      expect(written['grädde']!.pantryMark, isNull);
       expect(written['smör']!.amount, 200);
       expect(
         written['smör']!.pantryMark,
-        ShoppingRowPantryMark.maybeAtHome,
+        isNull,
         reason: 'weight is never converted against volume',
       );
       expect(written['ägg']!.amount, 3);

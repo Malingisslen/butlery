@@ -138,6 +138,7 @@ class SocialRecipeSharingService extends BaseService with UserContextMixin {
       final sharedText = [
         recipe.title,
         recipe.description,
+        ?recipe.yieldText,
         ...recipe.ingredients,
         ...recipe.instructions,
       ];

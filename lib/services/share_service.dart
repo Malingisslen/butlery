@@ -97,6 +97,9 @@ class ShareService extends BaseService {
     if (recipe.portions != null) {
       metadata.add('${recipe.portions} $_portionsLabel');
     }
+    if (recipe.yieldText case final makes?) {
+      metadata.add(AppLocale.current.recipeYield(makes));
+    }
     if (recipe.timeMinutes != null) {
       metadata.add('${recipe.timeMinutes} $_minutesLabel');
     }
@@ -175,6 +178,9 @@ class ShareService extends BaseService {
         '${recipe.portions} ${AppLocale.current.sharePortionsAbbrev}',
       );
     }
+    if (recipe.yieldText case final makes?) {
+      metadata.add(AppLocale.current.recipeYield(makes));
+    }
     if (recipe.rating != null && recipe.rating! > 0) {
       metadata.add(_star * recipe.rating!.round());
     }
@@ -247,6 +253,9 @@ class ShareService extends BaseService {
       buffer.writeln(
         '${AppLocale.current.sharePortionsLabelBold} ${recipe.portions}',
       );
+    }
+    if (recipe.yieldText case final makes?) {
+      buffer.writeln(esc(AppLocale.current.recipeYield(makes)));
     }
     if (recipe.rating != null && recipe.rating! > 0) {
       buffer.writeln(

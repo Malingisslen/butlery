@@ -215,14 +215,16 @@ void main() {
       expect(
         SchemaOrgRecipeExtractor.extractYield({
           'recipeYield': ['26 stycken', '12'],
-        }),
+        }).portions,
         12,
       );
     });
 
     test('parses leading number from string', () {
       expect(
-        SchemaOrgRecipeExtractor.extractYield({'recipeYield': '4 servings'}),
+        SchemaOrgRecipeExtractor.extractYield({
+          'recipeYield': '4 servings',
+        }).portions,
         4,
       );
     });
@@ -230,12 +232,15 @@ void main() {
     test('returns null when no digit present', () {
       expect(
         SchemaOrgRecipeExtractor.extractYield({'recipeYield': 'a lot'}),
-        isNull,
+        (portions: null, makes: null),
       );
     });
 
     test('returns null when missing', () {
-      expect(SchemaOrgRecipeExtractor.extractYield({}), isNull);
+      expect(SchemaOrgRecipeExtractor.extractYield({}), (
+        portions: null,
+        makes: null,
+      ));
     });
   });
 

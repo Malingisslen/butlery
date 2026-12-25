@@ -18,6 +18,7 @@ Recipe _makeRecipe({
   List<String> instructions = const [],
   int? timeMinutes,
   int? portions,
+  String? yieldText,
   List<String> imageUrls = const [],
   String? sourceUrl,
 }) {
@@ -30,6 +31,7 @@ Recipe _makeRecipe({
       instructions: instructions,
       timeMinutes: timeMinutes,
       portions: portions,
+      yieldText: yieldText,
       imageUrls: imageUrls,
       sourceUrl: sourceUrl,
       mealType: 'dinner',
@@ -39,6 +41,46 @@ Recipe _makeRecipe({
 }
 
 void main() {
+  group('portions and yield', () {
+    DuplicateMergeResult result(Recipe existing, Recipe imported) =>
+        DuplicateMergeResult(
+          choice: DuplicateMergeChoice.mergeBestFields,
+          existingRecipe: existing,
+          newRecipe: imported,
+          similarityScore: 0.8,
+        );
+
+    test('replacing takes the yield of the import, not the old portions', () {
+      final replaced = result(
+        _makeRecipe(portions: 4),
+        _makeRecipe(yieldText: '20 bullar'),
+      ).buildReplacedRecipe();
+      expect(replaced.portions, isNull);
+      expect(replaced.yieldText, '20 bullar');
+    });
+
+    test('merging keeps the portions either of them has', () {
+      final merged = result(
+        _makeRecipe(yieldText: '20 bullar'),
+        _makeRecipe(portions: 10),
+      ).buildMergedRecipe();
+      expect(merged.portions, 10);
+      expect(merged.yieldText, isNull);
+
+      final kept = result(
+        _makeRecipe(yieldText: '20 bullar'),
+        _makeRecipe(),
+      ).buildMergedRecipe();
+      expect(kept.yieldText, '20 bullar');
+
+      final taken = result(
+        _makeRecipe(),
+        _makeRecipe(yieldText: '20 bullar'),
+      ).buildMergedRecipe();
+      expect(taken.yieldText, '20 bullar');
+    });
+  });
+
   group('DuplicateMergeResult.buildMergedRecipe', () {
     test('prefers more ingredients from new recipe', () {
       final existing = _makeRecipe(

@@ -28,7 +28,8 @@ Set<ImportGap> importGapsOf(Recipe recipe) => {
   if (isPlaceholderTitle(recipe.title)) ImportGap.title,
   if (recipe.ingredients.every((i) => i.trim().isEmpty)) ImportGap.ingredients,
   if (recipe.instructions.every((i) => i.trim().isEmpty)) ImportGap.steps,
-  if (recipe.portions == null || recipe.portions! <= 0) ImportGap.portions,
+  if ((recipe.portions ?? 0) <= 0 && recipe.core.yieldText == null)
+    ImportGap.portions,
 };
 
 /// The user has said what the text is, so its lines are taken as they are.

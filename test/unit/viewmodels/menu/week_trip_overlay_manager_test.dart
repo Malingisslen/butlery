@@ -2,6 +2,7 @@
 // A failed read or a missing roster leaves the week as stored (everyone
 // home); the person's own trip counts from the device copy before any read.
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -136,13 +137,18 @@ void main() {
       householdId: 'h1',
       trip: trip('alice'),
     );
-    await service.ensureLoaded();
-    manager.setRoster(roster);
+    // The device copy counts until the trip is over, so the day is pinned.
+    await withClock(Clock.fixed(monday), () async {
+      await service.ensureLoaded();
+      manager.setRoster(roster);
 
-    final out = manager.overlaid(week())!;
+      final out = manager.overlaid(week())!;
 
-    expect(repo.reads, 0);
-    expect(out.allergenAwayIdsFor(DayOfWeek.wed, MealSlot.middag), {'alice'});
+      expect(repo.reads, 0);
+      expect(out.allergenAwayIdsFor(DayOfWeek.wed, MealSlot.middag), {
+        'alice',
+      });
+    });
   });
 
   test('a personal week is never overlaid and reads nothing', () async {

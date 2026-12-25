@@ -118,6 +118,21 @@ void main() {
       await BaseUnitTest.teardownUnit();
     });
 
+    test('every format says what a recipe without portions makes', () {
+      final buns = testRecipe.copyWith(portions: null, yieldText: '20 bullar');
+      for (final text in [
+        shareService.formatRecipeComplete(buns),
+        shareService.formatRecipeCompact(buns),
+        shareService.formatRecipeMarkdown(buns),
+      ]) {
+        expect(text, contains('Ger 20 bullar'));
+      }
+      expect(
+        shareService.formatRecipeComplete(testRecipe),
+        isNot(contains('Ger ')),
+      );
+    });
+
     group('Service Identification', () {
       test('should have correct service name', () {
         // Assert
@@ -401,6 +416,7 @@ void main() {
         String mealType = 'Middag',
         List<String>? personalTagIds,
         String? sourceUrl,
+        String? yieldText,
       }) => shareService.formatRecipeMarkdown(
         RecipeFactory.build(
           title: title,
@@ -410,7 +426,7 @@ void main() {
           mealType: mealType,
           personalTagIds: personalTagIds,
           sourceUrl: sourceUrl,
-        ),
+        ).copyWith(portions: null, yieldText: yieldText),
       );
 
       test('an http source becomes a link', () {
@@ -459,11 +475,13 @@ void main() {
         final markdown = markdownFor(
           title: '[klick](javascript:alert(1))',
           ingredients: ['<javascript:alert(1)>', r'1\2 dl'],
+          yieldText: '[20](javascript:alert(1))',
         );
 
         expect(markdown, contains(r'# \[klick\](javascript:alert(1))'));
         expect(markdown, contains(r'- \<javascript:alert(1)\>'));
         expect(markdown, contains(r'- 1\\2 dl'));
+        expect(markdown, contains(r'Ger \[20\](javascript:alert(1))'));
       });
 
       test(

@@ -218,6 +218,19 @@ void main() {
       expect(server.calls, isEmpty);
     });
 
+    test('a coarse word in what the recipe makes counts too', () async {
+      recipe = RecipeFactory.build(
+        id: 'r1',
+        createdBy: 'malin',
+      ).copyWith(portions: null, yieldText: '20 fuck');
+      final (_, failure) = await sender().send(
+        recipeId: 'r1',
+        friendIds: ['anna'],
+      );
+      expect(failure, RecipeCopyFailure.coarseWords);
+      expect(server.calls, isEmpty);
+    });
+
     test('an unknown group stops the whole send', () async {
       final (_, failure) = await sender().send(
         recipeId: 'r1',
