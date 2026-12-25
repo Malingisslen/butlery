@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-25): vildsvin, majstortilla och glutenfritt bröd (BUT-2695)
+
+Se `tasks/but-2695-plan.md`.
+
 # Aktiv plan (2026-12-25): margarin visas som veganskt igen (BUT-2688)
 
 Se `tasks/but-2688-vegan-plan.md`.
