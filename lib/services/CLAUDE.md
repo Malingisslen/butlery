@@ -86,6 +86,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
   `week_edit_apart.dart` and `week_edit_refusal.dart` beside `week_edit_reader.dart` (pure
   functions — which day, dish and food a change typed in "Vad vill du ändra?" names, and what
   it also says of the whole week; no async, no Firebase)
+- `lib/services/menu/parser/wish_slips.dart` and `words_near_wish.dart` (pure function and its word
+  list — which misspelled words of a wish are put right and which are asked about; no async, no
+  Firebase)
 - `lib/services/menu/week_wish_store.dart` and `lib/services/menu/week_wishes.dart`
   (device-local SharedPreferences store for the wishes each week was built from and the foods
   taken away from it, and its reader; no Firebase, never throws)

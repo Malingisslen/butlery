@@ -21,6 +21,7 @@ import 'package:butlery/services/menu/parser/unread_refusal.dart';
 import 'package:butlery/services/search/wish_text.dart';
 import 'package:butlery/services/menu/parser/usual_week_extractor.dart';
 import 'package:butlery/services/menu/parser/wish_phrasing.dart';
+import 'package:butlery/services/menu/parser/wish_slips.dart';
 import 'package:butlery/services/menu/parser/week_wide.dart';
 
 final _hardSepRe = RegExp(r'[,;]');
@@ -32,7 +33,17 @@ final _leadingSubdivRe = RegExp(r'^(varav|där|dar|vilka)(?![a-zåäö])');
 class MenuConstraintParser {
   MenuConstraintParser._();
 
-  static ParsedMenuRequest parse(String prompt, Lexicon lexicon) {
+  /// [readsSlips] puts misspelled words right and says so in the trace, and
+  /// asks about a misspelled diet. The recipe search has a rule of its own.
+  static ParsedMenuRequest parse(
+    String prompt,
+    Lexicon lexicon, {
+    bool readsSlips = true,
+  }) => readsSlips
+      ? WishSlips(lexicon, _readWish).read(prompt)
+      : _readWish(prompt, lexicon);
+
+  static ParsedMenuRequest _readWish(String prompt, Lexicon lexicon) {
     final strict = _read(prompt, lexicon);
     if (!mayWishForFish(prompt, strict, lexicon)) return strict;
     final withFish = _read(prompt, withFishAsDish(lexicon));

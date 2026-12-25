@@ -23982,6 +23982,52 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String menuReadAs(String words) {
+    return 'Läste $words';
+  }
+
+  @override
+  String menuReadAsWord(String typed, String read) {
+    return '$typed som $read';
+  }
+
+  @override
+  String get menuReadAsEdit => 'Ändra';
+
+  @override
+  String menuReadAsEditLabel(String typed) {
+    return 'Ändra $typed';
+  }
+
+  @override
+  String menuDietDoubtTitle(String diet) {
+    return 'Menade du $diet?';
+  }
+
+  @override
+  String menuDietDoubtBody(String phrase) {
+    return '”$phrase” kan gälla kost, så ingen meny skapas förrän du har svarat.';
+  }
+
+  @override
+  String menuDietDoubtYes(String diet) {
+    return 'Ja, $diet';
+  }
+
+  @override
+  String get menuDietDoubtSkip => 'Nej, hoppa över ordet';
+
+  @override
+  String weekEditAskDietBody(String word) {
+    return 'Jag känner inte igen ”$word” och gissar inte på kost.';
+  }
+
+  @override
+  String fixedDaysErrorDiet(String word, String diet) {
+    return 'Menade du $diet? Vi gissar inte på kost, så rätta ”$word” och spara igen.';
+  }
+
+  @override
   String menuAllergyDoubtSuggestTitle(String allergen) {
     return 'Menade du utan $allergen?';
   }

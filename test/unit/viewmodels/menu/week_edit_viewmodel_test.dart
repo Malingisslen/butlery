@@ -55,11 +55,12 @@ Recipe _recipe(
   String id, {
   Set<String> tags = const {},
   Map<String, TriState> allergens = const {},
+  Map<String, TriState> diets = const {},
 }) => RecipeFactory.build(id: id, title: id, mealType: 'Middag').copyWith(
   tagResult: TagResult(
     tags: tags,
     allergenStatus: allergens,
-    dietaryStatus: const {},
+    dietaryStatus: diets,
     coverage: 1.0,
     generatedAt: DateTime(2026),
     generatorVersion: kTagGeneratorVersion,
@@ -101,7 +102,7 @@ void main() {
   );
   final nutFree1 = _recipe('Soppa', allergens: {'nötter': TriState.free});
   final nutFree2 = _recipe('Gryta', allergens: {'nötter': TriState.free});
-  final library = [nutty, unchecked, pasta, nutFree1, nutFree2];
+  late List<Recipe> library;
 
   late _MockService service;
   late _MockShopping shopping;
@@ -120,6 +121,7 @@ void main() {
   });
 
   setUp(() {
+    library = [nutty, unchecked, pasta, nutFree1, nutFree2];
     SharedPreferences.setMockInitialValues({});
     wishes = WeekWishes(
       currentUserId: () => 'u1',
@@ -328,6 +330,40 @@ void main() {
 
       field.answerQuestion(yes: false);
 
+      expect(field.preview, isA<NotUnderstoodPreview>());
+    });
+  });
+
+  group('"byt tisdag till vegna"', () {
+    setUp(() async {
+      library.addAll([
+        _recipe('Köttgryta', diets: const {'vegansk': TriState.contains}),
+        _recipe('Linsgryta', diets: const {'vegansk': TriState.free}),
+      ]);
+      await load(standard);
+      await field.submit('byt tisdag till vegna');
+    });
+
+    test('asks about the diet and writes nothing', () {
+      expect(
+        (field.preview as QuestionPreview).doubt.suggestedDiet,
+        'veganskt',
+      );
+      expect(saved, isEmpty);
+    });
+
+    test('"Ja" offers only dishes known to be vegan', () async {
+      field.answerQuestion(yes: true);
+      await pumpEventQueue();
+
+      final swap = field.preview as SwapPreview;
+      expect(swap.entry.id, 'e-tue');
+      expect(swap.candidates.map((c) => c.recipe.id), ['Linsgryta']);
+      expect(saved, isEmpty);
+    });
+
+    test('"Nej" says the app did not understand', () {
+      field.answerQuestion(yes: false);
       expect(field.preview, isA<NotUnderstoodPreview>());
     });
   });
