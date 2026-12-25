@@ -462,7 +462,7 @@ extension RecipeFormLayout on RecipeFormPageState {
         onDiscardImport: () async {
           final navigator = Navigator.of(context);
           await viewModel.discardCurrentDraft();
-          if (mounted) navigator.pop();
+          if (mounted) navigator.pop(RecipeFormExit.discarded);
         },
       ),
     );

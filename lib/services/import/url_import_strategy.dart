@@ -688,8 +688,9 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       return ImportErrorCode.botCheck;
     }
     if (html == null) {
-      final status = httpFetch.statusCode;
-      return status == 401 || status == 403
+      // Not 403: a site that turns the app away answers it too, and there is
+      // no login to be had there.
+      return httpFetch.statusCode == 401
           ? ImportErrorCode.platformBlocked
           : ImportErrorCode.urlNotAccessible;
     }

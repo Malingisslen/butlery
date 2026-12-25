@@ -25822,7 +25822,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get youtubeVideoMissingBody => 'Den kan vara borttagen eller privat.';
 
   @override
-  String get youtubeUnavailableTitle => 'YouTube svarar inte';
+  String get youtubeUnavailableTitle => 'Videon gick inte att hämta';
 
   @override
   String get youtubeUnavailableBody =>

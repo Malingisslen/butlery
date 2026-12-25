@@ -150,10 +150,11 @@ void main() {
     expect(r.message, 'Länken kunde inte läsas');
   });
 
-  test('a 403 says the page requires login', () async {
+  test('a 403 says the link could not be read, not that it needs a login: '
+      'sites that turn the app away answer it too', () async {
     final r = await _importWith(http.Response('', 403));
-    expect(r.errorCode, ImportErrorCode.platformBlocked);
-    expect(r.message, 'Sidan kräver inloggning');
+    expect(r.errorCode, ImportErrorCode.urlNotAccessible);
+    expect(r.message, 'Länken kunde inte läsas');
   });
 
   test('a page that is only a login form says it requires login', () async {

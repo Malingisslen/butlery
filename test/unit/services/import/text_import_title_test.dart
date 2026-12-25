@@ -4,6 +4,7 @@
 /// inside another's ("mjölk" in "kokosmjölk") must not be dropped.
 library;
 
+import 'package:butlery/services/import/layout/page_reflow.dart';
 import 'package:butlery/services/import/recipe_title_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -140,6 +141,32 @@ void main() {
       await TestServiceLocator.reset();
       BaseUnitTest.resetMocks();
     });
+
+    // BUT-2609: a shop's page photographed below its heading.
+    for (final servings in [
+      '4 portioner',
+      '4 portioner +',
+      '- 4 portioner +',
+    ]) {
+      test('a page with "$servings" gives its rows and no title', () async {
+        final page = stripScreenChrome(
+          PageText(
+            '% ica.se/recept/pannkakor\nVilken är din butik?\nIngredienser\n'
+            'IA\n2 1/2 dl vetemjöl\n1/2 tsk salt\n6 dl mjölk\n3 ägg\n'
+            'smör (till stekning)\nsylt, bär eller frukt till servering\n'
+            'Välj butik\n$servings',
+          ),
+        );
+        final recipe = (await strategy.import(page.text)).recipe!;
+
+        expect(recipe.title, isEmpty);
+        expect(recipe.description, isEmpty);
+        expect(recipe.portions, 4);
+        expect(recipe.ingredients, hasLength(6));
+        expect(recipe.ingredients.join(), contains('smör'));
+        expect(recipe.ingredients.join(), contains('sylt'));
+      });
+    }
 
     tearDownAll(() async {
       await BaseUnitTest.teardownUnit();
