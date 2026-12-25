@@ -124,6 +124,7 @@ class MenuShoppingMergePreview {
     required this.covered,
     required this.pantryUnavailable,
     this.usedUp = const [],
+    this.coveredBy = const {},
   });
 
   final MenuShoppingSource source;
@@ -148,6 +149,9 @@ class MenuShoppingMergePreview {
 
   /// [covered] by name.
   List<String> get coveredAtHome => [for (final row in covered) row.name];
+
+  /// The pantry rows behind each name in [covered].
+  final Map<String, List<PantryItem>> coveredBy;
 
   /// The pantry rows the user said have run out ("Slut"). They leave the
   /// pantry when the list is written, not before.
@@ -262,6 +266,7 @@ class MenuShoppingMergePlanner {
       atHomeCount: pass.atHomeCount,
       covered: pass.covered,
       usedUp: pass.usedUp,
+      coveredBy: pass.coveredBy,
       pantryUnavailable: options.subtractPantry && pantry.unavailable,
     );
   }

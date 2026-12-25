@@ -191,7 +191,6 @@ class _SwitchRow extends StatelessWidget {
     required this.body,
     required this.value,
     required this.onChanged,
-    this.extra,
   });
 
   final ShoppingMergeSwitch which;
@@ -201,7 +200,6 @@ class _SwitchRow extends StatelessWidget {
 
   /// Null switches the row off; its body then says why.
   final ValueChanged<bool>? onChanged;
-  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -246,10 +244,6 @@ class _SwitchRow extends StatelessWidget {
                               color: cs.onSurfaceVariant,
                             ),
                           ),
-                          if (extra != null) ...[
-                            const SizedBox(height: AppDimensions.space4),
-                            extra!,
-                          ],
                         ],
                       ),
                     ),
@@ -262,6 +256,128 @@ class _SwitchRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What stays off the list because it is at home, with why, and "Slut" to
+/// buy it anyway (BUT-2491). A staple has no "Slut": it is always at home.
+class _AtHome extends StatelessWidget {
+  const _AtHome({
+    required this.preview,
+    required this.ranOut,
+    required this.onToggle,
+    super.key,
+  });
+
+  final MenuShoppingMergePreview preview;
+  final Set<String> ranOut;
+  final ValueChanged<String> onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeading(l.shoppingMergeAtHomeHeading),
+        const SizedBox(height: AppDimensions.space8),
+        ButlerySheetCard(
+          margin: false,
+          rows: [
+            // One line per name: "Slut" answers for the name.
+            for (final row in {
+              for (final row in preview.covered) row.name: row,
+            }.values)
+              _row(context, row),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, MenuShoppingCoveredRow row) {
+    final l = context.l10n;
+    final cs = Theme.of(context).colorScheme;
+    final out = ranOut.contains(row.name);
+    final why = out
+        ? l.shoppingMergeGoesOnList
+        : row.staple
+        ? _capitalised(l.pantryStapleAmount)
+        : _why(context, preview.coveredBy[row.name] ?? const []);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppDimensions.spacingXxl),
+      child: Row(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                vertical: AppDimensions.space8,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    row.name,
+                    style: AppTextStyles.bodyBold.copyWith(color: cs.onSurface),
+                  ),
+                  if (why.isNotEmpty)
+                    Text(
+                      why,
+                      style: AppTextStyles.captionBase.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (!row.staple)
+            ButleryTextButton(
+              key: ShoppingMergeSheet.ranOutKey(row.name),
+              label: out ? l.shoppingMergeHaveAtHome : l.shoppingMergeRanOut,
+              // The button's own word does not say which row it answers for.
+              semanticLabel: out
+                  ? l.a11yShoppingMergeHaveAtHome(row.name)
+                  : l.a11yShoppingMergeRanOut(row.name),
+              onPressed: () => onToggle(row.name),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// "Tillagd i fredags · 1 l · Kylskåp": the day only for fresh food, which is
+  /// left off because it was bought lately.
+  String _why(BuildContext context, List<PantryItem> items) {
+    final l = context.l10n;
+    return [
+      // A row too old or past its date is not why this one is left off.
+      for (final item in items.where((item) => !FoodKeeping.isGone(item)))
+        [
+          if (FoodKeeping.isRecent(item) && FoodKeeping.isFreshItem(item))
+            switch (FoodKeeping.ageInDays(item)) {
+              0 => l.shoppingMergeBoughtToday,
+              1 => l.shoppingMergeBoughtYesterday,
+              _ => l.shoppingMergeBoughtOn(
+                DateFormat.EEEE(l.localeName).format(item.addedAt.toLocal()),
+              ),
+            },
+          if (item.quantity != null)
+            '${item.formattedQuantity} ${item.unit}'.trim(),
+          _place(l, item.location),
+        ].join(' · '),
+    ].join(', ');
+  }
+
+  String _capitalised(String text) =>
+      text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';
+
+  String _place(AppLocalizations l, PantryLocation location) =>
+      switch (location) {
+        PantryLocation.fridge => l.pantryLocationFridge,
+        PantryLocation.freezer => l.pantryLocationFreezer,
+        PantryLocation.pantry => l.pantryLocationPantry,
+        PantryLocation.spiceRack => l.pantryLocationSpiceRack,
+      };
 }
 
 /// Without this the list silently misses the dishes whose recipe is gone.

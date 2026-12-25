@@ -16,7 +16,11 @@ import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/universal_share_dialog_viewmodel.dart';
@@ -37,6 +41,7 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 import 'package:butlery/widgets/common/universal_share_dialog.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
+import 'package:butlery/widgets/menu/shopping_merge_sheet.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
@@ -51,6 +56,62 @@ class _MockShareViewModel extends Mock
 
 /// A week that has passed, so no picture depends on today.
 final _now = DateTime(2025, 3, 12, 10);
+
+/// A week of one dish: pasta, milk and salt are at home, the onion is not.
+final _weekSource = MenuShoppingListGenerator.sourceForMenu({
+  'Middag': [
+    Recipe(
+      core: RecipeCore(
+        id: 'r1',
+        title: 'Krämig pasta',
+        description: '',
+        ingredients: const ['pasta', 'mjölk', 'salt', 'gul lök'],
+        structuredIngredients: const [
+          RecipeIngredient(amount: 400, unit: 'g', name: 'pasta', raw: 'pasta'),
+          RecipeIngredient(amount: 2, unit: 'dl', name: 'mjölk', raw: 'mjölk'),
+          RecipeIngredient(amount: 1, unit: 'tsk', name: 'salt', raw: 'salt'),
+          RecipeIngredient(
+            amount: 1,
+            unit: 'st',
+            name: 'gul lök',
+            raw: 'gul lök',
+          ),
+        ],
+        instructions: const ['Koka.'],
+        mealType: 'Middag',
+      ),
+      type: RecipeType.personal,
+    ),
+  ],
+}, _now);
+
+final _atHome = [
+  PantryItem(
+    id: 'p1',
+    ingredientName: 'pasta',
+    quantity: 1,
+    unit: 'kg',
+    location: PantryLocation.pantry,
+    addedAt: DateTime(2025, 3, 1),
+  ),
+  PantryItem(
+    id: 'p2',
+    ingredientName: 'mjölk',
+    quantity: 1,
+    unit: 'l',
+    location: PantryLocation.fridge,
+    addedAt: DateTime(2025, 3, 11),
+  ),
+  PantryItem(
+    id: 'p3',
+    ingredientName: 'salt',
+    quantity: null,
+    unit: '',
+    location: PantryLocation.spiceRack,
+    addedAt: DateTime(2025, 1, 1),
+    isStaple: true,
+  ),
+];
 
 /// What one picture puts on the page, and how it opens the surface.
 class _Shot {
@@ -274,6 +335,20 @@ final _shots = <_Shot>[
       perMealAllergens: true,
       offerRecipe: true,
     ),
+  ),
+  _Shot(
+    'ark_till_inkopslistan',
+    open: (context) {
+      final pantry = MenuShoppingPantry.read(_atHome);
+      return showShoppingMergeSheet(
+        context,
+        source: _weekSource,
+        pantry: pantry,
+        retryPantry: () async => pantry,
+      );
+    },
+    reach: (tester) =>
+        tester.tap(find.byKey(ShoppingMergeSheet.ranOutKey('pasta'))),
   ),
   _Shot(
     'ark_dela',

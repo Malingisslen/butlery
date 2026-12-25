@@ -93,6 +93,7 @@ class MenuShoppingPantryPass {
     required this.lessened,
     required this.atHomeCount,
     this.usedUp = const [],
+    this.coveredBy = const {},
   });
 
   /// The rows still to buy, in the order they came in.
@@ -100,6 +101,9 @@ class MenuShoppingPantryPass {
 
   /// Rows left off because enough is at home.
   final List<MenuShoppingCoveredRow> covered;
+
+  /// The pantry rows behind each name in [covered], so the sheet can say why.
+  final Map<String, List<PantryItem>> coveredBy;
 
   /// [covered] by name.
   List<String> get coveredAtHome => [for (final row in covered) row.name];
@@ -134,6 +138,7 @@ class MenuShoppingPantryDeduction {
     final covered = <MenuShoppingCoveredRow>[];
     final usedUp = <String, PantryItem>{};
     final lessened = <String>[];
+    final coveredBy = <String, List<PantryItem>>{};
     var atHome = 0;
     for (final row in rows) {
       final matches = _matching(row.name, row.ingredientId, keyed);
@@ -145,6 +150,7 @@ class MenuShoppingPantryDeduction {
       if (matches.any((item) => item.isStaple)) {
         atHome++;
         covered.add((name: row.name, staple: true));
+        coveredBy[row.name] = matches;
         continue;
       }
       if (ranOut.contains(row.name)) {
@@ -158,6 +164,7 @@ class MenuShoppingPantryDeduction {
       switch (_deduct(row, matches)) {
         case _Covered():
           covered.add((name: row.name, staple: false));
+          coveredBy[row.name] = matches;
         case _Remaining(:final amount, :final mark):
           lessened.add(row.name);
           lines.add(_line(row, amount, mark: mark));
@@ -166,6 +173,7 @@ class MenuShoppingPantryDeduction {
       }
     }
     return MenuShoppingPantryPass(
+      coveredBy: coveredBy,
       lines: List.unmodifiable(lines),
       covered: List.unmodifiable(covered),
       usedUp: List.unmodifiable(usedUp.values),

@@ -84,18 +84,14 @@ class ShoppingRowExtras {
               label: l10n.shoppingRowInsteadOf(original),
             );
     }
-    return switch (item.pantryMark) {
-      ShoppingRowPantryMark.maybeAtHome => ShoppingRowBadge(
-        icon: ButleryIcons.house,
-        label: l10n.shoppingMergeMarkMaybeHome,
-      ),
-      ShoppingRowPantryMark.checkDate => ShoppingRowBadge(
-        icon: ButleryIcons.clock,
-        label: l10n.shoppingMergeMarkCheckDate,
-        warning: true,
-      ),
-      null => null,
-    };
+    // A row saved with the old "Kanske hemma" mark shows no badge for it.
+    return item.pantryMark == ShoppingRowPantryMark.checkDate
+        ? ShoppingRowBadge(
+            icon: ButleryIcons.clock,
+            label: l10n.shoppingMergeMarkCheckDate,
+            warning: true,
+          )
+        : null;
   }
 }
 

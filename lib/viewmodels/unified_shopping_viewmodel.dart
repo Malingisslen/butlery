@@ -658,7 +658,9 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     try {
       await service.takeBack(userId, marked.receipt);
     } on PantryRowChangedByOtherException {
-      return PantryUndoOutcome.changedByOther;
+      return restored
+          ? PantryUndoOutcome.changedByOther
+          : PantryUndoOutcome.failed;
     } catch (e, st) {
       AppLogger.error('Pantry undo after "Har hemma" failed', e, null, st);
       return PantryUndoOutcome.failed;

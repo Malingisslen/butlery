@@ -20,6 +20,7 @@ import 'package:butlery/widgets/shopping/shopping_origins_sheet.dart';
 import 'package:butlery/widgets/shopping/shopping_row.dart';
 import 'package:butlery/widgets/shopping/shopping_row_extras.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
+import 'package:butlery/widgets/common/buttons/app_icon_button.dart';
 
 /// What a row on a shared list needs to say and change who takes it.
 class ShoppingRowClaim {
@@ -57,6 +58,7 @@ class ShoppingItemTiles {
     int? visualIndex,
     bool showBoughtBy = false,
     ShoppingRowClaim? claim,
+    Future<void> Function()? onHaveAtHome,
   }) {
     return ShoppingItemTile(
       key: ValueKey('shopping-item-${item.id}'),
@@ -69,6 +71,7 @@ class ShoppingItemTiles {
       visualIndex: visualIndex,
       showBoughtBy: showBoughtBy,
       claim: claim,
+      onHaveAtHome: onHaveAtHome,
     );
   }
 
@@ -125,6 +128,7 @@ class ShoppingItemTile extends StatelessWidget {
     this.visualIndex,
     this.showBoughtBy = false,
     this.claim,
+    this.onHaveAtHome,
   });
 
   final UnifiedShoppingItem item;
@@ -143,6 +147,9 @@ class ShoppingItemTile extends StatelessWidget {
 
   /// Null on lists where nobody takes rows.
   final ShoppingRowClaim? claim;
+
+  /// "Har hemma" (BUT-2491). Null on lists shared with others.
+  final Future<void> Function()? onHaveAtHome;
 
   @override
   Widget build(BuildContext context) {
@@ -237,14 +244,17 @@ class ShoppingItemTile extends StatelessWidget {
     final dot = selectionMode || item.priority <= 3
         ? null
         : _PriorityDot(priority: item.priority);
-    if (who == null || dot == null) return who ?? dot;
+    final onHaveAtHome = this.onHaveAtHome;
+    final house = selectionMode || isCompleted || onHaveAtHome == null
+        ? null
+        : _HaveAtHomeButton(name: item.name, onPressed: onHaveAtHome);
+    // The house keeps the far edge of the row.
+    final parts = [?dot, ?who, ?house];
+    if (parts.length < 2) return parts.firstOrNull;
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        dot,
-        const SizedBox(width: AppDimensions.space8),
-        who,
-      ],
+      spacing: AppDimensions.space8,
+      children: parts,
     );
   }
 
@@ -273,6 +283,39 @@ class ShoppingItemTile extends StatelessWidget {
         onDeleteItem(item);
     }
   }
+}
+
+/// The house at the end of a row. Busy while the answer is written, so a
+/// second tap cannot write it twice.
+class _HaveAtHomeButton extends StatefulWidget {
+  const _HaveAtHomeButton({required this.name, required this.onPressed});
+
+  final String name;
+  final Future<void> Function() onPressed;
+
+  @override
+  State<_HaveAtHomeButton> createState() => _HaveAtHomeButtonState();
+}
+
+class _HaveAtHomeButtonState extends State<_HaveAtHomeButton> {
+  bool _busy = false;
+
+  Future<void> _press() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    await widget.onPressed();
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => AppIconButton(
+    key: ValueKey('have-at-home-${widget.name}'),
+    icon: ButleryIcons.house,
+    semanticLabel: context.l10n.a11yShoppingHaveAtHome(widget.name),
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+    busy: _busy,
+    onPressed: _press,
+  );
 }
 
 class _SwipeBackground extends StatelessWidget {
