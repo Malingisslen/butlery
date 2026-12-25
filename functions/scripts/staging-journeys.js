@@ -628,10 +628,35 @@ async function journeyTeenProfile({ db, uid, verifyAge, releaseGrownUps, hashUid
 }
 
 /**
- * BUT-2525: a recipe put on the profile gets its copy, a copy someone saved
- * from it is counted for the owner, and both go again. Publishing counts
- * through a collection-group query, whose index the emulator does not ask for.
- * No feed row may appear while `system/config.publishedFeedEnabled` is off.
+ * Runs [body] with `system/config.publishedFeedEnabled` on, then puts back what
+ * was there; a missing field is removed again. The switch counts for everyone in
+ * the project, so the client's own project is checked here too, whoever calls.
+ * `syncPublicRecipe` reads the switch in each publishing transaction, never from
+ * a cache, so it applies to the next recipe published.
+ */
+async function withPublishedFeedOn(db, body) {
+  if (db.projectId !== STAGING_PROJECT) {
+    throw new Error(`REFUSED: the feed switch is only changed in ${STAGING_PROJECT}, not in ${db.projectId}`);
+  }
+  const { FieldValue } = require("firebase-admin/firestore");
+  const config = db.doc("system/config");
+  const snap = await config.get();
+  if (!snap.exists) throw new Error("system/config is missing in staging");
+  const before = snap.data().publishedFeedEnabled;
+  try {
+    await config.update({ publishedFeedEnabled: true });
+    return { before, result: await body() };
+  } finally {
+    await config.update({ publishedFeedEnabled: before === undefined ? FieldValue.delete() : before });
+  }
+}
+
+/**
+ * BUT-2525: a recipe put on the profile gets its copy and one row in the
+ * friends' feed, a copy someone saved from it is counted for the owner, and all
+ * three go again. Publishing counts through a collection-group query, whose
+ * index the emulator does not ask for. Only the publishing itself runs with the
+ * feed switch on, so the row is taken away with the switch as staging had it.
  */
 async function journeyPublishedRecipe({ db, auth, owner, saver, pollMs, maxPolls, readLogs }) {
   const name = "published-recipe";
@@ -662,8 +687,12 @@ async function journeyPublishedRecipe({ db, auth, owner, saver, pollMs, maxPolls
     await profile.set({ userId: owner.uid, displayName: "E2E", publicRecipeCount: 0, isSearchable: false, e2e: true });
 
     const core = { title: "E2E Bullar", ingredients: ["2 dl mjöl"], instructions: ["Baka."], showOnProfile: true };
-    await recipe.set({ type: 0, createdBy: owner.uid, core, e2e: true });
-    if (!(await until(() => exists(copy)))) return red("the recipe never reached the profile");
+    const { before, result: written } = await withPublishedFeedOn(db, async () => {
+      await recipe.set({ type: 0, createdBy: owner.uid, core, e2e: true });
+      return (await until(() => exists(copy))) ? (await rows.get()).size : null;
+    });
+    if (written === null) return red("the recipe never reached the profile");
+    if (written !== 1) return red(`${written} feed rows with the switch on, expected 1`);
     if (!(await copy.get()).data().publishedAt) return red("the profile copy has no publishedAt");
 
     await saved.set({
@@ -674,17 +703,84 @@ async function journeyPublishedRecipe({ db, auth, owner, saver, pollMs, maxPolls
     await saved.delete();
     if (!(await until(async () => (await count()) === undefined))) return red(`the deleted copy is still counted (${await count()})`);
 
-    const feedOn = ((await db.doc("system/config").get()).data() || {}).publishedFeedEnabled === true;
-    const written = (await rows.get()).size;
-    if (written !== (feedOn ? 1 : 0)) return red(`${written} feed rows with the switch ${feedOn ? "on" : "off"}`);
-
     await recipe.update({ "core.showOnProfile": false });
     if (!(await until(async () => !(await exists(copy))))) return red("the recipe stayed on the profile");
     if ((await rows.get()).size !== 0) return red("the feed row outlived its recipe");
-    return { name, ok: true, detail: "on the profile, one save counted and taken back, off again" };
+    const was = before === undefined ? "missing" : JSON.stringify(before);
+    return {
+      name, ok: true,
+      detail: `feed switch on for the publishing (before and after: ${was}): on the profile with one feed row, one save counted and taken back, profile copy and feed row gone again`,
+    };
   } finally {
     await profile.delete().catch(() => {});
     for (const row of (await rows.get()).docs) await row.ref.delete().catch(() => {});
+  }
+}
+
+/**
+ * BUT-2483: what the app did not recognise is counted from the one who lets it be
+ * and not from the one who turned it off, and a correction is stored without a sender.
+ * The deployed callables ask for App Check, which this identity cannot get, so they
+ * are only probed for a refusal; the counting itself runs here from the same code.
+ */
+async function journeyFoodCounting({ db, auth, runId, sender, refuser, food, fetchFn, pollMs, maxPolls }) {
+  const name = "food-counting";
+  const red = (detail) => ({ name, ok: false, detail });
+  // Letters only: a name with digits is a whole row to the server, and not counted.
+  const word = `provvara${runId.replace(/[0-9]/g, (d) => "abcdefghij"[d])}`;
+  const foods = { sent: `${word}ja`, refused: `${word}nej` };
+  const stats = db.collection("analytics").doc("ingredients");
+  const tally = (food) => stats.collection("unmatched").doc(food);
+  const correction = { name: foods.sent, kind: "allergen", target: "gluten", direction: "unknown->contains" };
+  const stored = stats.collection("food_corrections").doc(food.correctionId(correction));
+  const config = db.collection("system").doc("config");
+  const wasOn = ((await config.get()).data() || {}).foodCorrectionsEnabled === true;
+  const submit = (uid) => food.submit(
+    { auth: { uid, token: { ageCompliant: true } }, data: correction },
+    { db, now: new Date(), rateLimit: async () => {}, mayCollect: (id) => food.mayCollectFrom(db, id) },
+  );
+  try {
+    for (const callable of ["submitFoodCorrection", "resolveFoodCorrection"]) {
+      const res = await fetchFn(`https://europe-west1-${STAGING_PROJECT}.cloudfunctions.net/${callable}`,
+        { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ data: {} }) });
+      if (res.status !== 401) return red(`${callable} answered ${res.status} to a caller without a session, not 401`);
+    }
+    for (const u of [sender, refuser]) {
+      await auth.setCustomUserClaims(u.uid, { ageCompliant: true });
+      await db.collection("users").doc(u.uid).set({ e2e: true, isMinor: false, createdAt: new Date() });
+    }
+    await db.collection("users").doc(refuser.uid).collection("settings").doc("preferences").set({ shareFoodCorrections: false });
+    if (wasOn) await config.update({ foodCorrectionsEnabled: false });
+    if ((await submit(sender.uid)).counted) return red("a correction was counted with the switch off");
+    await config.update({ foodCorrectionsEnabled: true });
+
+    const recipe = (uid, unknown) => db.collection("users").doc(uid).collection("recipes").doc("e2e-unknown").set({
+      type: 0, createdBy: uid, e2e: true,
+      core: { title: "E2E", ingredients: [unknown], instructions: ["Baka."], tagResult: { generatorVersion: "e2e", unknownIngredients: [unknown] } },
+    });
+    await recipe(refuser.uid, foods.refused);
+    await recipe(sender.uid, foods.sent);
+    let polls = 0;
+    while (!(await exists(tally(foods.sent)))) {
+      if (++polls >= maxPolls) return red("the unknown name was never counted");
+      await sleep(pollMs);
+    }
+    // The refuser's recipe was written first; a little longer covers a slower run of it.
+    for (let i = 0; i < 5; i++) await sleep(pollMs);
+    if (await exists(tally(foods.refused))) return red("a name was counted from someone who had turned it off");
+    const row = Object.keys((await tally(foods.sent).get()).data()).sort().join();
+    if (row !== "count,firstSeenDay,lastSeenDay,name") return red(`the counted name holds ${row}`);
+
+    for (let i = 0; i < 2; i++) if (!(await submit(sender.uid)).counted) return red("a correction was not counted");
+    if ((await submit(refuser.uid)).counted) return red("a correction was counted from someone who had turned it off");
+    const kept = (await stored.get()).data() || {};
+    if (kept.count !== 2) return red(`the correction was counted ${kept.count} times, not 2`);
+    const keys = Object.keys(kept).sort().join();
+    if (keys !== "count,direction,firstSeenDay,kind,lastSeenDay,name,target") return red(`the correction holds ${keys}`);
+    return { name, ok: true, detail: "counted without a sender, nothing with the switch or the choice off" };
+  } finally {
+    await config.update({ foodCorrectionsEnabled: wasOn }).catch(() => {});
+    for (const doc of [tally(foods.sent), tally(foods.refused), stored]) await doc.delete().catch(() => {});
   }
 }
 
@@ -772,6 +868,10 @@ async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, 
       journeyMenuForgedCreator({ ...common, sharer, named }));
     await pair("published-recipe", "pub-owner", "pub-saver", (owner, saver) =>
       journeyPublishedRecipe({ ...common, owner, saver }));
+    if (sessions.food) {
+      await pair("food-counting", "food-sender", "food-refuser", (sender, refuser) =>
+        journeyFoodCounting({ ...common, sender, refuser, food: sessions.food }));
+    }
   }
   if (injectFailure) {
     results.push({ name: "injected-failure", ok: false, detail: "requested with --inject-failure" });
@@ -824,6 +924,11 @@ async function main() {
       revoke: require("../lib/account/revoke-other-sessions").runRevokeOtherSessions,
       writePass: require("../lib/account/sign-in-pass").writeSignInPass,
       reopen: require("../lib/moderation/reopen-report").runReopenReportWithDb,
+      food: {
+        submit: require("../lib/analytics/food-corrections").handleSubmit,
+        correctionId: require("../lib/analytics/food-corrections").correctionId,
+        mayCollectFrom: require("../lib/analytics/food-correction-gate").mayCollectFrom,
+      },
       fetchFn: fetch,
       apiKey: stagingWebApiKey(),
       pauseMs: 1500,
@@ -845,4 +950,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyUnverifiedReauth, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyClosedReportExpiry, journeyMenuForgedCreator, journeyPublishedRecipe, journeyTeenProfile, isoWeekKey, restValue, syntheticEmail, parseArgs };
+module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyUnverifiedReauth, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyClosedReportExpiry, journeyMenuForgedCreator, journeyPublishedRecipe, journeyFoodCounting, journeyTeenProfile, isoWeekKey, restValue, syntheticEmail, parseArgs };

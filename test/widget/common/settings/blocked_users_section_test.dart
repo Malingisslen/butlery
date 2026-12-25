@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/common/settings/blocked_users_section.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
@@ -108,7 +109,7 @@ void main() {
         expect(find.byType(ButleryListRow), findsOneWidget);
         expect(enter, findsOneWidget);
         expect(bulk, findsNothing);
-        expect(find.byType(Card), findsNothing);
+        expect(find.byType(StyledCard), findsNothing);
       },
     );
 

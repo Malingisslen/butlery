@@ -46,6 +46,7 @@ import 'package:butlery/services/nutrition/nutrition_service.dart';
 import 'package:butlery/services/ingredients/ingredient_id_resolver.dart';
 import 'package:butlery/services/parsing/ingredient_registry_service.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
+import 'package:butlery/services/tagging/swapped_dish_service.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/tagging/personal_tag_crud_service.dart';
 import 'package:butlery/services/tagging/personal_tag_rule_evaluator.dart';
@@ -106,6 +107,7 @@ class TaggingModule implements DIModule {
     AllergenConfirmationService,
     HouseholdMeaningRepository,
     HouseholdMeaningService,
+    SwappedDishService,
     FoodCorrectionSender,
   ];
 
@@ -307,6 +309,16 @@ class TaggingModule implements DIModule {
         dispose: (service) => service.dispose(),
       );
 
+      // Follows the account for the same reason; its answers carry the uid.
+      container.registerLazySingleton<SwappedDishService>(
+        () => SwappedDishService(
+          lookup: ServiceLocator.tryGet<IngredientLookupService>,
+          tagging: ServiceLocator.tryGet<TaggingService>,
+          currentUserId: () => container<AuthRepository>().currentUserId,
+        ),
+        dispose: (service) => service.dispose(),
+      );
+
       container.registerLazySingleton<FoodCorrectionSender>(
         () => FoodCorrectionSender(
           // Region pin matches the function's deployment.
@@ -354,6 +366,7 @@ class TaggingModule implements DIModule {
       // "free from" corrections do not count either (BUT-2607).
       await container<AllergenConfirmationService>().initialize();
       await container<HouseholdMeaningService>().initialize();
+      await container<SwappedDishService>().initialize();
 
       // Initialize TagConfigService first (loads tag configs from Firebase)
       final tagConfigService = container<TagConfigService>();

@@ -134,7 +134,6 @@ void main() {
       final plan = _own([_entry('e1')]);
       final rows = <Object>[
         _row('e1', {'note': 'x'}),
-        _row('e1', {'kind': 'other'}),
         _row('e1', {'ingredientIndex': '3'}),
         _row('e1', {'ingredientIndex': -1}),
         _row('e1', {'ingredientIndex': kMaxVariantIngredientIndex + 1}),
@@ -182,6 +181,41 @@ void main() {
       expect(weeklyMenuPlanFromMap(plan.id, data).entries.single.variants, [
         atBounds,
       ]);
+    });
+
+    // BUT-2488: a dish that lost its swap would be judged as the recipe is
+    // written, so a row this version cannot read is kept and never dropped.
+    test('a row of a kind from a later version goes back as it was', () {
+      final plan = _own([_entry('e1')]);
+      final rows = [
+        _row('e1', {'kind': 'portionSwap', 'amount': '2 dl'}),
+        _row('e1', {'kind': 'swap', 'amount': '2 dl'}),
+      ];
+      final data = weeklyMenuPlanToFirestore(plan)..['variants'] = rows;
+      final read = weeklyMenuPlanFromMap(plan.id, data);
+      expect(
+        read.entries.single.variants.map((v) => v.kind),
+        everyElement(EntryVariantKind.unreadable),
+      );
+      expect(weeklyMenuPlanToFirestore(read)['variants'], rows);
+    });
+
+    test('a swap survives a week that already holds every choice it may', () {
+      final plan = _own([
+        for (var i = 0; i < kMaxWeekVariants; i++) _entry('e$i'),
+        _entry('last'),
+      ]);
+      final swap = _row('last', {'kind': 'swap', 'auto': false});
+      final data = weeklyMenuPlanToFirestore(plan)
+        ..['variants'] = [
+          for (var i = 0; i < kMaxWeekVariants; i++) _row('e$i'),
+          swap,
+        ];
+      final read = weeklyMenuPlanFromMap(plan.id, data);
+      expect(read.entries.last.variants.single.kind, EntryVariantKind.swap);
+      final written = weeklyMenuPlanToFirestore(read)['variants'] as List;
+      expect(written, contains(equals(swap)));
+      expect(written, hasLength(kMaxWeekVariants));
     });
 
     test('reads a well-formed row with every optional field set', () {

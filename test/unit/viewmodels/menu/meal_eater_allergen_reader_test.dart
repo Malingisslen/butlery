@@ -10,6 +10,7 @@ import 'package:butlery/models/diner_profile.dart';
 import 'package:butlery/models/household.dart';
 import 'package:butlery/models/household_allergen_share.dart';
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -418,13 +419,19 @@ void main() {
     final dish = RecipeFactory.build(id: 'r1', title: 'Rätt');
     Recipe? resolve(String id) => id == 'r1' ? dish : null;
 
+    WeeklyMenuPlanEntry meal(String recipeId) => WeeklyMenuPlanEntry.create(
+      day: DayOfWeek.mon,
+      slot: MealSlot.middag,
+      recipeId: recipeId,
+      recipeTitle: 'Rätt',
+    );
+
     test('resolves a loaded recipe', () {
-      expect(mealRecipe('r1', resolve), same(dish));
+      expect(mealRecipe(meal('r1'), resolve), same(dish));
     });
 
-    test('no id or an unloaded recipe is null', () {
-      expect(mealRecipe(null, resolve), isNull);
-      expect(mealRecipe('gone', resolve), isNull);
+    test('an unloaded recipe is null', () {
+      expect(mealRecipe(meal('gone'), resolve), isNull);
     });
   });
 }

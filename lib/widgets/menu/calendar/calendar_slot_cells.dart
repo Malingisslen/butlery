@@ -38,7 +38,7 @@ typedef SlotTapCallback = void Function(DayOfWeek day, MealSlot slot);
 /// cooking mode can open pre-scaled to who is home. Null for övrigt, solo
 /// accounts and unset or empty presence.
 typedef RecipeNavCallback =
-    void Function(String recipeId, {int? presentServings});
+    void Function(WeeklyMenuPlanEntry entry, {int? presentServings});
 
 /// Callback fired when a meal's presence is asked for.
 typedef PresenceTapCallback = void Function(DayOfWeek day, MealSlot slot);

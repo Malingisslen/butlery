@@ -1,7 +1,7 @@
 // BUT-2329: the reason sheet and the snackbar that answers a freeze.
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/social/report_evidence.dart';
@@ -128,7 +128,10 @@ void main() {
       expect(
         find.text(
           _sv.moderatorFreezeSaved(
-            DateFormat.yMMMd(_sv.localeName).format(until),
+            ContextualTimeFormatter.shortDateWithYear(
+              until,
+              localeName: _sv.localeName,
+            ),
           ),
         ),
         findsOneWidget,

@@ -121,6 +121,7 @@ void main() {
       WidgetTester tester,
       Future<Recipe?> Function() read, {
       WeeklyMenuPlan? onWeek,
+      String? entryId,
     }) async {
       RouteSettings? pushed;
       await tester.pumpWidget(
@@ -145,6 +146,7 @@ void main() {
                   context,
                   plan: onWeek ?? plan,
                   recipeId: 'r1',
+                  entryId: entryId,
                   currentUserId: 'me',
                   roster: roster,
                   presentServings: 3,
@@ -202,6 +204,41 @@ void main() {
 
       expect(decodeRecipeDetailRouteArgs(pushed?.arguments).weekVariants, [
         variant,
+      ]);
+    });
+
+    testWidgets('the same recipe twice opens as the dish that was tapped', (
+      tester,
+    ) async {
+      const swap = EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 0,
+        lineHash: '0123456789abcdef',
+        chosen: 'havregrädde',
+      );
+      final first = plan.entries.single;
+      final twice = plan.copyWith(
+        entries: [
+          first,
+          WeeklyMenuPlanEntry(
+            id: 'e2',
+            day: DayOfWeek.tue,
+            slot: first.slot,
+            recipeId: first.recipeId,
+            recipeTitle: first.recipeTitle,
+            recipeOwnerId: first.recipeOwnerId,
+            variants: const [swap],
+          ),
+        ],
+      );
+      final pushed = await tapWith(
+        tester,
+        () async => _recipe(),
+        onWeek: twice,
+        entryId: 'e2',
+      );
+      expect(decodeRecipeDetailRouteArgs(pushed?.arguments).weekVariants, [
+        swap,
       ]);
     });
 

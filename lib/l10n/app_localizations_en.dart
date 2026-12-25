@@ -23839,7 +23839,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$portions portions',
       one: '1 portion',
     );
-    return 'Done! You made $_temp0';
+    return 'Done. You made $_temp0';
   }
 
   @override

@@ -92,6 +92,28 @@ void main() {
     registerFallbackValue(<String>{});
   });
 
+  test('offers no substitute that cannot stand in the line', () async {
+    final filter = _filter();
+    final found = await findIngredientSuggestion(
+      ingredientName: 'grädde',
+      allergenKeys: _keys,
+      filter: filter,
+      suggestions: _suggestions(),
+      fitsLine: (swap) => swap == _oat,
+    );
+    expect(found?.swap, _oat);
+    verify(() => filter.safeFor(candidates: [_oat], allergenKeys: _keys));
+
+    final none = await findIngredientSuggestion(
+      ingredientName: 'grädde',
+      allergenKeys: _keys,
+      filter: filter,
+      suggestions: _suggestions(),
+      fitsLine: (_) => false,
+    );
+    expect(none, isNull);
+  });
+
   testWidgets('says what it contains and names the safe substitute', (
     tester,
   ) async {

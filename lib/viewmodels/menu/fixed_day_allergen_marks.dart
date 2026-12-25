@@ -10,6 +10,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/fixed_days/fixed_day_allergen_check.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 
 class FixedDayAllergenMarks {
   FixedDayAllergenMarks({
@@ -54,7 +55,10 @@ class FixedDayAllergenMarks {
     final demand = FixedDayAllergenCheck.demandOf(rule, lexicon);
     if (demand.isEmpty) return false;
     final recipe = _recipeFor(entry.recipeId);
-    return recipe != null && !FixedDayAllergenCheck.satisfies(recipe, demand);
+    if (recipe == null) return false;
+    final cooked = SwappedDish.asCooked(recipe, entry.variants);
+    return !cooked.settled ||
+        !FixedDayAllergenCheck.satisfies(cooked.recipe, demand);
   }
 
   void dispose() => _disposed = true;

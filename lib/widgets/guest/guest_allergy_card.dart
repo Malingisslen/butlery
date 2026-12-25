@@ -10,7 +10,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/guest/guest_builder.dart';
 import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 /// Hem's "Har någon i hushållet allergier?" card, for a guest who has not yet
 /// opened the allergen settings or closed it.
@@ -69,74 +69,74 @@ class _CardState extends State<_Card> {
     if (!_visible) return const SizedBox.shrink();
     final cs = Theme.of(context).colorScheme;
     final l10n = context.l10n;
-    return ButleryOutlinedBox(
-      paintOnly: true,
-      color: cs.surfaceContainerHighest,
-      borderColor: cs.outlineVariant,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(
-          start: AppDimensions.space16,
-          bottom: AppDimensions.space16,
-          end: AppDimensions.space4,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      top: AppDimensions.space16,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            l10n.guestAllergyTitle,
-                            style: AppTextStyles.titleMedium.copyWith(
-                              color: cs.onSurface,
+    return ButleryCardSurface(
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: AppDimensions.space16,
+            bottom: AppDimensions.space16,
+            end: AppDimensions.space4,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(
+                        top: AppDimensions.space16,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              l10n.guestAllergyTitle,
+                              style: AppTextStyles.titleMedium.copyWith(
+                                color: cs.onSurface,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: AppDimensions.space4),
-                        Text(
-                          l10n.guestAllergyBody,
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: cs.onSurfaceVariant,
+                          const SizedBox(height: AppDimensions.space4),
+                          Text(
+                            l10n.guestAllergyBody,
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                ButleryCloseButton(
-                  key: GuestAllergyCard.closeKey,
-                  semanticLabel: l10n.guestAllergyDismiss,
-                  onPressed: _finish,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppDimensions.space8),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                end: AppDimensions.space16 - AppDimensions.space4,
+                  ButleryCloseButton(
+                    key: GuestAllergyCard.closeKey,
+                    semanticLabel: l10n.guestAllergyDismiss,
+                    onPressed: _finish,
+                  ),
+                ],
               ),
-              child: ActionButtons.primaryButton(
-                context,
-                key: GuestAllergyCard.actionKey,
-                label: l10n.guestAllergyAction,
-                onPressed: () {
-                  final navigator = Navigator.of(context);
-                  _finish();
-                  navigator.pushNamed(Routes.settingsAllergens);
-                },
+              const SizedBox(height: AppDimensions.space8),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  end: AppDimensions.space16 - AppDimensions.space4,
+                ),
+                child: ActionButtons.primaryButton(
+                  context,
+                  key: GuestAllergyCard.actionKey,
+                  label: l10n.guestAllergyAction,
+                  onPressed: () {
+                    final navigator = Navigator.of(context);
+                    _finish();
+                    navigator.pushNamed(Routes.settingsAllergens);
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -19,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/core/di/interfaces/di_module.dart';
 import 'package:butlery/core/di/share_links_from_locator.dart';
 import 'package:butlery/repositories/firebase/firebase_shared_recipe_repository.dart';
@@ -500,8 +501,11 @@ class ContentModule implements DIModule {
     // UserIngredientRepository override).
     container.registerLazySingleton<SubstitutionSuggestionService>(
       () => SubstitutionSuggestionService(
-        firestoreRepository: app<FirestoreRepository>(),
         lookupService: app<IngredientLookupService>(),
+        safetyFilter: container<SubstitutionSafetyFilter>(),
+        avoided: () =>
+            ServiceLocator.tryGet<UserService>()?.allergenPreferences ??
+            UserAllergenPreferences.none,
       ),
     );
 

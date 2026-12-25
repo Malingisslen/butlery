@@ -12,6 +12,7 @@ import 'package:butlery/services/household_service.dart';
 import 'package:butlery/services/menu/present_diner_prefs_resolver.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/household_choice_verdict.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
 
@@ -66,7 +67,8 @@ class MealAllergenScope {
   /// The entries in [plan] the meal's filter keeps out: [unsafe] when
   /// someone eating it avoids an allergen the dish contains, [unchecked] when
   /// only an allergen nobody could check keeps it out (the user's choice to
-  /// leave unknown dishes out of the menu). Unknown is never called contains
+  /// leave unknown dishes out of the menu), or a swap on it is not read yet
+  /// (BUT-2488), whatever that choice says. Unknown is never called contains
   /// (B-160, BUT-2550). An entry whose recipe [recipeFor] cannot find is not
   /// judged.
   ({Set<String> unsafe, Set<String> unchecked}) entryVerdicts(
@@ -76,8 +78,16 @@ class MealAllergenScope {
     final unsafe = <String>{};
     final unchecked = <String>{};
     for (final entry in plan.entries) {
-      final recipe = recipeFor(entry.recipeId);
-      if (recipe == null || _entrySafe(this, recipe, entry)) continue;
+      final written = recipeFor(entry.recipeId);
+      if (written == null) continue;
+      final CookedDish(:recipe, :settled) = SwappedDish.asCooked(
+        written,
+        entry.variants,
+      );
+      final mustKnow =
+          !settled &&
+          prefsAt(entry.day, entry.slot).trackedAllergens.isNotEmpty;
+      if (!mustKnow && _entrySafe(this, recipe, entry)) continue;
       if (_entrySafe(_unknownPasses, recipe, entry)) {
         unchecked.add(entry.id);
       } else {
@@ -95,9 +105,13 @@ class MealAllergenScope {
     Recipe recipe,
     WeeklyMenuPlanEntry entry,
     Set<String> wish,
-  ) => _entrySafe(this, recipe, entry, wish: wish);
+  ) {
+    final cooked = SwappedDish.asCooked(recipe, entry.variants);
+    return cooked.settled && _entrySafe(this, cooked.recipe, entry, wish: wish);
+  }
 
-  /// Whether [scope] keeps [entry]'s dish in as cooked: an allergen the
+  /// Whether [scope] keeps [entry]'s dish in as cooked, [recipe] being that
+  /// dish with its swaps made ([SwappedDish.asCooked]): an allergen the
   /// dish's stored choices make free (BUT-2483, [AllergenVerdict.forEntry])
   /// no longer keeps it out; every other allergen is judged as [safeAt] does,
   /// and each of [wish] must besides read FREE.
@@ -189,10 +203,21 @@ class MealAllergenScope {
     final unjudged = <BoxSlot>{};
     for (final MapEntry(key: at, value: box) in plan.lunchboxes.entries) {
       final id = box.recipeIdIn(plan);
-      final recipe = id == null ? null : recipeFor(id);
-      if (recipe == null) {
+      final written = id == null ? null : recipeFor(id);
+      if (written == null) {
         unjudged.add(at);
-      } else if (!safeForBox(recipe, at)) {
+        continue;
+      }
+      // Leftovers of this week's middag are that dish as it was cooked.
+      final CookedDish(:recipe, :settled) = SwappedDish.asCooked(
+        written,
+        box.middagIn(plan)?.variants ?? const [],
+      );
+      final mustKnow =
+          !settled &&
+          (household.trackedAllergens.isNotEmpty ||
+              (_byLunchbox[at]?.prefs.trackedAllergens.isNotEmpty ?? false));
+      if (mustKnow || !safeForBox(recipe, at)) {
         if (_unknownPasses.safeForBox(recipe, at)) {
           unjudged.add(at);
         } else {

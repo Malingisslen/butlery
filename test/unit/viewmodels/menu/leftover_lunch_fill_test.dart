@@ -5,10 +5,12 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -19,6 +21,7 @@ import 'package:butlery/viewmodels/menu/leftover_lunch_fill.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/mocks/fake_swap_reader.dart';
 
 /// Monday 2026-06-08; "now" is the Sunday evening before.
 final _weekStart = DateTime(2026, 6, 8);
@@ -120,6 +123,46 @@ void main() {
     expect(box.source, LunchboxSource.leftovers);
     expect(box.recipeIdIn(placed.plan), 'gryta');
     expect(placed.days, {DayOfWeek.wed});
+  });
+
+  group('a middag with a swap (BUT-2488)', () {
+    final swap = EntryVariant(
+      kind: EntryVariantKind.swap,
+      ingredientIndex: 0,
+      lineHash: LineChoices.hashOf(
+        _recipes['pizza']!.core.ingredients.first,
+      ),
+      chosen: 'vetemjöl',
+    );
+    final week = _week();
+    final swapped = week.copyWith(
+      entries: [
+        for (final e in week.entries) e.copyWith(variants: [swap]),
+      ],
+    );
+    for (final (name, reading) in [
+      ('is not read', null),
+      ('brought the allergen', TriState.contains),
+    ]) {
+      test('makes no box when the swap $name', () {
+        if (reading != null) readSwapsAs({'gluten': reading});
+        final placed = _place(swapped);
+        expect(placed.plan.lunchboxes, isEmpty);
+        expect(placed.days, isEmpty);
+        // An unread dish does not move either.
+        if (reading == null) {
+          expect(
+            placed.plan.entryAt(DayOfWeek.tue, MealSlot.middag)?.recipeId,
+            'pizza',
+          );
+        }
+      });
+    }
+
+    test('makes one when the swap is read and safe', () {
+      readSwapsAs(const {'gluten': TriState.free});
+      expect(_place(swapped).days, {DayOfWeek.wed});
+    });
   });
 
   test('a dish on a pinned day is not moved', () {

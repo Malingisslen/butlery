@@ -225,6 +225,7 @@ class _RuleBuilderSheetState extends State<RuleBuilderSheet> {
                   _buildConditionsHeader(),
                   const SizedBox(height: AppDimensions.space8),
                   _buildConditionsList(),
+                  const SizedBox(height: AppDimensions.space8),
                   if (_matchCount != null)
                     Padding(
                       padding: const EdgeInsets.only(
@@ -336,17 +337,19 @@ class _RuleBuilderSheetState extends State<RuleBuilderSheet> {
   Widget _buildConditionsList() {
     return Column(
       children: List.generate(_conditions.length, (index) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: AppDimensions.space8),
-          child: RuleConditionCard(
-            key: ValueKey('condition_${_conditionIds[index]}'),
-            condition: _conditions[index],
-            canDelete: _conditions.length > 1,
-            onTypeChanged: (type) => _updateCondition(index, type: type),
-            onOperatorChanged: (op) => _updateCondition(index, operator: op),
-            onValueChanged: (value) => _updateCondition(index, value: value),
-            onDelete: () => _removeCondition(index),
-          ),
+        return Column(
+          children: [
+            if (index > 0) const ButleryDivider(spacing: AppDimensions.space24),
+            RuleConditionCard(
+              key: ValueKey('condition_${_conditionIds[index]}'),
+              condition: _conditions[index],
+              canDelete: _conditions.length > 1,
+              onTypeChanged: (type) => _updateCondition(index, type: type),
+              onOperatorChanged: (op) => _updateCondition(index, operator: op),
+              onValueChanged: (value) => _updateCondition(index, value: value),
+              onDelete: () => _removeCondition(index),
+            ),
+          ],
         );
       }),
     );

@@ -1,5 +1,5 @@
-// The one card (BUT-2370): a card's edge, corner and lack of shadow come from
-// the theme, so none of these may creep back into lib/.
+// The one card (BUT-2370): a card's surface, corner and shadow come from
+// StyledCard, so none of these may creep back into lib/.
 
 import 'dart:io';
 

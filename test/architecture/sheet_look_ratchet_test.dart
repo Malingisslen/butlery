@@ -235,6 +235,41 @@ List<String> unpictured(
   return out;
 }
 
+// Guard 5: a card drawn as an outline on paper.
+const _outlinedBoxCalls = [
+  'ButleryOutlinedBox',
+  'ButleryOutlinedBox.decoration',
+  'ButleryAnimatedOutlinedBox',
+];
+const _outlinedBoxHome =
+    'lib/widgets/common/surfaces/butlery_outlined_box.dart';
+
+/// Boxes with the pale edge and the card's corner, in shared widgets too.
+Map<String, int> outlineCards(Map<String, String> lib) => _perFile(lib, (
+  path,
+  code,
+) {
+  if (path.startsWith('lib/theme/') || path == _outlinedBoxHome) return 0;
+  bool pale(String? v) => v != null && v.contains('outlineVariant');
+  bool cardCorner(String? v) => v == null || v.contains('radiusCard');
+  return [
+            for (final name in _outlinedBoxCalls) ...callArguments(code, name),
+          ]
+          .where(
+            (a) =>
+                pale(namedArgument(a, 'borderColor')) &&
+                cardCorner(namedArgument(a, 'radius')) &&
+                cardCorner(namedArgument(a, 'borderRadius')),
+          )
+          .length +
+      callArguments(code, 'BoxDecoration').where((a) {
+        final corner = namedArgument(a, 'borderRadius');
+        return pale(namedArgument(a, 'border')) &&
+            corner != null &&
+            corner.contains('radiusCard');
+      }).length;
+});
+
 /// The files of [now] that are new or count higher than in [frozen].
 List<String> risen(Map<String, int> now, Map<String, int> frozen) => [
   for (final f in now.keys.toList()..sort())
@@ -262,6 +297,16 @@ void main() {
       'What lies on paper is white with a soft shadow and no edge: use '
       'ButleryCardSurface, ButlerySheetCard or ButleryListSection. See '
       'docs/loften/utseende.md rows U-06, U-13, U-25.',
+    );
+  });
+
+  test('no new outline card (U-06)', () {
+    holds(
+      risen(outlineCards(lib), counts('outlineCards')),
+      'A new card drawn as a pale outline with the card corner. A card on '
+      'paper is white with a soft shadow and no edge: use ButleryCardSurface '
+      '(common/surfaces/butlery_card_surface.dart). See '
+      'docs/loften/utseende.md row U-06.',
     );
   });
 
@@ -340,6 +385,33 @@ void main() {
       );
       expect(
         handDrawnEdges(probe('final a = Border.all();', '${_common}x.dart')),
+        isEmpty,
+      );
+    });
+
+    test('an outline card counts, a white card and a chip do not', () {
+      expect(
+        outlineCards(
+          probe(
+            'final a = ButleryOutlinedBox(borderColor: cs.outlineVariant);\n'
+                'final b = BoxDecoration(border: Border.all(color: '
+                'cs.outlineVariant), borderRadius: BorderRadius.circular('
+                'AppDimensions.radiusCard));',
+            '${_common}x.dart',
+          ),
+        ),
+        {'${_common}x.dart': 2},
+      );
+      expect(
+        outlineCards(
+          probe(
+            'final a = ButleryCardSurface(child: c);\n'
+            'final b = ButleryOutlinedBox(borderColor: cs.outlineVariant, '
+            'radius: AppDimensions.radiusControl);\n'
+            'final c = BoxDecoration(border: Border.all(color: '
+            'cs.outlineVariant));',
+          ),
+        ),
         isEmpty,
       );
     });

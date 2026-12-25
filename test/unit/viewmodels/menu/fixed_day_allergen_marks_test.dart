@@ -4,9 +4,11 @@
 // demand that is only taste are not. Marked, never blocked.
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
@@ -16,6 +18,7 @@ import 'package:butlery/services/tagging/tag_generator.dart'
 import 'package:butlery/viewmodels/menu/fixed_day_allergen_marks.dart';
 
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/mocks/fake_swap_reader.dart';
 
 Recipe _dish(String id, {TriState? nuts}) {
   final base = RecipeFactory.build(id: id, title: id, mealType: 'middag');
@@ -86,6 +89,27 @@ void main() {
     expect(m.isBroken(_entry('unknown')), isTrue);
     expect(m.isBroken(_entry('untagged')), isTrue);
     expect(m.isBroken(_entry('free')), isFalse);
+  });
+
+  test('a free dish is marked while a swap on it is not read, and when the '
+      'swap brought the allergen, but not when it did not', () async {
+    final free = _dish('free', nuts: TriState.free);
+    final m = await marks([_rule('utan nötter')], {'free': free});
+    final swapped = _entry('free').copyWith(
+      variants: [
+        EntryVariant(
+          kind: EntryVariantKind.swap,
+          ingredientIndex: 0,
+          lineHash: LineChoices.hashOf(free.core.ingredients.first),
+          chosen: 'mandelmjölk',
+        ),
+      ],
+    );
+    expect(m.isBroken(swapped), isTrue);
+    readSwapsAs(const {'nötter': TriState.contains});
+    expect(m.isBroken(swapped), isTrue);
+    readSwapsAs(const {'nötter': TriState.free});
+    expect(m.isBroken(swapped), isFalse);
   });
 
   test('control: the same dishes on a day with no allergen demand are not '

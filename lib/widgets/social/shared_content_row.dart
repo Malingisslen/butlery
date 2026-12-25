@@ -6,7 +6,7 @@ library;
 
 import 'package:flutter/material.dart';
 
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -138,12 +138,10 @@ class SharedContentRow extends StatelessWidget {
             ],
           );
     if (!framed) return content;
-    final cs = Theme.of(context).colorScheme;
-    return ButleryOutlinedBox(
-      paintOnly: true,
-      borderColor: cs.outlineVariant,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
+    return ButleryCardSurface(
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppDimensions.space12,

@@ -1,5 +1,4 @@
-import 'package:intl/intl.dart';
-
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/social/content_report.dart';
 import 'package:butlery/models/social/content_type.dart';
@@ -71,4 +70,7 @@ String appealFailureText(AppLocalizations l10n, AppealFailure f) => switch (f) {
 
 /// A date without a time, in the app language.
 String formatDecisionDate(AppLocalizations l10n, DateTime date) =>
-    DateFormat.yMMMd(l10n.localeName).format(date.toLocal());
+    ContextualTimeFormatter.shortDateWithYear(
+      date.toLocal(),
+      localeName: l10n.localeName,
+    );

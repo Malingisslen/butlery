@@ -9,7 +9,7 @@ import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/list/butlery_list_sheet.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/image/image_config.dart';
 import 'package:butlery/widgets/image/simple_image_widget.dart';
 import 'package:butlery/widgets/recipe/recipe_initial_plate.dart';
@@ -61,100 +61,105 @@ class RecipeInvitationCard extends StatelessWidget {
     final message = invitation.message?.trim();
     final group = invitation.viaGroupName?.trim();
 
-    return ButleryOutlinedBox(
-      color: cs.surface,
-      borderColor: cs.outlineVariant,
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppDimensions.space16,
-        AppDimensions.space8,
-        AppDimensions.space8,
-        AppDimensions.space8,
-      ),
-      margin: const EdgeInsets.only(bottom: AppDimensions.space8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppDimensions.space8),
+      child: ButleryCardSurface(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppDimensions.space16,
+          AppDimensions.space8,
+          AppDimensions.space8,
+          AppDimensions.space8,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.only(top: AppDimensions.space8),
-                child: SizedBox.square(
-                  dimension: _plateSize,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                      AppDimensions.radiusControl,
-                    ),
-                    child: _picture(),
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppDimensions.space12),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: AppDimensions.space8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        invitation.recipeTitle,
-                        style: AppTextStyles.titleBold,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppDimensions.space8),
+                    child: SizedBox.square(
+                      dimension: _plateSize,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(
+                          AppDimensions.radiusControl,
+                        ),
+                        child: _picture(),
                       ),
-                      if (facts.isNotEmpty) Text(facts, style: secondary),
-                      if (group != null && group.isNotEmpty)
-                        Text(group, style: secondary),
-                    ],
+                    ),
                   ),
+                  const SizedBox(width: AppDimensions.space12),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: AppDimensions.space8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            invitation.recipeTitle,
+                            style: AppTextStyles.titleBold,
+                          ),
+                          if (facts.isNotEmpty) Text(facts, style: secondary),
+                          if (group != null && group.isNotEmpty)
+                            Text(group, style: secondary),
+                        ],
+                      ),
+                    ),
+                  ),
+                  AppIconButton(
+                    key: ValueKey('recipe-invitation-more-${invitation.id}'),
+                    icon: ButleryIcons.moreVertical,
+                    semanticLabel: l10n.listInvitationMoreActions,
+                    onPressed: busy ? null : () => _openMenu(context),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(
+                  top: AppDimensions.space8,
+                  end: AppDimensions.space8,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.recipeInvitationBody(
+                        ownerNameOf(context, invitation),
+                      ),
+                      style: AppTextStyles.bodyMedium,
+                    ),
+                    if (message != null && message.isNotEmpty) ...[
+                      const SizedBox(height: AppDimensions.space8),
+                      Text('”$message”', style: secondary),
+                    ],
+                  ],
                 ),
               ),
-              AppIconButton(
-                key: ValueKey('recipe-invitation-more-${invitation.id}'),
-                icon: ButleryIcons.moreVertical,
-                semanticLabel: l10n.listInvitationMoreActions,
-                onPressed: busy ? null : () => _openMenu(context),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Wrap(
+                  spacing: AppDimensions.space8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    ActionButtons.textButton(
+                      context,
+                      label: l10n.commonDecline,
+                      onPressed: busy ? null : onDecline,
+                    ),
+                    ActionButtons.primaryButton(
+                      context,
+                      label: l10n.recipeInvitationAccept,
+                      onPressed: busy ? null : onAccept,
+                      isLoading: busy,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(
-              top: AppDimensions.space8,
-              end: AppDimensions.space8,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.recipeInvitationBody(ownerNameOf(context, invitation)),
-                  style: AppTextStyles.bodyMedium,
-                ),
-                if (message != null && message.isNotEmpty) ...[
-                  const SizedBox(height: AppDimensions.space8),
-                  Text('”$message”', style: secondary),
-                ],
-              ],
-            ),
-          ),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: Wrap(
-              spacing: AppDimensions.space8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                ActionButtons.textButton(
-                  context,
-                  label: l10n.commonDecline,
-                  onPressed: busy ? null : onDecline,
-                ),
-                ActionButtons.primaryButton(
-                  context,
-                  label: l10n.recipeInvitationAccept,
-                  onPressed: busy ? null : onAccept,
-                  isLoading: busy,
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

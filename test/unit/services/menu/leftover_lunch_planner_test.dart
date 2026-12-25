@@ -56,7 +56,7 @@ Map<DayOfWeek, Lunchbox> _plan(
   days: days,
   today: today ?? _sunBefore,
   suitsLunchbox: _suitsLunchbox,
-  isSafe: (id, _) => !unsafe.contains(id),
+  isSafe: (middag, _) => !unsafe.contains(middag.recipeId),
   portionsFor: portionsFor ?? (_) => 1,
 );
 
@@ -163,7 +163,7 @@ void main() {
       WeeklyMenuPlan week,
       Set<DayOfWeek> days, {
       Set<String>? movable,
-      bool Function(String id, DayOfWeek day)? canMoveTo,
+      bool Function(WeeklyMenuPlanEntry middag, DayOfWeek day)? canMoveTo,
     }) => LeftoverLunchPlanner.preferSuitableMiddags(
       week: week,
       days: days,
@@ -206,7 +206,8 @@ void main() {
       final kept = prefer(
         week,
         {_wed},
-        canMoveTo: (id, day) => !(id == 'pizza' && day == _sat),
+        canMoveTo: (middag, day) =>
+            !(middag.recipeId == 'pizza' && day == _sat),
       );
 
       expect(identical(kept, week), isTrue);

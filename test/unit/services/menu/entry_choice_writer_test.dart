@@ -13,6 +13,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/entry_choice_writer.dart';
 import 'package:butlery/services/menu/entry_choices.dart';
 
+import '../../../infrastructure/mocks/fake_swap_reader.dart';
 import 'entry_choice_fixtures.dart';
 
 const _avoidsMilk = UserAllergenPreferences(
@@ -316,6 +317,85 @@ void main() {
       expect(
         identical(EntryChoiceWriter.withoutChoice(week, 'z', 0), week),
         isTrue,
+      );
+    });
+  });
+
+  test('a swap is never taken away with the choices around it (BUT-2488)', () {
+    final swap = EntryVariant(
+      kind: EntryVariantKind.swap,
+      ingredientIndex: 0,
+      lineHash: LineChoices.hashOf(smorEllerMargarin),
+      chosen: 'olivolja',
+    );
+    final week = _week([
+      _entry('a', 'kaka', variants: [swap, _variant(0)]),
+    ]);
+    expect(
+      EntryChoiceWriter.withoutChoice(week, 'a', 0).entries.single.variants,
+      [swap],
+    );
+    expect(
+      EntryChoiceWriter.withoutUnexplained(
+        _week([
+          _entry('a', 'kaka', variants: [swap]),
+        ]),
+        avoided: const UserAllergenPreferences(
+          trackedAllergens: {},
+          trackedDietary: {},
+        ),
+        recipeFor: (id) => recipes[id],
+      ).entries.single.variants,
+      [swap],
+    );
+  });
+
+  group('a swap beside a choice on the same dish (BUT-2488)', () {
+    final swap = EntryVariant(
+      kind: EntryVariantKind.swap,
+      ingredientIndex: 1,
+      lineHash: LineChoices.hashOf('2 dl vetemjöl'),
+      chosen: 'bovetemjöl',
+    );
+    final week = _week([
+      _entry('a', 'kaka', variants: [_variant(0), swap]),
+    ]);
+    WeeklyMenuPlan withNothingAvoided() => EntryChoiceWriter.withoutUnexplained(
+      week,
+      avoided: const UserAllergenPreferences(
+        trackedAllergens: {},
+        trackedDietary: {},
+      ),
+      recipeFor: (id) => recipes[id],
+    );
+
+    test('stays when the choice no longer has a reason', () {
+      readSwapsAs(const {});
+      expect(withNothingAvoided().entries.single.variants, [swap]);
+    });
+
+    test('keeps the choice too while the swap is unread, and the week is the '
+        'same one', () {
+      expect(identical(withNothingAvoided(), week), isTrue);
+    });
+
+    test('stays when a choice is put back on its own line', () {
+      final onLine = EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 0,
+        lineHash: LineChoices.hashOf(smorEllerMargarin),
+        chosen: 'olivolja',
+      );
+      final next = EntryChoiceWriter.withChoice(
+        _week([
+          _entry('a', 'kaka', variants: [onLine]),
+        ]),
+        'a',
+        _variant(0),
+      );
+      expect(
+        next.entries.single.variants,
+        unorderedEquals([onLine, _variant(0)]),
       );
     });
   });

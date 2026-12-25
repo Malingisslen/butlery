@@ -7,6 +7,7 @@
 const assert = require("assert");
 const { spawnSync } = require("child_process");
 const path = require("path");
+const { FieldValue } = require("firebase-admin/firestore");
 const journeys = require("../staging-journeys.js");
 
 const results = [];
@@ -262,11 +263,13 @@ const withAuth = (env, w) => Object.assign(env.auth, {
   }
 
   // A stand-in for syncPublicRecipe that runs after each write to a recipe;
-  // [fault] leaves out one of its parts.
-  const runPublished = async (fault, { feedOn = false } = {}) => {
+  // [fault] leaves out one of its parts. [config] is what staging had before.
+  const runPublished = async (fault, { config = { aiEnabled: true }, projectId = "butlery-app-staging" } = {}) => {
     const env = makeEnv();
     const { docs } = env;
-    if (feedOn) docs.set("system/config", { publishedFeedEnabled: true });
+    env.db.projectId = projectId;
+    if (config) docs.set("system/config", { ...config });
+    const switchWrites = [];
     env.auth.setCustomUserClaims = async () => {};
     const [mine, copy, saves, row] = ["users/o1/recipes/e2e-published", "users/o1/public_recipes/e2e-published",
       "users/o1/public_recipe_stats/saves", "activity_events/published_o1"];
@@ -277,7 +280,9 @@ const withAuth = (env, w) => Object.assign(env.auth, {
       if (docs.has("users/s1/recipes/e2e-saved")) {
         if (fault !== "count") docs.set(saves, { "e2e-published": 1 });
       } else if (fault !== "uncount") docs.delete(saves);
-      if (shown && (feedOn || fault === "early row")) docs.set(row, { actorId: "o1" });
+      const feedOn = (docs.get("system/config") || {}).publishedFeedEnabled === true;
+      if (shown && feedOn && fault !== "no row") docs.set(row, { actorId: "o1" });
+      if (shown && feedOn && fault === "two rows") docs.set(`${row}_b`, { actorId: "o1" });
       if (!shown && fault !== "stale row") docs.delete(row);
     };
     const collection = env.db.collection;
@@ -286,8 +291,22 @@ const withAuth = (env, w) => Object.assign(env.auth, {
       const ref = rest.slice(1).reduce((at, part, i) => (i % 2 ? at.doc(part) : at.collection(part)), collection(first).doc(rest[0]));
       return {
         ...ref,
-        set: async (v) => { await ref.set(v); sync(); },
+        set: async (v) => {
+          assert.notStrictEqual(path, "system/config", "the config document is never replaced whole");
+          if (path === mine && fault === "throw") throw new Error("write refused");
+          await ref.set(v);
+          sync();
+        },
         update: async (v) => {
+          if (path === "system/config") {
+            assert.deepStrictEqual(Object.keys(v), ["publishedFeedEnabled"]);
+            switchWrites.push(v.publishedFeedEnabled);
+            if (fault === "restore" && switchWrites.length === 2) throw new Error("restore refused");
+            const next = { ...docs.get(path), ...v };
+            if (FieldValue.delete().isEqual(v.publishedFeedEnabled)) delete next.publishedFeedEnabled;
+            docs.set(path, next);
+            return;
+          }
           assert.deepStrictEqual(v, { "core.showOnProfile": false });
           docs.get(path).core.showOnProfile = false;
           sync();
@@ -300,30 +319,124 @@ const withAuth = (env, w) => Object.assign(env.auth, {
       return { size: found.length, docs: found.map((k) => ({ ref: collection(c).doc(k.split("/")[1]) })) };
     } }) });
     const r = await journeys.journeyPublishedRecipe({ db: env.db, auth: env.auth, pollMs: 0, maxPolls: 2,
-      owner: { uid: "o1" }, saver: { uid: "s1" } });
-    return { r, left: [...docs.keys()].filter((k) => !k.startsWith("users/") && k !== "system/config") };
+      owner: { uid: "o1" }, saver: { uid: "s1" } }).catch((err) => ({ ok: false, detail: `threw: ${err.message}` }));
+    return { r, switchWrites, config: docs.get("system/config"),
+      left: [...docs.keys()].filter((k) => !k.startsWith("users/") && k !== "system/config") };
   };
 
-  await test("published-recipe: green with the feed off and on, nothing left", async () => {
-    for (const feedOn of [false, true]) {
-      const { r, left } = await runPublished(null, { feedOn });
+  await test("published-recipe: green with the switch turned on, and put back as it was", async () => {
+    for (const [config, was] of [
+      [{ aiEnabled: true }, "missing"],
+      [{ aiEnabled: true, publishedFeedEnabled: false }, "false"],
+      [{ aiEnabled: true, publishedFeedEnabled: true }, "true"],
+    ]) {
+      const out = await runPublished(null, { config });
+      assert.ok(out.r.ok, out.r.detail);
+      assert.ok(out.r.detail.startsWith(`feed switch on for the publishing (before and after: ${was})`), out.r.detail);
+      assert.strictEqual(out.switchWrites[0], true);
+      assert.deepStrictEqual(out.config, config);
+      assert.deepStrictEqual(out.left, []);
+    }
+  });
+
+  await test("published-recipe: refuses any project but staging, nothing written to the switch", async () => {
+    for (const projectId of ["butlery-prod", ""]) {
+      const { r, switchWrites, config } = await runPublished(null, { projectId });
+      assert.strictEqual(r.ok, false);
+      assert.match(r.detail, /REFUSED: the feed switch is only changed in butlery-app-staging/);
+      assert.deepStrictEqual(switchWrites, []);
+      assert.deepStrictEqual(config, { aiEnabled: true });
+    }
+  });
+
+  await test("published-recipe: red when system/config is missing, and it is not created", async () => {
+    const { r, switchWrites, config } = await runPublished(null, { config: null });
+    assert.match(r.detail, /system\/config is missing/);
+    assert.deepStrictEqual(switchWrites, []);
+    assert.strictEqual(config, undefined);
+  });
+
+  await test("published-recipe: red when the switch could not be put back", async () => {
+    const { r } = await runPublished("restore");
+    assert.strictEqual(r.ok, false);
+    assert.match(r.detail, /restore refused/);
+  });
+
+  for (const [fault, says] of [
+    ["publish", /never reached the profile/],
+    ["count", /was not counted/],
+    ["uncount", /still counted/],
+    ["no row", /0 feed rows with the switch on/],
+    ["two rows", /2 feed rows with the switch on/],
+    ["throw", /write refused/],
+    ["hide", /stayed on the profile/],
+    ["stale row", /outlived its recipe/],
+  ]) {
+    await test(`published-recipe: red on "${fault}", nothing left and the switch put back`, async () => {
+      const { r, left, config } = await runPublished(fault);
+      assert.strictEqual(r.ok, false);
+      assert.match(r.detail, says);
+      assert.deepStrictEqual(left, []);
+      assert.deepStrictEqual(config, { aiEnabled: true });
+    });
+  }
+
+  // Stands in for trackUnmatchedIngredients and handleSubmit; [fault] breaks one part.
+  const runFood = async (fault, { on = false } = {}) => {
+    const env = makeEnv();
+    const { docs } = env;
+    docs.set("system/config", { llm: true, foodCorrectionsEnabled: on });
+    env.auth.setCustomUserClaims = async () => {};
+    const may = (uid) => (fault === "switch" || docs.get("system/config").foodCorrectionsEnabled) &&
+      (fault === "choice" || !docs.has(`users/${uid}/settings/preferences`));
+    const day = { firstSeenDay: "d", lastSeenDay: "d" };
+    const set = docs.set.bind(docs);
+    docs.set = (key, value) => {
+      const [, uid, kind] = key.split("/");
+      if (kind === "recipes" && fault !== "trigger" && may(uid)) {
+        const [food] = value.core.tagResult.unknownIngredients;
+        set(`analytics/ingredients/unmatched/${food}`, { name: food, count: 1, ...day, ...(fault === "sender" ? { uid } : {}) });
+      }
+      return set(key, value);
+    };
+    const food = {
+      correctionId: () => "c1",
+      mayCollectFrom: async (_db, uid) => may(uid),
+      submit: async ({ auth, data }, deps) => {
+        if (!(await deps.mayCollect(auth.uid))) return { counted: false };
+        const at = "analytics/ingredients/food_corrections/c1";
+        const count = fault === "count" ? 1 : ((docs.get(at) || {}).count || 0) + 1;
+        set(at, { ...data, count, ...day });
+        return { counted: true };
+      },
+    };
+    const r = await journeys.journeyFoodCounting({ db: env.db, auth: env.auth, runId: "m1x2", food, pollMs: 0, maxPolls: 2,
+      fetchFn: async () => ({ status: fault === "open" ? 200 : 401 }), sender: { uid: "s1" }, refuser: { uid: "r1" } });
+    return { r, config: docs.get("system/config"), left: [...docs.keys()].filter((k) => k.startsWith("analytics/")) };
+  };
+
+  await test("food-counting: green, the switch left as it was, nothing left", async () => {
+    for (const on of [false, true]) {
+      const { r, config, left } = await runFood(null, { on });
       assert.ok(r.ok, r.detail);
+      assert.deepStrictEqual(config, { llm: true, foodCorrectionsEnabled: on });
       assert.deepStrictEqual(left, []);
     }
   });
 
-  for (const [fault, says, options] of [
-    ["publish", /never reached the profile/],
-    ["count", /was not counted/],
-    ["uncount", /still counted/],
-    ["early row", /1 feed rows with the switch off/],
-    ["hide", /stayed on the profile/],
-    ["stale row", /outlived its recipe/, { feedOn: true }],
+  for (const [fault, says] of [
+    ["open", /answered 200/],
+    ["switch", /with the switch off/],
+    ["trigger", /never counted/],
+    ["choice", /name was counted from someone who had turned it off/],
+    ["sender", /the counted name holds .*uid/],
+    ["count", /counted 1 times/],
   ]) {
-    await test(`published-recipe: red on "${fault}", nothing left`, async () => {
-      const { r, left } = await runPublished(fault, options);
+    await test(`food-counting: red on "${fault}", nothing left`, async () => {
+      const { r, config, left } = await runFood(fault);
       assert.strictEqual(r.ok, false);
       assert.match(r.detail, says);
+      assert.strictEqual(config.foodCorrectionsEnabled, false);
       assert.deepStrictEqual(left, []);
     });
   }

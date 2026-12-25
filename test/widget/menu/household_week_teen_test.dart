@@ -12,6 +12,7 @@ import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/recipe_detail_route_args.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
@@ -84,6 +85,39 @@ void main() {
       });
     });
 
+    for (final asList in [false, true]) {
+      testWidgets('the recipe opens as the tapped dish is cooked, '
+          '${asList ? 'Lista' : 'Kalender'} (BUT-2488)', (tester) async {
+        const swap = EntryVariant(
+          kind: EntryVariantKind.swap,
+          ingredientIndex: 0,
+          lineHash: '0123456789abcdef',
+          chosen: 'havregrädde',
+        );
+        await withClock(Clock.fixed(hhNow), () async {
+          final recipe = RecipeFactory.build(id: 'r-a', title: 'Pannkakor');
+          final rig = await pumpHouseholdCalendar(
+            tester,
+            hhWeek([
+              hhDish('a', DayOfWeek.mon, 'Pannkakor').copyWith(
+                variants: [swap],
+              ),
+            ]),
+            adult: false,
+            asList: asList,
+          );
+          when(() => rig.recipes.getRecipeById('r-a')).thenReturn(recipe);
+
+          await tester.tap(find.text('Pannkakor'));
+          await tester.pumpAndSettle();
+
+          final args = decodeRecipeDetailRouteArgs(rig.opened.single.arguments);
+          expect(args.weekVariants, [swap]);
+          await hhLeave(tester);
+        });
+      });
+    }
+
     testWidgets('a dish whose recipe is on this device opens that recipe', (
       tester,
     ) async {
@@ -102,7 +136,6 @@ void main() {
         expect(rig.opened.map((r) => r.name), [Routes.recipeDetail]);
         final args = decodeRecipeDetailRouteArgs(rig.opened.single.arguments);
         expect(args.recipe?.id, 'r-a');
-        // A household week carries no choices (BUT-2483).
         expect(args.weekVariants, isEmpty);
         expect(find.text('Sök bland alla recept'), findsNothing);
         await hhLeave(tester);

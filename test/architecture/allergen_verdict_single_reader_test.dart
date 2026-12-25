@@ -45,6 +45,9 @@ const _allowed = {
   'lib/services/tagging/phases/tag_phase3_complex.dart',
   'lib/services/tagging/title_keyword_rules.dart',
   'lib/services/tagging/missing_part_guard.dart',
+  // Produces the status of a week's dish with its swaps made (BUT-2488); the
+  // judges read it through the verdict.
+  'lib/services/tagging/swapped_dish.dart',
   // The override editor, and where its result is stored; the statuses it shows
   // come from the verdict.
   'lib/services/tagging/tag_override_draft.dart',

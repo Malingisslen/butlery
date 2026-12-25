@@ -12,9 +12,11 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -23,6 +25,7 @@ import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -87,6 +90,19 @@ WeeklyMenuPlan _week(
   createdAt: DateTime(2026, 4, 1),
   updatedAt: DateTime(2026, 4, 1),
 );
+
+class _Reads implements SwapReader {
+  const _Reads(this.result);
+
+  final TagResult result;
+
+  @override
+  SwapReading? readingFor(Recipe recipe, Map<int, String> swaps) => SwapReading(
+    rows: recipe.core.ingredients,
+    result: result,
+    settled: true,
+  );
+}
 
 void main() {
   final real = WeeklyMenuPlanService(
@@ -626,6 +642,33 @@ void main() {
         );
       }
     });
+
+    test(
+      'the "utan nötter" list follows a swap that is read anew (BUT-2488)',
+      () async {
+        addTearDown(() => SwappedDish.readAs(null));
+        final swap = EntryVariant(
+          kind: EntryVariantKind.swap,
+          ingredientIndex: 0,
+          lineHash: LineChoices.hashOf(nutFree1.core.ingredients.first),
+          chosen: 'mandelmjölk',
+        );
+        await load(
+          _week([
+            _dish('e-tue', DayOfWeek.tue, 'Soppa').copyWith(variants: [swap]),
+          ]),
+        );
+        SwappedDish.readAs(_Reads(nutFree1.core.tagResult!));
+        await field.submit('utan nötter');
+        expect((field.preview as AvoidPreview).allFree, isTrue);
+
+        SwappedDish.readAs(_Reads(nutty.core.tagResult!));
+
+        final read = field.preview as AvoidPreview;
+        expect(read.containing.map((e) => e.id), ['e-tue']);
+        expect(read.unchecked, isEmpty);
+      },
+    );
 
     test('"utan nötter" typed here holds for later swaps', () async {
       await load(standard);

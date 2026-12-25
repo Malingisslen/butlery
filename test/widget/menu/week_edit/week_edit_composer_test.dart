@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
@@ -86,13 +87,13 @@ void main() {
     weTest('not on an empty week', (tester) async {
       await pumpWeekEdit(tester, hhWeek(const [], household: null));
       expect(await reads(tester, 'ta bort fredag'), isFalse);
-      expect(find.byType(Card), findsNothing);
+      expect(find.byType(StyledCard), findsNothing);
     });
 
     weTest('not with nothing typed', (tester) async {
       await pumpWeekEdit(tester, week, library: library);
       expect(await reads(tester, '  '), isFalse);
-      expect(find.byType(Card), findsNothing);
+      expect(find.byType(StyledCard), findsNothing);
     });
 
     weTest('not in Lista', (tester) async {
@@ -108,7 +109,7 @@ void main() {
     weTest('no card is drawn under the open wish box', (tester) async {
       await pumpWeekEdit(tester, week, hidden: true, library: library);
       await reads(tester, 'ta bort fredag');
-      expect(find.byType(Card), findsNothing);
+      expect(find.byType(StyledCard), findsNothing);
     });
 
     weTest('not for a teen on the household week', (tester) async {
@@ -142,7 +143,7 @@ void main() {
         ),
         isFalse,
       );
-      expect(find.byType(Card), findsNothing);
+      expect(find.byType(StyledCard), findsNothing);
     });
 
     weTest('gets its card on a full week', (tester) async {
@@ -156,12 +157,12 @@ void main() {
     weTest('clearing the wish field takes the card away', (tester) async {
       await pumpWeekEdit(tester, week, library: library);
       await weSend(tester, 'gör det lite godare');
-      expect(find.byType(Card), findsOneWidget);
+      expect(find.byType(StyledCard), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '');
       await tester.pumpAndSettle();
 
-      expect(find.byType(Card), findsNothing);
+      expect(find.byType(StyledCard), findsNothing);
     });
 
     weTest('Okej closes the card and clears the wish text', (tester) async {
@@ -175,7 +176,7 @@ void main() {
       await tester.tap(find.text('Okej'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(Card), findsNothing);
+      expect(find.byType(StyledCard), findsNothing);
       expect(
         tester.widget<TextField>(find.byType(TextField)).controller!.text,
         '',
@@ -198,7 +199,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(replans, 1);
-      expect(find.byType(Card), findsNothing);
+      expect(find.byType(StyledCard), findsNothing);
       expect(
         tester.widget<TextField>(find.byType(TextField)).controller!.text,
         'byt tisdag till pasta',
@@ -337,7 +338,7 @@ void main() {
         'abc',
       ]) {
         await weSend(tester, text);
-        expect(find.byType(Card), findsOneWidget, reason: text);
+        expect(find.byType(StyledCard), findsOneWidget, reason: text);
       }
     });
 
@@ -406,7 +407,7 @@ void main() {
       );
       await tester.tap(find.text('Okej'));
       await tester.pumpAndSettle();
-      expect(find.byType(Card), findsNothing);
+      expect(find.byType(StyledCard), findsNothing);
     });
 
     weTest('a named day or meal free of it is all the card clears', (t) async {
