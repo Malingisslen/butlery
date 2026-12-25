@@ -675,6 +675,36 @@ void main() {
       expect(service.activeListId, own);
     });
 
+    // BUT-2687: a new account saw the empty view after creating its first list,
+    // until the app was reloaded.
+    test('is the first list a new account creates', () async {
+      await service.initialize();
+      expect(service.activeList, isNull);
+
+      final first = await service.createPersonalList('Min första');
+      expect(service.activeList?.id, first);
+
+      await service.createPersonalList('En annan');
+      expect(service.activeList?.id, first);
+    });
+
+    test('is the first shared list created when nothing is open', () async {
+      await service.initialize();
+
+      final id = await service.createCollaborativeList(name: 'Ny');
+
+      expect(service.activeList?.id, id);
+    });
+
+    test('is a shared list that arrives when nothing is open', () async {
+      await service.initialize();
+
+      fakeRepo.emitCollab([shared('s1')]);
+      await pumpEventQueue();
+
+      expect(service.activeList?.id, 's1');
+    });
+
     test('stays open while a new shared list has not reached the stream '
         'yet', () async {
       await service.initialize();

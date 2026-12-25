@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-25): tom vy efter första inköpslistan (BUT-2687)
+
+Se `tasks/but-2687-plan.md`.
+
 # Aktiv plan (2026-12-25): matbyten som följer allergimärkningen (BUT-2692)
 
 Se `tasks/but-2692-plan.md`.

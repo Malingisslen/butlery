@@ -57,6 +57,7 @@ class ShoppingListManagementModule {
       final savedList = await repository.create(newList);
 
       _addUnlessPresent(savedList);
+      await openListIfNoneOpen(savedList.id);
       notifyListeners();
 
       return savedList.id;
@@ -74,6 +75,20 @@ class ShoppingListManagementModule {
   /// a second row for it stood in the list picker (BUT-2643).
   void _addUnlessPresent(UnifiedShoppingList list) {
     if (!lists.any((l) => l.id == list.id)) lists.add(list);
+  }
+
+  /// With no list open the shopping tab shows its empty state and offers no way
+  /// to the lists that exist, so a list arriving then is opened (BUT-2687). A
+  /// list already open is left alone.
+  Future<void> openListIfNoneOpen(String listId) async {
+    if (getActiveListId() != null) return;
+    setActiveListId(listId);
+    try {
+      await saveActiveListId();
+    } catch (e) {
+      // The list itself is stored; an unsaved choice only costs the next start.
+      AppLogger.warning('Could not save the open list: $e');
+    }
   }
 
   /// Creates a collaborative list with only the owner seated. Nobody is put on
@@ -120,6 +135,7 @@ class ShoppingListManagementModule {
       final savedList = await repository.create(newList);
 
       _addUnlessPresent(savedList);
+      await openListIfNoneOpen(savedList.id);
       notifyListeners();
 
       AppLogger.success('Created collaborative list: ${savedList.name}');

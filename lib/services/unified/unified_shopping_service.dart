@@ -468,6 +468,9 @@ class UnifiedShoppingService
             !_lists.any((l) => l.id == openId)) {
           unawaited(_listManagement.openAnotherListIfOpen(openId));
         }
+        if (openId == null && collabLists.isNotEmpty) {
+          unawaited(_listManagement.openListIfNoneOpen(collabLists.first.id));
+        }
         notifyListeners();
       },
       onError: (Object e, StackTrace _) {
