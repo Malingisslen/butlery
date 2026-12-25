@@ -250,4 +250,12 @@ void main() {
     expect(unexplained('jasminris', 'jasminris', rice), isNull);
     expect(unexplained('gris', 'gris', pork), isNull);
   });
+
+  test('crisp chilli read as plain chilli is not the food, chilli oil is', () {
+    final chilli = food('chili');
+    final oil = food('chili-oil', aliases: ['krispig chili']);
+    expect(unexplained('krispig chili', 'chili', chilli), 'chili');
+    expect(unexplained('krispig chili', 'krispig chili', oil), isNull);
+    expect(unexplained('chili', 'chili', chilli), isNull);
+  });
 }
