@@ -36,6 +36,7 @@ class ButleryPage extends StatelessWidget {
     this.onInk = false,
     super.key,
   }) : backTo = null,
+       titleField = null,
        showTabBar = false,
        _pattern = ButleryTopBarPattern.rot;
 
@@ -48,6 +49,7 @@ class ButleryPage extends StatelessWidget {
   /// [bottomNavigationBar] takes the tab bar's place when given.
   const ButleryPage.undersida({
     required this.title,
+    this.titleField,
     required this.body,
     this.backTo,
     this.secondaryLine,
@@ -69,6 +71,9 @@ class ButleryPage extends StatelessWidget {
        _pattern = ButleryTopBarPattern.undersida;
 
   final String title;
+
+  /// See [ButleryTopBar.titleField].
+  final Widget? titleField;
 
   /// The page's content. It brings its own side margin
   /// ([ButleryPageBody.margin]) so a scrolling list keeps its scrollbar at
@@ -132,6 +137,7 @@ class ButleryPage extends StatelessWidget {
       ),
       ButleryTopBarPattern.undersida => ButleryTopBar.undersida(
         title: title,
+        titleField: titleField,
         backTo: backTo,
         secondaryLine: secondaryLine,
         secondaryLineIsLive: secondaryLineIsLive,

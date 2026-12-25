@@ -1129,6 +1129,19 @@
   "recipeCompareOpenInBrowser": "Öppna i webbläsaren",
   "recipeCompareShowDifferences": "Visa skillnader",
   "recipeCompareRereading": "Läser originalet …",
+  "webSearchTitle": "Sök recept på nätet",
+  "webSearchIntro": "Träffarna kommer från sökmotorn DuckDuckGo. När en sida har ett recept kan du hämta det.",
+  "webSearchFetch": "Hämta",
+  "webSearchLoading": "Söker …",
+  "webSearchFailed": "Sidan kunde inte visas. Kontrollera nätet och försök igen.",
+  "webSearchNotHere": "{site} går inte att visa här.",
+  "@webSearchNotHere": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
   "recipeCompareLoadingPage": "Hämtar originalet …",
   "recipeCompareLoadingText": "Hämtar den sparade texten …",
   "recipeComparePageGone": "Sidan går inte att visa just nu. Det här är texten som sparades när receptet importerades.",

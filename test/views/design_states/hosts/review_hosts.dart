@@ -8,6 +8,7 @@ import 'review_hosts_account.dart';
 import 'review_hosts_b.dart';
 import 'review_hosts_c.dart';
 import 'review_hosts_compare.dart';
+import 'review_hosts_web_search.dart';
 import 'review_hosts_admin.dart';
 import 'review_hosts_auth.dart';
 import 'review_hosts_import.dart';
@@ -29,6 +30,7 @@ final Map<String, StateHost> reviewHosts = {
   ...reviewMiscHosts,
   ...reviewRecipeHosts,
   ...reviewCompareHosts,
+  ...reviewWebSearchHosts,
   ...reviewSettingsHosts,
   ...reviewSocialHosts,
   ...reviewSocial2Hosts,

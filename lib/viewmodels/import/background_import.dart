@@ -67,8 +67,10 @@ class BackgroundImport extends ChangeNotifier {
   /// The link being fetched, or the one [outcome] came from.
   String get link => _link;
 
-  /// Imports what the view model holds.
-  Future<void> start() => _run((vm) => vm.startImport());
+  /// Imports what the view model holds. [pageHtml] is the link's page when the
+  /// user already has it open.
+  Future<void> start({String? pageHtml}) =>
+      _run((vm) => vm.startImport(pageHtml: pageHtml));
 
   /// Carries on after the AI question, which is asked in the box.
   Future<void> readWithAi() => _run((vm) => vm.readWithAi());

@@ -30,7 +30,7 @@ class GoldRecipe {
   final String? lastStepKey;
   final int? portions;
 
-  /// What the recipe makes when that is not servings ("20 bullar", FO-70).
+  /// What the recipe makes when that is not servings ("20 bullar", FO-74).
   final String? makes;
   final int? timeMinutes;
   final List<GoldIngredient> ingredients;
@@ -79,7 +79,7 @@ class Produced {
   final List<String> stepLines;
   final int? portions;
 
-  /// What the recipe makes when that is not servings ("20 bullar", FO-70).
+  /// What the recipe makes when that is not servings ("20 bullar", FO-74).
   final String? makes;
   final int? timeMinutes;
   final int llmCalls;

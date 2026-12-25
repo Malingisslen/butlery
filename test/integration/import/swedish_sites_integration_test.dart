@@ -356,7 +356,7 @@ void main() {
 
           // Assert - Metadata extracted via CSS. The fixture's yield is
           // "8 bitar", a count of pieces, which is what the
-          // recipe makes and not portions (FO-70).
+          // recipe makes and not portions (FO-74).
           expect(
             result.recipe!.portions,
             isNull,

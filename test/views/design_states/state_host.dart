@@ -15,6 +15,9 @@ class HostContext {
 
   /// Disposers for view models and controllers the host created.
   final List<void Function()> disposers = [];
+
+  /// How long the view's own clean-up runs after it is taken off the tree.
+  Duration closing = Duration.zero;
 }
 
 /// How to reach one row's state.

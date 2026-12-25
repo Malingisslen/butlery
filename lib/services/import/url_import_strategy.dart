@@ -180,7 +180,10 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       final domain = _extractDomain(url);
 
       // Fetch HTML — try simple HTTP first
-      final httpFetch = await _fetcher.fetchHtml(url);
+      final onScreen = options?[ImportStrategy.pageHtmlOption];
+      final httpFetch = onScreen is String
+          ? HtmlFetch.ok(onScreen)
+          : await _fetcher.fetchHtml(url);
       final httpHtml = httpFetch.html;
       AppLogger.debug(
         'UrlImportStrategy: HTTP fetch for $domain → ${httpHtml == null ? "null" : "${httpHtml.length} chars"}',

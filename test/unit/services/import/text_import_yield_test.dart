@@ -6,7 +6,7 @@ import 'package:butlery/services/import/text_import_strategy.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 
-/// FO-70: pasted text that says what the recipe makes keeps it as that, and
+/// FO-74: pasted text that says what the recipe makes keeps it as that, and
 /// the line is neither the title, a row nor a step.
 void main() {
   setUp(() async {

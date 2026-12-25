@@ -1,4 +1,5 @@
 import 'package:butlery/models/tagging/ingredient_data.dart';
+import 'package:butlery/services/tagging/config/package_check_ingredients.dart';
 import 'package:butlery/services/tagging/dried_fruit.dart';
 import 'package:butlery/services/tagging/unsaid_animal.dart';
 
@@ -91,12 +92,40 @@ abstract final class UnknownMake {
     r'taco spice)$',
   );
 
+  /// Mixes sold ready to use, where makers add flour, milk powder or yeast
+  /// extract (Malin 2026-12-24). Not curry, garam masala and the like, and not
+  /// whole spices for baking or pickling.
+  static const _readySeasoning = {
+    'steak-seasoning',
+    'cajun-seasoning',
+    'cajunskrydda',
+    'fajita-seasoning',
+    'fish-seasoning',
+    'bbq-rub',
+    'jerk-seasoning',
+    'kebab-spice',
+    'chicken-seasoning',
+    'pizza-seasoning',
+    'shawarma-spice',
+    'taco-seasoning',
+    'taco-spice',
+    'aromat-spice',
+  };
+
   /// Not the noodles or the oil for one.
   static final _anyWok = RegExp('^wok(?!nudl|olj)');
 
   static final _anyVegetables = RegExp(
     r'^(?:wok|inlagd |blandade |frysta )?(?:grönsaker|grönsaksblandning.*)$',
   );
+
+  static const _flourMilkSoy = {
+    'contains-gluten',
+    'dairy',
+    'contains-lactose',
+    'soy',
+  };
+  static const _meatballs = {..._flourMilkSoy, 'egg'};
 
   /// By registry id, what the usual recipe or many makers have in a food whose
   /// row does not say so.
@@ -119,6 +148,18 @@ abstract final class UnknownMake {
     'granola': {
       'dairy', 'contains-lactose', 'peanut', 'sesame', 'tree-nut', //
     },
+    'dressing': {'sesame'},
+    'chili-oil': {'peanut', 'sesame', 'soy'},
+    'chiu-chow-oil': {'peanut', 'sesame'},
+    'ganache': {'tree-nut', 'contains-gluten', 'soy'},
+    'chocolate-ganache': {'tree-nut'},
+    'ganachetryfflar': {'tree-nut', 'contains-gluten', 'soy'},
+    'beef-burger-patty': {'contains-gluten', 'soy'},
+    'swedish-meatballs': _meatballs,
+    'beef-meatballs': _meatballs,
+    'chicken-meatballs': _meatballs,
+    'margarine': _flourMilkSoy,
+    'light-margarine': _flourMilkSoy,
     'croutons': {'dairy', 'contains-lactose', 'soy', 'sesame'},
     'cake-base-sponge': {'dairy', 'contains-lactose', 'soy'},
     'pizza-dough-ready': {'dairy', 'contains-lactose', 'soy'},
@@ -177,8 +218,12 @@ abstract final class UnknownMake {
         'celery',
         'mustard',
       },
-      if (name == 'aromat') ...milk,
-      ...?someMakersAdd[id],
+      if (_readySeasoning.contains(id)) ..._flourMilkSoy,
+      ...?someMakersAdd[id]?.difference(
+        row.hasProperty(kPackageCheckedProperty)
+            ? kPackageCheckIngredients[id] ?? const {}
+            : const {},
+      ),
       if (id.contains('curry-paste')) ...{'crustacean', 'fish', 'soy'},
       if (isDressing) ...{
         'contains-gluten',

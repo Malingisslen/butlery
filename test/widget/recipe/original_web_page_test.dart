@@ -183,13 +183,214 @@ void main() {
         WebUri('https://annan.se/x'),
         false,
       );
-      page.params.onPageCommitVisible!(page.controller, null);
+      expect(hosts, isEmpty, reason: 'still on its way');
+      page.params.onPageCommitVisible!(
+        page.controller,
+        WebUri('https://annan.se/x'),
+      );
       await tester.pump();
       expect(find.byType(StateWidget), findsNothing);
       expect(hosts, ['annan.se']);
       page.answerWith(500);
       expect(failed, 0);
       await close(tester);
+    });
+  });
+
+  group('the page a caller follows', () {
+    const first = 'https://matbloggen.se/lax';
+    const second = 'https://matbloggen.se/dill';
+    late FakeWebViewPlatform browser;
+    late List<String> pages;
+    late List<(String, String)> read;
+    late List<String> refused;
+
+    setUp(() {
+      final before = InAppWebViewPlatform.instance;
+      InAppWebViewPlatform.instance = browser = FakeWebViewPlatform()
+        ..pages = ['<html/>'];
+      pages = [];
+      read = [];
+      refused = [];
+      addTearDown(() {
+        WebPageData.reset();
+        if (before != null) InAppWebViewPlatform.instance = before;
+      });
+    });
+
+    Widget web({Key? key, WebPageBack? back}) => createLocalizedTestApp(
+      child: OriginalWebPage(
+        key: key,
+        page: Uri.parse(first),
+        back: back,
+        onHost: (_) {},
+        onFailed: () {},
+        onPage: pages.add,
+        onRead: (url, html) => read.add((url, html)),
+        onRefused: refused.add,
+      ),
+    );
+
+    Future<FakePageView> open(WidgetTester tester, {WebPageBack? back}) async {
+      WebPageData.reset();
+      WebPageData.clearOverride = () async {};
+      await tester.pumpWidget(web(back: back));
+      await tester.pump();
+      return browser.shown.last..create();
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 10));
+    }
+
+    testWidgets('each new address is told once, and a #fragment is no new '
+        'page', (tester) async {
+      final page = await open(tester);
+      page
+        ..start(first)
+        ..visit(first)
+        ..visit('$first#kommentarer')
+        ..visit(second);
+      expect(pages, [first, second]);
+      await close(tester);
+    });
+
+    testWidgets('a page is read while it loads and again when it has', (
+      tester,
+    ) async {
+      final page = await open(tester);
+      page.start(first);
+      expect(read, isEmpty);
+      await tester.pump(const Duration(seconds: 1));
+      expect(read, [(first, '<html/>')]);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 4));
+      expect(read, hasLength(3));
+      page.stop();
+      await tester.pump();
+      expect(read, hasLength(4));
+      await close(tester);
+    });
+
+    testWidgets('markup still standing while the next page is on its way is '
+        'not handed on as that page', (tester) async {
+      final page = await open(tester);
+      page.start(second);
+      browser.pageAddress = first;
+      await tester.pump(const Duration(seconds: 1));
+      expect(browser.reads, 1);
+      expect(read, isEmpty);
+
+      browser.pageAddress = '$second#top';
+      page.stop();
+      await tester.pump();
+      expect(read, [(second, '<html/>')]);
+      await close(tester);
+    });
+
+    testWidgets('a page that answers with nothing is left at that', (
+      tester,
+    ) async {
+      browser.pages = [''];
+      final page = await open(tester);
+      page.start(first);
+      await tester.pump(const Duration(seconds: 1));
+      expect(read, isEmpty);
+      // The plugin's own reader would fetch the address past our checks.
+      expect(browser.htmlAsked, 0);
+      await close(tester);
+    });
+
+    testWidgets('markup is not handed on when another page is announced '
+        'during the read', (tester) async {
+      final page = await open(tester);
+      page.start(first);
+      browser.onReadHtml = () {
+        browser.onReadHtml = null;
+        page.visit(second);
+        browser.shownUrl = WebUri(first);
+      };
+      await tester.pump(const Duration(seconds: 1));
+      expect(browser.reads, 1);
+      expect(read, isEmpty);
+      await close(tester);
+    });
+
+    testWidgets('a refused link on a shown page tells its site and the page '
+        'stays', (tester) async {
+      final page = await open(tester);
+      page.commit();
+      await tester.pump();
+      expect(
+        await page.navigate('https://www.youtube.com/watch?v=x'),
+        NavigationActionPolicy.CANCEL,
+      );
+      expect(
+        await page.navigate(
+          'https://www.instagram.com/embed',
+          mainFrame: false,
+        ),
+        NavigationActionPolicy.ALLOW,
+      );
+      expect(
+        await page.navigate('market://details?id=se.annan.app'),
+        NavigationActionPolicy.CANCEL,
+      );
+      expect(refused, ['www.youtube.com']);
+      expect(find.byType(InAppWebView), findsOneWidget);
+      await close(tester);
+    });
+
+    testWidgets('an http link can be followed again after back, but a page '
+        'that sends itself there is stopped', (tester) async {
+      final back = WebPageBack();
+      final page = await open(tester, back: back);
+      page.commit();
+      const link = 'http://matbloggen.se/lax';
+      await page.navigate(link);
+      expect(refused, isEmpty);
+      browser.history = 1;
+      await back();
+      await page.navigate(link);
+      expect(refused, isEmpty);
+      expect(browser.loaded, [first, first]);
+
+      await page.navigate(link);
+      expect(refused, ['matbloggen.se']);
+      await close(tester);
+    });
+
+    testWidgets('back steps in the page, and says so when there is nothing '
+        'earlier', (tester) async {
+      final back = WebPageBack();
+      expect(await back(), isFalse);
+      await open(tester, back: back);
+      browser.history = 1;
+      expect(await back(), isTrue);
+      expect(browser.stepsBack, 1);
+      expect(await back(), isFalse);
+      expect(browser.stepsBack, 1);
+      await close(tester);
+    });
+
+    testWidgets('back still works when a new browser replaces the old one', (
+      tester,
+    ) async {
+      final back = WebPageBack();
+      WebPageData.reset();
+      WebPageData.clearOverride = () async {};
+      await tester.pumpWidget(web(key: const ValueKey(1), back: back));
+      await tester.pump();
+      browser.shown.last.create();
+      await tester.pumpWidget(web(key: const ValueKey(2), back: back));
+      await tester.pump();
+      browser.shown.last.create();
+      browser.history = 1;
+      expect(await back(), isTrue);
+      expect(browser.stepsBack, 1);
+      await close(tester);
+      expect(await back(), isFalse);
     });
   });
 }

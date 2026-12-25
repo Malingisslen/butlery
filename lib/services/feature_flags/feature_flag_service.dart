@@ -90,6 +90,10 @@ class FeatureFlagService {
     // The same for an Instagram post, in the test group on the same terms.
     'enable_instagram_caption': true,
 
+    // "Sök recept på nätet" in the import box (BUT-2484 del 8). Off, the row is
+    // gone, for when the search engine stops answering inside the app.
+    'enable_recipe_web_search': true,
+
     // Splits a caption without line breaks into rows in the app (BUT-2609).
     // Off, every such caption goes to the AI.
     'enable_own_text_split': true,
@@ -537,6 +541,7 @@ abstract final class FeatureFlags {
   static const enableTikTokCaption = 'enable_tiktok_caption';
   static const enableInstagramCaption = 'enable_instagram_caption';
   static const enableOwnTextSplit = 'enable_own_text_split';
+  static const enableRecipeWebSearch = 'enable_recipe_web_search';
   // Free on-device OCR tier 0 — ON in prod. It LOST its own measured gate and
   // ships anyway on Malin's 2026-08-03 call; read the defaults map above and
   // ACCEPTED_DEVIATIONS.md before changing it.
