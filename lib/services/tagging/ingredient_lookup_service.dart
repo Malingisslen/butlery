@@ -537,9 +537,21 @@ class IngredientLookupService extends BaseService {
     final seen = <String>{};
     final normalized = <String>[];
     final enrichedKnown = _registry()?.allIngredients;
+    // A split name no food is found under stays apart, so that the row keeps
+    // what its words contain: "pasta skålor" is still pasta (BUT-2692).
+    final joins = {
+      for (final name in {
+        for (final raw in rawIngredients)
+          ...IngredientLineParts.splitNames(
+            raw,
+            additionalKnown: enrichedKnown,
+          ),
+      })
+        if (await _findIngredient(name, userId: userId) != null) name,
+    };
     final reads = [
       for (final raw in rawIngredients)
-        readIngredientLine(raw, additionalKnown: enrichedKnown),
+        readIngredientLine(raw, additionalKnown: enrichedKnown, joins: joins),
     ];
     for (final read in reads) {
       for (final part in read.names) {

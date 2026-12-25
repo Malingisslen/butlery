@@ -20,13 +20,14 @@ abstract final class UnsaidAnimal {
       if (row.hasProperty(property)) row.swedish,
   ];
 
-  static final _cut = RegExp(
-    '^(?:bog(?:en)?|stek(?:en|ar)?|färs(?:en)?|kött(?:et)?|kotlett(?:en|er)?|'
-    '(?:gryt|kött|bog|nack)bit(?:ar(?:na)?)?|nacke|revben|skenben|bräss|fötter|hash|'
-    '(?:cutlet|chop|shank|rib|tenderloin|breast|shoulder|kidney)s?|liver|schnitzel|schnitzlar|lägg|lever|hjärta|'
-    'bringan?|(?:ytter|inner)?fil[eé](?:er)?|medaljong(?:er)?|innanlår|tomahawk|tunga|njur(?:e|ar)|'
-    r'märgben)$',
-  );
+  static const _cuts =
+      '(?:bog(?:en)?|stek(?:en|ar)?|färs(?:en)?|kött(?:et)?|kotlett(?:en|er)?|'
+      '(?:gryt|kött|bog|nack)bit(?:ar(?:na)?)?|nacke|revben|skenben|bräss|fötter|hash|'
+      '(?:cutlet|chop|shank|rib|tenderloin|breast|shoulder|kidney)s?|liver|schnitzel|schnitzlar|lägg|lever|hjärta|'
+      'bringan?|(?:ytter|inner)?fil[eé](?:er)?|medaljong(?:er)?|innanlår|tomahawk|tunga|njur(?:e|ar)|'
+      r'märgben)';
+
+  static final _cut = RegExp('^$_cuts\$');
 
   /// "Kyckling filé", "ox stek": the animal, written apart from the cut.
   static final _animal = RegExp(
@@ -61,13 +62,21 @@ abstract final class UnsaidAnimal {
     r'\s(?:med|i|på|och|samt|eller|till|with|in|and|or|on)\s|[+&/]',
   );
 
+  /// What the row says it is not: "hamburgare utan nöt" may still be pork. A
+  /// cut after it is the food itself: "utan ben nacke".
+  static final _denied = RegExp(
+    '(?<![a-zåäöéü])(?:utan|ej|inte|without|not)(?![a-zåäöéü])'
+    '(?:(?!(?<![a-zåäöéü])$_cuts(?![a-zåäöéü]))[^,;()])*',
+  );
+
   /// [hit], marked when [written] names meat and no animal, or a cut and no
   /// animal before it. An animal after it stays unsaid, since the registry was
   /// asked for the cut: "bog av gris" is read as lamb.
   static IngredientData mark(String written, IngredientData hit) {
     if (!hit.properties.contains('meat')) return hit;
     final sides = [
-      for (final side in written.toLowerCase().split(_link))
+      for (final side
+          in written.toLowerCase().replaceAll(_denied, ' ').split(_link))
         [for (final m in _word.allMatches(side)) m[0]!],
     ];
     final unsaid = _saysWhich.any(hit.properties.contains)

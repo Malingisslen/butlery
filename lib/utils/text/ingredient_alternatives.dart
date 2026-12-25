@@ -278,7 +278,8 @@ abstract final class IngredientAlternatives {
     'färskpressad', 'benfri', 'benfria', 'grovmalen', 'finmalen', 'nymald',
     'svag', 'ljummet', 'mjölig', 'neutral', 'neutrala', 'mosad', 'pressad',
     'mald', 'siktat', 'siktad', 'siktade', 'klippt', 'klippta', 'färskriven',
-    'färskrivet', 'färskrivna', 'färskpressat', 'magert',
+    'färskrivet', 'färskrivna', 'färskpressat', 'magert', 'okokt', 'okokta',
+    'jungfru', 'portionsbit', 'portionsbitar',
   };
 
   // Words for an amount or a choice that the parser leaves in a name.
