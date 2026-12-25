@@ -32,6 +32,15 @@ const _plainCategories = [
   LexiconCategory.dietaryStems,
 ];
 
+/// Phrases that say how strongly, how many or how the week should be and never
+/// no to a food. "Minst" and "max" count only with their number: "minst fisk"
+/// asks for as little fish as possible.
+final _plainPhrases = RegExp(
+  '(?<![a-zåäö0-9])(?:gärna|garna|helst|varav|storsparvecka|säkra\\s+kort'
+  r'|minst(?=\s+(?:\d|(?:en|ett|två|tre|fyra|fem|sex|sju)(?![a-zåäö])))'
+  r'|max\s+\d+\s*(?:minuter|min))(?![a-zåäö0-9])',
+);
+
 final _onlyPlainCharacters = RegExp(r'^[a-zåäö0-9\s,.]*$');
 final _wordSplit = RegExp(r'[\s,.]+');
 final _digits = RegExp(r'^[1-9]\d*$');
@@ -48,7 +57,7 @@ bool _isPlainWord(String word, Lexicon lexicon) =>
 /// Whether [prompt] holds one fish word and otherwise only plain words,
 /// commas and full stops.
 bool _isPlainFishWish(String prompt, Lexicon lexicon) {
-  final typed = prompt.toLowerCase();
+  final typed = prompt.toLowerCase().replaceAll(_plainPhrases, ' ');
   if (!_onlyPlainCharacters.hasMatch(typed)) return false;
   var fish = 0;
   for (final word in typed.split(_wordSplit)) {
@@ -73,6 +82,15 @@ bool _keepsAnythingOut(ParsedMenuRequest r) =>
     r.trace.allergyDoubts.isNotEmpty ||
     _demands(r).any((c) => c.allergenFree.isNotEmpty);
 
+/// The first reading asks about any food beside "varav", which it does not know
+/// as a harmless word. In a wish of plain words alone ([_isPlainFishWish])
+/// there is no refusal for that question to be about.
+bool _doubtsOnlyVarav(String prompt, ParsedMenuRequest strict) =>
+    prompt.toLowerCase().contains('varav') &&
+    strict.globalAllergenAvoid.isEmpty &&
+    strict.globalExcludedTags.isEmpty &&
+    _demands(strict).every((c) => c.allergenFree.isEmpty);
+
 /// Whether [strict], the wish read with fish as no dish, left a fish word
 /// unread in a plain wish that keeps nothing out, so it may be read again
 /// with fish as a dish.
@@ -82,7 +100,9 @@ bool mayWishForFish(String prompt, ParsedMenuRequest strict, Lexicon lexicon) {
       for (final m in _wordsRe.allMatches(entry)) m.group(0)!,
   ];
   if (!unread.any(_fishWords.contains)) return false;
-  if (_keepsAnythingOut(strict)) return false;
+  if (_keepsAnythingOut(strict) && !_doubtsOnlyVarav(prompt, strict)) {
+    return false;
+  }
   return _isPlainFishWish(prompt, lexicon);
 }
 
