@@ -196,3 +196,15 @@ class HealthChecker {
     }
   }
 }
+
+/// Whether every entry of a DI module's service map is there and, where it can
+/// say, healthy. Stops at the first that is not.
+Future<bool> areServicesHealthy(Map<String, dynamic> services) async {
+  for (final service in services.values) {
+    if (service is HealthCheckable && !await service.healthCheck()) {
+      return false;
+    }
+    if (service == null) return false;
+  }
+  return true;
+}

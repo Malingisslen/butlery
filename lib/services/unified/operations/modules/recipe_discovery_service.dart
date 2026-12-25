@@ -105,8 +105,6 @@ class RecipeDiscoveryService extends BaseService {
 
   Future<List<Recipe>> getSharedWithMe({
     int limit = 50,
-    List<String>? categoryFilter,
-    String? searchQuery,
   }) async {
     try {
       AppLogger.info('🔍 Getting recipes shared with current user');
@@ -134,33 +132,6 @@ class RecipeDiscoveryService extends BaseService {
         return true;
       }).toList();
 
-      // Apply category filter if provided
-      if (categoryFilter != null && categoryFilter.isNotEmpty) {
-        sharedRecipes = sharedRecipes.where((recipe) {
-          final recipeCategoryIds = recipe.socialData?.categoryIds ?? [];
-          return categoryFilter.any(
-            (categoryId) => recipeCategoryIds.contains(categoryId),
-          );
-        }).toList();
-      }
-
-      // Apply search query if provided
-      if (searchQuery != null && searchQuery.trim().isNotEmpty) {
-        final query = searchQuery.toLowerCase().trim();
-        sharedRecipes = sharedRecipes.where((recipe) {
-          return recipe.title.toLowerCase().contains(query) ||
-              recipe.description.toLowerCase().contains(query) ||
-              (recipe.personalTagIds?.any(
-                    (tag) => tag.toLowerCase().contains(query),
-                  ) ??
-                  false) ||
-              (recipe.socialData?.ownerDisplayName?.toLowerCase().contains(
-                    query,
-                  ) ??
-                  false);
-        }).toList();
-      }
-
       // Sort by when user was added (most recent first)
       // Since we don't track when members were added, sort by creation date
       sharedRecipes.sort((a, b) => (b.createdAt).compareTo(a.createdAt));
@@ -183,8 +154,6 @@ class RecipeDiscoveryService extends BaseService {
   Future<List<Recipe>> getSharedByMe({
     int limit = 50,
     bool includeEmpty = false,
-    List<String>? categoryFilter,
-    String? searchQuery,
   }) async {
     try {
       AppLogger.info('🔍 Getting recipes shared by current user');
@@ -211,29 +180,6 @@ class RecipeDiscoveryService extends BaseService {
 
         return true;
       }).toList();
-
-      // Apply category filter if provided
-      if (categoryFilter != null && categoryFilter.isNotEmpty) {
-        sharedRecipes = sharedRecipes.where((recipe) {
-          final recipeCategoryIds = recipe.socialData?.categoryIds ?? [];
-          return categoryFilter.any(
-            (categoryId) => recipeCategoryIds.contains(categoryId),
-          );
-        }).toList();
-      }
-
-      // Apply search query if provided
-      if (searchQuery != null && searchQuery.trim().isNotEmpty) {
-        final query = searchQuery.toLowerCase().trim();
-        sharedRecipes = sharedRecipes.where((recipe) {
-          return recipe.title.toLowerCase().contains(query) ||
-              recipe.description.toLowerCase().contains(query) ||
-              (recipe.personalTagIds?.any(
-                    (tag) => tag.toLowerCase().contains(query),
-                  ) ??
-                  false);
-        }).toList();
-      }
 
       // Sort by last edited (most recent first)
       sharedRecipes.sort((a, b) {

@@ -233,16 +233,7 @@ class PantryModule implements DIModule {
         services['PantryService'] = container<PantryService>();
       }
 
-      for (final entry in services.entries) {
-        final service = entry.value;
-        if (service is HealthCheckable) {
-          final isHealthy = await service.healthCheck();
-          if (!isHealthy) return false;
-        }
-        if (service == null) return false;
-      }
-
-      return true;
+      return await areServicesHealthy(services);
     } catch (e) {
       return false;
     }
