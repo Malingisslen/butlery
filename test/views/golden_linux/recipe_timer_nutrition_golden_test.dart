@@ -1,6 +1,6 @@
-/// Step timers and the thin nutrition line on the recipe page, 360 dp wide,
+/// Step timers and the calories on the recipe page, 360 dp wide,
 /// light and dark: the chip as a running, a paused and a finished timer, the
-/// small clock in the corner, and the one-line nutrition strip.
+/// small clock in the corner, and the calories.
 ///
 /// Made and compared on Linux only (linux_golden_helper.dart).
 library;
@@ -100,13 +100,12 @@ NutritionSummary _summary({int? portions = 4}) => NutritionSummary(
   ],
 );
 
-UserProfile _profile({required bool strip}) => UserProfile(
+UserProfile _profile() => UserProfile(
   uid: 'u1',
   displayName: 'Test',
   email: 't@example.com',
   joinedAt: DateTime(2024, 1, 1),
   lastActiveAt: DateTime(2024, 1, 1),
-  showNutritionStrip: strip,
 );
 
 const _chipsBoundary = ValueKey('recipe-timer-chips-boundary');
@@ -253,7 +252,7 @@ void main() {
       skip: !(linuxGoldensCompareHere || goldenSmokeRun),
     );
 
-    group('nutrition strip ($modeName)', () {
+    group('calories ($modeName)', () {
       late _MockNutritionService nutrition;
       late _MockUserService userService;
 
@@ -265,7 +264,7 @@ void main() {
         when(() => userService.addListener(any())).thenReturn(null);
         when(() => userService.removeListener(any())).thenReturn(null);
         when(() => userService.currentUserProfile).thenReturn(
-          _profile(strip: true),
+          _profile(),
         );
         when(() => nutrition.table()).thenAnswer((_) async => _table());
         when(() => nutrition.summarize(any())).thenAnswer(
@@ -306,8 +305,7 @@ void main() {
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: RecipeNutritionSection(
-                              factRow: (link) =>
-                                  link ?? const SizedBox.shrink(),
+                              factRow: (fact) => fact,
                               recipe: _recipe(),
                               portions: 2,
                             ),
@@ -321,7 +319,7 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.byKey(const ValueKey('nutrition-strip')), findsOneWidget);
+          expect(find.byKey(const ValueKey('nutrition-fact')), findsOneWidget);
 
           if (linuxGoldensCompareHere) {
             await expectScreenGolden(

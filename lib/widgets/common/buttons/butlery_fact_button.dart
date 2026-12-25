@@ -30,6 +30,7 @@ class ButleryFactButton extends StatelessWidget {
     this.icon,
     this.tone = ButleryFactButtonTone.neutral,
     this.style = ButleryFactButtonStyle.pill,
+    this.done = false,
     super.key,
   });
 
@@ -44,14 +45,19 @@ class ButleryFactButton extends StatelessWidget {
   final ButleryFactButtonTone tone;
   final ButleryFactButtonStyle style;
 
+  /// A fact already settled: with a null [onPressed] it keeps its colours
+  /// instead of looking switched off.
+  final bool done;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final modeColors = context.modeColors;
     final enabled = onPressed != null;
+    final lit = enabled || done;
     final isPill = style == ButleryFactButtonStyle.pill;
     final opens = style == ButleryFactButtonStyle.open;
-    final glyphColor = !enabled
+    final glyphColor = !lit
         ? cs.onSurfaceVariant
         : switch (tone) {
             ButleryFactButtonTone.neutral => cs.onSurface,
@@ -73,7 +79,7 @@ class ButleryFactButton extends StatelessWidget {
                         ? AppTextStyles.bodyBold
                         : AppTextStyles.bodySmall)
                     .copyWith(
-                      color: !enabled
+                      color: !lit
                           ? cs.onSurfaceVariant
                           : opens
                           ? modeColors.textLink
@@ -82,7 +88,6 @@ class ButleryFactButton extends StatelessWidget {
                           ? TextDecoration.underline
                           : null,
                     ),
-            overflow: TextOverflow.ellipsis,
           ),
         ),
         if (opens) ...[
@@ -106,7 +111,7 @@ class ButleryFactButton extends StatelessWidget {
         : row;
     // The label and the visible words are concatenated by a screen reader, so
     // a label that is the visible text must not be read twice.
-    final content = semanticLabel == label
+    final content = semanticLabel.toLowerCase().contains(label.toLowerCase())
         ? ExcludeSemantics(child: pill)
         : pill;
     if (!enabled) return Semantics(label: semanticLabel, child: content);
@@ -136,7 +141,9 @@ class ButleryFactLine extends StatelessWidget {
       style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
     );
     return Wrap(
-      spacing: AppDimensions.space8,
+      spacing: AppDimensions.space4,
+      // A wrapped line keeps room between the two rows of touch targets.
+      runSpacing: AppDimensions.space16,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (var i = 0; i < children.length; i++) ...[

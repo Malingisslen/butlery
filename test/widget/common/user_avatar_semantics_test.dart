@@ -172,39 +172,24 @@ void main() {
   });
 
   group('TagStatusBadge', () {
-    testWidgets('the info action names the action, not the status again', (
+    testWidgets('says its status once, in words the colour stands for', (
       tester,
     ) async {
-      var infoTaps = 0;
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         createLocalizedTestApp(
-          child: TagStatusBadge(
-            tone: TagStatusTone.success,
+          child: const TagStatusBadge(
+            tone: TagStatusTone.danger,
             icon: ButleryIcons.info,
-            semanticLabel: 'Fri från gluten',
-            label: 'Fri från gluten',
-            onInfoTap: () => infoTaps++,
+            semanticLabel: 'Innehåller gluten',
+            label: 'Gluten',
           ),
         ),
       );
 
-      final node = find.bySemanticsLabel(RegExp('Fri från gluten'));
-      expect(
-        announcedLines(tester, node).where((l) => l.contains('gluten')),
-        hasLength(1),
-      );
+      final node = find.bySemanticsLabel('Innehåller gluten');
+      expect(node, findsOneWidget);
       expectNothingAnnouncedTwice(tester, node);
-
-      final info = find.bySemanticsLabel(RegExp('Mer information'));
-      expect(announcedLines(tester, info), contains('Mer information'));
-      expectActivatable(tester, info);
-      tester.semantics.tap(
-        find.semantics.byPredicate(
-          (n) => n.label.contains('Mer information'),
-        ),
-      );
-      expect(infoTaps, 1);
       handle.dispose();
     });
   });

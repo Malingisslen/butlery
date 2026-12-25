@@ -1,10 +1,9 @@
 /// Spår B 3c: how far the recipe page's allergen information can be trusted
 /// (a degraded tagger, outdated tags, unverified ingredient data) is said in
-/// the "Om receptet" sheet. The head of the page carries the red
-/// "Innehåller" line (Malin 2026-12-11), the neutral "Ej kontrollerat" line
-/// when a tracked allergen's verdict is not known, and a short note in the
-/// first of them (Malin 2026-12-22); the sheet always carries the full
-/// disclaimer (Malin 2026-12-20).
+/// the "Om receptet" sheet. The head of the page carries a tag for each
+/// contained or unchecked allergen (Malin 2026-12-24) and a short note under
+/// them (Malin 2026-12-22); the sheet always carries the full disclaimer
+/// (Malin 2026-12-20).
 library;
 
 import 'package:flutter/material.dart';
@@ -14,7 +13,6 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/widgets/common/feedback/inline_warning.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 
 import 'recipe_about_harness.dart';
@@ -30,7 +28,7 @@ void main() {
       await pumpAbout(tester, aboutRecipe(tagResult: allFree));
 
       expect(rowTexts, findsNothing);
-      // With no red line the page shows no disclaimer; the sheet does.
+      // With no tag the page shows no disclaimer; the sheet does.
       expect(disclaimer, findsNothing);
 
       await openAbout(tester);
@@ -63,18 +61,21 @@ void main() {
         'the page names the unchecked allergens', (tester) async {
       await pumpAbout(tester, aboutRecipe(), degraded: true);
 
-      expect(find.text(uncheckedText('gluten, mjölk')), findsOne);
+      expect(headTags(tester), [
+        'Gluten ej kontrollerat',
+        'Mjölk ej kontrollerat',
+      ]);
       expect(find.text(sv.taggingDegradedWarning), findsNothing);
       expect(disclaimerOnPage, findsNothing);
 
-      await openFromUnchecked(tester);
+      await openFromHead(tester);
       expect(inAbout(find.text(sv.taggingDegradedWarning)), findsOne);
-      expect(inAbout(find.byType(AllergenUncheckedMark)), findsOne);
+      expect(uncheckedInAbout, findsOne);
       expect(disclaimerInAbout, findsOne);
       expect(disclaimerOnPage, findsNothing);
     });
 
-    testWidgets('a degraded tagger with a contained allergen: the red line at '
+    testWidgets('a degraded tagger with a contained allergen: the tag at '
         'the head opens the sheet that says it', (tester) async {
       await pumpAbout(
         tester,
@@ -87,7 +88,7 @@ void main() {
         degraded: true,
       );
 
-      expect(rowTexts, findsNWidgets(2));
+      expect(headTags(tester), ['Gluten']);
       expect(find.text(sv.taggingDegradedWarning), findsNothing);
 
       await openFromHead(tester);
@@ -119,8 +120,8 @@ void main() {
       expect(inAbout(find.text(sv.ingredientDataUnverified)), findsOne);
     });
 
-    testWidgets('outdated tags whose allergens all read CONTAINS: the red '
-        'line at the head, the outdated line in the sheet', (tester) async {
+    testWidgets('outdated tags whose allergens all read CONTAINS: the tags '
+        'at the head, the outdated line in the sheet', (tester) async {
       await pumpAbout(
         tester,
         aboutRecipe(
@@ -131,14 +132,14 @@ void main() {
         ),
       );
 
-      expect(rowTexts, findsNWidgets(2));
+      expect(headTags(tester), ['Gluten', 'Mjölk']);
       expect(find.text(sv.tagResultOutdated), findsNothing);
 
       await openAbout(tester);
       expect(inAbout(find.text(sv.tagResultOutdated)), findsOne);
     });
 
-    testWidgets('outdated tags with a stale FREE: the neutral line at the '
+    testWidgets('outdated tags with a stale FREE: the tags at the '
         'head; the sheet says both unchecked and outdated', (tester) async {
       await pumpAbout(
         tester,
@@ -150,12 +151,14 @@ void main() {
         ),
       );
 
-      expect(find.byKey(containsRowKey), findsNothing);
-      expect(find.text(uncheckedText('gluten, mjölk')), findsOne);
+      expect(headTags(tester), [
+        'Gluten ej kontrollerat',
+        'Mjölk ej kontrollerat',
+      ]);
       expect(find.text(sv.tagResultOutdated), findsNothing);
 
-      await openFromUnchecked(tester);
-      expect(inAbout(find.byType(AllergenUncheckedMark)), findsOne);
+      await openFromHead(tester);
+      expect(uncheckedInAbout, findsOne);
       expect(inAbout(find.text(sv.tagResultOutdated)), findsOne);
     });
 
@@ -225,8 +228,7 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.byKey(containsRowKey), findsOne);
-      expect(find.text(uncheckedText('mjölk')), findsOne);
+      expect(headTags(tester), ['Gluten', 'Mjölk ej kontrollerat']);
 
       await openFromHead(tester);
 
@@ -237,7 +239,7 @@ void main() {
       ]) {
         expect(inAbout(find.text(text)), findsOne, reason: text);
       }
-      expect(inAbout(find.byType(AllergenUncheckedMark)), findsOne);
+      expect(uncheckedInAbout, findsOne);
     });
   });
 }

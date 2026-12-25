@@ -45,10 +45,13 @@ const _allowed = {
   'lib/services/tagging/phases/tag_phase3_complex.dart',
   'lib/services/tagging/title_keyword_rules.dart',
   'lib/services/tagging/missing_part_guard.dart',
-  // The override editor and the line that shows "the app said X, you said Y".
-  'lib/widgets/tagging/tag_editor_dialog.dart',
-  'lib/widgets/tagging/tag_editor_allergen_section.dart',
-  'lib/widgets/tagging/tag_result_display.dart',
+  // The override editor, and where its result is stored; the statuses it shows
+  // come from the verdict.
+  'lib/services/tagging/tag_override_draft.dart',
+  'lib/views/recipe_detail/recipe_tag_editing.dart',
+  // Only lists WHICH keys have a row; each status is handed in from the
+  // verdict.
+  'lib/widgets/tagging/tag_result_display/status_rows.dart',
   // Drops the corrections that no longer hold when an import replaces the
   // ingredients; the sheet shows no allergen or diet (BUT-2552).
   'lib/widgets/recipe/duplicate_merge_sheet.dart',

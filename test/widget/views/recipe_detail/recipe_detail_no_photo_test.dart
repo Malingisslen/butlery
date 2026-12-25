@@ -35,7 +35,8 @@ import 'package:butlery/widgets/recipe/recipe_about_sheet.dart';
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_hero_buttons.dart';
 import 'package:butlery/widgets/recipe/recipe_hero_header.dart';
-import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
+import 'package:butlery/widgets/tagging/tag_result_display/status_rows.dart';
+import 'package:butlery/widgets/tagging/tag_status_badge.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -406,19 +407,19 @@ void main() {
     ) async {
       expect(untagged.tagResult, isNull);
       await pump(tester, untagged);
-      // The head of the page names the tracked allergens nobody has checked
+      // The head of the page names each tracked allergen nobody has checked
       // (Malin's standing rule, restated 2026-12-21); nothing is contained.
-      expect(find.byType(RecipeAllergenRow), findsOneWidget);
-      expect(find.byKey(RecipeAllergenRow.containsKey), findsNothing);
-      expect(
+      final tags = tester.widgetList<TagStatusBadge>(
         find.descendant(
-          of: find.byKey(RecipeAllergenRow.uncheckedKey),
-          matching: find.text(
-            sv.recipeAllergenRowUnchecked('gluten, mjölk, nötter, jordnötter'),
-          ),
+          of: find.byType(RecipeAllergenRow),
+          matching: find.byType(TagStatusBadge),
         ),
-        findsOneWidget,
       );
+      expect(tags.map((t) => t.label), [
+        for (final name in ['Gluten', 'Mjölk', 'Nötter', 'Jordnötter'])
+          sv.allergenTagUnchecked(name),
+      ]);
+      expect(tags.map((t) => t.tone).toSet(), {TagStatusTone.neutral});
       // The sheet the Om receptet row opens says it too.
       await Scrollable.ensureVisible(
         tester.element(find.text(sv.recipeAboutTitle)),
@@ -431,7 +432,7 @@ void main() {
 
       final mark = find.descendant(
         of: find.byType(RecipeAboutSheet),
-        matching: find.byType(AllergenUncheckedMark),
+        matching: find.byKey(StatusRows.uncheckedKey),
       );
       expect(mark, findsOneWidget);
       expect(find.text(sv.allergenUncheckedDetail), findsOneWidget);

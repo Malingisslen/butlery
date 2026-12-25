@@ -92,10 +92,6 @@ class UserProfile with JsonSerializableMixin {
   /// the user chose otherwise. Only counts while [useHouseholdAllergens] is on.
   final bool useMealAllergenScope;
 
-  /// BUT-643: show the kcal / protein / carbs / fat strip under a recipe's
-  /// title. Defaults FALSE; private, so it lives only in the settings sub-doc.
-  final bool showNutritionStrip;
-
   /// How large a standard serving the nutrition values assume for a recipe
   /// line without a weight (Malin 2026-12-20). Private, settings sub-doc only.
   final PortionSize portionSize;
@@ -225,7 +221,6 @@ class UserProfile with JsonSerializableMixin {
     this.autoAddBoughtToPantry = false,
     this.useHouseholdAllergens = true,
     this.useMealAllergenScope = false,
-    this.showNutritionStrip = false,
     this.portionSize = PortionSize.normal,
     this.newRecipesShowOnProfile = false,
     this.pantryAutoAddPrompted = false,
@@ -303,7 +298,6 @@ class UserProfile with JsonSerializableMixin {
     bool? autoAddBoughtToPantry,
     bool? useHouseholdAllergens,
     bool? useMealAllergenScope,
-    bool? showNutritionStrip,
     PortionSize? portionSize,
     bool? newRecipesShowOnProfile,
     bool? pantryAutoAddPrompted,
@@ -358,7 +352,6 @@ class UserProfile with JsonSerializableMixin {
       useHouseholdAllergens:
           useHouseholdAllergens ?? this.useHouseholdAllergens,
       useMealAllergenScope: useMealAllergenScope ?? this.useMealAllergenScope,
-      showNutritionStrip: showNutritionStrip ?? this.showNutritionStrip,
       portionSize: portionSize ?? this.portionSize,
       newRecipesShowOnProfile:
           newRecipesShowOnProfile ?? this.newRecipesShowOnProfile,
@@ -549,7 +542,6 @@ class UserProfile with JsonSerializableMixin {
       'autoAddBoughtToPantry': autoAddBoughtToPantry,
       'useHouseholdAllergens': useHouseholdAllergens,
       'useMealAllergenScope': useMealAllergenScope,
-      'showNutritionStrip': showNutritionStrip,
       'portionSize': portionSize.storageValue,
       'pantryAutoAddPrompted': pantryAutoAddPrompted,
       // BUT-1322: portion-scaling default — private preference, so it lives
@@ -583,7 +575,6 @@ class UserProfile with JsonSerializableMixin {
       'autoAddBoughtToPantry': autoAddBoughtToPantry,
       'useHouseholdAllergens': useHouseholdAllergens,
       'useMealAllergenScope': useMealAllergenScope,
-      'showNutritionStrip': showNutritionStrip,
       'portionSize': portionSize.storageValue,
       'newRecipesShowOnProfile': newRecipesShowOnProfile,
       'pantryAutoAddPrompted': pantryAutoAddPrompted,
@@ -681,10 +672,6 @@ class UserProfile with JsonSerializableMixin {
       useMealAllergenScope: utils.SerializationUtils.safeBool(
         data,
         'useMealAllergenScope',
-      ),
-      showNutritionStrip: utils.SerializationUtils.safeBool(
-        data,
-        'showNutritionStrip',
       ),
       portionSize: PortionSize.parse(data['portionSize']),
       newRecipesShowOnProfile: utils.SerializationUtils.safeBool(
@@ -807,10 +794,6 @@ class UserProfile with JsonSerializableMixin {
       useMealAllergenScope: utils.SerializationUtils.safeBool(
         json,
         'useMealAllergenScope',
-      ),
-      showNutritionStrip: utils.SerializationUtils.safeBool(
-        json,
-        'showNutritionStrip',
       ),
       portionSize: PortionSize.parse(json['portionSize']),
       newRecipesShowOnProfile: utils.SerializationUtils.safeBool(

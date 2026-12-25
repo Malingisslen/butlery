@@ -1,7 +1,6 @@
 // BUT-643: widget gate for the recipe detail's nutrition entry points.
 //
-// Proves: the strip is hidden until the user's setting is on while the
-// "Näringsvärden" button is always there; the strip reflows at 1.4x text on a
+// Proves: a recipe with figures shows them, without a setting; the calories reflow at 1.4x text on a
 // 320 dp screen; the sheet shows per-portion values and switches to the whole
 // recipe; an ingredient that could not be counted says why and offers
 // "Välj livsmedel för <namn>"; and picking a food saves it under the line's
@@ -26,6 +25,7 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/core/di/service_roles_registration.dart';
 import 'package:butlery/viewmodels/nutrition_viewmodel.dart';
+import 'package:butlery/views/recipe_detail/nutrition/nutrition_sheet.dart';
 import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -120,14 +120,16 @@ NutritionSummary _summary({int? portions = 4}) => NutritionSummary(
   ],
 );
 
-UserProfile _profile({required bool strip}) => UserProfile(
+UserProfile _profile() => UserProfile(
   uid: 'u1',
   displayName: 'Test',
   email: 't@example.com',
   joinedAt: DateTime(2024, 1, 1),
   lastActiveAt: DateTime(2024, 1, 1),
-  showNutritionStrip: strip,
 );
+
+Finder _inSheet(String text) =>
+    find.descendant(of: find.byType(NutritionSheet), matching: find.text(text));
 
 void main() {
   final sv = AppLocalizationsSv();
@@ -165,14 +167,13 @@ void main() {
 
   Future<void> pumpSection(
     WidgetTester tester, {
-    bool strip = false,
     int portions = 2,
     Recipe? recipe,
     double textScale = 1.0,
   }) async {
     when(
       () => userService.currentUserProfile,
-    ).thenReturn(_profile(strip: strip));
+    ).thenReturn(_profile());
     await tester.pumpWidget(
       createLocalizedTestApp(
         child: Builder(
@@ -182,7 +183,7 @@ void main() {
             ).copyWith(textScaler: TextScaler.linear(textScale)),
             child: SingleChildScrollView(
               child: RecipeNutritionSection(
-                factRow: (link) => link ?? const SizedBox.shrink(),
+                factRow: (fact) => fact,
                 recipe: recipe ?? _recipe(),
                 portions: portions,
               ),
@@ -198,79 +199,74 @@ void main() {
     tester.view.physicalSize = const Size(800, 1800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.tap(find.text(sv.nutritionButton));
+    final fact = find.byKey(const ValueKey('nutrition-fact'));
+    await tester.tap(
+      fact.evaluate().isEmpty ? find.text(sv.nutritionButton) : fact,
+    );
     await tester.pumpAndSettle();
   }
 
-  group('strip and button', () {
-    testWidgets('strip is hidden by default; the button is always there', (
+  group('the fact', () {
+    testWidgets('a recipe with figures shows them without any setting', (
       tester,
     ) async {
       await pumpSection(tester);
 
-      expect(find.byKey(const ValueKey('nutrition-strip')), findsNothing);
-      expect(
-        find.text(sv.nutritionButton),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('nutrition-fact')), findsOneWidget);
+      expect(find.text(sv.nutritionButton), findsNothing);
     });
 
-    testWidgets('strip is one line of per-portion values when on', (
+    testWidgets('the fact says the calories per portion and nothing else', (
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await pumpSection(tester, strip: true);
+      await pumpSection(tester);
 
-      expect(find.byKey(const ValueKey('nutrition-strip')), findsOneWidget);
+      expect(find.text('210 kcal'), findsOneWidget);
+      expect(find.textContaining('protein'), findsNothing);
       expect(
-        find.textContaining('210 kcal · 7,5 g protein · '),
-        findsOneWidget,
-      );
-      expect(find.textContaining(sv.nutritionBasisWhole), findsNothing);
-      expect(
-        find.bySemanticsLabel(RegExp(r'^210 kcal.*, per portion$')),
+        find.bySemanticsLabel(
+          RegExp(r'^Näringsvärden, per portion\n210 kcal$'),
+        ),
         findsOneWidget,
       );
       handle.dispose();
     });
 
-    testWidgets('without portions the line says it is the whole recipe', (
+    testWidgets('without portions the fact says it is the whole recipe', (
       tester,
     ) async {
       when(
         () => nutrition.summarize(any()),
       ).thenAnswer((_) async => _summary(portions: null));
-      await pumpSection(tester, strip: true, recipe: _recipe(portions: null));
+      await pumpSection(tester, recipe: _recipe(portions: null));
 
-      expect(
-        find.textContaining('${sv.nutritionBasisWhole} · '),
-        findsOneWidget,
-      );
+      expect(find.text(sv.nutritionFactKcalWhole('840')), findsOneWidget);
     });
 
-    testWidgets('a tap on the strip opens the nutrition values', (
+    testWidgets('a tap on the calories opens the nutrition values', (
       tester,
     ) async {
-      await pumpSection(tester, strip: true);
+      await pumpSection(tester);
       expect(find.byType(ButlerySegmentSwitch<NutritionBasis>), findsNothing);
 
-      await tester.tap(find.byKey(const ValueKey('nutrition-strip')));
+      await tester.tap(find.byKey(const ValueKey('nutrition-fact')));
       await tester.pumpAndSettle();
 
       expect(find.byType(ButlerySegmentSwitch<NutritionBasis>), findsOneWidget);
     });
 
-    testWidgets('strip does not overflow at 1.4x text on a 320 dp screen', (
+    testWidgets('the fact does not overflow at 1.4x text on a 320 dp screen', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
-      await pumpSection(tester, strip: true, textScale: 1.4);
+      await pumpSection(tester, textScale: 1.4);
 
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const ValueKey('nutrition-strip')), findsOneWidget);
+      expect(find.byKey(const ValueKey('nutrition-fact')), findsOneWidget);
     });
   });
 
@@ -282,7 +278,7 @@ void main() {
       await openSheet(tester);
 
       // 840 kcal / 4 portions.
-      expect(find.text('210 kcal'), findsOneWidget);
+      expect(_inSheet('210 kcal'), findsOneWidget);
       expect(find.text('2,5 g'), findsOneWidget);
       expect(find.text(sv.nutritionSource('2026-01-01')), findsOneWidget);
 
@@ -290,8 +286,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Whole recipe at the scaler's 2 portions.
-      expect(find.text('420 kcal'), findsOneWidget);
-      expect(find.text('210 kcal'), findsNothing);
+      expect(_inSheet('420 kcal'), findsOneWidget);
+      expect(_inSheet('210 kcal'), findsNothing);
     });
 
     testWidgets('a recipe without portions shows the whole recipe only', (

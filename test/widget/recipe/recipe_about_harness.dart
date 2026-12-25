@@ -1,6 +1,6 @@
 /// Shared harness for the recipe page's allergen row and "Om receptet"
 /// tests (spår B 3c): the row, a stand-in for the lists and the section,
-/// inside one scope as the recipe page has them. The head rows and the
+/// inside one scope as the recipe page has them. The head tags and the
 /// "Om receptet" row open the same sheet (Malin 2026-12-20).
 library;
 
@@ -21,17 +21,16 @@ import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/recipe/recipe_about_section.dart';
 import 'package:butlery/widgets/recipe/recipe_about_sheet.dart';
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
 import 'package:butlery/widgets/tagging/allergen_correction_line.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
+import 'package:butlery/widgets/tagging/tag_result_display/status_rows.dart';
+import 'package:butlery/widgets/tagging/tag_status_badge.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
 
-const containsRowKey = RecipeAllergenRow.containsKey;
-const uncheckedRowKey = RecipeAllergenRow.uncheckedKey;
 const aboutDescription = 'En varm gryta för kalla kvällar.';
 const aboutPageKey = ValueKey('about-page');
 final sv = AppLocalizationsSv();
@@ -92,6 +91,8 @@ Widget aboutPage(
   bool degraded = false,
   bool wide = false,
   ConfirmAllergen? onConfirmAllergen,
+  void Function(BuildContext context)? onManageTags,
+  bool canAnswerFoods = false,
 }) => RecipeAboutScope(
   child: Builder(
     builder: (context) {
@@ -106,6 +107,8 @@ Widget aboutPage(
         onResetAllergenOverride: (_) {},
         onConfirmAllergen: onConfirmAllergen,
         isTaggingDegraded: degraded,
+        onManageTags: onManageTags,
+        canAnswerFoods: canAnswerFoods,
       );
       if (wide) {
         return Row(
@@ -137,6 +140,8 @@ Future<void> pumpAbout(
   bool wide = false,
   ValueListenable<Recipe>? recipeListenable,
   ConfirmAllergen? onConfirmAllergen,
+  void Function(BuildContext context)? onManageTags,
+  bool canAnswerFoods = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -170,6 +175,8 @@ Future<void> pumpAbout(
                   degraded: degraded,
                   wide: wide,
                   onConfirmAllergen: onConfirmAllergen,
+                  onManageTags: onManageTags,
+                  canAnswerFoods: canAnswerFoods,
                 )
               : ValueListenableBuilder<Recipe>(
                   valueListenable: recipeListenable,
@@ -179,6 +186,8 @@ Future<void> pumpAbout(
                     degraded: degraded,
                     wide: wide,
                     onConfirmAllergen: onConfirmAllergen,
+                    onManageTags: onManageTags,
+                    canAnswerFoods: canAnswerFoods,
                   ),
                 ),
         ),
@@ -201,21 +210,31 @@ Future<void> openAbout(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Taps the red row at the head, which opens the sheet.
+/// Taps the allergen tags at the head, which opens the sheet.
 Future<void> openFromHead(WidgetTester tester) async {
-  await tester.tap(find.byKey(containsRowKey));
+  await tester.tap(find.byType(RecipeAllergenRow));
   await tester.pumpAndSettle();
 }
 
-/// Taps the neutral "Ej kontrollerat" row at the head, which opens the sheet.
-Future<void> openFromUnchecked(WidgetTester tester) async {
-  await tester.tap(find.byKey(uncheckedRowKey));
-  await tester.pumpAndSettle();
-}
+/// The tag for one allergen at the head, also behind a sheet.
+Finder headTag(String allergen) =>
+    find.byKey(RecipeAllergenRow.tagKey(allergen), skipOffstage: false);
 
-/// The neutral row's text, "Ej kontrollerat: …", naming [allergens].
-String uncheckedText(String allergens) =>
-    sv.recipeAllergenRowUnchecked(allergens);
+/// The words on the tags at the head, in order: "Gluten" for a contained
+/// allergen, "Mjölk ej kontrollerat" for one that is not checked.
+List<String> headTags(WidgetTester tester) => [
+  for (final tag in tester.widgetList<TagStatusBadge>(
+    find.descendant(
+      of: find.byType(RecipeAllergenRow, skipOffstage: false),
+      matching: find.byType(TagStatusBadge, skipOffstage: false),
+      skipOffstage: false,
+    ),
+  ))
+    tag.label,
+];
+
+/// The sheet's "Ej kontrollerat" row.
+Finder get uncheckedInAbout => inAbout(find.byKey(StatusRows.uncheckedKey));
 
 /// The sheet has no × (U-13): a tap on the dimmed page closes it.
 Future<void> closeSheet(WidgetTester tester) async {
@@ -235,7 +254,7 @@ Finder get disclaimerOnPage => find.descendant(
   skipOffstage: false,
 );
 
-/// The short note in the allergen lines at the head of the page, also behind
+/// The short note under the allergen tags at the head of the page, also behind
 /// a sheet.
 Finder get noteAtHead => find.descendant(
   of: find.byType(RecipeAllergenRow, skipOffstage: false),
@@ -250,7 +269,7 @@ Finder get disclaimerInAbout => find.descendant(
   skipOffstage: false,
 );
 
-/// Every text the row at the head of the page draws; none when it draws
+/// Every text the allergen tags at the head of the page draws; none when it draws
 /// nothing.
 Finder get rowTexts => find.descendant(
   of: find.byType(RecipeAllergenRow),
@@ -263,24 +282,23 @@ Finder inAbout(Finder finder) =>
 
 final themes = [('light', AppTheme.lightTheme), ('dark', AppTheme.darkTheme)];
 
-Finder iconIn(Key row, IconData icon) => find.descendant(
-  of: find.byKey(row),
-  matching: find.byWidgetPredicate((w) => w is ButleryIcon && w.icon == icon),
-);
-
-/// The action and the row's text are read as ONE button node, and the row is
-/// at least 48 dp tall.
-void expectOneButton(WidgetTester tester, String text, Key row) {
-  final finder = find.bySemanticsLabel(RegExp(RegExp.escape(text)));
+/// The tags, their note and the action are read as ONE button node, at least
+/// 48 dp tall, that says each of [texts].
+void expectOneButton(WidgetTester tester, List<String> texts) {
+  final finder = find.bySemanticsLabel(
+    RegExp(RegExp.escape(sv.a11yRecipeAllergenRowOpen)),
+  );
   expect(finder, findsOne);
   final node = tester.getSemantics(finder);
-  expect(node.label, contains(sv.a11yRecipeAllergenRowOpen));
+  for (final text in texts) {
+    expect(node.label, contains(text));
+  }
   expect(node, isSemantics(isButton: true, hasTapAction: true));
   expect(
     tester
         .getSize(
           find.descendant(
-            of: find.byKey(row),
+            of: find.byType(RecipeAllergenRow),
             matching: find.byType(ButleryTapTarget),
           ),
         )
@@ -289,22 +307,22 @@ void expectOneButton(WidgetTester tester, String text, Key row) {
   );
 }
 
-/// The row is drawn in [fill] with its text in [ink], readable at 4.5:1.
+/// The tag for [allergen] is drawn in [fill] with its words in [ink],
+/// readable at 4.5:1.
 void expectPair(
   WidgetTester tester,
-  Key row,
-  String text, {
+  String allergen, {
   required Color fill,
   required Color ink,
 }) {
   final box = tester.widget<DecoratedBox>(
     find
-        .descendant(of: find.byKey(row), matching: find.byType(DecoratedBox))
+        .descendant(of: headTag(allergen), matching: find.byType(DecoratedBox))
         .first,
   );
   expect((box.decoration as BoxDecoration).color, fill);
   final label = tester.widget<Text>(
-    find.descendant(of: find.byKey(row), matching: find.text(text)),
+    find.descendant(of: headTag(allergen), matching: find.byType(Text)),
   );
   expect(label.style?.color, ink);
   expect(contrast(ink, fill), greaterThanOrEqualTo(4.5));

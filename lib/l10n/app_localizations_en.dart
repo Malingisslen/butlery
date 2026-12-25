@@ -2464,9 +2464,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagManageTags => 'Manage tags';
 
   @override
-  String get tagActiveTags => 'Active tags';
-
-  @override
   String get tagRemovedTags => 'Removed tags';
 
   @override
@@ -2697,42 +2694,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String dietaryStatusFreeA11y(String name) {
-    return 'Suitable for $name diet';
-  }
-
-  @override
-  String dietaryStatusContainsA11y(String name) {
-    return 'Not suitable for $name diet';
-  }
-
-  @override
-  String dietaryStatusUnknownA11y(String name) {
-    return '$name: not checked';
-  }
-
-  @override
   String dietaryStatusNotLabel(String name) {
     return 'Not $name';
   }
 
   @override
   String dietaryStatusUnknownLabel(String name) {
-    return '$name: not checked';
-  }
-
-  @override
-  String allergenStatusFreeA11y(String name) {
-    return 'Free from $name';
-  }
-
-  @override
-  String allergenStatusContainsA11y(String name) {
-    return 'Contains $name';
-  }
-
-  @override
-  String allergenStatusUnknownA11y(String name) {
     return '$name: not checked';
   }
 
@@ -2744,11 +2711,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String allergenContainsLabel(String name) {
     return 'contains $name';
-  }
-
-  @override
-  String allergenUnknownLabel(String name) {
-    return '$name: not checked';
   }
 
   @override
@@ -13297,11 +13259,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The text contains inappropriate language. Please edit before submitting.';
 
   @override
-  String allergenCoverageLabel(int coverage) {
-    return '$coverage% coverage';
-  }
-
-  @override
   String get ingredientDataUnverified => 'Some ingredient data is unverified';
 
   @override
@@ -19326,16 +19283,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nutritionSalt => 'Salt';
 
   @override
-  String nutritionStripLine(
-    String kcal,
-    String protein,
-    String carbs,
-    String fat,
-  ) {
-    return '$kcal kcal · $protein g protein · $carbs g carbs · $fat g fat';
-  }
-
-  @override
   String nutritionValueKcal(String value) {
     return '$value kcal';
   }
@@ -19387,13 +19334,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nutritionFillInHeading => 'Fill in to calculate';
-
-  @override
-  String get nutritionStripUnreliable => 'Nutrition: could not be worked out';
-
-  @override
-  String get a11yNutritionStripUnreliable =>
-      'Nutrition: could not be worked out. Open to fill in what is missing';
 
   @override
   String get a11yNutritionBecameUnreliable =>
@@ -19585,13 +19525,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nutritionPickerClear => 'Remove the household\'s choice';
-
-  @override
-  String get settingsNutritionStripTitle => 'Show nutrition strip on recipes';
-
-  @override
-  String get settingsNutritionStripSubtitle =>
-      'Shows calories, protein, carbohydrates and fat under the recipe\'s name. The full table is always under Nutrition values.';
 
   @override
   String get settingsPortionSizeTitle => 'Portion size';
@@ -21410,9 +21343,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The allergens have not been checked for this recipe. Read the ingredients yourself.';
 
   @override
-  String get allergenUncheckedA11y => 'Allergens not checked';
-
-  @override
   String shareAllergensContains(String names) {
     return 'Contains allergens: $names';
   }
@@ -21794,13 +21724,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get tagAllergenSection => 'Allergens';
-
-  @override
-  String get tagAllergenHint =>
-      'Only change this if the app is wrong for this recipe. The app decides follows the ingredients.';
-
-  @override
   String get tagAllergenChoiceAuto => 'App decides';
 
   @override
@@ -21808,15 +21731,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagAllergenChoiceFree => 'Does not contain';
-
-  @override
-  String get tagAllergenAutoContains => 'App: contains';
-
-  @override
-  String get tagAllergenAutoFree => 'App: does not contain';
-
-  @override
-  String get tagAllergenAutoUnknown => 'App: not checked';
 
   @override
   String tagAllergenRemoveTitle(String allergens) {
@@ -26597,5 +26511,192 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String importGapPhotoWhich(String part) {
     return 'Which recipe should $part come from?';
+  }
+
+  @override
+  String allergenTagUnchecked(String allergen) {
+    return '$allergen not checked';
+  }
+
+  @override
+  String statusFreeOfAll(String allergens) {
+    return 'Does not contain: $allergens';
+  }
+
+  @override
+  String statusChangedByYou(String verdict) {
+    return 'Changed by you. The app: $verdict';
+  }
+
+  @override
+  String statusChangedBySender(String sender, String theirs, String verdict) {
+    return '$sender answered: $theirs. The app: $verdict';
+  }
+
+  @override
+  String statusFromHousehold(String foods) {
+    return 'From your household’s answer about $foods';
+  }
+
+  @override
+  String statusUnknownFood(String food) {
+    return 'The app does not recognise $food';
+  }
+
+  @override
+  String statusUnknownFoods(int count) {
+    return 'The app does not recognise $count of the ingredients';
+  }
+
+  @override
+  String get tagDietChoiceFits => 'Fits';
+
+  @override
+  String get tagDietChoiceNot => 'Does not fit';
+
+  @override
+  String get tagAllergenDietSection => 'Allergens and diet';
+
+  @override
+  String get tagOnlyThisRecipe => 'Applies to this recipe only.';
+
+  @override
+  String get tagSavedForRecipe => 'Saved for this recipe';
+
+  @override
+  String tagAllergenRemoveMarked(String allergen) {
+    return 'The recipe is marked as containing $allergen.';
+  }
+
+  @override
+  String tagAllergenUncheckedTitle(String allergens) {
+    return 'Change to “Does not contain $allergens”?';
+  }
+
+  @override
+  String tagAllergenUncheckedReason(String allergens) {
+    return 'It has not been checked whether the recipe contains $allergens.';
+  }
+
+  @override
+  String tagAllergenUncheckedConsequence(String allergens) {
+    return 'If you change it, the recipe is included in menus for anyone who avoids $allergens.';
+  }
+
+  @override
+  String tagDietConfirmTitle(String diet) {
+    return 'Change to $diet?';
+  }
+
+  @override
+  String get tagDietConfirmAppSaysNot =>
+      'The app says the recipe does not fit.';
+
+  @override
+  String get tagDietConfirmAppUnsure =>
+      'The app has not been able to check it.';
+
+  @override
+  String tagDietConfirmConsequence(String diet) {
+    return 'If you change it, the recipe is included in menus for anyone who chose $diet.';
+  }
+
+  @override
+  String get tagDietConfirmAction => 'Change';
+
+  @override
+  String get foodUnknown => 'Unknown ingredient';
+
+  @override
+  String get foodSayWhat => 'Say what it is';
+
+  @override
+  String a11yFoodSayWhat(String food) {
+    return 'Say what $food is';
+  }
+
+  @override
+  String a11yFoodChange(String food) {
+    return 'Change your household’s answer about $food';
+  }
+
+  @override
+  String foodHouseholdSays(String food) {
+    return 'Your household says: $food';
+  }
+
+  @override
+  String get foodSaving => 'Saving and updating the recipes …';
+
+  @override
+  String foodSheetTitle(String food) {
+    return 'What is $food?';
+  }
+
+  @override
+  String get foodSearchHint => 'Search for an ingredient';
+
+  @override
+  String get foodAppliesTo =>
+      'The answer applies to all recipes, for the whole household.';
+
+  @override
+  String foodAlreadyHolds(String foods) {
+    return 'The app has already found $foods on this line. It stays.';
+  }
+
+  @override
+  String get foodSuggestions => 'Suggestions';
+
+  @override
+  String get foodReadPackage => 'Read the package';
+
+  @override
+  String foodNoHits(String query) {
+    return 'No matches for “$query”. Try a more common word.';
+  }
+
+  @override
+  String get foodRemoveAnswer => 'Remove your household’s answer';
+
+  @override
+  String foodAnswerSaved(String food, String answer) {
+    return '$food counts as $answer';
+  }
+
+  @override
+  String get foodAnswerRemoved => 'Your household’s answer is removed';
+
+  @override
+  String get foodSaveOffline =>
+      'The answer could not be saved. You seem to be offline.';
+
+  @override
+  String get foodSaveFull =>
+      'The answer could not be saved. Your household already has 300 answers, and there is no room for more.';
+
+  @override
+  String get foodSaveAdultsOnly =>
+      'The answer could not be saved. Only adults in the household can answer.';
+
+  @override
+  String get foodSaveFailed => 'The answer could not be saved. Try again.';
+
+  @override
+  String get recipeCookedShort => 'Cooked';
+
+  @override
+  String nutritionFactKcal(String kcal) {
+    return '$kcal kcal';
+  }
+
+  @override
+  String nutritionFactKcalWhole(String kcal) {
+    return '$kcal kcal whole recipe';
+  }
+
+  @override
+  String a11yNutritionFact(String basis) {
+    return 'Nutrition, $basis';
   }
 }

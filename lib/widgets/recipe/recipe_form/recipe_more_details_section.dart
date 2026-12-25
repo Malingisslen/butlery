@@ -18,7 +18,7 @@ import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/list/butlery_disclosure_row.dart';
 import 'package:butlery/widgets/recipe/recipe_form/stored_source_text_row.dart';
 import 'package:butlery/widgets/tagging/personal_tag_selector.dart';
-import 'package:butlery/widgets/tagging/tag_editor_dialog.dart';
+import 'package:butlery/widgets/tagging/tag_editor_sheet.dart';
 
 /// Whether the section starts open: something in it already holds a value.
 /// A rating of 0 counts, it is a value the user will see in the field.
@@ -140,7 +140,7 @@ class RecipeMoreDetailsSection extends StatelessWidget {
     final recipe = viewModel.recipe;
     if (recipe == null) return;
 
-    final result = await TagEditorDialog.show(context, recipe);
+    final result = await TagEditorSheet.show(context, recipe);
     if (result != null) {
       viewModel.setTagOverrides(result);
       if (context.mounted) {

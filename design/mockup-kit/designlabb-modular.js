@@ -38,6 +38,7 @@ const COMPONENT_MAP = {
   'b-saved-menus-head': ['SavedMenusSheetHeader', 'lib/widgets/common/menu_persistence/saved_menus_sheet_header.dart'],
   'b-dim-while-selecting': ['DimWhileSelecting', 'lib/widgets/common/layout/dim_while_selecting.dart'],
   'b-search-note': ['SearchNoteRow', 'lib/widgets/common/search_note_row.dart'],
+  'b-sheet-notice': ['SheetNoticeHost', 'lib/widgets/common/sheets/sheet_notice.dart'],
 };
 // END GENERATED COMPONENT_MAP
 function moduleOf(sel) {

@@ -1037,7 +1037,7 @@ class TagOverrides {
 | Personal tag handler | `lib/views/recipe_detail/handlers/recipe_personal_tag_handler.dart` |
 | Filter chips | `lib/widgets/common/search_filter/personal_tag_filter_chips.dart` |
 | Tag selector | `lib/widgets/tagging/personal_tag_selector.dart` |
-| Tag editor | `lib/widgets/tagging/tag_editor_dialog.dart` |
+| Tag editor | `lib/widgets/tagging/tag_editor_sheet.dart` |
 
 ### Features
 

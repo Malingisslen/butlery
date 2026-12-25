@@ -3746,12 +3746,6 @@ abstract class AppLocalizations {
   /// **'Hantera taggar'**
   String get tagManageTags;
 
-  /// No description provided for @tagActiveTags.
-  ///
-  /// In sv, this message translates to:
-  /// **'Aktiva taggar'**
-  String get tagActiveTags;
-
   /// No description provided for @tagRemovedTags.
   ///
   /// In sv, this message translates to:
@@ -4142,24 +4136,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 okänd ingrediens} other{{count} okända ingredienser}}'**
   String tagResultUnknownIngredientsA11y(int count);
 
-  /// No description provided for @dietaryStatusFreeA11y.
-  ///
-  /// In sv, this message translates to:
-  /// **'Passar för {name} kost'**
-  String dietaryStatusFreeA11y(String name);
-
-  /// No description provided for @dietaryStatusContainsA11y.
-  ///
-  /// In sv, this message translates to:
-  /// **'Passar ej för {name} kost'**
-  String dietaryStatusContainsA11y(String name);
-
-  /// No description provided for @dietaryStatusUnknownA11y.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name}: ej kontrollerat'**
-  String dietaryStatusUnknownA11y(String name);
-
   /// No description provided for @dietaryStatusNotLabel.
   ///
   /// In sv, this message translates to:
@@ -4172,24 +4148,6 @@ abstract class AppLocalizations {
   /// **'{name}: ej kontrollerat'**
   String dietaryStatusUnknownLabel(String name);
 
-  /// No description provided for @allergenStatusFreeA11y.
-  ///
-  /// In sv, this message translates to:
-  /// **'Fri från {name}'**
-  String allergenStatusFreeA11y(String name);
-
-  /// No description provided for @allergenStatusContainsA11y.
-  ///
-  /// In sv, this message translates to:
-  /// **'Innehåller {name}'**
-  String allergenStatusContainsA11y(String name);
-
-  /// No description provided for @allergenStatusUnknownA11y.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name}: ej kontrollerat'**
-  String allergenStatusUnknownA11y(String name);
-
   /// No description provided for @allergenFreeLabel.
   ///
   /// In sv, this message translates to:
@@ -4201,12 +4159,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'innehåller {name}'**
   String allergenContainsLabel(String name);
-
-  /// No description provided for @allergenUnknownLabel.
-  ///
-  /// In sv, this message translates to:
-  /// **'{name}: ej kontrollerat'**
-  String allergenUnknownLabel(String name);
 
   /// No description provided for @friendMemberCount.
   ///
@@ -20393,12 +20345,6 @@ abstract class AppLocalizations {
   /// **'Texten innehåller olämpligt språk. Redigera innan du skickar.'**
   String get contentFilterWarning;
 
-  /// No description provided for @allergenCoverageLabel.
-  ///
-  /// In sv, this message translates to:
-  /// **'{coverage}% täckning'**
-  String allergenCoverageLabel(int coverage);
-
   /// No description provided for @ingredientDataUnverified.
   ///
   /// In sv, this message translates to:
@@ -29596,17 +29542,6 @@ abstract class AppLocalizations {
   /// **'Salt'**
   String get nutritionSalt;
 
-  /// The thin nutrition line under the recipe title: kcal, protein, carbohydrates and fat, as numbers already formatted.
-  ///
-  /// In sv, this message translates to:
-  /// **'{kcal} kcal · {protein} g protein · {carbs} g kolhydr. · {fat} g fett'**
-  String nutritionStripLine(
-    String kcal,
-    String protein,
-    String carbs,
-    String fat,
-  );
-
   /// BUT-643 nutrition values.
   ///
   /// In sv, this message translates to:
@@ -29672,18 +29607,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Fyll i för att räkna'**
   String get nutritionFillInHeading;
-
-  /// BUT-2499 del 3: nutrition figure not reliable.
-  ///
-  /// In sv, this message translates to:
-  /// **'Näring: kunde inte räkna ut näringen'**
-  String get nutritionStripUnreliable;
-
-  /// BUT-2499 del 3: nutrition figure not reliable.
-  ///
-  /// In sv, this message translates to:
-  /// **'Näring: kunde inte räkna ut näringen. Öppna för att fylla i det som saknas'**
-  String get a11yNutritionStripUnreliable;
 
   /// BUT-2499 del 3: nutrition figure not reliable.
   ///
@@ -29961,18 +29884,6 @@ abstract class AppLocalizations {
   /// **'Ta bort hushållets val'**
   String get nutritionPickerClear;
 
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
-  /// **'Visa näringsremsa på recept'**
-  String get settingsNutritionStripTitle;
-
-  /// BUT-643 nutrition values.
-  ///
-  /// In sv, this message translates to:
-  /// **'Visar kalorier, protein, kolhydrater och fett under receptets namn. Hela tabellen finns alltid under Näringsvärden.'**
-  String get settingsNutritionStripSubtitle;
-
   /// Portion size for nutrition values (Malin 2026-12-20).
   ///
   /// In sv, this message translates to:
@@ -30045,7 +29956,7 @@ abstract class AppLocalizations {
   /// **'Räknar ut näringsvärden …'**
   String get nutritionLoading;
 
-  /// BUT-643: section heading on Appinställningar holding the nutrition strip switch
+  /// BUT-643: section heading on Appinställningar holding the portion size row
   ///
   /// In sv, this message translates to:
   /// **'Recept'**
@@ -32577,12 +32488,6 @@ abstract class AppLocalizations {
   /// **'Allergenerna är inte kontrollerade för det här receptet. Läs ingredienserna själv.'**
   String get allergenUncheckedDetail;
 
-  /// Screen reader label for allergenUncheckedLabel.
-  ///
-  /// In sv, this message translates to:
-  /// **'Allergener ej kontrollerade'**
-  String get allergenUncheckedA11y;
-
   /// Allergen line in a shared recipe text. names is a comma-separated list.
   ///
   /// In sv, this message translates to:
@@ -33219,18 +33124,6 @@ abstract class AppLocalizations {
   /// **'Slå ihop steg {first} med steg {second}'**
   String a11yMergeSteps(int first, int second);
 
-  /// Heading of the allergen section in the tag editor dialog.
-  ///
-  /// In sv, this message translates to:
-  /// **'Allergener'**
-  String get tagAllergenSection;
-
-  /// Hint under the allergen heading in the tag editor.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ändra bara om appen har fel för det här receptet. Appen avgör följer ingredienserna.'**
-  String get tagAllergenHint;
-
   /// Segment: no manual override, the app decides.
   ///
   /// In sv, this message translates to:
@@ -33248,24 +33141,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Innehåller inte'**
   String get tagAllergenChoiceFree;
-
-  /// Secondary line: the app's own verdict is contains.
-  ///
-  /// In sv, this message translates to:
-  /// **'Appen: innehåller'**
-  String get tagAllergenAutoContains;
-
-  /// Secondary line: the app's own verdict is free.
-  ///
-  /// In sv, this message translates to:
-  /// **'Appen: innehåller inte'**
-  String get tagAllergenAutoFree;
-
-  /// Secondary line: the app has not settled this allergen.
-  ///
-  /// In sv, this message translates to:
-  /// **'Appen: ej kontrollerat'**
-  String get tagAllergenAutoUnknown;
 
   /// Title of the confirmation shown when the person takes away allergens the app found in a recipe. {allergens} is one or more allergen names joined with 'och'.
   ///
@@ -39952,6 +39827,276 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Vilket recept ska {part} hämtas från?'**
   String importGapPhotoWhich(String part);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'{allergen} ej kontrollerat'**
+  String allergenTagUnchecked(String allergen);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Innehåller inte: {allergens}'**
+  String statusFreeOfAll(String allergens);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändrat av dig. Appen: {verdict}'**
+  String statusChangedByYou(String verdict);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'{sender} har svarat: {theirs}. Appen: {verdict}'**
+  String statusChangedBySender(String sender, String theirs, String verdict);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Enligt hushållets svar om {foods}'**
+  String statusFromHousehold(String foods);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen känner inte igen {food}'**
+  String statusUnknownFood(String food);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen känner inte igen {count} av ingredienserna'**
+  String statusUnknownFoods(int count);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Passar'**
+  String get tagDietChoiceFits;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Passar inte'**
+  String get tagDietChoiceNot;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Allergener och kost'**
+  String get tagAllergenDietSection;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Gäller bara det här receptet.'**
+  String get tagOnlyThisRecipe;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Sparat för det här receptet'**
+  String get tagSavedForRecipe;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet är märkt med att det innehåller {allergen}.'**
+  String tagAllergenRemoveMarked(String allergen);
+
+  /// Hantera taggar: asked when an allergen the app has not checked is set to Innehåller inte. Must not say that the app found it. {allergens} is one or more allergen names joined with 'och' (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra till ”Innehåller inte {allergens}”?'**
+  String tagAllergenUncheckedTitle(String allergens);
+
+  /// Hantera taggar: asked when an allergen the app has not checked is set to Innehåller inte. Must not say that the app found it. {allergens} is one or more allergen names joined with 'och' (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Det är inte kontrollerat om receptet innehåller {allergens}.'**
+  String tagAllergenUncheckedReason(String allergens);
+
+  /// Hantera taggar: asked when an allergen the app has not checked is set to Innehåller inte. Must not say that the app found it. {allergens} is one or more allergen names joined with 'och' (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Om du ändrar tas receptet med i menyer för den som undviker {allergens}.'**
+  String tagAllergenUncheckedConsequence(String allergens);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra till {diet}?'**
+  String tagDietConfirmTitle(String diet);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen säger att receptet inte passar.'**
+  String get tagDietConfirmAppSaysNot;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen har inte kunnat kontrollera det.'**
+  String get tagDietConfirmAppUnsure;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Om du ändrar tas receptet med i menyer för den som valt {diet}.'**
+  String tagDietConfirmConsequence(String diet);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra'**
+  String get tagDietConfirmAction;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Okänd ingrediens'**
+  String get foodUnknown;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Säg vad varan är'**
+  String get foodSayWhat;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Säg vad {food} är'**
+  String a11yFoodSayWhat(String food);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra hushållets svar om {food}'**
+  String a11yFoodChange(String food);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållet säger: {food}'**
+  String foodHouseholdSays(String food);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Sparar och räknar om recepten …'**
+  String get foodSaving;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Vad är {food}?'**
+  String foodSheetTitle(String food);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök vara'**
+  String get foodSearchHint;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Svaret gäller alla recept, för hela hushållet.'**
+  String get foodAppliesTo;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen har redan hittat {foods} på raden. Det ligger kvar.'**
+  String foodAlreadyHolds(String foods);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Förslag'**
+  String get foodSuggestions;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Läs förpackningen'**
+  String get foodReadPackage;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga träffar på ”{query}”. Prova ett vanligare ord.'**
+  String foodNoHits(String query);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort hushållets svar'**
+  String get foodRemoveAnswer;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'{food} räknas som {answer}'**
+  String foodAnswerSaved(String food, String answer);
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Hushållets svar är borttaget'**
+  String get foodAnswerRemoved;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Svaret kunde inte sparas. Du verkar vara utan nät.'**
+  String get foodSaveOffline;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Svaret kunde inte sparas. Hushållet har redan 300 svar, och fler får inte plats.'**
+  String get foodSaveFull;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Svaret kunde inte sparas. Bara vuxna i hushållet kan svara.'**
+  String get foodSaveAdultsOnly;
+
+  /// Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)
+  ///
+  /// In sv, this message translates to:
+  /// **'Svaret kunde inte sparas. Försök igen.'**
+  String get foodSaveFailed;
+
+  /// BUT-2483 the recipe page's fact row.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lagat'**
+  String get recipeCookedShort;
+
+  /// BUT-2483 the recipe page's fact row.
+  ///
+  /// In sv, this message translates to:
+  /// **'{kcal} kcal'**
+  String nutritionFactKcal(String kcal);
+
+  /// BUT-2483 the recipe page's fact row.
+  ///
+  /// In sv, this message translates to:
+  /// **'{kcal} kcal hela receptet'**
+  String nutritionFactKcalWhole(String kcal);
+
+  /// BUT-2483 the recipe page's fact row.
+  ///
+  /// In sv, this message translates to:
+  /// **'Näringsvärden, {basis}'**
+  String a11yNutritionFact(String basis);
 }
 
 class _AppLocalizationsDelegate

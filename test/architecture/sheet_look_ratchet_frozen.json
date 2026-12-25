@@ -128,6 +128,15 @@
     ],
     "lib/widgets/menu/household_week_notices.dart": [
       "hushall_kom_inte_med"
+    ],
+    "lib/widgets/tagging/household_answer_sheet.dart": [
+      "ark_vad_ar"
+    ],
+    "lib/widgets/tagging/tag_editor_sheet.dart": [
+      "ark_hantera_taggar"
+    ],
+    "lib/widgets/tagging/tag_result_display/tag_decision_sheet.dart": [
+      "ark_varfor"
     ]
   },
   "noPictureYet": {
