@@ -3,6 +3,7 @@
 import 'package:butlery/services/moderation/content_filter_service.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'dart:async';
+import 'package:collection/collection.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/services/unified/operations/modules/recipe_share_grants.dart';
@@ -166,77 +167,13 @@ class SocialRecipeSharingService extends BaseService with UserContextMixin {
         return RecipeShareResult.failed;
       }
 
-      final applied = RecipeShareGrants.applyShare(
-        existingGrants: recipe.socialData?.grants,
-        existingCategoryIds: recipe.socialData?.categoryIds,
+      final updatedRecipe = _sharedWith(
+        recipe,
+        currentUserId: currentUserId,
         userIds: userIds,
+        permission: permission,
         grantsByUserId: grantsByUserId,
-        excludeUserId: currentUserId,
       );
-
-      // 2. Converting to collaborative recipe if needed
-      Recipe updatedRecipe;
-      if (!recipe.isCollaborative) {
-        // Convert personal recipe to collaborative
-        final memberPermissions = <String, ResourcePermission>{};
-        for (final userId in userIds) {
-          memberPermissions[userId] = permission;
-        }
-        memberPermissions[currentUserId] = ResourcePermission.admin;
-
-        updatedRecipe = recipe.copyWith(
-          type: RecipeType.collaborative,
-          socialData: RecipeSocialData(
-            ownerId: currentUserId,
-            ownerDisplayName: _getCurrentUserDisplayName(),
-            memberPermissions: memberPermissions,
-            allowGuestViewing: false,
-            allowMemberInvites: true,
-            grants: applied.grants,
-            categoryIds: applied.categoryIds,
-          ),
-        );
-      } else {
-        // 3. Adding users with specified permissions to existing collaborative recipe
-        final updatedPermissions = Map<String, ResourcePermission>.from(
-          recipe.socialData?.memberPermissions ?? {},
-        );
-        for (final userId in userIds) {
-          // The sharer is not a sharee. `forShare(excludeUserId:)` below covers
-          // the GRANT half only; without this the permission half would be
-          // guarded solely by a caller two functions away, and a sharer whose
-          // uid reached `userIds` would have their own `admin` overwritten with
-          // whatever `permission` this share carries.
-          //
-          // This does NOT make `shareRecipeWithGroups`' own
-          // `allMemberIds.remove(currentUserId)` redundant — do not delete it.
-          // That one still carries jobs this line cannot: it feeds the
-          // empty-group refusal (a group containing only yourself must fail, not
-          // silently succeed with zero recipients), it keeps the sharer out of
-          // `recipientIds`, and it keeps `ShareScope` at `individual` for a
-          // two-person group that contains you.
-          //
-          // It does NOT keep the sharer out of the stored `sharedToUserIds`:
-          // `FirebaseSharedRecipeRepository` seeds that with the sharer's own uid
-          // unconditionally. Checked, because an earlier version of this comment
-          // claimed otherwise.
-          if (userId == currentUserId) continue;
-          // Sharing a recipe again never takes away what a member may do.
-          final current = updatedPermissions[userId];
-          if (current != null && current.canEdit && !permission.canEdit) {
-            continue;
-          }
-          updatedPermissions[userId] = permission;
-        }
-
-        updatedRecipe = recipe.copyWith(
-          socialData: recipe.socialData?.copyWith(
-            memberPermissions: updatedPermissions,
-            grants: applied.grants,
-            categoryIds: applied.categoryIds,
-          ),
-        );
-      }
 
       // Build the secondary shared_recipes doc BEFORE the primary save so a
       // failure constructing it happens pre-access-grant → a clean
@@ -259,8 +196,40 @@ class SocialRecipeSharingService extends BaseService with UserContextMixin {
       );
 
       // 5. Saving to Firebase (primary memberPermissions write = access grant)
-      final success = await _saveRecipe(updatedRecipe);
-      if (!success) {
+      if (!await _saveRecipe(updatedRecipe)) {
+        _setError(AppLocale.current.errorCouldNotSaveRecipe);
+        return RecipeShareResult.failed;
+      }
+      var recipients = userIds;
+      var allGranted = true;
+      if (recipe.isCollaborative) {
+        // BUT-2682: an old copy may name someone as already here, or already
+        // with this permission or grant, when the server does not, so the save
+        // adds nothing for them. It brought the server's sharing in; when the
+        // share still changes that, it is made once more.
+        final saved = await _getRecipe(recipeId);
+        if (saved != null && saved.isCollaborative) {
+          final again = _sharedWith(
+            saved,
+            currentUserId: currentUserId,
+            userIds: userIds,
+            permission: permission,
+            grantsByUserId: grantsByUserId,
+          );
+          if (!const DeepCollectionEquality().equals(
+            again.socialData?.toJson(),
+            saved.socialData?.toJson(),
+          )) {
+            allGranted = await _savedOrFalse(again);
+            if (!allGranted) {
+              // Only those the server has can open the recipe.
+              final members = saved.socialData?.memberPermissions ?? const {};
+              recipients = userIds.where(members.containsKey).toList();
+            }
+          }
+        }
+      }
+      if (recipients.isEmpty) {
         _setError(AppLocale.current.errorCouldNotSaveRecipe);
         return RecipeShareResult.failed;
       }
@@ -286,7 +255,7 @@ class SocialRecipeSharingService extends BaseService with UserContextMixin {
           // Note (Issue #014): Pass recipientIds separately since arrays removed from model
           await _sharedRecipeRepository.createSharedRecipe(
             sharedRecipe,
-            recipientIds: userIds,
+            recipientIds: recipients,
             groupIds: groupIds,
           );
           secondaryError = null;
@@ -323,6 +292,10 @@ class SocialRecipeSharingService extends BaseService with UserContextMixin {
         _setError(AppLocale.current.errorSharedRecipeMayNotBeVisible);
         return RecipeShareResult.partial;
       }
+      if (!allGranted) {
+        _setError(AppLocale.current.errorSharedRecipeMayNotBeVisible);
+        return RecipeShareResult.partial;
+      }
 
       AppLogger.success('Recipe $recipeId shared with ${userIds.length} users');
       return RecipeShareResult.full;
@@ -330,6 +303,97 @@ class SocialRecipeSharingService extends BaseService with UserContextMixin {
       AppLogger.error('❌ Could not share recipe: $e');
       _setError(AppLocale.current.errorCouldNotSaveRecipe);
       return RecipeShareResult.failed;
+    }
+  }
+
+  /// A save after access was granted: a throw is a failed save, not a failed
+  /// share.
+  Future<bool> _savedOrFalse(Recipe recipe) async {
+    try {
+      return await _saveRecipe(recipe);
+    } catch (e) {
+      AppLogger.warning('Second save of a share failed: ${e.runtimeType}');
+      return false;
+    }
+  }
+
+  /// [recipe] as shared with [userIds] too.
+  Recipe _sharedWith(
+    Recipe recipe, {
+    required String currentUserId,
+    required List<String> userIds,
+    required ResourcePermission permission,
+    required Map<String, List<String>>? grantsByUserId,
+  }) {
+    final applied = RecipeShareGrants.applyShare(
+      existingGrants: recipe.socialData?.grants,
+      existingCategoryIds: recipe.socialData?.categoryIds,
+      userIds: userIds,
+      grantsByUserId: grantsByUserId,
+      excludeUserId: currentUserId,
+    );
+
+    // 2. Converting to collaborative recipe if needed
+    if (!recipe.isCollaborative) {
+      // Convert personal recipe to collaborative
+      final memberPermissions = <String, ResourcePermission>{};
+      for (final userId in userIds) {
+        memberPermissions[userId] = permission;
+      }
+      memberPermissions[currentUserId] = ResourcePermission.admin;
+
+      return recipe.copyWith(
+        type: RecipeType.collaborative,
+        socialData: RecipeSocialData(
+          ownerId: currentUserId,
+          ownerDisplayName: _getCurrentUserDisplayName(),
+          memberPermissions: memberPermissions,
+          allowGuestViewing: false,
+          allowMemberInvites: true,
+          grants: applied.grants,
+          categoryIds: applied.categoryIds,
+        ),
+      );
+    } else {
+      // 3. Adding users with specified permissions to existing collaborative recipe
+      final updatedPermissions = Map<String, ResourcePermission>.from(
+        recipe.socialData?.memberPermissions ?? {},
+      );
+      for (final userId in userIds) {
+        // The sharer is not a sharee. `forShare(excludeUserId:)` below covers
+        // the GRANT half only; without this the permission half would be
+        // guarded solely by a caller two functions away, and a sharer whose
+        // uid reached `userIds` would have their own `admin` overwritten with
+        // whatever `permission` this share carries.
+        //
+        // This does NOT make `shareRecipeWithGroups`' own
+        // `allMemberIds.remove(currentUserId)` redundant — do not delete it.
+        // That one still carries jobs this line cannot: it feeds the
+        // empty-group refusal (a group containing only yourself must fail, not
+        // silently succeed with zero recipients), it keeps the sharer out of
+        // `recipientIds`, and it keeps `ShareScope` at `individual` for a
+        // two-person group that contains you.
+        //
+        // It does NOT keep the sharer out of the stored `sharedToUserIds`:
+        // `FirebaseSharedRecipeRepository` seeds that with the sharer's own uid
+        // unconditionally. Checked, because an earlier version of this comment
+        // claimed otherwise.
+        if (userId == currentUserId) continue;
+        // Sharing a recipe again never takes away what a member may do.
+        final current = updatedPermissions[userId];
+        if (current != null && current.canEdit && !permission.canEdit) {
+          continue;
+        }
+        updatedPermissions[userId] = permission;
+      }
+
+      return recipe.copyWith(
+        socialData: recipe.socialData?.copyWith(
+          memberPermissions: updatedPermissions,
+          grants: applied.grants,
+          categoryIds: applied.categoryIds,
+        ),
+      );
     }
   }
 

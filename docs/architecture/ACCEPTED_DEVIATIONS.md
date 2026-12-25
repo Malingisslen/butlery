@@ -9554,6 +9554,28 @@ apricots and free of sulfites. Malin chose "Ja, visa Ej kontrollerat" on the dec
 A Pinterest link is followed on the phone: the app reads the pin's public page and imports the source page its `og:see_also` or `pinterestapp:source` tag names, otherwise reads the link as before; Pinterest's terms forbid automated reading and are taken up again before open launch; no remote flag (BUT-2484, Malin 2026-12-24, card "Ja, för testgruppen"; not tried against a real pin)
 
 Asked because Pinterest's terms (read 2026-12-24) forbid automated access without permission. Malin chose to build it for the test group, as for TikTok and Instagram. Policy 1.77 names it.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.15" in the BUT-2683 entry: "budgetvänlig" means at most 100 kr per kilo (BUT-2495 del 0, Malin 2026-12-24)
+
+- **Version.** `kTagGeneratorVersion` is 2.4.16.
+- **The rule.** Every main ingredient is known, at least one of them has a price that counts, and none of those
+  costs over 100 kr per kilo (`TaggingThresholds.cheapPricePerKilo`) or is in the premium class. It replaces "none is
+  premium" (Malin 2026-10-30). The menu wish "billig" and the recipe search read the same tag.
+- **What does not count.** Spices, fats, butter, sauces, baking goods, sweeteners and drinks
+  (`TaggingThresholds.groupsWithoutPrice`), a default taken: so little is used that a price per kilo misleads.
+- **An unknown price withholds the tag.** Too few cheap dishes is better than a wrong one, so a food a user added
+  without a price never gives it.
+- **The prices are estimates.** 596 rows of the ingredient registry got a new price or class, set by judgement and
+  spot-checked against PRO's price survey of November 2025 and Coop's unit prices of December 2026. No list was copied,
+  and no price is shown in the app.
+- **Cost.** On 88 measured dinners the tag went from 64 to 33. Until the cheap week is built (BUT-2495 del 2) "billig"
+  is still a demand in the menu, so more places can stay empty. Lax, torsk, räkor and many cheeses are now premium, so
+  a title word such as "festlig" can give such a dish "lyxig".
+- **Order.** The registry prices must be in production before an app with 2.4.16 is released: a recipe tagged on the
+  old prices is not tagged again until the next version.
+
+Malin chose "Bara det billigaste" on the decision card.
+
 ## The feed row for a published recipe, and "Sparat av" (BUT-2525, 2026-12-24)
 
 Malin approved the plan on 2026-12-24. The choices a reviewer is likely to question:
@@ -9573,3 +9595,38 @@ Malin approved the plan on 2026-12-24. The choices a reviewer is likely to quest
   used for safety, ranking or moderation.
 - **Erasure.** The row and the counts go with the account, and `eraseCopiedFrom` takes the recipe id off other people's
   copies together with the person.
+
+
+## SUPERSEDES the allergen rows on the recipe page head: small tags, "Hantera taggar" and "Säg vad varan är" (BUT-2483 PR 2, Malin 2026-12-24)
+
+Source: Malin 2026-12-24 12:23 to 12:29 ("alla tre"), 12:57 (card "För alla") and 15:18 (card "Ja, ta in texten"), and the
+approved sketch 3. Ledger rows R-83, R-84, R-85, N-02 and N-60.
+
+- **Retires**, in the recipe-page head entry (Malin 2026-12-11) and the entries of 2026-12-21 and 2026-12-22, the red row
+  "Innehåller …", the row "Ej kontrollerat: {allergener}" with `RecipeAllergenRow.uncheckedKey`, and the short note inside
+  the red row. Also R-61's shared card: the card holds the waiting row alone.
+- **The tags.** Each tracked allergen has a tag of its own under the fact row (`RecipeAllergenRow.tagKey`): red with the
+  allergen's name when it is contained, neutral "Mjölk ej kontrollerat" when it is not checked. "Blir … om du väljer …" stays
+  as rows, and the note "Automatiskt bedömt, läs förpackningen" stands under them. The whole area is one button that opens
+  "Om receptet". The status source, the conditions for being shown and the full disclaimer are as before.
+- **"Om receptet"** shows allergens and diets as rows, the warnings first. A row says when it rests on the household's answer
+  ("Enligt hushållets svar om …") or on the reader's own correction. A contained allergen that rests on the household's
+  answer has no such note: that status is in the recipe's ordinary result, which does not say where it came from.
+- **"Hantera taggar"** corrects tags, allergens and diets. Taking away a warning asks first and names what it was found in.
+  "Innehåller inte" on an allergen that is not checked asks first too, without saying it was found.
+  "Passar" for a diet the app itself does not call suitable asks on its own. The reader takes back their own corrections here
+  ("Appen avgör") and no longer with a button in "Om receptet".
+- **The log.** Diet corrections are not logged yet. Ångra after a save puts the old corrections back but leaves the row
+  in `tag_overrides_log`. Default taken: the log is a record of what was pressed.
+- **"Säg vad varan är"** stands on an unknown food in "Om receptet" and "Näringsvärden". SUPERSEDES "No screen uses it yet"
+  in the PR 1 entry above. A teenager and a reader of someone else's recipe see the names and no button. A food on a line
+  that cannot have an answer is listed without one.
+- **What it does not reach.** Once the registry learns a food, its line no longer asks, so an answer stored for it cannot be
+  taken away in the app. The next time the recipe is marked the line is read without it. On a recipe someone else owns, the
+  status follows when the owner's phone marks the recipe again.
+- **Nutrition.** A line the table does not know, or knows only as a relative, is counted as the food the household says it
+  is, after the household's own pick for that line (`NutritionMeaning`). The answers are asked for only when a line leaves
+  room for one.
+- **The strip setting is gone** (N-02). The app neither reads nor writes `showNutritionStrip`. The rules never named the
+  field, so an older app can still write it. A value already stored is left as it is, and the Art. 15 export still gives it
+  with the rest of the settings document.

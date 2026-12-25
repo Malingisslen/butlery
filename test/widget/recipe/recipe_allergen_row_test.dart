@@ -1,15 +1,13 @@
-/// Spår B 3c: under the recipe page's fact row, a red line names the
-/// viewer's contained allergens (Malin 2026-12-11) and a neutral line names
-/// the tracked allergens whose verdict is not known, so an unchecked allergen
-/// is never found only behind "Om receptet" (Malin's standing safety rule,
-/// restated 2026-12-21). Both lines open the "Om receptet" sheet (Malin
-/// 2026-12-20), which holds the rest of the assessment and the full
-/// disclaimer; the page says "Automatiskt bedömt, läs förpackningen" once
-/// (Malin 2026-12-22).
+/// Under the recipe page's fact row, a red tag names each allergen the viewer
+/// tracks that the recipe contains, and a neutral tag each one whose verdict is
+/// not known (Malin 2026-12-24), so an unchecked allergen is never found only
+/// behind "Om receptet" (Malin's standing safety rule, restated 2026-12-21).
+/// The whole area opens the "Om receptet" sheet, which holds the rest of the
+/// assessment and the full disclaimer; the page says "Automatiskt bedömt, läs
+/// förpackningen" once (Malin 2026-12-22).
 library;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
@@ -20,12 +18,11 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart'
-    show ButleryChevron;
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
-import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
+import 'package:butlery/widgets/tagging/tag_status_badge.dart';
 
 import 'recipe_about_harness.dart';
 
@@ -36,7 +33,7 @@ void main() {
 
   final allFree = {'gluten': TriState.free, 'mjölk': TriState.free};
 
-  group('the contains row', () {
+  group('the contains tag', () {
     testWidgets('names the tracked allergens the recipe contains, with an '
         'icon', (tester) async {
       await pumpAbout(
@@ -51,19 +48,11 @@ void main() {
         ),
       );
 
-      expect(find.byKey(containsRowKey), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byKey(containsRowKey),
-          matching: find.text(sv.recipeAllergenRowContains('gluten')),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        iconIn(containsRowKey, ButleryIcons.triangleAlert),
-        findsOneWidget,
-      );
-      // The line and its note, nothing else.
+      expect(headTags(tester), ['Gluten']);
+      final tag = tester.widget<TagStatusBadge>(headTag('gluten'));
+      expect(tag.icon, ButleryIcons.triangleAlert);
+      expect(tag.semanticLabel, 'Innehåller gluten');
+      // The tag and the note, nothing else.
       expect(rowTexts, findsNWidgets(2));
     });
 
@@ -95,8 +84,6 @@ void main() {
         tester,
       ) async {
         await pumpAbout(tester, recipe, prefs: prefs);
-        expect(find.byKey(containsRowKey), findsNothing);
-        expect(find.byKey(uncheckedRowKey), findsNothing);
         expect(rowTexts, findsNothing);
       });
     }
@@ -115,11 +102,11 @@ void main() {
         ),
       );
 
-      expectOneButton(
-        tester,
-        sv.recipeAllergenRowContains('gluten, mjölk'),
-        containsRowKey,
-      );
+      expectOneButton(tester, [
+        'Innehåller gluten',
+        'Innehåller mjölk',
+        sv.recipeAllergenRowNote,
+      ]);
       handle.dispose();
     });
 
@@ -138,11 +125,10 @@ void main() {
           theme: theme,
         );
 
-        final context = tester.element(find.byKey(containsRowKey));
+        final context = tester.element(headTag('gluten'));
         expectPair(
           tester,
-          containsRowKey,
-          sv.recipeAllergenRowContains('gluten'),
+          'gluten',
           fill: context.modeColors.surfaceTintDanger,
           ink: theme.colorScheme.onErrorContainer,
         );
@@ -150,7 +136,7 @@ void main() {
     }
   });
 
-  group('the unchecked row', () {
+  group('the unchecked tag', () {
     /// Each way a tracked allergen's verdict ends up not known, with the
     /// names the row must give. gluten and mjölk are tracked, in that order.
     final unchecked = <String, (Recipe, bool, String)>{
@@ -209,64 +195,50 @@ void main() {
           'page and the full disclaimer once in the sheet', (tester) async {
         await pumpAbout(tester, recipe, degraded: degraded);
 
-        expect(find.byKey(containsRowKey), findsNothing);
-        expect(find.byKey(uncheckedRowKey), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byKey(uncheckedRowKey),
-            matching: find.text(uncheckedText(names)),
-          ),
-          findsOneWidget,
-        );
-        expect(iconIn(uncheckedRowKey, ButleryIcons.info), findsOneWidget);
+        expect(headTags(tester), [
+          for (final name in names.split(', '))
+            '${name[0].toUpperCase()}${name.substring(1)} ej kontrollerat',
+        ]);
+        for (final name in names.split(', ')) {
+          final tag = tester.widget<TagStatusBadge>(headTag(name));
+          expect(tag.icon, ButleryIcons.info);
+          expect(tag.tone, TagStatusTone.neutral);
+        }
         expect(disclaimerOnPage, findsNothing);
-        expect(
-          find.descendant(
-            of: find.byKey(uncheckedRowKey),
-            matching: noteAtHead,
-          ),
-          findsOneWidget,
-        );
         expect(noteAtHead, findsOneWidget);
 
-        await openFromUnchecked(tester);
+        await openFromHead(tester);
         expect(sheet, findsOneWidget);
-        expect(inAbout(find.byType(AllergenUncheckedMark)), findsOneWidget);
+        expect(uncheckedInAbout, findsOneWidget);
         expect(disclaimerInAbout, findsOneWidget);
       });
     }
 
-    testWidgets('with a contained allergen: the red row stays, and the neutral '
-        'row sits under it; the short note once, in the red row; each opens '
-        'the sheet', (tester) async {
+    testWidgets('comes after the contained ones, with the short note once', (
+      tester,
+    ) async {
       await pumpAbout(
         tester,
+        // mjölk has no answer.
         aboutRecipe(tagResult: tagsOf({'gluten': TriState.contains})),
+        prefs: const UserAllergenPreferences(
+          trackedDietary: {},
+          trackedAllergens: {'mjölk', 'gluten'},
+        ),
       );
 
-      expect(find.text(sv.recipeAllergenRowContains('gluten')), findsOne);
-      expect(find.text(uncheckedText('mjölk')), findsOne);
-      final red = tester.getRect(find.byKey(containsRowKey));
-      final neutral = tester.getRect(find.byKey(uncheckedRowKey));
-      expect(neutral.top, greaterThanOrEqualTo(red.bottom));
+      expect(headTags(tester), ['Gluten', 'Mjölk ej kontrollerat']);
       expect(disclaimerOnPage, findsNothing);
-      expect(
-        find.descendant(of: find.byKey(containsRowKey), matching: noteAtHead),
-        findsOneWidget,
-      );
-      // The two lines and the note.
+      expect(noteAtHead, findsOneWidget);
+      // The two tags and the note.
       expect(rowTexts, findsNWidgets(3));
 
       await openFromHead(tester);
-      expect(inAbout(find.byType(AllergenUncheckedMark)), findsOneWidget);
-      await closeSheet(tester);
-      await openFromUnchecked(tester);
-      expect(inAbout(find.byType(TagResultDisplay)), findsOneWidget);
-      expect(inAbout(find.byType(AllergenUncheckedMark)), findsOneWidget);
+      expect(uncheckedInAbout, findsOneWidget);
     });
 
-    testWidgets('a manual "contains" on an untagged recipe: the red line for '
-        'it, the neutral line for the rest', (tester) async {
+    testWidgets('a manual "contains" on an untagged recipe: a red tag for '
+        'it, a neutral one for the rest', (tester) async {
       await pumpAbout(
         tester,
         aboutRecipe(
@@ -276,23 +248,7 @@ void main() {
         ),
       );
 
-      expect(find.text(sv.recipeAllergenRowContains('mjölk')), findsOne);
-      expect(find.text(uncheckedText('gluten')), findsOne);
-      expect(rowTexts, findsNWidgets(3));
-    });
-
-    testWidgets('names the allergens by their localized names, in tracking '
-        'order', (tester) async {
-      await pumpAbout(
-        tester,
-        aboutRecipe(),
-        prefs: const UserAllergenPreferences(
-          trackedDietary: {},
-          trackedAllergens: {'jordnötter', 'gluten'},
-        ),
-      );
-
-      expect(find.text(uncheckedText('jordnötter, gluten')), findsOne);
+      expect(headTags(tester), ['Mjölk', 'Gluten ej kontrollerat']);
     });
 
     testWidgets('is one button for a screen reader that names the action, at '
@@ -300,7 +256,10 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpAbout(tester, aboutRecipe());
 
-      expectOneButton(tester, uncheckedText('gluten, mjölk'), uncheckedRowKey);
+      expectOneButton(tester, [
+        'Gluten ej kontrollerat',
+        'Mjölk ej kontrollerat',
+      ]);
       handle.dispose();
     });
 
@@ -313,8 +272,7 @@ void main() {
         final cs = theme.colorScheme;
         expectPair(
           tester,
-          uncheckedRowKey,
-          uncheckedText('gluten, mjölk'),
+          'gluten',
           fill: cs.surfaceContainerHighest,
           ink: cs.onSurfaceVariant,
         );
@@ -346,13 +304,12 @@ void main() {
     for (final MapEntry(key: name, value: (recipe, prefs)) in absent.entries) {
       testWidgets('is absent when $name', (tester) async {
         await pumpAbout(tester, recipe, prefs: prefs);
-        expect(find.byKey(uncheckedRowKey), findsNothing);
-        expect(find.text(sv.allergenUncheckedLabel), findsNothing);
+        expect(find.textContaining('ej kontrollerat'), findsNothing);
       });
     }
 
-    /// The row follows the sheet: it shows exactly when the sheet the row
-    /// opens says "Ej kontrollerat". Unverified ingredient data and a
+    /// The tags follow the sheet: they show exactly when the sheet they
+    /// open says "Ej kontrollerat". Unverified ingredient data and a
     /// degraded tagger do not make a settled verdict unchecked in the sheet
     /// (draft data keeps its FREE, accepted deviation 2026-07-01), so they do
     /// not on the page either; the sheet says them in their own lines.
@@ -381,16 +338,17 @@ void main() {
       testWidgets('$name: on the page exactly when the sheet says "Ej '
           'kontrollerat"', (tester) async {
         await pumpAbout(tester, recipe, degraded: degraded);
-        final onPage = find.byKey(uncheckedRowKey).evaluate().length;
+        final onPage = headTags(tester).isNotEmpty;
 
         await openAbout(tester);
-        final inSheet = inAbout(
-          find.byType(AllergenUncheckedMark),
-        ).evaluate().length;
+        final inSheet = uncheckedInAbout.evaluate().isNotEmpty;
         expect(onPage, inSheet);
         expect(
-          uncheckedTrackedAllergens(recipe, tracking.trackedAllergens).length,
-          inSheet == 0 ? 0 : greaterThan(0),
+          uncheckedTrackedAllergens(
+            recipe,
+            tracking.trackedAllergens,
+          ).isNotEmpty,
+          inSheet,
         );
       });
     }
@@ -443,65 +401,57 @@ void main() {
     final becomes = find.textContaining('om du väljer margarin');
     final mjolk = {'gluten': TriState.free, 'mjölk': TriState.contains};
 
-    testWidgets('alone: the choice row stays, and the short note under it is '
-        'a button to the sheet', (tester) async {
+    testWidgets('alone: the choice row stays, and the area with the short '
+        'note under it is a button to the sheet', (tester) async {
       final handle = tester.ensureSemantics();
       final opened = await pumpRow(tester, mjolk);
 
       expect(becomes, findsOneWidget);
-      expect(find.byKey(containsRowKey), findsNothing);
-      expect(find.byKey(uncheckedRowKey), findsNothing);
+      expect(headTags(tester), isEmpty);
       expect(noteAtHead, findsOneWidget);
       expect(find.byType(AllergenDisclaimer), findsNothing);
-      expectOneButton(
-        tester,
-        sv.recipeAllergenRowNote,
-        RecipeAllergenRow.noteKey,
-      );
-      await tester.tap(find.byKey(RecipeAllergenRow.noteKey));
-      expect(opened, ['sheet']);
+      expectOneButton(tester, [sv.recipeAllergenRowNote]);
+      await tester.tap(noteAtHead);
+      await tester.tap(becomes);
+      expect(opened, ['sheet', 'sheet']);
       handle.dispose();
     });
 
-    for (final (other, key) in [
-      (TriState.contains, containsRowKey),
-      (TriState.unknown, uncheckedRowKey),
+    for (final (other, label) in [
+      (TriState.contains, 'Gluten'),
+      (TriState.unknown, 'Gluten ej kontrollerat'),
     ]) {
-      testWidgets('beside a ${other.name} allergen: both rows, and the note '
-          'once, in the row that opens the sheet', (tester) async {
-        final opened = await pumpRow(tester, {...mjolk, 'gluten': other});
+      for (final textScale in [1.0, 2.0]) {
+        testWidgets('beside a ${other.name} allergen at text $textScale on '
+            '320 dp: the tag, the choice and the note, all inside', (
+          tester,
+        ) async {
+          final opened = await pumpRow(tester, {
+            ...mjolk,
+            'gluten': other,
+          }, textScale: textScale);
 
-        expect(becomes, findsOneWidget);
-        expect(find.byKey(RecipeAllergenRow.noteKey), findsNothing);
-        expect(noteAtHead, findsOneWidget);
-        await tester.tap(noteAtHead);
-        expect(opened, ['sheet']);
-        expect(
-          find.descendant(of: find.byKey(key), matching: noteAtHead),
-          findsOneWidget,
-        );
-      });
-
-      testWidgets('beside a ${other.name} allergen, text at 2.0 on 320 dp: '
-          'nothing overflows or is cut', (tester) async {
-        await pumpRow(tester, {...mjolk, 'gluten': other}, textScale: 2.0);
-
-        expect(tester.takeException(), isNull);
-        final row = tester.getRect(find.byKey(key));
-        final note = tester.getRect(noteAtHead);
-        expect(row.contains(note.topLeft), isTrue);
-        expect(row.bottom, greaterThanOrEqualTo(note.bottom));
-        expect(
-          tester.renderObject<RenderParagraph>(noteAtHead).didExceedMaxLines,
-          isFalse,
-        );
-      });
+          expect(tester.takeException(), isNull);
+          expect(headTags(tester), [label]);
+          expect(becomes, findsOneWidget);
+          expect(noteAtHead, findsOneWidget);
+          final area = tester.getRect(find.byType(RecipeAllergenRow));
+          for (final part in [headTag('gluten'), becomes, noteAtHead]) {
+            final rect = tester.getRect(part);
+            expect(rect.left, greaterThanOrEqualTo(area.left));
+            expect(rect.right, lessThanOrEqualTo(320));
+            expect(rect.bottom, lessThanOrEqualTo(area.bottom));
+          }
+          await tester.tap(headTag('gluten'));
+          expect(opened, ['sheet']);
+        });
+      }
     }
 
     for (final (name, status) in [
       ('a choice row alone', mjolk),
-      ('a red row', {...mjolk, 'gluten': TriState.contains}),
-      ('a neutral row', {...mjolk, 'gluten': TriState.unknown}),
+      ('a red tag', {...mjolk, 'gluten': TriState.contains}),
+      ('a neutral tag', {...mjolk, 'gluten': TriState.unknown}),
     ]) {
       testWidgets('without a way to the sheet, $name keeps the full '
           'disclaimer on the page', (tester) async {
@@ -510,35 +460,18 @@ void main() {
         expect(becomes, findsOneWidget);
         expect(find.byType(AllergenDisclaimer), findsOneWidget);
         expect(noteAtHead, findsNothing);
-        expect(find.byType(ButleryChevron), findsNothing);
+        expect(find.byType(ButleryTapTarget), findsNothing);
       });
     }
   });
 
-  testWidgets('the lines run edge to edge from the top, for the card around '
-      'them', (tester) async {
-    await pumpAbout(
-      tester,
-      aboutRecipe(tagResult: tagsOf({'gluten': TriState.contains})),
-    );
-
-    final card = tester.getRect(find.byType(RecipeAllergenRow));
-    final red = tester.getRect(find.byKey(containsRowKey));
-    final neutral = tester.getRect(find.byKey(uncheckedRowKey));
-    expect(red.topLeft, card.topLeft);
-    expect(red.right, card.right);
-    expect(neutral.left, card.left);
-    expect(neutral.bottomRight, card.bottomRight);
-  });
-
-  testWidgets('allergens hidden on recipe pages: no row', (tester) async {
+  testWidgets('allergens hidden on recipe pages: no tags', (tester) async {
     await pumpAbout(
       tester,
       aboutRecipe(tagResult: tagsOf({'gluten': TriState.contains})),
       prefs: tracking.copyWith(showOnDetail: false),
     );
 
-    expect(find.byKey(containsRowKey), findsNothing);
     expect(rowTexts, findsNothing);
   });
 }

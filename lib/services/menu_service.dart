@@ -134,12 +134,16 @@ class MenuService extends BaseService {
 
   /// The prompt goes through the deterministic constraint parser (BUT-359).
   /// Returns empty map if no lexicon is available or the parser finds nothing.
+  ///
+  /// [onlyMeal] draws that meal's part of the wish alone, so dishes drawn for
+  /// the others never use up the week's room for brand new ones.
   Future<Map<String, List<Recipe>>> generateMenuFromPrompt(
     String input,
     List<Recipe> allRecipes, {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
     MenuWeekScope? scope,
+    String? onlyMeal,
   }) async {
     final outcome = await _generateFromPrompt(
       input,
@@ -148,6 +152,7 @@ class MenuService extends BaseService {
       scoringContext,
       applyRules: true,
       scope: scope,
+      onlyMeal: onlyMeal,
     );
     _lastUnmatchedRuleIds = outcome.unmatchedRuleIds;
     return outcome.menu;
@@ -166,12 +171,14 @@ class MenuService extends BaseService {
     List<Recipe> allRecipes, {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
+    String? onlyMeal,
   }) async => (await _generateFromPrompt(
     input,
     allRecipes,
     recentlyUsedRecipeIds,
     scoringContext,
     applyRules: false,
+    onlyMeal: onlyMeal,
   )).menu;
 
   Future<MenuGenerationOutcome> _generateFromPrompt(
@@ -181,6 +188,7 @@ class MenuService extends BaseService {
     MenuScoringContext scoringContext, {
     required bool applyRules,
     MenuWeekScope? scope,
+    String? onlyMeal,
   }) async {
     lastSoftFallbackCount = 0;
     lastNovelty = NoveltyWish.none;
@@ -198,8 +206,9 @@ class MenuService extends BaseService {
     final unmatched = [
       if (applyRules) ...RecurringRulePins.unreadableIds(_rulesNow(), lexicon),
     ];
+    final request = applyRules ? _withRules(parsed, scope, lexicon) : parsed;
     final menu = await _generateGuarded(
-      applyRules ? _withRules(parsed, scope, lexicon) : parsed,
+      onlyMeal == null ? request : request.onlyMeal(onlyMeal),
       allRecipes,
       recentlyUsedRecipeIds,
       scoringContext,

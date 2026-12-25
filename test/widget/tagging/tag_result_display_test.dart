@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../../test_support/semantics_announcement.dart';
-import 'package:butlery/widgets/common/butlery_tap_target.dart';
+import 'package:butlery/models/tagging/choice_display.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
-import 'package:butlery/widgets/tagging/dietary_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
+import 'package:butlery/widgets/tagging/tag_result_display/status_rows.dart';
 
 import '../../infrastructure/helpers/tagging_test_helper.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
@@ -161,10 +160,9 @@ void main() {
       expect(find.text('80%'), findsOneWidget);
     });
 
-    testWidgets('unknown ingredients row tappable when callback provided', (
+    testWidgets('the unknown-ingredients count is announced once', (
       tester,
     ) async {
-      bool tapped = false;
       final result = TaggingTestHelper.createTagResult(
         allergenStatus: {'gluten': TriState.free},
         coverage: 0.8,
@@ -178,66 +176,45 @@ void main() {
             tagResult: result,
             allergenStatusOf: result.getAllergenStatus,
             dietaryStatusOf: result.getDietaryStatus,
-            onUnknownIngredientsTap: () => tapped = true,
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      // Chevron indicates tappable
-      expect(find.byIcon(ButleryIcons.chevronRight), findsOneWidget);
-
-      // Tap the unknown ingredients row
-      await tester.tap(find.byIcon(ButleryIcons.triangleAlert));
-      expect(tapped, isTrue);
+      final handle = tester.ensureSemantics();
+      final plain = find.bySemanticsLabel(RegExp('okänd'));
+      expect(plain, findsOneWidget);
+      expectNothingAnnouncedTwice(tester, plain);
+      handle.dispose();
     });
 
-    testWidgets(
-      'the unknown-ingredients row is a 48 dp tap target only when it '
-      'has a callback, and announces its count once',
-      (tester) async {
-        final result = TaggingTestHelper.createTagResult(
-          allergenStatus: {'gluten': TriState.free},
-          coverage: 0.8,
-          unknownIngredients: ['unknown1'],
-          generatorVersion: '2.0.0',
-        );
-        Future<void> pump({VoidCallback? onTap}) async {
-          await tester.pumpWidget(
-            createLocalizedTestApp(
-              wrapInScrollView: true,
-              child: TagResultDisplay(
-                tagResult: result,
-                allergenStatusOf: result.getAllergenStatus,
-                dietaryStatusOf: result.getDietaryStatus,
-                onUnknownIngredientsTap: onTap,
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-        }
+    testWidgets('a list of the unknown foods takes the place of their count', (
+      tester,
+    ) async {
+      final result = TaggingTestHelper.createTagResult(
+        allergenStatus: {'gluten': TriState.free},
+        coverage: 0.8,
+        unknownIngredients: ['unknown1'],
+      );
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          wrapInScrollView: true,
+          child: TagResultDisplay(
+            tagResult: result,
+            allergenStatusOf: result.getAllergenStatus,
+            dietaryStatusOf: result.getDietaryStatus,
+            unknownFoods: const Text('unknown1'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        final handle = tester.ensureSemantics();
-        await pump();
-        expect(find.byType(ButleryTapTarget), findsNothing);
-        final plain = find.bySemanticsLabel(RegExp('okänd'));
-        expect(plain, findsOneWidget);
-        expectNothingAnnouncedTwice(tester, plain);
+      expect(find.text('80%'), findsOneWidget);
+      expect(find.text('unknown1'), findsOneWidget);
+      expect(find.text('1 okänd ingrediens'), findsNothing);
+    });
 
-        await pump(onTap: () {});
-        final tappable = find.bySemanticsLabel(RegExp('okänd'));
-        expect(tappable, findsOneWidget);
-        expectNothingAnnouncedTwice(tester, tappable);
-        handle.dispose();
-        expect(find.byType(ButleryTapTarget), findsOneWidget);
-        expect(
-          tester.getSize(find.byType(ButleryTapTarget)).height,
-          greaterThanOrEqualTo(48),
-        );
-      },
-    );
-
-    testWidgets('userAllergenPrefs filters badge set', (tester) async {
+    testWidgets('userAllergenPrefs filters the rows', (tester) async {
       final result = TaggingTestHelper.createTagResult(
         allergenStatus: {
           'gluten': TriState.free,
@@ -259,23 +236,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Only gluten badge should be shown (mjölk and ägg filtered out)
-      // AllergenStatusBadge renders check_circle_outline for FREE
+      // Only gluten has a row (mjölk and ägg filtered out).
       expect(find.byIcon(ButleryIcons.circleCheck), findsOneWidget);
+      expect(find.text('Glutenfri'), findsOneWidget);
     });
 
-    // BUT-1895 item 3. Dropping UNKNOWN from the detail view is a decided call
-    // (ACCEPTED_DEVIATIONS.md, 2026-06-22), and until now no test
-    // fed an UNKNOWN status in and checked that nothing was drawn for it — so
-    // restoring the grey badges here would have stayed green while silently
-    // breaking a written decision.
-    //
-    // The discriminating pair is the point: the SAME allergen, tracked by the
-    // SAME user, drawn when FREE and absent when UNKNOWN. A one-sided test
-    // passes just as well against a row that draws nothing at all.
-    testWidgets('a tracked allergen with UNKNOWN status draws no badge', (
-      tester,
-    ) async {
+    // BUT-2483 replaces the 2026-06-22 call to draw nothing for UNKNOWN: a
+    // tracked allergen that is not settled is named, and never reads as FREE.
+    testWidgets('a tracked allergen with UNKNOWN status is named as not '
+        'checked', (tester) async {
       final unknown = TaggingTestHelper.createTagResult(
         allergenStatus: const {'gluten': TriState.unknown},
       );
@@ -292,12 +261,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Asserted on the BADGE, not on the FREE/CONTAINS icons. The first
-      // version of this case checked those two icons and survived deleting the
-      // filter outright: an UNKNOWN badge renders its own third icon, so
-      // "neither of the two settled icons is present" is true whether the row
-      // filtered the allergen out or drew a grey question mark for it.
-      expect(find.byType(AllergenStatusBadge), findsNothing);
+      expect(find.text('Ej kontrollerat: gluten'), findsOneWidget);
+      expect(find.text('Glutenfri'), findsNothing);
+      expect(find.byIcon(ButleryIcons.circleCheck), findsNothing);
     });
 
     testWidgets('the same tracked allergen DOES draw when it is settled', (
@@ -320,11 +286,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byType(AllergenStatusBadge),
+        find.text('Glutenfri'),
         findsOneWidget,
-        reason:
-            'without this control the UNKNOWN case above would pass against a '
-            'row that had stopped drawing anything',
       );
       expect(find.byIcon(ButleryIcons.circleCheck), findsOneWidget);
     });
@@ -350,8 +313,9 @@ void main() {
       }
 
       List<String> shownDiets() => tester
-          .widgetList<DietaryStatusBadge>(find.byType(DietaryStatusBadge))
-          .map((b) => b.diet)
+          .widgetList<StatusRow>(find.byType(StatusRow))
+          .where((r) => r.kind == ChoiceKeyKind.diet)
+          .map((r) => r.keyName!)
           .toList();
 
       await pump((_) => TriState.free);
@@ -363,7 +327,7 @@ void main() {
       expect(shownDiets(), isNot(contains('vegetarisk')));
     });
 
-    testWidgets('a diet the person follows is badged with the verdict\'s '
+    testWidgets('a diet the person follows is shown with the verdict\'s '
         'status, not the raw one', (tester) async {
       final result = TaggingTestHelper.createTagResult(
         dietaryStatus: {'vegetarisk': TriState.free},
@@ -382,10 +346,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final badge = tester
-          .widgetList<DietaryStatusBadge>(find.byType(DietaryStatusBadge))
-          .singleWhere((b) => b.diet == 'vegetarisk');
-      expect(badge.status, TriState.unknown);
+      final row = tester
+          .widgetList<StatusRow>(find.byType(StatusRow))
+          .singleWhere((r) => r.keyName == 'vegetarisk');
+      expect(row.status, TriState.unknown);
     });
 
     testWidgets('AllergenDisclaimer always renders', (tester) async {

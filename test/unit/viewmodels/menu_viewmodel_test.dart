@@ -159,6 +159,7 @@ void main() {
           any(),
           recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
           scoringContext: any(named: 'scoringContext'),
+          onlyMeal: any(named: 'onlyMeal'),
         ),
       ).thenAnswer((_) async => testMenuSnapshot);
 
@@ -209,6 +210,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => testMenuSnapshot);
 
@@ -228,6 +230,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => testMenuSnapshot);
 
@@ -244,6 +247,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).called(1);
       });
@@ -259,6 +263,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         );
       });
@@ -274,6 +279,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         );
       });
@@ -285,6 +291,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenThrow(Exception('Generation failed'));
 
@@ -306,6 +313,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => testMenuSnapshot);
 
@@ -322,6 +330,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => testMenuSnapshot);
         await viewModel.generateMenu('Initial prompt');
@@ -337,6 +346,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => regenerated);
 
@@ -356,6 +366,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         );
       });
@@ -371,6 +382,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => testMenuSnapshot);
         await viewModel.generateMenu('Valid prompt');
@@ -404,6 +416,7 @@ void main() {
               any(),
               recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
               scoringContext: any(named: 'scoringContext'),
+              onlyMeal: any(named: 'onlyMeal'),
             ),
           ).thenAnswer((_) async => testMenuSnapshot);
           await viewModel.generateMenu('Valid prompt');
@@ -544,6 +557,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => testMenuSnapshot);
         await viewModel.generateMenu('Valid prompt');
@@ -579,6 +593,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => testMenuSnapshot);
         await viewModel.generateMenu('Valid prompt');
@@ -685,6 +700,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => testMenuSnapshot);
         await viewModel.generateMenu('Valid prompt');
@@ -733,6 +749,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => testMenuSnapshot);
 
@@ -810,6 +827,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => menu);
         when(
@@ -917,6 +935,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => <String, List<Recipe>>{});
         when(() => mockMenuService.parsePrompt(any())).thenAnswer(
@@ -983,6 +1002,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => <String, List<Recipe>>{});
         await viewModel.generateMenu('omöjligt');
@@ -998,6 +1018,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => testMenuSnapshot);
         await viewModel.generateMenu('Veckomeny');

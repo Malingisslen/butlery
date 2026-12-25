@@ -91,7 +91,7 @@ void main() {
         expiryDate: any(named: 'expiryDate'),
         note: any(named: 'note'),
       ),
-    ).thenAnswer((_) async {});
+    ).thenAnswer((_) async => null);
     when(
       () => vm.addItemFromText(
         any(),
@@ -101,7 +101,7 @@ void main() {
         expiryDate: any(named: 'expiryDate'),
         note: any(named: 'note'),
       ),
-    ).thenAnswer((_) async {});
+    ).thenAnswer((_) async => null);
     when(() => vm.updateItem(any())).thenAnswer((_) async {});
   });
 
@@ -1086,7 +1086,7 @@ void main() {
           note: any(named: 'note'),
           isStaple: any(named: 'isStaple'),
         ),
-      ).thenAnswer((_) async {});
+      ).thenAnswer((_) async => null);
     }
 
     final stapleSwitch = find.byKey(AddPantryItemSheet.stapleSwitchKey);

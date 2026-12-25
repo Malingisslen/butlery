@@ -11,8 +11,10 @@ import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/nutrition/nutrition_service.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/tagging/household_meaning_key.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
+import '../../../infrastructure/helpers/fake_household_meanings.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/base_unit_test.dart';
 
@@ -55,19 +57,19 @@ final _bundle = _FakeBundle({
 const _userId = 'user-1';
 
 // 100 g of kyckling, so total kcal equals the chosen food's kcal.
-Recipe _recipe() => Recipe(
+Recipe _recipe({String name = 'kyckling'}) => Recipe(
   type: RecipeType.personal,
   core: RecipeCore(
     id: 'r1',
     title: 'Kycklinggryta',
     description: '',
-    ingredients: const ['100 g kyckling'],
-    structuredIngredients: const [
+    ingredients: ['100 g $name'],
+    structuredIngredients: [
       RecipeIngredient(
         amount: 100,
         unit: 'g',
-        name: 'kyckling',
-        raw: '100 g kyckling',
+        name: name,
+        raw: '100 g $name',
       ),
     ],
     instructions: const [],
@@ -138,6 +140,37 @@ void main() {
 
   Future<void> setChoiceOk(String key, int? foodId) =>
       service.setChoice(key, foodId);
+
+  group('what the household says unknown foods are', () {
+    late int asked;
+
+    Future<double> kcalOf(String name) async {
+      asked = 0;
+      stubRead({});
+      final service = NutritionService(
+        householdRepository: households,
+        currentUserId: () => _userId,
+        bundle: _bundle,
+        meanings: () async {
+          asked++;
+          return {
+            HouseholdMeaningKey.of('100 g pippi')!: food('kyckling'),
+          };
+        },
+      );
+      return (await service.summarize(_recipe(name: name))).total.kcal;
+    }
+
+    test('counts a line the table does not know', () async {
+      expect(await kcalOf('pippi'), 100);
+      expect(asked, 1);
+    });
+
+    test('is not read for a recipe the table knows all of', () async {
+      expect(await kcalOf('kyckling'), 100);
+      expect(asked, 0);
+    });
+  });
 
   group('summarize', () {
     test(

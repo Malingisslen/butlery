@@ -1,3 +1,4 @@
+import 'package:butlery/services/ingredients/name_slip.dart';
 import 'package:clock/clock.dart';
 
 /// Why "Lägg till vara" offers a name (V-164). A name from the ingredient
@@ -35,6 +36,7 @@ class ShoppingItemSuggester {
   const ShoppingItemSuggester({
     this.pantryNames = const [],
     this.boughtItems = const [],
+    this.listNames = const [],
     this.registryNames = const [],
   });
 
@@ -44,7 +46,21 @@ class ShoppingItemSuggester {
 
   /// Ticked rows still on the user's lists, with when they were ticked.
   final List<({String name, DateTime? at})> boughtItems;
+
+  /// Every row on the user's lists, ticked or not.
+  final List<String> listNames;
   final Iterable<String> registryNames;
+
+  /// The name meant when [typed] is a clear slip ("mjökl" is "Mjölk"), or
+  /// null. A name the user already has at home or on a list is left as it is.
+  String? correct(String typed) => NameSlip(
+    known: registryNames,
+    own: [
+      ...pantryNames,
+      ...listNames,
+      for (final item in boughtItems) item.name,
+    ],
+  ).correctItem(typed);
 
   /// Names that start with [typed], or have a word that does, never [typed]
   /// itself. A prefix match ranks above a word match within each source.

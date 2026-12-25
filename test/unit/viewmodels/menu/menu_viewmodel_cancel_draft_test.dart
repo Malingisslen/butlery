@@ -67,6 +67,7 @@ class _HeldMenuService extends Mock implements MenuService {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
     MenuWeekScope? scope,
+    String? onlyMeal,
   }) async {
     calls++;
     final gate = hold;

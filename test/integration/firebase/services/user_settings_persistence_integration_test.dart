@@ -164,10 +164,6 @@ void main() {
             (w, b) => w.setUseMealAllergenScope(!b.useMealAllergenScope),
             (a, b) => expect(a.useMealAllergenScope, !b.useMealAllergenScope),
           ),
-          'nutrition strip': (
-            (w, b) => w.setShowNutritionStrip(!b.showNutritionStrip),
-            (a, b) => expect(a.showNutritionStrip, !b.showNutritionStrip),
-          ),
           'new recipes on profile': (
             (w, b) async => expect(
               await w.setNewRecipesShowOnProfile(!b.newRecipesShowOnProfile),

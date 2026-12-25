@@ -3,30 +3,28 @@ import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:flutter/material.dart';
 
 class TagCoverageSection extends StatelessWidget {
   final TagResult tagResult;
-  final bool compact;
-  final VoidCallback? onUnknownIngredientsTap;
+
+  /// False where the unknown ingredients are listed by name below.
+  final bool showUnknownCount;
 
   const TagCoverageSection({
     super.key,
     required this.tagResult,
-    required this.compact,
-    this.onUnknownIngredientsTap,
+    this.showUnknownCount = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final coveragePercent = (tagResult.coverage * 100).round();
-    final hasUnknowns = tagResult.hasUnknowns;
+    final hasUnknowns = showUnknownCount && tagResult.hasUnknowns;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,14 +34,12 @@ class TagCoverageSection extends StatelessWidget {
             ButleryIcon(
               ButleryIcons.barChart,
               color: cs.onSurface,
-              size: compact ? AppDimensions.iconSizeS : AppDimensions.iconSizeM,
+              size: AppDimensions.iconSizeM,
             ),
             const SizedBox(width: AppDimensions.space4),
             Text(
               context.l10n.tagResultCoverage,
-              style: compact
-                  ? AppTextStyles.titleSmall
-                  : AppTextStyles.titleMedium,
+              style: AppTextStyles.titleMedium,
             ),
           ],
         ),
@@ -73,7 +69,6 @@ class TagCoverageSection extends StatelessWidget {
   }
 
   Widget _buildUnknownIngredientsRow(BuildContext context) {
-    final onTap = onUnknownIngredientsTap;
     final label = context.l10n.tagResultUnknownIngredientsA11y(
       tagResult.unknownIngredients.length,
     );
@@ -95,14 +90,14 @@ class TagCoverageSection extends StatelessWidget {
             ),
           ),
         ),
-        if (onTap != null) ButleryChevron(color: context.modeColors.warning),
       ],
     );
     // The label says what the visible text says; reading both would announce
     // the count twice.
-    final quiet = ExcludeSemantics(child: row);
-    if (onTap == null) return Semantics(label: label, child: quiet);
-    return ButleryTapTarget(semanticLabel: label, onTap: onTap, child: quiet);
+    return Semantics(
+      label: label,
+      child: ExcludeSemantics(child: row),
+    );
   }
 
   Color _getCoverageColor(BuildContext context) {

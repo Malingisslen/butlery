@@ -38,6 +38,9 @@ class RecipeDetailTabletContent extends StatefulWidget {
   final bool publicCopy;
   final bool receivedCopy;
 
+  /// Whether the reader may change the recipe's tags and corrections.
+  final bool canManageTags;
+
   const RecipeDetailTabletContent({
     super.key,
     required this.recipe,
@@ -51,6 +54,7 @@ class RecipeDetailTabletContent extends StatefulWidget {
     this.cookSnaps,
     this.publicCopy = false,
     this.receivedCopy = false,
+    this.canManageTags = false,
   });
 
   @override
@@ -80,6 +84,7 @@ class _RecipeDetailTabletContentState extends State<RecipeDetailTabletContent> {
               onCompare: widget.onCompare,
               canAddPhoto: widget.canAddPhoto,
               publicCopy: widget.publicCopy,
+              receivedCopy: widget.receivedCopy,
               waitingRow: widget.waitingRow,
             ),
             const SizedBox(height: AppDimensions.space16),
@@ -92,7 +97,9 @@ class _RecipeDetailTabletContentState extends State<RecipeDetailTabletContent> {
             ],
             ...RecipeDetailSharedWidgets.buildBodyBlock(
               context: context,
+              publicCopy: widget.publicCopy,
               receivedCopy: widget.receivedCopy,
+              canManageTags: widget.canManageTags,
               recipe: recipe,
               viewModel: widget.viewModel,
               actions: _actions,

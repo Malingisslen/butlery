@@ -16,7 +16,6 @@ import 'package:butlery/models/cooking/cooking_session.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/models/seasonal/seasonal_month.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
@@ -26,7 +25,6 @@ import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/services/presence_service.dart';
 import 'package:butlery/services/search_service.dart';
-import 'package:butlery/services/seasonal/seasonal_hero_service.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/tagging/tag_editing_service.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
@@ -188,11 +186,6 @@ StateHost minaReceptHostWith({
     TestServiceLocator.registerMock<PersonalTagService>(tags);
     TestServiceLocator.registerMock<PersonalTagViewModel>(
       PersonalTagViewModel(service: tags),
-    );
-
-    // No curated month: the seasonal banner stays out of the column.
-    TestServiceLocator.registerMock<SeasonalHeroService>(
-      SeasonalHeroService()..debugInjectMonths(const <int, SeasonalMonth>{}),
     );
 
     _registerHousehold();

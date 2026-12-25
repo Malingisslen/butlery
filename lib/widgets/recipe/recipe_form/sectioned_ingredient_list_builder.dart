@@ -13,6 +13,7 @@ import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/input/butlery_row_field.dart';
+import 'package:butlery/widgets/recipe/recipe_form/ingredient_slip_hint.dart';
 import 'package:butlery/widgets/recipe/recipe_form/step_merge_link.dart';
 
 /// The sectioned ingredient editor (PR #211), also used for steps with step
@@ -59,6 +60,9 @@ class SectionedIngredientListBuilder extends StatelessWidget {
   /// directly (no heading between).
   final void Function(int lineIndex)? onMergeWithNext;
 
+  /// Whether a line whose food looks misspelled gets an [IngredientSlipHint].
+  final bool asksAboutSlips;
+
   /// A line under a heading, such as "från ditt recept · 1 sats" under a
   /// baked-in part (BUT-2519); null shows none.
   final String? Function(String headingId)? headingSubtitleFor;
@@ -92,6 +96,7 @@ class SectionedIngredientListBuilder extends StatelessWidget {
     this.title,
     this.keyPrefix = '',
     this.onMergeWithNext,
+    this.asksAboutSlips = false,
     this.headingSubtitleFor,
     this.headingTrailingFor,
     this.footer,
@@ -378,7 +383,13 @@ class SectionedIngredientListBuilder extends StatelessWidget {
                   )
                 : null,
           ),
-          child: fieldRow,
+          child: asksAboutSlips
+              ? IngredientSlipHint(
+                  controller: lineControllers[lineIndex],
+                  onChanged: (value) => onLineChanged(lineIndex, value),
+                  child: fieldRow,
+                )
+              : fieldRow,
         ),
         if (unread)
           Padding(

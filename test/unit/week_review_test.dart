@@ -584,6 +584,33 @@ void main() {
       },
     );
 
+    for (final (name, now) in [
+      ('the answer', _monday),
+      ('the silent settling', _thursday),
+    ]) {
+      test('a dish the person cooked whose household mark was never written '
+          'gets it with $name, takes nothing, and Ångra leaves it', () async {
+        final h = _Harness()
+          ..householdId = 'h1'
+          ..events = [(recipeId: 'r2', cookedAt: DateTime(2026, 12, 15, 19))]
+          ..serverWeek = _week(
+            householdId: 'h1',
+            entries: [_entry('e2', DayOfWeek.tue, 'r2', ownerId: 'u2')],
+          );
+        await withClock(Clock.fixed(now), () async {
+          final state = await h.service.check(sundayDinnerCooked: false);
+          if (state is WeekReviewCard) await h.service.answer(state, const {});
+          h.serverWeek = _week(householdId: 'h1', review: _review(now));
+          await h.service.undo();
+        });
+        final call = h.settles.single;
+        expect(call.get<List<String>>(#marks), ['e2']);
+        expect(h.takesOf(call), isEmpty);
+        expect(h.cooksOf(call), isEmpty);
+        expect(h.undos.single.get<List<String>>(#marks), isEmpty);
+      });
+    }
+
     test('the person\'s own week gets no marks', () async {
       final h = _Harness();
       await withClock(Clock.fixed(_monday), () async {

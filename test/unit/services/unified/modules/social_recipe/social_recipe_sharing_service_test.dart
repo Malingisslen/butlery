@@ -169,6 +169,13 @@ class _Harness {
   void setThrowOnSave(Object? e) => _throwOnSave = e;
   void setThrowOnGet(Object? e) => _throwOnGet = e;
 
+  /// The sharing the first save brings in from the server, where the copy it
+  /// was built from is old.
+  RecipeSocialData Function(RecipeSocialData sent)? onServer;
+
+  /// What every save after the first does instead of saving.
+  bool Function()? laterSaves;
+
   void seed(Recipe r) => store[r.id] = r;
 
   SocialRecipeSharingService build() {
@@ -185,8 +192,14 @@ class _Harness {
       saveRecipe: (recipe) async {
         if (_throwOnSave != null) throw _throwOnSave!;
         if (!_saveSucceeds) return false;
+        final later = laterSaves;
+        if (later != null && saved.isNotEmpty) return later();
         saved.add(recipe);
-        store[recipe.id] = recipe;
+        final sharing = onServer;
+        onServer = null;
+        store[recipe.id] = sharing == null
+            ? recipe
+            : recipe.copyWith(socialData: sharing(recipe.socialData!));
         return true;
       },
       sharedRecipeRepository: repo,
@@ -612,6 +625,132 @@ void main() {
             're-share',
       );
       expect(perms['friend-B'], ResourcePermission.viewer);
+    });
+
+    // BUT-2682: a member change adds only whom the copy lacked, so sharing
+    // with someone the copy wrongly holds would otherwise say "shared" and
+    // give no access.
+    test('sharing again with someone taken off on the server adds them from '
+        'the server\'s list', () async {
+      final h = _Harness(currentUserId: 'me-uid')
+        ..onServer = ((sent) => sent.copyWith(
+          memberPermissions: {...sent.memberPermissions!}..remove('friend-A'),
+          grants: {...sent.grants!}..remove('friend-A'),
+        ))
+        ..seed(
+          _collaborative(
+            id: 'r1',
+            ownerId: 'me-uid',
+            members: {
+              'me-uid': ResourcePermission.admin,
+              'friend-A': ResourcePermission.viewer,
+            },
+          ),
+        );
+
+      final ok = await h.build().shareRecipeWithUsers('r1', [
+        'friend-A',
+      ], ResourcePermission.viewer);
+
+      expect(ok, RecipeShareResult.full);
+      expect(h.saved, hasLength(2));
+      expect(
+        h.store['r1']!.socialData!.memberPermissions,
+        containsPair('friend-A', ResourcePermission.viewer),
+      );
+    });
+
+    test('sharing again with a friend the server kept only through a group '
+        'gives the direct share back', () async {
+      const both = ['direct', 'group:g1'];
+      final old = _collaborative(
+        id: 'r1',
+        ownerId: 'me-uid',
+        members: {
+          'me-uid': ResourcePermission.admin,
+          'friend-A': ResourcePermission.viewer,
+        },
+      );
+      final h = _Harness(currentUserId: 'me-uid')
+        ..onServer = ((sent) => sent.copyWith(
+          grants: {
+            'friend-A': ['group:g1'],
+          },
+        ))
+        ..seed(
+          old.copyWith(
+            socialData: old.socialData!.copyWith(grants: {'friend-A': both}),
+          ),
+        );
+
+      final ok = await h.build().shareRecipeWithUsers('r1', [
+        'friend-A',
+      ], ResourcePermission.viewer);
+
+      expect(ok, RecipeShareResult.full);
+      expect(
+        h.store['r1']!.socialData!.grants!['friend-A'],
+        unorderedEquals(both),
+      );
+    });
+
+    group('when the second save fails', () {
+      final fails = <String, bool Function()>{
+        'returns false': () => false,
+        'throws': () => throw Exception('offline'),
+      };
+
+      /// friend-A and friend-B are in the old copy; the server has taken
+      /// [gone] off. friend-C is new.
+      _Harness harness(bool Function() later, Set<String> gone) =>
+          _Harness(currentUserId: 'me-uid')
+            ..laterSaves = later
+            ..onServer = ((sent) => sent.copyWith(
+              memberPermissions: {...sent.memberPermissions!}
+                ..removeWhere((id, _) => gone.contains(id)),
+              grants: {...sent.grants!}
+                ..removeWhere((id, _) => gone.contains(id)),
+            ))
+            ..seed(
+              _collaborative(
+                id: 'r1',
+                ownerId: 'me-uid',
+                members: {
+                  'me-uid': ResourcePermission.admin,
+                  'friend-A': ResourcePermission.viewer,
+                  'friend-B': ResourcePermission.viewer,
+                },
+              ),
+            );
+
+      for (final MapEntry(key: how, value: later) in fails.entries) {
+        test('($how) those who have access get their row, and the share is '
+            'partial', () async {
+          final h = harness(later, {'friend-A'});
+
+          final ok = await h.build().shareRecipeWithUsers('r1', [
+            'friend-A',
+            'friend-C',
+          ], ResourcePermission.viewer);
+
+          expect(ok, RecipeShareResult.partial);
+          expect(h.repo.calls.single.recipientIds, ['friend-C']);
+          expect(h.errors, hasLength(1));
+        });
+
+        test('($how) nobody having access is a failed share with no '
+            'row', () async {
+          final h = harness(later, {'friend-A'});
+
+          final ok = await h.build().shareRecipeWithUsers('r1', [
+            'friend-A',
+          ], ResourcePermission.viewer);
+
+          expect(ok, RecipeShareResult.failed);
+          expect(h.repo.calls, isEmpty);
+          expect(h.errors, hasLength(1));
+        });
+      }
     });
 
     /// Pinned contract: re-sharing with an EXISTING member updates their

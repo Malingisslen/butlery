@@ -15,6 +15,8 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
+import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -116,8 +118,24 @@ void main() {
   ) async {
     await pump(tester, recipe(cooks: 0, last: lastCooked));
 
-    expect(find.text('Markera som lagat'), findsOneWidget);
+    expect(find.text('Lagat'), findsOneWidget);
     expect(find.textContaining('ggr'), findsNothing);
+  });
+
+  testWidgets('the ring becomes a check once the recipe has been cooked', (
+    tester,
+  ) async {
+    Finder glyph(IconData icon) => find.byWidgetPredicate(
+      (w) => w is ButleryIcon && w.icon == icon,
+    );
+
+    await pump(tester, recipe(cooks: 0));
+    expect(glyph(ButleryIcons.circle), findsOneWidget);
+    expect(glyph(ButleryIcons.circleCheck), findsNothing);
+
+    await pump(tester, recipe(cooks: 1, last: lastCooked));
+    expect(glyph(ButleryIcons.circleCheck), findsOneWidget);
+    expect(find.text('Lagat 1 gång'), findsOneWidget);
   });
 
   testWidgets('a public copy shows neither the count nor the control', (

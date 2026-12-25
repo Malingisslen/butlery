@@ -2421,9 +2421,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get tagManageTags => 'Hantera taggar';
 
   @override
-  String get tagActiveTags => 'Aktiva taggar';
-
-  @override
   String get tagRemovedTags => 'Borttagna taggar';
 
   @override
@@ -2657,42 +2654,12 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String dietaryStatusFreeA11y(String name) {
-    return 'Passar för $name kost';
-  }
-
-  @override
-  String dietaryStatusContainsA11y(String name) {
-    return 'Passar ej för $name kost';
-  }
-
-  @override
-  String dietaryStatusUnknownA11y(String name) {
-    return '$name: ej kontrollerat';
-  }
-
-  @override
   String dietaryStatusNotLabel(String name) {
     return 'Ej $name';
   }
 
   @override
   String dietaryStatusUnknownLabel(String name) {
-    return '$name: ej kontrollerat';
-  }
-
-  @override
-  String allergenStatusFreeA11y(String name) {
-    return 'Fri från $name';
-  }
-
-  @override
-  String allergenStatusContainsA11y(String name) {
-    return 'Innehåller $name';
-  }
-
-  @override
-  String allergenStatusUnknownA11y(String name) {
     return '$name: ej kontrollerat';
   }
 
@@ -2704,11 +2671,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String allergenContainsLabel(String name) {
     return 'innehåller $name';
-  }
-
-  @override
-  String allergenUnknownLabel(String name) {
-    return '$name: ej kontrollerat';
   }
 
   @override
@@ -7219,6 +7181,19 @@ class AppLocalizationsSv extends AppLocalizations {
   String shoppingErrorUpdating(String error) {
     return 'Varan kunde inte uppdateras. Försök igen.';
   }
+
+  @override
+  String itemNameCorrected(String typed, String name) {
+    return '”$typed” blev $name';
+  }
+
+  @override
+  String ingredientSlipQuestion(String name) {
+    return 'Menade du $name?';
+  }
+
+  @override
+  String get ingredientSlipKeep => 'Behåll';
 
   @override
   String shoppingItemAdded(String itemName) {
@@ -13179,11 +13154,6 @@ class AppLocalizationsSv extends AppLocalizations {
       'Texten innehåller olämpligt språk. Redigera innan du skickar.';
 
   @override
-  String allergenCoverageLabel(int coverage) {
-    return '$coverage% täckning';
-  }
-
-  @override
   String get ingredientDataUnverified => 'Viss ingrediensdata är ej verifierad';
 
   @override
@@ -13302,61 +13272,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get seasonalForgottenFavorites => 'Glömda favoriter';
-
-  @override
-  String get seasonalShelfTab => 'I säsong';
-
-  @override
-  String seasonalHeroTitle(String month) {
-    return 'just nu i säsong · $month';
-  }
-
-  @override
-  String seasonalHeroRecipeCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count recept',
-      one: '1 recept',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get seasonalMonthJanuary => 'januari';
-
-  @override
-  String get seasonalMonthFebruary => 'februari';
-
-  @override
-  String get seasonalMonthMarch => 'mars';
-
-  @override
-  String get seasonalMonthApril => 'april';
-
-  @override
-  String get seasonalMonthMay => 'maj';
-
-  @override
-  String get seasonalMonthJune => 'juni';
-
-  @override
-  String get seasonalMonthJuly => 'juli';
-
-  @override
-  String get seasonalMonthAugust => 'augusti';
-
-  @override
-  String get seasonalMonthSeptember => 'september';
-
-  @override
-  String get seasonalMonthOctober => 'oktober';
-
-  @override
-  String get seasonalMonthNovember => 'november';
-
-  @override
-  String get seasonalMonthDecember => 'december';
 
   @override
   String get dormantRecipesTitle => 'Prova något du sparat';
@@ -19203,16 +19118,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get nutritionSalt => 'Salt';
 
   @override
-  String nutritionStripLine(
-    String kcal,
-    String protein,
-    String carbs,
-    String fat,
-  ) {
-    return '$kcal kcal · $protein g protein · $carbs g kolhydr. · $fat g fett';
-  }
-
-  @override
   String nutritionValueKcal(String value) {
     return '$value kcal';
   }
@@ -19264,13 +19169,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get nutritionFillInHeading => 'Fyll i för att räkna';
-
-  @override
-  String get nutritionStripUnreliable => 'Näring: kunde inte räkna ut näringen';
-
-  @override
-  String get a11yNutritionStripUnreliable =>
-      'Näring: kunde inte räkna ut näringen. Öppna för att fylla i det som saknas';
 
   @override
   String get a11yNutritionBecameUnreliable =>
@@ -19459,13 +19357,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get nutritionPickerClear => 'Ta bort hushållets val';
-
-  @override
-  String get settingsNutritionStripTitle => 'Visa näringsremsa på recept';
-
-  @override
-  String get settingsNutritionStripSubtitle =>
-      'Visar kalorier, protein, kolhydrater och fett under receptets namn. Hela tabellen finns alltid under Näringsvärden.';
 
   @override
   String get settingsPortionSizeTitle => 'Portionsstorlek';
@@ -21266,9 +21157,6 @@ class AppLocalizationsSv extends AppLocalizations {
       'Allergenerna är inte kontrollerade för det här receptet. Läs ingredienserna själv.';
 
   @override
-  String get allergenUncheckedA11y => 'Allergener ej kontrollerade';
-
-  @override
   String shareAllergensContains(String names) {
     return 'Innehåller allergener: $names';
   }
@@ -21652,13 +21540,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get tagAllergenSection => 'Allergener';
-
-  @override
-  String get tagAllergenHint =>
-      'Ändra bara om appen har fel för det här receptet. Appen avgör följer ingredienserna.';
-
-  @override
   String get tagAllergenChoiceAuto => 'Appen avgör';
 
   @override
@@ -21666,15 +21547,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get tagAllergenChoiceFree => 'Innehåller inte';
-
-  @override
-  String get tagAllergenAutoContains => 'Appen: innehåller';
-
-  @override
-  String get tagAllergenAutoFree => 'Appen: innehåller inte';
-
-  @override
-  String get tagAllergenAutoUnknown => 'Appen: ej kontrollerat';
 
   @override
   String tagAllergenRemoveTitle(String allergens) {
@@ -26375,5 +26247,191 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String importGapPhotoWhich(String part) {
     return 'Vilket recept ska $part hämtas från?';
+  }
+
+  @override
+  String allergenTagUnchecked(String allergen) {
+    return '$allergen ej kontrollerat';
+  }
+
+  @override
+  String statusFreeOfAll(String allergens) {
+    return 'Innehåller inte: $allergens';
+  }
+
+  @override
+  String statusChangedByYou(String verdict) {
+    return 'Ändrat av dig. Appen: $verdict';
+  }
+
+  @override
+  String statusChangedBySender(String sender, String theirs, String verdict) {
+    return '$sender har svarat: $theirs. Appen: $verdict';
+  }
+
+  @override
+  String statusFromHousehold(String foods) {
+    return 'Enligt hushållets svar om $foods';
+  }
+
+  @override
+  String statusUnknownFood(String food) {
+    return 'Appen känner inte igen $food';
+  }
+
+  @override
+  String statusUnknownFoods(int count) {
+    return 'Appen känner inte igen $count av ingredienserna';
+  }
+
+  @override
+  String get tagDietChoiceFits => 'Passar';
+
+  @override
+  String get tagDietChoiceNot => 'Passar inte';
+
+  @override
+  String get tagAllergenDietSection => 'Allergener och kost';
+
+  @override
+  String get tagOnlyThisRecipe => 'Gäller bara det här receptet.';
+
+  @override
+  String get tagSavedForRecipe => 'Sparat för det här receptet';
+
+  @override
+  String tagAllergenRemoveMarked(String allergen) {
+    return 'Receptet är märkt med att det innehåller $allergen.';
+  }
+
+  @override
+  String tagAllergenUncheckedTitle(String allergens) {
+    return 'Ändra till ”Innehåller inte $allergens”?';
+  }
+
+  @override
+  String tagAllergenUncheckedReason(String allergens) {
+    return 'Det är inte kontrollerat om receptet innehåller $allergens.';
+  }
+
+  @override
+  String tagAllergenUncheckedConsequence(String allergens) {
+    return 'Om du ändrar tas receptet med i menyer för den som undviker $allergens.';
+  }
+
+  @override
+  String tagDietConfirmTitle(String diet) {
+    return 'Ändra till $diet?';
+  }
+
+  @override
+  String get tagDietConfirmAppSaysNot =>
+      'Appen säger att receptet inte passar.';
+
+  @override
+  String get tagDietConfirmAppUnsure =>
+      'Appen har inte kunnat kontrollera det.';
+
+  @override
+  String tagDietConfirmConsequence(String diet) {
+    return 'Om du ändrar tas receptet med i menyer för den som valt $diet.';
+  }
+
+  @override
+  String get tagDietConfirmAction => 'Ändra';
+
+  @override
+  String get foodUnknown => 'Okänd ingrediens';
+
+  @override
+  String get foodSayWhat => 'Säg vad varan är';
+
+  @override
+  String a11yFoodSayWhat(String food) {
+    return 'Säg vad $food är';
+  }
+
+  @override
+  String a11yFoodChange(String food) {
+    return 'Ändra hushållets svar om $food';
+  }
+
+  @override
+  String foodHouseholdSays(String food) {
+    return 'Hushållet säger: $food';
+  }
+
+  @override
+  String get foodSaving => 'Sparar och räknar om recepten …';
+
+  @override
+  String foodSheetTitle(String food) {
+    return 'Vad är $food?';
+  }
+
+  @override
+  String get foodSearchHint => 'Sök vara';
+
+  @override
+  String get foodAppliesTo => 'Svaret gäller alla recept, för hela hushållet.';
+
+  @override
+  String foodAlreadyHolds(String foods) {
+    return 'Appen har redan hittat $foods på raden. Det ligger kvar.';
+  }
+
+  @override
+  String get foodSuggestions => 'Förslag';
+
+  @override
+  String get foodReadPackage => 'Läs förpackningen';
+
+  @override
+  String foodNoHits(String query) {
+    return 'Inga träffar på ”$query”. Prova ett vanligare ord.';
+  }
+
+  @override
+  String get foodRemoveAnswer => 'Ta bort hushållets svar';
+
+  @override
+  String foodAnswerSaved(String food, String answer) {
+    return '$food räknas som $answer';
+  }
+
+  @override
+  String get foodAnswerRemoved => 'Hushållets svar är borttaget';
+
+  @override
+  String get foodSaveOffline =>
+      'Svaret kunde inte sparas. Du verkar vara utan nät.';
+
+  @override
+  String get foodSaveFull =>
+      'Svaret kunde inte sparas. Hushållet har redan 300 svar, och fler får inte plats.';
+
+  @override
+  String get foodSaveAdultsOnly =>
+      'Svaret kunde inte sparas. Bara vuxna i hushållet kan svara.';
+
+  @override
+  String get foodSaveFailed => 'Svaret kunde inte sparas. Försök igen.';
+
+  @override
+  String get recipeCookedShort => 'Lagat';
+
+  @override
+  String nutritionFactKcal(String kcal) {
+    return '$kcal kcal';
+  }
+
+  @override
+  String nutritionFactKcalWhole(String kcal) {
+    return '$kcal kcal hela receptet';
+  }
+
+  @override
+  String a11yNutritionFact(String basis) {
+    return 'Näringsvärden, $basis';
   }
 }

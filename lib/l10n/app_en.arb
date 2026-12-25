@@ -1704,7 +1704,6 @@
   },
   "tagAlreadyExists": "Tag already exists",
   "tagManageTags": "Manage tags",
-  "tagActiveTags": "Active tags",
   "tagRemovedTags": "Removed tags",
   "tagAddNewTag": "Add new tag",
   "tagWriteTagHint": "Write a tag …",
@@ -1818,30 +1817,6 @@
       }
     }
   },
-  "dietaryStatusFreeA11y": "Suitable for {name} diet",
-  "@dietaryStatusFreeA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "dietaryStatusContainsA11y": "Not suitable for {name} diet",
-  "@dietaryStatusContainsA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "dietaryStatusUnknownA11y": "{name}: not checked",
-  "@dietaryStatusUnknownA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "dietaryStatusNotLabel": "Not {name}",
   "@dietaryStatusNotLabel": {
     "placeholders": {
@@ -1859,30 +1834,6 @@
       }
     }
   },
-  "allergenStatusFreeA11y": "Free from {name}",
-  "@allergenStatusFreeA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "allergenStatusContainsA11y": "Contains {name}",
-  "@allergenStatusContainsA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "allergenStatusUnknownA11y": "{name}: not checked",
-  "@allergenStatusUnknownA11y": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "allergenFreeLabel": "{name}-free",
   "@allergenFreeLabel": {
     "placeholders": {
@@ -1893,14 +1844,6 @@
   },
   "allergenContainsLabel": "contains {name}",
   "@allergenContainsLabel": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "allergenUnknownLabel": "{name}: not checked",
-  "@allergenUnknownLabel": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -4831,6 +4774,31 @@
         "type": "String"
       }
     }
+  },
+  "itemNameCorrected": "“{typed}” became {name}",
+  "@itemNameCorrected": {
+    "description": "Receipt after the app put a slip in an added item's name right",
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientSlipQuestion": "Did you mean {name}?",
+  "@ingredientSlipQuestion": {
+    "description": "Under an ingredient row in the recipe form whose food looks misspelled",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientSlipKeep": "Keep",
+  "@ingredientSlipKeep": {
+    "description": "Keeps the ingredient row as it is written"
   },
   "shoppingItemAdded": "Added “{itemName}”",
   "@shoppingItemAdded": {
@@ -8813,14 +8781,6 @@
   "newAccountSocialEmailResent": "Verification sent again",
   "newAccountSocialEmailResendFailed": "Could not send the verification email",
   "contentFilterWarning": "The text contains inappropriate language. Please edit before submitting.",
-  "allergenCoverageLabel": "{coverage}% coverage",
-  "@allergenCoverageLabel": {
-    "placeholders": {
-      "coverage": {
-        "type": "int"
-      }
-    }
-  },
   "ingredientDataUnverified": "Some ingredient data is unverified",
   "recipeStartCookingTooltip": "Start cooking",
   "taggingDegradedWarning": "Allergen and dietary data may be unreliable",
@@ -8884,35 +8844,6 @@
     "description": "Shown when a recipe import (URL or photo/OCR) is attempted while the device has no internet connection, so the import is aborted immediately instead of waiting for a network timeout."
   },
   "seasonalForgottenFavorites": "Forgotten favourites",
-  "seasonalShelfTab": "In season",
-  "seasonalHeroTitle": "in season now · {month}",
-  "@seasonalHeroTitle": {
-    "placeholders": {
-      "month": {
-        "type": "String"
-      }
-    }
-  },
-  "seasonalHeroRecipeCount": "{count, plural, =1{1 recipe} other{{count} recipes}}",
-  "@seasonalHeroRecipeCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "seasonalMonthJanuary": "January",
-  "seasonalMonthFebruary": "February",
-  "seasonalMonthMarch": "March",
-  "seasonalMonthApril": "April",
-  "seasonalMonthMay": "May",
-  "seasonalMonthJune": "June",
-  "seasonalMonthJuly": "July",
-  "seasonalMonthAugust": "August",
-  "seasonalMonthSeptember": "September",
-  "seasonalMonthOctober": "October",
-  "seasonalMonthNovember": "November",
-  "seasonalMonthDecember": "December",
   "dormantRecipesTitle": "Try something you saved",
   "cookingModePreviousStep": "Previous step",
   "cookingModeNextStep": "Next step",
@@ -14617,16 +14548,6 @@
   "@nutritionSalt": {
     "description": "BUT-643 nutrition values."
   },
-  "nutritionStripLine": "{kcal} kcal · {protein} g protein · {carbs} g carbs · {fat} g fat",
-  "@nutritionStripLine": {
-    "description": "The thin nutrition line under the recipe title: kcal, protein, carbohydrates and fat, as numbers already formatted.",
-    "placeholders": {
-      "kcal": {"type": "String"},
-      "protein": {"type": "String"},
-      "carbs": {"type": "String"},
-      "fat": {"type": "String"}
-    }
-  },
   "nutritionValueKcal": "{value} kcal",
   "@nutritionValueKcal": {
     "description": "BUT-643 nutrition values.",
@@ -14697,14 +14618,6 @@
   },
   "nutritionFillInHeading": "Fill in to calculate",
   "@nutritionFillInHeading": {
-    "description": "BUT-2499 del 3: nutrition figure not reliable."
-  },
-  "nutritionStripUnreliable": "Nutrition: could not be worked out",
-  "@nutritionStripUnreliable": {
-    "description": "BUT-2499 del 3: nutrition figure not reliable."
-  },
-  "a11yNutritionStripUnreliable": "Nutrition: could not be worked out. Open to fill in what is missing",
-  "@a11yNutritionStripUnreliable": {
     "description": "BUT-2499 del 3: nutrition figure not reliable."
   },
   "a11yNutritionBecameUnreliable": "The nutrition could not be worked out. Fill in what is missing.",
@@ -14978,14 +14891,6 @@
   "@nutritionPickerClear": {
     "description": "BUT-643 nutrition values."
   },
-  "settingsNutritionStripTitle": "Show nutrition strip on recipes",
-  "@settingsNutritionStripTitle": {
-    "description": "BUT-643 nutrition values."
-  },
-  "settingsNutritionStripSubtitle": "Shows calories, protein, carbohydrates and fat under the recipe's name. The full table is always under Nutrition values.",
-  "@settingsNutritionStripSubtitle": {
-    "description": "BUT-643 nutrition values."
-  },
   "settingsPortionSizeTitle": "Portion size",
   "@settingsPortionSizeTitle": {
     "description": "Portion size for nutrition values (Malin 2026-12-20)."
@@ -15051,7 +14956,7 @@
   },
   "settingsRecipesSection": "Recipes",
   "@settingsRecipesSection": {
-    "description": "BUT-643: section heading on Appinställningar holding the nutrition strip switch"
+    "description": "BUT-643: section heading on Appinställningar holding the portion size row"
   },
   "shoppingListsCount": "{count, plural, =1{1 list} other{{count} lists}}",
   "@shoppingListsCount": {
@@ -17216,10 +17121,6 @@
   "@allergenUncheckedDetail": {
     "description": "Longer line next to allergenUncheckedLabel on the recipe detail and in sharing."
   },
-  "allergenUncheckedA11y": "Allergens not checked",
-  "@allergenUncheckedA11y": {
-    "description": "Screen reader label for allergenUncheckedLabel."
-  },
   "shareAllergensContains": "Contains allergens: {names}",
   "@shareAllergensContains": {
     "description": "Allergen line in a shared recipe text. names is a comma-separated list.",
@@ -18278,14 +18179,6 @@
       "second": {"type": "int"}
     }
   },
-  "tagAllergenSection": "Allergens",
-  "@tagAllergenSection": {
-    "description": "Heading of the allergen section in the tag editor dialog."
-  },
-  "tagAllergenHint": "Only change this if the app is wrong for this recipe. The app decides follows the ingredients.",
-  "@tagAllergenHint": {
-    "description": "Hint under the allergen heading in the tag editor."
-  },
   "tagAllergenChoiceAuto": "App decides",
   "@tagAllergenChoiceAuto": {
     "description": "Segment: no manual override, the app decides."
@@ -18297,18 +18190,6 @@
   "tagAllergenChoiceFree": "Does not contain",
   "@tagAllergenChoiceFree": {
     "description": "Segment: user overrides the allergen to FREE."
-  },
-  "tagAllergenAutoContains": "App: contains",
-  "@tagAllergenAutoContains": {
-    "description": "Secondary line: the app's own verdict is contains."
-  },
-  "tagAllergenAutoFree": "App: does not contain",
-  "@tagAllergenAutoFree": {
-    "description": "Secondary line: the app's own verdict is free."
-  },
-  "tagAllergenAutoUnknown": "App: not checked",
-  "@tagAllergenAutoUnknown": {
-    "description": "Secondary line: the app has not settled this allergen."
   },
   "tagAllergenRemoveTitle": "Remove {allergens}?",
   "@tagAllergenRemoveTitle": {
@@ -22250,6 +22131,310 @@
     "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.",
     "placeholders": {
       "part": {
+        "type": "String"
+      }
+    }
+  },
+  "allergenTagUnchecked": "{allergen} not checked",
+  "@allergenTagUnchecked": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "statusFreeOfAll": "Does not contain: {allergens}",
+  "@statusFreeOfAll": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "allergens": {
+        "type": "String"
+      }
+    }
+  },
+  "statusChangedByYou": "Changed by you. The app: {verdict}",
+  "@statusChangedByYou": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "statusChangedBySender": "{sender} answered: {theirs}. The app: {verdict}",
+  "@statusChangedBySender": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "sender": {
+        "type": "String"
+      },
+      "theirs": {
+        "type": "String"
+      },
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "statusFromHousehold": "From your household’s answer about {foods}",
+  "@statusFromHousehold": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "foods": {
+        "type": "String"
+      }
+    }
+  },
+  "statusUnknownFood": "The app does not recognise {food}",
+  "@statusUnknownFood": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "statusUnknownFoods": "The app does not recognise {count} of the ingredients",
+  "@statusUnknownFoods": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tagDietChoiceFits": "Fits",
+  "@tagDietChoiceFits": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagDietChoiceNot": "Does not fit",
+  "@tagDietChoiceNot": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagAllergenDietSection": "Allergens and diet",
+  "@tagAllergenDietSection": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagOnlyThisRecipe": "Applies to this recipe only.",
+  "@tagOnlyThisRecipe": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagSavedForRecipe": "Saved for this recipe",
+  "@tagSavedForRecipe": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagAllergenRemoveMarked": "The recipe is marked as containing {allergen}.",
+  "@tagAllergenRemoveMarked": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "allergen": {
+        "type": "String"
+      }
+    }
+  },
+  "tagAllergenUncheckedTitle": "Change to “Does not contain {allergens}”?",
+  "@tagAllergenUncheckedTitle": {
+    "description": "Hantera taggar: asked when an allergen the app has not checked is set to Innehåller inte. Must not say that the app found it. {allergens} is one or more allergen names joined with 'och' (BUT-2483)",
+    "placeholders": {
+      "allergens": {
+        "type": "String"
+      }
+    }
+  },
+  "tagAllergenUncheckedReason": "It has not been checked whether the recipe contains {allergens}.",
+  "@tagAllergenUncheckedReason": {
+    "description": "Hantera taggar: asked when an allergen the app has not checked is set to Innehåller inte. Must not say that the app found it. {allergens} is one or more allergen names joined with 'och' (BUT-2483)",
+    "placeholders": {
+      "allergens": {
+        "type": "String"
+      }
+    }
+  },
+  "tagAllergenUncheckedConsequence": "If you change it, the recipe is included in menus for anyone who avoids {allergens}.",
+  "@tagAllergenUncheckedConsequence": {
+    "description": "Hantera taggar: asked when an allergen the app has not checked is set to Innehåller inte. Must not say that the app found it. {allergens} is one or more allergen names joined with 'och' (BUT-2483)",
+    "placeholders": {
+      "allergens": {
+        "type": "String"
+      }
+    }
+  },
+  "tagDietConfirmTitle": "Change to {diet}?",
+  "@tagDietConfirmTitle": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "diet": {
+        "type": "String"
+      }
+    }
+  },
+  "tagDietConfirmAppSaysNot": "The app says the recipe does not fit.",
+  "@tagDietConfirmAppSaysNot": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagDietConfirmAppUnsure": "The app has not been able to check it.",
+  "@tagDietConfirmAppUnsure": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "tagDietConfirmConsequence": "If you change it, the recipe is included in menus for anyone who chose {diet}.",
+  "@tagDietConfirmConsequence": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "diet": {
+        "type": "String"
+      }
+    }
+  },
+  "tagDietConfirmAction": "Change",
+  "@tagDietConfirmAction": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodUnknown": "Unknown ingredient",
+  "@foodUnknown": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodSayWhat": "Say what it is",
+  "@foodSayWhat": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "a11yFoodSayWhat": "Say what {food} is",
+  "@a11yFoodSayWhat": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yFoodChange": "Change your household’s answer about {food}",
+  "@a11yFoodChange": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "foodHouseholdSays": "Your household says: {food}",
+  "@foodHouseholdSays": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "foodSaving": "Saving and updating the recipes …",
+  "@foodSaving": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodSheetTitle": "What is {food}?",
+  "@foodSheetTitle": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      }
+    }
+  },
+  "foodSearchHint": "Search for an ingredient",
+  "@foodSearchHint": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodAppliesTo": "The answer applies to all recipes, for the whole household.",
+  "@foodAppliesTo": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodAlreadyHolds": "The app has already found {foods} on this line. It stays.",
+  "@foodAlreadyHolds": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "foods": {
+        "type": "String"
+      }
+    }
+  },
+  "foodSuggestions": "Suggestions",
+  "@foodSuggestions": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodReadPackage": "Read the package",
+  "@foodReadPackage": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodNoHits": "No matches for “{query}”. Try a more common word.",
+  "@foodNoHits": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "foodRemoveAnswer": "Remove your household’s answer",
+  "@foodRemoveAnswer": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodAnswerSaved": "{food} counts as {answer}",
+  "@foodAnswerSaved": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      },
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "foodAnswerRemoved": "Your household’s answer is removed",
+  "@foodAnswerRemoved": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodSaveOffline": "The answer could not be saved. You seem to be offline.",
+  "@foodSaveOffline": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodSaveFull": "The answer could not be saved. Your household already has 300 answers, and there is no room for more.",
+  "@foodSaveFull": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodSaveAdultsOnly": "The answer could not be saved. Only adults in the household can answer.",
+  "@foodSaveAdultsOnly": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "foodSaveFailed": "The answer could not be saved. Try again.",
+  "@foodSaveFailed": {
+    "description": "Recipe page allergen tags, Om receptet and Hantera taggar (BUT-2483)"
+  },
+  "recipeCookedShort": "Cooked",
+  "@recipeCookedShort": {
+    "description": "BUT-2483 the recipe page's fact row."
+  },
+  "nutritionFactKcal": "{kcal} kcal",
+  "@nutritionFactKcal": {
+    "description": "BUT-2483 the recipe page's fact row.",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "nutritionFactKcalWhole": "{kcal} kcal whole recipe",
+  "@nutritionFactKcalWhole": {
+    "description": "BUT-2483 the recipe page's fact row.",
+    "placeholders": {
+      "kcal": {
+        "type": "String"
+      }
+    }
+  },
+  "a11yNutritionFact": "Nutrition, {basis}",
+  "@a11yNutritionFact": {
+    "description": "BUT-2483 the recipe page's fact row.",
+    "placeholders": {
+      "basis": {
         "type": "String"
       }
     }

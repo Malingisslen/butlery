@@ -12,8 +12,7 @@ import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/repositories/interfaces/ratings_repository.dart';
 import 'package:butlery/services/tagging/tag_generator.dart';
-import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
-import 'package:butlery/widgets/tagging/dietary_status_badge.dart';
+import 'package:butlery/widgets/tagging/tag_status_badge.dart';
 import 'package:butlery/widgets/common/illustrations/vegetable_illustration.dart';
 import '../../infrastructure/builders/recipe_builder.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
@@ -928,12 +927,7 @@ void main() {
         );
 
         expect(
-          find.byType(AllergenStatusBadge),
-          findsNothing,
-          reason: style.name,
-        );
-        expect(
-          find.byType(DietaryStatusBadge),
+          find.byType(TagStatusBadge),
           findsNothing,
           reason: style.name,
         );

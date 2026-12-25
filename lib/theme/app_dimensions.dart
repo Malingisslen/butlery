@@ -718,9 +718,6 @@ class AppDimensions {
   /// Avatar disc in chat system messages and the typing indicator.
   static const double messagingAvatarSize = 32.0;
 
-  /// The vegetable illustration in the seasonal hero header.
-  static const double seasonalIllustrationSize = 28.0;
-
   /// The cloche on the start splash.
   static const double splashClocheSize = 150.0;
 

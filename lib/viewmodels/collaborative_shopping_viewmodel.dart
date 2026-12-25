@@ -258,7 +258,7 @@ class CollaborativeShoppingViewModel extends ChangeNotifier
   }
 
   /// Adds [itemName] and returns the new row's id, or null when nothing was
-  /// added. The view's "Ångra" passes that id to [removeAddedItem].
+  /// added. The view's "Ångra" passes that id to [undoAdd].
   Future<String?> addItem(
     String itemName, {
     double amount = 1.0,
@@ -304,20 +304,20 @@ class CollaborativeShoppingViewModel extends ChangeNotifier
   String? savedCategoryFor(String itemName) =>
       _shoppingService.categoryPreferences.getUserCategoryOverride(itemName);
 
-  /// "Ångra" after [addItem]: removes exactly the row that was added, by id.
-  /// False when the row could not be removed, so the view can say so.
-  Future<bool> removeAddedItem(String itemId) async {
-    final removed = await _shoppingService.removeItemsFrom(listId, [itemId]);
-    if (!removed) return false;
-    try {
-      await _loadList();
-    } catch (e) {
-      // The row is gone either way; the list's own stream brings the screen
-      // up to date when this refresh cannot.
-      AppLogger.error('Refresh after undoing an add failed', e);
-    }
-    return true;
-  }
+  /// "Ångra" after [addItem]: removes exactly the row that was added, by id,
+  /// or gives it back the name it had as [typed]. False when it failed, so
+  /// the view can say so.
+  Future<bool> undoAdd(String itemId, {UnifiedShoppingItem? typed}) =>
+      _thenReload(
+        typed == null
+            ? _shoppingService.removeItemsFrom(listId, [itemId])
+            : _shoppingService.updateItemIn(
+                listId,
+                itemId: itemId,
+                name: typed.name,
+                category: typed.category,
+              ),
+      );
 
   Future<bool> toggleItemCompletion(String itemId) async {
     return await _itemOperationsManager.toggleItemCompletion(

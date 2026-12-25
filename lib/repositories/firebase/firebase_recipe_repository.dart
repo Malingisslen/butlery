@@ -11,6 +11,7 @@ import 'package:butlery/repositories/firebase/public_recipe_mapper.dart';
 import 'package:butlery/repositories/firebase/modules/member_recipe_reader.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_gdpr_export_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_legacy_validator.dart';
+import 'package:butlery/repositories/firebase/modules/recipe_member_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_query_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_revision_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_sharing_state_operations.dart';
@@ -80,6 +81,7 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
   late final RecipeRevisionOperations _revisions;
   late final RecipeSourceTextOperations _sourceTexts;
   late final RecipeSharingStateOperations _sharingState;
+  late final RecipeMemberOperations _members;
 
   FirebaseRecipeRepository({
     super.firestore,
@@ -121,6 +123,11 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
       firestore: firestore,
       toFirestore: toFirestore,
       checkOwner: checkOwner,
+    );
+    _members = RecipeMemberOperations(
+      firestore: firestore,
+      checkOwner: checkOwner,
+      checkCap: _enforceSocialShareCap,
     );
     _sourceTexts = RecipeSourceTextOperations(
       firestore: firestore,
@@ -435,10 +442,9 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
 
         final recipeToSave = RecipeRevisionOperations.prepare(entity);
         await _checkAllowed(currentUser, recipeToSave, 'update');
-        // BUT-2213: a whole save raises the revision without reading it.
         await getCollectionRef()
             .doc(entity.id)
-            .update(_revisions.bumped(recipeToSave));
+            .update(_revisions.contentPatch(recipeToSave, existing));
         unawaited(_sourceTexts.writeAfterRecipe(recipeToSave));
 
         // Add performance metrics
@@ -509,6 +515,27 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
           () => _sharingState.unshare(getCollectionRef().doc(recipeId), uid),
         );
       });
+
+  @override
+  Future<Recipe> changeMembers(
+    String recipeId, {
+    required RecipeSocialData? from,
+    required RecipeSocialData to,
+  }) => FirebasePerformanceService.traceOperation('recipe_change_members', (
+    trace,
+  ) async {
+    final uid = requireCurrentUserId();
+    return _auditedSharing(
+      uid,
+      recipeId,
+      'changeMembers',
+      () => _members.change(
+        getCollectionRef().doc(recipeId),
+        from: from,
+        to: to,
+      ),
+    );
+  });
 
   /// Audited around the transaction, whose body Firestore may run again.
   Future<Recipe> _auditedSharing(

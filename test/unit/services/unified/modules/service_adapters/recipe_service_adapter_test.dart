@@ -129,36 +129,40 @@ void main() {
         expect(result, isNull);
       });
 
-      test('should update recipe successfully', () async {
-        // Arrange
-        final recipe = RecipeFactory.buildPersonal(
-          id: 'recipe-1',
-          title: 'Updated Recipe',
-        );
+      group('changeMembers (BUT-2682)', () {
+        const from = RecipeSocialData(ownerId: 'u1');
+        const to = RecipeSocialData(ownerId: 'u1', categoryIds: ['g1']);
 
-        when(() => mockRecipeRepository.update(any())).thenAnswer((_) async {});
+        test('returns the recipe the server has', () async {
+          final written = RecipeFactory.buildPersonal(id: 'recipe-1');
+          when(
+            () => mockRecipeRepository.changeMembers(
+              'recipe-1',
+              from: from,
+              to: to,
+            ),
+          ).thenAnswer((_) async => written);
 
-        // Act
-        final result = await adapter.updateRecipe(recipe);
+          expect(
+            await adapter.changeMembers('recipe-1', from: from, to: to),
+            same(written),
+          );
+        });
 
-        // Assert
-        expect(result, isTrue);
-        verify(() => mockRecipeRepository.update(recipe)).called(1);
-      });
+        test('is null when the change was refused', () async {
+          when(
+            () => mockRecipeRepository.changeMembers(
+              'recipe-1',
+              from: from,
+              to: to,
+            ),
+          ).thenThrow(Exception('offline'));
 
-      test('should return false when recipe update fails', () async {
-        // Arrange
-        final recipe = RecipeFactory.buildPersonal();
-
-        when(
-          () => mockRecipeRepository.update(any()),
-        ).thenThrow(Exception('Update failed'));
-
-        // Act
-        final result = await adapter.updateRecipe(recipe);
-
-        // Assert
-        expect(result, isFalse);
+          expect(
+            await adapter.changeMembers('recipe-1', from: from, to: to),
+            isNull,
+          );
+        });
       });
 
       group('updateRecipeOnRevision (BUT-2401)', () {

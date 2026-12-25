@@ -138,7 +138,7 @@ void main() {
       createLocalizedTestApp(
         child: SingleChildScrollView(
           child: RecipeNutritionSection(
-            factRow: (link) => link ?? const SizedBox.shrink(),
+            factRow: (fact) => fact,
             recipe: _recipe(),
             portions: 4,
           ),

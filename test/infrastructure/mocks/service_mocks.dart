@@ -127,6 +127,7 @@ class MockMenuService extends Mock with ChangeNotifier implements MenuService {
     Set<String> recentlyUsedRecipeIds = const {},
     MenuScoringContext scoringContext = MenuScoringContext.empty,
     MenuWeekScope? scope,
+    String? onlyMeal,
   }) async {
     if (_shouldThrowError) {
       throw Exception('Mock configured to throw error');

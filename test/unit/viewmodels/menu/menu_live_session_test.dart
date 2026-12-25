@@ -416,6 +416,7 @@ void main() {
           any(),
           recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
           scoringContext: any(named: 'scoringContext'),
+          onlyMeal: any(named: 'onlyMeal'),
         ),
       ).thenAnswer(
         (_) async => {
@@ -524,6 +525,7 @@ void main() {
             any(),
             recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
             scoringContext: any(named: 'scoringContext'),
+            onlyMeal: any(named: 'onlyMeal'),
           ),
         ).thenAnswer((_) async => {});
       }
@@ -615,6 +617,7 @@ void main() {
           any(),
           recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
           scoringContext: any(named: 'scoringContext'),
+          onlyMeal: any(named: 'onlyMeal'),
         ),
       ).thenAnswer(
         (_) async => {
@@ -651,6 +654,7 @@ void main() {
           any(),
           recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
           scoringContext: any(named: 'scoringContext'),
+          onlyMeal: any(named: 'onlyMeal'),
         ),
       ).called(1);
     });
@@ -684,6 +688,7 @@ void main() {
           any(),
           recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
           scoringContext: any(named: 'scoringContext'),
+          onlyMeal: any(named: 'onlyMeal'),
         ),
       );
     });

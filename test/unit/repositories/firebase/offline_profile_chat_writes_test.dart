@@ -165,7 +165,6 @@ void main() {
               r.setUseHouseholdAllergens(_alice, true),
           'setUseMealAllergenScope': (r) =>
               r.setUseMealAllergenScope(_alice, true),
-          'setShowNutritionStrip': (r) => r.setShowNutritionStrip(_alice, true),
           'setShowNameOnSharedDishes': (r) =>
               r.setShowNameOnSharedDishes(_alice, true),
           'markPantryAutoAddPrompted': (r) =>
@@ -221,7 +220,7 @@ void main() {
     test('a settings toggle returns while the server does not answer', () {
       fakeAsync((async) {
         var saved = false;
-        repo().setShowNutritionStrip(_alice, true).then((_) => saved = true);
+        repo().setUseMealAllergenScope(_alice, true).then((_) => saved = true);
 
         async.flushMicrotasks();
         expect(saved, isFalse);
@@ -237,7 +236,7 @@ void main() {
       fakeAsync((async) {
         Object? error;
         repo()
-            .setShowNutritionStrip(_alice, true)
+            .setUseMealAllergenScope(_alice, true)
             .catchError((Object e) => error = e);
 
         async.flushMicrotasks();

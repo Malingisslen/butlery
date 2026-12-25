@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/models/pantry/pantry_item.dart';
@@ -118,5 +119,100 @@ void main() {
 
     expect(find.text('Mjöl'), findsOneWidget);
     verifyNever(() => pantry.getAll(any()));
+  });
+
+  group('a slip in the name', () {
+    final saved = <Invocation>[];
+    final updated = <Invocation>[];
+
+    setUp(() {
+      saved.clear();
+      updated.clear();
+      when(() => registry.allIngredients).thenReturn({'mjölk', 'kyckling'});
+      when(() => pantry.getAll('u1')).thenAnswer((_) async => const []);
+      when(() => viewModel.error).thenReturn(null);
+      when(
+        () => viewModel.activeList,
+      ).thenReturn(ShoppingListFactory.build(id: 'open-list'));
+      when(
+        () => viewModel.addItemWithId(
+          name: any(named: 'name'),
+          amount: any(named: 'amount'),
+          unit: any(named: 'unit'),
+          category: any(named: 'category'),
+          priority: any(named: 'priority'),
+          note: any(named: 'note'),
+          estimatedPrice: any(named: 'estimatedPrice'),
+          listId: any(named: 'listId'),
+        ),
+      ).thenAnswer((invocation) async {
+        saved.add(invocation);
+        return 'new-row';
+      });
+      when(
+        () => viewModel.updateItem(
+          itemId: any(named: 'itemId'),
+          name: any(named: 'name'),
+          category: any(named: 'category'),
+          listId: any(named: 'listId'),
+        ),
+      ).thenAnswer((invocation) async {
+        updated.add(invocation);
+        return true;
+      });
+    });
+
+    Future<void> add(WidgetTester tester, String name) async {
+      await openAddDialog(tester, viewModel);
+      await tester.enterText(fieldLabelled('Varunamn'), name);
+      await tester.tap(find.text('Lägg till'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is put right, and Ångra gives the row what was typed', (
+      tester,
+    ) async {
+      await add(tester, 'mjökl');
+
+      final args = saved.single.namedArguments;
+      expect(args[#name], 'Mjölk');
+      expect(find.text('”mjökl” blev Mjölk'), findsOneWidget);
+
+      await tester.tap(find.text('Ångra'));
+      await tester.pump();
+
+      final undo = updated.single.namedArguments;
+      expect(undo[#itemId], 'new-row');
+      expect(undo[#listId], 'open-list');
+      expect(undo[#name], 'mjökl');
+      expect(args[#category], isNot(ShoppingCategory.other));
+      expect(undo[#category], ShoppingCategory.other);
+    });
+
+    testWidgets('that was put back once is not put right again', (
+      tester,
+    ) async {
+      when(() => viewModel.lists).thenReturn([
+        ShoppingListFactory.build(
+          items: [ShoppingListFactory.buildItem(name: 'mjökl')],
+        ),
+      ]);
+
+      await add(tester, 'mjökl');
+
+      expect(saved.single.namedArguments[#name], 'mjökl');
+      expect(find.text('La till ”mjökl”'), findsOneWidget);
+    });
+
+    testWidgets('keeps the category the person chose', (tester) async {
+      await openAddDialog(tester, viewModel);
+      await tester.enterText(fieldLabelled('Varunamn'), 'mjökl');
+      await tester.enterText(fieldLabelled('Kategori'), 'Till Anna');
+      await tester.tap(find.text('Lägg till'));
+      await tester.pumpAndSettle();
+
+      expect(saved.single.namedArguments[#name], 'Mjölk');
+      expect(saved.single.namedArguments[#category], 'Till Anna');
+    });
   });
 }

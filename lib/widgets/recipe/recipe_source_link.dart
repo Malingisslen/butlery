@@ -1,6 +1,6 @@
 // lib/widgets/recipe/recipe_source_link.dart
 //
-// "Från ica.se" to the right of the recipe's facts: the way to the original.
+// "Från ica.se" on its own row in the recipe page head: the way to the original.
 library;
 
 import 'package:flutter/material.dart';
@@ -36,7 +36,6 @@ class RecipeSourceLink extends StatelessWidget {
     final author = sourceAuthor?.trim();
     return ButleryTapTarget(
       key: linkKey,
-      tight: true,
       semanticLabel: author != null && author.isNotEmpty
           ? context.l10n.a11yRecipeSourceCompareWithAuthor(site, author)
           : context.l10n.a11yRecipeSourceCompare(site),

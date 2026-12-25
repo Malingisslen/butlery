@@ -18,6 +18,27 @@ import 'package:butlery/repositories/firebase/modules/firestore_transaction_boun
 import 'package:butlery/services/parsing/sanitizers/recipe_sanitizer.dart';
 import 'package:butlery/utils/text/ingredient_processor.dart';
 
+/// The server's recipe at [ref], with the data it was read from, once
+/// [checkOwner] has let the signed-in user through. Throws when it is missing.
+Future<({Recipe server, Map<String, dynamic> data})> readOwnedRecipe(
+  Transaction tx,
+  DocumentReference<Map<String, dynamic>> ref,
+  Future<void> Function(Recipe existing) checkOwner,
+) async {
+  final snap = await tx.get(ref);
+  final data = snap.data();
+  if (!snap.exists || data == null) {
+    throw ResourceNotFoundException(
+      'Recipe not found',
+      resourceType: 'recipe',
+      resourceId: ref.id,
+    );
+  }
+  final server = Recipe.fromMap(snap.id, data);
+  await checkOwner(server);
+  return (server: server, data: data);
+}
+
 class RecipeRevisionOperations {
   RecipeRevisionOperations({
     required this.firestore,
@@ -39,7 +60,7 @@ class RecipeRevisionOperations {
   /// Fields a content save leaves as the server has them (BUT-2654): only the
   /// share, member and unshare operations change them. A save made from an
   /// older copy would otherwise bring back someone a block or an erasure has
-  /// taken out, since neither raises the revision.
+  /// taken out, since those do not raise the revision.
   static const List<String> _sharingFields = ['type', 'socialData'];
 
   static const String _coreField = 'core';
@@ -70,15 +91,84 @@ class RecipeRevisionOperations {
       ingredientsNormalized: IngredientProcessor.normalizeIngredientsForRecipe(
         sanitized.core.ingredients,
       ),
+      // A new time on each send would make a repeated one look like an edit.
+      updatedAt: sanitized.updatedAt,
     );
   }
 
-  /// The fields a whole save writes, raising the revision without reading
-  /// it. A missing field counts as 0, so the first raise gives 1.
-  Map<String, dynamic> bumped(Recipe recipe) => {
-    ...toFirestore(recipe),
-    revField: FieldValue.increment(1),
+  static const String _tagResultField = 'tagResult';
+  static const String _generatedAtField = 'generatedAt';
+  static const String _onProfileField = 'showOnProfile';
+  static const String _onProfileAtField = 'showOnProfileChangedAt';
+
+  /// What a save of [recipe] writes over [existing], field by field, raising
+  /// the revision without reading it. A missing revision counts as 0, so the
+  /// first raise gives 1.
+  ///
+  /// BUT-2682: a field the save leaves to others is not named at all, so the
+  /// write cannot undo it, not even when it waited in Firestore's own queue.
+  Map<String, dynamic> contentPatch(Recipe recipe, Recipe existing) {
+    final sent = toFirestore(recipe);
+    final core = _coreOf(sent);
+    final stored = _coreOf(toFirestore(existing));
+    final left = _leftToServer(core, stored);
+    return {
+      for (final MapEntry(:key, :value) in _contentOf(sent).entries)
+        if (key != _coreField) key: value,
+      for (final MapEntry(:key, :value) in core.entries)
+        if (!left.contains(key)) '$_coreField.$key': value,
+      // A field the recipe no longer has is taken off, as a whole write does.
+      for (final key in stored.keys)
+        if (!core.containsKey(key) && !left.contains(key))
+          '$_coreField.$key': FieldValue.delete(),
+      revField: FieldValue.increment(1),
+    };
+  }
+
+  /// The keys of `core` a save of [sent] leaves as the server has them, given
+  /// [stored], the server's core through the same serializer.
+  static Set<String> _leftToServer(
+    Map<String, dynamic> sent,
+    Map<String, dynamic> stored,
+  ) => {
+    ..._othersCoreFields,
+    if (_isSameTagging(sent[_tagResultField], stored[_tagResultField]))
+      _tagResultField,
+    ..._profileLeftToServer(sent, stored),
   };
+
+  /// Whether both hold the result of one and the same tagging. The server
+  /// marks a stored result as outdated without a new `generatedAt`, and
+  /// writing the result again would lose the mark.
+  static bool _isSameTagging(Object? sent, Object? stored) =>
+      sent is Map &&
+      stored is Map &&
+      sent[_generatedAtField] != null &&
+      sent[_generatedAtField] == stored[_generatedAtField];
+
+  /// What of the choice about the profile a save of [sent] leaves: nothing
+  /// when it is newer than [stored]'s (the owner's choice always sets the
+  /// time), otherwise all of it. An older one that hides the recipe still
+  /// counts, so a phone with a slow clock can take it off, but the later time
+  /// stays, or a copy still showing the recipe would count as newer.
+  static List<String> _profileLeftToServer(
+    Map<String, dynamic> sent,
+    Map<String, dynamic> stored,
+  ) {
+    const all = [_onProfileField, _onProfileAtField];
+    final at = sent[_onProfileAtField];
+    if (at is! Timestamp) return all;
+    final storedAt = stored[_onProfileAtField];
+    if (storedAt is! Timestamp || at.compareTo(storedAt) > 0) return const [];
+    final hides =
+        at != storedAt &&
+        sent[_onProfileField] == false &&
+        stored[_onProfileField] == true;
+    return hides ? const [_onProfileAtField] : all;
+  }
+
+  static Map<String, dynamic> _coreOf(Map<String, dynamic> fields) =>
+      fields[_coreField] as Map<String, dynamic>;
 
   /// Writes [recipe] to [ref] if the server is still at [expectedRev], and
   /// returns the revision the server now has. A null [expectedRev] is
@@ -94,17 +184,7 @@ class RecipeRevisionOperations {
   }) {
     final sent = toFirestore(recipe);
     return runTransactionWithNativeErrors<int>(firestore, (tx) async {
-      final snap = await tx.get(ref);
-      final data = snap.data();
-      if (!snap.exists || data == null) {
-        throw ResourceNotFoundException(
-          'Recipe not found',
-          resourceType: 'recipe',
-          resourceId: ref.id,
-        );
-      }
-      final server = Recipe.fromMap(snap.id, data);
-      await checkOwner(server);
+      final (:server, :data) = await readOwnedRecipe(tx, ref, checkOwner);
       final serverRev = server.rev ?? 0;
       if (expectedRev != null && serverRev != expectedRev) {
         if (_sameContent(sent, server)) return serverRev;
@@ -112,7 +192,11 @@ class RecipeRevisionOperations {
       }
       tx.update(ref, {
         ..._contentOf(sent),
-        _coreField: _withOthersFields(sent[_coreField], data[_coreField]),
+        _coreField: _withServerFields(
+          _coreOf(sent),
+          data[_coreField],
+          _leftToServer(_coreOf(sent), _coreOf(toFirestore(server))),
+        ),
         revField: serverRev + 1,
       });
       return serverRev + 1;
@@ -148,31 +232,37 @@ class RecipeRevisionOperations {
   /// is stored (a Timestamp against a DateTime) is not taken for an edit.
   /// What a content save does not write is not compared. The
   /// removed photos are a request to the server, not content.
-  bool _sameContent(Map<String, dynamic> sent, Recipe server) =>
-      const DeepCollectionEquality().equals(
-        _comparable(sent)..remove(RecipeSerialization.removedPhotosKey),
-        _comparable(toFirestore(server)),
-      );
+  bool _sameContent(Map<String, dynamic> sent, Recipe server) {
+    final stored = toFirestore(server);
+    final left = _leftToServer(_coreOf(sent), _coreOf(stored));
+    return const DeepCollectionEquality().equals(
+      _comparable(sent, left)..remove(RecipeSerialization.removedPhotosKey),
+      _comparable(stored, left),
+    );
+  }
 
-  static Map<String, dynamic> _comparable(Map<String, dynamic> fields) => {
+  static Map<String, dynamic> _comparable(
+    Map<String, dynamic> fields,
+    Set<String> left,
+  ) => {
     ..._contentOf(fields),
-    _coreField: _withOthersFields(fields[_coreField], null),
+    _coreField: _withServerFields(_coreOf(fields), null, left),
   };
 
   static Map<String, dynamic> _contentOf(Map<String, dynamic> fields) =>
       {...fields}..removeWhere((key, _) => _sharingFields.contains(key));
 
-  /// [core] with [_othersCoreFields] as [serverCore] holds them; one it lacks
+  /// [core] with the fields in [left] as [serverCore] holds them; one it lacks
   /// is left out.
-  static Map<String, dynamic> _withOthersFields(
-    Object? core,
+  static Map<String, dynamic> _withServerFields(
+    Map<String, dynamic> core,
     Object? serverCore,
+    Iterable<String> left,
   ) => {
-    if (core is Map<String, dynamic>)
-      for (final MapEntry(:key, :value) in core.entries)
-        if (!_othersCoreFields.contains(key)) key: value,
+    for (final MapEntry(:key, :value) in core.entries)
+      if (!left.contains(key)) key: value,
     if (serverCore is Map)
-      for (final key in _othersCoreFields)
+      for (final key in left)
         if (serverCore.containsKey(key)) key: serverCore[key],
   };
 }

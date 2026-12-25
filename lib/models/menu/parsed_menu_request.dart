@@ -82,6 +82,21 @@ class ParsedMenuRequest {
     rawPrompt: rawPrompt,
   );
 
+  /// The same wish with only the dishes it asks for at [mealType].
+  ParsedMenuRequest onlyMeal(String mealType) {
+    final wanted = mealType.toLowerCase();
+    return copyWith(
+      slotRequests: [
+        for (final s in slotRequests)
+          if (s.mealType.toLowerCase() == wanted) s,
+      ],
+      dayPins: [
+        for (final p in dayPins)
+          if (p.mealType.toLowerCase() == wanted) p,
+      ],
+    );
+  }
+
   /// Whether a middag may go on ISO weekday [weekday] this week.
   bool allowsDinnerOn(int weekday) => dinnerDays?.contains(weekday) ?? true;
 

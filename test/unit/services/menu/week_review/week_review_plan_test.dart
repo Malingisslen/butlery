@@ -21,17 +21,20 @@ WeeklyMenuPlanEntry _entry(
   DayOfWeek day,
   String recipeId, {
   MealSlot slot = MealSlot.middag,
+  String? ownerId,
 }) => WeeklyMenuPlanEntry(
   id: id,
   day: day,
   slot: slot,
   recipeId: recipeId,
   recipeTitle: 'Rätt $recipeId',
+  recipeOwnerId: ownerId,
 );
 
 WeeklyMenuPlan _plan(
   List<WeeklyMenuPlanEntry> entries, {
   Set<String> cooked = const {},
+  String? householdId,
 }) => WeeklyMenuPlan(
   id: 'u_2026-W51',
   userId: 'u',
@@ -40,6 +43,7 @@ WeeklyMenuPlan _plan(
   createdAt: DateTime(2026, 12, 1),
   updatedAt: DateTime(2026, 12, 1),
   cooked: WeekCookedMarks({for (final id in cooked) id: true}),
+  householdId: householdId,
 );
 
 ({String recipeId, DateTime cookedAt}) _event(String recipeId, DateTime at) =>
@@ -204,6 +208,73 @@ void main() {
 
       expect(d[0].cookedOn, DateTime(2026, 12, 14));
       expect(d[1].cookedOn, at);
+    });
+  });
+
+  group('weekReviewMissedMarks', () {
+    WeeklyMenuPlanEntry erik(String id, DayOfWeek day, {MealSlot? slot}) =>
+        _entry(id, day, 'r', ownerId: 'erik', slot: slot ?? MealSlot.middag);
+
+    List<String> missed(
+      List<WeeklyMenuPlanEntry> entries, {
+      required List<int> cookedOn,
+      Set<String> marked = const {},
+      String? householdId = 'h1',
+      List<String> marks = const [],
+    }) {
+      final plan = _plan(entries, cooked: marked, householdId: householdId);
+      final dinners = weekReviewDinners(plan, [
+        for (final day in cookedOn) _event('r', DateTime(2026, 12, day, 18)),
+      ]);
+      return weekReviewMissedMarks(plan, dinners, writer: 'u', marks: marks);
+    }
+
+    test('names a cooked dish of another member that has no mark, also when '
+        'it was cooked another day', () {
+      final tue = [erik('tue', DayOfWeek.tue)];
+
+      expect(missed(tue, cookedOn: [15]), ['tue']);
+      expect(missed(tue, cookedOn: [16]), ['tue']);
+    });
+
+    test('names none for a mark that stands, a dish nobody cooked, the '
+        "writer's own dish or a week of one's own", () {
+      final tue = [erik('tue', DayOfWeek.tue)];
+
+      expect(missed(tue, cookedOn: [15], marked: {'tue'}), isEmpty);
+      expect(missed(tue, cookedOn: []), isEmpty);
+      expect(missed(tue, cookedOn: [15], householdId: null), isEmpty);
+      for (final owner in ['u', null]) {
+        final own = _entry('tue', DayOfWeek.tue, 'r', ownerId: owner);
+        expect(missed([own], cookedOn: [15]), isEmpty);
+      }
+    });
+
+    test('one cook never marks two dishes: a dinner locked by the cook another '
+        "dish's mark stands for gets none", () {
+      for (final slot in [MealSlot.middag, MealSlot.lunch]) {
+        final twice = [
+          erik('tue', DayOfWeek.tue, slot: slot),
+          erik('thu', DayOfWeek.thu),
+        ];
+
+        expect(missed(twice, cookedOn: [15], marked: {'tue'}), isEmpty);
+        expect(missed(twice, cookedOn: [15, 17], marked: {'tue'}), ['thu']);
+      }
+    });
+
+    test('a week never gets more than the marks the rules take', () {
+      final tue = [erik('tue', DayOfWeek.tue)];
+      List<String> answered(int n) => [for (var i = 0; i < n; i++) 'm$i'];
+
+      expect(
+        missed(tue, cookedOn: [15], marks: answered(kMaxWeekCookedMarks - 1)),
+        ['tue'],
+      );
+      expect(
+        missed(tue, cookedOn: [15], marks: answered(kMaxWeekCookedMarks)),
+        isEmpty,
+      );
     });
   });
 
