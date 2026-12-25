@@ -17,6 +17,7 @@ import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
+import 'package:butlery/widgets/social/published_recipes_block.dart';
 
 const int _kMaxItems = 5;
 const Duration _kActivityRefreshInterval = Duration(minutes: 2);
@@ -113,13 +114,13 @@ class _GroupActivityFeedState extends State<GroupActivityFeed>
       return;
     }
     try {
-      final events = await _activityRepo.fetchFriendActivity(
+      final page = await _activityRepo.fetchFriendActivity(
         friendIds: friendIds,
         limit: _kMaxItems,
       );
       if (!mounted) return;
       setState(() {
-        _activities = events;
+        _activities = page.events;
         _profileById = _buildProfileMap();
       });
     } catch (e) {
@@ -130,7 +131,7 @@ class _GroupActivityFeedState extends State<GroupActivityFeed>
   // Empty list = group not found or service unavailable → no
   // activity. Members who are not the viewer's friends are left out: the rules let
   // only friends read an activity event, and one unreadable event refuses the
-  // whole query.
+  // whole query. Nor is anyone a moderator has hidden asked about.
   List<String> _resolveGroupFriendIds() {
     final friends = _friendsService;
     if (friends == null) return const [];
@@ -141,7 +142,10 @@ class _GroupActivityFeedState extends State<GroupActivityFeed>
     final ids = group.allMemberIds.toSet();
     return [
       for (final f in friends.friends)
-        if (ids.contains(f.uid) && f.uid != friends.currentUserId) f.uid,
+        if (ids.contains(f.uid) &&
+            f.uid != friends.currentUserId &&
+            !f.isHidden)
+          f.uid,
     ];
   }
 
@@ -201,8 +205,9 @@ class _FeedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final actorName = profile?.displayName ?? activity.actorDisplayName;
+    final published = activity.type == ActivityEventType.published;
 
-    return Padding(
+    final head = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppDimensions.space16,
         vertical: AppDimensions.space8,
@@ -219,8 +224,9 @@ class _FeedRow extends StatelessWidget {
             child: Text(
               _composeLine(context.l10n, actorName),
               style: AppTextStyles.bodyBold.copyWith(color: cs.onSurface),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              // The published line ends in what happened, so it wraps.
+              maxLines: published ? null : 1,
+              overflow: published ? null : TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(width: AppDimensions.space8),
@@ -232,6 +238,19 @@ class _FeedRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (!published) return head;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        head,
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppDimensions.space16,
+          ),
+          child: PublishedRecipesBlock(event: activity),
+        ),
+      ],
     );
   }
 
@@ -249,6 +268,8 @@ class _FeedRow extends StatelessWidget {
         '$actorName ${l10n.feedActionCooked} ${activity.recipeTitle}',
       ActivityEventType.shared =>
         '$actorName ${l10n.feedActionShared} ${activity.recipeTitle}',
+      ActivityEventType.published =>
+        '$actorName ${l10n.feedActionPublished(activity.publishedRecipes.length)}',
     };
   }
 

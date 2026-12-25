@@ -8,13 +8,13 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
-import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
 /// "Från Anna" on a recipe that is a copy of someone else's (BUT-2660). The
 /// copy holds the person's uid and never their name, so the name is looked up:
 /// among the friends already in memory, else their profile. No name, or the
-/// person blocked or hidden by a moderator, and no line. It links to the profile of a friend.
+/// person blocked or hidden by a moderator, and no line. It links to a friend's profile,
+/// and for anyone else to the public one.
 class CopiedFromLine extends StatefulWidget {
   const CopiedFromLine({required this.userId, super.key});
 
@@ -70,23 +70,21 @@ class _CopiedFromLineState extends State<CopiedFromLine> {
   Widget build(BuildContext context) {
     final person = _person;
     final name = (person?.displayName.trim()).orEmpty();
-    if (name.isEmpty) return const SizedBox.shrink();
-    final label = context.l10n.recipeFromPerson(name);
-    return _isFriend
-        ? ButleryTextButton(
-            label: label,
-            dense: true,
-            onPressed: () => Navigator.pushNamed(
+    if (person == null || name.isEmpty) return const SizedBox.shrink();
+    return ButleryTextButton(
+      label: context.l10n.recipeFromPerson(name),
+      dense: true,
+      onPressed: () => _isFriend
+          ? Navigator.pushNamed(
               context,
               Routes.friendProfile,
               arguments: person,
+            )
+          : Navigator.pushNamed(
+              context,
+              Routes.publicProfile,
+              arguments: person.uid,
             ),
-          )
-        : Text(
-            label,
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          );
+    );
   }
 }

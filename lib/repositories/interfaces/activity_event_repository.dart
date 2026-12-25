@@ -1,5 +1,23 @@
 import 'package:butlery/models/social/activity_event.dart';
 
+/// One page of the feed. [hasMore] and [nextBefore] describe what was READ, so
+/// a page that lost rows to filtering neither ends the feed nor rereads them.
+class ActivityEventPage {
+  const ActivityEventPage({
+    required this.events,
+    this.hasMore = false,
+    this.nextBefore,
+  });
+
+  static const empty = ActivityEventPage(events: []);
+
+  final List<ActivityEvent> events;
+  final bool hasMore;
+
+  /// Where the next page starts; null when nothing was read.
+  final DateTime? nextBefore;
+}
+
 /// Repository interface for social activity events.
 abstract class ActivityEventRepository {
   /// Write a new activity event.
@@ -14,14 +32,12 @@ abstract class ActivityEventRepository {
   Future<void> removeEvent(String eventId);
 
   /// Fetch recent activity from a set of friends, paginated by timestamp.
-  Future<List<ActivityEvent>> fetchFriendActivity({
+  /// Events of a type this version does not know are left out.
+  Future<ActivityEventPage> fetchFriendActivity({
     required List<String> friendIds,
     int limit = 20,
     DateTime? before,
   });
-
-  /// Get all events by a specific user (for GDPR export).
-  Future<List<ActivityEvent>> getEventsByUser(String userId);
 
   /// Delete all events by a specific user (for GDPR deletion).
   Future<int> deleteAllByUser(String userId);

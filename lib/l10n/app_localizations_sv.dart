@@ -5826,6 +5826,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get privacyActivityTypeShared => 'När jag delar ett recept';
 
   @override
+  String get privacyActivityTypePublished =>
+      'När jag publicerar ett nytt recept';
+
+  @override
   String get privacyActivityTypeStartedCooking => 'När jag börjar laga';
 
   @override
@@ -6107,7 +6111,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get feedEmptyDescription =>
-      'När dina vänner lagar mat dyker det upp här. Recept de delar med en grupp kan också synas.';
+      'När dina vänner lagar mat eller publicerar ett nytt recept dyker det upp här. Recept de delar med en grupp kan också synas.';
 
   @override
   String get feedEmptyNoFriendsTitle => 'Lägg till vänner för att komma igång';
@@ -6129,10 +6133,40 @@ class AppLocalizationsSv extends AppLocalizations {
   String get feedFilterShared => 'Delat';
 
   @override
+  String get feedFilterPublished => 'Nya recept';
+
+  @override
   String get feedActionCooked => 'lagade';
 
   @override
   String get feedActionShared => 'delade';
+
+  @override
+  String get feedActionStartedCooking => 'började laga';
+
+  @override
+  String get feedActionAddedIngredient => 'lade till en ingrediens i';
+
+  @override
+  String get feedPublishedShowAll => 'Visa alla';
+
+  @override
+  String get feedPublishedGone => 'Receptet visas inte längre.';
+
+  @override
+  String get feedPublishedNeedsNetwork =>
+      'Receptet kunde inte öppnas. Du behöver vara uppkopplad.';
+
+  @override
+  String feedActionPublished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'har publicerat $count nya recept',
+      one: 'har publicerat ett nytt recept',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get feedTimeJustNow => 'Nyss';
@@ -18084,7 +18118,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get privacyNewRecipesPublicSubtitle =>
-      'Gäller recept du sparar från nu. Befintliga recept ändras inte.';
+      'Gäller recept du sparar från nu. Dina vänner ser dem i sitt flöde. Befintliga recept ändras inte.';
 
   @override
   String get privacyPublicRecipesMinor =>
@@ -20738,7 +20772,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeProfileVisibilityConfirmBody =>
-      'Alla som är inloggade i Butlery och öppnar din profil kan se receptet, med bild, ingredienser och steg. Dina anteckningar och betyg syns inte. Dela bara recept du har rätt att dela. Den som redan sett receptet kan ha sparat en egen kopia.';
+      'Dina vänner ser i sitt flöde att du har publicerat receptet.\n\nAlla som är inloggade i Butlery och öppnar din profil kan se receptet, med bild, ingredienser och steg. Dina anteckningar och betyg syns inte. Dela bara recept du har rätt att dela. Den som redan sett receptet kan ha sparat en egen kopia.';
 
   @override
   String get recipeProfileVisibilityConfirmAction => 'Visa på profilen';
@@ -20764,6 +20798,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeProfileVisibilityBadge => 'Publikt';
+
+  @override
+  String recipeProfileVisibilityBadgeSaved(String count) {
+    return 'Publikt · sparat av $count';
+  }
 
   @override
   String get friendProfileBetweenYou => 'Mellan er';

@@ -6,25 +6,25 @@ import 'package:uuid/uuid.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/types/app_timestamp.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/models/social/published_recipe.dart';
 
 /// Type of social activity event.
 ///
-/// `fromString` falls back to [cooked] for forward-compat with older clients
-/// that don't yet know about newer event types. New types MUST use `.name`
-/// serialization to match the existing wire format.
+/// New types MUST use `.name` serialization to match the existing wire format.
 enum ActivityEventType {
   cooked,
   shared,
-  // BUT-407/cooking-depth additions — older clients fall back to `cooked`.
   addedIngredient,
-  startedCooking;
+  startedCooking,
 
-  static ActivityEventType fromString(String value) {
-    return ActivityEventType.values.firstWhere(
-      (e) => e.name == value,
-      orElse: () => ActivityEventType.cooked,
-    );
-  }
+  /// BUT-2525: recipes put on a profile, one row per person and day. Only the
+  /// server writes it.
+  published;
+
+  /// Null for a type this version does not know, so the row can be skipped
+  /// instead of being shown as something it is not.
+  static ActivityEventType? tryParse(String value) =>
+      ActivityEventType.values.asNameMap()[value];
 }
 
 /// A single activity event in the social feed.
@@ -96,7 +96,13 @@ class ActivityEvent {
     };
   }
 
-  factory ActivityEvent.fromMap(String id, Map<String, dynamic> data) {
+  /// Null when the event is of a type this version does not know.
+  static ActivityEvent? tryFromMap(String id, Map<String, dynamic> data) {
+    final type = ActivityEventType.tryParse(
+      SerializationUtils.safeString(data, 'type'),
+    );
+    if (type == null) return null;
+    final extraData = data['extraData'];
     return ActivityEvent(
       id: id,
       actorId: SerializationUtils.safeString(data, 'actorId'),
@@ -105,12 +111,10 @@ class ActivityEvent {
         'actorDisplayName',
         defaultValue: '?',
       ),
-      type: ActivityEventType.fromString(
-        SerializationUtils.safeString(data, 'type'),
-      ),
+      type: type,
       recipeId: SerializationUtils.safeString(data, 'recipeId'),
       recipeTitle: SerializationUtils.safeString(data, 'recipeTitle'),
-      extraData: (data['extraData'] as Map<String, dynamic>?) ?? const {},
+      extraData: extraData is Map ? Map.from(extraData) : const {},
       createdAt:
           SerializationUtils.safeDateTime(data, 'createdAt') ?? clock.now(),
     );
@@ -141,6 +145,18 @@ class ActivityEvent {
     final raw = extraData['recipeImageUrl'];
     if (raw is! String) return null;
     return raw.trim().isEmpty ? null : raw;
+  }
+
+  /// The recipes of a [ActivityEventType.published] row, newest first; empty
+  /// for every other type. A row whose list cannot be read still names its
+  /// newest recipe.
+  late final List<PublishedRecipe> publishedRecipes = _publishedRecipes();
+
+  List<PublishedRecipe> _publishedRecipes() {
+    if (type != ActivityEventType.published) return const [];
+    final recipes = PublishedRecipe.listFromRaw(extraData['recipes']);
+    if (recipes.isNotEmpty || recipeId.isEmpty) return recipes;
+    return [PublishedRecipe(id: recipeId, title: recipeTitle)];
   }
 
   /// CookSnap caption, if present.

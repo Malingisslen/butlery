@@ -12,6 +12,7 @@ import 'package:butlery/repositories/interfaces/activity_event_repository.dart';
 import 'package:butlery/repositories/interfaces/friends_repository.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/recipe/recipe_photo_copier.dart';
+import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/services/user_service.dart';
 
 typedef _Broadcaster = ({String userId, UserProfile? profile});
@@ -21,16 +22,22 @@ class ActivityFeedService extends BaseService {
   final PermissionService Function() _getPermissionService;
   final UserService Function() _getUserService;
   final FriendsRepository Function() _getFriendsRepository;
+  final FriendsReader? Function() _getFriends;
+
+  /// Pages read in a row while none of their rows can be shown.
+  static const int _maxPagesPerFetch = 3;
 
   ActivityFeedService({
     required ActivityEventRepository repository,
     required PermissionService Function() getPermissionService,
     required UserService Function() getUserService,
     required FriendsRepository Function() getFriendsRepository,
+    required FriendsReader? Function() getFriends,
   }) : _repository = repository,
        _getPermissionService = getPermissionService,
        _getUserService = getUserService,
-       _getFriendsRepository = getFriendsRepository;
+       _getFriendsRepository = getFriendsRepository,
+       _getFriends = getFriends;
 
   @override
   String get serviceName => 'ActivityFeedService';
@@ -201,31 +208,70 @@ class ActivityFeedService extends BaseService {
     }
   }
 
-  /// Fetch the activity feed for the current user's friends.
-  Future<List<ActivityEvent>> fetchFeed({
+  /// Fetch the activity feed for the current user's friends, without anyone a
+  /// moderator has hidden. Throws when it could not be read, so that a failure
+  /// is not shown as an empty feed.
+  Future<ActivityEventPage> fetchFeed({
     int limit = 20,
     DateTime? before,
   }) async {
-    return await executeServiceOperation<List<ActivityEvent>>(
-          () async {
-            final permissionService = _getPermissionService();
-            final friendsRepo = _getFriendsRepository();
+    final userId = _getPermissionService().currentUserId;
+    if (userId == null) return ActivityEventPage.empty;
 
-            final userId = permissionService.currentUserId;
-            if (userId == null) return [];
+    final friendIds = await _getFriendsRepository().fetchFriendIds(userId);
+    final known = {
+      for (final friend in _getFriends()?.friends ?? const <UserProfile>[])
+        friend.uid: friend,
+    };
+    final shown = [
+      for (final id in friendIds)
+        if (!(known[id]?.isHidden ?? false)) id,
+    ];
+    if (shown.isEmpty) return ActivityEventPage.empty;
 
-            final friendIds = await friendsRepo.fetchFriendIds(userId);
-            if (friendIds.isEmpty) return [];
+    var page = ActivityEventPage(
+      events: const [],
+      hasMore: true,
+      nextBefore: before,
+    );
+    for (
+      var read = 0;
+      page.events.isEmpty && page.hasMore && read < _maxPagesPerFetch;
+      read++
+    ) {
+      final next = await _repository.fetchFriendActivity(
+        friendIds: shown,
+        limit: limit,
+        before: page.nextBefore,
+      );
+      page = ActivityEventPage(
+        events: await _withoutHidden(next.events, known.keys.toSet()),
+        hasMore: next.hasMore,
+        nextBefore: next.nextBefore,
+      );
+    }
+    return page;
+  }
 
-            return await _repository.fetchFriendActivity(
-              friendIds: friendIds,
-              limit: limit,
-              before: before,
-            );
-          },
-          operationName: 'fetchFeed',
-          defaultValue: [],
-        ) ??
-        [];
+  /// Looks up only the people who are not among the friends in memory, as when
+  /// the feed opens before that list has loaded; the profile cache answers the
+  /// next time. Someone whose profile cannot be read keeps their rows.
+  Future<List<ActivityEvent>> _withoutHidden(
+    List<ActivityEvent> events,
+    Set<String> known,
+  ) async {
+    final unknown = {for (final e in events) e.actorId}.difference(known);
+    if (unknown.isEmpty) return events;
+    final lookup = await _getUserService().getUserProfiles(unknown.toList());
+    final hidden = {
+      for (final p in lookup.profiles)
+        if (p.isHidden) p.uid,
+    };
+    return hidden.isEmpty
+        ? events
+        : [
+            for (final e in events)
+              if (!hidden.contains(e.actorId)) e,
+          ];
   }
 }

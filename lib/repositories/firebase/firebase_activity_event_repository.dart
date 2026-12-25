@@ -8,6 +8,7 @@ import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/extensions/iterable_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
+import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 import 'package:butlery/repositories/firebase/rate_limit_stamp.dart';
 
@@ -30,7 +31,8 @@ class FirebaseActivityEventRepository
 
   @override
   ActivityEvent fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) =>
-      ActivityEvent.fromMap(doc.id, doc.data()!);
+      ActivityEvent.tryFromMap(doc.id, doc.data()!) ??
+      (throw const FormatException('Unknown activity event type'));
 
   @override
   Map<String, dynamic> toFirestore(ActivityEvent entity) =>
@@ -155,12 +157,12 @@ class FirebaseActivityEventRepository
   }
 
   @override
-  Future<List<ActivityEvent>> fetchFriendActivity({
+  Future<ActivityEventPage> fetchFriendActivity({
     required List<String> friendIds,
     int limit = 20,
     DateTime? before,
   }) async {
-    if (friendIds.isEmpty) return [];
+    if (friendIds.isEmpty) return ActivityEventPage.empty;
 
     final queries = <Query<Map<String, dynamic>>>[];
 
@@ -180,24 +182,25 @@ class FirebaseActivityEventRepository
     }
 
     final snapshots = await readableQueries(queries, what: 'activity');
-    final allEvents = snapshots
-        .expand((s) => s.docs)
-        .map((doc) => fromFirestore(doc))
-        .toList();
+    final read = [
+      for (final doc in snapshots.expand((s) => s.docs))
+        (
+          event: ActivityEvent.tryFromMap(doc.id, doc.data()),
+          createdAt: SerializationUtils.safeRequiredDateTime(
+            doc.data(),
+            'createdAt',
+          ),
+        ),
+    ];
 
     // Merge and sort across batches
-    allEvents.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return allEvents.take(limit).toList();
-  }
-
-  @override
-  Future<List<ActivityEvent>> getEventsByUser(String userId) async {
-    final snapshot = await collection
-        .where('actorId', isEqualTo: userId)
-        .orderBy('createdAt', descending: true)
-        .get();
-
-    return snapshot.docs.map((doc) => fromFirestore(doc)).toList();
+    read.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final page = read.take(limit).toList();
+    return ActivityEventPage(
+      events: [for (final row in page) ?row.event],
+      hasMore: page.length >= limit,
+      nextBefore: page.lastOrNull?.createdAt,
+    );
   }
 
   @override

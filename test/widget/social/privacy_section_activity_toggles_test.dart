@@ -136,6 +136,27 @@ void main() {
       },
     );
 
+    testWidgets('new recipes can be kept out of the feed (BUT-2525)', (
+      tester,
+    ) async {
+      const label = 'När jag publicerar ett nytt recept';
+      final vm = _buildVm(_profile(activityFeedEventTypes: const {}));
+      await tester.pumpWidget(_wrap(vm));
+      await tester.pump();
+      expect(_rowByLabel(tester, label).checked, isTrue);
+
+      await tester.ensureVisible(_rowFinder(label));
+      await tester.pump();
+      await tester.tap(_rowFinder(label));
+      await tester.pump();
+
+      expect(
+        vm.isActivityEventTypeEnabled(ActivityEventType.published),
+        isFalse,
+      );
+      expect(_rowByLabel(tester, label).checked, isFalse);
+    });
+
     testWidgets('a stored false renders the row OFF', (tester) async {
       final vm = _buildVm(
         _profile(

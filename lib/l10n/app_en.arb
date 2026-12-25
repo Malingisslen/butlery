@@ -3868,6 +3868,7 @@
   "privacyActivityTypesTitle": "What's shared",
   "privacyActivityTypeCooked": "When I cook a recipe",
   "privacyActivityTypeShared": "When I share a recipe",
+  "privacyActivityTypePublished": "When I publish a new recipe",
   "privacyActivityTypeStartedCooking": "When I start cooking",
   "profileAvatarRemoved": "Avatar removed",
   "profileAvatarUploaded": "Avatar uploaded.",
@@ -4017,15 +4018,30 @@
   "socialFriends": "Friends",
   "socialFeed": "Feed",
   "feedEmpty": "Nothing to show yet",
-  "feedEmptyDescription": "When your friends cook, it shows up here. Recipes they share with a group can show too.",
+  "feedEmptyDescription": "When your friends cook or publish a new recipe, it shows up here. Recipes they share with a group can show too.",
   "feedEmptyNoFriendsTitle": "Add friends to get started",
   "feedEmptyNoFriendsSubtitle": "Once you have friends in Butlery, you see here what they cook. Recipes they share with a group can show too.",
   "feedEmptyNoFriendsCta": "Find friends",
   "feedFilterAll": "All",
   "feedFilterCooked": "Cooked",
   "feedFilterShared": "Shared",
+  "feedFilterPublished": "New recipes",
   "feedActionCooked": "cooked",
   "feedActionShared": "shared",
+  "feedActionStartedCooking": "started cooking",
+  "feedActionAddedIngredient": "added an ingredient to",
+  "feedPublishedShowAll": "Show all",
+  "feedPublishedGone": "The recipe is no longer shown.",
+  "feedPublishedNeedsNetwork": "The recipe could not be opened. You need to be online.",
+  "feedActionPublished": "{count, plural, =1{has published a new recipe} other{has published {count} new recipes}}",
+  "@feedActionPublished": {
+    "description": "After the person's name in the feed: recipes they put on their profile that day.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "feedTimeJustNow": "Just now",
   "feedTimeToday": "Today",
   "feedTimeYesterday": "Yesterday",
@@ -13299,7 +13315,7 @@
   "@privacyNewRecipesPublicTitle": {
     "description": "Privacy toggle title: whether recipes the user saves from now on start public. Off by default."
   },
-  "privacyNewRecipesPublicSubtitle": "Applies to recipes you save from now on. Existing recipes don't change.",
+  "privacyNewRecipesPublicSubtitle": "Applies to recipes you save from now on. Your friends see them in their feed. Existing recipes don't change.",
   "@privacyNewRecipesPublicSubtitle": {
     "description": "Toggle subtitle: the setting is not retroactive."
   },
@@ -16658,7 +16674,7 @@
       }
     }
   },
-  "recipeProfileVisibilityConfirmBody": "Everyone signed in to Butlery who opens your profile can see the recipe, with its photo, ingredients and steps. Your notes and ratings are not shown. Only share recipes you have the right to share. Anyone who has already seen the recipe may have saved their own copy.",
+  "recipeProfileVisibilityConfirmBody": "Your friends see in their feed that you have published the recipe.\n\nEveryone signed in to Butlery who opens your profile can see the recipe, with its photo, ingredients and steps. Your notes and ratings are not shown. Only share recipes you have the right to share. Anyone who has already seen the recipe may have saved their own copy.",
   "@recipeProfileVisibilityConfirmBody": {
     "description": "Body of the confirmation before a recipe is published on the profile"
   },
@@ -16687,6 +16703,15 @@
     "description": "Failure snackbar when saving the profile visibility fails"
   },
   "recipeProfileVisibilityBadge": "Public",
+  "recipeProfileVisibilityBadgeSaved": "Public · saved by {count}",
+  "@recipeProfileVisibilityBadgeSaved": {
+    "description": "The badge on the owner's recipe when others have saved it from the profile. count is a number or '99+'.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "@recipeProfileVisibilityBadge": {
     "description": "Neutral pill in the recipe header while the recipe is shown on the owner's profile"
   },

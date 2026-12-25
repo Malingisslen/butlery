@@ -5913,6 +5913,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyActivityTypeShared => 'When I share a recipe';
 
   @override
+  String get privacyActivityTypePublished => 'When I publish a new recipe';
+
+  @override
   String get privacyActivityTypeStartedCooking => 'When I start cooking';
 
   @override
@@ -6201,7 +6204,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get feedEmptyDescription =>
-      'When your friends cook, it shows up here. Recipes they share with a group can show too.';
+      'When your friends cook or publish a new recipe, it shows up here. Recipes they share with a group can show too.';
 
   @override
   String get feedEmptyNoFriendsTitle => 'Add friends to get started';
@@ -6223,10 +6226,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedFilterShared => 'Shared';
 
   @override
+  String get feedFilterPublished => 'New recipes';
+
+  @override
   String get feedActionCooked => 'cooked';
 
   @override
   String get feedActionShared => 'shared';
+
+  @override
+  String get feedActionStartedCooking => 'started cooking';
+
+  @override
+  String get feedActionAddedIngredient => 'added an ingredient to';
+
+  @override
+  String get feedPublishedShowAll => 'Show all';
+
+  @override
+  String get feedPublishedGone => 'The recipe is no longer shown.';
+
+  @override
+  String get feedPublishedNeedsNetwork =>
+      'The recipe could not be opened. You need to be online.';
+
+  @override
+  String feedActionPublished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'has published $count new recipes',
+      one: 'has published a new recipe',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get feedTimeJustNow => 'Just now';
@@ -18247,7 +18280,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyNewRecipesPublicSubtitle =>
-      'Applies to recipes you save from now on. Existing recipes don\'t change.';
+      'Applies to recipes you save from now on. Your friends see them in their feed. Existing recipes don\'t change.';
 
   @override
   String get privacyPublicRecipesMinor =>
@@ -20923,7 +20956,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeProfileVisibilityConfirmBody =>
-      'Everyone signed in to Butlery who opens your profile can see the recipe, with its photo, ingredients and steps. Your notes and ratings are not shown. Only share recipes you have the right to share. Anyone who has already seen the recipe may have saved their own copy.';
+      'Your friends see in their feed that you have published the recipe.\n\nEveryone signed in to Butlery who opens your profile can see the recipe, with its photo, ingredients and steps. Your notes and ratings are not shown. Only share recipes you have the right to share. Anyone who has already seen the recipe may have saved their own copy.';
 
   @override
   String get recipeProfileVisibilityConfirmAction => 'Show on profile';
@@ -20949,6 +20982,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeProfileVisibilityBadge => 'Public';
+
+  @override
+  String recipeProfileVisibilityBadgeSaved(String count) {
+    return 'Public · saved by $count';
+  }
 
   @override
   String get friendProfileBetweenYou => 'Between you';

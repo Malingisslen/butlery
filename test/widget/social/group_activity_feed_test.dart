@@ -12,6 +12,7 @@ import 'package:butlery/models/social/activity_event.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/activity_event_repository.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
+import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 import 'package:butlery/widgets/social/group_activity_feed.dart';
 
 class _FakeActivityRepo implements ActivityEventRepository {
@@ -23,7 +24,7 @@ class _FakeActivityRepo implements ActivityEventRepository {
   _FakeActivityRepo(this.events);
 
   @override
-  Future<List<ActivityEvent>> fetchFriendActivity({
+  Future<ActivityEventPage> fetchFriendActivity({
     required List<String> friendIds,
     int limit = 20,
     DateTime? before,
@@ -31,7 +32,7 @@ class _FakeActivityRepo implements ActivityEventRepository {
     fetchCount++;
     askedFor = friendIds;
     askedLimit = limit;
-    return events;
+    return ActivityEventPage(events: events);
   }
 
   @override
@@ -64,12 +65,17 @@ class _FakeFriendsService implements UnifiedFriendsService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-UserProfile _profile(String uid, {String? name}) => UserProfile(
+UserProfile _profile(
+  String uid, {
+  String? name,
+  bool isHidden = false,
+}) => UserProfile(
   uid: uid,
   displayName: name ?? uid[0].toUpperCase() + uid.substring(1),
   email: '$uid@butlery.test',
   joinedAt: DateTime(2026, 1, 1),
   lastActiveAt: DateTime(2026, 4, 20),
+  isHidden: isHidden,
 );
 
 ActivityEvent _activity({
@@ -104,6 +110,7 @@ _FakeFriendsService _friendsWithGroup({
   required String me,
   required List<String> memberIds,
   List<String>? friendIds,
+  Set<String> hidden = const {},
 }) {
   return _FakeFriendsService(
     myId: me,
@@ -116,7 +123,9 @@ _FakeFriendsService _friendsWithGroup({
         createdAt: DateTime(2026, 1, 1),
       ),
     ],
-    friends: (friendIds ?? memberIds).map((id) => _profile(id)).toList(),
+    friends: (friendIds ?? memberIds)
+        .map((id) => _profile(id, isHidden: hidden.contains(id)))
+        .toList(),
   );
 }
 
@@ -172,6 +181,71 @@ void main() {
 
       expect(repo.askedFor, ['erik']);
       expect(repo.askedLimit, 5, reason: 'the feed shows five rows');
+    });
+
+    testWidgets('a friend a moderator has hidden is not asked about', (
+      tester,
+    ) async {
+      final repo = _FakeActivityRepo(const []);
+      await tester.pumpWidget(
+        _wrap(
+          GroupActivityFeed(
+            groupId: 'g1',
+            activityRepository: repo,
+            friendsService: _friendsWithGroup(
+              me: 'me',
+              memberIds: ['erik', 'sara'],
+              hidden: {'erik'},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(repo.askedFor, ['sara']);
+    });
+
+    testWidgets('published recipes name the number and list at most three', (
+      tester,
+    ) async {
+      Map<String, dynamic> recipes(int n) => {
+        'recipes': [
+          for (var i = 0; i < n; i++) {'id': 'r$i', 'title': 'Rätt $i'},
+        ],
+      };
+      final repo = _FakeActivityRepo([
+        _activity(
+          id: 'p1',
+          actor: 'erik',
+          type: ActivityEventType.published,
+          extra: recipes(1),
+        ),
+        _activity(
+          id: 'p2',
+          actor: 'sara',
+          type: ActivityEventType.published,
+          extra: recipes(12),
+        ),
+      ]);
+      await tester.pumpWidget(
+        _wrap(
+          GroupActivityFeed(
+            groupId: 'g1',
+            activityRepository: repo,
+            friendsService: _friendsWithGroup(
+              me: 'me',
+              memberIds: ['erik', 'sara'],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Erik har publicerat ett nytt recept'), findsOneWidget);
+      expect(find.text('Sara har publicerat 12 nya recept'), findsOneWidget);
+      // One from Erik, three of Sara's twelve, and "Visa alla" for her.
+      expect(find.byType(RecipeThumbnail), findsNWidgets(4));
+      expect(find.text('Visa alla'), findsOneWidget);
     });
 
     testWidgets('a group without friends reads no activity', (tester) async {
