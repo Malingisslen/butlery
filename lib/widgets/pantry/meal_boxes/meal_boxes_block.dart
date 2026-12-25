@@ -18,7 +18,7 @@ import 'package:butlery/widgets/common/layout/layout_scaffolds.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/pantry/meal_boxes/meal_box_actions_sheet.dart';
 import 'package:butlery/widgets/pantry/meal_boxes/meal_box_edit_sheet.dart';
 import 'package:butlery/widgets/pantry/meal_boxes/meal_box_stepper.dart';
@@ -97,21 +97,22 @@ class MealBoxesBlock extends StatelessWidget {
                   l10n.mealBoxesHeading(viewModel.totalRemaining),
                 ),
               ),
-              ButleryOutlinedBox(
-                color: cs.surfaceContainerHighest,
-                borderColor: cs.outlineVariant,
-                paintOnly: true,
-                child: Column(
-                  children: [
-                    for (final (i, box) in boxes.indexed) ...[
-                      if (i > 0) const ButleryDivider(spacing: 1),
-                      _MealBoxCard(
-                        key: ValueKey('meal-box-${box.id}'),
-                        box: box,
-                        viewModel: viewModel,
-                      ),
+              ButleryCardSurface(
+                clipBehavior: Clip.antiAlias,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Column(
+                    children: [
+                      for (final (i, box) in boxes.indexed) ...[
+                        if (i > 0) const ButleryDivider(spacing: 1),
+                        _MealBoxCard(
+                          key: ValueKey('meal-box-${box.id}'),
+                          box: box,
+                          viewModel: viewModel,
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ],

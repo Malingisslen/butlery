@@ -27,13 +27,16 @@ class ShoppingStoreBar extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: Padding(
+        // The dense button insets its words 12 (8 and the label's 4), so 4
+        // here puts them on the page margin of 16 (U-04).
         padding: const EdgeInsets.fromLTRB(
-          AppDimensions.space16,
+          AppDimensions.space4,
           AppDimensions.space8,
           AppDimensions.space16,
           0,
         ),
         child: ButleryTextButton(
+          dense: true,
           key: const ValueKey('shopping-store-link'),
           tone: ButleryTextButtonTone.neutral,
           underlined: true,

@@ -16,6 +16,7 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 
 /// Counts only, never who
 /// voted for what. A callback left null hides its action.
@@ -378,24 +379,25 @@ class _OptionRow extends StatelessWidget {
             surface: isSelected ? PressSurface.raised : PressSurface.base,
             child: InkWell(
               onTap: onTap,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
               // The chosen option is surface.selected with a real 1.5 px
               // text.primary border, never a tint. primaryContainer is
               // surface.selected and onSurface
               // text.primary (ink / paper) in both schemes.
               child: Ink(
                 decoration: BoxDecoration(
-                  color: isSelected ? cs.primaryContainer : cs.surface,
-                ),
-                child: Container(
-                  padding: const EdgeInsets.all(AppDimensions.space12),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: isSelected ? cs.onSurface : cs.outlineVariant,
-                      width: isSelected
-                          ? AppDimensions.borderWidthOutlinedEdge
-                          : AppDimensions.borderWidthStandard,
-                    ),
+                  color: isSelected ? cs.primaryContainer : null,
+                  borderRadius: BorderRadius.circular(
+                    AppDimensions.radiusControl,
                   ),
+                ),
+                child: ButleryOutlinedBox(
+                  padding: const EdgeInsets.all(AppDimensions.space12),
+                  radius: AppDimensions.radiusControl,
+                  borderColor: isSelected ? cs.onSurface : cs.outlineVariant,
+                  borderWidth: isSelected
+                      ? AppDimensions.borderWidthOutlinedEdge
+                      : AppDimensions.borderWidthStandard,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

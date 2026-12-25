@@ -9,6 +9,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/widgets/common/loading_state_builder.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
@@ -170,7 +171,7 @@ void main() {
       // Skelettet visas först efter 300 ms.
       await tester.pump(const Duration(milliseconds: 301));
       // Skeleton list builds N Card placeholders.
-      expect(find.byType(Card), findsNWidgets(3));
+      expect(find.byType(StyledCard), findsNWidgets(3));
     });
 
     testWidgets('custom loadingBuilder fully replaces default', (tester) async {

@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 
+import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -139,7 +140,7 @@ void main() {
       find.text(sv.consentSavedVersion('1.1.0', '1 januari', ' · test')),
       findsOneWidget,
     );
-    expect(find.byType(Card), findsNothing);
+    expect(find.byType(StyledCard), findsNothing);
     expect(find.text(sv.settingsBlockedPeople), findsNothing);
     expect(find.text(sv.blockedUsersTitle), findsNothing);
   });

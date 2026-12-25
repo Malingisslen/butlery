@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:butlery/widgets/tagging/rule_condition_card.dart';
 import 'package:butlery/widgets/common/butlery_segment_switch.dart';
 import 'package:butlery/widgets/common/input/butlery_switch.dart';
 import 'package:butlery/l10n/app_localizations.dart';
@@ -107,7 +108,7 @@ void main() {
       testWidgets('starts with 1 default condition', (tester) async {
         await _showSheet(tester);
 
-        expect(find.byType(Card), findsAtLeastNWidgets(1));
+        expect(find.byType(RuleConditionCard), findsAtLeastNWidgets(1));
       });
 
       testWidgets(
@@ -175,12 +176,12 @@ void main() {
       testWidgets('add condition increases count', (tester) async {
         await _showSheet(tester);
 
-        final initialCards = find.byType(Card).evaluate().length;
+        final initialCards = find.byType(RuleConditionCard).evaluate().length;
 
         await tester.tap(find.byIcon(ButleryIcons.plus));
         await tester.pumpAndSettle();
 
-        final newCards = find.byType(Card).evaluate().length;
+        final newCards = find.byType(RuleConditionCard).evaluate().length;
         expect(newCards, initialCards + 1);
       });
 
@@ -192,7 +193,7 @@ void main() {
           await tester.pumpAndSettle();
 
           final valueFields = find.descendant(
-            of: find.byType(Card),
+            of: find.byType(RuleConditionCard),
             matching: find.byType(TextField),
           );
           expect(valueFields, findsNWidgets(2));

@@ -23,7 +23,7 @@ import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/import/ai_not_read_dialog.dart';
 import 'package:butlery/widgets/onboarding/onboarding_parts.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
@@ -358,9 +358,7 @@ class _ImportCard extends StatelessWidget {
         if (onTap != null) const ButleryChevron(),
       ],
     );
-    final body = ButleryOutlinedBox(
-      color: cs.surfaceContainerLowest,
-      borderColor: cs.outlineVariant,
+    final content = Padding(
       padding: const EdgeInsets.all(AppDimensions.space16),
       child: child == null
           ? head
@@ -373,16 +371,28 @@ class _ImportCard extends StatelessWidget {
               ],
             ),
     );
-    if (onTap == null) return body;
+    final card = ButleryCardSurface(
+      child: Material(
+        type: MaterialType.transparency,
+        child: onTap == null
+            ? content
+            : PressFill(
+                surface: PressSurface.base,
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
+                  child: content,
+                ),
+              ),
+      ),
+    );
+    if (onTap == null) return card;
     return Semantics(
       button: true,
       label: title,
       excludeSemantics: true,
       onTap: onTap,
-      child: PressFill(
-        surface: PressSurface.base,
-        child: InkWell(onTap: onTap, child: body),
-      ),
+      child: card,
     );
   }
 }

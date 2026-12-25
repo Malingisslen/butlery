@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
@@ -262,7 +262,10 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
     final date = blockedAt == null
         ? null
         : l10n.blockedUsersBlockedOn(
-            DateFormat.yMMMd(l10n.localeName).format(blockedAt),
+            ContextualTimeFormatter.shortDateWithYear(
+              blockedAt,
+              localeName: l10n.localeName,
+            ),
           );
     if (!_selectionMode) {
       return ButleryItemRow(

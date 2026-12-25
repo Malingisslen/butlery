@@ -497,7 +497,7 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .ik-head .bar { margin-top: 9px; width: 212px; height: 2px; background: var(--cs-outline-variant); }
 .phone .ik-head .bar span { display: block; width: 42px; height: 2px; background: var(--cs-ink); }
 .phone .ik-store { flex: none; padding: 16px 16px 0; }
-.phone .ik-store .link { display: inline-block; margin-left: 20px; height: 34px; line-height: 32px; font-size: 14px; font-weight: 600; text-decoration: underline; }
+.phone .ik-store .link { display: inline-block; height: 34px; line-height: 32px; font-size: 14px; font-weight: 600; text-decoration: underline; }
 .phone .ik-sec.ik-bought { margin-top: 43px; border-bottom: 0; }
 [data-theme="dark"].phone .auth-in, [data-theme="dark"] .phone .auth-in { background: var(--cs-raised); }
 [data-theme="dark"].phone .auth-go, [data-theme="dark"] .phone .auth-go { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cs-saffron) 55%, white); }

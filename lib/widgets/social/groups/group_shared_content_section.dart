@@ -1,7 +1,7 @@
 // lib/widgets/social/groups/group_shared_content_section.dart
 
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
@@ -334,7 +334,7 @@ class _GroupSharedContentSectionState extends State<GroupSharedContentSection> {
   }
 }
 
-/// One count of what the group holds, "7 recept": an outlined paper tile
+/// One count of what the group holds, "7 recept": a white card tile
 /// that opens that list under the row.
 class _CountTile extends StatelessWidget {
   const _CountTile({
@@ -358,39 +358,44 @@ class _CountTile extends StatelessWidget {
       label: '$count $label',
       excludeSemantics: true,
       onTap: onTap,
-      child: PressFill(
-        surface: PressSurface.base,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
-          child: ButleryOutlinedBox(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.space8,
-              vertical: AppDimensions.space12,
-            ),
-            borderColor: selected ? cs.onSurface : cs.outlineVariant,
-            borderWidth: selected ? 1.5 : 1,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$count',
-                  style: AppTextStyles.headlineSmall.copyWith(
-                    color: cs.onSurface,
-                  ),
+      child: ButleryCardSurface(
+        // Clear when not chosen, so choosing does not move the words.
+        edgeColor: selected ? cs.onSurface : Colors.transparent,
+        child: Material(
+          type: MaterialType.transparency,
+          child: PressFill(
+            surface: PressSurface.base,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimensions.space8,
+                  vertical: AppDimensions.space12,
                 ),
-                // A word is never broken across lines: it shrinks to fit.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    label,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: cs.onSurfaceVariant,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$count',
+                      style: AppTextStyles.headlineSmall.copyWith(
+                        color: cs.onSurface,
+                      ),
                     ),
-                  ),
+                    // A word is never broken across lines: it shrinks to fit.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        label,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

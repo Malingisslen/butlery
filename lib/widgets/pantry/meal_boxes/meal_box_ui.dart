@@ -2,6 +2,7 @@
 /// feature-flag check, analytics events and the box subtitle.
 library;
 
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
@@ -35,7 +36,10 @@ String mealBoxSubtitle(
     today.month,
     today.day,
   ).difference(DateTime(stored.year, stored.month, stored.day)).inDays;
-  final monthDay = _short(DateFormat.MMMd(locale), stored);
+  final monthDay = ContextualTimeFormatter.shortDate(
+    stored,
+    localeName: locale,
+  );
   final base = switch (box.location) {
     MealBoxLocation.freezer => l10n.mealBoxSubtitleFreezer(monthDay),
     MealBoxLocation.fridge => l10n.mealBoxSubtitleFridge(

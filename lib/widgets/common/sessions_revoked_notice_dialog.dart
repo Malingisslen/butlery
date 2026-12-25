@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -31,7 +31,10 @@ Future<void> showSessionsRevokedNoticeIfDue(BuildContext context) async {
     final when = await notice.due(revokedAt);
     if (when == null || !context.mounted) return;
     final l10n = context.l10n;
-    final date = DateFormat.MMMd(l10n.localeName).format(when.toLocal());
+    final date = ContextualTimeFormatter.shortDate(
+      when.toLocal(),
+      localeName: l10n.localeName,
+    );
     await showButleryDialog<void>(
       context: context,
       builder: (dialogContext) => ButleryDialog(

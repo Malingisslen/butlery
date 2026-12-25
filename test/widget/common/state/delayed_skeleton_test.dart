@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/state/delayed_skeleton.dart';
 import 'package:butlery/widgets/common/state/loading_states.dart';
@@ -78,7 +79,7 @@ void main() {
       testWidgets('$variant waits 300 ms', (tester) async {
         await tester.pumpWidget(_variant(variant));
         expect(find.byType(DelayedSkeleton), findsOneWidget);
-        expect(find.byType(Card), findsNothing);
+        expect(find.byType(StyledCard), findsNothing);
         expect(find.byType(Container), findsNothing);
         await tester.pump(const Duration(milliseconds: 301));
         expect(find.byType(Container), findsWidgets);

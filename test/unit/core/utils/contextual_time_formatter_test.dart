@@ -5,12 +5,18 @@
 import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
   // Fixed reference timestamp so tests don't drift with wall clock.
   final now = DateTime.utc(2026, 5, 24, 12, 0, 0);
 
   group('ContextualTimeFormatter (BUT-961)', () {
+    setUpAll(() async {
+      await initializeDateFormatting('sv');
+      await initializeDateFormatting('en');
+    });
+
     test('compact stays relative inside the 7-day window', () {
       withClock(Clock.fixed(now), () {
         final twoDaysAgo = now.subtract(const Duration(days: 2));
@@ -52,6 +58,49 @@ void main() {
         expect(ContextualTimeFormatter.shortDate(old), 'Dec 1');
         expect(ContextualTimeFormatter.shortDate(now), 'May 24');
       });
+    });
+
+    test('no abbreviated month keeps its period in Swedish', () {
+      final day = DateTime(2026, 9, 26, 15, 45);
+      const sv = 'sv';
+      expect(
+        ContextualTimeFormatter.shortDate(day, localeName: sv),
+        '26 sep',
+      );
+      expect(
+        ContextualTimeFormatter.shortDateWithYear(day, localeName: sv),
+        '26 sep 2026',
+      );
+      expect(
+        ContextualTimeFormatter.shortDateWithWeekday(day, localeName: sv),
+        'lör 26 sep',
+      );
+      expect(
+        ContextualTimeFormatter.dateTime(day, localeName: sv),
+        '26 sep 2026 15:45',
+      );
+      withClock(Clock.fixed(DateTime(2026, 10, 20)), () {
+        expect(
+          ContextualTimeFormatter.compact(day, localeName: sv),
+          '26 sep',
+        );
+        expect(
+          ContextualTimeFormatter.standard(day, localeName: sv),
+          '26 sep 2026',
+        );
+      });
+    });
+
+    test('the English dates are intl\'s own', () {
+      final day = DateTime(2026, 9, 26);
+      expect(
+        ContextualTimeFormatter.shortDateWithYear(day, localeName: 'en'),
+        'Sep 26, 2026',
+      );
+      expect(
+        ContextualTimeFormatter.shortDateWithWeekday(day, localeName: 'en'),
+        'Sat, Sep 26',
+      );
     });
 
     test('dateTime always renders full timestamp, never promotes', () {

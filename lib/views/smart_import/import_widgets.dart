@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -126,7 +127,10 @@ class ImportWaitingSection extends StatelessWidget {
     return DateUtils.isSameDay(savedAt, clock.now())
         ? context.l10n.importWaitingSavedToday
         : context.l10n.importWaitingSavedOn(
-            MaterialLocalizations.of(context).formatShortMonthDay(savedAt),
+            ContextualTimeFormatter.shortDate(
+              savedAt,
+              localeName: context.l10n.localeName,
+            ),
           );
   }
 

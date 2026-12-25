@@ -39,7 +39,7 @@ class ContextualTimeFormatter {
   /// Compact form (e.g. "5min", "2d"). Past [_relativeWindow] → "May 22".
   static String compact(DateTime dateTime, {String? localeName}) {
     if (_isStale(dateTime)) {
-      return DateFormat.MMMd(localeName).format(dateTime);
+      return shortDate(dateTime, localeName: localeName);
     }
     return TimeAgoFormatter.compact(dateTime);
   }
@@ -48,7 +48,7 @@ class ContextualTimeFormatter {
   /// → "May 22, 2026".
   static String standard(DateTime dateTime, {String? localeName}) {
     if (_isStale(dateTime)) {
-      return DateFormat.yMMMd(localeName).format(dateTime);
+      return shortDateWithYear(dateTime, localeName: localeName);
     }
     return TimeAgoFormatter.standard(dateTime);
   }
@@ -57,16 +57,28 @@ class ContextualTimeFormatter {
   /// creation date, admin reports) where exactness matters more than
   /// "how long ago".
   static String dateTime(DateTime dateTime, {String? localeName}) {
-    return DateFormat.yMMMd(localeName).add_Hm().format(dateTime);
+    return _noPeriods(DateFormat.yMMMd(localeName).add_Hm().format(dateTime));
   }
 
   /// Day and abbreviated month with no year ("1 dec"), never promoted or
   /// demoted by age. For a fact that is a calendar date rather than "how long
   /// ago", such as when a recipe was last cooked.
   static String shortDate(DateTime dateTime, {String? localeName}) {
-    // Malin chose "1 dec" over intl's "1 dec." (2026-12-20).
-    return DateFormat.MMMd(localeName).format(dateTime).replaceAll('.', '');
+    return _noPeriods(DateFormat.MMMd(localeName).format(dateTime));
   }
+
+  /// [shortDate] with the year ("1 dec 2026").
+  static String shortDateWithYear(DateTime dateTime, {String? localeName}) {
+    return _noPeriods(DateFormat.yMMMd(localeName).format(dateTime));
+  }
+
+  /// [shortDate] with the weekday ("tis 1 dec").
+  static String shortDateWithWeekday(DateTime dateTime, {String? localeName}) {
+    return _noPeriods(DateFormat.MMMEd(localeName).format(dateTime));
+  }
+
+  // Malin chose "1 dec" over intl's "1 dec." (2026-12-20).
+  static String _noPeriods(String date) => date.replaceAll('.', '');
 
   static bool _isStale(DateTime dateTime) =>
       clock.now().difference(dateTime).abs() > _relativeWindow;

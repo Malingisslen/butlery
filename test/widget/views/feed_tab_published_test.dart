@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/widgets/common/recipe_thumbnail.dart';
+import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -132,6 +134,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(pushed.single.name, Routes.publicProfile);
     expect(pushed.single.arguments, 'anna');
+  });
+
+  testWidgets('rows and "Visa alla" keep the page margin', (tester) async {
+    await pumpFeed(tester, [published(12)]);
+
+    final picture = tester.getTopLeft(find.byType(RecipeThumbnail).first).dx;
+    expect(tester.getTopLeft(find.text('Visa alla')).dx, picture);
+    expect(tester.getTopLeft(find.byType(AvatarCircle)).dx, 16);
+    expect(
+      tester.getSize(find.byType(TextButton)).height,
+      greaterThanOrEqualTo(48),
+    );
   });
 
   testWidgets('a tap opens the profile copy', (tester) async {
