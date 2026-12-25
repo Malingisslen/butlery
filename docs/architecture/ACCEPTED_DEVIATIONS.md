@@ -9739,3 +9739,12 @@ security review.
 - **Cost.** A misspelled diet takes one tap more than before. A slip that is itself a word is not seen.
 - **Nothing is stored.** The slips live in memory with the reading. The typed wish is kept as before, as typed; a personal
   fixed day is saved with the word put right.
+
+## SUPERSEDES "Margarine and cooking fat ("matfett") prove no dish vegan" in the BUT-2688 entry of 2026-12-25: margarine is vegan again (BUT-2688, Malin 2026-12-25)
+
+- **Decision.** Malin 2026-12-25, card on margarine: "Ja, låt det vara veganskt". A dish with margarine or matfett can read
+  as vegan while its mjölk is "Ej kontrollerat". Matfett follows margarine, which the card named.
+- **Unchanged.** Mjölk, laktos and soja stay open for both, gluten for margarine, and "smör eller margarin" is still a
+  choice with "läs förpackningen".
+- **Sulfiter.** Malin 2026-12-25, card on bought sauces: "Bara de som ofta har sulfiter", which is what 2.4.18 built.
+- **Version.** `kTagGeneratorVersion` is 2.4.20.
