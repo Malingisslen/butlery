@@ -7,7 +7,8 @@
 - **Controller:** Butlery (Malin Gisslén, sole founder).
 - **Drafted:** 2026-12-25, by engineering. A starting point for review, not legal advice.
 - **Status: awaiting Malin.** She approved the plan and the Swedish policy text on 2026-12-24 and the
-  English policy text on 2026-12-25. This assessment has not been put to her.
+  English policy text and three clarifications in both languages on 2026-12-25. This assessment has
+  not been put to her.
 
 ## 1. The data
 
@@ -58,8 +59,9 @@ by an admin:
 2. In `users/{saver}/trash`, remove `payload.copiedFromRecipeId`, or a restored recipe is counted again.
 
 **Limit:** this covers the copies that exist then. The app stores the id again the next time the person
-saves from a profile. If someone objects to being counted at all, steps 1 and 2 have to be repeated, or
-a stored choice that stops the id from being written has to be built.
+saves from a profile, and the policy tells the saver that they are then counted again. If someone objects
+to being counted at all, steps 1 and 2 have to be repeated, or a stored choice that stops the id from
+being written has to be built.
 
 ## 6. DPIA screening (Art. 35)
 
@@ -73,7 +75,7 @@ in WP248; engineering found no second one. **Proposed conclusion:** a full DPIA 
 
 ## 8. Linked
 
-- Policy: `assets/legal/privacy_policy_sv.md` and `_en.md`, sections 4 and 5.1, version 1.82.
+- Policy: `assets/legal/privacy_policy_sv.md` and `_en.md`, sections 4, 5.1 and 8, version 1.82.
 - Art. 30 record: [`../security/account-subcollections-retention.md`](../security/account-subcollections-retention.md)
 - Code: `functions/src/recipes/public-recipe-saves.ts`
 - Decision: "The feed row for a published recipe, and "Sparat av"" in `docs/architecture/ACCEPTED_DEVIATIONS.md`

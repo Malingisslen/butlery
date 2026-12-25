@@ -468,6 +468,14 @@ void main() {
       expect(
         sv,
         contains(
+          'Dina vänner ser också i sitt flöde att du har publicerat ett nytt '
+          'recept: ditt namn, receptets namn, tiden och receptets bild. '
+          'Stänger du av ',
+        ),
+      );
+      expect(
+        sv,
+        contains(
           'Du ser hur många som har sparat ditt recept från profilen, men '
           'inte vilka.',
         ),
@@ -479,8 +487,24 @@ void main() {
           'på **berättigat intresse (art. 6.1 f)**',
         ),
       );
+      expect(
+        sv,
+        contains(
+          'Du kan invända genom att mejla integritet@butlery.se, och då tar vi '
+          'bort receptets id ur dina kopior så att du inte räknas. Sparar du '
+          'ett recept igen räknas du på nytt.',
+        ),
+      );
       expect(sv, contains('| Antal sparade kopior | Berättigat intresse'));
       expect(sv, contains('sparat en egen kopia med ”Spara”'));
+      expect(
+        en,
+        contains(
+          'Your friends also see in their feed that you have published a new '
+          "recipe: your name, the recipe's name, the time and the recipe's "
+          'photo. If you turn off ',
+        ),
+      );
       expect(
         en,
         contains(
@@ -493,6 +517,14 @@ void main() {
         contains(
           "To be able to count, we store the recipe's id in your copy. This is "
           'based on **legitimate interest (Art. 6(1)(f))**',
+        ),
+      );
+      expect(
+        en,
+        contains(
+          'You can object by emailing integritet@butlery.se, and we will then '
+          "remove the recipe's id from your copies so that you are not "
+          'counted. If you save a recipe again, you are counted again.',
         ),
       );
       expect(en, contains('| Number of saved copies | Legitimate interest'));
