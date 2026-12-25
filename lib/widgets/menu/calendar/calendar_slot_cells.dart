@@ -199,7 +199,7 @@ class CalendarCellMarks {
       (presentCount != null ? 28.0 : 0) +
       (cookName != null ? AvatarCircleSize.inline.pixels : 0) +
       (changeNote != null ? 14.0 : 0) +
-      (placementOrder != null ? 14.0 : 0);
+      (placementOrder != null ? _kOrderRoom : 0);
 
   /// The room the corner really takes. A number grows with the text, and the
   /// dot pushes the mark beside it toward the name; [reservedWidth] knows
@@ -211,12 +211,13 @@ class CalendarCellMarks {
         ? 0.0
         : singleLineWidth(context, '$placementOrder', AppTextStyles.labelSmall);
     return reserved +
-        math.max(0, number + AppDimensions.space4 - 14) +
+        math.max(0, number + AppDimensions.space4 - _kOrderRoom) +
         (isNew ? CalendarNewDot.size + AppDimensions.space4 : 0);
   }
 }
 
 const double _kEdgeWidth = 4;
+const double _kOrderRoom = 14;
 const double _kEdgeRoom = _kEdgeWidth + AppDimensions.space8;
 
 /// A dish in a lunch or middag place, or the one dish of an Övrigt place.
