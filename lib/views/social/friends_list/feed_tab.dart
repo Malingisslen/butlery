@@ -29,6 +29,7 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/social/modules/recipe_share_request_module.dart';
 import 'package:butlery/widgets/common/search_filter/quick_filter_chips.dart';
+import 'package:butlery/widgets/social/published_recipes_block.dart';
 
 /// Activity feed tab in the friends view.
 class FeedTab {
@@ -48,6 +49,7 @@ class FeedTab {
       isLoading: viewModel.isLoading,
       // A failed refresh keeps the list; it is shown above the filters.
       error: viewModel.events.isEmpty ? viewModel.error : null,
+      onErrorRetry: viewModel.loadFeed,
       data: viewModel.events.isEmpty ? null : viewModel.filteredEvents,
       // A filter that matches nothing is not an empty feed: the chips stay.
       isDataEmpty: (_) => false,
@@ -183,6 +185,10 @@ class FeedTab {
             id: ActivityEventType.shared.name,
             label: context.l10n.feedFilterShared,
           ),
+          QuickFilterOption(
+            id: ActivityEventType.published.name,
+            label: context.l10n.feedFilterPublished,
+          ),
         ],
         selectedIds: {if (current != null) current.name},
         // One filter at a time: a tap on the chosen chip, or on "Allt", clears it.
@@ -234,9 +240,16 @@ class FeedTab {
     Map<String, String> initialsByActor,
   ) {
     final cs = Theme.of(context).colorScheme;
-    final actionText = event.type == ActivityEventType.cooked
-        ? context.l10n.feedActionCooked
-        : context.l10n.feedActionShared;
+    final actionText = switch (event.type) {
+      ActivityEventType.cooked => context.l10n.feedActionCooked,
+      ActivityEventType.shared => context.l10n.feedActionShared,
+      ActivityEventType.startedCooking => context.l10n.feedActionStartedCooking,
+      ActivityEventType.addedIngredient =>
+        context.l10n.feedActionAddedIngredient,
+      ActivityEventType.published => context.l10n.feedActionPublished(
+        event.publishedRecipes.length,
+      ),
+    };
 
     return Container(
       decoration: BoxDecoration(
@@ -295,7 +308,9 @@ class FeedTab {
                 // the title under it. Without photos the title gets the
                 // recipe's picture beside it, and a cooked recipe that has
                 // none gets the empty square other dish lists draw.
-                if (event.photoUrls.isNotEmpty)
+                if (event.type == ActivityEventType.published)
+                  PublishedRecipesBlock(event: event)
+                else if (event.photoUrls.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(
                       top: AppDimensions.space12,
@@ -304,7 +319,9 @@ class FeedTab {
                       photoUrls: event.photoUrls,
                     ),
                   ),
-                if (event.photoUrls.isEmpty &&
+                if (event.type == ActivityEventType.published)
+                  const SizedBox.shrink()
+                else if (event.photoUrls.isEmpty &&
                     (event.recipeImageUrl != null ||
                         event.type == ActivityEventType.cooked))
                   Row(

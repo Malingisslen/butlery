@@ -307,10 +307,13 @@ void main() {
       final repo = _repo(firestore);
 
       const limit = 10;
-      final result = await repo.fetchFriendActivity(
+      final page = await repo.fetchFriendActivity(
         friendIds: actorIds,
         limit: limit,
       );
+      final result = page.events;
+      expect(page.hasMore, isTrue);
+      expect(page.nextBefore, result.last.createdAt);
 
       // Capped at limit even though 31 events exist.
       expect(result.length, limit);
@@ -355,7 +358,7 @@ void main() {
       final ids = ['ex-friend', for (var i = 0; i < 12; i++) 'f$i'];
 
       expect(
-        await repo.fetchFriendActivity(friendIds: ids, limit: 20),
+        (await repo.fetchFriendActivity(friendIds: ids, limit: 20)).events,
         isEmpty,
       );
       expect(firestore.whereIns, hasLength(2));
@@ -374,9 +377,36 @@ void main() {
 
         final result = await repo.fetchFriendActivity(friendIds: const []);
 
-        expect(result, isEmpty);
+        expect(result.events, isEmpty);
+        expect(result.hasMore, isFalse);
       },
     );
+
+    test('an event of an unknown type is skipped but still counts as read, so '
+        'the next page neither ends early nor rereads it', () async {
+      final firestore = FakeFirebaseFirestore();
+      await seedOnePerActor(firestore, 5);
+      final events = firestore.collection(FirestoreCollections.activityEvents);
+      // The newest and the last one of the first page.
+      await events.doc('evt-4').update({'type': 'someFutureType'});
+      await events.doc('evt-2').update({'type': 'someFutureType'});
+      final repo = _repo(firestore);
+      final ids = [for (var i = 0; i < 5; i++) 'friend-00$i'];
+
+      final first = await repo.fetchFriendActivity(friendIds: ids, limit: 3);
+      expect(first.events.map((e) => e.id), ['evt-3']);
+      expect(first.hasMore, isTrue);
+      expect(
+        first.nextBefore!.isAtSameMomentAs(DateTime.utc(2026, 1, 1, 0, 2)),
+        isTrue,
+      );
+
+      // The fake cannot page a descending query, so the last page is read as
+      // one that is not full.
+      final last = await repo.fetchFriendActivity(friendIds: ids, limit: 10);
+      expect(last.events.map((e) => e.id), ['evt-3', 'evt-1', 'evt-0']);
+      expect(last.hasMore, isFalse);
+    });
   });
 
   group('FirebaseActivityEventRepository.deleteAllByUser', () {

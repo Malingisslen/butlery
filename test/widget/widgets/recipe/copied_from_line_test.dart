@@ -1,10 +1,13 @@
 // BUT-2660: "Från Anna" on a recipe kept from someone else's.
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
@@ -63,14 +66,49 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('names someone who is not a friend, without a link', (
+  Future<List<RouteSettings>> tapLine(WidgetTester tester) async {
+    final pushed = <RouteSettings>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('sv'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.lightTheme,
+        onGenerateRoute: (settings) {
+          if (settings.name != '/') pushed.add(settings);
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => const Scaffold(
+              body: CopiedFromLine(userId: 'anna'),
+            ),
+          );
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Från Anna'));
+    await tester.pumpAndSettle();
+    return pushed;
+  }
+
+  testWidgets('someone who is not a friend links to the public profile', (
     tester,
   ) async {
     when(() => users.getUserProfile('anna')).thenAnswer((_) async => _anna);
-    await pump(tester);
+    final pushed = await tapLine(tester);
 
-    expect(find.text('Från Anna'), findsOneWidget);
-    expect(find.byType(ButleryTextButton), findsNothing);
+    expect(pushed.single.name, Routes.publicProfile);
+    expect(pushed.single.arguments, 'anna');
+  });
+
+  testWidgets("a friend links to the friend's page", (tester) async {
+    TestServiceLocator.registerMock<FriendsReader>(
+      _Friends(known: {'anna': _anna}),
+    );
+    final pushed = await tapLine(tester);
+
+    expect(pushed.single.name, Routes.friendProfile);
+    expect(pushed.single.arguments, _anna);
   });
 
   testWidgets('a friend is named from the friend list, with a link', (

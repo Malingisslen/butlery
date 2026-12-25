@@ -4,6 +4,7 @@ library;
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/social/activity_event.dart';
+import 'package:butlery/repositories/interfaces/activity_event_repository.dart';
 import 'package:butlery/services/social/activity_feed_service.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 
@@ -12,6 +13,7 @@ class ActivityFeedViewModel extends BaseViewModel {
 
   List<ActivityEvent> _events = [];
   bool _hasMore = true;
+  DateTime? _nextBefore;
   ActivityEventType? _filter;
 
   List<ActivityEvent> get events => _events;
@@ -29,12 +31,16 @@ class ActivityFeedViewModel extends BaseViewModel {
   Future<void> loadFeed() async {
     await executeAsyncVoid(
       () async {
-        final result = await _service.fetchFeed(limit: _pageSize);
-        _events = result;
-        _hasMore = result.length >= _pageSize;
+        _replaceWith(await _service.fetchFeed(limit: _pageSize));
       },
       errorPrefix: AppLocale.current.activityFeedLoadFailed,
     );
+  }
+
+  void _replaceWith(ActivityEventPage page) {
+    _events = page.events;
+    _hasMore = page.hasMore;
+    _nextBefore = page.nextBefore;
   }
 
   bool _isLoadingMore = false;
@@ -50,21 +56,22 @@ class ActivityFeedViewModel extends BaseViewModel {
 
   /// Load the next page of events.
   Future<void> loadMore() async {
-    if (!_hasMore || _events.isEmpty || _isLoadingMore) return;
+    if (!_hasMore || _nextBefore == null || _isLoadingMore) return;
 
     _isLoadingMore = true;
     _loadMoreError = null;
     final version = _listVersion;
     notifyListeners();
     try {
-      final result = await _service.fetchFeed(
+      final page = await _service.fetchFeed(
         limit: _pageSize,
-        before: _events.last.createdAt,
+        before: _nextBefore,
       );
       // A refresh that landed meanwhile replaced the list this page continues.
       if (version == _listVersion) {
-        _events.addAll(result);
-        _hasMore = result.length >= _pageSize;
+        _events = [..._events, ...page.events];
+        _hasMore = page.hasMore;
+        _nextBefore = page.nextBefore;
       }
     } catch (_) {
       _loadMoreError = AppLocale.current.activityFeedLoadMoreFailed;
@@ -80,10 +87,8 @@ class ActivityFeedViewModel extends BaseViewModel {
     _hasMore = true;
     _loadMoreError = null;
     try {
-      final result = await _service.fetchFeed(limit: _pageSize);
-      _events = result;
+      _replaceWith(await _service.fetchFeed(limit: _pageSize));
       _listVersion++;
-      _hasMore = result.length >= _pageSize;
       clearError();
     } catch (_) {
       setError(AppLocale.current.activityFeedLoadFailed);

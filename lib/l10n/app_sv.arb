@@ -3894,6 +3894,7 @@
     "description": "Per-type toggle label for 'cooked' activity events (BUT-1220)"
   },
   "privacyActivityTypeShared": "När jag delar ett recept",
+  "privacyActivityTypePublished": "När jag publicerar ett nytt recept",
   "@privacyActivityTypeShared": {
     "description": "Per-type toggle label for 'shared' activity events (BUT-1220)"
   },
@@ -4049,15 +4050,30 @@
   "socialFriends": "Vänner",
   "socialFeed": "Flöde",
   "feedEmpty": "Inget att visa ännu",
-  "feedEmptyDescription": "När dina vänner lagar mat dyker det upp här. Recept de delar med en grupp kan också synas.",
+  "feedEmptyDescription": "När dina vänner lagar mat eller publicerar ett nytt recept dyker det upp här. Recept de delar med en grupp kan också synas.",
   "feedEmptyNoFriendsTitle": "Lägg till vänner för att komma igång",
   "feedEmptyNoFriendsSubtitle": "När du har vänner i Butlery ser du här vad de lagar. Recept de delar med en grupp kan också synas.",
   "feedEmptyNoFriendsCta": "Hitta vänner",
   "feedFilterAll": "Allt",
   "feedFilterCooked": "Lagat",
   "feedFilterShared": "Delat",
+  "feedFilterPublished": "Nya recept",
   "feedActionCooked": "lagade",
   "feedActionShared": "delade",
+  "feedActionStartedCooking": "började laga",
+  "feedActionAddedIngredient": "lade till en ingrediens i",
+  "feedPublishedShowAll": "Visa alla",
+  "feedPublishedGone": "Receptet visas inte längre.",
+  "feedPublishedNeedsNetwork": "Receptet kunde inte öppnas. Du behöver vara uppkopplad.",
+  "feedActionPublished": "{count, plural, =1{har publicerat ett nytt recept} other{har publicerat {count} nya recept}}",
+  "@feedActionPublished": {
+    "description": "After the person's name in the feed: recipes they put on their profile that day.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "feedTimeJustNow": "Nyss",
   "feedTimeToday": "I dag",
   "feedTimeYesterday": "I går",
@@ -13834,7 +13850,7 @@
   "@privacyNewRecipesPublicTitle": {
     "description": "Privacy toggle title: whether recipes the user saves from now on start public. Off by default."
   },
-  "privacyNewRecipesPublicSubtitle": "Gäller recept du sparar från nu. Befintliga recept ändras inte.",
+  "privacyNewRecipesPublicSubtitle": "Gäller recept du sparar från nu. Dina vänner ser dem i sitt flöde. Befintliga recept ändras inte.",
   "@privacyNewRecipesPublicSubtitle": {
     "description": "Toggle subtitle: the setting is not retroactive."
   },
@@ -17243,7 +17259,7 @@
       }
     }
   },
-  "recipeProfileVisibilityConfirmBody": "Alla som är inloggade i Butlery och öppnar din profil kan se receptet, med bild, ingredienser och steg. Dina anteckningar och betyg syns inte. Dela bara recept du har rätt att dela. Den som redan sett receptet kan ha sparat en egen kopia.",
+  "recipeProfileVisibilityConfirmBody": "Dina vänner ser i sitt flöde att du har publicerat receptet.\n\nAlla som är inloggade i Butlery och öppnar din profil kan se receptet, med bild, ingredienser och steg. Dina anteckningar och betyg syns inte. Dela bara recept du har rätt att dela. Den som redan sett receptet kan ha sparat en egen kopia.",
   "@recipeProfileVisibilityConfirmBody": {
     "description": "Body of the confirmation before a recipe is published on the profile"
   },
@@ -17272,6 +17288,15 @@
     "description": "Failure snackbar when saving the profile visibility fails"
   },
   "recipeProfileVisibilityBadge": "Publikt",
+  "recipeProfileVisibilityBadgeSaved": "Publikt · sparat av {count}",
+  "@recipeProfileVisibilityBadgeSaved": {
+    "description": "The badge on the owner's recipe when others have saved it from the profile. count is a number or '99+'.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "@recipeProfileVisibilityBadge": {
     "description": "Neutral pill in the recipe header while the recipe is shown on the owner's profile"
   },

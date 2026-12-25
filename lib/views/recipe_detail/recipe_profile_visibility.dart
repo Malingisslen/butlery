@@ -6,11 +6,13 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
+import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/moderation/content_filter_service.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/recipe/public_recipe_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
@@ -152,12 +154,66 @@ class RecipeProfileVisibilityPill extends StatelessWidget {
     if (!isOwner) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: AppDimensions.space8),
-      child: UnifiedBadge.status(
-        label: context.l10n.recipeProfileVisibilityBadge,
-        icon: ButleryIcons.eye,
+      // "Publikt · sparat av 3" once the number is read.
+      child: _SavedByCount(
+        recipe: recipe,
+        builder: (context, savedBy) => UnifiedBadge.status(
+          label: savedBy == null
+              ? context.l10n.recipeProfileVisibilityBadge
+              : context.l10n.recipeProfileVisibilityBadgeSaved(savedBy),
+          icon: ButleryIcons.eye,
+          wraps: true,
+        ),
       ),
     );
   }
+}
+
+/// Reads how many have saved [recipe]. Built only where the pill shows, so
+/// nothing else ever asks for the numbers.
+class _SavedByCount extends StatefulWidget {
+  const _SavedByCount({required this.recipe, required this.builder});
+
+  final Recipe recipe;
+  final Widget Function(BuildContext context, String? savedBy) builder;
+
+  @override
+  State<_SavedByCount> createState() => _SavedByCountState();
+}
+
+class _SavedByCountState extends State<_SavedByCount> {
+  String? _savedBy;
+
+  @override
+  void initState() {
+    super.initState();
+    _read();
+  }
+
+  @override
+  void didUpdateWidget(_SavedByCount oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.recipe.id != widget.recipe.id) {
+      _savedBy = null;
+      _read();
+    }
+  }
+
+  Future<void> _read() async {
+    final recipe = widget.recipe;
+    try {
+      final label = await ServiceLocator.tryGet<PublicRecipeService>()
+          ?.savedByLabel(recipe);
+      if (!mounted || recipe.id != widget.recipe.id || label == null) return;
+      setState(() => _savedBy = label);
+    } catch (e) {
+      // The number is an extra on the page; "Publikt" stands without it.
+      AppLogger.warning('Save count not shown: ${e.runtimeType}');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _savedBy);
 }
 
 /// A template for "Skapa kopia" from someone's public copy. The photo URLs

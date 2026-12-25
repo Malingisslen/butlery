@@ -20,11 +20,13 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/social/activity_event.dart';
+import 'package:butlery/models/profile_lookup.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/activity_event_repository.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/friends_repository.dart';
 import 'package:butlery/services/social/activity_feed_service.dart';
+import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 
 import '../../../test_support/base_unit_test.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -38,6 +40,10 @@ class _RecordingActivityRepo extends Fake implements ActivityEventRepository {
   final List<ActivityEvent> addedEvents = [];
 
   List<String>? fetchedForFriendIds;
+  final List<DateTime?> askedBefore = [];
+
+  /// Answered in order; an empty page when they run out.
+  List<ActivityEventPage> pages = [];
 
   @override
   Future<void> addEvent(ActivityEvent event) async {
@@ -45,13 +51,14 @@ class _RecordingActivityRepo extends Fake implements ActivityEventRepository {
   }
 
   @override
-  Future<List<ActivityEvent>> fetchFriendActivity({
+  Future<ActivityEventPage> fetchFriendActivity({
     required List<String> friendIds,
     int limit = 20,
     DateTime? before,
   }) async {
     fetchedForFriendIds = friendIds;
-    return addedEvents;
+    askedBefore.add(before);
+    return pages.isEmpty ? ActivityEventPage.empty : pages.removeAt(0);
   }
 }
 
@@ -67,6 +74,31 @@ class _FriendsRepo extends Fake implements FriendsRepository {
     return friendIds;
   }
 }
+
+class _FriendsInMemory extends Fake implements FriendsReader {
+  _FriendsInMemory(this.friends);
+
+  @override
+  final List<UserProfile> friends;
+}
+
+UserProfile _friend(String uid, {bool isHidden = false}) => UserProfile(
+  uid: uid,
+  displayName: uid,
+  email: '$uid@butlery.test',
+  joinedAt: DateTime(2026, 1, 1),
+  lastActiveAt: DateTime(2026, 6, 1),
+  isHidden: isHidden,
+);
+
+ActivityEvent _by(String actorId) => ActivityEvent(
+  id: 'e-$actorId',
+  actorId: actorId,
+  actorDisplayName: actorId,
+  type: ActivityEventType.published,
+  recipeId: 'r',
+  recipeTitle: 'Soppa',
+);
 
 UserProfile _profile({
   required bool shareActivityToFeed,
@@ -85,10 +117,11 @@ UserProfile _profile({
 
 void main() {
   late _RecordingActivityRepo repo;
-  late MockUserService userService;
+  late _CountingUserService userService;
   late FakePermissionService permissionService;
   late ActivityFeedService service;
   late _FriendsRepo friends;
+  late _FriendsInMemory inMemory;
 
   ActivityFeedService makeService(ActivityEventRepository events) =>
       ActivityFeedService(
@@ -96,6 +129,7 @@ void main() {
         getPermissionService: () => permissionService,
         getUserService: () => userService,
         getFriendsRepository: () => friends,
+        getFriends: () => inMemory,
       );
 
   setUp(() async {
@@ -105,11 +139,12 @@ void main() {
 
     repo = _RecordingActivityRepo();
     friends = _FriendsRepo(['friend-1', 'friend-2']);
+    inMemory = _FriendsInMemory([_friend('friend-1'), _friend('friend-2')]);
     // BaseService's signed-in preflight is the one lookup that stays.
     TestServiceLocator.registerMock<AuthRepository>(
       FakeAuthRepository()..setAuthState(userId: 'actor-1'),
     );
-    userService = MockUserService();
+    userService = _CountingUserService();
     permissionService = FakePermissionService();
     permissionService.setPermissionState(currentUserId: 'actor-1');
 
@@ -368,6 +403,107 @@ void main() {
       expect(friends.askedFor, 'actor-1');
       expect(repo.fetchedForFriendIds, ['friend-1', 'friend-2']);
     });
+
+    test('a friend a moderator has hidden is not asked about, and nobody in '
+        'memory is looked up', () async {
+      inMemory = _FriendsInMemory([
+        _friend('friend-1', isHidden: true),
+        _friend('friend-2'),
+      ]);
+      repo.pages = [
+        ActivityEventPage(events: [_by('friend-2')]),
+      ];
+
+      final page = await service.fetchFeed();
+
+      expect(repo.fetchedForFriendIds, ['friend-2']);
+      expect(page.events, hasLength(1));
+      expect(userService.batchLookups, 0);
+    });
+
+    test('nothing is read when every friend is hidden', () async {
+      inMemory = _FriendsInMemory([
+        _friend('friend-1', isHidden: true),
+        _friend('friend-2', isHidden: true),
+      ]);
+
+      expect((await service.fetchFeed()).events, isEmpty);
+      expect(repo.fetchedForFriendIds, isNull);
+    });
+
+    test('before the friends have loaded, hidden people are found by '
+        'profile, one lookup for the page', () async {
+      inMemory = _FriendsInMemory(const []);
+      userService.setUserState(
+        users: {
+          'friend-1': _friend('friend-1', isHidden: true),
+          'friend-2': _friend('friend-2'),
+        },
+      );
+      repo.pages = [
+        ActivityEventPage(
+          events: [_by('friend-1'), _by('friend-2')],
+          hasMore: true,
+          nextBefore: DateTime(2026, 5, 1),
+        ),
+      ];
+
+      final page = await service.fetchFeed();
+
+      expect(page.events.single.actorId, 'friend-2');
+      expect(page.hasMore, isTrue);
+      expect(page.nextBefore, DateTime(2026, 5, 1));
+      expect(userService.batchLookups, 1);
+    });
+
+    test('a profile that cannot be read keeps its rows', () async {
+      inMemory = _FriendsInMemory(const []);
+      userService.setUserState(unavailableIds: {'friend-1'});
+      repo.pages = [
+        ActivityEventPage(events: [_by('friend-1')]),
+      ];
+
+      expect((await service.fetchFeed()).events, hasLength(1));
+    });
+
+    test('a page with nothing to show is followed by the next one', () async {
+      repo.pages = [
+        ActivityEventPage(
+          events: const [],
+          hasMore: true,
+          nextBefore: DateTime(2026, 5, 1),
+        ),
+        ActivityEventPage(events: [_by('friend-1')]),
+      ];
+
+      final page = await service.fetchFeed();
+
+      expect(page.events, hasLength(1));
+      expect(repo.askedBefore, [null, DateTime(2026, 5, 1)]);
+    });
+
+    test('but not without end', () async {
+      repo.pages = [
+        for (var i = 1; i < 10; i++)
+          ActivityEventPage(
+            events: const [],
+            hasMore: true,
+            nextBefore: DateTime(2026, 5, 28 - i),
+          ),
+      ];
+
+      final page = await service.fetchFeed();
+
+      expect(repo.askedBefore, hasLength(3));
+      expect(page.hasMore, isTrue);
+      expect(page.nextBefore, DateTime(2026, 5, 25));
+    });
+
+    test('a failed read is thrown, not answered with an empty feed', () async {
+      final failing = makeService(_ThrowingActivityRepo());
+
+      await expectLater(failing.fetchFeed(), throwsStateError);
+    });
   });
 
   group('per-event-type gating (BUT-1220)', () {
@@ -525,6 +661,25 @@ class _ThrowingActivityRepo extends Fake implements ActivityEventRepository {
   @override
   Future<void> addEvent(ActivityEvent event) async {
     throw StateError('write failed');
+  }
+
+  @override
+  Future<ActivityEventPage> fetchFriendActivity({
+    required List<String> friendIds,
+    int limit = 20,
+    DateTime? before,
+  }) async {
+    throw StateError('read failed');
+  }
+}
+
+class _CountingUserService extends MockUserService {
+  int batchLookups = 0;
+
+  @override
+  Future<ProfileBatchLookup> getUserProfiles(List<String> userIds) {
+    batchLookups++;
+    return super.getUserProfiles(userIds);
   }
 }
 
