@@ -54,10 +54,11 @@ class RecipePantryCheck {
   static RecipePantryResult check(
     Recipe recipe, {
     required int portions,
+    double? batchFactor,
     List<PantryItem> pantry = const [],
   }) {
     final aggregation = MenuShoppingAggregator.aggregateForMerge([
-      (recipe: recipe, factor: _factor(recipe, portions)),
+      (recipe: recipe, factor: _factor(recipe, portions, batchFactor)),
     ]);
     final pass = MenuShoppingMergePlanner.againstPantry(
       aggregation.items,
@@ -206,8 +207,9 @@ class RecipePantryCheck {
   /// The amounts follow the portions the recipe shows. A recipe without a
   /// portion count is scaled from 1, as its screen scales it
   /// (`RecipeDetailActions.initializeScaling`), and one stating 0 portions
-  /// is not scaled.
-  static double _factor(Recipe recipe, int portions) {
+  /// is not scaled. [batchFactor] replaces both for a recipe without portions.
+  static double _factor(Recipe recipe, int portions, double? batchFactor) {
+    if (batchFactor != null && (recipe.portions ?? 0) <= 0) return batchFactor;
     final base = recipe.portions ?? 1;
     return base > 0 ? portions / base : 1.0;
   }

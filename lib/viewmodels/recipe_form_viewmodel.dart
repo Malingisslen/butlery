@@ -480,6 +480,12 @@ class RecipeFormViewModel extends BaseViewModel
   /// What the recipe lacked when it was opened from an import.
   Set<ImportGap> get importGaps => _importGaps;
 
+  /// Closes the box for [gap] for the rest of this review.
+  void dismissImportGap(ImportGap gap) {
+    _importGaps = {..._importGaps}..remove(gap);
+    notifyListeners();
+  }
+
   bool _isImportReview = false;
 
   /// True while a recipe that came from an import is being reviewed.
@@ -843,6 +849,12 @@ class RecipeFormViewModel extends BaseViewModel
 
   void setPortions(int? portions) {
     _state.setPortions(portions);
+  }
+
+  String get yieldText => _state.yieldText;
+
+  void setYieldText(String text) {
+    _state.setYieldText(text);
   }
 
   void setTimeMinutes(int? timeMinutes) {

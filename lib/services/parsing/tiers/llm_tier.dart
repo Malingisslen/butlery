@@ -551,7 +551,7 @@ class LlmTier extends ParsingTier with QualityScoring {
     final hasValidTime = !validationErrors.contains('time_range');
 
     final metadata = _buildMetadata(context);
-    final makes = makesInText(text);
+    final makes = makesInText(text) ?? readYield(extracted.yieldText).makes;
     final portions = portionsBesideYield(extracted.portions, makes);
 
     return ParsedRecipe(
@@ -604,7 +604,7 @@ class LlmTier extends ParsingTier with QualityScoring {
         : null;
 
     final metadata = _buildMetadata(context);
-    final makes = makesInText(text);
+    final makes = makesInText(text) ?? readYield(extracted.yieldText).makes;
     final portions = portionsBesideYield(extracted.portions, makes);
 
     return ParsedRecipe(

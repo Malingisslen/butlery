@@ -58,6 +58,7 @@ void main() {
   ExtractedRecipe validRecipe({
     String title = 'Pannkakor',
     int? portions = 4,
+    String? yieldText,
     int? prepTime = 10,
     int? cookTime = 20,
     List<ExtractedIngredient>? ingredients,
@@ -66,6 +67,7 @@ void main() {
     return ExtractedRecipe(
       title: title,
       portions: portions,
+      yieldText: yieldText,
       prepTimeMinutes: prepTime,
       cookTimeMinutes: cookTime,
       ingredients:
@@ -232,6 +234,25 @@ void main() {
         expect(result.recipe!.portions.value, isNull, reason: title);
         expect(result.recipe!.yieldText, '20 plättar', reason: title);
         expect(result.recipe!.toRecipeData()['yieldText'], '20 plättar');
+      }
+    });
+
+    test('what the AI says it makes counts where the text reader finds '
+        'nothing', () async {
+      for (final title in ['Pannkakor', 'Se https://exempel.se']) {
+        mockLlmService.nextResponse = StructureRecipeResponse(
+          success: true,
+          recipe: validRecipe(
+            title: title,
+            portions: null,
+            yieldText: '20 plättar',
+          ),
+          estimatedCost: 0.01,
+        );
+
+        final result = await tier.parse(createContext());
+
+        expect(result.recipe!.yieldText, '20 plättar', reason: title);
       }
     });
 

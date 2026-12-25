@@ -16868,12 +16868,6 @@ abstract class AppLocalizations {
   /// **'Ger {amount}'**
   String recipeYield(String amount);
 
-  /// No description provided for @recipePortionsUnknown.
-  ///
-  /// In sv, this message translates to:
-  /// **'Portioner saknas'**
-  String get recipePortionsUnknown;
-
   /// No description provided for @importErrorBotCheck.
   ///
   /// In sv, this message translates to:
@@ -39939,6 +39933,12 @@ abstract class AppLocalizations {
   /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
   ///
   /// In sv, this message translates to:
+  /// **'Tillagt under Ger'**
+  String get importGapYieldAdded;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
   /// **'Portionerna är tillagda'**
   String get importGapPortionsAdded;
 
@@ -40235,6 +40235,66 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Näringsvärden, {basis}'**
   String a11yNutritionFact(String basis);
+
+  /// Recipe form and import review: the number of portions is not known
+  ///
+  /// In sv, this message translates to:
+  /// **'Vet inte'**
+  String get portionsDontKnow;
+
+  /// Recipe form field under the portions: what the recipe makes
+  ///
+  /// In sv, this message translates to:
+  /// **'Ger (valfritt)'**
+  String get recipeYieldOptionalLabel;
+
+  /// Field name of "what the recipe makes" in validation messages
+  ///
+  /// In sv, this message translates to:
+  /// **'Ger'**
+  String get recipeYieldName;
+
+  /// Hint in the "what the recipe makes" field
+  ///
+  /// In sv, this message translates to:
+  /// **'Till exempel 20 bullar'**
+  String get recipeYieldHint;
+
+  /// Screen reader label of the button that closes the missing-portions box in an import review
+  ///
+  /// In sv, this message translates to:
+  /// **'Vet inte hur många portioner, stäng rutan'**
+  String get a11yImportGapDontKnow;
+
+  /// Amount stepper of a recipe without portions: half the recipe
+  ///
+  /// In sv, this message translates to:
+  /// **'½ sats'**
+  String get batchHalf;
+
+  /// Amount stepper of a recipe without portions: the recipe so many times
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 sats} other{{count} satser}}'**
+  String batchCount(int count);
+
+  /// Label of the amount stepper of a recipe without portions
+  ///
+  /// In sv, this message translates to:
+  /// **'Mängd'**
+  String get batchAmountLabel;
+
+  /// Screen reader label of the minus button of the amount stepper
+  ///
+  /// In sv, this message translates to:
+  /// **'Minska mängden'**
+  String get batchDecrease;
+
+  /// Screen reader label of the plus button of the amount stepper
+  ///
+  /// In sv, this message translates to:
+  /// **'Öka mängden'**
+  String get batchIncrease;
 
   /// Screen reader label of the house button on a shopping row
   ///

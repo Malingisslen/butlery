@@ -10,6 +10,7 @@ import 'package:get_it/get_it.dart';
 import 'package:butlery/viewmodels/cooking_mode_viewmodel.dart';
 import 'package:butlery/models/recipe/ingredient_display_row.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/models/recipe/batch_size.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/persistence_service.dart';
@@ -67,6 +68,60 @@ void main() {
     if (getIt.isRegistered<PersistenceService>()) {
       getIt.unregister<PersistenceService>();
     }
+  });
+
+  group('CookingModeViewModel - batches (R-87)', () {
+    Recipe portionless() => RecipeFactory.build(
+      id: 'recipe-b',
+      portions: null,
+      ingredients: ['2 dl mjol', 'salt'],
+      instructions: ['Häll i mjol'],
+    );
+
+    test('a batch scales the lines and the step amounts', () {
+      final vm = CookingModeViewModel(recipe: portionless());
+      expect(vm.batch, BatchSize.one);
+
+      vm.updateBatch(BatchSize.three);
+
+      expect(vm.scaledIngredients.first, contains('6 dl'));
+      expect(vm.scaledIngredients.last, 'salt');
+      expect(vm.stepQuantities.single.single.label, contains('6 dl'));
+    });
+
+    test('it opens at the amount chosen on the recipe page', () {
+      final vm = CookingModeViewModel(
+        recipe: portionless(),
+        batch: BatchSize.two,
+      );
+      expect(vm.batch, BatchSize.two);
+      expect(vm.scaledIngredients.first, contains('4 dl'));
+      expect(vm.stepQuantities.single.single.label, contains('4 dl'));
+
+      final withPortions = CookingModeViewModel(
+        recipe: testRecipe,
+        batch: BatchSize.two,
+      );
+      expect(withPortions.batch, BatchSize.one);
+      expect(withPortions.scaledIngredients, testRecipe.ingredients);
+    });
+
+    test('a swapped ingredient keeps the batch', () {
+      final recipe = portionless();
+      final vm = CookingModeViewModel(recipe: recipe)
+        ..updateBatch(BatchSize.two);
+
+      vm.replaceRecipe(recipe.copyWith(ingredients: ['3 dl mjol', 'salt']));
+
+      expect(vm.scaledIngredients.first, contains('6 dl'));
+    });
+
+    test('a recipe with portions takes no batch', () {
+      final vm = CookingModeViewModel(recipe: testRecipe)
+        ..updateBatch(BatchSize.two);
+      expect(vm.batch, BatchSize.one);
+      expect(vm.scaledIngredients, testRecipe.ingredients);
+    });
   });
 
   group('CookingModeViewModel - replaceRecipe', () {

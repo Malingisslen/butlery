@@ -130,7 +130,11 @@ class RecipeCore with JsonSerializableMixin {
 
   static String? _yieldFor(int? portions, String? text) {
     if ((portions ?? 0) > 0 || text == null) return null;
-    final clean = text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    // The field is labelled "Ger", so some write the word again.
+    final clean = text
+        .trim()
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceFirst(RegExp(r'^ger\b[: ]*', caseSensitive: false), '');
     if (clean.isEmpty) return null;
     return clean.length > maxYieldLength
         ? clean.substring(0, maxYieldLength).trimRight()

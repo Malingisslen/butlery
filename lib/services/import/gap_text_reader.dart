@@ -62,6 +62,13 @@ class GapTextReader {
         : null;
   }
 
+  /// What the text says the recipe makes ("20 bullar"), or null.
+  String? makes(String text) {
+    final trimmed = text.trim();
+    return makesInText(trimmed) ??
+        (trimmed.contains('\n') ? null : readYield(trimmed).makes);
+  }
+
   /// The ingredient rows or the steps in [text]; empty when it holds none.
   ///
   /// A row left out here is never seen by the allergen check, so the text is

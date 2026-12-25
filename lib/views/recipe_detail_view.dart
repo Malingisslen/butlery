@@ -451,6 +451,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                 arguments: {
                   'recipe': recipe,
                   'presentServings': ?widget.presentServings,
+                  'batch': _actions.batch,
                   'copyInsteadOfEdit': widget.readOnly || isOthersRecipe,
                 },
               );

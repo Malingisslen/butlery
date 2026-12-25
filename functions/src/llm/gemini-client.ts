@@ -32,7 +32,7 @@ import {
 } from "./gemini-sdk";
 
 /** Prompt version — bump on any prompt change for traceability */
-export const PROMPT_VERSION = "4.3.0";
+export const PROMPT_VERSION = "4.4.0";
 
 /**
  * Vertex AI region — EU data residency (BUT-607).
@@ -250,7 +250,12 @@ const RECIPE_SCHEMA: Schema = {
     },
     portions: {
       type: Type.NUMBER,
-      description: "Number of portions",
+      description: "Number of people it serves; null when only a number of pieces or an amount is stated",
+      nullable: true,
+    },
+    yieldText: {
+      type: Type.STRING,
+      description: "What it makes when that is not servings, as written ('20 bullar', '5 dl'); otherwise null",
       nullable: true,
     },
     prepTimeMinutes: {
@@ -371,6 +376,9 @@ export const UNREADABLE_MARKER = "[oläsligt]";
 // Photo prompts only: their answer follows PHOTO_RECIPES_SCHEMA.
 const ALL_RECIPES_RULE =
   '- Läs varje recept på bilden som ett eget recept i "recipes", i den ordning de står. Börjar bilden mitt i ett recept (ingen rubrik, fortsättning från föregående sida): lägg den delen först, med continuesFromPreviousPage=true och tom title';
+// Kept to image readers: the app reads the yield of a text itself.
+const YIELD_RULE =
+  '- portions är hur många personer receptet räcker till ("4 portioner", "4 pers"). Står det i stället hur mycket det blir ("20 bullar", "26 st", "5 dl"): skriv det i yieldText precis som det står och sätt portions till null. Räkna aldrig om det ena till det andra, och står inget av dem sätts båda till null';
 const UNREADABLE_RULE = `- Gissa aldrig en ingrediens du inte kan läsa. Går ett ord eller en hel ingrediensrad inte att läsa, skriv exakt ${UNREADABLE_MARKER} där det oläsliga står (bara "${UNREADABLE_MARKER}" som name för en hel rad). Är mängden oläslig: sätt amount till null och skriv ${UNREADABLE_MARKER} i preparation. Hoppa inte över raden`;
 
 // BUT-2317: the OCR retry hands an image reader's raw text to the text
@@ -379,7 +387,8 @@ const UNREADABLE_RULE = `- Gissa aldrig en ingrediens du inte kan läsa. Går et
 // keep their prompt unchanged.
 export const OCR_RETRY_SYSTEM_PROMPT_RULES = `TEXTEN ÄR LÄST UR EN BILD:
 - Texten kan innehålla ${UNREADABLE_MARKER} där bildläsaren inte kunde läsa. Ersätt det aldrig med en gissning, för det vidare enligt regeln nedan
-${UNREADABLE_RULE}`;
+${UNREADABLE_RULE}
+${YIELD_RULE}`;
 
 // BUT-2609: the text under a video or a post often lists the ingredients and
 // shows the steps in the film. Appended in `post` mode only, so web pages and
@@ -500,6 +509,7 @@ ${ALL_RECIPES_RULE}
 ${UNREADABLE_RULE}
 - Svara med valid JSON som matchar schemat
 ${INGREDIENT_GROUP_RULE}
+${YIELD_RULE}
 
 ${SWEDISH_MEASUREMENTS}`;
 
@@ -522,6 +532,7 @@ ${UNREADABLE_RULE}
 ${ALL_RECIPES_RULE}
 - Svara med valid JSON som matchar schemat (exakt samma format som för tryckta recept)
 ${INGREDIENT_GROUP_RULE}
+${YIELD_RULE}
 
 ${SWEDISH_MEASUREMENTS}`;
 
@@ -851,6 +862,8 @@ export interface ExtractedRecipe {
   title: string;
   description: string | null;
   portions: number | null;
+  /** "20 bullar": what it makes when that is not servings. */
+  yieldText: string | null;
   prepTimeMinutes: number | null;
   cookTimeMinutes: number | null;
   ingredients: ExtractedIngredient[];
@@ -887,6 +900,7 @@ export function parseRecipeResponse(
       title: String(parsed.title).trim(),
       description: typeof parsed.description === "string" ? parsed.description.slice(0, 300) : null,
       portions: typeof parsed.portions === "number" && Number.isFinite(parsed.portions) ? Math.round(parsed.portions) : null,
+      yieldText: validateYieldText(parsed.yieldText),
       prepTimeMinutes: typeof parsed.prepTimeMinutes === "number" && Number.isFinite(parsed.prepTimeMinutes) ? Math.round(parsed.prepTimeMinutes) : null,
       cookTimeMinutes: typeof parsed.cookTimeMinutes === "number" && Number.isFinite(parsed.cookTimeMinutes) ? Math.round(parsed.cookTimeMinutes) : null,
       ingredients: [],
@@ -935,6 +949,16 @@ export function parseRecipeResponse(
     );
     return null;
   }
+}
+
+/** The app keeps at most this many characters of what a recipe makes. */
+const MAX_YIELD_CHARS = 60;
+
+/** One line that names a number; an over-long one is dropped, not cut. */
+function validateYieldText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.replace(/\s+/g, " ").trim();
+  return text.length <= MAX_YIELD_CHARS && /[\d½¼¾⅓⅔]/.test(text) ? text : null;
 }
 
 /**

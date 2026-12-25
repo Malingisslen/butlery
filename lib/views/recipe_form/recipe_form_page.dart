@@ -90,6 +90,7 @@ class RecipeFormPageState extends State<RecipeFormPage> {
   // still has its text to validate.
   TextEditingController? titleController;
   TextEditingController? descriptionController;
+  TextEditingController? yieldController;
   TextEditingController? timeMinutesController;
   TextEditingController? ratingController;
   TextEditingController? sourceUrlController;
@@ -119,6 +120,7 @@ class RecipeFormPageState extends State<RecipeFormPage> {
 
     titleController = TextEditingController(text: viewModel.title);
     descriptionController = TextEditingController(text: viewModel.description);
+    yieldController = TextEditingController(text: viewModel.yieldText);
     timeMinutesController = TextEditingController(
       text: (viewModel.timeMinutes?.toString()).orEmpty(),
     );
@@ -146,6 +148,7 @@ class RecipeFormPageState extends State<RecipeFormPage> {
       if (!mounted) return;
       titleController?.text = viewModel.title;
       descriptionController?.text = viewModel.description;
+      yieldController?.text = viewModel.yieldText;
       timeMinutesController?.text = (viewModel.timeMinutes?.toString())
           .orEmpty();
       ratingController?.text = viewModel.rating == null
@@ -258,6 +261,7 @@ class RecipeFormPageState extends State<RecipeFormPage> {
 
     titleController?.dispose();
     descriptionController?.dispose();
+    yieldController?.dispose();
     titleFocusNode.dispose();
     timeMinutesController?.dispose();
     ratingController?.dispose();
@@ -400,6 +404,7 @@ extension RecipeFormLayout on RecipeFormPageState {
                               currentUserId: currentUserId,
                               titleController: titleController,
                               descriptionController: descriptionController,
+                              yieldController: yieldController,
                               titleKey: titleKey,
                               titleFocusNode: titleFocusNode,
                               timeMinutesController: timeMinutesController,

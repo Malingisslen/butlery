@@ -436,9 +436,10 @@ class LlmEnhancementService extends BaseService {
 
   /// Convert ExtractedRecipe (from LLM) to Recipe model.
   Recipe _extractedToRecipe(ExtractedRecipe extracted, {String text = ''}) {
-    final makes = makesInText(text);
+    final read = readYield(extracted.yieldText);
+    final makes = makesInText(text) ?? read.makes;
     final portions = portionsBesideYield(
-      _plausiblePortions(extracted.portions),
+      _plausiblePortions(extracted.portions ?? read.portions),
       makes,
     );
     // Infer meal type from tags if available

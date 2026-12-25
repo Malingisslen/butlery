@@ -17,6 +17,7 @@ function answer(
     title: "Rätt",
     description: null,
     portions: null,
+    yieldText: null,
     prepTimeMinutes: null,
     cookTimeMinutes: null,
     ingredients: foods.map((f) => {
@@ -229,6 +230,15 @@ const cases: UnitCase[] = [
         "English"
       );
     },
+  },
+  {
+    name: "the model's own yield is dropped: the app reads the post",
+    fn: () =>
+      assertEqual(
+        kept(answer(["ägg"], [], { yieldText: "20 bullar" }), "Ägg\nger 20 bullar").yieldText,
+        null,
+        "yield",
+      ),
   },
   {
     name: "guessed portions are dropped",

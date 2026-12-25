@@ -10703,9 +10703,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get recipePortionsUnknown => 'Portioner saknas';
-
-  @override
   String get importErrorBotCheck =>
       'Sidan stoppade appen med en robotkontroll. Klistra in texten från receptet i stället.';
 
@@ -26327,6 +26324,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importGapStepsAdded => 'Stegen är tillagda';
 
   @override
+  String get importGapYieldAdded => 'Tillagt under Ger';
+
+  @override
   String get importGapPortionsAdded => 'Portionerna är tillagda';
 
   @override
@@ -26530,6 +26530,45 @@ class AppLocalizationsSv extends AppLocalizations {
   String a11yNutritionFact(String basis) {
     return 'Näringsvärden, $basis';
   }
+
+  @override
+  String get portionsDontKnow => 'Vet inte';
+
+  @override
+  String get recipeYieldOptionalLabel => 'Ger (valfritt)';
+
+  @override
+  String get recipeYieldName => 'Ger';
+
+  @override
+  String get recipeYieldHint => 'Till exempel 20 bullar';
+
+  @override
+  String get a11yImportGapDontKnow =>
+      'Vet inte hur många portioner, stäng rutan';
+
+  @override
+  String get batchHalf => '½ sats';
+
+  @override
+  String batchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count satser',
+      one: '1 sats',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get batchAmountLabel => 'Mängd';
+
+  @override
+  String get batchDecrease => 'Minska mängden';
+
+  @override
+  String get batchIncrease => 'Öka mängden';
 
   @override
   String a11yShoppingHaveAtHome(String name) {

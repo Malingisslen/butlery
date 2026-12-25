@@ -62,7 +62,7 @@
     },
     {
       "kitClass": "b-stepper",
-      "widget": "PortionScaler / BoxedStepper",
+      "widget": "PortionScaler / BoxedStepper / BatchStepper / BatchScaler",
       "path": "lib/widgets/common/input/"
     },
     {

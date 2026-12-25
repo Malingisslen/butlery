@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/recipe/ingredient_swap_action.dart';
 import 'package:butlery/utils/text/ingredient_swap.dart';
@@ -43,6 +44,8 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/models/recipe/batch_size.dart';
+import 'package:butlery/widgets/common/input/batch_stepper.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/layout/butlery_page_body.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
@@ -227,6 +230,9 @@ class CookingModeView extends StatefulWidget {
   /// every other entry point (→ household default).
   final int? presentServings;
 
+  /// The amount chosen on the recipe page for a recipe without portions.
+  final BatchSize batch;
+
   /// Device effects; production uses [DefaultCookingSessionEffects].
   final CookingSessionEffects effects;
 
@@ -239,6 +245,7 @@ class CookingModeView extends StatefulWidget {
     super.key,
     required this.recipe,
     this.presentServings,
+    this.batch = BatchSize.one,
     this.copyInsteadOfEdit = false,
     this.effects = const DefaultCookingSessionEffects(),
   });
@@ -271,6 +278,7 @@ class _CookingModeViewState extends State<CookingModeView> {
     _vm = CookingModeViewModel(
       recipe: widget.recipe,
       presentServings: widget.presentServings,
+      batch: widget.batch,
       initialStepIndex: CookingStepMemory.recall(widget.recipe.id),
     );
     _vm.addListener(_rememberStep);
@@ -833,6 +841,43 @@ class _IngredientsPanel extends StatelessWidget {
 
   const _IngredientsPanel({required this.vm});
 
+  // A recipe without portions is made in halves or whole batches (R-87).
+  Widget _batchControls(BuildContext context, Color muted) {
+    final l10n = context.l10n;
+    final makes = vm.recipe.yieldText.orEmptyTrimmed();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppDimensions.space16,
+          runSpacing: AppDimensions.space8,
+          children: [
+            Text(
+              l10n.batchAmountLabel,
+              style: AppTextStyles.bodyBold.copyWith(color: muted),
+            ),
+            FocusRingSurface(
+              brightness: Theme.of(context).colorScheme.brightness,
+              child: BatchStepper(
+                batch: vm.batch,
+                yieldText: vm.recipe.yieldText,
+                onChanged: vm.updateBatch,
+              ),
+            ),
+          ],
+        ),
+        if (makes.isNotEmpty && scaledYield(makes, 1) == null) ...[
+          const SizedBox(height: AppDimensions.space8),
+          Text(
+            l10n.recipeYield(makes),
+            style: AppTextStyles.bodyMedium.copyWith(color: muted),
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -858,10 +903,7 @@ class _IngredientsPanel extends StatelessWidget {
             // so the stepper wraps under
             // the label instead of overflowing.
             child: !vm.canScalePortions
-                ? Text(
-                    l10n.recipePortionsUnknown,
-                    style: AppTextStyles.bodyBold.copyWith(color: muted),
-                  )
+                ? _batchControls(context, muted)
                 : Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: AppDimensions.space16,
