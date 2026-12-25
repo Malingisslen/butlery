@@ -2,8 +2,8 @@
 
 A second Firebase project where rules, indexes and functions are tried before they reach
 production (`butlery-prod`). The closed test group runs against **production**; staging
-is our own lab. Plan and decisions: BUT-451, `tasks/firebase-staging-plan.md` (draft PR
-#964).
+is our own lab. Plan and decisions: BUT-451 (the plan file
+was never merged; it is in the closed PR #964).
 
 ## The order of work
 
