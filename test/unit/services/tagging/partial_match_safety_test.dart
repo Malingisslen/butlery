@@ -156,12 +156,30 @@ void main() {
       ('2 kycklingfiléer', 'mjölk'),
       ('2 kantskurna brödskivor', 'fisk'),
       ('1 dl Arla mellanmjölk', 'gluten'),
-      ('50 g smör eller margarin', 'gluten'),
+      ('50 g smör eller margarin', 'fisk'),
       ('2 dl torkad frukt', 'mjölk'),
     ]) {
       test('"$row" and $allergen', () async {
         expect(await status([row], allergen), TriState.free);
       });
+    }
+  });
+
+  test('a seasoning written in two words is not another seasoning '
+      '(BUT-2688)', () async {
+    for (final row in [
+      '1 msk grill krydda',
+      '1 msk grill-krydda',
+      '1 msk gyros krydda',
+      '1 msk taco krydda',
+      '1 msk krydda',
+    ]) {
+      for (final allergen in ['gluten', 'mjölk', 'soja']) {
+        expect(await status([row], allergen), TriState.unknown, reason: row);
+      }
+    }
+    for (final row in ['1 msk pepparkakskrydda', '1 msk italiensk krydda']) {
+      expect(await status([row], 'mjölk'), TriState.free, reason: row);
     }
   });
 

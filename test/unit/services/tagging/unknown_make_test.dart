@@ -1,8 +1,15 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/services/tagging/dried_fruit.dart';
 import 'package:butlery/services/tagging/unknown_make.dart';
 import 'package:butlery/services/tagging/unsaid_animal.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+const _meatballs = {
+  'contains-gluten', 'dairy', 'contains-lactose', 'egg', 'soy', //
+};
 
 void main() {
   IngredientData food(
@@ -71,5 +78,79 @@ void main() {
       UnknownMake.of(food('aprikos', properties: {DriedFruit.property})),
       {'sulfites'},
     );
+  });
+
+  // Named one by one over the whole registry, so a new row or a wider rule
+  // shows here (BUT-2688).
+  group('in the registry', () {
+    final registry = [
+      for (final row
+          in (jsonDecode(
+                    File(
+                      'scripts/crf/data/firebase_ingredients.json',
+                    ).readAsStringSync(),
+                  )
+                  as List)
+              .cast<Map<String, dynamic>>())
+        food(
+          row['swedish'] as String,
+          id: row['id'] as String,
+          group: row['group'] as String,
+        ),
+    ];
+    Set<String> open(Set<String> properties, {required String within}) => {
+      for (final row in registry)
+        if (row.group.startsWith(within) &&
+            UnknownMake.of(row).containsAll(properties))
+          row.id,
+    };
+
+    test(
+      'only ready-made seasoning mixes are open for flour, milk and soy',
+      () {
+        expect(
+          open({
+            'contains-gluten',
+            'dairy',
+            'contains-lactose',
+            'soy',
+          }, within: 'spice/'),
+          {
+            'steak-seasoning', 'cajun-seasoning', 'cajunskrydda', //
+            'fajita-seasoning', 'fish-seasoning', 'bbq-rub', 'jerk-seasoning',
+            'kebab-spice', 'chicken-seasoning', 'pizza-seasoning',
+            'shawarma-spice', 'taco-seasoning', 'taco-spice', 'aromat-spice',
+          },
+        );
+      },
+    );
+
+    test('of the fats, margarine for milk and chilli oils for peanut', () {
+      expect(open({'dairy', 'soy'}, within: 'fat/'), {
+        'margarine',
+        'light-margarine',
+      });
+      expect(open({'peanut', 'sesame'}, within: 'fat/'), {
+        'chili-oil',
+        'chiu-chow-oil',
+      });
+    });
+
+    for (final (id, properties) in [
+      ('dressing', {'sesame'}),
+      ('chili-oil', {'peanut', 'sesame', 'soy'}),
+      ('ganache', {'tree-nut', 'contains-gluten', 'soy'}),
+      ('ganachetryfflar', {'tree-nut', 'contains-gluten', 'soy'}),
+      ('chocolate-ganache', {'tree-nut'}),
+      ('beef-burger-patty', {'contains-gluten', 'soy'}),
+      ('swedish-meatballs', _meatballs),
+      ('beef-meatballs', _meatballs),
+      ('chicken-meatballs', _meatballs),
+    ]) {
+      test('$id is open for $properties', () {
+        final row = registry.singleWhere((r) => r.id == id);
+        expect(UnknownMake.of(row), containsAll(properties));
+      });
+    }
   });
 }

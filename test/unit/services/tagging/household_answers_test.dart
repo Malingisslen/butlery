@@ -357,7 +357,8 @@ void main() {
       const ids = {'zhoug': 'koriander'};
       const rows = ['1 dl zhoug', '50 g smör eller margarin'];
       expect(await read(rows, ids, 'mjölk'), TriState.contains);
-      expect(await read(rows, ids, 'gluten'), TriState.free);
+      expect(await read(rows, ids, 'gluten'), TriState.unknown);
+      expect(await read(rows, ids, 'fisk'), TriState.free);
     });
 
     test('an ingredient that varies by brand is not free of it', () async {
@@ -365,7 +366,8 @@ void main() {
       const rows = ['50 g zhoug', '1 lök'];
       expect(await read(rows, ids, 'mjölk'), TriState.unknown);
       expect(await read(rows, ids, 'laktos'), TriState.unknown);
-      expect(await read(rows, ids, 'gluten'), TriState.free);
+      expect(await read(rows, ids, 'gluten'), TriState.unknown);
+      expect(await read(rows, ids, 'fisk'), TriState.free);
       final r = await tagged(rows, ids);
       expect(
         AllergenVerdict.forDietary(r, 'vegansk').effective,

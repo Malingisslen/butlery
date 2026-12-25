@@ -77,7 +77,7 @@ abstract final class LineChoicesBuilder {
         byName[name] ??
             IngredientLine(names: [name], ingredients: const [], known: false),
     ];
-    final lookup = _lookupOf(parts, policy);
+    final lookup = _lookupOf(parts, policy, isAlternative: true);
     final status = _statuses(lookup, config);
     return LineAlternative(
       name: alternative.label,
@@ -157,15 +157,18 @@ abstract final class LineChoicesBuilder {
   /// is unmatched. An empty set of lines is fully known and free of all.
   static IngredientLookupResult _lookupOf(
     List<IngredientLine> lines,
-    PackageCheckPolicy policy,
-  ) {
+    PackageCheckPolicy policy, {
+    bool isAlternative = false,
+  }) {
     final matched = <IngredientData>[];
     final unmatched = <String>[];
     var names = 0;
     var knownNames = 0;
     for (final line in lines) {
       names += line.names.length;
-      matched.addAll(line.ingredients.map((i) => _asPolicy(i, policy)));
+      matched.addAll(
+        line.ingredients.map((i) => _asPolicy(i, policy, isAlternative)),
+      );
       if (line.known) {
         knownNames += line.names.length;
       } else {
@@ -179,9 +182,20 @@ abstract final class LineChoicesBuilder {
     );
   }
 
-  static IngredientData _asPolicy(IngredientData row, PackageCheckPolicy p) {
+  static IngredientData _asPolicy(
+    IngredientData row,
+    PackageCheckPolicy policy,
+    bool isAlternative,
+  ) {
     final mayCarry = kPackageCheckIngredients[row.id];
-    if (mayCarry == null || p != PackageCheckPolicy.unknown) return row;
+    if (mayCarry == null) return row;
+    if (policy != PackageCheckPolicy.unknown) {
+      return isAlternative
+          ? row.copyWith(
+              properties: {...row.properties, kPackageCheckedProperty},
+            )
+          : row;
+    }
     return row.copyWith(properties: {...row.properties, ...mayCarry});
   }
 
