@@ -1746,6 +1746,7 @@ gronmelon
 gronmynta
 gronpaprika
 gronpeppar
+gronsak
 gronsaksblandning
 gronsaksburgare
 gronsaksmix
@@ -2112,6 +2113,7 @@ kokta aprikos
 kolamjolk
 kolja
 koljafilé
+koljarygg
 kongeral
 konjakrot
 konjaku
@@ -2279,6 +2281,7 @@ laxfilé
 laxmage
 laxoring
 laxrom
+laxrygg
 leg of lamb
 leipajuusto
 lev
@@ -2512,6 +2515,7 @@ norsrom
 norway lobst
 not
 notbiff
+notbog
 notbringa
 notfars
 notfars mag
@@ -2930,6 +2934,7 @@ scylla
 seitan
 sej
 sejfilé
+sejrygg
 selleri
 sellerirot
 selleristjalk
@@ -3345,10 +3350,12 @@ vaxtost
 vaxtost skiv
 vaxtparmesan
 vaxyoghurt
+vegansk burgare
 vegansk crème fraîche
 vegansk farskost
 vegansk fetaost
 vegansk graddfil
+vegansk hamburgare
 vegansk kvarg
 vegansk mozzarella
 vegansk ost
@@ -5435,7 +5442,6 @@ gronpepp
 gronpepparsas
 gronpesto
 gronpumpafron
-gronsak
 gronsakbuljong
 gronsaksbuljon
 gronsaksbuljong

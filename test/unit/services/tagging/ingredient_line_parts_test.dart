@@ -98,4 +98,35 @@ void main() {
     );
     expect(names('ris with smör'), contains('ris'));
   });
+
+  group('splitNames', () {
+    Set<String> splits(String raw, Set<String> known) =>
+        IngredientLineParts.splitNames(raw, additionalKnown: known);
+
+    test('finds a name written as two words, three letters each at least', () {
+      expect(splits('kebab krydda', {'kebabkrydda'}), {'kebabkrydda'});
+      expect(splits('2 dl vin bär', {'vinbär'}), {'vinbär'});
+      expect(splits('300 g ox filé', {'oxfilé'}), isEmpty);
+      expect(splits('kål ox', {'kålox'}), isEmpty);
+    });
+
+    test('never joins across anything but one space', () {
+      for (final raw in ['havre, mjölk', 'havre-mjölk', 'havre och mjölk']) {
+        expect(splits(raw, {'havremjölk'}), isEmpty, reason: raw);
+      }
+    });
+
+    test('only the names in joins are read as one', () {
+      List<String> names(Set<String> joins) => [
+        for (final part in IngredientLineParts.read(
+          '100 g pasta skålor',
+          additionalKnown: {'pasta', 'pastaskålor'},
+          joins: joins,
+        ).names)
+          part.normalized,
+      ];
+      expect(names({'pastaskålor'}), ['pastaskålor']);
+      expect(names({}), isNot(contains('pastaskålor')));
+    });
+  });
 }

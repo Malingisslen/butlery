@@ -301,7 +301,10 @@ abstract final class MatchCertainty {
     for (final phrase in line.split(_break)) {
       final words = _words(_withoutBrand(phrase.trim()));
       for (var i = 0; i + 1 < words.length; i++) {
-        if (isOwn(words[i]) && !isOwn(words[i + 1])) {
+        if (isOwn(words[i]) &&
+            !isOwn(words[i + 1]) &&
+            // "Kebab krydda" is the kebab spice itself.
+            !isOwnName('${words[i]} ${words[i + 1]}', hit)) {
           return !describes(words[i + 1]);
         }
       }
