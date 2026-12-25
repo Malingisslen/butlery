@@ -1067,6 +1067,8 @@ class TagOverrides {
 | `bulkMarkForRetagging` | Callable | Admin function to mark recipes for retagging |
 | `trackUnmatchedIngredients` | On recipe write (users/{uid}/recipes) | Track unknown ingredients for admin analytics |
 | `getUnmatchedIngredientStats` | Callable | Query top unmatched ingredients by frequency |
+| `submitFoodCorrection` | Callable | Count what someone corrected about a food, without who (BUT-2483) |
+| `resolveFoodCorrection` | Callable | Admin function to remove a correction that has been dealt with |
 
 ---
 

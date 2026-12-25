@@ -1664,6 +1664,34 @@ void main() {
         },
       );
 
+      test(
+        'fetchProfile reads shareFoodCorrections as on when nothing is stored, '
+        'and setShareFoodCorrections(false) survives a fetch',
+        () async {
+          await _seedUserProfile(
+            fakeFirestore,
+            userId,
+            _createUserProfile(userId).toFirestore(),
+          );
+          await settingsRef(userId).set({'householdSize': 3});
+          expect(
+            (await repository.fetchProfile(userId))!.shareFoodCorrections,
+            isTrue,
+          );
+
+          await repository.setShareFoodCorrections(userId, false);
+
+          expect(
+            (await settingsRef(userId).get()).data()!['shareFoodCorrections'],
+            isFalse,
+          );
+          expect(
+            (await repository.fetchProfile(userId))!.shareFoodCorrections,
+            isFalse,
+          );
+        },
+      );
+
       // BUT-2490: the fixed days share the settings sub-doc. The write is a
       // `mergeFields` set that also deletes the v1 list; FakeFirebaseFirestore
       // ignores `mergeFields` and clears the document, so keeping the sibling

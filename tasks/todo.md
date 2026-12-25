@@ -14,6 +14,10 @@ Se `tasks/but-2495-plan.md`.
 
 Se `tasks/but-2688-vegan-plan.md`.
 
+# Aktiv plan (2026-12-25): skicka rättelser utan namn (BUT-2483 PR 3)
+
+Se `tasks/but-2483-pr3-plan.md`.
+
 # Aktiv plan (2026-12-25): rader som läses som fel mat (BUT-2692 del 2–4)
 
 Se `tasks/but-2692-rader-plan.md`.

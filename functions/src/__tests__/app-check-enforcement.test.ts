@@ -102,6 +102,8 @@ const USER_FACING: ReadonlySet<string> = new Set([
   "generateMfaBackupCodes", // account/mfa-backup-codes.ts — P6-U09 ten one-time backup codes (enforceAppCheck: true)
   "recoverWithMfaBackupCode", // account/mfa-backup-codes.ts — P6-U09 sign-in with a backup code (enforceAppCheck: true, consumeAppCheckToken: true)
   "clearMfaBackupCodes", // account/mfa-backup-codes.ts — P6-U09 delete the codes after MFA is switched off (enforceAppCheck: true)
+  "submitFoodCorrection", // analytics/food-corrections.ts — BUT-2483 what a food is, without a name
+  "resolveFoodCorrection", // analytics/food-corrections.ts — BUT-2483 requireAdmin, called from the app's admin view
   "issueSignInPass", // account/sign-in-pass.ts — BUT-2590 password re-check on an unverified account
   "revokeOtherSessions", // account/revoke-other-sessions.ts — BUT-2481 sign out every other device (enforceAppCheck: true, consumeAppCheckToken: true)
 ]);

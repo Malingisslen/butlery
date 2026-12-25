@@ -14,18 +14,20 @@
  * Nothing here links a name to a recipe or a user, so account deletion and
  * data export have nothing to cover. Names seen fewer than
  * `UNMATCHED_SHOWN_MIN_COUNT` times are never shown, and the weekly prune
- * removes them once they have not been seen for `UNMATCHED_RETENTION_DAYS`.
+ * removes any name that has not been seen for `UNMATCHED_RETENTION_DAYS`.
+ * Nothing is counted from an account `mayCollectFrom` refuses.
  * Art. 30 record: docs/security/unmatched-ingredients-retention.md.
  */
 
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onCall, CallableRequest } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/logger";
-import { DocumentData, DocumentSnapshot, FieldValue, Firestore, getFirestore } from "firebase-admin/firestore";
+import { DocumentData, DocumentSnapshot, FieldValue, Firestore, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { stripDiacritics } from "../shared/swedish-normalize";
 import { requireAdmin } from "../shared/require-admin";
 import { clampLimit } from "../shared/validate-limit";
 import { scrubPii } from "../llm/pii-scrubber";
+import { mayCollectFrom } from "./food-correction-gate";
 
 const getDb = () => getFirestore();
 
@@ -64,7 +66,11 @@ export function dayKey(date: Date): string {
 }
 
 function unknownsOf(data: DocumentData | undefined): string[] {
-  const raw = data?.core?.tagResult?.unknownIngredients;
+  const result = data?.core?.tagResult;
+  // `lookup_timeout` and `lookup_error`: the app never looked the foods up, and
+  // lists every row of the recipe as unknown.
+  if (String(result?.generatorVersion).startsWith("lookup_")) return [];
+  const raw = result?.unknownIngredients;
   return Array.isArray(raw) ? raw.filter((n): n is string => typeof n === "string") : [];
 }
 
@@ -94,6 +100,8 @@ export async function recordUnmatched(
       skipped++;
       continue;
     }
+    // A row the app could not take apart is listed whole, with its amounts.
+    if (/\p{N}/u.test(trimmed)) continue;
     const key = normalizeIngredientName(trimmed);
     if (key && !byKey.has(key)) byKey.set(key, trimmed);
   }
@@ -144,12 +152,14 @@ export async function handleRecipeWrite(
   db: Firestore,
   before: DocumentData | undefined,
   after: DocumentData | undefined,
-  now: Date
+  now: Date,
+  mayCollect: () => Promise<boolean>
 ): Promise<void> {
   if (after === undefined) return;
   const names = newlyUnknown(before, after);
   if (names.length === 0) return;
   try {
+    if (!(await mayCollect())) return;
     const result = await recordUnmatched(db, names, now);
     logger.info("unmatched_ingredients_recorded", result);
   } catch (error) {
@@ -166,28 +176,32 @@ export const trackUnmatchedIngredients = onDocumentWritten(
       getDb(),
       event.data?.before.data(),
       event.data?.after.data(),
-      new Date()
+      new Date(),
+      () => mayCollectFrom(getDb(), event.params.uid)
     )
 );
 
+/** The day a name was last seen; older documents carry a timestamp instead. */
+function lastSeenDayOf(doc: DocumentSnapshot): string | null {
+  const day = doc.get("lastSeenDay");
+  if (typeof day === "string") return day;
+  const legacy = doc.get("lastSeen");
+  return legacy instanceof Timestamp ? dayKey(legacy.toDate()) : null;
+}
+
 /**
- * Deletes names that never reached the display threshold and have not been
- * seen for a year. Reads the whole collection once a week; it holds one
- * small document per distinct unknown name.
+ * Deletes names that have not been seen for a year. Reads the whole collection
+ * once a week; it holds one small document per distinct unknown name.
  */
 export async function pruneUnmatchedIngredients(
   db: Firestore,
   now: Date
 ): Promise<number> {
   const cutoff = dayKey(new Date(now.getTime() - UNMATCHED_RETENTION_DAYS * 86_400_000));
-  const snap = await unmatchedCol(db).select("count", "lastSeenDay").get();
+  const snap = await unmatchedCol(db).select("lastSeenDay", "lastSeen").get();
   const stale = snap.docs.filter((d) => {
-    const count = d.get("count");
-    const last = d.get("lastSeenDay");
-    return (
-      (typeof count !== "number" || count < UNMATCHED_SHOWN_MIN_COUNT) &&
-      (typeof last !== "string" || last < cutoff)
-    );
+    const last = lastSeenDayOf(d);
+    return last === null || last < cutoff;
   });
   for (const d of stale) await d.ref.delete();
   return stale.length;

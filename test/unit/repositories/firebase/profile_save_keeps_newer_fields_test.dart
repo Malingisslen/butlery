@@ -44,6 +44,7 @@ UserProfile _stale() => UserProfile(
   autoAddBoughtToPantry: false,
   useHouseholdAllergens: true,
   useMealAllergenScope: false,
+  shareFoodCorrections: true,
   portionSize: PortionSize.normal,
   pantryAutoAddPrompted: false,
   householdSize: 2,
@@ -78,6 +79,7 @@ UserProfile _newer() => _stale().copyWith(
   autoAddBoughtToPantry: true,
   useHouseholdAllergens: false,
   useMealAllergenScope: true,
+  shareFoodCorrections: false,
   portionSize: PortionSize.large,
   pantryAutoAddPrompted: true,
   householdSize: 5,
@@ -215,6 +217,8 @@ void main() {
       'householdSize',
       'hasCompletedOnboarding',
       'useHouseholdAllergens',
+      // Read as true when the settings were not read; never written back.
+      'shareFoodCorrections',
     ]) {
       expect(settings[key], equals(expected[key]), reason: key);
     }
@@ -248,6 +252,7 @@ void main() {
       'preferredLocale',
       'householdSize',
       'hasCompletedOnboarding',
+      'shareFoodCorrections',
     ]) {
       expect(settings[key], equals(expected[key]), reason: key);
     }

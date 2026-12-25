@@ -333,6 +333,7 @@ export { onSuggestionCreated, onSuggestionStatusChanged } from "./ingredients/on
 
 // Analytics Functions - Ingredient tracking
 export { trackUnmatchedIngredients, getUnmatchedIngredientStats } from "./analytics/track-unmatched-ingredients";
+export { submitFoodCorrection, resolveFoodCorrection } from "./analytics/food-corrections";
 
 // BUT-1997: anonymous per-day acquisition tally, consent-gated on the server.
 export { onAcquisitionCreated } from "./analytics/acquisition-counter";

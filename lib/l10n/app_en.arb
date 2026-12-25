@@ -22650,5 +22650,87 @@
         "type": "String"
       }
     }
+  },
+  "shareFoodCorrectionsTitle": "Send corrections without your name",
+  "@shareFoodCorrectionsTitle": {
+    "description": "BUT-2483: settings toggle under Display on the allergen page"
+  },
+  "shareFoodCorrectionsSubtitle": "When you say what a food is or correct a label, we get the food's name, not yours. Helps the app recognise more foods.",
+  "@shareFoodCorrectionsSubtitle": {
+    "description": "BUT-2483: subtitle of the send-corrections toggle"
+  },
+  "adminCorrectionsTitle": "Corrections from the app",
+  "@adminCorrectionsTitle": {
+    "description": "BUT-2483: admin section heading"
+  },
+  "adminCorrectionsEmpty": "No corrections to review",
+  "@adminCorrectionsEmpty": {
+    "description": "BUT-2483: admin empty state"
+  },
+  "adminCorrectionsLoadFailed": "Could not load the corrections.",
+  "@adminCorrectionsLoadFailed": {
+    "description": "BUT-2483: admin load error"
+  },
+  "adminCorrectionsResolveFailed": "The correction could not be removed.",
+  "@adminCorrectionsResolveFailed": {
+    "description": "BUT-2483: admin resolve failure"
+  },
+  "adminCorrectionsIs": "Is: {target}",
+  "@adminCorrectionsIs": {
+    "description": "BUT-2483: the registry ingredient a name was said to be",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCorrectionsFoodNumber": "Food no. {number}",
+  "@adminCorrectionsFoodNumber": {
+    "description": "BUT-2483: food table row without a known name",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCorrectionsFoodName": "Food: {name}",
+  "@adminCorrectionsFoodName": {
+    "description": "BUT-2483: food table row by name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCorrectionsChange": "{subject}: {before} → {after}",
+  "@adminCorrectionsChange": {
+    "description": "BUT-2483: an allergen or diet answer that was changed",
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCorrectionsSeen": "{count} submissions, last {day}",
+  "@adminCorrectionsSeen": {
+    "description": "BUT-2483: how often and how recently",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCorrectionsRemovesAllergen": "Removes an allergen: needs a source and a second reviewer",
+  "@adminCorrectionsRemovesAllergen": {
+    "description": "BUT-2483: warning on a correction that would remove an allergen"
   }
 }

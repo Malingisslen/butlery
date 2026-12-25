@@ -3118,6 +3118,60 @@
       "label": "SharedRecipeViewModel (Delat med mig)",
       "context": "viewmodel",
       "path": "lib/viewmodels/shared_content/shared_recipe_viewmodel.dart"
+    },
+    {
+      "id": "svc-household-meaning",
+      "label": "HouseholdMeaningService",
+      "context": "service",
+      "path": "lib/services/tagging/household_meaning_service.dart"
+    },
+    {
+      "id": "vm-nutrition",
+      "label": "NutritionViewModel",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/nutrition_viewmodel.dart"
+    },
+    {
+      "id": "svc-food-correction-sender",
+      "label": "FoodCorrectionSender",
+      "context": "service",
+      "path": "lib/services/tagging/food_correction_sender.dart"
+    },
+    {
+      "id": "vm-food-corrections",
+      "label": "FoodCorrectionsViewModel",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/admin/food_corrections_viewmodel.dart"
+    },
+    {
+      "id": "repo-food-corrections",
+      "label": "FirebaseFoodCorrectionRepository",
+      "context": "repository",
+      "path": "lib/repositories/firebase/firebase_food_correction_repository.dart"
+    },
+    {
+      "id": "cf-food-corrections",
+      "label": "submitFoodCorrection / resolveFoodCorrection",
+      "context": "cloud-function",
+      "path": "functions/src/analytics/food-corrections.ts"
+    },
+    {
+      "id": "cf-track-unmatched",
+      "label": "trackUnmatchedIngredients",
+      "context": "cloud-function",
+      "path": "functions/src/analytics/track-unmatched-ingredients.ts"
+    },
+    {
+      "id": "ds-food-corrections",
+      "label": "analytics/ingredients/food_corrections",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "ds-unmatched-ingredients",
+      "label": "analytics/ingredients/unmatched",
+      "context": "datastore",
+      "path": "Firestore"
     }
   ],
   "actions": [
@@ -3629,8 +3683,14 @@
           "transport": "Firestore write",
           "verified": true
         },
-{"from": "v-veckomeny", "to": "vm-menu", "payload": "Slumpa om en sektion (regenerateSection): hittas inget nytt recept står de rätter kvar som klarar allergi- och kostfiltret och de andra tas bort, och antalet visas. På en levande meny avgör inte det egna önskemålet vad som tas bort (BUT-2553)", "transport": "method call", "verified": true}
-],
+        {
+          "from": "v-veckomeny",
+          "to": "vm-menu",
+          "payload": "Slumpa om en sektion (regenerateSection): hittas inget nytt recept står de rätter kvar som klarar allergi- och kostfiltret och de andra tas bort, och antalet visas. På en levande meny avgör inte det egna önskemålet vad som tas bort (BUT-2553)",
+          "transport": "method call",
+          "verified": true
+        }
+      ],
       "area": "meny & inköp",
       "features": [
         "MENU-01",
@@ -5595,7 +5655,21 @@
           "payload": "I delrecept-läge går inte receptet till ett nytt formulär: PhotoPartHandback.finish ger tillbaka PhotoPartRead (receptet; vid flera väljs det som heter som delen, annars frågar appen) eller PhotoPartWriteIn (sidan gick inte att läsa). MissingParts.photographed lägger rader och steg under en rubrik med delens namn; delen räknas som ifylld först när en rad under rubriken är ifylld",
           "transport": "navigation (pop med resultat)",
           "verified": true
-        }, {"from": "v-recipe-form", "to": "v-photo-import", "payload": "Saknas titel, ingredienser, steg eller portioner efter en import visas en lucka med Fota, Klistra in och Skriv själv (ImportGapSection); varje väg fyller bara den luckan. Klistra in och Skriv själv stannar i formuläret (GapTextReader). Fota öppnar fotoskärmen i luckläge (PhotoGapRouteArgs): kameran startar och inget utkast sparas", "transport": "navigation", "verified": true}, {"from": "v-photo-import", "to": "v-recipe-form", "payload": "PhotoGapRead (receptet, vid flera frågar appen, och sidans text; ger receptet inget för luckan väljs det ur texten) eller PhotoGapWriteIn", "transport": "navigation (pop med resultat)", "verified": true},
+        },
+        {
+          "from": "v-recipe-form",
+          "to": "v-photo-import",
+          "payload": "Saknas titel, ingredienser, steg eller portioner efter en import visas en lucka med Fota, Klistra in och Skriv själv (ImportGapSection); varje väg fyller bara den luckan. Klistra in och Skriv själv stannar i formuläret (GapTextReader). Fota öppnar fotoskärmen i luckläge (PhotoGapRouteArgs): kameran startar och inget utkast sparas",
+          "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-photo-import",
+          "to": "v-recipe-form",
+          "payload": "PhotoGapRead (receptet, vid flera frågar appen, och sidans text; ger receptet inget för luckan väljs det ur texten) eller PhotoGapWriteIn",
+          "transport": "navigation (pop med resultat)",
+          "verified": true
+        },
         {
           "from": "v-photo-import",
           "to": "v-smart-import",
@@ -9176,6 +9250,20 @@
           "payload": "users/{uid}/settings/preferences: fältet portionSize (small|normal|large; set med merge, köas offline via awaitOrLeaveQueued); saknat eller okänt läses som normal. NutritionService läser värdet ur den inlästa profilen vid varje uträkning, ingen egen läsning",
           "transport": "Firestore write",
           "verified": true
+        },
+        {
+          "from": "v-allergen-prefs",
+          "to": "svc-user",
+          "payload": "fliken Visning: \"Skicka rättelser utan namn\" (ShareFoodCorrectionsTile, dold för gäster och minderåriga) → setShareFoodCorrections(value)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-user",
+          "to": "repo-user",
+          "payload": "setShareFoodCorrections(userId, value) → users/{uid}/settings/preferences.shareFoodCorrections (saknas = på)",
+          "transport": "method call",
+          "verified": true
         }
       ],
       "area": "inställningar & motor"
@@ -9794,6 +9882,20 @@
           "from": "cf-cleanup-system-events",
           "to": "ds-system-events",
           "payload": "tar bort rader av typen rate_limit_violation äldre än 90 dagar, söndagar 04:00 UTC. Rör INGEN annan radtyp: modereringsraderna (content_report, moderation_threshold_reached) kan stå under legal hold och körningskvittona visas i admin-fliken Ops-logg. Raden är separerbar för att den bär userIdHash och inget av de tre details.*-uid-fälten som hold-predikatet och raderingssvepet matchar på (2026-09-20).",
+          "transport": "schemalagd uppgift (schedulerTick → Pub/Sub)",
+          "verified": true
+        },
+        {
+          "from": "cf-cleanup-system-events",
+          "to": "ds-unmatched-ingredients",
+          "payload": "samma körning: namn som inte setts på ett år tas bort",
+          "transport": "schemalagd uppgift (schedulerTick → Pub/Sub)",
+          "verified": true
+        },
+        {
+          "from": "cf-cleanup-system-events",
+          "to": "ds-food-corrections",
+          "payload": "samma körning: rättelser som inte kommit in på ett år tas bort",
           "transport": "schemalagd uppgift (schedulerTick → Pub/Sub)",
           "verified": true
         },
@@ -10493,6 +10595,92 @@
           "verified": true
         }
       ]
+    },
+    {
+      "id": "flow-food-corrections",
+      "label": "Rättelser utan namn",
+      "description": "När någon säger vad en okänd vara är, väljer livsmedel för näringen eller rättar en allergen eller kost som en rad ensam ligger bakom, skickas varans namn och rättelsen utan konto. Appen skickar inget för gäster, minderåriga, utan nät, med valet avstängt eller innan inställningarna lästs in; halal, kosher och AIP skickas aldrig. Servern prövar valet, åldern, gästkontot och systemknappen system/config.foodCorrectionsEnabled (saknas = av) själv. Samma grind gäller räkningen av okända varunamn (BUT-2483).",
+      "features": [],
+      "steps": [
+        {
+          "from": "svc-household-meaning",
+          "to": "svc-food-correction-sender",
+          "payload": "onAnswered → ingredientSaid(namn, ingrediens-id) när svaret är sparat",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-nutrition",
+          "to": "svc-food-correction-sender",
+          "payload": "pickFood → foodPicked(namn, livsmedelsnummer) efter sparat val",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-detail",
+          "to": "svc-food-correction-sender",
+          "payload": "manageRecipeTags → tagsCorrected(recept, before, after); varje rad taggas för sig, bara en ensam rad bakom svaret skickas",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-food-correction-sender",
+          "to": "cf-food-corrections",
+          "payload": "submitFoodCorrection: name, kind, target, direction",
+          "transport": "callable",
+          "verified": true
+        },
+        {
+          "from": "cf-food-corrections",
+          "to": "ds-food-corrections",
+          "payload": "räknar upp raden eller skapar den (högst 300 nya per dag); namn som ser personliga ut sparas inte",
+          "transport": "Firestore transaction",
+          "verified": true
+        },
+        {
+          "from": "ds-recipes",
+          "to": "cf-track-unmatched",
+          "payload": "recept skrivs: nya namn i tagResult.unknownIngredients",
+          "transport": "Firestore trigger",
+          "verified": true
+        },
+        {
+          "from": "cf-track-unmatched",
+          "to": "ds-unmatched-ingredients",
+          "payload": "räknar namnet; rader med siffror och misslyckade uppslag räknas inte",
+          "transport": "Firestore transaction",
+          "verified": true
+        },
+        {
+          "from": "v-admin-proposals",
+          "to": "vm-food-corrections",
+          "payload": "avsnittet \"Rättelser från appen\" → load()",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-food-corrections",
+          "to": "repo-food-corrections",
+          "payload": "fetchQueue() och resolve(id)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-food-corrections",
+          "to": "ds-food-corrections",
+          "payload": "läser rader med minst tre inskick, flest först",
+          "transport": "Firestore read",
+          "verified": true
+        },
+        {
+          "from": "repo-food-corrections",
+          "to": "cf-food-corrections",
+          "payload": "resolveFoodCorrection(id), bara admin: raden tas bort",
+          "transport": "callable",
+          "verified": true
+        }
+      ],
+      "area": "inställningar & motor"
     }
   ]
 }</script>

@@ -65,6 +65,7 @@ class HouseholdMeaningService extends BaseService
     required TaggingService? Function() tagging,
     required List<Recipe> Function() ownRecipes,
     required Future<void> Function(Recipe recipe) saveRecipe,
+    Future<void> Function(String name, String ingredientId)? onAnswered,
   }) : _repository = repository,
        _ingredients = ingredients,
        _homeHouseholdFor = homeHouseholdFor,
@@ -74,7 +75,8 @@ class HouseholdMeaningService extends BaseService
        _lookup = lookup,
        _tagging = tagging,
        _ownRecipes = ownRecipes,
-       _saveRecipe = saveRecipe;
+       _saveRecipe = saveRecipe,
+       _onAnswered = onAnswered;
 
   /// The most recipes tagged again for one saved answer, and for all the
   /// answers other members change while this account is signed in.
@@ -93,6 +95,9 @@ class HouseholdMeaningService extends BaseService
   final TaggingService? Function() _tagging;
   final List<Recipe> Function() _ownRecipes;
   final Future<void> Function(Recipe recipe) _saveRecipe;
+
+  /// Told of every stored answer; never waited for and never throws.
+  final Future<void> Function(String name, String ingredientId)? _onAnswered;
 
   StreamSubscription<String?>? _accountSub;
   StreamSubscription<List<Household>>? _householdsSub;
@@ -206,7 +211,7 @@ class HouseholdMeaningService extends BaseService
     required String rawLine,
     required String ingredientId,
   }) => _typed('saveHouseholdAnswer', (account) async {
-    final key = (await lineState(rawLine)).key;
+    final HouseholdLineState(:key, :name) = await lineState(rawLine);
     if (key == null) {
       throw const HouseholdMeaningException(
         HouseholdMeaningFailure.notAnswerable,
@@ -215,7 +220,12 @@ class HouseholdMeaningService extends BaseService
     if (await _inRegistry(ingredientId) == null) {
       throw const HouseholdMeaningException(HouseholdMeaningFailure.refused);
     }
-    return _store(account, key, ingredientId);
+    final retagged = await _store(account, key, ingredientId);
+    // Another account can have signed in while the recipes were retagged.
+    if (name != null && _account == account && _isCurrentAccount) {
+      unawaited(_onAnswered?.call(name, ingredientId));
+    }
+    return retagged;
   });
 
   /// Takes the household's answer for [rawLine] away; otherwise as

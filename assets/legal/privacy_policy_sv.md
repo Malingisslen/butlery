@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 25 december 2026
-**Version:** 1.82
+**Version:** 1.83
 
 ---
 
@@ -56,6 +56,7 @@ Vi samlar in följande typer av personuppgifter när du använder Butlery:
 - **Felrapport vid misslyckad inloggning:** Om en inloggning med Google eller Apple misslyckas skickar appen en felrapport till oss, även om du inte har gett samtycke till analys. Rapporten innehåller bara vilket inloggningssätt det gällde (Google eller Apple), om appen ändå kunde logga in dig, telefonens plattform (Android, iPhone eller webben) och felkoden. Den innehåller aldrig din e-postadress, ditt namn eller ditt användar-id. Som vid alla anrop till våra servrar loggar Google Cloud också IP-adressen. Vi använder rapporten för att hitta och rätta fel i inloggningen. Den raderas automatiskt efter 30 dagar.
 - **Rättelseloggen:** När du rättar ett recept som appen har läst in, till exempel titeln, en ingrediens eller ett steg, eller ändrar en allergimärkning som appen har satt på ett recept, sparar vi vad appen läste, vad du ändrade det till, receptets id och ibland webbplatsens namn. En del sparas med ditt användar-id och en del med en kod som räknas fram ur ditt användar-id. Vi använder loggen för att förbättra hur appen läser recept. Loggen raderas automatiskt efter cirka 12 månader. Det som är sparat med ditt användar-id raderas också när du raderar kontot.
 - **Förslag på stavning av ingredienser:** När du rättar hur en ingrediens heter i ett inläst recept kan det bli ett förslag om att appen ska förstå den stavningen som den ingrediensen. Förslaget sparar stavningen, rättelsen och ditt användar-id. När flera personer har gjort samma rättelse kan appen börja förstå stavningen. När du raderar kontot tas ditt användar-id bort från alla förslag. Ett förslag som ingen har tagit ställning till och som ingen annan står bakom raderas. Ett förslag som redan är godkänt, avvisat eller återkallat sparas utan koppling till någon person.
+- **Okända varor och rättelser utan namn:** När ett recept på ditt konto har en ingrediens som appen inte känner igen räknar vi varans namn i en gemensam lista. När du säger vad en vara är, väljer livsmedel för näringsvärdena eller rättar en allergen eller kost som beror på en viss vara, skickar appen varans namn och rättelsen till oss. Vi sparar varans namn, rättelsen, hur många gånger den har kommit in och första och sista dagen. Vi sparar inte ditt namn, ditt användar-id, vilket recept det gäller eller vilka allergier du har. Rättelser av halal och kosher skickas inte. Namn som ser ut att innehålla personuppgifter, till exempel en e-postadress eller ett telefonnummer, sparas inte. Vi använder listan för att lära appen fler varor och rätta fel i allergimärkningen och näringsvärdena. Varor och rättelser raderas cirka ett år efter att de senast kom in. För att stoppa missbruk räknar vi hur många rättelser ditt konto skickar och när den senaste kom, men inte vad de innehöll. Räknaren raderas cirka 90 dagar efter den senaste rättelsen, eller när du raderar kontot. Vi samlar inte in något av detta från gäster eller från den som är under 18 år. Du stänger av allt detta med ”Skicka rättelser utan namn” i Mer → Allergener & kost → Visning. Det som redan har kommit in kan vi inte ta bort åt dig, eftersom vi inte vet vad som kom från dig. Rättelseloggen ovan är en egen logg och påverkas inte av valet.
 
 ### 3.3 Information från tredje part
 
@@ -100,6 +101,7 @@ Vi behandlar dina personuppgifter baserat på följande rättsliga grunder enlig
 | Felrapport vid misslyckad inloggning (se avsnitt 3.2) | Berättigat intresse (Art. 6.1.f) | Hitta och rätta fel i inloggningen; du kan invända (Art. 21) |
 | Feedback du skickar i appen | Berättigat intresse (Art. 6.1.f) | Svara på och åtgärda det du rapporterar; du kan invända (Art. 21) |
 | Rättelseloggen och förslag på stavning av ingredienser (se avsnitt 3.2) | Berättigat intresse (Art. 6.1.f) | Förbättra hur appen läser recept; du kan invända (Art. 21) |
+| Okända varor och rättelser utan namn (se avsnitt 3.2) | Berättigat intresse (Art. 6.1.f) | Lära appen fler varor och rätta fel. Du kan invända (Art. 21) genom att stänga av det i appen |
 
 ---
 
@@ -400,6 +402,7 @@ Loggar du in med Google eller Apple går inloggningen genom Firebase Authenticat
 | Feedback du skickar i appen, med skärmbild | Cirka 12 månader. Raderas tidigare, med skärmbilderna, om du raderar kontot | Berättigat intresse |
 | Rättelseloggen (det du har rättat i inlästa recept och allergimärkningar) | Cirka 12 månader. Det som är sparat med ditt användar-id raderas med kontot | Berättigat intresse |
 | Förslag på stavning av ingredienser | Ditt användar-id tas bort när du raderar kontot. Ett förslag som ingen har tagit ställning till och som ingen annan står bakom raderas då. Ett godkänt, avvisat eller återkallat förslag sparas utan koppling till någon person | Berättigat intresse |
+| Okända varor och rättelser utan namn | Cirka ett år efter att varan eller rättelsen senast kom in | Berättigat intresse |
 
 Efter lagringstiden raderas eller anonymiseras uppgifterna automatiskt. När du raderar ditt konto loggas du ut och kontot raderas efter 7 dagar. Loggar du in under de 7 dagarna kan du ångra raderingen eller välja att radera direkt. När kontot är raderat går det inte att återskapa.
 

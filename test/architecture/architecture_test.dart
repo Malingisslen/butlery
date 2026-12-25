@@ -171,6 +171,9 @@ void main() {
         // BUT-2222: social_module hands ReportOutcomesService its region-pinned
         // FirebaseFunctions for the getMyReportOutcomes callable.
         'lib/core/di/modules/social_module.dart',
+        // BUT-2483: tagging_module hands FoodCorrectionSender its region-pinned
+        // FirebaseFunctions for the submitFoodCorrection callable.
+        'lib/core/di/modules/tagging_module.dart',
         // Local test mode points the SDK singletons at the emulators before
         // the DI graph exists, the same moment main.dart configures them.
         'lib/core/bootstrap/emulator_bootstrap.dart',

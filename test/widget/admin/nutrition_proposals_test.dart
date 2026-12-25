@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/tagging/ingredient_change_request.dart';
 import 'package:butlery/models/tagging/nutrition_verdict.dart';
+import 'package:butlery/viewmodels/admin/food_corrections_viewmodel.dart';
 import 'package:butlery/viewmodels/admin/pending_proposals_viewmodel.dart';
 import 'package:butlery/views/admin/proposals_view.dart';
 
@@ -41,7 +42,12 @@ void main() {
     await tester.pumpWidget(
       createLocalizedTestApp(
         wrapInScaffold: false,
-        child: ProposalsView(viewModel: vm),
+        child: ProposalsView(
+          correctionsViewModel: FoodCorrectionsViewModel(
+            repository: FakeFoodCorrectionRepository(),
+          ),
+          viewModel: vm,
+        ),
       ),
     );
     await tester.pump();

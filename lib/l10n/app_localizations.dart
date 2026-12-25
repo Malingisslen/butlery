@@ -40415,6 +40415,78 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Finns hemma i tillräcklig mängd: {names}'**
   String shoppingMergePantryCovered(String names);
+
+  /// BUT-2483: settings toggle under Display on the allergen page
+  ///
+  /// In sv, this message translates to:
+  /// **'Skicka rättelser utan namn'**
+  String get shareFoodCorrectionsTitle;
+
+  /// BUT-2483: subtitle of the send-corrections toggle
+  ///
+  /// In sv, this message translates to:
+  /// **'När du säger vad en vara är eller rättar en märkning får vi varans namn, inte ditt. Hjälper appen att känna igen fler varor.'**
+  String get shareFoodCorrectionsSubtitle;
+
+  /// BUT-2483: admin section heading
+  ///
+  /// In sv, this message translates to:
+  /// **'Rättelser från appen'**
+  String get adminCorrectionsTitle;
+
+  /// BUT-2483: admin empty state
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga rättelser att gå igenom'**
+  String get adminCorrectionsEmpty;
+
+  /// BUT-2483: admin load error
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte ladda rättelserna.'**
+  String get adminCorrectionsLoadFailed;
+
+  /// BUT-2483: admin resolve failure
+  ///
+  /// In sv, this message translates to:
+  /// **'Rättelsen kunde inte tas bort.'**
+  String get adminCorrectionsResolveFailed;
+
+  /// BUT-2483: the registry ingredient a name was said to be
+  ///
+  /// In sv, this message translates to:
+  /// **'Är: {target}'**
+  String adminCorrectionsIs(String target);
+
+  /// BUT-2483: food table row without a known name
+  ///
+  /// In sv, this message translates to:
+  /// **'Livsmedel nr {number}'**
+  String adminCorrectionsFoodNumber(String number);
+
+  /// BUT-2483: food table row by name
+  ///
+  /// In sv, this message translates to:
+  /// **'Livsmedel: {name}'**
+  String adminCorrectionsFoodName(String name);
+
+  /// BUT-2483: an allergen or diet answer that was changed
+  ///
+  /// In sv, this message translates to:
+  /// **'{subject}: {before} → {after}'**
+  String adminCorrectionsChange(String subject, String before, String after);
+
+  /// BUT-2483: how often and how recently
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} inskick, senast {day}'**
+  String adminCorrectionsSeen(int count, String day);
+
+  /// BUT-2483: warning on a correction that would remove an allergen
+  ///
+  /// In sv, this message translates to:
+  /// **'Tar bort en allergen: kräver källa och en andra granskare'**
+  String get adminCorrectionsRemovesAllergen;
 }
 
 class _AppLocalizationsDelegate

@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
 **Last updated:** December 25, 2026
-**Version:** 1.82
+**Version:** 1.83
 
 ---
 
@@ -56,6 +56,7 @@ We collect the following types of personal data when you use Butlery:
 - **Error report when a sign-in fails:** If a sign-in with Google or Apple fails, the app sends us an error report, even if you have not consented to analytics. The report only contains which sign-in method it was (Google or Apple), whether the app could still sign you in, the phone's platform (Android, iPhone or web) and the error code. It never contains your email address, your name or your user id. As with every call to our servers, Google Cloud also logs the IP address. We use the report to find and fix errors in sign-in. It is deleted automatically after 30 days.
 - **Correction log:** When you correct a recipe the app has read, for example the title, an ingredient or a step, or change an allergen label the app has set on a recipe, we store what the app read, what you changed it to, the recipe's id and sometimes the website's name. Part of it is stored with your user id and part with a code derived from your user id. We use the log to improve how the app reads recipes. The log is deleted automatically after about 12 months. What is stored with your user id is also deleted when you delete your account.
 - **Suggested ingredient spellings:** When you correct the name of an ingredient in an imported recipe, it can become a suggestion that the app should understand that spelling as that ingredient. The suggestion stores the spelling, the correction and your user id. When several people have made the same correction, the app can start to understand the spelling. When you delete your account, your user id is removed from every suggestion. A suggestion nobody has decided on yet and that nobody else supports is deleted. A suggestion that has already been approved, rejected or revoked is kept without being linked to any person.
+- **Unknown foods and corrections without your name:** When a recipe in your account has an ingredient the app does not recognise, we count the food's name in a shared list. When you say what a food is, choose a food for the nutrition values, or correct an allergen or diet that depends on a single food, the app sends us the food's name and the correction. We store the food's name, the correction, how many times it has come in, and the first and last day. We do not store your name, your user id, which recipe it concerns or which allergies you have. Corrections of halal and kosher are not sent. Names that look like they contain personal data, for example an email address or a phone number, are not stored. We use the list to teach the app more foods and to fix errors in the allergen labels and nutrition values. Foods and corrections are deleted about one year after they last came in. To stop abuse, we count how many corrections your account sends and when the latest one came, but not what they contained. The counter is deleted about 90 days after the latest correction, or when you delete your account. We do not collect any of this from guests or from anyone under 18. You turn all of this off with "Send corrections without your name" in More → Allergens & diet → Display. We cannot remove what has already come in for you, because we do not know what came from you. The correction log above is a separate log and is not affected by this choice.
 
 ### 3.3 Information from third parties
 
@@ -100,6 +101,7 @@ We process your personal data based on the following legal grounds under GDPR:
 | Error report when a sign-in fails (see section 3.2) | Legitimate interest (Art. 6.1.f) | Find and fix errors in sign-in; you can object (Art. 21) |
 | Feedback you send in the app | Legitimate interest (Art. 6.1.f) | Answer and act on what you report; you can object (Art. 21) |
 | Correction log and suggested ingredient spellings (see section 3.2) | Legitimate interest (Art. 6.1.f) | Improve how the app reads recipes; you can object (Art. 21) |
+| Unknown foods and corrections without your name (see section 3.2) | Legitimate interest (Art. 6.1.f) | Teach the app more foods and fix errors. You can object (Art. 21) by turning it off in the app |
 
 ---
 
@@ -399,6 +401,7 @@ If you sign in with Google or Apple, sign-in goes through Firebase Authenticatio
 | Feedback you send in the app, with screenshot | About 12 months. Deleted earlier, with its screenshots, if you delete your account | Legitimate interest |
 | Correction log (what you corrected in imported recipes and allergen labels) | About 12 months. What is stored with your user id is deleted with the account | Legitimate interest |
 | Suggested ingredient spellings | Your user id is removed when you delete your account. A suggestion nobody has decided on yet and that nobody else supports is then deleted. An approved, rejected or revoked suggestion is kept without being linked to any person | Legitimate interest |
+| Unknown foods and corrections without your name | About one year after the food or correction last came in | Legitimate interest |
 
 After the storage period, data is automatically deleted or anonymized. When you delete your account you are signed out and the account is deleted after 7 days. If you sign in during those 7 days you can cancel the deletion or choose to delete immediately. Once the account is deleted it cannot be restored.
 

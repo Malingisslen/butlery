@@ -3122,6 +3122,52 @@ void main() {
       );
     });
 
+    group('shareFoodCorrections (BUT-2483)', () {
+      setUp(() {
+        mockAuthRepository.setAuthState(
+          isAuthenticated: true,
+          user: mockUser,
+          userId: 'test_user_123',
+        );
+        when(
+          () => mockAuthRepository.authStateChanges(),
+        ).thenAnswer((_) => Stream.value(mockUser));
+        when(
+          () => mockUserRepository.fetchProfile('test_user_123'),
+        ).thenAnswer((_) async => testProfile);
+      });
+
+      test('the change is stored and then shows on the profile', () async {
+        await userService.initialize();
+        await pumpEventQueue();
+        expect(userService.currentUserProfile!.shareFoodCorrections, isTrue);
+        when(
+          () => mockUserRepository.setShareFoodCorrections(any(), any()),
+        ).thenAnswer((_) async {});
+
+        await userService.setShareFoodCorrections(false);
+
+        verify(
+          () => mockUserRepository.setShareFoodCorrections(any(), false),
+        ).called(1);
+        expect(userService.currentUserProfile!.shareFoodCorrections, isFalse);
+      });
+
+      test('a failed write throws and leaves the profile as it was', () async {
+        await userService.initialize();
+        await pumpEventQueue();
+        when(
+          () => mockUserRepository.setShareFoodCorrections(any(), any()),
+        ).thenAnswer((_) => Future<void>.error(StateError('denied')));
+
+        await expectLater(
+          userService.setShareFoodCorrections(false),
+          throwsStateError,
+        );
+        expect(userService.currentUserProfile!.shareFoodCorrections, isTrue);
+      });
+    });
+
     group('Cache Management', () {
       test('should clear cache', () {
         // Arrange

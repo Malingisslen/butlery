@@ -2,6 +2,7 @@
 /// text, en dash as the dash, Swedish quotation marks and no exclamation marks.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -531,4 +532,29 @@ void main() {
       expect(en, contains('saved their own copy with "Save"'));
     },
   );
+
+  test('the correction switch is named in the policy as in the app', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+    String title(String arb) =>
+        (jsonDecode(File(arb).readAsStringSync())
+                as Map<String, dynamic>)['shareFoodCorrectionsTitle']
+            as String;
+    expect(
+      sv,
+      contains(
+        'Du stänger av allt detta med ”${title('lib/l10n/app_sv.arb')}” i '
+        'Mer → Allergener & kost → Visning.',
+      ),
+    );
+    expect(
+      en,
+      contains(
+        'You turn all of this off with "${title('lib/l10n/app_en.arb')}" in '
+        'More → Allergens & diet → Display.',
+      ),
+    );
+    expect(sv, contains('Rättelser av halal och kosher skickas inte.'));
+    expect(en, contains('Corrections of halal and kosher are not sent.'));
+  });
 }

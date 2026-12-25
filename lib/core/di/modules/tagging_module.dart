@@ -9,6 +9,7 @@
 /// Depends on Core Module for Firestore and Auth access.
 library;
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:get_it/get_it.dart';
 
 import 'package:butlery/core/di/interfaces/di_module.dart';
@@ -19,9 +20,13 @@ import 'package:butlery/core/providers/application_provider.dart';
 
 import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
+import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/services/guest/guest_status.dart';
+import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/storage_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/upload/image_upload_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/repositories/interfaces/household_meaning_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
@@ -49,6 +54,7 @@ import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/tagging/tag_config_service.dart';
 import 'package:butlery/services/tagging/allergen_confirmation_service.dart';
+import 'package:butlery/services/tagging/food_correction_sender.dart';
 import 'package:butlery/services/tagging/household_meaning_service.dart';
 import 'package:butlery/services/tagging/tag_editing_service.dart';
 import 'package:butlery/services/tagging/tag_resolution_service.dart';
@@ -100,6 +106,7 @@ class TaggingModule implements DIModule {
     AllergenConfirmationService,
     HouseholdMeaningRepository,
     HouseholdMeaningService,
+    FoodCorrectionSender,
   ];
 
   @override
@@ -291,8 +298,28 @@ class TaggingModule implements DIModule {
               const [],
           saveRecipe: (recipe) =>
               container<UnifiedRecipeService>().personal.updateRecipe(recipe),
+          onAnswered: (name, ingredientId) =>
+              container<FoodCorrectionSender>().ingredientSaid(
+                name,
+                ingredientId,
+              ),
         ),
         dispose: (service) => service.dispose(),
+      );
+
+      container.registerLazySingleton<FoodCorrectionSender>(
+        () => FoodCorrectionSender(
+          // Region pin matches the function's deployment.
+          functions: () =>
+              FirebaseFunctions.instanceFor(region: 'europe-west1'),
+          profile: () =>
+              ServiceLocator.tryGet<OwnProfileReader>()?.currentUserProfile,
+          isGuest: () => ServiceLocator.tryGet<AuthService>()?.isGuest ?? true,
+          isOnline: () =>
+              ServiceLocator.tryGet<OfflineService>()?.isOnline ?? true,
+          judge: (recipe) async => ServiceLocator.tryGet<TaggingService>()
+              ?.generatePhase1Preview(recipe),
+        ),
       );
 
       // Tag editing service for user-driven tag overrides
