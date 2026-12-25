@@ -442,8 +442,8 @@ class HeadingWordLists {
   // not OPEN a box — "Socker 100 g" can be an ingredient row written name
   // first — but they continue one, because a box runs until the method does.
   static const _nutrient =
-      r'(?:energi|kalorier|protein|kolhydrater|mättat fett|fett|kostfiber|'
-      r'fiber)';
+      r'(?:energi|kalorier|protein|kolhydrater|mättat fett|fett|'
+      r'(?:kost)?fibr?er)';
   static const _amount =
       r'\s*:?\s*(?:ca\s*)?\d+(?:[,.]\d+)?\s*(?:kcal|kj|g|mg)';
   static final _nutrientRow = RegExp(
