@@ -180,18 +180,6 @@ abstract final class UnknownMake {
     },
   };
 
-  /// Fats that are often made with milk although the registry calls them plant
-  /// food: no diet that leaves milk out is proven by one, unless a choice has
-  /// picked it with the warning ([kPackageCheckedProperty]).
-  static List<String> fatsWithMilkOpen(Iterable<IngredientData> matched) => [
-    for (final row in matched)
-      if (_milkyFats.contains(row.id.toLowerCase()) &&
-          !row.hasProperty(kPackageCheckedProperty))
-        row.swedish,
-  ];
-
-  static const _milkyFats = {'margarine', 'shortening'};
-
   /// Ready-made foods whose registry row names the usual recipe while brands
   /// add or leave out these.
   static Set<String> _brandDecides(IngredientData row) {

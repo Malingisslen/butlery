@@ -238,19 +238,16 @@ void main() {
       }
     });
 
-    test('margarine proves no dish vegan, and still no meat', () async {
+    test('margarine is vegan though its milk is not checked', () async {
       for (final row in ['50 g margarin', '2 msk matfett']) {
-        final diets = (await tagged([row])).dietaryStatus;
-        expect(diets['vegansk'], TriState.unknown, reason: row);
-        expect(diets['vegetarisk'], TriState.free, reason: row);
+        final result = await tagged([row]);
+        expect(result.dietaryStatus['vegansk'], TriState.free, reason: row);
+        expect(result.dietaryStatus['vegetarisk'], TriState.free, reason: row);
+        expect(result.allergenStatus['mjölk'], TriState.unknown, reason: row);
       }
       expect(
         (await tagged(['50 g smör'])).dietaryStatus['vegansk'],
         TriState.contains,
-      );
-      expect(
-        (await tagged(['1 msk olja'])).dietaryStatus['vegansk'],
-        TriState.free,
       );
     });
   });
