@@ -2,6 +2,8 @@
 library;
 
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/models/menu/box_swaps.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -90,6 +92,11 @@ class Lunchbox {
   final MealBoxLocation? mealBoxLocation;
   final DateTime? mealBoxStoredOn;
 
+  /// What [recipeId] was swapped for when the food was cooked (BUT-2488).
+  /// Empty for a box that follows a middag, whose own swaps count
+  /// ([variantsIn]).
+  final List<EntryVariant> swaps;
+
   const Lunchbox({
     required this.source,
     this.recipeId,
@@ -101,7 +108,22 @@ class Lunchbox {
     this.mealBoxId,
     this.mealBoxLocation,
     this.mealBoxStoredOn,
+    this.swaps = const [],
   });
+
+  Lunchbox withSwaps(List<EntryVariant> swaps) => Lunchbox(
+    source: source,
+    recipeId: recipeId,
+    recipeTitle: recipeTitle,
+    fromDay: fromDay,
+    fromPreviousWeek: fromPreviousWeek,
+    portions: portions,
+    takerIds: takerIds,
+    mealBoxId: mealBoxId,
+    mealBoxLocation: mealBoxLocation,
+    mealBoxStoredOn: mealBoxStoredOn,
+    swaps: swaps,
+  );
 
   /// A lunch from a box in the fridge or freezer.
   factory Lunchbox.fromStock(
@@ -118,6 +140,7 @@ class Lunchbox {
     mealBoxId: box.id,
     mealBoxLocation: box.location,
     mealBoxStoredOn: box.storedOn,
+    swaps: box.swaps,
   );
 
   bool get isFromStock =>
@@ -148,6 +171,10 @@ class Lunchbox {
   WeeklyMenuPlanEntry? middagIn(WeeklyMenuPlan plan) =>
       followsMiddag ? plan.entryAt(fromDay!, MealSlot.middag) : null;
 
+  /// What the dish in this box was chosen or swapped to in [plan].
+  List<EntryVariant> variantsIn(WeeklyMenuPlan plan) =>
+      followsMiddag ? middagIn(plan)?.variants ?? const [] : swaps;
+
   Map<String, dynamic> toMap() => {
     'source': source.name,
     if (!followsMiddag && recipeId != null) 'recipeId': recipeId,
@@ -160,6 +187,7 @@ class Lunchbox {
     if (mealBoxLocation != null) 'mealBoxLocation': mealBoxLocation!.name,
     if (mealBoxStoredOn != null)
       'mealBoxStoredOn': MealBox.dateKey(mealBoxStoredOn!),
+    if (!followsMiddag && swaps.isNotEmpty) 'swaps': BoxSwaps.toList(swaps),
   };
 
   factory Lunchbox.fromMap(Map<String, dynamic> data) {
@@ -195,6 +223,7 @@ class Lunchbox {
         data,
         'mealBoxStoredOn',
       ),
+      swaps: BoxSwaps.fromList(data['swaps']),
     );
   }
 

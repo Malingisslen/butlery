@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -120,6 +121,7 @@ Future<HemViewModel> _vm(
 
 class _Calls {
   final List<Recipe> cooked = [];
+  final List<List<EntryVariant>> variants = [];
   int openedMenu = 0;
 }
 
@@ -174,7 +176,10 @@ Widget _section(
           firstName: 'Malin',
           libraryEmpty: libraryEmpty,
           isOnline: online,
-          onStartCooking: calls.cooked.add,
+          onStartCooking: (recipe, variants) {
+            calls.cooked.add(recipe);
+            calls.variants.add(variants);
+          },
           onOpenMenu: () => calls.openedMenu++,
         ),
       ),
@@ -198,6 +203,38 @@ void main() {
   const modes = [('light', Brightness.light), ('dark', Brightness.dark)];
   ThemeData themeOf(Brightness b) =>
       b == Brightness.dark ? AppTheme.darkTheme : AppTheme.lightTheme;
+
+  testWidgets('Börja laga hands on the planned dish\'s swaps', (tester) async {
+    const swap = EntryVariant(
+      kind: EntryVariantKind.swap,
+      ingredientIndex: 0,
+      lineHash: 'h',
+      chosen: '400 g ostronskivling',
+    );
+    final vm = HemViewModel(
+      readWeek: (_) async => WeeklyMenuPlanRead(
+        plan: _plan([
+          _dinner(DayOfWeek.thu).copyWith(variants: const [swap]),
+        ]),
+        readFailed: false,
+      ),
+      recipeById: (_) => _recipe(),
+      pantry: () async => const [],
+      isOnline: () => true,
+      library: () => [_recipe()],
+      householdPrefs: () async => UserAllergenPreferences.none,
+      replaceDish: _saveSwap,
+    );
+    await withClock(Clock.fixed(_now), vm.load);
+    final calls = _Calls();
+    await tester.pumpWidget(_app(_section(vm, calls)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(HemTonightCard.startCookingKey));
+
+    expect(calls.variants.single, const [swap]);
+    vm.dispose();
+  });
 
   group('default (#hemrecept)', () {
     for (final (mode, b) in modes) {
@@ -562,7 +599,7 @@ void main() {
                     firstName: 'Malin',
                     libraryEmpty: true,
                     isOnline: true,
-                    onStartCooking: (_) {},
+                    onStartCooking: (_, _) {},
                     onOpenMenu: () {},
                   ),
                   const Expanded(child: HemEmptyState()),

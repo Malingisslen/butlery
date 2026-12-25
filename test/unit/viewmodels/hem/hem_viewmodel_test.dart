@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -104,7 +106,19 @@ class _MockUserService extends Mock implements UserService {}
 
 class _MockProfile extends Mock implements UserProfile {}
 
+class _PlanService extends Mock implements WeeklyMenuPlanService {}
+
+class _PlanRepo extends Mock implements WeeklyMenuPlanRepository {}
+
+class _Users extends Mock implements UserService {}
+
 void main() {
+  setUpAll(() {
+    registerFallbackValue(DateTime(2026));
+    registerFallbackValue(
+      WeeklyMenuPlan.empty(userId: 'u', date: DateTime(2026)),
+    );
+  });
   group('hemHeroEntry', () {
     test("today's dinner is tonight", () {
       final picked = hemHeroEntry(
@@ -502,6 +516,65 @@ void main() {
       expect(seen, {'a', 'b', 'c'});
       vm.dispose();
     });
+  });
+
+  test('hemReplaceDish: the reversed swap puts the old dish back with its '
+      'swapped rows', () async {
+    const swap = EntryVariant(
+      kind: EntryVariantKind.swap,
+      ingredientIndex: 0,
+      lineHash: 'h',
+      chosen: '2 dl havregrädde',
+    );
+    final entry = _dinner(
+      DayOfWeek.thu,
+      'cur',
+    ).copyWith(variants: const [swap]);
+    final real = WeeklyMenuPlanService(
+      repository: _PlanRepo(),
+      userService: _Users(),
+    );
+    final plans = _PlanService();
+    var stored = _plan([entry]);
+    when(() => plans.readWeek(any())).thenAnswer(
+      (_) async => WeeklyMenuPlanRead(plan: stored, readFailed: false),
+    );
+    when(
+      () => plans.replaceEntryRecipe(
+        plan: any(named: 'plan'),
+        entryId: any(named: 'entryId'),
+        recipeId: any(named: 'recipeId'),
+        recipeTitle: any(named: 'recipeTitle'),
+        recipeImageUrl: any(named: 'recipeImageUrl'),
+        variants: any(named: 'variants'),
+      ),
+    ).thenAnswer(
+      (inv) => real.replaceEntryRecipe(
+        plan: inv.namedArguments[#plan] as WeeklyMenuPlan,
+        entryId: inv.namedArguments[#entryId] as String,
+        recipeId: inv.namedArguments[#recipeId] as String,
+        recipeTitle: inv.namedArguments[#recipeTitle] as String,
+        recipeImageUrl: inv.namedArguments[#recipeImageUrl] as String?,
+        variants: inv.namedArguments[#variants] as List<EntryVariant>,
+      ),
+    );
+    when(() => plans.save(any())).thenAnswer((inv) async {
+      stored = inv.positionalArguments.first as WeeklyMenuPlan;
+    });
+    Future<void> write(HemDishSwap s) =>
+        hemReplaceDish(plans, s, recipeById: (_) => null, profile: () => null);
+    final change = hemDishSwapTo(
+      stored.weekStartDate,
+      entry,
+      _tagged('new', TriState.free),
+    );
+
+    await write(change);
+    expect(stored.entries.single.variants, isEmpty, reason: 'premise');
+    await write(change.reversed);
+
+    expect(stored.entries.single.recipeId, 'cur');
+    expect(stored.entries.single.variants, const [swap]);
   });
 
   group('HemViewModel "Byt rätt" with a cook (del 7)', () {

@@ -22864,6 +22864,12 @@ abstract class AppLocalizations {
   /// **'Visa receptet {title}'**
   String a11yPollRecipeThumbnail(String title);
 
+  /// No description provided for @cookingModeSubstitutionWeekSwap.
+  ///
+  /// In sv, this message translates to:
+  /// **'Raden är utbytt i veckans rätt. Ändra bytet där.'**
+  String get cookingModeSubstitutionWeekSwap;
+
   /// Snackbar confirming an ingredient substitution was saved to the recipe during cooking mode.
   ///
   /// In sv, this message translates to:

@@ -307,6 +307,7 @@ class WeekEditViewModel extends BaseViewModel {
       recipeId: old.recipeId,
       recipeTitle: old.recipeTitle,
       recipeImageUrl: old.recipeImageUrl,
+      variants: old.variants,
     ),
     RemoveApplied(:final old, :final boxes) => _week.restoreEntry(
       old,

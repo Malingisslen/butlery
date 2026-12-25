@@ -14758,6 +14758,10 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get cookingModeSubstitutionWeekSwap =>
+      'Raden är utbytt i veckans rätt. Ändra bytet där.';
+
+  @override
   String get cookingModeSubstitutionApplied => 'Ingrediens utbytt';
 
   @override

@@ -441,8 +441,12 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
                       firstName: firstName,
                       libraryEmpty: libraryEmpty,
                       isOnline: isOnline,
-                      onStartCooking: (recipe) =>
-                          CookedFinishFlow.cook(context, recipe),
+                      onStartCooking: (recipe, variants) =>
+                          CookedFinishFlow.cook(
+                            context,
+                            recipe,
+                            variants: variants,
+                          ),
                       onOpenMenu: () =>
                           mainTabSwitchRequest.value = LayoutScaffolds.menuTab,
                     ),

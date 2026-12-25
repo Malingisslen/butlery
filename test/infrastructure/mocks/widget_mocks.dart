@@ -155,6 +155,12 @@ class MockRecipeDetailViewModel extends MockBaseViewModel
   @override
   Recipe get recipe => _recipe ?? RecipeFactory.build();
 
+  /// The week dish's swapped rows in place; [recipe] unless a test sets one.
+  Recipe? swappedRecipe;
+
+  @override
+  Recipe get recipeWithSwaps => swappedRecipe ?? recipe;
+
   @override
   bool get isLoading => _isLoading;
 

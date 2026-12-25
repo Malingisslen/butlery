@@ -16,6 +16,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Core interfaces
+import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -850,11 +851,12 @@ class ContentModule implements DIModule {
             },
             readWeek: (monday) =>
                 container<WeeklyMenuPlanService>().readWeek(monday),
-            ingredientNames: (id) {
+            ingredientNames: (entry) {
               final recipe = container<UnifiedRecipeService>()
-                  .libraryRecipeById(id);
+                  .libraryRecipeById(entry.recipeId);
               if (recipe == null) return null;
-              return [for (final i in recipe.structuredIngredients) i.name];
+              final cooked = SwappedRows.shown(recipe, entry.variants);
+              return [for (final i in cooked.structuredIngredients) i.name];
             },
           ),
         ),

@@ -17,6 +17,11 @@ export const MEAL_BOX_MAX_TAKES = 60;
 export const MEAL_BOX_MAX_TITLE = 200;
 export const MEAL_BOX_MAX_RECIPE_ID = 128;
 
+/** `BoxSwaps.maxRows`, and the rules' bound on `swaps`. */
+export const MEAL_BOX_MAX_SWAPS = 12;
+/** `BoxSwaps.unreadable`: the app then calls the box free of nothing. */
+export const UNREADABLE_SWAPS: DocumentData[] = [{ unreadable: true }];
+
 export type MealBoxLocation = "fridge" | "freezer";
 
 /** A box as the household rule would accept it, without the stamps. */
@@ -28,6 +33,8 @@ export interface MealBoxView {
   /** Absent on a box a lunch take recreated; read as 0, as the app reads it. */
   count: number | null;
   takes: Record<string, number>;
+  /** What the dish was cooked with (BUT-2488), as stored. */
+  swaps: DocumentData[];
   updatedAt: Timestamp | null;
 }
 
@@ -47,8 +54,8 @@ function takesOf(raw: unknown): Record<string, number> | null {
 
 /**
  * [data] as a box the household rule accepts, or null when one of the
- * rule's bounds fails: title, place, date, count, recipe id or too many
- * takes. Pure.
+ * rule's bounds fails: title, place, date, count, recipe id, too many takes
+ * or swaps that are not a list of rows. Pure.
  */
 export function mealBoxViewOf(data: DocumentData | undefined): MealBoxView | null {
   if (data === undefined) return null;
@@ -80,6 +87,11 @@ export function mealBoxViewOf(data: DocumentData | undefined): MealBoxView | nul
   }
   const takes = takesOf(rawTakes);
   if (takes === null) return null;
+  const swaps: unknown = data.swaps ?? [];
+  if (!Array.isArray(swaps) || swaps.length > MEAL_BOX_MAX_SWAPS ||
+      swaps.some((s) => s === null || typeof s !== "object" || Array.isArray(s))) {
+    return null;
+  }
   return {
     recipeId,
     recipeTitle: title,
@@ -87,6 +99,7 @@ export function mealBoxViewOf(data: DocumentData | undefined): MealBoxView | nul
     storedOn: data.storedOn,
     count,
     takes,
+    swaps,
     updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt : null,
   };
 }
@@ -114,6 +127,13 @@ function laterOf(a: Timestamp | null, b: Timestamp | null): Timestamp | null {
   return a.toMillis() >= b.toMillis() ? a : b;
 }
 
+/** The rows in an order that does not depend on how they were stored. */
+function swapsKey(swaps: DocumentData[]): string {
+  return JSON.stringify(swaps
+    .map((s) => JSON.stringify(Object.entries(s).sort(([a], [b]) => a < b ? -1 : 1)))
+    .sort());
+}
+
 export interface PlannedBox {
   /** The household box's fields, without `updatedBy`. */
   fields: DocumentData;
@@ -126,7 +146,8 @@ export interface PlannedBox {
  * same id, if one is there (only possible when a queued take recreated it).
  * Two boxes with one id are joined: counts summed up to the rules' ceiling,
  * the larger take per date, the household's name, recipe, place and date
- * kept. `updatedAt` is carried over (the later of the two), never set to the
+ * kept. Boxes cooked with different swaps become one whose food cannot be told.
+ * `updatedAt` is carried over (the later of the two), never set to the
  * time of the move. Pure.
  */
 export function planHouseholdBox(
@@ -162,5 +183,9 @@ export function planHouseholdBox(
   };
   if (base.recipeId !== null) fields.recipeId = base.recipeId;
   if (count !== null) fields.count = count;
+  const swaps = household === null || swapsKey(own.swaps) === swapsKey(household.swaps)
+    ? own.swaps
+    : UNREADABLE_SWAPS;
+  if (swaps.length > 0) fields.swaps = swaps;
   return { fields, droppedTakes: bounded.dropped };
 }

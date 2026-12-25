@@ -6,6 +6,7 @@ library;
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/box_swaps.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -414,6 +415,40 @@ void main() {
     );
   });
 
+  test('a whole row as cooked, amount and all, is read as its food, chosen '
+      'by a person or by the app', () async {
+    final recipe = await tagged([_cream]);
+    for (final auto in [false, true]) {
+      signals = 0;
+      final dish = await cooked(recipe, [
+        _swap('2 dl havregrädde', auto: auto),
+      ]);
+      expect(dish.settled, isTrue, reason: 'auto $auto');
+      expect(dish.recipe.core.ingredients, ['2 dl havregrädde']);
+      expect(allergens(dish)['mjölk'], TriState.free, reason: 'auto $auto');
+      expect(
+        allergens(dish)['gluten'],
+        TriState.contains,
+        reason: 'auto $auto',
+      );
+    }
+  });
+
+  test('food already cooked with a swap whose row has since been rewritten '
+      'is free of nothing, while a dish still to be cooked drops the '
+      'swap', () async {
+    final recipe = await tagged(['3 dl grädde']);
+    final variants = [_swap('2 dl havregrädde')];
+
+    final box = SwappedDish.asCooked(recipe, variants, alreadyCooked: true);
+    expect(box.settled, isFalse);
+    expect(allergens(box).values, isNot(contains(TriState.free)));
+
+    final planned = SwappedDish.asCooked(recipe, variants);
+    expect(planned.settled, isTrue);
+    expect(identical(planned.recipe, recipe), isTrue);
+  });
+
   group('the calendar', () {
     test('marks the dish for the gluten the swap brought, and no longer for '
         'the milk it took away', () async {
@@ -463,6 +498,73 @@ void main() {
       );
       expect(
         _avoiding({'gluten'}).lunchboxVerdicts(plan, (_) => recipe).unsafe,
+        {at},
+      );
+    });
+
+    test('judges a box by the swaps stored on it, for leftovers of last week '
+        'and food from the fridge alike', () async {
+      final recipe = await tagged([_cream]);
+      await cooked(recipe, [_swap('2 dl havregrädde')]);
+      const lastWeek = (day: DayOfWeek.mon, slot: MealSlot.lunch);
+      const stock = (day: DayOfWeek.tue, slot: MealSlot.lunch);
+      final swaps = [_swap('2 dl havregrädde')];
+      final plan = _week(
+        const [],
+        boxes: {
+          lastWeek: Lunchbox(
+            source: LunchboxSource.leftovers,
+            recipeId: 'r1',
+            fromPreviousWeek: true,
+            swaps: swaps,
+          ),
+          stock: Lunchbox(
+            source: LunchboxSource.leftovers,
+            recipeId: 'r1',
+            fromPreviousWeek: true,
+            mealBoxId: 'b1',
+            mealBoxStoredOn: DateTime(2026, 12, 4),
+            swaps: swaps,
+          ),
+        },
+      );
+
+      expect(
+        _avoiding({'gluten'}).lunchboxVerdicts(plan, (_) => recipe).unsafe,
+        {lastWeek, stock},
+      );
+      final milk = _avoiding({'mjölk'}).lunchboxVerdicts(plan, (_) => recipe);
+      expect(milk.unsafe, isEmpty);
+      expect(milk.unjudged, isEmpty);
+    });
+
+    test('says not checked for a box whose swap cannot be read, also to '
+        'someone who lets unknown dishes through', () async {
+      final recipe = await tagged(['2 dl vatten']);
+      const at = (day: DayOfWeek.mon, slot: MealSlot.lunch);
+      WeeklyMenuPlan boxWith(List<EntryVariant> swaps) => _week(
+        const [],
+        boxes: {
+          at: Lunchbox(
+            source: LunchboxSource.leftovers,
+            recipeId: 'r1',
+            fromPreviousWeek: true,
+            swaps: swaps,
+          ),
+        },
+      );
+      final lenient = _avoiding({'gluten'}, unknownPasses: true);
+
+      final asWritten = lenient.lunchboxVerdicts(
+        boxWith(const []),
+        (_) => recipe,
+      );
+      expect(asWritten.unjudged, isEmpty, reason: 'premise');
+      expect(asWritten.unsafe, isEmpty, reason: 'premise');
+      expect(
+        lenient
+            .lunchboxVerdicts(boxWith([BoxSwaps.unreadable]), (_) => recipe)
+            .unjudged,
         {at},
       );
     });

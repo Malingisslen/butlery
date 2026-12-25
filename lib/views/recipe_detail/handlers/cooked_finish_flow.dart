@@ -8,6 +8,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/cook_snap_service.dart';
@@ -52,7 +53,8 @@ enum _AfterCookProblem { details, photo }
 class CookedFinishFlow {
   CookedFinishFlow._();
 
-  /// Cooks [recipe] from a list that has no recipe page behind it: opens
+  /// Cooks [recipe], as the week's dish with [variants] when it is one, from a
+  /// list that has no recipe page behind it: opens
   /// cooking mode and, after "Klart", runs [run]. [onCooksChanged] is called
   /// when the cook is recorded and again if Ångra takes it back. The other
   /// ways on from cooking mode (a recipe without steps offers "Skriv stegen"
@@ -60,6 +62,7 @@ class CookedFinishFlow {
   static Future<void> cook(
     BuildContext context,
     Recipe recipe, {
+    List<EntryVariant> variants = const [],
     VoidCallback? onCooksChanged,
   }) async {
     final navigator = Navigator.of(
@@ -68,17 +71,23 @@ class CookedFinishFlow {
     );
     final exit = await navigator.pushNamed<Object?>(
       Routes.cookingMode,
-      arguments: recipe,
+      arguments: {'recipe': recipe, 'weekVariants': variants},
     );
     if (exit == null || !context.mounted) return;
     if (exit is! CookedAmount) {
       await navigator.pushNamed<Object?>(
         Routes.recipeDetail,
-        arguments: recipe,
+        arguments: variants.isEmpty
+            ? recipe
+            : {'recipe': recipe, 'weekVariants': variants},
       );
       return;
     }
-    final viewModel = RecipeDetailViewModel(recipe: recipe, logView: false);
+    final viewModel = RecipeDetailViewModel(
+      recipe: recipe,
+      logView: false,
+      weekVariants: variants,
+    );
     try {
       final end = await run(context, viewModel, exit);
       final recorded = viewModel.cookUndoToken != null;
@@ -147,11 +156,16 @@ class CookedFinishFlow {
 
       // The pantry offer is a route and routes clear snackbars, so the
       // snackbar with Ångra has to come after it.
-      await (offerPantry ?? RecipeManagementHandler.offerCookedPantry)(
-        context,
-        viewModel.recipe,
-        amount,
-      );
+      if (offerPantry != null) {
+        await offerPantry(context, viewModel.recipe, amount);
+      } else {
+        await RecipeManagementHandler.offerCookedPantry(
+          context,
+          viewModel.recipe,
+          amount,
+          variants: viewModel.weekVariants ?? const [],
+        );
+      }
       if (!context.mounted) return _end(_done);
       // The recorded cook stands either way. A failure message takes the
       // snackbar's place because snackbars replace each other.

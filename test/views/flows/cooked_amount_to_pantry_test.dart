@@ -9,6 +9,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
+import 'package:butlery/views/recipe_detail/handlers/cooked_finish_flow.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -116,6 +119,15 @@ final _flour = PantryItem(
   addedAt: DateTime.utc(2026, 1, 1),
 );
 
+final _oatFlour = PantryItem(
+  id: 'b',
+  ingredientName: 'Havremjöl',
+  quantity: 20,
+  unit: 'dl',
+  location: PantryLocation.pantry,
+  addedAt: DateTime.utc(2026, 1, 1),
+);
+
 void main() {
   final sv = AppLocalizationsSv();
   late StepTimerService timers;
@@ -175,7 +187,9 @@ void main() {
     TestServiceLocator.registerMock<AnalyticsService>(analytics);
 
     final pantry = _MockPantryService();
-    when(() => pantry.getAll(any())).thenAnswer((_) async => [_flour]);
+    when(
+      () => pantry.getAll(any()),
+    ).thenAnswer((_) async => [_flour, _oatFlour]);
     TestServiceLocator.registerMock<PantryService>(pantry);
 
     TestServiceLocator.registerMock<TtsService>(_FakeTts());
@@ -200,7 +214,8 @@ void main() {
       settings: settings,
       builder: (_) => CookingModeView(
         recipe: args['recipe'] as Recipe,
-        batch: args['batch'] as BatchSize,
+        batch: args['batch'] as BatchSize? ?? BatchSize.one,
+        weekVariants: args['weekVariants'] as List<EntryVariant>? ?? const [],
         presentServings: args['presentServings'] as int?,
         chosenPortions: args['chosenPortions'] as int?,
         effects: _FakeEffects(),
@@ -356,5 +371,57 @@ void main() {
 
     expect(amount(3), findsOneWidget);
     expect(find.textContaining('för 3 portioner'), findsOneWidget);
+  });
+
+  testWidgets('Klart from a week dish outside the recipe page takes the '
+      'swapped food from the pantry', (tester) async {
+    final recipe = _recipe(portions: 2);
+    recipes.setRecipeState(recipes: [recipe], isInitialized: true);
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('sv', 'SE'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        theme: AppTheme.lightTheme,
+        onGenerateRoute: routes,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => CookedFinishFlow.cook(
+                context,
+                recipe,
+                variants: [
+                  EntryVariant(
+                    kind: EntryVariantKind.swap,
+                    ingredientIndex: 0,
+                    lineHash: LineChoices.hashOf('2 dl mjöl'),
+                    chosen: '2 dl havremjöl',
+                  ),
+                ],
+              ),
+              child: const Text('cook'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('cook'));
+    await tester.pumpAndSettle();
+    await press(tester, find.text(sv.cookingDone));
+    await skipDetails(tester);
+
+    expect(
+      find.textContaining(RegExp('havremjöl', caseSensitive: false)),
+      findsOneWidget,
+    );
+    expect(find.textContaining(RegExp('^Mjöl')), findsNothing);
   });
 }
