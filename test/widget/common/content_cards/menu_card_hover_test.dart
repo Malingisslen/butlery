@@ -46,10 +46,10 @@ Map<String, List<Recipe>> _menu() => {
   ],
 };
 
-/// Paints an ink highlight in [color]: any drawRRect whose paint is exactly
+/// Paints a rounded fill in [color], the card or its ink: any drawRRect whose paint is exactly
 /// it. `paints..rrect` would stop at the first, transparent, rrect the
 /// enclosing Material draws.
-PaintPattern paintsRaisedHighlight(Color color) => paints
+PaintPattern paintsFill(Color color) => paints
   ..something(
     (Symbol method, List<dynamic> arguments) =>
         method == #drawRRect &&
@@ -96,6 +96,10 @@ void main() {
         expect(rest.color, AppColors.surfaceCard);
         expect(rest.border, isNull);
         expect(
+          find.byType(HoverableCard),
+          paintsFill(AppColors.surfaceCard),
+        );
+        expect(
           rest.borderRadius,
           BorderRadius.circular(AppDimensions.radiusCard),
         );
@@ -140,6 +144,16 @@ void main() {
         expect(rest.color, AppColors.surfaceCard);
         expect(rest.boxShadow, isNotEmpty);
         expect(hover.boxShadow, rest.boxShadow);
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        addTearDown(mouse.removePointer);
+        await mouse.moveTo(tester.getCenter(find.byType(MenuCard)));
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(HoverableCard),
+          paintsFill(cs.surfaceContainerHighest),
+        );
       },
     );
 
@@ -287,7 +301,7 @@ void main() {
               )
               .first,
         );
-        expect(ink, isNot(paintsRaisedHighlight(cs.surfaceContainerHighest)));
+        expect(ink, isNot(paintsFill(cs.surfaceContainerHighest)));
 
         final gesture = await tester.startGesture(
           tester.getCenter(find.byType(InkWell).first),
@@ -296,7 +310,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         expect(
           ink,
-          paintsRaisedHighlight(cs.surfaceContainerHighest),
+          paintsFill(cs.surfaceContainerHighest),
           reason: 'Pressed on a card fills to surface.raised.',
         );
 

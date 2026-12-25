@@ -7,6 +7,7 @@
 /// cursor.
 library;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,10 +43,10 @@ UnifiedShoppingList _list() => UnifiedShoppingList(
   type: ListType.personal,
 );
 
-/// Paints an ink highlight in [color]: any drawRRect whose paint is exactly
+/// Paints a rounded fill in [color], the card or its ink: any drawRRect whose paint is exactly
 /// it. `paints..rrect` would stop at the first, transparent, rrect the
 /// enclosing Material draws.
-PaintPattern paintsRaisedHighlight(Color color) => paints
+PaintPattern paintsFill(Color color) => paints
   ..something(
     (Symbol method, List<dynamic> arguments) =>
         method == #drawRRect &&
@@ -95,6 +96,10 @@ void main() {
           BorderRadius.circular(AppDimensions.radiusCard),
         );
         expect(rest.border, isNull);
+        expect(
+          find.byType(HoverableCard),
+          paintsFill(AppColors.surfaceCard),
+        );
         expect(rest.boxShadow, isNotEmpty);
       },
     );
@@ -135,6 +140,16 @@ void main() {
         expect(rest.color, AppColors.surfaceCard);
         expect(hover.borderRadius, equals(rest.borderRadius));
         expect(hover.boxShadow, rest.boxShadow);
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        addTearDown(mouse.removePointer);
+        await mouse.moveTo(tester.getCenter(find.byType(ShoppingListCard)));
+        await tester.pumpAndSettle();
+        expect(
+          find.byType(HoverableCard),
+          paintsFill(cs.surfaceContainerHighest),
+        );
       },
     );
 
@@ -201,7 +216,7 @@ void main() {
               )
               .first,
         );
-        expect(ink, isNot(paintsRaisedHighlight(cs.surfaceContainerHighest)));
+        expect(ink, isNot(paintsFill(cs.surfaceContainerHighest)));
 
         final gesture = await tester.startGesture(
           tester.getCenter(find.byType(InkWell).first),
@@ -210,7 +225,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         expect(
           ink,
-          paintsRaisedHighlight(cs.surfaceContainerHighest),
+          paintsFill(cs.surfaceContainerHighest),
           reason: 'Pressed on a card fills to surface.raised.',
         );
 
