@@ -163,6 +163,7 @@ class RuleBasedTier extends ParsingTier with QualityScoring {
 
     return buildRecipeFromStructure(
       structure: structure,
+      text: _extractTextContent(context),
       context: context,
       ingredients: ingredients,
       instructions: instructions,

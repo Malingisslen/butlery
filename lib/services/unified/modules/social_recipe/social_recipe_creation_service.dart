@@ -179,6 +179,7 @@ class SocialRecipeCreationService extends BaseService with UserContextMixin {
     if (source == null) return recipe;
     return Recipe(
       core: recipe.core.copyWith(
+        yieldText: source.yieldText,
         sourceAuthor: source.sourceAuthor,
         structuredIngredients: source.structuredIngredients,
         instructionSections: source.instructionSections,

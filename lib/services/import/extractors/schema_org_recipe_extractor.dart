@@ -17,6 +17,7 @@ class SchemaOrgRecipeExtractor {
 
   /// Creates a Recipe from schema.org structured data.
   static Recipe createRecipe(Map<String, dynamic> data, String sourceUrl) {
+    final recipeYield = extractYield(data);
     return Recipe(
       core: RecipeCore(
         id: _uuid.v4(),
@@ -24,7 +25,8 @@ class SchemaOrgRecipeExtractor {
         description: extractDescription(data),
         ingredients: extractIngredients(data),
         instructions: extractInstructions(data),
-        portions: extractYield(data),
+        portions: recipeYield.portions,
+        yieldText: recipeYield.makes,
         timeMinutes: extractTime(data),
         // A category that is not a meal type ("Kycklingrätter") is not
         // stored as one.
@@ -146,17 +148,8 @@ class SchemaOrgRecipeExtractor {
     return cleaned.trim();
   }
 
-  static int? extractYield(Map<String, dynamic> data) {
-    final yield_ = data['recipeYield'];
-    if (yield_ is List) {
-      for (final item in yield_) {
-        final portions = portionsFromYield(item);
-        if (portions != null) return portions;
-      }
-      return null;
-    }
-    return portionsFromYield(yield_);
-  }
+  static RecipeYield extractYield(Map<String, dynamic> data) =>
+      readYield(data['recipeYield']);
 
   static int? extractTime(Map<String, dynamic> data) {
     final duration = data['totalTime'];

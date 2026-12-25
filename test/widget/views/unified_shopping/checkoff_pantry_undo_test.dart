@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
-import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/models/user_profile.dart';
@@ -24,6 +23,7 @@ import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/shopping_list_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../views/design_states/state_harness.dart';
+import '../../../test_support/pantry_receipts.dart';
 
 class _MockCategoryPreferences extends Mock
     implements CategoryPreferencesRepository {}
@@ -37,11 +37,8 @@ final _sv = AppLocalizationsSv();
 
 const _listId = 'list-vecka';
 const _ownerId = 'test-user-123';
-const _receipt = PantryCheckoffReceipt(
-  itemId: 'p1',
-  kind: PantryCheckoffKind.created,
-  amount: 1,
-);
+final _receipt = createdReceipt();
+final _householdReceipt = createdReceipt(household: true);
 
 UserProfile _profile() => UserProfile(
   uid: _ownerId,
@@ -127,7 +124,9 @@ void main() {
       ),
     ).thenAnswer(
       // As the real service: un-ticking (wasBought) puts nothing in.
-      (inv) async => inv.namedArguments[#wasBought] == true ? null : _receipt,
+      (inv) async => inv.namedArguments[#wasBought] == true
+          ? null
+          : (household ? _householdReceipt : _receipt),
     );
     when(() => checkoff.takeBack(any(), any())).thenAnswer((_) async {});
 

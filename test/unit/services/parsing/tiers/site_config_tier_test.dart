@@ -659,6 +659,18 @@ void main() {
       return result.recipe?.portions;
     }
 
+    test('"20 bullar" is what the recipe makes, not portions', () async {
+      final tier = SiteConfigTier(
+        ingredientStrategy: strategy,
+        preloadedConfig: fullConfig(),
+      );
+      final result = await tier.parse(
+        urlContextFor(htmlWith(portions: '20 bullar')),
+      );
+      expect(result.recipe!.yieldText, '20 bullar');
+      expect(result.recipe!.portions.value, isNull);
+    });
+
     /// Swedish "4 portioner" — the standard form.
     test('extracts first integer from text', () async {
       final p = await portionsFor('4 portioner');

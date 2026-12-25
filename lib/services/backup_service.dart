@@ -302,6 +302,7 @@ class BackupService extends BaseService {
         thumbnailUrl: core.thumbnailUrl,
         mealType: core.mealType,
         portions: core.portions,
+        yieldText: core.yieldText,
         timeMinutes: core.timeMinutes,
         prepTimeMinutes: core.prepTimeMinutes,
         cookTimeMinutes: core.cookTimeMinutes,

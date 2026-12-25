@@ -122,6 +122,21 @@ class RecipeCore with JsonSerializableMixin {
   /// Can be null if portion size is not specified.
   int? portions;
 
+  /// What the recipe makes when it is not counted in portions ("20 bullar").
+  /// Never set together with a portion count: portions win.
+  final String? yieldText;
+
+  static const maxYieldLength = 60;
+
+  static String? _yieldFor(int? portions, String? text) {
+    if ((portions ?? 0) > 0 || text == null) return null;
+    final clean = text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (clean.isEmpty) return null;
+    return clean.length > maxYieldLength
+        ? clean.substring(0, maxYieldLength).trimRight()
+        : clean;
+  }
+
   /// Total cooking and preparation time in minutes.
   /// Includes active cooking time and any waiting/resting periods.
   /// Used for meal planning and filtering by available time.
@@ -456,6 +471,7 @@ class RecipeCore with JsonSerializableMixin {
     required this.title,
     required this.description,
     this.portions,
+    String? yieldText,
     this.timeMinutes,
     required this.ingredients,
     this.structuredIngredients,
@@ -508,6 +524,7 @@ class RecipeCore with JsonSerializableMixin {
     this.dataIntegrityStatus = DataIntegrityStatus.unverified,
     this.schemaVersion = 1,
   }) : id = id ?? const Uuid().v4(),
+       yieldText = _yieldFor(portions, yieldText),
        imageUrls = imageUrls ?? [],
        createdAt = createdAt ?? clock.now(),
        updatedAt = updatedAt ?? clock.now() {
@@ -536,6 +553,7 @@ class RecipeCore with JsonSerializableMixin {
     String? title,
     String? description,
     Object? portions = _sentinel,
+    Object? yieldText = _sentinel,
     Object? timeMinutes = _sentinel,
     List<String>? ingredients,
     Object? structuredIngredients = _sentinel,
@@ -616,6 +634,7 @@ class RecipeCore with JsonSerializableMixin {
       title: newTitle,
       description: description ?? this.description,
       portions: portions == _sentinel ? this.portions : portions as int?,
+      yieldText: yieldText == _sentinel ? this.yieldText : yieldText as String?,
       timeMinutes: timeMinutes == _sentinel
           ? this.timeMinutes
           : timeMinutes as int?,
@@ -812,6 +831,7 @@ class RecipeCore with JsonSerializableMixin {
     'title': title,
     'description': description,
     'portions': portions,
+    'yieldText': yieldText,
     'timeMinutes': timeMinutes,
     'ingredients': ingredients,
     ..._sharedContentFields(),
@@ -855,6 +875,7 @@ class RecipeCore with JsonSerializableMixin {
     'titleLower': title.toLowerCase(),
     'description': description,
     'portions': portions,
+    'yieldText': yieldText,
     'timeMinutes': timeMinutes,
     'ingredients': ingredients,
     ..._sharedContentFields(),
@@ -979,6 +1000,10 @@ class RecipeCore with JsonSerializableMixin {
       title: title,
       description: utils.SerializationUtils.safeString(json, 'description'),
       portions: utils.SerializationUtils.safeNullableInt(json, 'portions'),
+      yieldText: utils.SerializationUtils.safeNullableString(
+        json,
+        'yieldText',
+      ),
       timeMinutes: utils.SerializationUtils.safeNullableInt(
         json,
         'timeMinutes',
@@ -1237,6 +1262,10 @@ class RecipeCore with JsonSerializableMixin {
       title: title,
       description: utils.SerializationUtils.safeString(data, 'description'),
       portions: utils.SerializationUtils.safeNullableInt(data, 'portions'),
+      yieldText: utils.SerializationUtils.safeNullableString(
+        data,
+        'yieldText',
+      ),
       timeMinutes: utils.SerializationUtils.safeNullableInt(
         data,
         'timeMinutes',
@@ -1714,6 +1743,7 @@ class Recipe {
   String get title => core.title;
   String get description => core.description;
   int? get portions => core.portions;
+  String? get yieldText => core.yieldText;
   int? get timeMinutes => core.timeMinutes;
   List<String> get ingredients => core.ingredients;
   List<String> get instructions => core.instructions;
@@ -1906,6 +1936,7 @@ class Recipe {
     required String mealType,
     String? createdBy,
     int? portions,
+    String? yieldText,
     int? timeMinutes,
     double? rating,
     List<String>? personalTagIds,
@@ -1923,6 +1954,7 @@ class Recipe {
       mealType: mealType,
       createdBy: createdBy,
       portions: portions,
+      yieldText: yieldText,
       timeMinutes: timeMinutes,
       rating: rating,
       personalTagIds: personalTagIds,
@@ -1995,6 +2027,7 @@ class Recipe {
     String? title,
     String? description,
     Object? portions = _sentinel,
+    Object? yieldText = _sentinel,
     Object? timeMinutes = _sentinel,
     List<String>? ingredients,
     Object? structuredIngredients = _sentinel,
@@ -2048,6 +2081,7 @@ class Recipe {
         title: title,
         description: description,
         portions: portions,
+        yieldText: yieldText,
         timeMinutes: timeMinutes,
         ingredients: ingredients,
         structuredIngredients: structuredIngredients,

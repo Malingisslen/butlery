@@ -8,6 +8,7 @@ import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/parsing/parsers/swedish_line_classifier.dart';
 import 'package:butlery/services/parsing/tiers/parsing_context.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:clock/clock.dart';
 
 /// Abstract base class for parsing tiers.
@@ -255,6 +256,7 @@ mixin QualityScoring {
   /// Callers must validate ingredients/instructions before calling.
   ParsedRecipe buildRecipeFromStructure({
     required ParsedRecipeStructure structure,
+    required String text,
     required ParsingContext context,
     required FieldResult<List<ParsedIngredient>> ingredients,
     required FieldResult<List<String>> instructions,
@@ -276,10 +278,11 @@ mixin QualityScoring {
               'Extracted from text',
             )
           : FieldResult.failed('No title found'),
+      yieldText: structure.portions == null ? makesInText(text) : null,
       portions: structure.portions != null
           ? FieldResult.mediumConfidence(
               structure.portions!,
-              'Extracted from text',
+              kPortionsSaidInText,
             )
           : FieldResult.failed('No portions found'),
       ingredients: ingredients,

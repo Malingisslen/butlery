@@ -91,4 +91,18 @@ class ShoppingEventsTracker extends BaseTracker {
       },
     );
   }
+
+  /// "Har hemma" on a list row (BUT-2491). [age] is the bucket of
+  /// `FoodKeeping.ageBucket`, sent only for an item that was in the pantry.
+  /// Never the item, the list or the household. 1 or 0, since the analytics
+  /// plugin takes only strings and numbers.
+  Future<void> logPantryHaveAtHomeTapped({
+    required bool inPantry,
+    String? age,
+  }) async {
+    await logEvent(
+      name: AnalyticsEvents.pantryHaveAtHomeTapped,
+      parameters: {'in_pantry': inPantry ? 1 : 0, 'age_bucket': ?age},
+    );
+  }
 }

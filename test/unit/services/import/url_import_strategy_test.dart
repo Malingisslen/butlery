@@ -1456,6 +1456,21 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       ).thenAnswer((_) async => build());
     }
 
+    test('what the page says the recipe makes reaches the recipe', () async {
+      final good = parseWithQuality(aboveThreshold: true);
+      stubParse(
+        () => ParseResult.success(
+          good.recipe!.copyWith(yieldText: '20 bullar'),
+          totalTime: Duration.zero,
+        ),
+      );
+      final result = await _strategyWith(
+        (req) async => _htmlResponse(_unstructuredHtml()),
+      ).import('http://8.8.8.8/recipe');
+      expect(result.recipe!.core.yieldText, '20 bullar');
+      expect(result.recipe!.portions, isNull);
+    });
+
     /// BUT-2238: the import's one parse event reads Tier 1's detail off the
     /// result, so the strategy must carry it there.
     test(

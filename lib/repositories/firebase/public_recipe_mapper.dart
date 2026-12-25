@@ -25,6 +25,7 @@ Recipe recipeFromPublicCopy(
       title: SerializationUtils.safeString(data, 'title'),
       description: SerializationUtils.safeString(data, 'description'),
       portions: count('portions'),
+      yieldText: SerializationUtils.safeNullableString(data, 'yieldText'),
       timeMinutes: count('timeMinutes'),
       prepTimeMinutes: count('prepTimeMinutes'),
       cookTimeMinutes: count('cookTimeMinutes'),

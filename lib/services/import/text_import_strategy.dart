@@ -1,6 +1,5 @@
 /// Text Import Strategy - Parses structured/unstructured text into recipes (social media, manual input).
 
-import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
 import 'package:clock/clock.dart';
 import 'package:uuid/uuid.dart';
@@ -30,6 +29,7 @@ import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/import/parsers/recipe_time_extractor.dart';
 import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
 import 'package:butlery/utils/text/ingredient_processor.dart';
 import 'package:butlery/utils/text/ocr_error_corrector.dart';
@@ -277,6 +277,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     if (!capsMayBeTitle && _isAllCapsLabel(t)) return true;
     return _leadingQuantity.hasMatch(t) ||
         _yieldLabel.hasMatch(t) ||
+        isYieldLine(t) ||
         _measurementLine.hasMatch(t);
   }
 
@@ -837,6 +838,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       _metadataLabel.hasMatch(line.trim()) ||
       HeadingWordLists.looksLikeHandle(line) ||
       _yieldLabel.hasMatch(line) ||
+      isYieldLine(line) ||
       _timeMetadataLine.hasMatch(line) ||
       _bareTimeLine.hasMatch(line) ||
       _byline.hasMatch(line);
@@ -932,7 +934,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     final pageLines = <String>[];
     final pageStartsBlock = <bool>[];
     var afterBlank = true;
-    for (final raw in text.split('\n')) {
+    for (final raw in withoutMakesLines(text).split('\n')) {
       if (raw.trim().isEmpty) {
         afterBlank = true;
         continue;
@@ -958,7 +960,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
     if (lines.isEmpty) return null;
 
-    final titleLines = titleSource
+    final titleText = withoutMakesLines(titleSource);
+    final titleLines = titleText
         .split('\n')
         .where((line) => line.trim().isNotEmpty)
         .toList();
@@ -974,7 +977,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     recipeName =
         givenTitle ??
         RecipeTitlePicker.cleanedTitle(
-          _extractTitleFromText(titleSource, photoPage: photoPage),
+          _extractTitleFromText(titleText, photoPage: photoPage),
         );
     // A heading claimed as a last-resort title still groups the rows under
     // it, so STAGE 3 must not consume its line as the title. A title from
@@ -1307,7 +1310,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       if (RecipeSectionDetector.isGarbage(line)) continue;
       // "Tid: 25 min" is read into the time from the whole text, not a step.
       if (_timeMetadataLine.hasMatch(line)) continue;
-      if (_portionsLine.hasMatch(line)) continue;
+      if (_portionsLine.hasMatch(line) || isYieldLine(line)) continue;
 
       if (RecipeSectionDetector.isSectionHeader(line)) {
         final headerKey = lowerLine.trim();
@@ -1528,6 +1531,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     }
 
     final portions = portionsInText(text);
+    final yieldText = makesInText(text);
     // A LABELLED time beats a scavenged one. `_extractTime` reads a label in
     // its first pattern but falls through to an unanchored `(\d+)\s*min`, so
     // on a page with no clean label it takes a step timer, and on a page that
@@ -1566,6 +1570,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         imageUrls: [],
         mealType: mealType,
         portions: portions,
+        yieldText: yieldText,
         timeMinutes: timeMinutes,
         rating: rating,
         personalTagIds: _extractTags(text),

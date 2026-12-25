@@ -15,6 +15,9 @@ class ParsedRecipe {
   /// Number of portions/servings.
   final FieldResult<int> portions;
 
+  /// What the recipe makes when it is not counted in servings ("20 bullar").
+  final String? yieldText;
+
   /// Parsed ingredients.
   final FieldResult<List<ParsedIngredient>> ingredients;
 
@@ -54,6 +57,7 @@ class ParsedRecipe {
   const ParsedRecipe({
     required this.title,
     required this.portions,
+    this.yieldText,
     required this.ingredients,
     required this.instructions,
     required this.totalTime,
@@ -87,6 +91,9 @@ class ParsedRecipe {
   /// - Instructions: 30%
   /// - Time: 5%
   double get overallQuality {
+    final yieldScore = _knowsYield
+        ? ParseConfidence.high.score
+        : portions.confidenceScore;
     const weights = {
       'title': 0.15,
       'portions': 0.10,
@@ -96,11 +103,14 @@ class ParsedRecipe {
     };
 
     return (title.confidenceScore * weights['title']!) +
-        (portions.confidenceScore * weights['portions']!) +
+        (yieldScore * weights['portions']!) +
         (ingredients.confidenceScore * weights['ingredients']!) +
         (instructions.confidenceScore * weights['instructions']!) +
         (totalTime.confidenceScore * weights['totalTime']!);
   }
+
+  /// "20 bullar" answers the servings question, so nothing is left to ask for.
+  bool get _knowsYield => !portions.hasValue && yieldText != null;
 
   /// Whether this recipe is complete (all essential fields have values).
   bool get isComplete =>
@@ -114,7 +124,9 @@ class ParsedRecipe {
   List<String> get fieldsNeedingImprovement {
     final fields = <String>[];
     if (title.confidenceScore < 0.5) fields.add('title');
-    if (portions.confidenceScore < 0.5) fields.add('portions');
+    if (portions.confidenceScore < 0.5 && !_knowsYield) {
+      fields.add('portions');
+    }
     if (ingredients.confidenceScore < 0.5) fields.add('ingredients');
     if (instructions.confidenceScore < 0.5) fields.add('instructions');
     if (totalTime.confidenceScore < 0.5) fields.add('totalTime');
@@ -139,6 +151,7 @@ class ParsedRecipe {
   ParsedRecipe copyWith({
     FieldResult<String>? title,
     FieldResult<int>? portions,
+    String? yieldText,
     FieldResult<List<ParsedIngredient>>? ingredients,
     FieldResult<List<String>>? instructions,
     FieldResult<Duration>? totalTime,
@@ -154,6 +167,7 @@ class ParsedRecipe {
   }) => ParsedRecipe(
     title: title ?? this.title,
     portions: portions ?? this.portions,
+    yieldText: yieldText ?? this.yieldText,
     ingredients: ingredients ?? this.ingredients,
     instructions: instructions ?? this.instructions,
     totalTime: totalTime ?? this.totalTime,
@@ -172,6 +186,7 @@ class ParsedRecipe {
   Map<String, dynamic> toRecipeData() => {
     if (title.hasValue) 'title': title.value,
     if (portions.hasValue) 'portions': portions.value,
+    if (_knowsYield) 'yieldText': yieldText,
     if (ingredients.hasValue)
       'ingredients': ingredients.value!.map((i) => i.originalLine).toList(),
     // BUT-1228: both lists derive from the same ParsedIngredient list, so
@@ -198,6 +213,7 @@ class ParsedRecipe {
   Map<String, dynamic> toJson() => {
     'title': title.toJson(),
     'portions': portions.toJson(),
+    if (yieldText != null) 'yieldText': yieldText,
     'ingredients': ingredients.toJson(
       (list) => list.map((i) => i.toJson()).toList(),
     ),
@@ -275,6 +291,7 @@ class ParsedRecipe {
     metadata: ParseMetadata.fromJson(
       json['metadata'] as Map<String, dynamic>? ?? {},
     ),
+    yieldText: json['yieldText']?.toString(),
     imageUrl: json['imageUrl']?.toString(),
     description: json['description']?.toString(),
   );

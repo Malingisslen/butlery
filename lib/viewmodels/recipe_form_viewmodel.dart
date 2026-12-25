@@ -405,6 +405,8 @@ class RecipeFormViewModel extends BaseViewModel
         description != original.description ||
         mealType != original.mealType ||
         portions != original.portions ||
+        (portions == null &&
+            _state.yieldText.trim() != original.core.yieldText.orEmpty()) ||
         timeMinutes != original.timeMinutes ||
         rating != original.rating ||
         sourceUrl != original.sourceUrl ||

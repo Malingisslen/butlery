@@ -120,7 +120,7 @@ class RecipeSuggestionChanges {
   static bool _differs(String field, Recipe a, Recipe b) => switch (field) {
     'title' => a.title.trim() != b.title.trim(),
     'description' => a.description.trim() != b.description.trim(),
-    'portions' => a.portions != b.portions,
+    'portions' => a.portions != b.portions || a.yieldText != b.yieldText,
     'timeMinutes' => a.timeMinutes != b.timeMinutes,
     'mealType' => a.mealType != b.mealType,
     'ingredients' =>

@@ -384,6 +384,10 @@ class SharedMenu extends BaseSharedContentModel<Map<String, List<Recipe>>>
                   recipeMap,
                   'portions',
                 ),
+                yieldText: utils.SerializationUtils.safeNullableString(
+                  recipeMap,
+                  'yieldText',
+                ),
                 timeMinutes: utils.SerializationUtils.safeNullableInt(
                   recipeMap,
                   'timeMinutes',

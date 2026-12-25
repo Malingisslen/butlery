@@ -332,6 +332,50 @@ void main() {
       expect(takes.single.row['location'], PantryLocation.pantry.name);
     });
 
+    // BUT-2491: a row the settling removes would come back with no age.
+    test('only a row that is emptied carries its dates', () {
+      final added = DateTime.utc(2026, 12, 1, 8);
+      final expiry = DateTime.utc(2027, 1, 1);
+      PantryItem flour(double quantity) => PantryItem(
+        id: 'flour',
+        ingredientName: 'Mjöl',
+        quantity: quantity,
+        unit: 'dl',
+        location: PantryLocation.pantry,
+        addedAt: added,
+        expiryDate: expiry,
+      );
+      final recipes = [
+        _recipe('a', [_ing(2, 'dl', 'mjöl')]),
+      ];
+
+      final emptied = weekReviewTakes(recipes, [flour(2)]).single.row;
+      final kept = weekReviewTakes(recipes, [flour(10)]).single.row;
+
+      expect(emptied['addedAtMs'], added.millisecondsSinceEpoch);
+      expect(emptied['expiryDateMs'], expiry.millisecondsSinceEpoch);
+      expect(kept.keys, isNot(contains('addedAtMs')));
+      expect(kept.keys, isNot(contains('expiryDateMs')));
+    });
+
+    test('an emptied row with no stored date carries none', () {
+      final takes = weekReviewTakes(
+        [
+          _recipe('a', [_ing(2, 'dl', 'mjöl')]),
+        ],
+        [
+          PantryItem.fromMap(const {
+            'ingredientName': 'Mjöl',
+            'quantity': 2,
+            'unit': 'dl',
+          }, 'flour'),
+        ],
+      );
+
+      expect(takes.single.emptiesRow, isTrue);
+      expect(takes.single.row.keys, isNot(contains('addedAtMs')));
+    });
+
     test('nothing in the pantry, or no recipes, takes nothing', () {
       expect(weekReviewTakes(const [], [_item('f', 'Mjöl', 5, 'dl')]), isEmpty);
       expect(

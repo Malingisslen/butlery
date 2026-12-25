@@ -20,7 +20,7 @@ PantryItem _soon(String name, {int days = 2}) => PantryItem(
   quantity: 5,
   unit: 'st',
   location: PantryLocation.fridge,
-  addedAt: DateTime(2026, 1, 1),
+  addedAt: DateTime.now(),
   expiryDate: DateTime.now().add(Duration(days: days)),
 );
 
@@ -37,7 +37,7 @@ PantryItem _item(String name, double qty, String unit) => PantryItem(
   quantity: qty,
   unit: unit,
   location: PantryLocation.pantry,
-  addedAt: DateTime(2026, 1, 1),
+  addedAt: DateTime.now(),
 );
 
 void main() {

@@ -374,6 +374,10 @@ class SharedRecipe extends BaseSharedContentModel<Recipe>
               recipeData,
               'portions',
             ),
+            yieldText: utils.SerializationUtils.safeNullableString(
+              recipeData,
+              'yieldText',
+            ),
             timeMinutes: utils.SerializationUtils.safeNullableInt(
               recipeData,
               'timeMinutes',

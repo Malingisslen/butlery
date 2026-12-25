@@ -2,6 +2,7 @@ import 'package:butlery/models/recipe/meal_types.dart';
 import 'package:uuid/uuid.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
 
 /// Turns one spreadsheet row (header → cell) into a recipe.
 ///
@@ -72,6 +73,8 @@ class SpreadsheetRecipeMapper {
     'portions',
     'portioner',
     'serves',
+    'yield',
+    'ger',
   ];
   static const _tagKeys = ['tags', 'taggar', 'keywords', 'nyckelord'];
   static const _ratingKeys = ['rating', 'betyg', 'score'];
@@ -99,6 +102,8 @@ class SpreadsheetRecipeMapper {
       if (category != null && categoryMealType == null) category,
     ];
 
+    final recipeYield = readYield(_first(data, _servingKeys));
+
     return Recipe(
       core: RecipeCore(
         id: const Uuid().v4(),
@@ -112,7 +117,8 @@ class SpreadsheetRecipeMapper {
                 : mealTypeFor([explicitMealType])) ??
             categoryMealType ??
             'Middag',
-        portions: _firstInt(_first(data, _servingKeys)),
+        portions: recipeYield.portions,
+        yieldText: recipeYield.makes,
         timeMinutes: _firstInt(_first(data, _timeKeys)),
         // Still NAMES here; FileImportViewModel turns them into tag ids before
         // the recipe is saved.

@@ -9663,3 +9663,20 @@ stands in a frame from another site is not read into the recipe.
 **Why:** the import only takes what stands at an address it has judged; judging every request
 inside a page would mean fetching ordinary recipe sites another way. Default taken after the
 security review.
+
+## "Har du hemma?": what counts as at home, and the answer (BUT-2491, Malin 2026-12-24)
+
+- **Decided.** Malin approved the plan with the card "Ja, men utan 'Kanske hemma'": no mark on uncertain rows, and a house
+  on every unbought row instead, since people have food at home that is not in the pantry.
+- **`addedAt`** is reused as "last bought or confirmed" rather than adding a field, so no rule, export or erasure changes.
+  Rows from before keep their date; a missing one is an unknown age. Unknown fresh food is bought again.
+- **The table** is generated because the registry lookup is asynchronous and the list may cost no extra reads. A new ingredient is judged by its words and its aisle until the table is rebuilt.
+- **The need, not the row.** A partly covered row shows only the difference, so the answer raises the pantry to what the
+  row's dishes ask for; otherwise the row returns at the week's next follow.
+- **Undo** compares `addedAt` with what the write set. Without that, a later purchase by the same person would be erased,
+  since the household guard only checks who wrote last and the own pantry had no check.
+- **"Slut"** removes a row only if its `addedAt` is still the one the sheet showed, so a purchase made meanwhile stays.
+  The row is read just before the delete, not in a transaction, so that it works offline.
+- **Accepted races.** Two people on the same household row, and writes queued offline, as the household list lines of
+  2026-12-16 already accept for check-offs.
+- SUPERSEDES the take-back description in the H-39 entry; the rest of that entry stands.

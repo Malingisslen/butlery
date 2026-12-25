@@ -37,6 +37,17 @@ void main() {
     });
   });
 
+  test('what the recipe makes leaves no portions gap', () {
+    final gaps = importGapsOf(
+      RecipeFactory.build(
+        title: 'Kanelbullar',
+        ingredients: const ['5 dl mjölk'],
+        instructions: const ['Baka.'],
+      ).copyWith(portions: null, yieldText: '20 bullar'),
+    );
+    expect(gaps, isEmpty);
+  });
+
   group('portions', () {
     const reader = GapTextReader();
 

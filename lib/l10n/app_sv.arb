@@ -6782,6 +6782,14 @@
   "importErrorInvalidUrl": "Ogiltig URL",
   "importErrorCouldNotReachPage": "Länken kunde inte läsas",
   "importErrorLoginRequired": "Sidan kräver inloggning",
+  "recipeYield": "Ger {amount}",
+  "@recipeYield": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "recipePortionsUnknown": "Portioner saknas",
   "importErrorBotCheck": "Sidan stoppade appen med en robotkontroll. Klistra in texten från receptet i stället.",
   "importErrorNoRecipeFound": "Vi hittade inget recept på sidan",

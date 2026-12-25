@@ -175,6 +175,12 @@ async function pure(): Promise<void> {
   const allowed = new Set<string>(PUBLIC_COPY_KEYS);
   const extra = Object.keys(copy).filter((k) => !allowed.has(k));
   check("the copy holds only allowlisted top-level keys", extra.length === 0, JSON.stringify(extra));
+  const makes = (yieldText: unknown) =>
+    buildPublicCopy(uid, "r1", recipe(uid, { portions: null, yieldText })).yieldText;
+  check("the copy says what a recipe without portions makes", makes("20 bullar") === "20 bullar");
+  check("in at most 60 characters, and only text",
+    (makes("b".repeat(200)) as string).length === 60 && makes(20) === null);
+  check("a change of it needs work", copyInputsChanged(recipe(uid), recipe(uid, { yieldText: "1 kaka" })));
   const leaked = PERSONAL.filter((k) => keysDeep(copy).has(k));
   check("no personal field appears at any depth", leaked.length === 0, JSON.stringify(leaked));
   check(
