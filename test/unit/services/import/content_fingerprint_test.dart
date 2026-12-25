@@ -40,6 +40,21 @@ void main() {
       expect(score, 1.0);
     });
 
+    test('an amount written another way is the same ingredient', () {
+      final asDecimals = ['2,5 dl mjöl', '0,5 tsk salt', '1,5 msk olja'];
+      for (final written in [
+        ['2½ dl mjöl', '½ tsk salt', '1 ½ msk olja'],
+        ['2 1/2 dl mjöl', '1/2 tsk salt', '1 1/2 msk olja'],
+        ['2-3 dl mjöl', '½–1 tsk salt', '1 - 2 msk olja'],
+      ]) {
+        expect(
+          fingerprinter.ingredientSimilarity(asDecimals, written),
+          1.0,
+          reason: '$written',
+        );
+      }
+    });
+
     test('returns 0.0 for completely different lists', () {
       final score = fingerprinter.ingredientSimilarity(
         ['kyckling', 'ris', 'sojasas'],
