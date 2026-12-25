@@ -384,12 +384,13 @@ void main() {
       expect(result.trace.notUnderstood, contains('husmanskost'));
     });
 
-    test('billigt maps to budgetvänlig', () {
-      final result = p('3 billigt middagar');
-      final tags = result.slotRequests.first.subRequests
-          .expand((s) => s.requiredTags)
-          .toSet();
-      expect(tags, contains('budgetvänlig'));
+    test('billigt is a wish for cheap dishes, never a demand', () {
+      final sub = p(
+        '3 billigt middagar',
+      ).slotRequests.single.subRequests.single;
+      expect(sub.count, 3);
+      expect(sub.cheap, isTrue);
+      expect(sub.requiredTags, isNot(contains('budgetvänlig')));
     });
 
     test('matlåda', () {
@@ -666,14 +667,6 @@ void main() {
           .expand((s) => s.requiredTags)
           .toSet();
       expect(tags, contains('helgmat'));
-    });
-
-    test('billigt maps to budgetvänlig', () {
-      final result = p('3 billigt middagar');
-      final tags = result.slotRequests.first.subRequests
-          .expand((s) => s.requiredTags)
-          .toSet();
-      expect(tags, contains('budgetvänlig'));
     });
   });
 }

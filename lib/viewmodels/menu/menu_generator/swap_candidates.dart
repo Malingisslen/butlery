@@ -18,7 +18,12 @@ abstract final class SwapCandidates {
   }
 
   /// Scores candidates and picks the highest. Ties are broken randomly.
-  static Recipe scoreAndPickBest(List<Recipe> candidates, Recipe current) {
+  /// [bonus] is added to a candidate's score.
+  static Recipe scoreAndPickBest(
+    List<Recipe> candidates,
+    Recipe current, {
+    int Function(Recipe candidate)? bonus,
+  }) {
     final seasonTag = SeasonUtils.currentSeasonTag();
     final currentCuisine = extractCuisine(current);
     final currentCategory = menuMealKey(current.mealType);
@@ -27,7 +32,7 @@ abstract final class SwapCandidates {
     final bestCandidates = <Recipe>[];
 
     for (final candidate in candidates) {
-      var score = 0;
+      var score = bonus?.call(candidate) ?? 0;
 
       // +3 same cuisine
       if (currentCuisine != null) {

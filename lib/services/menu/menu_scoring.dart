@@ -68,6 +68,14 @@ class MenuScoringContext {
   /// again. Unlike [freshInWeek] they count toward "något nytt" too.
   final int freshInMenu;
 
+  /// recipeId → the fresh foods another dish could share (BUT-2495), as
+  /// `IngredientMatchService.freshFoodsOf` gives them.
+  final Map<String, Map<String, String>> freshFoodsById;
+
+  /// How many dishes already in the week, or in the rest of the menu when a
+  /// part of it is made again, hold each fresh food.
+  final Map<String, int> foodsInWeek;
+
   const MenuScoringContext({
     this.pantryMatchByRecipeId = const {},
     this.pooledStatsByRecipeId = const {},
@@ -76,6 +84,8 @@ class MenuScoringContext {
     this.eatenIds = const {},
     this.freshInWeek = 0,
     this.freshInMenu = 0,
+    this.freshFoodsById = const {},
+    this.foodsInWeek = const {},
   });
 
   /// A context that applies no personalisation — the identity for the weight

@@ -11387,9 +11387,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuSuggestionHealthy => 'Healthy and nutritious menu';
 
   @override
-  String get menuSuggestionBudget => 'Budget-friendly weekly menu';
-
-  @override
   String get menuSuggestionItalian => 'Italian theme menu';
 
   @override
@@ -23089,6 +23086,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuQuickSafeTitle => 'Safe cards';
 
   @override
+  String get menuQuickThriftTitle => 'Thrifty week';
+
+  @override
   String get menuQuickPantryTitle => 'Use what I have at home';
 
   @override
@@ -23096,6 +23096,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuWhyAction => 'Why?';
+
+  @override
+  String get menuWhyReasonCheap => 'Cheap';
+
+  @override
+  String menuWhySharesFood(String food, String dish) {
+    return 'Shares $food with $dish';
+  }
+
+  @override
+  String menuTallyCheap(int met, int of) {
+    String _temp0 = intl.Intl.pluralLogic(
+      met,
+      locale: localeName,
+      other: '$met of $of dishes are cheap.',
+      one: '1 of $of dishes is cheap.',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      of,
+      locale: localeName,
+      other: '$_temp0',
+      one: 'The dish is not cheap.',
+    );
+    return '$_temp1';
+  }
 
   @override
   String get menuWhyReasonSafeCard => 'Safe card';

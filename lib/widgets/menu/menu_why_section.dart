@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/services/menu/menu_pick_reasons.dart';
+import 'package:butlery/services/menu/shared_fresh_foods.dart';
 import 'package:butlery/services/menu/wish_tally.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -18,6 +19,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 String menuPickReasonLabel(BuildContext context, MenuPickReason reason) {
   final l10n = context.l10n;
   return switch (reason) {
+    MenuPickReason.cheap => l10n.menuWhyReasonCheap,
     MenuPickReason.safeCard => l10n.menuWhyReasonSafeCard,
     MenuPickReason.brandNew => l10n.menuWhyReasonBrandNew,
     MenuPickReason.notRecent => l10n.menuWhyReasonNotRecent,
@@ -28,9 +30,24 @@ String menuPickReasonLabel(BuildContext context, MenuPickReason reason) {
 }
 
 class MenuWhyToggle extends StatefulWidget {
-  const MenuWhyToggle({super.key, required this.reasons});
+  const MenuWhyToggle({super.key, required this.reasons, this.sharedFood});
 
   final List<MenuPickReason> reasons;
+
+  /// The fresh food this dish and another in the suggestion both use up.
+  final SharedFood? sharedFood;
+
+  /// What the dish has going for it, "Billig" first and then what it shares.
+  List<String> labels(BuildContext context) {
+    final isCheap = reasons.contains(MenuPickReason.cheap);
+    return [
+      if (isCheap) menuPickReasonLabel(context, MenuPickReason.cheap),
+      if (sharedFood case final shared?)
+        context.l10n.menuWhySharesFood(shared.food, shared.dishTitle),
+      for (final r in reasons)
+        if (r != MenuPickReason.cheap) menuPickReasonLabel(context, r),
+    ];
+  }
 
   @override
   State<MenuWhyToggle> createState() => _MenuWhyToggleState();
@@ -42,6 +59,7 @@ class _MenuWhyToggleState extends State<MenuWhyToggle> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final labels = widget.labels(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -80,7 +98,7 @@ class _MenuWhyToggleState extends State<MenuWhyToggle> {
           ),
         ),
         if (_open)
-          widget.reasons.isEmpty
+          labels.isEmpty
               ? Text(
                   context.l10n.menuWhyChance,
                   style: AppTextStyles.bodySmall.copyWith(
@@ -91,8 +109,8 @@ class _MenuWhyToggleState extends State<MenuWhyToggle> {
                   spacing: AppDimensions.space8,
                   runSpacing: AppDimensions.space4,
                   children: [
-                    for (final r in widget.reasons)
-                      ButleryStaticChip(label: menuPickReasonLabel(context, r)),
+                    for (final label in labels)
+                      ButleryStaticChip.wrapping(label),
                   ],
                 ),
       ],
@@ -110,15 +128,24 @@ class MenuUnmetWishNote extends StatelessWidget {
 
 /// How many of the dishes are what the wish asked for, when not all are.
 class MenuWishTallyNote extends StatelessWidget {
-  const MenuWishTallyNote({super.key, required this.tally});
+  const MenuWishTallyNote({super.key, this.safeCards, this.cheap});
 
-  final WishTally tally;
+  final WishTally? safeCards;
+  final WishTally? cheap;
 
   @override
-  Widget build(BuildContext context) => _MenuNote(
-    '${context.l10n.menuTallySafeCards(tally.met, tally.of)} '
-    '${context.l10n.menuTallySafeCardsHint}',
-  );
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    String safeText(WishTally t) =>
+        '${l10n.menuTallySafeCards(t.met, t.of)} '
+        '${l10n.menuTallySafeCardsHint}';
+    return _MenuNote(
+      [
+        if (safeCards case final t?) safeText(t),
+        if (cheap case final t?) l10n.menuTallyCheap(t.met, t.of),
+      ].join('\n'),
+    );
+  }
 }
 
 class _MenuNote extends StatelessWidget {

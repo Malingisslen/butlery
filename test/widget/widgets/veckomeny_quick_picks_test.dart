@@ -116,6 +116,26 @@ void main() {
       ]);
     });
 
+    testWidgets('Storsparvecka stands right after Säkra kort and asks for '
+        'cheap middagar', (tester) async {
+      final picks = await pump(tester);
+      double left(String label) => tester.getTopLeft(find.text(label)).dx;
+      expect(left('Säkra kort') < left('Storsparvecka'), isTrue);
+      expect(
+        left('Storsparvecka') < left('Använd det jag har hemma'),
+        isTrue,
+      );
+
+      await tester.tap(find.text('Storsparvecka'));
+      expect(picks, [
+        const MenuWishFill(
+          text: '5 billiga middagar',
+          pantryFocus: false,
+          sourceId: VeckomenyQuickPicks.thriftSourceId,
+        ),
+      ]);
+    });
+
     testWidgets('Säkra kort stands right after Snabb vecka and asks for the '
         'open middagar', (tester) async {
       final picks = await pump(tester);

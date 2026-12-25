@@ -7355,7 +7355,6 @@
   "menuSuggestionMeatFish": "Kött och fisk varierad meny",
   "menuSuggestionFamily": "Familjevänlig veckomeny",
   "menuSuggestionHealthy": "Hälsosam och näringsrik meny",
-  "menuSuggestionBudget": "Budgetvänlig veckomeny",
   "menuSuggestionItalian": "Italiensk temameny",
   "menuSuggestionAsian": "Asiatisk inspirerad veckomeny",
   "recipeAutoTitleWithIngredient": "Recept med {ingredient}",
@@ -18994,9 +18993,35 @@
   },
   "menuQuickFastTitle": "Snabb vecka",
   "menuQuickSafeTitle": "Säkra kort",
+  "menuQuickThriftTitle": "Storsparvecka",
   "menuQuickPantryTitle": "Använd det jag har hemma",
   "a11yMenuWhyToggle": "Visa varför rätten föreslogs",
   "menuWhyAction": "Varför?",
+  "menuWhyReasonCheap": "Billig",
+  "menuWhySharesFood": "Delar {food} med {dish}",
+  "@menuWhySharesFood": {
+    "description": "BUT-2542: a fresh food this dish and another in the suggestion both use, so what is bought gets used up.",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      },
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "menuTallyCheap": "{of, plural, =1{Rätten är inte billig.} other{{met, plural, =1{1 av {of} rätter är billig.} other{{met} av {of} rätter är billiga.}}}}",
+  "@menuTallyCheap": {
+    "description": "BUT-2495: how many of the suggested dishes are cheap, when the wish asked for more.",
+    "placeholders": {
+      "met": {
+        "type": "int"
+      },
+      "of": {
+        "type": "int"
+      }
+    }
+  },
   "menuWhyReasonSafeCard": "Säkert kort",
   "menuWhyReasonBrandNew": "Ny, inte lagad förut",
   "menuTallySafeCards": "{of, plural, =1{Rätten är inget säkert kort än.} other{{met} av {of} är säkra kort.}}",

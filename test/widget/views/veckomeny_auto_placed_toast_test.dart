@@ -71,7 +71,7 @@ class _HostState extends State<_Host>
       _placed,
       base: _base,
       partial: _partial,
-      tally: _tally,
+      tallies: _tallies,
     ),
     child: const Text('visa'),
   );
@@ -79,7 +79,7 @@ class _HostState extends State<_Host>
 
 int _placed = 0;
 MenuPartialOutcome? _partial;
-WishTally? _tally;
+WishTallies? _tallies;
 WeeklyMenuPlan? _base;
 
 final _before = WeeklyMenuPlan(
@@ -127,11 +127,11 @@ void main() {
     required int placed,
     WeeklyMenuPlan? base,
     MenuPartialOutcome? partial,
-    WishTally? tally,
+    WishTallies? tallies,
   }) async {
     _placed = placed;
     _partial = partial;
-    _tally = tally;
+    _tallies = tallies;
     _base = base;
     await tester.pumpWidget(
       createLocalizedTestApp(
@@ -160,11 +160,44 @@ void main() {
     await announce(
       tester,
       placed: 5,
-      tally: const WishTally(met: 3, of: 5),
+      tallies: (safe: const WishTally(met: 3, of: 5), cheap: null),
     );
 
     expect(
       text('5 recept placerade i kalendern. 3 av 5 är säkra kort.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a wish for cheap dishes that fell short is said after it', (
+    tester,
+  ) async {
+    await announce(
+      tester,
+      placed: 5,
+      tallies: (safe: null, cheap: const WishTally(met: 3, of: 5)),
+    );
+    expect(
+      text('5 recept placerade i kalendern. 3 av 5 rätter är billiga.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('safe cards and cheap dishes that both fell short share the one '
+      'receipt', (tester) async {
+    await announce(
+      tester,
+      placed: 5,
+      tallies: (
+        safe: const WishTally(met: 4, of: 5),
+        cheap: const WishTally(met: 1, of: 5),
+      ),
+    );
+    expect(
+      text(
+        '5 recept placerade i kalendern. 4 av 5 är säkra kort. '
+        '1 av 5 rätter är billig.',
+      ),
       findsOneWidget,
     );
   });

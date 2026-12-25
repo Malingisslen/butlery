@@ -56,10 +56,12 @@ Future<void> showEmptyCellFlow(
   // what the week was to be without.
   var wish = WeekWish.none;
   var lexicon = CodeLexiconProvider.lexicon;
+  var preference = DayPreference.none;
   Future<List<Recipe>> loadPool() async {
     wish = await weekWishOf(plan);
     lexicon = await _wishLexicon();
     final pool = await (readPool ?? DaySuggestionSheet.readPool)();
+    preference = await dayPreferenceOf(plan, wish, pool: pool);
     return [
       for (final r in pool)
         if (wish.keepsOut(r)) r,
@@ -74,6 +76,7 @@ Future<void> showEmptyCellFlow(
         slot: slot,
         now: clock.now(),
         count: count,
+        preference: preference,
       );
   // Among the dishes the person's own words allow, the ones that also follow
   // the week's diet and time come first.
