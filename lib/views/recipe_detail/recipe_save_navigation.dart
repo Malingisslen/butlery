@@ -34,6 +34,8 @@ class RecipeSaveNavigation {
       Navigator.of(context).pushReplacementNamed(
         Routes.recipeDetail,
         arguments: savedRecipe,
+        // An opener still waiting behind the form learns that it was saved.
+        result: savedRecipe,
       );
     } else {
       Navigator.of(context).pop(savedRecipe);

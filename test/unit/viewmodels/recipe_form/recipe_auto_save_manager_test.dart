@@ -1049,6 +1049,22 @@ void main() {
       },
     );
 
+    test(
+      'drops an auto-save still waiting, which would write it back',
+      () async {
+        final manager = RecipeFormAutoSaveManager();
+        addTearDown(manager.dispose);
+        final form = _formWith(title: 'a', ingredients: const ['x']);
+        await manager.saveNow(form);
+        manager.scheduleAutoSave(form);
+        expect(manager.hasPendingAutoSaveTimer, isTrue);
+
+        await manager.clearCurrentDraft();
+
+        expect(manager.hasPendingAutoSaveTimer, isFalse);
+      },
+    );
+
     /// BUT-1138 race-pin: `clearCurrentDraft(); saveNow(...)` chained
     /// back-to-back. Before the fix, the synchronous-null + unawaited
     /// delete let `saveNow`'s metadata write race the just-issued

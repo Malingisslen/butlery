@@ -21733,7 +21733,7 @@
   "@youtubeVideoMissingTitle": {"description": "Error when YouTube has no such video, or it is private"},
   "youtubeVideoMissingBody": "Den kan vara borttagen eller privat.",
   "@youtubeVideoMissingBody": {"description": "Under youtubeVideoMissingTitle"},
-  "youtubeUnavailableTitle": "YouTube svarar inte",
+  "youtubeUnavailableTitle": "Videon gick inte att hämta",
   "@youtubeUnavailableTitle": {"description": "Error when the text under a video cannot be fetched right now"},
   "youtubeUnavailableBody": "Försök igen om en stund, eller dela en skärmbild av receptet.",
   "@youtubeUnavailableBody": {"description": "Under youtubeUnavailableTitle"},

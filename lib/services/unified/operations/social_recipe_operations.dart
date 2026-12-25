@@ -216,27 +216,19 @@ class SocialRecipeOperations {
 
   Future<List<Recipe>> getSharedWithMe({
     int limit = 50,
-    List<String>? categoryFilter,
-    String? searchQuery,
   }) async {
     return await _discoveryService.getSharedWithMe(
       limit: limit,
-      categoryFilter: categoryFilter,
-      searchQuery: searchQuery,
     );
   }
 
   Future<List<Recipe>> getSharedByMe({
     int limit = 50,
     bool includeEmpty = false,
-    List<String>? categoryFilter,
-    String? searchQuery,
   }) async {
     return await _discoveryService.getSharedByMe(
       limit: limit,
       includeEmpty: includeEmpty,
-      categoryFilter: categoryFilter,
-      searchQuery: searchQuery,
     );
   }
 

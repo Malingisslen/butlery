@@ -21721,7 +21721,7 @@
   "@youtubeVideoMissingTitle": {"description": "Error when YouTube has no such video, or it is private"},
   "youtubeVideoMissingBody": "It may have been removed or be private.",
   "@youtubeVideoMissingBody": {"description": "Under youtubeVideoMissingTitle"},
-  "youtubeUnavailableTitle": "YouTube isn't responding",
+  "youtubeUnavailableTitle": "The video couldn't be fetched",
   "@youtubeUnavailableTitle": {"description": "Error when the text under a video cannot be fetched right now"},
   "youtubeUnavailableBody": "Try again in a while, or share a screenshot of the recipe.",
   "@youtubeUnavailableBody": {"description": "Under youtubeUnavailableTitle"},

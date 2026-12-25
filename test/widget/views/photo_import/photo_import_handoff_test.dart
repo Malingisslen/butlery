@@ -27,6 +27,7 @@ import 'package:butlery/viewmodels/photo_import/photo_import_draft.dart';
 import 'package:butlery/viewmodels/photo_import/photo_import_ai_offer_mixin.dart';
 import 'package:butlery/viewmodels/photo_import_viewmodel.dart';
 import 'package:butlery/viewmodels/text_import_viewmodel.dart';
+import 'package:butlery/views/recipe_form/recipe_form_mode.dart';
 import 'package:butlery/views/smart_import_view.dart';
 import 'package:butlery/views/photo_import_view.dart';
 
@@ -98,6 +99,10 @@ class _ReadFakeViewModel extends ChangeNotifier
   bool get hasHeirloomContent => false;
 
   int galleryOpened = 0;
+  int photosCleared = 0;
+
+  @override
+  void clearPhoto() => photosCleared++;
 
   @override
   Future<void> pickImageFromGallery() async => galleryOpened++;
@@ -314,6 +319,22 @@ void main() {
     );
   });
 
+  for (final (how, result, cleared) in [
+    ('throwing the import away', RecipeFormExit.discarded, 1),
+    ('saving the recipe', _recipe('saved'), 1),
+    ('going back', null, 0),
+  ]) {
+    testWidgets('$how clears the photo $cleared times', (tester) async {
+      final viewModel = await pressProceed(tester, [_recipe('r1')]);
+      expect(viewModel.photosCleared, 0);
+
+      Navigator.of(tester.element(find.text('next'))).pop<Object?>(result);
+      await tester.pumpAndSettle();
+
+      expect(viewModel.photosCleared, cleared);
+    });
+  }
+
   testWidgets('the names the reading found go to the form with the recipe', (
     tester,
   ) async {
@@ -369,7 +390,9 @@ void main() {
 
     testWidgets('replaced gets the scan on the stored recipe', (tester) async {
       final sv = await AppLocalizations.delegate.load(const Locale('sv'));
-      await pressProceed(tester, [_recipe('r1')], heirloom: true);
+      final viewModel = await pressProceed(tester, [
+        _recipe('r1'),
+      ], heirloom: true);
 
       await tester.tap(find.text(sv.duplicateMergeReplaceWithNew));
       await tester.pumpAndSettle();
@@ -380,13 +403,14 @@ void main() {
       expect(written.id, 'stored');
       expect(written.description, 'med skannen');
       expect(pushed.single.name, Routes.recipeDetail);
+      expect(viewModel.photosCleared, 1);
     });
 
     testWidgets('is not written when the scan cannot be stored', (
       tester,
     ) async {
       final sv = await AppLocalizations.delegate.load(const Locale('sv'));
-      await pressProceed(
+      final viewModel = await pressProceed(
         tester,
         [_recipe('r1')],
         heirloom: true,
@@ -399,6 +423,24 @@ void main() {
       verifyNever(() => service.updateRecipe(any()));
       expect(find.textContaining(sv.recipeSaveFailed), findsOneWidget);
       expect(pushed, isEmpty);
+      expect(viewModel.photosCleared, 0);
+    });
+
+    testWidgets('keeps the photo until the stored recipe is written', (
+      tester,
+    ) async {
+      final sv = await AppLocalizations.delegate.load(const Locale('sv'));
+      when(() => service.updateRecipe(any())).thenAnswer((_) async => false);
+      final viewModel = await pressProceed(tester, [_recipe('r1')]);
+
+      await tester.tap(find.text(sv.duplicateMergeBestFields));
+      await tester.pumpAndSettle();
+      expect(viewModel.photosCleared, 0);
+
+      when(() => service.updateRecipe(any())).thenAnswer((_) async => true);
+      await tester.tap(find.text(sv.commonRetry));
+      await tester.pumpAndSettle();
+      expect(viewModel.photosCleared, 1);
     });
 
     testWidgets('saved as new opens the form with the scan bound to it', (
