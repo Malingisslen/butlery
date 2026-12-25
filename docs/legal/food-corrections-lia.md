@@ -6,8 +6,8 @@
   and the app sends what someone corrects about a single food. BUT-2483, N-61, N-62, N-64.
 - **Controller:** Butlery (Malin Gisslén, sole founder).
 - **Drafted:** 2026-12-25, by engineering. A starting point for review, not legal advice.
-- **Status: awaiting Malin.** She approved the policy text in both languages on 2026-12-25 (decision
-  card "Ja, publicera texten"). This assessment has not been put to her.
+- **Status: approved by Malin 2026-12-25** (decision card "Ja, godkänn och slå på"). She approved the
+  policy text in both languages the same day (decision card "Ja, publicera texten").
 
 ## 1. The data
 
@@ -65,7 +65,7 @@ distance described above. **Proposed conclusion:** a full DPIA is not required.
 
 ## 7. Sign-off
 
-- **Reviewed and agreed:** not yet.
+- **Reviewed and agreed:** Malin, 2026-12-25.
 
 ## 8. Linked
 
