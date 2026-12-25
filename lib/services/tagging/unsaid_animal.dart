@@ -4,6 +4,8 @@ import 'package:butlery/models/tagging/ingredient_data.dart';
 /// and the registry has "bog" as a name of lamb. Its allergens stand, but no
 /// verdict may say the row is free of another animal (BUT-2683).
 ///
+/// "Vilt" is one of them: it may be wild boar (BUT-2695).
+///
 /// "Köttfärs" is not one of them: it is read as beef by decision (BUT-2608).
 abstract final class UnsaidAnimal {
   /// Laid on the match in place of the animal the row does not say.
@@ -33,7 +35,7 @@ abstract final class UnsaidAnimal {
   static final _animal = RegExp(
     '^(?:ren|får|get|ox|anka|gås|kid|ripa|elk|deer|boar|hen|moose|goose|duck|'
     'veal|suovas|.*hare|.*(?:lamm|killing|kalv|biff|fläsk|gris|skink|'
-    'vildsvin|älg|hjort|rådjur|vilt|häst|kanin|kyckling|höns|kalkon|struts|'
+    'vildsvin|älg|hjort|rådjur|häst|kanin|kyckling|höns|kalkon|struts|'
     'vaktel|tjäder|vildfåg|rapphön|pärlhön|mjölmask|chicken|beef|pork|lamb|'
     r'turkey|reindeer|venison|rabbit).*|(?:renskav|renkött|ren(?:stek|färs|'
     r'fil[eé]|korv|hjärta|tunga|blod)|ank|gås|får|get|ox|'

@@ -127,6 +127,9 @@ abstract final class UnknownMake {
   };
   static const _meatballs = {..._flourMilkSoy, 'egg'};
 
+  /// What binds bread baked without gluten.
+  static const _glutenFreeBread = {'egg', 'dairy', 'contains-lactose', 'soy'};
+
   /// By registry id, what the usual recipe or many makers have in a food whose
   /// row does not say so.
   static const someMakersAdd = {
@@ -172,6 +175,16 @@ abstract final class UnknownMake {
     'margarine': _flourMilkSoy,
     'light-margarine': _flourMilkSoy,
     'shortening': {'dairy', 'contains-lactose', 'soy'},
+    // Many corn tortillas have wheat flour in them. One that says it is free
+    // of gluten is a row of its own.
+    'corn-tortilla': {'contains-gluten'},
+    'tortillabrod-majs': {'contains-gluten'},
+    'gluten-free-bread': _glutenFreeBread,
+    'gf-crackers': _glutenFreeBread,
+    'gf-panko': _glutenFreeBread,
+    // Fresh sheets are made with egg.
+    'gf-lasagna-sheets': {'egg'},
+    'lasagneplatta': {'egg'},
     'croutons': {'dairy', 'contains-lactose', 'soy', 'sesame'},
     'cake-base-sponge': {'dairy', 'contains-lactose', 'soy'},
     'pizza-dough-ready': {'dairy', 'contains-lactose', 'soy'},

@@ -47728,8 +47728,7 @@
     "english": "wild boar",
     "group": "protein/meat/game",
     "aliasesSv": [
-      "vildsvinskött",
-      "vilt"
+      "vildsvinskött"
     ],
     "aliasesEn": [
       "wild boar",
@@ -47744,7 +47743,8 @@
       "animal-product",
       "game",
       "meat",
-      "needs-cooking"
+      "needs-cooking",
+      "pork"
     ]
   },
   {
@@ -47763,7 +47763,8 @@
       "animal-product",
       "game",
       "meat",
-      "needs-cooking"
+      "needs-cooking",
+      "pork"
     ]
   },
   {
@@ -47789,7 +47790,8 @@
       "animal-product",
       "game",
       "meat",
-      "needs-cooking"
+      "needs-cooking",
+      "pork"
     ]
   },
   {
@@ -47809,7 +47811,8 @@
       "animal-product",
       "game",
       "meat",
-      "needs-cooking"
+      "needs-cooking",
+      "pork"
     ]
   },
   {
@@ -47833,7 +47836,8 @@
       "animal-product",
       "game",
       "meat",
-      "needs-cooking"
+      "needs-cooking",
+      "pork"
     ]
   },
   {
