@@ -1,9 +1,43 @@
 import 'dart:math';
 
+import 'package:butlery/models/menu/thrift_wish.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/services/menu/menu_draw.dart';
 import 'package:butlery/services/menu/protein_category.dart';
+import 'package:butlery/services/menu/shared_fresh_foods.dart';
+
+/// Which dishes a place in the week would rather have: cheap ones when the
+/// week was asked to be cheap, and ones that use the rest of a fresh food the
+/// week already holds (BUT-2495).
+class DayPreference {
+  const DayPreference({
+    this.cheap = false,
+    this.freshFoodsById = const {},
+    this.foodsInWeek = const {},
+  });
+
+  /// From the [others] of the week, the dish being replaced left out.
+  DayPreference.beside(
+    Iterable<Recipe> others, {
+    required ThriftWish thrift,
+    this.freshFoodsById = const {},
+  }) : cheap = thrift.wantsAnother(others.where(MenuDraw.isCheap).length),
+       foodsInWeek = SharedFreshFoods.count(others, freshFoodsById);
+
+  static const none = DayPreference();
+
+  final bool cheap;
+  final Map<String, Map<String, String>> freshFoodsById;
+  final Map<String, int> foodsInWeek;
+
+  // Beside the up to 3 points for how long ago a dish was cooked.
+  double _shareScore(Recipe r) =>
+      SharedFreshFoods.makesAPair(freshFoodsById[r.id], foodsInWeek)
+      ? (cheap ? 3 : 0.3)
+      : 0;
+}
 
 /// Picks the dishes offered for an empty menu day (BUT-2497).
 ///
@@ -18,7 +52,8 @@ abstract final class DaySuggestionPicker {
   /// A dish scores higher the longer ago it was cooked (never cooked in the middle),
   /// lower when a neighbouring day's [slot] already has the same protein
   /// category, and a random nudge keeps "show others" from repeating itself.
-  /// Dishes in [shown] are skipped until nothing else is left.
+  /// Dishes in [shown] are skipped until nothing else is left. A [preference]
+  /// for cheap dishes goes before all of that.
   static List<Recipe> pick({
     required List<Recipe> pool,
     required WeeklyMenuPlan? plan,
@@ -29,6 +64,7 @@ abstract final class DaySuggestionPicker {
     Set<String> shown = const {},
     int count = defaultCount,
     Random? random,
+    DayPreference preference = DayPreference.none,
   }) {
     final wanted = count - locked.length;
     if (wanted <= 0) return const [];
@@ -46,18 +82,24 @@ abstract final class DaySuggestionPicker {
     final candidates = fresh.length >= wanted ? fresh : eligible;
 
     final neighbourProteins = _neighbourProteins(plan, day, slot, pool);
-    final scored = [
-      for (final r in candidates)
-        (
-          recipe: r,
-          score:
-              _recencyScore(r, now) +
-              (neighbourProteins.contains(ProteinCategory.categoryOf(r))
-                  ? -2.0
-                  : 0.0) +
-              rng.nextDouble() * 1.5,
-        ),
-    ]..sort((a, b) => b.score.compareTo(a.score));
+    final scored =
+        [
+          for (final r in candidates)
+            (
+              recipe: r,
+              first: preference.cheap && MenuDraw.isCheap(r) ? 1 : 0,
+              score:
+                  _recencyScore(r, now) +
+                  (neighbourProteins.contains(ProteinCategory.categoryOf(r))
+                      ? -2.0
+                      : 0.0) +
+                  preference._shareScore(r) +
+                  rng.nextDouble() * 1.5,
+            ),
+        ]..sort((a, b) {
+          final byPrice = b.first.compareTo(a.first);
+          return byPrice != 0 ? byPrice : b.score.compareTo(a.score);
+        });
     return [for (final s in scored.take(wanted)) s.recipe];
   }
 

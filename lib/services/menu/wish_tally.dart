@@ -1,6 +1,10 @@
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/dish_familiarity.dart';
+import 'package:butlery/services/menu/menu_draw.dart';
 import 'package:butlery/services/menu/menu_pick_reasons.dart';
+
+/// What a wish asked for and the suggestion fell short of, each its own count.
+typedef WishTallies = ({WishTally? safe, WishTally? cheap});
 
 /// How far a suggestion came toward what the wish asked of its dishes:
 /// [met] of [of]. Only made when the wish fell short.
@@ -36,6 +40,17 @@ class WishTally {
     final asked = wish.safeCount ?? total - invited;
     final of = asked < total ? asked : total;
     return safe >= of ? null : WishTally(met: safe, of: of);
+  }
+
+  /// The cheap dishes among [dishes], counted as [safeCards] counts. Null
+  /// when the wish did not ask for them or got them all.
+  static WishTally? cheap(Iterable<Recipe> dishes, MenuPickSignals? signals) {
+    final wish = signals?.thrift;
+    if (wish == null || wish.isNone) return null;
+    final total = dishes.length;
+    final of = wish.wholeWeek || wish.dishes > total ? total : wish.dishes;
+    final met = dishes.where(MenuDraw.isCheap).length;
+    return met >= of ? null : WishTally(met: met, of: of);
   }
 
   @override

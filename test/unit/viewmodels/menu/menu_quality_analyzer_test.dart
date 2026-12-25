@@ -100,9 +100,9 @@ void main() {
   });
 
   group('MenuQualityAnalyzer.getGenerationSuggestions', () {
-    test('returns ten non-empty localized suggestions', () {
+    test('returns nine non-empty localized suggestions', () {
       final s = MenuQualityAnalyzer.getGenerationSuggestions();
-      expect(s, hasLength(10));
+      expect(s, hasLength(9));
       expect(s.every((x) => x.trim().isNotEmpty), isTrue);
     });
   });

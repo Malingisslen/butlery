@@ -15,6 +15,7 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
+import 'package:butlery/services/menu/parser/week_edit_reader.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
@@ -240,6 +241,27 @@ void main() {
       expect((preview as SwapPreview).candidates.map((c) => c.recipe.id), [
         'nutfree',
       ]);
+    });
+
+    test('"något billigare" offers cheap dishes only, and says so when none '
+        'is left', () {
+      final read =
+          WeekEditReader.read(
+                'byt tisdagen mot något billigare',
+                CodeLexiconProvider.lexicon,
+              )!
+              as SwapRequest;
+      final dear = _recipe('dear');
+      final cheap = _recipe('cheap', tags: {'budgetvänlig'});
+      final scope = MealAllergenScope(household: _milk);
+
+      expect(
+        (build(read, [dear, cheap], scope: scope) as SwapPreview).candidates
+            .map((c) => c.recipe.id),
+        ['cheap'],
+      );
+      final none = build(read, [dear], scope: scope) as NoMatchPreview;
+      expect(none.dishText, 'något billigare');
     });
 
     test('an unread word is looked up at the start of the words of the '

@@ -7,7 +7,9 @@ import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/dish_familiarity.dart';
 import 'package:butlery/services/menu/menu_scoring.dart';
+import 'package:butlery/services/menu/parser/thrift_reader.dart';
 import 'package:butlery/services/menu/protein_category.dart';
+import 'package:butlery/services/menu/shared_fresh_foods.dart';
 import 'package:butlery/services/tagging/config/cuisine_config.dart';
 
 /// The random draw behind one week suggestion (BUT-2537).
@@ -30,7 +32,8 @@ class MenuDraw {
        _recentlyUsedIds = recentlyUsedIds,
        _context = context,
        _wish = wish,
-       _seasonTag = SeasonUtils.currentSeasonTag();
+       _seasonTag = SeasonUtils.currentSeasonTag(),
+       _foodCounts = {...context.foodsInWeek};
 
   final Random _random;
   final Set<String> _recentlyUsedIds;
@@ -39,6 +42,14 @@ class MenuDraw {
   final String _seasonTag;
 
   int _freshDrawn = 0;
+
+  /// How many dishes of the week hold each fresh food, the drawn ones
+  /// counted.
+  final Map<String, int> _foodCounts;
+
+  /// Whether any dish of this suggestion was to be cheap, so the swaps for
+  /// variety never trade a cheap dish for a dearer one.
+  bool _cheapAsked = false;
 
   static const int _asked = -10;
   static const int _first = 0;
@@ -50,6 +61,26 @@ class MenuDraw {
   static const int _notPreferred = 100;
 
   static const int _recentlyCookedDays = 30;
+
+  static bool isCheap(Recipe r) =>
+      r.tagResult?.tags.contains(cheapTag) ?? false;
+
+  /// Where a dish of [tier] goes when cheap ones are wanted: a cheap dish
+  /// from last week before an ordinary one, and among dishes as far down as
+  /// each other the cheap one first. Safe cards go before cheap ones when the
+  /// wish asks for both.
+  int _cheapTier(int tier, Recipe r) {
+    final recent = _wish.safeOnly ? _overDefaultCap : _recent;
+    if (isCheap(r)) return tier == recent ? _first + 1 : tier;
+    return switch (tier) {
+      _asked => _asked + 5,
+      _first => _first + 5,
+      _overDefaultCap => _overDefaultCap + 2,
+      _recent => _wish.safeOnly ? _recent + 2 : _recent,
+      _overAskedCap => _overAskedCap + 1,
+      _ => tier,
+    };
+  }
 
   DishFamiliarity _kindOf(Recipe r) =>
       DishFamiliarities.of(r, eatenIds: _context.eatenIds);
@@ -66,8 +97,11 @@ class MenuDraw {
     return true;
   }
 
-  int _tierOf(Recipe r, {required int freshDrawn}) =>
-      _noveltyTier(r, freshDrawn) + (_isPreferred(r) ? 0 : _notPreferred);
+  int _tierOf(Recipe r, {required int freshDrawn, required bool cheap}) {
+    final tier = _noveltyTier(r, freshDrawn);
+    return (cheap ? _cheapTier(tier, r) : tier) +
+        (_isPreferred(r) ? 0 : _notPreferred);
+  }
 
   int _noveltyTier(Recipe r, int freshDrawn) {
     final kind = _kindOf(r);
@@ -94,12 +128,18 @@ class MenuDraw {
   }
 
   /// The dishes of [pool] in the best tier it holds.
-  List<Recipe> firstChoices(List<Recipe> pool) =>
-      _bestTier(pool, freshDrawn: _freshDrawn);
+  List<Recipe> firstChoices(List<Recipe> pool, {bool cheap = false}) =>
+      _bestTier(pool, freshDrawn: _freshDrawn, cheap: cheap);
 
-  List<Recipe> _bestTier(List<Recipe> pool, {required int freshDrawn}) {
+  List<Recipe> _bestTier(
+    List<Recipe> pool, {
+    required int freshDrawn,
+    required bool cheap,
+  }) {
     if (pool.isEmpty) return const [];
-    final tiers = [for (final r in pool) _tierOf(r, freshDrawn: freshDrawn)];
+    final tiers = [
+      for (final r in pool) _tierOf(r, freshDrawn: freshDrawn, cheap: cheap),
+    ];
     final best = tiers.reduce(min);
     return [
       for (final (i, r) in pool.indexed)
@@ -108,21 +148,31 @@ class MenuDraw {
   }
 
   /// Draws up to [count] dishes from [pool], tier by tier and by weight
-  /// within a tier.
-  List<Recipe> select(List<Recipe> pool, int count) {
+  /// within a tier. With [cheap] the cheap ones go first, and dishes that
+  /// share fresh food are preferred more strongly.
+  List<Recipe> select(List<Recipe> pool, int count, {bool cheap = false}) {
+    if (cheap) _cheapAsked = true;
     final available = [...pool];
     final selected = <Recipe>[];
     while (selected.length < count && available.isNotEmpty) {
-      final chosen = _weightedPick(firstChoices(available));
+      final chosen = _weightedPick(
+        firstChoices(available, cheap: cheap),
+        cheap: cheap,
+      );
       available.remove(chosen);
       selected.add(chosen);
-      if (_isFresh(chosen)) _freshDrawn++;
+      _count(chosen, 1);
     }
     return selected;
   }
 
-  Recipe _weightedPick(List<Recipe> candidates) {
-    final weights = [for (final r in candidates) _weight(r)];
+  void _count(Recipe r, int by) {
+    if (_isFresh(r)) _freshDrawn += by;
+    SharedFreshFoods.add(_foodCounts, _context.freshFoodsById[r.id], by);
+  }
+
+  Recipe _weightedPick(List<Recipe> candidates, {required bool cheap}) {
+    final weights = [for (final r in candidates) _weight(r, cheap: cheap)];
     var pick = _random.nextDouble() * weights.fold(0.0, (sum, w) => sum + w);
     for (final (i, weight) in weights.indexed) {
       pick -= weight;
@@ -131,12 +181,21 @@ class MenuDraw {
     return candidates.first;
   }
 
-  double _weight(Recipe r) => weightOf(
-    r,
-    seasonTag: _seasonTag,
-    recentlyUsedIds: _recentlyUsedIds,
-    context: _context,
-  );
+  double _weight(Recipe r, {required bool cheap}) =>
+      weightOf(
+        r,
+        seasonTag: _seasonTag,
+        recentlyUsedIds: _recentlyUsedIds,
+        context: _context,
+      ) *
+      shareFactor(r, cheap: cheap);
+
+  /// What a dish gains by using the rest of a fresh food another dish of the
+  /// week holds.
+  double shareFactor(Recipe r, {required bool cheap}) =>
+      SharedFreshFoods.makesAPair(_context.freshFoodsById[r.id], _foodCounts)
+      ? (cheap ? SharedFreshFoods.strongNudge : SharedFreshFoods.nudge)
+      : 1;
 
   /// Modest rating boost ceiling: a 5★ recipe gets at most this multiplier,
   /// an unrated one 1.0. Smaller than the season boost (1.5) on purpose, so
@@ -240,8 +299,8 @@ class MenuDraw {
 
         resultIds.remove(outgoing.id);
         resultIds.add(replacement.id);
-        if (_isFresh(outgoing)) _freshDrawn--;
-        if (_isFresh(replacement)) _freshDrawn++;
+        _count(outgoing, -1);
+        _count(replacement, 1);
         result[i] = replacement;
         changed = true;
         break; // Restart the scan with updated counts.
@@ -271,6 +330,7 @@ class MenuDraw {
   /// limit on brand new dishes and as close to the wish as it was.
   bool _keepsNovelty(Recipe outgoing, Recipe candidate) {
     if (_isPreferred(outgoing) && !_isPreferred(candidate)) return false;
+    if (_cheapAsked && isCheap(outgoing) && !isCheap(candidate)) return false;
     final before = _noveltyTier(outgoing, _freshDrawn - _freshOf(outgoing));
     final after = _noveltyTier(candidate, _freshDrawn - _freshOf(outgoing));
     // A dish from last week may still break up a cluster of three; a dish
@@ -299,19 +359,27 @@ class MenuDraw {
       return false;
     }
 
-    final candidates = _bestTier([
-      for (final r in pool)
-        if (!clusters(r)) r,
-    ], freshDrawn: _freshDrawn - _freshOf(outgoing));
+    final candidates = _bestTier(
+      [
+        for (final r in pool)
+          if (!clusters(r)) r,
+      ],
+      freshDrawn: _freshDrawn - _freshOf(outgoing),
+      cheap: _cheapAsked,
+    );
+    // Its foods leave with it, so they are no reason to pick the next dish.
+    final outgoingFoods = _context.freshFoodsById[outgoing.id];
+    SharedFreshFoods.add(_foodCounts, outgoingFoods, -1);
     Recipe? best;
     var bestWeight = -1.0;
     for (final recipe in candidates) {
-      final weight = _weight(recipe);
+      final weight = _weight(recipe, cheap: _cheapAsked);
       if (weight > bestWeight) {
         bestWeight = weight;
         best = recipe;
       }
     }
+    SharedFreshFoods.add(_foodCounts, outgoingFoods);
     return best;
   }
 }

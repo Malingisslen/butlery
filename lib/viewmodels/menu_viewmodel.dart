@@ -21,6 +21,7 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/menu/dish_shortfall.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/services/menu/shared_fresh_foods.dart';
 import 'package:butlery/services/menu/wish_tally.dart';
 import 'package:butlery/services/menu/menu_pick_reasons.dart';
 import 'package:butlery/services/menu/week_wish.dart';
@@ -413,6 +414,28 @@ class MenuViewModel extends BaseViewModel {
           _generator.lastPickSignals,
         )
       : null;
+
+  /// The same for the cheap dishes the wish asked for (BUT-2495).
+  WishTally? get cheapTally => hasMenu && !isLiveMenu
+      ? WishTally.cheap(
+          menu.values.expand((dishes) => dishes),
+          _generator.lastPickSignals,
+        )
+      : null;
+
+  WishTallies get wishTallies => (safe: wishTally, cheap: cheapTally);
+
+  /// The fresh food [recipe] shares with another dish of the menu as it is
+  /// now, so the reason goes when that dish is swapped out.
+  SharedFood? sharedFoodOf(Recipe recipe) {
+    final signals = _generator.lastPickSignals;
+    if (signals == null || isLiveMenu) return null;
+    return SharedFreshFoods.sharedBy(
+      recipe,
+      menu.values.expand((dishes) => dishes),
+      signals.context.freshFoodsById,
+    );
+  }
 
   /// Whether the menu on screen came from a generation this session, so a
   /// dish can be explained.

@@ -236,6 +236,9 @@ WishResult scoreWish(WishCase w, Lexicon lexicon) {
     notes.add('unread: ${trace.notUnderstood}');
   }
   if (!same(diet, w.diet)) notes.add('diet $diet, wanted ${w.diet}');
+  if (r.cheapWeek != w.cheap) {
+    notes.add('cheap week ${r.cheapWeek}, wanted ${w.cheap}');
+  }
   if (!same(tags, w.tags)) notes.add('tags $tags, wanted ${w.tags}');
   if (!same(cuis, w.cuis)) notes.add('cuisines $cuis, wanted ${w.cuis}');
   if (!same(ex, w.ex)) notes.add('excluded $ex, wanted ${w.ex}');

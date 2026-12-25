@@ -13,10 +13,10 @@ import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/count_reader.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
+import 'package:butlery/services/menu/parser/phrase_taking.dart';
 
-// Dart's \b is ASCII-only, so Swedish words are bounded by lookarounds.
-const _l = r'(?<![a-zåäö0-9])';
-const _r = r'(?![a-zåäö0-9])';
+const _l = wordStart;
+const _r = wordEnd;
 
 const _dish = r'(?:rätter|rätt|recept|maträtter|maträtt)';
 const _meal = r'(?:middagar|middag|luncher|lunch|frukostar|frukost)';
@@ -160,29 +160,7 @@ final _phrases = [
   ),
 ];
 
-final _segmentBreak = RegExp('[,;]|${_l}men$_r');
-final _joiner = RegExp('$_l(?:och|o|å|samt|plus|men|med)\\s+\$');
-final _lead = RegExp(
-  '$_l(?:(?:och|o|å|samt|plus|med|gärna|helst|mest|bara|endast|varav|några|lite)'
-  '\\s+)+\$',
-);
-final _andNext = RegExp('^\\s*(?:och|o|å|samt|men)\\s+');
-final _wordRe = RegExp(r'[a-zåäö0-9]+');
 final _minutes = RegExp(r'\d+\s*min(?:uter)?');
-
-/// "Inget nytt och nötfritt", "inget nytt utan nötter": what follows is a
-/// refusal of its own, which the no before it does not turn around.
-final _ownRefusal = RegExp(
-  '^\\s*(?:(?:och|samt|plus|med|gärna|helst|eller)\\s+)*'
-  '(?:utan$_r|[a-zåäö]+-?(?:fri|fritt|fria)$_r)',
-);
-
-const _nos = {
-  'inte', 'ej', 'icke', 'aldrig', 'ingen', 'inget', 'inga', 'utan', 'nej', //
-  'varken', 'slipp', 'slippa', 'slipper', 'skippa', 'undvik', 'undviker',
-  'undvika', 'hoppa', 'utom', 'förutom', 'exklusive', 'minus', 'eller', 'än',
-  'hatar', 'ogillar', 'trött', 'trötta', 'less', 'tål', 'bort',
-};
 
 /// [text] without the phrases read, and what they ask for.
 ({String text, NoveltyWish wish}) readNovelty(
@@ -194,9 +172,7 @@ const _nos = {
   final words = numbers.keys.map(RegExp.escape).toList()
     ..sort((a, b) => b.length.compareTo(a.length));
   final number = ['\\d+', ...words].join('|');
-  bool isNo(String word) =>
-      _nos.contains(word) ||
-      lexicon.of(LexiconCategory.negationWords).containsKey(word);
+  final isNo = refusalWordsOf(lexicon);
 
   var working = text;
   var minFresh = 0;
@@ -215,7 +191,7 @@ const _nos = {
     while (from < working.length) {
       final m = re.allMatches(working, from).firstOrNull;
       if (m == null) break;
-      if (m.end == m.start || !_mayTake(working, m, phrase.saysNo, isNo)) {
+      if (m.end == m.start || !mayTakePhrase(working, m, phrase.saysNo, isNo)) {
         from = m.start + 1;
         continue;
       }
@@ -256,7 +232,7 @@ const _nos = {
       understood.add(
         TraceEntry(label: m.group(0)!.trim(), category: TraceCategory.novelty),
       );
-      working = _without(working, m, stands);
+      working = withoutPhrase(working, m, stands);
       from = 0;
     }
   }
@@ -288,55 +264,6 @@ const _nos = {
 /// counts its dishes elsewhere. No wish holds it: normalizing never writes it.
 const _countMark = '\u0001';
 
-bool _mayTake(
-  String text,
-  RegExpMatch m,
-  bool saysNo,
-  bool Function(String) isNo,
-) {
-  final before = text.substring(0, m.start);
-  final after = text.substring(m.end);
-  final next = _segmentBreak.firstMatch(after);
-  final rest = after.substring(0, next?.start ?? after.length);
-  final endsHere = rest.trim().isEmpty;
-  if (saysNo && !endsHere && !_ownRefusal.hasMatch(rest)) return false;
-  final nextWord = _wordRe.firstMatch(rest)?.group(0);
-  if (nextWord != null && isNo(nextWord) && !_ownRefusal.hasMatch(rest)) {
-    return false;
-  }
-
-  final breaks = _segmentBreak.allMatches(before);
-  final segment = breaks.isEmpty ? before : before.substring(breaks.last.end);
-  final saysNoBefore = _wordRe
-      .allMatches(segment)
-      .any((w) => isNo(w.group(0)!));
-  if (!saysNoBefore) return true;
-  final joiner = _joiner.firstMatch(segment);
-  if (joiner == null || !endsHere) return false;
-  final last = _wordRe
-      .allMatches(segment.substring(0, joiner.start))
-      .lastOrNull;
-  return last != null && !isNo(last.group(0)!);
-}
-
-/// [text] with [stands] in place of the phrase and of the words that led to
-/// it ("med", "gärna", "och"). A lead that another wish shares stays with
-/// that one: "gärna säkra kort och kyckling" is still "gärna kyckling".
-String _without(String text, RegExpMatch m, String stands) {
-  final before = text.substring(0, m.start);
-  final after = text.substring(m.end);
-  if (stands.isNotEmpty) return '$before$stands$after';
-  final lead = _lead.firstMatch(before)?.group(0);
-  final and = _andNext.firstMatch(after);
-  if (and != null && (lead != null || before.trim().isEmpty)) {
-    return '$before${after.substring(and.end)}';
-  }
-  final kept = lead == null
-      ? before
-      : before.substring(0, before.length - lead.length);
-  return '$kept $after';
-}
-
 /// "5 säkra kort" asks for five middagar when the wish counts no dishes
 /// itself; in "5 middagar varav 3 säkra kort" it is about three of the five.
 ({String text, bool placed}) _settleCount(
@@ -349,12 +276,12 @@ String _without(String text, RegExpMatch m, String stands) {
       detectCount(bare.replaceAll(_minutes, ' '), lexicon).label != null &&
       (!_otherMeal.hasMatch(bare) || bare.contains('middag'));
   if (hasTotal || !text.contains(_countMark)) {
-    return (text: _tidy(bare), placed: false);
+    return (text: tidyWish(bare), placed: false);
   }
   final at = text.indexOf(_countMark);
   final rest = text.substring(at + 1).replaceAll(_markAndLead, ' ');
   return (
-    text: _tidy('${text.substring(0, at)}$counted middagar$rest'),
+    text: tidyWish('${text.substring(0, at)}$counted middagar$rest'),
     placed: true,
   );
 }
@@ -365,7 +292,3 @@ final _markAndLead = RegExp(
 
 /// "2 luncher och 3 säkra kort" says nothing of how many middagar.
 final _otherMeal = RegExp('$_l(?:lunch|luncher|frukost|frukostar)$_r');
-final _spaces = RegExp(r'\s+');
-
-String _tidy(String text) =>
-    text.replaceAll(_spaces, ' ').replaceAll(' ,', ',').trim();

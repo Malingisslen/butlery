@@ -1,0 +1,96 @@
+/// Takes a phrase out of a wish without moving a no onto, or off, a food.
+/// Shared by the readers that lift a whole phrase from the text before the
+/// parser reads the rest. Pure: no I/O.
+library;
+
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+
+// Dart's \b is ASCII-only, so Swedish words are bounded by lookarounds.
+const wordStart = r'(?<![a-zåäö0-9])';
+const wordEnd = r'(?![a-zåäö0-9])';
+
+final _segmentBreak = RegExp('[,;]|${wordStart}men$wordEnd');
+final _joiner = RegExp('$wordStart(?:och|o|å|samt|plus|men|med)\\s+\$');
+final _lead = RegExp(
+  '$wordStart(?:(?:och|o|å|samt|plus|med|gärna|helst|mest|bara|endast|varav|några|lite)'
+  '\\s+)+\$',
+);
+final _andNext = RegExp('^\\s*(?:och|o|å|samt|men)\\s+');
+final _wordRe = RegExp(r'[a-zåäö0-9]+');
+
+/// "Inget nytt och nötfritt", "inget nytt utan nötter": what follows is a
+/// refusal of its own, which the no before it does not turn around.
+final _ownRefusal = RegExp(
+  '^\\s*(?:(?:och|samt|plus|med|gärna|helst|eller)\\s+)*'
+  '(?:utan$wordEnd|[a-zåäö]+-?(?:fri|fritt|fria)$wordEnd)',
+);
+
+const _nos = {
+  'inte', 'ej', 'icke', 'aldrig', 'ingen', 'inget', 'inga', 'utan', 'nej', //
+  'varken', 'slipp', 'slippa', 'slipper', 'skippa', 'undvik', 'undviker',
+  'undvika', 'hoppa', 'utom', 'förutom', 'exklusive', 'minus', 'eller', 'än',
+  'hatar', 'ogillar', 'trött', 'trötta', 'less', 'tål', 'bort',
+};
+
+/// Whether a word says no, by itself or in [lexicon].
+bool Function(String) refusalWordsOf(Lexicon lexicon) =>
+    (word) =>
+        _nos.contains(word) ||
+        lexicon.of(LexiconCategory.negationWords).containsKey(word);
+
+/// Whether [m] may be taken out of [text]: never next to a no, and after one
+/// in the same part of the wish only when nothing follows it. [saysNo] when
+/// the phrase holds a no itself ("inget nytt").
+bool mayTakePhrase(
+  String text,
+  RegExpMatch m,
+  bool saysNo,
+  bool Function(String) isNo,
+) {
+  final before = text.substring(0, m.start);
+  final after = text.substring(m.end);
+  final next = _segmentBreak.firstMatch(after);
+  final rest = after.substring(0, next?.start ?? after.length);
+  final endsHere = rest.trim().isEmpty;
+  if (saysNo && !endsHere && !_ownRefusal.hasMatch(rest)) return false;
+  final nextWord = _wordRe.firstMatch(rest)?.group(0);
+  if (nextWord != null && isNo(nextWord) && !_ownRefusal.hasMatch(rest)) {
+    return false;
+  }
+
+  final breaks = _segmentBreak.allMatches(before);
+  final segment = breaks.isEmpty ? before : before.substring(breaks.last.end);
+  final saysNoBefore = _wordRe
+      .allMatches(segment)
+      .any((w) => isNo(w.group(0)!));
+  if (!saysNoBefore) return true;
+  final joiner = _joiner.firstMatch(segment);
+  if (joiner == null || !endsHere) return false;
+  final last = _wordRe
+      .allMatches(segment.substring(0, joiner.start))
+      .lastOrNull;
+  return last != null && !isNo(last.group(0)!);
+}
+
+/// [text] with [stands] in place of the phrase and of the words that led to
+/// it ("med", "gärna", "och"). A lead that another wish shares stays with
+/// that one: "gärna säkra kort och kyckling" is still "gärna kyckling".
+String withoutPhrase(String text, RegExpMatch m, String stands) {
+  final before = text.substring(0, m.start);
+  final after = text.substring(m.end);
+  if (stands.isNotEmpty) return '$before$stands$after';
+  final lead = _lead.firstMatch(before)?.group(0);
+  final and = _andNext.firstMatch(after);
+  if (and != null && (lead != null || before.trim().isEmpty)) {
+    return '$before${after.substring(and.end)}';
+  }
+  final kept = lead == null
+      ? before
+      : before.substring(0, before.length - lead.length);
+  return '$kept $after';
+}
+
+final _spaces = RegExp(r'\s+');
+
+String tidyWish(String text) =>
+    text.replaceAll(_spaces, ' ').replaceAll(' ,', ',').trim();

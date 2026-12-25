@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/chips/chip_press_shell.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 
@@ -54,17 +55,40 @@ class ButleryStaticChip extends StatelessWidget {
     this.labelWidget,
     this.avatar,
     super.key,
-  }) : assert(
+  }) : wraps = false,
+       assert(
          (label == null) != (labelWidget == null),
          'Give exactly one of label and labelWidget',
        );
 
+  /// A label that may need several lines, such as one holding a dish name.
+  const ButleryStaticChip.wrapping(String this.label, {super.key})
+    : labelWidget = null,
+      avatar = null,
+      wraps = true;
+
   final String? label;
   final Widget? labelWidget;
   final Widget? avatar;
+  final bool wraps;
+
+  // A chip caps its label at one line unless told a number.
+  static const int _wrappedLines = 20;
 
   @override
   Widget build(BuildContext context) {
+    if (wraps) {
+      return Chip(
+        label: Text(label!, softWrap: true, maxLines: _wrappedLines),
+        // A pill on one line. Half a tall chip's height as radius would cut
+        // into the first and last line.
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(
+            Radius.circular(AppDimensions.radiusDialog),
+          ),
+        ),
+      );
+    }
     return Chip(label: labelWidget ?? Text(label!), avatar: avatar);
   }
 }

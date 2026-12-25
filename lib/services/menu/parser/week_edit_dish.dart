@@ -7,6 +7,7 @@ import 'package:butlery/models/menu/week_edit_request.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
+import 'package:butlery/services/menu/parser/thrift_reader.dart';
 import 'package:butlery/services/search/denied_food.dart';
 import 'package:butlery/services/search/plain_wish.dart';
 import 'package:butlery/services/search/refusal_words.dart';
@@ -52,7 +53,12 @@ abstract final class WeekEditDish {
           // A demand on one dish ("nötfri pasta") needs a trusted FREE, as a
           // dish in the wish does.
           allergenFree: {...base.allergenFree, ...read.globalAllergenAvoid},
-          requiredTags: base.requiredTags,
+          // The one dish they named, unlike a wish about the week: with no
+          // cheap dish left the app says so.
+          requiredTags: {
+            ...base.requiredTags,
+            if (base.cheap || read.cheapWeek) cheapTag,
+          },
           excludedTags: {...base.excludedTags, ...wordsLeftOut(read, lexicon)},
           requiredCuisines: base.requiredCuisines,
           maxTimeMinutes: base.maxTimeMinutes ?? read.weekMaxTimeMinutes,
