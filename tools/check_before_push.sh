@@ -67,6 +67,7 @@ run "flutter test (changed, mirrors, architecture)" \
   flutter test "${tests[@]+"${tests[@]}"}" test/architecture
 
 run "promise ledgers" node tools/check_loften.mjs
+run "copied blocks" node tools/code_hygiene.mjs --check
 run "test weakening" bash tools/check_test_weakening.sh --range "$BASE" HEAD
 run "fix has a red test" bash tools/check_fix_has_red_test.sh --range "$BASE" HEAD
 
