@@ -824,18 +824,6 @@ abstract class AppLocalizations {
   /// **'inställningar'**
   String get nounSettings;
 
-  /// No description provided for @nounFriends.
-  ///
-  /// In sv, this message translates to:
-  /// **'vänner'**
-  String get nounFriends;
-
-  /// No description provided for @nounFriendList.
-  ///
-  /// In sv, this message translates to:
-  /// **'vänlista'**
-  String get nounFriendList;
-
   /// No description provided for @groupInvitationMessage.
   ///
   /// In sv, this message translates to:
@@ -10622,12 +10610,6 @@ abstract class AppLocalizations {
   /// **'Kunde inte dölja recept'**
   String get sharedCouldNotHideRecipe;
 
-  /// No description provided for @sharedCouldNotHideShoppingList.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kunde inte dölja inköpslista'**
-  String get sharedCouldNotHideShoppingList;
-
   /// No description provided for @sharedCouldNotJoinList.
   ///
   /// In sv, this message translates to:
@@ -10657,12 +10639,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dölj recept'**
   String get sharedHideRecipe;
-
-  /// No description provided for @sharedHideShoppingList.
-  ///
-  /// In sv, this message translates to:
-  /// **'Dölj inköpslista'**
-  String get sharedHideShoppingList;
 
   /// No description provided for @sharedReplyToSender.
   ///
@@ -10736,18 +10712,6 @@ abstract class AppLocalizations {
   /// **'{name} har inte delat några recept med dig än'**
   String sharedNoRecipesFromFriend(String name);
 
-  /// No description provided for @sharedNoShoppingLists.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inga delade inköpslistor'**
-  String get sharedNoShoppingLists;
-
-  /// No description provided for @sharedNoShoppingListsDescription.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inköpslistor som delas med dig visas här'**
-  String get sharedNoShoppingListsDescription;
-
   /// No description provided for @sharedSearchHint.
   ///
   /// In sv, this message translates to:
@@ -10765,12 +10729,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Menyer · {count}'**
   String sharedTabMenus(int count);
-
-  /// No description provided for @sharedTabShoppingLists.
-  ///
-  /// In sv, this message translates to:
-  /// **'Listor · {count}'**
-  String sharedTabShoppingLists(int count);
 
   /// No description provided for @sharedShowImported.
   ///
@@ -10813,12 +10771,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Vill du dölja receptet ”{title}” delat av {sharedBy}?'**
   String sharedHideRecipeConfirm(String title, String sharedBy);
-
-  /// No description provided for @sharedHideShoppingListConfirm.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vill du dölja inköpslistan ”{name}” delad av {sharedBy}?'**
-  String sharedHideShoppingListConfirm(String name, String sharedBy);
 
   /// No description provided for @sharedJoinedList.
   ///
@@ -11329,12 +11281,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'La till ”{itemName}”'**
   String shoppingItemAdded(String itemName);
-
-  /// No description provided for @shoppingItemCountText.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 vara} other{{count} varor}}'**
-  String shoppingItemCountText(int count);
 
   /// No description provided for @shoppingListDeleted.
   ///
@@ -12517,18 +12463,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Menyn ”{title}” tas bort från alla grupper den delats med.'**
   String unshareMenuConfirm(String title);
-
-  /// No description provided for @unshareShoppingListTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Sluta dela inköpslista?'**
-  String get unshareShoppingListTitle;
-
-  /// No description provided for @unshareShoppingListConfirm.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inköpslistan ”{name}” tas bort från alla grupper den delats med.'**
-  String unshareShoppingListConfirm(String name);
 
   /// No description provided for @unshareButton.
   ///
@@ -15398,12 +15332,6 @@ abstract class AppLocalizations {
   /// **'Vissa delningar misslyckades'**
   String get errorSomeSharesFailed;
 
-  /// No description provided for @errorNoFriendsToShareWith.
-  ///
-  /// In sv, this message translates to:
-  /// **'Du har inga vänner att dela med'**
-  String get errorNoFriendsToShareWith;
-
   /// No description provided for @errorSelectAtLeastOneFriend.
   ///
   /// In sv, this message translates to:
@@ -17839,12 +17767,6 @@ abstract class AppLocalizations {
   /// **'{seconds}s'**
   String importElapsedSeconds(int seconds);
 
-  /// No description provided for @shoppingSharingSummary.
-  ///
-  /// In sv, this message translates to:
-  /// **'Dela med: {friendNames}'**
-  String shoppingSharingSummary(String friendNames);
-
   /// No description provided for @imageUploadTooLarge.
   ///
   /// In sv, this message translates to:
@@ -17874,18 +17796,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Här är min veckomeny, kanske till inspiration.'**
   String get shareMessageMenuDefault;
-
-  /// No description provided for @shareMessageShoppingListWithTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vill du hjälpa mig med inköpslistan: ”{title}”?'**
-  String shareMessageShoppingListWithTitle(String title);
-
-  /// No description provided for @shareMessageShoppingListDefault.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vill du hjälpa mig med inköpen denna vecka?'**
-  String get shareMessageShoppingListDefault;
 
   /// No description provided for @textImportSuggestionIngredients.
   ///
@@ -18073,18 +17983,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 vän} other{{count} vänner}}'**
   String friendSummaryCount(int count);
 
-  /// No description provided for @shoppingListSharedBy.
-  ///
-  /// In sv, this message translates to:
-  /// **'Delad av {displayName}'**
-  String shoppingListSharedBy(String displayName);
-
-  /// No description provided for @shoppingListOriginallySharedBy.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ursprungligen delad av {displayName}'**
-  String shoppingListOriginallySharedBy(String displayName);
-
   /// No description provided for @collaborationNotAllowed.
   ///
   /// In sv, this message translates to:
@@ -18163,36 +18061,6 @@ abstract class AppLocalizations {
   /// **'{hours} tim sedan'**
   String timeHoursAgo(int hours);
 
-  /// No description provided for @timeMinutesAgoLong.
-  ///
-  /// In sv, this message translates to:
-  /// **'{minutes} min sedan'**
-  String timeMinutesAgoLong(int minutes);
-
-  /// No description provided for @timeHoursAgoLong.
-  ///
-  /// In sv, this message translates to:
-  /// **'{hours} tim sedan'**
-  String timeHoursAgoLong(int hours);
-
-  /// No description provided for @timeDaysAgoLong.
-  ///
-  /// In sv, this message translates to:
-  /// **'{days, plural, =1{1 dag} other{{days} dagar}} sedan'**
-  String timeDaysAgoLong(int days);
-
-  /// No description provided for @timeWeeksAgo.
-  ///
-  /// In sv, this message translates to:
-  /// **'{weeks, plural, =1{1 vecka} other{{weeks} veckor}} sedan'**
-  String timeWeeksAgo(int weeks);
-
-  /// No description provided for @timeNow.
-  ///
-  /// In sv, this message translates to:
-  /// **'Nu'**
-  String get timeNow;
-
   /// No description provided for @dateTomorrow.
   ///
   /// In sv, this message translates to:
@@ -18234,12 +18102,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Menyer'**
   String get labelMenus;
-
-  /// No description provided for @labelShopping.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inköp'**
-  String get labelShopping;
 
   /// No description provided for @labelCollaborativeMenu.
   ///
@@ -18390,18 +18252,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kunde inte skicka inbjudningar'**
   String get errorCouldNotSendInvitations;
-
-  /// No description provided for @shoppingListAllDone.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 vara klar} other{Alla {count} varor klara}}'**
-  String shoppingListAllDone(int count);
-
-  /// No description provided for @shoppingListItemsToBuy.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 vara att köpa} other{{count} varor att köpa}}'**
-  String shoppingListItemsToBuy(int count);
 
   /// No description provided for @errorGenericOccurred.
   ///
@@ -18801,30 +18651,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Butlery-användare'**
   String get labelButleryUser;
-
-  /// No description provided for @shoppingListSummaryEmpty.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inköpslistan är tom'**
-  String get shoppingListSummaryEmpty;
-
-  /// No description provided for @shoppingListSummaryAllDone.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 vara klar} other{Alla {count} varor klara}}'**
-  String shoppingListSummaryAllDone(int count);
-
-  /// No description provided for @shoppingListSummaryToBuy.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 vara att köpa} other{{count} varor att köpa}}'**
-  String shoppingListSummaryToBuy(int count);
-
-  /// No description provided for @shoppingListSummaryRemaining.
-  ///
-  /// In sv, this message translates to:
-  /// **'{total, plural, =1{{remaining} av 1 vara kvar} other{{remaining} av {total} varor kvar}}'**
-  String shoppingListSummaryRemaining(int remaining, int total);
 
   /// No description provided for @notificationBatchComments.
   ///
@@ -22911,12 +22737,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'https://exempel.se'**
   String get dialogUrlHint;
-
-  /// BUT-1109: localized fallback shown when a shared shopping list lacks a name (legacy/malformed data). Replaces the literal '?' character.
-  ///
-  /// In sv, this message translates to:
-  /// **'(Namnlös lista)'**
-  String get unnamedSharedList;
 
   /// BUT-1057: heading for the related-recipes section in recipe detail and edit form.
   ///

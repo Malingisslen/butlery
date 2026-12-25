@@ -1,5 +1,5 @@
 /// Unified search across shared content with filtering and relevance scoring.
-/// Handles search across recipes, menus, and shopping lists with debouncing,
+/// Handles search across recipes and menus with debouncing,
 /// advanced filtering (type, status, date), and relevance-based ranking.
 
 // lib/viewmodels/shared_content/shared_content_search_viewmodel.dart
@@ -10,10 +10,8 @@ import 'package:flutter/foundation.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/shared_recipe.dart';
 import 'package:butlery/models/shared_menu.dart';
-import 'package:butlery/models/shared_shopping_list.dart';
 import 'package:butlery/viewmodels/shared_content/shared_recipe_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_menu_viewmodel.dart';
-import 'package:butlery/viewmodels/shared_content/shared_shopping_viewmodel.dart';
 import 'package:butlery/core/utils/logger.dart';
 
 /// Enumeration for content type filtering
@@ -21,7 +19,6 @@ enum ContentType {
   all,
   recipes,
   menus,
-  shoppingLists,
 }
 
 /// Enumeration for content status filtering
@@ -79,7 +76,6 @@ class SearchResult {
 class SharedContentSearchViewModel extends ChangeNotifier {
   final SharedRecipeViewModel _recipeViewModel;
   final SharedMenuViewModel _menuViewModel;
-  final SharedShoppingViewModel _shoppingViewModel;
 
   /// Current search query
   String _searchQuery = '';
@@ -114,14 +110,11 @@ class SharedContentSearchViewModel extends ChangeNotifier {
   SharedContentSearchViewModel({
     required SharedRecipeViewModel recipeViewModel,
     required SharedMenuViewModel menuViewModel,
-    required SharedShoppingViewModel shoppingViewModel,
   }) : _recipeViewModel = recipeViewModel,
-       _menuViewModel = menuViewModel,
-       _shoppingViewModel = shoppingViewModel {
+       _menuViewModel = menuViewModel {
     // Listen to content changes from specialized ViewModels
     _recipeViewModel.addListener(_onContentChanged);
     _menuViewModel.addListener(_onContentChanged);
-    _shoppingViewModel.addListener(_onContentChanged);
 
     AppLogger.info(
       'SharedContentSearchViewModel initialized for unified search',
@@ -251,9 +244,6 @@ class SharedContentSearchViewModel extends ChangeNotifier {
     counts[ContentType.menus] = results
         .where((r) => r.contentType == ContentType.menus)
         .length;
-    counts[ContentType.shoppingLists] = results
-        .where((r) => r.contentType == ContentType.shoppingLists)
-        .length;
 
     return counts;
   }
@@ -350,25 +340,6 @@ class SharedContentSearchViewModel extends ChangeNotifier {
             isCollaborative: _menuViewModel.isMenuCollaborative(m),
             content: m,
             relevanceScore: _calculateMenuRelevance(m, query),
-          ),
-        ),
-        ...await _searchContent<SharedShoppingList>(
-          _shoppingViewModel,
-          ContentType.shoppingLists,
-          query,
-          (SharedShoppingList l) => SearchResult(
-            id: l.id,
-            title: l.listName,
-            description: _shoppingViewModel.getShoppingListSummary(l),
-            contentType: ContentType.shoppingLists,
-            sharedAt: l.sharedAt,
-            sharedByDisplayName: l.sharedByDisplayName,
-            isUnread: !_shoppingViewModel.isShoppingListViewed(l),
-            isImported: false,
-            isDismissed: _shoppingViewModel.isShoppingListDismissed(l),
-            isCollaborative: _shoppingViewModel.isShoppingListJoined(l),
-            content: l,
-            relevanceScore: _calculateShoppingListRelevance(l, query),
           ),
         ),
       ];
@@ -517,25 +488,6 @@ class SharedContentSearchViewModel extends ChangeNotifier {
         _recencyBonus(menu.sharedAt);
   }
 
-  /// Calculate relevance score for shopping list search results
-  double _calculateShoppingListRelevance(
-    SharedShoppingList list,
-    String query,
-  ) {
-    // Simplified scoring without item-level search
-    final lowerQuery = query.toLowerCase();
-    return _scoreTitleMatch(list.listName, query) +
-        (list.listDescription?.toLowerCase().contains(lowerQuery) == true
-            ? 4.0
-            : 0.0) +
-        (list.shareMessage?.toLowerCase().contains(lowerQuery) == true
-            ? 2.0
-            : 0.0) +
-        _sharedByNameScore(list.sharedByDisplayName, query) +
-        list.itemCount * 0.3 +
-        _recencyBonus(list.sharedAt);
-  }
-
   /// Set searching state
   void _setSearching(bool searching) {
     if (_isSearching != searching) {
@@ -558,7 +510,6 @@ class SharedContentSearchViewModel extends ChangeNotifier {
     _searchDebounceTimer?.cancel();
     _recipeViewModel.removeListener(_onContentChanged);
     _menuViewModel.removeListener(_onContentChanged);
-    _shoppingViewModel.removeListener(_onContentChanged);
     AppLogger.info('SharedContentSearchViewModel disposed');
     super.dispose();
   }

@@ -193,7 +193,6 @@ abstract final class FirestoreCollections {
   // Top-level: the suggester and the owner both read it.
   static const String recipeSuggestions = 'recipe_suggestions';
   static const String userSharedMenus = 'user_shared_menus';
-  static const String userSharedShoppingLists = 'user_shared_shopping_lists';
   static const String categoryPreferences = 'category_preferences';
   static const String listCategoryOrders = 'list_category_orders';
   static const String pantry = 'pantry';
@@ -215,7 +214,6 @@ abstract final class FirestoreCollections {
   static const String members = 'members';
   static const String collaborators = 'collaborators';
   static const String receivedMenus = 'received_menus';
-  static const String receivedLists = 'received_lists';
   static const String counters = 'counters';
   static const String engagements = 'engagements';
 

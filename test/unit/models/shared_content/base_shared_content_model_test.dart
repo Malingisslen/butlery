@@ -1,6 +1,6 @@
 /// Unit tests for BaseSharedContentModel (abstract base + static parsers).
 ///
-/// Concrete subclass impls (SharedMenu / SharedRecipe / SharedShoppingList)
+/// Concrete subclass impls (SharedMenu / SharedRecipe)
 /// are tested in their own files. Here we cover the base behaviors via a
 /// minimal _Stub subclass, plus the two static parse helpers used by all
 /// concrete content models on read.

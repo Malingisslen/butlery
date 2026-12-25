@@ -642,7 +642,6 @@ Social features (friends, groups, messaging, sharing) are accessed via the profi
 
 - **Recept** - Shared recipes
 - **Menyer** - Shared menus
-- **Inköpslistor** - Shared shopping lists
 
 #### Components
 

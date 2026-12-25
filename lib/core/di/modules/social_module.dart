@@ -78,8 +78,6 @@ import 'package:butlery/repositories/interfaces/group_shared_content_repository.
 import 'package:butlery/repositories/firebase/firebase_group_shared_content_repository.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/unified/modules/social_menu/social_menu_coordinator.dart';
-import 'package:butlery/services/unified/modules/social_shopping/social_shopping_coordinator.dart';
-import 'package:butlery/repositories/firebase/firebase_shared_shopping_repository.dart';
 import 'package:butlery/services/realtime/realtime_menu_service.dart';
 import 'package:butlery/core/cache/json_cache_helper.dart';
 import 'package:butlery/models/shared_menu.dart';
@@ -143,7 +141,6 @@ class SocialModule implements DIModule {
     // Social coordinators for shared content (Issue #014)
     SocialRecipeCoordinator,
     SocialMenuCoordinator,
-    SocialShoppingCoordinator,
     CookSnapRepository,
     CookSnapService,
     ActivityEventRepository,
@@ -411,35 +408,6 @@ class SocialModule implements DIModule {
       );
     });
 
-    container.registerLazySingleton<SocialShoppingCoordinator>(() {
-      final authRepo = app<AuthRepository>();
-      final userService = container<UserService>();
-      final shoppingService = container<UnifiedShoppingService>();
-      return SocialShoppingCoordinator(
-        getCurrentUserId: () => authRepo.currentUserId,
-        getCurrentUserDisplayName: () =>
-            (userService.currentUserProfile?.displayName).orEmpty(),
-        setError: (error) =>
-            AppLogger.error('SocialShoppingCoordinator error: $error'),
-        notifyListeners: () {},
-        userService: userService,
-        getShoppingList: (id) async =>
-            shoppingService.lists.where((l) => l.id == id).firstOrNull,
-        saveShoppingList: (list) async {
-          AppLogger.warning(
-            'SocialShoppingCoordinator.saveShoppingList called unexpectedly',
-          );
-          return null;
-        },
-        serviceAdapter: ShoppingListServiceAdapter(
-          shoppingService: shoppingService,
-        ),
-        sharedShoppingRepository: app<FirebaseSharedShoppingRepository>(),
-        cacheHelper: app<JsonCacheHelper>(),
-        filterShareRecipients: shareRecipientsFromLocator,
-      );
-    });
-
     container.registerLazySingleton<SocialMenuOperations>(
       () => SocialMenuOperations(
         firestore: app<FirestoreRepository>().firestore,
@@ -549,12 +517,6 @@ class SocialModule implements DIModule {
 
       container.registerLazySingleton<FirebaseSharedMenuRepository>(
         () => FirebaseSharedMenuRepository(
-          authRepository: container<AuthRepository>(),
-        ),
-      );
-
-      container.registerLazySingleton<FirebaseSharedShoppingRepository>(
-        () => FirebaseSharedShoppingRepository(
           authRepository: container<AuthRepository>(),
         ),
       );

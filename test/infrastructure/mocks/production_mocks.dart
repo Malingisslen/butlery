@@ -100,7 +100,6 @@ import 'package:butlery/services/unified/operations/friends_management_operation
 import 'package:butlery/services/unified/operations/friend_categories_operations.dart';
 import 'package:butlery/services/unified/operations/friends_invitations_operations.dart';
 import 'package:butlery/services/unified/operations/shopping_share_operations.dart';
-import 'package:butlery/services/unified/operations/modules/shopping_social_share_module.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/import/file_content_provider.dart';
@@ -3059,84 +3058,6 @@ class FakeShoppingShareOperations extends Fake
   Future<String?> importFromJson(Map<String, dynamic> jsonData) async =>
       'imported-list-from-json';
 
-  // ===== SOCIAL SHARING OPERATIONS =====
-
-  /// Share shopping list with specific friends
-  @override
-  Future<bool> shareWithFriends({
-    required String listId,
-    required List<String> friendIds,
-    String? message,
-  }) async => true;
-
-  /// Share shopping list with single friend ⭐ KEY METHOD
-  @override
-  Future<bool> shareListWithFriend(String listId, String friendId) async =>
-      true;
-
-  /// Share shopping list with multiple friends
-  @override
-  Future<bool> shareListWithMultipleFriends({
-    required String listId,
-    required List<String> friendIds,
-    String? message,
-  }) async => true;
-
-  /// Share shopping list with specific groups
-  @override
-  Future<bool> shareWithGroups({
-    required String listId,
-    required List<String> groupIds,
-    String? message,
-  }) async => true;
-
-  /// Share shopping list with single group
-  @override
-  Future<bool> shareListWithGroup(String listId, String groupId) async => true;
-
-  /// Share shopping list with multiple groups
-  @override
-  Future<bool> shareListWithMultipleGroups({
-    required String listId,
-    required List<String> groupIds,
-    String? message,
-  }) async => true;
-
-  /// Send shopping list collaboration invitation
-  @override
-  Future<bool> sendCollaborationInvite({
-    required String listId,
-    required String recipientId,
-    String? message,
-  }) async => true;
-
-  /// Get shopping lists shared with current user
-  @override
-  Future<List<Map<String, dynamic>>> getShoppingListsSharedWithMe() async => [];
-
-  /// Get shopping lists shared by current user
-  @override
-  Future<List<Map<String, dynamic>>> getShoppingListsSharedByMe() async => [];
-
-  /// Import shared shopping list
-  @override
-  Future<String?> importSharedShoppingList(String sharedListId) async =>
-      'imported-shared-list';
-
-  /// Mark shared shopping list as viewed
-  @override
-  Future<void> markSharedShoppingListAsViewed(String sharedListId) async {}
-
-  /// Get shopping list sharing statistics
-  @override
-  Future<Map<String, dynamic>> getShoppingListSharingStats(
-    String listId,
-  ) async => {
-    'sharedWith': 0,
-    'views': 0,
-    'lastShared': DateTime.now().toIso8601String(),
-  };
-
   // ===== MODULE ACCESS PROPERTIES =====
 
   @override
@@ -3148,9 +3069,6 @@ class FakeShoppingShareOperations extends Fake
 
   @override
   ShoppingImportModule get import => MockShoppingImportModule();
-
-  @override
-  ShoppingSocialShareModule get socialShare => MockShoppingSocialShareModule();
 }
 
 /// Mock shopping module classes for ShoppingShareOperations - FIXED: Extend concrete classes with correct constructors
@@ -3168,16 +3086,6 @@ class MockShoppingExternalShareModule extends ShoppingExternalShareModule {
 
 class MockShoppingImportModule extends ShoppingImportModule {
   MockShoppingImportModule();
-}
-
-class MockShoppingSocialShareModule extends ShoppingSocialShareModule {
-  MockShoppingSocialShareModule()
-    : super(
-        filterShareRecipients: (ids) async => ids,
-        firestore: FakeFirebaseFirestore(),
-        permissionService: FakePermissionService(),
-        userService: MockUserService(),
-      );
 }
 
 /// Mock for AccountDeletionRepository (Tier 2 - 2 errors)
@@ -3994,10 +3902,6 @@ class MockUnifiedShoppingService extends Mock
   @override
   ShoppingShareOperations get share =>
       _shareOps ?? FakeShoppingShareOperations();
-
-  /// Alias for share (production service exposes both)
-  @override
-  ShoppingShareOperations get sharing => share;
 
   @override
   UnifiedShoppingList? get activeList {

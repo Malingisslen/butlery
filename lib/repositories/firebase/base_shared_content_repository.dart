@@ -1,4 +1,4 @@
-/// Base repository for shared content (recipes, menus, shopping lists) with unified
+/// Base repository for shared content (recipes, menus) with unified
 /// status management, permission validation, and subcollection-based member tracking.
 
 import 'package:clock/clock.dart';
@@ -26,7 +26,7 @@ abstract class BaseSharedContentRepository<T>
   });
 
   /// Discriminator stored in each document to distinguish content types
-  /// within the shared_content collection (e.g., 'recipe', 'menu', 'shopping_list').
+  /// within the shared_content collection (e.g., 'recipe', 'menu').
   String get contentType;
 
   String get contentTypeName;
@@ -67,11 +67,10 @@ abstract class BaseSharedContentRepository<T>
       entityData['contentType'] = contentType;
       // Stamped on EVERY create, not only when a caller passes a list.
       // `firestore.rules` requires `sharedToUserIds` on a `shared_content`
-      // create (BUT-1812), and no `toFirestore` of the three content models
-      // emits it — so the THREE call sites that pass nothing were denied
-      // outright: the menu repository, the shopping-list repository, and
-      // `BaseSocialCoordinator`, which calls this method directly rather than
-      // through either of them. Seeding the sharer keeps the row reachable
+      // create (BUT-1812), and no `toFirestore` of the content models
+      // emits it — so the call sites that pass nothing were denied outright:
+      // the menu repository, and `BaseSocialCoordinator`, which calls this
+      // method directly rather than through it. Seeding the sharer keeps the row reachable
       // by its own author from the moment it exists; the recipients arrive via
       // `addMember`, which arrayUnions them into this same field, exactly as
       // before.

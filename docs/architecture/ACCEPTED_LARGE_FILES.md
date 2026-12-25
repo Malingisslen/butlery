@@ -118,7 +118,6 @@ Already modular services or well-organized modules within service facades. Furth
 | `base_social_coordinator.dart` | 543 | Abstract base coordinator using Template Method pattern; no mixed concerns |
 | `tiktok_pipeline.dart` | 461 | Single 4-tier import pipeline for one platform; coherent extraction strategy |
 | `recipe_persistence_manager.dart` | 629 | Focused manager for atomic save/fork/delete delegated from form VM |
-| `shared_shopping_viewmodel.dart` | 503 | Specialized sub-VM inheriting base; single domain (shopping collaboration) |
 | `shared_recipe_viewmodel.dart` | 526 | Sub-VM for received recipes; every way of saving one (plain, new title, sent copy) shares one import with the same duplicate guard |
 | `social_menu_operations.dart` | 570 | SRP module: social menu sharing only (explicit "does not contain" comment) |
 | `text_import_viewmodel.dart` | 578 | Thin VM extending base + mixin; actual logic is in ImportManager |
@@ -129,7 +128,6 @@ Already modular services or well-organized modules within service facades. Furth
 | `weekly_menu_plan_service.dart` | 1407 | Single-algorithm service: today-anchored menu auto-distribution; coherent domain |
 | `analytics_service.dart` | 605 | Explicit facade delegating to 7 specialized tracker modules. Refreshed 2026-12-09: 578 before the källtext follow-ups added `logRecipeOriginalTextRead` and the merge with the redesign branch, 605 after. |
 | `cache_optimization.dart` | 527 | Single-concern LRU + periodic cache cleanup utility |
-| `social_shopping_coordinator.dart` | 492 | Direct-collaboration coordinator extending base; single shopping-list domain |
 | `menu_service.dart` | 689 | Single-algorithm service for Swedish NLP menu generation; coherent domain; the weighted draw and the variety pass live in `menu_draw.dart` (BUT-2537) |
 | `persistence_service.dart` | 693 | SharedPreferences local persistence service; large due to many recipe+menu fields across platforms |
 | `personal_tag_crud_service.dart` | 750 | CRUD service extracted from PersonalTagService to keep each service under 500 lines | <!-- claim-lint:ok the 500 is the file-size limit, not a repo count; only the Lines figure was recounted -->
@@ -198,7 +196,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `friends_invitations_operations.dart` | 706 | Invitation operations |
 | `chat_viewmodel.dart` | 791 | Chat screen VM. |
 | `shopping_item_dialogs.dart` | 448 | Shopping list item dialogs |
-| `shared_content_search_viewmodel.dart` | 565 | Shared content search VM |
+| `shared_content_search_viewmodel.dart` | 516 | Shared content search VM |
 | `consent_management_view.dart` | 255 | GDPR consent management screen |
 | `tag_detail_view.dart` | 176 | Tag detail/editing screen |
 | `menu_viewmodel.dart` | 1476 | Weekly menu VM |
