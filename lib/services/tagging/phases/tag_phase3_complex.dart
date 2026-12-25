@@ -389,15 +389,34 @@ class TagPhase3Complex {
         ),
       );
 
-  /// Every main ingredient is known and none is premium in price
-  /// (Malin 2026-10-30, kärnflöde steg 5 beslut 8).
-  bool _isBudgetvanlig(List<IngredientLine> mains) =>
-      _allMainsKnown(mains) &&
-      mains.every(
-        (l) => l.ingredients.every(
-          (i) => i.priceCategory != null && !i.countsAsPremium,
-        ),
-      );
+  /// Every main ingredient is known and none of those whose price counts
+  /// costs more than [TaggingThresholds.cheapPricePerKilo] (Malin 2026-12-24,
+  /// which replaces "none is premium" from 2026-10-30). A price nobody has set
+  /// fails, since too few cheap dishes is better than a wrong one, and at
+  /// least one main must count.
+  bool _isBudgetvanlig(List<IngredientLine> mains) {
+    if (!_allMainsKnown(mains)) return false;
+    final counted = [
+      for (final line in mains)
+        for (final i in line.ingredients)
+          if (!_priceIsLeftOut(i)) i,
+    ];
+    return counted.isNotEmpty && counted.every(_isCheap);
+  }
+
+  static bool _isCheap(IngredientData i) {
+    final price = i.avgPriceSek;
+    return price != null &&
+        price > 0 &&
+        price <= TaggingThresholds.cheapPricePerKilo &&
+        i.priceCategory != 'premium';
+  }
+
+  /// Seasoning, fat, sauces, baking goods and drinks say nothing about what a
+  /// dish costs. Some butter is filed under dairy, so it goes by its name.
+  static bool _priceIsLeftOut(IngredientData i) =>
+      TaggingThresholds.groupsWithoutPrice.any(i.isInGroup) ||
+      (i.isInGroup('protein/dairy') && i.swedish.endsWith('smör'));
 
   bool _allMainsKnown(List<IngredientLine> mains) =>
       mains.isNotEmpty && mains.every((l) => l.known);

@@ -31,6 +31,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/widgets/common/star_rating_row.dart';
+import 'package:butlery/widgets/recipe/recipe_fact_row.dart';
+import 'package:butlery/widgets/recipe/recipe_source_link.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -280,7 +282,7 @@ void main() {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 40),
             child: ButleryExpandedHitArea(
-              reach: RecipeDetailSharedWidgets.metadataReach,
+              reach: RecipeFactRow.factReach,
               child: RecipeDetailMetadata(
                 viewModel: vm,
                 currentPortions: 4,
@@ -357,18 +359,18 @@ void main() {
         await pumpMetadata(tester, cooked: false);
         final rect = tester.getRect(_summary);
         expect(
-          reaches(tester, Offset(rect.center.dx, rect.bottom + 10), _summary),
+          reaches(tester, Offset(rect.center.dx, rect.bottom + 16), _summary),
           isFalse,
-          reason: 'beyond the 8 dp reach the touch is not the fact\'s',
+          reason: 'beyond the 12 dp reach the touch is not the fact\'s',
         );
         expect(
-          reaches(tester, Offset(rect.center.dx, rect.bottom + 6), _summary),
+          reaches(tester, Offset(rect.center.dx, rect.bottom + 10), _summary),
           isTrue,
         );
       },
     );
 
-    testWidgets('the cook link reaches 29.5 dp or more, not cooked before', (
+    testWidgets('the cook link reaches 47.5 dp or more, not cooked before', (
       tester,
     ) async {
       await pumpMetadata(tester, cooked: false);
@@ -380,11 +382,11 @@ void main() {
       );
       final above = linkReachAbove(tester);
       final below = linkReachBelow(tester);
-      // The reach is 8 dp; the probe steps in 0.5 dp, so 7.5 is the 8 dp edge.
-      expect(rect.height + above + below, greaterThanOrEqualTo(29.5));
+      // The probe steps in 0.5 dp, so 47.5 is the 48 dp edge.
+      expect(rect.height + above + below, greaterThanOrEqualTo(47.5));
     });
 
-    testWidgets('the cook link reaches 29.5 dp or more, cooked before', (
+    testWidgets('the cook link reaches 47.5 dp or more, cooked before', (
       tester,
     ) async {
       await pumpMetadata(tester, cooked: true);
@@ -396,8 +398,8 @@ void main() {
       );
       final above = linkReachAbove(tester);
       final below = linkReachBelow(tester);
-      // The reach is 8 dp; the probe steps in 0.5 dp, so 7.5 is the 8 dp edge.
-      expect(rect.height + above + below, greaterThanOrEqualTo(29.5));
+      // The probe steps in 0.5 dp, so 47.5 is the 48 dp edge.
+      expect(rect.height + above + below, greaterThanOrEqualTo(47.5));
     });
   });
 
@@ -452,13 +454,65 @@ void main() {
       expect(wrapper, findsOneWidget);
       expect(
         tester.widget<ButleryExpandedHitArea>(wrapper).reach,
-        RecipeDetailSharedWidgets.metadataReach,
+        RecipeFactRow.factReach,
       );
       final rect = tester.getRect(_summary);
       await tester.tapAt(Offset(rect.center.dx, rect.top - 6));
       await tester.pumpAndSettle();
       expect(find.byType(StarRatingRow), findsOneWidget);
     });
+  });
+
+  testWidgets('the source stands on a row of its own under the facts, 48 dp '
+      'high', (tester) async {
+    final recipe = RecipeFactory.build(
+      id: 'sourced-1',
+      rating: 4.0,
+      type: RecipeType.shared,
+      sourceUrl: 'https://www.ica.se/recept/x',
+    );
+    final service = _RatedRecipeService()
+      ..setRecipeState(recipes: [recipe], isInitialized: true);
+    TestServiceLocator.registerMock<UnifiedRecipeService>(service);
+    TestServiceLocator.registerMock<RecipeCookingService>(
+      MockFactory.createRecipeCookingService(),
+    );
+    final vm = RecipeDetailViewModel(recipe: recipe, recipeService: service);
+    addTearDown(vm.dispose);
+    final userService = MockFactory.createUserService();
+    when(() => userService.allergenPreferences).thenReturn(
+      const UserAllergenPreferences(
+        trackedAllergens: {},
+        trackedDietary: {},
+      ),
+    );
+    final actions = RecipeDetailActions()..initializeScaling(recipe);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<UserService>.value(
+        value: userService,
+        child: _app(
+          Builder(
+            builder: (context) => RecipeDetailSharedWidgets.buildTitleSection(
+              context: context,
+              recipe: recipe,
+              viewModel: vm,
+              actions: actions,
+              onCompare: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final link = tester.getRect(find.byKey(RecipeSourceLink.linkKey));
+    expect(
+      link.top,
+      greaterThanOrEqualTo(
+        tester.getRect(find.byType(RecipeDetailMetadata)).bottom,
+      ),
+    );
+    expect(link.height, greaterThanOrEqualTo(48));
   });
 
   group('ingredient and step rows', () {

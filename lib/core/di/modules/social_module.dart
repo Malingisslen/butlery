@@ -58,6 +58,7 @@ import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/social/profile_searchability_service.dart';
 import 'package:butlery/services/nutrition/nutrition_service.dart';
+import 'package:butlery/services/tagging/household_meaning_service.dart';
 import 'package:butlery/services/household_service.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/family/family_rating_service.dart';
@@ -225,6 +226,10 @@ class SocialModule implements DIModule {
         householdRepository: container<HouseholdRepository>(),
         currentUserId: householdLinks.currentUserId,
         portionSize: portionSizeFromProfile(container),
+        meanings: () async =>
+            await ServiceLocator.tryGet<HouseholdMeaningService>()
+                ?.meaningsForTagging() ??
+            const {},
       ),
       dispose: (s) => s.dispose(),
     );

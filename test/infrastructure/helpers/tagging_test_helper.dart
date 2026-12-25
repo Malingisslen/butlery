@@ -306,6 +306,7 @@ class TaggingTestHelper {
     String group,
     Set<String> properties, {
     String? priceCategory,
+    double? avgPriceSek,
     String? carbonFootprintCategory,
     List<String>? seasonAvailability,
   }) {
@@ -316,6 +317,7 @@ class TaggingTestHelper {
       group: group,
       properties: properties,
       priceCategory: priceCategory,
+      avgPriceSek: avgPriceSek,
       carbonFootprintCategory: carbonFootprintCategory,
       seasonAvailability: seasonAvailability ?? const [],
     );

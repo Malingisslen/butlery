@@ -80,7 +80,8 @@ BUT-1832 (own poll votes), BUT-2590 (sign-in pass), BUT-2040 and ADR-0020 (rate-
 audit write), BUT-2106 (rating review text), BUT-1850, BUT-2110 and BUT-2648 (removed sections), BUT-2112, BUT-2114,
 BUT-2115, BUT-2318 and BUT-2398 (own likes and reactions), BUT-2330 (the moderation decision
 record; an emailed request is answered from it), ADR-0038 (AI samples), BUT-2651 (the members'
-copy of the requester's own shared recipe), BUT-2659 (the requester's own fields on a share they sent), and BUT-2414's `storage_files`.
+copy of the requester's own shared recipe), BUT-2659 (the requester's own fields on a share they sent), BUT-2483 (the
+requester's own stored `showNutritionStrip`), and BUT-2414's `storage_files`.
 
 ## Keeping this register current
 

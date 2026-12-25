@@ -29,6 +29,10 @@ Se `tasks/consent-version-never-lowered-plan.md`.
 
 Se `tasks/terms-raise-asks-everyone-plan.md`.
 
+# Aktiv plan (2026-12-24): allergimärkningen, PR 2, vyerna (BUT-2483)
+
+Se `tasks/but-2483-pr2-plan.md`.
+
 # Aktiv plan (2026-12-24): säkra kort och nya rätter i veckoförslaget (BUT-2537)
 
 Se `tasks/but-2537-sakra-kort-plan.md`.

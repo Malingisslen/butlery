@@ -392,4 +392,51 @@ void main() {
     );
     expect(en, contains('| Email address on the guest list'));
   });
+
+  // BUT-2483: Malin's text of 2026-12-24, in force with "Säg vad varan är".
+  test('the privacy policy says where an answer about a food is kept', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(
+      sv,
+      contains(
+        'Om du säger vad en okänd ingrediens är sparas svaret på ditt '
+        'hushåll, så att alla i hushållet ser det, även de som är med '
+        'via en grupp. Alla vuxna i hushållet kan ändra eller ta bort '
+        'det. Svaret sparas också i de av dina recept som har '
+        'ingrediensen. Är du med i två hushåll och ett sådant recept '
+        'är öppet för det andra hushållet, kan medlemmarna där också '
+        'läsa svaret. Svaret sparas utan uppgift om vem som gav det. '
+        'Det används för allergimärkningen och näringsvärdena i era '
+        'recept. Om varan innehåller en allergen visas det för alla '
+        'som får se receptet, oavsett vilka allergier ni har. Svaren '
+        'på hushållet tas bort när hushållet tas bort, och svaret i '
+        'ett recept när receptet tas bort eller märks om.',
+      ),
+    );
+    expect(
+      en,
+      contains(
+        'If you say what an unknown ingredient is, the answer is saved '
+        'on your household, so everyone in the household sees it, '
+        'including members who joined through a group. Every adult in '
+        'the household can change or remove it. The answer is also '
+        'saved in those of your recipes that have the ingredient. If '
+        'you belong to two households and such a recipe is open to the '
+        'other household, its members can read the answer too. The '
+        'answer is saved without recording who gave it.',
+      ),
+    );
+    expect(
+      en,
+      contains(
+        'If the food contains an allergen, that is shown to everyone '
+        'who may see the recipe, whatever allergies you have. The '
+        'answers on the household are deleted when the household is '
+        'deleted, and the answer in a recipe when the recipe is '
+        'deleted or marked again.',
+      ),
+    );
+  });
 }

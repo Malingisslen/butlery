@@ -20,11 +20,8 @@ const _notYetMoved = <String>{
   'lib/widgets/recipe/cook_snap_photo_carousel.dart _CounterBadge',
   // The rating pill, an accepted mockup departure.
   'lib/widgets/recipe/butlery_betyg_pill.dart ButleryBetygPill',
-  // Allergen and diet verdicts; their tone and wording are safety copy.
-  'lib/widgets/tagging/allergen_status_badge.dart AllergenStatusBadge',
-  'lib/widgets/tagging/dietary_status_badge.dart DietaryStatusBadge',
+  // Allergen verdicts; their tone and wording are safety copy.
   'lib/widgets/tagging/tag_status_badge.dart TagStatusBadge',
-  'lib/widgets/tagging/tag_status_badge.dart TagStatusBadgeCompact',
 };
 
 /// Strips comments so a sentence that names a class is not counted.

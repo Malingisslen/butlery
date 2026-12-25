@@ -207,7 +207,7 @@ void main() {
 
     testWidgets('the chip counts up as Lagat N ggr', (tester) async {
       await pumpDetail(tester);
-      expect(find.text('Markera som lagat'), findsOneWidget);
+      expect(find.text('Lagat'), findsOneWidget);
 
       await cookAndLeaveWith(tester, 'stub Klart');
 
@@ -299,7 +299,7 @@ void main() {
           previousLastCookedAt: any(named: 'previousLastCookedAt'),
         ),
       );
-      expect(find.text('Markera som lagat'), findsOneWidget);
+      expect(find.text('Lagat'), findsOneWidget);
     });
   });
 }

@@ -18,7 +18,6 @@ import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/theme_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/views/more/more_area_scaffold.dart';
-import 'package:butlery/views/settings/widgets/nutrition_strip_tile.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/list/butlery_list_sheet.dart';
 import 'package:butlery/widgets/settings/portion_size_tile.dart';
@@ -168,7 +167,7 @@ class _AppSettingsViewState extends State<AppSettingsView> {
         ),
         ButleryListSection(
           title: l10n.settingsRecipesSection,
-          rows: const [NutritionStripTile(), PortionSizeTile()],
+          rows: const [PortionSizeTile()],
         ),
       ],
     );

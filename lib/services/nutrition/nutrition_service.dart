@@ -5,8 +5,10 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
+import 'package:butlery/services/nutrition/nutrition_meaning.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
 
 /// Nutrition values for a recipe (BUT-643), computed on the device from
@@ -19,10 +21,12 @@ class NutritionService extends BaseService {
     required HouseholdRepository householdRepository,
     required String? Function() currentUserId,
     PortionSize Function()? portionSize,
+    Future<Map<String, IngredientData>> Function()? meanings,
     AssetBundle? bundle,
   }) : _households = householdRepository,
        _currentUserId = currentUserId,
        _portionSize = portionSize ?? (() => PortionSize.normal),
+       _meanings = meanings ?? (() async => const {}),
        _bundle = bundle ?? rootBundle;
 
   static const String foodsAsset = 'assets/data/livsmedel_naring.json';
@@ -37,6 +41,10 @@ class NutritionService extends BaseService {
   // The signed-in user's setting, read from their profile at each summary,
   // so a change counts on the next one without a read of its own.
   final PortionSize Function() _portionSize;
+
+  // What the household says unknown ingredients are, kept in memory by
+  // `HouseholdMeaningService`.
+  final Future<Map<String, IngredientData>> Function() _meanings;
   final AssetBundle _bundle;
 
   Future<NutritionTable>? _table;
@@ -67,16 +75,24 @@ class NutritionService extends BaseService {
   Future<NutritionSummary> summarize(Recipe recipe) async {
     final loaded = await table();
     final choices = await _householdChoices();
-    return NutritionCalculator(
-      table: loaded,
-      householdChoices: choices,
-      amountChoices: _amounts ?? const {},
-      portionSize: _portionSize(),
-    ).calculate(
-      ingredients: recipe.structuredIngredients,
-      portions: recipe.portions,
-      recipeId: recipe.id,
-    );
+    NutritionSummary count(Map<String, IngredientData> meanings) =>
+        NutritionCalculator(
+          table: loaded,
+          householdChoices: choices,
+          amountChoices: _amounts ?? const {},
+          meanings: meanings,
+          portionSize: _portionSize(),
+        ).calculate(
+          ingredients: recipe.structuredIngredients,
+          portions: recipe.portions,
+          recipeId: recipe.id,
+        );
+    final summary = count(const {});
+    // Reading the answers can wait for the first household read, so only a
+    // recipe with something to answer asks for them.
+    if (!summary.lines.any(NutritionMeaning.leavesRoom)) return summary;
+    final meanings = await _meanings();
+    return meanings.isEmpty ? summary : count(meanings);
   }
 
   /// Saves (or with null clears) the household's own amount for [key]: an

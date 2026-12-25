@@ -8,10 +8,12 @@ import 'package:butlery/services/nutrition/nutrition_calculator.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/viewmodels/household_answers_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_expansion_chevron.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/settings/portion_size_tile.dart';
+import 'package:butlery/widgets/tagging/household_answer_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 
 /// Ingredients that could not be counted, each with the reason in words and,
@@ -23,7 +25,12 @@ class NutritionMissingList extends StatelessWidget {
     required this.onPick,
     required this.onEnterAmount,
     this.heading,
+    this.answers,
   });
+
+  /// The lines the household can say what they are; null where it is not
+  /// asked.
+  final HouseholdAnswersViewModel? answers;
 
   /// Replaces the default heading when the list is the way to a figure
   /// rather than a footnote to one.
@@ -70,18 +77,8 @@ class NutritionMissingList extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (line.status == NutritionLineStatus.noMatch &&
-                        line.storageKey != null)
-                      Semantics(
-                        label: l10n.a11yNutritionPickFoodFor(line.name),
-                        button: true,
-                        excludeSemantics: true,
-                        onTap: () => onPick(line),
-                        child: ButleryTextButton(
-                          onPressed: () => onPick(line),
-                          label: l10n.nutritionPickFood,
-                        ),
-                      ),
+                    if (line.status == NutritionLineStatus.noMatch)
+                      ?_foodButton(context, line),
                     if (line.status == NutritionLineStatus.noAmount &&
                         line.storageKey != null &&
                         line.food != null)
@@ -101,6 +98,39 @@ class NutritionMissingList extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+
+  /// "Säg vad varan är" for one the app does not know at all: that answer is
+  /// also what the allergens rest on. A food the app knows but has no figures
+  /// for gets the picker over the nutrition table.
+  Widget? _foodButton(BuildContext context, NutritionLine line) {
+    final l10n = context.l10n;
+    final answers = this.answers;
+    final unknown = answers?.lineFor(line.name);
+    if (answers != null &&
+        answers.canAnswer &&
+        unknown != null &&
+        unknown.current == null) {
+      final saving = answers.isSaving(unknown);
+      return ButleryTextButton(
+        label: saving ? l10n.foodSaving : l10n.foodSayWhat,
+        semanticLabel: saving ? null : l10n.a11yFoodSayWhat(line.name),
+        onPressed: saving
+            ? null
+            : () => askWhatFoodIs(context, viewModel: answers, line: unknown),
+      );
+    }
+    if (line.storageKey == null) return null;
+    return Semantics(
+      label: l10n.a11yNutritionPickFoodFor(line.name),
+      button: true,
+      excludeSemantics: true,
+      onTap: () => onPick(line),
+      child: ButleryTextButton(
+        onPressed: () => onPick(line),
+        label: l10n.nutritionPickFood,
+      ),
     );
   }
 }

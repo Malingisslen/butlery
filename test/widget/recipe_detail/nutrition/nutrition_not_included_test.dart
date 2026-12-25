@@ -20,6 +20,7 @@ import 'package:butlery/services/nutrition/nutrition_service.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
+import 'package:butlery/views/recipe_detail/nutrition/nutrition_sheet.dart';
 import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -129,7 +130,6 @@ void main() {
         email: 't@example.com',
         joinedAt: DateTime(2024, 1, 1),
         lastActiveAt: DateTime(2024, 1, 1),
-        showNutritionStrip: true,
       ),
     );
     when(() => nutrition.table()).thenAnswer(
@@ -173,7 +173,7 @@ void main() {
             ).copyWith(textScaler: TextScaler.linear(textScale)),
             child: SingleChildScrollView(
               child: RecipeNutritionSection(
-                factRow: (link) => link ?? const SizedBox.shrink(),
+                factRow: (fact) => fact,
                 recipe: _recipe(),
                 portions: 4,
               ),
@@ -186,8 +186,11 @@ void main() {
   }
 
   Future<void> openSheet(WidgetTester tester) async {
-    // With a strip drawn it is the way to the sheet; there is no button too.
-    await tester.tap(find.byKey(const ValueKey('nutrition-strip')));
+    // With the calories shown they are the way to the sheet; there is no button too.
+    final fact = find.byKey(const ValueKey('nutrition-fact'));
+    await tester.tap(
+      fact.evaluate().isEmpty ? find.text(sv.nutritionButton) : fact,
+    );
     await tester.pumpAndSettle();
   }
 
@@ -229,7 +232,13 @@ void main() {
       await pumpSection(tester);
       await openSheet(tester);
 
-      expect(find.text('210 kcal'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(NutritionSheet),
+          matching: find.text('210 kcal'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text(sv.nutritionNotIncludedHeading), findsNothing);
     });
 
@@ -301,14 +310,15 @@ void main() {
     });
   });
 
-  group('the strip', () {
+  group('the calories', () {
     testWidgets('says it could not be worked out when most of the recipe has '
         'no amount', (tester) async {
       current = () => _summary([_notIncluded('Kycklingbuljong')]);
       expect(current().countableLines, 0);
       await pumpSection(tester);
 
-      expect(find.text(sv.nutritionStripUnreliable), findsOneWidget);
+      expect(find.text(sv.nutritionButton), findsOneWidget);
+      expect(find.textContaining('kcal'), findsNothing);
     });
 
     testWidgets('is gone when only salt and herbs have no amount', (
@@ -319,7 +329,7 @@ void main() {
       expect(current().tooMuchNotIncluded, isFalse);
       await pumpSection(tester);
 
-      expect(find.byKey(const ValueKey('nutrition-strip')), findsNothing);
+      expect(find.byKey(const ValueKey('nutrition-fact')), findsNothing);
     });
   });
 

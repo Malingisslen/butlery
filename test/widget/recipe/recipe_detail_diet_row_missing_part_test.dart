@@ -12,7 +12,7 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
-import 'package:butlery/widgets/tagging/dietary_status_badge.dart';
+import 'package:butlery/widgets/tagging/tag_result_display/status_rows.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../views/design_states/hosts/recipe_hosts.dart'
@@ -73,16 +73,16 @@ Future<TriState> _shownVegetarian(
       ),
     ),
   );
-  // Spår B 3c: the diet badges sit in the sheet the Om receptet row opens.
+  // Spår B 3c: the diet rows sit in the sheet the Om receptet row opens.
   final about = find.text(AppLocalizationsSv().recipeAboutTitle);
   await Scrollable.ensureVisible(tester.element(about), alignment: 0.3);
   await tester.pump();
   await tester.tap(about);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
-  final badge = tester.widget<DietaryStatusBadge>(
+  final badge = tester.widget<StatusRow>(
     find.byWidgetPredicate(
-      (w) => w is DietaryStatusBadge && w.diet == 'vegetarian',
+      (w) => w is StatusRow && w.keyName == 'vegetarian',
     ),
   );
   await finishState(tester, run);

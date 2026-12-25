@@ -5,6 +5,7 @@ import 'package:butlery/services/nutrition/nutrition_calculator.dart';
 import 'package:butlery/services/nutrition/nutrition_summary.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/viewmodels/household_answers_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/nutrition/nutrition_ingredient_lists.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -18,12 +19,16 @@ class NutritionUnreliableSection extends StatelessWidget {
     required this.missing,
     required this.onPick,
     required this.onEnterAmount,
+    this.answers,
     this.notIncluded = const [],
     this.tooMuchNotIncluded = false,
     this.reason = NutritionHiddenReason.missing,
   });
 
   final List<NutritionLine> missing;
+
+  /// See [NutritionMissingList.answers].
+  final HouseholdAnswersViewModel? answers;
   final NutritionHiddenReason reason;
   final List<NutritionLine> notIncluded;
 
@@ -46,6 +51,7 @@ class NutritionUnreliableSection extends StatelessWidget {
           NutritionMissingList(
             heading: context.l10n.nutritionFillInHeading,
             lines: missing,
+            answers: answers,
             onPick: onPick,
             onEnterAmount: onEnterAmount,
           ),

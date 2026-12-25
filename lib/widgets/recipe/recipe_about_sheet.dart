@@ -1,18 +1,24 @@
 // lib/widgets/recipe/recipe_about_sheet.dart
 //
 // The "Om receptet" sheet: the full allergen and diet assessment, the
-// description, the tags and the person's own tags. Both the "Om receptet" row and the red allergen
-// row at the head of the recipe page open it (Malin 2026-12-20).
+// description, the tags and the person's own tags. Both the "Om receptet" row
+// and the allergen tags at the head of the recipe page open it (Malin
+// 2026-12-20).
 library;
 
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/choice_display.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/tagging/allergen_correction.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
+import 'package:butlery/services/tagging/household_answers.dart';
 import 'package:butlery/services/tagging/missing_part_guard.dart';
+import 'package:butlery/services/tagging/status_basis.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/recipe/recipe_choice_reading.dart';
@@ -22,10 +28,11 @@ import 'package:butlery/widgets/recipe/recipe_allergen_row.dart'
     show recipeAllergenStatusOf;
 import 'package:butlery/widgets/recipe/recipe_personal_tags_row.dart';
 import 'package:butlery/widgets/recipe/recipe_tags_row.dart';
+import 'package:butlery/widgets/recipe/recipe_unknown_foods.dart';
 import 'package:butlery/widgets/tagging/allergen_correction_line.dart'
     show ConfirmAllergen;
-import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
+import 'package:butlery/widgets/tagging/tag_result_display/status_rows.dart';
 
 /// The body of the sheet, under its "Om receptet" head.
 ///
@@ -43,6 +50,8 @@ class RecipeAboutSheet extends StatelessWidget {
     this.onConfirmAllergen,
     this.isTaggingDegraded = false,
     this.choices,
+    this.canAnswerFoods = false,
+    this.onManageTags,
     super.key,
   });
 
@@ -62,10 +71,22 @@ class RecipeAboutSheet extends StatelessWidget {
   /// every key by its status.
   final RecipeChoiceReading? choices;
 
+  /// Whether the reader may say what an unknown ingredient is here. False on
+  /// a recipe they have only been shown.
+  final bool canAnswerFoods;
+
+  /// Opens "Hantera taggar" over the sheet; null hides the button.
+  final void Function(BuildContext context)? onManageTags;
+
   /// Whether the sheet would hold anything: with allergens hidden on recipe
   /// pages it has only the description and the tags.
-  static bool hasContent(Recipe recipe, UserAllergenPreferences prefs) =>
+  static bool hasContent(
+    Recipe recipe,
+    UserAllergenPreferences prefs, {
+    bool canManageTags = false,
+  }) =>
       prefs.showOnDetail ||
+      canManageTags ||
       recipe.description.isNotEmpty ||
       RecipeTagsRow.topTags(recipe).isNotEmpty ||
       (recipe.personalTagIds?.isNotEmpty ?? false);
@@ -76,6 +97,7 @@ class RecipeAboutSheet extends StatelessWidget {
     final hasDescription = recipe.description.isNotEmpty;
     final hasTags = RecipeTagsRow.topTags(recipe).isNotEmpty;
     final hasPersonalTags = recipe.personalTagIds?.isNotEmpty ?? false;
+    final manage = onManageTags;
     final blocks = <Widget>[
       if (prefs.showOnDetail) _assessment(context),
       if (hasDescription)
@@ -83,7 +105,11 @@ class RecipeAboutSheet extends StatelessWidget {
           recipe.description,
           style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurfaceVariant),
         ),
-      if (hasTags) RecipeTagsRow(recipe: recipe),
+      if (hasTags || manage != null)
+        RecipeTagsRow(
+          recipe: recipe,
+          onManageTags: manage == null ? null : () => manage(context),
+        ),
       if (hasPersonalTags)
         RecipePersonalTagsRow(tagIds: recipe.personalTagIds!),
     ];
@@ -101,6 +127,10 @@ class RecipeAboutSheet extends StatelessWidget {
   Widget _assessment(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tagResult = recipe.tagResult;
+    StatusBasis? basisOf(ChoiceKeyKind kind, String key) =>
+        StatusBasis.of(recipe, kind, key);
+    TriState dietOf(String key) =>
+        AllergenVerdict.forDietary(recipe, key).effective;
     if (tagResult == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,11 +143,14 @@ class RecipeAboutSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppDimensions.space8),
           ],
-          const AllergenUncheckedMark(),
-          const SizedBox(height: AppDimensions.space4),
-          Text(
-            context.l10n.allergenUncheckedDetail,
-            style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
+          StatusRows(
+            tagResult: null,
+            trackedAllergens: prefs.trackedAllergens,
+            trackedDiets: prefs.trackedDietary,
+            allergenStatusOf: recipeAllergenStatusOf(recipe),
+            dietaryStatusOf: dietOf,
+            overrides: recipe.tagOverrides,
+            basisOf: basisOf,
           ),
           const SizedBox(height: AppDimensions.space12),
           const Padding(
@@ -128,18 +161,37 @@ class RecipeAboutSheet extends StatelessWidget {
       );
     }
     return TagResultDisplay(
-      tagResult: MissingPartGuard.capResult(recipe, tagResult),
+      tagResult: _asRead(MissingPartGuard.capResult(recipe, tagResult)),
       userAllergenPrefs: prefs.trackedAllergens,
       userDietaryPrefs: prefs.trackedDietary,
       allergenStatusOf: recipeAllergenStatusOf(recipe),
-      dietaryStatusOf: (key) =>
-          AllergenVerdict.forDietary(recipe, key).effective,
-      corrections: AllergenCorrection.of(recipe),
+      dietaryStatusOf: dietOf,
+      overrides: recipe.tagOverrides,
+      basisOf: basisOf,
+      corrections: [
+        for (final correction in AllergenCorrection.of(recipe))
+          if (correction.sender != CorrectionSender.viewer) correction,
+      ],
       onResetAllergenOverride: onResetAllergenOverride,
       onConfirmAllergen: onConfirmAllergen,
       choiceOf: choices?.choiceOf,
       showCoverage: tagResult.coverage < 1.0,
+      nameUnknownFoods: !recipe.hasMissingParts,
+      unknownFoods: RecipeUnknownFoods.appliesTo(recipe)
+          ? RecipeUnknownFoods(recipe: recipe, canAnswer: canAnswerFoods)
+          : null,
       isDegraded: isTaggingDegraded,
+    );
+  }
+
+  /// The share of known ingredients as the reader's household has it: a food
+  /// they have explained is no longer unknown to them.
+  TagResult _asRead(TagResult result) {
+    final reading = result.household;
+    if (reading == null || !HouseholdAnswers.allCurrent(reading)) return result;
+    return result.copyWith(
+      coverage: reading.coverage,
+      unknownIngredients: RecipeUnknownFoods.unexplained(recipe),
     );
   }
 }

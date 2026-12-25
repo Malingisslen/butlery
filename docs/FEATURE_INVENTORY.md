@@ -1214,7 +1214,7 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 - **Expected behavior:** Phase 1 computes per-allergen status from matched ingredient properties; always completes even on timeout. UNKNOWN is hidden in UI (only FREE/CONTAINS shown).
 - **Edge cases:** Unknown ingredients lower coverage; draft AI ingredients flagged.
 - **Validation:** Config registry validated at startup; failure → degraded mode.
-- **Test coverage:** Verified — `allergen_config_test.dart`, `allergen_key_consistency_test.dart`, `allergen_mismatch_test.dart`, `allergen_status_badge_test.dart`. *(Safety-critical core; deterministic.)*
+- **Test coverage:** Verified — `allergen_config_test.dart`, `allergen_key_consistency_test.dart`, `allergen_mismatch_test.dart`, `recipe_allergen_row_test.dart`. *(Safety-critical core; deterministic.)*
 
 #### ENG-03: Quick phase-1 tag preview (import responsiveness)
 - **Entry:** Automatic during import preview, before full save-time tagging.

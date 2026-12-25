@@ -404,11 +404,6 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
               s,
               'useMealAllergenScope',
             ),
-            // BUT-643: same settings sub-doc; missing reads as off.
-            showNutritionStrip: SerializationUtils.safeBool(
-              s,
-              'showNutritionStrip',
-            ),
             // Same settings sub-doc; missing or unknown reads as normal.
             portionSize: PortionSize.parse(s['portionSize']),
             newRecipesShowOnProfile: SerializationUtils.safeBool(
@@ -1114,30 +1109,6 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
       userId: currentUser,
       resource: 'user_profile',
       operation: 'set_use_meal_allergen_scope',
-      granted: true,
-    );
-  }
-
-  @override
-  Future<void> setShowNutritionStrip(String userId, bool enabled) async {
-    final currentUser = requireCurrentUserId();
-    await validateSelfOperation(
-      currentUserId: currentUser,
-      targetUserId: userId,
-      operation: 'set show-nutrition-strip',
-    );
-
-    await awaitOrLeaveQueued(
-      _settingsDoc(
-        userId,
-      ).set({'showNutritionStrip': enabled}, SetOptions(merge: true)),
-      what: 'nutrition strip',
-    );
-
-    logPermissionCheck(
-      userId: currentUser,
-      resource: 'user_profile',
-      operation: 'set_show_nutrition_strip',
       granted: true,
     );
   }

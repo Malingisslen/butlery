@@ -236,27 +236,6 @@ class UserSettingsWriter {
     }
   }
 
-  /// BUT-643: persist the nutrition-strip choice, then update the in-memory
-  /// profile and notify. Rethrows so the settings tile can say it did not save.
-  Future<void> setShowNutritionStrip(bool enabled) async {
-    final userId = _port.userId;
-    final profile = _port.profile;
-    if (userId == null || profile == null) {
-      AppLogger.warning('⚠️ Cannot set nutrition strip - no current user');
-      return;
-    }
-
-    try {
-      await _repository.setShowNutritionStrip(userId, enabled);
-      _port.profile = profile.copyWith(showNutritionStrip: enabled);
-      _port.cacheProfile(userId, _port.profile!);
-      _port.notifyListeners();
-    } catch (e) {
-      AppLogger.error('❌ Failed to set nutrition strip', e);
-      rethrow;
-    }
-  }
-
   /// Persist the nutrition portion size, then update the in-memory profile
   /// and notify. Writes nothing when it is already [size]. Rethrows so the
   /// picker can say it did not save.

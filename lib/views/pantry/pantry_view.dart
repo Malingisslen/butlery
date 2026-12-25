@@ -18,6 +18,7 @@ import 'package:butlery/viewmodels/pantry/meal_boxes_viewmodel.dart';
 import 'package:butlery/viewmodels/pantry/pantry_selection_manager.dart';
 import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
 import 'package:butlery/views/pantry/add_pantry_item_sheet.dart';
+import 'package:butlery/views/pantry/pantry_added_notice.dart';
 import 'package:butlery/views/pantry/household_pantry_merge_row.dart';
 import 'package:butlery/views/pantry/pantry_item_card.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
@@ -236,13 +237,15 @@ class _PantryViewContent extends StatelessWidget {
     BuildContext context,
     PantryViewModel viewModel,
   ) async {
-    await showButlerySheet<void>(
+    final added = await showButlerySheet<AddedPantryItem>(
       context: context,
       builder: (sheetContext) => ChangeNotifierProvider<PantryViewModel>.value(
         value: viewModel,
         child: const AddPantryItemSheet(),
       ),
     );
+    if (added == null || !context.mounted) return;
+    PantryAddedNotice.show(context, viewModel, added);
   }
 }
 

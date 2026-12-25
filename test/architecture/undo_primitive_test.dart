@@ -110,11 +110,21 @@ void main() {
       'lib/views/unified_shopping/widgets/dialogs/shopping_item_dialogs.dart',
     ).readAsStringSync();
     expect(source, contains('addItemWithId('));
-    expect(source, contains('SnackBarUtils.showUndo('));
     expect(
       RegExp(
-        r'onUndo:\s*\(\)\s*=>\s*unawaited\(\s*viewModel\.removeItem\(id, listId: listId\)',
+        r'AddedItemNotice\.show\(\s*context,\s*added,\s*'
+        r'remove:\s*\(\)\s*=>\s*viewModel\.removeItem\(id, listId: listId\)',
       ).hasMatch(source),
+      isTrue,
+    );
+    final notice = File(
+      'lib/widgets/shopping/added_item_notice.dart',
+    ).readAsStringSync();
+    expect(notice, contains('SnackBarUtils.showUndo('));
+    expect(
+      RegExp(
+        r'onUndo:\s*\(\)\s*=>\s*unawaited\(\s*\(typed == null \? remove\(\)',
+      ).hasMatch(notice),
       isTrue,
     );
   });

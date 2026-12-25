@@ -408,10 +408,6 @@ class UserService extends ChangeNotifier
       _settings.setUseMealAllergenScope(enabled);
 
   @override
-  Future<void> setShowNutritionStrip(bool enabled) =>
-      _settings.setShowNutritionStrip(enabled);
-
-  @override
   Future<void> setPortionSize(PortionSize size) =>
       _settings.setPortionSize(size);
 
