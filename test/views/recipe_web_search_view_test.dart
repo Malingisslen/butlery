@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/services/extraction/web_page_data.dart';
 import 'package:butlery/viewmodels/recipe_web_search_viewmodel.dart';
 import 'package:butlery/views/recipe_web_search_view.dart';
+import 'package:butlery/widgets/recipe/original_web_page.dart';
 import 'package:butlery/widgets/common/butlery_search_box.dart';
 
 import '../infrastructure/helpers/widget_test_app.dart';
@@ -265,6 +266,23 @@ void main() {
     expect(find.text('youtube.com går inte att visa här.'), findsOneWidget);
     expect(find.text('matbloggen.se'), findsOneWidget);
     expect(find.byKey(_card), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('the card never covers the page, where cookie buttons are', (
+    tester,
+  ) async {
+    await open(tester);
+    final page = await search(tester, 'lax');
+    final before = tester.state(find.byType(OriginalWebPage));
+    await arrive(tester, page, _lax);
+    await tester.pump(const Duration(seconds: 1));
+    await frames(tester);
+
+    final card = tester.getRect(find.byKey(_card));
+    final shown = tester.getRect(find.byType(OriginalWebPage));
+    expect(shown.bottom, lessThanOrEqualTo(card.top));
+    expect(tester.state(find.byType(OriginalWebPage)), same(before));
     await close(tester);
   });
 

@@ -130,14 +130,14 @@ class _RecipeWebSearchViewState extends State<RecipeWebSearchView> {
                   onSubmitted: _search,
                 )
               : null,
-          body: Stack(
+          // The card never lies on the page: a site puts its cookie buttons at
+          // the bottom, and "no" must be as easy to reach as "yes".
+          body: Column(
             children: [
-              Positioned.fill(child: _page(context)),
+              Expanded(child: _page(context)),
               if (found != null)
-                Positioned(
-                  left: AppDimensions.space12,
-                  right: AppDimensions.space12,
-                  bottom: AppDimensions.space12,
+                Padding(
+                  padding: const EdgeInsets.all(AppDimensions.space12),
                   child: _FoundCard(
                     title: found.recipe.title.isEmpty
                         ? _nameOf(site.orEmpty())

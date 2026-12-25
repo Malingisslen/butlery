@@ -9,6 +9,7 @@ void main() {
     expect(uri.queryParameters, {
       'q': 'lax & dill recept',
       'kl': 'se-sv',
+      'kad': 'sv_SE',
       'kp': '1',
     });
   });

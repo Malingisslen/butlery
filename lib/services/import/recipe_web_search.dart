@@ -31,6 +31,7 @@ class RecipeWebSearch {
     return Uri.https(engineHost, '/', {
       'q': _saysRecipe.hasMatch(text) ? text : '$text recept',
       'kl': 'se-sv',
+      'kad': 'sv_SE',
       // Strict, since teenagers use the app too. DuckDuckGo asks apps to leave
       // its ads and its header on, so neither is switched off here.
       'kp': '1',
