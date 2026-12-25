@@ -17773,12 +17773,6 @@ abstract class AppLocalizations {
   /// **'Hälsosam och näringsrik meny'**
   String get menuSuggestionHealthy;
 
-  /// No description provided for @menuSuggestionBudget.
-  ///
-  /// In sv, this message translates to:
-  /// **'Budgetvänlig veckomeny'**
-  String get menuSuggestionBudget;
-
   /// No description provided for @menuSuggestionItalian.
   ///
   /// In sv, this message translates to:
@@ -33412,11 +33406,17 @@ abstract class AppLocalizations {
   /// **'Dra av från skafferiet?'**
   String get cookedPantryTitle;
 
-  /// Subtitle of the cooked-recipe pantry sheet.
+  /// Subtitle of the cooked-recipe pantry sheet; amount is cookedPantryPortions, what the recipe makes or a number of batches.
   ///
   /// In sv, this message translates to:
-  /// **'Varor i skafferiet som receptet använder, för {portions, plural, =1{1 portion} other{{portions} portioner}}.'**
-  String cookedPantrySubtitle(int portions);
+  /// **'Varor i skafferiet som receptet använder, för {amount}.'**
+  String cookedPantrySubtitle(String amount);
+
+  /// The amount in cookedPantrySubtitle for a recipe with portions.
+  ///
+  /// In sv, this message translates to:
+  /// **'{portions, plural, =1{1 portion} other{{portions} portioner}}'**
+  String cookedPantryPortions(int portions);
 
   /// Grey line under a pantry row in the cooked sheet: what the row holds and what remains.
   ///
@@ -35142,6 +35142,12 @@ abstract class AppLocalizations {
   /// **'Säkra kort'**
   String get menuQuickSafeTitle;
 
+  /// No description provided for @menuQuickThriftTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Storsparvecka'**
+  String get menuQuickThriftTitle;
+
   /// No description provided for @menuQuickPantryTitle.
   ///
   /// In sv, this message translates to:
@@ -35159,6 +35165,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Varför?'**
   String get menuWhyAction;
+
+  /// No description provided for @menuWhyReasonCheap.
+  ///
+  /// In sv, this message translates to:
+  /// **'Billig'**
+  String get menuWhyReasonCheap;
+
+  /// BUT-2542: a fresh food this dish and another in the suggestion both use, so what is bought gets used up.
+  ///
+  /// In sv, this message translates to:
+  /// **'Delar {food} med {dish}'**
+  String menuWhySharesFood(String food, String dish);
+
+  /// BUT-2495: how many of the suggested dishes are cheap, when the wish asked for more.
+  ///
+  /// In sv, this message translates to:
+  /// **'{of, plural, =1{Rätten är inte billig.} other{{met, plural, =1{1 av {of} rätter är billig.} other{{met} av {of} rätter är billiga.}}}}'**
+  String menuTallyCheap(int met, int of);
 
   /// No description provided for @menuWhyReasonSafeCard.
   ///

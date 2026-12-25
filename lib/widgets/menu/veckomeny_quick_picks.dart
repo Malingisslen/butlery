@@ -56,6 +56,7 @@ class VeckomenyQuickPicks extends StatelessWidget {
 
   static const String fastSourceId = 'builtin-fast';
   static const String safeSourceId = 'builtin-safe';
+  static const String thriftSourceId = 'builtin-thrift';
   static const String pantrySourceId = 'builtin-pantry';
   static const String lastSourceId = 'last';
 
@@ -113,6 +114,14 @@ class VeckomenyQuickPicks extends StatelessWidget {
           text: '$prompt säkra kort',
           pantryFocus: false,
           sourceId: safeSourceId,
+        ),
+      ),
+      (
+        label: l10n.menuQuickThriftTitle,
+        fill: MenuWishFill(
+          text: WeekFillRest.cheapWish(dinners),
+          pantryFocus: false,
+          sourceId: thriftSourceId,
         ),
       ),
       (

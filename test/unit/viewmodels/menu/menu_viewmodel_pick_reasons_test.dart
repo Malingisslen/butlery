@@ -13,13 +13,16 @@ import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/models/menu/thrift_wish.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/menu/menu_pick_reasons.dart';
 import 'package:butlery/services/menu/menu_scoring.dart';
+import 'package:butlery/services/menu/shared_fresh_foods.dart';
 import 'package:butlery/services/menu/wish_tally.dart';
+import 'package:butlery/services/ingredient_match_service.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -42,6 +45,9 @@ class _FakeMenuService extends Fake implements MenuService {
   @override
   NoveltyWish? lastNovelty = NoveltyWish.none;
   NoveltyWish wish = NoveltyWish.none;
+  @override
+  ThriftWish? lastThrift = ThriftWish.none;
+  ThriftWish thrift = ThriftWish.none;
   void Function()? onParse;
 
   @override
@@ -55,6 +61,7 @@ class _FakeMenuService extends Fake implements MenuService {
   }) async {
     lastSoftFallbackCount = softFallbacks;
     lastNovelty = wish;
+    lastThrift = thrift;
     return next;
   }
 
@@ -66,6 +73,20 @@ class _FakeMenuService extends Fake implements MenuService {
     onParse?.call();
     return null;
   }
+}
+
+class _FakeFoods extends Fake implements IngredientMatchService {
+  @override
+  Future<Map<String, Map<String, String>>> freshFoodsOf(
+    Iterable<Recipe> recipes,
+  ) async => {
+    for (final r in recipes)
+      if (r.id != 'plain') r.id: {'spinach': 'spenat'},
+  };
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw StateError('not in this test');
 }
 
 class _FakeAnalytics extends Fake implements AnalyticsService {
@@ -94,6 +115,7 @@ void main() {
 
   late _FakeMenuService menuService;
   late MockUserService users;
+  late MockUnifiedRecipeService recipes;
   late MenuViewModel vm;
 
   final favourite = _dinner('fav', familyAverage: 4.8);
@@ -114,7 +136,7 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     menuService = _FakeMenuService();
-    final recipes = MockFactory.createUnifiedRecipeService()
+    recipes = MockFactory.createUnifiedRecipeService()
       ..setRecipeState(
         recipes: [favourite, plain, other],
         currentUserId: 'u1',
@@ -207,6 +229,50 @@ void main() {
     expect(vm.wishTally, isNull);
     expect(vm.canExplainPick(favourite), isTrue);
     expect(vm.canExplainPick(other), isFalse);
+  });
+
+  test(
+    'the cheap-dish count follows the wish and goes with the menu',
+    () async {
+      menuService.thrift = const ThriftWish(wholeWeek: true);
+      await generate();
+      expect(vm.cheapTally, const WishTally(met: 0, of: 2));
+      expect(vm.wishTallies, (safe: null, cheap: vm.cheapTally));
+      vm.clearMenu();
+      expect(vm.cheapTally, isNull);
+    },
+  );
+
+  test('a shared fresh food names the dish it is shared with, until that dish '
+      'is gone', () async {
+    Recipe dish(String id, String row) => RecipeBuilder()
+        .withId(id)
+        .withTitle(id)
+        .withMealType('Middag')
+        .withIngredients([row])
+        .build();
+    final soup = dish('soup', '200 g färsk spenat');
+    final stew = dish('stew', '1 påse färsk spenat');
+    TestServiceLocator.registerMock<IngredientMatchService>(_FakeFoods());
+    recipes.setRecipeState(
+      recipes: [soup, stew, plain],
+      currentUserId: 'u1',
+      currentUserDisplayName: 'T',
+      isInitialized: true,
+      isLoading: false,
+      error: null,
+    );
+    menuService.next = {
+      'Middag': [soup, stew],
+    };
+    await vm.generateMenu('två middagar');
+    expect(
+      vm.sharedFoodOf(soup),
+      const SharedFood(food: 'spenat', dishTitle: 'stew'),
+    );
+
+    vm.clearMenu();
+    expect(vm.sharedFoodOf(soup), isNull);
   });
 
   test('clearing the menu forgets what the run knew', () async {

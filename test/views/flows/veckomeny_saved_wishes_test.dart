@@ -104,6 +104,7 @@ void main() {
         expect(labels, [
           'Snabb vecka',
           'Säkra kort',
+          'Storsparvecka',
           'Använd det jag har hemma',
           'Som förra veckan',
           'Barnvänligt',

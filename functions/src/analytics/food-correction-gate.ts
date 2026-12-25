@@ -30,10 +30,9 @@ export async function mayCollectFrom(
   const config = await db.collection("system").doc("config").get();
   if (config.data()?.foodCorrectionsEnabled !== true) return false;
 
-  const user = db.collection("users").doc(uid);
   const [account, settings] = await Promise.all([
-    user.get(),
-    user.collection("settings").doc("preferences").get(),
+    db.collection("users").doc(uid).get(),
+    db.collection("users").doc(uid).collection("settings").doc("preferences").get(),
   ]);
   if (account.data()?.isMinor !== false) return false;
   if (settings.data()?.shareFoodCorrections === false) return false;

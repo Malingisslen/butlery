@@ -49,7 +49,7 @@ void main() {
               result = await showCookedPantrySheet(
                 context,
                 takes: takes,
-                portions: 4,
+                amountText: '4 portioner',
                 selected: selected,
                 allowEmpty: allowEmpty,
               );

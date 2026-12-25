@@ -3,7 +3,7 @@
   "lvVersion": "2026-07-01",
   "generatedFrom": "tools/nutrition_table_build.dart: docs/tagging/data/Butlery_Ingredients_NUTRITION.csv + docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv + assets/data/livsmedel_naring.json",
   "nutritionCsvSha256": "ab9e6dec490dcebe9fdf7eae8d090c8be929e60809e29d2e177f3a0e1d8d09ab",
-  "ingredientsCsvSha256": "1ea7ce4ab179e128fe68a063a527269bab672b1891755ca593a06b31b1d1e7f7",
+  "ingredientsCsvSha256": "d83aad78cdc14f4b6b263fc03b67a50e32fd26474e8b816f1d73f3ebdb54c3b4",
   "ingredients": {
     "a-fil": {
       "food": 114,

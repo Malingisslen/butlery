@@ -7303,7 +7303,6 @@
   "menuSuggestionMeatFish": "Varied meat and fish menu",
   "menuSuggestionFamily": "Family-friendly weekly menu",
   "menuSuggestionHealthy": "Healthy and nutritious menu",
-  "menuSuggestionBudget": "Budget-friendly weekly menu",
   "menuSuggestionItalian": "Italian theme menu",
   "menuSuggestionAsian": "Asian-inspired weekly menu",
   "recipeAutoTitleWithIngredient": "Recipe with {ingredient}",
@@ -18362,9 +18361,18 @@
   "@cookedPantryTitle": {
     "description": "Title of the sheet offered after a recipe is marked as cooked."
   },
-  "cookedPantrySubtitle": "Pantry items the recipe uses, for {portions, plural, =1{1 serving} other{{portions} servings}}.",
+  "cookedPantrySubtitle": "Pantry items the recipe uses, for {amount}.",
   "@cookedPantrySubtitle": {
-    "description": "Subtitle of the cooked-recipe pantry sheet.",
+    "description": "Subtitle of the cooked-recipe pantry sheet; amount is cookedPantryPortions, what the recipe makes or a number of batches.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cookedPantryPortions": "{portions, plural, =1{1 serving} other{{portions} servings}}",
+  "@cookedPantryPortions": {
+    "description": "The amount in cookedPantrySubtitle for a recipe with portions.",
     "placeholders": {
       "portions": {
         "type": "int"
@@ -18980,9 +18988,35 @@
   },
   "menuQuickFastTitle": "Quick week",
   "menuQuickSafeTitle": "Safe cards",
+  "menuQuickThriftTitle": "Thrifty week",
   "menuQuickPantryTitle": "Use what I have at home",
   "a11yMenuWhyToggle": "Show why the dish was suggested",
   "menuWhyAction": "Why?",
+  "menuWhyReasonCheap": "Cheap",
+  "menuWhySharesFood": "Shares {food} with {dish}",
+  "@menuWhySharesFood": {
+    "description": "BUT-2542: a fresh food this dish and another in the suggestion both use, so what is bought gets used up.",
+    "placeholders": {
+      "food": {
+        "type": "String"
+      },
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "menuTallyCheap": "{of, plural, =1{The dish is not cheap.} other{{met, plural, =1{1 of {of} dishes is cheap.} other{{met} of {of} dishes are cheap.}}}}",
+  "@menuTallyCheap": {
+    "description": "BUT-2495: how many of the suggested dishes are cheap, when the wish asked for more.",
+    "placeholders": {
+      "met": {
+        "type": "int"
+      },
+      "of": {
+        "type": "int"
+      }
+    }
+  },
   "menuWhyReasonSafeCard": "Safe card",
   "menuWhyReasonBrandNew": "New, not cooked before",
   "menuTallySafeCards": "{of, plural, =1{The dish is not a safe card yet.} other{{met} of {of} are safe cards.}}",

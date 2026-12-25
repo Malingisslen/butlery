@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/models/menu/thrift_wish.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
@@ -193,5 +194,61 @@ void main() {
     for (var seed = 0; seed < 30; seed++) {
       expect(_ids(pickFor(pool, seed)).last, 'never', reason: '$seed');
     }
+  });
+
+  group('what the week would rather have', () {
+    final pool = [
+      for (var i = 0; i < 8; i++) _r('dyr$i'),
+      _r('billig0', tags: {'budgetvänlig'}),
+      _r('billig1', tags: {'budgetvänlig'}),
+    ];
+    List<String> pick(DayPreference preference, int seed) => _ids(
+      DaySuggestionPicker.pick(
+        pool: pool,
+        plan: null,
+        day: DayOfWeek.tue,
+        slot: MealSlot.middag,
+        now: _now,
+        random: Random(seed),
+        preference: preference,
+      ),
+    );
+
+    test('a cheap week shows its cheap dishes first and still fills the '
+        'list', () {
+      final cheap = DayPreference.beside(
+        const [],
+        thrift: const ThriftWish(wholeWeek: true),
+      );
+      for (var seed = 0; seed < 30; seed++) {
+        final ids = pick(cheap, seed);
+        expect(ids.take(2).toSet(), {'billig0', 'billig1'});
+        expect(ids, hasLength(greaterThan(2)));
+      }
+    });
+
+    test('"2 billiga" is met by the two the week has', () {
+      final others = [pool[8], pool[9]];
+      const two = ThriftWish(dishes: 2);
+      expect(DayPreference.beside(others, thrift: two).cheap, isFalse);
+      expect(DayPreference.beside(others.take(1), thrift: two).cheap, isTrue);
+    });
+
+    test('a dish that uses the rest of the spinach comes up more often', () {
+      const foods = {
+        'dyr0': {'spenat': 'spenat'},
+        'planerad': {'spenat': 'spenat'},
+      };
+      final beside = DayPreference.beside(
+        [_r('planerad')],
+        thrift: ThriftWish.none,
+        freshFoodsById: foods,
+      );
+      int shown(DayPreference preference) => [
+        for (var seed = 0; seed < 400; seed++)
+          if (pick(preference, seed).first == 'dyr0') seed,
+      ].length;
+      expect(shown(beside), greaterThan(shown(DayPreference.none) + 20));
+    });
   });
 }

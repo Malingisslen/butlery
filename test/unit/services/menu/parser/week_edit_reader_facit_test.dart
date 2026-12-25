@@ -172,6 +172,20 @@ void main() {
     expect((read! as AvoidRequest).tags, {'taco'});
   });
 
+  test('"något billigare" is a demand on the one dish named', () {
+    for (final text in [
+      'byt onsdagen mot något billigare',
+      'byt onsdag till något billigt',
+    ]) {
+      final read = WeekEditReader.read(text, lexicon);
+      expect(
+        (read! as SwapRequest).want.requiredTags,
+        contains('budgetvänlig'),
+        reason: text,
+      );
+    }
+  });
+
   test('empty text reads as nothing', () {
     expect(WeekEditReader.read('', lexicon), isNull);
     expect(WeekEditReader.read('   ', lexicon), isNull);

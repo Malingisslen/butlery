@@ -2,12 +2,20 @@
 // the week's state, what a suggestion may fill, and the Ångra arm.
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/menu/thrift_wish.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+
+import '../../../infrastructure/factories/recipe_factory.dart';
 
 final _monday = DateTime(2026, 4, 13);
 final _thursday = DateTime(2026, 4, 16, 9);
@@ -329,6 +337,81 @@ void main() {
     test('one middag, or N middagar', () {
       expect(WeekFillRest.defaultWish(1), '1 middag');
       expect(WeekFillRest.defaultWish(4), '4 middagar');
+    });
+  });
+
+  group('Storsparvecka', () {
+    Recipe dish(String id, {bool cheap = false}) {
+      final base = RecipeFactory.build(id: id);
+      return base.copyWith(
+        tagResult: TagResult(
+          tags: {if (cheap) 'budgetvänlig'},
+          allergenStatus: const {},
+          dietaryStatus: const {},
+          coverage: 1,
+          generatedAt: DateTime(2026),
+        ),
+      );
+    }
+
+    test('the ready-made wish names its dinners', () {
+      expect(WeekFillRest.cheapWish(1), '1 billig middag');
+      expect(WeekFillRest.cheapWish(5), '5 billiga middagar');
+    });
+
+    test('the rest of a cheap week is cheap too', () {
+      expect(
+        WeekFillRest.restWish(3, const ThriftWish(wholeWeek: true), [
+          dish('a', cheap: true),
+        ]),
+        '3 billiga middagar',
+      );
+    });
+
+    test('the rest asks for the cheap dishes the week still lacks', () {
+      const two = ThriftWish(dishes: 2);
+      final cheap = dish('a', cheap: true);
+      String rest(int n, List<Recipe> dishes) =>
+          WeekFillRest.restWish(n, two, dishes);
+      expect(rest(3, [dish('b')]), '3 middagar varav 2 billiga');
+      expect(rest(3, [cheap]), '3 middagar varav 1 billiga');
+      expect(rest(2, [dish('b')]), '2 billiga middagar');
+      expect(rest(3, [cheap, dish('c', cheap: true)]), '3 middagar');
+    });
+
+    test('a typed cheap week stays cheap when narrowed to open days', () async {
+      final parsed = MenuConstraintParser.parse(
+        'billigt',
+        await const CodeLexiconProvider().load(),
+      );
+      final narrowed = WeekFillRest.narrow(
+        parsed,
+        _week(),
+        const MenuWeekScope(dinnerDays: {4, 5}, fromWeekday: 4),
+      );
+      expect(narrowed.cheapWeek, isTrue);
+    });
+
+    test('an ordinary week asks for ordinary dinners', () {
+      expect(
+        WeekFillRest.restWish(3, ThriftWish.none, [dish('a')]),
+        '3 middagar',
+      );
+    });
+
+    test('every one of these is read as it is meant', () async {
+      final lexicon = await const CodeLexiconProvider().load();
+      for (final (text, cheap, dinners) in [
+        ('1 billig middag', 1, 1),
+        ('5 billiga middagar', 5, 5),
+        ('3 middagar varav 1 billiga', 1, 3),
+        ('3 middagar varav 2 billiga', 2, 3),
+      ]) {
+        final parsed = MenuConstraintParser.parse(text, lexicon);
+        expect(parsed.thrift.dishes, cheap, reason: text);
+        expect(parsed.slotRequests.single.totalCount, dinners, reason: text);
+        expect(parsed.trace.notUnderstood, isEmpty, reason: text);
+      }
     });
   });
 

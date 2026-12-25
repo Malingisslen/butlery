@@ -218,6 +218,12 @@ Future<SwapOffer> _swapSuggestions(
     slot: slot,
     now: clock.now(),
     count: wanted,
+    preference: await dayPreferenceOf(
+      vm.plan,
+      wish,
+      pool: pool,
+      replacing: entry.id,
+    ),
   );
   return SwapOffer(
     dishes,

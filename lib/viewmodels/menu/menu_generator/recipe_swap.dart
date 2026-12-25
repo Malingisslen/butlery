@@ -30,6 +30,11 @@ class RecipeSwap {
   final WeekWish wish;
   final MenuWeekScope? scope;
 
+  // Beside the cuisine's 3 and the season's 1: using the rest of a pack only
+  // decides between dishes as like the old one, unless the week is cheap.
+  static const int _share = 1;
+  static const int _strongShare = 4;
+
   /// The dishes of [available] that may take [current]'s place.
   List<Recipe> eligible(List<Recipe> available) {
     final taken = <String>{
@@ -70,15 +75,25 @@ class RecipeSwap {
       );
     }
     final random = Random();
-    final candidates = MenuDraw(
+    final draw = MenuDraw(
       random: random,
       recentlyUsedIds: recentIds,
       context: context,
       wish: wish.requests.firstOrNull?.novelty ?? NoveltyWish.none,
-    ).firstChoices(eligible);
+    );
+    final cheap = wish.thrift.wantsAnother(
+      others.where(MenuDraw.isCheap).length,
+    );
+    final candidates = draw.firstChoices(eligible, cheap: cheap);
     return SwapResult(
       recipe: smart
-          ? SwapCandidates.scoreAndPickBest(candidates, current)
+          ? SwapCandidates.scoreAndPickBest(
+              candidates,
+              current,
+              bonus: (r) => draw.shareFactor(r, cheap: cheap) > 1
+                  ? (cheap ? _strongShare : _share)
+                  : 0,
+            )
           : candidates[random.nextInt(candidates.length)],
       alternativesRemaining: eligible.length - 1,
     );

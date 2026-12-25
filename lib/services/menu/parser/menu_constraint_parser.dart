@@ -17,6 +17,7 @@ import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/novelty_reader.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
+import 'package:butlery/services/menu/parser/thrift_reader.dart';
 import 'package:butlery/services/menu/parser/unread_refusal.dart';
 import 'package:butlery/services/search/wish_text.dart';
 import 'package:butlery/services/menu/parser/usual_week_extractor.dart';
@@ -85,9 +86,14 @@ class MenuConstraintParser {
       lexicon,
       understood,
     );
-    working = withoutNovelty;
-    final notUnderstood = <String>[];
-    final warnings = <String>[];
+    final (text: withoutThrift, :isCheapWeek) = readThrift(
+      withoutNovelty,
+      lexicon,
+      understood,
+      singleDishWords,
+    );
+    working = withoutThrift;
+    final notUnderstood = <String>[], warnings = <String>[];
     final allergyDoubts = <AllergyDoubt>[];
     final globalAllergenAvoid = <String>{};
     final globalDietaryRequire = <String>{};
@@ -221,7 +227,7 @@ class MenuConstraintParser {
     ];
     final guard = _NegatedAllergenGuard(rewritten, lexicon);
     addUnreadRefusals(
-      withoutNovelty,
+      withoutThrift,
       notUnderstood,
       lexicon,
       allergyDoubts,
@@ -233,14 +239,16 @@ class MenuConstraintParser {
       for (final slot in merged)
         SlotRequest(
           mealType: slot.mealType,
-          subRequests: slot.subRequests.map(guard.strip).toList(),
+          subRequests: slot.subRequests
+              .map((sub) => guard.strip(sub).cheapAsWish(cheapTag))
+              .toList(),
         ),
     ];
     final safePins = [
-      for (final pin in dayPins) ?guard.stripPin(_withinTime(pin, weekMaxTime)),
+      for (final pin in dayPins)
+        ?guard.stripPin(_withinTime(pin, weekMaxTime))?.cheapAsWish(cheapTag),
     ];
     guard.askAbout(globalAllergenAvoid, allergyDoubts);
-
     return ParsedMenuRequest(
       slotRequests: safeSlots,
       globalAllergenAvoid: globalAllergenAvoid,
@@ -252,10 +260,11 @@ class MenuConstraintParser {
       lunchboxDayChange: usualWeek.lunchbox,
       weekMaxTimeMinutes: weekMaxTime,
       fillsWeek:
-          (weekWide.hasLook || !novelty.isNone) &&
+          (weekWide.hasLook || !novelty.isNone || isCheapWeek) &&
           !weekWide.countsDishes &&
           (safeSlots.isNotEmpty || safePins.isNotEmpty),
       novelty: novelty,
+      cheapWeek: isCheapWeek,
       trace: ExtractionTrace(
         understood: understood,
         notUnderstood: notUnderstood,

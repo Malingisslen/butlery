@@ -70,6 +70,14 @@ void main() {
     expect(w.keepsOut(cashewWok()), isFalse);
   });
 
+  test('a cheap week is remembered, and refuses no dish', () {
+    final w = wish(['utan nötter', 'storsparvecka']);
+    expect(w.thrift.wholeWeek, isTrue);
+    expect(fits(w, safeVeg()), isTrue);
+    expect(wish(['4 middagar', '2 billiga']).thrift.dishes, 2);
+    expect(wish(['4 middagar']).thrift.wholeWeek, isFalse);
+  });
+
   test('one dish added to a week does not bind the others', () {
     final w = wish(['4 middagar', 'en vegetarisk middag']);
     expect(fits(w, meatDish()), isTrue);

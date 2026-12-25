@@ -3,6 +3,7 @@
 import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/menu/thrift_wish.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
@@ -10,6 +11,7 @@ import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/menu/dish_familiarity.dart';
 import 'package:butlery/services/menu/menu_scoring.dart';
 import 'package:butlery/services/menu/recurring_rule_pins.dart';
+import 'package:butlery/services/menu/shared_fresh_foods.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
@@ -180,13 +182,15 @@ class MenuGenerator extends MenuPoolReader {
     _stopIfCancelled(isCancelled);
     lastRecencyReadFailed = recent.readFailed;
     final recentIds = recent.ids;
+    final inWeek = _inWeek(scope, available);
     final scoringContext = await MenuScoringReads.context(
       userService,
       available,
       unplaceableIn(available),
       pantryFocus: pantryFocus,
       eatenIds: recent.eatenIds,
-      freshInWeek: _freshInWeek(scope, available),
+      freshInWeek: DishFamiliarities.countFresh(inWeek),
+      alreadyChosen: inWeek,
     );
     _stopIfCancelled(isCancelled);
     lastPantryFocusFoundNothing =
@@ -225,6 +229,7 @@ class MenuGenerator extends MenuPoolReader {
       recentKnown: !recent.readFailed,
       context: scoringContext,
       novelty: _menuService.lastNovelty ?? NoveltyWish.none,
+      thrift: _menuService.lastThrift ?? ThriftWish.none,
     );
 
     // P6-U01: nothing matched is an outcome, not an error.
@@ -232,15 +237,15 @@ class MenuGenerator extends MenuPoolReader {
     return generatedMenu;
   }
 
-  /// Brand new dishes the week already holds. A dish planned earlier this
-  /// week still counts, so filling the rest does not add two more to it.
-  int _freshInWeek(MenuWeekScope? scope, List<Recipe> available) {
-    final inWeek = scope?.excludeRecipeIds ?? const <String>{};
-    if (inWeek.isEmpty) return 0;
-    return DishFamiliarities.countFresh([
-      for (final r in [...recipeService.libraryRecipes, ...available])
-        if (inWeek.contains(r.id)) r,
-    ]);
+  /// The dishes the week already holds. One planned earlier this week still
+  /// counts, so filling the rest does not add two more brand new dishes to it.
+  List<Recipe> _inWeek(MenuWeekScope? scope, List<Recipe> available) {
+    final ids = scope?.excludeRecipeIds ?? const <String>{};
+    if (ids.isEmpty) return const [];
+    return {
+      for (final r in [...available, ...recipeService.libraryRecipes])
+        if (ids.contains(r.id)) r.id: r,
+    }.values.toList();
   }
 
   static void _stopIfCancelled(bool Function()? isCancelled) {
@@ -284,6 +289,11 @@ class MenuGenerator extends MenuPoolReader {
     final available = await getAvailableRecipesAsync(isCancelled: isCancelled);
     _stopIfCancelled(isCancelled);
 
+    final inWeek = _inWeek(scope, available);
+    final others = [
+      for (final MapEntry(:key, :value) in currentMenu.entries)
+        if (key != section) ...value,
+    ];
     final drawn = await SectionReroll.draw(
       _menuService,
       section: section,
@@ -299,11 +309,12 @@ class MenuGenerator extends MenuPoolReader {
         pool,
         unplaceableIn(pool),
         eatenIds: recent.eatenIds,
-        freshInWeek: _freshInWeek(scope, available),
-        freshInMenu: DishFamiliarities.countFresh([
-          for (final MapEntry(:key, :value) in currentMenu.entries)
-            if (key != section) ...value,
-        ], eatenIds: recent.eatenIds),
+        freshInWeek: DishFamiliarities.countFresh(inWeek),
+        freshInMenu: DishFamiliarities.countFresh(
+          others,
+          eatenIds: recent.eatenIds,
+        ),
+        alreadyChosen: [...inWeek, ...others],
       ),
       scope: scope,
       stopIfCancelled: () => _stopIfCancelled(isCancelled),
@@ -364,17 +375,23 @@ class MenuGenerator extends MenuPoolReader {
     final recent = await readRecentPlans(_weeklyMenuPlanService);
     if (recent.readFailed) lastRecencyReadFailed = true;
 
+    final inWeek = _inWeek(scope, available);
+    final chosen = [...inWeek, ...swap.others];
+    final foods = await MenuScoringReads.freshFoods([...eligible, ...chosen]);
+
     final result = swap.pick(
       eligible,
       recentIds: recent.ids,
       context: MenuScoringContext(
         dislikedRecipeIds: disliked,
         eatenIds: recent.eatenIds,
-        freshInWeek: _freshInWeek(scope, available),
+        freshInWeek: DishFamiliarities.countFresh(inWeek),
         freshInMenu: DishFamiliarities.countFresh(
           swap.others,
           eatenIds: recent.eatenIds,
         ),
+        freshFoodsById: foods,
+        foodsInWeek: SharedFreshFoods.count(chosen, foods),
       ),
       smart: useSmartSwap,
     );

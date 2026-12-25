@@ -95,6 +95,9 @@ class RecipeDetailActions {
   int get currentPortions => _currentPortions;
   BatchSize get batch => _batch;
 
+  /// [currentPortions] when the user picked them by hand, otherwise null.
+  int? get chosenPortions => _manualOverride ? _currentPortions : null;
+
   /// BUT-1322: initialize portion state with the household-size default
   /// (`householdSize ?? recipe.portions ?? 1`). The recipe's own portions
   /// stay the scaling BASE; when the household default differs, the initial

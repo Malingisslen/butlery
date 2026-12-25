@@ -2,7 +2,7 @@
 ///
 /// - Back and close leave at once, on any step, with no question.
 /// - The step you left on is where the same recipe opens again, until Klart.
-/// - The last step carries "Klart", which leaves with [CookingModeExit.finished]
+/// - The last step carries "Klart", which leaves with the [CookedAmount]
 ///   so the recipe detail counts the recipe as cooked.
 /// - Landscape is forced only under 768 px on the shortest side.
 /// - A recipe without steps is not a cooking session: no forced rotation, no
@@ -23,6 +23,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/cooking/ingredient_substitution.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/services/cooking/step_timer_service.dart';
 import 'package:butlery/services/cooking/substitution_suggestion_service.dart';
 import 'package:butlery/services/offline_service.dart';
@@ -597,7 +598,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Avsluta matlagningen?'), findsNothing);
-      expect(results, [CookingModeExit.finished]);
+      expect(results, [const CookedAmount(portions: 4)]);
     });
 
     for (final size in const [Size(810, 1080), Size(800, 1280)]) {

@@ -11322,9 +11322,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuSuggestionHealthy => 'Hälsosam och näringsrik meny';
 
   @override
-  String get menuSuggestionBudget => 'Budgetvänlig veckomeny';
-
-  @override
   String get menuSuggestionItalian => 'Italiensk temameny';
 
   @override
@@ -21741,14 +21738,19 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cookedPantryTitle => 'Dra av från skafferiet?';
 
   @override
-  String cookedPantrySubtitle(int portions) {
+  String cookedPantrySubtitle(String amount) {
+    return 'Varor i skafferiet som receptet använder, för $amount.';
+  }
+
+  @override
+  String cookedPantryPortions(int portions) {
     String _temp0 = intl.Intl.pluralLogic(
       portions,
       locale: localeName,
       other: '$portions portioner',
       one: '1 portion',
     );
-    return 'Varor i skafferiet som receptet använder, för $_temp0.';
+    return '$_temp0';
   }
 
   @override
@@ -22881,6 +22883,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuQuickSafeTitle => 'Säkra kort';
 
   @override
+  String get menuQuickThriftTitle => 'Storsparvecka';
+
+  @override
   String get menuQuickPantryTitle => 'Använd det jag har hemma';
 
   @override
@@ -22888,6 +22893,31 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get menuWhyAction => 'Varför?';
+
+  @override
+  String get menuWhyReasonCheap => 'Billig';
+
+  @override
+  String menuWhySharesFood(String food, String dish) {
+    return 'Delar $food med $dish';
+  }
+
+  @override
+  String menuTallyCheap(int met, int of) {
+    String _temp0 = intl.Intl.pluralLogic(
+      met,
+      locale: localeName,
+      other: '$met av $of rätter är billiga.',
+      one: '1 av $of rätter är billig.',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      of,
+      locale: localeName,
+      other: '$_temp0',
+      one: 'Rätten är inte billig.',
+    );
+    return '$_temp1';
+  }
 
   @override
   String get menuWhyReasonSafeCard => 'Säkert kort';

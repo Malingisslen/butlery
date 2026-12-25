@@ -12,6 +12,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/menu/meal_box_service.dart';
@@ -20,6 +21,7 @@ import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/views/pantry/cooked_pantry_sheet.dart';
+import 'package:butlery/widgets/common/input/batch_stepper.dart';
 import 'package:butlery/widgets/pantry/meal_boxes/cooked_leftovers_sheet.dart';
 import 'package:butlery/widgets/pantry/meal_boxes/meal_box_ui.dart';
 
@@ -27,7 +29,7 @@ typedef CookedPantrySheetOpener =
     Future<List<CookedPantryTake>?> Function(
       BuildContext context,
       List<CookedPantryTake> takes,
-      int portions,
+      String amountText,
     );
 
 typedef CookedLeftoversSheetOpener =
@@ -52,10 +54,10 @@ class CookedPantryFlow {
            (() => ServiceLocator.get<PermissionService>().currentUserId),
        _openSheet =
            openSheet ??
-           ((context, takes, portions) => showCookedPantrySheet(
+           ((context, takes, amountText) => showCookedPantrySheet(
              context,
              takes: takes,
-             portions: portions,
+             amountText: amountText,
            )),
        _openLeftoversSheet = openLeftoversSheet ?? showCookedLeftoversSheet,
        _mealBoxes = mealBoxes ?? ServiceLocator.get<MealBoxService>,
@@ -81,8 +83,10 @@ class CookedPantryFlow {
   }
 
   /// Leftovers are what [portions] has over the household's own meal, and
-  /// the offer needs a dish name and a known household.
+  /// the offer needs a dish name and a known household. A recipe without
+  /// portions says nothing about how many it feeds.
   int? _leftovers(Recipe recipe, int portions) {
+    if ((recipe.portions ?? 0) <= 0) return null;
     if (!_mealBoxesOn() || recipe.title.trim().isEmpty) return null;
     final eaters = _householdSize();
     if (eaters == null || eaters < 1) return null;
@@ -90,13 +94,13 @@ class CookedPantryFlow {
     return left >= 1 ? left : null;
   }
 
-  /// Offers to take what [recipe] used at [portions] out of the pantry, and
+  /// Offers to take what [amount] of [recipe] used out of the pantry, and
   /// with meal boxes on, to keep what was left over. Shows nothing when
   /// signed out, or when neither half has anything to offer.
   Future<void> offer(
     BuildContext context,
     Recipe recipe, {
-    required int portions,
+    required CookedAmount amount,
   }) async {
     final userId = _userId();
     if (userId == null || userId.isEmpty) return;
@@ -106,6 +110,12 @@ class CookedPantryFlow {
     final snackBars = CapturedSnackBars.capture(context);
     final l10n = context.l10n;
 
+    final own = recipe.portions ?? 0;
+    final scaledTo = amount.portions ?? 0;
+    final portions = scaledTo > 0 ? scaledTo : own;
+    final amountText = own > 0
+        ? l10n.cookedPantryPortions(portions)
+        : batchLabel(l10n, recipe.yieldText, amount.batch);
     final leftovers = _leftovers(recipe, portions);
 
     var pantry = const <PantryItem>[];
@@ -117,6 +127,7 @@ class CookedPantryFlow {
     final plan = CookedPantryPlan.of(
       recipe,
       portions: portions,
+      batchFactor: amount.batch.factor,
       pantry: pantry,
     );
     if (!context.mounted) return;
@@ -137,7 +148,7 @@ class CookedPantryFlow {
             sheetContext,
             takes: plan,
             selected: current,
-            portions: portions,
+            amountText: amountText,
             allowEmpty: true,
           ),
         ),
@@ -148,7 +159,7 @@ class CookedPantryFlow {
       location = result.location;
     } else {
       if (plan.isEmpty) return;
-      final picked = await _openSheet(context, plan, portions);
+      final picked = await _openSheet(context, plan, amountText);
       if (picked == null) return;
       chosen = picked;
     }

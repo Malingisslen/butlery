@@ -1309,6 +1309,26 @@ void main() {
       vm.dispose();
     });
 
+    // Intent: the portions picked by hand on the recipe page are what cooking
+    // mode shows, over the present count and a late profile load.
+    test('portions chosen on the recipe page win and latch', () {
+      final fake = registerFake();
+
+      final vm = CookingModeViewModel(
+        recipe: testRecipe, // portions 4, '2 dl ...'
+        presentServings: 3,
+        chosenPortions: 8,
+      );
+
+      expect(vm.currentPortions, 8);
+      expect(vm.scaledIngredients.first, contains('4 dl'));
+
+      fake.setProfile(profileWith(5));
+      expect(vm.currentPortions, 8);
+
+      vm.dispose();
+    });
+
     // Intent: presentServings null preserves the pre-BUT-1613 behaviour — the
     // household default applies when present.
     test('presentServings null falls through to the household default', () {
