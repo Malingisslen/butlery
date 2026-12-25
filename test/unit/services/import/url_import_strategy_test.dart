@@ -1965,6 +1965,60 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       expect(spy.events.single.estimatedCostUsd, 0.0012);
     });
   });
+
+  group('a page already on the screen (BUT-2484)', () {
+    late int fetched;
+    late UrlImportStrategy strategy;
+
+    setUp(() {
+      fetched = 0;
+      strategy = _strategyWith((_) async {
+        fetched++;
+        return _htmlResponse(_unstructuredHtml());
+      });
+    });
+
+    test(
+      'its recipe is read from the markup handed over, with no request',
+      () async {
+        final result = await strategy.import(
+          'http://8.8.8.8/lax',
+          options: {
+            ImportStrategy.pageHtmlOption: _jsonLdRecipeHtml(
+              title: 'Laxpudding',
+            ),
+            'skipLlm': true,
+          },
+        );
+
+        expect(fetched, 0);
+        expect(result.recipe!.core.title, 'Laxpudding');
+        expect(result.recipe!.core.sourceUrl, 'http://8.8.8.8/lax');
+      },
+    );
+
+    test(
+      'skipLlm keeps AI away from a page it would otherwise be asked about',
+      () async {
+        final llm = _CountingLlm();
+        _linkedLlm = llm;
+        addTearDown(() => _linkedLlm = null);
+        Future<void> read(Map<String, dynamic> more) => strategy.import(
+          'http://8.8.8.8/blogg',
+          options: {
+            ImportStrategy.pageHtmlOption: _unstructuredHtml(),
+            ...more,
+          },
+        );
+
+        await read({'skipLlm': true});
+        expect(llm.seen, isEmpty);
+        await read({});
+        expect(llm.seen, hasLength(1));
+        expect(fetched, 0);
+      },
+    );
+  });
 }
 
 /// Answers every page with a paid failure and records what it was sent.

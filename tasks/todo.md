@@ -1,6 +1,10 @@
 # Aktiv plan (2026-12-25): resten av raderna som visas som fria (BUT-2688)
 
 Se `tasks/but-2688-rest-plan.md`.
+# Aktiv plan (2026-12-24): sök recept på nätet (BUT-2484 del 8)
+
+Se `tasks/but-2484-del8-plan.md`.
+
 
 # Aktiv plan (2026-12-24): ta bort "I säsong" från Hem
 

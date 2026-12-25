@@ -1632,6 +1632,28 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeCompareRereading => 'Läser originalet …';
 
   @override
+  String get webSearchTitle => 'Sök recept på nätet';
+
+  @override
+  String get webSearchIntro =>
+      'Träffarna kommer från sökmotorn DuckDuckGo. När en sida har ett recept kan du hämta det.';
+
+  @override
+  String get webSearchFetch => 'Hämta';
+
+  @override
+  String get webSearchLoading => 'Söker …';
+
+  @override
+  String get webSearchFailed =>
+      'Sidan kunde inte visas. Kontrollera nätet och försök igen.';
+
+  @override
+  String webSearchNotHere(String site) {
+    return '$site går inte att visa här.';
+  }
+
+  @override
   String get recipeCompareLoadingPage => 'Hämtar originalet …';
 
   @override

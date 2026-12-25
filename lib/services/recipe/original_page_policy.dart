@@ -93,6 +93,9 @@ class PageStepReplaced extends PageStep {
 class OriginalPageSteps {
   final _madeSecure = <String>{};
 
+  /// The reader went back, and may follow the same link again.
+  void steppedBack() => _madeSecure.clear();
+
   PageStep judge(
     Uri? uri, {
     required bool mainFrame,

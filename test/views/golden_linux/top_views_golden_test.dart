@@ -38,6 +38,8 @@ const _views = <_TopView>[
   _TopView('importera_foto', hostKey: 'PhotoImportView'),
   _TopView('skriv_sjalv_recept', hostKey: 'SkrivSjalvReceptView'),
   _TopView('importera_recept', row: 'import-av-recept::DEFAULT'),
+  _TopView('sok_recept_pa_natet', hostKey: 'RecipeWebSearchView'),
+  _TopView('sok_recept_hittat', hostKey: 'RecipeWebSearchFound'),
   _TopView('taggdetalj', hostKey: 'TagDetailView'),
   _TopView('tala_in_recept', hostKey: 'RecipeFormVoiceEntry'),
 ];

@@ -20,6 +20,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/connectivity_monitoring_service.dart';
 import 'package:butlery/services/import/import_cancel.dart';
 import 'package:butlery/services/import/import_manager.dart';
+import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/input_detector.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
@@ -416,8 +417,9 @@ class SmartImportViewModel extends BaseViewModel
 
   // Import Operations
 
-  /// Start the import process.
-  Future<SmartImportResult> startImport() async {
+  /// Start the import process. A page given as [pageHtml] held a recipe when
+  /// the user pressed "Hämta", so it is read as it is, without AI.
+  Future<SmartImportResult> startImport({String? pageHtml}) async {
     if (!canImport || isImporting) {
       return ImportFailed(AppLocale.current.errorImportConditionsNotMet);
     }
@@ -466,6 +468,12 @@ class SmartImportViewModel extends BaseViewModel
                       if (!cancelled()) _progressTracker.onProgress(step);
                     },
                     aiWhenFewIngredients: pasted,
+                    options: pageHtml == null
+                        ? null
+                        : {
+                            ImportStrategy.pageHtmlOption: pageHtml,
+                            'skipLlm': true,
+                          },
                   )
                   .then((read) {
                     // Kept here so a paid answer survives the time limit.
