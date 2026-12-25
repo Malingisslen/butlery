@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
+import 'package:butlery/services/import/parsers/never_food_rows.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -46,6 +47,7 @@ void main() {
         'Energi 450 kcal',
         'Fett: 18 g',
         'Protein 6 g, Fett 18 g',
+        'Fibrer 3 g',
         'Per portion: ca 320 kcal',
       ]) {
         expect(
@@ -243,6 +245,71 @@ Stek biffarna 4 minuter per sida.''');
 
         expect(hasStep(recipe, 'Stek biffarna 4 minuter'), isTrue);
         expect(hasIngredient(recipe, 'protein'), isFalse);
+      },
+    );
+
+    // BUT-2697.
+    test(
+      'a nutrition box written amount first gives no "fibrer" row',
+      () async {
+        final recipe = await parse('''
+$pancakes
+Näringsvärde per portion
+300 kcal
+8 g protein
+2 g fibrer
+0 g kostfibrer''');
+
+        expect(hasIngredient(recipe, 'fibrer'), isFalse);
+        expect(hasIngredient(recipe, 'protein'), isFalse);
+        expect(hasIngredient(recipe, 'vetemjöl'), isTrue);
+      },
+    );
+
+    for (final word in NeverFoodRows.headings) {
+      for (final heading in [
+        '${word[0].toUpperCase()}${word.substring(1)}',
+        '$word:',
+      ]) {
+        test('rows with no amount over "$heading" stay', () async {
+          for (final list in [
+            ['räkor', heading, 'hallon', '2 dl grädde', '3 ägg'],
+            ['räkor', 'hallon', heading, '2 dl grädde', '3 ägg'],
+          ]) {
+            final recipe = await parse(
+              [
+                'Kaka',
+                ...list,
+                'Gör så här',
+                'Vispa allt och grädda.',
+              ].join('\n'),
+            );
+
+            expect(recipe.ingredients, [
+              'räkor',
+              'hallon',
+              '2 dl grädde',
+              '3 ägg',
+            ]);
+          }
+        });
+      }
+    }
+
+    test(
+      'a utensil in a pasted list is not a row, a food beside it is',
+      () async {
+        final recipe = await parse('''
+Janssonmuffins
+Ingredienser
+3 ägg
+2 dl mjölk
+salt
+muffinsformar
+Gör så här
+Vispa ägg och mjölk och grädda i formarna.''');
+
+        expect(recipe.ingredients, ['3 ägg', '2 dl mjölk', 'salt']);
       },
     );
 

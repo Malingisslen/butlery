@@ -1072,6 +1072,62 @@ void main() {
       },
     );
 
+    // BUT-2697.
+    test('a word that is never food leaves the rows: a heading names the '
+        'group, a utensil leaves it standing', () async {
+      final result = await tier.parse(
+        urlContextFor(
+          pageWithGroups(
+            ingredients: [
+              '3 ägg',
+              'Dekoration',
+              '1 dl hallon',
+              'muffinsformar',
+              '1 msk florsocker',
+              'Pesto',
+              '4 portioner ris',
+            ],
+            body: '',
+          ),
+        ),
+      );
+
+      expect(strategy.receivedLines, [
+        '3 ägg',
+        '1 dl hallon',
+        '1 msk florsocker',
+        'Pesto',
+        '4 portioner ris',
+      ]);
+      expect(result.recipe!.ingredients.value!.map((i) => i.section), [
+        null,
+        'Dekoration',
+        'Dekoration',
+        'Dekoration',
+        'Dekoration',
+      ]);
+    });
+
+    test('a heading the page draws right under a utensil row still names '
+        'its group', () async {
+      final result = await tier.parse(
+        urlContextFor(
+          pageWithGroups(
+            ingredients: ['3 ägg', 'cocotteformar', 'Svamp', '200 g svamp'],
+            body:
+                '<ul><li>3 ägg</li><li>cocotteformar</li></ul>'
+                '<h3>Svamp</h3><ul><li>200 g svamp</li></ul>',
+          ),
+        ),
+      );
+
+      expect(strategy.receivedLines, ['3 ägg', '200 g svamp']);
+      expect(result.recipe!.ingredients.value!.map((i) => i.section), [
+        null,
+        'Svamp',
+      ]);
+    });
+
     // BUT-2621. The page is fabricated: koket.se material may not be stored
     // in the repo (see koket_test_data.dart).
     group('headings only the page itself shows as headings', () {
@@ -1277,6 +1333,20 @@ void main() {
         await tier.parse(urlContextFor(html));
 
         expect(strategy.receivedLines, ['Deg:', '2 dl gradde']);
+      });
+
+      test('capture off ⇒ a word that is never food still leaves the '
+          'list', () async {
+        await tier.parse(
+          urlContextFor(
+            pageWithGroups(
+              ingredients: ['Dekoration', '3 ägg', 'cocotteformar', 'Sås'],
+              body: '',
+            ),
+          ),
+        );
+
+        expect(strategy.receivedLines, ['3 ägg', 'Sås']);
       });
 
       // BUT-2242: off means "no grouping", never "lose an allergen".
