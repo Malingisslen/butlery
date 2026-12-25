@@ -22662,5 +22662,87 @@
         "type": "String"
       }
     }
+  },
+  "shareFoodCorrectionsTitle": "Skicka rättelser utan namn",
+  "@shareFoodCorrectionsTitle": {
+    "description": "BUT-2483: settings toggle under Display on the allergen page"
+  },
+  "shareFoodCorrectionsSubtitle": "När du säger vad en vara är eller rättar en märkning får vi varans namn, inte ditt. Hjälper appen att känna igen fler varor.",
+  "@shareFoodCorrectionsSubtitle": {
+    "description": "BUT-2483: subtitle of the send-corrections toggle"
+  },
+  "adminCorrectionsTitle": "Rättelser från appen",
+  "@adminCorrectionsTitle": {
+    "description": "BUT-2483: admin section heading"
+  },
+  "adminCorrectionsEmpty": "Inga rättelser att gå igenom",
+  "@adminCorrectionsEmpty": {
+    "description": "BUT-2483: admin empty state"
+  },
+  "adminCorrectionsLoadFailed": "Kunde inte ladda rättelserna.",
+  "@adminCorrectionsLoadFailed": {
+    "description": "BUT-2483: admin load error"
+  },
+  "adminCorrectionsResolveFailed": "Rättelsen kunde inte tas bort.",
+  "@adminCorrectionsResolveFailed": {
+    "description": "BUT-2483: admin resolve failure"
+  },
+  "adminCorrectionsIs": "Är: {target}",
+  "@adminCorrectionsIs": {
+    "description": "BUT-2483: the registry ingredient a name was said to be",
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCorrectionsFoodNumber": "Livsmedel nr {number}",
+  "@adminCorrectionsFoodNumber": {
+    "description": "BUT-2483: food table row without a known name",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCorrectionsFoodName": "Livsmedel: {name}",
+  "@adminCorrectionsFoodName": {
+    "description": "BUT-2483: food table row by name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCorrectionsChange": "{subject}: {before} → {after}",
+  "@adminCorrectionsChange": {
+    "description": "BUT-2483: an allergen or diet answer that was changed",
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCorrectionsSeen": "{count} inskick, senast {day}",
+  "@adminCorrectionsSeen": {
+    "description": "BUT-2483: how often and how recently",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCorrectionsRemovesAllergen": "Tar bort en allergen: kräver källa och en andra granskare",
+  "@adminCorrectionsRemovesAllergen": {
+    "description": "BUT-2483: warning on a correction that would remove an allergen"
   }
 }

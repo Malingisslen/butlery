@@ -34,6 +34,7 @@ enum ProfileField {
   autoAddBoughtToPantry(settingsKeys: ['autoAddBoughtToPantry']),
   useHouseholdAllergens(settingsKeys: ['useHouseholdAllergens']),
   useMealAllergenScope(settingsKeys: ['useMealAllergenScope']),
+  shareFoodCorrections(settingsKeys: ['shareFoodCorrections']),
   portionSize(settingsKeys: ['portionSize']),
   pantryAutoAddPrompted(settingsKeys: ['pantryAutoAddPrompted']),
   householdSize(settingsKeys: ['householdSize']);

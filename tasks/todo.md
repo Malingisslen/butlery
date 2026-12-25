@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-25): tre äldre fel i menyn
+
+Se `tasks/menyfel-plan.md`.
+
 # Aktiv plan (2026-12-25): resten av de glutenfria varorna (BUT-2695 del 2)
 
 Se `tasks/but-2695-del2-plan.md`.
@@ -13,6 +17,10 @@ Se `tasks/but-2495-plan.md`.
 # Aktiv plan (2026-12-25): margarin visas som veganskt igen (BUT-2688)
 
 Se `tasks/but-2688-vegan-plan.md`.
+
+# Aktiv plan (2026-12-25): skicka rättelser utan namn (BUT-2483 PR 3)
+
+Se `tasks/but-2483-pr3-plan.md`.
 
 # Aktiv plan (2026-12-25): anpassa recept del 1, bytestabell och allergikontroll (BUT-2488)
 

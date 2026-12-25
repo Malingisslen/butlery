@@ -94,6 +94,9 @@ abstract final class FirestoreCollections {
   // Admin-dashboard read surfaces. Written server-side by scheduled functions;
   // read by the admin app (rules-gated to isAdmin). See firestore.rules.
   static const String analytics = 'analytics';
+  // Nameless corrections of what a food is (BUT-2483), counted server-side.
+  static const String foodCorrections =
+      '$analytics/ingredients/food_corrections';
   static const String metrics = 'metrics';
   static const String systemEvents = 'system_events';
   static const String signupAllowlist = 'signup_allowlist';

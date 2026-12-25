@@ -408,6 +408,10 @@ class UserService extends ChangeNotifier
       _settings.setUseMealAllergenScope(enabled);
 
   @override
+  Future<void> setShareFoodCorrections(bool enabled) =>
+      _settings.setShareFoodCorrections(enabled);
+
+  @override
   Future<void> setPortionSize(PortionSize size) =>
       _settings.setPortionSize(size);
 

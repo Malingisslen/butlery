@@ -150,6 +150,7 @@ void main() {
   late String? homeId;
   late List<Recipe> own;
   late List<String> created;
+  late List<(String, String)> answered;
   late HouseholdMeaningService service;
 
   setUpAll(() async {
@@ -181,6 +182,7 @@ void main() {
     homeId = null;
     own = [];
     created = [];
+    answered = [];
     tagging = _Tagging(tag);
     service = HouseholdMeaningService(
       repository: repository,
@@ -197,6 +199,8 @@ void main() {
       ownRecipes: () => own,
       saveRecipe: (r) async =>
           own = [for (final o in own) o.id == r.id ? r : o],
+      onAnswered: (name, ingredientId) async =>
+          answered.add((name, ingredientId)),
     );
     await service.initialize();
   });
@@ -537,6 +541,50 @@ void main() {
     );
   });
 
+  group('who is told of an answer (BUT-2483)', () {
+    test('a stored answer, with the name and no amount', () async {
+      await households([_home({})]);
+
+      await service.saveAnswer(
+        rawLine: '2 msk zhoug',
+        ingredientId: 'koriander',
+      );
+
+      expect(answered, [('zhoug', 'koriander')]);
+    });
+
+    test('not an answer that was not stored', () async {
+      await households([_home({})]);
+      repository.refusal = const HouseholdMeaningException(
+        HouseholdMeaningFailure.offline,
+      );
+
+      await expectLater(
+        service.saveAnswer(rawLine: '2 msk zhoug', ingredientId: 'koriander'),
+        _fails(HouseholdMeaningFailure.offline),
+      );
+      expect(answered, isEmpty);
+
+      repository.refusal = null;
+      await service.saveAnswer(
+        rawLine: '2 msk zhoug',
+        ingredientId: 'koriander',
+      );
+      expect(answered, hasLength(1));
+    });
+
+    test('not an answer taken away', () async {
+      await households([
+        _home({'zhoug': 'koriander'}),
+      ]);
+
+      await service.removeAnswer('2 msk zhoug');
+
+      expect(repository.writes, [('home', 'zhoug', null)]);
+      expect(answered, isEmpty);
+    });
+  });
+
   group('saveAnswer', () {
     test('stores it and retags the own recipes with that line', () async {
       await households([_home({})]);
@@ -663,6 +711,35 @@ void main() {
         );
         expect(repository.writes, isEmpty);
       });
+    });
+
+    test('an account that signs in during the retagging sends nothing of '
+        'the one before', () async {
+      await households([_home({})]);
+      own = [
+        await tag(_recipe('r', ['zhoug'])),
+      ];
+      final waiting = Completer<void>();
+      final reached = Completer<void>();
+      tagging = _Tagging((r) async {
+        if (!reached.isCompleted) reached.complete();
+        await waiting.future;
+        return r;
+      });
+
+      final saved = service.saveAnswer(
+        rawLine: 'zhoug',
+        ingredientId: 'koriander',
+      );
+      await reached.future;
+      uid = 'johan';
+      account.add('johan');
+      await pumpEventQueue();
+      waiting.complete();
+      await saved;
+
+      expect(repository.writes, hasLength(1));
+      expect(answered, isEmpty);
     });
 
     test('makes a household only when the server says there is none', () async {

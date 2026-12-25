@@ -282,6 +282,58 @@ void main() {
     );
   });
 
+  test('a no in a part of its own suggests its allergen beside a dish', () {
+    const suggested = {
+      'pasta på fredag, nä fisk': 'fisk',
+      'pasta på fredag, no ägg': 'ägg',
+      'pasta, soppa, nä fisk': 'fisk',
+    };
+    suggested.forEach((wish, allergen) {
+      final doubt = parse(wish).trace.allergyDoubts.single;
+      expect(doubt.suggestedAllergen, allergen, reason: wish);
+    });
+  });
+
+  test('"varav" beside a no still asks about the food', () {
+    const food = {
+      '4 middagar varav nä nötter': 'nötter',
+      '4 middagar varav ägg utgår': 'ägg',
+      '4 middagar varav nä fisk': 'fisk',
+      '4 middagar varav noll fisk': 'fisk',
+      'pasta varav nä kött och mjölk': 'mjölk',
+      'pasta, varav kyckling, nä gluten och fisk': 'fisk',
+    };
+    food.forEach((wish, named) {
+      final r = parse(wish);
+      expect(
+        r.trace.allergyDoubts.map((d) => d.phrase).join(' '),
+        contains(named),
+        reason: wish,
+      );
+    });
+  });
+
+  test('a no that may reach another food suggests nothing', () {
+    for (final wish in [
+      'pasta och fisk ger utslag',
+      'pasta, fisk ger utslag',
+      'lax på fredag, nä fisk',
+      'soppa med räkor, nä fisk',
+      'nä fisk, pasta på fredag',
+      'nä räkor, nä fisk',
+      'pasta på fredag nä fisk',
+      'pasta, nä fisk, kyckling på tisdag',
+    ]) {
+      final doubts = parse(wish).trace.allergyDoubts;
+      expect(doubts, isNotEmpty, reason: wish);
+      expect(
+        doubts.map((d) => d.suggestedAllergen),
+        everyElement(isNull),
+        reason: wish,
+      );
+    }
+  });
+
   test('everyday words that together say no stop the wish (BUT-2666)', () {
     for (final wish in [
       'räkor bara för pappa',

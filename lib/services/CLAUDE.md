@@ -203,6 +203,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/offline/deleted_source_texts_store.dart` (pure local storage — the recipe ids
   whose page text the owner deleted and the server has not yet confirmed, so a queued write
   does not write the text again; same category as the purge store)
+- `lib/services/tagging/sent_food_corrections_store.dart` (pure local storage — hashes of the
+  corrections this account has sent; same category as the purge store)
 - `lib/services/offline/recipe_comment_seen_store.dart` (pure local storage — when the owner
   last had a recipe's comments open, for the waiting row's unread count; recipe id and
   timestamp only; same category as the purge store)

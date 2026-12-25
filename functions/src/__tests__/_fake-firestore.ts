@@ -99,7 +99,8 @@ export interface FakeQuery {
    */
   select(...fields: string[]): FakeQuery;
   /**
-   * Only `==`, `array-contains` and a `>=`/`<` document-id bound are modelled;
+   * Only `==`, `array-contains`, `<` on a string and a `>=`/`<` document-id
+   * bound are modelled;
    * anything else throws.
    */
   where(field: string | FieldPath, op: string, value: unknown): FakeQuery;
@@ -289,11 +290,16 @@ function matches(stored: unknown, filter: Filter): boolean {
       return stored === filter.value;
     case "array-contains":
       return Array.isArray(stored) && stored.includes(filter.value);
+    case "<":
+      // Strings only: an inequality never matches a value of another type.
+      if (typeof filter.value !== "string") break;
+      return typeof stored === "string" && stored < filter.value;
     default:
-      throw new Error(
-        `fake-firestore: operator ${filter.op} is not modelled — teach the fake about it`,
-      );
+      break;
   }
+  throw new Error(
+    `fake-firestore: operator ${filter.op} is not modelled — teach the fake about it`,
+  );
 }
 
 export class FakeFirestore {

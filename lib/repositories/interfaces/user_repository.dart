@@ -203,6 +203,10 @@ abstract class UserRepository extends Repository<UserProfile> {
   /// single-field set as [setUseHouseholdAllergens].
   Future<void> setUseMealAllergenScope(String userId, bool enabled);
 
+  /// BUT-2483: persist whether corrections may be sent, with a targeted
+  /// single-field set in the private settings doc.
+  Future<void> setShareFoodCorrections(String userId, bool enabled);
+
   /// Persist the nutrition portion size (Malin 2026-12-20) with a targeted
   /// single-field set in the private settings doc.
   Future<void> setPortionSize(String userId, PortionSize size);

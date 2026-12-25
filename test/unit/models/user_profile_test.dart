@@ -504,6 +504,36 @@ void main() {
       );
 
       test(
+        'BUT-2483: shareFoodCorrections defaults TRUE when absent, '
+        'round-trips off, and is stored only in the private settings',
+        () {
+          final json = {
+            'uid': 'u1',
+            'displayName': 'Test',
+            'email': 't@example.com',
+            'joinedAt': '2024-01-01T00:00:00Z',
+            'lastActiveAt': '2024-01-01T00:00:00Z',
+          };
+          expect(UserProfile.fromJson(json).shareFoodCorrections, isTrue);
+          expect(UserProfile.fromMap('u1', json).shareFoodCorrections, isTrue);
+
+          final off = UserProfile.fromJson(
+            json,
+          ).copyWith(shareFoodCorrections: false);
+          expect(
+            UserProfile.fromJson(off.toJson()).shareFoodCorrections,
+            isFalse,
+          );
+          expect(off.copyWith().shareFoodCorrections, isFalse);
+          expect(off.toPrivateSettings()['shareFoodCorrections'], isFalse);
+          expect(
+            off.toFirestore().containsKey('shareFoodCorrections'),
+            isFalse,
+          );
+        },
+      );
+
+      test(
         'portionSize defaults to Vanlig when absent or unknown, round-trips, '
         'and is stored only in the private settings',
         () {

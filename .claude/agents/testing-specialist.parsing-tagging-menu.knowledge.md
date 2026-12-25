@@ -142,3 +142,7 @@
 - **Measuring import quality:** score the raw row AND `structuredIngredients` separately (`_parseAmount` nulls "1/2" and ranges while the row reads right); compose NFD å/ä/ö first; before blaming the app or the answer key, check the page's JSON-LD against its visible text (`test/corpus/url_import_baseline_test.dart`).
 - **A "lines are taken as they are" text reader owes a fixture just across each heuristic that reroutes it** (two amount rows plus one full-stop line; rows above the asked heading; numbered steps without full stops), asserting every input row comes back — a dropped ingredient row is an allergen not checked (BUT-2484).
 - **A character added to a locating regex's class is not read until the number helper behind it reads it** — test each new glyph through the VALUE (`⅓‒⅔` must give the middle); `NutritionLineShapes.number` knows only ½¼¾ (BUT-2685).
+- **Code that re-tags a PART of a recipe (one line, a subset) inherits the recipe's own caps.**
+  `copyWith(ingredients: [line])` keeps `embeddedParts`, so `MissingPartGuard` turns every FREE
+  UNKNOWN and an innocent line "explains" an UNKNOWN verdict. Run such a path with the real tagger
+  on a dish with a missing part (BUT-2483).
