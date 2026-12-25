@@ -24,6 +24,7 @@ import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/layout/layout_scaffolds.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/common/loading_state_builder.dart';
+import 'package:butlery/widgets/shopping/added_item_notice.dart';
 import 'package:butlery/widgets/shopping/shopping_dietary_hints_scope.dart';
 
 // Focused components (Phase 9 refactoring)
@@ -179,18 +180,18 @@ class _CollaborativeShoppingViewState extends State<CollaborativeShoppingView> {
   }
 
   Future<void> _showAddSheet() async {
-    final item = await ShoppingItemDialogs.showAddItemSheet(
+    final added = await ShoppingItemDialogs.showAddItemSheet(
       context,
       userId: _vm.currentUserId,
       lists: _vm.lists,
       savedCategoryFor: _vm.savedCategoryFor,
     );
-    if (item != null && mounted) await _addItem(item);
+    if (added != null && mounted) await _addItem(added);
   }
 
-  Future<void> _addItem(UnifiedShoppingItem item) async {
-    final itemName = item.name;
-    final typed = _typedText(item);
+  Future<void> _addItem(AddedShoppingItem added) async {
+    final item = added.item;
+    final typed = _typedText(added.typed ?? item);
     // Held for the undo: the State can move on to another list meanwhile.
     final vm = _vm;
     // P6-U05: the role can drop while the sheet is open; what was typed is
@@ -201,7 +202,7 @@ class _CollaborativeShoppingViewState extends State<CollaborativeShoppingView> {
     }
 
     final id = await vm.addItem(
-      itemName,
+      item.name,
       amount: item.amount,
       unit: item.unit,
       category: item.category,
@@ -218,11 +219,11 @@ class _CollaborativeShoppingViewState extends State<CollaborativeShoppingView> {
     // Add is class 1: 'La till "mjölk"' with Ångra for 7 s
     // the same as the personal list. Ångra removes
     // the row by its id, so it takes away exactly this row.
-    final failure = context.l10n.shoppingItemRemoveError(itemName);
-    SnackBarUtils.showUndo(
+    AddedItemNotice.show(
       context,
-      context.l10n.shoppingItemAdded(itemName),
-      onUndo: () => unawaited(_undoAdd(vm, id, failure)),
+      added,
+      remove: () => vm.undoAdd(id),
+      putBack: (typed) => vm.undoAdd(id, typed: typed),
     );
   }
 
@@ -270,16 +271,6 @@ class _CollaborativeShoppingViewState extends State<CollaborativeShoppingView> {
   ) async {
     if (await vm.restoreItems(removed)) return;
     snackBars.showFailure(what: failure);
-  }
-
-  Future<void> _undoAdd(
-    CollaborativeShoppingViewModel vm,
-    String id,
-    String failure,
-  ) async {
-    if (await vm.removeAddedItem(id)) return;
-    if (!mounted) return;
-    SnackBarUtils.showFailure(context, what: failure);
   }
 
   Future<void> _toggleItem(String itemId) async {

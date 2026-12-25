@@ -23,6 +23,7 @@ import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/pantry/pantry_viewmodel.dart';
+import 'package:butlery/views/pantry/pantry_added_notice.dart';
 import 'package:butlery/views/pantry/pantry_previous_version_row.dart';
 import 'package:butlery/views/pantry/pantry_staple_row.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -213,6 +214,8 @@ class _AddPantryItemSheetState extends State<AddPantryItemSheet> {
     final viewModel = context.read<PantryViewModel>();
     final navigator = Navigator.of(context);
 
+    PantryItem? added;
+    String? corrected;
     if (_isEditing) {
       final updated = widget.existingItem!.copyWith(
         ingredientName: name,
@@ -228,7 +231,7 @@ class _AddPantryItemSheetState extends State<AddPantryItemSheet> {
       );
       await viewModel.updateItem(updated);
     } else if (_selectedIngredient != null) {
-      await viewModel.addItemFromIngredient(
+      added = await viewModel.addItemFromIngredient(
         _selectedIngredient!,
         quantity: quantity,
         unit: _unit,
@@ -238,8 +241,9 @@ class _AddPantryItemSheetState extends State<AddPantryItemSheet> {
         isStaple: _isStaple,
       );
     } else {
-      await viewModel.addItemFromText(
-        name,
+      corrected = viewModel.correctedName(name);
+      added = await viewModel.addItemFromText(
+        corrected ?? name,
         quantity: quantity,
         unit: _unit,
         location: _location,
@@ -264,7 +268,11 @@ class _AddPantryItemSheetState extends State<AddPantryItemSheet> {
       setState(() => _saveFailed = true);
       return;
     }
-    navigator.pop();
+    navigator.pop<AddedPantryItem>(
+      added == null
+          ? null
+          : (item: added, typed: corrected == null ? null : name),
+    );
   }
 
   @override
