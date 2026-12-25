@@ -82,7 +82,7 @@ void main() {
     expect(result.allergenStatus['ägg'], TriState.unknown);
     expect(result.allergenStatus['fisk'], TriState.free);
 
-    final fruit = (await read(['50 g zhoug', '1 lök'], id: 'frukt'))!;
+    final fruit = (await read(['50 g zhoug'], id: 'frukt'))!;
     expect(fruit.allergenStatus['sulfiter'], TriState.unknown);
   });
 

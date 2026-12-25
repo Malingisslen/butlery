@@ -463,6 +463,10 @@ void main() {
     final margarine = row('margarine');
     expect(UsualMake.openFor(margarine), isNot(contains('dairy')));
     expect(UsualMake.mayHold(margarine), containsAll(['dairy', 'soy']));
+    expect(UsualMake.mayHold(row('pork-chorizo')), {
+      'dairy',
+      'contains-lactose',
+    });
     final falukorv = row('falukorv');
     expect(kPackageCheckIngredients, isNot(contains(falukorv.id)));
     expect(UsualMake.openFor(falukorv), isEmpty);
