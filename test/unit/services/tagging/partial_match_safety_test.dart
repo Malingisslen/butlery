@@ -243,6 +243,10 @@ void main() {
       ('4 skivor glutenfritt bröd', ['ägg', 'mjölk', 'laktos'], 'gluten'),
       ('1 pkt glutenfria kex', ['ägg', 'mjölk', 'laktos'], 'gluten'),
       ('2 dl glutenfritt ströbröd', ['ägg', 'mjölk', 'soja'], 'gluten'),
+      ('1 glutenfri tortilla', ['ägg', 'mjölk', 'laktos', 'soja'], 'gluten'),
+      ('5 dl glutenfri mjölmix', ['mjölk', 'laktos'], 'gluten'),
+      ('5 dl glutenfritt mjöl', ['mjölk', 'laktos'], 'gluten'),
+      ('400 g glutenfri pasta', ['ägg'], 'gluten'),
       ('12 glutenfria lasagneplattor', ['ägg'], 'gluten'),
       ('1 lasagneplatta', ['ägg'], 'mjölk'),
     ]) {
@@ -257,6 +261,18 @@ void main() {
         expect(await status([row], free), TriState.free);
       });
     }
+
+    test('gluten-free spaghetti and plain flours stay free', () async {
+      for (final row in ['400 g glutenfri spaghetti', '2 dl rismjöl']) {
+        for (final allergen in ['gluten', 'ägg', 'mjölk']) {
+          expect(
+            await status([row], allergen),
+            TriState.free,
+            reason: '$row $allergen',
+          );
+        }
+      }
+    });
 
     test('a corn tortilla by its other name is open for gluten', () async {
       expect(
