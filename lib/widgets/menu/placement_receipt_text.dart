@@ -9,7 +9,7 @@ String autoPlacedText(
   required int placed,
   required int boxes,
   MenuPartialOutcome? partial,
-  WishTally? tally,
+  WishTallies? tallies,
 }) {
   if (placed == 0) return l10n.menuAutoPlacedBoxesOnlyToast(boxes);
   final message = boxes > 0
@@ -25,7 +25,7 @@ String autoPlacedText(
           l10n.menuAutoPlacedPartialToast(partial.found, partial.requested),
           partial,
         );
-  return withTally(l10n, message, tally);
+  return withTallies(l10n, message, tallies);
 }
 
 /// [message] with what kept the other dishes out, when that is known.
@@ -39,10 +39,20 @@ String withWhyFew(
 };
 
 /// [message] with how far the week came toward the wish, when it fell short.
-String withTally(AppLocalizations l10n, String message, WishTally? tally) =>
-    tally == null
-    ? message
-    : _joined(message, l10n.menuTallySafeCards(tally.met, tally.of));
+String withTallies(
+  AppLocalizations l10n,
+  String message,
+  WishTallies? tallies,
+) {
+  var text = message;
+  if (tallies?.safe case final t?) {
+    text = _joined(text, l10n.menuTallySafeCards(t.met, t.of));
+  }
+  if (tallies?.cheap case final t?) {
+    text = _joined(text, l10n.menuTallyCheap(t.met, t.of));
+  }
+  return text;
+}
 
 String _joined(String message, String next) =>
     '$message${message.endsWith('.') ? '' : '.'} $next';

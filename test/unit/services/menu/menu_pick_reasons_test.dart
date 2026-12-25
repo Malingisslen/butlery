@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/models/menu/thrift_wish.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/services/menu/menu_pick_reasons.dart';
@@ -15,11 +16,13 @@ MenuPickSignals _signals({
   Set<String> recent = const {},
   bool recentKnown = true,
   MenuScoringContext context = MenuScoringContext.empty,
+  ThriftWish thrift = ThriftWish.none,
 }) => MenuPickSignals(
   recentIds: recent,
   recentKnown: recentKnown,
   context: context,
   seasonTag: 'vinter',
+  thrift: thrift,
 );
 
 void main() {
@@ -44,6 +47,32 @@ void main() {
         );
       },
     );
+
+    test('cheap is said first, and only when the wish asked for it', () {
+      final r = RecipeFactory.build(id: 'a').copyWith(
+        tagResult: TagResult(
+          tags: const {'budgetvänlig', 'vinter'},
+          allergenStatus: const {},
+          dietaryStatus: const {},
+          coverage: 1,
+          generatedAt: DateTime(2026),
+        ),
+      );
+      List<MenuPickReason> reasons(ThriftWish wish) =>
+          MenuPickReasons.forRecipe(r, _signals(thrift: wish));
+      expect(
+        reasons(const ThriftWish(dishes: 2)).first,
+        MenuPickReason.cheap,
+      );
+      expect(reasons(ThriftWish.none), isNot(contains(MenuPickReason.cheap)));
+      expect(
+        MenuPickReasons.forRecipe(
+          RecipeFactory.build(id: 'b'),
+          _signals(thrift: const ThriftWish(wholeWeek: true)),
+        ),
+        isNot(contains(MenuPickReason.cheap)),
+      );
+    });
 
     test('notRecent is never claimed when the earlier weeks were unread', () {
       final r = RecipeFactory.build(id: 'a');

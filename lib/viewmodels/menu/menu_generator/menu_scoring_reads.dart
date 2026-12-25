@@ -3,7 +3,9 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/ratings_repository.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/ingredient_match_service.dart';
 import 'package:butlery/services/menu/menu_scoring.dart';
+import 'package:butlery/services/menu/shared_fresh_foods.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/rating/canonical_pool_key.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
@@ -23,6 +25,8 @@ abstract final class MenuScoringReads {
   /// The pantry overlap is fetched ONCE here (a single batch call over the
   /// whole [pool]) and memoised into a map, so the per-candidate weight
   /// function never touches async work.
+  ///
+  /// [alreadyChosen] are the dishes the week or the rest of the menu holds.
   static Future<MenuScoringContext> context(
     OwnProfileReader userService,
     List<Recipe> pool,
@@ -31,12 +35,14 @@ abstract final class MenuScoringReads {
     Set<String> eatenIds = const {},
     int freshInWeek = 0,
     int freshInMenu = 0,
+    Iterable<Recipe> alreadyChosen = const [],
   }) async {
     // The pantry, pooled and dislike reads are independent I/O — all are
     // started before any is awaited, so generation waits for the slowest,
     // not the sum.
     final pantryFuture = buildPantryMatch(userService, pool);
     final pooledFuture = buildPooledStats(pool);
+    final foodsFuture = freshFoods([...pool, ...alreadyChosen]);
     return MenuScoringContext(
       pantryMatchByRecipeId: await pantryFuture,
       pooledStatsByRecipeId: await pooledFuture,
@@ -45,7 +51,24 @@ abstract final class MenuScoringReads {
       eatenIds: eatenIds,
       freshInWeek: freshInWeek,
       freshInMenu: freshInMenu,
+      freshFoodsById: await foodsFuture,
+      foodsInWeek: SharedFreshFoods.count(alreadyChosen, await foodsFuture),
     );
+  }
+
+  /// The fresh foods of [recipes] by recipe id, from the ingredient registry
+  /// in memory. Empty when it cannot be read: no dish is then nudged.
+  static Future<Map<String, Map<String, String>>> freshFoods(
+    Iterable<Recipe> recipes,
+  ) async {
+    try {
+      return await ServiceLocator.tryGet<IngredientMatchService>()
+              ?.freshFoodsOf(recipes) ??
+          const {};
+    } catch (e) {
+      AppLogger.warning('Shared fresh foods skipped (${e.runtimeType})');
+      return const {};
+    }
   }
 
   /// Reads pantry ingredient overlap for the candidate [pool] (BUT-1321), keyed

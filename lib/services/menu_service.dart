@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/models/menu/thrift_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -123,6 +124,9 @@ class MenuService extends BaseService {
   /// What the last wish said about cooked and uncooked dishes (BUT-2537).
   NoveltyWish? lastNovelty = NoveltyWish.none;
 
+  /// What the last wish said about cheap dishes (BUT-2495).
+  ThriftWish? lastThrift = ThriftWish.none;
+
   /// The dishes the last generation took for saved weekly rules (BUT-2490).
   /// The wish did not ask for them, so they do not count toward it.
   Set<String>? lastRuleDishIds = const {};
@@ -192,6 +196,7 @@ class MenuService extends BaseService {
   }) async {
     lastSoftFallbackCount = 0;
     lastNovelty = NoveltyWish.none;
+    lastThrift = ThriftWish.none;
     lastRuleDishIds = const {};
     lastChoiceAdmitted = null;
     final lexicon = await _loadLexicon();
@@ -203,6 +208,7 @@ class MenuService extends BaseService {
     );
     if (parsed.isEmpty) return MenuGenerationOutcome.empty;
     lastNovelty = parsed.novelty;
+    lastThrift = parsed.thrift;
     final unmatched = [
       if (applyRules) ...RecurringRulePins.unreadableIds(_rulesNow(), lexicon),
     ];
@@ -403,7 +409,11 @@ class MenuService extends BaseService {
             .toList();
         if (fresh.isNotEmpty) pool = fresh;
       }
-      final pick = draw.select(pool, 1);
+      final pick = draw.select(
+        pool,
+        1,
+        cheap: parsed.cheapWeek || pin.constraint.cheap,
+      );
       for (final r in pick) {
         usedIds.add(r.id);
         if (pin.fromRule) ruleDishIds.add(r.id);
@@ -435,13 +445,19 @@ class MenuService extends BaseService {
         );
       }
 
-      final picks = <Recipe>[];
+      final picksOf = <int, List<Recipe>>{};
       final pickedFor = <String, RecipeConstraint>{};
-      for (final sub in slot.subRequests) {
+      // Dishes with a demand of their own are drawn before the cheap ones,
+      // which any dish can stand in for.
+      for (final (i, sub) in [
+        ...slot.subRequests.indexed.where((s) => !s.$2.cheap),
+        ...slot.subRequests.indexed.where((s) => s.$2.cheap),
+      ]) {
+        final cheap = parsed.cheapWeek || sub.cheap;
         final subPool = slotPool
             .where((r) => _matchesConstraint(r, sub) && !usedIds.contains(r.id))
             .toList();
-        var selected = draw.select(subPool, sub.count);
+        var selected = draw.select(subPool, sub.count, cheap: cheap);
         // A wish with too few dishes is filled up with dishes that meet only
         // what was demanded.
         if (selected.length < sub.count && sub.isSoft) {
@@ -452,6 +468,7 @@ class MenuService extends BaseService {
                 if (!usedIds.contains(r.id) && !wished.contains(r.id)) r,
             ]),
             sub.count - selected.length,
+            cheap: cheap,
           );
           if (selected.isEmpty && standIns.isNotEmpty) {
             lastSoftFallbackCount = (lastSoftFallbackCount ?? 0) + 1;
@@ -462,11 +479,11 @@ class MenuService extends BaseService {
           usedIds.add(r.id);
           pickedFor[r.id] = sub;
         }
-        picks.addAll(selected);
+        picksOf[i] = selected;
       }
 
       final diversified = draw.diversify(
-        picks,
+        [for (final (i, _) in slot.subRequests.indexed) ...?picksOf[i]],
         slotPool,
         usedIds: usedIds,
         // A swap for variety keeps what the swapped-out dish was chosen for:

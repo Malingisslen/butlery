@@ -381,7 +381,7 @@ void main() {
       final suggestions = menuGenerator.getGenerationSuggestions();
 
       expect(suggestions, isNotEmpty);
-      expect(suggestions, hasLength(10));
+      expect(suggestions, hasLength(9));
       expect(suggestions, contains('Vegetarisk veckomeny för 2 personer'));
       expect(suggestions, contains('Snabba middagar för hela veckan'));
       expect(suggestions, contains('Familjevänlig veckomeny'));

@@ -184,7 +184,10 @@ class WishSlips {
   static const _shortest = 5;
 
   /// Words the parser reads by a rule of its own.
-  static const _alsoRead = ['snabbt', 'snabb', 'snabba', 'halvtimme'];
+  static const _alsoRead = [
+    'snabbt', 'snabb', 'snabba', 'halvtimme', 'storsparvecka', 'snålt', //
+    'sparsamt', 'budgetvecka', 'sparvecka',
+  ];
 
   /// Every word a slip may be put right to, and whether it only says when.
   late final Map<String, ({String value, bool isWhen})> _targets = {

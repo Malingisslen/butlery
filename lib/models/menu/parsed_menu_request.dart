@@ -3,6 +3,7 @@
 library;
 
 import 'package:butlery/models/menu/novelty_wish.dart';
+import 'package:butlery/models/menu/thrift_wish.dart';
 
 /// Parsed menu request: slot intentions + global filters + day pins + trace.
 class ParsedMenuRequest {
@@ -40,6 +41,11 @@ class ParsedMenuRequest {
 
   /// What the wish says about cooked and uncooked dishes.
   final NoveltyWish novelty;
+
+  /// "Storsparvecka", "billigt": every dish is to be cheap while there are
+  /// cheap ones. A cheap wish about some dishes is on their
+  /// [RecipeConstraint.cheap].
+  final bool cheapWeek;
   final ExtractionTrace trace;
   final String rawPrompt;
 
@@ -56,6 +62,7 @@ class ParsedMenuRequest {
     this.weekMaxTimeMinutes,
     this.fillsWeek = false,
     this.novelty = NoveltyWish.none,
+    this.cheapWeek = false,
     required this.trace,
     required this.rawPrompt,
   });
@@ -80,6 +87,7 @@ class ParsedMenuRequest {
     weekMaxTimeMinutes: weekMaxTimeMinutes,
     fillsWeek: fillsWeek ?? this.fillsWeek,
     novelty: novelty,
+    cheapWeek: cheapWeek,
     trace: trace ?? this.trace,
     rawPrompt: rawPrompt ?? this.rawPrompt,
   );
@@ -111,6 +119,19 @@ class ParsedMenuRequest {
     rawPrompt: rawPrompt,
   );
 
+  /// What the wish says about cheap dishes, the saved weekly rules left out:
+  /// they are about their own day.
+  ThriftWish get thrift => ThriftWish(
+    wholeWeek: cheapWeek,
+    dishes: [
+      for (final slot in slotRequests)
+        for (final sub in slot.subRequests)
+          if (sub.cheap) sub.count,
+      for (final pin in dayPins)
+        if (pin.constraint.cheap && !pin.fromRule) 1,
+    ].fold(0, (a, b) => a + b),
+  );
+
   bool get isEmpty => slotRequests.isEmpty && dayPins.isEmpty;
 
   /// Whether the wish asks for something without saying how many dishes:
@@ -125,7 +146,8 @@ class ParsedMenuRequest {
           eaterCounts.isNotEmpty ||
           dinnerDaysOff.isNotEmpty ||
           weekMaxTimeMinutes != null ||
-          !novelty.isNone);
+          !novelty.isNone ||
+          cheapWeek);
 }
 
 /// How one week's wish changes the usual lunchbox days: [only] replaces
@@ -183,6 +205,10 @@ class RecipeConstraint {
   /// "3 vegetariska middagar, gärna italienska" is firm about vegetarian.
   final RecipeConstraint? firm;
 
+  /// "2 billiga": cheap dishes first, others when they run out. Only ever a
+  /// wish, so no check of what a dish must meet reads it.
+  final bool cheap;
+
   const RecipeConstraint({
     required this.count,
     this.dietaryFree = const {},
@@ -194,6 +220,7 @@ class RecipeConstraint {
     this.proteinCategory,
     this.isSoft = false,
     this.firm,
+    this.cheap = false,
   });
 
   /// What a dish must meet even when the wish cannot be: [firm], and always
@@ -208,6 +235,7 @@ class RecipeConstraint {
           requiredCuisines: firm?.requiredCuisines ?? const {},
           maxTimeMinutes: firm?.maxTimeMinutes,
           proteinCategory: firm?.proteinCategory,
+          cheap: cheap,
         )
       : this;
 
@@ -232,6 +260,7 @@ class RecipeConstraint {
         firm: isSoft
             ? (firm ?? RecipeConstraint(count: count)).withWeek(diets, minutes)
             : null,
+        cheap: cheap,
       );
 
   RecipeConstraint withCount(int count) => RecipeConstraint(
@@ -245,7 +274,25 @@ class RecipeConstraint {
     proteinCategory: proteinCategory,
     isSoft: isSoft,
     firm: firm,
+    cheap: cheap,
   );
+
+  /// This constraint with its demand for [tag] turned into [cheap].
+  RecipeConstraint cheapAsWish(String tag) => !requiredTags.contains(tag)
+      ? this
+      : RecipeConstraint(
+          count: count,
+          dietaryFree: dietaryFree,
+          allergenFree: allergenFree,
+          requiredTags: requiredTags.difference({tag}),
+          excludedTags: excludedTags,
+          requiredCuisines: requiredCuisines,
+          maxTimeMinutes: maxTimeMinutes,
+          proteinCategory: proteinCategory,
+          isSoft: isSoft,
+          firm: firm?.cheapAsWish(tag),
+          cheap: true,
+        );
 
   bool get isUnconstrained =>
       dietaryFree.isEmpty &&
@@ -294,6 +341,9 @@ class DayPin {
     ruleId: ruleId,
     holdsSlot: holdsSlot,
   );
+
+  /// See [RecipeConstraint.cheapAsWish].
+  DayPin cheapAsWish(String tag) => withConstraint(constraint.cheapAsWish(tag));
 }
 
 /// A number of eaters for one weekday meal, read from the wish by fixed

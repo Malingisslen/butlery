@@ -266,6 +266,7 @@ class MenuListRow extends StatelessWidget {
                           if (viewModel.canExplainPick(recipe))
                             MenuWhyToggle(
                               reasons: viewModel.pickReasonsFor(recipe),
+                              sharedFood: viewModel.sharedFoodOf(recipe),
                             ),
                         ],
                       ),

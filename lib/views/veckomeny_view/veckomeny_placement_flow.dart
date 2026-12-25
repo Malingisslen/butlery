@@ -127,15 +127,18 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     }
 
     final typed = promptController.text;
-    final promptText = typed.trim().isEmpty
-        ? WeekFillRest.defaultWish(math.max(1, scope.dinnerDays.length))
-        : typed;
+    final asked = typed.trim().isNotEmpty;
+    final dinners = math.max(1, scope.dinnerDays.length);
+    var promptText = asked ? typed : WeekFillRest.defaultWish(dinners);
     if (effective == WeekAction.fillRest) {
       // The rest follows the week's wish; what is typed now wins over its
       // diet and time, never over what it was to be without.
       final wish = await weekWishOf(plan);
       if (!mounted) return;
-      final asked = typed.trim().isNotEmpty;
+      if (!asked) {
+        final inWeek = weekDishesOf(plan);
+        promptText = WeekFillRest.restWish(dinners, wish.thrift, inWeek);
+      }
       scope = scope.admitting(
         (r) => wish.joins(r, MealSlot.middag, asked: asked),
       );
@@ -254,7 +257,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
           placed,
           base: base,
           partial: menuVm.partialOutcome,
-          tally: menuVm.wishTally,
+          tallies: menuVm.wishTallies,
         );
       } else {
         showWeekReceipt(
@@ -262,7 +265,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
           placed: placed,
           base: base,
           partial: menuVm.partialOutcome,
-          tally: menuVm.wishTally,
+          tallies: menuVm.wishTallies,
         );
       }
       if (unmatchedNotice != null) _showUnmatchedNotice(unmatchedNotice);
@@ -399,7 +402,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     int placed, {
     WeeklyMenuPlan? base,
     MenuPartialOutcome? partial,
-    WishTally? tally,
+    WishTallies? tallies,
   }) {
     final calendarVm = context.read<WeeklyMenuPlanViewModel>();
     final boxes = calendarVm.lastStockLunchCount;
@@ -413,7 +416,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
         placed: placed,
         boxes: boxes,
         partial: partial,
-        tally: tally,
+        tallies: tallies,
       );
       if (base == null || plan == null) {
         SnackBarUtils.showInfo(context, message);

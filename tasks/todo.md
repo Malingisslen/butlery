@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-25): Storsparvecka del 1–3 (BUT-2495, BUT-2542)
+
+Se `tasks/but-2495-plan.md`.
+
 # Aktiv plan (2026-12-25): tom vy efter första inköpslistan (BUT-2687)
 
 Se `tasks/but-2687-plan.md`.

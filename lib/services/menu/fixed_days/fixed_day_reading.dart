@@ -84,6 +84,7 @@ abstract final class FixedDayReader {
     final cuisines = <String>{};
     final notUnderstood = <String>[];
     int? maxTime;
+    var cheap = false;
     var outcome = FixedDayOutcome.ok;
     String? unclear;
     AllergyDoubt? diet;
@@ -108,6 +109,7 @@ abstract final class FixedDayReader {
         if (slot.totalCount > 1) lower(FixedDayOutcome.countInText);
         for (final c in slot.subRequests) {
           tags.addAll(c.requiredTags);
+          cheap = cheap || c.cheap;
           dietary.addAll(c.dietaryFree);
           excluded.addAll(c.excludedTags);
           cuisines.addAll(c.requiredCuisines);
@@ -115,6 +117,7 @@ abstract final class FixedDayReader {
           maxTime = _lowest(maxTime, c.maxTimeMinutes);
         }
       }
+      cheap = cheap || r.cheapWeek;
       allergenFree.addAll(r.globalAllergenAvoid);
       dietary.addAll(r.globalDietaryRequire);
       excluded.addAll(r.globalExcludedTags);
@@ -162,8 +165,9 @@ abstract final class FixedDayReader {
       requiredCuisines: cuisines,
       allergenFree: allergenFree,
       maxTimeMinutes: maxTime,
+      cheap: cheap,
     );
-    if (outcome == FixedDayOutcome.ok && constraint.isUnconstrained) {
+    if (outcome == FixedDayOutcome.ok && constraint.isUnconstrained && !cheap) {
       outcome = FixedDayOutcome.nothingUnderstood;
     }
     return FixedDayReading(
@@ -234,6 +238,7 @@ abstract final class FixedDayReader {
         for (final a in _sorted(c.allergenFree)) 'utan $a',
       if (c.maxTimeMinutes != null)
         c.maxTimeMinutes! <= 30 ? 'snabbt' : 'under ${c.maxTimeMinutes} min',
+      if (c.cheap) 'billigt',
       if (group && (c.allergenFree.isNotEmpty || reading.need.isNotEmpty))
         groupPhrase,
     ].where((p) => p.isNotEmpty).toList();

@@ -1,13 +1,16 @@
 import 'package:butlery/core/utils/season_utils.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/menu/novelty_wish.dart';
+import 'package:butlery/models/menu/thrift_wish.dart';
 import 'package:butlery/services/menu/dish_familiarity.dart';
+import 'package:butlery/services/menu/menu_draw.dart';
 import 'package:butlery/services/menu/menu_scoring.dart';
 
 /// Why a dish was among the week's suggestions, as far as the picker's own
 /// signals can prove it (BUT-2523). A reason is only listed when the signal
 /// that tilted the draw is present for that dish, so absence means "chance".
 enum MenuPickReason {
+  cheap,
   safeCard,
   brandNew,
   notRecent,
@@ -25,6 +28,7 @@ class MenuPickSignals {
     required this.context,
     required this.seasonTag,
     this.novelty = NoveltyWish.none,
+    this.thrift = ThriftWish.none,
   });
 
   final Set<String> recentIds;
@@ -38,17 +42,22 @@ class MenuPickSignals {
   /// What the wish said about cooked and uncooked dishes.
   final NoveltyWish novelty;
 
+  /// What the wish said about cheap dishes.
+  final ThriftWish thrift;
+
   static MenuPickSignals now({
     required Set<String> recentIds,
     required bool recentKnown,
     required MenuScoringContext context,
     NoveltyWish novelty = NoveltyWish.none,
+    ThriftWish thrift = ThriftWish.none,
   }) => MenuPickSignals(
     recentIds: recentIds,
     recentKnown: recentKnown,
     context: context,
     seasonTag: SeasonUtils.currentSeasonTag(),
     novelty: novelty,
+    thrift: thrift,
   );
 }
 
@@ -65,6 +74,8 @@ abstract final class MenuPickReasons {
     MenuPickSignals signals,
   ) {
     final reasons = <MenuPickReason>[
+      if (!signals.thrift.isNone && MenuDraw.isCheap(recipe))
+        MenuPickReason.cheap,
       ...switch (DishFamiliarities.of(
         recipe,
         eatenIds: signals.context.eatenIds,

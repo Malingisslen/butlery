@@ -5,6 +5,9 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:butlery/models/menu/thrift_wish.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/menu_draw.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
@@ -118,6 +121,7 @@ abstract final class WeekFillRest {
       weekMaxTimeMinutes: parsed.weekMaxTimeMinutes,
       fillsWeek: parsed.fillsWeek,
       novelty: parsed.novelty,
+      cheapWeek: parsed.cheapWeek,
       trace: parsed.trace,
       rawPrompt: parsed.rawPrompt,
     );
@@ -127,6 +131,24 @@ abstract final class WeekFillRest {
   /// picks write it, not text shown to the user.
   static String defaultWish(int dinners) =>
       dinners == 1 ? '1 middag' : '$dinners middagar';
+
+  /// [dinners] cheap middagar, the ready-made "Storsparvecka".
+  static String cheapWish(int dinners) =>
+      dinners == 1 ? '1 billig middag' : '$dinners billiga middagar';
+
+  /// The wish for the rest of a week that follows [week] when nothing is
+  /// typed: as many cheap dishes as the week still wants, [dishes] being the
+  /// ones it holds.
+  static String restWish(
+    int dinners,
+    ThriftWish week,
+    Iterable<Recipe> dishes,
+  ) {
+    final left = week.dishes - dishes.where(MenuDraw.isCheap).length;
+    if (week.wholeWeek || left >= dinners) return cheapWish(dinners);
+    if (left <= 0) return defaultWish(dinners);
+    return '${defaultWish(dinners)} varav $left billiga';
+  }
 
   /// Index of the first day a suggestion may touch: today's in this week, 0
   /// in a later one, past Sunday in one that has ended.

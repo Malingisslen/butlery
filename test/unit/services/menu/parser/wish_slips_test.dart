@@ -51,6 +51,18 @@ void main() {
       });
     }
 
+    test('the words for a cheap week, which take no food to them', () {
+      expect(slips('5 middagar, storsparveka'), {
+        'storsparveka': 'storsparvecka',
+      });
+      expect(slips('5 middagar, sparsmt'), {'sparsmt': 'sparsamt'});
+      for (final food in ['sparris', 'sparriss', 'snacks', 'spätta']) {
+        final read = parse('5 middagar med $food');
+        expect(read.cheapWeek, isFalse, reason: food);
+        expect(read.thrift.dishes, 0, reason: food);
+      }
+    });
+
     test('the wish is kept as it was typed', () {
       expect(parse('Pasat på tisdag').rawPrompt, 'Pasat på tisdag');
     });

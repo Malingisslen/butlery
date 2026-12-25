@@ -136,6 +136,7 @@ void main() {
         'fisk, snabbt',
         for (final k in stems) k,
         for (final k in stems) '$k, snabbt',
+        for (final k in stems) '$k, billigt',
       ];
       final bad = <String>[];
       var checked = 0;
@@ -157,12 +158,27 @@ void main() {
               first.constraint.requiredCuisines,
             ) ||
             again.constraint.maxTimeMinutes !=
-                first.constraint.maxTimeMinutes) {
+                first.constraint.maxTimeMinutes ||
+            again.constraint.cheap != first.constraint.cheap) {
           bad.add('$x -> ${FixedDayReader.label(first, lex)}');
         }
       }
       expect(bad, isEmpty);
       expect(checked, greaterThan(40));
+    });
+
+    test('a cheap day keeps its word, for a person and for a group', () {
+      for (final (text, label) in [
+        ('billigt', 'Billigt'),
+        ('billig pasta', 'Pasta, billigt'),
+        ('snabbt och billigt', 'Snabbt, billigt'),
+      ]) {
+        final first = read(text);
+        expect(first.constraint.cheap, isTrue, reason: text);
+        expect(FixedDayReader.label(first, lex), label);
+        expect(FixedDayReader.groupLabel(first, lex), label);
+        expect(read(label).constraint.cheap, isTrue, reason: label);
+      }
     });
 
     test('an allergen label reads back for every trackable allergen', () {

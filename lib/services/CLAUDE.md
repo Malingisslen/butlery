@@ -77,6 +77,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
   `parser/novelty_reader.dart` (pure functions — whether a dish is a safe card or brand new, the
   draw that keeps new dishes to the week's limit, how far a suggestion came toward the wish, and
   what the wish says of it; no async, no Firebase)
+- `lib/services/menu/shared_fresh_foods.dart`, `parser/thrift_reader.dart`, `thrift_phrases.dart` and
+  `phrase_taking.dart` beside them (pure functions and a phrase list — which fresh foods two dishes can
+  share, and what a wish says about cheap dishes; no async, no Firebase)
 - `lib/services/menu/week_wish.dart` (pure function — whether a recipe follows what a week
   was asked to be; no async, no Firebase)
 - `lib/services/search/typed_wish.dart`, `refusal_reader.dart`, `refusal_words.dart`, `wish_text.dart`, `denied_food.dart`,
