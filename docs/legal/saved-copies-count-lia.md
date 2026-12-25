@@ -6,9 +6,9 @@
   person can see how many have saved it. BUT-2525.
 - **Controller:** Butlery (Malin Gisslén, sole founder).
 - **Drafted:** 2026-12-25, by engineering. A starting point for review, not legal advice.
-- **Status: awaiting Malin.** She approved the plan and the Swedish policy text on 2026-12-24 and the
-  English policy text and three clarifications in both languages on 2026-12-25. This assessment has
-  not been put to her.
+- **Status: approved by Malin 2026-12-25** ("Ja", in the project thread, to the question whether she
+  approves this assessment). She approved the plan and the Swedish policy text on 2026-12-24 and the
+  English policy text and three clarifications in both languages on 2026-12-25.
 
 ## 1. The data
 
@@ -67,11 +67,11 @@ being written has to be built.
 
 No profiling or decision, no special categories processed as such, no monitoring of a public place, and
 one low-impact number per recipe. Teenagers can be among the savers, which is one criterion of the nine
-in WP248; engineering found no second one. **Proposed conclusion:** a full DPIA is not required.
+in WP248; engineering found no second one. **Conclusion:** a full DPIA is not required.
 
 ## 7. Sign-off
 
-- **Reviewed and agreed:** not yet.
+- **Reviewed and agreed:** Malin, 2026-12-25.
 
 ## 8. Linked
 
