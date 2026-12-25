@@ -443,6 +443,7 @@ export async function runStructureRecipe(
           title: "_ingredientLines",
           description: null,
           portions: null,
+          yieldText: null,
           prepTimeMinutes: null,
           cookTimeMinutes: null,
           ingredients,

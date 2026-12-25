@@ -53,6 +53,9 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     required bool pantryFocus,
   });
 
+  /// Keeps what [text] was read as, for the row under the field.
+  Future<void> rememberReading(String text, {required bool isWish});
+
   /// The usual week's middag days: what a suggestion may fill.
   Set<DayOfWeek> get usualDinnerDays;
 
@@ -79,6 +82,8 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
         ? const <String>{}
         : await answerAllergyDoubts(menuVm);
     if (answeredDoubts == null || !mounted) return;
+    await rememberReading(promptController.text, isWish: true);
+    if (!mounted) return;
 
     // The suggestion is cut to the usual week's middag days, so it waits
     // for them rather than taking every day.

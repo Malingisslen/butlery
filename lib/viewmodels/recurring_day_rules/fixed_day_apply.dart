@@ -8,6 +8,7 @@ import 'package:butlery/services/menu/fixed_days/fixed_day_reading.dart';
 
 enum FixedDayFault {
   allergenUnclear,
+  dietUnclear,
   dayInText,
   countInText,
   mealConflict,
@@ -16,6 +17,7 @@ enum FixedDayFault {
 
   static FixedDayFault of(FixedDayOutcome outcome) => switch (outcome) {
     FixedDayOutcome.allergenUnclear => allergenUnclear,
+    FixedDayOutcome.dietUnclear => dietUnclear,
     FixedDayOutcome.dayInText => dayInText,
     FixedDayOutcome.countInText => countInText,
     FixedDayOutcome.mealConflict => mealConflict,
@@ -25,13 +27,16 @@ enum FixedDayFault {
 }
 
 class FixedDayIssue {
-  const FixedDayIssue(this.fault, this.text);
+  const FixedDayIssue(this.fault, this.text, {this.meantDiet});
 
   final FixedDayFault fault;
 
-  /// The sentence, or for an unclear allergen the word that could not be
+  /// The sentence, or for an unclear allergen or diet the word that could not be
   /// checked.
   final String text;
+
+  /// The diet the word most likely is, for an unclear diet.
+  final String? meantDiet;
 }
 
 class FixedDayApply {

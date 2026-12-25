@@ -18,6 +18,10 @@ import 'package:butlery/widgets/common/input/styled_input.dart';
 String fixedDayIssueMessage(AppLocalizations l, FixedDayIssue issue) =>
     switch (issue.fault) {
       FixedDayFault.allergenUnclear => l.fixedDaysErrorAllergen(issue.text),
+      FixedDayFault.dietUnclear => l.fixedDaysErrorDiet(
+        issue.text,
+        issue.meantDiet ?? issue.text,
+      ),
       FixedDayFault.dayInText => l.fixedDaysErrorDay(issue.text),
       FixedDayFault.countInText => l.fixedDaysErrorCount(issue.text),
       FixedDayFault.mealConflict => l.fixedDaysErrorMeal(issue.text),

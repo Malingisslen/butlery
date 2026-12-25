@@ -63,6 +63,18 @@ void main() {
         RecipeField.image,
       ]);
     });
+
+    test('a recipe that says what it makes is not missing portions', () {
+      final r = RecipeFactory.build(
+        title: 'Bullar',
+        ingredients: ['a', 'b', 'c'],
+        instructions: ['s1', 's2'],
+        timeMinutes: 30,
+        imageUrls: ['https://img/x.jpg'],
+      ).copyWith(portions: null, yieldText: '20 bullar');
+      expect(r.completenessScore, closeTo(1.0, 1e-9));
+      expect(r.missingFields, isEmpty);
+    });
   });
 
   group('incompleteThreshold', () {

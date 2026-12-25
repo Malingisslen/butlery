@@ -94,6 +94,10 @@ import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/upload/image_upload_service.dart';
 
 import 'package:butlery/repositories/interfaces/activity_event_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_public_recipe_repository.dart';
+import 'package:butlery/repositories/interfaces/public_recipe_repository.dart';
+import 'package:butlery/services/recipe/public_recipe_service.dart';
+import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/repositories/firebase/firebase_activity_event_repository.dart';
 import 'package:butlery/services/social/activity_feed_service.dart';
 
@@ -144,6 +148,8 @@ class SocialModule implements DIModule {
     CookSnapService,
     ActivityEventRepository,
     ActivityFeedService,
+    PublicRecipeRepository,
+    PublicRecipeService,
     FirebaseReportRepository,
     ReportService,
     ReportOutcomesService,
@@ -201,6 +207,19 @@ class SocialModule implements DIModule {
       dispose: (s) => s.dispose(),
     );
     registerFriendsServiceRoles(container);
+
+    // BUT-2525: user scope, because it holds the user's own save counts.
+    container.registerLazySingleton<PublicRecipeRepository>(
+      () => FirebasePublicRecipeRepository(
+        authRepository: app<AuthRepository>(),
+      ),
+    );
+    container.registerLazySingleton<PublicRecipeService>(
+      () => PublicRecipeService(
+        repository: container<PublicRecipeRepository>(),
+        currentUserId: () => app<PermissionService>().currentUserId,
+      ),
+    );
 
     final householdLinks = householdLinksFromLocator();
 
@@ -592,6 +611,9 @@ class SocialModule implements DIModule {
           getPermissionService: () => container<PermissionService>(),
           getUserService: () => container<UserService>(),
           getFriendsRepository: () => container<FriendsRepository>(),
+          getFriends: () => container.isRegistered<FriendsReader>()
+              ? container<FriendsReader>()
+              : null,
         ),
       );
 

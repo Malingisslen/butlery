@@ -11,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/recipe/batch_size.dart';
 import 'package:butlery/models/cooking/ingredient_substitution.dart';
 import 'package:butlery/services/cooking/step_timer_service.dart';
 import 'package:butlery/services/cooking/substitution_suggestion_service.dart';
@@ -21,6 +22,7 @@ import 'package:butlery/services/voice/voice_capture_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/views/cooking_mode_view.dart';
+import 'package:butlery/widgets/common/input/batch_stepper.dart';
 import 'package:butlery/widgets/common/input/boxed_stepper.dart';
 
 import '../infrastructure/factories/recipe_factory.dart';
@@ -128,6 +130,8 @@ void main() {
     WidgetTester tester,
     List<String>? sections, {
     int? portions = 4,
+    BatchSize batch = BatchSize.one,
+    String? yieldText,
   }) async {
     final recipe = RecipeFactory.build(
       id: 'r1',
@@ -135,14 +139,18 @@ void main() {
       ingredients: ['500 g färs'],
       instructions: ['Forma biffarna', 'Koka upp grädden', 'Servera'],
       portions: portions,
-    ).copyWith(instructionSections: sections);
+    ).copyWith(instructionSections: sections, yieldText: yieldText);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
         locale: const Locale('sv'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: CookingModeView(recipe: recipe, effects: _NoEffects()),
+        home: CookingModeView(
+          recipe: recipe,
+          batch: batch,
+          effects: _NoEffects(),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -179,19 +187,75 @@ void main() {
     expect(find.text('SÅS'), findsNothing);
   });
 
-  testWidgets('the portion stepper gives way to "Portioner saknas" when the '
-      'recipe names no portions', (tester) async {
+  testWidgets('a recipe without portions gets batches, labelled "Mängd"', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
     await pumpCooking(tester, null);
     expect(find.byType(BoxedStepper), findsOneWidget); // control
-    expect(find.text('Portioner saknas'), findsNothing);
+    expect(find.byType(BatchStepper), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await pumpCooking(tester, null, portions: null);
-    expect(find.byType(BoxedStepper), findsNothing);
-    expect(find.text('Portioner saknas'), findsOneWidget);
+    expect(find.byType(BatchStepper), findsOneWidget);
+    expect(find.text('Mängd'), findsOneWidget);
+    expect(find.text('Portioner'), findsNothing);
+    expect(find.textContaining('500 g'), findsWidgets);
+
+    await tester.tap(find.byKey(BatchStepper.moreKey));
+    await tester.pumpAndSettle();
+    expect(find.text('2 satser'), findsOneWidget);
+    expect(find.textContaining('1 kg'), findsWidgets);
+  });
+
+  testWidgets('cooking mode opens at the batch it is given', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await pumpCooking(tester, null, portions: null, batch: BatchSize.two);
+
+    expect(find.text('2 satser'), findsOneWidget);
+    expect(find.textContaining('1 kg'), findsWidgets);
+  });
+
+  testWidgets('a yield without a leading number is shown beside the batch', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await pumpCooking(tester, null, portions: null, yieldText: 'en stor form');
+
+    expect(find.text('Ger en stor form'), findsOneWidget);
+    expect(find.text('1 sats'), findsOneWidget);
+  });
+
+  testWidgets('the batch controls fit 320 px at double text size', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    // The step card's header overflows at this size for any recipe, so only
+    // an overflow from the ingredients panel fails here.
+    final errors = <String>[];
+    final old = FlutterError.onError;
+    FlutterError.onError = (details) => errors.add(details.toString());
+    await pumpCooking(tester, null, portions: null);
+    FlutterError.onError = old;
+
+    expect(find.byType(BatchStepper), findsOneWidget);
+    expect(
+      errors.where((e) => !e.contains('cooking_step_card.dart')),
+      isEmpty,
+    );
   });
 }

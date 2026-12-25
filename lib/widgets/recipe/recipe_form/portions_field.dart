@@ -1,6 +1,6 @@
 /// "Portioner" in the recipe form as minus and plus (FO-24).
 ///
-/// The value may be empty, shown as a dash. A stored or imported value outside
+/// The value may be empty, shown as "Vet inte". A stored or imported value outside
 /// 1 to 100 is shown as it is and refused on save; only a press changes it.
 library;
 
@@ -25,7 +25,6 @@ class RecipeFormPortionsField extends StatelessWidget {
   static const int fromEmpty = 4;
   static const int min = 1;
   static const int max = 100;
-  static const String emptyMark = '–';
   static const fewerKey = ValueKey('recipeForm.portions.fewer');
   static const moreKey = ValueKey('recipeForm.portions.more');
 
@@ -80,10 +79,10 @@ class RecipeFormPortionsField extends StatelessWidget {
               container: true,
               explicitChildNodes: true,
               label: l10n.recipePortions,
-              value: now?.toString() ?? l10n.familyRatingNotSet,
+              value: now?.toString() ?? l10n.portionsDontKnow,
               increasedValue: canMore ? '$_more' : null,
               decreasedValue: canFewer
-                  ? _fewer?.toString() ?? l10n.familyRatingNotSet
+                  ? _fewer?.toString() ?? l10n.portionsDontKnow
                   : null,
               onIncrease: canMore ? () => change(_more) : null,
               onDecrease: canFewer ? () => change(_fewer) : null,
@@ -101,7 +100,7 @@ class RecipeFormPortionsField extends StatelessWidget {
                 onMore: canMore ? () => change(_more) : null,
                 value: ExcludeSemantics(
                   child: Text(
-                    now?.toString() ?? emptyMark,
+                    now?.toString() ?? l10n.portionsDontKnow,
                     style: AppTextStyles.bodyBold.copyWith(
                       color: cs.onSurface,
                       fontFeatures: const [FontFeature.tabularFigures()],

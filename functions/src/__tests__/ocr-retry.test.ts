@@ -80,6 +80,7 @@ function makeRecipe(title: string): ExtractedRecipe {
     title,
     description: null,
     portions: 4,
+    yieldText: null,
     prepTimeMinutes: 10,
     cookTimeMinutes: 20,
     ingredients: [

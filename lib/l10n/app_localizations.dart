@@ -9164,6 +9164,12 @@ abstract class AppLocalizations {
   /// **'När jag delar ett recept'**
   String get privacyActivityTypeShared;
 
+  /// No description provided for @privacyActivityTypePublished.
+  ///
+  /// In sv, this message translates to:
+  /// **'När jag publicerar ett nytt recept'**
+  String get privacyActivityTypePublished;
+
   /// Per-type toggle label for 'startedCooking' activity events (BUT-1220)
   ///
   /// In sv, this message translates to:
@@ -9623,7 +9629,7 @@ abstract class AppLocalizations {
   /// No description provided for @feedEmptyDescription.
   ///
   /// In sv, this message translates to:
-  /// **'När dina vänner lagar mat dyker det upp här. Recept de delar med en grupp kan också synas.'**
+  /// **'När dina vänner lagar mat eller publicerar ett nytt recept dyker det upp här. Recept de delar med en grupp kan också synas.'**
   String get feedEmptyDescription;
 
   /// No description provided for @feedEmptyNoFriendsTitle.
@@ -9662,6 +9668,12 @@ abstract class AppLocalizations {
   /// **'Delat'**
   String get feedFilterShared;
 
+  /// No description provided for @feedFilterPublished.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nya recept'**
+  String get feedFilterPublished;
+
   /// No description provided for @feedActionCooked.
   ///
   /// In sv, this message translates to:
@@ -9673,6 +9685,42 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'delade'**
   String get feedActionShared;
+
+  /// No description provided for @feedActionStartedCooking.
+  ///
+  /// In sv, this message translates to:
+  /// **'började laga'**
+  String get feedActionStartedCooking;
+
+  /// No description provided for @feedActionAddedIngredient.
+  ///
+  /// In sv, this message translates to:
+  /// **'lade till en ingrediens i'**
+  String get feedActionAddedIngredient;
+
+  /// No description provided for @feedPublishedShowAll.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa alla'**
+  String get feedPublishedShowAll;
+
+  /// No description provided for @feedPublishedGone.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet visas inte längre.'**
+  String get feedPublishedGone;
+
+  /// No description provided for @feedPublishedNeedsNetwork.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet kunde inte öppnas. Du behöver vara uppkopplad.'**
+  String get feedPublishedNeedsNetwork;
+
+  /// After the person's name in the feed: recipes they put on their profile that day.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{har publicerat ett nytt recept} other{har publicerat {count} nya recept}}'**
+  String feedActionPublished(int count);
 
   /// No description provided for @feedTimeJustNow.
   ///
@@ -16819,12 +16867,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Ger {amount}'**
   String recipeYield(String amount);
-
-  /// No description provided for @recipePortionsUnknown.
-  ///
-  /// In sv, this message translates to:
-  /// **'Portioner saknas'**
-  String get recipePortionsUnknown;
 
   /// No description provided for @importErrorBotCheck.
   ///
@@ -24976,12 +25018,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{Ingen av varorna finns hemma.} =1{1 vara finns hemma.} other{{count} varor finns hemma.}}'**
   String shoppingMergePantryBody(int count);
 
-  /// P6-U02: rows the pantry left off, named.
-  ///
-  /// In sv, this message translates to:
-  /// **'Finns hemma i tillräcklig mängd: {names}'**
-  String shoppingMergePantryCovered(String names);
-
   /// P6-U02: degraded mode.
   ///
   /// In sv, this message translates to:
@@ -25089,12 +25125,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Varorna finns kvar i listan.'**
   String get shoppingMergeUndoFailedKept;
-
-  /// P6-U02: row mark.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kanske hemma'**
-  String get shoppingMergeMarkMaybeHome;
 
   /// BUT-2483, V-104: badge on a shopping row bought as another alternative than the one the recipe names first (margarine where the recipe says butter or margarine). {original} is the recipe's first alternative. States the swap only, never that the item is safe.
   ///
@@ -26193,12 +26223,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count, plural, =1{1 rätt slängdes ur brickan} other{{count} rätter slängdes ur brickan}}'**
   String weeklyMenuOverflowDiscarded(int count);
-
-  /// Q5-03 = B: the meta line of a pantry row without an amount.
-  ///
-  /// In sv, this message translates to:
-  /// **'har hemma'**
-  String get pantryItemAmountUnknown;
 
   /// 10G: switch in the pantry add/edit sheet marking a staple.
   ///
@@ -27901,7 +27925,7 @@ abstract class AppLocalizations {
   /// Toggle subtitle: the setting is not retroactive.
   ///
   /// In sv, this message translates to:
-  /// **'Gäller recept du sparar från nu. Befintliga recept ändras inte.'**
+  /// **'Gäller recept du sparar från nu. Dina vänner ser dem i sitt flöde. Befintliga recept ändras inte.'**
   String get privacyNewRecipesPublicSubtitle;
 
   /// Subtitle in place of the description when the account is a minor; the toggle is disabled and off.
@@ -31945,7 +31969,7 @@ abstract class AppLocalizations {
   /// Body of the confirmation before a recipe is published on the profile
   ///
   /// In sv, this message translates to:
-  /// **'Alla som är inloggade i Butlery och öppnar din profil kan se receptet, med bild, ingredienser och steg. Dina anteckningar och betyg syns inte. Dela bara recept du har rätt att dela. Den som redan sett receptet kan ha sparat en egen kopia.'**
+  /// **'Dina vänner ser i sitt flöde att du har publicerat receptet.\n\nAlla som är inloggade i Butlery och öppnar din profil kan se receptet, med bild, ingredienser och steg. Dina anteckningar och betyg syns inte. Dela bara recept du har rätt att dela. Den som redan sett receptet kan ha sparat en egen kopia.'**
   String get recipeProfileVisibilityConfirmBody;
 
   /// Primary button of the publish confirmation
@@ -31989,6 +32013,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Publikt'**
   String get recipeProfileVisibilityBadge;
+
+  /// The badge on the owner's recipe when others have saved it from the profile. count is a number or '99+'.
+  ///
+  /// In sv, this message translates to:
+  /// **'Publikt · sparat av {count}'**
+  String recipeProfileVisibilityBadgeSaved(String count);
 
   /// Skiss rättad spår 7 (2026-10-12): section title on the friend profile
   ///
@@ -36558,6 +36588,66 @@ abstract class AppLocalizations {
   /// **'Vi förstod inte: {words}'**
   String menuNoMatchMissed(String words);
 
+  /// BUT-2679: the row under the wish field, the misspelled words with what each was read as; {words} joins menuReadAsWord.
+  ///
+  /// In sv, this message translates to:
+  /// **'Läste {words}'**
+  String menuReadAs(String words);
+
+  /// BUT-2679: one misspelled word and what it was read as, inside menuReadAs.
+  ///
+  /// In sv, this message translates to:
+  /// **'{typed} som {read}'**
+  String menuReadAsWord(String typed, String read);
+
+  /// BUT-2679: opens the wish field with the misspelled word selected.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra'**
+  String get menuReadAsEdit;
+
+  /// BUT-2679: what a screen reader says for menuReadAsEdit.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra {typed}'**
+  String menuReadAsEditLabel(String typed);
+
+  /// BUT-2679: title when an unread word most likely names a diet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Menade du {diet}?'**
+  String menuDietDoubtTitle(String diet);
+
+  /// BUT-2679: why the app stopped before making a menu.
+  ///
+  /// In sv, this message translates to:
+  /// **'”{phrase}” kan gälla kost, så ingen meny skapas förrän du har svarat.'**
+  String menuDietDoubtBody(String phrase);
+
+  /// BUT-2679: accept the suggested diet; the wish is rewritten.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, {diet}'**
+  String menuDietDoubtYes(String diet);
+
+  /// BUT-2679: the word is no diet; the menu is made without it.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nej, hoppa över ordet'**
+  String get menuDietDoubtSkip;
+
+  /// BUT-2679: V-53 field, explains the diet question.
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag känner inte igen ”{word}” och gissar inte på kost.'**
+  String weekEditAskDietBody(String word);
+
+  /// BUT-2679: a fixed day with a misspelled diet is not saved.
+  ///
+  /// In sv, this message translates to:
+  /// **'Menade du {diet}? Vi gissar inte på kost, så rätta ”{word}” och spara igen.'**
+  String fixedDaysErrorDiet(String word, String diet);
+
   /// Meny-rutan del 1: title when an unread allergy word most likely names one allergen.
   ///
   /// In sv, this message translates to:
@@ -39843,6 +39933,12 @@ abstract class AppLocalizations {
   /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
   ///
   /// In sv, this message translates to:
+  /// **'Tillagt under Ger'**
+  String get importGapYieldAdded;
+
+  /// BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar.
+  ///
+  /// In sv, this message translates to:
   /// **'Portionerna är tillagda'**
   String get importGapPortionsAdded;
 
@@ -40139,6 +40235,162 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Näringsvärden, {basis}'**
   String a11yNutritionFact(String basis);
+
+  /// Recipe form and import review: the number of portions is not known
+  ///
+  /// In sv, this message translates to:
+  /// **'Vet inte'**
+  String get portionsDontKnow;
+
+  /// Recipe form field under the portions: what the recipe makes
+  ///
+  /// In sv, this message translates to:
+  /// **'Ger (valfritt)'**
+  String get recipeYieldOptionalLabel;
+
+  /// Field name of "what the recipe makes" in validation messages
+  ///
+  /// In sv, this message translates to:
+  /// **'Ger'**
+  String get recipeYieldName;
+
+  /// Hint in the "what the recipe makes" field
+  ///
+  /// In sv, this message translates to:
+  /// **'Till exempel 20 bullar'**
+  String get recipeYieldHint;
+
+  /// Screen reader label of the button that closes the missing-portions box in an import review
+  ///
+  /// In sv, this message translates to:
+  /// **'Vet inte hur många portioner, stäng rutan'**
+  String get a11yImportGapDontKnow;
+
+  /// Amount stepper of a recipe without portions: half the recipe
+  ///
+  /// In sv, this message translates to:
+  /// **'½ sats'**
+  String get batchHalf;
+
+  /// Amount stepper of a recipe without portions: the recipe so many times
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 sats} other{{count} satser}}'**
+  String batchCount(int count);
+
+  /// Label of the amount stepper of a recipe without portions
+  ///
+  /// In sv, this message translates to:
+  /// **'Mängd'**
+  String get batchAmountLabel;
+
+  /// Screen reader label of the minus button of the amount stepper
+  ///
+  /// In sv, this message translates to:
+  /// **'Minska mängden'**
+  String get batchDecrease;
+
+  /// Screen reader label of the plus button of the amount stepper
+  ///
+  /// In sv, this message translates to:
+  /// **'Öka mängden'**
+  String get batchIncrease;
+
+  /// Screen reader label of the house button on a shopping row
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} finns hemma'**
+  String a11yShoppingHaveAtHome(String name);
+
+  /// Snackbar after the house button on a shopping row
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} finns i skafferiet'**
+  String shoppingNowInPantry(String name);
+
+  /// Snackbar after the house button, household pantry
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} finns i hushållets skafferi'**
+  String shoppingNowInHouseholdPantry(String name);
+
+  /// Ångra after the house button, pantry changed by another member
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} är tillbaka på listan, men någon annan har redan ändrat skafferiet.'**
+  String shoppingHaveAtHomeUndoChanged(String name);
+
+  /// Ångra after the house button failed
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte ångra allt för {name}. Titta på listan och i skafferiet.'**
+  String shoppingHaveAtHomeUndoFailed(String name);
+
+  /// The house button failed
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte spara att {name} finns hemma.'**
+  String shoppingHaveAtHomeFailed(String name);
+
+  /// Heading over the rows left off because they are at home
+  ///
+  /// In sv, this message translates to:
+  /// **'Finns hemma'**
+  String get shoppingMergeAtHomeHeading;
+
+  /// Screen reader: the ran-out button of one row
+  ///
+  /// In sv, this message translates to:
+  /// **'Slut, {name}'**
+  String a11yShoppingMergeRanOut(String name);
+
+  /// Screen reader: the take-back button of one row
+  ///
+  /// In sv, this message translates to:
+  /// **'Har hemma, {name}'**
+  String a11yShoppingMergeHaveAtHome(String name);
+
+  /// Button: a row at home has run out, buy it
+  ///
+  /// In sv, this message translates to:
+  /// **'Slut'**
+  String get shoppingMergeRanOut;
+
+  /// Button: take back Slut
+  ///
+  /// In sv, this message translates to:
+  /// **'Har hemma'**
+  String get shoppingMergeHaveAtHome;
+
+  /// Under a row said to have run out
+  ///
+  /// In sv, this message translates to:
+  /// **'Hamnar på listan'**
+  String get shoppingMergeGoesOnList;
+
+  /// Why a fresh row is at home
+  ///
+  /// In sv, this message translates to:
+  /// **'Tillagd i dag'**
+  String get shoppingMergeBoughtToday;
+
+  /// Why a fresh row is at home
+  ///
+  /// In sv, this message translates to:
+  /// **'Tillagd i går'**
+  String get shoppingMergeBoughtYesterday;
+
+  /// Why a fresh row is at home; day is the weekday name
+  ///
+  /// In sv, this message translates to:
+  /// **'Tillagd i {day}s'**
+  String shoppingMergeBoughtOn(String day);
+
+  /// P6-U02: rows the pantry left off, named.
+  ///
+  /// In sv, this message translates to:
+  /// **'Finns hemma i tillräcklig mängd: {names}'**
+  String shoppingMergePantryCovered(String names);
 }
 
 class _AppLocalizationsDelegate

@@ -1,5 +1,6 @@
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/services/menu/parser/wish_slips.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:flutter/material.dart';
@@ -16,8 +17,8 @@ enum AllergyDoubtAnswer {
   editWish,
 }
 
-/// Asks about one unread word next to "utan", "inte", "-fri" or "allergi"
-/// before any menu is made from the wish (Malin 2026-12-04: stanna och
+/// Asks about one unread word next to "utan", "inte", "-fri" or "allergi", or
+/// one near a diet, before any menu is made from the wish (Malin 2026-12-04: stanna och
 /// fråga). Dismissing it counts as "Ändra önskemålet".
 Future<AllergyDoubtAnswer> askAboutAllergyDoubt(
   BuildContext context,
@@ -34,6 +35,9 @@ Future<AllergyDoubtAnswer> askAboutAllergyDoubt(
 /// said that is what it meant. Appended when the phrase cannot be found as
 /// written, so the answer is never lost.
 String rewriteWishForAllergen(String wish, AllergyDoubt doubt) {
+  if (doubt.suggestedDiet case final diet?) {
+    return WishSlips.asDemand(wish, WishSlip(typed: doubt.phrase, read: diet));
+  }
   final allergen = doubt.suggestedAllergen;
   if (allergen == null) return wish;
   // "utan mjökl" becomes "utan mjölk", not "utan utan mjölk".
@@ -58,18 +62,25 @@ class AllergyDoubtDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final allergen = doubt.suggestedAllergen;
+    final diet = doubt.suggestedDiet;
     void answer(AllergyDoubtAnswer a) => Navigator.of(context).pop(a);
     return ButleryDialog(
-      title: allergen == null
+      title: diet != null
+          ? l.menuDietDoubtTitle(diet)
+          : allergen == null
           ? l.menuAllergyDoubtTitle(doubt.phrase)
           : l.menuAllergyDoubtSuggestTitle(allergen),
-      message: l.menuAllergyDoubtBody(doubt.phrase),
+      message: diet == null
+          ? l.menuAllergyDoubtBody(doubt.phrase)
+          : l.menuDietDoubtBody(doubt.phrase),
       actions: [
         ButleryTextButton(
-          label: l.menuAllergyDoubtNotAllergy,
+          label: diet == null
+              ? l.menuAllergyDoubtNotAllergy
+              : l.menuDietDoubtSkip,
           onPressed: () => answer(AllergyDoubtAnswer.notAnAllergy),
         ),
-        if (allergen == null)
+        if (allergen == null && diet == null)
           ButleryDialogPrimary(
             label: l.menuAllergyDoubtEdit,
             onPressed: () => answer(AllergyDoubtAnswer.editWish),
@@ -80,7 +91,9 @@ class AllergyDoubtDialog extends StatelessWidget {
             onPressed: () => answer(AllergyDoubtAnswer.editWish),
           ),
           ButleryDialogPrimary(
-            label: l.menuAllergyDoubtUseSuggestion(allergen),
+            label: diet == null
+                ? l.menuAllergyDoubtUseSuggestion(allergen!)
+                : l.menuDietDoubtYes(diet),
             onPressed: () => answer(AllergyDoubtAnswer.useSuggestion),
           ),
         ],

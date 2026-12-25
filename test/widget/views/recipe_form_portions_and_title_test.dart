@@ -3,6 +3,7 @@
 // title scrolls back to the title and focuses it.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
@@ -21,6 +22,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
 import 'package:butlery/views/edit_recipe_view.dart';
 import 'package:butlery/views/skriv_sjalv_recept_view.dart';
+import 'package:butlery/widgets/recipe/recipe_form/portions_and_time_fields.dart';
 import 'package:butlery/widgets/recipe/recipe_form/portions_field.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
@@ -124,12 +126,12 @@ void main() {
       await frames(tester);
     }
 
-    testWidgets('an empty value shows a dash and plus starts at 4', (
+    testWidgets('an empty value says "Vet inte" and plus starts at 4', (
       tester,
     ) async {
       await pumpForm(tester, const SkrivSjalvReceptView());
 
-      expect(shown(RecipeFormPortionsField.emptyMark), findsOneWidget);
+      expect(shown('Vet inte'), findsOneWidget);
       expect(viewModel(tester).portions, isNull);
 
       await press(tester, more);
@@ -143,7 +145,95 @@ void main() {
       await press(tester, fewer);
 
       expect(viewModel(tester).portions, isNull);
-      expect(shown(RecipeFormPortionsField.emptyMark), findsOneWidget);
+      expect(shown('Vet inte'), findsOneWidget);
+    });
+
+    final ger = find.byKey(PortionsAndTimeFields.yieldKey);
+
+    testWidgets('"Ger" is offered only while the portions are unknown and '
+        'keeps its text across them', (tester) async {
+      await pumpForm(tester, const SkrivSjalvReceptView());
+      expect(find.text('Ger (valfritt)'), findsOneWidget);
+      expect(find.text('Till exempel 20 bullar'), findsOneWidget);
+
+      await tester.enterText(
+        find.descendant(of: ger, matching: find.byType(EditableText)),
+        '20 bullar',
+      );
+      await frames(tester);
+      expect(viewModel(tester).yieldText, '20 bullar');
+
+      await press(tester, more);
+      expect(ger, findsNothing);
+
+      for (var i = 0; i < 4; i++) {
+        await press(tester, fewer);
+      }
+      expect(viewModel(tester).portions, isNull);
+      expect(find.text('20 bullar'), findsOneWidget);
+    });
+
+    testWidgets('a stored "Ger" is shown when the recipe is edited', (
+      tester,
+    ) async {
+      final recipe = stored();
+      await pumpForm(
+        tester,
+        EditRecipeView(
+          recipe: recipe.copyWith(portions: null, yieldText: 'en stor form'),
+        ),
+      );
+      expect(find.text('en stor form'), findsOneWidget);
+    });
+
+    testWidgets('unknown portions and "Ger" fit 320 px at double text size', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 4000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await pumpForm(tester, const SkrivSjalvReceptView());
+
+      expect(shown('Vet inte'), findsOneWidget);
+      expect(ger, findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Tid (min)')).dy,
+        greaterThan(tester.getBottomLeft(more).dy),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('"Vet inte" stands on one line on a phone', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 2000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await pumpForm(tester, const SkrivSjalvReceptView());
+
+      final paragraph = tester.renderObject<RenderParagraph>(
+        shown('Vet inte'),
+      );
+      expect(
+        paragraph.size.width,
+        greaterThanOrEqualTo(paragraph.getMaxIntrinsicWidth(double.infinity)),
+      );
+    });
+
+    testWidgets('a screen reader hears "Vet inte" for unknown portions', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpForm(tester, const SkrivSjalvReceptView());
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Portioner').first).value,
+        'Vet inte',
+      );
+      handle.dispose();
     });
 
     testWidgets('a large stored value is shown, refused on save and kept', (

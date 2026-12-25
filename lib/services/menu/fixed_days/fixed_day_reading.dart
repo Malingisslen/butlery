@@ -10,10 +10,12 @@ import 'package:butlery/services/menu/fixed_days/fixed_day_text.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
+import 'package:butlery/services/menu/parser/wish_slips.dart';
 
 enum FixedDayOutcome {
   ok,
   allergenUnclear,
+  dietUnclear,
   dayInText,
   countInText,
   mealConflict,
@@ -27,6 +29,8 @@ class FixedDayReading {
     required this.mealType,
     this.notUnderstood = const [],
     this.unclearWord,
+    this.meantDiet,
+    this.slips = const [],
     this.need = const {},
   });
 
@@ -38,6 +42,17 @@ class FixedDayReading {
   final String mealType;
   final List<String> notUnderstood;
   final String? unclearWord;
+
+  /// The diet [unclearWord] most likely is, when that is what is unclear.
+  final String? meantDiet;
+
+  /// The words that were read with a slip put right.
+  final List<WishSlip> slips;
+
+  /// Whether the day is kept empty until the text says what may be cooked.
+  bool get isUnsafe =>
+      outcome == FixedDayOutcome.allergenUnclear ||
+      outcome == FixedDayOutcome.dietUnclear;
 
   /// Allergen keys a group cell carries as code. Empty for a personal cell.
   final Set<String> need;
@@ -71,6 +86,8 @@ abstract final class FixedDayReader {
     int? maxTime;
     var outcome = FixedDayOutcome.ok;
     String? unclear;
+    AllergyDoubt? diet;
+    final slips = <WishSlip>[];
     var named = <String>{};
 
     void lower(FixedDayOutcome o) {
@@ -103,8 +120,13 @@ abstract final class FixedDayReader {
       excluded.addAll(r.globalExcludedTags);
       maxTime = _lowest(maxTime, r.weekMaxTimeMinutes);
       for (final d in r.trace.allergyDoubts) {
-        unclear ??= d.phrase;
+        if (d.suggestedDiet == null) {
+          unclear ??= d.phrase;
+        } else {
+          diet ??= d;
+        }
       }
+      slips.addAll(r.trace.slips);
       for (final word in r.trace.notUnderstood) {
         notUnderstood.add(word);
         if (word
@@ -113,7 +135,8 @@ abstract final class FixedDayReader {
           unclear ??= word;
         }
       }
-      named = {...named, ..._mealWords(part, lexicon)};
+      final asSaved = WishSlips.applyTo(part, r.trace.slips);
+      named = {...named, ..._mealWords(asSaved, lexicon)};
     }
 
     final unknown = allergenFree.where(
@@ -122,6 +145,8 @@ abstract final class FixedDayReader {
     if (unknown.isNotEmpty) unclear ??= unknown.first;
     if (unclear != null) {
       outcome = FixedDayOutcome.allergenUnclear;
+    } else if (diet != null) {
+      outcome = FixedDayOutcome.dietUnclear;
     }
 
     final mealKey = _mealKey(meal, named);
@@ -146,7 +171,9 @@ abstract final class FixedDayReader {
       constraint: constraint,
       mealType: mealKey ?? meal.name,
       notUnderstood: notUnderstood,
-      unclearWord: unclear,
+      unclearWord: unclear ?? diet?.phrase,
+      meantDiet: unclear == null ? diet?.suggestedDiet : null,
+      slips: slips,
       need: need,
     );
   }

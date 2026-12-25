@@ -64,6 +64,7 @@ class VeckomenyBody extends StatelessWidget {
     this.onWishClose,
     this.weekEditKey,
     this.onReplanInstead,
+    this.readAs,
   });
 
   final MenuViewModel viewModel;
@@ -110,6 +111,9 @@ class VeckomenyBody extends StatelessWidget {
   /// "plan again instead" button runs.
   final GlobalKey<WeekEditComposerState>? weekEditKey;
   final VoidCallback? onReplanInstead;
+
+  /// What a misspelled wish was read as, under the shut field.
+  final Widget? readAs;
 
   static const double _minContentHeight = 150;
 
@@ -179,7 +183,10 @@ class VeckomenyBody extends StatelessWidget {
     if (!wishOpen) {
       return Column(
         children: [
-          SingleChildScrollView(primary: false, child: top),
+          SingleChildScrollView(
+            primary: false,
+            child: Column(children: [top, ?readAs]),
+          ),
           Expanded(child: _week(context)),
         ],
       );

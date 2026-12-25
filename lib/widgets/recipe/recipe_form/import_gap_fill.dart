@@ -36,6 +36,7 @@ class ImportGapFill {
     required this.viewModel,
     required this.writeHere,
     this.titleController,
+    this.yieldController,
   });
 
   final ImportGap gap;
@@ -44,6 +45,7 @@ class ImportGapFill {
   /// Opens the field itself for typing.
   final VoidCallback writeHere;
   final TextEditingController? titleController;
+  final TextEditingController? yieldController;
 
   /// Servings have only plus and minus in the form, so a number is typed in a
   /// sheet.
@@ -74,7 +76,9 @@ class ImportGapFill {
               ImportGap.title =>
                 !isPlaceholderTitle(recipe.title) &&
                     _addTitle(context, _reader.title(recipe.title)),
-              ImportGap.portions => _addPortions(context, recipe.portions),
+              ImportGap.portions =>
+                _addPortions(context, recipe.portions) ||
+                    _addYield(context, recipe.core.yieldText),
               ImportGap.ingredients => _addLines(context, recipe.ingredients),
               ImportGap.steps => _addLines(context, recipe.instructions),
             };
@@ -104,7 +108,8 @@ class ImportGapFill {
       case ImportGap.title:
         return _addTitle(context, _reader.title(text));
       case ImportGap.portions:
-        return _addPortions(context, _reader.portions(text));
+        return _addPortions(context, _reader.portions(text)) ||
+            _addYield(context, _reader.makes(text));
       case ImportGap.ingredients || ImportGap.steps:
         return _addLines(context, _reader.lines(gap, text));
     }
@@ -122,6 +127,14 @@ class ImportGapFill {
     if (portions == null || portions < 1 || portions > 100) return false;
     viewModel.setPortions(portions);
     SnackBarUtils.showSuccess(context, context.l10n.importGapPortionsAdded);
+    return true;
+  }
+
+  bool _addYield(BuildContext context, String? makes) {
+    if (makes == null) return false;
+    yieldController?.text = makes;
+    viewModel.setYieldText(makes);
+    SnackBarUtils.showSuccess(context, context.l10n.importGapYieldAdded);
     return true;
   }
 

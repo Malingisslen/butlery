@@ -19,7 +19,7 @@ const COMPONENT_MAP = {
   'b-field-error': ['FieldErrorLine', 'lib/widgets/common/input/field_error_line.dart'],
   'b-checkbox': ['ButleryCheckbox', 'lib/widgets/common/input/butlery_checkbox.dart'],
   'b-switch': ['ButlerySwitch', 'lib/widgets/common/input/butlery_switch.dart'],
-  'b-stepper': ['PortionScaler / BoxedStepper', 'lib/widgets/common/input/'],
+  'b-stepper': ['PortionScaler / BoxedStepper / BatchStepper / BatchScaler', 'lib/widgets/common/input/'],
   'b-dialog': ['ButleryDialog', 'lib/widgets/common/dialogs/butlery_dialog.dart'],
   'b-sheet': ['ButlerySheetHeader / ButleryAddSheet', 'lib/widgets/common/sheets/'],
   'b-topbar-root': ['ButleryTopBar / ButleryProgressRule', 'lib/widgets/common/butlery_top_bar.dart'],

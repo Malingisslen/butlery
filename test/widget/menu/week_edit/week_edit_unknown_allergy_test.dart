@@ -78,4 +78,30 @@ void main() {
       );
     });
   });
+
+  testWidgets('a misspelled diet is asked about, and Ja reads the change '
+      'again with the diet', (tester) async {
+    await withClock(Clock.fixed(hhNow), () async {
+      final rig = await pumpWeekEdit(tester, week, library: [nutty]);
+
+      await weSend(tester, 'byt tisdag till vegna');
+
+      expect(find.text('Menade du veganskt?'), findsOneWidget);
+      expect(
+        find.text('Jag känner inte igen ”vegna” och gissar inte på kost.'),
+        findsOneWidget,
+      );
+      expect(find.text('Nej'), findsOneWidget);
+
+      await tester.tap(find.text('Ja'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Menade du veganskt?'), findsNothing);
+      expect(rig.field.preview, isNot(isA<QuestionPreview>()));
+      expect(rig.field.preview, isNot(isA<NotUnderstoodPreview>()));
+      verifyNever(
+        () => rig.service.saveRevision(any(), previous: any(named: 'previous')),
+      );
+    });
+  });
 }

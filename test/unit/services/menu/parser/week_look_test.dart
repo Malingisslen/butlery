@@ -64,10 +64,11 @@ void main() {
       });
     }
 
-    test('a misspelled diet beside an allergen', () {
+    test('a misspelled diet beside an allergen is asked about', () {
       final r = parse('vegetarsk, utan nötter');
-      expectWholeWeek(r, diets: {'vegetarisk'});
+      expectWholeWeek(r);
       expect(r.globalAllergenAvoid, {'nötter'});
+      expect(r.trace.allergyDoubts.single.suggestedDiet, 'vegetariskt');
     });
 
     for (final (wish, minutes) in const [

@@ -65,12 +65,11 @@ class PantryItemCard extends StatelessWidget {
     return l10n.pantryItemChangedOn(date);
   }
 
-  // An unknown amount says "har hemma" (Q5-03 = B, produktbeslut 2026-09-24),
-  // never a unit on its own, with or without a change time.
+  // An unknown amount is left out (Malin 2026-12-24), never a unit on its own.
   String _amount(BuildContext context) => item.isStaple
       ? context.l10n.pantryStapleAmount
       : item.quantity == null
-      ? context.l10n.pantryItemAmountUnknown
+      ? ''
       : '${item.formattedQuantity} ${item.unit}'.trim();
 
   /// The line under the name: the amount, and when the row last changed.
@@ -202,13 +201,15 @@ class PantryItemCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: AppDimensions.space4),
-                Text(
-                  _metaLine(context),
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: cs.onSurfaceVariant,
+                if (_metaLine(context).isNotEmpty) ...[
+                  const SizedBox(height: AppDimensions.space4),
+                  Text(
+                    _metaLine(context),
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
                   ),
-                ),
+                ],
                 // Large text: the badge sits under the amount, where it
                 // cannot squeeze the amount into a column a letter wide.
                 if (_hasBadge && stackBadge) ...[

@@ -63,6 +63,15 @@ void main() {
       expect(reader.portions(''), isNull);
       expect(reader.portions('400'), isNull);
     });
+
+    test('what the recipe makes is read apart from servings', () {
+      expect(reader.makes('20 bullar'), '20 bullar');
+      expect(reader.makes('Kanelbullar\nGer 20 bullar\nBaka.'), '20 bullar');
+      expect(reader.makes('4 portioner'), isNull);
+      expect(reader.makes('Grädda i 30 minuter'), isNull);
+      expect(reader.makes('Mjöl\n5 dl mjölk'), isNull);
+      expect(reader.makes(''), isNull);
+    });
   });
 
   group('title', () {

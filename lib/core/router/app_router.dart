@@ -76,6 +76,7 @@ import 'package:butlery/views/faq_view.dart';
 import 'package:butlery/views/sync/sync_queue_view.dart';
 
 // Models (needed for route arguments)
+import 'package:butlery/models/recipe/batch_size.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/router/recipe_detail_route_args.dart';
 import 'package:butlery/models/menu/weekly_menu_launch.dart';
@@ -312,12 +313,14 @@ class AppRouter {
           final cookingArgs = settings.arguments;
           Recipe? recipe;
           int? presentServings;
+          var batch = BatchSize.one;
           var copyInsteadOfEdit = false;
           if (cookingArgs is Recipe) {
             recipe = cookingArgs;
           } else if (cookingArgs is Map<String, dynamic>) {
             recipe = cookingArgs['recipe'] as Recipe?;
             presentServings = cookingArgs['presentServings'] as int?;
+            batch = cookingArgs['batch'] as BatchSize? ?? BatchSize.one;
             // Q6-05 = C: from recipe detail, someone else's recipe.
             copyInsteadOfEdit =
                 cookingArgs['copyInsteadOfEdit'] as bool? ?? false;
@@ -329,6 +332,7 @@ class AppRouter {
             CookingModeView(
               recipe: recipe,
               presentServings: presentServings,
+              batch: batch,
               copyInsteadOfEdit: copyInsteadOfEdit,
             ),
             settings,

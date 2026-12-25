@@ -5848,6 +5848,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get privacyActivityTypeShared => 'När jag delar ett recept';
 
   @override
+  String get privacyActivityTypePublished =>
+      'När jag publicerar ett nytt recept';
+
+  @override
   String get privacyActivityTypeStartedCooking => 'När jag börjar laga';
 
   @override
@@ -6129,7 +6133,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get feedEmptyDescription =>
-      'När dina vänner lagar mat dyker det upp här. Recept de delar med en grupp kan också synas.';
+      'När dina vänner lagar mat eller publicerar ett nytt recept dyker det upp här. Recept de delar med en grupp kan också synas.';
 
   @override
   String get feedEmptyNoFriendsTitle => 'Lägg till vänner för att komma igång';
@@ -6151,10 +6155,40 @@ class AppLocalizationsSv extends AppLocalizations {
   String get feedFilterShared => 'Delat';
 
   @override
+  String get feedFilterPublished => 'Nya recept';
+
+  @override
   String get feedActionCooked => 'lagade';
 
   @override
   String get feedActionShared => 'delade';
+
+  @override
+  String get feedActionStartedCooking => 'började laga';
+
+  @override
+  String get feedActionAddedIngredient => 'lade till en ingrediens i';
+
+  @override
+  String get feedPublishedShowAll => 'Visa alla';
+
+  @override
+  String get feedPublishedGone => 'Receptet visas inte längre.';
+
+  @override
+  String get feedPublishedNeedsNetwork =>
+      'Receptet kunde inte öppnas. Du behöver vara uppkopplad.';
+
+  @override
+  String feedActionPublished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'har publicerat $count nya recept',
+      one: 'har publicerat ett nytt recept',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get feedTimeJustNow => 'Nyss';
@@ -10667,9 +10701,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String recipeYield(String amount) {
     return 'Ger $amount';
   }
-
-  @override
-  String get recipePortionsUnknown => 'Portioner saknas';
 
   @override
   String get importErrorBotCheck =>
@@ -16123,11 +16154,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String shoppingMergePantryCovered(String names) {
-    return 'Finns hemma i tillräcklig mängd: $names';
-  }
-
-  @override
   String get shoppingMergePantryUnavailable =>
       'Skafferiet gick inte att läsa, så listan görs utan skafferiavdrag.';
 
@@ -16238,9 +16264,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get shoppingMergeUndoFailedKept => 'Varorna finns kvar i listan.';
-
-  @override
-  String get shoppingMergeMarkMaybeHome => 'Kanske hemma';
 
   @override
   String shoppingRowInsteadOf(String original) {
@@ -17011,9 +17034,6 @@ class AppLocalizationsSv extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get pantryItemAmountUnknown => 'har hemma';
 
   @override
   String get pantryStapleTitle => 'Finns alltid hemma';
@@ -18111,7 +18131,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get privacyNewRecipesPublicSubtitle =>
-      'Gäller recept du sparar från nu. Befintliga recept ändras inte.';
+      'Gäller recept du sparar från nu. Dina vänner ser dem i sitt flöde. Befintliga recept ändras inte.';
 
   @override
   String get privacyPublicRecipesMinor =>
@@ -20765,7 +20785,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeProfileVisibilityConfirmBody =>
-      'Alla som är inloggade i Butlery och öppnar din profil kan se receptet, med bild, ingredienser och steg. Dina anteckningar och betyg syns inte. Dela bara recept du har rätt att dela. Den som redan sett receptet kan ha sparat en egen kopia.';
+      'Dina vänner ser i sitt flöde att du har publicerat receptet.\n\nAlla som är inloggade i Butlery och öppnar din profil kan se receptet, med bild, ingredienser och steg. Dina anteckningar och betyg syns inte. Dela bara recept du har rätt att dela. Den som redan sett receptet kan ha sparat en egen kopia.';
 
   @override
   String get recipeProfileVisibilityConfirmAction => 'Visa på profilen';
@@ -20791,6 +20811,11 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get recipeProfileVisibilityBadge => 'Publikt';
+
+  @override
+  String recipeProfileVisibilityBadgeSaved(String count) {
+    return 'Publikt · sparat av $count';
+  }
 
   @override
   String get friendProfileBetweenYou => 'Mellan er';
@@ -23982,6 +24007,52 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String menuReadAs(String words) {
+    return 'Läste $words';
+  }
+
+  @override
+  String menuReadAsWord(String typed, String read) {
+    return '$typed som $read';
+  }
+
+  @override
+  String get menuReadAsEdit => 'Ändra';
+
+  @override
+  String menuReadAsEditLabel(String typed) {
+    return 'Ändra $typed';
+  }
+
+  @override
+  String menuDietDoubtTitle(String diet) {
+    return 'Menade du $diet?';
+  }
+
+  @override
+  String menuDietDoubtBody(String phrase) {
+    return '”$phrase” kan gälla kost, så ingen meny skapas förrän du har svarat.';
+  }
+
+  @override
+  String menuDietDoubtYes(String diet) {
+    return 'Ja, $diet';
+  }
+
+  @override
+  String get menuDietDoubtSkip => 'Nej, hoppa över ordet';
+
+  @override
+  String weekEditAskDietBody(String word) {
+    return 'Jag känner inte igen ”$word” och gissar inte på kost.';
+  }
+
+  @override
+  String fixedDaysErrorDiet(String word, String diet) {
+    return 'Menade du $diet? Vi gissar inte på kost, så rätta ”$word” och spara igen.';
+  }
+
+  @override
   String menuAllergyDoubtSuggestTitle(String allergen) {
     return 'Menade du utan $allergen?';
   }
@@ -26253,6 +26324,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get importGapStepsAdded => 'Stegen är tillagda';
 
   @override
+  String get importGapYieldAdded => 'Tillagt under Ger';
+
+  @override
   String get importGapPortionsAdded => 'Portionerna är tillagda';
 
   @override
@@ -26455,5 +26529,112 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String a11yNutritionFact(String basis) {
     return 'Näringsvärden, $basis';
+  }
+
+  @override
+  String get portionsDontKnow => 'Vet inte';
+
+  @override
+  String get recipeYieldOptionalLabel => 'Ger (valfritt)';
+
+  @override
+  String get recipeYieldName => 'Ger';
+
+  @override
+  String get recipeYieldHint => 'Till exempel 20 bullar';
+
+  @override
+  String get a11yImportGapDontKnow =>
+      'Vet inte hur många portioner, stäng rutan';
+
+  @override
+  String get batchHalf => '½ sats';
+
+  @override
+  String batchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count satser',
+      one: '1 sats',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get batchAmountLabel => 'Mängd';
+
+  @override
+  String get batchDecrease => 'Minska mängden';
+
+  @override
+  String get batchIncrease => 'Öka mängden';
+
+  @override
+  String a11yShoppingHaveAtHome(String name) {
+    return '$name finns hemma';
+  }
+
+  @override
+  String shoppingNowInPantry(String name) {
+    return '$name finns i skafferiet';
+  }
+
+  @override
+  String shoppingNowInHouseholdPantry(String name) {
+    return '$name finns i hushållets skafferi';
+  }
+
+  @override
+  String shoppingHaveAtHomeUndoChanged(String name) {
+    return '$name är tillbaka på listan, men någon annan har redan ändrat skafferiet.';
+  }
+
+  @override
+  String shoppingHaveAtHomeUndoFailed(String name) {
+    return 'Kunde inte ångra allt för $name. Titta på listan och i skafferiet.';
+  }
+
+  @override
+  String shoppingHaveAtHomeFailed(String name) {
+    return 'Kunde inte spara att $name finns hemma.';
+  }
+
+  @override
+  String get shoppingMergeAtHomeHeading => 'Finns hemma';
+
+  @override
+  String a11yShoppingMergeRanOut(String name) {
+    return 'Slut, $name';
+  }
+
+  @override
+  String a11yShoppingMergeHaveAtHome(String name) {
+    return 'Har hemma, $name';
+  }
+
+  @override
+  String get shoppingMergeRanOut => 'Slut';
+
+  @override
+  String get shoppingMergeHaveAtHome => 'Har hemma';
+
+  @override
+  String get shoppingMergeGoesOnList => 'Hamnar på listan';
+
+  @override
+  String get shoppingMergeBoughtToday => 'Tillagd i dag';
+
+  @override
+  String get shoppingMergeBoughtYesterday => 'Tillagd i går';
+
+  @override
+  String shoppingMergeBoughtOn(String day) {
+    return 'Tillagd i ${day}s';
+  }
+
+  @override
+  String shoppingMergePantryCovered(String names) {
+    return 'Finns hemma i tillräcklig mängd: $names';
   }
 }

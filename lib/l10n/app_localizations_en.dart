@@ -5935,6 +5935,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyActivityTypeShared => 'When I share a recipe';
 
   @override
+  String get privacyActivityTypePublished => 'When I publish a new recipe';
+
+  @override
   String get privacyActivityTypeStartedCooking => 'When I start cooking';
 
   @override
@@ -6223,7 +6226,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get feedEmptyDescription =>
-      'When your friends cook, it shows up here. Recipes they share with a group can show too.';
+      'When your friends cook or publish a new recipe, it shows up here. Recipes they share with a group can show too.';
 
   @override
   String get feedEmptyNoFriendsTitle => 'Add friends to get started';
@@ -6245,10 +6248,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedFilterShared => 'Shared';
 
   @override
+  String get feedFilterPublished => 'New recipes';
+
+  @override
   String get feedActionCooked => 'cooked';
 
   @override
   String get feedActionShared => 'shared';
+
+  @override
+  String get feedActionStartedCooking => 'started cooking';
+
+  @override
+  String get feedActionAddedIngredient => 'added an ingredient to';
+
+  @override
+  String get feedPublishedShowAll => 'Show all';
+
+  @override
+  String get feedPublishedGone => 'The recipe is no longer shown.';
+
+  @override
+  String get feedPublishedNeedsNetwork =>
+      'The recipe could not be opened. You need to be online.';
+
+  @override
+  String feedActionPublished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'has published $count new recipes',
+      one: 'has published a new recipe',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get feedTimeJustNow => 'Just now';
@@ -10716,9 +10749,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String recipeYield(String amount) {
     return 'Makes $amount';
   }
-
-  @override
-  String get recipePortionsUnknown => 'Servings missing';
 
   @override
   String get importErrorBotCheck =>
@@ -16263,11 +16293,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String shoppingMergePantryCovered(String names) {
-    return 'At home in full: $names';
-  }
-
-  @override
   String get shoppingMergePantryUnavailable =>
       'The pantry could not be read, so the list is made without pantry deduction.';
 
@@ -16375,9 +16400,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingMergeUndoFailedKept => 'The items are still on the list.';
-
-  @override
-  String get shoppingMergeMarkMaybeHome => 'Maybe at home';
 
   @override
   String shoppingRowInsteadOf(String original) {
@@ -17152,9 +17174,6 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get pantryItemAmountUnknown => 'at home';
 
   @override
   String get pantryStapleTitle => 'Always at home';
@@ -18274,7 +18293,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyNewRecipesPublicSubtitle =>
-      'Applies to recipes you save from now on. Existing recipes don\'t change.';
+      'Applies to recipes you save from now on. Your friends see them in their feed. Existing recipes don\'t change.';
 
   @override
   String get privacyPublicRecipesMinor =>
@@ -20950,7 +20969,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeProfileVisibilityConfirmBody =>
-      'Everyone signed in to Butlery who opens your profile can see the recipe, with its photo, ingredients and steps. Your notes and ratings are not shown. Only share recipes you have the right to share. Anyone who has already seen the recipe may have saved their own copy.';
+      'Your friends see in their feed that you have published the recipe.\n\nEveryone signed in to Butlery who opens your profile can see the recipe, with its photo, ingredients and steps. Your notes and ratings are not shown. Only share recipes you have the right to share. Anyone who has already seen the recipe may have saved their own copy.';
 
   @override
   String get recipeProfileVisibilityConfirmAction => 'Show on profile';
@@ -20976,6 +20995,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeProfileVisibilityBadge => 'Public';
+
+  @override
+  String recipeProfileVisibilityBadgeSaved(String count) {
+    return 'Public · saved by $count';
+  }
 
   @override
   String get friendProfileBetweenYou => 'Between you';
@@ -24194,6 +24218,52 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String menuReadAs(String words) {
+    return 'Read $words';
+  }
+
+  @override
+  String menuReadAsWord(String typed, String read) {
+    return '$typed as $read';
+  }
+
+  @override
+  String get menuReadAsEdit => 'Change';
+
+  @override
+  String menuReadAsEditLabel(String typed) {
+    return 'Change $typed';
+  }
+
+  @override
+  String menuDietDoubtTitle(String diet) {
+    return 'Did you mean $diet?';
+  }
+
+  @override
+  String menuDietDoubtBody(String phrase) {
+    return '“$phrase” may be about a diet, so no menu is made until you have answered.';
+  }
+
+  @override
+  String menuDietDoubtYes(String diet) {
+    return 'Yes, $diet';
+  }
+
+  @override
+  String get menuDietDoubtSkip => 'No, skip the word';
+
+  @override
+  String weekEditAskDietBody(String word) {
+    return 'We don\'t recognise “$word” and don\'t guess about diets.';
+  }
+
+  @override
+  String fixedDaysErrorDiet(String word, String diet) {
+    return 'Did you mean $diet? We do not guess about diets, so correct “$word” and save again.';
+  }
+
+  @override
   String menuAllergyDoubtSuggestTitle(String allergen) {
     return 'Did you mean without $allergen?';
   }
@@ -26522,6 +26592,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importGapStepsAdded => 'Steps added';
 
   @override
+  String get importGapYieldAdded => 'Added under Makes';
+
+  @override
   String get importGapPortionsAdded => 'Servings added';
 
   @override
@@ -26725,5 +26798,112 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String a11yNutritionFact(String basis) {
     return 'Nutrition, $basis';
+  }
+
+  @override
+  String get portionsDontKnow => 'Don\'t know';
+
+  @override
+  String get recipeYieldOptionalLabel => 'Makes (optional)';
+
+  @override
+  String get recipeYieldName => 'Makes';
+
+  @override
+  String get recipeYieldHint => 'For example 20 buns';
+
+  @override
+  String get a11yImportGapDontKnow =>
+      'Don\'t know how many portions, close the box';
+
+  @override
+  String get batchHalf => '½ batch';
+
+  @override
+  String batchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count batches',
+      one: '1 batch',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get batchAmountLabel => 'Amount';
+
+  @override
+  String get batchDecrease => 'Decrease the amount';
+
+  @override
+  String get batchIncrease => 'Increase the amount';
+
+  @override
+  String a11yShoppingHaveAtHome(String name) {
+    return '$name is at home';
+  }
+
+  @override
+  String shoppingNowInPantry(String name) {
+    return '$name is in the pantry';
+  }
+
+  @override
+  String shoppingNowInHouseholdPantry(String name) {
+    return '$name is in the household pantry';
+  }
+
+  @override
+  String shoppingHaveAtHomeUndoChanged(String name) {
+    return '$name is back on the list, but someone else has already changed the pantry.';
+  }
+
+  @override
+  String shoppingHaveAtHomeUndoFailed(String name) {
+    return 'Could not undo everything for $name. Check the list and the pantry.';
+  }
+
+  @override
+  String shoppingHaveAtHomeFailed(String name) {
+    return 'Could not save that $name is at home.';
+  }
+
+  @override
+  String get shoppingMergeAtHomeHeading => 'At home';
+
+  @override
+  String a11yShoppingMergeRanOut(String name) {
+    return 'Ran out, $name';
+  }
+
+  @override
+  String a11yShoppingMergeHaveAtHome(String name) {
+    return 'Have it, $name';
+  }
+
+  @override
+  String get shoppingMergeRanOut => 'Ran out';
+
+  @override
+  String get shoppingMergeHaveAtHome => 'Have it';
+
+  @override
+  String get shoppingMergeGoesOnList => 'Goes on the list';
+
+  @override
+  String get shoppingMergeBoughtToday => 'Added today';
+
+  @override
+  String get shoppingMergeBoughtYesterday => 'Added yesterday';
+
+  @override
+  String shoppingMergeBoughtOn(String day) {
+    return 'Added on $day';
+  }
+
+  @override
+  String shoppingMergePantryCovered(String names) {
+    return 'At home in full: $names';
   }
 }

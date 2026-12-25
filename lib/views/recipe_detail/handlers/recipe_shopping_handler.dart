@@ -29,10 +29,16 @@ class RecipeShoppingHandler {
   static RecipePantryResult? pantryCheck(
     Recipe recipe, {
     required int portions,
+    double? batchFactor,
     List<PantryItem>? pantry,
   }) {
     if (pantry == null) return null;
-    return RecipePantryCheck.check(recipe, portions: portions, pantry: pantry);
+    return RecipePantryCheck.check(
+      recipe,
+      portions: portions,
+      batchFactor: batchFactor,
+      pantry: pantry,
+    );
   }
 
   /// Q4-03: the items the button adds, at [portions]. With a known
@@ -42,10 +48,12 @@ class RecipeShoppingHandler {
   static List<UnifiedShoppingItem> itemsToAdd(
     Recipe recipe, {
     required int portions,
+    double? batchFactor,
     List<PantryItem>? pantry,
   }) => RecipePantryCheck.check(
     recipe,
     portions: portions,
+    batchFactor: batchFactor,
     pantry: pantry ?? const [],
   ).toBuy;
 
@@ -57,9 +65,15 @@ class RecipeShoppingHandler {
   static bool coversEverything(
     Recipe recipe, {
     required int portions,
+    double? batchFactor,
     List<PantryItem>? pantry,
   }) {
-    final check = pantryCheck(recipe, portions: portions, pantry: pantry);
+    final check = pantryCheck(
+      recipe,
+      portions: portions,
+      batchFactor: batchFactor,
+      pantry: pantry,
+    );
     return check != null &&
         check.toBuy.isEmpty &&
         check.coveredAtHome.isNotEmpty;
@@ -72,11 +86,13 @@ class RecipeShoppingHandler {
   static int? countToBuy(
     Recipe recipe, {
     required int portions,
+    double? batchFactor,
     List<PantryItem>? pantry,
   }) {
     final count = pantryCheck(
       recipe,
       portions: portions,
+      batchFactor: batchFactor,
       pantry: pantry,
     )?.toBuy.length;
     return count == 0 ? null : count;
@@ -88,10 +104,12 @@ class RecipeShoppingHandler {
   static Future<void> showAddToCartConfirmation(
     BuildContext context, {
     required int currentPortions,
+    double? batchFactor,
     List<PantryItem>? pantry,
   }) => generateShoppingListFromRecipe(
     context,
     currentPortions: currentPortions,
+    batchFactor: batchFactor,
     pantry: pantry,
   );
 
@@ -101,6 +119,7 @@ class RecipeShoppingHandler {
   static Future<void> generateShoppingListFromRecipe(
     BuildContext context, {
     required int currentPortions,
+    double? batchFactor,
     List<PantryItem>? pantry,
     Recipe? recipeOverride,
   }) async {
@@ -115,11 +134,16 @@ class RecipeShoppingHandler {
       final check = pantryCheck(
         recipe,
         portions: currentPortions,
+        batchFactor: batchFactor,
         pantry: pantry,
       );
       final shoppingItems =
           check?.toBuy ??
-          RecipePantryCheck.check(recipe, portions: currentPortions).toBuy;
+          RecipePantryCheck.check(
+            recipe,
+            portions: currentPortions,
+            batchFactor: batchFactor,
+          ).toBuy;
 
       if (shoppingItems.isEmpty && (check?.coveredAtHome.isNotEmpty ?? false)) {
         // Everything is at home: nothing is added, and the user is told so.

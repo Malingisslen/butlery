@@ -2,6 +2,10 @@
 
 Se `tasks/but-2692-rader-plan.md`.
 
+# Aktiv plan (2026-12-25): tom vy efter första inköpslistan (BUT-2687)
+
+Se `tasks/but-2687-plan.md`.
+
 # Aktiv plan (2026-12-25): matbyten som följer allergimärkningen (BUT-2692)
 
 Se `tasks/but-2692-plan.md`.
@@ -22,7 +26,6 @@ Se `tasks/but-2491-plan.md`.
 
 Se `tasks/but-2484-del8-plan.md`.
 
-
 # Aktiv plan (2026-12-24): ta bort "I säsong" från Hem
 
 Malin valde "Ta bort" på kortet 24 dec (cmsg_01F5P6nMEdkertEC5ocVYr7S9bZgSmpnojEKqdu4iW8ToU). Ingen känslig del.
@@ -33,6 +36,9 @@ Malin valde "Ta bort" på kortet 24 dec (cmsg_01F5P6nMEdkertEC5ocVYr7S9bZgSmpnoj
 - [ ] Tester och spärrar gröna; veckomenyns "Passar säsongen" rörs inte
 
 Kort för Malin: hyllan på Hem får två flikar i stället för tre. Inget annat ändras.
+# Aktiv plan (2026-12-24): önskemålet förstår stavfel (BUT-2679)
+
+Se `tasks/wish-slips-plan.md`.
 
 # Aktiv plan (2026-12-24): höjda villkor måste godkännas för att fortsätta (BUT-2686)
 
@@ -352,7 +358,6 @@ Se `tasks/but-2486-del5-plan.md`. Malins beslut via kort 2026-11-24 (lådor i ky
 # Aktiv plan (2026-11-24): BUT-2494 allergipåminnelse på inköpslistan
 
 Se `tasks/but-2494-plan.md` (gällande spec överst). Malin valde B (delade val i hushållet) och godkände mockupen; koordinatorn gav klartecken 2026-11-24; intressentgranskning (full panel) och /review-plan utan röda fynd. Öppet hos Malin: barnprofiler och rutans text (kort), policytexten före merge.
-
 
 # Aktiv plan (2026-11-24): BUT-2486 matlådor, del 1 (datadelen)
 

@@ -330,6 +330,22 @@ void main() {
         expect(notificationCount, greaterThan(0));
       });
 
+      test('published recipes can be kept out of the feed (BUT-2525)', () {
+        expect(
+          viewModel.isActivityEventTypeEnabled(ActivityEventType.published),
+          isTrue,
+          reason: 'never chosen is on, as sharesPublished reads it',
+        );
+
+        viewModel.updateActivityEventType(ActivityEventType.published, false);
+
+        expect(
+          viewModel.isActivityEventTypeEnabled(ActivityEventType.published),
+          isFalse,
+        );
+        expect(viewModel.hasUnsavedChanges, isTrue);
+      });
+
       test('updateActivityEventType stores an explicit "on" (BUT-1220)', () {
         // A deliberate re-enable must be stored explicitly (true), not merely
         // left absent — so a later toggle-off is distinguishable and the map

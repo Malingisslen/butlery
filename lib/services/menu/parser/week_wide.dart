@@ -143,9 +143,7 @@ bool takeWeekLook(
         floorWords.contains(tok)) {
       return false;
     }
-    final diet = tok.startsWith('snabb')
-        ? null
-        : lexiconLookup(tok, lexicon.of(LexiconCategory.dietaryStems));
+    final diet = tok.startsWith('snabb') ? null : dietLookup(tok, lexicon);
     if (diet != null) {
       diets.add(diet);
       entries.add(TraceEntry(label: tok, category: TraceCategory.dietary));

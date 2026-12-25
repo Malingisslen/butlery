@@ -12,6 +12,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/recipe/batch_size.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/analytics_service.dart';
@@ -341,6 +342,61 @@ void main() {
           toPortions: any(named: 'toPortions'),
         ),
       );
+    });
+  });
+
+  group('a recipe without portions (R-87)', () {
+    Recipe portionless() => RecipeFactory.build(
+      id: 'recipe-b',
+      portions: null,
+      ingredients: ['2 dl mjol', 'salt'],
+    );
+
+    test('a batch scales the lines and keeps the portions at 1', () {
+      final recipe = portionless();
+      final actions = RecipeDetailActions()..initializeScaling(recipe);
+
+      actions.onBatchChanged(BatchSize.two, const ['x']);
+
+      expect(actions.batch, BatchSize.two);
+      expect(actions.currentPortions, 1);
+      expect(actions.scaledIngredients, const ['x']);
+    });
+
+    test('a rewritten recipe keeps the batch', () {
+      final recipe = portionless();
+      final actions = RecipeDetailActions()
+        ..initializeScaling(recipe)
+        ..onBatchChanged(BatchSize.two, const ['x']);
+
+      actions.syncWithRecipe(
+        recipe.copyWith(ingredients: ['3 dl mjol', 'salt']),
+      );
+
+      expect(actions.batch, BatchSize.two);
+      expect(actions.scaledIngredients.first, contains('6 dl'));
+      expect(actions.scaledIngredients.last, 'salt');
+    });
+
+    test('a recipe that gets portions drops the batch', () {
+      final recipe = portionless();
+      final actions = RecipeDetailActions()
+        ..initializeScaling(recipe)
+        ..onBatchChanged(BatchSize.four, const ['x']);
+
+      actions.syncWithRecipe(recipe.copyWith(portions: 4));
+
+      expect(actions.batch, BatchSize.one);
+      expect(actions.currentPortions, 4);
+    });
+
+    test('the household size is not applied', () {
+      registerUserService(6);
+      final recipe = portionless();
+      final actions = RecipeDetailActions()..initializeScaling(recipe);
+      expect(actions.refreshHouseholdDefault(recipe), isFalse);
+      expect(actions.batch, BatchSize.one);
+      expect(actions.scaledIngredients, recipe.ingredients);
     });
   });
 }

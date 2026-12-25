@@ -18,6 +18,7 @@ import 'package:butlery/services/menu/parser/week_edit_apart.dart';
 import 'package:butlery/services/menu/parser/week_edit_dish.dart';
 import 'package:butlery/services/menu/parser/week_edit_places.dart';
 import 'package:butlery/services/menu/parser/week_edit_refusal.dart';
+import 'package:butlery/services/menu/parser/wish_slips.dart';
 
 // Dart's \b is ASCII-only, so Swedish words are bounded by lookarounds.
 const _r = r'(?![a-zåäö0-9])';
@@ -45,6 +46,40 @@ abstract final class WeekEditReader {
         ? text.substring(0, maxLength)
         : text;
     if (clipped.trim().isEmpty) return null;
+    final request = _read(clipped, lexicon, isOwnTitle);
+    if (request is! NotUnderstood && request is! AllergyQuestion) {
+      return request;
+    }
+    // "byt tisdga till pasta": the frame needs the day spelled right, and
+    // takes "tisdga" for a food to be taken away.
+    final wish = WishSlips(
+      lexicon,
+      (text, words) =>
+          MenuConstraintParser.parse(text, words, readsSlips: false),
+    );
+    final slips = switch (request) {
+      AllergyQuestion(:final doubt) => [
+        for (final day in wish.daysIn(clipped))
+          if (doubt.phrase.contains(day.typed)) day,
+      ],
+      _ => {
+        for (final slip in [
+          ...wish.daysIn(clipped),
+          ...wish.read(clipped).trace.slips,
+        ])
+          slip.typed: slip,
+      }.values.toList(),
+    };
+    return slips.isEmpty
+        ? request
+        : _read(WishSlips.applyTo(clipped, slips), lexicon, isOwnTitle);
+  }
+
+  static WeekEditRequest _read(
+    String clipped,
+    Lexicon lexicon,
+    bool Function(String dish)? isOwnTitle,
+  ) {
     final words = WeekEditPlaces(lexicon);
 
     final s = _clean(clipped, lexicon, words);

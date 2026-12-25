@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/recipe/batch_size.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
@@ -29,6 +30,10 @@ class RecipeDetailActions {
   List<String> _scaledIngredients = [];
   bool _isCommentsExpanded = false;
   int _currentPortions = 1;
+
+  // Kept apart from [_currentPortions]: a recipe without portions holds 1
+  // there, so the nutrition section keeps showing the whole recipe (R-45).
+  BatchSize _batch = BatchSize.one;
 
   // BUT-1322: scaling-analytics state — set by [initializeScaling], the
   // manual-override event fires once per recipe-open.
@@ -60,12 +65,21 @@ class RecipeDetailActions {
     _sourceIngredients = List.of(recipe.ingredients);
     _sourcePortions = base;
     final hasBase = base != null && base > 0;
+    if (hasBase) _batch = BatchSize.one;
     if (!samePortions && !(_manualOverride && hasBase)) {
       _currentPortions = hasBase
           ? _resolveHouseholdDefault() ?? base
           : base ?? 1;
     }
-    _scaledIngredients = hasBase && base != _currentPortions
+    if (!hasBase) {
+      _scaledIngredients = PortionScalerLogic.scaleEntriesByFactor(
+        recipe.structuredIngredients,
+        _batch.factor,
+        false,
+      );
+      return;
+    }
+    _scaledIngredients = base != _currentPortions
         ? PortionScalerLogic.scaleEntries(
             recipe.structuredIngredients,
             base,
@@ -79,6 +93,7 @@ class RecipeDetailActions {
   List<String> get scaledIngredients => _scaledIngredients;
   bool get isCommentsExpanded => _isCommentsExpanded;
   int get currentPortions => _currentPortions;
+  BatchSize get batch => _batch;
 
   /// BUT-1322: initialize portion state with the household-size default
   /// (`householdSize ?? recipe.portions ?? 1`). The recipe's own portions
@@ -92,6 +107,7 @@ class RecipeDetailActions {
     _manualOverrideLogged = false;
     _manualOverride = false;
     _isCommentsExpanded = false;
+    _batch = BatchSize.one;
     // Guard (review): only auto-apply the household default when the recipe
     // declares a REAL portion count (> 0). A null/0-portions recipe has no
     // meaningful base — scaling "from 1" would multiply the printed amounts
@@ -237,6 +253,7 @@ class RecipeDetailActions {
     await RecipeShoppingHandler.generateShoppingListFromRecipe(
       context,
       currentPortions: _currentPortions,
+      batchFactor: _batch.factor,
     );
   }
 
@@ -252,6 +269,7 @@ class RecipeDetailActions {
     await RecipeShoppingHandler.showAddToCartConfirmation(
       context,
       currentPortions: _currentPortions,
+      batchFactor: _batch.factor,
       pantry: pantry,
     );
   }
@@ -262,6 +280,7 @@ class RecipeDetailActions {
       RecipeShoppingHandler.countToBuy(
         recipe,
         portions: _currentPortions,
+        batchFactor: _batch.factor,
         pantry: pantry,
       );
 
@@ -272,6 +291,7 @@ class RecipeDetailActions {
       RecipeShoppingHandler.coversEverything(
         recipe,
         portions: _currentPortions,
+        batchFactor: _batch.factor,
         pantry: pantry,
       );
 
@@ -340,6 +360,11 @@ class RecipeDetailActions {
     _scaledIngredients = newIngredients;
   }
 
+  void onBatchChanged(BatchSize batch, List<String> newIngredients) {
+    _batch = batch;
+    _scaledIngredients = newIngredients;
+  }
+
   /// Toggle comments expansion
   void toggleCommentsExpansion() {
     _isCommentsExpanded = !_isCommentsExpanded;
@@ -350,6 +375,7 @@ class RecipeDetailActions {
     _scaledIngredients = [];
     _isCommentsExpanded = false;
     _currentPortions = 1;
+    _batch = BatchSize.one;
     _manualOverride = false;
   }
 

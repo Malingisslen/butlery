@@ -23,7 +23,8 @@
 //       a CountApplied has no `old`, so a refused Ångra shows
 //       `menuUndoWeekChanged` without a button.
 //   answerQuestion(yes:)   "Ja" swaps the week's dishes with the suggested
-//       allergen one at a time; "Nej" shows NotUnderstoodPreview.
+//       allergen one at a time, or reads the text again with the suggested
+//       diet; "Nej" shows NotUnderstoodPreview.
 //   avoidQueue     during "utan X" swaps: the AvoidPreview list and the
 //       place in it (position/total); skipQueued() moves on.
 //   showsListBand / hideListBand()   "Inköpslistan räknar om" after a
@@ -38,12 +39,14 @@ import 'package:clock/clock.dart';
 
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/week_edit_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/week_edit_reader.dart';
+import 'package:butlery/services/menu/parser/wish_slips.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu_service.dart';
@@ -142,7 +145,10 @@ class WeekEditViewModel extends BaseViewModel {
 
   bool get needsManualAddCheck => !(selectedCandidate?.judged ?? true);
 
+  String _text = '';
+
   Future<void> submit(String text) async {
+    _text = text;
     final submit = ++_submits;
     _clearQueue();
     if (text.trim().isEmpty) {
@@ -218,7 +224,16 @@ class WeekEditViewModel extends BaseViewModel {
   void answerQuestion({required bool yes}) {
     final preview = _preview;
     if (preview is! QuestionPreview) return;
-    final allergen = preview.doubt.suggestedAllergen;
+    final AllergyDoubt(
+      suggestedAllergen: allergen,
+      suggestedDiet: diet,
+      :phrase,
+    ) = preview.doubt;
+    if (yes && diet != null) {
+      final slip = WishSlip(typed: phrase, read: diet);
+      unawaited(submit(WishSlips.asDemand(_text, slip)));
+      return;
+    }
     if (!yes || allergen == null) {
       _show(const NotUnderstood());
       return;

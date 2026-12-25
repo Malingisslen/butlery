@@ -123,6 +123,10 @@ class WeekEditComposerState extends State<WeekEditComposer> {
     return true;
   }
 
+  /// Whether the last sentence was read as a change.
+  bool get isUnderstood =>
+      _field.preview != null && _field.preview is! NotUnderstoodPreview;
+
   void _fill(String text) {
     widget.controller.value = TextEditingValue(
       text: text,

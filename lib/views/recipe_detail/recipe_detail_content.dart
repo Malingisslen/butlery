@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/services/permission_service.dart';
@@ -27,6 +28,8 @@ import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/input/portion_scaler.dart';
+import 'package:butlery/models/recipe/batch_size.dart';
+import 'package:butlery/widgets/common/input/batch_scaler.dart';
 import 'package:butlery/widgets/cooking/inline_timer_text.dart';
 import 'package:butlery/widgets/recipe/recipe_step_timer.dart';
 import 'package:butlery/widgets/recipe/ingredient_substitution_sheet.dart';
@@ -52,6 +55,10 @@ class RecipeDetailContent extends StatefulWidget {
   final RecipeDetailViewModel viewModel;
   final List<String> scaledIngredients;
   final int currentPortions;
+
+  /// The chosen amount of a recipe without portions.
+  final BatchSize batch;
+  final void Function(BatchSize, List<String>)? onBatchChanged;
   final Function(int, List<String>) onPortionChanged;
 
   /// User allergen preferences for filtering displayed allergens
@@ -71,6 +78,8 @@ class RecipeDetailContent extends StatefulWidget {
     required this.viewModel,
     required this.scaledIngredients,
     required this.currentPortions,
+    this.batch = BatchSize.one,
+    this.onBatchChanged,
     required this.onPortionChanged,
     this.userAllergenPrefs,
     this.userDietaryPrefs,
@@ -218,30 +227,9 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
                     horizontal: AppDimensions.space12,
                     vertical: AppDimensions.space8,
                   ),
-                  // A recipe that never named its portions says so here
-                  // rather than scaling from a made-up 1 (R-43).
                   child: (viewModel.recipe.portions ?? 0) > 0
-                      ? Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: AppDimensions.space8,
-                          runSpacing: AppDimensions.space8,
-                          children: [
-                            Text(
-                              context.l10n.recipeAdjustAmount,
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ),
-                            _buildPortionScaler(context),
-                          ],
-                        )
-                      : Text(
-                          context.l10n.recipePortionsUnknown,
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
+                      ? _amountRow(context, _buildPortionScaler(context))
+                      : _batchRows(context),
                 ),
                 const ButleryDivider(spacing: 1),
                 _buildIngredientsContent(context),
@@ -720,6 +708,56 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
         _completedSteps.add(index);
       }
     });
+  }
+
+  Widget _amountRow(BuildContext context, Widget scaler) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: AppDimensions.space8,
+    runSpacing: AppDimensions.space8,
+    children: [
+      Text(
+        context.l10n.recipeAdjustAmount,
+        style: AppTextStyles.bodyMedium.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      scaler,
+    ],
+  );
+
+  // A recipe without portions is not scaled from a made-up 1 (R-43); it is
+  // made in halves or whole batches (R-87).
+  Widget _batchRows(BuildContext context) {
+    final recipe = viewModel.recipe;
+    final makes = recipe.yieldText.orEmptyTrimmed();
+    // A yield that starts with a number is already the stepper's value.
+    final line = makes.isNotEmpty && scaledYield(makes, 1) == null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _amountRow(
+          context,
+          BatchScaler(
+            batch: widget.batch,
+            yieldText: recipe.yieldText,
+            originalIngredients: recipe.ingredients,
+            structuredIngredients: recipe.structuredIngredients,
+            onChanged: (batch, lines) =>
+                widget.onBatchChanged?.call(batch, lines),
+          ),
+        ),
+        if (line) ...[
+          const SizedBox(height: AppDimensions.space8),
+          Text(
+            context.l10n.recipeYield(makes),
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
   }
 
   Widget _buildPortionScaler(BuildContext context) {

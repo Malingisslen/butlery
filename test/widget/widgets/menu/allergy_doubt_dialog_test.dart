@@ -132,4 +132,50 @@ void main() {
       expect(rewriteWishForAllergen('räkfritt', unknown), 'räkfritt');
     });
   });
+
+  group('a diet', () {
+    const diet = AllergyDoubt(phrase: 'vegna', suggestedDiet: 'veganskt');
+
+    testWidgets('is asked about by name', (tester) async {
+      await tester.pumpWidget(
+        createLocalizedTestApp(child: const AllergyDoubtDialog(doubt: diet)),
+      );
+      expect(find.text('Menade du veganskt?'), findsOneWidget);
+      expect(
+        find.text(
+          '”vegna” kan gälla kost, så ingen meny skapas förrän du har svarat.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Ändra önskemålet'), findsOneWidget);
+    });
+
+    testWidgets('a yes takes the diet', (tester) async {
+      expect(
+        await ask(tester, diet, 'Ja, veganskt'),
+        AllergyDoubtAnswer.useSuggestion,
+      );
+    });
+
+    testWidgets('a no skips the word', (tester) async {
+      expect(
+        await ask(tester, diet, 'Nej, hoppa över ordet'),
+        AllergyDoubtAnswer.notAnAllergy,
+      );
+    });
+
+    for (final MapEntry(key: wish, value: read) in {
+      'Vegna, 5 middagar': 'Veganskt, 5 middagar',
+      'utan nötter, vegna': 'utan nötter, veganskt',
+      // The person said yes to the diet, so no "utan" may take it back.
+      '5 middagar utan vegna': '5 middagar, veganskt',
+      '5 middagar, inte vegna': '5 middagar, veganskt',
+      'inte vegna': 'veganskt',
+      'inte kött utan vegna': 'inte kött, veganskt',
+    }.entries) {
+      test('a yes makes "$wish" ask for it', () {
+        expect(rewriteWishForAllergen(wish, diet), read);
+      });
+    }
+  });
 }

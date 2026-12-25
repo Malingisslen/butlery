@@ -1,6 +1,7 @@
 /// Shared low-level helpers for the parser sub-modules.
 library;
 
+import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
 
 int skipSpaces(String s, int from) {
@@ -36,6 +37,29 @@ String? lexiconLookup(String token, Map<String, String> map) {
   }
   return levenshtein1Lookup(token, map);
 }
+
+/// The diet [token] names. "Barnvänlig" is a look, not a demand on what is in
+/// the food, so a slip in it is read either way.
+String? dietLookup(String token, Lexicon lexicon) {
+  final diets = lexicon.of(LexiconCategory.dietaryStems);
+  final key = lexiconLookup(token, diets);
+  if (key == null || key == childFriendlyKey || lexicon.guessesDemands) {
+    return key;
+  }
+  if (diets.containsKey(token) || diets.containsKey(stripDiacritics(token))) {
+    return key;
+  }
+  return diets.keys.any((word) => isWordFormOf(token, word)) ? key : null;
+}
+
+const childFriendlyKey = 'barnvänlig';
+
+/// Whether [a] and [b] differ in their endings only: "gravida", "gravid".
+bool isWordFormOf(String a, String b) => _bare(a) == _bare(b);
+
+String _bare(String word) => word.replaceFirst(_formEndings, '');
+
+final _formEndings = RegExp(r'(?:a|e|t|s|n|ts|as)$');
 
 final _wordRe = RegExp(r'^[a-zåäö]+');
 

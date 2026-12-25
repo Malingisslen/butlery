@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -19,12 +20,14 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/cook_snap_service.dart';
 import 'package:butlery/services/moderation/content_filter_service.dart';
 import 'package:butlery/services/offline_service.dart';
+import 'package:butlery/services/recipe/public_recipe_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_comments.dart';
+import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -44,6 +47,8 @@ class _FakeCookSnapService extends Fake implements CookSnapService {
   Stream<List<CookSnap>> watchCookSnaps(String recipeId, {int limit = 20}) =>
       Stream.value(const <CookSnap>[]);
 }
+
+class _MockPublicRecipeService extends Mock implements PublicRecipeService {}
 
 const _me = 'test-user-123';
 
@@ -353,6 +358,70 @@ void main() {
         find.text(l10n(tester).recipeProfileVisibilityBadge.toUpperCase()),
         findsOneWidget,
       );
+    });
+
+    testWidgets('says how many have saved it, and nothing for none', (
+      tester,
+    ) async {
+      final saves = _MockPublicRecipeService();
+      when(() => saves.savedByLabel(any())).thenAnswer((_) async => '3');
+      TestServiceLocator.registerMock<PublicRecipeService>(saves);
+      recipe = owned().copyWith(showOnProfile: true);
+      await pump(tester);
+      await settle(tester);
+      expect(find.text('PUBLIKT · SPARAT AV 3'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      when(() => saves.savedByLabel(any())).thenAnswer((_) async => null);
+      await pump(tester);
+      await settle(tester);
+      expect(find.text('PUBLIKT'), findsOneWidget);
+    });
+
+    testWidgets('never asks for the number where no pill shows', (
+      tester,
+    ) async {
+      final saves = _MockPublicRecipeService();
+      TestServiceLocator.registerMock<PublicRecipeService>(saves);
+      await pump(tester);
+      verifyNever(() => saves.savedByLabel(any()));
+    });
+
+    testWidgets('the number is not cut off at 200 % text on a narrow phone', (
+      tester,
+    ) async {
+      final saves = _MockPublicRecipeService();
+      when(() => saves.savedByLabel(any())).thenAnswer((_) async => '99+');
+      TestServiceLocator.registerMock<PublicRecipeService>(saves);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('sv'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 288,
+                child: RecipeProfileVisibilityPill(
+                  recipe: owned().copyWith(showOnProfile: true),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final word = tester.renderObject<RenderParagraph>(
+        find.text('PUBLIKT · SPARAT AV 99+'),
+      );
+      expect(word.didExceedMaxLines, isFalse);
+      expect(word.overflow, isNot(TextOverflow.ellipsis));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('is not shown once the recipe has been shared', (tester) async {

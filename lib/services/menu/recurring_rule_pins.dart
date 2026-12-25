@@ -60,7 +60,7 @@ abstract final class RecurringRulePins {
     for (final rule in rules) {
       if (!rule.isActive) continue;
       final reading = _read(rule, lexicon);
-      final holds = reading.outcome == FixedDayOutcome.allergenUnclear;
+      final holds = reading.isUnsafe;
       if (!reading.isOk && !holds) continue;
       final meal = menuMealKey(reading.mealType);
       final isOvrigt = rule.meal == MealSlot.ovrigt;
