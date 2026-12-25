@@ -9697,3 +9697,14 @@ security review.
 - **Accepted races.** Two people on the same household row, and writes queued offline, as the household list lines of
   2026-12-16 already accept for check-offs.
 - SUPERSEDES the take-back description in the H-39 entry; the rest of that entry stands.
+
+## SUPERSEDES "It does not read what makers add (`UnknownMake`)" in the BUT-2683 entry: substitutes and answers follow the allergen label (BUT-2692, 2026-12-25)
+
+- **Substitutes.** `SubstitutionSafetyFilter` gives no clear answer on an allergen `UnknownMake` leaves open for a
+  matched row. It vouches for a food only where the tagger reads the same food as free, measured over every registry row.
+- **Margarine is not suggested for butter** to a household that avoids mjölk, default taken. The pick of 2026-12-08
+  ("Ja, men med varning") is for a choice the recipe itself states, with "läs förpackningen"; the substitute row on the
+  recipe page has no place for that warning.
+- **"Säg vad varan är".** A food with something left open says "Läs förpackningen" where it is chosen (`FoodAllergens.readPackage`).
+- **Not covered.** The shopping list's reminders say only what the registry says a food holds, and the lists of
+  substitutes that claim no safety (cooking mode) are not filtered by allergens.
