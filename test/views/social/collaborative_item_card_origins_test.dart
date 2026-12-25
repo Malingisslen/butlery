@@ -52,7 +52,7 @@ void main() {
     amount: 3,
     unit: 'dl',
     category: 'Mejeri',
-    pantryMark: ShoppingRowPantryMark.maybeAtHome,
+    pantryMark: ShoppingRowPantryMark.checkDate,
     origins: ShoppingItemOrigins.of([
       ShoppingItemOrigin(
         recipeId: 'a',
@@ -71,7 +71,7 @@ void main() {
   ) async {
     final ticked = await pump(tester, withOrigins());
     expect(find.text('3 dl · Kycklinggryta'), findsOneWidget);
-    expect(find.text('Kanske hemma'), findsOneWidget);
+    expect(find.text('Kolla datum'), findsOneWidget);
 
     await tester.tap(find.byKey(ShoppingRow.detailsTapKey));
     await tester.pumpAndSettle();
@@ -85,7 +85,7 @@ void main() {
   ) async {
     await pump(tester, withOrigins(insteadOf: 'crème fraiche'));
     expect(find.text('I stället för crème fraiche'), findsOneWidget);
-    expect(find.text('Kanske hemma'), findsNothing);
+    expect(find.text('Kolla datum'), findsNothing);
   });
 
   testWidgets('the name still ticks off', (tester) async {

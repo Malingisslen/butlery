@@ -132,12 +132,15 @@ void main() {
   });
 
   group('row 3', () {
-    testWidgets('maybeAtHome', (tester) async {
+    testWidgets('the old maybeAtHome mark shows no badge (BUT-2491)', (
+      tester,
+    ) async {
       await pump(
         tester,
         _item([_o('a', 'Tacos')], mark: ShoppingRowPantryMark.maybeAtHome),
       );
-      expect(find.text('Kanske hemma'), findsOneWidget);
+      expect(find.text('Kanske hemma'), findsNothing);
+      expect(find.text('3 dl · Tacos'), findsOneWidget);
     });
 
     testWidgets('checkDate', (tester) async {
@@ -170,10 +173,10 @@ void main() {
         _item([
           _o('a', 'Kladdkaka', insteadOf: 'smör'),
           _o('b', 'Tacos'),
-        ], mark: ShoppingRowPantryMark.maybeAtHome),
+        ], mark: ShoppingRowPantryMark.checkDate),
       );
       expect(find.textContaining('I stället för'), findsNothing);
-      expect(find.text('Kanske hemma'), findsOneWidget);
+      expect(find.text('Kolla datum'), findsOneWidget);
     });
 
     testWidgets('a bought swap has no badge', (tester) async {
@@ -230,10 +233,10 @@ void main() {
       final log = <String>[];
       await pump(
         tester,
-        _item([_o('a', 'Tacos')], mark: ShoppingRowPantryMark.maybeAtHome),
+        _item([_o('a', 'Tacos')], mark: ShoppingRowPantryMark.checkDate),
         log: log,
       );
-      await tester.tap(find.text('Kanske hemma'));
+      await tester.tap(find.text('Kolla datum'));
       await tester.pumpAndSettle();
       expect(log, isEmpty);
       expect(find.text('Till de här rätterna'), findsOneWidget);

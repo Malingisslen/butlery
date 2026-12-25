@@ -32,6 +32,7 @@ class UnifiedBadge extends StatelessWidget {
     required String this.label,
     this.tone = BadgeTone.neutral,
     this.icon,
+    this.wraps = false,
     super.key,
   }) : count = null,
        emphasis = CountEmphasis.ink;
@@ -44,13 +45,17 @@ class UnifiedBadge extends StatelessWidget {
     super.key,
   }) : label = null,
        tone = BadgeTone.neutral,
-       icon = null;
+       icon = null,
+       wraps = false;
 
   final String? label;
   final BadgeTone tone;
   final IconData? icon;
   final int? count;
   final CountEmphasis emphasis;
+
+  /// A status word longer than the line wraps instead of being cut.
+  final bool wraps;
 
   static const double _statusIconSize = 11;
   static const double _statusIconGap = 5;
@@ -100,7 +105,7 @@ class UnifiedBadge extends StatelessWidget {
                     color: color,
                     letterSpacing: 0.5,
                   ),
-                  overflow: TextOverflow.ellipsis,
+                  overflow: wraps ? null : TextOverflow.ellipsis,
                 ),
               ),
             ),

@@ -6668,7 +6668,7 @@
     {
       "id": "flow-menu-2",
       "label": "Inköpslista från meny",
-      "description": "I båda flikarna (Kalender och Lista) genererar användaren en enda inköpslista av den SPARADE veckans alla recept (ett förslag läggs alltid i veckan först, 2026-11-30): ingredienser aggregeras och summeras, skafferivaror exkluderas, och listan skapas eller uppdateras idempotent per ISO-vecka.",
+      "description": "I båda flikarna (Kalender och Lista) genererar användaren en enda inköpslista av den SPARADE veckans alla recept (ett förslag läggs alltid i veckan först, 2026-11-30): ingredienser aggregeras och summeras, skafferivaror exkluderas, och listan skapas eller uppdateras idempotent per ISO-vecka. Arket visar det som utelämnas för att det finns hemma, och \"Slut\" lägger raden på listan och tar skafferiraden när listan skrivs (BUT-2491).",
       "features": [
         "MENU-06"
       ],
@@ -6982,7 +6982,7 @@
         {
           "from": "vm-unified-shopping",
           "to": "svc-unified-shopping",
-          "payload": "CRUD på listans rader; ta/lämna en vara på fliken Inköp (Tar jag, claimItem/unclaimItem, updateCollaborativeItem)",
+          "payload": "CRUD på listans rader; ta/lämna en vara på fliken Inköp (Tar jag, claimItem/unclaimItem, updateCollaborativeItem); huset på en oköpt rad (egen lista och hushållets): markAtHome flyttar raden till skafferiet, med Ångra (BUT-2491)",
           "transport": "method call",
           "verified": true
         },
@@ -7386,7 +7386,7 @@
         {
           "from": "v-profile-edit",
           "to": "vm-profile-edit",
-          "payload": "saveProfile() — displayName, bio, isSearchable, shareActivityToFeed, activityEventTypes{cooked,shared,startedCooking}. Denna vy anropar ALDRIG updateHouseholdSize() (BUT-1322), så _householdSizeEdited är alltid false här. BUT-1629: själva sökbarhetsreglaget (privacy_section) går inte via saveProfile utan anropar setSearchableOptIn(value), och reglaget är avstängt medan vm.isSaving är true",
+          "payload": "saveProfile() — displayName, bio, isSearchable, shareActivityToFeed, activityEventTypes{cooked,shared,startedCooking,published}. Denna vy anropar ALDRIG updateHouseholdSize() (BUT-1322), så _householdSizeEdited är alltid false här. BUT-1629: själva sökbarhetsreglaget (privacy_section) går inte via saveProfile utan anropar setSearchableOptIn(value), och reglaget är avstängt medan vm.isSaving är true",
           "transport": "method call",
           "verified": true
         },
@@ -7445,7 +7445,7 @@
     {
       "id": "flow-soc-public-recipes",
       "label": "recept på profilen",
-      "description": "Steg 10E. Ägaren väljer \"Visa på min profil\" i receptets ⋯-meny (eller inställningen \"Nya recept är publika\" för recept hen skriver själv). Appen skriver bara flaggan core.showOnProfile på det egna receptet; reglerna låter bara en verifierad vuxen slå på den. Funktionen syncPublicRecipe läser om receptet, kontot och kopian i en transaktion och skriver en kopia med en vitlista av visningsfält (där ingår receptets instruktionssektioner och inbakade delrecept, de senare bara med rubrik, namn, mängd och status) i users/{uid}/public_recipes, med egna bildkopior i Storage (foton som sparats från någon annans recept, filnamn shared_*, tas aldrig med), och flyttar public_profiles.publicRecipeCount med ±1. Andra inloggade läser bara kopian, 20 åt gången; själva receptet förblir stängt för dem. BUT-2525: när receptet hamnar på profilen skrivs i samma transaktion en rad per person och dag i activity_events (typ published, bara när system/config.publishedFeedEnabled är true; appen ritar den inte ännu), och när någon sparar, ändrar eller tar bort en kopia sparad från profilen räknas ägarens users/{uid}/public_recipe_stats/saves om, som bara ägaren läser. Samma körning uppdaterar läskopiorna hos dem som bjudits in till receptet (users/{uid}/invited_recipes) och gör om dem till egna recept när receptet är borta för gott (BUT-2660); vyerna styrs av RecipeInvitationsGate: konstanten recipeInvitationsComplete är true och flaggan enable_recipe_invitations avgör.",
+      "description": "Steg 10E. Ägaren väljer \"Visa på min profil\" i receptets ⋯-meny (eller inställningen \"Nya recept är publika\" för recept hen skriver själv). Appen skriver bara flaggan core.showOnProfile på det egna receptet; reglerna låter bara en verifierad vuxen slå på den. Funktionen syncPublicRecipe läser om receptet, kontot och kopian i en transaktion och skriver en kopia med en vitlista av visningsfält (där ingår receptets instruktionssektioner och inbakade delrecept, de senare bara med rubrik, namn, mängd och status) i users/{uid}/public_recipes, med egna bildkopior i Storage (foton som sparats från någon annans recept, filnamn shared_*, tas aldrig med), och flyttar public_profiles.publicRecipeCount med ±1. Andra inloggade läser bara kopian, 20 åt gången; själva receptet förblir stängt för dem. BUT-2525: när receptet hamnar på profilen skrivs i samma transaktion en rad per person och dag i activity_events (typ published, bara när system/config.publishedFeedEnabled är true; Flöde ritar den, se aktivitetsflöde), och när någon sparar, ändrar eller tar bort en kopia sparad från profilen räknas ägarens users/{uid}/public_recipe_stats/saves om, som bara ägaren läser. Samma körning uppdaterar läskopiorna hos dem som bjudits in till receptet (users/{uid}/invited_recipes) och gör om dem till egna recept när receptet är borta för gott (BUT-2660); vyerna styrs av RecipeInvitationsGate: konstanten recipeInvitationsComplete är true och flaggan enable_recipe_invitations avgör.",
       "features": [
         "SOC-06",
         "SOC-21"
@@ -7847,7 +7847,7 @@
     {
       "id": "flow-soc-5",
       "label": "aktivitetsflöde",
-      "description": "Flödesfliken visar vad vänner har lagat, med eller utan foto (BUT-2647), och recept de delat från en grupps sida, paginerat och filtrerbart. En delning med en enda vän skriver ingen händelse. Läser samma activity_events-samling som Klart- och cook-snap-flödena skriver till. Ett flödeskort utan foto visar receptbilden (activity_event.recipeImageUrl, bara avsändarens egen); en lagad rätt utan bild får en tom bildruta.",
+      "description": "Flödesfliken visar vad vänner har lagat, med eller utan foto (BUT-2647), recept de delat från en grupps sida och recept de nyligen visat på sin profil (BUT-2525), paginerat och filtrerbart. Personer som moderering dolt visas inte. Ett tryck på ett publicerat recept öppnar profilkopian skrivskyddad, aldrig vännens eget recept. En delning med en enda vän skriver ingen händelse. Läser samma activity_events-samling som Klart- och cook-snap-flödena skriver till. Ett flödeskort utan foto visar receptbilden (activity_event.recipeImageUrl, bara avsändarens egen); en lagad rätt utan bild får en tom bildruta.",
       "features": [
         "SOC-17"
       ],
@@ -7855,7 +7855,7 @@
         {
           "from": "v-feed",
           "to": "vm-activity-feed",
-          "payload": "loadFeed()/loadMore(before)/refresh() — sida 20 åt gången",
+          "payload": "loadFeed()/loadMore()/refresh() — sida 20 åt gången",
           "transport": "method call",
           "verified": true
         },
@@ -7892,6 +7892,13 @@
           "to": "svc-unified-recipe",
           "payload": "tryck på receptförhandsvisning → fetchFriendRecipe; går det inte att läsa öppnas den nyaste kopian läsaren redan fått (receivedCopiesOf, bara när RecipeInvitationsGate är på, BUT-2660); annars erbjuds 'begär recept' (samma väg som redan kartlagd i receptdelnings-flödet)",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-feed",
+          "to": "ds-public-recipes",
+          "payload": "tryck på publicerat recept → PublicRecipeService.fetchPublicRecipe(ownerId, recipeId) läser profilkopian; borttagen eller ej läsbar visar ett felmeddelande",
+          "transport": "method call → Firestore read",
           "verified": true
         }
       ],
@@ -8925,7 +8932,7 @@
     {
       "id": "flow-cook-4",
       "label": "skafferi — automatiskt tillägg av köpta varor",
-      "description": "När en inköpslistevara bockas av som köpt läggs varan i skafferiet, på från start tills användaren stängt av det i inställningarna (H-39), med ihopslagning mot en befintlig rad med samma namn och enhet istället för en dubblett; namnet städas först och ett räkneord räknas som ingen enhet, så \"3 ägg\" ökar \"2 st ägg\" (BUT-2639). En snackbar \"Lagt i skafferiet\" / \"Lagt i hushållets skafferi\" har Ångra, som tar tillbaka exakt det avbockningen lade in och sedan bockar ur raden.",
+      "description": "När en inköpslistevara bockas av som köpt läggs varan i skafferiet, på från start tills användaren stängt av det i inställningarna (H-39), med ihopslagning mot en befintlig rad med samma namn och enhet istället för en dubblett; namnet städas först och ett räkneord räknas som ingen enhet, så \"3 ägg\" ökar \"2 st ägg\" (BUT-2639). En snackbar \"Lagt i skafferiet\" / \"Lagt i hushållets skafferi\" har Ångra, som tar tillbaka exakt det avbockningen lade in och sedan bockar ur raden. Huset på en inköpsrad (markAtHome) lägger varan i samma skafferi utan avbockning och har eget Ångra (BUT-2491).",
       "features": [
         "COOK-10"
       ],

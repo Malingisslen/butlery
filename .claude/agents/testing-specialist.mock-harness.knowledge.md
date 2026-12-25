@@ -27,11 +27,6 @@
   needs the suites found by `grep -rl '<mutated symbol>' test/`, a different set from the files
   you edited. "Raising this constant leaves every suite green" shipped false because the probe
   ran one file (BUT-1971).
-- **Dart's lcov mis-attributes lines around an `await`** — an `await service.save(...)` line can
-  carry no `DA:` record at all while a hit lands two lines past it, which reads as the opposite
-  of the truth. The decisive probe is TEST-side and needs no `lib/` write: copy the suite to a
-  scratch `_zz_probe_test.dart`, insert `verify(() => mock.<seam>(any())).called(greaterThan(0))`
-  in every case, run with `--plain-name`, delete (BUT-1962).
 ### Project-specific test infrastructure (full detail in `testing-specialist.md`)
 - Production ServiceLocator bridge: `production.ServiceLocator.initialize(DIContainer())` in
   `setUpAll`; both ServiceLocator classes share one `GetIt.instance`.
@@ -218,3 +213,4 @@
   every round with `git status --porcelain`.
 - **A service test is only as authenticated as the PRODUCTION `ServiceLocator` says.** `executeServiceOperation`'s pre-flight reads `AuthRepository` there; unwired, the closure never runs and a shape assertion (`isA<Result>`, `anyOf(isTrue,isFalse)`) matches the fallback. Register an authenticated `AuthRepository` in the file-level setUp and add one discriminating assertion per delegating test (a forwarded error string, a spy `callCount`, a `reason` the fallback does not produce). Once the closure runs, check the next layer too: `RealtimeRecipeOperations` is built with no sync service, so `startRealtimeEditing` is false whatever the wiring (BUT-1937).
 - When a VM change re-keys its own cache (evidence per round), grade the service's cache key too: a mocked service answers per call and hides a service cache keyed more coarsely (BUT-1528).
+- `MockUnifiedShoppingService.setShoppingState` changes state but tells nobody: a real view model over it rebuilds only after `emitState(...)`, so a write stub that re-seeds must emit too, or "the row is gone" fails on a correct app (BUT-2491).
