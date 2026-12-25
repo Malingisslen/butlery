@@ -75,12 +75,22 @@ void main() {
   });
 
   test('a brand-dependent answer is never free of what it may hold', () async {
-    final result = (await read(['50 g zhoug', '1 lök'], id: 'margarine'))!;
+    final result = (await read(['50 g zhoug', '1 lök'], id: 'dressing'))!;
 
     expect(result.allergenStatus['mjölk'], TriState.unknown);
     expect(result.allergenStatus['laktos'], TriState.unknown);
-    expect(result.dietaryStatus['vegansk'], TriState.unknown);
-    expect(result.allergenStatus['gluten'], TriState.unknown);
+    expect(result.allergenStatus['ägg'], TriState.unknown);
     expect(result.allergenStatus['fisk'], TriState.free);
+
+    final fruit = (await read(['50 g zhoug', '1 lök'], id: 'frukt'))!;
+    expect(fruit.allergenStatus['sulfiter'], TriState.unknown);
+  });
+
+  test('an answer usually without something is free of it', () async {
+    final result = (await read(['50 g zhoug', '1 lök'], id: 'margarine'))!;
+
+    expect(result.allergenStatus['mjölk'], TriState.free);
+    expect(result.allergenStatus['laktos'], TriState.free);
+    expect(result.dietaryStatus['vegansk'], TriState.free);
   });
 }

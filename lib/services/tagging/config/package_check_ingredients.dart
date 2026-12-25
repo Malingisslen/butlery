@@ -20,10 +20,7 @@ enum PackageCheckPolicy {
 const PackageCheckPolicy kPackageCheckPolicy =
     PackageCheckPolicy.freeCheckPackage;
 
-/// Laid on such a row where a choice weighs it as an alternative. A row of its
-/// own is never free of what margarine makers add (`UnknownMake`, Malin
-/// 2026-12-24); an alternative stays pickable for the properties listed below,
-/// with the warning, and for no others.
+/// Laid on such a row where a choice weighs it as an alternative.
 const String kPackageCheckedProperty = 'package-checked';
 
 /// Registry rows (by id) that the registry calls free of something, with the

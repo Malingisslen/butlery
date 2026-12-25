@@ -6,6 +6,10 @@ Se `tasks/but-2484-prov-fixar-plan.md`.
 
 Se `tasks/menyfel-plan.md`.
 
+# Aktiv plan (2026-12-25): "vanligen fri" visas som fri
+
+Se `tasks/vanligen-fri-plan.md`.
+
 # Aktiv plan (2026-12-25): resten av de glutenfria varorna (BUT-2695 del 2)
 
 Se `tasks/but-2695-del2-plan.md`.

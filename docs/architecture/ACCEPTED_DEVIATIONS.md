@@ -9816,3 +9816,42 @@ security review.
 - **Safety** is read from the registry each time. The column "passar när" says what a row was written for and is never
   shown as a promise.
 - **Review.** The rows were written by Claude and read by a separate Claude run; only rows with a reviewer are built.
+
+## SUPERSEDES "a matched bouillon, fond, sausage or sauce row never proves gluten, mjölk, laktos, soja or selleri FREE" (BUT-2572), the seasoning and margarine halves of BUT-2688, and "`kTagGeneratorVersion` is 2.4.22" (BUT-2695): usually free reads as free (Malin 2026-12-25)
+
+- **The rule.** Malin, 25 December: "Om varor "vanligen" är utan en viss sak så säger vi det också. Men med en info om
+  detta när man sätter upp allergier första gången." The line is hers too: "vi kör 1 av 5". A food where at most one
+  Swedish product in five has the substance reads FREE of it. One where more have it reads UNKNOWN, also where the
+  registry calls it free: hamburgerbröd (mjölk, ägg, sesam), knäckebröd (sesam), ketchup (selleri).
+- **The cost is known and accepted.** Up to one product in five has what the app says it is free of. The sheet at the
+  first stored allergy, the note on the allergy page and the disclaimer all say so, and tell the reader to read the package.
+- **Counted, not guessed.** `UsualMake` holds the count for each food: 7 690 Swedish products with an ingredient list in
+  Open Food Facts, sorted by hand, 2026-12-25. Traces do not count. Nuts and peanuts are never freed. A row without a count is as `UnknownMake` has it. The test lists every freed pair.
+- **Pooled counts.** Falukorv, varmkorv, prinskorv, kycklingkorv and ölkorv are one count (0 of 35), broth and fond one
+  except for sulfiter, and so are vegetarian mince, balls and schnitzel, and five ready-made soups.
+  Matfett follows the margarine count. Quorn, vegetarian burgers and sausages are not in it.
+- **Every older "never proves … free" line** for a food with a count gives way to the count, soups, patés, potato salad,
+  ice cream, breaded fish and chocolate (gluten) included. The exact list is in `usual_make_test.dart`.
+- **No least number of products.** Malin, 26 December: "vi får jobba med det vi har. Finns färre än 10 så är detför att de
+  inte finns fler och då kommer ju användarna inte möta andra. I alla fall inte troligen". A count may rest on one product.
+  So taco, fajita, tandoori, curry and garam masala, chilisås, söt chilisås, ströbröd and some forty more follow the same
+  line, and chorizo (mjölk), bratwurst (gluten, senap), inlagd gurka (senap), filodeg and glutenfri pasta (soja), aioli
+  (senap) and kex (sulfiter) are no longer free.
+- **Where her premise does not hold**, the food stays open. Mae Ploy's red curry paste, sold at ICA, has shrimp paste and
+  is not in the data, so currypasta is not free of kräftdjur. Vegansk yoghurt, grädde and fraiche stay open for soja:
+  the ones read are oat or coconut, and the soy ones go by another name. Default taken, reported to Malin.
+- **Seasonings not read** (cajun, jerk, kebab, shawarma, pizza, fish, chicken, steak) and falafelmix,
+  quornfärs and quornbitar have no count and stay as they were. The one miso read is white, and others have barley, so
+  miso is not counted.
+- **Meatballs are untouched**, although 23 of 27 bought kinds have no breadcrumbs: home-made ones do.
+- **Mörk choklad** is a food of its own, free of mjölk (3 of 25), gluten and soja: "håller mörk choklad som fri från
+  mjölk". The normalizer keeps "mörk choklad" as written; it used to fall to "choklad", which contains milk. Lines that
+  offer another chocolate beside it, "mörkchoklad" and "70% choklad" still read as chocolate with milk. Mörk choklad now
+  reads as vegan too, as margarine does.
+- **Advice is stricter than the label.** `SubstitutionSafetyFilter` and `FoodAllergens.readPackage` use
+  `UsualMake.mayHold`, so margarine is not suggested to someone who avoids mjölk, though a recipe with it is free. A
+  choice ("halloumi eller falukorv") says "läs förpackningen" when the picked food is only usually free of something.
+- **Margarine with less than 60 % fat** on the row is read as lättmargarin, which contains mjölk.
+- **A household's answer** ("it is margarine") follows the same rule as the row itself.
+- **Diets are not counted.** "Dressing" and "hamburgerbröd" still read as vegan while ägg is "Ej kontrollerat", as before.
+- **Version.** `kTagGeneratorVersion` is 2.4.23.

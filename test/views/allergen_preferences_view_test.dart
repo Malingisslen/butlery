@@ -304,18 +304,18 @@ void main() {
     );
   });
 
-  testWidgets('the label note and the disclaimer are on every tab, worded '
-      'as before', (tester) async {
+  testWidgets('the label note and the disclaimer are on every tab and say '
+      'that usually free is shown as free', (tester) async {
     expect(
       sv.allergenLabelNote,
-      'Märkningen bygger på ingredienslistan. Kontrollera alltid '
-      'förpackningen om allergin är allvarlig.',
+      'Märkningen bygger på ingredienslistan och på vad varor vanligen '
+      'innehåller. Läs alltid förpackningen.',
     );
     expect(
       sv.allergenDisclaimer,
-      'Allergeninformation baseras på automatisk analys och är endast '
-      'vägledande. Kontrollera alltid originalreceptet och '
-      'produktförpackningar. Ersätter inte medicinsk rådgivning.',
+      'Bedömningen är automatisk och vägledande. Varor som vanligen är fria '
+      'från något visas som fria. Läs alltid originalreceptet och '
+      'förpackningarna. Ersätter inte medicinsk rådgivning.',
     );
     await pumpView(tester);
 
@@ -463,13 +463,74 @@ void main() {
       final saved = lastSaved();
       expect(saved.trackedAllergens, {'ägg'});
       expect(saved.hasOwnConsent, isTrue);
+      stubOwnPreferences(userService, saved);
+
+      // What "Innehåller inte" means is told once, after the first allergy.
+      expect(find.text(sv.allergenUsuallyRule), findsOneWidget);
+      await tester.tap(find.text(sv.allergenUsuallyUnderstood));
+      await tester.pumpAndSettle();
+      expect(find.text(sv.allergenUsuallyRule), findsNothing);
 
       await tester.tap(
         gridCell(AllergenPreferenceOptions.allergens['gluten']!),
       );
       await tester.pumpAndSettle();
       expect(find.text(sv.ownAllergenConsentTitle), findsNothing);
+      expect(find.text(sv.allergenUsuallyRule), findsNothing);
       expect(lastSaved().trackedAllergens, {'ägg', 'gluten'});
+    });
+
+    testWidgets('a first allergy that could not be saved explains nothing', (
+      tester,
+    ) async {
+      stubOwnPreferences(userService, UserAllergenPreferences.none);
+      when(
+        () => userService.updateAllergenPreferences(any()),
+      ).thenAnswer((_) async => false);
+      await pumpView(tester);
+
+      await tapEgg(tester);
+      await tester.tap(find.text(sv.ownAllergenConsentAgree));
+      await tester.pumpAndSettle();
+      verify(() => userService.updateAllergenPreferences(any())).called(1);
+      expect(find.text(sv.allergenUsuallyRule), findsNothing);
+    });
+
+    testWidgets('a diet stored first does not use up the explanation', (
+      tester,
+    ) async {
+      stubOwnPreferences(userService, UserAllergenPreferences.none);
+      await pumpView(tester);
+
+      await openTab(tester, sv.allergenSectionDietary);
+      await tester.tap(
+        gridCell(AllergenPreferenceOptions.dietary['vegansk']!),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(sv.ownAllergenConsentAgree));
+      await tester.pumpAndSettle();
+      expect(lastSaved().trackedDietary, {'vegansk'});
+      expect(find.text(sv.allergenUsuallyRule), findsNothing);
+
+      await openTab(tester, sv.allergenSectionAllergens);
+      await tapEgg(tester);
+      expect(find.text(sv.ownAllergenConsentTitle), findsNothing);
+      expect(find.text(sv.allergenUsuallyRule), findsOneWidget);
+    });
+
+    testWidgets('the explanation can be opened again from the page', (
+      tester,
+    ) async {
+      stubOwnPreferences(userService, UserAllergenPreferences.none);
+      await pumpView(tester);
+
+      final row = find.text(sv.allergenUsuallyTitle);
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.text(sv.allergenUsuallyRule), findsOneWidget);
+      expect(find.text(sv.allergenUsuallyPackage), findsOneWidget);
+      expect(find.text(sv.allergenUsuallyUnchecked), findsOneWidget);
     });
 
     testWidgets('a list stored without a record shows nothing ticked, and '

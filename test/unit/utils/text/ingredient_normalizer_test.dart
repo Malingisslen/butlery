@@ -22,6 +22,14 @@ void main() {
         expect(result.normalized, 'tomat');
       });
 
+      test('dark chocolate keeps its name unless another is offered', () {
+        String read(String name) =>
+            IngredientNormalizer.normalize(name).normalized;
+        expect(read('hackad mörk choklad'), 'mörk choklad');
+        expect(read('vit eller mörk choklad'), 'choklad');
+        expect(read('ljus choklad'), 'choklad');
+      });
+
       test('returns empty result for empty input', () {
         final result = IngredientNormalizer.normalize('');
         expect(result.normalized, '');

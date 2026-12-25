@@ -40,6 +40,7 @@ import 'package:butlery/widgets/common/share_dialog/share_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 import 'package:butlery/widgets/common/universal_share_dialog.dart';
+import 'package:butlery/widgets/consent/usually_free_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/shopping_merge_sheet.dart';
 
@@ -376,6 +377,7 @@ final _shots = <_Shot>[
       );
     },
   ),
+  _Shot('ark_vanligen_fri', open: UsuallyFreeSheet.show),
 ];
 
 class _Dropdown extends StatelessWidget {

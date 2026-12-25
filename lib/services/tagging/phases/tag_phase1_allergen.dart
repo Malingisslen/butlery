@@ -6,7 +6,7 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/config/allergen_config.dart'
     as static_allergen;
 import 'package:butlery/services/tagging/phases/tag_phase1_base.dart';
-import 'package:butlery/services/tagging/unknown_make.dart';
+import 'package:butlery/services/tagging/usual_make.dart';
 
 /// Allergen status calculation for Phase 1.
 class Phase1AllergenCalculator {
@@ -178,7 +178,7 @@ class Phase1AllergenCalculator {
       if (status[key] != TriState.free) continue;
       final rows = lookup.matched
           .where(
-            (i) => UnknownMake.of(i).any(entry.value.contains),
+            (i) => UsualMake.openFor(i).any(entry.value.contains),
           )
           .map((i) => i.swedish)
           .toList();
