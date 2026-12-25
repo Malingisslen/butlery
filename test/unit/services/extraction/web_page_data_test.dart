@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:butlery/services/extraction/web_page_data.dart';
 import 'package:butlery/services/extraction/web_scraper.dart';
@@ -72,7 +73,13 @@ void main() {
         // Again, for this zone.
         WebPageData.reset();
         WebPageData.clearOverride = () async => cleared++;
-        unawaited(read(WebScraper()));
+        unawaited(
+          read(
+            WebScraper(
+              dnsLookup: (_) async => [InternetAddress('93.184.216.34')],
+            ),
+          ),
+        );
         async.flushMicrotasks();
         expect(browser.created, hasLength(1));
         unawaited(WebPageData.clear());

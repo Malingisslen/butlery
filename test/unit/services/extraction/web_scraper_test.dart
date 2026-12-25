@@ -14,6 +14,8 @@
 /// without requiring actual WebView functionality.
 library;
 
+import 'dart:io';
+
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -771,6 +773,9 @@ void _loadingAPage() {
   group('loading an Instagram page', () {
     const url = 'https://www.instagram.com/p/ABC/';
     late FakeWebViewPlatform platform;
+    Future<List<InternetAddress>> publicLookup(String _) async => [
+      InternetAddress('93.184.216.34'),
+    ];
 
     setUp(() {
       platform = FakeWebViewPlatform();
@@ -779,7 +784,7 @@ void _loadingAPage() {
 
     /// Starts a fetch; [answer] holds what came back, once it has.
     FakeHeadlessWebView start(FakeAsync async, List<String?> answer) {
-      WebScraper()
+      WebScraper(dnsLookup: publicLookup)
           .fetchInstagramPage(url, isLoaded: (html) => html == 'ready')
           .then(answer.add);
       async.flushMicrotasks();
@@ -891,7 +896,9 @@ void _loadingAPage() {
       List<WebPage?> answer, {
       pd.SourcePlatform platformKind = pd.SourcePlatform.recipesite,
     }) {
-      WebScraper().fetchPage(url, platformKind).then(answer.add);
+      WebScraper(
+        dnsLookup: publicLookup,
+      ).fetchPage(url, platformKind).then(answer.add);
       async.flushMicrotasks();
     }
 
@@ -923,6 +930,129 @@ void _loadingAPage() {
 
         expect(answer, [(html: 'shell', text: null)]);
       });
+    });
+
+    /// Loads a page whose names all resolve to [resolved], and lets [act]
+    /// drive it.
+    List<WebPage?> load(
+      void Function(FakeHeadlessWebView view) act, {
+      String resolved = '93.184.216.34',
+    }) {
+      final answer = <WebPage?>[];
+      fakeAsync((async) {
+        WebScraper(
+          dnsLookup: (_) async => [InternetAddress(resolved)],
+        ).fetchPage(url, pd.SourcePlatform.recipesite).then(answer.add);
+        async.flushMicrotasks();
+        act(platform.created.single);
+        async.elapse(const Duration(seconds: 20));
+      });
+      return answer;
+    }
+
+    test('a page with no markup gives nothing and is not asked for again', () {
+      platform.pages = [''];
+      platform.scriptResult = 'text';
+
+      expect(load((view) => view.finishLoading()), [null]);
+      expect(platform.htmlAsked, 0);
+      expect(platform.reads, 1);
+    });
+
+    test('a page may lead on to another public host and is read there', () {
+      platform.pages = ['shell'];
+      NavigationActionPolicy? policy;
+      final answer = load((view) {
+        view.navigate('https://recept.se/paj').then((p) => policy = p);
+        platform.pageAddress = 'https://recept.se/paj';
+        view.finishLoading();
+      });
+
+      expect(policy, NavigationActionPolicy.ALLOW);
+      expect(answer.single?.html, 'shell');
+    });
+
+    for (final (address, resolved) in [
+      ('http://192.168.1.1/', '93.184.216.34'),
+      ('http://[::1]/', '93.184.216.34'),
+      ('https://router.example/', '192.168.1.1'),
+      ('https://www.youtube.com/watch?v=a', '93.184.216.34'),
+    ]) {
+      test('a page may not lead on to $address at $resolved', () {
+        NavigationActionPolicy? policy;
+        load(
+          (view) => view.navigate(address).then((p) => policy = p),
+          resolved: resolved,
+        );
+
+        expect(policy, NavigationActionPolicy.CANCEL);
+      });
+
+      test('a page that stands at $address at $resolved is not read', () {
+        platform.pages = ['shell'];
+        platform.pageAddress = address;
+
+        expect(load((view) => view.finishLoading(), resolved: resolved), [
+          null,
+        ]);
+      });
+    }
+
+    test(
+      'a page that moves to another site while it is read gives no text',
+      () {
+        platform.pages = ['shell'];
+        platform.scriptResult = 'text';
+        platform.addressAfterText = 'https://recept.se/paj';
+
+        expect(load((view) => view.finishLoading()), [
+          (html: 'shell', text: null),
+        ]);
+      },
+    );
+
+    test(
+      'a page that changes its own path while it is read keeps its text',
+      () {
+        platform.pages = ['shell'];
+        platform.scriptResult = 'text';
+        platform.addressAfterText = 'https://www.instagram.com/p/ABC/?a=1';
+
+        expect(load((view) => view.finishLoading()), [
+          (html: 'shell', text: 'text'),
+        ]);
+      },
+    );
+
+    test('an address without a scheme is not followed', () {
+      NavigationActionPolicy? policy;
+      load((view) => view.navigate('recept.se').then((p) => policy = p));
+
+      expect(policy, NavigationActionPolicy.CANCEL);
+    });
+
+    test('performExtraction opens no browser for a private address', () async {
+      final result = await WebScraper(
+        dnsLookup: publicLookup,
+      ).performExtraction('http://10.0.0.1/', pd.SourcePlatform.recipesite);
+
+      expect(result.success, isFalse);
+      expect(platform.created, isEmpty);
+    });
+
+    test('a frame in the page is held to public addresses too', () {
+      final policies = <NavigationActionPolicy?>[];
+      load((view) {
+        view.navigate('http://10.0.0.1/', mainFrame: false).then(policies.add);
+        view
+            .navigate('https://annons.se/', mainFrame: false)
+            .then(policies.add);
+      });
+
+      expect(policies, [
+        NavigationActionPolicy.CANCEL,
+        NavigationActionPolicy.ALLOW,
+      ]);
     });
 
     test('a cancel during a load ends it and disposes the webview', () {

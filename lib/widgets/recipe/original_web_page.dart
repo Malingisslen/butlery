@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/services/extraction/page_markup.dart';
 import 'package:butlery/services/extraction/web_page_data.dart';
 import 'package:butlery/services/recipe/original_page_policy.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
@@ -111,18 +112,6 @@ class OriginalWebPage extends StatefulWidget {
 }
 
 class _OriginalWebPageState extends State<OriginalWebPage> {
-  /// Answers nothing while the markup is still coming in: half a page can
-  /// already look like a recipe, with ingredients missing.
-  static const _readPage =
-      '''
-(function () {
-  if (document.readyState === 'loading') return null;
-  var html = document.documentElement.outerHTML;
-  return html.length > ${RecipeWebSearch.maxPageLength}
-    ? null
-    : [location.href, html];
-})()''';
-
   final _steps = OriginalPageSteps();
 
   /// What a page left when the app was closed in the middle of it goes before
@@ -176,17 +165,15 @@ class _OriginalWebPageState extends State<OriginalWebPage> {
     final url = _pageUrl;
     if (onRead == null || controller == null || url.isEmpty) return;
     try {
-      // Never `getHtml`: when a page answers it with nothing, the plugin
-      // fetches the address itself, past every check on where the app may go.
+      // Half a page can already look like a recipe, with ingredients missing.
+      final page = await PageMarkup.read(controller, whenParsed: true);
+      if (!mounted || _pageUrl != url || page == null) return;
       // The page says its own address, since on iPhone the browser already
       // names the next page while this one still stands.
-      final answer = await controller.evaluateJavascript(source: _readPage);
-      if (!mounted || _pageUrl != url) return;
-      if (answer is! List || answer.length != 2) return;
-      final [address, html] = answer;
-      if (address is! String || html is! String || html.isEmpty) return;
-      if (Uri.tryParse(address)?.removeFragment().toString() != url) return;
-      onRead(url, html);
+      if (Uri.tryParse(page.address)?.removeFragment().toString() != url) {
+        return;
+      }
+      onRead(url, page.html);
     } catch (_) {
       // Nothing was read; the next try may do better.
     }

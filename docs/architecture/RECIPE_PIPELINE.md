@@ -82,8 +82,7 @@ jordnötter") are not added to the ingredients (Malin 2026-12-22). Off switch:
 
 **Redirects on web imports** (BUT-2609): `HttpContentFetcher` follows them itself, at most five, and
 every address passes the same scheme, host and DNS checks before it is asked. A refused address is
-not handed to the headless browser. What a page does inside that browser once opened is not
-checked.
+not handed to the headless browser.
 
 ## Stage guide (key files)
 
