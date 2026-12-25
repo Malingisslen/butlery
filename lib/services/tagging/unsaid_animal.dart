@@ -44,6 +44,15 @@ abstract final class UnsaidAnimal {
   /// whether or not the word is in [_cut].
   static const _saysWhich = {'pork', 'beef', 'poultry'};
 
+  /// "Hamburgare" is a name of the beef patty, but bought ones may be mixed
+  /// with pork, and the row may say pork. Only a row that names beef and no pig
+  /// is taken as beef.
+  static const _burger = 'beef-burger-patty';
+  static final _beef = RegExp(
+    r'^(?:nöt(?:kött.*|färs.*)?|ox(?:e|en|kött|färs)?|högrev.*|angus.*|beef)$',
+  );
+  static final _pig = RegExp('gris|fläsk|svin|skink|bacon|pork|bland');
+
   static final _word = RegExp('[a-zåäöéü]+');
 
   /// What joins one food to another: the animal has to stand on the same
@@ -62,10 +71,15 @@ abstract final class UnsaidAnimal {
         [for (final m in _word.allMatches(side)) m[0]!],
     ];
     final unsaid = _saysWhich.any(hit.properties.contains)
-        ? sides.any(_cutUnsaid)
+        ? sides.any(_cutUnsaid) || hit.id == _burger && !_saysBeefOnly(sides)
         : sides.any(_cutUnsaid) || _meatUnsaid(sides, hit);
     if (!unsaid) return hit;
     return hit.copyWith(properties: {...hit.properties, property});
+  }
+
+  static bool _saysBeefOnly(List<List<String>> sides) {
+    final words = sides.expand((side) => side);
+    return words.any(_beef.hasMatch) && !words.any(_pig.hasMatch);
   }
 
   static bool _cutUnsaid(List<String> words) {

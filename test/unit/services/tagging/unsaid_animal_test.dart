@@ -64,6 +64,41 @@ void main() {
     expect(marked('entrecote', beef), isFalse);
   });
 
+  test('a burger is marked unless the row says beef and no pig', () {
+    final patty = food(
+      'hamburgare nöt',
+      id: 'beef-burger-patty',
+      properties: {'meat', 'beef'},
+    );
+    for (final row in [
+      'hamburgare',
+      'hamburgarkött',
+      'hamburgerbiffar',
+      'hamburgare av fläsk',
+      'hamburgare av vildsvin',
+      'hamburgare av nöt- och fläskfärs',
+      'hamburgare av nöt och blandfärs',
+      'hamburgare av nöt och gris',
+      'hamburgare av nöt med skinka',
+      'hamburgare av nöt med bacon',
+      'burger of beef and pork',
+      'hamburgare av högrev, nacke',
+      'angus hamburgare av färs',
+      'hamburgare med nötter',
+      'hamburgare med nötfritt bröd',
+    ]) {
+      expect(marked(row, patty), isTrue, reason: row);
+    }
+    for (final row in [
+      'hamburgare av nötkött',
+      'hamburgare (nöt)',
+      'hamburgare av nötfärs',
+      'hamburgare av högrev',
+    ]) {
+      expect(marked(row, patty), isFalse, reason: row);
+    }
+  });
+
   test('what is no meat is never marked', () {
     expect(marked('bog', food('potatis')), isFalse);
   });

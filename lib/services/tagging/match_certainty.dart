@@ -168,7 +168,7 @@ abstract final class MatchCertainty {
 
   /// Pig the registry has no name for, read as a food its name happens to hold:
   /// "pluma" as plum, "ibericogris" as "ris".
-  static final _pig = RegExp(r'^(?:pluma|.*gris)$');
+  static final _pig = RegExp(r'^(?:pluma|.*gris(?:en|ar|arna)?)$');
 
   static bool _isUnreadPig(String written, IngredientData hit) =>
       !hit.properties.contains('pork') && _words(written).any(_pig.hasMatch);
@@ -187,7 +187,15 @@ abstract final class MatchCertainty {
     r'varrull(?:e|ar|arna)?|pirog(?:er|erna)?)$',
   );
 
+  /// Chilli oil by another name, read as chilli and maybe oil: it holds peanuts,
+  /// sesame or soy with many makers.
+  static final _crispChili = RegExp(
+    r'(?:krispig|knaprig|crispy|crunchy)\w*\s+chil[il]|chil[il]i?\s*crisp',
+    caseSensitive: false,
+  );
+
   static bool _isAnyMixture(String written, IngredientData hit) {
+    if (hit.id != 'chili-oil' && _crispChili.hasMatch(written)) return true;
     final words = _words(written).map(_fold).toList();
     if (words.any(_anyFilling.hasMatch)) return true;
     // "Kyckling med såsen", but not "citron, till såsen".

@@ -106,7 +106,7 @@ void main() {
     };
 
     test(
-      'only ready-made seasoning mixes are open for flour, milk and soy',
+      'only seasoning mixes and herb salt are open for flour, milk and soy',
       () {
         expect(
           open({
@@ -120,6 +120,7 @@ void main() {
             'fajita-seasoning', 'fish-seasoning', 'bbq-rub', 'jerk-seasoning',
             'kebab-spice', 'chicken-seasoning', 'pizza-seasoning',
             'shawarma-spice', 'taco-seasoning', 'taco-spice', 'aromat-spice',
+            'herb-salt',
           },
         );
       },
@@ -129,6 +130,7 @@ void main() {
       expect(open({'dairy', 'soy'}, within: 'fat/'), {
         'margarine',
         'light-margarine',
+        'shortening',
       });
       expect(open({'peanut', 'sesame'}, within: 'fat/'), {
         'chili-oil',
@@ -137,7 +139,27 @@ void main() {
     });
 
     for (final (id, properties) in [
-      ('dressing', {'sesame'}),
+      ('dressing', {'sesame', 'sulfites'}),
+      ('harissa', {'sulfites'}),
+      ('gochujang', {'sesame', 'sulfites'}),
+      ('kimchi', {'crustacean', 'mollusc', 'sulfites'}),
+      ('tapenade', {'fish', 'sulfites'}),
+      ('ajvar', {'sulfites'}),
+      ('worcestershire', {'sulfites'}),
+      ('hoisin-sauce', {'sesame', 'sulfites'}),
+      ('fond', {'sulfites'}),
+      (
+        'herb-salt',
+        {
+          'contains-gluten', 'dairy', 'contains-lactose', 'soy', 'celery', //
+        },
+      ),
+      ('maggi-seasoning', {'dairy', 'contains-lactose', 'soy', 'celery'}),
+      ('garlic-sauce', {'mustard', 'soy'}),
+      ('falafel', {'celery'}),
+      ('falafel-frozen', {'celery'}),
+      ('gronsaksblandning', {'celery', 'soy'}),
+      ('mixed-vegetables-frozen', {'celery', 'soy'}),
       ('chili-oil', {'peanut', 'sesame', 'soy'}),
       ('ganache', {'tree-nut', 'contains-gluten', 'soy'}),
       ('ganachetryfflar', {'tree-nut', 'contains-gluten', 'soy'}),

@@ -241,6 +241,7 @@ void main() {
     for (final (line, name, hit) in [
       ('pluma', 'pluma', plum),
       ('ibericogris', 'ibericogris', rice),
+      ('ibericogrisen', 'ibericogrisen', rice),
       ('pluma av ibericogris', 'pluma av ibericogris', rice),
     ]) {
       expect(unexplained(line, name, hit), name);

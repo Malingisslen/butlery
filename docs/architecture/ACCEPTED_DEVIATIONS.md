@@ -9650,3 +9650,20 @@ approved sketch 3. Ledger rows R-83, R-84, R-85, N-02 and N-60.
 - **The strip setting is gone** (N-02). The app neither reads nor writes `showNutritionStrip`. The rules never named the
   field, so an older app can still write it. A value already stored is left as it is, and the Art. 15 export still gives it
   with the rest of the settings document.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.17", "Diets are not touched" and "Not covered" in the BUT-2688 entry of 2026-12-24: the bought foods that were still shown as free (BUT-2688, 2026-12-25)
+
+- **Version.** `kTagGeneratorVersion` is 2.4.18.
+- **Two questions to Malin (cards 2026-12-25), built as proposed.** Margarine and cooking fat ("matfett") prove no dish
+  vegan; bouillon, breadcrumbs and chilli sauce, whose milk is not checked either, still do. Harissa, gochujang, kimchi,
+  tapenade, ajvar, worcestershire, hoisin, "dressing" and the unnamed "fond" are not free of sulfiter; ketchup, mustard,
+  soy sauce, mayonnaise, pesto, sriracha, sambal and the named stocks still are.
+- **"Smör eller margarin" is still a choice** for a vegan as for a household that avoids mjölk, with "läs förpackningen".
+  "Matfett" now follows the same rule (`kPackageCheckIngredients`); before, it was picked without the warning.
+- **Default taken, by registry id.** Örtsalt, which "kryddsalt" is a name of: gluten, mjölk, laktos, soja. Maggi: mjölk,
+  laktos, soja, selleri. Matfett: mjölk, laktos, soja. Vitlökssås, which "kebabsås" is a name of: senap. Falafel of every
+  kind: selleri. Vegetable mixes: soja.
+- **"Hamburgare" with no animal** is not free of fläsk. "Hamburgare av nötkött" is. "Köttfärs" stays beef (BUT-2608).
+- **"Krispig chili (i olja)"** is unknown: it was read as chilli and oil. "Ibericogrisen" is pig like "ibericogris".
+- **Left as they were.** Garam masala and trädnötter, chocolate and trädnötter, vegetable mixes and lupin, harissa with
+  senap or selleri, dressing and fisk: not what the usual recipe holds.

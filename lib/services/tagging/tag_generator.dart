@@ -84,7 +84,9 @@ typedef ConfigBackedPhases = ({
 /// 2.4.17: ready-made seasoning mixes and margarine prove nothing free of
 /// gluten, milk or soy, and a few bought foods are open for what makers add
 /// (BUT-2688).
-const String kTagGeneratorVersion = '2.4.17';
+/// 2.4.18: more bought foods are open for what makers add, "hamburgare" with no
+/// animal is never free of pork, and margarine proves no dish vegan (BUT-2688).
+const String kTagGeneratorVersion = '2.4.18';
 
 /// Orchestrates the 5-phase tag generation process.
 ///
