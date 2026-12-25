@@ -52,17 +52,19 @@ RecipeIngredient _ing(double amount, String unit, String name) =>
 
 final _pasta = agedRow('pasta', quantity: 2000, unit: 'g');
 
-MenuShoppingMergePreview _merge({Set<String> ranOut = const {'pasta'}}) =>
-    MenuShoppingListGenerator.preview(
-      MenuShoppingListGenerator.sourceForMenu({
-        'Middag': [
-          _recipe('r1', [_ing(2, 'dl', 'mjölk'), _ing(500, 'g', 'pasta')]),
-        ],
-      }, _date),
-      MenuShoppingPantry.read([_pasta]),
-      const MenuShoppingMergeOptions(),
-      ranOut: ranOut,
-    );
+MenuShoppingMergePreview _merge({
+  Set<String> ranOut = const {'pasta'},
+  bool subtractPantry = true,
+}) => MenuShoppingListGenerator.preview(
+  MenuShoppingListGenerator.sourceForMenu({
+    'Middag': [
+      _recipe('r1', [_ing(2, 'dl', 'mjölk'), _ing(500, 'g', 'pasta')]),
+    ],
+  }, _date),
+  MenuShoppingPantry.read([_pasta]),
+  MenuShoppingMergeOptions(subtractPantry: subtractPantry),
+  ranOut: ranOut,
+);
 
 class _Pantry extends Mock implements PantryService {}
 
@@ -149,6 +151,14 @@ void main() {
     expect(receipt!.usedUp, same(taken));
     expect(writes.single.items.map((i) => i.name), contains('pasta'));
     verifyNever(() => pantry.takeBackCheckoff(any(), any()));
+  });
+
+  test('what ran out still leaves the pantry with the pantry switch off', () {
+    final merge = _merge(subtractPantry: false);
+
+    expect(merge.usedUp.map((item) => item.id), [_pasta.id]);
+    expect(merge.lines.map((line) => line.name), contains('pasta'));
+    expect(merge.atHomeCount, 0);
   });
 
   test('with nothing run out the pantry is not touched', () async {

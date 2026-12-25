@@ -265,7 +265,15 @@ class MenuShoppingMergePlanner {
       convertedCount: aggregation.convertedCount,
       atHomeCount: pass.atHomeCount,
       covered: pass.covered,
-      usedUp: pass.usedUp,
+      // "Slut" was said about the pantry, so it stands also with the switch
+      // turned off afterwards.
+      usedUp: subtract
+          ? pass.usedUp
+          : againstPantry(
+              aggregation.items,
+              pantry.items,
+              ranOut: ranOut,
+            ).usedUp,
       coveredBy: pass.coveredBy,
       pantryUnavailable: options.subtractPantry && pantry.unavailable,
     );
