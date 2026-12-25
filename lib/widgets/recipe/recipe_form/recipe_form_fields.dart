@@ -39,7 +39,7 @@ import 'package:butlery/widgets/recipe/recipe_form/suggestion_fields.dart';
 import 'package:butlery/widgets/recipe/recipe_image_permission_notice.dart';
 import 'package:butlery/widgets/recipe/recipe_image_picker.dart';
 import 'package:butlery/widgets/recipe/related_recipes_editor.dart';
-import 'package:butlery/widgets/recipe/recipe_form/portions_field.dart';
+import 'package:butlery/widgets/recipe/recipe_form/portions_and_time_fields.dart';
 
 String? _hostOf(String? url) {
   final host = url == null ? null : Uri.tryParse(url.trim())?.host;
@@ -61,6 +61,7 @@ class RecipeFormFields extends StatelessWidget {
     required this.titleKey,
     required this.titleFocusNode,
     required this.timeMinutesController,
+    required this.yieldController,
     required this.ratingController,
     required this.sourceUrlController,
     required this.ingredientsKey,
@@ -85,6 +86,7 @@ class RecipeFormFields extends StatelessWidget {
   final TextEditingController? titleController;
   final TextEditingController? descriptionController;
   final TextEditingController? timeMinutesController;
+  final TextEditingController? yieldController;
   final TextEditingController? ratingController;
   final TextEditingController? sourceUrlController;
 
@@ -112,6 +114,7 @@ class RecipeFormFields extends StatelessWidget {
         active: _marksGaps,
         heading: heading,
         titleController: titleController,
+        yieldController: yieldController,
         titleFocusNode: titleFocusNode,
         child: child,
       );
@@ -227,7 +230,14 @@ class RecipeFormFields extends StatelessWidget {
           if (invited != null) SuggestionPhotoField(suggestion: invited),
           if (!suggests) ..._imageSection(context),
           // The box for missing servings takes the whole width, below the row.
-          _gap(ImportGap.portions, _portionsAndTime(context)),
+          _gap(
+            ImportGap.portions,
+            PortionsAndTimeFields(
+              viewModel: viewModel,
+              timeMinutesController: timeMinutesController,
+              yieldController: yieldController,
+            ),
+          ),
           if (isEdit) ..._portionAmounts(),
           const SizedBox(height: AppDimensions.formBlockGap),
           ButleryDropdown<String>(
@@ -377,33 +387,6 @@ class RecipeFormFields extends StatelessWidget {
       ),
     ];
   }
-
-  Widget _portionsAndTime(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(
-        child: RecipeFormPortionsField(
-          portions: viewModel.portions,
-          onChanged: viewModel.setPortions,
-          showWarning: viewModel.fieldsNeedingImprovement.contains('portions'),
-        ),
-      ),
-      const SizedBox(width: AppDimensions.space12),
-      Expanded(
-        child: StyledInput(
-          controller: timeMinutesController,
-          label: context.l10n.recipeTimeMinutes,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.next,
-          onChanged: (value) => viewModel.setTimeMinutes(int.tryParse(value)),
-          showWarning: viewModel.fieldsNeedingImprovement.contains(
-            'totalTime',
-          ),
-          validator: FormValidators.cookingTime(),
-        ),
-      ),
-    ],
-  );
 
   Widget _ingredients(BuildContext context) {
     final sections = viewModel.state.ingredientSectionState;

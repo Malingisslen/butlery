@@ -118,9 +118,22 @@ class PortionScalerLogic {
     if (noScale && !convertToSwedish) {
       return [for (final e in entries) e.raw];
     }
-    final factor = noScale
-        ? 1.0
-        : newPortions.toDouble() / originalPortions.toDouble();
+    return scaleEntriesByFactor(
+      entries,
+      noScale ? 1.0 : newPortions.toDouble() / originalPortions.toDouble(),
+      convertToSwedish,
+    );
+  }
+
+  /// [scaleEntries] for a recipe without portions, which has a factor only.
+  static List<String> scaleEntriesByFactor(
+    List<RecipeIngredient> entries,
+    double factor,
+    bool convertToSwedish,
+  ) {
+    if (factor == 1.0 && !convertToSwedish) {
+      return [for (final e in entries) e.raw];
+    }
     return [for (final e in entries) _scaleEntry(e, factor, convertToSwedish)];
   }
 

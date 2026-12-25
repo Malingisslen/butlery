@@ -298,6 +298,11 @@ abstract final class RecipeDetailSharedWidgets {
             viewModel: viewModel,
             scaledIngredients: actions.scaledIngredients,
             currentPortions: actions.currentPortions,
+            batch: actions.batch,
+            onBatchChanged: (batch, ingredients) {
+              actions.onBatchChanged(batch, ingredients);
+              onChanged();
+            },
             onPortionChanged: (portions, ingredients) {
               actions.onPortionChanged(portions, ingredients);
               onChanged();

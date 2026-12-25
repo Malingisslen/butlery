@@ -10751,9 +10751,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recipePortionsUnknown => 'Servings missing';
-
-  @override
   String get importErrorBotCheck =>
       'The site blocked the app with a robot check. Paste the recipe text instead.';
 
@@ -26560,6 +26557,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importGapStepsAdded => 'Steps added';
 
   @override
+  String get importGapYieldAdded => 'Added under Makes';
+
+  @override
   String get importGapPortionsAdded => 'Servings added';
 
   @override
@@ -26764,4 +26764,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String a11yNutritionFact(String basis) {
     return 'Nutrition, $basis';
   }
+
+  @override
+  String get portionsDontKnow => 'Don\'t know';
+
+  @override
+  String get recipeYieldOptionalLabel => 'Makes (optional)';
+
+  @override
+  String get recipeYieldName => 'Makes';
+
+  @override
+  String get recipeYieldHint => 'For example 20 buns';
+
+  @override
+  String get a11yImportGapDontKnow =>
+      'Don\'t know how many portions, close the box';
+
+  @override
+  String get batchHalf => '½ batch';
+
+  @override
+  String batchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count batches',
+      one: '1 batch',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get batchAmountLabel => 'Amount';
+
+  @override
+  String get batchDecrease => 'Decrease the amount';
+
+  @override
+  String get batchIncrease => 'Increase the amount';
 }

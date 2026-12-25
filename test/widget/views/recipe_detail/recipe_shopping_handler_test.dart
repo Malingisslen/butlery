@@ -13,12 +13,14 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/recipe/batch_size.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
+import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_shopping_handler.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -34,6 +36,7 @@ typedef _Entry =
     Future<void> Function(
       BuildContext context, {
       required int currentPortions,
+      double? batchFactor,
       List<PantryItem>? pantry,
     });
 
@@ -90,6 +93,8 @@ void main() {
     WidgetTester tester, {
     _Entry entry = RecipeShoppingHandler.generateShoppingListFromRecipe,
     List<PantryItem>? pantry,
+    int portions = 4,
+    double? batchFactor,
   }) async {
     await tester.pumpWidget(
       createLocalizedTestApp(
@@ -104,8 +109,12 @@ void main() {
           value: viewModel,
           child: Builder(
             builder: (context) => TextButton(
-              onPressed: () =>
-                  entry(context, currentPortions: 4, pantry: pantry),
+              onPressed: () => entry(
+                context,
+                currentPortions: portions,
+                batchFactor: batchFactor,
+                pantry: pantry,
+              ),
               child: const Text('press'),
             ),
           ),
@@ -130,6 +139,26 @@ void main() {
             ),
           ).captured.single
           as List<UnifiedShoppingItem>;
+
+  PantryItem milk(double dl) => PantryItem(
+    id: 'p1',
+    ingredientName: 'mjölk',
+    quantity: dl,
+    unit: 'dl',
+    location: PantryLocation.pantry,
+    // Bought yesterday, so fresh food still counts (BUT-2491).
+    addedAt: clock.now().subtract(const Duration(days: 1)),
+  );
+
+  void useRecipeWithoutPortions() => viewModel.setRecipeDetailState(
+    recipe: RecipeFactory.build(
+      portions: null,
+      ingredients: ['2 dl mjölk', '4 ägg'],
+    ),
+  );
+
+  double amountOf(List<UnifiedShoppingItem> items, String name) =>
+      items.singleWhere((item) => item.name.toLowerCase() == name).amount;
 
   for (final entry in <String, _Entry>{
     'generateShoppingListFromRecipe':
@@ -156,6 +185,91 @@ void main() {
       expect(pushedRoute, Routes.shoppingList);
     });
   }
+
+  for (final entry in <String, _Entry>{
+    'generateShoppingListFromRecipe':
+        RecipeShoppingHandler.generateShoppingListFromRecipe,
+    'showAddToCartConfirmation':
+        RecipeShoppingHandler.showAddToCartConfirmation,
+  }.entries) {
+    testWidgets('R-87 ${entry.key}: a batch doubles what is shown and added '
+        'when the pantry is not known', (tester) async {
+      useRecipeWithoutPortions();
+
+      await press(tester, entry: entry.value, portions: 1, batchFactor: 2);
+      expect(find.textContaining('4 dl'), findsOneWidget);
+      await confirm(tester);
+
+      final added = addedItems('week-1');
+      expect(amountOf(added, 'mjölk'), 4);
+      expect(amountOf(added, 'ägg'), 8);
+    });
+
+    testWidgets('R-87 ${entry.key}: a batch doubles the need before the known '
+        'pantry is taken off', (tester) async {
+      useRecipeWithoutPortions();
+
+      await press(
+        tester,
+        entry: entry.value,
+        portions: 1,
+        batchFactor: 2,
+        pantry: [milk(1)],
+      );
+      expect(find.textContaining('3 dl'), findsOneWidget);
+      await confirm(tester);
+
+      final added = addedItems('week-1');
+      expect(amountOf(added, 'mjölk'), 3);
+      expect(amountOf(added, 'ägg'), 8);
+    });
+  }
+
+  testWidgets('R-87: the batch chosen on RecipeDetailActions is what the '
+      'button counts and adds', (tester) async {
+    final recipe = RecipeFactory.build(
+      portions: null,
+      ingredients: ['2 dl mjölk'],
+    );
+    viewModel.setRecipeDetailState(recipe: recipe);
+    // Enough for the recipe as written, short once it is doubled.
+    final pantry = [milk(2)];
+    final actions = RecipeDetailActions()..initializeScaling(recipe);
+    expect(actions.pantryCoversAll(recipe, pantry), isTrue);
+
+    actions.onBatchChanged(BatchSize.two, const ['4 dl mjölk']);
+
+    expect(actions.countToBuy(recipe, pantry), 1);
+    expect(actions.pantryCoversAll(recipe, pantry), isFalse);
+    await press(
+      tester,
+      pantry: pantry,
+      entry: (context, {required currentPortions, batchFactor, pantry}) =>
+          actions.showAddToCartConfirmation(context, pantry: pantry),
+    );
+    await confirm(tester);
+    expect(amountOf(addedItems('week-1'), 'mjölk'), 2);
+  });
+
+  testWidgets('R-87: the shopping list from the menu follows the batch chosen '
+      'on RecipeDetailActions', (tester) async {
+    final recipe = RecipeFactory.build(
+      portions: null,
+      ingredients: ['2 dl mjölk'],
+    );
+    viewModel.setRecipeDetailState(recipe: recipe);
+    final actions = RecipeDetailActions()
+      ..initializeScaling(recipe)
+      ..onBatchChanged(BatchSize.two, const ['4 dl mjölk']);
+
+    await press(
+      tester,
+      entry: (context, {required currentPortions, batchFactor, pantry}) =>
+          actions.generateShoppingListFromRecipe(context),
+    );
+    await confirm(tester);
+    expect(amountOf(addedItems('week-1'), 'mjölk'), 4);
+  });
 
   testWidgets('a new list is created first and the add targets its id', (
     tester,

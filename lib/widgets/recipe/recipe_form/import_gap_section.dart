@@ -11,6 +11,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/recipe/dashed_outline.dart';
@@ -29,6 +30,7 @@ class ImportGapSection extends StatefulWidget {
     required this.child,
     this.heading,
     this.titleController,
+    this.yieldController,
     this.titleFocusNode,
     super.key,
   });
@@ -43,6 +45,7 @@ class ImportGapSection extends StatefulWidget {
   /// Set for a list, which the box stands in for.
   final String? heading;
   final TextEditingController? titleController;
+  final TextEditingController? yieldController;
   final FocusNode? titleFocusNode;
 
   @override
@@ -62,7 +65,8 @@ class _ImportGapSectionState extends State<ImportGapSection> {
       ImportGap.title => vm.title.trim().isNotEmpty,
       ImportGap.ingredients => vm.ingredients.any((i) => i.trim().isNotEmpty),
       ImportGap.steps => vm.instructions.any((i) => i.trim().isNotEmpty),
-      ImportGap.portions => (vm.portions ?? 0) > 0,
+      ImportGap.portions =>
+        (vm.portions ?? 0) > 0 || vm.yieldText.trim().isNotEmpty,
     };
   }
 
@@ -103,6 +107,7 @@ class _ImportGapSectionState extends State<ImportGapSection> {
       gap: widget.gap,
       viewModel: widget.viewModel,
       titleController: widget.titleController,
+      yieldController: widget.yieldController,
       writeHere: _writeHere,
     );
 
@@ -117,6 +122,9 @@ class _ImportGapSectionState extends State<ImportGapSection> {
         onPhoto: () => flow.photo(context),
         onPaste: () => flow.paste(context),
         onWrite: () => flow.write(context),
+        onDontKnow: widget.gap == ImportGap.portions
+            ? () => widget.viewModel.dismissImportGap(widget.gap)
+            : null,
       ),
     );
 
@@ -171,6 +179,7 @@ class _GapCard extends StatelessWidget {
     required this.onPhoto,
     required this.onPaste,
     required this.onWrite,
+    this.onDontKnow,
   });
 
   final ImportGap gap;
@@ -178,6 +187,9 @@ class _GapCard extends StatelessWidget {
   final VoidCallback onPhoto;
   final VoidCallback onPaste;
   final VoidCallback onWrite;
+
+  /// Closes the box with nothing filled in.
+  final VoidCallback? onDontKnow;
 
   @override
   Widget build(BuildContext context) {
@@ -292,6 +304,16 @@ class _GapCard extends StatelessWidget {
                   );
                 },
               ),
+              if (onDontKnow != null) ...[
+                const SizedBox(height: AppDimensions.space8),
+                ButleryTextButton(
+                  key: ValueKey('importGap.${gap.name}.dontKnow'),
+                  label: l10n.portionsDontKnow,
+                  semanticLabel: l10n.a11yImportGapDontKnow,
+                  onPressed: onDontKnow,
+                  expanded: true,
+                ),
+              ],
             ],
           ),
         ),

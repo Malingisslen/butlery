@@ -16,6 +16,7 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/cook_snap.dart';
+import 'package:butlery/models/recipe/batch_size.dart';
 import 'package:butlery/models/recipe_comment.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -27,6 +28,7 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
+import 'package:butlery/widgets/common/input/batch_stepper.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -181,6 +183,35 @@ void main() {
     await tester.pump();
     expect(pushedRoute, Routes.cookingMode);
     expect((pushedArgs! as Map)['recipe'], isA<Recipe>());
+  });
+
+  testWidgets('R-87: cooking mode opens at the batches chosen on the page', (
+    tester,
+  ) async {
+    CookingStepMemory.remember('r-resume', 2);
+    await pump(
+      tester,
+      own().copyWith(
+        portions: null,
+        yieldText: '20 bullar',
+        ingredients: ['2 dl mjölk'],
+      ),
+      size: const Size(420, 2400),
+    );
+
+    await tester.ensureVisible(find.byKey(BatchStepper.moreKey));
+    await tester.tap(find.byKey(BatchStepper.moreKey));
+    await tester.pump();
+    expect(find.text('40 bullar'), findsOneWidget);
+    expect(
+      find.textContaining('4 dl', findRichText: true),
+      findsWidgets,
+    );
+
+    await tester.ensureVisible(find.byKey(resumeKey));
+    await tester.tap(find.byKey(resumeKey));
+    await tester.pump();
+    expect((pushedArgs! as Map)['batch'], BatchSize.two);
   });
 
   testWidgets('LA-08: a step saved on the device before the app closed is '

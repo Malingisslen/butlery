@@ -4,10 +4,11 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/recipe/batch_size.dart';
 import 'package:butlery/models/recipe/ingredient_display_row.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/viewmodels/cooking/cooking_analytics.dart';
 import 'package:butlery/services/unified/operations/cooking/cooking_session_module.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/widgets/common/input/portion_scaler_logic.dart';
@@ -21,6 +22,7 @@ class CookingModeViewModel extends ChangeNotifier {
   Recipe get recipe => _recipe;
 
   late int _currentPortions;
+  BatchSize _batch = BatchSize.one;
   late List<String> _scaledIngredients;
   // Cached section-grouped rows, rebuilt only when the scaled lines change
   // (ctor + updatePortions) so build() stays allocation-free per frame.
@@ -63,6 +65,7 @@ class CookingModeViewModel extends ChangeNotifier {
   CookingModeViewModel({
     required Recipe recipe,
     this.presentServings,
+    BatchSize batch = BatchSize.one,
     int initialStepIndex = 0,
   }) : _recipe = recipe {
     if (initialStepIndex > 0 && initialStepIndex < totalSteps) {
@@ -93,6 +96,13 @@ class CookingModeViewModel extends ChangeNotifier {
         base,
         _currentPortions,
         present != null ? 'present_count' : 'household_default',
+      );
+    } else if (!canScale && batch != BatchSize.one) {
+      _batch = batch;
+      _scaledIngredients = PortionScalerLogic.scaleEntriesByFactor(
+        recipe.structuredIngredients,
+        batch.factor,
+        false,
       );
     } else {
       _scaledIngredients = List.from(recipe.ingredients);
@@ -125,7 +135,11 @@ class CookingModeViewModel extends ChangeNotifier {
             _currentPortions,
             false,
           )
-        : List.from(updated.ingredients);
+        : PortionScalerLogic.scaleEntriesByFactor(
+            updated.structuredIngredients,
+            canScalePortions ? 1.0 : _batch.factor,
+            false,
+          );
     _rebuildIngredientRows();
     notifyListeners();
   }
@@ -161,7 +175,7 @@ class CookingModeViewModel extends ChangeNotifier {
       target,
       false,
     );
-    _logScalingApplied(source: source, fromPortions: base, toPortions: target);
+    logCookingScaling(recipe.id, source, base, target);
     return scaled;
   }
 
@@ -227,6 +241,22 @@ class CookingModeViewModel extends ChangeNotifier {
 
   /// Whether the recipe names a portion count to scale from (R-43).
   bool get canScalePortions => (recipe.portions ?? 0) > 0;
+
+  /// The chosen amount of a recipe without portions.
+  BatchSize get batch => _batch;
+
+  void updateBatch(BatchSize batch) {
+    if (canScalePortions || batch == _batch) return;
+    _batch = batch;
+    _scaledIngredients = PortionScalerLogic.scaleEntriesByFactor(
+      recipe.structuredIngredients,
+      batch.factor,
+      false,
+    );
+    _rebuildIngredientRows();
+    notifyListeners();
+  }
+
   double get scaleFactor =>
       originalPortions > 0 ? _currentPortions / originalPortions : 1.0;
   List<String> get scaledIngredients => _scaledIngredients;
@@ -292,7 +322,7 @@ class CookingModeViewModel extends ChangeNotifier {
     _recordVisit();
     notifyListeners();
     _broadcastStep();
-    _logStepAdvanced(from, _currentStepIndex);
+    logCookingStep(recipe.id, _sessionId, from, _currentStepIndex);
   }
 
   void previousStep() {
@@ -303,7 +333,7 @@ class CookingModeViewModel extends ChangeNotifier {
     _recordVisit();
     notifyListeners();
     _broadcastStep();
-    _logStepAdvanced(from, _currentStepIndex);
+    logCookingStep(recipe.id, _sessionId, from, _currentStepIndex);
   }
 
   void goToStep(int index) {
@@ -315,43 +345,7 @@ class CookingModeViewModel extends ChangeNotifier {
     _recordVisit();
     notifyListeners();
     _broadcastStep();
-    _logStepAdvanced(from, _currentStepIndex);
-  }
-
-  /// BUT-1322 (binding monetization condition): scaling telemetry. Best-effort
-  /// fire-and-forget — a missing/failing analytics service never breaks the
-  /// cook.
-  void _logScalingApplied({
-    required String source,
-    required int fromPortions,
-    required int toPortions,
-  }) {
-    try {
-      ServiceLocator.tryGet<AnalyticsService>()
-          ?.logPortionScalingApplied(
-            recipeId: recipe.id,
-            source: source,
-            fromPortions: fromPortions,
-            toPortions: toPortions,
-          )
-          .catchError((Object _) {});
-    } catch (_) {}
-  }
-
-  void _logStepAdvanced(int from, int to) {
-    final sid = _sessionId;
-    if (sid == null) return;
-    try {
-      final analytics = ServiceLocator.tryGet<AnalyticsService>();
-      analytics?.recipe
-          .logCookingStepAdvanced(
-            recipeId: recipe.id,
-            sessionId: sid,
-            fromStep: from,
-            toStep: to,
-          )
-          .catchError((Object _) {});
-    } catch (_) {}
+    logCookingStep(recipe.id, _sessionId, from, _currentStepIndex);
   }
 
   /// Tell the presence module about the current step. The module debounces
@@ -390,10 +384,11 @@ class CookingModeViewModel extends ChangeNotifier {
 
     if (!_manualOverrideLogged) {
       _manualOverrideLogged = true;
-      _logScalingApplied(
-        source: 'manual_override',
-        fromPortions: _currentPortions,
-        toPortions: newPortions,
+      logCookingScaling(
+        recipe.id,
+        'manual_override',
+        _currentPortions,
+        newPortions,
       );
     }
 
@@ -423,15 +418,7 @@ class CookingModeViewModel extends ChangeNotifier {
     if (_sessionId == null) {
       _sessionId = const Uuid().v4();
       _sessionStartedAt = clock.now();
-      try {
-        final analytics = ServiceLocator.tryGet<AnalyticsService>();
-        analytics?.recipe
-            .logCookingSessionStarted(
-              recipeId: recipe.id,
-              sessionId: _sessionId!,
-            )
-            .catchError((Object _) {});
-      } catch (_) {}
+      logCookingStarted(recipe.id, _sessionId!);
     }
 
     try {
@@ -454,32 +441,14 @@ class CookingModeViewModel extends ChangeNotifier {
     final sid = _sessionId;
     final startedAt = _sessionStartedAt;
     if (sid != null && startedAt != null) {
-      final durationSec = clock.now().difference(startedAt).inSeconds;
-      final reachedLast = _currentStepIndex == totalSteps - 1;
-      try {
-        final analytics = ServiceLocator.tryGet<AnalyticsService>();
-        if (analytics != null) {
-          if (reachedLast) {
-            analytics.recipe
-                .logCookingSessionCompleted(
-                  recipeId: recipe.id,
-                  sessionId: sid,
-                  durationSec: durationSec,
-                  stepsViewed: _stepsViewed.length,
-                )
-                .catchError((Object _) {});
-          } else {
-            analytics.recipe
-                .logCookingSessionAbandoned(
-                  recipeId: recipe.id,
-                  sessionId: sid,
-                  durationSec: durationSec,
-                  lastStep: _currentStepIndex,
-                )
-                .catchError((Object _) {});
-          }
-        }
-      } catch (_) {}
+      logCookingEnded(
+        recipeId: recipe.id,
+        sessionId: sid,
+        durationSec: clock.now().difference(startedAt).inSeconds,
+        completed: _currentStepIndex == totalSteps - 1,
+        stepsViewed: _stepsViewed.length,
+        lastStep: _currentStepIndex,
+      );
       _sessionId = null;
       _sessionStartedAt = null;
     }

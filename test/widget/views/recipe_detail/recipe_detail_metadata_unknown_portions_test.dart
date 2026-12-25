@@ -93,7 +93,7 @@ void main() {
   }
 
   testWidgets(
-    'a recipe without portions shows "Portioner saknas", not 1 port, and no '
+    'a recipe without portions offers batches, not 1 port, and no portion '
     'scaler',
     (tester) async {
       final unknown = RecipeFactory.build(
@@ -106,7 +106,8 @@ void main() {
 
       await pumpCard(tester, unknown, 1);
 
-      expect(find.text('Portioner saknas'), findsOneWidget);
+      expect(find.text('Anpassa mängd'), findsOneWidget);
+      expect(find.text('1 sats'), findsOneWidget);
       expect(find.byType(PortionScaler), findsNothing);
       expect(find.textContaining('1 port'), findsNothing);
     },

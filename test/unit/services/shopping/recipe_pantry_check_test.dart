@@ -72,6 +72,26 @@ Set<String> _names(List<UnifiedShoppingItem> items) =>
     items.map((i) => i.name.toLowerCase()).toSet();
 
 void main() {
+  group('a batch of a recipe without portions (R-87)', () {
+    test('scales what is bought', () {
+      final result = RecipePantryCheck.check(
+        _recipe(['2 dl mjölk'], portions: null),
+        portions: 1,
+        batchFactor: 2,
+      );
+      expect(_named(result.toBuy, 'mjölk').quantity, 4);
+    });
+
+    test('is ignored for a recipe with portions', () {
+      final result = RecipePantryCheck.check(
+        _recipe(['2 dl mjölk']),
+        portions: 4,
+        batchFactor: 2,
+      );
+      expect(_named(result.toBuy, 'mjölk').quantity, 2);
+    });
+  });
+
   final pancakes = _recipe([
     '4 st ägg',
     '5 dl mjölk',

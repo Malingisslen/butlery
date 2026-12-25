@@ -28,6 +28,7 @@ import 'package:butlery/viewmodels/collaborative_status_viewmodel.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
 import 'package:butlery/views/skriv_sjalv_recept_view.dart';
+import 'package:butlery/widgets/recipe/recipe_form/portions_and_time_fields.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/mock_factory.dart';
@@ -520,6 +521,114 @@ void main() {
         expect(vm(tester).portions, 6);
         expect(box(ImportGap.portions), findsNothing);
         expect(rows(vm(tester).ingredients), ['600 g potatis']);
+      });
+    });
+
+    group('unknown servings', () {
+      const dontKnow = ValueKey('importGap.portions.dontKnow');
+
+      testWidgets('"Vet inte" closes the box for good and leaves "Ger"', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await pump(
+          tester,
+          _recipe(portions: null),
+          size: const Size(900, 600),
+        );
+        expect(
+          find.bySemanticsLabel(
+            'Vet inte hur många portioner, stäng rutan',
+          ),
+          findsOneWidget,
+        );
+        handle.dispose();
+
+        await tester.ensureVisible(find.byKey(dontKnow));
+        await tester.pumpAndSettle();
+        await tap(tester, find.byKey(dontKnow));
+        expect(box(ImportGap.portions), findsNothing);
+        expect(vm(tester).portions, isNull);
+        expect(find.text('Ger (valfritt)'), findsOneWidget);
+
+        // Scrolled away and back, so the section is built anew.
+        final scroll = tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position;
+        scroll.jumpTo(scroll.maxScrollExtent);
+        await tester.pumpAndSettle();
+        scroll.jumpTo(0);
+        await tester.pumpAndSettle();
+        expect(box(ImportGap.portions), findsNothing);
+      });
+
+      for (final (way_, act) in [
+        ('photo', 'read as a recipe'),
+        ('paste', 'typed as text'),
+      ]) {
+        testWidgets('"20 bullar" $act fills "Ger"', (tester) async {
+          photoAnswer = PhotoGapRead(
+            recipe: _recipe(
+              portions: null,
+            ).copyWith(portions: null, yieldText: '20 bullar'),
+            text: '',
+          );
+          await pump(tester, _recipe(portions: null));
+          await tap(tester, way(ImportGap.portions, way_));
+          if (way_ == 'photo') {
+            await tap(tester, find.text('answer'));
+          } else {
+            await tester.enterText(
+              find.descendant(
+                of: find.byKey(const ValueKey('importGapText')),
+                matching: find.byType(EditableText),
+              ),
+              '20 bullar',
+            );
+            await tap(tester, find.byKey(const ValueKey('importGapAdd')));
+          }
+
+          expect(vm(tester).yieldText, '20 bullar');
+          expect(vm(tester).portions, isNull);
+          expect(find.text('20 bullar'), findsOneWidget);
+          expect(find.text('Tillagt under Ger'), findsOneWidget);
+          expect(box(ImportGap.portions), findsNothing);
+        });
+      }
+
+      testWidgets('writing what the recipe makes closes the box', (
+        tester,
+      ) async {
+        await pump(tester, _recipe(portions: null));
+        await tester.enterText(
+          find.descendant(
+            of: find.byKey(PortionsAndTimeFields.yieldKey),
+            matching: find.byType(EditableText),
+          ),
+          '20 bullar',
+        );
+        await tester.pumpAndSettle();
+        expect(box(ImportGap.portions), findsNothing);
+      });
+
+      testWidgets('the button fits 320 px at double text size', (tester) async {
+        await pump(
+          tester,
+          _recipe(portions: null),
+          textScale: 2,
+          size: const Size(320, 6000),
+        );
+        expect(find.byKey(dontKnow), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('no other box has the button', (tester) async {
+        await pump(tester, _recipe(instructions: const []));
+        expect(box(ImportGap.steps), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('importGap.steps.dontKnow')),
+          findsNothing,
+        );
       });
     });
 

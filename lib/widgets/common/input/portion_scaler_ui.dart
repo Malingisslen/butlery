@@ -78,6 +78,25 @@ class PortionScalerUI {
     );
   }
 
+  /// The unit status and toggle on their own, for a control without a
+  /// portion count.
+  static Widget buildConversion({
+    required BuildContext context,
+    required bool convertToSwedish,
+    required bool hasAmericanUnits,
+    required VoidCallback onToggle,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (convertToSwedish || hasAmericanUnits)
+        const SizedBox(height: AppDimensions.space8),
+      if (convertToSwedish) _buildStatusInfo(context, 1, 1, true),
+      if (hasAmericanUnits)
+        _buildUnitConversionToggle(context, convertToSwedish, onToggle),
+    ],
+  );
+
   /// Builds the header with portion controls
   static Widget _buildHeader(
     BuildContext context,

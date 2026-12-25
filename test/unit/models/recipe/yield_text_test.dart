@@ -37,6 +37,13 @@ void main() {
       expect(_buns(portions: 0).yieldText, '20 bullar');
     });
 
+    test('a "Ger" typed in the field is not kept twice', () {
+      expect(_buns(yieldText: 'Ger 20 bullar').yieldText, '20 bullar');
+      expect(_buns(yieldText: 'ger: 5 dl').yieldText, '5 dl');
+      expect(_buns(yieldText: 'Ger ').yieldText, isNull);
+      expect(_buns(yieldText: 'gerbeller').yieldText, 'gerbeller');
+    });
+
     test('setting portions drops the yield for good', () {
       final counted = _buns().copyWith(portions: 6);
       expect(counted.yieldText, isNull);

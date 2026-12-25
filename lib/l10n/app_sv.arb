@@ -6806,7 +6806,6 @@
       }
     }
   },
-  "recipePortionsUnknown": "Portioner saknas",
   "importErrorBotCheck": "Sidan stoppade appen med en robotkontroll. Klistra in texten från receptet i stället.",
   "importErrorNoRecipeFound": "Vi hittade inget recept på sidan",
   "importErrorCouldNotReadImage": "Kunde inte läsa texten i bilden",
@@ -22155,6 +22154,10 @@
   "@importGapStepsAdded": {
     "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
   },
+  "importGapYieldAdded": "Tillagt under Ger",
+  "@importGapYieldAdded": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
   "importGapPortionsAdded": "Portionerna är tillagda",
   "@importGapPortionsAdded": {
     "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
@@ -22488,5 +22491,25 @@
         "type": "String"
       }
     }
-  }
+  },
+  "portionsDontKnow": "Vet inte",
+  "@portionsDontKnow": {"description": "Recipe form and import review: the number of portions is not known"},
+  "recipeYieldOptionalLabel": "Ger (valfritt)",
+  "@recipeYieldOptionalLabel": {"description": "Recipe form field under the portions: what the recipe makes"},
+  "recipeYieldName": "Ger",
+  "@recipeYieldName": {"description": "Field name of \"what the recipe makes\" in validation messages"},
+  "recipeYieldHint": "Till exempel 20 bullar",
+  "@recipeYieldHint": {"description": "Hint in the \"what the recipe makes\" field"},
+  "a11yImportGapDontKnow": "Vet inte hur många portioner, stäng rutan",
+  "@a11yImportGapDontKnow": {"description": "Screen reader label of the button that closes the missing-portions box in an import review"},
+  "batchHalf": "½ sats",
+  "@batchHalf": {"description": "Amount stepper of a recipe without portions: half the recipe"},
+  "batchCount": "{count, plural, =1{1 sats} other{{count} satser}}",
+  "@batchCount": {"description": "Amount stepper of a recipe without portions: the recipe so many times", "placeholders": {"count": {"type": "int"}}},
+  "batchAmountLabel": "Mängd",
+  "@batchAmountLabel": {"description": "Label of the amount stepper of a recipe without portions"},
+  "batchDecrease": "Minska mängden",
+  "@batchDecrease": {"description": "Screen reader label of the minus button of the amount stepper"},
+  "batchIncrease": "Öka mängden",
+  "@batchIncrease": {"description": "Screen reader label of the plus button of the amount stepper"}
 }

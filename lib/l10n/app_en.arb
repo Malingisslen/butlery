@@ -6754,7 +6754,6 @@
       }
     }
   },
-  "recipePortionsUnknown": "Servings missing",
   "importErrorBotCheck": "The site blocked the app with a robot check. Paste the recipe text instead.",
   "importErrorNoRecipeFound": "We found no recipe on the page",
   "importErrorCouldNotReadImage": "Could not read the text in the image",
@@ -22143,6 +22142,10 @@
   "@importGapStepsAdded": {
     "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
   },
+  "importGapYieldAdded": "Added under Makes",
+  "@importGapYieldAdded": {
+    "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
+  },
   "importGapPortionsAdded": "Servings added",
   "@importGapPortionsAdded": {
     "description": "BUT-2484 del 4: the gap box of the import review, its sheet, its photo screen or its snackbar."
@@ -22476,5 +22479,25 @@
         "type": "String"
       }
     }
-  }
+  },
+  "portionsDontKnow": "Don't know",
+  "@portionsDontKnow": {"description": "Recipe form and import review: the number of portions is not known"},
+  "recipeYieldOptionalLabel": "Makes (optional)",
+  "@recipeYieldOptionalLabel": {"description": "Recipe form field under the portions: what the recipe makes"},
+  "recipeYieldName": "Makes",
+  "@recipeYieldName": {"description": "Field name of \"what the recipe makes\" in validation messages"},
+  "recipeYieldHint": "For example 20 buns",
+  "@recipeYieldHint": {"description": "Hint in the \"what the recipe makes\" field"},
+  "a11yImportGapDontKnow": "Don't know how many portions, close the box",
+  "@a11yImportGapDontKnow": {"description": "Screen reader label of the button that closes the missing-portions box in an import review"},
+  "batchHalf": "½ batch",
+  "@batchHalf": {"description": "Amount stepper of a recipe without portions: half the recipe"},
+  "batchCount": "{count, plural, =1{1 batch} other{{count} batches}}",
+  "@batchCount": {"description": "Amount stepper of a recipe without portions: the recipe so many times", "placeholders": {"count": {"type": "int"}}},
+  "batchAmountLabel": "Amount",
+  "@batchAmountLabel": {"description": "Label of the amount stepper of a recipe without portions"},
+  "batchDecrease": "Decrease the amount",
+  "@batchDecrease": {"description": "Screen reader label of the minus button of the amount stepper"},
+  "batchIncrease": "Increase the amount",
+  "@batchIncrease": {"description": "Screen reader label of the plus button of the amount stepper"}
 }
