@@ -27,6 +27,27 @@ void main() {
       );
     });
 
+    test('and the group headings among its ingredients are not counted', () {
+      expect(
+        recipeOnPage('''
+<html><head><script type="application/ld+json">{"@type":"Recipe","name":"Lax",
+"recipeIngredient":["Laxfyllning","400 g lax","dill","Topping","1 citron"]}</script></head><body>
+<h3>Laxfyllning</h3><ul><li>400 g lax</li><li>dill</li></ul>
+<h3>Topping</h3><ul><li>1 citron</li></ul></body></html>'''),
+        (title: 'Lax', ingredients: 3),
+      );
+      expect(
+        recipeOnPage(
+          _page(
+            '{"@type":"Recipe","name":"Lax",'
+            '"recipeIngredient":["Ingredienser:","Till servering:","potatis"]}',
+          ),
+        ),
+        (title: 'Lax', ingredients: 1),
+        reason: 'headings known by their colon, on a page that draws none',
+      );
+    });
+
     test(
       'not when the data has no ingredients, is an article or is missing',
       () {
