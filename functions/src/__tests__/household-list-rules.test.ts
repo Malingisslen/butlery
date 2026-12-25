@@ -762,6 +762,63 @@ test("pantry: guest, under-age, non-member and former member are denied", async 
   await assertFails(pantryAs(FORMER, STORED_PANTRY).delete());
 });
 
+// BUT-2491: a check-off, "Har hemma", "Slut" and their Ångra, as
+// `PantryPurchase` and `FirebasePantryRepository` build them.
+for (const [who, uid] of [["an adult", ADULT], ["a teen", TEEN]] as const) {
+  test(`pantry: ${who} member confirms, raises, refills and undoes a row`, async () => {
+    await seed();
+    const stamp = () => ({ updatedBy: uid, updatedAt: serverTime() });
+    const del = firebase.firestore.FieldValue.delete();
+    const row = pantryAs(uid, STORED_PANTRY);
+    const boughtAt = firebase.firestore.Timestamp.now();
+    // Confirmed with a passed date taken off, and raised to the need.
+    await assertSucceeds(row.update({
+      addedAt: boughtAt,
+      quantity: firebase.firestore.FieldValue.increment(2),
+      expiryDate: del,
+      ...stamp(),
+    }));
+    // A purchase takes the place of what was there; one without an amount
+    // removes it.
+    await assertSucceeds(row.update({ addedAt: boughtAt, quantity: 3, expiryDate: del, ...stamp() }));
+    await assertSucceeds(row.update({ addedAt: boughtAt, quantity: del, ...stamp() }));
+    // Ångra, on a row whose age was unknown and on one with dates.
+    await assertSucceeds(row.update({ addedAt: del, quantity: 1, ...stamp() }));
+    await assertSucceeds(row.update({ addedAt: boughtAt, expiryDate: boughtAt, unit: "st", ...stamp() }));
+    // "Slut", and its Ångra under the same id with the earlier version.
+    await assertSucceeds(row.delete());
+    await assertSucceeds(row.set(pantryBody(uid, {
+      previous: { fields: { quantity: 1 }, at: serverTime() },
+    })));
+    // Without the writer's stamp the same confirmation is refused.
+    await assertFails(row.update({ addedAt: boughtAt, updatedBy: OWNER, updatedAt: serverTime() }));
+  });
+}
+
+test("pantry: \"Har hemma\" from a guest or someone outside is denied", async () => {
+  await seed();
+  const confirm = (uid: string) => ({
+    addedAt: firebase.firestore.Timestamp.now(), updatedBy: uid, updatedAt: serverTime(),
+  });
+  await assertFails(pantryAs(GUEST, STORED_PANTRY, GUEST_CLAIMS).update(confirm(GUEST)));
+  await assertFails(pantryAs(OUTSIDER, STORED_PANTRY).update(confirm(OUTSIDER)));
+});
+
+test("own pantry: the same writes on the person's own row", async () => {
+  await seed();
+  const row = dbAs(TEEN).doc(`users/${TEEN}/pantry/own`);
+  const stamp = () => ({ updatedBy: TEEN, updatedAt: serverTime() });
+  const del = firebase.firestore.FieldValue.delete();
+  const now = firebase.firestore.Timestamp.now();
+  await assertSucceeds(row.set(pantryBody(TEEN)));
+  await assertSucceeds(row.update({
+    addedAt: now, quantity: firebase.firestore.FieldValue.increment(2), expiryDate: del, ...stamp(),
+  }));
+  await assertSucceeds(row.update({ addedAt: del, quantity: del, ...stamp() }));
+  await assertSucceeds(row.delete());
+  await assertFails(dbAs(ADULT).doc(`users/${TEEN}/pantry/own`).set(pantryBody(ADULT)));
+});
+
 test("pantry: a teen member deletes a row", async () => {
   await seed();
   await assertSucceeds(pantryAs(TEEN, STORED_PANTRY).delete());

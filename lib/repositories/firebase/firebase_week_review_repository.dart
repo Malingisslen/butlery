@@ -270,6 +270,10 @@ class FirebaseWeekReviewRepository
       batch.set(pantry.doc(take.itemId), {
         for (final e in take.row.entries)
           if (e.value != null && _restorable.contains(e.key)) e.key: e.value!,
+        if (take.emptiesRow)
+          for (final date in _restorableDates)
+            if (take.row['${date}Ms'] case final int ms)
+              date: Timestamp.fromMillisecondsSinceEpoch(ms),
         'quantity': FieldValue.increment(take.amount),
         'updatedAt': FieldValue.serverTimestamp(),
         'updatedBy': uid,
@@ -322,7 +326,8 @@ class FirebaseWeekReviewRepository
   }
 
   /// The row fields Ångra writes back: what names and places the row, never
-  /// its date, note or history, which a member may have changed since.
+  /// its note or history, which a member may have changed since. Its dates come
+  /// back only on a row the settling emptied ([_restorableDates]).
   static const Set<String> _restorable = {
     'ingredientId',
     'ingredientName',
@@ -330,6 +335,10 @@ class FirebaseWeekReviewRepository
     'location',
     'isStaple',
   };
+
+  /// Kept in the take as milliseconds under `<field>Ms`: without them the row
+  /// would come back with an unknown age (BUT-2491).
+  static const Set<String> _restorableDates = {'addedAt', 'expiryDate'};
 
   @override
   Future<void> setCookedMark({

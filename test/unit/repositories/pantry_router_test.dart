@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/repositories/firebase/firebase_pantry_repository.dart';
 import 'package:butlery/repositories/household_pantry_scope.dart';
@@ -110,21 +111,40 @@ void main() {
     "a household row another member changed last survives Ångra's delete",
     () async {
       final id = await router.add('u1', item('Mjölk'));
+      final added = (await router.getAll('u1')).single;
+      final rows = [PantryRowChange.created(added)];
       me = 'u2';
       await router.updateFields('u2', id, {'note': 'öppnad'});
       me = 'u1';
 
       await expectLater(
-        router.remove('u1', id, requireOwnLastChange: true),
+        router.takeBack('u1', rows),
         throwsA(isA<PantryRowChangedByOtherException>()),
       );
       expect(await householdRows(), hasLength(1));
 
       me = 'u2';
-      await router.remove('u2', id, requireOwnLastChange: true);
+      await router.takeBack('u2', rows);
       expect(await householdRows(), isEmpty);
     },
   );
+
+  test('isHousehold, updateRows and removeRows follow the pantry in '
+      'use', () async {
+    expect(await router.isHousehold('u1'), isTrue);
+    final id = await router.add('u1', item('Mjölk'));
+    await router.updateRows('u1', {
+      id: {'note': 'öppnad'},
+    });
+    expect((await householdRows()).single['note'], 'öppnad');
+    expect((await householdRows()).single['updatedBy'], 'u1');
+    await router.removeRows('u1', await router.getAll('u1'));
+    expect(await householdRows(), isEmpty);
+
+    weekOn = false;
+    listOn = false;
+    expect(await router.isHousehold('u1'), isFalse);
+  });
 
   test('a refused household write drops the kept standing', () async {
     final denying = PantryRouter(

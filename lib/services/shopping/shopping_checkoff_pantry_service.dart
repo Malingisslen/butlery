@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:collection/collection.dart';
+import 'package:clock/clock.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:butlery/core/mixins/stream_management_mixin.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -8,12 +9,9 @@ import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 
 import 'package:butlery/models/unified/unified_shopping_item.dart';
-import 'package:butlery/services/ingredients/ingredient_identity.dart';
+import 'package:butlery/services/pantry/pantry_purchase.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
-import 'package:butlery/services/pantry/pantry_unit_factor.dart';
-import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
-import 'package:butlery/utils/text/unit_definitions.dart';
 
 /// BUT-1050: the policy seam between shopping-list checkoff and the pantry.
 ///
@@ -22,9 +20,8 @@ import 'package:butlery/utils/text/unit_definitions.dart';
 /// [PantryService.addFromShoppingItem] ONLY on a genuine false→true checkoff
 /// AND only while `UserProfile.addsBoughtToPantry` holds (on from the start,
 /// H-39). It
-/// also owns the dedup decision — an existing pantry item with a matching
-/// ingredient name and unit has its quantity aggregated
-/// instead of a duplicate entry being created.
+/// also carries the answer "Har hemma" ([haveAtHome]). [PantryPurchase]
+/// decides which existing rows either of them writes to.
 ///
 /// Keeping this policy here (rather than in [PantryService.addFromShoppingItem],
 /// which stays a pure always-add helper) means the low-level list-state mutation
@@ -86,148 +83,90 @@ class ShoppingCheckoffPantryService with StreamManagementMixin {
     final profile = _userService.currentUserProfile;
     if (profile == null || !profile.addsBoughtToPantry) return null;
 
-    final run = _queue.then((_) => _checkOff(userId, item));
-    _queue = run.then<void>((_) {}, onError: (Object _) {});
-    return run;
+    return _inTurn(() => _checkOff(userId, item));
   }
 
-  Future<PantryCheckoffReceipt?> _checkOff(
+  Future<T> _inTurn<T>(Future<T> Function() run) {
+    final done = _queue.then((_) => run());
+    _queue = done.then<void>((_) {}, onError: (Object _) {});
+    return done;
+  }
+
+  /// "Har hemma" on a list row (BUT-2491): the item is at home, so its pantry
+  /// rows are confirmed, or it is added without an amount. An answer rather
+  /// than a purchase, so the switch for bought items does not apply.
+  Future<PantryCheckoffReceipt> haveAtHome(
     String userId,
     UnifiedShoppingItem item,
-  ) async {
-    // Dedup: aggregate into an existing pantry item with the same ingredient
-    // name + unit, instead of creating a duplicate entry. Both sides are read
-    // the way the list's pantry deduction reads them, so what covers a row
-    // there is what a check-off grows here (BUT-2639).
-    final existing = await _pantryFor(userId);
-    final bought = _asTheListReads(item.name, item.unit);
-    final sameName = existing
-        .where(
-          (p) => IngredientIdentity.sameItem(
-            _asTheListReads(p.ingredientName, p.unit).name,
-            p.ingredientId,
-            bought.name,
-            item.ingredientId,
-          ),
-        )
-        .toList();
-    final match = sameName.firstWhereOrNull(
-      (p) => _asTheListReads(p.ingredientName, p.unit).unit == bought.unit,
-    );
+  ) => _inTurn(
+    () => _write(
+      userId,
+      item,
+      (pantry, now) => PantryPurchase.confirm(item, pantry, now),
+      withAmount: false,
+    ),
+  );
 
-    if (match != null && match.quantity != null) {
-      // What was bought is added as a relative change, never as a new total
-      // computed here: a tick on another device in
-      // the meantime is kept.
-      final adjusted = await _pantryService.adjustQuantity(
-        userId,
-        match,
-        item.amount,
-      );
-      _afterWrite(
-        adjusted,
-        match.copyWith(quantity: match.quantity! + item.amount),
-      );
-      return adjusted
-          ? PantryCheckoffReceipt(
-              itemId: match.id,
-              kind: PantryCheckoffKind.added,
-              amount: item.amount,
-            )
-          : null;
-    }
+  Future<PantryCheckoffReceipt> _checkOff(
+    String userId,
+    UnifiedShoppingItem item,
+  ) => _write(
+    userId,
+    item,
+    (pantry, now) => [?PantryPurchase.checkOff(item, pantry, now)],
+    withAmount: !PantryPurchase.keepsNoAmount(item),
+  );
 
-    // A row without an amount ("har hemma") has
-    // nothing to add to. Q5-02 = A (produktbeslut 2026-09-24): it takes the
-    // bought amount, in the bought unit, since "har hemma" named no unit to
-    // keep. Interpretation: that holds for a same-name row in any unit; a
-    // row with a known amount in another unit is still a row of its own.
-    // Names that are only alike once cleaned must agree on cloves or heads,
-    // since the row keeps its own name and takes the bought unit.
-    final unknown =
-        match ??
-        sameName.firstWhereOrNull(
-          (p) =>
-              p.quantity == null &&
-              (IngredientIdentity.sameItem(
-                    p.ingredientName,
-                    p.ingredientId,
-                    item.name,
-                    item.ingredientId,
-                  ) ||
-                  (_asTheListReads(p.ingredientName, p.unit).unit ==
-                          'klyfta') ==
-                      (bought.unit == 'klyfta')),
-        );
-    if (unknown != null) {
-      // Nothing known was bought: "har hemma" stays as it is. Otherwise the
-      // amount goes relatively, so a second purchase on another device at
-      // the same time is added, not lost.
-      if (item.amount <= 0) return null;
-      final filled = await _pantryService.fillUnknownQuantity(
-        userId,
-        unknown,
-        item.amount,
-        item.unit,
-      );
-      _afterWrite(
-        filled,
-        unknown.copyWith(quantity: item.amount, unit: item.unit),
-      );
-      return filled
-          ? PantryCheckoffReceipt(
-              itemId: unknown.id,
-              kind: PantryCheckoffKind.filled,
-              amount: item.amount,
-            )
-          : null;
-    }
-
-    final PantryItem added;
+  /// Writes what [plan] makes of the pantry, or adds [item] when no row is
+  /// there to write. A row deleted elsewhere since the copy was read is read
+  /// again once.
+  Future<PantryCheckoffReceipt> _write(
+    String userId,
+    UnifiedShoppingItem item,
+    List<PantryRowChange> Function(List<PantryItem> pantry, DateTime now)
+    plan, {
+    required bool withAmount,
+    bool retried = false,
+  }) async {
+    final pantry = await _pantryFor(userId);
     try {
-      added = await _pantryService.addFromShoppingItem(userId, item);
-    } catch (_) {
+      var rows = plan(pantry, clock.now().toUtc());
+      if (rows.isEmpty) {
+        final added = await _pantryService.addFromShoppingItem(
+          userId,
+          item,
+          withAmount: withAmount,
+        );
+        rows = [PantryRowChange.created(added)];
+      } else {
+        await _pantryService.writeRows(userId, rows);
+      }
+      _afterWrite(rows);
+      return await _pantryService.receiptFor(userId, rows);
+    } catch (e) {
+      // What is stored is now unknown, so the next one reads it again.
       _closeListener();
+      if (!retried && e is FirebaseException && e.code == 'not-found') {
+        return _write(
+          userId,
+          item,
+          plan,
+          withAmount: withAmount,
+          retried: true,
+        );
+      }
       rethrow;
     }
-    final items = _items;
-    if (items != null && items.every((p) => p.id != added.id)) {
-      _items = [...items, added];
-    }
-    return PantryCheckoffReceipt(
-      itemId: added.id,
-      kind: PantryCheckoffKind.created,
-      amount: item.amount,
-    );
-  }
-
-  /// One of the returned unit holds as much as one of [unit], so a bought
-  /// amount is added to the row as it is.
-  static ({String name, String unit}) _asTheListReads(
-    String name,
-    String unit,
-  ) {
-    final clean = ShoppingLineCleaner.clean(
-      name,
-      unit: UnitDefinitions.canonical(unit),
-    );
-    return (
-      name: clean.name,
-      unit: PantryUnitFactor.isCount(clean.unit) ? '' : clean.unit,
-    );
   }
 
   /// Ångra after a check-off: takes back what [receipt] put in the pantry.
   /// The copy this visit holds may now be wrong, so the next check-off reads
   /// the pantry again.
-  Future<void> takeBack(String userId, PantryCheckoffReceipt receipt) {
-    final run = _queue.then((_) {
-      _closeListener();
-      return _pantryService.takeBackCheckoff(userId, receipt);
-    });
-    _queue = run.then<void>((_) {}, onError: (Object _) {});
-    return run;
-  }
+  Future<void> takeBack(String userId, PantryCheckoffReceipt receipt) =>
+      _inTurn(() {
+        _closeListener();
+        return _pantryService.takeBackCheckoff(userId, receipt);
+      });
 
   /// The pantry as the listener last delivered it, opening the listener on
   /// the first check-off of a visit. Throws when the pantry cannot be read:
@@ -283,15 +222,14 @@ class ShoppingCheckoffPantryService with StreamManagementMixin {
     return ready;
   }
 
-  /// A write that reported failure leaves the copy unknown, so the next
-  /// check-off reads the pantry again.
-  void _afterWrite(bool written, PantryItem updated) {
+  void _afterWrite(List<PantryRowChange> rows) {
     final items = _items;
-    if (!written || items == null) {
-      _closeListener();
-      return;
-    }
-    _items = [for (final p in items) p.id == updated.id ? updated : p];
+    if (items == null) return;
+    final after = {for (final row in rows) row.itemId: row.after!};
+    _items = [
+      for (final p in items) after.remove(p.id) ?? p,
+      ...after.values,
+    ];
   }
 
   void _closeListener() {
