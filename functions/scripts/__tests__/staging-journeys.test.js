@@ -381,6 +381,66 @@ const withAuth = (env, w) => Object.assign(env.auth, {
     });
   }
 
+  // Stands in for trackUnmatchedIngredients and handleSubmit; [fault] breaks one part.
+  const runFood = async (fault, { on = false } = {}) => {
+    const env = makeEnv();
+    const { docs } = env;
+    docs.set("system/config", { llm: true, foodCorrectionsEnabled: on });
+    env.auth.setCustomUserClaims = async () => {};
+    const may = (uid) => (fault === "switch" || docs.get("system/config").foodCorrectionsEnabled) &&
+      (fault === "choice" || !docs.has(`users/${uid}/settings/preferences`));
+    const day = { firstSeenDay: "d", lastSeenDay: "d" };
+    const set = docs.set.bind(docs);
+    docs.set = (key, value) => {
+      const [, uid, kind] = key.split("/");
+      if (kind === "recipes" && fault !== "trigger" && may(uid)) {
+        const [food] = value.core.tagResult.unknownIngredients;
+        set(`analytics/ingredients/unmatched/${food}`, { name: food, count: 1, ...day, ...(fault === "sender" ? { uid } : {}) });
+      }
+      return set(key, value);
+    };
+    const food = {
+      correctionId: () => "c1",
+      mayCollectFrom: async (_db, uid) => may(uid),
+      submit: async ({ auth, data }, deps) => {
+        if (!(await deps.mayCollect(auth.uid))) return { counted: false };
+        const at = "analytics/ingredients/food_corrections/c1";
+        const count = fault === "count" ? 1 : ((docs.get(at) || {}).count || 0) + 1;
+        set(at, { ...data, count, ...day });
+        return { counted: true };
+      },
+    };
+    const r = await journeys.journeyFoodCounting({ db: env.db, auth: env.auth, runId: "m1x2", food, pollMs: 0, maxPolls: 2,
+      fetchFn: async () => ({ status: fault === "open" ? 200 : 401 }), sender: { uid: "s1" }, refuser: { uid: "r1" } });
+    return { r, config: docs.get("system/config"), left: [...docs.keys()].filter((k) => k.startsWith("analytics/")) };
+  };
+
+  await test("food-counting: green, the switch left as it was, nothing left", async () => {
+    for (const on of [false, true]) {
+      const { r, config, left } = await runFood(null, { on });
+      assert.ok(r.ok, r.detail);
+      assert.deepStrictEqual(config, { llm: true, foodCorrectionsEnabled: on });
+      assert.deepStrictEqual(left, []);
+    }
+  });
+
+  for (const [fault, says] of [
+    ["open", /answered 200/],
+    ["switch", /with the switch off/],
+    ["trigger", /never counted/],
+    ["choice", /name was counted from someone who had turned it off/],
+    ["sender", /the counted name holds .*uid/],
+    ["count", /counted 1 times/],
+  ]) {
+    await test(`food-counting: red on "${fault}", nothing left`, async () => {
+      const { r, config, left } = await runFood(fault);
+      assert.strictEqual(r.ok, false);
+      assert.match(r.detail, says);
+      assert.strictEqual(config.foodCorrectionsEnabled, false);
+      assert.deepStrictEqual(left, []);
+    });
+  }
+
   await test("menu-forged-creator: green when only the forged name goes, nothing left", async () => {
     const env = makeEnv();
     const fetchFn = triggerWorld(env, async () => {
