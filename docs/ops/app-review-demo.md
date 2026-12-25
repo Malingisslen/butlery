@@ -46,7 +46,7 @@ These accounts exist solely to populate the reviewer's friend graph. They never 
 | `demo-friend-2@butlery.se` | `Ben Demo` | Friend (pre-accepted), member of Demo Group |
 | `demo-admin@butlery.se` | `Demo Admin` | Optional moderator account for verifying admin flow — only seed if reviewer notes ask to demonstrate moderation actions |
 
-**Naming convention:** the `reviewer-` and `demo-` prefixes mark every account here as a demo account and make them easy to grep in Firestore Auth; real-user emails live under `@gmail.com`, `@hotmail.com`, etc., per beta cohort. The suffix is `@butlery.se` because Malin owns that domain (decision B3 in `tasks/butlery-domain-switch-plan.md`, 2026-10-27); a password reset reaches us only once the mail forwarding in that plan's step 8 is set up, which must be done before these accounts are created.
+**Naming convention:** the `reviewer-` and `demo-` prefixes mark every account here as a demo account and make them easy to grep in Firestore Auth; real-user emails live under `@gmail.com`, `@hotmail.com`, etc., per beta cohort. The suffix is `@butlery.se` because Malin owns that domain. A password reset reaches us only if the address is forwarded (butlery.se uses Cloudflare Email Routing; only `info@` has been confirmed with a test mail, 2026-12-06), so send a test mail to each address above and see it arrive before these accounts are created.
 
 ### Lifecycle rules
 

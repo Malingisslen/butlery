@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/services/import/parsers/never_food_rows.dart';
 import 'package:butlery/services/parsing/parsers/swedish_line_classifier.dart';
 
 ParsedRecipeStructure _parse(List<String> lines) =>
@@ -41,6 +42,36 @@ void main() {
         ...rows,
       ]);
     });
+  }
+
+  // BUT-2697.
+  for (final word in NeverFoodRows.headings) {
+    for (final heading in [
+      '${word[0].toUpperCase()}${word.substring(1)}',
+      '$word:',
+    ]) {
+      test('rows with no amount over "$heading" stay, with no list header', () {
+        for (final list in [
+          ['räkor', heading, 'hallon', '2 dl grädde', '3 ägg'],
+          ['räkor', 'hallon', heading, '2 dl grädde', '3 ägg'],
+        ]) {
+          for (final gap in ['\n', '\n\n']) {
+            final structure = SwedishLineClassifier.instance.parseStructure(
+              ['Provrätt', ...list, ..._method].join(gap),
+            );
+
+            expect(structure.ingredients, [
+              'räkor',
+              'hallon',
+              '2 dl grädde',
+              '3 ägg',
+            ]);
+            expect(structure.ingredientSections.first, isNull);
+            expect(structure.ingredientSections.last?.toLowerCase(), word);
+          }
+        }
+      });
+    }
   }
 
   test('a word that opens on "h" or "tim" is not a cooking time', () {

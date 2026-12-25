@@ -12,6 +12,7 @@ import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/parsing/tier_result.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
+import 'package:butlery/services/import/parsers/never_food_rows.dart';
 import 'package:butlery/services/parsing/heading_food.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/tiers/parsing_context.dart';
@@ -241,13 +242,14 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     List<String> rawLines,
     Document page,
   ) {
-    // The kill switch turns off GROUPING. A block title is not a group and
-    // is never an ingredient, so it leaves the list on both sides of it.
+    // The kill switch turns off GROUPING. A block title or a word that is
+    // never food leaves the list on both sides of it.
     if (!isSectionCaptureEnabled) {
       final entries = [
         for (final line in rawLines)
           if (LineRoles.of(line) case final role
-              when role.kind != LineRoleKind.blockMarker)
+              when role.kind != LineRoleKind.blockMarker &&
+                  !NeverFoodRows.matches(line))
             role.kind == LineRoleKind.ingredient ? role.label! : line,
       ];
       return (entries, const <String?>[]);
@@ -257,6 +259,9 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     final onPage = _pageHeadings(page, rawLines);
     String? current;
     for (final (i, line) in rawLines.indexed) {
+      // Skipped here and not before the loop: [_pageHeadings] compares a
+      // heading with the entry right above it on the page.
+      if (NeverFoodRows.isUtensil(line)) continue;
       final role = LineRoles.of(line);
       switch (role.kind) {
         case LineRoleKind.blockMarker:
