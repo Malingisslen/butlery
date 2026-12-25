@@ -36,6 +36,8 @@ import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/menu/calendar/week_recipe_route.dart';
+import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
+import 'package:butlery/widgets/tagging/tag_status_badge.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -239,6 +241,14 @@ Future<void> _pumpIngredients(
   await tester.pump();
 }
 
+/// The red tag at the head of the page.
+final _warnsOfMilk = find.byWidgetPredicate(
+  (w) =>
+      w is TagStatusBadge &&
+      w.key == RecipeAllergenRow.tagKey('mjölk') &&
+      w.tone == TagStatusTone.danger,
+);
+
 void main() {
   setUpAll(() {
     production.ServiceLocator.initialize(DIContainer());
@@ -277,7 +287,7 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.text('Innehåller mjölk'), findsNothing);
+        expect(_warnsOfMilk, findsNothing);
       },
     );
 
@@ -286,7 +296,7 @@ void main() {
       final recipe = butterOrMargarine();
       await _pumpPage(tester, recipe, variants: [_chose(recipe, 'smör')]);
 
-      expect(find.text('Innehåller mjölk'), findsOneWidget);
+      expect(_warnsOfMilk, findsOneWidget);
       expect(find.textContaining('Blir mjölkfritt'), findsNothing);
       // The choice line's own sentence; the allergen box's note differs.
       expect(find.textContaining('Läs förpackningen'), findsNothing);
@@ -296,7 +306,7 @@ void main() {
         "the recipe's own choice lines", (tester) async {
       await _pumpPage(tester, butterOrMargarine(), variants: const []);
 
-      expect(find.text('Innehåller mjölk'), findsOneWidget);
+      expect(_warnsOfMilk, findsOneWidget);
       expect(find.textContaining('Blir mjölkfritt'), findsNothing);
     });
 
@@ -309,7 +319,7 @@ void main() {
         find.text('Blir mjölkfritt om du väljer margarin'),
         findsOneWidget,
       );
-      expect(find.text('Innehåller mjölk'), findsNothing);
+      expect(_warnsOfMilk, findsNothing);
     });
 
     testWidgets('nothing tracked: no choice at all', (tester) async {
@@ -447,7 +457,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.text('Innehåller mjölk'), findsOneWidget);
+      expect(_warnsOfMilk, findsOneWidget);
       expect(find.textContaining('Blir mjölkfritt'), findsNothing);
       expect(pane.isSelected('k'), isTrue);
     });

@@ -1,0 +1,49 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tag_overrides.dart';
+import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
+import 'package:butlery/widgets/common/sheets/sheet_notice.dart';
+import 'package:butlery/widgets/tagging/tag_editor_sheet.dart';
+
+/// Opens "Hantera taggar" from the recipe page or its "Om receptet" sheet,
+/// stores what was changed and says so where it was opened, with the way back.
+Future<void> manageRecipeTags(
+  BuildContext context,
+  RecipeDetailViewModel viewModel,
+) async {
+  final Recipe recipe = viewModel.recipe;
+  final before = recipe.tagOverrides ?? const TagOverrides();
+  final place = NoticePlace.capture(context);
+  final l10n = context.l10n;
+  final overrides = await TagEditorSheet.show(context, recipe);
+  if (overrides == null || _sameCorrections(overrides, before)) return;
+
+  Future<bool> store(TagOverrides overrides) async {
+    final stored = await viewModel.updateRecipeTagOverrides(overrides);
+    if (!stored) place.failure(l10n.commonErrorOccurred);
+    return stored;
+  }
+
+  if (!await store(overrides)) return;
+  place.undoable(
+    l10n.tagSavedForRecipe,
+    onUndo: () => unawaited(store(before)),
+  );
+}
+
+/// Whether nothing was changed: every save is dated, so two that say the same
+/// still differ in when they were made.
+bool _sameCorrections(TagOverrides a, TagOverrides b) =>
+    a ==
+    TagOverrides(
+      allergenOverrides: b.allergenOverrides,
+      dietaryOverrides: b.dietaryOverrides,
+      addedTags: b.addedTags,
+      removedTags: b.removedTags,
+      allergenEditedAt: b.allergenEditedAt,
+      lastEditedAt: a.lastEditedAt,
+    );

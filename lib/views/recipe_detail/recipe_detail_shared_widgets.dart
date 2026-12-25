@@ -14,6 +14,7 @@ import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
 import 'package:butlery/widgets/recipe/recipe_source_card.dart';
 import 'package:butlery/widgets/recipe/recipe_source_link.dart';
 import 'package:butlery/widgets/recipe/recipe_head_card.dart';
+import 'package:butlery/widgets/recipe/recipe_fact_row.dart';
 import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
 import 'package:butlery/widgets/recipe/copied_from_line.dart';
@@ -28,6 +29,7 @@ import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
+import 'package:butlery/views/recipe_detail/recipe_tag_editing.dart';
 import 'package:butlery/views/family/family_rating_breakdown.dart';
 import 'package:butlery/views/recipe_detail/fullscreen_image_viewer.dart';
 import 'package:butlery/theme/app_opacity.dart';
@@ -99,18 +101,13 @@ abstract final class RecipeDetailSharedWidgets {
       isSafeExternalUrl(recipe.sourceUrl) && !_isVideoCard(recipe);
 
   /// YouTube's own logo and "Öppna videon" keep their card (R-48); every other
-  /// source is the line beside the facts.
+  /// source is a line of its own in the head.
   static bool _isVideoCard(Recipe recipe) =>
       isSafeExternalUrl(recipe.sourceUrl) &&
       YouTubeLink.isYouTube(recipe.sourceUrl!);
 
-  /// How far past the facts a touch still reaches them.
-  static const EdgeInsets metadataReach = EdgeInsets.symmetric(
-    vertical: AppDimensions.space8,
-  );
-
-  /// The block under the head: facts and source, nutrition, then the card with
-  /// the allergen box and the waiting row.
+  /// The block under the head: the facts, the allergen tags, the source, then
+  /// the card with the waiting row.
   static Widget buildTitleSection({
     required BuildContext context,
     required Recipe recipe,
@@ -119,6 +116,7 @@ abstract final class RecipeDetailSharedWidgets {
     required VoidCallback onCompare,
     bool canAddPhoto = false,
     bool publicCopy = false,
+    bool receivedCopy = false,
     Widget? waitingRow,
   }) {
     final videoCard = _isVideoCard(recipe);
@@ -130,36 +128,43 @@ abstract final class RecipeDetailSharedWidgets {
 
     return Container(
       width: double.infinity,
+      // The facts sit close under the head; their touch room is the first
+      // child below.
       padding: AppDimensions.responsiveContentPadding(
         context,
-      ).copyWith(bottom: 0),
+      ).copyWith(top: 0, bottom: 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Room for the facts' touch reach.
-          const SizedBox(height: AppDimensions.space8),
+          SizedBox(height: RecipeFactRow.factReach.top),
           if (invitation != null)
             InvitedOwnerLine(ownerName: invitation.ownerDisplayName),
           if (copiedFrom != null) CopiedFromLine(userId: copiedFrom),
-          // BUT-643: the nutrition link in the fact row, or the strip under it.
-          // The reach wraps the section, or its column would swallow a touch
-          // just above the facts.
+          // BUT-643: the calories or the nutrition link is the last fact. The
+          // reach wraps the section, or its column would swallow a touch just
+          // above the facts.
           ButleryExpandedHitArea(
-            reach: metadataReach,
+            reach: RecipeFactRow.factReach,
             child: RecipeNutritionSection(
               recipe: recipe,
               portions: actions.currentPortions,
-              factRow: (nutritionLink) => RecipeDetailMetadata(
+              canAnswerFoods: canAnswerFoods(
+                recipe,
+                publicCopy: publicCopy,
+                receivedCopy: receivedCopy,
+              ),
+              factRow: (nutritionFact) => RecipeDetailMetadata(
                 publicCopy: publicCopy,
                 viewModel: viewModel,
                 currentPortions: actions.currentPortions,
-                nutritionLink: nutritionLink,
-                source: hasSource && !videoCard
-                    ? buildSourceRow(context, recipe, onCompare: onCompare)
-                    : null,
+                nutritionFact: nutritionFact,
               ),
             ),
           ),
+          SizedBox(height: RecipeFactRow.factReach.bottom),
+          _allergenTags(recipe, viewModel),
+          if (hasSource && !videoCard)
+            buildSourceRow(context, recipe, onCompare: onCompare),
           if (recipe.isOwnerCopy)
             Padding(
               padding: const EdgeInsets.only(top: AppDimensions.space8),
@@ -176,30 +181,7 @@ abstract final class RecipeDetailSharedWidgets {
                 sourceAuthor: recipe.sourceAuthor,
               ),
             ),
-          RecipeHeadCard(
-            children: [
-              Selector<UserService, UserAllergenPreferences>(
-                selector: (_, svc) => svc.allergenPreferences,
-                builder: (context, allergenPrefs, _) {
-                  final about = RecipeAboutScope.maybeOf(context);
-                  final reading = _choiceReading(
-                    recipe,
-                    viewModel,
-                    allergenPrefs,
-                  );
-                  return RecipeAllergenRow(
-                    recipe: recipe,
-                    prefs: allergenPrefs,
-                    onOpenAssessment: about?.reveal,
-                    freeWithChoice:
-                        reading?.allergensFreeWithChoice ?? const {},
-                    choiceOf: reading?.choiceOf,
-                  );
-                },
-              ),
-              ?waitingRow,
-            ],
-          ),
+          RecipeHeadCard(children: [?waitingRow]),
           if (!publicCopy && invitation == null)
             FamilyRatingBreakdown(recipe: recipe),
           if (canAddPhoto && recipe.hasMissingParts)
@@ -211,6 +193,23 @@ abstract final class RecipeDetailSharedWidgets {
       ),
     );
   }
+
+  static Widget _allergenTags(
+    Recipe recipe,
+    RecipeDetailViewModel viewModel,
+  ) => Selector<UserService, UserAllergenPreferences>(
+    selector: (_, svc) => svc.allergenPreferences,
+    builder: (context, allergenPrefs, _) {
+      final reading = _choiceReading(recipe, viewModel, allergenPrefs);
+      return RecipeAllergenRow(
+        recipe: recipe,
+        prefs: allergenPrefs,
+        onOpenAssessment: RecipeAboutScope.maybeOf(context)?.reveal,
+        freeWithChoice: reading?.allergensFreeWithChoice ?? const {},
+        choiceOf: reading?.choiceOf,
+      );
+    },
+  );
 
   static RecipeChoiceReading? _choiceReading(
     Recipe recipe,
@@ -227,11 +226,13 @@ abstract final class RecipeDetailSharedWidgets {
 
   /// The "Om receptet" row below the lists, which opens the sheet with the
   /// allergen assessment, the description and the tags. Both layouts place
-  /// it inside the page's [RecipeAboutScope], so the allergen row opens the
-  /// same sheet.
+  /// it inside the page's [RecipeAboutScope], so the allergen tags open the
+  /// same sheet. [canAnswerFoods] and [canManageTags] as in the sheet.
   static Widget buildAboutSection({
     required Recipe recipe,
     required RecipeDetailViewModel viewModel,
+    bool canAnswerFoods = false,
+    bool canManageTags = false,
   }) {
     return Selector<UserService, UserAllergenPreferences>(
       selector: (_, svc) => svc.allergenPreferences,
@@ -239,6 +240,10 @@ abstract final class RecipeDetailSharedWidgets {
         recipe: recipe,
         prefs: allergenPrefs,
         choices: _choiceReading(recipe, viewModel, allergenPrefs),
+        canAnswerFoods: canAnswerFoods,
+        onManageTags: canManageTags
+            ? (context) => manageRecipeTags(context, viewModel)
+            : null,
         // An invited recipe's corrections are its owner's.
         onResetAllergenOverride: recipe.invitation != null
             ? null
@@ -260,6 +265,14 @@ abstract final class RecipeDetailSharedWidgets {
     );
   }
 
+  /// The household is asked about its own food, not about a recipe somebody
+  /// only shows them.
+  static bool canAnswerFoods(
+    Recipe recipe, {
+    required bool publicCopy,
+    required bool receivedCopy,
+  }) => recipe.invitation == null && !publicCopy && !receivedCopy;
+
   /// Completeness banner, recipe content and "Om receptet": the run of
   /// children both layouts place in a column, in this order. [onChanged]
   /// rebuilds the caller after a portion change.
@@ -270,12 +283,12 @@ abstract final class RecipeDetailSharedWidgets {
     required RecipeDetailActions actions,
     required VoidCallback onChanged,
     bool tabbed = true,
+    bool publicCopy = false,
     bool receivedCopy = false,
+    bool canManageTags = false,
   }) {
     return [
-      if (!receivedCopy &&
-          recipe.invitation == null &&
-          recipe.completenessScore < incompleteThreshold)
+      if (showsCompletenessBanner(recipe, receivedCopy: receivedCopy))
         buildCompletenessBanner(context, recipe),
       Selector<UserService, UserAllergenPreferences>(
         selector: (_, svc) => svc.allergenPreferences,
@@ -300,9 +313,26 @@ abstract final class RecipeDetailSharedWidgets {
           );
         },
       ),
-      buildAboutSection(recipe: recipe, viewModel: viewModel),
+      buildAboutSection(
+        recipe: recipe,
+        viewModel: viewModel,
+        canManageTags: canManageTags,
+        canAnswerFoods: canAnswerFoods(
+          recipe,
+          publicCopy: publicCopy,
+          receivedCopy: receivedCopy,
+        ),
+      ),
     ];
   }
+
+  static bool showsCompletenessBanner(
+    Recipe recipe, {
+    required bool receivedCopy,
+  }) =>
+      !receivedCopy &&
+      recipe.invitation == null &&
+      recipe.completenessScore < incompleteThreshold;
 
   /// Completeness banner: shows missing fields and an edit button.
   static Widget buildCompletenessBanner(BuildContext context, Recipe recipe) {

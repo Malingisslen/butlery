@@ -23,6 +23,7 @@ class ButleryDisclosureRow extends StatelessWidget {
     required this.expanded,
     required this.onTap,
     this.summary,
+    this.value,
     this.identifier,
     super.key,
   });
@@ -31,6 +32,10 @@ class ButleryDisclosureRow extends StatelessWidget {
 
   /// Shown open or folded alike, so the folded row still says what it holds.
   final String? summary;
+
+  /// What is chosen in the section, at the end of the row, for a row among
+  /// others in a card. The title is then in the rows' own weight.
+  final String? value;
 
   final bool expanded;
   final VoidCallback onTap;
@@ -65,9 +70,11 @@ class ButleryDisclosureRow extends StatelessWidget {
                       children: [
                         WholeWordText(
                           title,
-                          style: AppTextStyles.bodyBold.copyWith(
-                            color: cs.onSurface,
-                          ),
+                          style:
+                              (value == null
+                                      ? AppTextStyles.bodyBold
+                                      : AppTextStyles.bodyMedium)
+                                  .copyWith(color: cs.onSurface),
                         ),
                         if (summary != null)
                           WholeWordText(
@@ -79,6 +86,18 @@ class ButleryDisclosureRow extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (value case final value?) ...[
+                    const SizedBox(width: AppDimensions.space8),
+                    Expanded(
+                      child: Text(
+                        value,
+                        textAlign: TextAlign.end,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(width: AppDimensions.space8),
                   ExcludeSemantics(
                     child: AnimatedRotation(

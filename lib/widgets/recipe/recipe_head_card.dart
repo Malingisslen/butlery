@@ -1,8 +1,8 @@
 // lib/widgets/recipe/recipe_head_card.dart
 //
-// The one white card under the title: the allergen box on top and the waiting
-// row below (R-61). Both decide for themselves whether they draw anything, so
-// the card is painted only when its content has a height.
+// The white card under the title with what waits for an answer (R-61). Its rows
+// decide for themselves whether they draw anything, so the card is painted only
+// when its content has a height.
 library;
 
 import 'package:flutter/material.dart';

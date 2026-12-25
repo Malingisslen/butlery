@@ -11,8 +11,9 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/widgets/recipe/recipe_card.dart';
-import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
+import 'package:butlery/widgets/tagging/tag_result_display/status_rows.dart';
+import 'package:butlery/widgets/tagging/tag_status_badge.dart';
 
 import '../../infrastructure/builders/recipe_builder.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
@@ -63,8 +64,7 @@ void main() {
           ),
         );
 
-        expect(find.byType(AllergenStatusBadge), findsNothing);
-        expect(find.byType(AllergenUncheckedMark), findsNothing);
+        expect(find.byType(TagStatusBadge), findsNothing);
         expect(find.text('Ej kontrollerat'), findsNothing);
       });
     }
@@ -94,8 +94,8 @@ void main() {
         ),
       );
 
-      expect(find.byType(AllergenUncheckedMark), findsOneWidget);
-      expect(find.text('Ej kontrollerat'), findsOneWidget);
+      expect(find.byKey(StatusRows.uncheckedKey), findsOneWidget);
+      expect(find.text('Ej kontrollerat: mjölk'), findsOneWidget);
       expect(
         find.textContaining('Läs ingredienserna själv'),
         findsOneWidget,
@@ -119,8 +119,8 @@ void main() {
         ),
       );
 
-      expect(find.byType(AllergenStatusBadge), findsNothing);
-      expect(find.text('Ej kontrollerat'), findsOneWidget);
+      expect(find.text('Glutenfri'), findsNothing);
+      expect(find.text('Ej kontrollerat: gluten'), findsOneWidget);
     });
 
     testWidgets('a result that settled nothing is not "no allergens found"', (

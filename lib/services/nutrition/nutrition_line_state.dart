@@ -8,6 +8,20 @@ import 'package:butlery/services/nutrition/nutrition_key.dart';
 class NutritionLineState {
   NutritionLineState._();
 
+  /// Whether the line is something to serve with, by its section or words.
+  static bool isServed(String? section, String raw) =>
+      section != null && _servedSection.hasMatch(section) ||
+      _servedText.hasMatch(raw);
+
+  static final _servedSection = RegExp(
+    r'^\s*(till\s+)?(servering(en)?|garnering|dekoration|tillbehör)\s*:?\s*$',
+    caseSensitive: false,
+  );
+  static final _servedText = RegExp(
+    r'(^|[\s,(])till servering(en)?(?=$|[\s,.)])',
+    caseSensitive: false,
+  );
+
   /// A line for frying fat or cooking water: poured away after cooking, so
   /// listed under "Ingår inte" and never counted (Malin 16 Dec, as
   /// frityrfett).

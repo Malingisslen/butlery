@@ -351,7 +351,7 @@ void main() {
               fields: ProfileField.all,
             )
             .timeout(_offlineBudget);
-        await repo.setShowNutritionStrip(_uid, true).timeout(_offlineBudget);
+        await repo.setUseMealAllergenScope(_uid, true).timeout(_offlineBudget);
 
         await firestore.enableNetwork();
         await firestore.waitForPendingWrites();
@@ -366,7 +366,7 @@ void main() {
             .collection(FirestoreCollections.userSettings)
             .doc('preferences')
             .get(const GetOptions(source: Source.server));
-        expect(settings.data()?['showNutritionStrip'], true);
+        expect(settings.data()?['useMealAllergenScope'], true);
       },
     );
 

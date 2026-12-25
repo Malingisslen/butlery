@@ -41,6 +41,7 @@ import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_sharing_status.dart';
 import 'package:butlery/views/recipe_detail/recipe_related_recipes_section.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
+import 'package:butlery/views/recipe_detail/recipe_tag_editing.dart';
 import 'package:butlery/widgets/recipe/recipe_about_section.dart';
 import 'package:butlery/views/recipe_detail/borrowed_image_frame.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_tablet_content.dart';
@@ -54,7 +55,6 @@ import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/recipe/recipe_waiting_row_host.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/image/image_config.dart';
-import 'package:butlery/widgets/tagging/tagging_widgets.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -952,6 +952,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                             recipe,
                             bottomPadding,
                             cs,
+                            canManageTags: ownsMenu,
                           )
                         : ButleryPageBody(
                             width: PageWidth.wide,
@@ -967,6 +968,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                               cookSnaps: _buildCookSnapGallery(recipe),
                               publicCopy: widget.publicCopy,
                               receivedCopy: widget.receivedCopy != null,
+                              canManageTags: ownsMenu,
                             ),
                           ),
                   ),
@@ -1026,8 +1028,9 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
     RecipeDetailViewModel viewModel,
     Recipe recipe,
     double bottomPadding,
-    ColorScheme cs,
-  ) {
+    ColorScheme cs, {
+    required bool canManageTags,
+  }) {
     return ButleryPageBody(
       width: PageWidth.wide,
       child: RecipeAboutScope(
@@ -1042,9 +1045,21 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
               onCompare: () => _compareWithOriginal(recipe),
               canAddPhoto: _canAddPhoto(recipe),
               publicCopy: widget.publicCopy,
+              receivedCopy: widget.receivedCopy != null,
               waitingRow: _buildWaitingRow(recipe),
             ),
-            const SizedBox(height: AppDimensions.space16),
+            // The tabs carry air of their own above their words, so they sit
+            // close under the head unless something else comes first.
+            SizedBox(
+              height:
+                  recipe.heirloom == null &&
+                      !RecipeDetailSharedWidgets.showsCompletenessBanner(
+                        recipe,
+                        receivedCopy: widget.receivedCopy != null,
+                      )
+                  ? AppDimensions.space4
+                  : AppDimensions.space16,
+            ),
             // BUT-410: render heirloom scan above recipe content so the
             // "Farmors lapp" leads visually without losing the parsed text.
             if (recipe.heirloom != null) ...[
@@ -1053,7 +1068,9 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
             ],
             ...RecipeDetailSharedWidgets.buildBodyBlock(
               context: context,
+              publicCopy: widget.publicCopy,
               receivedCopy: widget.receivedCopy != null,
+              canManageTags: canManageTags,
               recipe: recipe,
               viewModel: viewModel,
               actions: _actions,
@@ -1278,19 +1295,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
           !widget.readOnly,
           'editTags must be unreachable in readOnly mode',
         );
-        final overrides = await TagEditorDialog.show(context, recipe);
-        if (overrides != null && context.mounted) {
-          // BUT-1304: route the persist through the ViewModel (MVVM) instead of
-          // hitting UnifiedRecipeService directly from the View. The VM owns the
-          // optimistic local update + revert-on-failure.
-          final saved = await viewModel.updateRecipeTagOverrides(overrides);
-          if (!saved && context.mounted) {
-            SnackBarUtils.showFailure(
-              context,
-              what: context.l10n.commonErrorOccurred,
-            );
-          }
-        }
+        await manageRecipeTags(context, viewModel);
       case _MenuAction.profileVisibility:
         assert(
           !widget.readOnly,

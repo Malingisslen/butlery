@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
@@ -9,6 +11,7 @@ import 'package:butlery/services/nutrition/nutrient_values.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/viewmodels/household_answers_viewmodel.dart';
 import 'package:butlery/viewmodels/nutrition_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/nutrition/nutrition_amount_sheet.dart';
 import 'package:butlery/views/recipe_detail/nutrition/nutrition_food_picker.dart';
@@ -19,6 +22,7 @@ import 'package:butlery/widgets/common/butlery_segment_switch.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/sheet_notice.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 import 'package:butlery/widgets/settings/portion_size_tile.dart';
@@ -27,18 +31,32 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 Future<void> showNutritionSheet(
   BuildContext context, {
   required NutritionViewModel viewModel,
+  bool canAnswerFoods = false,
 }) {
   return showButlerySheet<void>(
     context: context,
-    builder: (_) => NutritionSheet(viewModel: viewModel),
+    builder: (_) => SheetNoticeHost(
+      child: NutritionSheet(
+        viewModel: viewModel,
+        canAnswerFoods: canAnswerFoods,
+      ),
+    ),
   );
 }
 
 /// The full nutrition table for a recipe, per portion or for the whole recipe.
 class NutritionSheet extends StatefulWidget {
-  const NutritionSheet({super.key, required this.viewModel});
+  const NutritionSheet({
+    super.key,
+    required this.viewModel,
+    this.canAnswerFoods = false,
+  });
 
   final NutritionViewModel viewModel;
+
+  /// Whether the reader may say what an unknown ingredient is; false on a
+  /// recipe they have only been shown.
+  final bool canAnswerFoods;
 
   @override
   State<NutritionSheet> createState() => _NutritionSheetState();
@@ -54,10 +72,17 @@ class _NutritionSheetState extends State<NutritionSheet> {
 
   final FocusNode _contentFocus = FocusNode(debugLabel: 'nutrition-content');
   bool? _wasReliable;
+  HouseholdAnswersViewModel? _answers;
 
   @override
   void initState() {
     super.initState();
+    if (widget.canAnswerFoods) {
+      _answers = HouseholdAnswersViewModel(
+        lines: _vm.recipe.core.ingredients,
+      );
+      unawaited(_answers!.load());
+    }
     _wasReliable = _vm.summary?.isReliable;
     _vm.addListener(_onSummaryChanged);
   }
@@ -65,6 +90,7 @@ class _NutritionSheetState extends State<NutritionSheet> {
   @override
   void dispose() {
     _vm.removeListener(_onSummaryChanged);
+    _answers?.dispose();
     _contentFocus.dispose();
     super.dispose();
   }
@@ -166,7 +192,7 @@ class _NutritionSheetState extends State<NutritionSheet> {
             ),
             Flexible(
               child: ListenableBuilder(
-                listenable: _vm,
+                listenable: Listenable.merge([_vm, _answers]),
                 builder: (context, _) => _body(context),
               ),
             ),
@@ -216,6 +242,7 @@ class _NutritionSheetState extends State<NutritionSheet> {
             if (!reliable) ...[
               NutritionUnreliableSection(
                 missing: summary.missing,
+                answers: _answers,
                 notIncluded: summary.notIncluded,
                 tooMuchNotIncluded: summary.tooMuchNotIncluded,
                 reason: summary.hiddenReason ?? NutritionHiddenReason.missing,
@@ -275,6 +302,7 @@ class _NutritionSheetState extends State<NutritionSheet> {
               const SizedBox(height: AppDimensions.space16),
               NutritionMissingList(
                 lines: summary.missing,
+                answers: _answers,
                 onPick: _pick,
                 onEnterAmount: _enterAmount,
               ),

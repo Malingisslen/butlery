@@ -32,8 +32,9 @@ import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/widgets/recipe/recipe_about_sheet.dart';
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
-import 'package:butlery/widgets/tagging/allergen_status_badge.dart';
-import 'package:butlery/widgets/tagging/dietary_status_badge.dart';
+import 'package:butlery/models/tagging/choice_display.dart';
+import 'package:butlery/widgets/tagging/tag_result_display/status_rows.dart';
+import 'package:butlery/widgets/tagging/tag_status_badge.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -155,42 +156,46 @@ void main() {
     if (open) await openAbout(tester);
   }
 
-  TriState? dietBadge(WidgetTester tester) => tester
-      .widgetList<DietaryStatusBadge>(find.byType(DietaryStatusBadge))
-      .where((b) => b.diet == 'vegetarisk')
-      .map((b) => b.status)
-      .singleOrNull;
-
-  List<TriState> glutenBadges(WidgetTester tester) => tester
-      .widgetList<AllergenStatusBadge>(find.byType(AllergenStatusBadge))
-      .where((b) => b.allergen == 'gluten')
-      .map((b) => b.status)
-      .toList();
+  List<TriState> rowStatus(
+    WidgetTester tester,
+    ChoiceKeyKind kind,
+    String key,
+  ) => [
+    for (final row in tester.widgetList<StatusRow>(find.byType(StatusRow)))
+      if (row.kind == kind && row.keyName == key) row.status,
+  ];
+  List<TriState> dietRows(WidgetTester tester) =>
+      rowStatus(tester, ChoiceKeyKind.diet, 'vegetarisk');
+  List<TriState> glutenRows(WidgetTester tester) =>
+      rowStatus(tester, ChoiceKeyKind.allergen, 'gluten');
 
   testWidgets('a fully read recipe shows its free diet and allergen as free', (
     tester,
   ) async {
     await pump(tester, coverage: 1.0);
 
-    expect(dietBadge(tester), TriState.free);
-    expect(glutenBadges(tester), [TriState.free]);
+    expect(dietRows(tester), [TriState.free]);
+    expect(glutenRows(tester), [TriState.free]);
   });
 
   testWidgets('a partly read recipe shows neither as free', (tester) async {
     await pump(tester, coverage: 0.5);
 
-    expect(dietBadge(tester), TriState.unknown);
-    expect(glutenBadges(tester), isNot(contains(TriState.free)));
+    expect(dietRows(tester), [TriState.unknown]);
+    expect(glutenRows(tester), isNot(contains(TriState.free)));
   });
 
-  testWidgets('a contained allergen: the red row under the facts with the '
+  testWidgets('a contained allergen: the red tag under the facts with the '
       'short note in it, and the full disclaimer once, in the sheet the row '
       'opens', (tester) async {
     await pump(tester, coverage: 1.0, gluten: TriState.contains, open: false);
 
-    final row = find.byKey(const ValueKey('recipe-allergen-row'));
+    final row = find.byType(RecipeAllergenRow);
     expect(row, findsOneWidget);
-    expect(find.text(sv.recipeAllergenRowContains('gluten')), findsOneWidget);
+    expect(
+      tester.widget<TagStatusBadge>(find.byType(TagStatusBadge)).tone,
+      TagStatusTone.danger,
+    );
     // Below the facts and the nutrition line, in the head card (R-61).
     final rowRect = tester.getRect(row);
     expect(
@@ -219,7 +224,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(glutenBadges(tester), [TriState.contains]);
+    expect(glutenRows(tester), [TriState.contains]);
     expect(
       find.descendant(of: find.byType(RecipeAboutSheet), matching: disclaimer),
       findsOneWidget,
@@ -232,20 +237,19 @@ void main() {
     matching: find.byType(Text),
   );
 
-  testWidgets('a partly read recipe: the neutral row under the fact row '
+  testWidgets('a partly read recipe: the neutral tag under the fact row '
       'names gluten and carries the short note; tapped, the sheet says "Ej '
       'kontrollerat" and carries the full disclaimer', (
     tester,
   ) async {
     await pump(tester, coverage: 0.5, open: false);
 
-    expect(find.byKey(RecipeAllergenRow.containsKey), findsNothing);
-    final row = find.byKey(RecipeAllergenRow.uncheckedKey);
+    final row = find.byType(RecipeAllergenRow);
     expect(row, findsOneWidget);
     expect(
       find.descendant(
         of: row,
-        matching: find.text(sv.recipeAllergenRowUnchecked('gluten')),
+        matching: find.text(sv.allergenTagUnchecked('Gluten')),
       ),
       findsOneWidget,
     );
@@ -269,7 +273,7 @@ void main() {
 
     final mark = find.descendant(
       of: find.byType(RecipeAboutSheet),
-      matching: find.byType(AllergenUncheckedMark),
+      matching: find.byKey(StatusRows.uncheckedKey),
     );
     expect(mark, findsOneWidget);
     expect(disclaimer, findsOneWidget);

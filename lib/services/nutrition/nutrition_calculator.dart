@@ -4,9 +4,11 @@ import 'package:butlery/services/nutrition/nutrition_amount.dart';
 import 'package:butlery/services/nutrition/nutrition_baths.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/models/nutrition/portion_size.dart';
+import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/services/nutrition/nutrition_key.dart';
 import 'package:butlery/services/nutrition/nutrition_line_reader.dart';
 import 'package:butlery/services/nutrition/nutrition_line_state.dart';
+import 'package:butlery/services/nutrition/nutrition_meaning.dart';
 import 'package:butlery/services/nutrition/nutrition_name_candidates.dart';
 import 'package:butlery/services/nutrition/nutrition_own_parts.dart';
 import 'package:butlery/services/nutrition/nutrition_relative.dart';
@@ -27,6 +29,10 @@ class NutritionCalculator {
   /// portions) or a recipe key (that recipe, as entered).
   final Map<String, NutritionAmountChoice> amountChoices;
 
+  /// What the household says the ingredients are that the app does not know
+  /// ("sambal badjak" → sojasås), by line key.
+  final Map<String, IngredientData> meanings;
+
   /// The user's portion size: scales only a standard serving guessed for a
   /// line without a weight, never an amount the recipe or household gives.
   final PortionSize portionSize;
@@ -43,6 +49,7 @@ class NutritionCalculator {
     required this.table,
     this.householdChoices = const {},
     this.amountChoices = const {},
+    this.meanings = const {},
     this.portionSize = PortionSize.normal,
   });
 
@@ -87,16 +94,15 @@ class NutritionCalculator {
           : [
               NutritionReadLine([_legacyStructured(entry)]),
             ];
+      final served = NutritionLineState.isServed(entry.section, entry.raw);
       for (final read in reads) {
-        final line = _readLine(
-          read,
-          entry.raw,
-          recipeId,
-          scale,
-          relatives,
-          served: _isServed(entry),
+        NutritionLine lineOf(NutritionReadLine read, String raw) =>
+            _readLine(read, raw, recipeId, scale, relatives, served: served);
+        lines.add(
+          NutritionMeaning.fill(lineOf(read, entry.raw), entry, meanings, (as) {
+            return lineOf(NutritionLineReader.read(as).first, as.raw);
+          }),
         );
-        lines.add(line);
         sections.add(entry.section);
       }
     }
@@ -465,22 +471,7 @@ class NutritionCalculator {
     return null;
   }
 
-  static bool _isServed(RecipeIngredient entry) {
-    final section = entry.section;
-    return section != null && _servedSection.hasMatch(section) ||
-        _servedText.hasMatch(entry.raw);
-  }
-
   static final _digit = RegExp(r'\d');
-
-  static final _servedSection = RegExp(
-    r'^\s*(till\s+)?(servering(en)?|garnering|dekoration|tillbehör)\s*:?\s*$',
-    caseSensitive: false,
-  );
-  static final _servedText = RegExp(
-    r'(^|[\s,(])till servering(en)?(?=$|[\s,.)])',
-    caseSensitive: false,
-  );
 
   // "5 vitlöksklyftor" counts cloves, not heads, whichever parser read it.
   static final _clove = RegExp(r'vitlöksklyft', caseSensitive: false);

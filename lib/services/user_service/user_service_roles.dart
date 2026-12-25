@@ -159,9 +159,6 @@ abstract interface class OwnProfileEditor {
   /// See `UserSettingsWriter.setUseMealAllergenScope`.
   Future<void> setUseMealAllergenScope(bool enabled);
 
-  /// See `UserSettingsWriter.setShowNutritionStrip`.
-  Future<void> setShowNutritionStrip(bool enabled);
-
   /// See `UserSettingsWriter.setPortionSize`.
   Future<void> setPortionSize(PortionSize size);
 
