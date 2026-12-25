@@ -439,4 +439,96 @@ void main() {
       ),
     );
   });
+
+  // BUT-2525: Malin's texts of 2026-12-24 (Swedish) and 2026-12-25 (English).
+  test(
+    'the privacy policy names the feed row and the count of saved copies',
+    () {
+      final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+      final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+      final svLabels = File('lib/l10n/app_sv.arb').readAsStringSync();
+      final enLabels = File('lib/l10n/app_en.arb').readAsStringSync();
+
+      // The policy sends the reader to these two switches by name.
+      for (final label in [
+        'Visa min aktivitet i vänners flöde',
+        'När jag publicerar ett nytt recept',
+      ]) {
+        expect(sv, contains('”$label”'));
+        expect(svLabels, contains('": "$label"'));
+      }
+      for (final label in [
+        "Show my activity in friends' feed",
+        'When I publish a new recipe',
+      ]) {
+        expect(en, contains('"$label"'));
+        expect(enLabels, contains('": "$label"'));
+      }
+
+      expect(
+        sv,
+        contains(
+          'Dina vänner ser också i sitt flöde att du har publicerat ett nytt '
+          'recept: ditt namn, receptets namn, tiden och receptets bild. '
+          'Stänger du av ',
+        ),
+      );
+      expect(
+        sv,
+        contains(
+          'Du ser hur många som har sparat ditt recept från profilen, men '
+          'inte vilka.',
+        ),
+      );
+      expect(
+        sv,
+        contains(
+          'För att kunna räkna sparar vi receptets id i din kopia. Det bygger '
+          'på **berättigat intresse (art. 6.1 f)**',
+        ),
+      );
+      expect(
+        sv,
+        contains(
+          'Du kan invända genom att mejla integritet@butlery.se, och då tar vi '
+          'bort receptets id ur dina kopior så att du inte räknas. Sparar du '
+          'ett recept igen räknas du på nytt.',
+        ),
+      );
+      expect(sv, contains('| Antal sparade kopior | Berättigat intresse'));
+      expect(sv, contains('sparat en egen kopia med ”Spara”'));
+      expect(
+        en,
+        contains(
+          'Your friends also see in their feed that you have published a new '
+          "recipe: your name, the recipe's name, the time and the recipe's "
+          'photo. If you turn off ',
+        ),
+      );
+      expect(
+        en,
+        contains(
+          'You can see how many people have saved your recipe from your '
+          'profile, but not who.',
+        ),
+      );
+      expect(
+        en,
+        contains(
+          "To be able to count, we store the recipe's id in your copy. This is "
+          'based on **legitimate interest (Art. 6(1)(f))**',
+        ),
+      );
+      expect(
+        en,
+        contains(
+          'You can object by emailing integritet@butlery.se, and we will then '
+          "remove the recipe's id from your copies so that you are not "
+          'counted. If you save a recipe again, you are counted again.',
+        ),
+      );
+      expect(en, contains('| Number of saved copies | Legitimate interest'));
+      expect(en, contains('saved their own copy with "Save"'));
+    },
+  );
 }
