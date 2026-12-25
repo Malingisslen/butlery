@@ -1,6 +1,8 @@
 // Literals stay non-const so each test can derive from the sample freely.
 // ignore_for_file: prefer_const_literals_to_create_immutables
 
+import 'package:butlery/models/admin/food_correction.dart';
+import 'package:butlery/repositories/interfaces/food_correction_repository.dart';
 import 'dart:async';
 
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -217,5 +219,26 @@ class FakeChangeRequestRepository implements IngredientChangeRequestRepository {
   Future<void> withdraw(String id) async {
     if (failWrites) throw StateError('write failed');
     withdrawn.add(id);
+  }
+}
+
+class FakeFoodCorrectionRepository implements FoodCorrectionRepository {
+  FakeFoodCorrectionRepository([this.items = const []]);
+
+  List<FoodCorrection> items;
+  Object? fetchError;
+  Future<void> Function(String id)? onResolve;
+  final List<String> resolved = [];
+
+  @override
+  Future<List<FoodCorrection>> fetchQueue() async {
+    if (fetchError case final error?) throw error;
+    return items;
+  }
+
+  @override
+  Future<void> resolve(String id) async {
+    await onResolve?.call(id);
+    resolved.add(id);
   }
 }

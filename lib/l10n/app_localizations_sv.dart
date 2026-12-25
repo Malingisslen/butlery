@@ -26637,4 +26637,52 @@ class AppLocalizationsSv extends AppLocalizations {
   String shoppingMergePantryCovered(String names) {
     return 'Finns hemma i tillräcklig mängd: $names';
   }
+
+  @override
+  String get shareFoodCorrectionsTitle => 'Skicka rättelser utan namn';
+
+  @override
+  String get shareFoodCorrectionsSubtitle =>
+      'När du säger vad en vara är eller rättar en märkning får vi varans namn, inte ditt. Hjälper appen att känna igen fler varor.';
+
+  @override
+  String get adminCorrectionsTitle => 'Rättelser från appen';
+
+  @override
+  String get adminCorrectionsEmpty => 'Inga rättelser att gå igenom';
+
+  @override
+  String get adminCorrectionsLoadFailed => 'Kunde inte ladda rättelserna.';
+
+  @override
+  String get adminCorrectionsResolveFailed => 'Rättelsen kunde inte tas bort.';
+
+  @override
+  String adminCorrectionsIs(String target) {
+    return 'Är: $target';
+  }
+
+  @override
+  String adminCorrectionsFoodNumber(String number) {
+    return 'Livsmedel nr $number';
+  }
+
+  @override
+  String adminCorrectionsFoodName(String name) {
+    return 'Livsmedel: $name';
+  }
+
+  @override
+  String adminCorrectionsChange(String subject, String before, String after) {
+    return '$subject: $before → $after';
+  }
+
+  @override
+  String adminCorrectionsSeen(int count, String day) {
+    return '$count inskick, senast $day';
+  }
+
+  @override
+  String get adminCorrectionsRemovesAllergen =>
+      'Tar bort en allergen: kräver källa och en andra granskare';
 }

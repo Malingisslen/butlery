@@ -165,6 +165,8 @@ void main() {
               r.setUseHouseholdAllergens(_alice, true),
           'setUseMealAllergenScope': (r) =>
               r.setUseMealAllergenScope(_alice, true),
+          'setShareFoodCorrections': (r) =>
+              r.setShareFoodCorrections(_alice, false),
           'setShowNameOnSharedDishes': (r) =>
               r.setShowNameOnSharedDishes(_alice, true),
           'markPantryAutoAddPrompted': (r) =>

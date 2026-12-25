@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
-import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/tagging/ingredient_change_request.dart';
 import 'package:butlery/models/tagging/nutrition_verdict.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/viewmodels/admin/food_corrections_viewmodel.dart';
 import 'package:butlery/viewmodels/admin/pending_proposals_viewmodel.dart';
 import 'package:butlery/views/admin/ingredient_proposal_labels.dart';
 import 'package:butlery/views/admin/occasion_list_labels.dart';
 import 'package:butlery/views/admin/word_list_proposal_tile.dart';
 import 'package:butlery/views/admin/widgets/admin_tab_header.dart';
+import 'package:butlery/views/admin/widgets/food_corrections_section.dart';
+import 'package:butlery/views/admin/widgets/proposal_pull_request_link.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
@@ -23,13 +24,18 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/status_pill.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 
+export 'package:butlery/views/admin/widgets/proposal_pull_request_link.dart'
+    show isTrustedGithubUrl, kButleryPullRequestBase;
+
 /// Admin "Förslag" tab: the proposal queue by stage, old value to new per
 /// field, a way to withdraw open ones, and the button that creates the review.
+/// Under them, the corrections sent in from the app.
 class ProposalsView extends StatefulWidget {
-  const ProposalsView({super.key, this.viewModel});
+  const ProposalsView({super.key, this.viewModel, this.correctionsViewModel});
 
   /// Injected by tests; the tab builds its own otherwise.
   final PendingProposalsViewModel? viewModel;
+  final FoodCorrectionsViewModel? correctionsViewModel;
 
   @override
   State<ProposalsView> createState() => _ProposalsViewState();
@@ -37,17 +43,21 @@ class ProposalsView extends StatefulWidget {
 
 class _ProposalsViewState extends State<ProposalsView> {
   late final PendingProposalsViewModel _vm;
+  late final FoodCorrectionsViewModel _corrections;
 
   @override
   void initState() {
     super.initState();
     _vm = widget.viewModel ?? PendingProposalsViewModel();
     _vm.start();
+    _corrections = widget.correctionsViewModel ?? FoodCorrectionsViewModel();
+    _corrections.load();
   }
 
   @override
   void dispose() {
     _vm.dispose();
+    _corrections.dispose();
     super.dispose();
   }
 
@@ -64,7 +74,10 @@ class _ProposalsViewState extends State<ProposalsView> {
               AppIconButton(
                 icon: ButleryIcons.refreshCw,
                 semanticLabel: l10n.adminRefresh,
-                onPressed: vm.retry,
+                onPressed: () {
+                  vm.retry();
+                  _corrections.load();
+                },
               ),
             ],
             body: _body(context, vm),
@@ -79,50 +92,60 @@ class _ProposalsViewState extends State<ProposalsView> {
     if (!vm.hasLoaded) {
       return StateWidget.loading(message: l10n.adminIngredientsLoading);
     }
-    if (vm.error != null && vm.proposals.isEmpty) {
-      return StateWidget.error(
-        message: vm.error!,
-        actionLabel: l10n.adminRefresh,
-        onAction: vm.retry,
-      );
-    }
-    if (vm.isEmpty) {
-      return StateWidget.empty(title: l10n.adminProposalsEmpty);
-    }
-    void withdraw(String id) => _withdraw(context, vm, id);
     return ListView(
       children: [
-        if (vm.mayHaveMore)
-          Padding(
-            key: const ValueKey('proposals-more-waiting'),
-            padding: const EdgeInsets.all(AppDimensions.space16),
-            child: Text(l10n.adminProposalsMoreWaiting(vm.proposals.length)),
-          ),
-        _ReviewBar(vm: vm, onCreate: () => _createReview(context, vm)),
-        _section(
-          l10n.adminProposalSectionPending,
-          vm.pending,
-          withdraw: withdraw,
-        ),
-        _section(
-          l10n.adminProposalSectionInReview,
-          vm.inReview,
-          withdraw: withdraw,
-        ),
-        _section(
-          l10n.adminProposalSectionConflict,
-          vm.conflicts,
-          withdraw: withdraw,
-        ),
-        _section(l10n.adminProposalSectionRejected, vm.rejected),
-        if (vm.decidedFailed)
-          Padding(
-            padding: const EdgeInsets.all(AppDimensions.space16),
-            child: Text(l10n.adminProposalDecidedLoadFailed),
-          ),
-        _section(l10n.adminProposalSectionApplied, vm.applied),
+        ..._proposals(context, vm),
+        FoodCorrectionsSection(viewModel: _corrections),
       ],
     );
+  }
+
+  List<Widget> _proposals(BuildContext context, PendingProposalsViewModel vm) {
+    final l10n = context.l10n;
+    if (vm.error != null && vm.proposals.isEmpty) {
+      return [
+        StateWidget.error(
+          message: vm.error!,
+          actionLabel: l10n.adminRefresh,
+          onAction: vm.retry,
+        ),
+      ];
+    }
+    if (vm.isEmpty) {
+      return [StateWidget.empty(title: l10n.adminProposalsEmpty)];
+    }
+    void withdraw(String id) => _withdraw(context, vm, id);
+    return [
+      if (vm.mayHaveMore)
+        Padding(
+          key: const ValueKey('proposals-more-waiting'),
+          padding: const EdgeInsets.all(AppDimensions.space16),
+          child: Text(l10n.adminProposalsMoreWaiting(vm.proposals.length)),
+        ),
+      _ReviewBar(vm: vm, onCreate: () => _createReview(context, vm)),
+      _section(
+        l10n.adminProposalSectionPending,
+        vm.pending,
+        withdraw: withdraw,
+      ),
+      _section(
+        l10n.adminProposalSectionInReview,
+        vm.inReview,
+        withdraw: withdraw,
+      ),
+      _section(
+        l10n.adminProposalSectionConflict,
+        vm.conflicts,
+        withdraw: withdraw,
+      ),
+      _section(l10n.adminProposalSectionRejected, vm.rejected),
+      if (vm.decidedFailed)
+        Padding(
+          padding: const EdgeInsets.all(AppDimensions.space16),
+          child: Text(l10n.adminProposalDecidedLoadFailed),
+        ),
+      _section(l10n.adminProposalSectionApplied, vm.applied),
+    ];
   }
 
   Widget _section(
@@ -263,7 +286,7 @@ class ProposalCard extends StatelessWidget {
           if (proposal.batchId != null)
             Text(l10n.adminProposalBatchMark, style: AppTextStyles.bodySmall),
           if (proposal.status == IngredientChangeStatus.inReview)
-            _PullRequestLink(number: proposal.prNumber),
+            ProposalPullRequestLink(number: proposal.prNumber),
           if (proposal.status == IngredientChangeStatus.conflict ||
               proposal.status == IngredientChangeStatus.rejected)
             Padding(
@@ -357,56 +380,6 @@ class ProposalCard extends StatelessWidget {
   }
 }
 
-const String kButleryPullRequestBase =
-    'https://github.com/Malingisslen/butlery/pull/';
-
-/// Only an https link on github.com is opened; the URL comes from a callable
-/// response, so it is checked before it reaches the browser.
-@visibleForTesting
-bool isTrustedGithubUrl(String url) {
-  final uri = Uri.tryParse(url);
-  return uri != null && uri.scheme == 'https' && uri.host == 'github.com';
-}
-
-Future<void> _openUrl(String url) async {
-  if (!isTrustedGithubUrl(url)) return;
-  try {
-    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-  } catch (e) {
-    AppLogger.warning('Could not open $url: $e');
-  }
-}
-
-class _PullRequestLink extends StatelessWidget {
-  const _PullRequestLink({required this.number, this.url});
-
-  final int? number;
-  final String? url;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final target = (url != null && isTrustedGithubUrl(url!))
-        ? url
-        : (number == null ? null : '$kButleryPullRequestBase$number');
-    if (target == null) return const SizedBox.shrink();
-    return Row(
-      children: [
-        if (number != null && number! > 0)
-          Text(
-            l10n.adminProposalPullRequest(number!),
-            style: AppTextStyles.bodySmall,
-          ),
-        ButleryTextButton(
-          key: const ValueKey('open-github'),
-          label: l10n.adminProposalOpenOnGithub,
-          onPressed: () => _openUrl(target),
-        ),
-      ],
-    );
-  }
-}
-
 class _ReviewBar extends StatelessWidget {
   const _ReviewBar({required this.vm, required this.onCreate});
 
@@ -441,7 +414,10 @@ class _ReviewBar extends StatelessWidget {
                   result.conflicts,
                 ),
               ),
-              _PullRequestLink(number: result.prNumber, url: result.prUrl),
+              ProposalPullRequestLink(
+                number: result.prNumber,
+                url: result.prUrl,
+              ),
             ],
             if (result.wordLists case final lists?) ...[
               const SizedBox(height: AppDimensions.space8),
@@ -455,7 +431,10 @@ class _ReviewBar extends StatelessWidget {
               // A run where every word-list proposal conflicted or was
               // rejected opens no pull request.
               if (lists.prNumber > 0)
-                _PullRequestLink(number: lists.prNumber, url: lists.prUrl),
+                ProposalPullRequestLink(
+                  number: lists.prNumber,
+                  url: lists.prUrl,
+                ),
             ],
             if (result.wordListError != null) ...[
               const SizedBox(height: AppDimensions.space8),

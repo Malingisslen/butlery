@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -9,6 +11,7 @@ import 'package:butlery/services/nutrition/nutrient_values.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
 import 'package:butlery/services/nutrition/nutrition_service.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
+import 'package:butlery/services/tagging/food_correction_sender.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 
 enum NutritionBasis { perPortion, wholeRecipe }
@@ -23,11 +26,15 @@ class NutritionViewModel extends BaseViewModel {
     required Recipe recipe,
     required int currentPortions,
     NutritionService? service,
+    FoodCorrectionSender? corrections,
   }) : _recipe = recipe,
        _currentPortions = currentPortions,
-       _service = service ?? ServiceLocator.get<NutritionService>();
+       _service = service ?? ServiceLocator.get<NutritionService>(),
+       _corrections =
+           corrections ?? ServiceLocator.tryGet<FoodCorrectionSender>();
 
   final NutritionService _service;
+  final FoodCorrectionSender? _corrections;
 
   Recipe _recipe;
   int _currentPortions;
@@ -148,7 +155,10 @@ class NutritionViewModel extends BaseViewModel {
   /// Saves [foodId] as the household's food for [line]; true when it was saved.
   Future<bool> pickFood(NutritionLine line, int foodId) async {
     final saved = await _saveChoice(line, foodId);
-    if (saved) _logFilled(line, 'food');
+    if (saved) {
+      _logFilled(line, 'food');
+      unawaited(_corrections?.foodPicked(line.name, foodId));
+    }
     return saved;
   }
 

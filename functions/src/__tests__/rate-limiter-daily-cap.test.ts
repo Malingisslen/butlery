@@ -447,6 +447,16 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "RATE_LIMIT_CONFIGS: submitFoodCorrection daily cap is 40",
+    fn: async () => {
+      assertEqual(
+        RATE_LIMIT_CONFIGS.submitFoodCorrection.dailyLimit,
+        40,
+        "submitFoodCorrection.dailyLimit"
+      );
+    },
+  },
+  {
     name: "RATE_LIMIT_CONFIGS: exportSharedResidue is five per hour, ten per day",
     fn: async () => {
       const cfg = RATE_LIMIT_CONFIGS.exportSharedResidue;
@@ -587,6 +597,7 @@ const cases: UnitCase[] = [
         "sendRecipeInvitations",
         "shareRecipeCopies",
         "findUserByEmail",
+        "submitFoodCorrection",
         "setHouseholdRecipeShare",
         "mergeOwnPantryIntoHousehold",
         "mergeOwnMealBoxesIntoHousehold",

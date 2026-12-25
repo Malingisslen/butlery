@@ -5,6 +5,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/models/tagging/ingredient_change_request.dart';
 import 'package:butlery/models/tagging/ingredient_column.dart';
 import 'package:butlery/services/tagging/ingredient_change_pr_service.dart';
+import 'package:butlery/viewmodels/admin/food_corrections_viewmodel.dart';
 import 'package:butlery/viewmodels/admin/pending_proposals_viewmodel.dart';
 import 'package:butlery/views/admin/proposals_view.dart';
 
@@ -29,6 +30,9 @@ void main() {
       createLocalizedTestApp(
         wrapInScaffold: false,
         child: ProposalsView(
+          correctionsViewModel: FoodCorrectionsViewModel(
+            repository: FakeFoodCorrectionRepository(),
+          ),
           viewModel: PendingProposalsViewModel(
             repository: repo,
             prService: prService,

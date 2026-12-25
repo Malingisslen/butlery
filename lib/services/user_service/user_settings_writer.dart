@@ -236,6 +236,30 @@ class UserSettingsWriter {
     }
   }
 
+  /// BUT-2483: persist whether corrections may be sent. Rethrows so the
+  /// settings tile can say the change did not save.
+  Future<void> setShareFoodCorrections(bool enabled) async {
+    final userId = _port.userId;
+    final profile = _port.profile;
+    if (userId == null || profile == null) {
+      AppLogger.warning('⚠️ Cannot set food corrections - no current user');
+      return;
+    }
+
+    try {
+      await _repository.setShareFoodCorrections(userId, enabled);
+      // The profile as it is now, so a change made during the write is kept.
+      final latest = _port.profile;
+      if (latest == null || _port.userId != userId) return;
+      _port.profile = latest.copyWith(shareFoodCorrections: enabled);
+      _port.cacheProfile(userId, _port.profile!);
+      _port.notifyListeners();
+    } catch (e) {
+      AppLogger.error('❌ Failed to set share-food-corrections', e);
+      rethrow;
+    }
+  }
+
   /// Persist the nutrition portion size, then update the in-memory profile
   /// and notify. Writes nothing when it is already [size]. Rethrows so the
   /// picker can say it did not save.

@@ -287,13 +287,18 @@ async function emptyCollectionNoop(): Promise<void> {
 async function prunesTheUnmatchedTallyToo(): Promise<void> {
   const store = emptyStore([]);
   let calledWith: Date | null = null;
+  let correctionsCalledWith: Date | null = null;
   await runSystemEventsCleanup(makeFakeDb(store) as never, now as never, async (_db: unknown, at: Date) => {
     calledWith = at;
     return 0;
+  }, async (_db: unknown, at: Date) => {
+    correctionsCalledWith = at;
+    return 0;
   });
   record(
-    "the weekly run also prunes the unknown-ingredient tally, at the job's clock",
-    (calledWith as Date | null)?.getTime() === NOW_MS,
+    "the weekly run also prunes both food tallies, at the job's clock",
+    (calledWith as Date | null)?.getTime() === NOW_MS &&
+      (correctionsCalledWith as Date | null)?.getTime() === NOW_MS,
     `calledWith=${String(calledWith)}`
   );
 }
@@ -303,6 +308,8 @@ async function aFailedTallyPruneDoesNotFailTheJob(): Promise<void> {
   let threw = false;
   try {
     await runSystemEventsCleanup(makeFakeDb(store) as never, now as never, async () => {
+      throw new Error("boom");
+    }, async () => {
       throw new Error("boom");
     });
   } catch {

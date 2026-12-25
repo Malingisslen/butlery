@@ -172,6 +172,14 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     refillIntervalMs: 60000,
     dailyLimit: 100,
   },
+  // BUT-2483. One call per food a person says something about; the daily cap
+  // is what bounds one account's weight in the counts.
+  submitFoodCorrection: {
+    maxTokens: 10,
+    refillRate: 10,
+    refillIntervalMs: 60000,
+    dailyLimit: 40,
+  },
   // BUT-2270. One call carries up to 50 invitations, which the client path
   // could only send one per 10 s.
   sendGroupInvitations: {

@@ -30,6 +30,8 @@ import 'package:butlery/repositories/interfaces/feedback_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_feedback_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_ingredient_change_request_repository.dart';
 import 'package:butlery/repositories/interfaces/ingredient_change_request_repository.dart';
+import 'package:butlery/repositories/interfaces/food_correction_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_food_correction_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_consent_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_data_export_repository.dart';
 import 'package:butlery/repositories/interfaces/acquisition_repository.dart';
@@ -140,6 +142,7 @@ class CoreModule implements DIModule {
       FeedbackRepository,
       IngredientChangeRequestRepository,
       IngredientChangePrService,
+      FoodCorrectionRepository,
       InteractionLogger,
       FeedbackService,
       // Auth MFA
@@ -476,6 +479,12 @@ class CoreModule implements DIModule {
       );
       container.registerLazySingleton<IngredientChangePrService>(
         () => IngredientChangePrService(
+          functions: FirebaseFunctions.instanceFor(region: 'europe-west1'),
+        ),
+      );
+      container.registerLazySingleton<FoodCorrectionRepository>(
+        () => FirebaseFoodCorrectionRepository(
+          authRepository: container<AuthRepository>(),
           functions: FirebaseFunctions.instanceFor(region: 'europe-west1'),
         ),
       );

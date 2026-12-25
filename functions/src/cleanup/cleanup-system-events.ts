@@ -29,6 +29,7 @@
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { pruneUnmatchedIngredients } from "../analytics/track-unmatched-ingredients";
+import { pruneFoodCorrections } from "../analytics/food-corrections";
 
 const SYSTEM_EVENTS = "system_events";
 
@@ -145,7 +146,8 @@ export async function pruneRateLimitViolations(
 export async function runSystemEventsCleanup(
   db: Firestore,
   now: Timestamp = Timestamp.now(),
-  pruneUnmatched: typeof pruneUnmatchedIngredients = pruneUnmatchedIngredients
+  pruneUnmatched: typeof pruneUnmatchedIngredients = pruneUnmatchedIngredients,
+  pruneCorrections: typeof pruneFoodCorrections = pruneFoodCorrections
 ): Promise<number> {
   const totalDeleted = await pruneRateLimitViolations(db, now);
 
@@ -155,13 +157,19 @@ export async function runSystemEventsCleanup(
     executedAt: FieldValue.serverTimestamp(),
   });
 
-  // Rides this weekly slot so the unknown-ingredient tally needs no scheduler
-  // of its own; its failure is logged and does not fail the job.
+  // Ride this weekly slot so the two food tallies need no scheduler of their
+  // own; a failure is logged and does not fail the job.
   try {
     const pruned = await pruneUnmatched(db, new Date(now.toMillis()));
     logger.info("unmatched_ingredients_pruned", { pruned });
   } catch (e) {
     logger.error("unmatched_ingredients prune failed", e);
+  }
+  try {
+    const pruned = await pruneCorrections(db, new Date(now.toMillis()));
+    logger.info("food_corrections_pruned", { pruned });
+  } catch (e) {
+    logger.error("food_corrections prune failed", e);
   }
 
   return totalDeleted;

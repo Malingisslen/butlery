@@ -9748,3 +9748,22 @@ security review.
   choice with "läs förpackningen".
 - **Sulfiter.** Malin 2026-12-25, card on bought sauces: "Bara de som ofta har sulfiter", which is what 2.4.18 built.
 - **Version.** `kTagGeneratorVersion` is 2.4.20.
+
+## Unknown foods and corrections without a name (BUT-2483 del D, 2026-12-25)
+
+- **What is stored.** `analytics/ingredients/food_corrections/{sha256}`: a food's name, the kind of correction, its target,
+  a count and two dates. No account, recipe or raw line, so there is no erasure step, no Art. 15 section and no way to
+  withdraw one. The older tally `unmatched` follows the same gate and the same year from now on.
+- **Basis.** Legitimate interest, `docs/legal/food-corrections-lia.md`. Malin approved the policy text on 2026-12-25
+  ("Ja, publicera texten"); the assessment itself has not been put to her.
+- **Gate.** `system/config.foodCorrectionsEnabled` must be `true`, the account an adult's and not a guest's, and
+  `shareFoodCorrections` not `false`. The server decides; the app checks the same things to spare the call.
+- **Which food was meant.** The app reads each line of the recipe on its own with the ordinary tagger. A correction is sent
+  only when exactly one line gives the verdict that was corrected. Otherwise nothing is sent.
+- **Halal and kosher are never sent**, since a correction can hint at a religion. The plan said "kost" without
+  exception; the exclusion is stated in the policy text Malin approved.
+- **Counts are submissions.** A device sends the same correction once, but two devices, or a cleared list after sign-out,
+  count twice. The admin list shows a correction from three.
+- **Undo and offline.** "Ångra" does not take a sent correction back. Without a connection it is dropped (N-66).
+- **A hand-rolled client** with a real adult account can send invented corrections, 40 a day, 300 new ones a day in all.
+  Nothing is changed by the list itself: an admin reads it and changes the registry by hand.

@@ -8,6 +8,7 @@ import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/allergen_preferences_viewmodel.dart';
+import 'package:butlery/views/settings/widgets/share_food_corrections_tile.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/theme/error_text_style.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -218,6 +219,7 @@ class _AllergenPreferencesContentState
                 ),
               ],
             ),
+            const ShareFoodCorrectionsTile(),
           ],
         },
         // The label note and the guidance-only, not-medical-advice line sit

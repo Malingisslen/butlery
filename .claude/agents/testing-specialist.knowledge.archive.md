@@ -40434,3 +40434,11 @@ Retired verbatim from the mock-harness chapter (cap), 2026-12-25:
   of the truth. The decisive probe is TEST-side and needs no `lib/` write: copy the suite to a
   scratch `_zz_probe_test.dart`, insert `verify(() => mock.<seam>(any())).called(greaterThan(0))`
   in every case, run with `--plain-name`, delete (BUT-1962).
+
+### 2026-12-25 — BUT-2483 PR3: line attribution blames an innocent line on a dish with a missing part
+Trigger: a service that judges each ingredient line alone via `recipe.copyWith(ingredients: [line])`.
+`FoodCorrectionSender.tagsCorrected`, real tagger over the registry snapshot: a recipe with one row
+`2 dl ris` and a missing `EmbeddedPart` reads gluten UNKNOWN; correcting it to FREE sent
+`{name: ris, kind: allergen, target: gluten, direction: unknown->free}`. Cause: the one-line copy is
+capped by `MissingPartGuard` too. Test: `food_correction_sender_test.dart`, "a dish with a missing
+part blames no line" (red when written).

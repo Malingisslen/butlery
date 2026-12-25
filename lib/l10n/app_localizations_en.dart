@@ -26906,4 +26906,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String shoppingMergePantryCovered(String names) {
     return 'At home in full: $names';
   }
+
+  @override
+  String get shareFoodCorrectionsTitle => 'Send corrections without your name';
+
+  @override
+  String get shareFoodCorrectionsSubtitle =>
+      'When you say what a food is or correct a label, we get the food\'s name, not yours. Helps the app recognise more foods.';
+
+  @override
+  String get adminCorrectionsTitle => 'Corrections from the app';
+
+  @override
+  String get adminCorrectionsEmpty => 'No corrections to review';
+
+  @override
+  String get adminCorrectionsLoadFailed => 'Could not load the corrections.';
+
+  @override
+  String get adminCorrectionsResolveFailed =>
+      'The correction could not be removed.';
+
+  @override
+  String adminCorrectionsIs(String target) {
+    return 'Is: $target';
+  }
+
+  @override
+  String adminCorrectionsFoodNumber(String number) {
+    return 'Food no. $number';
+  }
+
+  @override
+  String adminCorrectionsFoodName(String name) {
+    return 'Food: $name';
+  }
+
+  @override
+  String adminCorrectionsChange(String subject, String before, String after) {
+    return '$subject: $before → $after';
+  }
+
+  @override
+  String adminCorrectionsSeen(int count, String day) {
+    return '$count submissions, last $day';
+  }
+
+  @override
+  String get adminCorrectionsRemovesAllergen =>
+      'Removes an allergen: needs a source and a second reviewer';
 }
