@@ -27,7 +27,9 @@ govern.
     A decision to skip a row is Malin's, recorded with its source. Before a flag goes on,
     the ledger of that surface is walked end to end and its open rows reported to Malin.
     CI runs `node tools/check_loften.mjs` (run it before you push): a row needs a known
-    status, a source and evidence, and SKIPPAD names Malin's decision. A change that
+    status, a source and evidence, and SKIPPAD names Malin's decision. On a pull request it also
+    fails when an open row the change names is left as it was (excuse it with a commit line
+    `Loften-unchanged: ID why`), or a newly BYGGT row has no checkable proof. A change that
     departs from a row without her decision is reported, never built silently.
 
 ## Data sources (the footgun)

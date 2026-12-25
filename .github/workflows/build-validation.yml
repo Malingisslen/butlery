@@ -67,7 +67,21 @@ jobs:
     # Here as well as in architecture-validation, which a ledger-only pull
     # request skips. `build-summary` is required and needs this job green.
     - name: Promise ledgers
+      if: github.event_name != 'pull_request'
       run: node tools/check_loften.mjs
+
+    # On a pull request the rows it names are held to what it changed, too.
+    - name: Promise ledgers follow the change
+      if: github.event_name == 'pull_request'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.number }}
+        TITLE: ${{ github.event.pull_request.title }}
+        BODY: ${{ github.event.pull_request.body }}
+      run: |
+        node --test tools/check_loften.test.mjs
+        messages=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --jq '.[].commit.message')
+        PR_TEXT=$(printf '%s\n' "$TITLE" "$BODY" "$messages" | tr -d '\r') node tools/check_loften.mjs --pr HEAD^1 HEAD
 
     - name: Changed goldens follow a decision
       if: github.event_name == 'pull_request'
