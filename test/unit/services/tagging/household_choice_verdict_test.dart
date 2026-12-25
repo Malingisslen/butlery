@@ -613,6 +613,19 @@ void main() {
       );
     }
   });
+
+  test('margarine or cooking fat beside butter is a vegan choice with the '
+      'package warning, but alone proves nothing vegan (BUT-2688)', () async {
+    Future<KeyChoiceVerdict> read(String row) async =>
+        (await household([...rest, row], diets: {'vegansk'})).diets['vegansk']!;
+
+    for (final fat in ['margarin', 'matfett']) {
+      final choice = await read('50 g smör eller $fat');
+      expect(choice.verdict, ChoiceVerdict.freeWithChoice, reason: fat);
+      expect(choice.checkPackage, isTrue, reason: fat);
+      expect((await read('50 g $fat')).verdict, ChoiceVerdict.unknown);
+    }
+  });
 }
 
 class _NoUserIngredients implements UserIngredientRepository {

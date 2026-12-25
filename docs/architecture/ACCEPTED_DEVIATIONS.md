@@ -9651,6 +9651,36 @@ approved sketch 3. Ledger rows R-83, R-84, R-85, N-02 and N-60.
   field, so an older app can still write it. A value already stored is left as it is, and the Art. 15 export still gives it
   with the rest of the settings document.
 
+## BUT-2689 — the import's hidden browser (2026-12-25)
+
+The browser an import reads a page with (`WebScraper`) is held to `PublicHosts` and the
+YouTube rule: for each page change, for the address the markup is read at, and by site once
+the text has been read. Left as they are, like the visible browser's in BUT-2598: pictures,
+scripts and, on Android, POSTs inside a page are not judged as they load, and a frame is held
+to its literal address only, with no name lookup. What
+stands in a frame from another site is not read into the recipe.
+
+**Why:** the import only takes what stands at an address it has judged; judging every request
+inside a page would mean fetching ordinary recipe sites another way. Default taken after the
+security review.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.17", "Diets are not touched" and "Not covered" in the BUT-2688 entry of 2026-12-24: the bought foods that were still shown as free (BUT-2688, 2026-12-25)
+
+- **Version.** `kTagGeneratorVersion` is 2.4.18.
+- **Two questions to Malin (cards 2026-12-25), built as proposed.** Margarine and cooking fat ("matfett") prove no dish
+  vegan; bouillon, breadcrumbs and chilli sauce, whose milk is not checked either, still do. Harissa, gochujang, kimchi,
+  tapenade, ajvar, worcestershire, hoisin, "dressing" and the unnamed "fond" are not free of sulfiter; ketchup, mustard,
+  soy sauce, mayonnaise, pesto, sriracha, sambal and the named stocks still are.
+- **"Smör eller margarin" is still a choice** for a vegan as for a household that avoids mjölk, with "läs förpackningen".
+  "Matfett" now follows the same rule (`kPackageCheckIngredients`); before, it was picked without the warning.
+- **Default taken, by registry id.** Örtsalt, which "kryddsalt" is a name of: gluten, mjölk, laktos, soja. Maggi: mjölk,
+  laktos, soja, selleri. Matfett: mjölk, laktos, soja. Vitlökssås, which "kebabsås" is a name of: senap. Falafel of every
+  kind: selleri. Vegetable mixes: soja.
+- **"Hamburgare" with no animal** is not free of fläsk. "Hamburgare av nötkött" is. "Köttfärs" stays beef (BUT-2608).
+- **"Krispig chili (i olja)"** is unknown: it was read as chilli and oil. "Ibericogrisen" is pig like "ibericogris".
+- **Left as they were.** Garam masala and trädnötter, chocolate and trädnötter, vegetable mixes and lupin, harissa with
+  senap or selleri, dressing and fisk: not what the usual recipe holds.
+
 ## "Har du hemma?": what counts as at home, and the answer (BUT-2491, Malin 2026-12-24)
 
 - **Decided.** Malin approved the plan with the card "Ja, men utan 'Kanske hemma'": no mark on uncertain rows, and a house
@@ -9667,3 +9697,14 @@ approved sketch 3. Ledger rows R-83, R-84, R-85, N-02 and N-60.
 - **Accepted races.** Two people on the same household row, and writes queued offline, as the household list lines of
   2026-12-16 already accept for check-offs.
 - SUPERSEDES the take-back description in the H-39 entry; the rest of that entry stands.
+
+## SUPERSEDES "It does not read what makers add (`UnknownMake`)" in the BUT-2683 entry: substitutes and answers follow the allergen label (BUT-2692, 2026-12-25)
+
+- **Substitutes.** `SubstitutionSafetyFilter` gives no clear answer on an allergen `UnknownMake` leaves open for a
+  matched row. It vouches for a food only where the tagger reads the same food as free, measured over every registry row.
+- **Margarine is not suggested for butter** to a household that avoids mjölk, default taken. The pick of 2026-12-08
+  ("Ja, men med varning") is for a choice the recipe itself states, with "läs förpackningen"; the substitute row on the
+  recipe page has no place for that warning.
+- **"Säg vad varan är".** A food with something left open says "Läs förpackningen" where it is chosen (`FoodAllergens.readPackage`).
+- **Not covered.** The shopping list's reminders say only what the registry says a food holds, and the lists of
+  substitutes that claim no safety (cooking mode) are not filtered by allergens.

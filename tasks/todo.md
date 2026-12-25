@@ -1,3 +1,15 @@
+# Aktiv plan (2026-12-25): matbyten som följer allergimärkningen (BUT-2692)
+
+Se `tasks/but-2692-plan.md`.
+
+# Aktiv plan (2026-12-25): importens dolda webbvy (BUT-2689)
+
+Se `tasks/but-2689-plan.md`.
+
+# Aktiv plan (2026-12-25): resten av raderna som visas som fria (BUT-2688)
+
+Se `tasks/but-2688-rest-plan.md`.
+
 # Aktiv plan (2026-12-24): "Har du hemma?", reglerna (BUT-2491 del 1)
 
 Se `tasks/but-2491-plan.md`.

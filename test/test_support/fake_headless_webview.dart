@@ -31,6 +31,9 @@ class FakeWebViewPlatform extends InAppWebViewPlatform {
   /// the next one.
   String? pageAddress;
 
+  /// The address the page gives once its text has been read.
+  String? addressAfterText;
+
   /// Runs while the markup is being handed over.
   void Function()? onReadHtml;
 
@@ -51,6 +54,7 @@ class FakeWebViewPlatform extends InAppWebViewPlatform {
   ) {
     attempts++;
     if (unavailable) throw UnimplementedError('no browser');
+    shownUrl = params.initialUrlRequest?.url;
     final view = FakeHeadlessWebView(params, this);
     created.add(view);
     return view;
@@ -164,14 +168,16 @@ class FakeHeadlessWebView extends PlatformHeadlessInAppWebView {
     ),
   );
 
-  Future<NavigationActionPolicy?> navigate(String url) async =>
-      await params.shouldOverrideUrlLoading!(
-        _controller,
-        NavigationAction(
-          isForMainFrame: true,
-          request: URLRequest(url: WebUri(url)),
-        ),
-      );
+  Future<NavigationActionPolicy?> navigate(
+    String url, {
+    bool mainFrame = true,
+  }) async => await params.shouldOverrideUrlLoading!(
+    _controller,
+    NavigationAction(
+      isForMainFrame: mainFrame,
+      request: URLRequest(url: WebUri(url)),
+    ),
+  );
 
   @override
   Future<void> run() async {}
@@ -203,12 +209,17 @@ class _FakeController extends Fake implements PlatformInAppWebViewController {
     required String source,
     ContentWorld? contentWorld,
   }) async {
-    if (_platform.scriptThrows) throw StateError('script failed');
+    if (source == 'location.href') {
+      return _platform.addressAfterText ??
+          _platform.pageAddress ??
+          '${_platform.shownUrl}';
+    }
     if (source.contains('location.href')) {
       final address = _platform.pageAddress ?? '${_platform.shownUrl}';
       final html = _nextPage();
       return html.isEmpty ? null : [address, html];
     }
+    if (_platform.scriptThrows) throw StateError('script failed');
     return _platform.scriptResult;
   }
 

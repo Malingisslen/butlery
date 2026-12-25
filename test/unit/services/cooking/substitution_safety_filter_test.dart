@@ -43,6 +43,7 @@ final Map<String, IngredientData> _lexicon = {
   'smor': _row('butter', 'smör', {'dairy', 'contains-lactose'}),
   'raka': _row('shrimp', 'räka', {'crustacean', 'shellfish', 'seafood'}),
   'skaldjursfond': _row('seafood-stock', 'skaldjursfond', {'seafood'}),
+  'margarin': _row('margarine', 'margarin', {'plant-based'}),
 };
 
 IngredientSubstitution _sub(String name) =>
@@ -243,11 +244,24 @@ void main() {
       );
       final other = await filter().safeFor(
         candidates: [_sub('skaldjursfond')],
-        allergenKeys: {'gluten'},
+        allergenKeys: {'ägg'},
       );
 
       expect(marine, isEmpty);
       expect(other.map((s) => s.name), ['skaldjursfond']);
+    });
+
+    test('a food makers vary is withheld on what they may add only', () async {
+      Future<List<String>> kept(String key) async => [
+        for (final sub in await filter().safeFor(
+          candidates: [_sub('margarin'), _sub('havregrädde')],
+          allergenKeys: {key},
+        ))
+          sub.name,
+      ];
+
+      expect(await kept('mjölk'), ['havregrädde']);
+      expect(await kept('ägg'), ['margarin', 'havregrädde']);
     });
 
     test('a key with no allergen config excludes every substitute', () async {
