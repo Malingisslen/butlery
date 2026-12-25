@@ -63,6 +63,22 @@ void main() {
     );
   });
 
+  test('what the recipe makes is taken from the page that says it', () {
+    List<Recipe> joined(Recipe head, Recipe tail) => merge([
+      page([head]),
+      page([tail], continues: true),
+    ]);
+    final silent = recipe('Bullar').copyWith(portions: null, yieldText: null);
+    final buns = silent.copyWith(yieldText: '20 bullar');
+    final serves = silent.copyWith(portions: 4);
+
+    expect(joined(silent, buns).single.core.yieldText, '20 bullar');
+    expect(joined(silent, serves).single.portions, 4);
+    expect(joined(buns, serves).single.core.yieldText, '20 bullar');
+    expect(joined(buns, serves).single.portions, isNull);
+    expect(joined(serves, buns).single.portions, 4);
+  });
+
   test('a line repeated across the page break is kept once', () {
     final result = merge([
       page([

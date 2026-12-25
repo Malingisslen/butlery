@@ -36,7 +36,19 @@ Each entry leads with the version + ship date, then four sections:
 
 ---
 
-## v4.3.0 — 2026-12-23 (current)
+## v4.4.0 — 2026-12-25 (current)
+
+**What changed:** The recipe schema has a new nullable field `yieldText`, and `portions` is described as people served. Both image prompts (printed and handwritten) and the rules for the OCR retry say that "20 bullar", "26 st" or "5 dl" goes in `yieldText` as written with `portions` null, and that neither is worked out from the other. The prompts for texts and links are unchanged, since the app reads the yield out of a text itself; in `post` mode the answer's `yieldText` is dropped.
+
+**Why:** Malin 2026-12-24 (card, "Även 'Ger 20 bullar'"): a photographed recipe for 20 buns was saved as 20 portions.
+
+**Expected impact:** Fewer photo recipes with a piece count as portions. MINOR bump: optional field, older apps ignore it and show no portions there. A `system/prompts` doc below 4.4.0 is no longer served.
+
+**Linked metrics / tickets:** docs/loften/formularet.md FO-74.
+
+---
+
+## v4.3.0 — 2026-12-23
 
 **What changed:** `POST_TEXT_SYSTEM_PROMPT_RULES` (mode `post` only) says to keep units as written, to put what stands in parentheses and whole ranges in `preparation`, to leave `description` null, and never to add up times from the steps. The answer is also checked in code (`post-answer-guard.ts`): steps, times and portions the text does not state are removed.
 

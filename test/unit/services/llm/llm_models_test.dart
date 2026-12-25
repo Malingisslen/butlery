@@ -263,6 +263,14 @@ void main() {
       expect(restored.difficulty, 'easy');
     });
 
+    test('what the recipe makes round-trips, and only as text', () {
+      final r = ExtractedRecipe.fromJson(const {'yieldText': '20 bullar'});
+      expect(r.yieldText, '20 bullar');
+      expect(ExtractedRecipe.fromJson(r.toJson()).yieldText, '20 bullar');
+      expect(ExtractedRecipe.fromJson(const {'yieldText': 20}).yieldText, null);
+      expect(ExtractedRecipe.fromJson(const {}).yieldText, null);
+    });
+
     test('fromJson title falls back to llmUnknownRecipe locale string', () {
       final r = ExtractedRecipe.fromJson(<String, dynamic>{});
       expect(r.title, isNotEmpty); // AppLocale.current.llmUnknownRecipe

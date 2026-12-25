@@ -285,10 +285,12 @@ function testOcrRetryKeepsUnreadableMarker(): void {
       : { ok: false, detail: OCR_RETRY_SYSTEM_PROMPT_RULES }
   );
   record(
-    "[8] retry rules tell the model to keep a marker already in the text",
+    "[8] retry rules keep a marker already in the text and ask for the yield",
     OCR_RETRY_SYSTEM_PROMPT_RULES.includes(
       `Texten kan innehålla ${UNREADABLE_MARKER}`
-    ) && OCR_RETRY_SYSTEM_PROMPT_RULES.includes("Ersätt det aldrig med en gissning")
+    ) &&
+      OCR_RETRY_SYSTEM_PROMPT_RULES.includes("Ersätt det aldrig med en gissning") &&
+      OCR_RETRY_SYSTEM_PROMPT_RULES.includes("skriv det i yieldText precis som det står")
       ? { ok: true }
       : { ok: false, detail: OCR_RETRY_SYSTEM_PROMPT_RULES }
   );

@@ -299,7 +299,7 @@ function plainLetters(text: string): string {
 }
 
 /**
- * [recipe] without the steps, times, portions and description [postText]
+ * [recipe] without the steps, times, portions, yield and description [postText]
  * lacks, or null when the text holds no recipe and the model made one up.
  */
 export function keepWhatTextSays(
@@ -315,6 +315,8 @@ export function keepWhatTextSays(
     ...recipe,
     description: null,
     portions: onlyIfStated(recipe.portions, statedPortions(text)),
+    // The app reads the yield out of the post itself.
+    yieldText: null,
     prepTimeMinutes: onlyIfStated(recipe.prepTimeMinutes, minutes),
     cookTimeMinutes: onlyIfStated(recipe.cookTimeMinutes, minutes),
     instructions: stepsInText(recipe, plain),

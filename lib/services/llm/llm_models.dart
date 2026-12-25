@@ -217,6 +217,9 @@ class ExtractedRecipe {
   final String title;
   final String? description;
   final int? portions;
+
+  /// "20 bullar": what the recipe makes when that is not servings.
+  final String? yieldText;
   final int? prepTimeMinutes;
   final int? cookTimeMinutes;
   final List<ExtractedIngredient> ingredients;
@@ -233,6 +236,7 @@ class ExtractedRecipe {
     required this.title,
     this.description,
     this.portions,
+    this.yieldText,
     this.prepTimeMinutes,
     this.cookTimeMinutes,
     required this.ingredients,
@@ -248,6 +252,10 @@ class ExtractedRecipe {
       title: json['title'] as String? ?? AppLocale.current.llmUnknownRecipe,
       description: json['description'] as String?,
       portions: json['portions'] as int?,
+      yieldText: switch (json['yieldText']) {
+        final String text => text,
+        _ => null,
+      },
       prepTimeMinutes: json['prepTimeMinutes'] as int?,
       cookTimeMinutes: json['cookTimeMinutes'] as int?,
       ingredients:
@@ -277,6 +285,7 @@ class ExtractedRecipe {
       'title': title,
       'description': description,
       'portions': portions,
+      'yieldText': yieldText,
       'prepTimeMinutes': prepTimeMinutes,
       'cookTimeMinutes': cookTimeMinutes,
       'ingredients': ingredients.map((e) => e.toJson()).toList(),

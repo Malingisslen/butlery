@@ -44,6 +44,8 @@ Recipe _append(Recipe head, Recipe tail) {
   ];
   final instructions = _joinAtBreak(head.instructions, tail.instructions);
   final sections = RecipeCore.joinInstructionSections([head.core, tail.core]);
+  // A cookbook can print the count at the end of the recipe.
+  final headSays = head.portions != null || head.core.yieldText != null;
   return head.copyWith(
     ingredients: ingredients,
     structuredIngredients: structured,
@@ -59,6 +61,8 @@ Recipe _append(Recipe head, Recipe tail) {
                   instructions.length,
             ),
           ],
+    portions: headSays ? head.portions : tail.portions,
+    yieldText: headSays ? head.core.yieldText : tail.core.yieldText,
     embeddedParts: RecipeCore.joinEmbeddedParts([head.core, tail.core]),
   );
 }

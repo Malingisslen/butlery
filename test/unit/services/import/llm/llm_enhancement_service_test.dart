@@ -142,6 +142,7 @@ ExtractedRecipe _extracted({
   String title = 'Pasta Carbonara',
   String? description = 'Klassisk italiensk',
   int? portions = 4,
+  String? yieldText,
   int? prepTime,
   int? cookTime,
   List<ExtractedIngredient>? ingredients,
@@ -153,6 +154,7 @@ ExtractedRecipe _extracted({
     title: title,
     description: description,
     portions: portions,
+    yieldText: yieldText,
     prepTimeMinutes: prepTime,
     cookTimeMinutes: cookTime,
     ingredients:
@@ -707,6 +709,30 @@ void main() {
         expect(recipe.portions, isNull);
         expect(recipe.core.yieldText, '20 bullar');
       }
+    });
+
+    test('on a photo the AI says it', () async {
+      Future<Recipe> read({int? portions, String? yieldText}) async {
+        llm.ocrResponse = OcrRecipeImageResponse(
+          success: true,
+          estimatedCost: 0,
+          recipe: _extracted(portions: portions, yieldText: yieldText),
+        );
+        final r = await service.extractFromImage(Uint8List.fromList([1]));
+        return (r as ImportSuccess).recipe;
+      }
+
+      final buns = await read(portions: 20, yieldText: '20 bullar');
+      expect(buns.portions, isNull);
+      expect(buns.core.yieldText, '20 bullar');
+
+      final servings = await read(yieldText: '4 portioner');
+      expect(servings.portions, 4);
+      expect(servings.core.yieldText, isNull);
+
+      final both = await read(portions: 4, yieldText: '20 bullar');
+      expect(both.portions, 4);
+      expect(both.core.yieldText, isNull);
     });
 
     test('leaves stated portions alone', () async {

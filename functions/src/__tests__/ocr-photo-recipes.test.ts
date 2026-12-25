@@ -141,6 +141,33 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "what a recipe makes comes through as written, and only as one short line with a number",
+    fn: () => {
+      const makes = (yieldText: unknown) =>
+        parsePhotoRecipesResponse(
+          answer([recipe(TITLE_A, INGREDIENT_A, { portions: null, yieldText })]),
+        ).recipes[0].yieldText;
+      assertEqual(makes("20 bullar"), "20 bullar", "count");
+      assertEqual(makes(" ½\nplåt "), "½ plåt", "one line");
+      assertEqual(makes(undefined), null, "absent");
+      assertEqual(makes(20), null, "not text");
+      assertEqual(makes("många bullar"), null, "no number");
+      assertEqual(makes("2 " + "x".repeat(58)), "2 " + "x".repeat(58), "60 characters");
+      assertEqual(makes("2 " + "x".repeat(59)), null, "61 characters");
+    },
+  },
+  {
+    name: "a continuation keeps what the recipe makes",
+    fn: () => {
+      const p = parsePhotoRecipesResponse(
+        answer([
+          recipe("", CONT_INGREDIENT, { continuesFromPreviousPage: true, yieldText: "26 st" }),
+        ]),
+      );
+      assertEqual(p.recipes[0].yieldText, "26 st", "yield");
+    },
+  },
+  {
     name: "an answer with 2 recipes gives both in page order",
     fn: () => {
       const p = parsePhotoRecipesResponse(TWO_RECIPES);
@@ -410,6 +437,11 @@ const cases: UnitCase[] = [
       assertEqual(url.pathname.includes(`models/${TEXT_MODEL}`), true, `model ${url.pathname}`);
       assertEqual(cfg.maxOutputTokens, PHOTO_MAX_TOKENS, "maxOutputTokens");
       assertEqual(cfg.responseSchema?.properties?.recipes !== undefined, true, "photo schema");
+      assertEqual(
+        cfg.responseSchema?.properties?.recipes?.items?.properties?.yieldText !== undefined,
+        true,
+        "the photo schema asks for the yield",
+      );
       assertEqual(cfg.thinkingConfig, undefined, "no vision extras");
     },
   },
@@ -434,6 +466,7 @@ const cases: UnitCase[] = [
       for (const p of [IMAGE_OCR_SYSTEM_PROMPT, IMAGE_OCR_HANDWRITTEN_SYSTEM_PROMPT]) {
         assertEqual(p.includes("Läs varje recept på bilden som ett eget recept"), true, "rule");
         assertEqual(p.includes("continuesFromPreviousPage=true"), true, "flag");
+        assertEqual(p.includes("skriv det i yieldText precis som det står"), true, "yield rule");
       }
       assertEqual(RECIPE_EXTRACTION_SYSTEM_PROMPT.includes("continuesFromPreviousPage"), false, "text prompt");
     },
