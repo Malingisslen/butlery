@@ -48,7 +48,8 @@ class CookedPantryTakeFailed implements Exception {
 class CookedPantryPlan {
   const CookedPantryPlan._();
 
-  /// What [recipe] at [portions] takes from [pantry], matched and counted as
+  /// What [recipe] at [portions], or at [batchFactor] when it names none,
+  /// takes from [pantry], matched and counted as
   /// the shopping list's pantry deduction counts it
   /// ([MenuShoppingMergePlanner.againstPantry]). Only stock that can be
   /// counted is offered: a staple, a row past its date, a row without an
@@ -57,10 +58,11 @@ class CookedPantryPlan {
   static List<CookedPantryTake> of(
     Recipe recipe, {
     required int portions,
+    double batchFactor = 1,
     required List<PantryItem> pantry,
   }) {
-    final base = recipe.portions ?? 1;
-    final factor = base > 0 ? portions / base : 1.0;
+    final base = recipe.portions ?? 0;
+    final factor = base > 0 ? portions / base : batchFactor;
     final rows = MenuShoppingAggregator.aggregateForMerge([
       (recipe: recipe, factor: factor),
     ]).items;

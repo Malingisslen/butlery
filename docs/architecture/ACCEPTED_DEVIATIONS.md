@@ -9748,3 +9748,16 @@ security review.
   choice with "läs förpackningen".
 - **Sulfiter.** Malin 2026-12-25, card on bought sauces: "Bara de som ofta har sulfiter", which is what 2.4.18 built.
 - **Version.** `kTagGeneratorVersion` is 2.4.20.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.20" in the entry above: wild boar, corn tortillas and gluten-free bread (BUT-2695, 2026-12-25)
+
+- **Version.** `kTagGeneratorVersion` is 2.4.21. All of it is a default taken, reported to Malin.
+- **Wild boar is pork.** The registry's vildsvin rows have the property, so fläsk, halal and kosher read "innehåller".
+- **"Vilt" names no animal** (`UnsaidAnimal`), so "viltkött", "viltfärs", "viltkorv" and "viltfond" are not free of fläsk.
+  Nötkött is open for them too, as for every cut with no animal, although game is not beef. "Hjort (vilt)" and "vilthare"
+  are read the same way, more careful than they need to be.
+- **Majstortilla** is not free of gluten: many are baked with wheat flour. "Glutenfri tortilla" is, and so are tacoskal.
+- **Glutenfritt bröd, kex and ströbröd** are not free of ägg, mjölk, laktos or soja. The two rows of lasagne sheets that
+  had no ägg are not free of it.
+- **Diets otherwise as before.** "Vegetariska köttbullar" and "glutenfritt bröd" still read as vegan while ägg is
+  "Ej kontrollerat", as Malin's answer on margarine of 2026-12-25. Glutenfri pasta is not open for ägg, like other pasta.

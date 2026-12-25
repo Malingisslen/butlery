@@ -238,6 +238,79 @@ void main() {
       }
     });
 
+    for (final (row, open, free) in [
+      ('8 majstortillas', ['gluten'], 'ägg'),
+      ('4 skivor glutenfritt bröd', ['ägg', 'mjölk', 'laktos'], 'gluten'),
+      ('1 pkt glutenfria kex', ['ägg', 'mjölk', 'laktos'], 'gluten'),
+      ('2 dl glutenfritt ströbröd', ['ägg', 'mjölk', 'soja'], 'gluten'),
+      ('12 glutenfria lasagneplattor', ['ägg'], 'gluten'),
+      ('1 lasagneplatta', ['ägg'], 'mjölk'),
+    ]) {
+      test('"$row" is open for $open and free of $free (BUT-2695)', () async {
+        for (final allergen in open) {
+          expect(
+            await status([row], allergen),
+            TriState.unknown,
+            reason: allergen,
+          );
+        }
+        expect(await status([row], free), TriState.free);
+      });
+    }
+
+    test('a corn tortilla by its other name is open for gluten', () async {
+      expect(
+        await status(['8 tortillabröd majs'], 'gluten'),
+        isNot(TriState.free),
+      );
+      for (final row in ['1 dl majs', '8 tacoskal', '1 glutenfri tortilla']) {
+        expect(await status([row], 'gluten'), TriState.free, reason: row);
+      }
+    });
+
+    test('wild boar is pork in every row of it (BUT-2695)', () async {
+      for (final row in [
+        '500 g vildsvin',
+        '1 kg vildsvinskött',
+        '500 g vildsvinsfärs',
+        '1 kg vildsvinsstek',
+        '1 vildsvinsfilé',
+      ]) {
+        final result = await tagged([row]);
+        expect(
+          result.allergenStatus['fläsk'],
+          TriState.contains,
+          reason: row,
+        );
+        for (final diet in ['halalanpassad', 'kosheranpassad']) {
+          expect(
+            result.dietaryStatus[diet],
+            TriState.contains,
+            reason: '$row $diet',
+          );
+        }
+      }
+    });
+
+    test('game that names no animal may be wild boar (BUT-2695)', () async {
+      for (final row in [
+        '500 g vilt',
+        '600 g viltkött',
+        '500 g viltfärs',
+        '2 viltkorvar',
+        '3 dl viltfond',
+      ]) {
+        final result = await tagged([row]);
+        expect(result.allergenStatus['fläsk'], TriState.unknown, reason: row);
+        expect(result.allergenStatus['nötkött'], TriState.unknown, reason: row);
+        expect(
+          result.dietaryStatus['halalanpassad'],
+          TriState.unknown,
+          reason: row,
+        );
+      }
+    });
+
     test('margarine is vegan though its milk is not checked', () async {
       for (final row in ['50 g margarin', '2 msk matfett']) {
         final result = await tagged([row]);
@@ -459,7 +532,7 @@ void main() {
     for (final row in [
       '500 g renskav',
       '1 kg älgkött',
-      '500 g vildsvinsfärs',
+      '500 g älgfärs',
       '1 kg hjortkött',
       '1 rapphöna',
       '500 g lammracks',

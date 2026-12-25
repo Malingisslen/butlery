@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -91,7 +92,7 @@ void main() {
       localize(
         RecipeDetailMetadata(
           viewModel: vm,
-          currentPortions: 4,
+          amount: CookedAmount(portions: 4),
         ),
       ),
     );
@@ -132,7 +133,7 @@ void main() {
         home: Scaffold(
           body: RecipeDetailMetadata(
             viewModel: vm,
-            currentPortions: 4,
+            amount: CookedAmount(portions: 4),
           ),
         ),
       ),

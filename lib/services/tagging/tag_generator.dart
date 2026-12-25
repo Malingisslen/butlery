@@ -90,7 +90,10 @@ typedef ConfigBackedPhases = ({
 /// name inside another word is not read ("sake" in "grönsaker"), and
 /// "hamburgare utan nöt" is not free of pork (BUT-2692).
 /// 2.4.20: a dish with margarine or cooking fat can be vegan again (BUT-2688).
-const String kTagGeneratorVersion = '2.4.20';
+/// 2.4.21: wild boar is pork, game that names no animal is never free of it, and
+/// corn tortillas, gluten-free bread and lasagne sheets are open for what makers
+/// add (BUT-2695).
+const String kTagGeneratorVersion = '2.4.21';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

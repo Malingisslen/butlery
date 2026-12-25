@@ -114,6 +114,29 @@ class CookHistoryViewModel extends BaseViewModel {
     if (!ok) AppLogger.warning('Cook history load failed');
   }
 
+  /// Reads the newest cooks again without the loading state, keeping the older
+  /// pages already loaded.
+  Future<void> refresh() async {
+    try {
+      final page = await _cookEvents.fetchRecent(limit: pageSize);
+      if (isDisposed) return;
+      final full = page.length == pageSize;
+      final older = [
+        if (full)
+          for (final e in _events)
+            if (e.cookedAt.isBefore(page.last.cookedAt)) e,
+      ];
+      _events
+        ..clear()
+        ..addAll(page)
+        ..addAll(older);
+      if (older.isEmpty) _hasMore = full;
+      notifyListeners();
+    } catch (e) {
+      AppLogger.warning('Cook history refresh failed: $e');
+    }
+  }
+
   Future<void> loadMore() async {
     if (isDisposed || _loadingMore || !_hasMore || _events.isEmpty) return;
     _loadingMore = true;

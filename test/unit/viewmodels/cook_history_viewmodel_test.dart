@@ -92,6 +92,63 @@ void main() {
   );
 
   test(
+    'refresh shows a new cook first, keeps older pages and never loads',
+    () async {
+      CookEvent day(int i) => _event(
+        'e$i',
+        'r1',
+        DateTime(2026, 11, 20).subtract(Duration(days: i)),
+      );
+      final log = [
+        for (var i = 0; i < CookHistoryViewModel.pageSize + 1; i++) day(i),
+      ];
+      when(() => events.fetchRecent(limit: any(named: 'limit'))).thenAnswer(
+        (_) async => log.take(CookHistoryViewModel.pageSize).toList(),
+      );
+      when(
+        () => events.fetchRecent(
+          limit: any(named: 'limit'),
+          before: any(named: 'before', that: isNotNull),
+        ),
+      ).thenAnswer((_) async => [log.last]);
+      recipes.setRecipeState(recipes: [], isInitialized: true);
+
+      final vm = build();
+      await vm.load();
+      await vm.loadMore();
+      final before = vm.entries.map((e) => e.event.id).toList();
+      var loading = false;
+      vm.addListener(() => loading |= vm.isLoading);
+
+      log.insert(0, _event('new', 'r1', DateTime(2026, 11, 21)));
+      await vm.refresh();
+      expect(vm.entries.map((e) => e.event.id), ['new', ...before]);
+
+      log.removeAt(0);
+      await vm.refresh();
+      expect(vm.entries.map((e) => e.event.id), before);
+      expect(loading, isFalse);
+    },
+  );
+
+  test('a failed refresh keeps the rows on screen', () async {
+    when(
+      () => events.fetchRecent(limit: any(named: 'limit')),
+    ).thenAnswer((_) async => [_event('a', 'r1', DateTime(2026, 11, 20))]);
+    recipes.setRecipeState(recipes: [], isInitialized: true);
+    final vm = build();
+    await vm.load();
+
+    when(
+      () => events.fetchRecent(limit: any(named: 'limit')),
+    ).thenThrow(Exception('offline'));
+    await vm.refresh();
+
+    expect(vm.entries.single.event.id, 'a');
+    expect(vm.hasFailed, isFalse);
+  });
+
+  test(
     'favorites keeps rating 4 and up, lastMonth drops older cooks',
     () async {
       final now = DateTime(2026, 11, 23);

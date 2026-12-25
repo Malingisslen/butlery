@@ -131,6 +131,47 @@ void main() {
     expect(takes.map((t) => t.item.id), ['free']);
   });
 
+  test('a recipe without portions is scaled by the batch, not by portions', () {
+    final recipe = Recipe(
+      core: RecipeCore(
+        id: 'r',
+        title: 'Bullar',
+        description: '',
+        ingredients: const ['2 dl mjöl'],
+        structuredIngredients: [
+          RecipeIngredient(
+            amount: 2,
+            unit: 'dl',
+            name: 'mjöl',
+            raw: '2 dl mjöl',
+          ),
+        ],
+        instructions: const ['x'],
+        mealType: 'Bakning',
+      ),
+      type: RecipeType.personal,
+    );
+    List<CookedPantryTake> at(double batchFactor) => CookedPantryPlan.of(
+      recipe,
+      portions: 8,
+      batchFactor: batchFactor,
+      pantry: [
+        PantryItem(
+          id: 'a',
+          ingredientName: 'Mjöl',
+          quantity: 20,
+          unit: 'dl',
+          location: PantryLocation.pantry,
+          addedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+
+    expect(at(0.5).single.amount, closeTo(1, 1e-9));
+    expect(at(1).single.amount, closeTo(2, 1e-9));
+    expect(at(3).single.amount, closeTo(6, 1e-9));
+  });
+
   test('portions scale the amount', () {
     final recipe = _recipe([_ing(2, 'dl', 'mjöl')]);
     final pantry = [_item('a', 'Mjöl', 10, 'dl')];

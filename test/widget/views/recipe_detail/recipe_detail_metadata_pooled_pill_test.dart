@@ -21,6 +21,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/repositories/interfaces/ratings_repository.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/rating/canonical_pool_key.dart';
@@ -114,7 +115,7 @@ void main() {
       localize(
         RecipeDetailMetadata(
           viewModel: vm,
-          currentPortions: 4,
+          amount: CookedAmount(portions: 4),
         ),
       ),
     );
