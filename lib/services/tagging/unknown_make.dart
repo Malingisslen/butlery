@@ -133,12 +133,18 @@ abstract final class UnknownMake {
     'zaatar': {'sesame'},
     'dukkah': {'peanut'},
     'furikake': {'soy', 'contains-gluten'},
-    'gochujang': {'sesame'},
-    'hoisin-sauce': {'sesame'},
-    'kimchi': {'crustacean', 'mollusc', 'soy', 'contains-gluten'},
+    'gochujang': {'sesame', 'sulfites'},
+    'harissa': {'sulfites'},
+    'ajvar': {'sulfites'},
+    'worcestershire': {'sulfites'},
+    'fond': {'sulfites'},
+    'hoisin-sauce': {'sesame', 'sulfites'},
+    'kimchi': {
+      'crustacean', 'mollusc', 'soy', 'contains-gluten', 'sulfites', //
+    },
     'dashi': {'soy', 'contains-gluten'},
     'ponzu': {'fish'},
-    'tapenade': {'fish'},
+    'tapenade': {'fish', 'sulfites'},
     'nuts-generic': {'peanut'},
     'korv': {'mustard'},
     'bbq-sauce': {'mustard'},
@@ -148,7 +154,12 @@ abstract final class UnknownMake {
     'granola': {
       'dairy', 'contains-lactose', 'peanut', 'sesame', 'tree-nut', //
     },
-    'dressing': {'sesame'},
+    'dressing': {'sesame', 'sulfites'},
+    // "Kryddsalt" is a name of it.
+    'herb-salt': _flourMilkSoy,
+    'maggi-seasoning': {'dairy', 'contains-lactose', 'soy', 'celery'},
+    // "Kebabsås" is a name of it.
+    'garlic-sauce': {'mustard'},
     'chili-oil': {'peanut', 'sesame', 'soy'},
     'chiu-chow-oil': {'peanut', 'sesame'},
     'ganache': {'tree-nut', 'contains-gluten', 'soy'},
@@ -160,6 +171,7 @@ abstract final class UnknownMake {
     'chicken-meatballs': _meatballs,
     'margarine': _flourMilkSoy,
     'light-margarine': _flourMilkSoy,
+    'shortening': {'dairy', 'contains-lactose', 'soy'},
     'croutons': {'dairy', 'contains-lactose', 'soy', 'sesame'},
     'cake-base-sponge': {'dairy', 'contains-lactose', 'soy'},
     'pizza-dough-ready': {'dairy', 'contains-lactose', 'soy'},
@@ -167,6 +179,18 @@ abstract final class UnknownMake {
       'contains-gluten', 'dairy', 'contains-lactose', 'egg', //
     },
   };
+
+  /// Fats that are often made with milk although the registry calls them plant
+  /// food: no diet that leaves milk out is proven by one, unless a choice has
+  /// picked it with the warning ([kPackageCheckedProperty]).
+  static List<String> fatsWithMilkOpen(Iterable<IngredientData> matched) => [
+    for (final row in matched)
+      if (_milkyFats.contains(row.id.toLowerCase()) &&
+          !row.hasProperty(kPackageCheckedProperty))
+        row.swedish,
+  ];
+
+  static const _milkyFats = {'margarine', 'shortening'};
 
   /// Ready-made foods whose registry row names the usual recipe while brands
   /// add or leave out these.
@@ -190,7 +214,13 @@ abstract final class UnknownMake {
         ...milk,
       },
       if (id == 'miso' || id.startsWith('miso-paste')) 'contains-gluten',
-      if (name.startsWith('falafel')) ...{'contains-gluten', 'sesame', 'soy'},
+      if (name.startsWith('falafel')) ...{
+        'contains-gluten',
+        'sesame',
+        'soy',
+        'celery',
+      },
+      if (name.startsWith('grönsaksblandning')) 'soy',
       if (isMeatless) ...{'contains-gluten', 'soy', 'egg', ...milk},
       if (id.startsWith('vegan-') || id == 'plant-butter') ...{
         'contains-gluten',

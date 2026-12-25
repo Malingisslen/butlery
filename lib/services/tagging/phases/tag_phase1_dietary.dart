@@ -6,6 +6,7 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/config/dietary_config.dart'
     as static_dietary;
 import 'package:butlery/services/tagging/phases/tag_phase1_base.dart';
+import 'package:butlery/services/tagging/unknown_make.dart';
 import 'package:butlery/services/tagging/unsaid_animal.dart';
 
 /// Dietary status calculation for Phase 1.
@@ -68,6 +69,12 @@ class Phase1DietaryCalculator {
       excludedByKey: excludedByKey,
     );
     _withholdFreeOnUnsaidAnimal(
+      lookup: lookup,
+      status: status,
+      decisions: decisions,
+      excludedByKey: excludedByKey,
+    );
+    _withholdFreeOnMilkyFat(
       lookup: lookup,
       status: status,
       decisions: decisions,
@@ -153,6 +160,33 @@ class Phase1DietaryCalculator {
           key: key,
           result: TriState.unknown,
           reason: UnsaidAnimal.reason,
+          triggeringIngredients: rows,
+        ),
+      );
+    }
+  }
+
+  /// Margarine may hold milk, so it proves no diet that leaves milk out
+  /// (BUT-2688).
+  static void _withholdFreeOnMilkyFat({
+    required IngredientLookupResult lookup,
+    required Map<String, TriState> status,
+    required List<TagDecision> decisions,
+    required Map<String, List<String>> excludedByKey,
+  }) {
+    final rows = UnknownMake.fatsWithMilkOpen(lookup.matched);
+    if (rows.isEmpty) return;
+    for (final entry in excludedByKey.entries) {
+      final key = entry.key;
+      if (!entry.value.contains(_dairyProperty)) continue;
+      if (status[key] != TriState.free) continue;
+      status[key] = TriState.unknown;
+      decisions.removeWhere((d) => d.type == 'dietary' && d.key == key);
+      decisions.add(
+        TagDecision.dietary(
+          key: key,
+          result: TriState.unknown,
+          reason: 'Margarine or cooking fat - may hold milk',
           triggeringIngredients: rows,
         ),
       );

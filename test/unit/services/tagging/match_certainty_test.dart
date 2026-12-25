@@ -241,6 +241,7 @@ void main() {
     for (final (line, name, hit) in [
       ('pluma', 'pluma', plum),
       ('ibericogris', 'ibericogris', rice),
+      ('ibericogrisen', 'ibericogrisen', rice),
       ('pluma av ibericogris', 'pluma av ibericogris', rice),
     ]) {
       expect(unexplained(line, name, hit), name);
@@ -248,5 +249,13 @@ void main() {
     expect(unexplained('plommon', 'plommon', plum), isNull);
     expect(unexplained('jasminris', 'jasminris', rice), isNull);
     expect(unexplained('gris', 'gris', pork), isNull);
+  });
+
+  test('crisp chilli read as plain chilli is not the food, chilli oil is', () {
+    final chilli = food('chili');
+    final oil = food('chili-oil', aliases: ['krispig chili']);
+    expect(unexplained('krispig chili', 'chili', chilli), 'chili');
+    expect(unexplained('krispig chili', 'krispig chili', oil), isNull);
+    expect(unexplained('chili', 'chili', chilli), isNull);
   });
 }
