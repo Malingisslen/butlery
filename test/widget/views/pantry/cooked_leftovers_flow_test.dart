@@ -12,6 +12,7 @@ import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/menu/meal_box_service.dart';
@@ -171,8 +172,11 @@ void main() {
       createLocalizedTestApp(
         child: Builder(
           builder: (context) => TextButton(
-            onPressed: () =>
-                flow.offer(context, recipe ?? _recipe, portions: portions),
+            onPressed: () => flow.offer(
+              context,
+              recipe ?? _recipe,
+              amount: CookedAmount(portions: portions),
+            ),
             child: const Text('go'),
           ),
         ),
@@ -227,6 +231,31 @@ void main() {
     expect(leftoverSheets, 0);
     expect(pantrySheets, 1);
     verifyNever(() => boxes.add(any()));
+  });
+
+  testWidgets('a recipe without portions: no box offer, whatever was cooked', (
+    tester,
+  ) async {
+    await run(
+      tester,
+      household: 1,
+      portions: 8,
+      recipe: Recipe(
+        core: RecipeCore(
+          id: 'r3',
+          title: 'Bullar',
+          description: '',
+          ingredients: _recipe.ingredients,
+          structuredIngredients: _recipe.structuredIngredients,
+          instructions: const ['x'],
+          mealType: 'Bakning',
+        ),
+        type: RecipeType.personal,
+      ),
+    );
+
+    expect(leftoverSheets, 0);
+    expect(pantrySheets, 1);
   });
 
   testWidgets('household as big as the meal: no box offer', (tester) async {

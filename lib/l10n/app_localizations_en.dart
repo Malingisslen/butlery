@@ -21926,14 +21926,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookedPantryTitle => 'Take it out of the pantry?';
 
   @override
-  String cookedPantrySubtitle(int portions) {
+  String cookedPantrySubtitle(String amount) {
+    return 'Pantry items the recipe uses, for $amount.';
+  }
+
+  @override
+  String cookedPantryPortions(int portions) {
     String _temp0 = intl.Intl.pluralLogic(
       portions,
       locale: localeName,
       other: '$portions servings',
       one: '1 serving',
     );
-    return 'Pantry items the recipe uses, for $_temp0.';
+    return '$_temp0';
   }
 
   @override

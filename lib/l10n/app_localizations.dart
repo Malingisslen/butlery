@@ -33406,11 +33406,17 @@ abstract class AppLocalizations {
   /// **'Dra av från skafferiet?'**
   String get cookedPantryTitle;
 
-  /// Subtitle of the cooked-recipe pantry sheet.
+  /// Subtitle of the cooked-recipe pantry sheet; amount is cookedPantryPortions, what the recipe makes or a number of batches.
   ///
   /// In sv, this message translates to:
-  /// **'Varor i skafferiet som receptet använder, för {portions, plural, =1{1 portion} other{{portions} portioner}}.'**
-  String cookedPantrySubtitle(int portions);
+  /// **'Varor i skafferiet som receptet använder, för {amount}.'**
+  String cookedPantrySubtitle(String amount);
+
+  /// The amount in cookedPantrySubtitle for a recipe with portions.
+  ///
+  /// In sv, this message translates to:
+  /// **'{portions, plural, =1{1 portion} other{{portions} portioner}}'**
+  String cookedPantryPortions(int portions);
 
   /// Grey line under a pantry row in the cooked sheet: what the row holds and what remains.
   ///

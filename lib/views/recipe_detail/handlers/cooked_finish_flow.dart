@@ -7,6 +7,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/cook_snap_service.dart';
 import 'package:butlery/viewmodels/cook_snap_viewmodel.dart';
@@ -29,7 +30,11 @@ typedef DinersFactory =
 typedef SnapAdder =
     Future<CookSnapAddOutcome> Function(Recipe recipe, CookDetails details);
 typedef PantryOffer =
-    Future<void> Function(BuildContext context, Recipe recipe, int? portions);
+    Future<void> Function(
+      BuildContext context,
+      Recipe recipe,
+      CookedAmount amount,
+    );
 
 /// How a [CookedFinishFlow.run] ended: [undoWindowClosed] completes when Ångra
 /// can no longer be used. It is a field of a record because an async function
@@ -55,7 +60,7 @@ class CookedFinishFlow {
   static Future<CookedFlowEnd> run(
     BuildContext context,
     RecipeDetailViewModel viewModel,
-    int? portions, {
+    CookedAmount amount, {
     WhoPicker? pickWho,
     PantryOffer? offerPantry,
     CookDetailsPicker? showDetails,
@@ -105,7 +110,7 @@ class CookedFinishFlow {
       await (offerPantry ?? RecipeManagementHandler.offerCookedPantry)(
         context,
         viewModel.recipe,
-        portions,
+        amount,
       );
       if (!context.mounted) return _end(_done);
       // The recorded cook stands either way. A failure message takes the

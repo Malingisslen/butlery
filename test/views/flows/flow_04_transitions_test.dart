@@ -2,13 +2,13 @@
 ///
 /// TR::FLOW::04::avslutat::klart (REQUIRED
 /// ): "Klart" in cooking mode returns to the recipe
-/// and "Lagat N ggr" counts up. The detail view handles the finished exit
-/// (lib/views/recipe_detail_view.dart:326-350) by counting the recipe as
+/// and "Lagat N ggr" counts up. The detail view handles the returned
+/// amount (lib/views/recipe_detail_view.dart) by counting the recipe as
 /// cooked, and the chip shows the new count
 /// (lib/views/recipe_detail/recipe_detail_metadata.dart).
 ///
 /// cooking_mode_flow04_test.dart proves that Klart returns
-/// CookingModeExit.finished; this proves what the recipe does with it. The
+/// the CookedAmount; this proves what the recipe does with it. The
 /// real RecipeDetailView runs over the test locator, with the harness of
 /// test/views/recipe_detail_view_test.dart. Cooking mode itself is stubbed
 /// as a route that returns the exit, and the cook count is written through
@@ -28,6 +28,7 @@ import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/models/recipe_comment.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/cook_snap_service.dart';
 import 'package:butlery/services/offline_service.dart';
@@ -36,7 +37,6 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
-import 'package:butlery/views/cooking_mode_view.dart' show CookingModeExit;
 import 'package:butlery/views/recipe_detail_view.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
@@ -126,7 +126,7 @@ void main() {
     await ViewTestHelpers.teardownViewTestEnvironment();
   });
 
-  /// Cooking mode, stubbed: "Klart" returns finished, "Avsluta" returns
+  /// Cooking mode, stubbed: "Klart" returns an amount, "Avsluta" returns
   /// nothing, as the real view does (cooking_mode_flow04_test.dart).
   Route<dynamic>? routes(RouteSettings settings) {
     if (settings.name != Routes.cookingMode) return null;
@@ -137,7 +137,7 @@ void main() {
           children: [
             TextButton(
               onPressed: () =>
-                  Navigator.of(context).pop(CookingModeExit.finished),
+                  Navigator.of(context).pop(const CookedAmount(portions: 4)),
               child: const Text('stub Klart'),
             ),
             TextButton(

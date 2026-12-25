@@ -30,6 +30,7 @@ import 'package:butlery/services/user_service.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/widgets/common/star_rating_row.dart';
 import 'package:butlery/widgets/recipe/recipe_fact_row.dart';
 import 'package:butlery/widgets/recipe/recipe_source_link.dart';
@@ -124,7 +125,7 @@ void main() {
       _app(
         RecipeDetailMetadata(
           viewModel: vm,
-          currentPortions: 4,
+          amount: CookedAmount(portions: 4),
         ),
       ),
     );
@@ -173,7 +174,7 @@ void main() {
       _app(
         RecipeDetailMetadata(
           viewModel: vm,
-          currentPortions: 4,
+          amount: CookedAmount(portions: 4),
         ),
       ),
     );
@@ -229,7 +230,7 @@ void main() {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: RecipeDetailMetadata(
                 viewModel: vm,
-                currentPortions: 4,
+                amount: CookedAmount(portions: 4),
               ),
             ),
           ),
@@ -285,7 +286,7 @@ void main() {
               reach: RecipeFactRow.factReach,
               child: RecipeDetailMetadata(
                 viewModel: vm,
-                currentPortions: 4,
+                amount: CookedAmount(portions: 4),
               ),
             ),
           ),

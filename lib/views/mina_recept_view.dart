@@ -59,6 +59,7 @@ import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 
 // Models
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 
 // Constants and theming
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -91,7 +92,6 @@ import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
-import 'package:butlery/views/cooking_mode_view.dart' show CookingModeExit;
 import 'package:butlery/views/recipe_detail/handlers/cooked_finish_flow.dart';
 
 // BUT-441 facade extractions
@@ -250,10 +250,10 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
     final exit = await Navigator.of(
       context,
     ).pushNamed<Object?>(Routes.cookingMode, arguments: recipe);
-    if (exit != CookingModeExit.finished || !context.mounted) return;
+    if (exit is! CookedAmount || !context.mounted) return;
     final cook = RecipeDetailViewModel(recipe: recipe, logView: false);
     try {
-      final end = await CookedFinishFlow.run(context, cook, null);
+      final end = await CookedFinishFlow.run(context, cook, exit);
       await end.undoWindowClosed;
     } finally {
       cook.dispose();

@@ -9949,14 +9949,14 @@
         {
           "from": "v-cooking-mode",
           "to": "v-recipe-detail",
-          "payload": "Klart på sista steget → pop(CookingModeExit.finished); stegminnet för receptet rensas först",
+          "payload": "Klart på sista steget → pop(CookedAmount: portioner eller satser som de står i lagningsläget); stegminnet för receptet rensas först",
           "transport": "Navigator pop",
           "verified": true
         },
         {
           "from": "v-recipe-detail",
           "to": "v-cooked-finish-flow",
-          "payload": "CookingModeExit.finished (inte för publicCopy) → CookedFinishFlow.run(vymodell, portioner); bekräftelsedialogen vid avslut i matlagningsläget finns inte längre",
+          "payload": "CookedAmount (inte för publicCopy) → CookedFinishFlow.run(vymodell, mängd); bekräftelsedialogen vid avslut i matlagningsläget finns inte längre",
           "transport": "method call",
           "verified": true
         },
@@ -10026,7 +10026,7 @@
         {
           "from": "v-cooked-finish-flow",
           "to": "v-cooked-leftovers",
-          "payload": "efter registreringen: offerCookedPantry → CookedPantryFlow.offer(recept, portioner)",
+          "payload": "efter registreringen: offerCookedPantry → CookedPantryFlow.offer(recept, mängd)",
           "transport": "method call",
           "verified": true
         },

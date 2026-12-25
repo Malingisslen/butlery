@@ -45,6 +45,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/models/recipe/batch_size.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/widgets/common/input/batch_stepper.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/common/layout/butlery_page_body.dart';
@@ -64,16 +65,14 @@ import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/input/boxed_stepper.dart';
 
-/// How cooking mode was left, returned to the recipe detail view that
-/// pushed it.
+/// How cooking mode was left without cooking, returned to the view that
+/// pushed it. "Klart" on the last step returns the [CookedAmount] instead.
 ///
-/// - [finished]: the user tapped "Klart" on the last step. The detail view
-///   counts the recipe as cooked.
 /// - [editRecipe]: "Skriv stegen" from a recipe without steps.
 /// - [saveCopy]: "Spara min kopia" from someone else's recipe without steps
 ///   (Q6-05 = C): the user's own copy, never an edit of theirs.
 /// - [toShoppingList]: "Till inköpslistan" from a recipe without steps
-enum CookingModeExit { finished, editRecipe, saveCopy, toShoppingList }
+enum CookingModeExit { editRecipe, saveCopy, toShoppingList }
 
 /// The device effects a cooking session has. Injectable so the session
 /// rules can be proven without platform channels.
@@ -230,6 +229,10 @@ class CookingModeView extends StatefulWidget {
   /// every other entry point (→ household default).
   final int? presentServings;
 
+  /// The portions the user picked by hand on the recipe page, ahead of
+  /// [presentServings] and the household default.
+  final int? chosenPortions;
+
   /// The amount chosen on the recipe page for a recipe without portions.
   final BatchSize batch;
 
@@ -245,6 +248,7 @@ class CookingModeView extends StatefulWidget {
     super.key,
     required this.recipe,
     this.presentServings,
+    this.chosenPortions,
     this.batch = BatchSize.one,
     this.copyInsteadOfEdit = false,
     this.effects = const DefaultCookingSessionEffects(),
@@ -278,6 +282,7 @@ class _CookingModeViewState extends State<CookingModeView> {
     _vm = CookingModeViewModel(
       recipe: widget.recipe,
       presentServings: widget.presentServings,
+      chosenPortions: widget.chosenPortions,
       batch: widget.batch,
       initialStepIndex: CookingStepMemory.recall(widget.recipe.id),
     );
@@ -1356,7 +1361,9 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
             vm: vm,
             onFinish: () {
               CookingStepMemory.clear(vm.recipe.id);
-              Navigator.of(context).pop(CookingModeExit.finished);
+              Navigator.of(context).pop(
+                CookedAmount(portions: vm.currentPortions, batch: vm.batch),
+              );
             },
           ),
         ],

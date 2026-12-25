@@ -79,6 +79,7 @@ import 'package:butlery/services/recipe_print_service.dart' as print_service;
 import 'package:butlery/widgets/image/image_picker_dialogs.dart';
 import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/models/realtime/realtime_resource.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/widgets/realtime/restore_overwritten_version.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
@@ -451,6 +452,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                 arguments: {
                   'recipe': recipe,
                   'presentServings': ?widget.presentServings,
+                  'chosenPortions': ?_actions.chosenPortions,
                   'batch': _actions.batch,
                   'copyInsteadOfEdit': widget.readOnly || isOthersRecipe,
                 },
@@ -462,13 +464,9 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
             // "Klart": who ate, record the cook, pantry, then a snackbar with
             // Ångra. The per-day debounce stays in the flow. A dish in the
             // household's week is a cook like any other, whoever owns it.
-            case CookingModeExit.finished:
+            case final CookedAmount cooked:
               if (!widget.publicCopy || widget.householdRecipe) {
-                await CookedFinishFlow.run(
-                  context,
-                  viewModel,
-                  _actions.currentPortions,
-                );
+                await CookedFinishFlow.run(context, viewModel, cooked);
               }
             // Q6-05 = C: "Spara min kopia" does exactly that, through the
             // same copy path as "Spara till mitt kök".

@@ -6,6 +6,7 @@ import 'package:butlery/widgets/recipe/collaboration_enable_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
@@ -139,28 +140,23 @@ class RecipeManagementHandler {
   /// The "Lagat idag" chip: the same flow as "Klart" in cooking mode.
   static Future<void> markAsCooked(
     BuildContext context, {
-    int? portions,
+    CookedAmount amount = const CookedAmount(),
   }) async {
     if (!context.mounted) return;
     await CookedFinishFlow.run(
       context,
       context.read<RecipeDetailViewModel>(),
-      portions,
+      amount,
     );
   }
 
-  /// [portions] at or below zero, or null, falls back to the recipe's own
-  /// count.
   static Future<void> offerCookedPantry(
     BuildContext context,
     Recipe recipe,
-    int? portions,
+    CookedAmount amount,
   ) async {
-    final count = portions != null && portions > 0
-        ? portions
-        : (recipe.portions ?? 1);
     try {
-      await CookedPantryFlow().offer(context, recipe, portions: count);
+      await CookedPantryFlow().offer(context, recipe, amount: amount);
     } catch (e, st) {
       AppLogger.error('Cooked pantry offer failed: $e\n$st');
     }
