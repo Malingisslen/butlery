@@ -27,13 +27,16 @@ const _allergyEndings = [
 /// ("nötfritt", "jordnötsfria", "glutenfrit"), or null when it names none.
 String? allergenFreeKey(String token, Lexicon lexicon) {
   final free = lexicon.of(LexiconCategory.allergenFreeStems);
-  final direct = lexiconLookup(token, free);
+  String? lookup(String word) => lexicon.guessesDemands
+      ? lexiconLookup(word, free)
+      : free[word] ?? free[stripDiacritics(word)];
+  final direct = lookup(token);
   if (direct != null) return direct;
   for (final ending in _freeEndings) {
     if (token.length <= ending.length || !token.endsWith(ending)) continue;
     final stem = token.substring(0, token.length - ending.length);
     if (ending != 'fri') {
-      final asFri = lexiconLookup('${stem}fri', free);
+      final asFri = lookup('${stem}fri');
       if (asFri != null) return asFri;
     }
     return _allergenNoun(stem, lexicon);

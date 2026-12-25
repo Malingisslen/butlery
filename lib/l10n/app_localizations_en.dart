@@ -24221,6 +24221,52 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String menuReadAs(String words) {
+    return 'Read $words';
+  }
+
+  @override
+  String menuReadAsWord(String typed, String read) {
+    return '$typed as $read';
+  }
+
+  @override
+  String get menuReadAsEdit => 'Change';
+
+  @override
+  String menuReadAsEditLabel(String typed) {
+    return 'Change $typed';
+  }
+
+  @override
+  String menuDietDoubtTitle(String diet) {
+    return 'Did you mean $diet?';
+  }
+
+  @override
+  String menuDietDoubtBody(String phrase) {
+    return '“$phrase” may be about a diet, so no menu is made until you have answered.';
+  }
+
+  @override
+  String menuDietDoubtYes(String diet) {
+    return 'Yes, $diet';
+  }
+
+  @override
+  String get menuDietDoubtSkip => 'No, skip the word';
+
+  @override
+  String weekEditAskDietBody(String word) {
+    return 'We don\'t recognise “$word” and don\'t guess about diets.';
+  }
+
+  @override
+  String fixedDaysErrorDiet(String word, String diet) {
+    return 'Did you mean $diet? We do not guess about diets, so correct “$word” and save again.';
+  }
+
+  @override
   String menuAllergyDoubtSuggestTitle(String allergen) {
     return 'Did you mean without $allergen?';
   }

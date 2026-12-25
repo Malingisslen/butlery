@@ -40,16 +40,27 @@ class Lexicon {
   const Lexicon(
     Map<LexiconCategory, Map<String, String>> entries, {
     this.isComplete = true,
+    this.guessesDemands = true,
   }) : _entries = entries;
 
   /// Empty lexicon — useful for tests that want to verify graceful failure.
-  const Lexicon.empty() : _entries = const {}, isComplete = true;
+  const Lexicon.empty()
+    : _entries = const {},
+      isComplete = true,
+      guessesDemands = true;
 
   /// False when a source that should have contributed entries could not be
   /// read. The lexicon is still usable (the code defaults carry the parser),
   /// but a holder must not keep it for the session: the next load may
   /// succeed and bring the overrides in.
   final bool isComplete;
+
+  /// Whether a diet or a "-fri" word with a slip in it is read as what it is
+  /// nearest to. The week's wish asks about it instead (Malin 2026-12-24).
+  final bool guessesDemands;
+
+  Lexicon withoutDemandGuesses() =>
+      Lexicon(_entries, isComplete: isComplete, guessesDemands: false);
 
   /// Look up the map for a category. Returns an empty map if absent.
   Map<String, String> of(LexiconCategory category) =>
@@ -67,7 +78,11 @@ class Lexicon {
         ...overlay._entries[cat] ?? const {},
       };
     }
-    return Lexicon(merged, isComplete: isComplete && overlay.isComplete);
+    return Lexicon(
+      merged,
+      isComplete: isComplete && overlay.isComplete,
+      guessesDemands: guessesDemands && overlay.guessesDemands,
+    );
   }
 }
 

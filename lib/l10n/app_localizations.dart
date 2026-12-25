@@ -36594,6 +36594,66 @@ abstract class AppLocalizations {
   /// **'Vi förstod inte: {words}'**
   String menuNoMatchMissed(String words);
 
+  /// BUT-2679: the row under the wish field, the misspelled words with what each was read as; {words} joins menuReadAsWord.
+  ///
+  /// In sv, this message translates to:
+  /// **'Läste {words}'**
+  String menuReadAs(String words);
+
+  /// BUT-2679: one misspelled word and what it was read as, inside menuReadAs.
+  ///
+  /// In sv, this message translates to:
+  /// **'{typed} som {read}'**
+  String menuReadAsWord(String typed, String read);
+
+  /// BUT-2679: opens the wish field with the misspelled word selected.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra'**
+  String get menuReadAsEdit;
+
+  /// BUT-2679: what a screen reader says for menuReadAsEdit.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra {typed}'**
+  String menuReadAsEditLabel(String typed);
+
+  /// BUT-2679: title when an unread word most likely names a diet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Menade du {diet}?'**
+  String menuDietDoubtTitle(String diet);
+
+  /// BUT-2679: why the app stopped before making a menu.
+  ///
+  /// In sv, this message translates to:
+  /// **'”{phrase}” kan gälla kost, så ingen meny skapas förrän du har svarat.'**
+  String menuDietDoubtBody(String phrase);
+
+  /// BUT-2679: accept the suggested diet; the wish is rewritten.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, {diet}'**
+  String menuDietDoubtYes(String diet);
+
+  /// BUT-2679: the word is no diet; the menu is made without it.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nej, hoppa över ordet'**
+  String get menuDietDoubtSkip;
+
+  /// BUT-2679: V-53 field, explains the diet question.
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag känner inte igen ”{word}” och gissar inte på kost.'**
+  String weekEditAskDietBody(String word);
+
+  /// BUT-2679: a fixed day with a misspelled diet is not saved.
+  ///
+  /// In sv, this message translates to:
+  /// **'Menade du {diet}? Vi gissar inte på kost, så rätta ”{word}” och spara igen.'**
+  String fixedDaysErrorDiet(String word, String diet);
+
   /// Meny-rutan del 1: title when an unread allergy word most likely names one allergen.
   ///
   /// In sv, this message translates to:

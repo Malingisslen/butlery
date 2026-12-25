@@ -54,7 +54,11 @@ class TypedWish {
         : null;
     final wish = refused?.wish ?? WishText.prepare(text);
     final hyphened = WishText.hyphened(refused?.wish ?? text);
-    final parsed = MenuConstraintParser.parse(wish, lexicon);
+    final parsed = MenuConstraintParser.parse(
+      wish,
+      lexicon,
+      readsSlips: false,
+    );
     final nouns = DeniedFood.allergenNouns(lexicon);
     final avoid = <String>{...?refused?.allergens};
     final without = <String>{...?refused?.foods};
@@ -206,7 +210,7 @@ class TypedWish {
   }
 
   static bool _isDemand(String word, Lexicon lexicon) => !_demandOf(
-    MenuConstraintParser.parse(word, lexicon),
+    MenuConstraintParser.parse(word, lexicon, readsSlips: false),
     const {},
   ).isUnconstrained;
 

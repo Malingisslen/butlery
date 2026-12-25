@@ -472,6 +472,17 @@ class MenuViewModel extends BaseViewModel {
     }
   }
 
+  /// The misspelled words [prompt] was read with put right.
+  Future<List<WishSlip>> wishSlipsFor(String prompt) async {
+    try {
+      final parsed = await _menuService.parsePrompt(prompt.trim());
+      return parsed?.trace.slips ?? const [];
+    } catch (e) {
+      AppLogger.error('Could not read the prompt for misspelled words', e);
+      return const [];
+    }
+  }
+
   bool get hasAvailableRecipes => _generator.hasAvailableRecipes;
 
   /// The pool a user may pick a recipe FROM (vote alternatives): filtered for

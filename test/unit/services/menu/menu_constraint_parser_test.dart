@@ -479,13 +479,13 @@ void main() {
       expectSlot('hej, kan du planera 3 middagar', 'middag', count: 3);
     });
 
-    test('diacritic-stripped: vagansk → vegansk', () {
+    test('"vagansk" is asked about, never read as vegansk', () {
       final result = p('3 middagar varav en vagansk');
-      // Levenshtein fallback — "vagansk" is distance 1 from "vegansk"
       final allDietary = result.slotRequests.first.subRequests
           .expand((s) => s.dietaryFree)
           .toSet();
-      expect(allDietary, contains('vegansk'));
+      expect(allDietary, isEmpty);
+      expect(result.trace.allergyDoubts.single.suggestedDiet, 'veganskt');
     });
 
     test('empty prompt → isEmpty', () {

@@ -8,6 +8,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/fixed_days/fixed_day_field_reader.dart';
 import 'package:butlery/services/menu/fixed_days/fixed_day_reading.dart';
 import 'package:butlery/services/menu/fixed_days/fixed_day_text.dart';
+import 'package:butlery/services/menu/parser/wish_slips.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
@@ -127,12 +128,13 @@ class RecurringDayRulesViewModel extends BaseViewModel with ErrorHandlingMixin {
     if (!r.isOk) {
       issue = FixedDayIssue(
         FixedDayFault.of(r.outcome),
-        r.outcome == FixedDayOutcome.allergenUnclear
-            ? (r.unclearWord ?? text)
-            : text,
+        r.isUnsafe ? (r.unclearWord ?? text) : text,
+        meantDiet: r.meantDiet,
       );
     }
-    final saved = group ? FixedDayReader.groupLabel(r, lexicon) : text;
+    final saved = group
+        ? FixedDayReader.groupLabel(r, lexicon)
+        : WishSlips.applyTo(text, r.slips);
     if (issue == null && !FixedDayText.isValid(saved)) {
       issue = FixedDayIssue(FixedDayFault.nothingUnderstood, text);
     }
