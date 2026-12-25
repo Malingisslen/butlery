@@ -12,9 +12,13 @@ import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/cook_event.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
+import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
+import 'package:butlery/views/cooking_mode_view.dart';
 import 'package:butlery/views/settings/cook_history_view.dart';
 import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 
@@ -28,7 +32,10 @@ void main() {
   late _MockCookEvents events;
   late MockUnifiedRecipeService recipes;
 
-  setUpAll(() => registerFallbackValue(DateTime(2026)));
+  setUpAll(() {
+    registerFallbackValue(DateTime(2026));
+    registerFallbackValue(cookUndoTokenForTest());
+  });
 
   setUp(() async {
     await GetIt.instance.reset();
@@ -80,9 +87,30 @@ void main() {
         child: const CookHistoryView(),
         onGenerateRoute: (settings) {
           pushed.add(settings);
-          return MaterialPageRoute<void>(
+          return MaterialPageRoute<Object?>(
             settings: settings,
-            builder: (_) => const Scaffold(body: Text('cooking')),
+            builder: (context) => Scaffold(
+              body: Column(
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).pop(const CookedAmount(portions: 4)),
+                    child: const Text('stub Klart'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('stub Avsluta'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).pop(CookingModeExit.editRecipe),
+                    child: const Text('stub Skriv stegen'),
+                  ),
+                ],
+              ),
+            ),
           );
         },
       ),
@@ -105,6 +133,112 @@ void main() {
 
     expect(pushed.single.name, Routes.cookingMode);
     expect((pushed.single.arguments as Recipe).id, 'r1');
+  });
+
+  group('after Laga igen', () {
+    late MockRecipeCookingService cooking;
+    late List<CookEvent> cooks;
+
+    setUp(() {
+      cooks = [event('e1', 'r1')];
+      cooking = MockRecipeCookingService();
+      when(
+        () => cooking.markAsCooked(
+          any(),
+          attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
+        ),
+      ).thenAnswer((_) async {
+        cooks.insert(
+          0,
+          CookEvent(
+            id: 'e2',
+            userId: 'u',
+            recipeId: 'r1',
+            cookedAt: clock.now(),
+          ),
+        );
+        return cookUndoTokenForTest();
+      });
+      when(() => cooking.undoCooked(any())).thenAnswer((_) async {
+        cooks.removeAt(0);
+        return CookUndoOutcome.undone;
+      });
+      final analytics = MockAnalyticsService();
+      when(
+        () => analytics.logRecipeCooked(
+          recipeId: any(named: 'recipeId'),
+          mealType: any(named: 'mealType'),
+          isFirstTime: any(named: 'isFirstTime'),
+        ),
+      ).thenAnswer((_) async {});
+      GetIt.instance
+        ..registerSingleton<RecipeCookingService>(cooking)
+        ..registerSingleton<AnalyticsService>(analytics);
+    });
+
+    Finder rows() => find.byKey(const ValueKey('cookAgainButton'));
+
+    Future<List<RouteSettings>> cookAgain(
+      WidgetTester tester,
+      String exit,
+    ) async {
+      final pushed = await open(
+        tester,
+        held: [RecipeFactory.build(id: 'r1', title: 'Soppa')],
+        cooks: cooks,
+      );
+      expect(rows(), findsOneWidget);
+      await tester.tap(rows());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(exit));
+      await tester.pumpAndSettle();
+      return pushed;
+    }
+
+    testWidgets('Klart records the cook, asks how it was and shows the row', (
+      tester,
+    ) async {
+      await cookAgain(tester, 'stub Klart');
+      expect(find.text('Hur blev det?'), findsOneWidget);
+      await tester.tap(find.text('Hoppa över'));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => cooking.markAsCooked(
+          'r1',
+          attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
+        ),
+      ).called(1);
+      expect(rows(), findsNWidgets(2));
+
+      await tester.tap(find.text('Ångra'));
+      await tester.pumpAndSettle();
+      expect(rows(), findsOneWidget);
+    });
+
+    testWidgets('"Skriv stegen" opens the recipe page', (tester) async {
+      final pushed = await cookAgain(tester, 'stub Skriv stegen');
+
+      expect(pushed.last.name, Routes.recipeDetail);
+      expect((pushed.last.arguments as Recipe).id, 'r1');
+    });
+
+    testWidgets('leaving without Klart records nothing', (tester) async {
+      final pushed = await cookAgain(tester, 'stub Avsluta');
+
+      expect(pushed.single.name, Routes.cookingMode);
+
+      expect(find.text('Hur blev det?'), findsNothing);
+      verifyNever(
+        () => cooking.markAsCooked(
+          any(),
+          attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
+        ),
+      );
+    });
   });
 
   testWidgets('a cook of a recipe that is gone has no Laga igen', (
