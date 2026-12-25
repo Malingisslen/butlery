@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-25): importens dolda webbvy (BUT-2689)
+
+Se `tasks/but-2689-plan.md`.
+
 # Aktiv plan (2026-12-24): sök recept på nätet (BUT-2484 del 8)
 
 Se `tasks/but-2484-del8-plan.md`.

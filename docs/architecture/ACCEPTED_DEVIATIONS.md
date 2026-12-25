@@ -9650,3 +9650,16 @@ approved sketch 3. Ledger rows R-83, R-84, R-85, N-02 and N-60.
 - **The strip setting is gone** (N-02). The app neither reads nor writes `showNutritionStrip`. The rules never named the
   field, so an older app can still write it. A value already stored is left as it is, and the Art. 15 export still gives it
   with the rest of the settings document.
+
+## BUT-2689 — the import's hidden browser (2026-12-25)
+
+The browser an import reads a page with (`WebScraper`) is held to `PublicHosts` and the
+YouTube rule: for each page change, for the address the markup is read at, and by site once
+the text has been read. Left as they are, like the visible browser's in BUT-2598: pictures,
+scripts and, on Android, POSTs inside a page are not judged as they load, and a frame is held
+to its literal address only, with no name lookup. What
+stands in a frame from another site is not read into the recipe.
+
+**Why:** the import only takes what stands at an address it has judged; judging every request
+inside a page would mean fetching ordinary recipe sites another way. Default taken after the
+security review.

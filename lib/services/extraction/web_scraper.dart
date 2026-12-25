@@ -6,12 +6,16 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart' show VoidCallback, visibleForTesting;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'dart:async';
+import 'dart:io' show InternetAddress;
 import 'package:butlery/core/constants/http_constants.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/extraction/bot_challenge_page.dart';
+import 'package:butlery/services/extraction/page_markup.dart';
 import 'package:butlery/services/extraction/platform_detector.dart' as pd;
 import 'package:butlery/services/extraction/web_page_data.dart';
 import 'package:butlery/services/import/import_cancel.dart';
+import 'package:butlery/services/import/youtube/youtube_link.dart';
+import 'package:butlery/services/security/public_hosts.dart';
 import 'package:butlery/services/social_media_extractor.dart';
 
 // Extractor imports
@@ -46,7 +50,12 @@ class WebScraper {
   late final RecipeSiteContentExtractor _recipeSiteExtractor;
   late final SocialPlatformContentExtractor _socialPlatformExtractor;
 
-  WebScraper() {
+  final Future<List<InternetAddress>> Function(String host)? _dnsLookup;
+
+  WebScraper({
+    @visibleForTesting
+    Future<List<InternetAddress>> Function(String host)? dnsLookup,
+  }) : _dnsLookup = dnsLookup {
     _initializeExtractors();
   }
 
@@ -91,6 +100,16 @@ class WebScraper {
     _releaseWebData?.call();
     _releaseWebData = WebPageData.hold();
 
+    final hosts = PublicHosts(dnsLookup: _dnsLookup);
+    final address = Uri.tryParse(url);
+    if (address == null || !await _mayVisit(address, hosts)) {
+      _releaseWebData?.call();
+      return ExtractionResult(
+        success: false,
+        error: 'The address may not be loaded',
+        metadata: const {'reason': 'network'},
+      );
+    }
     final completer = Completer<ExtractionResult>();
     bool hasExtracted = false;
     bool sawBotChallenge = false;
@@ -143,16 +162,15 @@ class WebScraper {
                 try {
                   // A robot check settles on progress 100 too; the page the
                   // user asked for arrives on the next load.
-                  final html = await controller.getHtml();
-                  if (html != null && isBotChallengePage(html)) {
+                  final page = await _readMarkup(controller, hosts);
+                  if (page != null && isBotChallengePage(page.html)) {
                     sawBotChallenge = true;
                     hasExtracted = false;
                     return;
                   }
-                  final extractedText = await _extractTextForPlatform(
-                    controller,
-                    platform,
-                  );
+                  final extractedText = page == null
+                      ? null
+                      : await _readText(controller, platform, page.address);
 
                   timeoutTimer.cancel();
 
@@ -208,14 +226,6 @@ class WebScraper {
           if (uri != null) {
             final urlString = uri.toString();
 
-            // Block app links
-            if (urlString.startsWith('instagram://') ||
-                urlString.startsWith('fb://') ||
-                urlString.startsWith('twitter://') ||
-                urlString.startsWith('tiktok://')) {
-              return NavigationActionPolicy.CANCEL;
-            }
-
             // Block app store links
             if (urlString.contains('apps.apple.com') ||
                 urlString.contains('play.google.com')) {
@@ -223,7 +233,7 @@ class WebScraper {
             }
           }
 
-          return NavigationActionPolicy.ALLOW;
+          return _judge(navigationAction, hosts);
         },
         onLoadStop: (controller, url) async {
           if (_isDisposed) return;
@@ -367,6 +377,67 @@ class WebScraper {
     }
   }
 
+  /// Whether the import may stand at [url], as `HttpContentFetcher` judges
+  /// each address: a public host, and never YouTube, whose terms forbid
+  /// reading its pages.
+  static Future<bool> _mayVisit(Uri url, PublicHosts hosts) async =>
+      !YouTubeLink.isYouTube('$url') && await hosts.allows(url);
+
+  /// Whether the page may take the step it asks for. An app link is stopped
+  /// because it would end the load.
+  static Future<NavigationActionPolicy> _judge(
+    NavigationAction action,
+    PublicHosts hosts,
+  ) async {
+    final url = action.request.url;
+    // An error here would be read as a yes by the browser.
+    try {
+      if (url == null || !url.hasScheme || isAppLink(url)) {
+        return NavigationActionPolicy.CANCEL;
+      }
+      final isPage = const {'http', 'https'}.contains(url.scheme);
+      final allowed =
+          !isPage ||
+          (action.isForMainFrame
+              ? await _mayVisit(url, hosts)
+              : !PublicHosts.isBlocked(url.host));
+      if (allowed) return NavigationActionPolicy.ALLOW;
+    } catch (e) {
+      AppLogger.debug('WebScraper: step not judged: ${e.runtimeType}');
+    }
+    return NavigationActionPolicy.CANCEL;
+  }
+
+  /// The markup and where it stands, null when there is none or the address
+  /// is not one the import may read.
+  static Future<({Uri address, String html})?> _readMarkup(
+    InAppWebViewController controller,
+    PublicHosts hosts,
+  ) async {
+    final page = await PageMarkup.read(controller);
+    final address = page == null ? null : Uri.tryParse(page.address);
+    if (page == null || address == null) return null;
+    if (!await _mayVisit(address, hosts)) return null;
+    return (address: address, html: page.html);
+  }
+
+  /// The text of the page whose markup was read at [address], null when the
+  /// browser has moved to another site meanwhile.
+  Future<String?> _readText(
+    InAppWebViewController controller,
+    pd.SourcePlatform platform,
+    Uri address,
+  ) async {
+    final text = await _extractTextForPlatform(controller, platform);
+    final now = await PageMarkup.addressOf(controller);
+    final same =
+        now != null &&
+        now.scheme == address.scheme &&
+        now.host == address.host &&
+        now.port == address.port;
+    return same ? text : null;
+  }
+
   /// Fetches a page's HTML via headless browser, and reads its text from the
   /// same load.
   /// Use when simple HTTP fails (bot protection, JS-rendered pages).
@@ -375,9 +446,9 @@ class WebScraper {
     final html = await _loadHtml(
       url,
       userAgent: _getUserAgent(platform),
-      read: (controller) async {
+      read: (controller, address) async {
         try {
-          text = await _extractTextForPlatform(controller, platform);
+          text = await _readText(controller, platform, address);
         } catch (e) {
           AppLogger.debug('WebScraper: text extraction failed: $e');
         }
@@ -403,7 +474,7 @@ class WebScraper {
     String url, {
     required String userAgent,
     bool Function(String html)? isLoaded,
-    Future<void> Function(InAppWebViewController controller)? read,
+    Future<void> Function(InAppWebViewController controller, Uri address)? read,
   }) async {
     if (_isDisposed || ImportCancel.requested) return null;
 
@@ -419,6 +490,7 @@ class WebScraper {
     _releaseWebData?.call();
     _releaseWebData = WebPageData.hold();
 
+    final hosts = PublicHosts(dnsLookup: _dnsLookup);
     final completer = Completer<String?>();
     bool hasCompleted = false;
     bool isReading = false;
@@ -458,12 +530,7 @@ class WebScraper {
           databaseEnabled: false,
           clearCache: true,
         ),
-        // A page can send its reader on to the platform's own app, which
-        // would end the load.
-        shouldOverrideUrlLoading: (controller, navigationAction) async =>
-            isAppLink(navigationAction.request.url)
-            ? NavigationActionPolicy.CANCEL
-            : NavigationActionPolicy.ALLOW,
+        shouldOverrideUrlLoading: (_, action) => _judge(action, hosts),
         onProgressChanged: (controller, progress) async {
           if (progress != 100 || isReading) return;
           isReading = true;
@@ -472,12 +539,13 @@ class WebScraper {
             await Future<void>.delayed(const Duration(milliseconds: 500));
             if (hasCompleted || _isDisposed) return;
 
-            String? html;
+            ({Uri address, String html})? page;
             try {
-              html = await controller.getHtml();
+              page = await _readMarkup(controller, hosts);
             } catch (e) {
-              html = null;
+              page = null;
             }
+            final html = page?.html;
             if (hasCompleted || _isDisposed) return;
             if (html != null && isBotChallengePage(html)) {
               latestHtml = html;
@@ -489,10 +557,10 @@ class WebScraper {
               latestHtml = html ?? latestHtml;
               continue;
             }
-            if (read != null) {
+            if (read != null && page != null) {
               // What the time limit hands out if reading the text hangs.
               latestHtml = html;
-              await read(controller);
+              await read(controller, page.address);
               if (hasCompleted || _isDisposed) return;
             }
             hasCompleted = true;

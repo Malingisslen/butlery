@@ -212,6 +212,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   store)
 - `lib/services/recipe/original_diff.dart`, `lib/services/recipe/original_row_matcher.dart` and
   `lib/services/recipe/original_page_policy.dart` (pure rules over strings and recipes, no state)
+- `lib/services/extraction/page_markup.dart` (static reader of the page a browser in the app holds) and
+  `lib/services/security/public_hosts.dart` (which hosts a page load may go to; one name lookup, no Firebase)
 - `lib/services/extraction/web_page_data.dart` (static door to the browser's own store on the
   device; no Firebase, never throws)
 
