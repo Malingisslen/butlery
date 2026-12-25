@@ -41,8 +41,10 @@
 | U-28 | I mörkt läge syns den ibockade rutan som ruta, pilen på en öppen fråga och bildplatsen utan bild | Teknisk: ringen, pilen och bildplatsen försvann mot den mörka bakgrunden; färgerna finns redan i temat | BYGGT | `butlery_checkbox.dart`, `butlery_expansion_chevron.dart`, `recipe_thumbnail.dart`; ljust läge oförändrat `golden:faq` `golden:lagade_recept` |
 | U-29 | Förkortad månad skrivs utan punkt, "26 sep", i alla vyer | Malin 2026-12-20 22.52, kort om Senast lagad ("1 dec", R-39); samma skrivsätt i resten av appen | BYGGT | `shortDate`, `shortDateWithYear` och `shortDateWithWeekday` i `contextual_time_formatter.dart`; test `contextual_time_formatter_test.dart`. `golden:lagade_recept` `golden:taggdetalj` |
 
-## C. Sett vid jämförelsen, inte rättat
+## C. Sett vid jämförelsen, avgjort av tidigare beslut
 
-- Introt, "Från en länk": fältet är vitt i ett vitt kort och syns bara på sin skugga. Inget beslut finns för fält inne i kort.
-- Arket Till inköpslistan: de tre siffrorna ligger direkt på pappret. Inget beslut finns.
-- Grupper utan egen bild visar 👥 och inbjudna 👤 som reserv (`groups_tab.dart`, `invitation_target.dart`, `share_target_selection_enhanced.dart`). Gruppens emoji väljer användaren själv, så den räknas som eget innehåll; reserven är inte avgjord.
+Avgjort 2026-12-25 av Claude utifrån Malins tidigare beslut, inte av Malin själv. Appen är oförändrad i alla tre.
+
+- Introt, "Från en länk": fältet står kvar i sitt vita kort. Länk, bild och arkiv ska vara likvärdiga kort (L-08, L-16), och ett fält är vitt med mjuk skugga (U-16). På andra ställen ligger fält direkt på pappret.
+- Arket Till inköpslistan: de tre siffrorna ligger kvar direkt på pappret. Det vita kortet gäller rader (U-13), och receptsidans faktarad är också text utan ruta (R-05, R-86).
+- Grupper visar 👥 när ingen annan symbol är vald. Den är förvald och går att välja när gruppen skapas, så den räknas som gruppens egen symbol. 👤 för inbjudna ritas ingenstans.
