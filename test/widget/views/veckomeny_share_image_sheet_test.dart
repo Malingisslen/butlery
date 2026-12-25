@@ -75,15 +75,28 @@ void main() {
     });
   }
 
+  /// Image encoding runs on the engine thread, outside the fake clock, and a
+  /// loaded machine takes its time: wait for the share, not for a fixed while.
+  Future<void> shareStarted(WidgetTester tester) async {
+    for (var i = 0; i < 400 && share.calls.isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump();
+    }
+    expect(
+      share.calls,
+      isNotEmpty,
+      reason: 'the image never reached the share',
+    );
+  }
+
   Future<void> tapShare(WidgetTester tester) async {
     final button = find.widgetWithText(FilledButton, 'Dela');
     await tester.ensureVisible(button);
     await tester.pumpAndSettle();
     await tester.tap(button);
-    // Image encoding runs on the engine thread, outside the fake clock.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
+    await shareStarted(tester);
     await tester.pumpAndSettle();
   }
 
@@ -208,10 +221,7 @@ void main() {
     await tester.ensureVisible(button);
     await tester.pumpAndSettle();
     await tester.tap(button);
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
-    await tester.pump();
+    await shareStarted(tester);
     expect(share.calls, hasLength(1), reason: 'premise: first share started');
     expect(canTap(), isFalse);
 
