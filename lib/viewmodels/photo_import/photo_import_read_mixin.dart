@@ -340,12 +340,12 @@ mixin PhotoImportReadMixin
   }
 
   PhotoAiRecipes _aiRecipesOf(ImportManagerResult result) {
-    final read = result.aiRecipes;
+    final found = result.aiRecipes;
     return PhotoAiRecipes(
-      read?.recipes ?? [result.recipe!],
+      found?.recipes ?? [result.recipe!],
       firstContinuesFromPreviousPage:
-          read?.firstContinuesFromPreviousPage ?? false,
-      droppedRecipeCount: read?.droppedRecipeCount ?? 0,
+          found?.firstContinuesFromPreviousPage ?? false,
+      droppedRecipeCount: found?.droppedRecipeCount ?? 0,
       relatedNames: result.relatedRecipeNames,
     );
   }
@@ -428,8 +428,8 @@ mixin PhotoImportReadMixin
   /// saves (no silent persistence). Failures degrade to the manual-parse path.
   ///
   /// [layout] is omitted by every caller that has no geometry to offer. In
-  /// production that is [restoreDraft] — the draft schema stages text and one
-  /// image, never per-line boxes — and the handwriting path's
+  /// production that is [restoreDraft], whose draft has no per-line boxes, and
+  /// the handwriting path's
   /// needs-assistance branch, which never went near an OCR tier. Omitting it
   /// is not a degraded path; it is the path that ships today.
   ///

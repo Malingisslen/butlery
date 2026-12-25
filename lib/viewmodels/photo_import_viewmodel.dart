@@ -199,8 +199,7 @@ class PhotoImportViewModel extends ImportBaseViewModel
   }
 
   /// BUT-910: restores the persisted draft into live state — staged image (when
-  /// available; web and purged-temp degrade to text-only), OCR text, and a
-  /// fresh auto-parse so the parsed-recipe state matches what the user saw.
+  /// available; web and purged-temp degrade to text-only), OCR text and recipes.
   /// Returns false when there is no draft to restore.
   Future<bool> restoreDraft() async {
     final draft = await loadPersistedDraft();
@@ -209,7 +208,7 @@ class PhotoImportViewModel extends ImportBaseViewModel
     if (isDisposed) return false;
     photoBytes = bytes;
     photoOcrText = draft.ocrText;
-    // BUT-903: the draft schema stages one image + the combined OCR text, so a
+    // BUT-903: the draft stages one image and no text per page, so a
     // restore rebuilds a single-page set. The user can add more pages on top.
     photoPages
       ..clear()

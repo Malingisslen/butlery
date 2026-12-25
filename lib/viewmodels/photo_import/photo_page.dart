@@ -25,7 +25,7 @@ class PhotoPage {
 
   /// The recipes the AI reading found here; null for a page read any other
   /// way. [text] is those recipes written out for the preview, without their
-  /// headings and portions, so they are used as they are and not parsed again.
+  /// headings and portions.
   final PhotoAiRecipes? ai;
 
   const PhotoPage({
