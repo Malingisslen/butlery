@@ -14,6 +14,7 @@ import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
+import 'package:butlery/services/pantry/food_keeping.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/pantry/pantry_unit_factor.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
@@ -70,8 +71,9 @@ class RecipePantryCheck {
   }
 
   /// Whether everything [recipe] needs is in [pantry] ("allt i skafferiet").
-  /// A shortage or a passed date says no. Stock in an amount nobody can count
-  /// (a bag of flour against 2 dl) says yes, since nothing shows it is short.
+  /// A shortage or a passed date says no, and so does fresh food bought more
+  /// than two weeks ago. Stock in an amount nobody can count (a bag of flour
+  /// against 2 dl) says yes, since nothing shows it is short.
   /// Water is not asked for.
   static bool allAtHome(Recipe recipe, List<PantryItem> pantry) {
     if (pantry.isEmpty) return false;
@@ -80,7 +82,9 @@ class RecipePantryCheck {
     ], pantry);
     var found = pass.atHomeCount > 0;
     for (final line in pass.lines) {
-      if (line.mark == MenuShoppingPantryMark.maybeAtHome) continue;
+      if (line.uncertain && line.mark == MenuShoppingPantryMark.none) {
+        continue;
+      }
       if (IngredientIdentity.nameKey(line.name) == _water) continue;
       if (!_bothAtHome(line, pantry)) return false;
       found = true;
@@ -134,7 +138,10 @@ class RecipePantryCheck {
     }
     final keys = {
       for (final item in pantry)
-        if (item.expiryStatus != PantryExpiryStatus.expired) _keyOf(item),
+        if (item.expiryStatus != PantryExpiryStatus.expired &&
+            (!FoodKeeping.isPastFresh(item) ||
+                FoodKeeping.mayStillBeHome(item)))
+          _keyOf(item),
     };
     return parts.every(
       (part) => keys.contains(IngredientIdentity.nameKey(part)),

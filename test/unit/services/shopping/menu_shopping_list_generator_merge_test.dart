@@ -6,6 +6,7 @@
 /// - Ångra takes back exactly the add, or the sync.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -73,13 +74,15 @@ PantryItem _pantry(
   double? quantity,
   String unit, {
   String? ingredientId,
+  int daysAgo = 1,
 }) => PantryItem(
   id: 'p-$name',
   ingredientName: name,
   quantity: quantity,
   unit: unit,
   location: PantryLocation.pantry,
-  addedAt: DateTime(2026, 6, 1),
+  // Bought yesterday, so fresh food still counts (BUT-2491).
+  addedAt: clock.now().subtract(Duration(days: daysAgo)),
   ingredientId: ingredientId,
 );
 
@@ -192,8 +195,8 @@ void main() {
       expect(mjolk.extraAmounts, [(amount: 100.0, unit: 'ml')]);
     });
 
-    test('BUT-2304: a pantry match on a folded row is Kanske hemma, with no '
-        'deduction', () {
+    test('BUT-2304: a pantry match on a folded row is bought in full, unsure '
+        'and unmarked', () {
       final source = MenuShoppingListGenerator.sourceForMenu({
         'Middag': [
           _recipe('r1', [_ing(350, 'g', 'vetemjöl')]),
@@ -202,11 +205,12 @@ void main() {
       }, _date);
       final merge = MenuShoppingListGenerator.preview(
         source,
-        MenuShoppingPantry.read([_pantry('vetemjöl', 1, 'kg')]),
+        MenuShoppingPantry.read([_pantry('vetemjöl', 1, 'kg', daysAgo: 6)]),
         const MenuShoppingMergeOptions(),
       );
       final line = merge.lines.single;
-      expect(line.mark, MenuShoppingPantryMark.maybeAtHome);
+      expect(line.uncertain, isTrue);
+      expect(line.mark, MenuShoppingPantryMark.none);
       expect(line.amount, 350);
     });
 

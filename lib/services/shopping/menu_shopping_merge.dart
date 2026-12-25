@@ -6,16 +6,14 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
-import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
-import 'package:butlery/services/ingredients/ingredient_identity.dart';
-import 'package:butlery/services/pantry/pantry_unit_factor.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
-import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
+import 'package:butlery/services/shopping/menu_shopping_pantry_deduction.dart';
 import 'package:butlery/services/shopping/week_list_reconciler.dart';
-import 'package:butlery/services/shopping/whole_piece_amount.dart';
-import 'package:butlery/utils/text/unit_definitions.dart';
+
+export 'package:butlery/services/shopping/menu_shopping_pantry_deduction.dart';
 
 /// The sheet's three rules, all drawn on.
 @immutable
@@ -111,97 +109,6 @@ class MenuShoppingPantry {
   final bool unavailable;
 }
 
-/// How the pantry marked a row.
-enum MenuShoppingPantryMark {
-  none,
-
-  /// "Kanske hemma": at home in an unknown amount, or in a unit that cannot
-  /// be converted.
-  maybeAtHome,
-
-  /// "Kolla datum": at home, but past its date.
-  checkDate,
-}
-
-/// P6-U02: one row the merge will put on the list.
-@immutable
-class MenuShoppingMergeLine {
-  const MenuShoppingMergeLine({
-    required this.name,
-    required this.amount,
-    required this.unit,
-    required this.category,
-    required this.sourceCount,
-    this.mark = MenuShoppingPantryMark.none,
-    this.extraAmounts = const [],
-    this.ingredientId,
-    this.origins = const [],
-  });
-
-  final String name;
-
-  /// Null for a row without a usable amount.
-  final double? amount;
-  final String unit;
-  final String category;
-
-  /// How many recipe lines went into the row.
-  final int sourceCount;
-
-  final MenuShoppingPantryMark mark;
-
-  /// BUT-2304: amounts in units that could not join [unit].
-  final List<({double amount, String unit})> extraAmounts;
-
-  /// [AggregatedShoppingItem.ingredientId].
-  final String? ingredientId;
-
-  final List<ShoppingItemOrigin> origins;
-
-  /// BUT-2485: the list row the week writes. The dishes, the amounts that
-  /// could not join [unit] and the pantry's mark have fields of their own;
-  /// the note is left to the user.
-  UnifiedShoppingItem toWeekItem() => UnifiedShoppingItem(
-    name: name,
-    // The line states no amount, and 0 shows the name alone
-    // ([UnifiedShoppingItem.quantityText]).
-    amount: amount ?? 0,
-    unit: unit,
-    category: category,
-    ingredientId: ingredientId,
-    origins: ShoppingItemOrigins.of(origins, extraAmounts: extraAmounts),
-    pantryMark: mark == MenuShoppingPantryMark.none
-        ? null
-        : ShoppingRowPantryMark.values.byName(mark.name),
-  );
-
-  /// The list row the recipe button writes for this line: the row the week
-  /// writes.
-  UnifiedShoppingItem toItem() => toWeekItem();
-}
-
-/// What the pantry leaves of a set of rows ([MenuShoppingMergePlanner.againstPantry]).
-class MenuShoppingPantryPass {
-  const MenuShoppingPantryPass({
-    required this.lines,
-    required this.coveredAtHome,
-    required this.lessened,
-    required this.atHomeCount,
-  });
-
-  /// The rows still to buy, in the order they came in.
-  final List<MenuShoppingMergeLine> lines;
-
-  /// Rows left off because enough is at home, by name.
-  final List<String> coveredAtHome;
-
-  /// Rows kept with less than asked for, because some is at home, by name.
-  final List<String> lessened;
-
-  /// The rows the pantry touched in any way.
-  final int atHomeCount;
-}
-
 /// P6-U02: what "Lägg till N varor" will do, computed before anything is
 /// written, so the sheet's summary and its button always agree.
 @immutable
@@ -214,8 +121,9 @@ class MenuShoppingMergePreview {
     required this.mergedCount,
     required this.convertedCount,
     required this.atHomeCount,
-    required this.coveredAtHome,
+    required this.covered,
     required this.pantryUnavailable,
+    this.usedUp = const [],
   });
 
   final MenuShoppingSource source;
@@ -234,9 +142,16 @@ class MenuShoppingMergePreview {
   /// "6 finns hemma": the rows the pantry touched in any way.
   final int atHomeCount;
 
-  /// Rows left off because enough is at home, by name, so the deduction can
-  /// be seen.
-  final List<String> coveredAtHome;
+  /// Rows left off because enough is at home, so the deduction can be seen
+  /// and taken back row by row.
+  final List<MenuShoppingCoveredRow> covered;
+
+  /// [covered] by name.
+  List<String> get coveredAtHome => [for (final row in covered) row.name];
+
+  /// The pantry rows the user said have run out ("Slut"). They leave the
+  /// pantry when the list is written, not before.
+  final List<PantryItem> usedUp;
 
   /// The pantry could not be read, so nothing was subtracted.
   final bool pantryUnavailable;
@@ -260,6 +175,7 @@ class MenuShoppingMergeReceipt {
     required this.createdList,
     this.changedItems = const [],
     this.concurrentChange = false,
+    this.usedUp,
   });
 
   final String listId;
@@ -278,6 +194,22 @@ class MenuShoppingMergeReceipt {
   /// Nothing the user did there was overwritten, and the receipt says so.
   final bool concurrentChange;
 
+  /// What "Slut" took out of the pantry, put back by Ångra.
+  final PantryCheckoffReceipt? usedUp;
+
+  MenuShoppingMergeReceipt withUsedUp(PantryCheckoffReceipt? usedUp) =>
+      MenuShoppingMergeReceipt(
+        listId: listId,
+        listName: listName,
+        addedItemIds: addedItemIds,
+        removedItems: removedItems,
+        previousMenuItemIds: previousMenuItemIds,
+        createdList: createdList,
+        changedItems: changedItems,
+        concurrentChange: concurrentChange,
+        usedUp: usedUp,
+      );
+
   /// Whether the sync changed or took off rows that were already on the
   /// list, rather than only adding.
   bool get updatedList => removedItems.isNotEmpty || changedItems.isNotEmpty;
@@ -291,12 +223,14 @@ class MenuShoppingMergePlanner {
 
   /// Merge order: duplicates are merged, units
   /// are converted within one kind, then the pantry is subtracted. Pure:
-  /// nothing is written.
+  /// nothing is written. [ranOut] names the covered rows the user said have
+  /// run out.
   static MenuShoppingMergePreview preview(
     MenuShoppingSource source,
     MenuShoppingPantry pantry,
-    MenuShoppingMergeOptions options,
-  ) {
+    MenuShoppingMergeOptions options, {
+    Set<String> ranOut = const {},
+  }) {
     final aggregation = MenuShoppingAggregator.aggregateForMerge(
       source.placements,
       mergeDuplicates: options.mergeDuplicates,
@@ -315,6 +249,7 @@ class MenuShoppingMergePlanner {
               for (final item in pantry.items)
                 if (item.isStaple) item,
             ],
+      ranOut: ranOut,
     );
 
     return MenuShoppingMergePreview(
@@ -325,171 +260,16 @@ class MenuShoppingMergePlanner {
       mergedCount: aggregation.mergedCount,
       convertedCount: aggregation.convertedCount,
       atHomeCount: pass.atHomeCount,
-      coveredAtHome: pass.coveredAtHome,
+      covered: pass.covered,
+      usedUp: pass.usedUp,
       pantryUnavailable: options.subtractPantry && pantry.unavailable,
     );
   }
 
-  /// [rows] against [pantry], matched by [IngredientIdentity.sameItem].
-  /// Enough at home leaves a row off, some at home leaves the difference,
-  /// and a unit that cannot be converted subtracts nothing
-  /// and marks the row. The week and the recipe button both count this way.
+  /// See [MenuShoppingPantryDeduction.run].
   static MenuShoppingPantryPass againstPantry(
     List<AggregatedShoppingItem> rows,
-    List<PantryItem> pantry,
-  ) {
-    final pantryKeys = [
-      for (final item in pantry)
-        (
-          item: item,
-          key: IngredientIdentity.nameKey(
-            ShoppingLineCleaner.clean(item.ingredientName).name,
-          ),
-        ),
-    ];
-
-    final lines = <MenuShoppingMergeLine>[];
-    final covered = <String>[];
-    final lessened = <String>[];
-    var atHome = 0;
-    for (final row in rows) {
-      // [IngredientIdentity.sameItem], with the pantry's keys computed once.
-      final key = IngredientIdentity.nameKey(row.name);
-      final matches = [
-        for (final p in pantryKeys)
-          if (p.key == key ||
-              IngredientIdentity.sameId(
-                row.name,
-                row.ingredientId,
-                p.item.ingredientName,
-                p.item.ingredientId,
-              ))
-            p.item,
-      ];
-      if (matches.isEmpty) {
-        lines.add(_line(row, row.amount));
-        continue;
-      }
-      atHome++;
-      // A staple is always at home: no amount or date to count against.
-      if (matches.any((item) => item.isStaple)) {
-        covered.add(row.name);
-        continue;
-      }
-      switch (_deduct(row, matches)) {
-        case _Covered():
-          covered.add(row.name);
-        case _Remaining(:final amount, :final mark):
-          lessened.add(row.name);
-          lines.add(_line(row, amount, mark: mark));
-        case _Marked(:final mark):
-          lines.add(_line(row, row.amount, mark: mark));
-      }
-    }
-    return MenuShoppingPantryPass(
-      lines: List.unmodifiable(lines),
-      coveredAtHome: List.unmodifiable(covered),
-      lessened: List.unmodifiable(lessened),
-      atHomeCount: atHome,
-    );
-  }
-
-  static MenuShoppingMergeLine _line(
-    AggregatedShoppingItem row,
-    double? amount, {
-    MenuShoppingPantryMark mark = MenuShoppingPantryMark.none,
-  }) => MenuShoppingMergeLine(
-    name: row.name,
-    amount: wholePieceAmount(amount, row.unit),
-    unit: row.unit,
-    category: row.category,
-    sourceCount: row.sourceCount,
-    mark: mark,
-    extraAmounts: [
-      for (final extra in row.extraAmounts)
-        (
-          amount: wholePieceAmount(extra.amount, extra.unit) ?? extra.amount,
-          unit: extra.unit,
-        ),
-    ],
-    ingredientId: row.ingredientId,
-    origins: row.origins,
-  );
-
-  static _Deduction _deduct(AggregatedShoppingItem row, List<PantryItem> at) {
-    // Stock past its date never counts as at home (Malin 2026-10-30, k07):
-    // fresh stock is deducted, the rest is bought and the row says Kolla
-    // datum. With nothing fresh the row stays, marked.
-    final fresh = [
-      for (final item in at)
-        if (item.expiryStatus != PantryExpiryStatus.expired) item,
-    ];
-    final anyExpired = fresh.length < at.length;
-    if (fresh.isEmpty) return const _Marked(MenuShoppingPantryMark.checkDate);
-    // BUT-2304: several amounts in unconvertible units cannot be deducted in
-    // one unit.
-    if (row.extraAmounts.isNotEmpty) {
-      return _Marked(
-        anyExpired
-            ? MenuShoppingPantryMark.checkDate
-            : MenuShoppingPantryMark.maybeAtHome,
-      );
-    }
-    final need = row.amount;
-    // A row without an amount ("salt") is covered by any stock in date
-    // (Malin 2026-10-31).
-    if (need == null || need <= 0) return const _Covered();
-    var have = 0.0;
-    // Stock with no amount, or in a unit that cannot be converted, is at
-    // home in an amount nobody can count.
-    var uncounted = false;
-    for (final item in fresh) {
-      final quantity = item.quantity;
-      if (quantity == null) {
-        uncounted = true;
-        continue;
-      }
-      final unit = ShoppingLineCleaner.clean(
-        item.ingredientName,
-        unit: UnitDefinitions.canonical(item.unit),
-      ).unit;
-      final perRowUnit = PantryUnitFactor.unitsOfToPerFrom(unit, row.unit);
-      if (perRowUnit == null) {
-        uncounted = true;
-        continue;
-      }
-      have += quantity * perRowUnit;
-    }
-    // A float remainder of nothing must not become one whole piece to buy.
-    if (have >= need - 1e-6) return const _Covered();
-    final mark = anyExpired
-        ? MenuShoppingPantryMark.checkDate
-        : uncounted
-        ? MenuShoppingPantryMark.maybeAtHome
-        : MenuShoppingPantryMark.none;
-    if (have <= 0) return _Marked(mark);
-    return _Remaining(need - have, mark: mark);
-  }
-}
-
-sealed class _Deduction {
-  const _Deduction();
-}
-
-/// Enough is at home: the row stays off the list.
-final class _Covered extends _Deduction {
-  const _Covered();
-}
-
-/// Some is at home: the difference goes on the list.
-final class _Remaining extends _Deduction {
-  const _Remaining(this.amount, {this.mark = MenuShoppingPantryMark.none});
-  final double amount;
-  final MenuShoppingPantryMark mark;
-}
-
-/// At home, but nothing can be subtracted: the row stays at its full amount.
-final class _Marked extends _Deduction {
-  const _Marked(this.mark);
-  final MenuShoppingPantryMark mark;
+    List<PantryItem> pantry, {
+    Set<String> ranOut = const {},
+  }) => MenuShoppingPantryDeduction.run(rows, pantry, ranOut: ranOut);
 }

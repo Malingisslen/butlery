@@ -1,6 +1,11 @@
 # Aktiv plan (2026-12-25): resten av raderna som visas som fria (BUT-2688)
 
 Se `tasks/but-2688-rest-plan.md`.
+
+# Aktiv plan (2026-12-24): "Har du hemma?", reglerna (BUT-2491 del 1)
+
+Se `tasks/but-2491-plan.md`.
+
 # Aktiv plan (2026-12-24): sök recept på nätet (BUT-2484 del 8)
 
 Se `tasks/but-2484-del8-plan.md`.
@@ -16,6 +21,7 @@ Malin valde "Ta bort" på kortet 24 dec (cmsg_01F5P6nMEdkertEC5ocVYr7S9bZgSmpnoj
 - [ ] Tester och spärrar gröna; veckomenyns "Passar säsongen" rörs inte
 
 Kort för Malin: hyllan på Hem får två flikar i stället för tre. Inget annat ändras.
+
 # Aktiv plan (2026-12-24): höjda villkor måste godkännas för att fortsätta (BUT-2686)
 
 Se `tasks/terms-must-accept-plan.md`.

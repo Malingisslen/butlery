@@ -6704,7 +6704,7 @@
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-menu-shopping-aggregator",
-          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter; räkneord summeras ihop, så \"3 ägg\" och \"2 st ägg\" blir en rad, och \"citron, finrivet skal\" blir citron (BUT-2639), exkludera skafferivaror); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning; en rätt där veckan valt ett annat alternativ än det receptet nämner först bär insteadOf i sin origins-post, och raden visar ”I stället för smör” när alla dess rätter bytt bort samma sak (ShoppingItemOrigins.insteadOf → ShoppingRowExtras)",
+          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter; räkneord summeras ihop, så \"3 ägg\" och \"2 st ägg\" blir en rad, och \"citron, finrivet skal\" blir citron (BUT-2639), dra av skafferiet: färskt räknas i 5 dagar, hållbart tills det tar slut, vid känd brist köps skillnaden (MenuShoppingPantryDeduction, FoodKeeping, BUT-2491)); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning; en rätt där veckan valt ett annat alternativ än det receptet nämner först bär insteadOf i sin origins-post, och raden visar ”I stället för smör” när alla dess rätter bytt bort samma sak (ShoppingItemOrigins.insteadOf → ShoppingRowExtras)",
           "transport": "method call",
           "verified": true
         },
@@ -8941,7 +8941,7 @@
         {
           "from": "svc-checkoff-pantry",
           "to": "svc-pantry",
-          "payload": "watchAllWithSource(userId): en lyssnare per inköpsbesök (väntar högst 3 s på serverns kopia, stängs efter 10 min utan avbockning); dedup by städat namn+enhet (ShoppingLineCleaner, räkneord utan enhet) → adjustQuantity / fillUnknownQuantity / addFromShoppingItem",
+          "payload": "watchAllWithSource(userId): en lyssnare per inköpsbesök (väntar högst 3 s på serverns kopia, stängs efter 10 min utan avbockning); dedup by städat namn+enhet (ShoppingLineCleaner, räkneord utan enhet) → PantryPurchase.checkOff ger radens ändring och addedAt (senast köpt) → writeRows / addFromShoppingItem",
           "transport": "service-call",
           "verified": true,
           "status": "live"
@@ -8957,7 +8957,7 @@
         {
           "from": "svc-checkoff-pantry",
           "to": "svc-pantry",
-          "payload": "takeBack(receipt) → takeBackCheckoff: skapad rad tas bort, tillagd mängd dras av, ifylld mängd tas bort; i hushållets skafferi i transaktion som nekas om någon annan skrev raden sist (PantryRowChangedByOtherException)",
+          "payload": "takeBack(receipt) → takeBackCheckoff: raden får tillbaka mängd, enhet och datum så länge ingen köpt varan sedan dess (annars dras bara den tillagda mängden av), skapad rad tas bort, borttagen rad läggs tillbaka; i hushållets skafferi i transaktion som nekas om någon annan skrev raden sist (PantryRowChangedByOtherException)",
           "transport": "service-call",
           "verified": true,
           "status": "live"

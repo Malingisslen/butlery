@@ -128,4 +128,13 @@ void main() {
       expect(sent().params, {'list_id': 'list-2', 'list_type': 'shared'});
     });
   });
+
+  test('"Har hemma" sends only whether the item was in the pantry and its '
+      'age bucket', () async {
+    await tracker.logPantryHaveAtHomeTapped(inPantry: true, age: '6-14');
+
+    final event = sent();
+    expect(event.name, 'pantry_have_at_home_tapped');
+    expect(event.params, {'in_pantry': 1, 'age_bucket': '6-14'});
+  });
 }

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/repositories/firebase/firebase_pantry_repository.dart';
 import 'package:butlery/repositories/household_pantry_scope.dart';
@@ -98,18 +99,28 @@ class PantryRouter implements PantryRepository {
   ) => _guard(userId, (r) => r.adjustQuantity(userId, itemId, delta));
 
   @override
-  Future<void> remove(
+  Future<void> remove(String userId, String itemId) async =>
+      _guard(userId, (r) => r.remove(userId, itemId));
+
+  @override
+  Future<void> updateRows(
     String userId,
-    String itemId, {
-    bool requireOwnLastChange = false,
-  }) async => _guard(
-    userId,
-    (r) => r.remove(
-      userId,
-      itemId,
-      requireOwnLastChange: requireOwnLastChange,
-    ),
-  );
+    Map<String, Map<String, Object>> changesById,
+  ) => _guard(userId, (r) => r.updateRows(userId, changesById));
+
+  @override
+  Future<List<PantryItem>> removeRows(
+    String userId,
+    List<PantryItem> items,
+  ) => _guard(userId, (r) => r.removeRows(userId, items));
+
+  @override
+  Future<void> takeBack(String userId, List<PantryRowChange> rows) =>
+      _guard(userId, (r) => r.takeBack(userId, rows));
+
+  @override
+  Future<bool> isHousehold(String userId) async =>
+      !identical(await _for(userId), _personal);
 
   @override
   Future<List<PantryItem>> getAll(String userId) async =>

@@ -12,7 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
-import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/unified/shopping_row_snapshot.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
@@ -32,6 +31,7 @@ import '../../../infrastructure/helpers/field_finder.dart';
 import '../../../infrastructure/helpers/shopping_memory_service.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../views/design_states/state_harness.dart';
+import '../../../test_support/pantry_receipts.dart';
 
 class _MockCheckoffPantry extends Mock
     implements ShoppingCheckoffPantryService {}
@@ -105,11 +105,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(row('x', 'x'));
     registerFallbackValue(
-      const PantryCheckoffReceipt(
-        itemId: 'x',
-        kind: PantryCheckoffKind.created,
-        amount: 1,
-      ),
+      createdReceipt(),
     );
   });
 
@@ -441,11 +437,7 @@ void main() {
   });
 
   group('the pantry', () {
-    const receipt = PantryCheckoffReceipt(
-      itemId: 'p1',
-      kind: PantryCheckoffKind.created,
-      amount: 1,
-    );
+    final receipt = createdReceipt();
 
     testWidgets('is filled for a tick even when another list opens while the '
         'tick is saved', (tester) async {

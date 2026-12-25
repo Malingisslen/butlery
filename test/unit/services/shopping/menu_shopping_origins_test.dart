@@ -3,6 +3,7 @@
 /// that, and the pantry's mark, in fields of their own rather than the note.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
@@ -206,21 +207,26 @@ void main() {
       const MenuShoppingMergeOptions(),
     );
 
-    PantryItem pantry(String name, {double? quantity, String unit = 'st'}) =>
-        PantryItem(
-          id: 'p-$name',
-          ingredientName: name,
-          quantity: quantity,
-          unit: unit,
-          location: PantryLocation.pantry,
-          addedAt: DateTime(2026, 6, 1),
-        );
+    PantryItem pantry(
+      String name, {
+      double? quantity,
+      String unit = 'st',
+      int daysAgo = 1,
+    }) => PantryItem(
+      id: 'p-$name',
+      ingredientName: name,
+      quantity: quantity,
+      unit: unit,
+      location: PantryLocation.pantry,
+      // Bought yesterday, so fresh food still counts (BUT-2491).
+      addedAt: clock.now().subtract(Duration(days: daysAgo)),
+    );
 
     test('has no note: no "2 recept", no "+ 50 g", no pantry mark', () {
       final rows = {
         for (final line in preview(
           [
-            pantry('grädde'),
+            pantry('grädde', daysAgo: 6),
           ],
           recipes: [_gryta, _tacos, _paj],
         ).lines)
@@ -234,14 +240,13 @@ void main() {
         (amount: 50.0, unit: 'g'),
       ]);
       expect(rows['grädde']!.origins!.dishCount, 3);
-      expect(rows['grädde']!.pantryMark, ShoppingRowPantryMark.maybeAtHome);
+      expect(rows['grädde']!.pantryMark, isNull);
       expect(rows['kycklingfilé']!.pantryMark, isNull);
     });
 
     test('carries each pantry mark as its own field', () {
       for (final (mark, expected) in [
         (MenuShoppingPantryMark.none, null),
-        (MenuShoppingPantryMark.maybeAtHome, ShoppingRowPantryMark.maybeAtHome),
         (MenuShoppingPantryMark.checkDate, ShoppingRowPantryMark.checkDate),
       ]) {
         final line = MenuShoppingMergeLine(
@@ -256,16 +261,16 @@ void main() {
       }
     });
 
-    test('the recipe button\'s row carries the mark and the dishes as fields '
-        '(part 3)', () {
+    test('the recipe button\'s row carries the dishes as fields and no mark '
+        'for an unsure item (part 3)', () {
       final line = preview(
-        [pantry('grädde')],
+        [pantry('grädde', daysAgo: 6)],
         recipes: [_gryta],
       ).lines.singleWhere((l) => l.name == 'grädde');
 
       final item = line.toItem();
       expect(item.note, isNull);
-      expect(item.pantryMark, ShoppingRowPantryMark.maybeAtHome);
+      expect(item.pantryMark, isNull);
       expect(item.origins!.entries.single.recipeId, _gryta.id);
     });
   });
