@@ -9,7 +9,6 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/menu/leftover_wish.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
-import 'package:butlery/services/menu/parser/parser_utils.dart';
 import 'package:butlery/services/menu/parser/phrase_taking.dart';
 
 const _l = wordStart;
@@ -240,10 +239,7 @@ final _different = RegExp(
   Lexicon lexicon,
   List<TraceEntry> understood,
 ) {
-  final numbers = lexicon.of(LexiconCategory.numbers);
-  final words = numbers.keys.map(RegExp.escape).toList()
-    ..sort((a, b) => b.length.compareTo(a.length));
-  final number = ['\\d+', ...words].join('|');
+  final numbers = WishNumbers.of(lexicon);
   final isNo = refusalWordsOf(lexicon);
 
   var working = text;
@@ -253,7 +249,7 @@ final _different = RegExp(
   int? cookTimes;
 
   for (final phrase in _phrases) {
-    final re = phrase.build(number);
+    final re = phrase.build(numbers.pattern);
     var from = 0;
     while (from < working.length) {
       final m = re.allMatches(working, from).firstOrNull;
@@ -273,9 +269,7 @@ final _different = RegExp(
         continue;
       }
       final said = m.groupCount > 0 ? m.group(1) : null;
-      final n = said == null || phrase.kind == _Kind.days
-          ? 1
-          : readWishNumber(said) ?? int.tryParse(numbers[said].orEmpty()) ?? 1;
+      final n = phrase.kind == _Kind.days ? 1 : numbers.read(said) ?? 1;
       switch (phrase.kind) {
         case _Kind.off:
           off = true;

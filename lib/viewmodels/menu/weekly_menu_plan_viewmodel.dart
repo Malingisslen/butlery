@@ -660,28 +660,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     List<String>? memberIds, {
     List<String> away = const [],
     int? count,
-  }) async {
-    if (_readFailed) return false;
-    if (_warmEvenings() case final same? when !await same) return false;
-    final current = _plan;
-    if (current == null) return false;
-    return _executeWrite(
-      () async {
-        final updated = WeeklyMenuPlanService.withEaters(
-          plan: current,
-          day: day,
-          slots: [slot],
-          memberIds: memberIds,
-          awayMemberIds: away,
-          count: count,
-        );
-        if (isDisposed) return;
-        await _publishThenSave(updated, current);
-      },
-      errorPrefix: AppLocale.current.weeklyMenuWhoIsHomeSaveFailed,
-      guarded: false,
-    );
-  }
+  }) => _setPresence(day, [slot], memberIds, away: away, count: count);
 
   /// BUT-1611 "Hela dagen": set the same selection on both meal slots of
   /// [day]. Null clears both back to the "everyone" default.
@@ -693,6 +672,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     List<String>? memberIds, {
     List<String> away = const [],
     int? count,
+  }) => _setPresence(day, kPresenceSlots, memberIds, away: away, count: count);
+
+  Future<bool> _setPresence(
+    DayOfWeek day,
+    List<MealSlot> slots,
+    List<String>? memberIds, {
+    required List<String> away,
+    required int? count,
   }) async {
     if (_readFailed) return false;
     if (_warmEvenings() case final same? when !await same) return false;
@@ -703,7 +690,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         final updated = WeeklyMenuPlanService.withEaters(
           plan: current,
           day: day,
-          slots: kPresenceSlots,
+          slots: slots,
           memberIds: memberIds,
           awayMemberIds: away,
           count: count,
