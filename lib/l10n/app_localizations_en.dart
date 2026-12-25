@@ -26769,14 +26769,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingMergeGoesOnList => 'Goes on the list';
 
   @override
-  String get shoppingMergeBoughtToday => 'Bought today';
+  String get shoppingMergeBoughtToday => 'Added today';
 
   @override
-  String get shoppingMergeBoughtYesterday => 'Bought yesterday';
+  String get shoppingMergeBoughtYesterday => 'Added yesterday';
 
   @override
   String shoppingMergeBoughtOn(String day) {
-    return 'Bought on $day';
+    return 'Added on $day';
   }
 
   @override

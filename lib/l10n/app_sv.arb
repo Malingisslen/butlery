@@ -22535,15 +22535,15 @@
   "@shoppingMergeGoesOnList": {
     "description": "Under a row said to have run out"
   },
-  "shoppingMergeBoughtToday": "Köpt i dag",
+  "shoppingMergeBoughtToday": "Tillagd i dag",
   "@shoppingMergeBoughtToday": {
     "description": "Why a fresh row is at home"
   },
-  "shoppingMergeBoughtYesterday": "Köpt i går",
+  "shoppingMergeBoughtYesterday": "Tillagd i går",
   "@shoppingMergeBoughtYesterday": {
     "description": "Why a fresh row is at home"
   },
-  "shoppingMergeBoughtOn": "Köpt i {day}s",
+  "shoppingMergeBoughtOn": "Tillagd i {day}s",
   "@shoppingMergeBoughtOn": {
     "description": "Why a fresh row is at home; day is the weekday name",
     "placeholders": {

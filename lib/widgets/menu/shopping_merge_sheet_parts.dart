@@ -345,7 +345,7 @@ class _AtHome extends StatelessWidget {
     );
   }
 
-  /// "Köpt i fredags · 1 l · Kylskåp": the day only for fresh food, which is
+  /// "Tillagd i fredags · 1 l · Kylskåp": the day only for fresh food, which is
   /// left off because it was bought lately.
   String _why(BuildContext context, List<PantryItem> items) {
     final l = context.l10n;

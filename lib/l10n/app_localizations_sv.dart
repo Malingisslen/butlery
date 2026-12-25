@@ -26499,14 +26499,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingMergeGoesOnList => 'Hamnar på listan';
 
   @override
-  String get shoppingMergeBoughtToday => 'Köpt i dag';
+  String get shoppingMergeBoughtToday => 'Tillagd i dag';
 
   @override
-  String get shoppingMergeBoughtYesterday => 'Köpt i går';
+  String get shoppingMergeBoughtYesterday => 'Tillagd i går';
 
   @override
   String shoppingMergeBoughtOn(String day) {
-    return 'Köpt i ${day}s';
+    return 'Tillagd i ${day}s';
   }
 
   @override

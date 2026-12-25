@@ -40197,19 +40197,19 @@ abstract class AppLocalizations {
   /// Why a fresh row is at home
   ///
   /// In sv, this message translates to:
-  /// **'Köpt i dag'**
+  /// **'Tillagd i dag'**
   String get shoppingMergeBoughtToday;
 
   /// Why a fresh row is at home
   ///
   /// In sv, this message translates to:
-  /// **'Köpt i går'**
+  /// **'Tillagd i går'**
   String get shoppingMergeBoughtYesterday;
 
   /// Why a fresh row is at home; day is the weekday name
   ///
   /// In sv, this message translates to:
-  /// **'Köpt i {day}s'**
+  /// **'Tillagd i {day}s'**
   String shoppingMergeBoughtOn(String day);
 
   /// P6-U02: rows the pantry left off, named.
