@@ -628,10 +628,35 @@ async function journeyTeenProfile({ db, uid, verifyAge, releaseGrownUps, hashUid
 }
 
 /**
- * BUT-2525: a recipe put on the profile gets its copy, a copy someone saved
- * from it is counted for the owner, and both go again. Publishing counts
- * through a collection-group query, whose index the emulator does not ask for.
- * No feed row may appear while `system/config.publishedFeedEnabled` is off.
+ * Runs [body] with `system/config.publishedFeedEnabled` on, then puts back what
+ * was there; a missing field is removed again. The switch counts for everyone in
+ * the project, so the client's own project is checked here too, whoever calls.
+ * `syncPublicRecipe` reads the switch in each publishing transaction, never from
+ * a cache, so it applies to the next recipe published.
+ */
+async function withPublishedFeedOn(db, body) {
+  if (db.projectId !== STAGING_PROJECT) {
+    throw new Error(`REFUSED: the feed switch is only changed in ${STAGING_PROJECT}, not in ${db.projectId}`);
+  }
+  const { FieldValue } = require("firebase-admin/firestore");
+  const config = db.doc("system/config");
+  const snap = await config.get();
+  if (!snap.exists) throw new Error("system/config is missing in staging");
+  const before = snap.data().publishedFeedEnabled;
+  try {
+    await config.update({ publishedFeedEnabled: true });
+    return { before, result: await body() };
+  } finally {
+    await config.update({ publishedFeedEnabled: before === undefined ? FieldValue.delete() : before });
+  }
+}
+
+/**
+ * BUT-2525: a recipe put on the profile gets its copy and one row in the
+ * friends' feed, a copy someone saved from it is counted for the owner, and all
+ * three go again. Publishing counts through a collection-group query, whose
+ * index the emulator does not ask for. Only the publishing itself runs with the
+ * feed switch on, so the row is taken away with the switch as staging had it.
  */
 async function journeyPublishedRecipe({ db, auth, owner, saver, pollMs, maxPolls, readLogs }) {
   const name = "published-recipe";
@@ -662,8 +687,12 @@ async function journeyPublishedRecipe({ db, auth, owner, saver, pollMs, maxPolls
     await profile.set({ userId: owner.uid, displayName: "E2E", publicRecipeCount: 0, isSearchable: false, e2e: true });
 
     const core = { title: "E2E Bullar", ingredients: ["2 dl mjöl"], instructions: ["Baka."], showOnProfile: true };
-    await recipe.set({ type: 0, createdBy: owner.uid, core, e2e: true });
-    if (!(await until(() => exists(copy)))) return red("the recipe never reached the profile");
+    const { before, result: written } = await withPublishedFeedOn(db, async () => {
+      await recipe.set({ type: 0, createdBy: owner.uid, core, e2e: true });
+      return (await until(() => exists(copy))) ? (await rows.get()).size : null;
+    });
+    if (written === null) return red("the recipe never reached the profile");
+    if (written !== 1) return red(`${written} feed rows with the switch on, expected 1`);
     if (!(await copy.get()).data().publishedAt) return red("the profile copy has no publishedAt");
 
     await saved.set({
@@ -674,14 +703,14 @@ async function journeyPublishedRecipe({ db, auth, owner, saver, pollMs, maxPolls
     await saved.delete();
     if (!(await until(async () => (await count()) === undefined))) return red(`the deleted copy is still counted (${await count()})`);
 
-    const feedOn = ((await db.doc("system/config").get()).data() || {}).publishedFeedEnabled === true;
-    const written = (await rows.get()).size;
-    if (written !== (feedOn ? 1 : 0)) return red(`${written} feed rows with the switch ${feedOn ? "on" : "off"}`);
-
     await recipe.update({ "core.showOnProfile": false });
     if (!(await until(async () => !(await exists(copy))))) return red("the recipe stayed on the profile");
     if ((await rows.get()).size !== 0) return red("the feed row outlived its recipe");
-    return { name, ok: true, detail: "on the profile, one save counted and taken back, off again" };
+    const was = before === undefined ? "missing" : JSON.stringify(before);
+    return {
+      name, ok: true,
+      detail: `feed switch on for the publishing (before and after: ${was}): on the profile with one feed row, one save counted and taken back, profile copy and feed row gone again`,
+    };
   } finally {
     await profile.delete().catch(() => {});
     for (const row of (await rows.get()).docs) await row.ref.delete().catch(() => {});
