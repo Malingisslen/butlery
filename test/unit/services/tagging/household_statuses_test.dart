@@ -80,6 +80,7 @@ void main() {
     expect(result.allergenStatus['mjölk'], TriState.unknown);
     expect(result.allergenStatus['laktos'], TriState.unknown);
     expect(result.dietaryStatus['vegansk'], TriState.unknown);
-    expect(result.allergenStatus['gluten'], TriState.free);
+    expect(result.allergenStatus['gluten'], TriState.unknown);
+    expect(result.allergenStatus['fisk'], TriState.free);
   });
 }

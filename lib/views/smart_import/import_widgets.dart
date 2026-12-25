@@ -163,8 +163,12 @@ class ImportMoreWaysSection extends StatelessWidget {
   final VoidCallback onArchive;
   final VoidCallback onFile;
 
+  /// Null where web pages cannot be shown in the app.
+  final VoidCallback? onWebSearch;
+
   const ImportMoreWaysSection({
     super.key,
+    this.onWebSearch,
     required this.onArchive,
     required this.onFile,
   });
@@ -175,6 +179,13 @@ class ImportMoreWaysSection extends StatelessWidget {
     return ButleryListSection(
       title: l10n.addSheetMoreWays,
       rows: [
+        if (onWebSearch case final search?)
+          ButleryListRow(
+            identifier: 'btn-web-search-import',
+            label: l10n.webSearchTitle,
+            leading: ButleryIcons.search,
+            onTap: search,
+          ),
         ButleryListRow(
           identifier: 'btn-archive-import',
           label: l10n.addSheetButlerysRecipes,

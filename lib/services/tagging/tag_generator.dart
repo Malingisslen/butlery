@@ -81,7 +81,10 @@ typedef ConfigBackedPhases = ({
 /// animal ("rökt bog") is never free of pork or beef (BUT-2683).
 /// 2.4.16: "budgetvänlig" needs every main ingredient whose price counts to cost
 /// at most 100 kr per kilo, and the registry got new prices (BUT-2495).
-const String kTagGeneratorVersion = '2.4.16';
+/// 2.4.17: ready-made seasoning mixes and margarine prove nothing free of
+/// gluten, milk or soy, and a few bought foods are open for what makers add
+/// (BUT-2688).
+const String kTagGeneratorVersion = '2.4.17';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

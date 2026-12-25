@@ -233,4 +233,20 @@ void main() {
     }
     expect(unexplained('gurka', 'gurka', food('gurka')), isNull);
   });
+
+  test('pig the registry lacks is not the food its name happens to hold', () {
+    final plum = food('plommon', group: 'fruit/stone', english: 'plum');
+    final rice = food('ris', group: 'grain/whole');
+    final pork = food('gris', properties: {'pork', 'meat'});
+    for (final (line, name, hit) in [
+      ('pluma', 'pluma', plum),
+      ('ibericogris', 'ibericogris', rice),
+      ('pluma av ibericogris', 'pluma av ibericogris', rice),
+    ]) {
+      expect(unexplained(line, name, hit), name);
+    }
+    expect(unexplained('plommon', 'plommon', plum), isNull);
+    expect(unexplained('jasminris', 'jasminris', rice), isNull);
+    expect(unexplained('gris', 'gris', pork), isNull);
+  });
 }
