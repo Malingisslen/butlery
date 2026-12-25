@@ -322,6 +322,29 @@ void main() {
     expect(own.settled, isFalse);
   });
 
+  test('a swap on a row the recipe no longer has is no swap', () async {
+    final recipe = await tagged([_cream]);
+    final dish = SwappedDish.asCooked(recipe, [_swap('havregrädde', at: 1)]);
+    expect(identical(dish.recipe, recipe), isTrue);
+    expect(dish.settled, isTrue);
+  });
+
+  test('a line that offers two foods is replaced whole', () async {
+    const line = '50 g smör eller margarin';
+    final recipe = await tagged([line]);
+    final dish = await cooked(recipe, [_swap('olivolja', line: line)]);
+    expect(dish.settled, isTrue);
+    expect(dish.recipe.core.ingredients, ['olivolja']);
+    expect(allergens(dish)['mjölk'], TriState.free);
+  });
+
+  test('one dish read alone gives its signal', () async {
+    final recipe = await tagged([_cream]);
+    final dish = await cooked(recipe, [_swap('havregrädde')]);
+    expect(dish.settled, isTrue);
+    expect(signals, 1);
+  });
+
   test('one person’s swap, two swaps on a line and a row this app cannot '
       'read leave the dish free of nothing', () async {
     final recipe = await tagged([_cream]);
