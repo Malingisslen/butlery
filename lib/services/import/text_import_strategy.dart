@@ -120,7 +120,9 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     try {
       final post = options?[postTextOption] == true;
       final text = post ? PostTextCleaner.clean(input) : input;
-      final normalized = normalizeText(text);
+      final normalized = normalizeText(
+        text,
+      ).replaceAllMapped(_misreadMethodHeading, (m) => 'Gör så här${m[1]}');
       final preprocessed = TextImportNormalizer.preprocessText(normalized);
 
       // Title from `normalized` (pre-preprocess), NOT `preprocessed`: the
@@ -208,6 +210,14 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       );
     }
   }
+
+  /// "Gör så här" alone on its line with the wrong marks over its vowels, as
+  /// a photo reader prints it. Unread, it is a step and opens no method.
+  static final _misreadMethodHeading = RegExp(
+    r'^[ \t]*g[öo]r s[åäa] h[äåa]r([ \t]*[:.]?[ \t]*)$',
+    caseSensitive: false,
+    multiLine: true,
+  );
 
   /// Extract just the ingredient name without measurement for deduplication
   String _extractIngredientNameOnly(String ingredient) {
@@ -1052,6 +1062,10 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     // tagging reads (safety invariant).
     String? currentSection;
 
+    // The heading with no colon the rows stand under. It groups nothing, but a
+    // row under it is not a repeat of the same row above it.
+    String? part;
+
     // One row per source line, so a line is never counted twice. The
     // whole-line reading replaces what STAGE 1's pattern cut out of it,
     // unless that was the same ingredient: STAGE 1 keeps a written range
@@ -1073,6 +1087,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
           line,
           measured.single.text,
           section: currentSection,
+          part: part,
+          listed: true,
         );
         return;
       }
@@ -1083,6 +1099,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
             line,
             text,
             section: currentSection,
+            part: part,
+            listed: true,
             rescued: rescued,
             vouched: vouched,
           ),
@@ -1182,6 +1200,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         // A fresh ingredient block ("Ingredienser:") clears any sub-group
         // carried over from an earlier block.
         currentSection = null;
+        part = null;
         continue;
       }
 
@@ -1211,6 +1230,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         if (!ingredientSide) partBelowMethod = false;
         afterIngredientRow = ingredientSide;
         currentSection = null;
+        part = null;
         continue;
       }
 
@@ -1225,6 +1245,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         final subHeading = _ingredientSubHeading(line);
         if (subHeading != null) {
           currentSection = subHeading;
+          part = null;
           afterIngredientRow = true;
           continue;
         }
@@ -1240,6 +1261,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
           continue;
         }
       }
+
+      if (_isPartHeading(lowerLine)) part = _withoutEndDot(lowerLine);
 
       if (aboveFirstAmount.contains(i) || postRows.contains(i)) {
         final ingredient = _parseIngredientLine(line, post: post);
@@ -1605,6 +1628,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         row.line,
         text,
         section: above!.section,
+        part: above.part,
+        listed: above.listed,
         rescued: above.rescued,
         vouched: above.vouched,
       );
@@ -1647,6 +1672,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         for (var i = 0; i < kept.length; i++)
           if (keptNames[i] == name &&
               kept[i].section == row.section &&
+              !_inOtherPart(kept[i], row) &&
               !IngredientRowJudge.differentAmounts(kept[i].text, row.text))
             i,
       ];
@@ -1660,6 +1686,37 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
     return kept;
   }
+
+  /// An amount cut out of a step ("Pensla med 2 msk kanel") stands in no part
+  /// of the list, so it stays a repeat of the row it names.
+  static bool _inOtherPart(_IngredientRow a, _IngredientRow b) =>
+      a.listed && b.listed && a.part != b.part;
+
+  /// "Fyllning", "Kanelfyllning", "Till fyllningen": a line naming a part of
+  /// the recipe. Only tells repeats apart, so the line itself is still read as
+  /// before.
+  static bool _isPartHeading(String line) {
+    final lowerLine = _withoutEndDot(line);
+    if (lowerLine.contains(_digit)) return false;
+    if (lowerLine != 'övrigt' &&
+        RecipeSectionDetector.isInstructionSectionHeader(lowerLine)) {
+      return false;
+    }
+    if (RecipeSectionDetector.isSectionHeader(lowerLine)) return true;
+    final words = lowerLine.split(_whitespace);
+    if (words.length > 4) return false;
+    return words.first == 'till' && words.length > 1 ||
+        words.length == 1 && _partWordEnding.hasMatch(lowerLine);
+  }
+
+  static String _withoutEndDot(String line) =>
+      line.endsWith('.') ? line.substring(0, line.length - 1).trim() : line;
+
+  static final _digit = RegExp(r'\d');
+
+  static final _partWordEnding = RegExp(
+    r'(?:fyllning|deg|glasyr|frosting|marinad|botten|smet|topping|kräm|sås)(?:en)?$',
+  );
 
   /// A colon-terminated ingredient sub-group heading ("Deg:", "Fyllning:",
   /// "Glasyr:") — the explicit caption form the LLM/OCR tiers already capture.
@@ -2023,6 +2080,8 @@ class _IngredientRow {
     this.line,
     this.text, {
     this.section,
+    this.part,
+    this.listed = false,
     this.rescued = false,
     this.vouched = false,
   }) : seq = _next++;
@@ -2032,6 +2091,13 @@ class _IngredientRow {
   final int line;
   final String text;
   final String? section;
+
+  /// Which part of the list the row stands in, also where the heading over it
+  /// is not kept as a [section].
+  final String? part;
+
+  /// Read as a row of the list, not only as an amount cut out of a line.
+  final bool listed;
 
   /// BUT-1727: a bare gluten row kept by the colon carve-out.
   final bool rescued;
