@@ -6,6 +6,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/leftover_lunch_planner.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 
 /// What a suggested week placed as leftover lunches: the week, and the days
@@ -51,8 +52,8 @@ class LeftoverLunchFill {
           if (newIds.contains(e.id) && !pinnedDays.contains(e.day.index)) e.id,
       },
       suitsLunchbox: suitsLunchbox,
-      canMoveTo: (recipeId, day) {
-        final recipe = recipeFor(recipeId);
+      canMoveTo: (middag, day) {
+        final recipe = _asCooked(middag, recipeFor);
         if (recipe == null) return false;
         if (!(allowedAt?.call(recipe, day, MealSlot.middag) ?? true)) {
           return false;
@@ -68,8 +69,8 @@ class LeftoverLunchFill {
       days: lunchboxDays,
       today: now,
       suitsLunchbox: suitsLunchbox,
-      isSafe: (recipeId, day) => StockLunchFill.isRecipeSafe(
-        recipeFor(recipeId),
+      isSafe: (middag, day) => StockLunchFill.isRecipeSafe(
+        _asCooked(middag, recipeFor),
         day,
         prefs: prefs,
         dislikes: dislikes,
@@ -86,5 +87,17 @@ class LeftoverLunchFill {
       ),
       days: Set.unmodifiable(boxes.keys),
     );
+  }
+
+  /// [middag]'s dish with its swaps made, or null when it is not loaded or a
+  /// swap on it cannot be read.
+  static Recipe? _asCooked(
+    WeeklyMenuPlanEntry middag,
+    Recipe? Function(String recipeId) recipeFor,
+  ) {
+    final recipe = recipeFor(middag.recipeId);
+    if (recipe == null) return null;
+    final cooked = SwappedDish.asCooked(recipe, middag.variants);
+    return cooked.settled ? cooked.recipe : null;
   }
 }

@@ -66,6 +66,7 @@ import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/services/tagging/allergen_confirmation_service.dart';
 import 'package:butlery/services/tagging/correction_trust.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/user_property_bootstrap.dart';
@@ -215,6 +216,12 @@ class RecipeDetailViewModel extends BaseViewModel {
   /// Provides access to current recipe state with automatic synchronization from service updates
   /// ensuring UI components always display the most current recipe information.
   Recipe get recipe => _recipe;
+
+  /// The recipe to judge: with the swaps of the week's dish the page was
+  /// opened from (BUT-2488), and [recipe] itself anywhere else. Never shown
+  /// as the recipe and never saved.
+  Recipe get cookedRecipe =>
+      SwappedDish.asCooked(_recipe, weekVariants ?? const []).recipe;
 
   /// Exposes recipe service for sub-widgets that need social operations (e.g. rating checks).
   UnifiedRecipeService get recipeService => _recipeService;

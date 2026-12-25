@@ -62,7 +62,8 @@ final RegExp _unitHead = RegExp(
 /// ("smör, rumsvarmt") stays too.
 ///
 /// Null when the line is not "amount, unit, name": rewriting it could lose
-/// the amount, so no swap is offered for it.
+/// the amount, so no swap is offered for it. Null too for a counted line
+/// ("4 kycklingfiléer") and a substitute not counted in pieces.
 String? swappedIngredientLine(String rawLine, IngredientSubstitution swap) {
   final amount = _amountHead.firstMatch(rawLine)!;
   var end = amount.end;
@@ -76,6 +77,8 @@ String? swappedIngredientLine(String rawLine, IngredientSubstitution swap) {
       (UnitDefinitions.standaloneUnits.contains(word) ||
           _packUnits.contains(word))) {
     end += unit.end;
+  } else if (first != null && !swap.counted) {
+    return null;
   }
 
   final rest = rawLine.substring(end).trimLeft();

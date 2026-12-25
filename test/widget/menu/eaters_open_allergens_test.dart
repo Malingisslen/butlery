@@ -8,8 +8,10 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -25,6 +27,7 @@ import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
+import '../../infrastructure/mocks/fake_swap_reader.dart';
 
 class _MockVm extends Mock implements WeeklyMenuPlanViewModel {}
 
@@ -69,13 +72,13 @@ EaterAllergenSource _avoids(String id, Set<String> keys) =>
       ),
     );
 
-Recipe _milkDish() {
+Recipe _milkDish({TriState milk = TriState.contains}) {
   final base = RecipeFactory.build(id: 'r-1', title: 'Pasta');
   return Recipe(
     core: base.core.copyWith(
       tagResult: TagResult(
         tags: const {},
-        allergenStatus: const {'mjölk': TriState.contains},
+        allergenStatus: {'mjölk': milk},
         dietaryStatus: const {},
         coverage: 1.0,
         generatedAt: DateTime(2026),
@@ -90,6 +93,7 @@ Future<void> _open(
   WidgetTester tester,
   MealEaterAllergenReader reader, {
   Recipe? dish,
+  List<EntryVariant> variants = const [],
 }) async {
   tester.view.physicalSize = const Size(420, 1400);
   tester.view.devicePixelRatio = 1;
@@ -102,6 +106,7 @@ Future<void> _open(
     slot: MealSlot.middag,
     recipeId: 'r-1',
     recipeTitle: 'Pasta',
+    variants: variants,
   );
   final plan = WeeklyMenuPlan.empty(
     userId: 'u',
@@ -190,6 +195,47 @@ void main() {
       expect(_warningIcons, findsNothing);
     },
   );
+
+  group('a dish with a swap (BUT-2488)', () {
+    Future<void> openSwapped(WidgetTester tester) {
+      final dish = _milkDish(milk: TriState.free);
+      return _open(
+        tester,
+        _Reader(
+          () async => [
+            _avoids('a', {}),
+            _avoids('b', {'mjölk'}),
+          ],
+        ),
+        dish: dish,
+        variants: [
+          EntryVariant(
+            kind: EntryVariantKind.swap,
+            ingredientIndex: 0,
+            lineHash: LineChoices.hashOf(dish.core.ingredients.first),
+            chosen: 'grädde',
+          ),
+        ],
+      );
+    }
+
+    testWidgets('names who avoids what the swap brought', (tester) async {
+      readSwapsAs(const {'mjölk': TriState.contains});
+      await openSwapped(tester);
+      expect(find.text(_conflict), findsOneWidget);
+    });
+
+    testWidgets('is not called clear while the swap is unread', (tester) async {
+      await openSwapped(tester);
+      expect(find.text(_clear), findsNothing);
+    });
+
+    testWidgets('is clear once the swap is read and safe', (tester) async {
+      readSwapsAs(const {'mjölk': TriState.free});
+      await openSwapped(tester);
+      expect(find.text(_clear), findsOneWidget);
+    });
+  });
 
   testWidgets('a check that fails still opens the sheet and never says clear', (
     tester,

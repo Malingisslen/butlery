@@ -2,8 +2,10 @@ import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/cooking/ingredient_substitution.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/config/allergen_config.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
+import 'package:butlery/services/tagging/phases/tag_phase1_dietary.dart';
 import 'package:butlery/services/tagging/unknown_make.dart';
 
 /// What the ingredient lexicon says about one ingredient line, measured
@@ -92,10 +94,33 @@ class SubstitutionSafetyFilter extends BaseService {
     final kept = <IngredientSubstitution>[];
     for (final candidate in candidates) {
       final lookup = await _lookup(candidate.name);
-      if (lookup == null || !_readsWholeName(lookup, candidate.name)) continue;
+      if (lookup == null || !readsWholeName(lookup, candidate.name)) continue;
       if (_readLookup(lookup, allergenKeys) is IngredientAllergenClear) {
         kept.add(candidate);
       }
+    }
+    return List.unmodifiable(kept);
+  }
+
+  /// [safeFor], and of those the ones that keep every diet in [dietKeys] as
+  /// the tagger judges a dish of that food alone; one it cannot say that of is
+  /// left out.
+  Future<List<IngredientSubstitution>> allowedFor({
+    required List<IngredientSubstitution> candidates,
+    required Set<String> allergenKeys,
+    required Set<String> dietKeys,
+  }) async {
+    final safe = await safeFor(
+      candidates: candidates,
+      allergenKeys: allergenKeys,
+    );
+    if (dietKeys.isEmpty || safe.isEmpty) return safe;
+    final kept = <IngredientSubstitution>[];
+    for (final candidate in safe) {
+      final lookup = await _lookup(candidate.name);
+      if (lookup == null || !readsWholeName(lookup, candidate.name)) continue;
+      final diets = Phase1DietaryCalculator.calculate(lookup, null).status;
+      if (dietKeys.every((k) => diets[k] == TriState.free)) kept.add(candidate);
     }
     return List.unmodifiable(kept);
   }
@@ -130,7 +155,7 @@ class SubstitutionSafetyFilter extends BaseService {
   /// shorten a compound it does not know to a base it does ("blomkålsgrädde"
   /// is looked up as "blomkål"), and a substitute read that way would be
   /// vouched for under another ingredient's properties.
-  static bool _readsWholeName(IngredientLookupResult lookup, String name) {
+  static bool readsWholeName(IngredientLookupResult lookup, String name) {
     final lines = lookup.lines;
     if (lines.length != 1 || lines.single.names.length != 1) return false;
     final cleaned = IngredientLookupService.cleanForLookup(name);

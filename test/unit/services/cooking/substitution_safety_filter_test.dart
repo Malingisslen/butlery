@@ -81,6 +81,39 @@ void main() {
     );
   });
 
+  group('allowedFor', () {
+    test('with a diet and no allergen, a compound read as its base '
+        'ingredient is left out', () async {
+      when(() => repo.findByName('blomkal')).thenAnswer(
+        (_) async => _row('cauliflower', 'blomkål', {'plant-based'}),
+      );
+      final kept = await filter().allowedFor(
+        candidates: [_sub('blomkålsgrädde'), _sub('blomkål')],
+        allergenKeys: const {},
+        dietKeys: {'vegansk'},
+      );
+      expect(kept.map((s) => s.name), ['blomkål']);
+    });
+
+    test('keeps only what every diet reads free of', () async {
+      final kept = await filter().allowedFor(
+        candidates: [_sub('smör'), _sub('havregrädde'), _sub('okänd sak')],
+        allergenKeys: const {},
+        dietKeys: {'vegansk'},
+      );
+      expect(kept.map((s) => s.name), ['havregrädde']);
+    });
+
+    test('an allergen rules a substitute out whatever the diet says', () async {
+      final kept = await filter().allowedFor(
+        candidates: [_sub('mandelmjölk'), _sub('margarin')],
+        allergenKeys: {'nötter'},
+        dietKeys: {'vegetarisk'},
+      );
+      expect(kept.map((s) => s.name), ['margarin']);
+    });
+  });
+
   group('safeFor', () {
     test('keeps a known substitute with no trigger property', () async {
       final kept = await filter().safeFor(

@@ -36,12 +36,14 @@ import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/menu/calendar/week_recipe_route.dart';
+import 'package:butlery/widgets/recipe/recipe_about_section.dart';
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
 import 'package:butlery/widgets/tagging/tag_status_badge.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/mocks/fake_swap_reader.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../infrastructure/mocks/widget_mocks.dart';
 import '../../../unit/services/menu/entry_choice_fixtures.dart';
@@ -242,11 +244,42 @@ Future<void> _pumpIngredients(
 }
 
 /// The red tag at the head of the page.
-final _warnsOfMilk = find.byWidgetPredicate(
+final _warnsOfMilk = _warnsOf('mjölk');
+
+Finder _warnsOf(String allergen) => find.byWidgetPredicate(
   (w) =>
       w is TagStatusBadge &&
-      w.key == RecipeAllergenRow.tagKey('mjölk') &&
+      w.key == RecipeAllergenRow.tagKey(allergen) &&
       w.tone == TagStatusTone.danger,
+);
+
+const _creamLine = '2 dl grädde';
+
+/// Holds milk and no gluten as written; [_oatCream] turns both around.
+Recipe _creamSauce() =>
+    RecipeFactory.build(
+      id: 'sas',
+      ingredients: const [_creamLine],
+      instructions: const ['Koka.'],
+    ).copyWith(
+      tagResult: TagResult(
+        tags: const {},
+        allergenStatus: const {
+          'mjölk': TriState.contains,
+          'gluten': TriState.free,
+        },
+        dietaryStatus: const {},
+        coverage: 1.0,
+        generatedAt: DateTime(2026, 12, 9),
+        generatorVersion: kTagGeneratorVersion,
+      ),
+    );
+
+final _oatCream = EntryVariant(
+  kind: EntryVariantKind.swap,
+  ingredientIndex: 0,
+  lineHash: LineChoices.hashOf(_creamLine),
+  chosen: 'havregrädde',
 );
 
 void main() {
@@ -357,6 +390,62 @@ void main() {
         findsOneWidget,
       );
       handle.dispose();
+    });
+  });
+
+  group('a dish with a swap (BUT-2488)', () {
+    const both = {'mjölk', 'gluten'};
+
+    /// The recipe the allergen row and "Om receptet" are given.
+    Iterable<Map<String, TriState>?> judged(WidgetTester tester) => [
+      tester.widget<RecipeAllergenRow>(find.byType(RecipeAllergenRow)).recipe,
+      tester.widget<RecipeAboutSection>(find.byType(RecipeAboutSection)).recipe,
+    ].map((r) => r.tagResult?.allergenStatus);
+
+    testWidgets('warns of the gluten the swap brought and not of the milk it '
+        'took away', (tester) async {
+      const cooked = {'mjölk': TriState.free, 'gluten': TriState.contains};
+      readSwapsAs(cooked);
+      await _pumpPage(
+        tester,
+        _creamSauce(),
+        variants: [_oatCream],
+        tracked: both,
+      );
+      expect(_warnsOf('gluten'), findsOneWidget);
+      expect(_warnsOfMilk, findsNothing);
+      expect(judged(tester), [cooked, cooked]);
+    });
+
+    testWidgets('is free of nothing while the swap is unread', (tester) async {
+      await _pumpPage(
+        tester,
+        _creamSauce(),
+        variants: [_oatCream],
+        tracked: both,
+      );
+      expect(_warnsOfMilk, findsOneWidget);
+      for (final statuses in judged(tester)) {
+        expect(statuses!['gluten'], TriState.unknown);
+      }
+    });
+
+    testWidgets('the row hints follow the dish as cooked', (tester) async {
+      const line = '3 dl mjölk';
+      final recipe = _creamSauce().copyWith(ingredients: const [line]);
+      final swap = EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 0,
+        lineHash: LineChoices.hashOf(line),
+        chosen: 'havredryck',
+      );
+      await _pumpIngredients(tester, recipe, weekVariants: const []);
+      expect(find.text('innehåller mjölk'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+
+      readSwapsAs(const {'mjölk': TriState.free});
+      await _pumpIngredients(tester, recipe, weekVariants: [swap]);
+      expect(find.text('innehåller mjölk'), findsNothing);
     });
   });
 

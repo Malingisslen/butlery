@@ -2208,10 +2208,10 @@
       "path": "lib/services/cooking/substitution_suggestion_service.dart"
     },
     {
-      "id": "ds-ingredient-substitutions",
-      "label": "Ingrediens-substitutioner (Firestore)",
+      "id": "ds-substitution-table",
+      "label": "Bytestabellen (följer med appen)",
       "context": "datastore",
-      "path": "ingredient_substitutions/{canonicalIngredientId}"
+      "path": "lib/services/cooking/substitution_table.dart"
     },
     {
       "id": "svc-cooking-session-module",
@@ -8869,7 +8869,7 @@
     {
       "id": "flow-cook-2",
       "label": "matlagningsläge — substitutionsförslag",
-      "description": "Långtryck på en ingrediens under matlagning slår upp ersättningsförslag från substitutionsregistret; ett valt förslag skrivs in i receptets ingredienslista med mängden kvar, och beskedet har Ångra som lägger tillbaka raden.",
+      "description": "Långtryck på en ingrediens under matlagning slår upp ersättningsförslag i bytestabellen, och bara de som klarar personens egna allergier och kost visas; ett valt förslag skrivs in i receptets ingredienslista med mängden kvar, och beskedet har Ångra som lägger tillbaka raden.",
       "features": [
         "COOK-04"
       ],
@@ -8892,9 +8892,9 @@
         },
         {
           "from": "svc-substitution-suggestion",
-          "to": "ds-ingredient-substitutions",
-          "payload": "get(canonicalIngredientId)",
-          "transport": "firestore-read",
+          "to": "ds-substitution-table",
+          "payload": "Substitutions.forFood(food.id) → SubstitutionSafetyFilter.allowedFor",
+          "transport": "in-memory return",
           "verified": true,
           "status": "live"
         },

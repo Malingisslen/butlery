@@ -36,12 +36,14 @@ class IngredientSuggestion {
 
 /// Looks up whether [ingredientName] contains an allergen the household
 /// tracks and, if so, the first safe substitute. Null whenever any step is
-/// unsure, so the page shows no row rather than a wrong one.
+/// unsure, so the page shows no row rather than a wrong one. [fitsLine] says
+/// whether a substitute can stand in the recipe's line as it is written.
 Future<IngredientSuggestion?> findIngredientSuggestion({
   required String ingredientName,
   required Set<String> allergenKeys,
   required SubstitutionSafetyFilter filter,
   required SubstitutionSuggestionService suggestions,
+  bool Function(IngredientSubstitution swap)? fitsLine,
 }) async {
   if (allergenKeys.isEmpty) return null;
   final reading = await filter.containedKeys(
@@ -51,7 +53,10 @@ Future<IngredientSuggestion?> findIngredientSuggestion({
   if (reading is! IngredientAllergenContains || !reading.lineIdentified) {
     return null;
   }
-  final candidates = await suggestions.suggestFor(ingredientName);
+  final candidates = [
+    for (final swap in await suggestions.suggestFor(ingredientName))
+      if (fitsLine?.call(swap) ?? true) swap,
+  ];
   if (candidates.isEmpty) return null;
   final safe = await filter.safeFor(
     candidates: candidates,
@@ -70,6 +75,7 @@ class IngredientSuggestionRow extends StatefulWidget {
     required this.ingredientName,
     required this.allergenKeys,
     required this.onSwap,
+    this.fitsLine,
     this.filter,
     this.suggestions,
   });
@@ -80,6 +86,9 @@ class IngredientSuggestionRow extends StatefulWidget {
 
   /// Called with the substitute when the row is tapped.
   final ValueChanged<IngredientSubstitution> onSwap;
+
+  /// See [findIngredientSuggestion].
+  final bool Function(IngredientSubstitution swap)? fitsLine;
 
   final SubstitutionSafetyFilter? filter;
   final SubstitutionSuggestionService? suggestions;
@@ -124,6 +133,7 @@ class _IngredientSuggestionRowState extends State<IngredientSuggestionRow> {
         allergenKeys: keys,
         filter: filter,
         suggestions: suggestions,
+        fitsLine: widget.fitsLine,
       );
     } catch (_) {
       found = null;
