@@ -36111,7 +36111,7 @@ abstract class AppLocalizations {
   /// BUT-2486 part 5: title of the combined sheet after Klart.
   ///
   /// In sv, this message translates to:
-  /// **'Klart! Du lagade {portions, plural, =1{1 portion} other{{portions} portioner}}'**
+  /// **'Klart. Du lagade {portions, plural, =1{1 portion} other{{portions} portioner}}'**
   String cookedLeftoversTitle(int portions);
 
   /// BUT-2486 part 5: section heading, drawn in capitals.

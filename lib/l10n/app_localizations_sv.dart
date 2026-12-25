@@ -23599,7 +23599,7 @@ class AppLocalizationsSv extends AppLocalizations {
       other: '$portions portioner',
       one: '1 portion',
     );
-    return 'Klart! Du lagade $_temp0';
+    return 'Klart. Du lagade $_temp0';
   }
 
   @override

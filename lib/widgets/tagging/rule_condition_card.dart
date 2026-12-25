@@ -1,4 +1,4 @@
-/// Card widget for editing a single rule condition within the rule builder.
+/// One rule condition in the rule builder.
 library;
 
 import 'package:flutter/material.dart';
@@ -11,10 +11,9 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/butlery_segment_switch.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 
-/// Editable card for a single rule condition with type, operator, and value fields.
+/// The fields of one condition (type, operator, value), lying on the sheet.
 class RuleConditionCard extends StatefulWidget {
   final RuleCondition condition;
   final bool canDelete;
@@ -68,81 +67,78 @@ class _RuleConditionCardState extends State<RuleConditionCard> {
   Widget build(BuildContext context) {
     final operators = OperatorRegistry.getValidOperators(widget.condition.type);
 
-    return StyledCard(
-      padding: const EdgeInsets.all(AppDimensions.space16),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: ButleryDropdown<ConditionType>(
-                  dense: true,
-                  semanticLabel: context.l10n.ruleConditionsLabel,
-                  value: widget.condition.type,
-                  options: [
-                    for (final type in ConditionType.values)
-                      ButleryDropdownOption<ConditionType>(
-                        value: type,
-                        label: type.label,
-                      ),
-                  ],
-                  onChanged: (value) {
-                    widget.onTypeChanged(value);
-                    _resetValueForType(value);
-                    final newOperators = OperatorRegistry.getValidOperators(
-                      value,
-                    );
-                    if (!newOperators.contains(widget.condition.operator)) {
-                      widget.onOperatorChanged(newOperators.first);
-                    }
-                  },
-                ),
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: ButleryDropdown<ConditionType>(
+                dense: true,
+                semanticLabel: context.l10n.ruleConditionsLabel,
+                value: widget.condition.type,
+                options: [
+                  for (final type in ConditionType.values)
+                    ButleryDropdownOption<ConditionType>(
+                      value: type,
+                      label: type.label,
+                    ),
+                ],
+                onChanged: (value) {
+                  widget.onTypeChanged(value);
+                  _resetValueForType(value);
+                  final newOperators = OperatorRegistry.getValidOperators(
+                    value,
+                  );
+                  if (!newOperators.contains(widget.condition.operator)) {
+                    widget.onOperatorChanged(newOperators.first);
+                  }
+                },
               ),
-              const SizedBox(width: AppDimensions.space8),
-              Expanded(
-                child: ButleryDropdown<ConditionOperator>(
-                  dense: true,
-                  semanticLabel: context.l10n.ruleConditionsLabel,
-                  value: operators.contains(widget.condition.operator)
-                      ? widget.condition.operator
-                      : operators.first,
-                  options: [
-                    for (final op in operators)
-                      ButleryDropdownOption<ConditionOperator>(
-                        value: op,
-                        label: op.label,
-                      ),
-                  ],
-                  onChanged: widget.onOperatorChanged,
-                ),
-              ),
-              if (widget.canDelete) ...[
-                const SizedBox(width: AppDimensions.space8),
-                AppIconButton(
-                  icon: ButleryIcons.x,
-                  onPressed: widget.onDelete,
-                  semanticLabel: context.l10n.ruleRemoveCondition,
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: AppDimensions.space8),
-          if (widget.condition.type.isBoolean)
-            _buildYesNo(context)
-          else
-            StyledInput(
-              controller: _valueController,
-              semanticLabel: _getHintText(widget.condition.type),
-              hint: _getHintText(widget.condition.type),
-              contentPadding: AppDimensions.paddingAll12,
-              // A rating such as 4.5 must stay typeable.
-              keyboardType: widget.condition.type.isNumeric
-                  ? const TextInputType.numberWithOptions(decimal: true)
-                  : TextInputType.text,
-              onChanged: widget.onValueChanged,
             ),
-        ],
-      ),
+            const SizedBox(width: AppDimensions.space8),
+            Expanded(
+              child: ButleryDropdown<ConditionOperator>(
+                dense: true,
+                semanticLabel: context.l10n.ruleConditionsLabel,
+                value: operators.contains(widget.condition.operator)
+                    ? widget.condition.operator
+                    : operators.first,
+                options: [
+                  for (final op in operators)
+                    ButleryDropdownOption<ConditionOperator>(
+                      value: op,
+                      label: op.label,
+                    ),
+                ],
+                onChanged: widget.onOperatorChanged,
+              ),
+            ),
+            if (widget.canDelete) ...[
+              const SizedBox(width: AppDimensions.space8),
+              AppIconButton(
+                icon: ButleryIcons.x,
+                onPressed: widget.onDelete,
+                semanticLabel: context.l10n.ruleRemoveCondition,
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: AppDimensions.space8),
+        if (widget.condition.type.isBoolean)
+          _buildYesNo(context)
+        else
+          StyledInput(
+            controller: _valueController,
+            semanticLabel: _getHintText(widget.condition.type),
+            hint: _getHintText(widget.condition.type),
+            contentPadding: AppDimensions.paddingAll12,
+            // A rating such as 4.5 must stay typeable.
+            keyboardType: widget.condition.type.isNumeric
+                ? const TextInputType.numberWithOptions(decimal: true)
+                : TextInputType.text,
+            onChanged: widget.onValueChanged,
+          ),
+      ],
     );
   }
 

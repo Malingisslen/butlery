@@ -1,10 +1,10 @@
 /// BUT-1308 (BUT-710 follow-up): pin that MenuCard mounts a HoverableCard
-/// ancestor whose rest decoration uses design-system tokens (surface fill +
-/// outline border) and whose hover variant stays shadowless.
+/// ancestor whose rest decoration uses design-system tokens (the white card:
+/// a soft shadow, no edge) and whose hover variant keeps that shadow.
 ///
 /// Intent: BUT-710 wrapped the custom cards in HoverableCard for a web/desktop
 /// hover affordance. This render test guards against a refactor dropping the
-/// wrapper or swapping the tokenised border/colour for ad-hoc values.
+/// wrapper or swapping the tokenised shadow/colour for ad-hoc values.
 library;
 
 import 'package:flutter/gestures.dart';
@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/theme/app_colors.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/content_cards/menu_card.dart';
@@ -73,50 +74,37 @@ void main() {
       );
     });
 
-    testWidgets('rest decoration uses surface fill + outline design tokens', (
-      tester,
-    ) async {
-      late ColorScheme cs;
-      await tester.pumpWidget(
-        _wrap(
-          Builder(
-            builder: (context) {
-              cs = Theme.of(context).colorScheme;
-              return MenuCard(menu: _menu(), onTap: () {});
-            },
+    testWidgets(
+      'rest decoration is the white card, with a shadow and no edge',
+      (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _wrap(
+            MenuCard(menu: _menu(), onTap: () {}),
           ),
-        ),
-      );
+        );
 
-      final hoverable = tester.widget<HoverableCard>(
-        find.descendant(
-          of: find.byType(MenuCard),
-          matching: find.byType(HoverableCard),
-        ),
-      );
+        final hoverable = tester.widget<HoverableCard>(
+          find.descendant(
+            of: find.byType(MenuCard),
+            matching: find.byType(HoverableCard),
+          ),
+        );
 
-      final rest = hoverable.restDecoration as BoxDecoration;
-      expect(
-        rest.color,
-        cs.surface,
-        reason: 'Menu card fill must use the surface token.',
-      );
-      final border = rest.border as Border;
-      expect(
-        border.top.color,
-        cs.outlineVariant,
-        reason: 'Menu card border must use the outlineVariant token.',
-      );
-      expect(border.top.width, AppDimensions.borderWidthStandard);
-      expect(
-        rest.borderRadius,
-        BorderRadius.circular(AppDimensions.radiusCard),
-      );
-    });
+        final rest = hoverable.restDecoration as BoxDecoration;
+        expect(rest.color, AppColors.surfaceCard);
+        expect(rest.border, isNull);
+        expect(
+          rest.borderRadius,
+          BorderRadius.circular(AppDimensions.radiusCard),
+        );
+      },
+    );
 
     testWidgets(
-      'hover variant fills to surface.raised, keeps border + corners, '
-      'and stays shadowless (B83-1 = A, BUT-2183)',
+      'hover variant fills to surface.raised, keeps corners '
+      'and shadow (B83-1 = A, BUT-2183)',
       (tester) async {
         late ColorScheme cs;
         await tester.pumpWidget(
@@ -149,16 +137,9 @@ void main() {
               'Pressed/hover on rows, cards and icon buttons fills to '
               'surface.raised.',
         );
-        expect(
-          rest.color,
-          cs.surface,
-          reason: 'Rest keeps the plain surface fill.',
-        );
-        expect(
-          hover.boxShadow,
-          isNull,
-          reason: 'The card has no shadow, not even on hover.',
-        );
+        expect(rest.color, AppColors.surfaceCard);
+        expect(rest.boxShadow, isNotEmpty);
+        expect(hover.boxShadow, rest.boxShadow);
       },
     );
 

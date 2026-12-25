@@ -90,12 +90,17 @@ class _PublishedRecipesBlockState extends State<PublishedRecipesBlock> {
             child: _row(context, recipe),
           ),
         if (recipes.length > PublishedRecipesBlock._shown)
-          ButleryTextButton(
-            label: context.l10n.feedPublishedShowAll,
-            dense: true,
-            onPressed: () => Navigator.of(context).pushNamed(
-              Routes.publicProfile,
-              arguments: widget.event.actorId,
+          // The dense button insets its words 12 (8 and the label's 4); moved
+          // back, they start where the pictures above do.
+          Transform.translate(
+            offset: const Offset(-AppDimensions.space12, 0),
+            child: ButleryTextButton(
+              label: context.l10n.feedPublishedShowAll,
+              dense: true,
+              onPressed: () => Navigator.of(context).pushNamed(
+                Routes.publicProfile,
+                arguments: widget.event.actorId,
+              ),
             ),
           ),
       ],

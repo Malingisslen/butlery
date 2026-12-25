@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -43,7 +43,10 @@ void showFreezeResult(
         context,
         until != null
             ? l10n.moderatorFreezeSaved(
-                DateFormat.yMMMd(l10n.localeName).format(until.toLocal()),
+                ContextualTimeFormatter.shortDateWithYear(
+                  until.toLocal(),
+                  localeName: l10n.localeName,
+                ),
               )
             : outcome.deleted
             ? l10n.moderatorFrozenReleasedDeleted

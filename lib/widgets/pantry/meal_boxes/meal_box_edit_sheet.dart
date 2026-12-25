@@ -1,9 +1,9 @@
 /// "Ändra antal och datum" for one box (BUT-2486, part 5).
 library;
 
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/input/butlery_pickers.dart';
@@ -129,9 +129,10 @@ class MealBoxEditSheet extends StatelessWidget {
                           key: const ValueKey('meal-box-edit-date'),
                           leadingIcon: ButleryIcons.calendar,
                           title: l10n.mealBoxEditDateLabel,
-                          subtitle: DateFormat.yMMMd(
-                            locale,
-                          ).format(now.storedOn),
+                          subtitle: ContextualTimeFormatter.shortDateWithYear(
+                            now.storedOn,
+                            localeName: locale,
+                          ),
                           enabled: !locked,
                           showChevron: !locked,
                           onTap: locked ? null : () => _pickDate(context, now),

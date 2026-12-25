@@ -1,10 +1,10 @@
 /// BUT-1358: pin that FriendCard mounts a HoverableCard ancestor whose rest
-/// decoration uses design-system tokens (surface fill + outline border) and
-/// whose hover variant stays shadowless.
+/// decoration uses design-system tokens (the white card: a soft shadow, no
+/// edge) and whose hover variant keeps that shadow.
 ///
 /// Intent: BUT-1358 wrapped FriendCard in HoverableCard for a web/desktop hover
 /// affordance. This render test guards against a refactor dropping the wrapper
-/// or swapping the tokenised border/colour for ad-hoc values, and confirms a
+/// or swapping the tokenised shadow/colour for ad-hoc values, and confirms a
 /// non-tappable card defers the cursor (no implied clickability).
 library;
 
@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/theme/app_colors.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/content_cards/friend_card.dart';
@@ -71,50 +72,37 @@ void main() {
       );
     });
 
-    testWidgets('rest decoration uses surface fill + outline design tokens', (
-      tester,
-    ) async {
-      late ColorScheme cs;
-      await tester.pumpWidget(
-        _wrap(
-          Builder(
-            builder: (context) {
-              cs = Theme.of(context).colorScheme;
-              return FriendCard(user: _user(), onTap: () {});
-            },
+    testWidgets(
+      'rest decoration is the white card, with a shadow and no edge',
+      (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _wrap(
+            FriendCard(user: _user(), onTap: () {}),
           ),
-        ),
-      );
+        );
 
-      final hoverable = tester.widget<HoverableCard>(
-        find.descendant(
-          of: find.byType(FriendCard),
-          matching: find.byType(HoverableCard),
-        ),
-      );
+        final hoverable = tester.widget<HoverableCard>(
+          find.descendant(
+            of: find.byType(FriendCard),
+            matching: find.byType(HoverableCard),
+          ),
+        );
 
-      final rest = hoverable.restDecoration as BoxDecoration;
-      expect(
-        rest.color,
-        cs.surface,
-        reason: 'Friend card fill must use the surface token.',
-      );
-      final border = rest.border as Border;
-      expect(
-        border.top.color,
-        cs.outlineVariant,
-        reason: 'Friend card border must use the outlineVariant token.',
-      );
-      expect(border.top.width, AppDimensions.borderWidthStandard);
-      expect(
-        rest.borderRadius,
-        BorderRadius.circular(AppDimensions.radiusCard),
-      );
-    });
+        final rest = hoverable.restDecoration as BoxDecoration;
+        expect(rest.color, AppColors.surfaceCard);
+        expect(rest.border, isNull);
+        expect(
+          rest.borderRadius,
+          BorderRadius.circular(AppDimensions.radiusCard),
+        );
+      },
+    );
 
     testWidgets(
-      'hover variant fills to surface.raised, keeps border + corners, '
-      'and stays shadowless (B83-1 = A, BUT-2183)',
+      'hover variant fills to surface.raised, keeps corners '
+      'and shadow (B83-1 = A, BUT-2183)',
       (tester) async {
         late ColorScheme cs;
         await tester.pumpWidget(
@@ -147,21 +135,9 @@ void main() {
               'Pressed/hover on rows, cards and icon buttons fills to '
               'surface.raised.',
         );
-        expect(
-          rest.color,
-          cs.surface,
-          reason: 'Rest keeps the plain surface fill.',
-        );
-        expect(
-          hover.boxShadow,
-          isNull,
-          reason: 'The card has no shadow, not even on hover.',
-        );
-        expect(
-          rest.boxShadow,
-          isNull,
-          reason: 'Rest stays flat — no shadow, identical to the old card.',
-        );
+        expect(rest.color, AppColors.surfaceCard);
+        expect(rest.boxShadow, isNotEmpty);
+        expect(hover.boxShadow, rest.boxShadow);
       },
     );
 

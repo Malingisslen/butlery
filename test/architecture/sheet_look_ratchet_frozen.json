@@ -1,4 +1,8 @@
 {
+  "outlineCards": {
+    "lib/widgets/image/image_components.dart": 1,
+    "lib/widgets/menu/shopping_merge_sheet_parts.dart": 1
+  },
   "handDrawnEdges": {
     "lib/views/admin/feedback_inbox_rows.dart": 1,
     "lib/views/admin/widgets/admin_stat_card.dart": 1,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/contextual_time_formatter.dart';
@@ -128,9 +127,10 @@ class ModeratorEvidenceSection extends StatelessWidget {
             padding: const EdgeInsets.only(top: AppDimensions.space4),
             child: Text(
               l10n.moderatorFrozenUntilLine(
-                DateFormat.yMMMd(
-                  l10n.localeName,
-                ).format(frozen.until.toLocal()),
+                ContextualTimeFormatter.shortDateWithYear(
+                  frozen.until.toLocal(),
+                  localeName: l10n.localeName,
+                ),
                 freezeReasonLabel(l10n, frozen.reason),
               ),
               key: const ValueKey('evidence-frozen-line'),

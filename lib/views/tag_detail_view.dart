@@ -2,10 +2,10 @@
 /// Everything that can be done to the tag is reachable from here.
 library;
 
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -144,9 +144,10 @@ class _TagDetailViewContentState extends State<_TagDetailViewContent> {
               label: l10n.tagDetailStatRules(tag.rules.length),
             ),
             StatRowItem(
-              value: DateFormat.MMMd(
-                Localizations.localeOf(context).toString(),
-              ).format(tag.updatedAt),
+              value: ContextualTimeFormatter.shortDate(
+                tag.updatedAt,
+                localeName: Localizations.localeOf(context).toString(),
+              ),
               label: l10n.tagDetailStatChanged,
             ),
           ],

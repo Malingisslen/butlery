@@ -171,7 +171,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text(_sv.appealPromptTitle), findsOneWidget);
-      expect(find.textContaining('10 apr. 2099'), findsOneWidget);
+      expect(find.textContaining('10 apr 2099'), findsOneWidget);
       expect(find.text(_sv.decisionAppealLink), findsOneWidget);
     });
 

@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:butlery/widgets/common/state/loading_states.dart';
 import 'package:butlery/widgets/common/state/state_enums.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -159,7 +160,7 @@ void main() {
 
         expect(find.byType(ListView), findsOneWidget);
         // Default count is 5
-        expect(find.byType(Card), findsNWidgets(5));
+        expect(find.byType(StyledCard), findsNWidgets(5));
       });
 
       testWidgets('should render skeleton recipe list with custom count', (
@@ -183,7 +184,7 @@ void main() {
         // Skelettet visas först efter 300 ms.
         await tester.pump(const Duration(milliseconds: 301));
 
-        expect(find.byType(Card), findsNWidgets(customCount));
+        expect(find.byType(StyledCard), findsNWidgets(customCount));
       });
 
       testWidgets('should have correct ListView properties', (
@@ -254,7 +255,7 @@ void main() {
         // Skelettet visas först efter 300 ms.
         await tester.pump(const Duration(milliseconds: 301));
 
-        expect(find.byType(Card), findsOneWidget);
+        expect(find.byType(StyledCard), findsOneWidget);
       });
 
       testWidgets('should have correct card properties', (
@@ -275,11 +276,8 @@ void main() {
         // Skelettet visas först efter 300 ms.
         await tester.pump(const Duration(milliseconds: 301));
 
-        // The skeleton rests on the theme's card surface, as the card it
-        // stands in for does.
-        final card = tester.widget<Card>(find.byType(Card));
-        expect(card.elevation, isNull);
-        expect(card.shape, isNull);
+        // The skeleton rests on the card it stands in for.
+        expect(find.byType(StyledCard), findsOneWidget);
       });
 
       testWidgets('should have padding inside card', (
@@ -454,7 +452,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 301));
 
         expect(find.byType(ListView), findsOneWidget);
-        expect(find.byType(Card), findsNothing);
+        expect(find.byType(StyledCard), findsNothing);
       });
 
       testWidgets('should handle very large skeleton count', (
@@ -480,7 +478,7 @@ void main() {
         // Skelettet visas först efter 300 ms.
         await tester.pump(const Duration(milliseconds: 301));
 
-        expect(find.byType(Card), findsNWidgets(largeCount));
+        expect(find.byType(StyledCard), findsNWidgets(largeCount));
       });
 
       testWidgets('should handle empty message', (WidgetTester tester) async {

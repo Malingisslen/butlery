@@ -1,10 +1,10 @@
 // BUT-2329: the Sparade tab.
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
@@ -100,7 +100,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Pannkakor'), findsOneWidget);
-    final date = DateFormat.yMMMd(_sv.localeName).format(_until);
+    final date = ContextualTimeFormatter.shortDateWithYear(
+      _until,
+      localeName: _sv.localeName,
+    );
     expect(
       find.text(
         _sv.moderatorFrozenUntilLine(date, _sv.moderatorFreezeReasonPolice),

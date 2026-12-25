@@ -1,14 +1,27 @@
-// The one card (BUT-2370): surface, edge, radius and the lack of a shadow
-// come from the app theme's cardTheme, and StyledCard adds only padding,
-// margin, tap and the chosen state.
+// The one card (BUT-2370): the white card on paper with a soft shadow and no
+// edge (U-06, U-13, U-25); StyledCard adds only padding, margin, tap and the
+// chosen state.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/theme/app_shadows.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/cards/styled_card.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
+
+BoxDecoration _box(WidgetTester tester) =>
+    tester
+            .widget<Container>(
+              find.descendant(
+                of: find.byType(ButleryCardSurface),
+                matching: find.byType(Container),
+              ),
+            )
+            .decoration!
+        as BoxDecoration;
 
 Widget _app(Widget child, {ThemeData? theme}) => MaterialApp(
   theme: theme ?? AppTheme.lightTheme,
@@ -26,29 +39,22 @@ void main() {
       expect(find.text('Innehåll'), findsOneWidget);
     });
 
-    testWidgets('takes elevation, shape and fill from the theme', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _app(const StyledCard(child: Text('Innehåll'))),
-      );
-      final card = tester.widget<Card>(find.byType(Card));
-      final themed = AppTheme.lightTheme.cardTheme;
-      expect(card.elevation, isNull);
-      expect(themed.elevation, 0);
-      expect(card.shape, isNull);
-      expect(card.color, isNull);
-      final material = tester.widget<Material>(
-        find.descendant(of: find.byType(Card), matching: find.byType(Material)),
-      );
-      expect(material.elevation, 0);
-      expect(material.color, cs.surface);
-      final shape = material.shape! as RoundedRectangleBorder;
-      expect(
-        shape.borderRadius,
-        BorderRadius.circular(AppDimensions.radiusCard),
-      );
-      expect(shape.side.color, cs.outlineVariant);
+    testWidgets('is white with the card shadow and no edge', (tester) async {
+      for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+        await tester.pumpWidget(
+          _app(const StyledCard(child: Text('Innehåll')), theme: theme),
+        );
+        await tester.pumpAndSettle();
+        final context = tester.element(find.text('Innehåll'));
+        final box = _box(tester);
+        expect(box.color, context.modeColors.surfaceCard);
+        expect(box.boxShadow, AppShadows.card(context));
+        expect(box.border, isNull);
+        expect(
+          box.borderRadius,
+          BorderRadius.circular(AppDimensions.radiusCard),
+        );
+      }
     });
 
     testWidgets('applies padding around the child', (tester) async {
@@ -60,7 +66,7 @@ void main() {
           ),
         ),
       );
-      final size = tester.getSize(find.byType(Card));
+      final size = tester.getSize(find.byType(ButleryCardSurface));
       expect(size.width, 90);
       expect(size.height, 70);
     });
@@ -69,7 +75,8 @@ void main() {
       await tester.pumpWidget(
         _app(const StyledCard(child: Text('Innehåll'))),
       );
-      expect(tester.widget<Card>(find.byType(Card)).margin, EdgeInsets.zero);
+      final bare = tester.getSize(find.byType(StyledCard));
+      expect(bare, tester.getSize(find.byType(ButleryCardSurface)));
 
       await tester.pumpWidget(
         _app(
@@ -77,8 +84,8 @@ void main() {
         ),
       );
       expect(
-        tester.widget<Card>(find.byType(Card)).margin,
-        const EdgeInsets.all(8),
+        tester.getSize(find.byType(StyledCard)),
+        Size(bare.width + 16, bare.height + 16),
       );
     });
 
@@ -139,13 +146,15 @@ void main() {
           ),
         ),
       );
-      final material = tester.widget<Material>(
-        find.descendant(of: find.byType(Card), matching: find.byType(Material)),
+      final box = _box(tester);
+      expect(
+        box.border,
+        Border.all(
+          color: cs.onSurface,
+          width: AppDimensions.borderWidthStandard,
+        ),
       );
-      final shape = material.shape! as RoundedRectangleBorder;
-      expect(shape.side.color, cs.onSurface);
-      expect(shape.side.width, AppDimensions.borderWidthStandard);
-      expect(material.color, cs.surfaceContainerHighest);
+      expect(box.color, cs.surfaceContainerHighest);
       expect(
         tester.getSemantics(find.bySemanticsLabel(RegExp('Kort'))),
         isSemantics(
@@ -160,10 +169,7 @@ void main() {
   });
 
   group('StyledCard decorations', () {
-    Future<BuildContext> pumpContext(
-      WidgetTester tester, {
-      ThemeData? theme,
-    }) async {
+    Future<BuildContext> pumpContext(WidgetTester tester) async {
       late BuildContext captured;
       await tester.pumpWidget(
         _app(
@@ -173,55 +179,26 @@ void main() {
               return const SizedBox();
             },
           ),
-          theme: theme,
         ),
       );
       return captured;
     }
 
-    testWidgets('decorationOf is the card theme at rest', (tester) async {
+    testWidgets('decorationOf is the white card at rest', (tester) async {
       final context = await pumpContext(tester);
       final deco = StyledCard.decorationOf(context);
-      expect(deco.color, AppTheme.lightTheme.cardTheme.color);
+      expect(deco.color, context.modeColors.surfaceCard);
       expect(deco.borderRadius, BorderRadius.circular(12));
-      expect(deco.border, Border.all(color: cs.outlineVariant));
-      expect(deco.boxShadow, isNull);
+      expect(deco.border, isNull);
+      expect(deco.boxShadow, AppShadows.card(context));
     });
 
-    testWidgets('hoverDecorationOf fills to surface.raised, no shadow', (
-      tester,
-    ) async {
+    testWidgets('hoverDecorationOf fills to surface.raised', (tester) async {
       final context = await pumpContext(tester);
       final deco = StyledCard.hoverDecorationOf(context);
       expect(deco.color, cs.surfaceContainerHighest);
-      expect(deco.boxShadow, isNull);
-      expect(deco.border, StyledCard.decorationOf(context).border);
-    });
-
-    testWidgets('the card theme clips, so a row fills to the rounded edge', (
-      tester,
-    ) async {
-      expect(AppTheme.lightTheme.cardTheme.clipBehavior, Clip.antiAlias);
-      expect(AppTheme.darkTheme.cardTheme.clipBehavior, Clip.antiAlias);
-    });
-
-    testWidgets('a press on a raised card theme fills to pressed.onRaised', (
-      tester,
-    ) async {
-      final raised = AppTheme.lightTheme.copyWith(
-        cardTheme: AppTheme.lightTheme.cardTheme.copyWith(
-          color: cs.surfaceContainerHighest,
-        ),
-      );
-      final context = await pumpContext(tester, theme: raised);
-      expect(
-        StyledCard.pressFillOf(context),
-        context.modeColors.pressedOnRaised,
-      );
-      expect(
-        StyledCard.pressFillOf(context),
-        isNot(cs.surfaceContainerHighest),
-      );
+      expect(deco.boxShadow, AppShadows.card(context));
+      expect(deco.border, isNull);
     });
   });
 
@@ -231,19 +208,22 @@ void main() {
         .overlayColor!
         .resolve(states);
 
-    testWidgets('a press on paper fills to surface.raised, a hover adds none', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _app(StyledCard(onTap: () {}, child: const Text('Kort'))),
-      );
-      expect(
-        overlay(tester, {WidgetState.pressed}),
-        cs.surfaceContainerHighest,
-      );
-      expect(overlay(tester, {WidgetState.hovered}), Colors.transparent);
-      expect(overlay(tester, {}), isNull);
-    });
+    testWidgets(
+      'a press on the card fills to surface.raised, a hover adds none',
+      (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _app(StyledCard(onTap: () {}, child: const Text('Kort'))),
+        );
+        expect(
+          overlay(tester, {WidgetState.pressed}),
+          cs.surfaceContainerHighest,
+        );
+        expect(overlay(tester, {WidgetState.hovered}), Colors.transparent);
+        expect(overlay(tester, {}), isNull);
+      },
+    );
 
     testWidgets('a press on a chosen card fills to pressed.onRaised', (
       tester,

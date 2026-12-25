@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -60,7 +61,10 @@ class TrashRow extends StatelessWidget with ButleryFullBleedRow {
         : l10n.trashRowDeleted(
             today
                 ? l10n.trashDeletedToday
-                : DateFormat.MMMd(locale).format(deleted),
+                : ContextualTimeFormatter.shortDate(
+                    deleted,
+                    localeName: locale,
+                  ),
             left,
           );
     final cs = Theme.of(context).colorScheme;

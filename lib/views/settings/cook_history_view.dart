@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -83,7 +84,8 @@ class _CookHistoryContent extends StatelessWidget {
     final entries = vm.entries;
     final frequent = vm.frequent;
     final locale = l10n.localeName;
-    final shortDate = DateFormat.MMMd(locale);
+    String shortDate(DateTime date) =>
+        ContextualTimeFormatter.shortDate(date, localeName: locale);
     final monthFormat = DateFormat.yMMMM(locale);
 
     // The list arrives newest first, so one pass groups it by month.
@@ -126,9 +128,7 @@ class _CookHistoryContent extends StatelessWidget {
                     title: r.title,
                     subtitle: l10n.cookHistoryFrequentSubtitle(
                       r.cookCount,
-                      r.lastCookedAt == null
-                          ? ''
-                          : shortDate.format(r.lastCookedAt!),
+                      r.lastCookedAt == null ? '' : shortDate(r.lastCookedAt!),
                     ),
                   ),
               ],
@@ -180,13 +180,13 @@ class _CookHistoryContent extends StatelessWidget {
   static String _subtitle(
     AppLocalizations l10n,
     CookHistoryEntry e,
-    DateFormat date,
+    String Function(DateTime) date,
   ) {
     final rating = e.rating;
     final head = rating == null
-        ? date.format(e.event.cookedAt)
+        ? date(e.event.cookedAt)
         : l10n.cookHistoryEventRated(
-            date.format(e.event.cookedAt),
+            date(e.event.cookedAt),
             _rating(rating, l10n.localeName),
           );
     final note = e.event.note;

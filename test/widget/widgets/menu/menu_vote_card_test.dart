@@ -6,6 +6,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/widgets/common/cards/styled_card.dart';
 import 'package:butlery/models/realtime/menu_slot_vote.dart';
 import 'package:butlery/widgets/menu/menu_vote_card.dart';
 
@@ -406,7 +407,7 @@ void main() {
       );
 
       expect(find.byType(MenuVoteCard), findsOneWidget);
-      expect(find.byType(Card), findsNothing);
+      expect(find.byType(StyledCard), findsNothing);
       expect(find.text('Pannkakor'), findsNothing);
       expect(tester.getSize(find.byType(MenuVoteCard)), Size.zero);
     });

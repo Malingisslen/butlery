@@ -1,10 +1,7 @@
 /// BUT-1358: pin that ShoppingListCard mounts a HoverableCard ancestor whose
-/// rest decoration reproduces the previous Material(elevation: 4) appearance
-/// (surface fill, no shadow) and whose hover
-/// variant fills to surface.raised, still without a shadow.
+/// rest decoration is the white card (a soft shadow, no edge) and whose hover
+/// variant fills to surface.raised with the same shadow.
 ///
-/// Intent: BUT-1358 replaced the elevated Material with a HoverableCard so the
-/// card gains a web/desktop hover affordance without changing its rest look.
 /// This render test guards against a refactor dropping the wrapper or altering
 /// the rest fill/corner tokens, and confirms a non-tappable card defers the
 /// cursor.
@@ -17,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/theme/app_colors.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/content_cards/shopping_list_card.dart';
@@ -72,52 +70,37 @@ void main() {
       );
     });
 
-    testWidgets('rest decoration uses surface fill and no shadow', (
-      tester,
-    ) async {
-      late ColorScheme cs;
-      await tester.pumpWidget(
-        _wrap(
-          Builder(
-            builder: (context) {
-              cs = Theme.of(context).colorScheme;
-              return ShoppingListCard(shoppingList: _list(), onTap: () {});
-            },
+    testWidgets(
+      'rest decoration is the white card, with a shadow and no edge',
+      (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _wrap(
+            ShoppingListCard(shoppingList: _list(), onTap: () {}),
           ),
-        ),
-      );
+        );
 
-      final hoverable = tester.widget<HoverableCard>(
-        find.descendant(
-          of: find.byType(ShoppingListCard),
-          matching: find.byType(HoverableCard),
-        ),
-      );
+        final hoverable = tester.widget<HoverableCard>(
+          find.descendant(
+            of: find.byType(ShoppingListCard),
+            matching: find.byType(HoverableCard),
+          ),
+        );
 
-      final rest = hoverable.restDecoration as BoxDecoration;
-      expect(
-        rest.color,
-        cs.surface,
-        reason: 'Shopping list card fill must use the surface token.',
-      );
-      expect(
-        rest.borderRadius,
-        BorderRadius.circular(AppDimensions.radiusCard),
-      );
-      expect(
-        (rest.border! as Border).top.color,
-        cs.outlineVariant,
-        reason: 'Shopping list card border must use the outlineVariant token.',
-      );
-      expect(
-        rest.boxShadow,
-        isNull,
-        reason: 'Cards carry no shadow.',
-      );
-    });
+        final rest = hoverable.restDecoration as BoxDecoration;
+        expect(rest.color, AppColors.surfaceCard);
+        expect(
+          rest.borderRadius,
+          BorderRadius.circular(AppDimensions.radiusCard),
+        );
+        expect(rest.border, isNull);
+        expect(rest.boxShadow, isNotEmpty);
+      },
+    );
 
     testWidgets(
-      'hover variant fills to surface.raised, keeps corners, stays shadowless '
+      'hover variant fills to surface.raised, keeps corners and shadow '
       '(B83-1 = A, BUT-2183)',
       (tester) async {
         late ColorScheme cs;
@@ -149,13 +132,9 @@ void main() {
               'Pressed/hover on rows, cards and icon buttons fills to '
               'surface.raised.',
         );
-        expect(
-          rest.color,
-          cs.surface,
-          reason: 'Rest keeps the plain surface fill.',
-        );
+        expect(rest.color, AppColors.surfaceCard);
         expect(hover.borderRadius, equals(rest.borderRadius));
-        expect(hover.boxShadow, isNull);
+        expect(hover.boxShadow, rest.boxShadow);
       },
     );
 

@@ -1,16 +1,15 @@
 // The saved text copy (BUT-1842) on a moderation report card says, in
 // Swedish, what was kept or why nothing was.
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
-import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
-import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/social/content_report.dart';
 import 'package:butlery/models/social/content_type.dart';
@@ -309,7 +308,10 @@ void main() {
         ),
       );
 
-      final date = DateFormat.yMMMd(sv.localeName).format(until);
+      final date = ContextualTimeFormatter.shortDateWithYear(
+        until,
+        localeName: sv.localeName,
+      );
       expect(
         find.text(
           sv.moderatorFrozenUntilLine(date, sv.moderatorFreezeReasonThreat),

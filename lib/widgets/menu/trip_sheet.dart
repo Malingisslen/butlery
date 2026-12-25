@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -197,13 +198,13 @@ class _TripSheetState extends State<TripSheet> {
   }
 
   String _summary(BuildContext context) {
-    final format = DateFormat.MMMEd(
-      Localizations.localeOf(context).toString(),
-    );
+    final locale = Localizations.localeOf(context).toString();
+    String format(DateTime day) =>
+        ContextualTimeFormatter.shortDateWithWeekday(day, localeName: locale);
     return context.l10n.tripSheetSummary(
       _selection.dayCount,
-      format.format(_selection.start!),
-      format.format(_selection.end!),
+      format(_selection.start!),
+      format(_selection.end!),
     );
   }
 }
@@ -216,7 +217,9 @@ class _WeekBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final format = DateFormat.MMMd(Localizations.localeOf(context).toString());
+    final locale = Localizations.localeOf(context).toString();
+    String format(DateTime day) =>
+        ContextualTimeFormatter.shortDate(day, localeName: locale);
     final days = selection.shownDays;
     return Row(
       children: [
@@ -243,7 +246,7 @@ class _WeekBar extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
               Text(
-                '${format.format(days.first)} – ${format.format(days.last)}',
+                '${format(days.first)} – ${format(days.last)}',
                 style: AppTextStyles.bodySmall,
                 textAlign: TextAlign.center,
               ),
@@ -272,7 +275,6 @@ class _DayChips extends StatelessWidget {
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
     final short = DateFormat.E(locale);
-    final full = DateFormat.MMMEd(locale);
     return Wrap(
       spacing: AppDimensions.space8,
       runSpacing: AppDimensions.space8,
@@ -281,7 +283,10 @@ class _DayChips extends StatelessWidget {
           MergeSemantics(
             key: ValueKey('trip-day-${HouseholdTrip.formatDay(day)}'),
             child: Semantics(
-              hint: full.format(day),
+              hint: ContextualTimeFormatter.shortDateWithWeekday(
+                day,
+                localeName: locale,
+              ),
               value: selection.isFirst(day) && selection.isLast(day)
                   ? l10n.tripDayOnly
                   : selection.isFirst(day)

@@ -88,7 +88,10 @@ class FeedTab {
                     onRefresh: viewModel.refresh,
                     child: ListView.separated(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(AppDimensions.space8),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: AppDimensions.layoutMarginOf(context),
+                        vertical: AppDimensions.space8,
+                      ),
                       itemCount: events.length + (viewModel.hasMore ? 1 : 0),
                       separatorBuilder: (_, __) =>
                           const SizedBox(height: AppDimensions.space4),
@@ -209,10 +212,7 @@ class FeedTab {
     final cs = Theme.of(context).colorScheme;
     final label = _dateLabel(context, date);
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        vertical: AppDimensions.space8,
-        horizontal: AppDimensions.space8,
-      ),
+      padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
       child: Row(
         children: [
           const Expanded(child: ButleryDivider()),
@@ -253,9 +253,7 @@ class FeedTab {
 
     return Container(
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: Theme.of(context).dividerColor),
-        ),
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
       ),
       padding: const EdgeInsets.symmetric(vertical: AppDimensions.space12),
       child: Row(
