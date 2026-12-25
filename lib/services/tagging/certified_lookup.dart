@@ -25,8 +25,13 @@ typedef IngredientLineRead = ({
 IngredientLineRead readIngredientLine(
   String raw, {
   Set<String>? additionalKnown,
+  Set<String>? joins,
 }) {
-  final read = IngredientLineParts.read(raw, additionalKnown: additionalKnown);
+  final read = IngredientLineParts.read(
+    raw,
+    additionalKnown: additionalKnown,
+    joins: joins,
+  );
   return (raw: raw, names: read.names, choice: read.choice);
 }
 
@@ -226,7 +231,10 @@ bool _readInFull(
       ...names[i].parsed.toLowerCase().split(' '),
     };
     if (whole.containsAll(words) &&
-        MatchCertainty.isOwnName(names[i].parsed, other.ingredients.single)) {
+        // "renskav, fryst" is parsed as "renskav fryst".
+        [names[i].parsed, names[i].normalized].any(
+          (n) => MatchCertainty.isOwnName(n, other.ingredients.single),
+        )) {
       return true;
     }
   }

@@ -33,6 +33,9 @@ abstract final class FoodsBeside {
     return named != null && !properties.contains(named.property);
   }
 
+  /// Whether [word], alone, is a first part [namedApart] reads.
+  static bool isAloneStem(String word) => _stems.containsKey(word);
+
   static const _before = '(?<![a-zåäöéèü])';
   static const _after = '(?![a-zåäöéèü])';
 
@@ -133,6 +136,7 @@ abstract final class FoodsBeside {
     'salts', 'pann', 'rå', 'knaper', 'krisp', 'väl', 'genom', 'grill', 'glöd',
     'folie', 'över', 'in', 'av', 'upp', 'sönder', 'djup', 'torr', 'vakuum',
     'krydd', 'socker', 'hem', 'ägghalvs', 'låg', 'varm', 'kall', 'dubbel',
+    'o',
   };
 
   /// "Stekt" and "kokt" add what the word starts with; the others are made

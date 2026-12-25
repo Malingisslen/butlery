@@ -69,17 +69,20 @@ abstract final class IngredientLineParts {
   /// did not see. [choice] is null when the line offers no choice, when an
   /// alternative does not read as exactly one food, or when a name the verdict
   /// sees belongs to no alternative: such a line is never narrowed to one part.
+  /// [joins] holds the [splitNames] that are to be read as one word; null
+  /// joins them all.
   static ({
     List<({String parsed, String normalized})> names,
     List<ChoiceNames>? choice,
   })
-  read(String raw, {Set<String>? additionalKnown}) {
+  read(String raw, {Set<String>? additionalKnown, Set<String>? joins}) {
     raw = _withoutEnglishTail(raw.replaceAll(_fullStop, ', '))
         .replaceAll(RegExp(r'\ssamt\s', caseSensitive: false), ' och ')
         .replaceAllMapped(_pure, (m) => m[1]!)
         .replaceAllMapped(_garlicClove, (m) => m[1]!);
     final known = additionalKnown ?? KnownIngredients.all;
     bool isKnown(String name) => known.contains(name.toLowerCase());
+    raw = _joined(raw, _splitsIn(raw, isKnown), joins);
     List<({String parsed, String normalized})> partsOf(String text) =>
         of(text, additionalKnown: additionalKnown);
     bool isRead(String word) => partsOf(word).any((p) => _names(p, isKnown));
@@ -87,7 +90,10 @@ abstract final class IngredientLineParts {
     raw = FoodsBeside.plain(raw);
     final pieces = MergedRow.pieces(raw);
     if (pieces.length > 1) {
-      return (names: _namesOfMerged(pieces, additionalKnown), choice: null);
+      return (
+        names: _namesOfMerged(pieces, additionalKnown, joins),
+        choice: null,
+      );
     }
     final alternatives = IngredientAlternatives.split(raw, isKnown: isKnown);
     final seen = <String>{};
@@ -278,6 +284,59 @@ abstract final class IngredientLineParts {
     return (names: parts.isEmpty ? partsOf(raw) : parts, choice: choice);
   }
 
+  /// The one-word food names [raw] has written as two words: "kebabkrydda" in
+  /// "kebab krydda", "jordnötter" in "jord nötter". Read apart, each word is
+  /// another food (BUT-2692). "Färsk ost" is no "färskost", since the first
+  /// word only describes, and "räk ost" is [FoodsBeside.namedApart]'s to read.
+  static Set<String> splitNames(String raw, {Set<String>? additionalKnown}) {
+    final known = additionalKnown ?? KnownIngredients.all;
+    return {
+      for (final split in _splitsIn(raw, known.contains)) split.name,
+    };
+  }
+
+  static List<({String name, int from, int to})> _splitsIn(
+    String raw,
+    bool Function(String) isKnown,
+  ) {
+    final words = _word.allMatches(raw.toLowerCase()).toList();
+    final splits = <({String name, int from, int to})>[];
+    for (var i = words.length - 2; i >= 0; i--) {
+      final first = words[i][0]!;
+      final second = words[i + 1][0]!;
+      if (raw.substring(words[i].end, words[i + 1].start) != ' ' ||
+          first.length < 3 ||
+          second.length < 3 ||
+          !isKnown('$first$second') ||
+          isKnown('$first $second') ||
+          MatchCertainty.describes(first) ||
+          FoodsBeside.isAloneStem(first)) {
+        continue;
+      }
+      splits.add((
+        name: '$first$second',
+        from: words[i].end,
+        to: words[i + 1].start,
+      ));
+      i--;
+    }
+    return splits;
+  }
+
+  /// [raw] with [splits] written together, last first, those in [joins] only.
+  static String _joined(
+    String raw,
+    List<({String name, int from, int to})> splits,
+    Set<String>? joins,
+  ) {
+    var text = raw;
+    for (final split in splits) {
+      if (joins != null && !joins.contains(split.name)) continue;
+      text = text.replaceRange(split.from, split.to, '');
+    }
+    return text;
+  }
+
   /// "1 egg, lightly beaten" and "1 cup butter (room temperature)" without the
   /// description, which the parser otherwise keeps in the name. A description
   /// with any other word in it stays: the word may be a food.
@@ -327,12 +386,17 @@ abstract final class IngredientLineParts {
   static List<({String parsed, String normalized})> _namesOfMerged(
     List<String> pieces,
     Set<String>? additionalKnown,
+    Set<String>? joins,
   ) {
     final known = additionalKnown ?? KnownIngredients.all;
     final seen = <String>{};
     return [
       for (final piece in pieces) ...[
-        for (final part in read(piece, additionalKnown: additionalKnown).names)
+        for (final part in read(
+          piece,
+          additionalKnown: additionalKnown,
+          joins: joins,
+        ).names)
           if (seen.add(part.normalized)) part,
         for (final word in _word.allMatches(piece.toLowerCase()))
           for (final part in of(word[0]!, additionalKnown: additionalKnown))

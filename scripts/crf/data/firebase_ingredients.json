@@ -14016,7 +14016,8 @@
     "group": "vegetable/leaf",
     "aliasesSv": [
       "grönsaksmix",
-      "blandade grönsaker"
+      "blandade grönsaker",
+      "grönsaker"
     ],
     "aliasesEn": [
       "mixed vegetables",
@@ -17049,7 +17050,8 @@
     "group": "protein/meat/beef",
     "aliasesSv": [
       "bogbit",
-      "chuck"
+      "chuck",
+      "nötbog"
     ],
     "aliasesEn": [
       "shoulder roast",
@@ -20831,7 +20833,8 @@
     "group": "protein/seafood/fish",
     "aliasesSv": [
       "koljafilé",
-      "rökt kolja"
+      "rökt kolja",
+      "koljarygg"
     ],
     "aliasesEn": [
       "haddock fillet",
@@ -24133,7 +24136,8 @@
     "english": "salmon",
     "group": "protein/seafood/fish",
     "aliasesSv": [
-      "laxfilé"
+      "laxfilé",
+      "laxrygg"
     ],
     "aliasesEn": [
       "salmon fillet",
@@ -37874,7 +37878,8 @@
     "aliasesSv": [
       "sejfilé",
       "gråsej",
-      "blåsej"
+      "blåsej",
+      "sejrygg"
     ],
     "aliasesEn": [
       "pollock fillet",
@@ -47063,7 +47068,11 @@
     "english": "veggie burger patty",
     "group": "protein/plant-based",
     "aliasesSv": [
-      "vegoburgare"
+      "vegoburgare",
+      "vegansk burgare",
+      "veganska burgare",
+      "vegansk hamburgare",
+      "veganska hamburgare"
     ],
     "aliasesEn": [
       "veggie patty"
@@ -47130,7 +47139,8 @@
     "aliasesSv": [
       "vegokorv",
       "sojakorv",
-      "växtkorv"
+      "växtkorv",
+      "vegetariska korvar"
     ],
     "aliasesEn": [
       "vegan sausage",

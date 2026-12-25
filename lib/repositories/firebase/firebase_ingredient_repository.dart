@@ -545,6 +545,14 @@ class FirebaseIngredientRepository
     return false;
   }
 
+  /// Whether [key] ends a word that is itself another registry name: "sake" in
+  /// "grönsaker" (BUT-2692).
+  bool _isInsideAFood(String key, String input, String id) {
+    final word = CompoundHead.wordAround(key, input);
+    final own = _swedishNameIndex[word] ?? _aliasIndex[word];
+    return own != null && own != id;
+  }
+
   bool _stemAddsToHead(String key, String input, String headId) =>
       _earlierFoodAddsTo(
         input,
@@ -610,6 +618,7 @@ class FirebaseIngredientRepository
       // H1: Require minimum 3 characters to avoid false positives
       else if (indexKey.length >= 3 && normalized.contains(indexKey)) {
         if (!CompoundHead.keyIsHeadOfInput(indexKey, normalized)) continue;
+        if (_isInsideAFood(indexKey, normalized, entry.value)) continue;
         if (_stemAddsToHead(indexKey, normalized, entry.value)) continue;
         // Longer ingredient names get higher scores when found as substring
         score = 0.4 + (indexKey.length * 0.01).clamp(0.0, 0.1);
@@ -640,6 +649,7 @@ class FirebaseIngredientRepository
       } else if (indexKey.length >= 3 && normalized.contains(indexKey)) {
         // H1: Require minimum 3 characters
         if (!CompoundHead.keyIsHeadOfInput(indexKey, normalized)) continue;
+        if (_isInsideAFood(indexKey, normalized, entry.value)) continue;
         if (_stemAddsToHead(indexKey, normalized, entry.value)) continue;
         score = 0.35 + (indexKey.length * 0.01).clamp(0.0, 0.1);
       } else if (normalized.length >= 3 && indexKey.contains(normalized)) {

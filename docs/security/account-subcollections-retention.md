@@ -21,6 +21,7 @@ whether or not it is exported.
 | `recipe_source_texts` | One document per recipe imported from a link, id = the recipe's id: the page text the import read (`text`, bounded by `kMaxSourceTextChars` in the app and the same number in `firestore.rules`, email addresses, phone numbers, personnummer and street addresses replaced before it is kept) and a server `updatedAt` | Let the owner compare a recipe with the page it was read from ("Original"); only the owner can read it (källtext, ADR-0048) | `lib/repositories/firebase/modules/recipe_source_text_operations.dart`, after the recipe is saved; deleted by `onRecipeDeleted` and `onTrashItemDeleted` with the recipe's photos | **Exported**, paged, under the `user_recipe_source_texts` cap with a truncation note |
 | `block_mirror` | The uids of everyone who has blocked this user, in one `current` document | Let `firestore.rules` refuse a blocked person's poll vote without a per-participant read of `blocks` | `sync-block-mirror.ts` (Admin SDK only; every client write is denied) | **Exempt** |
 | `invited_recipes` | One document per recipe someone else invited the user to: a copy of its content without the owner's ratings, notes and personal tags, the owner's uid and display name, and what the user added themselves (`mine`: favourite, own tags, cook count) | Let an invited person read a recipe and follow the owner's changes (BUT-2660) | `functions/src/social/accept-recipe-invitation.ts` and `functions/src/recipes/sync-invited-recipes.ts`; only `mine` by its holder. Also erased with the owner's account | **Exported** as `invited_recipes`: title, owner, whether it is paused and `mine`, not the content |
+| `public_recipe_stats` | One document, `saves`: per recipe the user shows on their profile, how many accounts hold a copy saved from it. No uid and no name of a saver | Tell the owner that a recipe they show is used (BUT-2525) | `functions/src/recipes/public-recipe-saves.ts` (Admin SDK only); read by its owner. The entry goes when the recipe stops being shown | **Exported**; the saver's own `copiedFromRecipeId` is in their recipes, as stored |
 
 ## Collections with no live writer
 
@@ -67,6 +68,8 @@ their own comparison. The page can carry personal data of people other than the 
 what the scrub replaces; the Art. 14(5)(b) question for that text is open (ADR-0048).
 Legitimate interests (Art. 6(1)(f)) for `block_mirror` too, on a different interest: the
 safety of the person who placed the block, whose choice it enforces.
+Legitimate interests (Art. 6(1)(f)) for `public_recipe_stats` and for `copiedFromRecipeId` on the
+saver's recipe, the field it is counted from: `../legal/saved-copies-count-lia.md`.
 
 ## Retention
 
