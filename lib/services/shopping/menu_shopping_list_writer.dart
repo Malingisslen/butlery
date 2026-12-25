@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
@@ -102,6 +104,52 @@ class MenuShoppingListWriter {
   /// See `MenuShoppingListGenerator.apply`. Throws when nothing could be
   /// written.
   Future<MenuShoppingMergeReceipt> apply(
+    MenuShoppingMergePreview merge, {
+    required bool activate,
+    String? targetListId,
+  }) async {
+    final usedUp = await _takeUsedUp(merge);
+    try {
+      final receipt = await _write(
+        merge,
+        activate: activate,
+        targetListId: targetListId,
+      );
+      return usedUp == null ? receipt : receipt.withUsedUp(usedUp);
+    } catch (_) {
+      // Nothing was put on a list, so nothing has run out either.
+      await _putBack(usedUp);
+      rethrow;
+    }
+  }
+
+  /// "Slut" (BUT-2491) is saved with the list, never before, and first: a
+  /// row left in the pantry would be taken off the list again by the week's
+  /// next follow.
+  Future<PantryCheckoffReceipt?> _takeUsedUp(
+    MenuShoppingMergePreview merge,
+  ) async {
+    if (merge.usedUp.isEmpty) return null;
+    final userId = _links.auth().currentUserId;
+    if (userId == null) throw StateError('Not signed in');
+    return _links.pantry().removeUsedUp(userId, merge.usedUp);
+  }
+
+  /// Whether what [usedUp] took is in the pantry again.
+  Future<bool> _putBack(PantryCheckoffReceipt? usedUp) async {
+    if (usedUp == null) return true;
+    final userId = _links.auth().currentUserId;
+    if (userId == null) return false;
+    try {
+      await _links.pantry().takeBackCheckoff(userId, usedUp);
+      return true;
+    } catch (e, st) {
+      AppLogger.error('Used up pantry rows were not put back', e, null, st);
+      return false;
+    }
+  }
+
+  Future<MenuShoppingMergeReceipt> _write(
     MenuShoppingMergePreview merge, {
     required bool activate,
     String? targetListId,
@@ -300,7 +348,8 @@ class MenuShoppingListWriter {
       shoppingService.categoryPreferences.withUserCategory(line.toWeekItem()),
   ];
 
-  /// See `MenuShoppingListGenerator.undo`.
+  /// See `MenuShoppingListGenerator.undo`. False also when the list is as
+  /// before but what "Slut" took out of the pantry could not be put back.
   Future<bool> undoOn(
     String listId,
     MenuShoppingMergeReceipt Function(UnifiedShoppingList list) receiptFor,
@@ -309,6 +358,14 @@ class MenuShoppingListWriter {
     final list = shoppingService.lists.where((l) => l.id == listId).firstOrNull;
     if (list == null) return false;
     final receipt = receiptFor(list);
+    return await _undoList(list, receipt) && await _putBack(receipt.usedUp);
+  }
+
+  Future<bool> _undoList(
+    UnifiedShoppingList list,
+    MenuShoppingMergeReceipt receipt,
+  ) async {
+    final shoppingService = _links.shopping();
     // Everything the follows wrote was changed or ticked since.
     if (receipt.addedItemIds.isEmpty &&
         receipt.removedItems.isEmpty &&

@@ -165,8 +165,14 @@ class MenuShoppingListGenerator extends BaseService {
   static MenuShoppingMergePreview preview(
     MenuShoppingSource source,
     MenuShoppingPantry pantry,
-    MenuShoppingMergeOptions options,
-  ) => MenuShoppingMergePlanner.preview(source, pantry, options);
+    MenuShoppingMergeOptions options, {
+    Set<String> ranOut = const {},
+  }) => MenuShoppingMergePlanner.preview(
+    source,
+    pantry,
+    options,
+    ranOut: ranOut,
+  );
 
   /// Whether the week's list already holds rows from [origin], so the sheet
   /// says it updates them rather than adds. A row written before rows carried

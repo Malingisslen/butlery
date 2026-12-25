@@ -12,7 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/repositories/firebase/firebase_pantry_repository.dart';
-import 'package:butlery/repositories/interfaces/pantry_repository.dart';
 import 'package:butlery/services/account/export/export_pagination_helper.dart'
     show sanitizeForJson;
 import 'package:mocktail/mocktail.dart';
@@ -363,66 +362,22 @@ void main() {
     });
   });
 
-  // H-39: Ångra after a check-off may only delete a household row the caller
-  // wrote last. The fake's transaction is a passthrough, so nothing here
-  // proves atomicity.
-  group('household remove with requireOwnLastChange', () {
-    late FakeFirebaseFirestore db;
-    late FirebasePantryRepository repo;
+  // Ångra's refusals are in firebase_pantry_take_back_test.dart.
+  test('a plain remove deletes a household row another member wrote '
+      'last', () async {
+    final db = FakeFirebaseFirestore();
+    final repo = FirebasePantryRepository.household(
+      'h1',
+      currentUserId: () => _alice,
+      firestore: db,
+    );
+    await repo.add(_alice, _item(id: 'p1'));
     const path = 'households/h1/household_pantry/p1';
+    await db.doc(path).update({'updatedBy': 'user-bob'});
 
-    setUp(() async {
-      db = FakeFirebaseFirestore();
-      repo = FirebasePantryRepository.household(
-        'h1',
-        currentUserId: () => _alice,
-        firestore: db,
-      );
-      await repo.add(_alice, _item(id: 'p1'));
-    });
+    await repo.remove(_alice, 'p1');
 
-    test('deletes a row the caller wrote last', () async {
-      await repo.remove(_alice, 'p1', requireOwnLastChange: true);
-
-      expect((await db.doc(path).get()).exists, isFalse);
-    });
-
-    test('refuses a row another member wrote last and leaves it', () async {
-      await db.doc(path).update({'updatedBy': 'user-bob'});
-
-      await expectLater(
-        repo.remove(_alice, 'p1', requireOwnLastChange: true),
-        throwsA(isA<PantryRowChangedByOtherException>()),
-      );
-      expect((await db.doc(path).get()).exists, isTrue);
-    });
-
-    test('refuses a row that is already gone', () async {
-      await db.doc(path).delete();
-
-      await expectLater(
-        repo.remove(_alice, 'p1', requireOwnLastChange: true),
-        throwsA(isA<PantryRowChangedByOtherException>()),
-      );
-    });
-
-    test('a plain remove still deletes another member\'s row', () async {
-      await db.doc(path).update({'updatedBy': 'user-bob'});
-
-      await repo.remove(_alice, 'p1');
-
-      expect((await db.doc(path).get()).exists, isFalse);
-    });
-
-    test('in an own pantry the flag changes nothing: a gone row is no '
-        'refusal', () async {
-      final own = _repo(db);
-
-      await expectLater(
-        own.remove(_alice, 'missing', requireOwnLastChange: true),
-        completes,
-      );
-    });
+    expect((await db.doc(path).get()).exists, isFalse);
   });
 
   group('getAll', () {

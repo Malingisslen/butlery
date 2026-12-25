@@ -14,6 +14,8 @@ import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/repositories/interfaces/pantry_repository.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
+
+import '../../../test_support/pantry_receipts.dart';
 import 'package:butlery/services/ingredient_match_service.dart';
 
 class MockPantryRepository extends Mock implements PantryRepository {}
@@ -424,6 +426,31 @@ void main() {
       },
     );
 
+    test('withAmount: false stores no amount for a row that has one', () async {
+      when(
+        () => mockIngredientRepository.searchIngredients(
+          any(),
+          limit: any(named: 'limit'),
+        ),
+      ).thenAnswer((_) async => const []);
+      when(
+        () => mockPantryRepository.add(userId, any()),
+      ).thenAnswer((_) async => 'new-item-id');
+
+      await service.addFromShoppingItem(
+        userId,
+        UnifiedShoppingItem(name: 'XYZABC123', amount: 2, unit: 'tsk'),
+        withAmount: false,
+      );
+
+      final captured =
+          verify(
+                () => mockPantryRepository.add(userId, captureAny()),
+              ).captured.single
+              as PantryItem;
+      expect(captured.quantity, isNull);
+    });
+
     test('a search hit that is another product is not linked and lends '
         'nothing (typed "mjöl", hit "Mjölk")', () async {
       when(
@@ -666,65 +693,6 @@ void main() {
         () => mockPantryRepository.adjustQuantity(any(), any(), any()),
       );
     });
-
-    // Q5-02 = A: "har hemma" takes the bought amount, sent relatively
-    // so two purchases at once add up.
-    test(
-      'fillUnknownQuantity writes the unit, then the amount as a delta',
-      () async {
-        final item = _pantryItem(
-          id: 'p1',
-        ).copyWith(clearQuantity: true, unit: '');
-
-        final written = await service.fillUnknownQuantity(
-          userId,
-          item,
-          6,
-          'st',
-        );
-
-        expect(written, isTrue);
-        verifyInOrder([
-          () => mockPantryRepository.updateFields(userId, 'p1', {'unit': 'st'}),
-          () => mockPantryRepository.adjustQuantity(userId, 'p1', 6),
-        ]);
-      },
-    );
-
-    test(
-      'fillUnknownQuantity with the same unit sends only the delta',
-      () async {
-        final item = _pantryItem(id: 'p1').copyWith(clearQuantity: true);
-
-        await service.fillUnknownQuantity(userId, item, 2, item.unit);
-
-        verify(
-          () => mockPantryRepository.adjustQuantity(userId, 'p1', 2),
-        ).called(1);
-        verifyNever(
-          () => mockPantryRepository.updateFields(any(), any(), any()),
-        );
-      },
-    );
-
-    test(
-      'fillUnknownQuantity leaves a known amount to adjustQuantity',
-      () async {
-        final item = _pantryItem(id: 'p1');
-
-        final written = await service.fillUnknownQuantity(
-          userId,
-          item,
-          2,
-          'st',
-        );
-
-        expect(written, isFalse);
-        verifyNever(
-          () => mockPantryRepository.adjustQuantity(any(), any(), any()),
-        );
-      },
-    );
   });
 
   group('PantryService failed reads and deletes', () {
@@ -767,83 +735,113 @@ void main() {
       verify(() => mockPantryRepository.remove(userId, 'p1')).called(1);
     });
 
-    test('Ångra on a row the check-off created deletes it, and only if the '
-        'caller wrote it last', () async {
+    test('writeRows sends every row\'s own changes as one write', () async {
+      final first = _pantryItem(id: 'p1');
+      final second = _pantryItem(id: 'p2');
       when(
-        () => mockPantryRepository.remove(
-          any(),
-          any(),
-          requireOwnLastChange: any(named: 'requireOwnLastChange'),
-        ),
+        () => mockPantryRepository.updateRows(any(), any()),
       ).thenAnswer((_) async {});
 
-      await service.takeBackCheckoff(
-        userId,
-        const PantryCheckoffReceipt(
-          itemId: 'p1',
-          kind: PantryCheckoffKind.created,
-          amount: 2,
-        ),
-      );
+      await service.writeRows(userId, [
+        PantryRowChange.changed(first, first, changes: const {'note': 'a'}),
+        PantryRowChange.changed(second, second, changes: const {'note': 'b'}),
+      ]);
 
-      verify(
-        () => mockPantryRepository.remove(
-          userId,
-          'p1',
-          requireOwnLastChange: true,
-        ),
-      ).called(1);
-      verifyNever(
-        () => mockPantryRepository.updateFields(
-          any(),
-          any(),
-          any(),
-          before: any(named: 'before'),
-          requireOwnLastChange: any(named: 'requireOwnLastChange'),
-        ),
+      expect(
+        verify(
+          () => mockPantryRepository.updateRows(userId, captureAny()),
+        ).captured.single,
+        {
+          'p1': {'note': 'a'},
+          'p2': {'note': 'b'},
+        },
       );
     });
 
-    for (final kind in [
-      PantryCheckoffKind.added,
-      PantryCheckoffKind.filled,
-    ]) {
-      test('Ångra on a row the check-off ${kind.name} changes its quantity '
-          'and keeps the row', () async {
+    for (final household in [false, true]) {
+      test('removeUsedUp takes the rows out as one, and its receipt holds '
+          'them and says it was the ${household ? 'household' : 'own'} '
+          'pantry', () async {
+        final rows = [_pantryItem(id: 'p1'), _pantryItem(id: 'p2')];
         when(
-          () => mockPantryRepository.updateFields(
-            any(),
-            any(),
-            any(),
-            requireOwnLastChange: any(named: 'requireOwnLastChange'),
-          ),
-        ).thenAnswer((_) async {});
+          () => mockPantryRepository.removeRows(any(), any()),
+        ).thenAnswer((_) async => [rows.last]);
+        when(
+          () => mockPantryRepository.isHousehold(userId),
+        ).thenAnswer((_) async => household);
 
-        await service.takeBackCheckoff(
-          userId,
-          PantryCheckoffReceipt(itemId: 'p1', kind: kind, amount: 2),
-        );
+        final receipt = await service.removeUsedUp(userId, rows);
 
-        final changes =
-            verify(
-                  () => mockPantryRepository.updateFields(
-                    userId,
-                    'p1',
-                    captureAny(),
-                    requireOwnLastChange: true,
-                  ),
-                ).captured.single
-                as Map<String, Object>;
-        expect(changes.keys, ['quantity']);
-        verifyNever(
-          () => mockPantryRepository.remove(
-            any(),
-            any(),
-            requireOwnLastChange: any(named: 'requireOwnLastChange'),
-          ),
-        );
+        verify(() => mockPantryRepository.removeRows(userId, rows)).called(1);
+        expect(receipt.household, household);
+        // Only what the repository removed, not all that was asked for.
+        expect([for (final r in receipt.rows) r.before], [rows.last]);
+        expect([for (final r in receipt.rows) r.after], [null]);
       });
     }
+
+    test('removeUsedUp gives no receipt when the delete is refused', () async {
+      when(
+        () => mockPantryRepository.isHousehold(userId),
+      ).thenAnswer((_) async => false);
+      when(
+        () => mockPantryRepository.removeRows(any(), any()),
+      ).thenAnswer((_) async => throw StateError('refused'));
+
+      await expectLater(
+        service.removeUsedUp(userId, [_pantryItem(id: 'p1')]),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('removeUsedUp removes nothing when it cannot tell whose pantry it '
+        'is', () async {
+      when(
+        () => mockPantryRepository.isHousehold(userId),
+      ).thenAnswer((_) async => throw StateError('no standing'));
+
+      await expectLater(
+        service.removeUsedUp(userId, [_pantryItem(id: 'p1')]),
+        throwsA(isA<StateError>()),
+      );
+
+      verifyNever(() => mockPantryRepository.removeRows(any(), any()));
+    });
+
+    test('takeBackCheckoff is refused when the pantry in use is not the one '
+        'that was written', () async {
+      final receipt = createdReceipt();
+      when(
+        () => mockPantryRepository.isHousehold(userId),
+      ).thenAnswer((_) async => !receipt.household);
+
+      await expectLater(
+        service.takeBackCheckoff(userId, receipt),
+        throwsA(isA<PantryRowChangedByOtherException>()),
+      );
+
+      verifyNever(() => mockPantryRepository.takeBack(any(), any()));
+    });
+
+    test('takeBackCheckoff hands the receipt\'s rows to the repository, and '
+        'its refusal reaches the caller', () async {
+      final receipt = createdReceipt();
+      when(
+        () => mockPantryRepository.isHousehold(userId),
+      ).thenAnswer((_) async => receipt.household);
+      when(
+        () => mockPantryRepository.takeBack(any(), any()),
+      ).thenAnswer((_) async => throw const PantryRowChangedByOtherException());
+
+      await expectLater(
+        service.takeBackCheckoff(userId, receipt),
+        throwsA(isA<PantryRowChangedByOtherException>()),
+      );
+
+      verify(
+        () => mockPantryRepository.takeBack(userId, receipt.rows),
+      ).called(1);
+    });
 
     test('updateItem throws when the write fails, instead of returning null '
         'as if it were saved', () async {

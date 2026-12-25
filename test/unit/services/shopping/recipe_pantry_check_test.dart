@@ -24,6 +24,7 @@ PantryItem _pantry(
   String unit = 'st',
   DateTime? expiry,
   String? ingredientId,
+  int daysAgo = 1,
 }) => PantryItem(
   id: 'p_$name',
   ingredientName: name,
@@ -31,7 +32,8 @@ PantryItem _pantry(
   quantity: quantity,
   unit: unit,
   location: PantryLocation.pantry,
-  addedAt: DateTime(2026, 1, 1),
+  // Bought yesterday unless told otherwise (BUT-2491).
+  addedAt: clock.now().subtract(Duration(days: daysAgo)),
   expiryDate: expiry,
 );
 
@@ -183,15 +185,23 @@ void main() {
     expect(left, hasLength(4));
   });
 
-  test('har hemma (no amount) subtracts nothing and marks Kanske hemma', () {
-    final left = _toBuy(pancakes, pantry: [_pantry('Salt')]);
+  test('har hemma (no amount) confirmed more than five days ago subtracts '
+      'nothing and leaves no mark', () {
+    final left = _toBuy(pancakes, pantry: [_pantry('Vetemjöl', daysAgo: 6)]);
 
     expect(left, hasLength(4));
-    final salt = _named(left, 'salt');
-    expect(salt.amount, 1);
-    expect(salt.pantryMark, ShoppingRowPantryMark.maybeAtHome);
-    expect(salt.note, isNull);
+    final flour = _named(left, 'vetemjöl');
+    expect(flour.amount, 3);
+    expect(flour.pantryMark, isNull);
+    expect(flour.note, isNull);
     expect(_named(left, 'ägg').pantryMark, isNull);
+  });
+
+  test('salt measured by the krm is struck by a "har hemma" row of any '
+      'age', () {
+    final left = _toBuy(pancakes, pantry: [_pantry('Salt', daysAgo: 400)]);
+
+    expect(_names(left), {'mjölk', 'ägg', 'vetemjöl'});
   });
 
   test('a row without an amount is covered by any stock in date '
@@ -227,17 +237,16 @@ void main() {
     expect(egg.pantryMark, ShoppingRowPantryMark.checkDate);
   });
 
-  test('another unit family subtracts nothing and marks Kanske hemma', () {
+  test('another unit family, bought more than five days ago, subtracts '
+      'nothing and leaves no mark', () {
     final left = _toBuy(
       pancakes,
-      pantry: [_pantry('Vetemjöl', quantity: 2, unit: 'kg')],
+      pantry: [_pantry('Vetemjöl', quantity: 2, unit: 'kg', daysAgo: 6)],
     );
 
     expect(left, hasLength(4));
-    expect(
-      _named(left, 'vetemjöl').pantryMark,
-      ShoppingRowPantryMark.maybeAtHome,
-    );
+    expect(_named(left, 'vetemjöl').amount, 3);
+    expect(_named(left, 'vetemjöl').pantryMark, isNull);
   });
 
   test('names what is covered and what is lessened', () {
@@ -282,19 +291,19 @@ void main() {
     expect(left.single.unit, 'dl');
   });
 
-  test('two lines that do not convert become one row, marked, with the other '
-      'amount shown', () {
+  test('two lines that do not convert become one row, bought in full, with '
+      'the other amount shown', () {
     final twice = _recipe(['100 g smör', '2 msk smör']);
 
     final left = _toBuy(
       twice,
-      pantry: [_pantry('Smör', quantity: 500, unit: 'g')],
+      pantry: [_pantry('Smör', quantity: 500, unit: 'g', daysAgo: 6)],
     );
 
     final butter = left.single;
     expect(butter.amount, 100);
     expect(butter.unit, 'g');
-    expect(butter.pantryMark, ShoppingRowPantryMark.maybeAtHome);
+    expect(butter.pantryMark, isNull);
     expect(butter.origins!.extraAmounts, [(amount: 2.0, unit: 'msk')]);
     expect(butter.note, isNull);
   });
@@ -315,15 +324,15 @@ void main() {
     expect(left.single.amount, closeTo(2, 1e-9));
   });
 
-  test('lines that do not convert are marked when the pantry holds the plain '
-      'name', () {
+  test('lines that do not convert stay on the list when the pantry holds the '
+      'plain name from before', () {
     final left = _toBuy(
       _recipe(['1 msk hackad lök', '50 g lök']),
-      pantry: [_pantry('lök', quantity: 5)],
+      pantry: [_pantry('lök', quantity: 5, daysAgo: 6)],
     );
 
     expect(left, hasLength(1));
-    expect(left.single.pantryMark, ShoppingRowPantryMark.maybeAtHome);
+    expect(left.single.pantryMark, isNull);
     expect(left.single.origins!.extraAmounts, isNotEmpty);
   });
 
@@ -511,7 +520,7 @@ void main() {
         _recipe(['100 g smör', '2 msk smör']),
         pantry: [
           _pantry('Smör', quantity: 500, unit: 'g', expiry: past),
-          _pantry('Smör', quantity: 500, unit: 'g'),
+          _pantry('Smör', quantity: 500, unit: 'g', daysAgo: 6),
         ],
       );
 
@@ -526,7 +535,7 @@ void main() {
         pantry: [
           _pantry('Mjölk', quantity: 9, unit: 'dl', expiry: past),
           _pantry('Mjölk', quantity: 2, unit: 'dl'),
-          _pantry('Mjölk'),
+          _pantry('Mjölk', daysAgo: 6),
         ],
       );
 
@@ -552,31 +561,32 @@ void main() {
       expect(result.coveredAtHome, ['mjölk']);
     });
 
-    test('a "har hemma" row beside a partial row: remaining, Kanske hemma', () {
+    test('an old "har hemma" row beside a partial row: remaining, no '
+        'mark', () {
       final left = _toBuy(
         milk,
         pantry: [
-          _pantry('Mjölk'),
+          _pantry('Mjölk', daysAgo: 6),
           _pantry('Mjölk', quantity: 2, unit: 'dl'),
         ],
       );
 
       expect(left.single.amount, closeTo(3, 1e-9));
-      expect(left.single.pantryMark, ShoppingRowPantryMark.maybeAtHome);
+      expect(left.single.pantryMark, isNull);
     });
 
-    test('an unconvertible unit beside a partial row: remaining, Kanske '
-        'hemma', () {
+    test('an old unconvertible unit beside a partial row: remaining, no '
+        'mark', () {
       final left = _toBuy(
         milk,
         pantry: [
-          _pantry('Mjölk', quantity: 1, unit: 'förp'),
+          _pantry('Mjölk', quantity: 1, unit: 'förp', daysAgo: 6),
           _pantry('Mjölk', quantity: 2, unit: 'dl'),
         ],
       );
 
       expect(left.single.amount, closeTo(3, 1e-9));
-      expect(left.single.pantryMark, ShoppingRowPantryMark.maybeAtHome);
+      expect(left.single.pantryMark, isNull);
     });
 
     test('an unconvertible unit beside a covering row: covered', () {
@@ -731,9 +741,9 @@ void main() {
 
     final pantries = <String, List<PantryItem>>{
       'no pantry': const [],
-      'a pantry that covers, lessens and marks': [
+      'a pantry that covers, lessens and keeps': [
         _pantry('mjölk', quantity: 2, unit: 'dl'),
-        _pantry('smör', quantity: 500, unit: 'g'),
+        _pantry('smör', quantity: 500, unit: 'g', daysAgo: 6),
         _pantry('ägg', quantity: 12, unit: ''),
         _pantry('salt'),
         _pantry('Lök', quantity: 1, ingredientId: 'onion'),
@@ -742,7 +752,7 @@ void main() {
       ],
     };
 
-    test('the pantry fixture covers, lessens and marks (so the comparison '
+    test('the pantry fixture covers, lessens and keeps (so the comparison '
         'below is not between two untouched lists)', () {
       final result = RecipePantryCheck.check(
         cases.first.recipe,
@@ -757,8 +767,8 @@ void main() {
         contains(
           predicate<UnifiedShoppingItem>(
             (i) =>
-                i.pantryMark == ShoppingRowPantryMark.maybeAtHome &&
-                i.origins!.extraAmounts.contains((amount: 2.0, unit: 'msk')),
+                i.origins?.extraAmounts.contains((amount: 2.0, unit: 'msk')) ??
+                false,
           ),
         ),
       );
@@ -871,6 +881,21 @@ void main() {
   });
 
   group('allAtHome ("allt i skafferiet", BUT-2638)', () {
+    // S-94 (BUT-2491): fresh food may still be there for two weeks.
+    test('fresh food counts as at home through day 14 and as missing from '
+        'day 15', () {
+      final recipe = _recipe(['2 st ägg']);
+      for (final (days, atHome) in [(6, true), (14, true), (15, false)]) {
+        expect(
+          RecipePantryCheck.allAtHome(recipe, [
+            _pantry('ägg', quantity: 6, daysAgo: days),
+          ]),
+          atHome,
+          reason: 'day $days',
+        );
+      }
+    });
+
     bool all(List<String> lines, List<PantryItem> pantry) =>
         RecipePantryCheck.allAtHome(_recipe(lines), pantry);
     final passed = DateTime(2020, 1, 1);

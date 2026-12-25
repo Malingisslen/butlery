@@ -18,6 +18,7 @@
 
 library;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -766,7 +767,8 @@ void main() {
             quantity: 10,
             unit: '',
             location: PantryLocation.fridge,
-            addedAt: DateTime(2026, 1, 1),
+            // Bought yesterday, so fresh food still counts (BUT-2491).
+            addedAt: clock.now().subtract(const Duration(days: 1)),
           ),
         ]),
       );
@@ -803,7 +805,8 @@ void main() {
               quantity: 10,
               unit: unit,
               location: PantryLocation.pantry,
-              addedAt: DateTime(2026, 1, 1),
+              // Bought yesterday, so fresh food still counts (BUT-2491).
+              addedAt: clock.now().subtract(const Duration(days: 1)),
             ),
         ]),
       );

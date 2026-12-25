@@ -2,6 +2,7 @@
 // itself. These tests drive the handler the way the button does and read what
 // the user sees (snackbars, navigation) and what reaches the shopping service.
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -291,7 +292,8 @@ void main() {
           quantity: 10,
           unit: 'dl',
           location: PantryLocation.pantry,
-          addedAt: DateTime(2026, 1, 1),
+          // Bought yesterday, so fresh food still counts (BUT-2491).
+          addedAt: clock.now().subtract(const Duration(days: 1)),
         ),
       ],
     );

@@ -3,12 +3,12 @@
 /// apart are never one row.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/pantry/cooked_pantry_plan.dart';
 import 'package:butlery/services/shopping/english_ingredient_names.dart';
@@ -34,13 +34,19 @@ Recipe _recipe(List<String> lines) => Recipe(
   type: RecipeType.personal,
 );
 
-PantryItem _pantry(String name, double? quantity, String unit) => PantryItem(
+PantryItem _pantry(
+  String name,
+  double? quantity,
+  String unit, {
+  int daysAgo = 1,
+}) => PantryItem(
   id: 'p_$name',
   ingredientName: name,
   quantity: quantity,
   unit: unit,
   location: PantryLocation.pantry,
-  addedAt: DateTime(2026),
+  // Bought yesterday, so fresh food still counts (BUT-2491).
+  addedAt: clock.now().subtract(Duration(days: daysAgo)),
 );
 
 List<AggregatedShoppingItem> _rows(List<String> lines, {double factor = 1}) =>
@@ -420,10 +426,10 @@ void main() {
       final item = against(
         '2 vitlöksklyftor',
         4,
-        _pantry('vitlök', 3, 'st'),
+        _pantry('vitlök', 3, 'st', daysAgo: 6),
       ).toBuy.single;
       expect(item.amount, 2);
-      expect(item.pantryMark, ShoppingRowPantryMark.maybeAtHome);
+      expect(item.pantryMark, isNull);
     });
 
     test('cooking takes the exact amount, unrounded', () {

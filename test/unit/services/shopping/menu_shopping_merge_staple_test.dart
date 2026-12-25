@@ -2,6 +2,7 @@
 /// merge leaves its rows off whatever amount or date the row carries.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/pantry/pantry_item.dart';
@@ -23,7 +24,8 @@ PantryItem _pantry(
   quantity: quantity,
   unit: unit,
   location: PantryLocation.pantry,
-  addedAt: DateTime(2026, 1, 1),
+  // Bought yesterday, so fresh food still counts (BUT-2491).
+  addedAt: clock.now().subtract(const Duration(days: 1)),
   expiryDate: expiry,
   isStaple: isStaple,
 );

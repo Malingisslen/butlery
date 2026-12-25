@@ -285,6 +285,89 @@ void main() {
     );
   });
 
+  group('undo and the pantry dates (BUT-2491)', () {
+    final added = DateTime.utc(2026, 12, 1, 8);
+    final expiry = DateTime.utc(2027, 1, 1);
+
+    Future<Map<String, dynamic>> undo(
+      FakeFirebaseFirestore f,
+      WeekReviewPantryTake take,
+    ) async {
+      await _as(f, 'alice').undo(
+        userId: 'alice',
+        week: _target,
+        pantryHouseholdId: _hid,
+        takes: [take],
+        eventIds: const [],
+        unbumps: const [],
+      );
+      return (await _pantry(f).doc(take.itemId).get()).data()!;
+    }
+
+    Map<String, Object?> row({bool dates = true}) => {
+      'ingredientName': 'Mjölk',
+      'unit': 'dl',
+      'location': 'fridge',
+      if (dates) 'addedAtMs': added.millisecondsSinceEpoch,
+      if (dates) 'expiryDateMs': expiry.millisecondsSinceEpoch,
+    };
+
+    // Through the stored JSON, as Ångra reads the take back from the week.
+    WeekReviewPantryTake take({required bool emptied, bool dates = true}) =>
+        WeekReviewPantryTake.fromJson(
+          WeekReviewPantryTake(
+            itemId: 'p1',
+            amount: 2,
+            emptiesRow: emptied,
+            row: row(dates: dates),
+          ).toJson(),
+        )!;
+
+    test('an emptied row comes back with addedAt and expiryDate', () async {
+      final f = FakeFirebaseFirestore();
+      await _weekDoc(f).set({'revId': 'rev0', 'entries': <Object>[]});
+
+      final data = await undo(f, take(emptied: true));
+
+      expect(data['addedAt'], Timestamp.fromDate(added));
+      expect(data['expiryDate'], Timestamp.fromDate(expiry));
+      expect(data['quantity'], 2);
+      expect(data.keys, isNot(contains('addedAtMs')));
+    });
+
+    test('a row that was not emptied keeps its own dates', () async {
+      final f = FakeFirebaseFirestore();
+      await _weekDoc(f).set({'revId': 'rev0', 'entries': <Object>[]});
+      final own = Timestamp.fromDate(DateTime.utc(2026, 12, 19));
+      await _pantry(f).doc('p1').set({
+        'ingredientName': 'Mjölk',
+        'quantity': 1,
+        'addedAt': own,
+      });
+
+      final data = await undo(f, take(emptied: false));
+
+      expect(data['addedAt'], own);
+      expect(data.containsKey('expiryDate'), isFalse);
+      expect(data['quantity'], 3);
+    });
+
+    test(
+      'a take stored without the date keys still puts the row back',
+      () async {
+        final f = FakeFirebaseFirestore();
+        await _weekDoc(f).set({'revId': 'rev0', 'entries': <Object>[]});
+
+        final data = await undo(f, take(emptied: true, dates: false));
+
+        expect(data['ingredientName'], 'Mjölk');
+        expect(data['quantity'], 2);
+        expect(data.containsKey('addedAt'), isFalse);
+        expect(data.containsKey('expiryDate'), isFalse);
+      },
+    );
+  });
+
   test('an earlier cook leaves a later lastCookedAt as it is', () async {
     final f = FakeFirebaseFirestore();
     await _seed(f);

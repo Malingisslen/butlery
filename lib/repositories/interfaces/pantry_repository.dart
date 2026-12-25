@@ -1,3 +1,4 @@
+import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 
 /// Repository interface for the user's pantry ("skafferi") subcollection.
@@ -36,14 +37,28 @@ abstract class PantryRepository {
   /// devices that each take 2 end with 4 less, not 2.
   Future<void> adjustQuantity(String userId, String itemId, double delta);
 
-  /// With [requireOwnLastChange], a household's pantry deletes the row only
-  /// if the caller wrote it last, else throws
-  /// [PantryRowChangedByOtherException] (Ångra after a check-off, H-39).
-  Future<void> remove(
+  Future<void> remove(String userId, String itemId);
+
+  /// Writes several rows as one, all or none: each row's changes by its id,
+  /// plus who changed it and when.
+  Future<void> updateRows(
     String userId,
-    String itemId, {
-    bool requireOwnLastChange = false,
-  });
+    Map<String, Map<String, Object>> changesById,
+  );
+
+  /// Removes [items] as one, all or none, and returns the rows it removed as
+  /// they were stored. One bought or confirmed after [items] were read stays,
+  /// and one already gone is left out.
+  Future<List<PantryItem>> removeRows(String userId, List<PantryItem> items);
+
+  /// Undoes [rows] as one, all or none (BUT-2491). Refused with
+  /// [PantryRowChangedByOtherException] when a changed row is gone, when a
+  /// removed row is there again, and, in a household's pantry, when someone
+  /// else wrote a row last.
+  Future<void> takeBack(String userId, List<PantryRowChange> rows);
+
+  /// Whether [userId]'s pantry right now is a household's.
+  Future<bool> isHousehold(String userId);
 
   Future<List<PantryItem>> getAll(String userId);
 
