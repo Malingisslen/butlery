@@ -4371,14 +4371,14 @@
         {
           "from": "v-cook-history",
           "to": "v-cooking-mode",
-          "payload": "“Laga igen” på en rad öppnar matlagningsläget för receptet (receptet finns i den laddade samlingen; raden för ett borttaget recept saknar knappen)",
+          "payload": "“Laga igen” på en rad öppnar matlagningsläget för receptet (receptet finns i den laddade samlingen; raden för ett borttaget recept saknar knappen). Klart → CookedFinishFlow.cook, samma avslut som från Hem, sedan refresh() av listan, även efter Ångra; Skriv stegen/Till inköpslistan (recept utan steg) öppnar receptsidan",
           "transport": "Navigator push",
           "verified": true
         },
         {
           "from": "v-cook-history",
           "to": "vm-cook-history",
-          "payload": "load/loadMore — 30 händelser per sida, filter alla/favoriter/senaste månaden",
+          "payload": "load/loadMore/refresh — 30 händelser per sida, filter alla/favoriter/senaste månaden",
           "transport": "method call",
           "verified": true
         },
