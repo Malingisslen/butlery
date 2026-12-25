@@ -51,6 +51,8 @@ const UNREVIEWED: Record<string, string> = {
   corpus_books: "kokboksprovet: the admin's own cookbooks, written by the Admin SDK; no user id field",
   corpus_pages: "kokboksprovet: page text and answer keys from those books; no user id field",
   corpus_runs: "kokboksprovet: nightly counts over those pages; no user id field",
+  food_corrections:
+    "analytics/ingredients/food_corrections: a food's name, what it was said to be, a count and two days, no user id field",
   group_invitations: "fromUserId; on-profile-updated.ts only renames, account deletion does not reach it",
   group_moves: "holds only movedAt per group id (hand-over-group.ts)",
   pool_quarantine:
@@ -58,7 +60,7 @@ const UNREVIEWED: Record<string, string> = {
   ingredient_change_locks: "holds a run id and an expiry, no user id (create-ingredient-change-pr.ts)",
   snapshots: "not looked at",
   summary: "not looked at",
-  unmatched: "analytics/ingredients/unmatched: ingredient text and example recipe ids, no user id field",
+  unmatched: "analytics/ingredients/unmatched: ingredient text, a count and two days, no user id field",
   weekly: "not looked at",
 };
 

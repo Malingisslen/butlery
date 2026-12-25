@@ -22,13 +22,14 @@ import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/recipe/recipe_fact_row.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 
 /// The facts line under the title, with the pooled rating above it.
 class RecipeDetailMetadata extends StatefulWidget {
   final RecipeDetailViewModel viewModel;
 
-  /// The portions "Lagat idag" records.
-  final int currentPortions;
+  /// What "Lagat idag" takes out of the pantry.
+  final CookedAmount amount;
 
   /// The calories or the nutrition link, the last of the facts.
   final Widget? nutritionFact;
@@ -41,7 +42,7 @@ class RecipeDetailMetadata extends StatefulWidget {
     super.key,
     this.publicCopy = false,
     required this.viewModel,
-    required this.currentPortions,
+    required this.amount,
     this.nutritionFact,
   });
 
@@ -390,7 +391,7 @@ class _RecipeDetailMetadataState extends State<RecipeDetailMetadata> {
     // rating chain fire here too — this is the live "Lagat idag" button.
     await RecipeManagementHandler.markAsCooked(
       context,
-      portions: widget.currentPortions,
+      amount: widget.amount,
     );
   }
 }

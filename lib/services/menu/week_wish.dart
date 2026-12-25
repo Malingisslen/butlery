@@ -1,4 +1,5 @@
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/models/menu/thrift_wish.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/ingredient_exclusion.dart';
@@ -22,6 +23,12 @@ class WeekWish {
   /// Foods taken away from the week in "Vad vill du ändra?" ("laxen"), found
   /// as the list of dishes there finds them, the title included.
   final Set<String> foods;
+
+  /// What the wishes together say about cheap dishes.
+  ThriftWish get thrift => ThriftWish(
+    wholeWeek: requests.any((r) => r.cheapWeek),
+    dishes: requests.fold(0, (n, r) => n + r.thrift.dishes),
+  );
 
   bool _holdsATakenFood(Recipe recipe) =>
       foods.any((food) => IngredientExclusion.holds(recipe, food));

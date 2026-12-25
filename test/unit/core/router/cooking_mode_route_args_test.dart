@@ -1,4 +1,4 @@
-/// R-87: the batch in the cooking-mode route arguments reaches the view.
+/// R-87: the amount in the cooking-mode route arguments reaches the view.
 library;
 
 import 'package:firebase_auth_platform_interface/firebase_auth_platform_interface.dart'; // ignore: depend_on_referenced_packages
@@ -49,7 +49,7 @@ void main() {
     FirebaseAuthPlatform.instance = auth;
   });
 
-  test('cooking mode gets the batch from the route arguments', () {
+  test('cooking mode gets the amount from the route arguments', () {
     final recipe = RecipeFactory.build(portions: null);
 
     final route =
@@ -59,6 +59,7 @@ void main() {
                 arguments: <String, dynamic>{
                   'recipe': recipe,
                   'batch': BatchSize.two,
+                  'chosenPortions': 6,
                 },
               ),
             )
@@ -67,5 +68,6 @@ void main() {
 
     expect(page, isA<CookingModeView>());
     expect((page as CookingModeView).batch, BatchSize.two);
+    expect(page.chosenPortions, 6);
   });
 }

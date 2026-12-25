@@ -1,5 +1,5 @@
 /// Kärnflöde steg 9C: the pantry offer is wired into "Lagat idag" with the
-/// portion count the user cooked, and only after a cook was recorded.
+/// amount the user cooked, and only after a cook was recorded.
 library;
 
 import 'package:flutter/material.dart';
@@ -15,6 +15,7 @@ import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
@@ -106,7 +107,7 @@ void main() {
                 onPressed: () => RecipeManagementHandler.offerCookedPantry(
                   context,
                   recipe,
-                  portions,
+                  CookedAmount(portions: portions),
                 ),
                 child: const Text('offer'),
               ),
@@ -138,12 +139,12 @@ void main() {
       });
     }
 
-    testWidgets('a recipe without a count is offered as one portion', (
+    testWidgets('a recipe without a count is offered as one batch', (
       tester,
     ) async {
       await offer(tester, _recipe(portions: null), null);
 
-      expect(find.textContaining('för 1 portion'), findsOneWidget);
+      expect(find.textContaining('för 1 sats'), findsOneWidget);
       expect(amount(2), findsOneWidget);
     });
   });
@@ -215,7 +216,7 @@ void main() {
                 builder: (context) => ElevatedButton(
                   onPressed: () => RecipeManagementHandler.markAsCooked(
                     context,
-                    portions: portions,
+                    amount: CookedAmount(portions: portions),
                   ),
                   child: const Text('cook'),
                 ),

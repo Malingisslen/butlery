@@ -77,6 +77,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
   `parser/novelty_reader.dart` (pure functions — whether a dish is a safe card or brand new, the
   draw that keeps new dishes to the week's limit, how far a suggestion came toward the wish, and
   what the wish says of it; no async, no Firebase)
+- `lib/services/menu/shared_fresh_foods.dart`, `parser/thrift_reader.dart`, `thrift_phrases.dart` and
+  `phrase_taking.dart` beside them (pure functions and a phrase list — which fresh foods two dishes can
+  share, and what a wish says about cheap dishes; no async, no Firebase)
 - `lib/services/menu/week_wish.dart` (pure function — whether a recipe follows what a week
   was asked to be; no async, no Firebase)
 - `lib/services/search/typed_wish.dart`, `refusal_reader.dart`, `refusal_words.dart`, `wish_text.dart`, `denied_food.dart`,
@@ -195,6 +198,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/offline/deleted_source_texts_store.dart` (pure local storage — the recipe ids
   whose page text the owner deleted and the server has not yet confirmed, so a queued write
   does not write the text again; same category as the purge store)
+- `lib/services/tagging/sent_food_corrections_store.dart` (pure local storage — hashes of the
+  corrections this account has sent; same category as the purge store)
 - `lib/services/offline/recipe_comment_seen_store.dart` (pure local storage — when the owner
   last had a recipe's comments open, for the waiting row's unread count; recipe id and
   timestamp only; same category as the purge store)

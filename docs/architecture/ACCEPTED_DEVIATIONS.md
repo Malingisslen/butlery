@@ -9681,6 +9681,22 @@ security review.
 - **Left as they were.** Garam masala and trädnötter, chocolate and trädnötter, vegetable mixes and lupin, harissa with
   senap or selleri, dressing and fisk: not what the usual recipe holds.
 
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.18" in the entry above: rows read as the wrong food (BUT-2692, 2026-12-25)
+
+- **Version.** `kTagGeneratorVersion` is 2.4.19.
+- **A food written as two words.** "Kebab krydda" was read as garlic sauce and "kyckling färs" as chicken. Two words the
+  registry has as one name are now read as that food. Left as before: a first word that only describes ("färsk ost" is
+  not "färskost"), a first part `FoodsBeside` reads ("räk ost"), and two words that are a registry name themselves.
+  A row that still names a food the match lacks stays unknown ("mandel mjölk" names milk).
+- **A food name inside another word.** "Grönsaker" held "sake" and "vegetariska" held "riska". A name that ends another
+  registry name or a describing word is not read.
+- **What a row says it is not.** The words after utan/ej/inte do not say which animal a cut or a hamburger is, so
+  "hamburgare utan nöt" is not free of fläsk. It still reads as containing nötkött, which is the registry's hamburger;
+  a needless warning is the accepted cost.
+- **Vegetarian hamburgers are unknown.** The registry's burger is vegan, and a vegetarian one may hold egg or milk.
+  "Vegansk hamburgare" is a name of it; its soy, gluten, milk and egg stay open as before.
+- Default taken, not asked.
+
 ## "Har du hemma?": what counts as at home, and the answer (BUT-2491, Malin 2026-12-24)
 
 - **Decided.** Malin approved the plan with the card "Ja, men utan 'Kanske hemma'": no mark on uncertain rows, and a house
@@ -9723,3 +9739,55 @@ security review.
 - **Cost.** A misspelled diet takes one tap more than before. A slip that is itself a word is not seen.
 - **Nothing is stored.** The slips live in memory with the reading. The typed wish is kept as before, as typed; a personal
   fixed day is saved with the word put right.
+
+## SUPERSEDES "Margarine and cooking fat ("matfett") prove no dish vegan" in the BUT-2688 entry of 2026-12-25: margarine is vegan again (BUT-2688, Malin 2026-12-25)
+
+- **Decision.** Malin 2026-12-25, card on margarine: "Ja, låt det vara veganskt". A dish with margarine or matfett can read
+  as vegan while its mjölk is "Ej kontrollerat". Matfett follows margarine, which the card named.
+- **Unchanged.** Mjölk, laktos and soja stay open for both, gluten for margarine, and "smör eller margarin" is still a
+  choice with "läs förpackningen".
+- **Sulfiter.** Malin 2026-12-25, card on bought sauces: "Bara de som ofta har sulfiter", which is what 2.4.18 built.
+- **Version.** `kTagGeneratorVersion` is 2.4.20.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.20" in the entry above: wild boar, corn tortillas and gluten-free bread (BUT-2695, 2026-12-25)
+
+- **Version.** `kTagGeneratorVersion` is 2.4.21. All of it is a default taken, reported to Malin.
+- **Wild boar is pork.** The registry's vildsvin rows have the property, so fläsk, halal and kosher read "innehåller".
+- **"Vilt" names no animal** (`UnsaidAnimal`), so "viltkött", "viltfärs", "viltkorv" and "viltfond" are not free of fläsk.
+  Nötkött is open for them too, as for every cut with no animal, although game is not beef. "Hjort (vilt)" and "vilthare"
+  are read the same way, more careful than they need to be.
+- **Majstortilla** is not free of gluten: many are baked with wheat flour. "Glutenfri tortilla" is, and so are tacoskal.
+- **Glutenfritt bröd, kex and ströbröd** are not free of ägg, mjölk, laktos or soja. The two rows of lasagne sheets that
+  had no ägg are not free of it.
+- **Diets otherwise as before.** "Vegetariska köttbullar" and "glutenfritt bröd" still read as vegan while ägg is
+  "Ej kontrollerat", as Malin's answer on margarine of 2026-12-25. Glutenfri pasta is not open for ägg, like other pasta.
+
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.21" and "Glutenfri pasta is not open for ägg" in the BUT-2695 entry above: the other gluten-free foods (BUT-2695, 2026-12-25)
+
+- **Version.** `kTagGeneratorVersion` is 2.4.22. Default taken, reported to Malin.
+- **Glutenfri tortilla** is not free of ägg, mjölk, laktos or soja, like glutenfritt bröd.
+- **Glutenfri mjölmix and glutenfritt mjöl** are not free of mjölk or laktos: Semper Mix, Schär Mix and Finax Original
+  list skimmed milk powder. Ägg and soja stay free: none of the six mixes read on 2026-12-25 lists them.
+- **Glutenfri pasta** is not free of ägg, since tagliatelle and fresh pasta are sold with it. **Glutenfri spaghetti** stays
+  free: it is maize and rice.
+- "Majspasta" and "rispasta" are names of the pasta row and follow it.
+- **Diets unchanged.** These foods can still read as vegan while ägg or mjölk is "Ej kontrollerat", as in the entry above.
+
+## Unknown foods and corrections without a name (BUT-2483 del D, 2026-12-25)
+
+- **What is stored.** `analytics/ingredients/food_corrections/{sha256}`: a food's name, the kind of correction, its target,
+  a count and two dates. No account, recipe or raw line, so there is no erasure step, no Art. 15 section and no way to
+  withdraw one. The older tally `unmatched` follows the same gate and the same year from now on.
+- **Basis.** Legitimate interest, `docs/legal/food-corrections-lia.md`. Malin approved the policy text on 2026-12-25
+  ("Ja, publicera texten"); the assessment itself has not been put to her.
+- **Gate.** `system/config.foodCorrectionsEnabled` must be `true`, the account an adult's and not a guest's, and
+  `shareFoodCorrections` not `false`. The server decides; the app checks the same things to spare the call.
+- **Which food was meant.** The app reads each line of the recipe on its own with the ordinary tagger. A correction is sent
+  only when exactly one line gives the verdict that was corrected. Otherwise nothing is sent.
+- **Halal and kosher are never sent**, since a correction can hint at a religion. The plan said "kost" without
+  exception; the exclusion is stated in the policy text Malin approved.
+- **Counts are submissions.** A device sends the same correction once, but two devices, or a cleared list after sign-out,
+  count twice. The admin list shows a correction from three.
+- **Undo and offline.** "Ångra" does not take a sent correction back. Without a connection it is dropped (N-66).
+- **A hand-rolled client** with a real adult account can send invented corrections, 40 a day, 300 new ones a day in all.
+  Nothing is changed by the list itself: an admin reads it and changes the registry by hand.

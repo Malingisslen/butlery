@@ -14,6 +14,12 @@ const _notYetMoved = <String, int>{
   'lib/widgets/common/search_filter_widget.dart': 1,
 };
 
+/// Meant to stay: the theme's pill cuts into the first and last line of a chip
+/// that needs several, so `ButleryStaticChip.wrapping` caps the radius.
+const _ownShape = <String, int>{
+  'lib/widgets/common/chips/butlery_filter_chip.dart': 1,
+};
+
 const _overrides = [
   'selectedColor',
   'backgroundColor',
@@ -82,6 +88,6 @@ void main() {
       if (n > 0) counts[path] = n;
     }
     expect(chips, greaterThan(0), reason: 'no chip found; the scan is broken');
-    expect(counts, _notYetMoved);
+    expect(counts, {..._notYetMoved, ..._ownShape});
   });
 }

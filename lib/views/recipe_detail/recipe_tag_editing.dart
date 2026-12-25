@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
+import 'package:butlery/services/tagging/food_correction_sender.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/widgets/common/sheets/sheet_notice.dart';
 import 'package:butlery/widgets/tagging/tag_editor_sheet.dart';
@@ -29,6 +31,13 @@ Future<void> manageRecipeTags(
   }
 
   if (!await store(overrides)) return;
+  unawaited(
+    ServiceLocator.tryGet<FoodCorrectionSender>()?.tagsCorrected(
+      recipe,
+      before: before,
+      after: overrides,
+    ),
+  );
   place.undoable(
     l10n.tagSavedForRecipe,
     onUndo: () => unawaited(store(before)),

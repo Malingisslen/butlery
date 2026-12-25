@@ -27,7 +27,7 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 Future<List<CookedPantryTake>?> showCookedPantrySheet(
   BuildContext context, {
   required List<CookedPantryTake> takes,
-  required int portions,
+  required String amountText,
   List<CookedPantryTake>? selected,
   bool allowEmpty = false,
 }) {
@@ -36,7 +36,7 @@ Future<List<CookedPantryTake>?> showCookedPantrySheet(
     maxHeightFraction: 0.9,
     builder: (_) => CookedPantrySheet(
       takes: takes,
-      portions: portions,
+      amountText: amountText,
       selected: selected,
       allowEmpty: allowEmpty,
     ),
@@ -46,14 +46,16 @@ Future<List<CookedPantryTake>?> showCookedPantrySheet(
 class CookedPantrySheet extends StatefulWidget {
   const CookedPantrySheet({
     required this.takes,
-    required this.portions,
+    required this.amountText,
     this.selected,
     this.allowEmpty = false,
     super.key,
   });
 
   final List<CookedPantryTake> takes;
-  final int portions;
+
+  /// How much was cooked, in words: "4 portioner", "40 bullar", "2 satser".
+  final String amountText;
 
   /// Lets the user confirm with every row unticked, which answers an empty
   /// selection. Used when the sheet adjusts a choice made elsewhere.
@@ -121,7 +123,7 @@ class _CookedPantrySheetState extends State<CookedPantrySheet> {
           children: [
             ButlerySheetHeader(
               title: l10n.cookedPantryTitle,
-              subtitle: l10n.cookedPantrySubtitle(widget.portions),
+              subtitle: l10n.cookedPantrySubtitle(widget.amountText),
             ),
             const SizedBox(height: AppDimensions.space12),
             Flexible(

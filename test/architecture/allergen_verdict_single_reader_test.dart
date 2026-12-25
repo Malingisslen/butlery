@@ -49,6 +49,9 @@ const _allowed = {
   // come from the verdict.
   'lib/services/tagging/tag_override_draft.dart',
   'lib/views/recipe_detail/recipe_tag_editing.dart',
+  // Compares what the tagger itself said with a correction, to find the food it
+  // was about; shows no verdict (BUT-2483).
+  'lib/services/tagging/food_correction_sender.dart',
   // Only lists WHICH keys have a row; each status is handed in from the
   // verdict.
   'lib/widgets/tagging/tag_result_display/status_rows.dart',

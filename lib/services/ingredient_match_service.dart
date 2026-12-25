@@ -4,6 +4,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/services/ingredients/product_marks.dart';
+import 'package:butlery/services/menu/shared_fresh_foods.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 
 /// Result of matching a recipe against a set of selected ingredients.
@@ -41,6 +42,9 @@ class IngredientMatchService extends BaseService {
 
   /// Session cache: recipe ID and rows → registry ingredient IDs.
   final Map<String, Set<String>> _normalizationCache = {};
+
+  /// Session cache: recipe ID and rows → [freshFoodsOf].
+  final Map<String, Map<String, String>> _freshFoodsCache = {};
 
   /// The match keys that are text, not registry ids ([_keyOf]).
   final Set<String> _textKeys = {};
@@ -332,9 +336,45 @@ class IngredientMatchService extends BaseService {
     }
   }
 
+  /// The fresh foods of each of [recipes] that another dish could share
+  /// ([SharedFreshFoods]), by recipe id: food key → Swedish name. Read from
+  /// the registry in memory. A recipe that cannot be looked up is left out.
+  Future<Map<String, Map<String, String>>> freshFoodsOf(
+    Iterable<Recipe> recipes,
+  ) async {
+    final byId = <String, Map<String, String>>{};
+    for (final recipe in recipes) {
+      if (byId.containsKey(recipe.id)) continue;
+      final rows = recipe.core.ingredients;
+      final cacheKey = '${recipe.id}\x00${Object.hashAll(rows)}';
+      try {
+        final foods = _freshFoodsCache[cacheKey] ??= await _freshFoodsIn(rows);
+        if (foods.isNotEmpty) byId[recipe.id] = foods;
+      } catch (e) {
+        AppLogger.warning('Fresh foods not read for a recipe: $e');
+      }
+    }
+    return byId;
+  }
+
+  Future<Map<String, String>> _freshFoodsIn(List<String> rows) async {
+    final foods = <String, String>{};
+    for (final row in rows) {
+      if (!SharedFreshFoods.mayShare(row)) continue;
+      for (final id in await _matchKeys([row])) {
+        if (_textKeys.contains(id)) continue;
+        final food = await _ingredientRepository.getById(id);
+        final name = food == null ? null : SharedFreshFoods.nameOf(food, row);
+        if (name != null) foods[SharedFreshFoods.keyOf(name)] = name;
+      }
+    }
+    return foods;
+  }
+
   @override
   Future<void> onDispose() async {
     _normalizationCache.clear();
+    _freshFoodsCache.clear();
     _textKeys.clear();
   }
 }

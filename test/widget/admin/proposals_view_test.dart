@@ -9,8 +9,10 @@ import 'package:butlery/models/tagging/ingredient_change_request.dart';
 import 'package:butlery/models/tagging/ingredient_column.dart';
 import 'package:butlery/repositories/interfaces/ingredient_change_request_repository.dart';
 import 'package:butlery/services/tagging/ingredient_change_pr_service.dart';
+import 'package:butlery/viewmodels/admin/food_corrections_viewmodel.dart';
 import 'package:butlery/viewmodels/admin/pending_proposals_viewmodel.dart';
 import 'package:butlery/views/admin/proposals_view.dart';
+import 'package:butlery/views/admin/widgets/food_corrections_section.dart';
 
 import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../test_support/base_unit_test.dart';
@@ -33,6 +35,9 @@ void main() {
       createLocalizedTestApp(
         wrapInScaffold: false,
         child: ProposalsView(
+          correctionsViewModel: FoodCorrectionsViewModel(
+            repository: FakeFoodCorrectionRepository(),
+          ),
           viewModel: PendingProposalsViewModel(
             repository: repo,
             prService: prService,
@@ -113,6 +118,15 @@ void main() {
     repo.pending.add([proposal(newProps: const [])]);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('allergen-mark')), findsOneWidget);
+  });
+
+  testWidgets('the corrections from the app are on the same page', (
+    tester,
+  ) async {
+    final repo = await pump(tester);
+    repo.pending.add([]);
+    await tester.pumpAndSettle();
+    expect(find.byType(FoodCorrectionsSection), findsOneWidget);
   });
 
   testWidgets('withdraw calls the repository', (tester) async {

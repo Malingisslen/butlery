@@ -11322,9 +11322,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuSuggestionHealthy => 'Hälsosam och näringsrik meny';
 
   @override
-  String get menuSuggestionBudget => 'Budgetvänlig veckomeny';
-
-  @override
   String get menuSuggestionItalian => 'Italiensk temameny';
 
   @override
@@ -21741,14 +21738,19 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cookedPantryTitle => 'Dra av från skafferiet?';
 
   @override
-  String cookedPantrySubtitle(int portions) {
+  String cookedPantrySubtitle(String amount) {
+    return 'Varor i skafferiet som receptet använder, för $amount.';
+  }
+
+  @override
+  String cookedPantryPortions(int portions) {
     String _temp0 = intl.Intl.pluralLogic(
       portions,
       locale: localeName,
       other: '$portions portioner',
       one: '1 portion',
     );
-    return 'Varor i skafferiet som receptet använder, för $_temp0.';
+    return '$_temp0';
   }
 
   @override
@@ -22881,6 +22883,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuQuickSafeTitle => 'Säkra kort';
 
   @override
+  String get menuQuickThriftTitle => 'Storsparvecka';
+
+  @override
   String get menuQuickPantryTitle => 'Använd det jag har hemma';
 
   @override
@@ -22888,6 +22893,31 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get menuWhyAction => 'Varför?';
+
+  @override
+  String get menuWhyReasonCheap => 'Billig';
+
+  @override
+  String menuWhySharesFood(String food, String dish) {
+    return 'Delar $food med $dish';
+  }
+
+  @override
+  String menuTallyCheap(int met, int of) {
+    String _temp0 = intl.Intl.pluralLogic(
+      met,
+      locale: localeName,
+      other: '$met av $of rätter är billiga.',
+      one: '1 av $of rätter är billig.',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      of,
+      locale: localeName,
+      other: '$_temp0',
+      one: 'Rätten är inte billig.',
+    );
+    return '$_temp1';
+  }
 
   @override
   String get menuWhyReasonSafeCard => 'Säkert kort';
@@ -26637,4 +26667,52 @@ class AppLocalizationsSv extends AppLocalizations {
   String shoppingMergePantryCovered(String names) {
     return 'Finns hemma i tillräcklig mängd: $names';
   }
+
+  @override
+  String get shareFoodCorrectionsTitle => 'Skicka rättelser utan namn';
+
+  @override
+  String get shareFoodCorrectionsSubtitle =>
+      'När du säger vad en vara är eller rättar en märkning får vi varans namn, inte ditt. Hjälper appen att känna igen fler varor.';
+
+  @override
+  String get adminCorrectionsTitle => 'Rättelser från appen';
+
+  @override
+  String get adminCorrectionsEmpty => 'Inga rättelser att gå igenom';
+
+  @override
+  String get adminCorrectionsLoadFailed => 'Kunde inte ladda rättelserna.';
+
+  @override
+  String get adminCorrectionsResolveFailed => 'Rättelsen kunde inte tas bort.';
+
+  @override
+  String adminCorrectionsIs(String target) {
+    return 'Är: $target';
+  }
+
+  @override
+  String adminCorrectionsFoodNumber(String number) {
+    return 'Livsmedel nr $number';
+  }
+
+  @override
+  String adminCorrectionsFoodName(String name) {
+    return 'Livsmedel: $name';
+  }
+
+  @override
+  String adminCorrectionsChange(String subject, String before, String after) {
+    return '$subject: $before → $after';
+  }
+
+  @override
+  String adminCorrectionsSeen(int count, String day) {
+    return '$count inskick, senast $day';
+  }
+
+  @override
+  String get adminCorrectionsRemovesAllergen =>
+      'Tar bort en allergen: kräver källa och en andra granskare';
 }

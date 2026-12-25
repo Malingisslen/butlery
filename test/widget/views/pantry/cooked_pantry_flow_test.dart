@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/services/pantry/cooked_pantry_plan.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/views/pantry/cooked_pantry_flow.dart';
@@ -71,7 +72,7 @@ void main() {
     final flow = CookedPantryFlow(
       service: () => service,
       userId: () => userId,
-      openSheet: (context, takes, portions) async {
+      openSheet: (context, takes, _) async {
         sheets++;
         return choose ? takes : null;
       },
@@ -80,7 +81,11 @@ void main() {
       createLocalizedTestApp(
         child: Builder(
           builder: (context) => TextButton(
-            onPressed: () => flow.offer(context, _recipe, portions: 4),
+            onPressed: () => flow.offer(
+              context,
+              _recipe,
+              amount: const CookedAmount(portions: 4),
+            ),
             child: const Text('go'),
           ),
         ),

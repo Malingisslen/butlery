@@ -1,3 +1,31 @@
+# Aktiv plan (2026-12-25): tre äldre fel i menyn
+
+Se `tasks/menyfel-plan.md`.
+
+# Aktiv plan (2026-12-25): resten av de glutenfria varorna (BUT-2695 del 2)
+
+Se `tasks/but-2695-del2-plan.md`.
+
+# Aktiv plan (2026-12-25): vildsvin, majstortilla och glutenfritt bröd (BUT-2695)
+
+Se `tasks/but-2695-plan.md`.
+
+# Aktiv plan (2026-12-25): Storsparvecka del 1–3 (BUT-2495, BUT-2542)
+
+Se `tasks/but-2495-plan.md`.
+
+# Aktiv plan (2026-12-25): margarin visas som veganskt igen (BUT-2688)
+
+Se `tasks/but-2688-vegan-plan.md`.
+
+# Aktiv plan (2026-12-25): skicka rättelser utan namn (BUT-2483 PR 3)
+
+Se `tasks/but-2483-pr3-plan.md`.
+
+# Aktiv plan (2026-12-25): rader som läses som fel mat (BUT-2692 del 2–4)
+
+Se `tasks/but-2692-rader-plan.md`.
+
 # Aktiv plan (2026-12-25): tom vy efter första inköpslistan (BUT-2687)
 
 Se `tasks/but-2687-plan.md`.
@@ -21,7 +49,6 @@ Se `tasks/but-2491-plan.md`.
 # Aktiv plan (2026-12-24): sök recept på nätet (BUT-2484 del 8)
 
 Se `tasks/but-2484-del8-plan.md`.
-
 
 # Aktiv plan (2026-12-24): ta bort "I säsong" från Hem
 
@@ -355,7 +382,6 @@ Se `tasks/but-2486-del5-plan.md`. Malins beslut via kort 2026-11-24 (lådor i ky
 # Aktiv plan (2026-11-24): BUT-2494 allergipåminnelse på inköpslistan
 
 Se `tasks/but-2494-plan.md` (gällande spec överst). Malin valde B (delade val i hushållet) och godkände mockupen; koordinatorn gav klartecken 2026-11-24; intressentgranskning (full panel) och /review-plan utan röda fynd. Öppet hos Malin: barnprofiler och rutans text (kort), policytexten före merge.
-
 
 # Aktiv plan (2026-11-24): BUT-2486 matlådor, del 1 (datadelen)
 

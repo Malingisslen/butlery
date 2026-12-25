@@ -13,11 +13,14 @@ import 'package:butlery/services/nutrition/nutrient_values.dart';
 import 'package:butlery/services/nutrition/nutrition_calculator.dart';
 import 'package:butlery/services/nutrition/nutrition_service.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
+import 'package:butlery/services/tagging/food_correction_sender.dart';
 import 'package:butlery/viewmodels/nutrition_viewmodel.dart';
 
 import '../../test_support/base_unit_test.dart';
 
 class _MockNutritionService extends Mock implements NutritionService {}
+
+class _MockSender extends Mock implements FoodCorrectionSender {}
 
 class _MockAnalytics extends Mock implements AnalyticsService {}
 
@@ -194,6 +197,45 @@ void main() {
 
       expect(viewModel.recipe, same(edited));
       expect(viewModel.summary!.total.kcal, 900);
+    });
+  });
+
+  group('telling of a picked food (BUT-2483)', () {
+    late _MockSender sender;
+
+    setUp(() async {
+      sender = _MockSender();
+      when(() => sender.foodPicked(any(), any())).thenAnswer((_) async {});
+      viewModel.dispose();
+      viewModel = NutritionViewModel(
+        recipe: recipe,
+        currentPortions: 4,
+        service: service,
+        corrections: sender,
+      );
+      await viewModel.load();
+    });
+
+    test('a stored pick tells the line name and the food', () async {
+      await viewModel.pickFood(_pickable, 2);
+
+      verify(() => sender.foodPicked('kyckling', 2)).called(1);
+      verifyNoMoreInteractions(sender);
+    });
+
+    test('a pick that was not stored tells nothing', () async {
+      when(() => service.setChoice(any(), any())).thenThrow(Exception('no'));
+
+      expect(await viewModel.pickFood(_pickable, 2), isFalse);
+
+      verifyNever(() => sender.foodPicked(any(), any()));
+    });
+
+    test('taking a pick away tells nothing', () async {
+      expect(await viewModel.clearFood(_pickable), isTrue);
+
+      verify(() => service.setChoice('kyckling', null)).called(1);
+      verifyZeroInteractions(sender);
     });
   });
 

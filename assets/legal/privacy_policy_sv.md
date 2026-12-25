@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 25 december 2026
-**Version:** 1.81
+**Version:** 1.83
 
 ---
 
@@ -56,6 +56,7 @@ Vi samlar in följande typer av personuppgifter när du använder Butlery:
 - **Felrapport vid misslyckad inloggning:** Om en inloggning med Google eller Apple misslyckas skickar appen en felrapport till oss, även om du inte har gett samtycke till analys. Rapporten innehåller bara vilket inloggningssätt det gällde (Google eller Apple), om appen ändå kunde logga in dig, telefonens plattform (Android, iPhone eller webben) och felkoden. Den innehåller aldrig din e-postadress, ditt namn eller ditt användar-id. Som vid alla anrop till våra servrar loggar Google Cloud också IP-adressen. Vi använder rapporten för att hitta och rätta fel i inloggningen. Den raderas automatiskt efter 30 dagar.
 - **Rättelseloggen:** När du rättar ett recept som appen har läst in, till exempel titeln, en ingrediens eller ett steg, eller ändrar en allergimärkning som appen har satt på ett recept, sparar vi vad appen läste, vad du ändrade det till, receptets id och ibland webbplatsens namn. En del sparas med ditt användar-id och en del med en kod som räknas fram ur ditt användar-id. Vi använder loggen för att förbättra hur appen läser recept. Loggen raderas automatiskt efter cirka 12 månader. Det som är sparat med ditt användar-id raderas också när du raderar kontot.
 - **Förslag på stavning av ingredienser:** När du rättar hur en ingrediens heter i ett inläst recept kan det bli ett förslag om att appen ska förstå den stavningen som den ingrediensen. Förslaget sparar stavningen, rättelsen och ditt användar-id. När flera personer har gjort samma rättelse kan appen börja förstå stavningen. När du raderar kontot tas ditt användar-id bort från alla förslag. Ett förslag som ingen har tagit ställning till och som ingen annan står bakom raderas. Ett förslag som redan är godkänt, avvisat eller återkallat sparas utan koppling till någon person.
+- **Okända varor och rättelser utan namn:** När ett recept på ditt konto har en ingrediens som appen inte känner igen räknar vi varans namn i en gemensam lista. När du säger vad en vara är, väljer livsmedel för näringsvärdena eller rättar en allergen eller kost som beror på en viss vara, skickar appen varans namn och rättelsen till oss. Vi sparar varans namn, rättelsen, hur många gånger den har kommit in och första och sista dagen. Vi sparar inte ditt namn, ditt användar-id, vilket recept det gäller eller vilka allergier du har. Rättelser av halal och kosher skickas inte. Namn som ser ut att innehålla personuppgifter, till exempel en e-postadress eller ett telefonnummer, sparas inte. Vi använder listan för att lära appen fler varor och rätta fel i allergimärkningen och näringsvärdena. Varor och rättelser raderas cirka ett år efter att de senast kom in. För att stoppa missbruk räknar vi hur många rättelser ditt konto skickar och när den senaste kom, men inte vad de innehöll. Räknaren raderas cirka 90 dagar efter den senaste rättelsen, eller när du raderar kontot. Vi samlar inte in något av detta från gäster eller från den som är under 18 år. Du stänger av allt detta med ”Skicka rättelser utan namn” i Mer → Allergener & kost → Visning. Det som redan har kommit in kan vi inte ta bort åt dig, eftersom vi inte vet vad som kom från dig. Rättelseloggen ovan är en egen logg och påverkas inte av valet.
 
 ### 3.3 Information från tredje part
 
@@ -92,6 +93,7 @@ Vi behandlar dina personuppgifter baserat på följande rättsliga grunder enlig
 | Push-notiser | Samtycke (Art. 6.1.a) | Du kan återkalla när som helst |
 | Säkerhet och bedrägeriförebyggande | Berättigat intresse (Art. 6.1.f) | Skydda tjänsten |
 | Gemensamma betyg (”Butlery-betyget”) | Berättigat intresse (Art. 6.1.f) | Du kan invända när som helst (Art. 21) – se avsnitt 5.3 |
+| Antal sparade kopior | Berättigat intresse (art. 6.1 f) | Att den som visar ett recept ska få veta att det används |
 | Hantering av anmälningar och moderering | Berättigat intresse (Art. 6.1.f) | Du kan invända (Art. 21) |
 | Gästlista för inbjudna under testperioden | Berättigat intresse (Art. 6.1.f) | Du har bett om att få prova; du kan invända (Art. 21) |
 | Importloggen (se avsnitt 3.2) | Berättigat intresse (Art. 6.1.f) | Få importen att fungera och rätta fel; du kan invända (Art. 21) |
@@ -99,6 +101,7 @@ Vi behandlar dina personuppgifter baserat på följande rättsliga grunder enlig
 | Felrapport vid misslyckad inloggning (se avsnitt 3.2) | Berättigat intresse (Art. 6.1.f) | Hitta och rätta fel i inloggningen; du kan invända (Art. 21) |
 | Feedback du skickar i appen | Berättigat intresse (Art. 6.1.f) | Svara på och åtgärda det du rapporterar; du kan invända (Art. 21) |
 | Rättelseloggen och förslag på stavning av ingredienser (se avsnitt 3.2) | Berättigat intresse (Art. 6.1.f) | Förbättra hur appen läser recept; du kan invända (Art. 21) |
+| Okända varor och rättelser utan namn (se avsnitt 3.2) | Berättigat intresse (Art. 6.1.f) | Lära appen fler varor och rätta fel. Du kan invända (Art. 21) genom att stänga av det i appen |
 
 ---
 
@@ -119,7 +122,11 @@ Vi använder dina personuppgifter för följande ändamål:
 - Räkna fram näringsvärden för recept i telefonen, med Livsmedelsverkets livsmedelsdatabas (licens CC BY 4.0) som källa. Inga uppgifter skickas till Livsmedelsverket. Om du väljer vilket livsmedel en ingrediens ska räknas som sparas valet på ditt hushåll, så att alla i hushållet ser det, även de som är med via en grupp, och alla som får redigera hushållet kan ändra det. Valet sparas utan uppgift om vem som gjorde det och tas bort när hushållet tas bort. Om du anger en egen mängd för en ingrediens sparas den på hushållet på samma sätt, antingen för ett recept eller för alla recept. Då sparas även receptets id för det receptet, och mängden följer med i exporten av dina uppgifter. Appen sparar inte vad du äter och har inga personliga mål eller dagsbehov.
 - Om du säger vad en okänd ingrediens är sparas svaret på ditt hushåll, så att alla i hushållet ser det, även de som är med via en grupp. Alla vuxna i hushållet kan ändra eller ta bort det. Svaret sparas också i de av dina recept som har ingrediensen. Är du med i två hushåll och ett sådant recept är öppet för det andra hushållet, kan medlemmarna där också läsa svaret. Svaret sparas utan uppgift om vem som gav det. Det används för allergimärkningen och näringsvärdena i era recept. Om varan innehåller en allergen visas det för alla som får se receptet, oavsett vilka allergier ni har. Svaren på hushållet tas bort när hushållet tas bort, och svaret i ett recept när receptet tas bort eller märks om.
 
-**Recept du visar på din profil:** Om du väljer ”Visa på min profil” på ett recept, eller slår på ”Nya recept är publika”, kan alla som är inloggade i Butlery och öppnar din profil se receptet. Gäster och den du har blockerat ser det inte. Det som syns är titel, beskrivning, portioner, tider, ingredienser, steg, receptets bilder, källa och källans författare. Ditt betyg, dina anteckningar och taggar, hur ofta du har lagat receptet och vilka du delar det med syns inte. Bilderna visas som egna kopior, som slutar fungera när du slutar visa receptet. Vi sparar valet och tidpunkten då du senast ändrade det på receptet, och det som visas på profilen ingår i din dataexport. Slutar du visa receptet, raderar det eller raderar kontot tas det bort från profilen inom någon minut. Den som har sett receptet kan ha sparat en egen kopia med ”Skapa kopia”. Den kopian är deras och tas inte bort. Dina bilder följer inte med, men ditt användar-id sparas i kopian så att den kan visa vem receptet kommer från (se ”Vem ett recept kommer från” nedan). Samarbetsrecept visas aldrig på profilen, och den som är under 18 år kan inte visa recept där. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**: den sker för att du ber om den.
+**Recept du visar på din profil:** Om du väljer ”Visa på min profil” på ett recept, eller slår på ”Nya recept är publika”, kan alla som är inloggade i Butlery och öppnar din profil se receptet. Gäster och den du har blockerat ser det inte. Det som syns är titel, beskrivning, portioner, tider, ingredienser, steg, receptets bilder, källa och källans författare. Ditt betyg, dina anteckningar och taggar, hur ofta du har lagat receptet och vilka du delar det med syns inte. Bilderna visas som egna kopior, som slutar fungera när du slutar visa receptet. Vi sparar valet och tidpunkten då du senast ändrade det på receptet, och det som visas på profilen ingår i din dataexport. Slutar du visa receptet, raderar det eller raderar kontot tas det bort från profilen inom någon minut. Den som har sett receptet kan ha sparat en egen kopia med ”Spara”. Den kopian är deras och tas inte bort. Dina bilder följer inte med, men ditt användar-id sparas i kopian så att den kan visa vem receptet kommer från (se ”Vem ett recept kommer från” nedan). Samarbetsrecept visas aldrig på profilen, och den som är under 18 år kan inte visa recept där. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**: den sker för att du ber om den.
+
+Dina vänner ser också i sitt flöde att du har publicerat ett nytt recept: ditt namn, receptets namn, tiden och receptets bild. Stänger du av ”Visa min aktivitet i vänners flöde” eller ”När jag publicerar ett nytt recept” i din profil visas inget nytt där. Det som redan visas försvinner när du slutar visa receptet eller raderar kontot.
+
+Du ser hur många som har sparat ditt recept från profilen, men inte vilka.
 
 **Om mig på din profil:** Det du skriver i ”Om mig” kan alla som är inloggade i Butlery se när de öppnar din profil, även den du har blockerat. Skriv inte in uppgifter om hälsa eller om andra personer. Du kan skriva där från nyåret efter att du har fyllt 18 år, eftersom vi bara sparar ditt födelseår. Du kan ändra eller tömma texten när du vill. Texten ingår i din dataexport och raderas när du raderar kontot. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**.
 
@@ -146,6 +153,8 @@ När inbjudan tar slut för att du tar tillbaka den, ni slutar vara vänner elle
 **Dela en kopia av ett recept:** Du kan också skicka en kopia av ett av dina recept till vänner och grupper. Samma personer nås som vid en inbjudan. Kopian visar samma uppgifter om receptet som en inbjuden ser, med ditt namn och, för dina vänner, det du skrev. Den ändras inte när du ändrar ditt recept. Du får veta hur många kopian nådde, men inte vilka som inte nåddes eller varför. En skickad kopia finns kvar tills du raderar receptet eller någon av er raderar sitt konto. Fram till dess kan du inte ta tillbaka den på något annat sätt. Blockerar någon av er den andra döljs kopian så länge blockeringen gäller. Sparar mottagaren kopian blir den mottagarens eget recept, med egna kopior av bilderna när de går att kopiera, och den finns kvar även när du raderar receptet eller kontot. I mottagarens dataexport står receptets titel, beskrivning, tid, portioner och bildlänk, ditt namn och användar-id, det du skrev, vilken grupp kopian kom genom och när den skickades, men inte ingredienserna eller stegen. I din dataexport står vilket recept du har skickat, vad du skrev och när, men inte till vem. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**: du väljer själv att skicka kopian.
 
 **Vem ett recept kommer från:** När du sparar en kopia av någon annans recept, eller får behålla ett recept när en inbjudan tar slut, sparar vi den personens användar-id i din kopia. Appen hämtar personens namn och visar det på receptet, till exempel ”Från Anna”. På samma sätt syns ditt namn på de kopior andra har sparat av dina recept. Namnet visas inte för den som har blockerat personen. Uppgiften följer inte med när kopian delas vidare med en vän eller grupp, men de i hushållet som öppnar receptet genom hushållets veckomeny kan se den. När den som receptet kommer från raderar sitt konto tas uppgiften bort, men själva receptet finns kvar. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**: den visar vem receptet kommer från när ni delar recept med varandra.
+
+Sparar du ett recept från någons profil räknas du med i antalet som personen ser. Ditt namn visas inte, men om få har sparat receptet kan personen gissa att det är du. För att kunna räkna sparar vi receptets id i din kopia. Det bygger på **berättigat intresse (art. 6.1 f)**: att den som visar ett recept ska få veta att det används. Du kan invända genom att mejla integritet@butlery.se, och då tar vi bort receptets id ur dina kopior så att du inte räknas. Sparar du ett recept igen räknas du på nytt.
 
 ### 5.2 Valfria funktioner (kräver samtycke)
 
@@ -348,6 +357,7 @@ Loggar du in med Google eller Apple går inloggningen genom Firebase Authenticat
 | Förslag på ändringar i ett recept, med bild | Raderas automatiskt kort efter 7 dagar, eller när någon av er raderar sitt konto. Bilden raderas när inget förslag visar den, och senast när den som föreslog raderar sitt konto | Fullgörande av avtal |
 | Kopia av ett recept som du har skickat till någon | Tills du raderar receptet eller någon av er raderar sitt konto. En kopia som mottagaren har sparat är mottagarens eget recept | Fullgörande av avtal |
 | Vem ett sparat recept kommer från (användar-id) | Tills du raderar receptet, eller tills du eller den som receptet kommer från raderar sitt konto | Fullgörande av avtal |
+| Vilket recept på en profil din kopia sparades från (receptets id) | Tills du raderar receptet eller kontot, invänder, eller den som receptet kommer från raderar sitt konto | Berättigat intresse |
 | Texten från sidan du importerade ett recept från | Tills du tar bort texten, raderar receptet för gott eller raderar kontot. Ligger receptet i papperskorgen finns texten kvar lika länge som receptet | Berättigat intresse (att du ska kunna jämföra receptet med originalet) |
 | Dina allergier och kostval, och när du samtyckte | Tills du tar bort dem eller raderar kontot | Uttryckligt samtycke (Art. 6.1.a och 9.2.a) |
 | Lagade recept, med betyg och anteckning efter lagningen | Tills du raderar kontot | Fullgörande av avtal |
@@ -392,6 +402,7 @@ Loggar du in med Google eller Apple går inloggningen genom Firebase Authenticat
 | Feedback du skickar i appen, med skärmbild | Cirka 12 månader. Raderas tidigare, med skärmbilderna, om du raderar kontot | Berättigat intresse |
 | Rättelseloggen (det du har rättat i inlästa recept och allergimärkningar) | Cirka 12 månader. Det som är sparat med ditt användar-id raderas med kontot | Berättigat intresse |
 | Förslag på stavning av ingredienser | Ditt användar-id tas bort när du raderar kontot. Ett förslag som ingen har tagit ställning till och som ingen annan står bakom raderas då. Ett godkänt, avvisat eller återkallat förslag sparas utan koppling till någon person | Berättigat intresse |
+| Okända varor och rättelser utan namn | Cirka ett år efter att varan eller rättelsen senast kom in | Berättigat intresse |
 
 Efter lagringstiden raderas eller anonymiseras uppgifterna automatiskt. När du raderar ditt konto loggas du ut och kontot raderas efter 7 dagar. Loggar du in under de 7 dagarna kan du ångra raderingen eller välja att radera direkt. När kontot är raderat går det inte att återskapa.
 
@@ -515,7 +526,7 @@ Vi kan uppdatera denna policy när:
 Vid väsentliga ändringar:
 - Vi kan be om förnyat samtycke (om tillämpligt)
 
-**Senaste ändring:** 24 december 2026
+**Senaste ändring:** 25 december 2026
 **Versionshistorik:** Finns tillgänglig på förfrågan
 
 ---

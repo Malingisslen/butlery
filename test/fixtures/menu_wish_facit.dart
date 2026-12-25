@@ -25,12 +25,16 @@ class WishCase {
     this.ask,
     this.cant = false,
     this.novelty,
+    this.cheap = false,
   });
 
   final String text;
 
   /// What the wish says about cooked and uncooked dishes, null for nothing.
   final NoveltyWish? novelty;
+
+  /// Whether every dish is to be cheap where it can be.
+  final bool cheap;
 
   /// Dish count per meal type; null leaves the count unchecked.
   final Map<String, int>? c;
@@ -194,8 +198,8 @@ const wishFacit = <WishCase>[
   WishCase('snabba middagar, max 30 min', t: 30),
   WishCase('snabbt och enkelt', t: 30, tags: {'enkel'}),
   WishCase('enkla rätter', tags: {'enkel'}),
-  WishCase('billig vecka', tags: {'budgetvänlig'}),
-  WishCase('billigt', tags: {'budgetvänlig'}),
+  WishCase('billig vecka', cheap: true),
+  WishCase('billigt', cheap: true),
   WishCase(
     'festmat på lördag',
     days: {
@@ -417,7 +421,7 @@ const wishFacit = <WishCase>[
     'vegetariskt, snabbt och billigt',
     diet: {'vegetarisk'},
     t: 30,
-    tags: {'budgetvänlig'},
+    cheap: true,
   ),
   WishCase(
     'mexikanskt på fredag, nötfritt',

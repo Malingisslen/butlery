@@ -2,11 +2,13 @@
 
 import 'package:flutter/widgets.dart';
 
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/cook_snap_service.dart';
 import 'package:butlery/viewmodels/cook_snap_viewmodel.dart';
@@ -15,6 +17,7 @@ import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/family/who_is_eating_sheet.dart';
 import 'package:butlery/views/recipe_detail/cook_details_sheet.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_management_handler.dart';
+import 'package:butlery/widgets/common/layout/detail_pane.dart';
 
 typedef WhoPicker =
     Future<WhoAteResult?> Function(BuildContext context, String recipeTitle);
@@ -29,7 +32,11 @@ typedef DinersFactory =
 typedef SnapAdder =
     Future<CookSnapAddOutcome> Function(Recipe recipe, CookDetails details);
 typedef PantryOffer =
-    Future<void> Function(BuildContext context, Recipe recipe, int? portions);
+    Future<void> Function(
+      BuildContext context,
+      Recipe recipe,
+      CookedAmount amount,
+    );
 
 /// How a [CookedFinishFlow.run] ended: [undoWindowClosed] completes when Ångra
 /// can no longer be used. It is a field of a record because an async function
@@ -39,11 +46,49 @@ typedef CookedFlowEnd = ({Future<void> undoWindowClosed});
 enum _AfterCookProblem { details, photo }
 
 /// What finishing a cook does, from cooking mode's "Klart", the "Lagat idag"
-/// chip and Hem: ask who ate, record the cook, show the one "Hur blev det?"
+/// chip, Hem and Lagade recept: ask who ate, record the cook, show the one "Hur blev det?"
 /// sheet, offer the pantry, and last show a snackbar whose Ångra takes back
 /// the cook record only.
 class CookedFinishFlow {
   CookedFinishFlow._();
+
+  /// Cooks [recipe] from a list that has no recipe page behind it: opens
+  /// cooking mode and, after "Klart", runs [run]. [onCooksChanged] is called
+  /// when the cook is recorded and again if Ångra takes it back. The other
+  /// ways on from cooking mode (a recipe without steps offers "Skriv stegen"
+  /// and "Till inköpslistan") live on the recipe page, so they open it.
+  static Future<void> cook(
+    BuildContext context,
+    Recipe recipe, {
+    VoidCallback? onCooksChanged,
+  }) async {
+    final navigator = Navigator.of(
+      context,
+      rootNavigator: DetailPane.isInside(context),
+    );
+    final exit = await navigator.pushNamed<Object?>(
+      Routes.cookingMode,
+      arguments: recipe,
+    );
+    if (exit == null || !context.mounted) return;
+    if (exit is! CookedAmount) {
+      await navigator.pushNamed<Object?>(
+        Routes.recipeDetail,
+        arguments: recipe,
+      );
+      return;
+    }
+    final viewModel = RecipeDetailViewModel(recipe: recipe, logView: false);
+    try {
+      final end = await run(context, viewModel, exit);
+      final recorded = viewModel.cookUndoToken != null;
+      if (recorded) onCooksChanged?.call();
+      await end.undoWindowClosed;
+      if (recorded && viewModel.cookUndoToken == null) onCooksChanged?.call();
+    } finally {
+      viewModel.dispose();
+    }
+  }
 
   /// The remaining parameters default to the production sheets and services;
   /// they exist so the order of steps can be proven without the household,
@@ -55,7 +100,7 @@ class CookedFinishFlow {
   static Future<CookedFlowEnd> run(
     BuildContext context,
     RecipeDetailViewModel viewModel,
-    int? portions, {
+    CookedAmount amount, {
     WhoPicker? pickWho,
     PantryOffer? offerPantry,
     CookDetailsPicker? showDetails,
@@ -105,7 +150,7 @@ class CookedFinishFlow {
       await (offerPantry ?? RecipeManagementHandler.offerCookedPantry)(
         context,
         viewModel.recipe,
-        portions,
+        amount,
       );
       if (!context.mounted) return _end(_done);
       // The recorded cook stands either way. A failure message takes the

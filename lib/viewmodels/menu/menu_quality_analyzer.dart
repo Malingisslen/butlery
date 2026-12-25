@@ -53,7 +53,6 @@ class MenuQualityAnalyzer {
       AppLocale.current.menuSuggestionMeatFish,
       AppLocale.current.menuSuggestionFamily,
       AppLocale.current.menuSuggestionHealthy,
-      AppLocale.current.menuSuggestionBudget,
       AppLocale.current.menuSuggestionItalian,
       AppLocale.current.menuSuggestionAsian,
       AppLocale.current.menuSuggestionFavorites,

@@ -3118,6 +3118,60 @@
       "label": "SharedRecipeViewModel (Delat med mig)",
       "context": "viewmodel",
       "path": "lib/viewmodels/shared_content/shared_recipe_viewmodel.dart"
+    },
+    {
+      "id": "svc-household-meaning",
+      "label": "HouseholdMeaningService",
+      "context": "service",
+      "path": "lib/services/tagging/household_meaning_service.dart"
+    },
+    {
+      "id": "vm-nutrition",
+      "label": "NutritionViewModel",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/nutrition_viewmodel.dart"
+    },
+    {
+      "id": "svc-food-correction-sender",
+      "label": "FoodCorrectionSender",
+      "context": "service",
+      "path": "lib/services/tagging/food_correction_sender.dart"
+    },
+    {
+      "id": "vm-food-corrections",
+      "label": "FoodCorrectionsViewModel",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/admin/food_corrections_viewmodel.dart"
+    },
+    {
+      "id": "repo-food-corrections",
+      "label": "FirebaseFoodCorrectionRepository",
+      "context": "repository",
+      "path": "lib/repositories/firebase/firebase_food_correction_repository.dart"
+    },
+    {
+      "id": "cf-food-corrections",
+      "label": "submitFoodCorrection / resolveFoodCorrection",
+      "context": "cloud-function",
+      "path": "functions/src/analytics/food-corrections.ts"
+    },
+    {
+      "id": "cf-track-unmatched",
+      "label": "trackUnmatchedIngredients",
+      "context": "cloud-function",
+      "path": "functions/src/analytics/track-unmatched-ingredients.ts"
+    },
+    {
+      "id": "ds-food-corrections",
+      "label": "analytics/ingredients/food_corrections",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "ds-unmatched-ingredients",
+      "label": "analytics/ingredients/unmatched",
+      "context": "datastore",
+      "path": "Firestore"
     }
   ],
   "actions": [
@@ -3375,7 +3429,7 @@
     {
       "id": "flow2",
       "label": "generera veckomeny",
-      "description": "Svensk prompt → deterministisk parser → viktad slumpdragning. Sedan BUT-1464 (2026-07-02) är poolen allergensäker på riktigt: hushållsunionen filtrerar som STANDARD när ett hushåll finns, manuella taggkorrigeringar respekteras via MenuAllergenTrust (stale FREE nedgraderas till UNKNOWN; samma sak när ett inbakat delrecept saknas, och för ett veckoomfattande ”utan X” vägrar MenuService en sådan rätt även utan tagResult), och UI:t förklarar en krympt pool med hint-rad + ”allergener okända”-chips. Omslag (swap) och sektions-omgenerering drar från samma säkra pool. BUT-1465 (2026-07-11): hushållsunionen går nu att stänga av per användare (Inställningar > household_allergen_filter_tile.dart), med ett child-safety-bekräftelsesteg som namnger allergenerna som slutar filtreras — av faller tillbaka till den egna användarens preferenser, aldrig ofiltrerat. BUT-1594 (samma sprint) tog bort kök/skicklighet som viktningssignaler i poängsättningen — se flow-menu-1 för den nuvarande formeln. Röstinmatning (MENU-16, kb-whisper-planen 2026-07-12): en mikrofonknapp i promptfältet (VoicePromptButton → VoiceCaptureService, lib/services/voice/) spelar in push-to-talk, transkriberar PÅ ENHETEN med KB-Whisper (GGML via whisper.cpp, modellen OTA-levererad + SHA-256-fail-closed av WhisperModelManager) och lägger texten REDIGERBAR i samma fält — därefter identisk väg som skriven text. Ljudet raderas efter transkribering och laddas aldrig upp; nekad mikrofon lämnar skrivvägen orörd. Talspråksstöd i parsern: utfyllnadsord strippas och självrättelser (”tre, nej fyra middagar”) löses sist-vinner i text_normalizer.dart, pinnat av spoken_prompt_golden_test.dart. BUT-1668 (2026-07-25): en fastnålad rätt placeras aldrig på en veckodag som redan passerat — i innevarande vecka hoppas dagar före dagens ankardag över och receptet faller igenom till den kronologiska fyllningen i stället för att tappas. BUT-1663 (2026-07-25): hushållsunionen skiljer nu på fyra fall i stället för två — deklarerade allergener, ett medvetet tomt allergiformulär (räknas som INGA allergener, bara för den inloggade själv), en medlem vars allergener inte FÅR läsas (annan kontoinnehavare — privat settings-dokument, owner-read-only; behåller vanlig-allergen-golvet) och en LÄSNING SOM MISSLYCKADES (försiktigt läge: golvet plus includeUnknownInMenu=false plus ofullständig roster). En medlem vars profil inte finns kvar (raderat konto) degraderar inte längre för alltid. BUT-2523: varje genererad rätt får ett ”Varför?” (MenuPickReasons, bara skäl som signalerna belägger; inte för bytta rätter), och en mjuk önskan som saknar träff och tyst föll tillbaka räknas och visas som en rad överst. BUT-2529: på en tom vecka fyller chip-raden ”Färdiga önskemål” promptfältet, och efter en lyckad generering kan önskemålet sparas — se flow2-menu-wishes. BUT-2532: en ny meny i innevarande vecka ersätter bara dagar från i dag (WeeklyMenuPlan.withoutEntriesFromToday), dagar som varit står kvar; kommande veckor ersätts hela. BUT-2530: ”Föreslå veckomeny” fyller veckan på skärmen direkt, utan bekräftelsedialog, och bara på en tom vecka; på en delvis fylld vecka heter huvudknappen i bottenraden (VeckomenyFooterRow, bredvid den runda varukorgen) ”Fyll i resten av veckan” och fyller bara tomma platser från i dag (WeekFillRest.scopeFor), och ”Börja planera om” (ersätter ”Generera ny meny” och dess dialog) tar bort rätterna från i dag och föreslår nya. Båda ger ett kvitto med Ångra som lämnar veckan som den var (WeeklyMenuPlanViewModel.rewindWeek; gör inget om veckan hunnit ändras). BUT-2628: ett bart ”vegetariskt” eller ”snabbt” gäller hela veckan (parser/week_wide.dart), ”något vegetariskt” eller ett antal bara så många rätter, och veckans önskemål sparas på telefonen (svc-week-wishes) så att senare bytesförslag följer det.",
+      "description": "Svensk prompt → deterministisk parser → viktad slumpdragning. Sedan BUT-1464 (2026-07-02) är poolen allergensäker på riktigt: hushållsunionen filtrerar som STANDARD när ett hushåll finns, manuella taggkorrigeringar respekteras via MenuAllergenTrust (stale FREE nedgraderas till UNKNOWN; samma sak när ett inbakat delrecept saknas, och för ett veckoomfattande ”utan X” vägrar MenuService en sådan rätt även utan tagResult), och UI:t förklarar en krympt pool med hint-rad + ”allergener okända”-chips. Omslag (swap) och sektions-omgenerering drar från samma säkra pool. BUT-1465 (2026-07-11): hushållsunionen går nu att stänga av per användare (Inställningar > household_allergen_filter_tile.dart), med ett child-safety-bekräftelsesteg som namnger allergenerna som slutar filtreras — av faller tillbaka till den egna användarens preferenser, aldrig ofiltrerat. BUT-1594 (samma sprint) tog bort kök/skicklighet som viktningssignaler i poängsättningen — se flow-menu-1 för den nuvarande formeln. Röstinmatning (MENU-16, kb-whisper-planen 2026-07-12): en mikrofonknapp i promptfältet (VoicePromptButton → VoiceCaptureService, lib/services/voice/) spelar in push-to-talk, transkriberar PÅ ENHETEN med KB-Whisper (GGML via whisper.cpp, modellen OTA-levererad + SHA-256-fail-closed av WhisperModelManager) och lägger texten REDIGERBAR i samma fält — därefter identisk väg som skriven text. Ljudet raderas efter transkribering och laddas aldrig upp; nekad mikrofon lämnar skrivvägen orörd. Talspråksstöd i parsern: utfyllnadsord strippas och självrättelser (”tre, nej fyra middagar”) löses sist-vinner i text_normalizer.dart, pinnat av spoken_prompt_golden_test.dart. BUT-1668 (2026-07-25): en fastnålad rätt placeras aldrig på en veckodag som redan passerat — i innevarande vecka hoppas dagar före dagens ankardag över och receptet faller igenom till den kronologiska fyllningen i stället för att tappas. BUT-1663 (2026-07-25): hushållsunionen skiljer nu på fyra fall i stället för två — deklarerade allergener, ett medvetet tomt allergiformulär (räknas som INGA allergener, bara för den inloggade själv), en medlem vars allergener inte FÅR läsas (annan kontoinnehavare — privat settings-dokument, owner-read-only; behåller vanlig-allergen-golvet) och en LÄSNING SOM MISSLYCKADES (försiktigt läge: golvet plus includeUnknownInMenu=false plus ofullständig roster). En medlem vars profil inte finns kvar (raderat konto) degraderar inte längre för alltid. BUT-2523: varje genererad rätt får ett ”Varför?” (MenuPickReasons, bara skäl som signalerna belägger; ”Billig” i en billig vecka och ”Delar X med Y” räknat på menyn som den är nu; inte för bytta rätter), och en mjuk önskan som saknar träff och tyst föll tillbaka räknas och visas som en rad överst. BUT-2529: på en tom vecka fyller chip-raden ”Färdiga önskemål” promptfältet, och efter en lyckad generering kan önskemålet sparas — se flow2-menu-wishes. BUT-2532: en ny meny i innevarande vecka ersätter bara dagar från i dag (WeeklyMenuPlan.withoutEntriesFromToday), dagar som varit står kvar; kommande veckor ersätts hela. BUT-2530: ”Föreslå veckomeny” fyller veckan på skärmen direkt, utan bekräftelsedialog, och bara på en tom vecka; på en delvis fylld vecka heter huvudknappen i bottenraden (VeckomenyFooterRow, bredvid den runda varukorgen) ”Fyll i resten av veckan” och fyller bara tomma platser från i dag (WeekFillRest.scopeFor), och ”Börja planera om” (ersätter ”Generera ny meny” och dess dialog) tar bort rätterna från i dag och föreslår nya. Båda ger ett kvitto med Ångra som lämnar veckan som den var (WeeklyMenuPlanViewModel.rewindWeek; gör inget om veckan hunnit ändras). BUT-2628: ett bart ”vegetariskt” eller ”snabbt” gäller hela veckan (parser/week_wide.dart), ”något vegetariskt” eller ett antal bara så många rätter, och veckans önskemål sparas på telefonen (svc-week-wishes) så att senare bytesförslag följer det.",
       "steps": [
         {
           "from": "v-veckomeny",
@@ -3492,7 +3546,7 @@
         {
           "from": "svc-menu",
           "to": "vm-menu-generator",
-          "payload": "MenuConstraintParser (lexikon, ej LLM) → viktad dragning (BUT-2537: MenuDraw tar högst två rätter ingen lagat, räknat med veckans egna, om inte önskemålet säger annat via novelty_reader; ”säkra kort” tar lagade rätter ingen gett lågt betyg så långt de räcker): recency × säsong 1.5 × betyg × skafferi × poolat betyg (BUT-1516, vilande bakom flagga) → köksdiversitetstak (post-urval spärr på kök+proteinkategori, BUT-359/1324 — oförändrad, skild från den borttagna kök-viktningen) → Map<String, List<Recipe>>",
+          "payload": "MenuConstraintParser (lexikon, ej LLM) → viktad dragning (BUT-2537: MenuDraw tar högst två rätter ingen lagat, räknat med veckans egna, om inte önskemålet säger annat via novelty_reader; ”säkra kort” tar lagade rätter ingen gett lågt betyg så långt de räcker; BUT-2495: ”billigt”/”Storsparvecka” läses av thrift_reader och drar billiga rätter först, SharedFreshFoods drar lite oftare en andra rätt som delar en färsk vara): recency × säsong 1.5 × betyg × skafferi × poolat betyg (BUT-1516, vilande bakom flagga) → köksdiversitetstak (post-urval spärr på kök+proteinkategori, BUT-359/1324 — oförändrad, skild från den borttagna kök-viktningen) → Map<String, List<Recipe>>",
           "transport": "in-memory return",
           "verified": true
         },
@@ -3629,8 +3683,14 @@
           "transport": "Firestore write",
           "verified": true
         },
-{"from": "v-veckomeny", "to": "vm-menu", "payload": "Slumpa om en sektion (regenerateSection): hittas inget nytt recept står de rätter kvar som klarar allergi- och kostfiltret och de andra tas bort, och antalet visas. På en levande meny avgör inte det egna önskemålet vad som tas bort (BUT-2553)", "transport": "method call", "verified": true}
-],
+        {
+          "from": "v-veckomeny",
+          "to": "vm-menu",
+          "payload": "Slumpa om en sektion (regenerateSection): hittas inget nytt recept står de rätter kvar som klarar allergi- och kostfiltret och de andra tas bort, och antalet visas. På en levande meny avgör inte det egna önskemålet vad som tas bort (BUT-2553)",
+          "transport": "method call",
+          "verified": true
+        }
+      ],
       "area": "meny & inköp",
       "features": [
         "MENU-01",
@@ -3775,7 +3835,7 @@
     {
       "id": "flow2-menu-wishes",
       "label": "spara & återanvänd önskemål (veckomenyns prompt)",
-      "description": "BUT-2529: på en tom vecka visar raden ”Färdiga önskemål” (VeckomenyQuickPicks) fyra slags chips: de inbyggda ”Snabb vecka” och ”Använd det jag har hemma” (räknas fram varje gång av koden, lagras aldrig), ”Som förra veckan” (fältet lastMenuWish {text, pantryFocus}), användarens sparade önskemål (fältet savedMenuWishes, lista av {id, name, text}, högst 12, text högst 300 tecken, namn högst 40) och ”Alla …” som öppnar arket ”Mina önskemål” (byt namn, ta bort med Ångra). Ett chip fyller bara promptfältet — det genererar ingenting; därefter är vägen densamma som för skriven text (flow2). Efter en lyckad generering från fältet anropar VeckomenyWishFlow.afterMenuGenerated MenuWishesViewModel.rememberLast, som skriver lastMenuWish bara när den ändrats och aldrig för en oredigerad inbyggd chip (dess antal rätter räknas från veckodagen och vore gammalt nästa vecka). Därefter frågar en snackbar ”Spara önskemålet till nästa vecka?”; Spara skriver savedMenuWishes. Båda fälten ligger i users/{uid}/settings/preferences och skrivs med ett eget set(merge) på ett enda fält; de läses med profilen, utan extra läsning. UserSettingsWriter.setSavedMenuWishes vägrar skriva om inställningarna inte lästs in (settingsMerged), eftersom skrivningen ersätter hela listan (BUT-1663); misslyckas den returneras false och profilen behåller sina önskemål. Gränserna prövas i modellen (MenuWishes) före skrivning och av firestore.rules menuWishesBounded(). Export: hela settings-samlingen exporteras (FirebaseDataExportRepository.exportUserSettings); radering: deleteUserPreferences i functions/src/account/cascade/user-subcollections.ts.",
+      "description": "BUT-2529: på en tom vecka visar raden ”Färdiga önskemål” (VeckomenyQuickPicks) fyra slags chips: de inbyggda ”Snabb vecka”, ”Säkra kort”, ”Storsparvecka” och ”Använd det jag har hemma” (räknas fram varje gång av koden, lagras aldrig), ”Som förra veckan” (fältet lastMenuWish {text, pantryFocus}), användarens sparade önskemål (fältet savedMenuWishes, lista av {id, name, text}, högst 12, text högst 300 tecken, namn högst 40) och ”Alla …” som öppnar arket ”Mina önskemål” (byt namn, ta bort med Ångra). Ett chip fyller bara promptfältet — det genererar ingenting; därefter är vägen densamma som för skriven text (flow2). Efter en lyckad generering från fältet anropar VeckomenyWishFlow.afterMenuGenerated MenuWishesViewModel.rememberLast, som skriver lastMenuWish bara när den ändrats och aldrig för en oredigerad inbyggd chip (dess antal rätter räknas från veckodagen och vore gammalt nästa vecka). Därefter frågar en snackbar ”Spara önskemålet till nästa vecka?”; Spara skriver savedMenuWishes. Båda fälten ligger i users/{uid}/settings/preferences och skrivs med ett eget set(merge) på ett enda fält; de läses med profilen, utan extra läsning. UserSettingsWriter.setSavedMenuWishes vägrar skriva om inställningarna inte lästs in (settingsMerged), eftersom skrivningen ersätter hela listan (BUT-1663); misslyckas den returneras false och profilen behåller sina önskemål. Gränserna prövas i modellen (MenuWishes) före skrivning och av firestore.rules menuWishesBounded(). Export: hela settings-samlingen exporteras (FirebaseDataExportRepository.exportUserSettings); radering: deleteUserPreferences i functions/src/account/cascade/user-subcollections.ts.",
       "steps": [
         {
           "from": "v-veckomeny",
@@ -4311,14 +4371,14 @@
         {
           "from": "v-cook-history",
           "to": "v-cooking-mode",
-          "payload": "“Laga igen” på en rad öppnar matlagningsläget för receptet (receptet finns i den laddade samlingen; raden för ett borttaget recept saknar knappen)",
+          "payload": "“Laga igen” på en rad öppnar matlagningsläget för receptet (receptet finns i den laddade samlingen; raden för ett borttaget recept saknar knappen). Klart → CookedFinishFlow.cook, samma avslut som från Hem, sedan refresh() av listan, även efter Ångra; Skriv stegen/Till inköpslistan (recept utan steg) öppnar receptsidan",
           "transport": "Navigator push",
           "verified": true
         },
         {
           "from": "v-cook-history",
           "to": "vm-cook-history",
-          "payload": "load/loadMore — 30 händelser per sida, filter alla/favoriter/senaste månaden",
+          "payload": "load/loadMore/refresh — 30 händelser per sida, filter alla/favoriter/senaste månaden",
           "transport": "method call",
           "verified": true
         },
@@ -5595,7 +5655,21 @@
           "payload": "I delrecept-läge går inte receptet till ett nytt formulär: PhotoPartHandback.finish ger tillbaka PhotoPartRead (receptet; vid flera väljs det som heter som delen, annars frågar appen) eller PhotoPartWriteIn (sidan gick inte att läsa). MissingParts.photographed lägger rader och steg under en rubrik med delens namn; delen räknas som ifylld först när en rad under rubriken är ifylld",
           "transport": "navigation (pop med resultat)",
           "verified": true
-        }, {"from": "v-recipe-form", "to": "v-photo-import", "payload": "Saknas titel, ingredienser, steg eller portioner efter en import visas en lucka med Fota, Klistra in och Skriv själv (ImportGapSection); varje väg fyller bara den luckan. Klistra in och Skriv själv stannar i formuläret (GapTextReader). Fota öppnar fotoskärmen i luckläge (PhotoGapRouteArgs): kameran startar och inget utkast sparas", "transport": "navigation", "verified": true}, {"from": "v-photo-import", "to": "v-recipe-form", "payload": "PhotoGapRead (receptet, vid flera frågar appen, och sidans text; ger receptet inget för luckan väljs det ur texten) eller PhotoGapWriteIn", "transport": "navigation (pop med resultat)", "verified": true},
+        },
+        {
+          "from": "v-recipe-form",
+          "to": "v-photo-import",
+          "payload": "Saknas titel, ingredienser, steg eller portioner efter en import visas en lucka med Fota, Klistra in och Skriv själv (ImportGapSection); varje väg fyller bara den luckan. Klistra in och Skriv själv stannar i formuläret (GapTextReader). Fota öppnar fotoskärmen i luckläge (PhotoGapRouteArgs): kameran startar och inget utkast sparas",
+          "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-photo-import",
+          "to": "v-recipe-form",
+          "payload": "PhotoGapRead (receptet, vid flera frågar appen, och sidans text; ger receptet inget för luckan väljs det ur texten) eller PhotoGapWriteIn",
+          "transport": "navigation (pop med resultat)",
+          "verified": true
+        },
         {
           "from": "v-photo-import",
           "to": "v-smart-import",
@@ -6259,7 +6333,7 @@
         {
           "from": "vm-menu",
           "to": "svc-menu-scoring",
-          "payload": "poängsätt kandidater (recency/säsong/betyg/skafferi/poolat betyg — se flow2 för formeln; cuisine/skicklighet-nudges togs bort i BUT-1594), slumpa vid oavgjort",
+          "payload": "poängsätt kandidater (recency/säsong/betyg/skafferi/poolat betyg, i en billig vecka billiga först — se flow2 för formeln; cuisine/skicklighet-nudges togs bort i BUT-1594), slumpa vid oavgjort",
           "transport": "method call",
           "verified": true
         },
@@ -9176,6 +9250,20 @@
           "payload": "users/{uid}/settings/preferences: fältet portionSize (small|normal|large; set med merge, köas offline via awaitOrLeaveQueued); saknat eller okänt läses som normal. NutritionService läser värdet ur den inlästa profilen vid varje uträkning, ingen egen läsning",
           "transport": "Firestore write",
           "verified": true
+        },
+        {
+          "from": "v-allergen-prefs",
+          "to": "svc-user",
+          "payload": "fliken Visning: \"Skicka rättelser utan namn\" (ShareFoodCorrectionsTile, dold för gäster och minderåriga) → setShareFoodCorrections(value)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-user",
+          "to": "repo-user",
+          "payload": "setShareFoodCorrections(userId, value) → users/{uid}/settings/preferences.shareFoodCorrections (saknas = på)",
+          "transport": "method call",
+          "verified": true
         }
       ],
       "area": "inställningar & motor"
@@ -9798,6 +9886,20 @@
           "verified": true
         },
         {
+          "from": "cf-cleanup-system-events",
+          "to": "ds-unmatched-ingredients",
+          "payload": "samma körning: namn som inte setts på ett år tas bort",
+          "transport": "schemalagd uppgift (schedulerTick → Pub/Sub)",
+          "verified": true
+        },
+        {
+          "from": "cf-cleanup-system-events",
+          "to": "ds-food-corrections",
+          "payload": "samma körning: rättelser som inte kommit in på ett år tas bort",
+          "transport": "schemalagd uppgift (schedulerTick → Pub/Sub)",
+          "verified": true
+        },
+        {
           "from": "cf-cleanup-ingredients",
           "to": "ds-ingredients",
           "payload": "hårdraderar mjukraderade ingredienser äldre än 30 dagar, måndagar 04:00 UTC. Samma körning RÄKNAR även recept som väntar på omtaggning — sedan BUT-1781 via collectionGroup('recipes') i stället för en obefintlig top-level collection (rapporterade alltid 0), och över båda markörerna 'stale-ingredient' och 'stale-properties'. Den bara räknar: ingenting här kör om taggningen.",
@@ -9949,14 +10051,14 @@
         {
           "from": "v-cooking-mode",
           "to": "v-recipe-detail",
-          "payload": "Klart på sista steget → pop(CookingModeExit.finished); stegminnet för receptet rensas först",
+          "payload": "Klart på sista steget → pop(CookedAmount: portioner eller satser som de står i lagningsläget); stegminnet för receptet rensas först",
           "transport": "Navigator pop",
           "verified": true
         },
         {
           "from": "v-recipe-detail",
           "to": "v-cooked-finish-flow",
-          "payload": "CookingModeExit.finished (inte för publicCopy) → CookedFinishFlow.run(vymodell, portioner); bekräftelsedialogen vid avslut i matlagningsläget finns inte längre",
+          "payload": "CookedAmount (inte för publicCopy) → CookedFinishFlow.run(vymodell, mängd); bekräftelsedialogen vid avslut i matlagningsläget finns inte längre",
           "transport": "method call",
           "verified": true
         },
@@ -10026,7 +10128,7 @@
         {
           "from": "v-cooked-finish-flow",
           "to": "v-cooked-leftovers",
-          "payload": "efter registreringen: offerCookedPantry → CookedPantryFlow.offer(recept, portioner)",
+          "payload": "efter registreringen: offerCookedPantry → CookedPantryFlow.offer(recept, mängd)",
           "transport": "method call",
           "verified": true
         },
@@ -10493,6 +10595,92 @@
           "verified": true
         }
       ]
+    },
+    {
+      "id": "flow-food-corrections",
+      "label": "Rättelser utan namn",
+      "description": "När någon säger vad en okänd vara är, väljer livsmedel för näringen eller rättar en allergen eller kost som en rad ensam ligger bakom, skickas varans namn och rättelsen utan konto. Appen skickar inget för gäster, minderåriga, utan nät, med valet avstängt eller innan inställningarna lästs in; halal, kosher och AIP skickas aldrig. Servern prövar valet, åldern, gästkontot och systemknappen system/config.foodCorrectionsEnabled (saknas = av) själv. Samma grind gäller räkningen av okända varunamn (BUT-2483).",
+      "features": [],
+      "steps": [
+        {
+          "from": "svc-household-meaning",
+          "to": "svc-food-correction-sender",
+          "payload": "onAnswered → ingredientSaid(namn, ingrediens-id) när svaret är sparat",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-nutrition",
+          "to": "svc-food-correction-sender",
+          "payload": "pickFood → foodPicked(namn, livsmedelsnummer) efter sparat val",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-detail",
+          "to": "svc-food-correction-sender",
+          "payload": "manageRecipeTags → tagsCorrected(recept, before, after); varje rad taggas för sig, bara en ensam rad bakom svaret skickas",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-food-correction-sender",
+          "to": "cf-food-corrections",
+          "payload": "submitFoodCorrection: name, kind, target, direction",
+          "transport": "callable",
+          "verified": true
+        },
+        {
+          "from": "cf-food-corrections",
+          "to": "ds-food-corrections",
+          "payload": "räknar upp raden eller skapar den (högst 300 nya per dag); namn som ser personliga ut sparas inte",
+          "transport": "Firestore transaction",
+          "verified": true
+        },
+        {
+          "from": "ds-recipes",
+          "to": "cf-track-unmatched",
+          "payload": "recept skrivs: nya namn i tagResult.unknownIngredients",
+          "transport": "Firestore trigger",
+          "verified": true
+        },
+        {
+          "from": "cf-track-unmatched",
+          "to": "ds-unmatched-ingredients",
+          "payload": "räknar namnet; rader med siffror och misslyckade uppslag räknas inte",
+          "transport": "Firestore transaction",
+          "verified": true
+        },
+        {
+          "from": "v-admin-proposals",
+          "to": "vm-food-corrections",
+          "payload": "avsnittet \"Rättelser från appen\" → load()",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-food-corrections",
+          "to": "repo-food-corrections",
+          "payload": "fetchQueue() och resolve(id)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-food-corrections",
+          "to": "ds-food-corrections",
+          "payload": "läser rader med minst tre inskick, flest först",
+          "transport": "Firestore read",
+          "verified": true
+        },
+        {
+          "from": "repo-food-corrections",
+          "to": "cf-food-corrections",
+          "payload": "resolveFoodCorrection(id), bara admin: raden tas bort",
+          "transport": "callable",
+          "verified": true
+        }
+      ],
+      "area": "inställningar & motor"
     }
   ]
 }</script>

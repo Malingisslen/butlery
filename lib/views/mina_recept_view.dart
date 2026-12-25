@@ -90,8 +90,6 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
-import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
-import 'package:butlery/views/cooking_mode_view.dart' show CookingModeExit;
 import 'package:butlery/views/recipe_detail/handlers/cooked_finish_flow.dart';
 
 // BUT-441 facade extractions
@@ -242,22 +240,6 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
     final last = _lastLibraryOffset;
     if (last != null) _persistence.setRecipeListScrollOffset(last);
     super.dispose();
-  }
-
-  /// Hem's own cooking mode: "Klart" runs the same finish flow as the recipe
-  /// page. Its view model lives until Ångra can no longer be used.
-  Future<void> _startCooking(BuildContext context, Recipe recipe) async {
-    final exit = await Navigator.of(
-      context,
-    ).pushNamed<Object?>(Routes.cookingMode, arguments: recipe);
-    if (exit != CookingModeExit.finished || !context.mounted) return;
-    final cook = RecipeDetailViewModel(recipe: recipe, logView: false);
-    try {
-      final end = await CookedFinishFlow.run(context, cook, null);
-      await end.undoWindowClosed;
-    } finally {
-      cook.dispose();
-    }
   }
 
   void _onLibraryScrolled(double offset) {
@@ -460,7 +442,7 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
                       libraryEmpty: libraryEmpty,
                       isOnline: isOnline,
                       onStartCooking: (recipe) =>
-                          _startCooking(context, recipe),
+                          CookedFinishFlow.cook(context, recipe),
                       onOpenMenu: () =>
                           mainTabSwitchRequest.value = LayoutScaffolds.menuTab,
                     ),

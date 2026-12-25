@@ -85,6 +85,80 @@ void main() {
     }
   });
 
+  test('a wish that says how strongly or how many still reads the fish', () {
+    ParsedMenuRequest parse(String wish) =>
+        MenuConstraintParser.parse(wish, lex);
+    for (final wish in [
+      '4 middagar, gärna snabba, fisk på fredag',
+      '4 middagar, helst vegetariska, fisk på fredag',
+      '4 middagar, varav 2 snabba, fisk på fredag',
+      '4 middagar, gärna billigt, fisk på fredag',
+      '4 middagar, gärna säkra kort, fisk på fredag',
+      '5 middagar, max 30 min, fisk på fredag',
+      '5 middagar, max 30 minuter, fisk på fredag',
+      '4 middagar, garna snabba, fisk på fredag',
+      'Storsparvecka, fisk på fredag',
+    ]) {
+      final r = parse(wish);
+      final pin = r.dayPins.single;
+      expect(pin.weekdayIndex, 5, reason: wish);
+      expect(pin.constraint.requiredTags, {'fisk'}, reason: wish);
+      expect(r.trace.notUnderstood, isEmpty, reason: wish);
+      expect(r.trace.allergyDoubts, isEmpty, reason: wish);
+    }
+    for (final (wish, count, isSoft) in [
+      ('5 middagar, varav 2 med fisk', 2, false),
+      ('5 middagar, minst 2 med fisk', 2, false),
+      ('5 middagar, minst två med fisk', 2, false),
+      ('4 middagar, gärna fisk', 4, true),
+    ]) {
+      final fish = parse(wish).slotRequests.single.subRequests.firstWhere(
+        (c) => c.requiredTags.contains('fisk'),
+      );
+      expect(fish.count, count, reason: wish);
+      expect(fish.isSoft, isSoft, reason: wish);
+    }
+  });
+
+  test('"varav" lifts only the question, not what is kept out', () {
+    const wish = '5 middagar, varav 2 med fisk';
+    expect(
+      mayWishForFish(
+        wish,
+        unreadFish(wish, doubts: [const AllergyDoubt(phrase: 'fisk')]),
+        lex,
+      ),
+      isTrue,
+    );
+    for (final kept in [
+      unreadFish(wish, avoid: {'fisk'}),
+      unreadFish(wish, excluded: {'lök'}),
+      unreadFish(wish, dishFree: {'nötter'}),
+    ]) {
+      expect(mayWishForFish(wish, kept, lex), isFalse);
+    }
+  });
+
+  test('those words beside a no do not read fish as a dish', () {
+    for (final wish in [
+      'minst fisk på fredag',
+      'max fisk på fredag',
+      'helst inte fisk på fredag',
+      'gärna pasta, nä fisk',
+      '4 middagar, gärna snabba, fisk nej',
+      '4 middagar, varav 2 snabba, utesluta fisk',
+      'helst pasta än fisk',
+    ]) {
+      final r = MenuConstraintParser.parse(wish, lex);
+      final tags = [
+        for (final s in r.slotRequests)
+          for (final c in s.subRequests) ...c.requiredTags,
+        for (final p in r.dayPins) ...p.constraint.requiredTags,
+      ];
+      expect(tags, isNot(contains('fisk')), reason: wish);
+    }
+  });
+
   test('any other word, sign or a second fish refuses the fish', () {
     for (final wish in [
       // A word outside the closed set, also one a fuzzy match would read.

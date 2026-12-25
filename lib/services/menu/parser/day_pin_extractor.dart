@@ -7,6 +7,7 @@ import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
+import 'package:butlery/services/menu/parser/thrift_reader.dart';
 
 const _l = r'(?<![a-zåäö0-9])';
 const _r = r'(?![a-zåäö0-9])';
@@ -86,6 +87,8 @@ bool _negatedBefore(String before, List<List<String>> negations) {
   }
   return false;
 }
+
+final _cheapBefore = RegExp('$_l(billig[at])\\s+\$');
 
 String extractThingOnDayPins(
   String working,
@@ -182,13 +185,16 @@ String extractThingOnDayPins(
           : _negatedBefore(before, negations)) {
         continue;
       }
+      // "Billig pasta på fredag": the word is about that dish.
+      final cheap = _cheapBefore.firstMatch(before);
+      final start = cheap?.start ?? m.start;
       dayPins.add(
         DayPin(
           weekdayIndex: dayNames[dayWord]!,
           mealType: mealType,
           constraint: RecipeConstraint(
             count: 1,
-            requiredTags: {?format, ?theme},
+            requiredTags: {?format, ?theme, if (cheap != null) cheapTag},
             dietaryFree: {?diet},
             requiredCuisines: {?cuisine},
             isSoft: endsWithPreference(before),
@@ -196,9 +202,12 @@ String extractThingOnDayPins(
         ),
       );
       understood.add(
-        TraceEntry(label: '$thing $dayWord', category: TraceCategory.day),
+        TraceEntry(
+          label: '${cheap == null ? '' : '${cheap.group(1)} '}$thing $dayWord',
+          category: TraceCategory.day,
+        ),
       );
-      result = result.replaceRange(m.start, m.end, ' ' * (m.end - m.start));
+      result = result.replaceRange(start, m.end, ' ' * (m.end - start));
     }
   }
   return result;

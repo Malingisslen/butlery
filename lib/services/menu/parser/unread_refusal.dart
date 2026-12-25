@@ -179,10 +179,11 @@ void addUnreadRefusals(
     }
     // "nötter ger utslag" becomes "utan nötter" when the user says yes, so
     // the guess is made only when the wish names that one food.
-    final only =
-        foods.length == 1 && slips.isEmpty && entry.contains(foods.single)
+    final only = slips.isNotEmpty
+        ? null
+        : foods.length == 1 && entry.contains(foods.single)
         ? foods.single
-        : null;
+        : _refusedAlone(entry, text, foods, notUnderstood);
     doubts.add(
       AllergyDoubt(
         phrase: entry,
@@ -201,6 +202,30 @@ void addUnreadRefusals(
   if (more != null && doubts.isEmpty && !foods.any(isRisk)) {
     doubts.add(AllergyDoubt(phrase: more));
   }
+}
+
+/// The one food of [foods] that [entry] refuses in a part of its own after the
+/// dishes the wish names, "nä fisk" in "pasta på fredag, nä fisk". Null when
+/// the no may reach another food as well: one left unread ("lax, nä fisk"), one
+/// said after it, or one before a no that stands last ("pasta, fisk ger
+/// utslag").
+String? _refusedAlone(
+  String entry,
+  String text,
+  Set<String> foods,
+  List<String> notUnderstood,
+) {
+  final words = WishText.tokens(entry);
+  if (words.length < 2 || !foods.contains(words.last)) return null;
+  final at = text.lastIndexOf(entry);
+  if (at < 0) return null;
+  final before = text.substring(0, at).trimRight();
+  if (before.isEmpty || !before.endsWith(',')) return null;
+  final after = WishText.tokens(text.substring(at + entry.length));
+  final unread = notUnderstood.expand(WishText.tokens).where(foods.contains);
+  return unread.toSet().length == 1 && !after.any(foods.contains)
+      ? words.last
+      : null;
 }
 
 /// Whether [text] holds a "nej" that is neither to a food after it ("nej till

@@ -127,6 +127,9 @@ abstract final class UnknownMake {
   };
   static const _meatballs = {..._flourMilkSoy, 'egg'};
 
+  /// What binds bread baked without gluten.
+  static const _glutenFreeBread = {'egg', 'dairy', 'contains-lactose', 'soy'};
+
   /// By registry id, what the usual recipe or many makers have in a food whose
   /// row does not say so.
   static const someMakersAdd = {
@@ -172,6 +175,22 @@ abstract final class UnknownMake {
     'margarine': _flourMilkSoy,
     'light-margarine': _flourMilkSoy,
     'shortening': {'dairy', 'contains-lactose', 'soy'},
+    // Many corn tortillas have wheat flour in them. One that says it is free
+    // of gluten is a row of its own.
+    'corn-tortilla': {'contains-gluten'},
+    'tortillabrod-majs': {'contains-gluten'},
+    'gluten-free-bread': _glutenFreeBread,
+    'gf-crackers': _glutenFreeBread,
+    'gf-panko': _glutenFreeBread,
+    'gf-tortilla': _glutenFreeBread,
+    // Well-known mixes have skimmed milk powder in them.
+    'gf-flour-blend': {'dairy', 'contains-lactose'},
+    'gluten-free-flour': {'dairy', 'contains-lactose'},
+    // Tagliatelle and fresh pasta without gluten are made with egg.
+    'gluten-free-pasta': {'egg'},
+    // Fresh sheets are made with egg.
+    'gf-lasagna-sheets': {'egg'},
+    'lasagneplatta': {'egg'},
     'croutons': {'dairy', 'contains-lactose', 'soy', 'sesame'},
     'cake-base-sponge': {'dairy', 'contains-lactose', 'soy'},
     'pizza-dough-ready': {'dairy', 'contains-lactose', 'soy'},
@@ -179,18 +198,6 @@ abstract final class UnknownMake {
       'contains-gluten', 'dairy', 'contains-lactose', 'egg', //
     },
   };
-
-  /// Fats that are often made with milk although the registry calls them plant
-  /// food: no diet that leaves milk out is proven by one, unless a choice has
-  /// picked it with the warning ([kPackageCheckedProperty]).
-  static List<String> fatsWithMilkOpen(Iterable<IngredientData> matched) => [
-    for (final row in matched)
-      if (_milkyFats.contains(row.id.toLowerCase()) &&
-          !row.hasProperty(kPackageCheckedProperty))
-        row.swedish,
-  ];
-
-  static const _milkyFats = {'margarine', 'shortening'};
 
   /// Ready-made foods whose registry row names the usual recipe while brands
   /// add or leave out these.

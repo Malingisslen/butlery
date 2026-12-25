@@ -313,6 +313,7 @@ class AppRouter {
           final cookingArgs = settings.arguments;
           Recipe? recipe;
           int? presentServings;
+          int? chosenPortions;
           var batch = BatchSize.one;
           var copyInsteadOfEdit = false;
           if (cookingArgs is Recipe) {
@@ -320,6 +321,7 @@ class AppRouter {
           } else if (cookingArgs is Map<String, dynamic>) {
             recipe = cookingArgs['recipe'] as Recipe?;
             presentServings = cookingArgs['presentServings'] as int?;
+            chosenPortions = cookingArgs['chosenPortions'] as int?;
             batch = cookingArgs['batch'] as BatchSize? ?? BatchSize.one;
             // Q6-05 = C: from recipe detail, someone else's recipe.
             copyInsteadOfEdit =
@@ -332,6 +334,7 @@ class AppRouter {
             CookingModeView(
               recipe: recipe,
               presentServings: presentServings,
+              chosenPortions: chosenPortions,
               batch: batch,
               copyInsteadOfEdit: copyInsteadOfEdit,
             ),

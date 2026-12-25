@@ -4,6 +4,8 @@ import 'package:butlery/models/tagging/ingredient_data.dart';
 /// and the registry has "bog" as a name of lamb. Its allergens stand, but no
 /// verdict may say the row is free of another animal (BUT-2683).
 ///
+/// "Vilt" is one of them: it may be wild boar (BUT-2695).
+///
 /// "Köttfärs" is not one of them: it is read as beef by decision (BUT-2608).
 abstract final class UnsaidAnimal {
   /// Laid on the match in place of the animal the row does not say.
@@ -20,19 +22,20 @@ abstract final class UnsaidAnimal {
       if (row.hasProperty(property)) row.swedish,
   ];
 
-  static final _cut = RegExp(
-    '^(?:bog(?:en)?|stek(?:en|ar)?|färs(?:en)?|kött(?:et)?|kotlett(?:en|er)?|'
-    '(?:gryt|kött|bog|nack)bit(?:ar(?:na)?)?|nacke|revben|skenben|bräss|fötter|hash|'
-    '(?:cutlet|chop|shank|rib|tenderloin|breast|shoulder|kidney)s?|liver|schnitzel|schnitzlar|lägg|lever|hjärta|'
-    'bringan?|(?:ytter|inner)?fil[eé](?:er)?|medaljong(?:er)?|innanlår|tomahawk|tunga|njur(?:e|ar)|'
-    r'märgben)$',
-  );
+  static const _cuts =
+      '(?:bog(?:en)?|stek(?:en|ar)?|färs(?:en)?|kött(?:et)?|kotlett(?:en|er)?|'
+      '(?:gryt|kött|bog|nack)bit(?:ar(?:na)?)?|nacke|revben|skenben|bräss|fötter|hash|'
+      '(?:cutlet|chop|shank|rib|tenderloin|breast|shoulder|kidney)s?|liver|schnitzel|schnitzlar|lägg|lever|hjärta|'
+      'bringan?|(?:ytter|inner)?fil[eé](?:er)?|medaljong(?:er)?|innanlår|tomahawk|tunga|njur(?:e|ar)|'
+      r'märgben)';
+
+  static final _cut = RegExp('^$_cuts\$');
 
   /// "Kyckling filé", "ox stek": the animal, written apart from the cut.
   static final _animal = RegExp(
     '^(?:ren|får|get|ox|anka|gås|kid|ripa|elk|deer|boar|hen|moose|goose|duck|'
     'veal|suovas|.*hare|.*(?:lamm|killing|kalv|biff|fläsk|gris|skink|'
-    'vildsvin|älg|hjort|rådjur|vilt|häst|kanin|kyckling|höns|kalkon|struts|'
+    'vildsvin|älg|hjort|rådjur|häst|kanin|kyckling|höns|kalkon|struts|'
     'vaktel|tjäder|vildfåg|rapphön|pärlhön|mjölmask|chicken|beef|pork|lamb|'
     r'turkey|reindeer|venison|rabbit).*|(?:renskav|renkött|ren(?:stek|färs|'
     r'fil[eé]|korv|hjärta|tunga|blod)|ank|gås|får|get|ox|'
@@ -61,13 +64,21 @@ abstract final class UnsaidAnimal {
     r'\s(?:med|i|på|och|samt|eller|till|with|in|and|or|on)\s|[+&/]',
   );
 
+  /// What the row says it is not: "hamburgare utan nöt" may still be pork. A
+  /// cut after it is the food itself: "utan ben nacke".
+  static final _denied = RegExp(
+    '(?<![a-zåäöéü])(?:utan|ej|inte|without|not)(?![a-zåäöéü])'
+    '(?:(?!(?<![a-zåäöéü])$_cuts(?![a-zåäöéü]))[^,;()])*',
+  );
+
   /// [hit], marked when [written] names meat and no animal, or a cut and no
   /// animal before it. An animal after it stays unsaid, since the registry was
   /// asked for the cut: "bog av gris" is read as lamb.
   static IngredientData mark(String written, IngredientData hit) {
     if (!hit.properties.contains('meat')) return hit;
     final sides = [
-      for (final side in written.toLowerCase().split(_link))
+      for (final side
+          in written.toLowerCase().replaceAll(_denied, ' ').split(_link))
         [for (final m in _word.allMatches(side)) m[0]!],
     ];
     final unsaid = _saysWhich.any(hit.properties.contains)

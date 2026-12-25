@@ -26,7 +26,7 @@ mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
     required int placed,
     required WeeklyMenuPlan? base,
     MenuPartialOutcome? partial,
-    WishTally? tally,
+    WishTallies? tallies,
   }) {
     final planVm = context.read<WeeklyMenuPlanViewModel>();
     final plan = planVm.plan;
@@ -57,7 +57,7 @@ mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
         ? l10n.menuFillRestBoxesOnly(counts.boxes)
         : l10n.menuFillRestNothing;
     final message = counts.dishes > 0
-        ? withTally(l10n, receipt, tally)
+        ? withTallies(l10n, receipt, tallies)
         : receipt;
     final nothingAdded = !replan && counts.dishes == 0 && counts.boxes == 0;
     if (base == null || plan == null || nothingAdded) {

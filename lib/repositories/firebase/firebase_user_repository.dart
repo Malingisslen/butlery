@@ -404,6 +404,12 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
               s,
               'useMealAllergenScope',
             ),
+            // Same settings sub-doc; missing or unreadable reads as on.
+            shareFoodCorrections: SerializationUtils.safeBool(
+              s,
+              'shareFoodCorrections',
+              defaultValue: true,
+            ),
             // Same settings sub-doc; missing or unknown reads as normal.
             portionSize: PortionSize.parse(s['portionSize']),
             newRecipesShowOnProfile: SerializationUtils.safeBool(
@@ -1109,6 +1115,30 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
       userId: currentUser,
       resource: 'user_profile',
       operation: 'set_use_meal_allergen_scope',
+      granted: true,
+    );
+  }
+
+  @override
+  Future<void> setShareFoodCorrections(String userId, bool enabled) async {
+    final currentUser = requireCurrentUserId();
+    await validateSelfOperation(
+      currentUserId: currentUser,
+      targetUserId: userId,
+      operation: 'set share-food-corrections',
+    );
+
+    await awaitOrLeaveQueued(
+      _settingsDoc(
+        userId,
+      ).set({'shareFoodCorrections': enabled}, SetOptions(merge: true)),
+      what: 'share food corrections',
+    );
+
+    logPermissionCheck(
+      userId: currentUser,
+      resource: 'user_profile',
+      operation: 'set_share_food_corrections',
       granted: true,
     );
   }

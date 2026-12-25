@@ -204,6 +204,10 @@ abstract final class WeekEditPreviewer {
       slot: slot,
       now: now,
       random: random,
+      preference: DayPreference.beside([
+        for (final e in plan.entries)
+          if (e.id != entry.id) ?recipeFor(e.recipeId),
+      ], thrift: wish.thrift),
     );
 
     if (!_namesADish(want, words)) {
@@ -320,6 +324,7 @@ abstract final class WeekEditPreviewer {
     required DayOfWeek day,
     required MealSlot slot,
     required DateTime now,
+    required DayPreference preference,
     Random? random,
   }) {
     if (scope == null) return const [];
@@ -342,6 +347,7 @@ abstract final class WeekEditPreviewer {
       now: now,
       count: maxCandidates,
       random: random,
+      preference: preference,
     );
     return List.unmodifiable([
       for (final r in picked) SwapCandidate(recipe: r, judged: true),
