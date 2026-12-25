@@ -107,7 +107,6 @@ abstract final class FirestoreCollections {
   static const String notificationBatches = 'notification_batches';
   static const String notificationDelivery = 'notification_delivery';
   static const String notificationEngagement = 'notification_engagement';
-  static const String ingredientSubstitutions = 'ingredient_substitutions';
   static const String cookSnaps = 'cook_snaps';
   // BUT-838: per-user cook-event log. Events live in an `events`
   // subcollection under recipe_cook_events/{userId} (a virtual doc that is

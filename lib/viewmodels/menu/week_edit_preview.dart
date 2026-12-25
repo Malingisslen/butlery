@@ -23,6 +23,7 @@ import 'package:butlery/services/menu/parser/text_normalizer.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/viewmodels/menu/manual_add_check.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
@@ -113,10 +114,16 @@ abstract final class WeekEditPreviewer {
     final unchecked = <WeeklyMenuPlanEntry>[];
     final free = RecipeConstraint(count: 1, allergenFree: allergens);
     for (final entry in entries) {
-      final recipe = recipeFor(entry.recipeId);
-      if (recipe == null) {
+      final written = recipeFor(entry.recipeId);
+      if (written == null) {
         unchecked.add(entry);
-      } else if (allergens.any(
+        continue;
+      }
+      final CookedDish(:recipe, :settled) = SwappedDish.asCooked(
+        written,
+        entry.variants,
+      );
+      if (allergens.any(
             (a) =>
                 AllergenVerdict.forAllergen(recipe, a).effective ==
                 TriState.contains,
@@ -125,7 +132,8 @@ abstract final class WeekEditPreviewer {
               .followedBy(tags)
               .any((w) => IngredientExclusion.holds(recipe, w))) {
         containing.add(entry);
-      } else if (!MenuService.matchesConstraint(recipe, free) ||
+      } else if (!settled ||
+          !MenuService.matchesConstraint(recipe, free) ||
           words.isNotEmpty && recipe.ingredients.isEmpty) {
         unchecked.add(entry);
       }

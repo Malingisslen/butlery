@@ -5,17 +5,25 @@ import 'package:flutter/foundation.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/household_allergen_share.dart';
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/family/active_household.dart';
 import 'package:butlery/services/family/household_links.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/viewmodels/menu/meal_eater_allergens.dart';
 
-/// The dish a meal points at, from the menu's in-memory recipes (pass
-/// `vm.resolveForNavigation`). Null when there is no id or the recipe is not
-/// loaded, and then [MealEaterAllergens.check] judges no one clear.
-Recipe? mealRecipe(String? recipeId, Recipe? Function(String id) resolve) {
-  return recipeId == null ? null : resolve(recipeId);
+/// The dish at a meal as it is cooked, from the menu's in-memory recipes (pass
+/// `vm.resolveForNavigation`). Null when the recipe is not loaded, and then
+/// [MealEaterAllergens.check] judges no one clear.
+Recipe? mealRecipe(
+  WeeklyMenuPlanEntry entry,
+  Recipe? Function(String id) resolve,
+) {
+  final recipe = resolve(entry.recipeId);
+  return recipe == null
+      ? null
+      : SwappedDish.asCooked(recipe, entry.variants).recipe;
 }
 
 /// What "Vilka äter?" may say about each person on the roster's allergies.

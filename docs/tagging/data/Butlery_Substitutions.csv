@@ -1,0 +1,70 @@
+från,till,visas som,mängd per del,passar när,kan lagas för sig,kan räknas i styck,förklaring,skriven av,granskad av
+cream;cream-light,oat-cream,,1,mjölk;laktos;vegansk,nej,ja,"I såser, soppor och grytor. Går inte att vispa.",claude,claude
+cream;cream-light,soy-cream,,1,mjölk;laktos;vegansk,nej,ja,"I såser, soppor och grytor. Går inte att vispa.",claude,claude
+cream;cream-light,coconut-cream,,1,mjölk;laktos;vegansk,nej,ja,"I såser, soppor och grytor. Smakar tydligt av kokos.",claude,claude
+cream;cream-light;cream-half-and-half,cream-lactose-free,,1,laktos,nej,ja,Smakar och beter sig som vanlig grädde.,claude,claude
+cream-heavy;cream-double,vegan-whipping-cream,,1,mjölk;laktos;vegansk,nej,ja,Går att vispa om det står visp på förpackningen.,claude,claude
+cream-heavy;cream-double,oat-cream,,1,mjölk;laktos;vegansk,nej,ja,"I såser, soppor och grytor. Går inte att vispa.",claude,claude
+cream-heavy;cream-double,coconut-cream,,1,mjölk;laktos;vegansk,nej,ja,"I såser, soppor och grytor. Smakar tydligt av kokos.",claude,claude
+cream-heavy;cream-double,cream-lactose-free,,1,laktos,nej,ja,Välj laktosfri vispgrädde om den ska vispas.,claude,claude
+cream-fraiche-full;crème-fraiche;smetana,vegan-creme-fraiche,,1,mjölk;laktos;vegansk,nej,ja,"Rör ner sist, den tål kokning sämre.",claude,claude
+cream-sour;cream-sour-light,vegan-sour-cream,,1,mjölk;laktos;vegansk,ja,ja,I kalla såser och som klick.,claude,claude
+milk;milk-whole;milk-semi-skimmed;milk-skimmed;standardmjolk;milk-organic;milk-uht,oat-milk,,1,mjölk;laktos;vegansk,nej,ja,Välj osötad.,claude,claude
+milk;milk-whole;milk-semi-skimmed;milk-skimmed;standardmjolk;milk-organic;milk-uht,soy-milk,,1,mjölk;laktos;vegansk,nej,ja,Välj osötad.,claude,claude
+milk;milk-whole;milk-semi-skimmed;milk-skimmed;standardmjolk;milk-organic;milk-uht,milk-lactose-free,,1,laktos,nej,ja,Smakar lite sötare än vanlig mjölk.,claude,claude
+butter;butter-salted;butter-unsalted;cultured-butter;farm-butter,plant-butter,,1,mjölk;laktos;vegansk,nej,ja,"Till bakning, stekning och på bröd. Kontrollera att det är helt utan mjölk.",claude,claude
+butter;butter-unsalted,coconut-oil,,0.8,mjölk;laktos;vegansk,nej,ja,Till stekning och kakor. Smakar kokos om den är kallpressad.,claude,claude
+yoghurt;yogurt-natural;yogurt-greek;yogurt-greek-fat-free;rysk-yoghurt,vegan-yogurt-natural,vegansk yoghurt,1,mjölk;laktos;vegansk,ja,ja,Välj osötad.,claude,claude
+filmjolk;a-fil;ropy-milk,vegan-yogurt-natural,vegansk yoghurt,1,mjölk;laktos;vegansk,nej,ja,Välj osötad.,claude,claude
+yoghurt;yogurt-natural;yogurt-greek;yogurt-greek-fat-free;rysk-yoghurt,soy-yogurt,,1,mjölk;laktos;vegansk,ja,ja,Välj osötad och naturell.,claude,claude
+filmjolk;a-fil;ropy-milk,soy-yogurt,,1,mjölk;laktos;vegansk,nej,ja,Välj osötad och naturell.,claude,claude
+yoghurt;yogurt-natural;yogurt-greek;rysk-yoghurt;yogurt-greek-fat-free,yogurt-lactose-free,,1,laktos,ja,ja,"Ska den ersätta grekisk yoghurt, välj en tjock sort.",claude,claude
+quark,vegan-quark,,1,mjölk;laktos;vegansk,ja,ja,Välj naturell och osötad.,claude,claude
+cream-cheese;cream-cheese-light,vegan-cream-cheese,,1,mjölk;laktos;vegansk,nej,ja,På bröd och i kalla röror. Kan skära sig i varm sås.,claude,claude
+cheese-grated;cheese-generic;cheese-sliced;cheddar;cheddarost;cheddar-mature;cheese-greve;cheese-herrgard;cheese-prast;cheese-svecia;cheese-vasterbotten;västerbottenost;gouda;gouda-aged;gruyere;household-cheese;aged-cheese;farm-cheese,vegan-cheese-shredded,vegansk ost,1,mjölk;laktos;vegansk,ja,ja,"Köp den riven eller i skivor, som receptet säger. Smälter lite sämre, lägg på mot slutet.",claude,claude
+mozzarella;mozzarella-buffalo,vegan-mozzarella,,1,mjölk;laktos;vegansk,ja,ja,Smälter lite sämre än vanlig mozzarella.,claude,claude
+parmesan;parmesanost;parmigiano-vecchio;pecorino;pecorino-romano,vegan-parmesan,,1,mjölk;vegansk;laktos,ja,ja,Strö över vid serveringen.,claude,claude
+parmesan;parmesanost;parmigiano-vecchio;pecorino;pecorino-romano,nutritional-yeast,,0.4,mjölk;vegansk;laktos,ja,ja,Ger ostsmak men smälter inte.,claude,claude
+pasta;penne;macaroni;whole-wheat-pasta;tagliatelle;fusilli;farfalle;fettuccine;rigatoni,gluten-free-pasta,,1,gluten;ägg;vegansk,ja,ja,Koka i egen kastrull och passa koktiden.,claude,claude
+spaghetti;linguine,gf-spaghetti,,1,gluten,ja,ja,Koka i egen kastrull och passa koktiden.,claude,claude
+lasagna-sheets;lasagneplatta,gf-lasagna-sheets,,1,gluten,nej,ja,"Läs på paketet, en del innehåller ägg.",claude,claude
+soy-sauce;soy-sauce-generic;chinese-soy-sauce;japanese-soy-sauce;ljus-soja;mörk-soja,tamari,,1,gluten,nej,ja,Smakar lite rundare. Kontrollera att den är glutenfri.,claude,claude
+soy-sauce;soy-sauce-generic;chinese-soy-sauce;japanese-soy-sauce;ljus-soja;mörk-soja,glutenfri-soja,,1,gluten,nej,ja,Smakar som vanlig sojasås.,claude,claude
+panko,gf-panko,,1,gluten,ja,ja,Till panering och på gratänger.,claude,claude
+breadcrumbs,gf-panko,glutenfritt ströbröd,1,gluten,ja,ja,"Till panering, gratänger och färs.",claude,claude
+tortilla-wheat;tortillabrod-vete,gf-tortilla,,1,gluten,ja,ja,"Värm försiktigt, de spricker lättare.",claude,claude
+bread;white-bread;sourdough;formfranska;lantbrod,gluten-free-bread,,1,gluten,ja,ja,"Rosta gärna, det blir godare. Läs på påsen, en del innehåller ägg eller mjölk.",claude,claude
+couscous;bulgur;pearl-couscous,quinoa,,1,gluten,ja,ja,Skölj först och koka cirka 15 minuter.,claude,claude
+couscous;bulgur;pearl-couscous,rice,,1,gluten,ja,ja,Koka enligt förpackningen.,claude,claude
+ramen-noodles;wok-noodles;egg-noodles;noodles-generic;vetenudlar,rice-noodles,,1,gluten;ägg;vegansk,ja,nej,"Blir klara fort, blötlägg eller koka kort.",claude,claude
+oatmeal;instant-oats,gluten-free-oats,,1,gluten,ja,ja,Används precis som vanliga havregryn.,claude,claude
+beef-ground;beef-ground-lean;mixed-ground;pork-ground;chicken-ground;ground-meat-generic;beef-veal-ground;lamb-ground;turkey-ground;moose-ground;reindeer-ground;venison-ground;wild-boar-ground;pork-ground-lean,soy-mince,,1,kött;nötkött;vegetarisk;vegansk;pescetarian;nötkötsfri;fläsk;halalanpassad;kosheranpassad,ja,ja,"Stek snabbt och krydda lite extra. Ska du forma biffar, välj en färs som går att forma. Mängden gäller fryst eller kyld färs, inte torr.",claude,claude
+beef-ground;beef-ground-lean;mixed-ground;pork-ground;chicken-ground;ground-meat-generic;beef-veal-ground;lamb-ground;turkey-ground;moose-ground;reindeer-ground;venison-ground;wild-boar-ground;pork-ground-lean,pea-protein-mince,,1,kött;nötkött;vegetarisk;vegansk;pescetarian;nötkötsfri;fläsk;halalanpassad;kosheranpassad,ja,ja,"Stek som vanlig färs. Mängden gäller fryst eller kyld färs, inte torr.",claude,claude
+beef-ground;beef-ground-lean;mixed-ground;pork-ground;chicken-ground;ground-meat-generic;beef-veal-ground;lamb-ground;turkey-ground;moose-ground;reindeer-ground;venison-ground;wild-boar-ground;pork-ground-lean,quorn-mince,,1,kött;nötkött;vegetarisk;pescetarian;nötkötsfri;fläsk;halalanpassad;kosheranpassad,ja,ja,Stek snabbt och krydda lite extra. Håller inte ihop till biffar.,claude,claude
+beef-ground;beef-ground-lean;mixed-ground;ground-meat-generic;beef-veal-ground;lamb-ground;turkey-ground;moose-ground;reindeer-ground;venison-ground;wild-boar-ground,linser,,0.4,kött;nötkött;vegetarisk;vegansk;pescetarian;nötkötsfri;fläsk;halalanpassad;kosheranpassad,ja,ja,I såser och grytor. Välj torra röda linser och tillsätt 2 dl vatten per 100 g. Koka med cirka 15 minuter.,claude,claude
+mixed-ground;pork-ground;pork-ground-lean;wild-boar-ground,beef-ground,,1,fläsk;halalanpassad;kosheranpassad,ja,ja,"Lite magrare, ta gärna mer fett i pannan.",claude,claude
+beef-ground;beef-ground-lean;mixed-ground;pork-ground;pork-ground-lean;wild-boar-ground;beef-veal-ground;lamb-ground,chicken-ground,,1,nötkött;nötkötsfri;fläsk;halalanpassad;kosheranpassad,ja,ja,"Magrare och mildare, krydda lite extra. Stek den helt genom.",claude,claude
+chicken;chicken-breast;chicken-thigh;kycklingbröst;kycklingfiléer;kycklinglarfile;chicken-tenderloin,quorn-pieces,,1,kött;vegetarisk;pescetarian,ja,nej,"I grytor, wok och såser. Behöver kort tid i pannan. Har kycklingen ben räcker två tredjedelar.",claude,claude
+chicken;chicken-breast;chicken-thigh;kycklingbröst;kycklingfiléer;kycklinglarfile;chicken-tenderloin,oumph,,1,kött;vegetarisk;vegansk;pescetarian,ja,nej,"I grytor och wok. Finns ofta färdigkryddad, välj naturell. Har kycklingen ben räcker två tredjedelar.",claude,claude
+chicken;chicken-breast;chicken-thigh;kycklingbröst;kycklingfiléer;kycklinglarfile;chicken-tenderloin,tofu,,1,kött;vegetarisk;vegansk;pescetarian,ja,nej,"Välj fast tofu, pressa ur vätskan och stek den knaprig. Har kycklingen ben räcker två tredjedelar.",claude,claude
+chicken;chicken-breast;chicken-thigh;kycklingbröst;kycklingfiléer;kycklinglarfile;chicken-tenderloin,chickpeas,,0.8,kött;vegetarisk;vegansk;pescetarian,ja,nej,I grytor och sallader. Mängden gäller kokta kikärtor. Har kycklingen ben räcker två tredjedelar.,claude,claude
+falukorv,chicken-falukorv,,1,fläsk;nötkött;halalanpassad;kosheranpassad;nötkötsfri,ja,ja,Tillagas som vanlig falukorv. Läs på förpackningen att den är utan fläsk och nöt.,claude,claude
+falukorv,veggie-sausage,,1,kött;fläsk;nötkött;vegetarisk;pescetarian;halalanpassad;kosheranpassad;nötkötsfri,ja,nej,Stek på lite lägre värme.,claude,claude
+pork-bacon;pork-bacon-smoked;baconskivor,turkey-bacon,,1,fläsk;halalanpassad;kosheranpassad,ja,ja,"Magrare, stek med lite olja.",claude,claude
+pork-bacon;pork-bacon-smoked;baconskivor,tofu,,1,kött;fläsk;vegetarisk;vegansk;pescetarian;halalanpassad;kosheranpassad,ja,nej,"Välj rökt tofu, skär tunt och stek knaprig i olja.",claude,claude
+swedish-meatballs;beef-meatballs;chicken-meatballs,veggie-meatballs,,1,kött;fläsk;nötkött;vegetarisk;pescetarian;halalanpassad;kosheranpassad;nötkötsfri,ja,ja,Tillagas i panna eller ugn. Välj veganska om rätten ska vara vegansk.,claude,claude
+beef-burger-patty,veggie-burger,vegansk burgare,1,kött;nötkött;vegetarisk;vegansk;pescetarian;nötkötsfri,ja,ja,Stek på lite lägre värme.,claude,claude
+beef-broth;chicken-broth;köttbuljong,vegetable-broth,,1,kött;nötkött;vegetarisk;vegansk;pescetarian;nötkötsfri,nej,ja,"Mildare, smaka av med lite extra salt.",claude,claude
+beef-broth;chicken-broth;köttbuljong,svampbuljong,,1,kött;nötkött;vegetarisk;vegansk;pescetarian;nötkötsfri,nej,ja,Fylligare än grönsaksbuljong men smakar svamp och ger mörkare färg.,claude,claude
+bouillon-cube-beef;bouillon-cube-chicken,bouillon-cube-vegetable,grönsaksbuljongtärning,1,kött;nötkött;vegetarisk;vegansk;pescetarian;nötkötsfri,nej,ja,"Mildare, smaka av med lite extra salt.",claude,claude
+kalvfond;chicken-stock-concentrate;veal-stock-concentrate;viltfond,svampfond,,1,kött;nötkött;vegetarisk;vegansk;pescetarian;nötkötsfri,nej,ja,Ger djup smak i såser.,claude,claude
+kalvfond;chicken-stock-concentrate;veal-stock-concentrate;viltfond,vegetarisk-fond,,1,kött;nötkött;vegetarisk;vegansk;pescetarian;nötkötsfri,nej,ja,"Mildare, smaka av innan du saltar.",claude,claude
+fond,vegetarisk-fond,,1,kött;vegetarisk;vegansk;pescetarian,nej,ja,"Mildare, smaka av innan du saltar.",claude,claude
+fond,svampfond,,1,kött;vegetarisk;vegansk;pescetarian,nej,ja,Ger djup smak i såser.,claude,claude
+honey,agave-syrup,,1,vegansk,nej,ja,Något lösare än honung.,claude,claude
+honey,sirap,,1,vegansk,nej,ja,Mindre blommig smak.,claude,claude
+almond-flakes;sliced-almonds,sunflower-seeds,,1,trädnötter;nötter,ja,nej,"Rosta i torr panna. Vid allergi, välj en påse utan varning för spår av nötter eller jordnötter.",claude,claude
+walnuts;pine-nuts;pinjenötter;cashews;hazelnuts;pecans;pistachios;macadamia;brazil-nuts;nuts-generic;mandel;peanuts;salta-jordnötter,sunflower-seeds,,1,trädnötter;nötter;jordnötter,ja,nej,"Rosta i torr panna. Vid allergi, välj en påse utan varning för spår av nötter eller jordnötter.",claude,claude
+walnuts;pine-nuts;almond-flakes;sliced-almonds;pinjenötter;cashews;hazelnuts;pecans;pistachios;macadamia;brazil-nuts;nuts-generic;mandel;peanuts;salta-jordnötter,pumpkin-seeds,,1,trädnötter;nötter;jordnötter,ja,nej,"Rosta i torr panna. Vid allergi, välj en påse utan varning för spår av nötter eller jordnötter.",claude,claude
+peanut-butter,sunflower-seed-butter,,1,jordnötter;nötter,nej,ja,"Lite mildare smak. Vid allergi, kontrollera att burken inte varnar för spår av jordnötter.",claude,claude
+peanut-butter,tahini,,1,jordnötter;nötter,nej,ja,"Beskare, söta lite extra. Vid allergi, kontrollera att burken inte varnar för spår av jordnötter.",claude,claude

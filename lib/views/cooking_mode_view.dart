@@ -1144,10 +1144,19 @@ class _IngredientsPanel extends StatelessWidget {
     final service = ServiceLocator.tryGet<SubstitutionSuggestionService>();
     final recipeService = ServiceLocator.tryGet<UnifiedRecipeService>();
     final ingredientLine = vm.scaledIngredients[index];
+    final cannotReplace = _whyNotReplace(context, vm.recipe, index);
 
+    // One that cannot stand in the line ("4 kycklingfiléer") is left out,
+    // unless nothing here can be replaced and the list is for reading.
     final suggestions = service == null
         ? const <IngredientSubstitution>[]
-        : await service.suggestFor(ingredientLine);
+        : [
+            for (final swap in await service.suggestFor(ingredientLine))
+              if (cannotReplace != null ||
+                  swappedIngredientLine(vm.recipe.ingredients[index], swap) !=
+                      null)
+                swap,
+          ];
 
     // BUT-1360: the lexicon lookup needs Firestore, so an empty result while
     // offline almost always means "couldn't reach the data" rather than "no
@@ -1166,7 +1175,7 @@ class _IngredientsPanel extends StatelessWidget {
       ingredientName: ingredientLine,
       suggestions: suggestions,
       isOffline: isOffline,
-      cannotReplaceReason: _whyNotReplace(context, vm.recipe, index),
+      cannotReplaceReason: cannotReplace,
     );
 
     if (chosen == null) return;

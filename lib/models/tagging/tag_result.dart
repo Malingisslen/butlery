@@ -982,6 +982,30 @@ class TagResult {
     );
   }
 
+  /// This result for a dish whose contents are not all known: what it
+  /// contains stands, nothing in it is free, and no choice line or household
+  /// answer can make it so.
+  TagResult withoutFree() {
+    Map<String, TriState> capped(Map<String, TriState> statuses) => {
+      for (final e in statuses.entries)
+        e.key: e.value == TriState.free ? TriState.unknown : e.value,
+    };
+    return TagResult(
+      tags: tags,
+      allergenStatus: capped(allergenStatus),
+      dietaryStatus: capped(dietaryStatus),
+      coverage: coverage,
+      unknownIngredients: unknownIngredients,
+      generatedAt: generatedAt,
+      generatorVersion: generatorVersion,
+      isPartial: isPartial,
+      errorReason: errorReason,
+      hasCoverageAnomaly: hasCoverageAnomaly,
+      hasDraftIngredients: hasDraftIngredients,
+      configRevision: configRevision,
+    );
+  }
+
   /// This result as anyone outside the household may have it.
   TagResult withoutHousehold() => household == null
       ? this

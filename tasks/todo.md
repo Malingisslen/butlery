@@ -10,6 +10,10 @@ Se `tasks/but-2495-plan.md`.
 
 Se `tasks/but-2688-vegan-plan.md`.
 
+# Aktiv plan (2026-12-25): anpassa recept del 1, bytestabell och allergikontroll (BUT-2488)
+
+Se `tasks/but-2488-del1-plan.md`.
+
 # Aktiv plan (2026-12-25): rader som läses som fel mat (BUT-2692 del 2–4)
 
 Se `tasks/but-2692-rader-plan.md`.

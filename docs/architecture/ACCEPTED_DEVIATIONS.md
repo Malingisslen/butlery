@@ -9761,3 +9761,28 @@ security review.
   had no ägg are not free of it.
 - **Diets otherwise as before.** "Vegetariska köttbullar" and "glutenfritt bröd" still read as vegan while ägg is
   "Ej kontrollerat", as Malin's answer on margarine of 2026-12-25. Glutenfri pasta is not open for ägg, like other pasta.
+
+## A week's dish is judged with its swaps made (BUT-2488 part 1, 2026-12-25)
+
+- **Why reading comes before writing.** A swap can make a safe dish unsafe: oat cream holds gluten. An app that does not
+  read swaps would call that dish free, so no swap is written until the lowest allowed app version reads them.
+- **One way in.** `SwappedDish.asCooked` gives the dish to judge. The calendar, leftover lunchboxes, fixed days,
+  "Vilka äter?", "Vad vill du ändra?" and the recipe page opened from the week ask it before they judge.
+- **Not known is said.** While the reading is missing, or a substitute is not read whole as one known food, nothing reads
+  free, and the calendar marks the dish whatever the person chose for unknown dishes. That setting is about recipes the
+  registry cannot read, not about a change the app has not read yet.
+- **Corrections.** A person corrected the recipe as written, so their FREE does not follow to the swapped dish; CONTAINS
+  does, and UNKNOWN takes a FREE away.
+- **Rows from later versions** are kept as stored and never dropped, since a dish that lost its swap would be judged as
+  the recipe is written. They do not count against the cap when read.
+- **Removed table rows.** An automatic swap lapses with its row; a person's own choice is theirs and stands.
+- **Known limits.** The verdict is only as good as the registry: a food whose row leaves out what some makers add reads
+  free here as it does in any recipe.
+
+## SUPERSEDES "the lists of substitutes that claim no safety (cooking mode) are not filtered by allergens" in the BUT-2692 entry: one substitution table (BUT-2488 part 1, 2026-12-25)
+
+- **The source** is `docs/tagging/data/Butlery_Substitutions.csv`, built into the app by `tools/substitution_build.dart`;
+  nothing is read from Firestore. The collection `ingredient_substitutions` has no reader left in the app.
+- **Safety** is read from the registry each time. The column "passar när" says what a row was written for and is never
+  shown as a promise.
+- **Review.** The rows were written by Claude and read by a separate Claude run; only rows with a reviewer are built.

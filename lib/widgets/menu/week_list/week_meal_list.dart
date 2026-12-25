@@ -47,7 +47,7 @@ class WeekMealList extends StatefulWidget {
   /// A teen's household week: no move, no add, no actions; a dish opens its
   /// recipe through [onTapRecipe] when this device can read it.
   final bool readOnly;
-  final ValueChanged<String>? onTapRecipe;
+  final ValueChanged<WeeklyMenuPlanEntry>? onTapRecipe;
 
   /// Set on a household week: who cooks and who changed a dish.
   final HouseholdWeekViewModel? household;
@@ -242,7 +242,7 @@ class _WeekMealListState extends State<WeekMealList> {
                           if (widget.vm.resolveForNavigation(entry!.recipeId) !=
                                   null ||
                               (entry.recipeOwnerId?.isNotEmpty ?? false)) {
-                            widget.onTapRecipe?.call(entry.recipeId);
+                            widget.onTapRecipe?.call(entry);
                           }
                         } else if (_slot == MealSlot.ovrigt) {
                           widget.onTapOvrigt(day);

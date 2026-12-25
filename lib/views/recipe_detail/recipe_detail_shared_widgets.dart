@@ -40,6 +40,7 @@ import 'package:butlery/widgets/common/badges/unified_badge.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -204,9 +205,10 @@ abstract final class RecipeDetailSharedWidgets {
   ) => Selector<UserService, UserAllergenPreferences>(
     selector: (_, svc) => svc.allergenPreferences,
     builder: (context, allergenPrefs, _) {
-      final reading = _choiceReading(recipe, viewModel, allergenPrefs);
+      final cooked = _cooked(recipe, viewModel);
+      final reading = _choiceReading(cooked, viewModel, allergenPrefs);
       return RecipeAllergenRow(
-        recipe: recipe,
+        recipe: cooked,
         prefs: allergenPrefs,
         onOpenAssessment: RecipeAboutScope.maybeOf(context)?.reveal,
         freeWithChoice: reading?.allergensFreeWithChoice ?? const {},
@@ -214,6 +216,10 @@ abstract final class RecipeDetailSharedWidgets {
       );
     },
   );
+
+  /// [recipe] as the week's dish the page was opened from is cooked.
+  static Recipe _cooked(Recipe recipe, RecipeDetailViewModel viewModel) =>
+      SwappedDish.asCooked(recipe, viewModel.weekVariants ?? const []).recipe;
 
   static RecipeChoiceReading? _choiceReading(
     Recipe recipe,
@@ -238,13 +244,15 @@ abstract final class RecipeDetailSharedWidgets {
     bool canAnswerFoods = false,
     bool canManageTags = false,
   }) {
+    final cooked = _cooked(recipe, viewModel);
     return Selector<UserService, UserAllergenPreferences>(
       selector: (_, svc) => svc.allergenPreferences,
       builder: (context, allergenPrefs, _) => RecipeAboutSection(
-        recipe: recipe,
+        recipe: cooked,
         prefs: allergenPrefs,
-        choices: _choiceReading(recipe, viewModel, allergenPrefs),
-        canAnswerFoods: canAnswerFoods,
+        choices: _choiceReading(cooked, viewModel, allergenPrefs),
+        // A question about a food swapped in would be answered on the recipe.
+        canAnswerFoods: canAnswerFoods && identical(cooked, recipe),
         onManageTags: canManageTags
             ? (context) => manageRecipeTags(context, viewModel)
             : null,

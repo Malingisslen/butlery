@@ -371,7 +371,7 @@ class _DayCells {
             // whose owner shared it with the household.
             if (vm.resolveForNavigation(entry.recipeId) != null ||
                 (entry.recipeOwnerId?.isNotEmpty ?? false)) {
-              onTapRecipe(entry.recipeId);
+              onTapRecipe(entry);
             }
           } else if (selecting) {
             vm.toggleSelection(entry.id);
@@ -380,7 +380,7 @@ class _DayCells {
           } else if (family) {
             onTapPresence(day, slot);
           } else {
-            onTapRecipe(entry.recipeId);
+            onTapRecipe(entry);
           }
         }),
         dragPayload: _readOnly
