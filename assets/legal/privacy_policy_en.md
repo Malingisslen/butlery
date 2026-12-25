@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
 **Last updated:** December 25, 2026
-**Version:** 1.81
+**Version:** 1.82
 
 ---
 
@@ -92,6 +92,7 @@ We process your personal data based on the following legal grounds under GDPR:
 | Push notifications | Consent (Art. 6.1.a) | You can withdraw at any time |
 | Security and fraud prevention | Legitimate interest (Art. 6.1.f) | Protect the service |
 | Pooled community ratings ("Butlery-betyget") | Legitimate interest (Art. 6.1.f) | You can object at any time (Art. 21) — see section 5.3 |
+| Number of saved copies | Legitimate interest (Art. 6.1.f) | So that someone who shows a recipe knows it is used |
 | Handling reports and moderation | Legitimate interest (Art. 6.1.f) | You can object (Art. 21) |
 | Guest list for invited people during the test period | Legitimate interest (Art. 6.1.f) | You asked to try Butlery; you can object (Art. 21) |
 | Import log (see section 3.2) | Legitimate interest (Art. 6.1.f) | Make import work and fix errors; you can object (Art. 21) |
@@ -119,7 +120,11 @@ We use your personal data for the following purposes:
 - Calculating nutrition values for recipes on your phone, using the Swedish Food Agency's food composition database (licence CC BY 4.0) as the source. No data is sent to the Swedish Food Agency. If you choose which food an ingredient should count as, the choice is saved on your household, so everyone in the household sees it, including members who joined through a group, and everyone who may edit the household can change it. The choice is saved without recording who made it and is deleted when the household is deleted. If you enter your own amount for an ingredient, it is saved on your household in the same way, either for one recipe or for all recipes. For one recipe, the recipe's id is saved too, and the amount is included in the export of your data. The app does not record what you eat and has no personal goals or daily values.
 - If you say what an unknown ingredient is, the answer is saved on your household, so everyone in the household sees it, including members who joined through a group. Every adult in the household can change or remove it. The answer is also saved in those of your recipes that have the ingredient. If you belong to two households and such a recipe is open to the other household, its members can read the answer too. The answer is saved without recording who gave it. It is used for the allergen marking and the nutrition values in your household's recipes. If the food contains an allergen, that is shown to everyone who may see the recipe, whatever allergies you have. The answers on the household are deleted when the household is deleted, and the answer in a recipe when the recipe is deleted or marked again.
 
-**Recipes you show on your profile:** If you choose "Show on my profile" on a recipe, or turn on "New recipes are public", everyone signed in to Butlery who opens your profile can see the recipe. Guests and people you have blocked cannot. What shows is the title, description, servings, times, ingredients, steps, the recipe's photos, the source and the source's author. Your rating, your notes and tags, how often you have cooked the recipe and who you share it with do not show. The photos are shown as separate copies, which stop working when you stop showing the recipe. We store the choice and when you last changed it on the recipe, and what is shown on your profile is included in your data export. If you stop showing the recipe, delete it or delete your account, it is removed from your profile within a minute or so. Someone who has seen the recipe may have saved their own copy with "Create copy". That copy is theirs and is not removed. Your photos do not come with it, but your user id is stored in the copy so that it can show who the recipe came from (see "Who a recipe came from" below). Collaborative recipes are never shown on the profile, and people under 18 cannot show recipes there. The processing is based on **performance of a contract (Art. 6.1 b)**: it happens because you ask for it.
+**Recipes you show on your profile:** If you choose "Show on my profile" on a recipe, or turn on "New recipes are public", everyone signed in to Butlery who opens your profile can see the recipe. Guests and people you have blocked cannot. What shows is the title, description, servings, times, ingredients, steps, the recipe's photos, the source and the source's author. Your rating, your notes and tags, how often you have cooked the recipe and who you share it with do not show. The photos are shown as separate copies, which stop working when you stop showing the recipe. We store the choice and when you last changed it on the recipe, and what is shown on your profile is included in your data export. If you stop showing the recipe, delete it or delete your account, it is removed from your profile within a minute or so. Someone who has seen the recipe may have saved their own copy with "Save". That copy is theirs and is not removed. Your photos do not come with it, but your user id is stored in the copy so that it can show who the recipe came from (see "Who a recipe came from" below). Collaborative recipes are never shown on the profile, and people under 18 cannot show recipes there. The processing is based on **performance of a contract (Art. 6.1 b)**: it happens because you ask for it.
+
+Your friends also see in their feed that you have published a new recipe: your name, the recipe's name, the time and the recipe's photo. It does not show if you have turned off "Show my activity in friends' feed" or "When I publish a new recipe" in your profile, and it disappears when you stop showing the recipe.
+
+You can see how many people have saved your recipe from your profile, but not who.
 
 **About me on your profile:** What you write in "About me" can be seen by everyone signed in to Butlery who opens your profile, including people you have blocked. Do not include information about health or about other people. You can write there from the New Year after you turn 18, because we only store your birth year. You can change or clear the text at any time. The text is included in your data export and is deleted when you delete your account. The processing is based on **performance of a contract (Art. 6.1 b)**.
 
@@ -146,6 +151,8 @@ When the invitation ends because you take it back, you stop being friends or you
 **Sharing a copy of a recipe:** You can also send a copy of one of your recipes to friends and groups. It reaches the same people as an invitation. The copy shows the same information about the recipe as an invited person sees, with your name and, for your friends, what you wrote. It does not change when you change your recipe. You are told how many the copy reached, but not who was not reached or why. A copy you have sent remains until you delete the recipe or either of you deletes their account. Until then you cannot take it back in any other way. If either of you blocks the other, the copy is hidden for as long as the block lasts. If the recipient saves the copy, it becomes the recipient's own recipe, with their own copies of the photos when they can be copied, and it remains even when you delete the recipe or your account. The recipient's data export states the recipe's title, description, time, servings and photo link, your name and user id, what you wrote, which group the copy came through and when it was sent, but not the ingredients or steps. Your data export states which recipe you sent, what you wrote and when, but not to whom. The legal basis is **performance of a contract (Art. 6(1)(b))**: you choose to send the copy.
 
 **Who a recipe came from:** When you save a copy of someone else's recipe, or get to keep a recipe when an invitation ends, we store that person's user id in your copy. The app looks up the person's name and shows it on the recipe, for example "From Anna". In the same way, your name shows on the copies others have saved of your recipes. The name is not shown to someone who has blocked the person. The record does not follow when the copy is shared on with a friend or group, but those in the household who open the recipe through the household's weekly menu can see it. When the person the recipe came from deletes their account, the record is removed but the recipe itself remains. The legal basis is **performance of a contract (Art. 6(1)(b))**: it shows who a recipe came from when you share recipes with each other.
+
+If you save a recipe from someone's profile, you are included in the number that person sees. Your name is not shown, but if few people have saved the recipe, the person may guess that it was you. To be able to count, we store the recipe's id in your copy. This is based on **legitimate interest (Art. 6(1)(f))**: someone who shows a recipe should be able to know that it is used. You can object by emailing integritet@butlery.se, and we will then remove the recipe's id from your copies so that you are not counted.
 
 ### 5.2 Optional features (require consent)
 
@@ -514,7 +521,7 @@ We may update this policy when:
 For significant changes:
 - We may request renewed consent (if applicable)
 
-**Last change:** December 24, 2026
+**Last change:** December 25, 2026
 **Version history:** Available upon request
 
 ---
