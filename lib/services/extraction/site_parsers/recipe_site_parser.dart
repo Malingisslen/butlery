@@ -163,8 +163,7 @@ abstract class RecipeSiteParser {
     final yield_ = recipe['recipeYield'];
     if (yield_ is String) {
       recipe['recipeYield'] = yield_
-          .replaceAll('ca ', '')
-          .replaceAll('cirka ', '')
+          .replaceFirst(RegExp(r'^(?:ca|cirka)\s+', caseSensitive: false), '')
           .trim();
     }
 
@@ -203,7 +202,7 @@ abstract class RecipeSiteParser {
   /// Helper: Portions from the shared selectors, with the site's own
   /// [sitePortionsSelector] tried after `.recipe-portions`; failing those, the
   /// number after "Portioner:" anywhere on the page. A count of pieces keeps
-  /// its unit, so `portionsFromYield` can tell it is not portions.
+  /// its unit, so `readYield` can tell it is not portions.
   String? extractPortions(Document doc, {String? sitePortionsSelector}) {
     final selectors = [
       '.recipe-portions',
@@ -226,7 +225,8 @@ abstract class RecipeSiteParser {
     final bodyText = (doc.body?.text).orEmpty();
     final portionMatch = RegExp(
       r'Portioner?:\s*(\d+(?:\s*[–-]\s*\d+)?'
-      r'(?:\s*(?:st|styck|stycken|bitar)(?![a-zåäö]))?)',
+      r'(?:\s*(?:st|styck|stycken|bitar|dl|liter|'
+      r'[a-zåäö]*(?:bullar|kakor|muffins|cookies))(?![a-zåäö]))?)',
       caseSensitive: false,
     ).firstMatch(bodyText);
     return portionMatch?.group(1);

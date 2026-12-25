@@ -675,6 +675,47 @@ void main() {
     );
   });
 
+  group('a text that says what the recipe makes', () {
+    Future<Recipe> read(String text, int? portions) async {
+      llm.structureResponse = StructureRecipeResponse(
+        success: true,
+        estimatedCost: 0,
+        recipe: _extracted(portions: portions),
+      );
+      final r = await service.extractFromPostText(text, 'u');
+      return (r as ImportSuccess).recipe;
+    }
+
+    test('drops the count the AI put in portions', () async {
+      final recipe = await read('Kanelbullar. Ger 20 bullar.', 20);
+      expect(recipe.portions, isNull);
+      expect(recipe.core.yieldText, '20 bullar');
+    });
+
+    test('also in an enhanced page and a transcript', () async {
+      llm.structureResponse = StructureRecipeResponse(
+        success: true,
+        estimatedCost: 0,
+        recipe: _extracted(portions: 20),
+      );
+      const text = 'Kanelbullar med pärlsocker. Ger 20 bullar.';
+      for (final r in [
+        await service.enhance(_partial(extractedText: text)),
+        await service.extractFromTranscript(text, 'u'),
+      ]) {
+        final recipe = (r as ImportSuccess).recipe;
+        expect(recipe.portions, isNull);
+        expect(recipe.core.yieldText, '20 bullar');
+      }
+    });
+
+    test('leaves stated portions alone', () async {
+      final recipe = await read('Gryta, 4 portioner', 4);
+      expect(recipe.portions, 4);
+      expect(recipe.core.yieldText, isNull);
+    });
+  });
+
   group('extractFromPageText says why AI did not read the text', () {
     Future<AiNotRead?> reasonFor(LlmException thrown) async {
       llm.structureThrow = thrown;

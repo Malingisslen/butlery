@@ -93,6 +93,7 @@ class RecipeFormState extends ChangeNotifier {
   String _description = '';
   String _mealType = 'Middag';
   int? _portions;
+  String _yieldText = '';
   int? _timeMinutes;
   double? _rating;
   List<String> _imageUrls = [];
@@ -331,6 +332,7 @@ class RecipeFormState extends ChangeNotifier {
         : recipe.description;
     _mealType = recipe.mealType;
     _portions = recipe.portions;
+    _yieldText = recipe.core.yieldText.orEmpty();
     _timeMinutes = recipe.timeMinutes;
     _rating = recipe.rating;
     _imageUrls = List<String>.from(recipe.imageUrls);
@@ -451,6 +453,10 @@ class RecipeFormState extends ChangeNotifier {
   String get description => _description;
   String get mealType => _mealType;
   int? get portions => _portions;
+
+  /// What the recipe makes, as written. Saved only while no portions are set,
+  /// and kept here meanwhile so going back to "Vet inte" loses nothing.
+  String get yieldText => _yieldText;
   int? get timeMinutes => _timeMinutes;
   double? get rating => _rating;
   List<String> get imageUrls => List<String>.from(_imageUrls);
@@ -656,6 +662,12 @@ class RecipeFormState extends ChangeNotifier {
 
   void setMealType(String mealType) {
     _mealType = mealType;
+    notifyListeners();
+    _scheduleAutoSave();
+  }
+
+  void setYieldText(String text) {
+    _yieldText = text;
     notifyListeners();
     _scheduleAutoSave();
   }
@@ -899,6 +911,7 @@ class RecipeFormState extends ChangeNotifier {
       'description': _description,
       'mealType': _mealType,
       'portions': _portions,
+      'yieldText': _yieldText,
       'amountsPortions': portionAmounts.basis,
       'timeMinutes': _timeMinutes,
       'rating': _rating,
@@ -934,6 +947,9 @@ class RecipeFormState extends ChangeNotifier {
       _description = (draftData['description'] as String?).orEmpty();
       _mealType = draftData['mealType'] ?? 'Middag';
       _portions = draftData['portions'];
+      if (draftData.containsKey('yieldText')) {
+        _yieldText = (draftData['yieldText'] as String?).orEmpty();
+      }
       final basis = draftData['amountsPortions'];
       portionAmounts.reset(basis is int ? basis : null);
       _timeMinutes = draftData['timeMinutes'];
@@ -1114,6 +1130,7 @@ class RecipeFormState extends ChangeNotifier {
         description: _description.trim(),
         mealType: _mealType,
         portions: _portions,
+        yieldText: _yieldText,
         timeMinutes: _timeMinutes,
         rating: _rating,
         ingredients: cleanIngredients,
@@ -1177,6 +1194,7 @@ class RecipeFormState extends ChangeNotifier {
     _description = '';
     _mealType = 'Middag';
     _portions = null;
+    _yieldText = '';
     portionAmounts.reset(null);
     _timeMinutes = null;
     _rating = null;

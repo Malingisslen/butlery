@@ -207,7 +207,7 @@ void main() {
       );
 
       expect(text, '26 stycken');
-      expect(portionsFromYield(text), isNull);
+      expect(readYield(text).portions, isNull);
     });
 
     for (final body in ['26 st', '10–12 stycken', '10 - 12 st']) {
@@ -216,7 +216,17 @@ void main() {
           html_parser.parse('<p>Portioner: $body</p>'),
         );
 
-        expect(portionsFromYield(text), isNull);
+        expect(readYield(text).portions, isNull);
+      });
+    }
+
+    for (final body in ['5 dl', '2 liter', '20 bullar', '12 muffins']) {
+      test('"Portioner: $body" in the running text keeps its unit', () {
+        final text = parser.extractPortions(
+          html_parser.parse('<p>Portioner: $body</p>'),
+        );
+
+        expect(readYield(text).makes, body);
       });
     }
 
@@ -225,7 +235,7 @@ void main() {
         html_parser.parse('<p>Portioner: 4 stora</p>'),
       );
 
-      expect(portionsFromYield(text), 4);
+      expect(readYield(text).portions, 4);
     });
 
     test('the site selector is tried after .recipe-portions', () {

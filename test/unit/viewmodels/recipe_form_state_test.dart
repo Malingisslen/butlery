@@ -1346,6 +1346,46 @@ void main() {
         );
       });
 
+      group('what the recipe makes', () {
+        test('is saved only while no portions are set, and kept meanwhile', () {
+          formState.setYieldText(' 20 bullar ');
+          expect(formState.createRecipe().core.yieldText, '20 bullar');
+
+          formState.setPortions(4);
+          expect(formState.createRecipe().core.yieldText, isNull);
+
+          formState.setPortions(null);
+          expect(formState.createRecipe().core.yieldText, '20 bullar');
+        });
+
+        test('is loaded from a recipe and from a draft', () async {
+          final loaded = RecipeFormState(
+            initialRecipe: formState.createRecipe().copyWith(
+              yieldText: '20 bullar',
+            ),
+          );
+          addTearDown(loaded.dispose);
+          expect(loaded.yieldText, '20 bullar');
+
+          SharedPreferences.setMockInitialValues({
+            'recipe_draft_d': jsonEncode(loaded.serializeFormData()),
+          });
+          expect(await formState.loadFromDraft('d'), isTrue);
+          expect(formState.yieldText, '20 bullar');
+
+          SharedPreferences.setMockInitialValues({
+            'recipe_draft_old': jsonEncode(
+              loaded.serializeFormData()..remove('yieldText'),
+            ),
+          });
+          expect(await formState.loadFromDraft('old'), isTrue);
+          expect(formState.yieldText, '20 bullar');
+
+          formState.resetForm();
+          expect(formState.yieldText, isEmpty);
+        });
+      });
+
       test('a draft that is opened and then saved is removed', () async {
         const draftId = 'draft-1';
         SharedPreferences.setMockInitialValues({

@@ -10,6 +10,19 @@ Recipe? _map(Map<String, String> row) => SpreadsheetRecipeMapper.fromRow({
 });
 
 void main() {
+  test('a servings cell with "20 bullar" is what the recipe makes', () {
+    final recipe = _map({'Titel': 'Bullar', 'Portioner': '20 bullar'})!;
+    expect(recipe.portions, isNull);
+    expect(recipe.core.yieldText, '20 bullar');
+  });
+
+  test('a column named Ger or Yield is read', () {
+    for (final header in ['Ger', 'Yield']) {
+      final recipe = _map({'Titel': 'Bullar', header: '20 bullar'})!;
+      expect(recipe.core.yieldText, '20 bullar', reason: header);
+    }
+  });
+
   group('SpreadsheetRecipeMapper header matching', () {
     test(
       'proves Swedish column names land in the right fields when a Swedish '

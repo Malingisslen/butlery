@@ -2,6 +2,7 @@ import 'package:butlery/models/parsing/field_result.dart';
 import 'package:butlery/models/parsing/parsed_ingredient.dart';
 import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/models/parsing/tier_result.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
 
 /// Merges results from multiple parsing tiers.
 ///
@@ -64,9 +65,14 @@ class RecipeMerger {
 
   /// Merge two recipes, taking the higher-confidence value for each field.
   ParsedRecipe _mergeRecipes(ParsedRecipe primary, ParsedRecipe secondary) {
+    final yieldText = primary.yieldText ?? secondary.yieldText;
     return ParsedRecipe(
       title: _mergeField(primary.title, secondary.title),
-      portions: _mergeField(primary.portions, secondary.portions),
+      portions: _besideYield(
+        _mergeField(primary.portions, secondary.portions),
+        yieldText,
+      ),
+      yieldText: yieldText,
       ingredients: _mergeIngredients(
         primary.ingredients,
         secondary.ingredients,
@@ -78,6 +84,16 @@ class RecipeMerger {
       description: primary.description ?? secondary.description,
     );
   }
+
+  /// A reader without a yield field answers "20 bullar" with 20 servings.
+  /// Servings the page's own recipe data or its text states are kept.
+  FieldResult<int> _besideYield(FieldResult<int> portions, String? yieldText) =>
+      portions.hasValue &&
+          portions.confidence != ParseConfidence.high &&
+          portions.failureReason != kPortionsSaidInText &&
+          portionsBesideYield(portions.value, yieldText) == null
+      ? FieldResult.failed('Counts what the recipe makes')
+      : portions;
 
   /// Merge a single field, preferring higher confidence.
   FieldResult<T> _mergeField<T>(
@@ -238,14 +254,18 @@ class RecipeMerger {
     ParsedRecipe patch, {
     double threshold = 0.5,
   }) {
+    final yieldText = base.yieldText ?? patch.yieldText;
     return ParsedRecipe(
       title: base.title.confidenceScore < threshold && patch.title.hasValue
           ? patch.title
           : base.title,
-      portions:
-          base.portions.confidenceScore < threshold && patch.portions.hasValue
-          ? patch.portions
-          : base.portions,
+      portions: _besideYield(
+        base.portions.confidenceScore < threshold && patch.portions.hasValue
+            ? patch.portions
+            : base.portions,
+        yieldText,
+      ),
+      yieldText: yieldText,
       ingredients:
           base.ingredients.confidenceScore < threshold &&
               patch.ingredients.hasValue

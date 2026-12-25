@@ -1,5 +1,4 @@
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
-import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:clock/clock.dart';
 import 'package:html/dom.dart' show Document;
 import 'package:html/parser.dart' as html_parser;
@@ -17,6 +16,7 @@ import 'package:butlery/services/parsing/heading_food.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/tiers/parsing_context.dart';
 import 'package:butlery/services/parsing/tiers/parsing_tier.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/utils/recipe_html_headings.dart';
 import 'package:butlery/utils/recipe_scraper.dart';
 
@@ -126,7 +126,10 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     if (!title.hasValue) return null;
 
     // Extract portions
-    final portions = _extractPortions(data);
+    final recipeYield = readYield(
+      data['recipeYield'],
+      max: ParsingTier.kMaxPortions,
+    );
 
     // Extract ingredients
     final ingredients = await _extractIngredients(data, context, page);
@@ -164,7 +167,10 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
 
     return ParsedRecipe(
       title: title,
-      portions: portions,
+      portions: recipeYield.portions != null
+          ? FieldResult.success(recipeYield.portions!)
+          : FieldResult.failed('No portions found'),
+      yieldText: recipeYield.makes,
       ingredients: ingredients,
       instructions: instructions,
       totalTime: totalTime,
@@ -193,33 +199,6 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     }
 
     return FieldResult.failed('No title in schema.org data');
-  }
-
-  FieldResult<int> _extractPortions(Map<String, dynamic> data) {
-    // recipeYield can be string or number
-    final yield_ = data['recipeYield'];
-
-    if (yield_ is int) {
-      return FieldResult.success(yield_);
-    }
-
-    if (yield_ is String) {
-      final num = portionsFromYield(yield_, max: ParsingTier.kMaxPortions);
-      if (num != null) return FieldResult.success(num);
-    }
-
-    if (yield_ is List && yield_.isNotEmpty) {
-      // Sometimes it's an array, take first numeric value
-      for (final item in yield_) {
-        if (item is int) return FieldResult.success(item);
-        if (item is String) {
-          final num = portionsFromYield(item, max: ParsingTier.kMaxPortions);
-          if (num != null) return FieldResult.success(num);
-        }
-      }
-    }
-
-    return FieldResult.failed('No portions found');
   }
 
   Future<FieldResult<List<ParsedIngredient>>> _extractIngredients(

@@ -29,6 +29,9 @@ class GoldRecipe {
   /// loses it, which the step count alone cannot show.
   final String? lastStepKey;
   final int? portions;
+
+  /// What the recipe makes when that is not servings ("20 bullar", FO-70).
+  final String? makes;
   final int? timeMinutes;
   final List<GoldIngredient> ingredients;
   final List<String> headings;
@@ -46,6 +49,7 @@ class GoldRecipe {
     required this.headings,
     this.lastStepKey,
     this.portions,
+    this.makes,
     this.timeMinutes,
     this.absent = const [],
   });
@@ -56,6 +60,7 @@ class GoldRecipe {
     steps: j['steps'] as int,
     lastStepKey: j['lastStepKey'] as String?,
     portions: j['portions'] as int?,
+    makes: j['makes'] as String?,
     timeMinutes: j['timeMinutes'] as int?,
     ingredients: [
       for (final i in j['ingredients'] as List)
@@ -73,6 +78,9 @@ class Produced {
   final List<String> ingredientLines;
   final List<String> stepLines;
   final int? portions;
+
+  /// What the recipe makes when that is not servings ("20 bullar", FO-70).
+  final String? makes;
   final int? timeMinutes;
   final int llmCalls;
   final String? failure;
@@ -84,6 +92,7 @@ class Produced {
     required this.stepLines,
     required this.llmCalls,
     this.portions,
+    this.makes,
     this.timeMinutes,
     this.failure,
   });
@@ -147,8 +156,9 @@ class RecipeScore {
 
   bool get titleExact => _norm(produced.title ?? '') == _norm(gold.title);
   bool get stepsExact => produced.steps == gold.steps;
-  bool? get portionsExact =>
-      gold.portions == null ? null : produced.portions == gold.portions;
+  bool? get portionsExact => gold.portions == null && gold.makes == null
+      ? null
+      : produced.portions == gold.portions && produced.makes == gold.makes;
   bool? get timeExact => gold.timeMinutes == null
       ? null
       : produced.timeMinutes == gold.timeMinutes;
