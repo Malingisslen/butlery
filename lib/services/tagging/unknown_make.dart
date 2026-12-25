@@ -182,6 +182,12 @@ abstract final class UnknownMake {
     'gluten-free-bread': _glutenFreeBread,
     'gf-crackers': _glutenFreeBread,
     'gf-panko': _glutenFreeBread,
+    'gf-tortilla': _glutenFreeBread,
+    // Well-known mixes have skimmed milk powder in them.
+    'gf-flour-blend': {'dairy', 'contains-lactose'},
+    'gluten-free-flour': {'dairy', 'contains-lactose'},
+    // Tagliatelle and fresh pasta without gluten are made with egg.
+    'gluten-free-pasta': {'egg'},
     // Fresh sheets are made with egg.
     'gf-lasagna-sheets': {'egg'},
     'lasagneplatta': {'egg'},
