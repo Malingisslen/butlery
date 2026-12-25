@@ -124,6 +124,41 @@ void main() {
     },
   );
 
+  testWidgets('an opener waiting behind the form is told of the saved recipe', (
+    tester,
+  ) async {
+    Object? left;
+    await tester.pumpWidget(
+      MaterialApp(
+        onGenerateRoute: _routerLikeOnGenerateRoute,
+        home: Builder(
+          builder: (ctx) => TextButton(
+            onPressed: () async => left = await Navigator.of(ctx).push<Object?>(
+              MaterialPageRoute(
+                builder: (formCtx) => TextButton(
+                  onPressed: () => RecipeSaveNavigation.afterSuccessfulSave(
+                    formCtx,
+                    recipe,
+                    navigateToDetail: true,
+                  ),
+                  child: const Text('save'),
+                ),
+              ),
+            ),
+            child: const Text('open form'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('open form'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('save'));
+    await tester.pumpAndSettle();
+
+    expect(left, same(recipe));
+  });
+
   testWidgets(
     'the bare id this used to pass would land on the error route (guards the '
     'decode actually discriminates)',

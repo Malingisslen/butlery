@@ -493,7 +493,7 @@
     }
   },
   "repoHooksBridge": {
-    "include": ["preview-gate.sh", "bash-firewall.sh", "post-edit-dispatch.sh"]
+    "include": ["preview-gate.sh", "reuse-gate.mjs", "bash-firewall.sh", "post-edit-dispatch.sh"]
   },
   "preview": {
     "templatePath": "docs/design/previews/_butlery-template.html",

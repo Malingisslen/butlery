@@ -13,3 +13,7 @@ enum RecipeFormEntry {
   bool get isVoice => this == RecipeFormEntry.voice;
   bool get isTemplate => this == RecipeFormEntry.template;
 }
+
+/// What the form hands its opener when it is left for good without a recipe.
+/// A saved recipe is handed over itself; going back hands over nothing.
+enum RecipeFormExit { discarded }

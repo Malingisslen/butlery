@@ -5736,7 +5736,7 @@
         {
           "from": "svc-photo-llm-vision",
           "to": "svc-photo-recipe-merge",
-          "payload": "Sidornas PhotoAiRecipes i sidordning; ett recept som fortsätter från föregående sida fogas till förra sidans sista recept, annars blir varje recept en egen post. Resultatet går direkt in i receptlistan utan att göras om till text och delas igen.",
+          "payload": "Sidornas PhotoAiRecipes i sidordning; ett recept som fortsätter från föregående sida fogas till förra sidans sista recept, annars blir varje recept en egen post. Resultatet går direkt in i receptlistan utan att göras om till text och delas igen. Recepten följer med sidan och utkastet (PhotoPage.ai, PhotoImportDraft.aiRecipes), så rubriker, portioner och Ger står kvar när utkastet återställs eller en sida flyttas. En matvara som AI:n bara lämnat som rubrik blir en rad (withFoodHeadingsAsRows)",
           "transport": "method-call",
           "verified": true
         },

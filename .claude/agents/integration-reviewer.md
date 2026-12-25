@@ -58,6 +58,9 @@ files**, not the quality of any single file:
    Each file can be individually correct and the pair still wrong.
 5. **Duplication introduced by the batch** — two agents solving the same problem twice in parallel
    worktrees, or a helper added beside an existing one that already did it.
+   For each NEW file under `lib/` run `node tools/similar_code.mjs --file <path>` and open the
+   files marked `LIK`. A pair already in `tools/known_clones.json` is decided, not a finding.
+   A new row there needs a reason that holds against the code.
 6. **Coherence** — does the change set, read end to end, do one thing? Name any half-landed scope
    (a caller migrated, its twin left behind).
 7. **Would the guard fire on the event it was built for?** For any alarm, watchdog, retry, cache
