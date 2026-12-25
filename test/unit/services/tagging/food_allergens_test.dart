@@ -38,6 +38,17 @@ void main() {
       isTrue,
     );
     expect(
+      FoodAllergens.readPackage(food('harissa', id: 'harissa')),
+      isTrue,
+    );
+    // What makers add is already named, so nothing is left to read.
+    expect(
+      FoodAllergens.readPackage(
+        food('harissa', id: 'harissa', properties: {'sulfites'}),
+      ),
+      isFalse,
+    );
+    expect(
       FoodAllergens.readPackage(food('skaldjurssås', properties: {'seafood'})),
       isTrue,
     );
