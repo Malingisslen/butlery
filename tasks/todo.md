@@ -1,6 +1,6 @@
-# Aktiv plan (2026-12-25): skafferiet dras för den mängd man lagade (BUT-2693)
+# Aktiv plan (2026-12-25): margarin visas som veganskt igen (BUT-2688)
 
-Se `tasks/but-2693-plan.md`.
+Se `tasks/but-2688-vegan-plan.md`.
 
 # Aktiv plan (2026-12-25): rader som läses som fel mat (BUT-2692 del 2–4)
 
