@@ -1,0 +1,289 @@
+/// BUT-2692: rows that were read as another food, or left unknown without
+/// need. Run over the committed registry snapshot, the real lookup and the
+/// real tagger.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:butlery/core/constants/firestore_collections.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/repositories/firebase/firebase_ingredient_repository.dart';
+import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
+import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
+import 'package:butlery/services/tagging/tag_generator.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _NoUserIngredients extends Mock implements UserIngredientRepository {}
+
+void main() {
+  late IngredientLookupService lookup;
+  late List<Map<String, dynamic>> registry;
+
+  setUpAll(() async {
+    final firestore = FakeFirebaseFirestore();
+    registry =
+        (jsonDecode(
+                  File(
+                    'scripts/crf/data/firebase_ingredients.json',
+                  ).readAsStringSync(),
+                )
+                as List)
+            .cast<Map<String, dynamic>>();
+    for (final row in registry) {
+      await firestore
+          .collection(FirestoreCollections.ingredients)
+          .doc(row['id'] as String)
+          .set(row);
+    }
+    final repo = FirebaseIngredientRepository(firestore: firestore);
+    await repo.initialize();
+    lookup = IngredientLookupService(
+      ingredientRepository: repo,
+      userIngredientRepository: _NoUserIngredients(),
+    );
+  });
+
+  Future<(IngredientLookupResult, TagResult)> read(String row) async {
+    final result = await lookup.lookupFromRaw([row]);
+    final tags = TagGenerator(firebaseConfig: null).generate(
+      ingredients: result,
+      recipe: Recipe.personal(
+        title: 'Rätt',
+        description: '',
+        ingredients: [row],
+        instructions: const ['Blanda.'],
+        mealType: 'middag',
+        portions: 4,
+        timeMinutes: 10,
+      ),
+    );
+    return (result, tags);
+  }
+
+  Iterable<String> containedIn(TagResult tags) => tags.allergenStatus.entries
+      .where((e) => e.value == TriState.contains)
+      .map((e) => e.key);
+
+  group('vegetables are neither stock nor sake', () {
+    for (final row in [
+      '400 g grönsaker',
+      '400 g frysta grönsaker',
+      'grönsaker efter smak',
+      'övriga grönsaker',
+    ]) {
+      test(row, () async {
+        final (result, tags) = await read(row);
+        expect(result.matched.map((i) => i.id), ['gronsaksblandning']);
+        expect(containedIn(tags), isEmpty);
+        expect(tags.allergenStatus['selleri'], isNot(TriState.free));
+      });
+    }
+  });
+
+  test('a food name that ends a longer one is not read', () async {
+    // "bröst" ends in "ost".
+    final (result, _) = await read('100 g mormors andbröst');
+    expect(result.matched.map((i) => i.id), ['duck-breast']);
+  });
+
+  group('a compound written as two words is the food itself', () {
+    for (final (split, joined) in [
+      ('1 msk kebab krydda', '1 msk kebabkrydda'),
+      ('1 msk grill krydda', '1 msk grillkrydda'),
+      ('1 msk pizza krydda', '1 msk pizzakrydda'),
+      ('1 msk citron peppar', '1 msk citronpeppar'),
+      ('1 msk vitlöks sås', '1 msk vitlökssås'),
+      ('500 g kyckling färs', '500 g kycklingfärs'),
+      ('100 g hassel nötter', '100 g hasselnötter'),
+      ('1 vatten melon', '1 vattenmelon'),
+    ]) {
+      test(split, () async {
+        final (apartFound, apart) = await read(split);
+        final (found, together) = await read(joined);
+        expect(found.matched, isNotEmpty);
+        expect(
+          apartFound.matched.map((i) => i.id),
+          found.matched.map((i) => i.id),
+        );
+        expect(apart.allergenStatus, together.allergenStatus);
+        expect(apart.dietaryStatus, together.dietaryStatus);
+      });
+    }
+
+    test('"färsk ost" is fresh cheese in general, not färskost', () async {
+      final (result, _) = await read('1 msk färsk ost');
+      final (creamCheese, _) = await read('1 msk färskost');
+      expect(creamCheese.matched, isNotEmpty);
+      expect(
+        result.matched
+            .map((i) => i.id)
+            .toSet()
+            .intersection(
+              creamCheese.matched.map((i) => i.id).toSet(),
+            ),
+        isEmpty,
+      );
+    });
+
+    test('"räk ost" contains shellfish', () async {
+      final (_, tags) = await read('200 g räk ost');
+      expect(tags.allergenStatus['kräftdjur'], TriState.contains);
+    });
+
+    for (final (row, allergen) in [
+      ('100 g pasta skålor', 'gluten'),
+      ('100 g tunnbröds rulle', 'gluten'),
+      ('2 dl mjölk 100 g tunnbröds rulle', 'gluten'),
+      ('100 g lever wurst', 'nötkött'),
+    ]) {
+      test('$row keeps $allergen when no food has the joined name', () async {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus[allergen], TriState.contains);
+      });
+    }
+
+    for (final row in ['100 g havre, mjölk', '100 g soja, mjölk']) {
+      test('$row is two foods, not a plant milk', () async {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus['mjölk'], TriState.contains);
+      });
+    }
+
+    test('"mandel mjölk" contains tree nuts', () async {
+      final (_, tags) = await read('100 g mandel mjölk');
+      expect(tags.allergenStatus['mjölk'], isNot(TriState.free));
+      expect(tags.allergenStatus['trädnötter'], TriState.contains);
+    });
+
+    test('"jord nötter" contains peanuts', () async {
+      final (_, tags) = await read('2 dl jord nötter');
+      expect(tags.allergenStatus['jordnötter'], TriState.contains);
+    });
+  });
+
+  test(
+    'no registry compound written apart is free of what the compound is not',
+    () async {
+      final oneWord = RegExp(r'^[a-zåäöéèü]+$');
+      final names = <String>{
+        for (final row in registry)
+          for (final name in [
+            row['swedish'] as String,
+            ...((row['aliasesSv'] as List?) ?? const []).cast<String>(),
+          ])
+            if (oneWord.hasMatch(name)) name,
+      };
+      var pairs = 0;
+      final wrong = <String>[];
+      for (final whole in names) {
+        for (var i = 3; i <= whole.length - 3; i++) {
+          final a = whole.substring(0, i);
+          final b = whole.substring(i);
+          if (!names.contains(a) || !names.contains(b)) continue;
+          pairs++;
+          final (_, apart) = await read('100 g $a $b');
+          final (_, together) = await read('100 g $whole');
+          final missed = [
+            for (final e in apart.allergenStatus.entries)
+              if (e.value == TriState.free &&
+                  together.allergenStatus[e.key] != TriState.free)
+                e.key,
+          ];
+          if (missed.isNotEmpty) wrong.add('$a $b: ${missed.join(', ')}');
+        }
+      }
+      printOnFailure('${wrong.length} of $pairs\n${wrong.join('\n')}');
+      // 521 when written.
+      expect(pairs, greaterThan(450));
+      expect(wrong, isEmpty);
+    },
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
+
+  group('a meatless burger is not read by the letters inside its name', () {
+    test('"vegetariska hamburgare" is no mushroom and is not vegan', () async {
+      final (result, tags) = await read('2 vegetariska hamburgare');
+      // "riska" is a mushroom.
+      expect(result.matched.map((i) => i.swedish), isNot(contains('riska')));
+      expect(containedIn(tags), isEmpty);
+      expect(tags.dietaryStatus['vegansk'], isNot(TriState.free));
+    });
+
+    test('"vegetariskt gräddpulver" is not the dairy powder', () async {
+      final (plain, _) = await read('100 g gräddpulver');
+      final (result, _) = await read('100 g vegetariskt gräddpulver');
+      expect(plain.matched.map((i) => i.id), ['cream-powder']);
+      expect(result.matched, isEmpty);
+    });
+
+    test('"veganska hamburgare" is vegan, not free of soy or gluten', () async {
+      final (_, tags) = await read('4 veganska hamburgare');
+      expect(tags.dietaryStatus['vegansk'], TriState.free);
+      expect(tags.allergenStatus['soja'], isNot(TriState.free));
+      expect(tags.allergenStatus['gluten'], isNot(TriState.free));
+    });
+  });
+
+  group('a denied animal does not name the meat', () {
+    for (final row in [
+      '4 hamburgare utan nöt',
+      '4 hamburgare, ej nöt',
+      '500 g kött, ej gris',
+    ]) {
+      test('$row may still be pork', () async {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus['fläsk'], isNot(TriState.free));
+      });
+    }
+
+    for (final row in [
+      '1 kg utan ben nacke',
+      '500 g utan ben grytbitar',
+      '500 g benfri utan ben stek',
+    ]) {
+      test('$row is a cut of an unnamed animal', () async {
+        final (result, tags) = await read(row);
+        expect(result.matched, isNotEmpty);
+        expect(tags.allergenStatus['fläsk'], isNot(TriState.free));
+      });
+    }
+
+    test('"hamburgare av nöt" is free of pork', () async {
+      final (_, tags) = await read('4 hamburgare av nöt');
+      expect(tags.allergenStatus['fläsk'], TriState.free);
+    });
+  });
+
+  group('rows that are fully known', () {
+    for (final (row, ids) in [
+      ('2 msk olivolja (extra jungfru)', {'olive-oil'}),
+      ('3 dl ris (okokt)', {'rice'}),
+      ('500 g nötbog', {'beef-chuck'}),
+      ('500 g portionsbitar kolja', {'haddock'}),
+      ('500 g koljarygg', {'haddock'}),
+      ('500 g laxrygg', {'salmon'}),
+      ('500 g sejrygg', {'pollock'}),
+      ('250 g renskav, fryst', {'ren', 'reindeer-dried'}),
+      ('1 dl mango chutney', {'mangochutney'}),
+      ('1 msk grovmalen svartpeppar', {'svartpeppar'}),
+    ]) {
+      test(row, () async {
+        final (result, _) = await read(row);
+        expect(result.matched.map((i) => i.id).toSet(), ids);
+        expect(result.coverage, 1.0);
+      });
+    }
+
+    test('ground black pepper is pepper, not a fish', () async {
+      final (result, tags) = await read('1 msk grovmalen svartpeppar');
+      expect(result.matched.map((i) => i.swedish), ['svartpeppar']);
+      expect(tags.allergenStatus['fisk'], TriState.free);
+    });
+  });
+}

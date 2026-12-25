@@ -67,8 +67,10 @@ abstract final class CompoundHead {
   };
 
   static final _freeOf = RegExp(
-    r'(fri|fritt|fria|vegansk|veganska|vegetarisk|vaxtbaserad|vaxt)$',
+    r'(fri|fritt|fria|vegansk[at]?|vegetarisk[at]?|vaxtbaserade?|vaxtbaserat|vaxt)$',
   );
+
+  static final _vegetarian = RegExp(r'^(?:vegansk|vegetarisk)[at]?$');
 
   static final _preposition = RegExp(r'\b(i|med|pa|och|utan|till)\s+$');
 
@@ -96,8 +98,17 @@ abstract final class CompoundHead {
   /// (BUT-2573).
   static bool _isHeadAt(String haystack, int start, int end) {
     final before = _lettersBefore(haystack, start);
+    if (before > 0 && _saysNoFood(haystack, start - before)) return false;
     return (before == 0 || before >= 3) &&
         _inflections.contains(_lettersAfter(haystack, end));
+  }
+
+  /// Whether the word at [start] describes a food, so what it ends in is none:
+  /// "riska" in "vegetariska" (BUT-2692).
+  static bool _saysNoFood(String haystack, int start) {
+    final word = _lettersAfter(haystack, start);
+    return _vegetarian.hasMatch(word) ||
+        IngredientAlternatives.describesOnly(word);
   }
 
   /// A word that opens with the food and ends in a part of it.
@@ -124,6 +135,14 @@ abstract final class CompoundHead {
       if (_isHeadAt(input, i, end) || _isPartOf(input, i, end)) return i;
     }
     return -1;
+  }
+
+  /// The word of [input] whose head [key] is, or "" when it is no word's.
+  static String wordAround(String key, String input) {
+    final at = headStart(key, input);
+    if (at < 0) return '';
+    final start = at - _lettersBefore(input, at);
+    return _lettersAfter(input, start);
   }
 
   static const _stemEndings = ['', 'er', 'ter'];

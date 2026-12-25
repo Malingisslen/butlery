@@ -86,7 +86,10 @@ typedef ConfigBackedPhases = ({
 /// (BUT-2688).
 /// 2.4.18: more bought foods are open for what makers add, "hamburgare" with no
 /// animal is never free of pork, and margarine proves no dish vegan (BUT-2688).
-const String kTagGeneratorVersion = '2.4.18';
+/// 2.4.19: a food written as two words is read as one ("kebab krydda"), a food
+/// name inside another word is not read ("sake" in "grönsaker"), and
+/// "hamburgare utan nöt" is not free of pork (BUT-2692).
+const String kTagGeneratorVersion = '2.4.19';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

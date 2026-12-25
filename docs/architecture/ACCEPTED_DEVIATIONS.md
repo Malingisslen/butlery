@@ -9681,6 +9681,22 @@ security review.
 - **Left as they were.** Garam masala and trädnötter, chocolate and trädnötter, vegetable mixes and lupin, harissa with
   senap or selleri, dressing and fisk: not what the usual recipe holds.
 
+## SUPERSEDES "`kTagGeneratorVersion` is 2.4.18" in the entry above: rows read as the wrong food (BUT-2692, 2026-12-25)
+
+- **Version.** `kTagGeneratorVersion` is 2.4.19.
+- **A food written as two words.** "Kebab krydda" was read as garlic sauce and "kyckling färs" as chicken. Two words the
+  registry has as one name are now read as that food. Left as before: a first word that only describes ("färsk ost" is
+  not "färskost"), a first part `FoodsBeside` reads ("räk ost"), and two words that are a registry name themselves.
+  A row that still names a food the match lacks stays unknown ("mandel mjölk" names milk).
+- **A food name inside another word.** "Grönsaker" held "sake" and "vegetariska" held "riska". A name that ends another
+  registry name or a describing word is not read.
+- **What a row says it is not.** The words after utan/ej/inte do not say which animal a cut or a hamburger is, so
+  "hamburgare utan nöt" is not free of fläsk. It still reads as containing nötkött, which is the registry's hamburger;
+  a needless warning is the accepted cost.
+- **Vegetarian hamburgers are unknown.** The registry's burger is vegan, and a vegetarian one may hold egg or milk.
+  "Vegansk hamburgare" is a name of it; its soy, gluten, milk and egg stay open as before.
+- Default taken, not asked.
+
 ## "Har du hemma?": what counts as at home, and the answer (BUT-2491, Malin 2026-12-24)
 
 - **Decided.** Malin approved the plan with the card "Ja, men utan 'Kanske hemma'": no mark on uncertain rows, and a house
