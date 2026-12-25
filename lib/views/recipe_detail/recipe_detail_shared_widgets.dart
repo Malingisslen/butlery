@@ -43,6 +43,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/constants/routes.dart';
 
@@ -156,7 +157,10 @@ abstract final class RecipeDetailSharedWidgets {
               factRow: (nutritionFact) => RecipeDetailMetadata(
                 publicCopy: publicCopy,
                 viewModel: viewModel,
-                currentPortions: actions.currentPortions,
+                amount: CookedAmount(
+                  portions: actions.currentPortions,
+                  batch: actions.batch,
+                ),
                 nutritionFact: nutritionFact,
               ),
             ),

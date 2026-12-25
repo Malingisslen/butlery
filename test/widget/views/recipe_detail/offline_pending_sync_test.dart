@@ -21,6 +21,7 @@ import 'package:provider/provider.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/offline_service.dart';
@@ -177,7 +178,7 @@ void main() {
           Scaffold(
             body: RecipeDetailMetadata(
               viewModel: vm,
-              currentPortions: 4,
+              amount: CookedAmount(portions: 4),
             ),
           ),
         ),

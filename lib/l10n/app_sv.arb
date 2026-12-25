@@ -18376,9 +18376,18 @@
   "@cookedPantryTitle": {
     "description": "Title of the sheet offered after a recipe is marked as cooked."
   },
-  "cookedPantrySubtitle": "Varor i skafferiet som receptet använder, för {portions, plural, =1{1 portion} other{{portions} portioner}}.",
+  "cookedPantrySubtitle": "Varor i skafferiet som receptet använder, för {amount}.",
   "@cookedPantrySubtitle": {
-    "description": "Subtitle of the cooked-recipe pantry sheet.",
+    "description": "Subtitle of the cooked-recipe pantry sheet; amount is cookedPantryPortions, what the recipe makes or a number of batches.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cookedPantryPortions": "{portions, plural, =1{1 portion} other{{portions} portioner}}",
+  "@cookedPantryPortions": {
+    "description": "The amount in cookedPantrySubtitle for a recipe with portions.",
     "placeholders": {
       "portions": {
         "type": "int"

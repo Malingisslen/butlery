@@ -9,9 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
-import 'package:butlery/views/cooking_mode_view.dart' show CookingModeExit;
 import 'package:butlery/views/hem/hem_section.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -22,6 +24,11 @@ import '../../../views/design_states/state_hosts.dart'
     show registerHostFallbacks;
 import '../../../views/design_states/state_runner.dart';
 import '../../../views/golden_linux/golden_hosts.dart';
+
+class _MockPantryService extends Mock implements PantryService {}
+
+/// The portions the stub cooks, whatever the recipe says.
+const _cooked = 7;
 
 final _row = StateRow(
   view: 'mina_recept',
@@ -114,6 +121,53 @@ void main() {
     });
   });
 
+  testWidgets('Klart from Hem takes the amount cooking mode ended on', (
+    tester,
+  ) async {
+    await withHemClock(tester, () async {
+      final run = await pumpState(
+        tester,
+        _row,
+        Brightness.light,
+        size: const Size(400, 1600),
+        host: hemHost(),
+      );
+      final pantry = _MockPantryService();
+      when(() => pantry.getAll(any())).thenAnswer(
+        (_) async => [
+          for (final (name, unit) in const [
+            ('Svamp', 'g'),
+            ('Pasta', 'g'),
+            ('Gul lök', 'st'),
+          ])
+            PantryItem(
+              id: name,
+              ingredientName: name,
+              quantity: 9000,
+              unit: unit,
+              location: PantryLocation.pantry,
+              addedAt: goldenNow,
+            ),
+        ],
+      );
+      TestServiceLocator.registerMock<PantryService>(pantry);
+
+      await tester.tap(find.byKey(HemTonightCard.startCookingKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('stub Klart'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Hoppa över'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.textContaining('för $_cooked portioner'), findsOneWidget);
+      await finishState(tester, run);
+    });
+  });
+
   testWidgets('leaving cooking mode without Klart records nothing', (
     tester,
   ) async {
@@ -161,8 +215,9 @@ class _CookingModeStub extends StatelessWidget {
               body: Column(
                 children: [
                   TextButton(
-                    onPressed: () =>
-                        Navigator.of(context).pop(CookingModeExit.finished),
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).pop(const CookedAmount(portions: _cooked)),
                     child: const Text('stub Klart'),
                   ),
                   TextButton(

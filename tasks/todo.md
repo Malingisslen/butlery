@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-25): skafferiet dras för den mängd man lagade (BUT-2693)
+
+Se `tasks/but-2693-plan.md`.
+
 # Aktiv plan (2026-12-25): tom vy efter första inköpslistan (BUT-2687)
 
 Se `tasks/but-2687-plan.md`.

@@ -23,6 +23,7 @@ import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/viewmodels/cook_snap_viewmodel.dart';
 import 'package:butlery/models/cook_snap.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/viewmodels/family/family_rating_entry_viewmodel.dart';
 import 'package:butlery/views/family/who_is_eating_sheet.dart';
 import 'package:butlery/views/recipe_detail/cook_details_sheet.dart';
@@ -105,7 +106,7 @@ void main() {
               onPressed: () => CookedFinishFlow.run(
                 context,
                 vm,
-                4,
+                const CookedAmount(portions: 4),
                 pickWho: (_, _) async {
                   events.add('who');
                   if (pickerThrows) throw StateError('roster unavailable');
@@ -121,8 +122,8 @@ void main() {
                   events.add('snap');
                   return snap?.call() ?? CookSnapAddOutcome.added;
                 },
-                offerPantry: (_, _, portions) async {
-                  events.add('pantry:$portions');
+                offerPantry: (_, _, amount) async {
+                  events.add('pantry:${amount.portions}');
                   await pantryGate?.future;
                 },
               ),
@@ -243,7 +244,7 @@ void main() {
               onPressed: () => CookedFinishFlow.run(
                 context,
                 vm,
-                4,
+                const CookedAmount(portions: 4),
                 pickWho: (_, _) async => const WhoAteResult.skipped(),
                 addSnap: (_, details) async {
                   handed = details;

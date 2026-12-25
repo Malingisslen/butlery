@@ -65,6 +65,7 @@ class CookingModeViewModel extends ChangeNotifier {
   CookingModeViewModel({
     required Recipe recipe,
     this.presentServings,
+    int? chosenPortions,
     BatchSize batch = BatchSize.one,
     int initialStepIndex = 0,
   }) : _recipe = recipe {
@@ -76,7 +77,8 @@ class CookingModeViewModel extends ChangeNotifier {
     // BUT-1322/BUT-1613: open pre-scaled to the sharpest target available. The
     // recipe's own portions stay the scaling BASE; the manual scaler
     // (updatePortions) is the explicit override. Target priority (each clamped
-    // to [minPortions, maxPortions]): this meal's present count > household
+    // to [minPortions, maxPortions]): the count picked by hand on the recipe
+    // page > this meal's present count > household
     // default > the recipe's own portions (no scaling).
     // Guard (review): only auto-apply when the recipe declares a REAL portion
     // count (> 0). A null/0-portions recipe has no meaningful base — scaling
@@ -84,14 +86,26 @@ class CookingModeViewModel extends ChangeNotifier {
     // no-op that would desync the portion header from the (unscaled) amounts.
     final base = recipe.portions;
     final canScale = base != null && base > 0;
-    final present = canScale ? _clampPortions(presentServings) : null;
-    final household = (canScale && present == null)
+    final chosen = canScale ? _clampPortions(chosenPortions) : null;
+    final present = canScale && chosen == null
+        ? _clampPortions(presentServings)
+        : null;
+    final household = (canScale && chosen == null && present == null)
         ? _resolveHouseholdDefault()
         : null;
     _presenceSourced = present != null;
-    _currentPortions = present ?? household ?? base ?? 1;
+    _manualPortionOverride = chosen != null;
+    _currentPortions = chosen ?? present ?? household ?? base ?? 1;
 
-    if (canScale && _currentPortions != base) {
+    if (chosen != null) {
+      // Not logged: the recipe page logged the choice when it was made.
+      _scaledIngredients = PortionScalerLogic.scaleEntries(
+        recipe.structuredIngredients,
+        base!,
+        chosen,
+        false,
+      );
+    } else if (canScale && _currentPortions != base) {
       _scaledIngredients = _scaleTo(
         base,
         _currentPortions,

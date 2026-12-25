@@ -4,9 +4,18 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/recipe/batch_size.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/input/boxed_stepper.dart';
+
+/// [size] in words: what the recipe makes at that size when it says so
+/// ("40 bullar"), otherwise the number of batches.
+String batchLabel(AppLocalizations l10n, String? yieldText, BatchSize size) =>
+    scaledYield(yieldText, size.factor) ??
+    (size == BatchSize.half
+        ? l10n.batchHalf
+        : l10n.batchCount(size.factor.toInt()));
 
 class BatchStepper extends StatelessWidget {
   const BatchStepper({
@@ -26,10 +35,7 @@ class BatchStepper extends StatelessWidget {
   final ValueChanged<BatchSize> onChanged;
 
   String _text(BuildContext context, BatchSize size) =>
-      scaledYield(yieldText, size.factor) ??
-      (size == BatchSize.half
-          ? context.l10n.batchHalf
-          : context.l10n.batchCount(size.factor.toInt()));
+      batchLabel(context.l10n, yieldText, size);
 
   @override
   Widget build(BuildContext context) {

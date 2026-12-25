@@ -18362,9 +18362,18 @@
   "@cookedPantryTitle": {
     "description": "Title of the sheet offered after a recipe is marked as cooked."
   },
-  "cookedPantrySubtitle": "Pantry items the recipe uses, for {portions, plural, =1{1 serving} other{{portions} servings}}.",
+  "cookedPantrySubtitle": "Pantry items the recipe uses, for {amount}.",
   "@cookedPantrySubtitle": {
-    "description": "Subtitle of the cooked-recipe pantry sheet.",
+    "description": "Subtitle of the cooked-recipe pantry sheet; amount is cookedPantryPortions, what the recipe makes or a number of batches.",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cookedPantryPortions": "{portions, plural, =1{1 serving} other{{portions} servings}}",
+  "@cookedPantryPortions": {
+    "description": "The amount in cookedPantrySubtitle for a recipe with portions.",
     "placeholders": {
       "portions": {
         "type": "int"
