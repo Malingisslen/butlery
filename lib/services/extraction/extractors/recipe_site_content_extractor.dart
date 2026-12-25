@@ -56,13 +56,28 @@ class RecipeSiteContentExtractor {
               return false;
             }
 
+            // Same fallback as Dart's decodeJsonLd() (recipe_scraper.dart): a
+            // raw line break inside a string is escaped, only after the
+            // strict parse failed (BUT-2697).
+            function parseJsonLd(text) {
+              try {
+                return JSON.parse(text);
+              } catch (e) {
+                return JSON.parse(text.replace(
+                  /"[^"\\\\]*(?:\\\\[\\s\\S][^"\\\\]*)*"/g,
+                  s => s.replace(/[\\u0000-\\u001F]/g, c =>
+                    '\\\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))
+                ));
+              }
+            }
+
             for (const script of scripts) {
               // Per-script isolation: one malformed JSON-LD block must not
               // abort extraction of every script that follows it on the page
               // (BUT-2035) — mirrors Dart's own per-script try/catch in
               // recipe_scraper.dart's _extractJsonLd().
               try {
-                const data = JSON.parse(script.textContent);
+                const data = parseJsonLd(script.textContent);
                 // Handle single recipe or array of recipes
                 const recipes = Array.isArray(data) ? data : [data];
 

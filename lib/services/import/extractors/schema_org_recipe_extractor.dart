@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/nutrition_info.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/import/parsers/never_food_rows.dart';
 import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/utils/recipe_scraper.dart';
 
@@ -100,7 +101,7 @@ class SchemaOrgRecipeExtractor {
     if (ingredients is List) {
       return ingredients
           .map((e) => _cleanIngredient(e.toString()))
-          .where((e) => e.isNotEmpty)
+          .where((e) => e.isNotEmpty && !NeverFoodRows.matches(e))
           .toList();
     }
 

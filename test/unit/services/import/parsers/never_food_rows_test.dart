@@ -1,0 +1,68 @@
+/// Only a line that can never be food leaves an ingredient list by its words
+/// alone (BUT-2697): what leaves is never read by the allergen check.
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:butlery/constants/known_ingredients.dart';
+import 'package:butlery/services/import/parsers/line_role.dart';
+import 'package:butlery/services/import/parsers/never_food_rows.dart';
+import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
+
+void main() {
+  test('matches the whole line, in any case and with a colon', () {
+    for (final line in [
+      'Dekoration',
+      ' TILL SERVERING ',
+      'Garnering:',
+      'cocotteformar',
+      'Bakplåtspapper',
+    ]) {
+      expect(NeverFoodRows.matches(line), isTrue, reason: line);
+    }
+  });
+
+  test('a line that is or may hold food is not matched', () {
+    for (final line in [
+      '',
+      'Dekorationssocker',
+      'dekoration, strössel',
+      'Garnering: räkor',
+      'Till servering: vitlöksbröd',
+      'potatismos, till servering',
+      'Tillbehörssallad',
+      'Krustader',
+      'Pesto',
+      'Sås',
+      'Deg',
+      'Fyllning',
+      'Topping',
+      'Råg:',
+      'Formar',
+      'Grillspett',
+      'Glasspinnar',
+      '4 portioner ris',
+    ]) {
+      expect(NeverFoodRows.matches(line), isFalse, reason: line);
+    }
+  });
+
+  test('no word on the list is a food the app knows', () {
+    const words = {...NeverFoodRows.headings, ...NeverFoodRows.utensils};
+    expect(words.intersection(KnownIngredients.all), isEmpty);
+  });
+
+  test('a heading groups the rows below it, a utensil does not', () {
+    for (final heading in NeverFoodRows.headings) {
+      expect(LineRoles.of(heading).kind, LineRoleKind.heading, reason: heading);
+    }
+    for (final utensil in NeverFoodRows.utensils) {
+      expect(
+        LineRoles.of(utensil).kind,
+        LineRoleKind.undecided,
+        reason: utensil,
+      );
+      expect(RecipeSectionDetector.isGarbage(utensil), isTrue, reason: utensil);
+    }
+  });
+}

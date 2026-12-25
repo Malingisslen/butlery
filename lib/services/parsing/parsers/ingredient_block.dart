@@ -1,6 +1,7 @@
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
+import 'package:butlery/services/import/parsers/never_food_rows.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/parsing/parsers/swedish_line_classifier.dart';
@@ -45,6 +46,11 @@ abstract final class IngredientBlock {
       if (LineRoles.of(text).kind == LineRoleKind.heading &&
           HeadingWordLists.recipeTrailerKind(text) == null &&
           _nextStatesAmountOfFood(lines, i)) {
+        // "Dekoration" over the first amount opens no list of its own: the
+        // rows over it are the recipe's (BUT-2697).
+        if (!methodSeen && !opened && NeverFoodRows.matches(text)) {
+          found.addAll(_aboveFirstAmount(lines, i, pageText));
+        }
         open = true;
       }
       opened |= open;

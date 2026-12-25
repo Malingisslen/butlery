@@ -20,6 +20,7 @@ import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
+import 'package:butlery/services/import/parsers/never_food_rows.dart';
 import 'package:butlery/services/import/parsers/text_import_normalizer.dart';
 import 'package:butlery/services/import/parsers/unread_line_detector.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_joiner.dart';
@@ -601,8 +602,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       PageTextRows.opensWithAmountOfFood(line);
 
   static final _nutrientAmount = RegExp(
-    r'\s(?:kcal|kj|protein|fett|kolhydrater?|kostfiber|fiber|salt|socker|'
-    r'sockerarter|mättat fett)$',
+    r'\s(?:kcal|kj|protein|fett|kolhydrater?|(?:kost)?fibr?er|salt|'
+    r'socker|sockerarter|mättat fett)$',
     caseSensitive: false,
   );
 
@@ -680,7 +681,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
           RecipeSectionDetector.isSectionHeader(lines[i]) ||
           RecipeSectionDetector.isInstructionHeader(lines[i].toLowerCase()) ||
           IngredientRowJudge.opensOnVerb(lines[i]),
-    );
+    ).where((i) => !NeverFoodRows.matches(lines[i])).toSet();
   }
 
   /// "2 dl yoghurt", "3 ägg", and not the numbered step "2 Stek fisken".
