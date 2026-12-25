@@ -231,6 +231,19 @@ void main() {
     expect(cause, isNot(contains(RegExp(r'\$error\b|message|address'))));
   });
 
+  // BUT-2609: the app's browser refuses plain http, and an old pin names its
+  // source that way.
+  for (final (link, opened) in [
+    ('http://blogg.se/paj?x=1', 'https://blogg.se/paj?x=1'),
+    ('https://blogg.se/paj', 'https://blogg.se/paj'),
+    ('http://blogg.se:8080/paj', 'http://blogg.se:8080/paj'),
+  ]) {
+    test('the browser opens $opened for $link', () async {
+      await fetcher(const {}).tryWebPage(link);
+      verify(() => scraper.fetchPage(opened, any())).called(1);
+    });
+  }
+
   test('the browser entry points refuse on their own', () async {
     final f = fetcher(const {});
     for (final url in [

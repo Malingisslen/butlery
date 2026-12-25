@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/constants/routes.dart';
@@ -13,6 +15,9 @@ import 'package:butlery/widgets/import/allergen_setup_banner.dart';
 /// [replace] drops the import screen from the back stack; the photo screen
 /// keeps it, so going back from the form returns to the reading.
 ///
+/// [onFinished] runs when the form is left with the import saved or thrown
+/// away. Going back leaves the reading as it was, so it does not run then.
+///
 /// [relatedRecipeNames] are sides or variants the import found, offered in the
 /// form as links to the user's own recipes.
 ///
@@ -23,6 +28,7 @@ void handOffRecipeToForm(
   Recipe? recipe, {
   bool replace = true,
   List<String> relatedRecipeNames = const [],
+  VoidCallback? onFinished,
 }) {
   // Non-blocking: the app-level ScaffoldMessenger survives the push, and the
   // tags come from the parse, so no extra LLM or network call is made.
@@ -44,13 +50,21 @@ void handOffRecipeToForm(
   };
   // Replacing rather than pushing leaves no used-up import screen behind, so
   // saving lands on the new recipe with a clean back stack.
-  if (replace) {
-    Navigator.pushReplacementNamed(
-      context,
-      Routes.manualEntry,
-      arguments: arguments,
-    );
-  } else {
-    Navigator.pushNamed(context, Routes.manualEntry, arguments: arguments);
-  }
+  final left = replace
+      ? Navigator.pushReplacementNamed<Object?, Object?>(
+          context,
+          Routes.manualEntry,
+          arguments: arguments,
+        )
+      : Navigator.pushNamed<Object?>(
+          context,
+          Routes.manualEntry,
+          arguments: arguments,
+        );
+  if (onFinished == null) return;
+  unawaited(
+    left.then((result) {
+      if (result != null) onFinished();
+    }),
+  );
 }

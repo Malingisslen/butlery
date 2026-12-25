@@ -223,6 +223,40 @@ void main() {
       expect(page.lines, isNot(contains('200 g räkor')));
     });
 
+    // BUT-2609: the same page as an emulator read it, without the clock.
+    for (final (address, servings) in [
+      ('% ica.se/recept/pannkakor', '4 portioner'),
+      ('t % ica.se/recept/pannkakor', '4 portioner +'),
+    ]) {
+      const rows = [
+        '2 1/2 dl vetemjöl',
+        '1/2 tsk salt',
+        '6 dl mjölk',
+        '3 ägg',
+        'smör (till stekning)',
+        'sylt, bär eller frukt till servering',
+      ];
+      final shopText =
+          '$address\nVilken är din butik?\nIngredienser\nIA\n'
+          '${rows.join('\n')}\nVälj butik\nByt butik\nVälj din butik\n$servings';
+
+      test('the address and the shop picker go ("$address")', () {
+        expect(stripScreenChrome(PageText(shopText)).lines, [
+          'Ingredienser',
+          'IA',
+          ...rows,
+          servings,
+        ]);
+      });
+    }
+
+    test('a food with a full stop inside is no address', () {
+      const rows =
+          'salt.peppar\ngrädde.se\nsmör ev. olja\n2 dl ris.\nägg.mjölk.se till att vispa\n'
+          'Butik och kök\nVälj en god ost';
+      expect(stripScreenChrome(const PageText(rows)).text, rows);
+    });
+
     test('rows that only resemble shop chrome stay', () {
       const rows =
           'Pannkakor från ICA\n3 ägg\nl mjölk\nHandla färsk fisk\n'
