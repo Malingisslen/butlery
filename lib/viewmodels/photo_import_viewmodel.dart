@@ -218,11 +218,17 @@ class PhotoImportViewModel extends ImportBaseViewModel
           bytes: bytes ?? Uint8List(0),
           text: draft.ocrText,
           isRead: true,
+          ai: draft.aiRecipes,
         ),
       );
     notifyListeners();
     // The draft's import was measured when it was first read.
     importMeasured = true;
+    if (draft.aiRecipes case final ai?) {
+      aiReadingUsed = true;
+      showAiRecipes([ai], relatedNames: ai.relatedNames);
+      return true;
+    }
     await autoParseOcrText(photoOcrText, reflow: true);
     return true;
   }

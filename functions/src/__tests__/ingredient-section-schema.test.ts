@@ -19,6 +19,7 @@
 import {
   parseRecipeResponse,
   PROMPT_VERSION,
+  RECIPE_ENHANCEMENT_SYSTEM_PROMPT,
   RECIPE_EXTRACTION_SYSTEM_PROMPT,
   IMAGE_OCR_SYSTEM_PROMPT,
   IMAGE_OCR_HANDWRITTEN_SYSTEM_PROMPT,
@@ -149,7 +150,7 @@ const cases: UnitCase[] = [
         `prompt version ${PROMPT_VERSION} is at least 3.1.0`
       );
       assert(
-        RECIPE_EXTRACTION_SYSTEM_PROMPT.includes('sätt section="Deg"'),
+        RECIPE_EXTRACTION_SYSTEM_PROMPT.includes('t.ex. section="Deg"'),
         "group rule instructs the section field"
       );
       assert(
@@ -172,7 +173,7 @@ const cases: UnitCase[] = [
     // photographed/transcribed grouped recipe can emit a phantom heading row.
     name: "v3.1.0: the group rule reaches the OCR, handwritten, and spoken prompts",
     fn: () => {
-      const rule = 'sätt section="Deg"';
+      const rule = 't.ex. section="Deg"';
       assert(
         IMAGE_OCR_SYSTEM_PROMPT.includes(rule),
         "photo OCR prompt carries the group rule"
@@ -189,6 +190,22 @@ const cases: UnitCase[] = [
         IMAGE_OCR_SYSTEM_PROMPT.includes("ALDRIG en egen ingrediens"),
         "the phantom-heading prohibition is present, not just the field name"
       );
+      for (const prompt of [
+        RECIPE_EXTRACTION_SYSTEM_PROMPT,
+        RECIPE_ENHANCEMENT_SYSTEM_PROMPT,
+        IMAGE_OCR_SYSTEM_PROMPT,
+        IMAGE_OCR_HANDWRITTEN_SYSTEM_PROMPT,
+        SPOKEN_CONTENT_SYSTEM_PROMPT,
+      ]) {
+        assert(
+          prompt.includes('med eller utan kolon ("Deg:", "Fyllning"'),
+          "a heading without a colon is a group too"
+        );
+        assert(
+          prompt.includes('är en ingrediens och ALDRIG en grupp'),
+          "a bare food row is never a group"
+        );
+      }
     },
   },
 ];

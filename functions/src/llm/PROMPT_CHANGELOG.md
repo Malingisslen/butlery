@@ -36,7 +36,19 @@ Each entry leads with the version + ship date, then four sections:
 
 ---
 
-## v4.4.0 — 2026-12-25 (current)
+## v4.5.0 — 2026-12-26 (current)
+
+**What changed:** The shared ingredient-group rule (text, photo, handwritten, spoken) now also goes to the prompt that completes a partly read recipe. It says that a group heading may stand without a colon or inline ("Fyllning", "Till servering"), and that a food with no amount on a line of its own ("Smör", "Salt") is an ingredient, never a group.
+
+**Why:** Malin 2026-12-25 (card, "Ja, behåll rubrikerna"): a photographed recipe with the headings "Deg" and "Fyllning" without colons came back without them, so butter stood twice in one list.
+
+**Expected impact:** More rows with `section`. MINOR bump: schema unchanged. The app puts a one-word food that came back only as a heading back among the rows. A `system/prompts` doc below 4.5.0 is no longer served.
+
+**Linked metrics / tickets:** docs/loften/formularet.md.
+
+---
+
+## v4.4.0 — 2026-12-25
 
 **What changed:** The recipe schema has a new nullable field `yieldText`, and `portions` is described as people served. Both image prompts (printed and handwritten) and the rules for the OCR retry say that "20 bullar", "26 st" or "5 dl" goes in `yieldText` as written with `portions` null, and that neither is worked out from the other. The prompts for texts and links are unchanged, since the app reads the yield out of a text itself; in `post` mode the answer's `yieldText` is dropped.
 

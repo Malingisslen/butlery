@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-26): rubriker som "Fyllning" från foto och inklistrad text
+
+Se `tasks/rubriker-import-plan.md`.
+
 # Aktiv plan (2026-12-25): fel från provet av Sök recept på nätet (BUT-2484)
 
 Se `tasks/but-2484-prov-fixar-plan.md`.
