@@ -9,6 +9,7 @@ import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/line_classifier/neural_line_classifier.dart';
 import 'package:butlery/services/parsing/parsers/swedish_line_classifier.dart';
 import 'package:butlery/services/parsing/tiers/parsing_context.dart';
+import 'package:butlery/services/parsing/recipe_page_content.dart';
 import 'package:butlery/services/parsing/sanitizers/html_sanitizer.dart';
 import 'package:butlery/services/parsing/tiers/parsing_tier.dart';
 
@@ -61,34 +62,26 @@ class RuleBasedTier extends ParsingTier with QualityScoring {
   Future<TierResult> parse(ParsingContext context) async {
     final stopwatch = Stopwatch()..start();
 
-    // Get text content to classify
-    final text = _extractTextContent(context);
-
-    if (text.isEmpty) {
-      return TierResult.noData(
-        tierName: tierName,
-        duration: stopwatch.elapsed,
+    final content = context.sanitizedContent;
+    ParsedRecipe? recipe;
+    if (content.contains('<')) {
+      final page = readRecipePage(content);
+      if (page.html case final article?) {
+        recipe = await _readText(
+          HtmlSanitizer.stripToPlainText(article),
+          context,
+          pageTitle: page.title,
+        );
+      }
+      // Without a recipe in the article alone, the whole page is read.
+      recipe ??= await _readText(
+        HtmlSanitizer.stripToPlainText(content),
+        context,
+        pageTitle: page.title,
       );
+    } else {
+      recipe = await _readText(content, context);
     }
-
-    // Classify and parse (cached across tiers). Thread the kill switch so
-    // that with capture OFF, heading lines are RETAINED as ingredients (not
-    // dropped) — the flag now fully reverts this tier, matching the others.
-    final structure = await context.parseStructureCachedAsync(
-      text,
-      neuralClassifier: _neuralClassifier,
-      captureSubHeadings: isSectionCaptureEnabled,
-    );
-
-    if (!structure.isValid) {
-      return TierResult.noData(
-        tierName: tierName,
-        duration: stopwatch.elapsed,
-      );
-    }
-
-    // Convert to ParsedRecipe
-    final recipe = await _convertToRecipe(structure, context);
 
     if (recipe == null) {
       return TierResult.noData(
@@ -104,25 +97,23 @@ class RuleBasedTier extends ParsingTier with QualityScoring {
     );
   }
 
-  /// Extract text content from context.
-  ///
-  /// For HTML content, strips tags to get plain text.
-  /// For text sources, returns content directly.
-  String _extractTextContent(ParsingContext context) {
-    final content = context.sanitizedContent;
+  Future<ParsedRecipe?> _readText(
+    String text,
+    ParsingContext context, {
+    String? pageTitle,
+  }) async {
+    if (text.isEmpty) return null;
 
-    // If it looks like HTML, strip tags
-    if (content.contains('<')) {
-      return HtmlSanitizer.stripToPlainText(content);
-    }
+    // Classify and parse (cached across tiers). Thread the kill switch so
+    // that with capture OFF, heading lines are RETAINED as ingredients (not
+    // dropped) — the flag now fully reverts this tier, matching the others.
+    final structure = await context.parseStructureCachedAsync(
+      text,
+      neuralClassifier: _neuralClassifier,
+      captureSubHeadings: isSectionCaptureEnabled,
+    );
+    if (!structure.isValid) return null;
 
-    return content;
-  }
-
-  Future<ParsedRecipe?> _convertToRecipe(
-    ParsedRecipeStructure structure,
-    ParsingContext context,
-  ) async {
     var ingredients = await _ingredientStrategy.parseLines(
       structure.ingredients,
       ocrCorrection: context.isOcrSource,
@@ -154,7 +145,7 @@ class RuleBasedTier extends ParsingTier with QualityScoring {
 
     if (context.source == ImportSource.url &&
         !RecipeEvidence.holds(
-          pageText: _extractTextContent(context),
+          pageText: text,
           ingredients: structure.ingredients,
           steps: structure.instructions,
         )) {
@@ -163,10 +154,11 @@ class RuleBasedTier extends ParsingTier with QualityScoring {
 
     return buildRecipeFromStructure(
       structure: structure,
-      text: _extractTextContent(context),
+      text: text,
       context: context,
       ingredients: ingredients,
       instructions: instructions,
+      pageTitle: pageTitle,
     );
   }
 

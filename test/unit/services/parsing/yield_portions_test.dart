@@ -25,6 +25,7 @@ void main() {
       reads('4 pers.', portions: 4);
       reads('4 port', portions: 4);
       reads('Räcker till 6', portions: 6);
+      reads('8 bufféportioner', portions: 8);
       reads('2 vuxna och 2 barn', portions: 2);
     });
 

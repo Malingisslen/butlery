@@ -99,8 +99,8 @@ final _count = RegExp(
 final _word = RegExp(r'^\s*([a-zåäöéü]+)', caseSensitive: false);
 
 final _servings = RegExp(
-  '(\\d+)(?:\\s*$_dash\\s*\\d+)?\\s*(?:[a-zåäö]+\\s+)?'
-  '(?:[a-zåäö]*portion[a-zåäö]*|port$_end|p$_end|pers(?:on[a-z]*)?$_end|'
+  '(\\d+)(?:\\s*$_dash\\s*\\d+)?\\s*(?:[a-zåäöé]+\\s+)?'
+  '(?:[a-zåäöé]*portion[a-zåäö]*|port$_end|p$_end|pers(?:on[a-z]*)?$_end|'
   'servings?$_end|people$_end|adults?$_end|vuxna$_end|barn$_end|'
   'gäster$_end|guests$_end|pax$_end|porsjon[a-z]*|porci[a-zó]+|annos[a-zä]*)',
   caseSensitive: false,
@@ -144,6 +144,15 @@ int? portionsInText(String text) {
   }
   return null;
 }
+
+/// [portionsInText] from the first short line in [lines] that says so ("Portioner: 8",
+/// "Det här behöver du till 4 portioner:"). A long line is a story, and "vi var
+/// 2 personer" in it is not the recipe's yield.
+int? portionsOnOwnLine(Iterable<String> lines) => lines
+    .where((line) => line.length <= 50)
+    .map(portionsInText)
+    .nonNulls
+    .firstOrNull;
 
 /// "Portioner: 20 små bullar" names what is made after the number. Only when
 /// it ends the line and is in lower case: "Portioner: 4 Tid: 30 min" and
