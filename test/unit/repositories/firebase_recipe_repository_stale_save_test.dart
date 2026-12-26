@@ -12,13 +12,18 @@ library;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+// fake_cloud_firestore throws through it and does not export it.
+// ignore: depend_on_referenced_packages
+import 'package:mock_exceptions/mock_exceptions.dart';
 
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/exceptions/repository_exception.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/repositories/firebase/firebase_recipe_repository.dart';
+import 'package:butlery/repositories/firebase/modules/recipe_revision_operations.dart';
 
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../test_support/base_unit_test.dart';
@@ -118,6 +123,53 @@ void main() {
     generatorVersion: version,
   );
 
+  DocumentReference<Map<String, dynamic>> tagDoc(String id) =>
+      fake.collection('users').doc(_uid).collection('personal_tags').doc(id);
+
+  /// The recipe as a phone holds it with the user's own [tags].
+  Recipe holding(List<String> tags, {String title = 'Gryta'}) =>
+      personal(content(title)).copyWith(
+        personalTagIds: tags,
+        personalTags: [
+          for (final id in tags)
+            RecipePersonalTag.manual(tagId: id, name: 'Namn $id'),
+        ],
+        updatedAt: _t0,
+      );
+
+  Future<void> seedTagged(List<String> tags) async {
+    await doc().set({...holding(tags).toFirestore(), 'rev': 0});
+    for (final id in {...tags, 'c'}) {
+      await tagDoc(id).set({'name': 'Namn $id'});
+    }
+  }
+
+  Future<void> deleteTag(String id) async {
+    await repository.removePersonalTagFromRecipes(id);
+    await tagDoc(id).delete();
+  }
+
+  Future<void> mergeTag(String from, String into) async {
+    await repository.replaceTagInRecipes(
+      from,
+      into,
+      RecipePersonalTag.manual(tagId: into, name: 'Namn $into').toMap(),
+    );
+    await tagDoc(from).delete();
+  }
+
+  Future<void> expectTags(List<String> ids) async {
+    final after = await core();
+    expect(after['personalTagIds'], ids);
+    expect(
+      [
+        for (final tag in after['personalTags'] as List)
+          (tag['tagId'], tag['name']),
+      ],
+      [for (final id in ids) (id, 'Namn $id')],
+    );
+  }
+
   /// Both ways a recipe's content is saved.
   final saves = <String, Future<void> Function(Recipe)>{
     'update': (r) => repository.update(r),
@@ -126,6 +178,66 @@ void main() {
 
   for (final MapEntry(key: name, value: save) in saves.entries) {
     group(name, () {
+      test('does not bring back a deleted tag, and keeps a tag put on in the '
+          'same save (BUT-2690)', () async {
+        await seedTagged(['a', 'b']);
+        await deleteTag('a');
+
+        await save(holding(['a', 'b', 'c'], title: 'Ny titel'));
+
+        expect((await core())['title'], 'Ny titel');
+        await expectTags(['b', 'c']);
+      });
+
+      test('writes the tag a merged one went into', () async {
+        await seedTagged(['a', 'b']);
+        await mergeTag('a', 'c');
+
+        await save(holding(['a', 'b'], title: 'Ny titel'));
+
+        await expectTags(['b', 'c']);
+      });
+
+      test('does not write a tag twice when the merged one went into a tag '
+          'the recipe already has', () async {
+        await seedTagged(['a', 'b']);
+        await mergeTag('a', 'b');
+
+        await save(holding(['a', 'b'], title: 'Ny titel'));
+
+        await expectTags(['b']);
+      });
+
+      test('follows a merged tag to where it ended', () async {
+        await seedTagged(['a', 'b']);
+        await mergeTag('a', 'c');
+        await deleteTag('c');
+
+        await save(holding(['a', 'b'], title: 'Ny titel'));
+
+        await expectTags(['b']);
+      });
+
+      test('a tag taken off one recipe can be put back', () async {
+        await seedTagged(['a', 'b']);
+        await save(holding(['b']));
+        await expectTags(['b']);
+        await doc().update({'rev': 0});
+
+        await save(holding(['b', 'a']));
+
+        await expectTags(['b', 'a']);
+      });
+
+      test('a tag whose delete stopped halfway can be put back', () async {
+        await seedTagged(['a', 'b']);
+        await repository.removePersonalTagFromRecipes('a');
+
+        await save(holding(['b', 'a']));
+
+        await expectTags(['b', 'a']);
+      });
+
       test('leaves cooking and ratings as the server has them', () async {
         await seed(content('Gryta'), also: _theirs);
 
@@ -251,6 +363,45 @@ void main() {
       ),
       throwsA(isA<RecipeRevisionConflictException>()),
     );
+  });
+
+  test('update trusts the mark when the tag cannot be read, as offline '
+      '(BUT-2690)', () async {
+    await seedTagged(['a', 'b']);
+    await repository.removePersonalTagFromRecipes('a');
+    whenCalling(
+          Invocation.method(#get, null),
+        )
+        .on(tagDoc('a'))
+        .thenThrow(
+          FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
+        );
+
+    await repository.update(holding(['a', 'b'], title: 'Ny titel'));
+
+    await expectTags(['b']);
+  });
+
+  test('a send repeated after one of its tags was deleted counts as done '
+      '(BUT-2690)', () async {
+    await seedTagged(['a', 'b']);
+    final edit = holding(['a', 'b'], title: 'Ny titel');
+    expect(await repository.updateAtRevision(edit, expectedRev: 0), 1);
+    await deleteTag('a');
+    final before = await server();
+
+    expect(await repository.updateAtRevision(edit, expectedRev: 0), 1);
+    expect(await server(), before);
+  });
+
+  test('a create sent again after one of its tags was deleted counts as done '
+      '(BUT-2690)', () async {
+    final created = RecipeRevisionOperations.prepare(holding(['a', 'b']));
+    await repository.createOnce(created);
+    await deleteTag('a');
+
+    expect(await repository.createOnce(created), 0);
+    await expectTags(['b']);
   });
 
   test('update takes off a field the recipe no longer has', () async {

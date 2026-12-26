@@ -4911,3 +4911,11 @@ tog serverns markering bort versionen, så ingen kunde se att märkningen var ny
 bära vilken version och vilken data svaret bygger på, och jämförelsen ligger i en enda funktion som varje sparväg frågar.
 Två utkast av planen föll på granskning för att telefonen själv skulle räkna ut vilka recept en ändrad ingrediens rör: namnen
 missar sammansättningar och borttagna alias. Att köra taggaren i minnet och bara spara ett annat svar behöver ingen sådan lista.
+
+## [Code] En kaskad som ändrar dokument utan att höja `rev` lämnar ett spår som sparningen läser (BUT-2690, 2026-12-26)
+
+Borttagning och sammanslagning av taggar ändrade recepten utan att höja `rev`, så en sparning från en äldre kopia mötte
+ingen konflikt och lade tillbaka taggen. Kaskaden skriver nu också vad den tog bort, och varje sparväg läser det. Samma
+arbete visade att reglerna nekade varje borttagning av en tagg: `allow write` med `request.resource.data` nekar alltid
+`delete`, eftersom `request.resource` är null då. Dart-testerna såg det inte, eftersom `fake_cloud_firestore` inte kör
+reglerna. Dela upp regeln i `create, update` och `delete`, och pröva ägarens egen borttagning mot emulatorn.

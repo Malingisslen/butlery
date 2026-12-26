@@ -99,7 +99,6 @@ export function householdRowFrom(
   data: DocumentData,
   view: PantryRowView,
   uid: string,
-  now: Timestamp,
 ): Record<string, unknown> {
   const row: Record<string, unknown> = {
     ingredientName: clipText(view.name, PANTRY_NAME_MAX),
@@ -108,10 +107,12 @@ export function householdRowFrom(
     location: typeof data.location === "string" && PANTRY_LOCATIONS.has(data.location)
       ? data.location
       : "pantry",
-    addedAt: data.addedAt instanceof Timestamp ? data.addedAt : now,
     updatedBy: uid,
     updatedAt: FieldValue.serverTimestamp(),
   };
+  // Left out when missing: today's date would make food of unknown age look
+  // newly bought.
+  if (data.addedAt instanceof Timestamp) row.addedAt = data.addedAt;
   if (view.ingredientId !== null && view.ingredientId.length <= PANTRY_INGREDIENT_ID_MAX) {
     row.ingredientId = view.ingredientId;
   }

@@ -248,36 +248,6 @@ class SocialRecipeModule extends BaseService with UserContextMixin {
     return await _coordinator.loadCachedCollaborativeRecipes();
   }
 
-  /// Send collaboration invitations
-  Future<void> sendCollaborationInvitations(
-    String recipeId,
-    List<String> userIds,
-  ) async {
-    return await _coordinator.sendCollaborationInvitations(recipeId, userIds);
-  }
-
-  /// Send member addition notification
-  Future<void> sendMemberAdditionNotification(
-    String recipeId,
-    String addedUserId,
-  ) async {
-    return await _coordinator.sendMemberAdditionNotification(
-      recipeId,
-      addedUserId,
-    );
-  }
-
-  /// Send recipe sharing notifications
-  Future<void> sendRecipeSharingNotifications(
-    String recipeId,
-    List<String> sharedWithUserIds,
-  ) async {
-    return await _coordinator.sendRecipeSharingNotifications(
-      recipeId,
-      sharedWithUserIds,
-    );
-  }
-
   /// Validates collaborative recipe data before creation
   bool validateCollaborativeRecipeData({
     required String title,

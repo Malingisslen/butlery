@@ -39,7 +39,8 @@ class SwapPool {
   /// Tries the recipes of [removed] (what the household's filter took out) and
   /// of [available] that hold something [prefs] or the wish of [parsed]
   /// refuses. On a household's week only what is shared there may cause a swap
-  /// ([WeekAdmission.shared]), but the dish must still fit everything.
+  /// or steer which food it is ([WeekAdmission.shared]); the dish must still fit
+  /// everything, and is left out when that food does not.
   static Future<SwapPool> find({
     required WeekAdmission admission,
     required ParsedMenuRequest parsed,
@@ -97,6 +98,7 @@ class SwapPool {
         final swap = await adaptations.automaticFor(
           r,
           avoided: avoided,
+          pickedFor: shared,
           pantry: atHome,
         );
         if (swap == null || swap.variants.length > admission.swapRoom) continue;

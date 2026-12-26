@@ -10022,3 +10022,13 @@ Defaults taken, not asked. The rule is one function, `keptTagResult`, asked on e
   tags again. A shared copy waits for the owner's app or the server's mark. Two phones saving at the same moment can
   leave the older answer until the next try, and the second can show the "changed on another device" notice. An app from before this change follows none of this. A change in the remote
   `tag_configs` retags nothing, as before.
+
+### 2026-12-26: swaps are switched on (BUT-2488)
+
+**Supersedes** "holds back new swaps until the views, the rules and the functions are in" (part 2, 2026-12-25) and "Swaps are
+behind `enable_dish_swaps`" (del 3, 2026-12-26) as far as they mean off. The flag is on in code and Remote Config can switch it
+off. Malin approved the policy paragraph on 2026-12-26 (card "Ja, lägg in det") and
+the two sentences on swaps the app makes itself (card "Ja, lägg till dem"); it is in policy 1.84, and DPIA R13 and the
+meal-box row of `dpia-household-list-pantry.md` describe what is stored.
+On a household's week the app now also picks the substitute by the shared needs alone, as the policy says. A dish whose first
+substitute then breaks an unshared need is left out, rather than given another food that would hint at it. Tried in the running app on the web, not on a phone.

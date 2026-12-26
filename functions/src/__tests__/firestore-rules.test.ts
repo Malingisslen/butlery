@@ -1217,18 +1217,62 @@ test("pantry: an update without stamps is still allowed", async () => {
   );
 });
 
-// P7: still owner-only, stamps or not.
-test("pantry: a stranger cannot update the owner's item", async () => {
+// P7: still owner-only, stamps or not. Without `updatedBy` (allowed, P6) only
+// the owner check stands in the way.
+test("pantry: a stranger cannot write the owner's item", async () => {
   await seedPantryItem("p7");
   const ctx = env.authenticatedContext(OTHER_UID);
+  const item = ctx.firestore().doc(`users/${OWNER_UID}/pantry/p7`);
   await assertFails(
-    ctx.firestore().doc(`users/${OWNER_UID}/pantry/p7`).update({
-      note: "x",
-      updatedAt: serverTimestamp(),
-      updatedBy: OTHER_UID,
+    item.update({ note: "x", updatedAt: serverTimestamp(), updatedBy: OTHER_UID })
+  );
+  await assertFails(item.update({ note: "x" }));
+  await assertFails(
+    ctx.firestore().doc(`users/${OWNER_UID}/pantry/p7-new`).set({
+      ingredientName: "Mjöl", quantity: 6, unit: "dl", location: "pantry",
     })
   );
 });
+
+// BUT-2690: the owner's delete was refused, because the size checks read
+// `request.resource`, which a delete does not have.
+for (const [collection, tooBig] of [
+  ["personal_tags", { name: "x", rules: Array.from({ length: 21 }, () => ({})) }],
+  ["personal_tag_groups", { name: "x".repeat(51) }],
+] as const) {
+  const path = (id: string) => `users/${OWNER_UID}/${collection}/${id}`;
+  const seed = (id: string) =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(path(id)).set({ name: "Vardag" });
+    });
+
+  test(`${collection}: the owner creates, changes and deletes their own`, async () => {
+    const mine = env.authenticatedContext(OWNER_UID).firestore().doc(path("t1"));
+    await assertSucceeds(mine.set({ name: "Vardag" }));
+    await assertSucceeds(mine.update({ name: "Helg" }));
+    await assertSucceeds(mine.delete());
+  });
+
+  test(`${collection}: a stranger and a signed-out client cannot write or delete`, async () => {
+    await seed("t2");
+    for (const ctx of [env.authenticatedContext(OTHER_UID), env.unauthenticatedContext()]) {
+      const theirs = ctx.firestore().doc(path("t2"));
+      await assertFails(theirs.delete());
+      await assertFails(theirs.update({ name: "x" }));
+      await assertFails(ctx.firestore().doc(path("t2-new")).set({ name: "x" }));
+    }
+  });
+
+  test(`${collection}: the size limits still hold on create and update`, async () => {
+    await seed("t3");
+    const db = env.authenticatedContext(OWNER_UID).firestore();
+    for (const body of [tooBig, { name: "x".repeat(51) }]) {
+      await assertFails(db.doc(path("t3-new")).set(body));
+      await assertFails(db.doc(path("t3")).update(body));
+    }
+    await assertSucceeds(db.doc(path("t3")).update({ name: "x".repeat(50) }));
+  });
+}
 
 // P8 (BUT-2140): an edit-sheet save carries the replaced values in
 // `previous`, in the same update, with a server-stamped `at`. The pantry
