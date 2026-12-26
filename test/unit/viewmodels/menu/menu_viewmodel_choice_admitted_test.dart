@@ -12,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/menu/week_admission.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../test_support/base_unit_test.dart';
@@ -47,6 +49,86 @@ void main() {
       'soup',
     ]);
     expect(rig.vm.menu['Middag']!.map((r) => r.id), ['soup', 'kaka']);
+  });
+
+  test('the dish is not marked as one the household cannot eat, since the '
+      'week makes the choice; the same dish outside a suggestion is', () async {
+    final vm = rig.newViewModel(
+      householdAllergens: () async => const UserAllergenPreferences(
+        trackedAllergens: {'mjölk'},
+        trackedDietary: {},
+      ),
+    );
+    addTearDown(vm.dispose);
+    vm.isHouseholdUnsafe(rig.extra);
+    await pumpEventQueue();
+    expect(vm.isHouseholdUnsafe(rig.extra), isTrue, reason: 'premise');
+
+    await rig.generate([rig.soup, rig.extra], on: vm);
+    // The first question after a new menu starts the household read.
+    vm.isHouseholdUnsafe(rig.extra);
+    await pumpEventQueue();
+    expect(vm.choiceAdmitted!.recipeIds, {'kaka'}, reason: 'premise');
+    expect(vm.isHouseholdUnsafe(rig.extra), isFalse);
+    expect(vm.choiceOn(rig.extra)!.picks, ['margarin']);
+    expect(vm.choiceOn(rig.extra)!.keys, ['mjölk']);
+    final other = butterOrMargarine(id: 'annan');
+    expect(vm.isHouseholdUnsafe(other), isTrue, reason: 'only what it took');
+    expect(vm.choiceOn(other), isNull);
+
+    vm.clearMenu();
+    vm.isHouseholdUnsafe(rig.extra);
+    await pumpEventQueue();
+    expect(vm.isHouseholdUnsafe(rig.extra), isTrue);
+  });
+
+  test('alone on screen, the dish still says which allergen nobody has '
+      'settled', () async {
+    final vm = rig.newViewModel(
+      householdAllergens: () async => const UserAllergenPreferences(
+        trackedAllergens: {'mjölk', 'sesam'},
+        trackedDietary: {},
+      ),
+    );
+    addTearDown(vm.dispose);
+    await rig.generate([rig.extra], on: vm);
+    expect(vm.choiceAdmitted!.recipeIds, {'kaka'}, reason: 'premise');
+
+    vm.isHouseholdUnsafe(rig.extra);
+    await pumpEventQueue();
+
+    expect(vm.isHouseholdUnsafe(rig.extra), isFalse);
+    expect(vm.hasUncheckedTrackedAllergen(rig.extra), isTrue);
+  });
+
+  test('the dish is marked again when the household has come to avoid what '
+      'the choice does not free', () async {
+    var tracked = {'mjölk'};
+    final vm = rig.newViewModel(
+      householdAllergens: () async => UserAllergenPreferences(
+        trackedAllergens: tracked,
+        trackedDietary: const {},
+      ),
+    );
+    addTearDown(vm.dispose);
+    final base = butterOrMargarine();
+    final cake = base.copyWith(
+      tagResult: base.tagResult!.copyWith(
+        allergenStatus: {
+          ...base.tagResult!.allergenStatus,
+          'gluten': TriState.contains,
+        },
+      ),
+    );
+    rig.setLibrary([rig.soup, cake]);
+    await rig.generate([rig.soup, cake], on: vm);
+    tracked = {'mjölk', 'gluten'};
+    vm.isHouseholdUnsafe(cake);
+    await pumpEventQueue();
+
+    expect(vm.choiceAdmitted!.recipeIds, {'kaka'}, reason: 'premise');
+    expect(vm.isHouseholdUnsafe(cake), isTrue);
+    expect(vm.choiceOn(cake), isNull);
   });
 
   test('a cancelled run gives back the dishes of the suggestion that stays '
