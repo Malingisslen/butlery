@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-26): veckan visar att en rätt har fler än ett val (BUT-2713)
+
+Se `tasks/but-2713-plan.md`.
+
 # Aktiv plan (2026-12-26): valet som en gästs allergi kräver (BUT-2712)
 
 Se `tasks/but-2712-plan.md`.

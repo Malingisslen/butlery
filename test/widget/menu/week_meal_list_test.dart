@@ -327,8 +327,8 @@ void main() {
   });
 
   group('a dish whose recipe offers a choice', () {
-    EntryChoiceNote note() => const EntryChoiceNote(
-      variant: EntryVariant(
+    EntryChoiceNote note({int more = 0}) => EntryChoiceNote(
+      variant: const EntryVariant(
         ingredientIndex: 0,
         lineHash: '0123456789abcdef',
         chosen: 'margarin',
@@ -336,7 +336,15 @@ void main() {
         auto: true,
       ),
       original: 'smör',
+      more: more,
     );
+
+    testWidgets('says there is more than the first choice', (tester) async {
+      when(() => vm.choiceNoteFor(entries[0])).thenReturn(note(more: 1));
+      await tester.pumpWidget(host());
+
+      expect(find.text('Margarin i stället för smör · +1'), findsOneWidget);
+    });
 
     testWidgets('says what the week chose', (tester) async {
       when(() => vm.choiceNoteFor(entries[0])).thenReturn(note());
