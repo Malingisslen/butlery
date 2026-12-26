@@ -6,6 +6,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/recipe/recipe_section_heading.dart';
 
 import '../../infrastructure/helpers/widget_test_app.dart';
@@ -66,6 +67,25 @@ void main() {
     } finally {
       handle.dispose();
     }
+  });
+
+  testWidgets('the tappable source is drawn in the text colour, so it is seen '
+      'on dark', (tester) async {
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: Theme(
+          data: AppTheme.darkTheme,
+          child: RecipeSectionHeading(
+            label: 'Pot au feu',
+            sourceTitle: 'Dillsås',
+            onOpenSource: () {},
+          ),
+        ),
+      ),
+    );
+
+    final line = tester.widget<Text>(find.text('från Dillsås'));
+    expect(line.style?.color, AppTheme.darkTheme.colorScheme.onSurface);
   });
 
   testWidgets('without onOpenSource there is no button', (tester) async {

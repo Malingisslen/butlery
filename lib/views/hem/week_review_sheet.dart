@@ -202,7 +202,7 @@ class _WeekReviewSheetState extends State<WeekReviewSheet> {
       ),
       subtitle: Text(
         cookedOn == null
-            ? day
+            ? toBeginningOfSentenceCase(day)
             : l10n.hemWeekReviewCookedOn(
                 _day(context, cookedOn).toLowerCase(),
               ),

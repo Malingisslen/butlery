@@ -146,6 +146,7 @@ void main() {
       );
       expect(find.text('Köttbullar'), findsOneWidget);
       expect(find.text('Lagad tisdag'), findsOneWidget);
+      expect(find.text('Måndag'), findsOneWidget);
       final boxes = tester
           .widgetList<ButleryCheckboxTile>(find.byType(ButleryCheckboxTile))
           .toList();
@@ -226,6 +227,18 @@ void main() {
       await tester.pumpWidget(band(canUndo: false));
       expect(find.text('Förra veckans varor drogs av'), findsOneWidget);
       expect(find.text('Ångra'), findsNothing);
+    });
+
+    testWidgets('at large text Ångra lies under the words', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(band());
+
+      final words = tester.getRect(find.text('Förra veckans varor drogs av'));
+      expect(
+        tester.getRect(find.text('Ångra')).top,
+        greaterThanOrEqualTo(words.bottom),
+      );
     });
 
     testWidgets('asks to try again when Ångra came too early', (tester) async {

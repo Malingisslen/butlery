@@ -11,6 +11,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/layout/heading_actions_row.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 class WeekReviewBandView extends StatelessWidget {
@@ -56,14 +57,15 @@ class WeekReviewBandView extends StatelessWidget {
           start: AppDimensions.space16,
           end: AppDimensions.space4,
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                text,
-                style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
-              ),
+        child: HeadingActionsRow(
+          heading: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
+            child: Text(
+              text,
+              style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
             ),
+          ),
+          actions: [
             if (canUndo)
               ButleryTextButton(
                 label: l10n.hemWeekReviewUndo,

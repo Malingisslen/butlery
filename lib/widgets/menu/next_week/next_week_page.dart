@@ -15,6 +15,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/search_filter_widget.dart';
 import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
@@ -191,9 +192,11 @@ class _OwnRecipeSheetState extends State<_OwnRecipeSheet> {
                     ),
                   )
                 : ButlerySheetListCard(
-                    child: ListView.builder(
+                    child: ListView.separated(
                       shrinkWrap: true,
                       itemCount: offered.length,
+                      separatorBuilder: (_, _) =>
+                          const ButleryDivider(spacing: 1),
                       itemBuilder: (context, i) => ButleryItemRow(
                         key: ValueKey('next-week-offer-${offered[i].id}'),
                         title: offered[i].title,

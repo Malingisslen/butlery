@@ -16,6 +16,8 @@ import 'package:butlery/services/family/household_dish_wish_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/family/household_dish_wishes_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/menu/dish_wishes/dish_wish_sheet.dart';
 import 'package:butlery/widgets/menu/dish_wishes/dish_wishes_coming_along_line.dart';
 import 'package:butlery/widgets/menu/dish_wishes/household_dish_wishes_page.dart';
@@ -99,6 +101,54 @@ void main() {
   );
 
   group('the wishes page', () {
+    testWidgets('the wishes lie in a white card (U-06), and the heart I gave '
+        'is seen on dark', (tester) async {
+      when(() => service.list(_hid)).thenAnswer(
+        (_) async => [
+          _wish('a', votes: const ['erik', _me]),
+        ],
+      );
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          locale: const Locale('sv'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: HouseholdDishWishesPage(viewModel: vm(), recipes: recipes),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final title = find.text('Rätt a');
+      final card = find.ancestor(
+        of: title,
+        matching: find.byType(ButleryCardSurface),
+      );
+      expect(card, findsOneWidget);
+      expect(tester.getRect(title).left, tester.getRect(card).left + 16);
+
+      final heart = tester
+          .widgetList<CustomPaint>(
+            find.descendant(
+              of: find.descendant(
+                of: card,
+                matching: find.byIcon(ButleryIcons.heart),
+              ),
+              matching: find.byType(CustomPaint),
+            ),
+          )
+          .map((paint) => paint.painter)
+          .whereType<ButleryGlyphPainter>()
+          .single;
+      final count = tester.widget<RichText>(
+        find.descendant(of: find.text('2'), matching: find.byType(RichText)),
+      );
+      expect(heart.color, count.text.style?.color);
+    });
+
     testWidgets('explains, lists dishes with who wished and the heart count, '
         'and fills the heart I gave', (tester) async {
       when(() => service.list(_hid)).thenAnswer(

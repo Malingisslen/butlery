@@ -5,12 +5,13 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 
 /// One wished dish: its title, who wished it, and a heart with the count at
 /// the end. The whole row is the heart: a tap puts the signed-in person's
 /// heart on or off.
-class DishWishRow extends StatelessWidget {
+class DishWishRow extends StatelessWidget with ButleryFullBleedRow {
   const DishWishRow({
     required this.title,
     required this.hearts,
@@ -43,7 +44,8 @@ class DishWishRow extends StatelessWidget {
               minHeight: AppDimensions.minTouchTarget,
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
+              padding: EdgeInsets.symmetric(
+                horizontal: ButleryRowInset.of(context),
                 vertical: AppDimensions.space8,
               ),
               child: Row(
@@ -75,7 +77,7 @@ class DishWishRow extends StatelessWidget {
                       children: [
                         ButleryIcon(
                           mine ? ButleryIcons.heart : ButleryIcons.heartOutline,
-                          color: mine ? cs.primary : cs.onSurfaceVariant,
+                          color: mine ? cs.onSurface : cs.onSurfaceVariant,
                         ),
                         const SizedBox(width: AppDimensions.space4),
                         Text(
