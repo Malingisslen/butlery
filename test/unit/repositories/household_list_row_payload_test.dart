@@ -9,6 +9,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/shopping_weeks.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/repositories/firebase/modules/household_list_row_payload.dart';
 
@@ -292,6 +293,25 @@ void main() {
       expect((payload['origins']! as Map)['week'], '2026-W51');
       expect(payload['updatedAt'], FieldValue.serverTimestamp());
     });
+  });
+
+  test('a last week that comes off is written as null, since the write is '
+      'merged into the stored row (BUT-2548)', () {
+    Map<Object?, Object?> originsOf({String? lastWeek, bool alone = false}) =>
+        HouseholdListRowPayload.generated(
+              _item(
+                origins: ShoppingItemOrigins.of(const []).withWeeks(
+                  week: '2026-W53',
+                  lastWeek: lastWeek,
+                  sent: alone ? null : ShoppingWeeks.of('2026-W53', '2027-W01'),
+                ),
+              ),
+            )['origins']!
+            as Map;
+
+    expect(originsOf(lastWeek: '2027-W01')['lastWeek'], '2027-W01');
+    expect(originsOf(), containsPair('lastWeek', null));
+    expect(originsOf(alone: true).keys, isNot(contains('lastWeek')));
   });
 
   group('generatedId', () {

@@ -1061,6 +1061,18 @@
       }
     }
   },
+  "menuGeneratedShoppingListNameTwoWeeks": "Inköpslista vecka {first} och {second}",
+  "@menuGeneratedShoppingListNameTwoWeeks": {
+    "description": "BUT-2548: name of a new shopping list for two weeks sent together. {first} and {second} are ISO week numbers, e.g. 53 and 1.",
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
   "menuShoppingNobodyHome": "Ingen är hemma till veckans rätter, så det finns inget att handla",
   "@menuShoppingNobodyHome": {
     "description": "Shown instead of the merge sheet when every dish of the week is at a meal nobody is home for (BUT-2730)"

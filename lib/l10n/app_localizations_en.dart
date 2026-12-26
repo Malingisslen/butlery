@@ -1551,6 +1551,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String menuGeneratedShoppingListNameTwoWeeks(int first, int second) {
+    return 'Shopping list weeks $first and $second';
+  }
+
+  @override
   String get menuShoppingNobodyHome =>
       'Nobody is home for this week\'s dishes, so there is nothing to buy';
 

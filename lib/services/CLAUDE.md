@@ -82,6 +82,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/shopping/shopping_item_suggester.dart` (pure function — which items "Lägg till vara" offers while the name is typed, from names it is handed; no async, no Firebase, no AI)
 - `lib/services/shopping/dismissed_dietary_hints_store.dart` (device-local SharedPreferences
   store for ticked-away reminders; no Firebase, never throws)
+- `lib/services/shopping/sent_weeks.dart`, `two_week_source.dart`, `week_buckets.dart`, `week_list_sync.dart`
+  and `week_lists.dart` beside it (pure functions — which weeks are sent to the list together, which of them
+  share a row, what a sync writes, and which list a week's rows are on; no async, no Firebase)
 - `lib/services/menu/stock_lunch_planner.dart` (pure function — which fridge and freezer
   boxes a suggested week takes as lunches; no async, no Firebase)
 - `lib/services/menu/lunchbox_follow.dart` and `lib/services/menu/leftover_lunch_planner.dart`

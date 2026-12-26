@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/shopping_weeks.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/pantry/food_keeping.dart';
@@ -34,6 +35,7 @@ class MenuShoppingMergeLine {
     this.ingredientId,
     this.origins = const [],
     this.part = 1,
+    this.weeks,
   });
 
   final String name;
@@ -63,7 +65,19 @@ class MenuShoppingMergeLine {
   /// [ShoppingItemOrigins.part].
   final int part;
 
-  MenuShoppingMergeLine withPart(int part) => MenuShoppingMergeLine(
+  /// The weeks the row buys for, when several were sent together (BUT-2548).
+  final ShoppingWeeks? weeks;
+
+  MenuShoppingMergeLine withPart(int part, {ShoppingWeeks? weeks}) =>
+      _with(part: part, weeks: weeks ?? this.weeks);
+
+  MenuShoppingMergeLine withWeeks(ShoppingWeeks? weeks) =>
+      _with(part: part, weeks: weeks);
+
+  MenuShoppingMergeLine _with({
+    required int part,
+    required ShoppingWeeks? weeks,
+  }) => MenuShoppingMergeLine(
     name: name,
     amount: amount,
     unit: unit,
@@ -75,12 +89,14 @@ class MenuShoppingMergeLine {
     ingredientId: ingredientId,
     origins: origins,
     part: part,
+    weeks: weeks,
   );
 
   /// BUT-2485: the list row the week writes. The dishes, the amounts that
   /// could not join [unit] and the pantry's mark have fields of their own;
   /// the note is left to the user.
-  UnifiedShoppingItem toWeekItem() => UnifiedShoppingItem(
+  UnifiedShoppingItem toWeekItem({String? id}) => UnifiedShoppingItem(
+    id: id,
     name: name,
     // The line states no amount, and 0 shows the name alone
     // ([UnifiedShoppingItem.quantityText]).

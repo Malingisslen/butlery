@@ -1,11 +1,15 @@
 // lib/services/shopping/week_list_reconciler.dart
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/shopping_weeks.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/interfaces/shopping_repository.dart'
     show PersonalMergeWrite;
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
+import 'package:butlery/services/shopping/sent_weeks.dart';
+import 'package:butlery/services/shopping/week_buckets.dart';
 import 'package:butlery/utils/text/unit_definitions.dart';
 
 /// The two places the week menu writes a week's list from. Both write into
@@ -118,6 +122,89 @@ abstract final class WeekListReconciler {
     );
   }
 
+  /// [reconcile] for weeks sent together (BUT-2548). A row answers for its
+  /// food in the weeks it is for, and a row for none of the weeks in [sent]
+  /// is left as it is. [listWeek] is the week of a row that names none.
+  static PersonalMergeWrite reconcileWeeks({
+    required List<UnifiedShoppingItem> listRows,
+    required List<UnifiedShoppingItem> fresh,
+    required ShoppingRowOrigin origin,
+    required SentWeeks sent,
+    required String? listWeek,
+    Map<String, Set<int>> neededParts = const {},
+  }) {
+    ShoppingWeeks? weeksOf(UnifiedShoppingItem row) =>
+        ShoppingItemOrigins.weeksOf(row.origins, listWeek: listWeek);
+    final byFood = <String, List<UnifiedShoppingItem>>{};
+    for (final row in rowsOf(listRows, origin)) {
+      if (weeksOf(row)?.overlaps(sent.range) != true) continue;
+      (byFood[foodOf(row)] ??= []).add(row);
+    }
+
+    final answers = <String, UnifiedShoppingItem>{};
+    void match(
+      bool Function(UnifiedShoppingItem next, UnifiedShoppingItem row) fits,
+    ) {
+      for (final next in fresh) {
+        final rows = byFood[foodOf(next)];
+        if (rows == null || answers.containsKey(next.id)) continue;
+        final row = _first(
+          rows.where((row) => fits(next, row)),
+          (row) => _weekRank(row, next),
+        );
+        if (row == null) continue;
+        rows.remove(row);
+        answers[next.id] = row;
+      }
+    }
+
+    int purchase(UnifiedShoppingItem row) =>
+        purchaseOf(row, listWeek, together: true);
+    bool isFree(UnifiedShoppingItem row) => isUntouched(row) && !row.bought;
+    match((next, row) {
+      if (neededParts.containsKey(foodOf(next))) {
+        return purchase(row) == purchase(next);
+      }
+      return weeksOf(row)!.overlaps(weeksOf(next)!);
+    });
+    match((next, row) {
+      final needed = neededParts[foodOf(next)];
+      if (needed == null) return isFree(row);
+      return !needed.contains(purchase(row)) &&
+          (isFree(row) || weeksOf(row) == weeksOf(next));
+    });
+
+    return PersonalMergeWrite(
+      add: List.unmodifiable([
+        for (final next in fresh)
+          if (!answers.containsKey(next.id)) next,
+      ]),
+      update: List.unmodifiable([
+        for (final next in fresh)
+          if (answers[next.id] case final row?
+              when isFree(row) && _differs(row, next))
+            _overwrite(row, next),
+      ]),
+      remove: List.unmodifiable([
+        for (final rows in byFood.values) ...rows.where(isFree),
+      ]),
+    );
+  }
+
+  /// As [_duplicateRank], and a row in another kind of unit last: with "Slå
+  /// samman dubbletter" off one dish can have two rows of the food.
+  static int _weekRank(UnifiedShoppingItem row, UnifiedShoppingItem next) {
+    String unitOf(UnifiedShoppingItem item) {
+      final key = _writtenKey(item);
+      return _matchKey(key, {_nameOf(key): const {}});
+    }
+
+    final settled = row.bought || !isUntouched(row);
+    return _duplicateRank(row, next) * 4 +
+        (unitOf(row) == unitOf(next) ? 0 : 2) +
+        (settled ? 0 : 1);
+  }
+
   /// Takes the row that answers for [next] out of [rows]. [needed] is null
   /// for food that keeps, whose rows answer in the order they stand.
   static UnifiedShoppingItem? _takeFor(
@@ -162,17 +249,83 @@ abstract final class WeekListReconciler {
 
   static int _partOf(UnifiedShoppingItem row) => row.origins?.part ?? 1;
 
+  /// The food [row] was written for, by name key.
+  static String foodOf(UnifiedShoppingItem row) => _nameOf(_writtenKey(row));
+
+  /// Those of [rows] that [origin] wrote, or that do not say who did.
+  static List<UnifiedShoppingItem> rowsOf(
+    Iterable<UnifiedShoppingItem> rows,
+    ShoppingRowOrigin origin,
+  ) => [
+    for (final row in rows)
+      if (row.generatedFrom == null || row.generatedFrom == origin.name) row,
+  ];
+
+  /// Which purchase of its food [row] is: its part, and with weeks [together]
+  /// its week too ([WeekBuckets.purchaseOf]).
+  static int purchaseOf(
+    UnifiedShoppingItem row,
+    String? listWeek, {
+    required bool together,
+  }) {
+    final week = row.origins?.week ?? listWeek;
+    return !together || week == null
+        ? _partOf(row)
+        : WeekBuckets.purchaseOf(week, _partOf(row));
+  }
+
+  /// [MenuShoppingSource.settled], from [own] rows on the list written to and
+  /// [others] on the person's other week lists.
+  static Map<String, List<SettledRow>> settledOf(
+    Iterable<UnifiedShoppingItem> own,
+    Iterable<UnifiedShoppingItem> others,
+    String? listWeek,
+  ) {
+    final settled = <String, List<SettledRow>>{};
+    void read(UnifiedShoppingItem row, {required bool elsewhere}) {
+      if (!row.bought && isUntouched(row)) return;
+      final weeks = ShoppingItemOrigins.weeksOf(
+        row.origins,
+        listWeek: listWeek,
+      );
+      if (weeks == null) return;
+      (settled[foodOf(row)] ??= []).add(
+        SettledRow(
+          weeks: weeks,
+          part: _partOf(row),
+          ticked: row.bought,
+          at: row.purchasedAt,
+          recipeIds: [...?row.origins?.entries.map((dish) => dish.recipeId)],
+          elsewhere: elsewhere,
+        ),
+      );
+    }
+
+    for (final row in own) {
+      read(row, elsewhere: false);
+    }
+    for (final row in others) {
+      read(row, elsewhere: true);
+    }
+    return settled;
+  }
+
   /// [MenuShoppingSource.boughtParts], from [origin]'s rows on [list].
   static Map<String, Map<int, DateTime?>> boughtParts(
     UnifiedShoppingList list,
     ShoppingRowOrigin origin,
+  ) => boughtOf(rowsOf(menuRows(list), origin), _partOf);
+
+  static Map<String, Map<int, DateTime?>> boughtOf(
+    Iterable<UnifiedShoppingItem> rows,
+    int Function(UnifiedShoppingItem row) purchase,
   ) {
     final parts = <String, Map<int, DateTime?>>{};
-    for (final row in _weekRows(list, origin)) {
+    for (final row in rows) {
       if (!row.bought) continue;
-      final ticks = parts[_nameOf(_writtenKey(row))] ??= {};
+      final ticks = parts[foodOf(row)] ??= {};
       ticks.update(
-        _partOf(row),
+        purchase(row),
         (first) => row.purchasedAt == null || first == null
             ? null
             : (row.purchasedAt!.isBefore(first) ? row.purchasedAt : first),
@@ -186,41 +339,54 @@ abstract final class WeekListReconciler {
   static Map<String, Set<int>> openParts(
     UnifiedShoppingList list,
     ShoppingRowOrigin origin,
+  ) => openOf(rowsOf(menuRows(list), origin), _partOf);
+
+  static Map<String, Set<int>> openOf(
+    Iterable<UnifiedShoppingItem> rows,
+    int Function(UnifiedShoppingItem row) purchase,
   ) {
     final parts = <String, Set<int>>{};
-    for (final row in _weekRows(list, origin)) {
+    for (final row in rows) {
       if (row.bought) continue;
-      (parts[_nameOf(_writtenKey(row))] ??= {}).add(_partOf(row));
+      (parts[foodOf(row)] ??= {}).add(purchase(row));
     }
     return parts;
   }
 
-  static Iterable<UnifiedShoppingItem> _weekRows(
-    UnifiedShoppingList list,
-    ShoppingRowOrigin origin,
-  ) {
+  /// The rows of [list] a week's menu wrote.
+  static List<UnifiedShoppingItem> menuRows(UnifiedShoppingList list) {
     final menuIds = (list.menuItemIds ?? const <String>[]).toSet();
-    return list.items.where(
-      (row) =>
-          menuIds.contains(row.id) &&
-          (row.generatedFrom == null || row.generatedFrom == origin.name),
-    );
+    return [
+      for (final row in list.items)
+        if (menuIds.contains(row.id)) row,
+    ];
   }
 
-  /// The other parts of [item]'s food that the same source wrote for the same
-  /// week among [rows].
+  /// The other rows of [item]'s food that the same source wrote among [rows]:
+  /// its other parts in the same week, and the rows for weeks sent together
+  /// with it (BUT-2548).
   static List<UnifiedShoppingItem> otherParts(
     UnifiedShoppingItem item,
     Iterable<UnifiedShoppingItem> rows,
   ) {
     if (item.generatedFrom == null) return const [];
-    final name = _nameOf(_writtenKey(item));
+    final week = item.origins?.week;
+    bool isBeside(UnifiedShoppingItem row) {
+      final its = row.origins?.week;
+      if (its == week) return _partOf(row) != _partOf(item);
+      final sent = item.origins?.sent ?? row.origins?.sent;
+      // A row sent before the other week was carries no week on a person's
+      // own list.
+      return sent != null &&
+          (its == null || sent.contains(its)) &&
+          (week == null || sent.contains(week));
+    }
+
     return [
       for (final row in rows)
         if (row.generatedFrom == item.generatedFrom &&
-            row.origins?.week == item.origins?.week &&
-            _partOf(row) != _partOf(item) &&
-            _nameOf(_writtenKey(row)) == name)
+            foodOf(row) == foodOf(item) &&
+            isBeside(row))
           row,
     ];
   }

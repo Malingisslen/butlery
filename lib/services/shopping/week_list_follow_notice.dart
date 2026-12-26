@@ -24,6 +24,7 @@ class WeekListFollowNotice {
     required this.removed,
     required this.changed,
     required this.updatedAt,
+    this.others = const [],
   });
 
   final String listId;
@@ -35,6 +36,10 @@ class WeekListFollowNotice {
   /// The rows the follows overwrote, as they were before the first of them.
   final List<UnifiedShoppingItem> changed;
   final DateTime updatedAt;
+
+  /// What the same follows took off the person's other week lists, put back
+  /// by Ångra too (BUT-2548). The figures are about this list only.
+  final List<WeekListFollowNotice> others;
 
   int get addedCount => addedIds.length;
   int get removedCount => removed.length;
@@ -64,20 +69,32 @@ class WeekListFollowNotice {
       if (added.remove(row.id)) continue;
       removed[row.id] = changed.remove(row.id) ?? row;
     }
+    final others = {
+      for (final o in previous?.others ?? const <WeekListFollowNotice>[])
+        o.listId: o,
+    };
+    for (final other in receipt.others) {
+      others[other.listId] = merge(others[other.listId], other);
+    }
     return WeekListFollowNotice(
       listId: receipt.listId,
       addedIds: List.unmodifiable(added),
       removed: List.unmodifiable(removed.values),
       changed: List.unmodifiable(changed.values),
       updatedAt: clock.now(),
+      others: List.unmodifiable(others.values),
     );
   }
 
   /// The Ångra for this notice against [current], the list as it is now.
   /// The notice can be shown long after the follow, so a row the user ticked
   /// or changed since is left as it is, and a removed row that is back is not
-  /// put back twice.
-  MenuShoppingMergeReceipt undoAgainst(UnifiedShoppingList current) {
+  /// put back twice. [lists] are the lists [others] are looked up in; one
+  /// that is gone keeps its rows in the receipt, so Ångra says it failed.
+  MenuShoppingMergeReceipt undoAgainst(
+    UnifiedShoppingList current, {
+    Iterable<UnifiedShoppingList> lists = const [],
+  }) {
     final now = {for (final item in current.items) item.id: item};
     bool asWritten(String id) {
       final row = now[id];
@@ -101,6 +118,13 @@ class WeekListFollowNotice {
       ],
       previousMenuItemIds: current.menuItemIds,
       createdList: false,
+      others: [
+        for (final other in others)
+          switch (lists.where((l) => l.id == other.listId).firstOrNull) {
+            final list? => other.undoAgainst(list),
+            null => other._asReceipt(),
+          },
+      ],
     );
   }
 
@@ -114,6 +138,7 @@ class WeekListFollowNotice {
     changedItems: changed,
     previousMenuItemIds: null,
     createdList: false,
+    others: [for (final other in others) other._asReceipt()],
   );
 
   Map<String, dynamic> toJson() => {
@@ -122,6 +147,7 @@ class WeekListFollowNotice {
     'removed': [for (final r in removed) r.toJson()],
     'changed': [for (final c in changed) c.toJson()],
     'updatedAt': updatedAt.toIso8601String(),
+    if (others.isNotEmpty) 'others': [for (final o in others) o.toJson()],
   };
 
   static WeekListFollowNotice fromJson(Map<String, dynamic> json) {
@@ -135,6 +161,10 @@ class WeekListFollowNotice {
       removed: List.unmodifiable(rows('removed')),
       changed: List.unmodifiable(rows('changed')),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
+      others: List.unmodifiable([
+        for (final o in json['others'] as List<dynamic>? ?? const [])
+          fromJson(Map<String, dynamic>.from(o as Map)),
+      ]),
     );
   }
 }
@@ -159,7 +189,7 @@ class WeekListFollowNoticeStore {
   Future<void> record(MenuShoppingMergeReceipt receipt) async {
     final all = _readAll();
     final next = WeekListFollowNotice.merge(all[receipt.listId], receipt);
-    if (next.isEmpty) {
+    if (next.isEmpty && next.others.every((other) => other.isEmpty)) {
       all.remove(receipt.listId);
     } else {
       all[receipt.listId] = next;
@@ -168,10 +198,11 @@ class WeekListFollowNoticeStore {
   }
 
   /// Takes the notice for [listId] off the device and returns it: once shown
-  /// it is not shown again.
+  /// it is not shown again. One with nothing to say about the list itself
+  /// stays, for the Ångra of the next follow that has.
   Future<WeekListFollowNotice?> take(String listId) async {
     final all = _readAll();
-    final notice = all.remove(listId);
+    final notice = all[listId]?.isEmpty ?? true ? null : all.remove(listId);
     if (notice != null || _pruned) await _writeAll(all);
     return notice;
   }

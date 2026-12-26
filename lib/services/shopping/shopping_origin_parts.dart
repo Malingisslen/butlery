@@ -54,11 +54,13 @@ class ShoppingOriginParts {
   }
 
   /// The origins, with each placement's recipe from [recipeAt] and its day
-  /// and meal from [slots] when there are any.
+  /// and meal from [slots] when there are any. [weeks] is each placement's
+  /// ISO week, when they are not all of one (BUT-2548).
   List<ShoppingItemOrigin> build(
     Recipe Function(int placement) recipeAt,
-    List<ShoppingPlacementSlot>? slots,
-  ) => [
+    List<ShoppingPlacementSlot>? slots, [
+    List<String>? weeks,
+  ]) => [
     for (final part in _parts)
       ShoppingItemOrigin(
         recipeId: recipeAt(part.placement).id,
@@ -68,6 +70,7 @@ class ShoppingOriginParts {
         amount: part.amount,
         unit: part.unit,
         insteadOf: part.insteadOf,
+        week: weeks?[part.placement],
       ),
   ];
 

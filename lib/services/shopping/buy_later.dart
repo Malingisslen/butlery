@@ -47,6 +47,8 @@ class BuyLater {
   }) {
     final origins = item.origins;
     if (item.bought || week == null || origins == null) return null;
+    // Fresh food has a row for each week; one row for two is food that keeps.
+    if (origins.lastWeek != null) return null;
     // A dish left out of the row may be the earliest or the latest.
     if (origins.entries.isEmpty || origins.more > 0) return null;
     final monday = IsoWeekUtils.weekStartOfKey(week);

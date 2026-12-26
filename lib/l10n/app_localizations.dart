@@ -2348,6 +2348,12 @@ abstract class AppLocalizations {
   /// **'Inköpslista vecka {week}'**
   String menuGeneratedShoppingListName(int week);
 
+  /// BUT-2548: name of a new shopping list for two weeks sent together. {first} and {second} are ISO week numbers, e.g. 53 and 1.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inköpslista vecka {first} och {second}'**
+  String menuGeneratedShoppingListNameTwoWeeks(int first, int second);
+
   /// Shown instead of the merge sheet when every dish of the week is at a meal nobody is home for (BUT-2730)
   ///
   /// In sv, this message translates to:

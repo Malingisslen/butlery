@@ -11,11 +11,13 @@ import 'package:butlery/services/shopping/menu_shopping_merge.dart';
 
 /// Runs [sync] for a week once its saves have paused for [pause], so that a
 /// burst of edits to the week menu becomes one write to the week's list, and
-/// two syncs of the same week never run at once.
+/// two syncs of the same week never run at once. Weeks in one group are one:
+/// a sync of any of them computes them all (BUT-2548).
 class WeekListFollower {
   WeekListFollower({
     required Stream<DateTime> savedWeeks,
     required this.sync,
+    this.groupOf = IsoWeekUtils.weekKeyOf,
     this.pause = defaultPause,
   }) {
     _subscription = savedWeeks.listen(_onSaved);
@@ -24,6 +26,7 @@ class WeekListFollower {
   static const Duration defaultPause = Duration(seconds: 2);
 
   final Future<void> Function(DateTime week) sync;
+  final String Function(DateTime week) groupOf;
   final Duration pause;
 
   late final StreamSubscription<DateTime> _subscription;
@@ -32,7 +35,7 @@ class WeekListFollower {
   var _disposed = false;
 
   void _onSaved(DateTime week) {
-    final key = IsoWeekUtils.weekKeyOf(week);
+    final key = groupOf(week);
     _timers.remove(key)?.cancel();
     _timers[key] = Timer(pause, () {
       _timers.remove(key);

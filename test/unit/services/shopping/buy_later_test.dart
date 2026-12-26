@@ -48,6 +48,17 @@ DateTime _day(int offset) =>
     DateTime(_monday.year, _monday.month, _monday.day + offset);
 
 void main() {
+  test('a row for two weeks gets no badge: only food that keeps has one '
+      '(BUT-2548)', () {
+    final one = _item([DayOfWeek.sat], week: _week);
+    // Premise: the same row for one week does.
+    expect(_on(one, _day(0)), isNotNull);
+    final two = one.copyWith(
+      origins: one.origins!.withWeeks(week: _week, lastWeek: '2027-W01'),
+    );
+    expect(_on(two, _day(0)), isNull);
+  });
+
   group('weekStartOfKey', () {
     test('a week across the new year', () {
       expect(IsoWeekUtils.weekStartOfKey(_week), _monday);
