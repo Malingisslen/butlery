@@ -10031,3 +10031,11 @@ substitute then breaks an unshared need is left out, rather than given another f
   (`NutritionLineState.isServed`), and a page reference there counts as a side dish (`PageReferenceClassifier`), not
   a missing part. A missing part withholds every FREE; a side dish does not, and its row is judged by its own words.
 - Pinned in `colonless_headings_test.dart` and `line_classification_conformance_test.dart`.
+
+## The English "asparagus" is not the fish "asp" (BUT-2702, 2026-12-26)
+
+- **What.** The compound splitter no longer reads "asparagus" as "asp" plus a rest. `kTagGeneratorVersion` is 2.4.25, so saved
+  recipes are judged again. "Asp" and "aspfilé" are still fish, and so is a row that names a fish beside the asparagus.
+- **Why only this word.** Taking a warning away is Malin's decision, and she decided this one ("Ta bort varning om asparagus").
+  Over every English name in the registry only the asparagus rows changed. Other English words have the same fault, such as
+  "ginger" (gin) and "mackerel" (macaroni); they are listed in their own ticket and keep their warning until she decides.
