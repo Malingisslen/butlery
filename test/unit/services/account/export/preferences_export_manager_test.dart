@@ -240,6 +240,12 @@ class _FakeAccountSubsRepository extends Fake
     int maxDocuments = 10,
   }) async => _page('public_recipe_stats', publicRecipeStats, maxDocuments);
 
+  @override
+  Future<List<Map<String, dynamic>>> exportRecipeLinks(
+    String userId, {
+    int maxDocuments = 2000,
+  }) async => _page('recipe_links', const [], maxDocuments);
+
   // Honours the cap, like the real collection query does. That is what lets a
   // fixture push `preferences` outside the page — the BUT-2003 case.
   @override

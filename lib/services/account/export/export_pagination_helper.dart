@@ -371,6 +371,8 @@ class ExportPaginationHelper {
     'user_public_recipes': 200,
     // BUT-2525: one document.
     'user_public_recipe_stats': 10,
+    // BUT-681: at most one row per recipe, so the recipes' own cap.
+    'user_recipe_links': 2000,
     // The `settings` collection, `preferences` INCLUDED — the query is not
     // filtered, so the section additionally reads that one document by id
     // (`exportUserPreferencesDocument`) and drops it from the page afterwards

@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-26): öppen receptlänk, servern (BUT-681 del 1)
+
+Se `tasks/but-681-del1-plan.md`.
+
 # Aktiv plan (2026-12-26): småfel från provet av 0.10.0 (BUT-2723)
 
 Se `tasks/but-2723-plan.md`.

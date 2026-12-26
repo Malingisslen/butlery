@@ -81,6 +81,8 @@ const USER_FACING: ReadonlySet<string> = new Set([
   "shareRecipeCopies", // social/share-recipe-copies.ts — send a recipe as a copy of its own (enforceAppCheck: true)
   "acceptRecipeInvitation", // social/accept-recipe-invitation.ts — take the reading copy (enforceAppCheck: true)
   "endRecipeInvitation", // social/end-recipe-invitation.ts — take an invitation back, or leave (enforceAppCheck: true)
+  "createRecipeLink", // social/recipe-link.ts — BUT-681 open a link anyone can read a recipe with (enforceAppCheck: true)
+  "closeRecipeLink", // social/recipe-link.ts — BUT-681 turn that link off (enforceAppCheck: true)
   "findUserByEmail", // social/find-user-by-email.ts — BUT-2264 friend search by exact address (enforceAppCheck: true)
   "joinGroupHousehold", // family/join-group-household.ts — BUT-2267 join a group's household (enforceAppCheck: true)
   "startHouseholdWeek", // family/start-household-week.ts — BUT-2561 move the group's coming weeks into the household's week (enforceAppCheck: true)

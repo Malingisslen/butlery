@@ -886,6 +886,13 @@ service cloud.firestore {
         allow read: if isOwner(userId);
       }
 
+      // BUT-681: the owner's open links, one row per recipe. Only the server
+      // writes them; `recipe_links/{code}` itself has no block, so no client
+      // reaches it.
+      match /recipe_links/{recipeId} {
+        allow read: if isOwner(userId);
+      }
+
       // User's unified shopping lists
       match /unified_shopping_lists/{listId} {
         allow read, write: if isOwner(userId);
