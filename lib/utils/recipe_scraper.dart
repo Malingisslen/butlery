@@ -7,8 +7,6 @@
 /// - **JSON-LD Support**: Advanced parsing of Recipe schema.org structured data
 /// - **Microdata Parsing**: Fallback support for Microdata recipe markup
 /// - **Multi-format Support**: Handles various recipe website formats and structures
-/// - **Error Recovery**: Robust error handling for malformed HTML and data
-/// - **Cultural Adaptation**: Supports international recipe formats and standards
 /// **Supported Data Formats:**
 /// ```
 /// // JSON-LD Recipe format
@@ -42,6 +40,7 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/parsing/page_lines.dart';
 import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/utils/recipe_data_repair.dart';
+import 'package:butlery/utils/recipe_html_rows.dart';
 import 'package:butlery/utils/recipe_html_steps.dart';
 
 /// Result of recipe extraction, distinguishing "no structured data found"
@@ -71,7 +70,10 @@ RecipeExtractionResult extractRecipeFromDocument(Document document) {
   if (jsonLdResult.data != null) {
     return RecipeExtractionResult(
       data: _withStepsFromHtml(
-        repairRecipeData(jsonLdResult.data!, document),
+        _withRowsFromHtml(
+          repairRecipeData(jsonLdResult.data!, document),
+          document,
+        ),
         document,
       ),
       hadStructuredData: true,
@@ -95,6 +97,17 @@ RecipeExtractionResult extractRecipeFromDocument(Document document) {
   return RecipeExtractionResult(
     hadStructuredData: jsonLdResult.hadJsonLdBlocks,
   );
+}
+
+/// [data] with the rows the page shows when it holds none of its own.
+Map<String, dynamic> _withRowsFromHtml(
+  Map<String, dynamic> data,
+  Document document,
+) {
+  final own = data['recipeIngredient'];
+  if (own != null && own != '' && !(own is List && own.isEmpty)) return data;
+  final rows = ingredientRowsFromHtml(document);
+  return rows.isEmpty ? data : {...data, 'recipeIngredient': rows};
 }
 
 /// [data] with steps from the page's HTML when its own steps read as none,
