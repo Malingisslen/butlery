@@ -169,7 +169,7 @@
     ],
     "unmatched": [],
     "expected": {
-      "allergens": {"selleri": "contains", "senap": "contains", "gluten": "unknown"},
+      "allergens": {"selleri": "contains", "senap": "contains", "gluten": "free"},
       "dietary": {"vegetarisk": "free", "vegansk": "free"},
       "minCoverage": 1.0
     }
@@ -368,6 +368,23 @@
     "expected": {
       "allergens": {"gluten": "free", "mjölk": "free", "ägg": "free", "soja": "free", "nötter": "free"},
       "dietary": {"aip-vänlig": "free"},
+      "minCoverage": 1.0
+    }
+  },
+  {
+    "id": "burgare-brod",
+    "title": "Burgare med tomat",
+    "ingredients": ["hamburgerbröd", "tomat", "lök"],
+    "instructions": ["Rosta bröden", "Lägg på tomat och lök"],
+    "timeMinutes": 10,
+    "matched": [
+      {"id": "hamburger-buns", "swedish": "hamburgerbröd", "english": "hamburger buns", "group": "grain/pasta-bread", "properties": ["contains-gluten", "plant-based", "vegan-friendly"]},
+      {"id": "tomato", "swedish": "tomat", "english": "tomato", "group": "vegetable/fruit-veg", "properties": ["plant-based", "vegan-friendly"]},
+      {"id": "onion", "swedish": "lök", "english": "onion", "group": "vegetable/onion-family", "properties": ["plant-based", "vegan-friendly"]}
+    ],
+    "unmatched": [],
+    "expected": {
+      "allergens": {"gluten": "contains", "mjölk": "unknown", "ägg": "unknown", "sesam": "unknown", "fisk": "free"},
       "minCoverage": 1.0
     }
   }
