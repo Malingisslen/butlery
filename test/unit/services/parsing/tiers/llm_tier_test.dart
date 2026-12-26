@@ -459,9 +459,11 @@ void main() {
       });
     });
 
-    // BUT-516: drop unknown-unit ingredient rows at conversion time
-    group('unknown-unit drop (BUT-516)', () {
-      test('drops ingredient with unknown unit "glass"', () async {
+    // BUT-516 kept an unknown unit out of scaling and the shopping list by
+    // dropping the whole row. BUT-2699: the food stays, only the reading of
+    // its amount goes.
+    group('unknown unit (BUT-516, BUT-2699)', () {
+      test('keeps the row and reads no amount from it', () async {
         mockLlmService.nextResponse = StructureRecipeResponse(
           success: true,
           recipe: validRecipe(
@@ -477,13 +479,11 @@ void main() {
         final result = await tier.parse(createContext());
 
         expect(result.success, isTrue);
-        // 3 input → 1 dropped (glass) → 2 kept (mjol + agg)
-        final names = result.recipe!.ingredients.value!
-            .map((i) => i.name)
-            .toList();
-        expect(names, contains('mjol'));
-        expect(names, contains('agg'));
-        expect(names, isNot(contains('vatten')));
+        final rows = result.recipe!.ingredients.value!;
+        expect(rows.map((i) => i.name), ['mjol', 'vatten', 'agg']);
+        expect(rows[1].originalLine, '2 glass vatten');
+        expect(rows[1].quantity, isNull);
+        expect(rows[1].unit, isNull);
       });
 
       test('keeps the potted and bunched herb units (kruka, bunt)', () async {
@@ -505,7 +505,8 @@ void main() {
         final names = result.recipe!.ingredients.value!
             .map((i) => i.name)
             .toList();
-        expect(names, ['koriander', 'persilja']);
+        expect(names, ['koriander', 'persilja', 'vatten']);
+        expect(result.recipe!.ingredients.value!.first.unit, 'kruka');
       });
 
       test('21 kruka koriander is above the herb-unit ceiling', () async {
@@ -528,14 +529,12 @@ void main() {
         expect(kSwedishUnits, containsAll(kMaxAmountByUnit.keys));
       });
 
-      test('returns no-data when ALL ingredients have unknown units', () async {
-        // All-unknown drop → empty ingredients → recipe.isComplete false
-        // → TierResult.noData (recipe null).
+      test('a recipe with only unknown units is still a recipe', () async {
         mockLlmService.nextResponse = StructureRecipeResponse(
           success: true,
           recipe: validRecipe(
             ingredients: const [
-              ExtractedIngredient(name: 'mjol', amount: 3, unit: 'glass'),
+              ExtractedIngredient(name: 'mjölk', amount: 3, unit: 'kopp'),
               ExtractedIngredient(name: 'vatten', amount: 2, unit: 'mug'),
             ],
           ),
@@ -544,8 +543,57 @@ void main() {
 
         final result = await tier.parse(createContext());
 
-        expect(result.success, isFalse);
-        expect(result.recipe, isNull);
+        expect(
+          result.recipe!.ingredients.value!.map((i) => i.originalLine),
+          ['3 kopp mjölk', '2 mug vatten'],
+        );
+      });
+
+      test('of two amounts of one food the known one is kept', () async {
+        const known = ExtractedIngredient(name: 'mjölk', amount: 3, unit: 'dl');
+        for (final other in const [
+          ExtractedIngredient(name: 'mjölk', amount: 2, unit: 'mug'),
+          ExtractedIngredient(name: 'mjölk'),
+        ]) {
+          for (final order in [
+            [other, known],
+            [known, other],
+          ]) {
+            mockLlmService.nextResponse = StructureRecipeResponse(
+              success: true,
+              recipe: validRecipe(ingredients: order),
+              estimatedCost: 0.01,
+            );
+            final result = await tier.parse(createContext());
+            final row = result.recipe!.ingredients.value!.single;
+            expect((row.quantity, row.unit), ('3', 'dl'));
+          }
+        }
+      });
+
+      test('a repeat that offers another food is a row of its own', () async {
+        mockLlmService.nextResponse = StructureRecipeResponse(
+          success: true,
+          recipe: validRecipe(
+            ingredients: const [
+              ExtractedIngredient(name: 'mjölk', amount: 2, unit: 'dl'),
+              ExtractedIngredient(
+                name: 'mjölk',
+                amount: 1,
+                unit: 'dl',
+                preparation: 'eller mandeldryck',
+              ),
+            ],
+          ),
+          estimatedCost: 0.01,
+        );
+
+        final result = await tier.parse(createContext());
+
+        expect(
+          result.recipe!.ingredients.value!.map((i) => i.originalLine),
+          ['2 dl mjölk', '1 dl mjölk (eller mandeldryck)'],
+        );
       });
 
       test('keeps ingredients with empty/null unit (not unknown)', () async {
