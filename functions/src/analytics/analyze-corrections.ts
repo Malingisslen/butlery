@@ -449,6 +449,7 @@ async function processAliasCandidate(
           });
           tx.update(db.collection("ingredients").doc(ingredient.id), {
             learnedAliasesSv: FieldValue.arrayUnion(alias),
+            updatedAt: FieldValue.serverTimestamp(),
           });
 
           logger.info(

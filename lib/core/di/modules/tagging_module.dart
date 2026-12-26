@@ -296,7 +296,7 @@ class TaggingModule implements DIModule {
           lookup: ServiceLocator.tryGet<IngredientLookupService>,
           tagging: ServiceLocator.tryGet<TaggingService>,
           ownRecipes: () =>
-              ServiceLocator.tryGet<UnifiedRecipeService>()?.personalRecipes ??
+              ServiceLocator.tryGet<UnifiedRecipeService>()?.ownRecipes ??
               const [],
           saveRecipe: (recipe) =>
               container<UnifiedRecipeService>().personal.saveRetagged(recipe),

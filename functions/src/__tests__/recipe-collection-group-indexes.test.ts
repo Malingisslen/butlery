@@ -78,10 +78,7 @@ const REQUIRED: {
   {
     fieldPath: "core.ingredientsNormalized",
     arrayConfig: "CONTAINS",
-    queriers: [
-      "functions/src/ingredients/on-ingredient-soft-deleted.ts",
-      "functions/src/ingredients/on-ingredient-properties-changed.ts",
-    ],
+    queriers: ["functions/src/shared/stale-tags.ts"],
   },
   {
     fieldPath: "core.tagResult.generatorVersion",
@@ -343,7 +340,8 @@ function bothSpellingsAreQueried(): void {
   );
 
   // Both cascades must actually USE it — a correct helper nothing calls is the
-  // shape this bug already took once.
+  // shape this bug already took once. They ask through `markRecipesNaming`,
+  // which `stale-tags.integration.test.ts` runs against the emulator.
   for (const querier of [
     "src/ingredients/on-ingredient-soft-deleted.ts",
     "src/ingredients/on-ingredient-properties-changed.ts",
@@ -353,8 +351,8 @@ function bothSpellingsAreQueried(): void {
       "utf8",
     );
     record(
-      `${path.basename(querier)} queries with array-contains-any over the variants`,
-      /"array-contains-any"[\s\S]{0,40}ingredientNameVariants/.test(src),
+      `${path.basename(querier)} marks through the shared, both-spellings query`,
+      /markRecipesNaming\(\s*getDb\(\),\s*\[\.\.\.ingredientNames\(before\), \.\.\.ingredientNames\(after\)\],\s*"stale-(ingredient|properties)",\s*changedAt\(before, after\)/.test(src),
       "the union query is the fix; a bare array-contains matches half the corpus",
     );
     record(

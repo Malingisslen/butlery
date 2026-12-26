@@ -126,6 +126,7 @@ export async function performAliasReview(
       }
       tx.update(db.collection("ingredients").doc(ingredientId), {
         learnedAliasesSv: FieldValue.arrayUnion(alias),
+        updatedAt: FieldValue.serverTimestamp(),
       });
     }
 
@@ -193,6 +194,7 @@ export async function performAliasRevoke(
     if (ingredientSnap.exists) {
       tx.update(db.collection("ingredients").doc(ingredientId), {
         learnedAliasesSv: FieldValue.arrayRemove(alias),
+        updatedAt: FieldValue.serverTimestamp(),
       });
     }
     tx.update(ref, {

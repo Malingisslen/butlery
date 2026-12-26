@@ -52,6 +52,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/cooking/shown_swaps.dart` (pure functions — a week's swaps as the cook reads them,
   and which step names the food; no async, no Firebase)
 - `lib/services/tagging/tagging_phase_outcome.dart` (value types only)
+- `lib/services/tagging/retag_checked_store.dart` (device-local SharedPreferences store for which
+  recipes were tried against the newest ingredients, per account; no Firebase)
 - `lib/services/cooking/dish_adaptation.dart` (value types only)
 - `lib/services/menu/dish_shortfall.dart` (pure function — how many recipes each demand kept out
   of a suggestion; no async, no Firebase)

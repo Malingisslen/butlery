@@ -117,7 +117,7 @@ void main() {
         .withTagResult(TagResult.allUnknown(['zhoug']))
         .build();
     final recipes = _Recipes();
-    when(() => recipes.personalRecipes).thenReturn([recipe]);
+    when(() => recipes.ownRecipes).thenReturn([recipe]);
     when(
       () => recipes.personal,
     ).thenReturn(PersonalRecipeOperations(recipes));

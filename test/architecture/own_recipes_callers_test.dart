@@ -1,5 +1,5 @@
-// `recipes`, `personalRecipes` and `getRecipeById` answer with the recipes the
-// signed-in user owns. A recipe they are only invited to (BUT-2660) is in
+// `recipes`, `personalRecipes`, `ownRecipes` and `getRecipeById` answer with
+// the recipes the signed-in user owns. A recipe they are only invited to (BUT-2660) is in
 // `libraryRecipes` and `libraryRecipeById`. Reading the wrong one either hides
 // an invited recipe or lets it into a backup, a share, a vote or a delete, and
 // nothing in the types says which was meant. This lists everyone who reads the
@@ -135,6 +135,8 @@ const _others = {
   'viewModel',
   'recipeViewModel',
   'queryVm',
+  // The form's helper, whose own read of the service is counted.
+  'EmbeddedPartFlow',
   // Enums and collection names.
   'ContentTab',
   'ContentType',
@@ -169,7 +171,7 @@ String _code(String source) => source
     .replaceAll(RegExp(r'(?<!:)//[^\n]*'), '');
 
 final _member = RegExp(
-  r'(?<!\.)\.\s*(?:recipes|personalRecipes|getRecipeById)\b',
+  r'(?<!\.)\.\s*(?:recipes|personalRecipes|ownRecipes|getRecipeById)\b',
 );
 final _receiver = RegExp(
   r'([\w$]+)\s*(?:<[^<>]*>)?\s*(?:\([^()]*\))?\s*[!?]?\s*$',

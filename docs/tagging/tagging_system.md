@@ -575,7 +575,7 @@ class TagResult {
 |----------|-------|
 | `isPending` | `generatorVersion == 'pending'` |
 | `hasFailed` | `generatorVersion == 'failed'` |
-| `needsRetagging` | version is null OR hasFailed OR isPending OR version != kTagGeneratorVersion |
+| `needsRetagging` | no version, a marker (`failed`, `stale-properties@2.4.24` …), an unfinished tagging, or a version older than kTagGeneratorVersion |
 
 ### Firestore Serialization
 
