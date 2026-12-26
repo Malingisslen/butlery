@@ -22,6 +22,7 @@ import 'package:butlery/core/extensions/iterable_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe_change.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe_window.dart';
 import 'package:butlery/models/trash_item.dart';
 
 class RecipeLiveWindow {
@@ -35,13 +36,21 @@ class RecipeLiveWindow {
     )
     readOnServer,
     void Function(bool hasPendingWrites, bool isFromCache)? onSyncStatusChanged,
-  }) : _recipes = newestFirst.limit(size),
+    void Function(RecipeWindow window)? onWindow,
+  }) : _newestFirst = newestFirst,
+       _recipes = newestFirst.limit(size),
        _trash = trash,
        _size = size,
        _parse = parse,
        _readOnServer = readOnServer,
-       _onSyncStatusChanged = onSyncStatusChanged;
+       _onSyncStatusChanged = onSyncStatusChanged,
+       _onWindow = onWindow;
 
+  /// Recipes to a query outside the window. Each page is parsed and shown in
+  /// one go, so a larger one holds the screen up longer.
+  static const int olderPageSize = 250;
+
+  final Query<Map<String, dynamic>> _newestFirst;
   final Query<Map<String, dynamic>> _recipes;
   final Query<Map<String, dynamic>> _trash;
   final int _size;
@@ -50,6 +59,9 @@ class RecipeLiveWindow {
   _readOnServer;
   final void Function(bool hasPendingWrites, bool isFromCache)?
   _onSyncStatusChanged;
+
+  /// Told after the changes, each time the server has confirmed the window.
+  final void Function(RecipeWindow window)? _onWindow;
 
   late final StreamController<List<RecipeChange>> _changes = StreamController(
     sync: true,
@@ -70,10 +82,12 @@ class RecipeLiveWindow {
   Stream<List<RecipeChange>> get changes => _changes.stream;
 
   void _start() {
-    _recipesSub = _recipes.snapshots().listen(
-      _onRecipes,
-      onError: _changes.addError,
-    );
+    // With the metadata, since a window that is unchanged since the last start
+    // is otherwise only ever told from the device's own cache. It costs no
+    // reads, and `docChanges` leaves metadata out.
+    _recipesSub = _recipes
+        .snapshots(includeMetadataChanges: true)
+        .listen(_onRecipes, onError: _changes.addError);
   }
 
   Future<void> _stop() async {
@@ -94,6 +108,57 @@ class RecipeLiveWindow {
     ]);
     _settleTrash();
     if (snapshot.docs.length >= _size) _watchTrash();
+    if (!snapshot.metadata.isFromCache) _onWindow?.call(_windowOf(snapshot));
+  }
+
+  RecipeWindow _windowOf(QuerySnapshot<Map<String, dynamic>> snapshot) =>
+      RecipeWindow(
+        updatedAt: {
+          for (final doc in snapshot.docs)
+            doc.id: switch (_updatedAt(doc)) {
+              final Timestamp time => time.microsecondsSinceEpoch,
+              _ => null,
+            },
+        },
+        isFull: snapshot.docs.length >= _size,
+        older: ({downTo}) => _older(snapshot.docs.last, downTo),
+      );
+
+  Stream<List<Recipe>> _older(
+    DocumentSnapshot<Map<String, dynamic>> after,
+    int? downTo,
+  ) async* {
+    final query = downTo == null
+        ? _newestFirst
+        : _newestFirst.where(
+            'core.updatedAt',
+            isGreaterThanOrEqualTo: Timestamp.fromMicrosecondsSinceEpoch(
+              downTo,
+            ),
+          );
+    var last = after;
+    while (true) {
+      // From the server: offline the device's cache would answer with what
+      // little it has, as if that were everything.
+      final page = await query
+          .startAfterDocument(last)
+          .limit(olderPageSize)
+          .get(const GetOptions(source: Source.server));
+      yield [for (final doc in page.docs) ?_readable(doc)];
+      if (page.docs.length < olderPageSize) return;
+      last = page.docs.last;
+    }
+  }
+
+  /// Null for a recipe that cannot be read. It would stop the others at every
+  /// start.
+  Recipe? _readable(DocumentSnapshot<Map<String, dynamic>> doc) {
+    try {
+      return _parse(doc);
+    } catch (e) {
+      AppLogger.warning('Older recipe not readable: ${e.runtimeType}');
+      return null;
+    }
   }
 
   void _watchTrash() {

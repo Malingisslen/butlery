@@ -1,5 +1,6 @@
 // lib/services/unified/modules/cache_optimization.dart
 import 'dart:async';
+import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/cache/json_cache_helper.dart';
@@ -41,9 +42,7 @@ class CacheOptimization {
       final cleanupResults = {
         'total_scanned': allKeys.length,
         'null_entries_removed': 0,
-        'corrupted_entries_removed': 0,
         'permission_invalid_removed': 0,
-        'old_recipes_removed': 0,
         'total_removed': 0,
       };
 
@@ -57,22 +56,14 @@ class CacheOptimization {
         cleanupResults['null_entries_removed'] =
             (cleanupResults['null_entries_removed']).orZero() +
             (cleanupResult['null']).orZero();
-        cleanupResults['corrupted_entries_removed'] =
-            (cleanupResults['corrupted_entries_removed']).orZero() +
-            (cleanupResult['corrupted']).orZero();
         cleanupResults['permission_invalid_removed'] =
             (cleanupResults['permission_invalid_removed']).orZero() +
             (cleanupResult['permission']).orZero();
-        cleanupResults['old_recipes_removed'] =
-            (cleanupResults['old_recipes_removed']).orZero() +
-            (cleanupResult['old']).orZero();
       }
 
       cleanupResults['total_removed'] =
           (cleanupResults['null_entries_removed']).orZero() +
-          (cleanupResults['corrupted_entries_removed']).orZero() +
-          (cleanupResults['permission_invalid_removed']).orZero() +
-          (cleanupResults['old_recipes_removed']).orZero();
+          (cleanupResults['permission_invalid_removed']).orZero();
 
       final totalRemoved = (cleanupResults['total_removed']).orZero();
       if (totalRemoved > 0) {
@@ -98,20 +89,26 @@ class CacheOptimization {
     try {
       final recipeData = await cacheHelper.loadJson(key);
       if (recipeData == null) {
+        // Also what a recipe deleted since the keys were listed, or storage
+        // that does not answer, looks like.
+        if (!await cacheHelper.exists(key)) return result;
         await cacheHelper.delete(key);
+        // The note says every recipe is here. Without it the library is read
+        // again, and this one with it.
+        await cacheHelper.saveNote(const {});
         result['null'] = 1;
         return result;
       }
 
       final recipe = Recipe.fromJson(recipeData);
       if (_shouldRemoveFromCache(recipe, getCurrentUserId())) {
-        final removalReason = _getRemovalReason(recipe, getCurrentUserId());
         await cacheHelper.delete(key);
-        result[removalReason] = 1;
+        result['permission'] = 1;
       }
     } catch (e) {
-      await cacheHelper.delete(key);
-      result['corrupted'] = 1;
+      // Left as it is: the text is whole, so the server's copy would give the
+      // same one back.
+      AppLogger.warning('Cached recipe not readable: ${e.runtimeType}');
     }
 
     return result;
@@ -120,50 +117,14 @@ class CacheOptimization {
   static bool _shouldRemoveFromCache(Recipe recipe, String? currentUserId) {
     if (currentUserId == null) return false;
 
-    if (recipe.isPersonal && recipe.core.createdBy != currentUserId) {
-      return true;
-    }
+    // The user's own recipes stay, however old and also without a named owner:
+    // the live sync covers only the latest hundred, so an older one would not
+    // come back (BUT-2707).
+    final owner = recipe.ownerUid;
+    if (owner == null || owner == currentUserId) return false;
 
-    if (recipe.isCollaborative) {
-      final memberPermissions = (recipe.socialData?.memberPermissions)
-          .orEmpty();
-      if (!memberPermissions.containsKey(currentUserId)) {
-        return true;
-      }
-    }
-
-    final now = clock.now();
-    final daysSinceUpdate = now.difference(recipe.core.updatedAt).inDays;
-
-    if (recipe.isPersonal && daysSinceUpdate > 365) {
-      return true;
-    }
-
-    return false;
-  }
-
-  static String _getRemovalReason(Recipe recipe, String? currentUserId) {
-    if (currentUserId == null) return 'permission';
-
-    if (recipe.isPersonal && recipe.core.createdBy != currentUserId) {
-      return 'permission';
-    }
-
-    if (recipe.isCollaborative) {
-      final memberPermissions = (recipe.socialData?.memberPermissions)
-          .orEmpty();
-      if (!memberPermissions.containsKey(currentUserId)) {
-        return 'permission';
-      }
-    }
-
-    final now = clock.now();
-    final daysSinceUpdate = now.difference(recipe.core.updatedAt).inDays;
-    if (recipe.isPersonal && daysSinceUpdate > 365) {
-      return 'old';
-    }
-
-    return 'unknown';
+    final memberPermissions = (recipe.socialData?.memberPermissions).orEmpty();
+    return recipe.isPersonal || !memberPermissions.containsKey(currentUserId);
   }
 
   static Future<int> cleanupInvalidPermissions({

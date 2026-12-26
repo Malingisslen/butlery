@@ -12060,3 +12060,13 @@ save, delete of one `core` field, new `tagResult` by path, legacy document witho
 member's own write are refused. Non-blocking: `_choosesProfile` lets a hide with an older stamp
 replace the stored stamp, so a third copy still showing the recipe with the newer stamp counts as a
 newer choice afterwards.
+
+
+## 2026-12-26 - BUT-2707, a new phone downloads the whole own library once (gate review, clean)
+
+`older()` reads `users/{uid}/recipes` under `allow read: if isOwner(userId)`, which carries no limit
+condition. The mark sits in `json_cache` under the uid (`unified_recipes_cache_note`), so
+`clearUserReadCaches`, `clearReadCachesExcept` and `clearUserData` all take it. Sign-out stops the
+download first. Non-blocking: `AccountDeletionService` calls `OfflineService.clearUserData` without
+`stopLibraryCompletion`, so a deletion refused by the server during the first download can leave a
+mark over an emptied cache. New principle in reads-cache-offline.

@@ -5,6 +5,7 @@ import 'package:butlery/repositories/interfaces/trash_repository.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe_window.dart';
 import 'package:butlery/models/recipe_change.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
@@ -862,6 +863,7 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
     void Function(List<RecipeChange>) onData, {
     Function? onError,
     void Function(bool hasPendingWrites, bool isFromCache)? onSyncStatusChanged,
+    void Function(RecipeWindow window)? onWindow,
     int pageSize = _defaultWatchPageSize,
   }) {
     return RecipeLiveWindow(
@@ -880,6 +882,7 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
           .where(FieldPath.documentId, whereIn: ids)
           .get(const GetOptions(source: Source.server)),
       onSyncStatusChanged: onSyncStatusChanged,
+      onWindow: onWindow,
     ).changes.listen(onData, onError: onError);
   }
 

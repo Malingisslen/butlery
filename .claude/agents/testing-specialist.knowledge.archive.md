@@ -40448,3 +40448,9 @@ part blames no line" (red when written).
 - `ThawReminderSync.sync` with a mocked `LocalReminderService` swallows a LateInitializationError from `tz.local`
   (ensureReady is what sets it): initialise the timezone in the test, or it "schedules nothing".
 - A swap fixture read back from storage needs a 16-character `lineHash`, or `BoxSwaps` reads it as unreadable.
+
+### 2026-12-26 — BUT-2707 module wiring of the library completion [services, async, cancel]
+`recipe_cache_module_test.dart`, group "a page of older recipes on its way": the older-page stream is held on a Completer and sign-out/in, a live change, a removal or a second start happens before it lands. Seven wiring mutants in `recipe_cache_module.dart` (both `cancel()` calls, both `touch`, `waitFor`, `hasUnsentWrite:`, the no-callback notify) each reddened a test.
+
+### 2026-12-26 - BUT-2707 re-check: a vacuous stop test
+`unified_recipe_service_test.dart`, "stopped for a clear": green with `stopLibraryCompletion` emptied, because the unstubbed `CacheDao.putJson` made the run give up before asking for older recipes. Red after stubbing it.

@@ -74,14 +74,15 @@ class CacheOperations {
   }
 
   /// Save recipe to local cache
-  static Future<void> saveRecipeToCache({
+  static Future<bool> saveRecipeToCache({
     required JsonCacheHelper cacheHelper,
     required Recipe recipe,
   }) async {
     try {
       final recipeData = RecipeSerialization.toCacheJson(recipe);
-      await cacheHelper.saveJson(recipe.id, recipeData);
+      final saved = await cacheHelper.saveJson(recipe.id, recipeData);
       AppLogger.debug('Recipe cached: ${recipe.title}');
+      return saved;
     } catch (e) {
       AppLogger.error('Cache save error for recipe ${recipe.id}: $e');
       rethrow;

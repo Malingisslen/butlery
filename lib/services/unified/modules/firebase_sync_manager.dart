@@ -2,6 +2,7 @@
 
 import 'dart:async';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe_window.dart';
 import 'package:butlery/models/recipe_change.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -61,6 +62,7 @@ class FirebaseSyncManager {
     required void Function(String, String) onRecipeRemoved,
     required void Function(String, dynamic) onSyncError,
     void Function(bool hasPendingWrites, bool isFromCache)? onSyncStatusChanged,
+    void Function(RecipeWindow window)? onWindow,
   }) async {
     try {
       AppLogger.info(
@@ -77,6 +79,7 @@ class FirebaseSyncManager {
         onRecipeRemoved: onRecipeRemoved,
         onSyncError: onSyncError,
         onSyncStatusChanged: onSyncStatusChanged,
+        onWindow: onWindow,
       );
       subscriptions['personal_recipes'] = personalSub;
 
@@ -116,6 +119,7 @@ class FirebaseSyncManager {
     required void Function(String, String) onRecipeRemoved,
     required void Function(String, dynamic) onSyncError,
     void Function(bool hasPendingWrites, bool isFromCache)? onSyncStatusChanged,
+    void Function(RecipeWindow window)? onWindow,
   }) {
     try {
       final recipeRepository = GetIt.instance<RecipeRepository>();
@@ -129,6 +133,7 @@ class FirebaseSyncManager {
         ),
         onError: (error) => onSyncError('personal_recipes', error),
         onSyncStatusChanged: onSyncStatusChanged,
+        onWindow: onWindow,
       );
 
       AppLogger.debug('Personal recipes sync started');

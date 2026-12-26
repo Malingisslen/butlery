@@ -140,6 +140,28 @@ void main() {
       expect(await cache.getAllKeys(), containsAll(<String>['a', 'b']));
     });
 
+    test('a note is not one of the items, and goes with them', () async {
+      await cache.saveJson('k', {'x': 1});
+      expect(await cache.loadNote(), isNull);
+      expect(await cache.saveNote({'full': true}), isTrue);
+      expect(await cache.loadNote(), {'full': true});
+      expect(await cache.getAllKeys(), ['k']);
+
+      cache.setCurrentUser('u2');
+      expect(await cache.loadNote(), isNull);
+      cache.setCurrentUser('u1');
+
+      expect(await cache.clear(), isTrue);
+      expect(await cache.loadNote(), isNull);
+      expect(dao.store, isEmpty);
+    });
+
+    test('a note that cannot be stored or read is reported', () async {
+      dao.fail = true;
+      expect(await cache.saveNote({'full': true}), isFalse);
+      expect(await cache.loadNote(), isNull);
+    });
+
     test('clear empties the box', () async {
       await cache.saveJson('a', {'x': 1});
       await cache.saveJson('b', {'x': 2});
