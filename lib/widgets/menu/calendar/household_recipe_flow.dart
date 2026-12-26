@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -24,6 +27,8 @@ Future<void> openHouseholdRecipe(
   int? presentServings,
   String? entryId,
   HouseholdRecipeOpener? opener,
+  WeeklyMenuPlanViewModel? week,
+  HouseholdWeekViewModel? household,
 }) async {
   final entry = plan?.entries
       .where((e) => e.recipeId == recipeId)
@@ -68,6 +73,8 @@ Future<void> openHouseholdRecipe(
     presentServings: presentServings,
     entryId: entryId,
     opener: opener,
+    week: week,
+    household: household,
   );
 
   switch (outcome) {
@@ -88,6 +95,13 @@ Future<void> openHouseholdRecipe(
           'householdOwnerName': ?name,
           'presentServings': ?presentServings,
           'weekVariants': entry.variants,
+          'weekEntryId': entry.id,
+          if (week != null)
+            'weekDish': WeekDishLink(
+              week: week,
+              entryId: entry.id,
+              household: household,
+            ),
         },
       );
     case HouseholdRecipeTooFarAhead():

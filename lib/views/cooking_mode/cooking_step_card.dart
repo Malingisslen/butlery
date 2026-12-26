@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/services/cooking/shown_swaps.dart';
+import 'package:butlery/widgets/menu/adapt/swap_notes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -24,6 +26,7 @@ class CookingStepCard extends StatelessWidget {
     this.section,
     this.countdown,
     this.timerChip,
+    this.swaps = const [],
     required this.quantityMarks,
     required this.fontScale,
     required this.onTimerTap,
@@ -43,6 +46,9 @@ class CookingStepCard extends StatelessWidget {
 
   /// A started timer: the time phrase's chip then shows the clock.
   final TimerChipView? timerChip;
+
+  /// The swapped foods this step names.
+  final List<ShownSwap> swaps;
 
   /// The step after this one; null on the last step.
   final String? nextInstruction;
@@ -148,6 +154,10 @@ class CookingStepCard extends StatelessWidget {
               ),
             ),
           ),
+          if (swaps.isNotEmpty) ...[
+            const SizedBox(height: AppDimensions.space8),
+            SwapNotes(swaps, color: cs.onPrimary),
+          ],
           ?countdown,
           if (nextInstruction != null) ...[
             const SizedBox(height: AppDimensions.space16),

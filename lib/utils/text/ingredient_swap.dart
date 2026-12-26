@@ -86,6 +86,35 @@ String? swappedIngredientLine(String rawLine, IngredientSubstitution swap) {
   return '${head.isEmpty ? '' : '$head '}${swap.name}${parts.note}';
 }
 
+/// A counted line in grams ("4 kycklingfiléer" as "500 g kycklingfiléer"),
+/// for a substitute that is weighed; a range takes its larger amount. Null
+/// when the line is not a number of pieces.
+String? weighedIngredientLine(String rawLine, double gramsPerPiece) {
+  final parts = _partsOf(rawLine);
+  if (parts == null || !parts.unitless || gramsPerPiece <= 0) return null;
+  final pieces = _readAmount(parts.amount[4] ?? parts.amount[2]!);
+  final grams = _formatAmount(pieces * gramsPerPiece);
+  return '${parts.amount[1]}$grams g ${parts.name}${parts.note}';
+}
+
+/// The one amount [line] states and its unit ("g", empty for pieces); null for
+/// a range, an amount in words and a line without one.
+({double amount, String unit})? amountOfLine(String line) {
+  final parts = _partsOf(line);
+  final first = parts?.amount[2];
+  if (parts == null || first == null || parts.amount[4] != null) return null;
+  final amount = _readAmount(first);
+  return amount <= 0
+      ? null
+      : (
+          amount: amount,
+          unit: parts.head.substring(parts.amount.end).trim().toLowerCase(),
+        );
+}
+
+/// Whether [line] is a number of pieces ("4 kycklingfiléer").
+bool isCountedLine(String line) => _partsOf(line)?.unitless ?? false;
+
 /// The food [line] names, as written: without its amount, its unit and a note
 /// after a comma. Null when the amount cannot be told from the name.
 String? foodNameOfLine(String line) => _partsOf(line)?.name;

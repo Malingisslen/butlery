@@ -54,7 +54,14 @@ class SwappedDishService extends BaseService implements SwapReader {
   Future<void> onDispose() async => SwappedDish.readAs(null);
 
   @override
-  SwapReading? readingFor(Recipe recipe, Map<int, String> swaps) {
+  SwapReading? readingFor(Recipe recipe, Map<int, String> swaps) =>
+      _keptFor(recipe, swaps).reading;
+
+  @override
+  Future<void> ready(Recipe recipe, Map<int, String> swaps) async =>
+      _keptFor(recipe, swaps).pending;
+
+  _Kept _keptFor(Recipe recipe, Map<int, String> swaps) {
     // Whose own ingredients the lookup reads is part of the answer.
     final uid = _currentUserId();
     final key = jsonEncode([
@@ -70,11 +77,13 @@ class SwappedDishService extends BaseService implements SwapReader {
     final keepFor = (kept.reading?.settled ?? false)
         ? refreshAfter
         : retryAfter;
-    if (!kept.loading &&
+    if (kept.pending == null &&
         (at == null || clock.now().difference(at).abs() >= keepFor)) {
-      unawaited(_load(kept, recipe, swaps, uid));
+      final loading = _load(kept, recipe, swaps, uid);
+      kept.pending = loading;
+      unawaited(loading.whenComplete(() => kept.pending = null));
     }
-    return kept.reading;
+    return kept;
   }
 
   Future<void> _load(
@@ -83,16 +92,13 @@ class SwappedDishService extends BaseService implements SwapReader {
     Map<int, String> swaps,
     String? uid,
   ) async {
-    kept.loading = true;
     _loading++;
     final reading = await executeServiceOperation(
       () => _read(recipe, swaps, uid),
       operationName: 'Read a swapped dish',
       requiresAuth: false,
     );
-    kept
-      ..loading = false
-      ..readAt = clock.now();
+    kept.readAt = clock.now();
     _loading--;
     if (!_same(kept.reading, reading)) _changed = true;
     kept.reading = reading;
@@ -130,7 +136,7 @@ class SwappedDishService extends BaseService implements SwapReader {
       }
       // "2 dl grädde och 50 g smör" does not say which food was swapped, so
       // the row stays. Added after the loop, since swaps go by row index.
-      if (!_isReplacedWhole(before)) alsoThere.add(rows[index]);
+      if (!isReplacedWhole(before)) alsoThere.add(rows[index]);
       rows[index] = substitute;
     }
     rows.addAll(alsoThere);
@@ -158,7 +164,7 @@ class SwappedDishService extends BaseService implements SwapReader {
       read.lines.single.names.length == 1;
 
   /// A row of one food, or one that offers foods in place of one another.
-  static bool _isReplacedWhole(IngredientLookupResult read) =>
+  static bool isReplacedWhole(IngredientLookupResult read) =>
       _isOneFood(read) ||
       read.lines.length == 1 &&
           read.lines.single.known &&
@@ -168,5 +174,7 @@ class SwappedDishService extends BaseService implements SwapReader {
 class _Kept {
   SwapReading? reading;
   DateTime? readAt;
-  bool loading = false;
+
+  /// The reading under way, or null.
+  Future<void>? pending;
 }

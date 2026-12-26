@@ -26834,4 +26834,287 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get adminCorrectionsRemovesAllergen =>
       'Removes an allergen: needs a source and a second reviewer';
+
+  @override
+  String get adaptHeading => 'Adapt';
+
+  @override
+  String get adaptUse => 'Use';
+
+  @override
+  String a11yAdaptUse(String name) {
+    return 'Use: $name';
+  }
+
+  @override
+  String get a11yAdaptUseOwn => 'Use your choices';
+
+  @override
+  String get adaptReading => 'Reading the swap …';
+
+  @override
+  String get adaptUnchecked => 'Not checked';
+
+  @override
+  String adaptNoSwapFor(String food) {
+    return 'No good swap for $food';
+  }
+
+  @override
+  String get adaptNoSwap => 'No good swap';
+
+  @override
+  String adaptSwapOut(String foods) {
+    return 'Swap out $foods';
+  }
+
+  @override
+  String adaptListAnd(String first, String last) {
+    return '$first and $last';
+  }
+
+  @override
+  String get adaptAtHome => 'at home';
+
+  @override
+  String adaptContains(String allergens) {
+    return 'Contains $allergens';
+  }
+
+  @override
+  String get adaptMore => 'More';
+
+  @override
+  String adaptMoreAndOwn(String names) {
+    return '$names, or swap any food you like';
+  }
+
+  @override
+  String get adaptOwnAny => 'Swap any food you like';
+
+  @override
+  String get adaptOwn => 'Choose yourself';
+
+  @override
+  String get adaptNote =>
+      'According to the ingredient list. Always read the packaging.';
+
+  @override
+  String get adaptFailed => 'The swaps could not be read.';
+
+  @override
+  String get adaptAmount => 'Amount';
+
+  @override
+  String a11yAdaptFewer(String food) {
+    return 'Less $food';
+  }
+
+  @override
+  String a11yAdaptMore(String food) {
+    return 'More $food';
+  }
+
+  @override
+  String a11yAdaptChoose(String name) {
+    return '$name, choose foods';
+  }
+
+  @override
+  String a11yAdaptSwapFood(String food) {
+    return 'Swap $food for something else';
+  }
+
+  @override
+  String adaptByFoodTitle(String food) {
+    return 'Swap $food for';
+  }
+
+  @override
+  String get adaptSearchHint => 'Search food';
+
+  @override
+  String get adaptSuggestions => 'Suggestions';
+
+  @override
+  String get adaptHits => 'Matches';
+
+  @override
+  String get adaptNoHits => 'No matches';
+
+  @override
+  String get adaptAsRecipe => 'As in the recipe';
+
+  @override
+  String adaptAndMore(String swap, int count) {
+    return '$swap, and $count more';
+  }
+
+  @override
+  String adaptListMore(String swap, int count) {
+    return '$swap · +$count';
+  }
+
+  @override
+  String get adaptRemove => 'Remove the swap';
+
+  @override
+  String get adaptSaveOwn => 'Save as your own recipe';
+
+  @override
+  String get adaptRemoved => 'The swap is removed';
+
+  @override
+  String adaptSavedCount(int count, String day) {
+    return '$count swaps in $day\'s dish';
+  }
+
+  @override
+  String get adaptRowTooLong => 'The line gets too long with this food';
+
+  @override
+  String get adaptNotMade => 'The swap could not be made.';
+
+  @override
+  String get adaptSavedNotInWeek =>
+      'The recipe is saved, but the week still has the old dish.';
+
+  @override
+  String get adaptNoRoom =>
+      'The swap could not be made. A week holds a limited number of swaps.';
+
+  @override
+  String adaptOwnTitle(String title, String suffix) {
+    return '$title, $suffix';
+  }
+
+  @override
+  String get adaptOwnVersion => 'my version';
+
+  @override
+  String adaptSavedAs(String title) {
+    return 'Saved as “$title”';
+  }
+
+  @override
+  String get adaptSaveFailed => 'The recipe could not be saved.';
+
+  @override
+  String get calendarLegendDishSwap => 'swapped in the dish';
+
+  @override
+  String get calendarLegendSwappedBoth => 'swapped dish or swapped food';
+
+  @override
+  String get adaptFreeCrustacean => 'Crustacean-free';
+
+  @override
+  String get adaptFreeMollusc => 'Mollusc-free';
+
+  @override
+  String get adaptFreeMeat => 'Meat-free';
+
+  @override
+  String get adaptFreePork => 'Pork-free';
+
+  @override
+  String get adaptFreeBeef => 'Beef-free';
+
+  @override
+  String get adaptTheMilk => 'the milk';
+
+  @override
+  String get adaptTheGluten => 'the gluten';
+
+  @override
+  String get adaptTheLactose => 'the lactose';
+
+  @override
+  String get adaptTheEgg => 'the eggs';
+
+  @override
+  String get adaptTheFish => 'the fish';
+
+  @override
+  String get adaptTheShellfish => 'the shellfish';
+
+  @override
+  String get adaptTheCrustacean => 'the crustaceans';
+
+  @override
+  String get adaptTheMollusc => 'the molluscs';
+
+  @override
+  String get adaptTheNuts => 'the nuts';
+
+  @override
+  String get adaptThePeanut => 'the peanuts';
+
+  @override
+  String get adaptTheTreeNut => 'the tree nuts';
+
+  @override
+  String get adaptTheSoy => 'the soy';
+
+  @override
+  String get adaptTheSesame => 'the sesame';
+
+  @override
+  String get adaptTheCelery => 'the celery';
+
+  @override
+  String get adaptTheMustard => 'the mustard';
+
+  @override
+  String get adaptTheLupin => 'the lupin';
+
+  @override
+  String get adaptTheSulfite => 'the sulphites';
+
+  @override
+  String get adaptTheAlcohol => 'the alcohol';
+
+  @override
+  String get adaptTheMeat => 'the meat';
+
+  @override
+  String get adaptThePork => 'the pork';
+
+  @override
+  String get adaptTheBeef => 'the beef';
+
+  @override
+  String get adaptTheMeatFish => 'meat and fish';
+
+  @override
+  String get adaptTheAnimal => 'the animal products';
+
+  @override
+  String get adaptTheOther => 'what does not fit';
+
+  @override
+  String get adaptRecipeMenu => 'Adapt recipe';
+
+  @override
+  String adaptInsteadOf(String original) {
+    return 'instead of $original';
+  }
+
+  @override
+  String get adaptAdjustSteps => 'Adjust the steps';
+
+  @override
+  String get adaptStepsNote =>
+      'Saved as your own recipe with your swaps. The original is not changed.';
+
+  @override
+  String get adaptOnlyThisTime => 'Applies this time only';
+
+  @override
+  String adaptChangedTo(String food) {
+    return 'Changed to: $food';
+  }
+
+  @override
+  String get adaptNothing => 'There is nothing to swap in this recipe.';
 }

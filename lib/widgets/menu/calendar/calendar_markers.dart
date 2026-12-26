@@ -145,18 +145,23 @@ class CalendarLunchboxMark extends StatelessWidget {
   }
 }
 
-/// A dish that replaced another with "Byt rätt". The words name the dish it
-/// replaced, as the week list does.
+/// A dish that replaced another with "Byt rätt", a dish cooked with a swapped
+/// food, or both. The words name the dish it replaced, as the week list does.
 class CalendarSwappedMark extends StatelessWidget {
-  const CalendarSwappedMark({super.key, required this.from});
+  const CalendarSwappedMark({super.key, this.from, this.inDish = false});
 
-  final String from;
+  final String? from;
+  final bool inDish;
 
   static const Key markKey = ValueKey('calendar-swapped-mark');
 
   @override
   Widget build(BuildContext context) {
-    final label = context.l10n.weeklyMenuSwappedFrom(from);
+    final l10n = context.l10n;
+    final label = [
+      if (from case final title?) l10n.weeklyMenuSwappedFrom(title),
+      if (inDish) l10n.calendarLegendDishSwap,
+    ].join(', ');
     return Tooltip(
       message: label,
       excludeFromSemantics: true,
@@ -268,6 +273,7 @@ class CalendarLegend extends StatelessWidget {
     this.showUnjudged = false,
     this.showFixedDay = false,
     this.showSwapped = false,
+    this.showDishSwap = false,
     this.showChanged = false,
   });
 
@@ -278,6 +284,7 @@ class CalendarLegend extends StatelessWidget {
   final bool showUnjudged;
   final bool showFixedDay;
   final bool showSwapped;
+  final bool showDishSwap;
   final bool showChanged;
 
   static const Key legendKey = ValueKey('calendar-legend');
@@ -291,6 +298,7 @@ class CalendarLegend extends StatelessWidget {
         !showUnjudged &&
         !showFixedDay &&
         !showSwapped &&
+        !showDishSwap &&
         !showChanged) {
       return const SizedBox.shrink();
     }
@@ -382,14 +390,19 @@ class CalendarLegend extends StatelessWidget {
               ),
               l10n.lunchboxUnjudgedMark,
             ),
-          if (showSwapped)
+          if (showSwapped || showDishSwap)
             entry(
               ButleryIcon(
                 ButleryIcons.swapHorizontal,
                 size: AppDimensions.iconSize14,
                 color: color,
               ),
-              l10n.weeklyMenuLegendSwapped,
+              // One mark, so one line that says both.
+              !showDishSwap
+                  ? l10n.weeklyMenuLegendSwapped
+                  : showSwapped
+                  ? l10n.calendarLegendSwappedBoth
+                  : l10n.calendarLegendDishSwap,
             ),
         ],
       ),

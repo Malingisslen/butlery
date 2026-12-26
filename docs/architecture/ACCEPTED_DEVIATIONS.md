@@ -9934,3 +9934,19 @@ Malin, 2026-12-25, decision card "Ta bort den gamla listdelningen under 'Delat m
   sharer's account.
 - **Kept.** The group page's count of shared lists (MS-15) still reads `shared_content`, so it counts old rows only.
 - **How a list is shared.** By invitation to the live list (BUT-2089, BUT-2399); unchanged.
+
+## "Anpassa", the views (BUT-2488 part 2, 2026-12-26, default taken)
+
+- **What a card promises.** "Mjölkfri" on a card is the recipe read again with the swaps made (`DishAdaptations` through
+  `SwappedDish`), never what the substitution table says of the food. Where that reading does not say free there is no card.
+- **Any food for any food.** Under "Fler" the person may put any food on any row (Malin 2026-12-25, V-211), one they avoid
+  included. The app does not stop it; the calendar and the recipe page mark the dish as they mark any other.
+- **An own recipe is read anew.** "Spara som eget recept" and "Justera stegen" carry no tags, no rating, no "free from"
+  correction and not the site's nutrition over, since all of them describe the original. Until it is tagged it reads
+  "Ej kontrollerat". A correction that says CONTAINS is kept, and one that says "unknown" is kept undated, so it takes
+  away a "free" and hides nothing the swap holds. The name says "mjölkfri" only from the swaps, never from the week's
+  pick in "smör eller margarin", since the copy still offers both.
+- **Outside a week.** A swap made from a recipe page that belongs to no week goes with that one cooking and is stored
+  nowhere, so "Fortsätt laga" opens the recipe as it is written.
+- **"Justera stegen"** puts the saved recipe on the week's dish and has no Ångra of its own; the dish sheet offers
+  "Byt tillbaka till" the original.

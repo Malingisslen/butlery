@@ -1,5 +1,12 @@
+import 'package:flutter/material.dart';
+
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
+import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/press_fill.dart';
 
 /// The row under a dish that carries a choice: "havremjölk i stället för
 /// mjölk" on a person's own week, "havremjölk åt Elsa" on a household week
@@ -23,4 +30,62 @@ String calendarChoiceNote(AppLocalizations l10n, EntryChoiceNote note) {
           parts.last,
         );
   return l10n.weeklyMenuChoiceFor(note.variant.chosen, text);
+}
+
+/// The row itself; a tap takes the choice back.
+class CalendarChoiceRow extends StatelessWidget {
+  const CalendarChoiceRow({
+    super.key,
+    required this.text,
+    required this.semanticsLabel,
+    required this.onTap,
+  });
+
+  final String text;
+  final String? semanticsLabel;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ButleryIcon(
+          ButleryIcons.swapHorizontal,
+          size: AppDimensions.iconSize14,
+          color: cs.onSurfaceVariant,
+        ),
+        const SizedBox(width: AppDimensions.space4),
+        Flexible(
+          child: Text(
+            text,
+            key: const ValueKey('calendar-choice-note'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.labelSmall.copyWith(
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
+    );
+    if (onTap == null) return row;
+    return Semantics(
+      label: semanticsLabel,
+      button: true,
+      container: true,
+      excludeSemantics: true,
+      child: PressFill(
+        surface: PressSurface.base,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
+            child: row,
+          ),
+        ),
+      ),
+    );
+  }
 }

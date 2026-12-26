@@ -92,9 +92,9 @@ class SubstitutionSafetyFilter extends BaseService {
 
     final kept = <IngredientSubstitution>[];
     for (final candidate in candidates) {
-      final lookup = await _lookup(candidate.name);
-      if (lookup == null || !readsWholeName(lookup, candidate.name)) continue;
-      if (_readLookup(lookup, allergenKeys) is IngredientAllergenClear) {
+      final read = await lookup(candidate.name);
+      if (read == null || !readsWholeName(read, candidate.name)) continue;
+      if (readingOf(read, allergenKeys) is IngredientAllergenClear) {
         kept.add(candidate);
       }
     }
@@ -116,9 +116,9 @@ class SubstitutionSafetyFilter extends BaseService {
     if (dietKeys.isEmpty || safe.isEmpty) return safe;
     final kept = <IngredientSubstitution>[];
     for (final candidate in safe) {
-      final lookup = await _lookup(candidate.name);
-      if (lookup == null || !readsWholeName(lookup, candidate.name)) continue;
-      final diets = Phase1DietaryCalculator.calculate(lookup, null).status;
+      final read = await lookup(candidate.name);
+      if (read == null || !readsWholeName(read, candidate.name)) continue;
+      final diets = dietsOf(read);
       if (dietKeys.every((k) => diets[k] == TriState.free)) kept.add(candidate);
     }
     return List.unmodifiable(kept);
@@ -133,13 +133,18 @@ class SubstitutionSafetyFilter extends BaseService {
     required Set<String> allergenKeys,
   }) async {
     if (allergenKeys.isEmpty) return const IngredientAllergenClear();
-    final lookup = await _lookup(ingredientName);
-    if (lookup == null) return const IngredientAllergenUnknown();
-    return _readLookup(lookup, allergenKeys);
+    final read = await lookup(ingredientName);
+    if (read == null) return const IngredientAllergenUnknown();
+    return readingOf(read, allergenKeys);
   }
 
-  /// Null for a blank name or when the lookup threw.
-  Future<IngredientLookupResult?> _lookup(String ingredientName) async {
+  /// What the tagger says of a dish of [read]'s food alone, per diet key.
+  static Map<String, TriState> dietsOf(IngredientLookupResult read) =>
+      Phase1DietaryCalculator.calculate(read, null).status;
+
+  /// [ingredientName], or a whole recipe line, in the lexicon. Null for a
+  /// blank name or when the lookup threw.
+  Future<IngredientLookupResult?> lookup(String ingredientName) async {
     if (ingredientName.trim().isEmpty) return null;
     return executeServiceOperation<IngredientLookupResult>(
       () => _lookupService.lookupFromRaw([
@@ -163,7 +168,8 @@ class SubstitutionSafetyFilter extends BaseService {
             cleaned;
   }
 
-  static IngredientAllergenReading _readLookup(
+  /// What a line already looked up says of [allergenKeys].
+  static IngredientAllergenReading readingOf(
     IngredientLookupResult lookup,
     Set<String> allergenKeys,
   ) {

@@ -144,6 +144,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // The row and the step naming the food say what was swapped.
+    expect(find.text('i stället för grädde'), findsOneWidget);
+    expect(find.text('Havregrädde i stället för grädde'), findsNothing);
+    await tester.tap(find.text('Nästa steg'));
+    await tester.pumpAndSettle();
+    expect(find.text('Havregrädde i stället för grädde'), findsOneWidget);
+
     await tester.longPress(find.text('havregrädde').first);
     await tester.pumpAndSettle();
 

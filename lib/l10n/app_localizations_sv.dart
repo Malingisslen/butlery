@@ -26564,4 +26564,287 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get adminCorrectionsRemovesAllergen =>
       'Tar bort en allergen: kräver källa och en andra granskare';
+
+  @override
+  String get adaptHeading => 'Anpassa';
+
+  @override
+  String get adaptUse => 'Använd';
+
+  @override
+  String a11yAdaptUse(String name) {
+    return 'Använd: $name';
+  }
+
+  @override
+  String get a11yAdaptUseOwn => 'Använd dina val';
+
+  @override
+  String get adaptReading => 'Läser bytet …';
+
+  @override
+  String get adaptUnchecked => 'Ej kontrollerat';
+
+  @override
+  String adaptNoSwapFor(String food) {
+    return 'Inget bra byte för $food';
+  }
+
+  @override
+  String get adaptNoSwap => 'Inget bra byte';
+
+  @override
+  String adaptSwapOut(String foods) {
+    return 'Byt ut $foods';
+  }
+
+  @override
+  String adaptListAnd(String first, String last) {
+    return '$first och $last';
+  }
+
+  @override
+  String get adaptAtHome => 'finns hemma';
+
+  @override
+  String adaptContains(String allergens) {
+    return 'Innehåller $allergens';
+  }
+
+  @override
+  String get adaptMore => 'Fler';
+
+  @override
+  String adaptMoreAndOwn(String names) {
+    return '$names, eller byt vilken vara du vill';
+  }
+
+  @override
+  String get adaptOwnAny => 'Byt vilken vara du vill';
+
+  @override
+  String get adaptOwn => 'Välj själv';
+
+  @override
+  String get adaptNote => 'Enligt ingredienslistan. Läs alltid förpackningen.';
+
+  @override
+  String get adaptFailed => 'Bytena kunde inte läsas.';
+
+  @override
+  String get adaptAmount => 'Mängd';
+
+  @override
+  String a11yAdaptFewer(String food) {
+    return 'Minska mängden $food';
+  }
+
+  @override
+  String a11yAdaptMore(String food) {
+    return 'Öka mängden $food';
+  }
+
+  @override
+  String a11yAdaptChoose(String name) {
+    return '$name, välj varor';
+  }
+
+  @override
+  String a11yAdaptSwapFood(String food) {
+    return 'Byt $food mot något annat';
+  }
+
+  @override
+  String adaptByFoodTitle(String food) {
+    return 'Byt $food mot';
+  }
+
+  @override
+  String get adaptSearchHint => 'Sök vara';
+
+  @override
+  String get adaptSuggestions => 'Förslag';
+
+  @override
+  String get adaptHits => 'Träffar';
+
+  @override
+  String get adaptNoHits => 'Inga träffar';
+
+  @override
+  String get adaptAsRecipe => 'Som i receptet';
+
+  @override
+  String adaptAndMore(String swap, int count) {
+    return '$swap, och $count till';
+  }
+
+  @override
+  String adaptListMore(String swap, int count) {
+    return '$swap · +$count';
+  }
+
+  @override
+  String get adaptRemove => 'Ta bort bytet';
+
+  @override
+  String get adaptSaveOwn => 'Spara som eget recept';
+
+  @override
+  String get adaptRemoved => 'Bytet är borttaget';
+
+  @override
+  String adaptSavedCount(int count, String day) {
+    return '$count byten i ${day}ens rätt';
+  }
+
+  @override
+  String get adaptRowTooLong =>
+      'Raden blir för lång för att byta till den här varan';
+
+  @override
+  String get adaptNotMade => 'Bytet kunde inte göras.';
+
+  @override
+  String get adaptSavedNotInWeek =>
+      'Receptet är sparat, men veckan har kvar den gamla rätten.';
+
+  @override
+  String get adaptNoRoom =>
+      'Bytet kunde inte göras. En vecka har plats för ett begränsat antal byten.';
+
+  @override
+  String adaptOwnTitle(String title, String suffix) {
+    return '$title, $suffix';
+  }
+
+  @override
+  String get adaptOwnVersion => 'min version';
+
+  @override
+  String adaptSavedAs(String title) {
+    return 'Sparat som ”$title”';
+  }
+
+  @override
+  String get adaptSaveFailed => 'Receptet kunde inte sparas.';
+
+  @override
+  String get calendarLegendDishSwap => 'bytt i rätten';
+
+  @override
+  String get calendarLegendSwappedBoth => 'bytt rätt eller bytt i rätten';
+
+  @override
+  String get adaptFreeCrustacean => 'Kräftdjursfri';
+
+  @override
+  String get adaptFreeMollusc => 'Blötdjursfri';
+
+  @override
+  String get adaptFreeMeat => 'Köttfri';
+
+  @override
+  String get adaptFreePork => 'Fläskfri';
+
+  @override
+  String get adaptFreeBeef => 'Nötköttsfri';
+
+  @override
+  String get adaptTheMilk => 'mjölken';
+
+  @override
+  String get adaptTheGluten => 'glutenet';
+
+  @override
+  String get adaptTheLactose => 'laktosen';
+
+  @override
+  String get adaptTheEgg => 'äggen';
+
+  @override
+  String get adaptTheFish => 'fisken';
+
+  @override
+  String get adaptTheShellfish => 'skaldjuren';
+
+  @override
+  String get adaptTheCrustacean => 'kräftdjuren';
+
+  @override
+  String get adaptTheMollusc => 'blötdjuren';
+
+  @override
+  String get adaptTheNuts => 'nötterna';
+
+  @override
+  String get adaptThePeanut => 'jordnötterna';
+
+  @override
+  String get adaptTheTreeNut => 'trädnötterna';
+
+  @override
+  String get adaptTheSoy => 'sojan';
+
+  @override
+  String get adaptTheSesame => 'sesamen';
+
+  @override
+  String get adaptTheCelery => 'sellerin';
+
+  @override
+  String get adaptTheMustard => 'senapen';
+
+  @override
+  String get adaptTheLupin => 'lupinen';
+
+  @override
+  String get adaptTheSulfite => 'sulfiterna';
+
+  @override
+  String get adaptTheAlcohol => 'alkoholen';
+
+  @override
+  String get adaptTheMeat => 'köttet';
+
+  @override
+  String get adaptThePork => 'fläsket';
+
+  @override
+  String get adaptTheBeef => 'nötköttet';
+
+  @override
+  String get adaptTheMeatFish => 'kött och fisk';
+
+  @override
+  String get adaptTheAnimal => 'det animaliska';
+
+  @override
+  String get adaptTheOther => 'det som inte passar';
+
+  @override
+  String get adaptRecipeMenu => 'Anpassa receptet';
+
+  @override
+  String adaptInsteadOf(String original) {
+    return 'i stället för $original';
+  }
+
+  @override
+  String get adaptAdjustSteps => 'Justera stegen';
+
+  @override
+  String get adaptStepsNote =>
+      'Sparas som ett eget recept med dina byten. Originalet ändras inte.';
+
+  @override
+  String get adaptOnlyThisTime => 'Gäller bara den här gången';
+
+  @override
+  String adaptChangedTo(String food) {
+    return 'Bytt till: $food';
+  }
+
+  @override
+  String get adaptNothing => 'Det finns inget att byta i det här receptet.';
 }

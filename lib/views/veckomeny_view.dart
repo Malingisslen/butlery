@@ -25,6 +25,7 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
+import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
 import 'package:butlery/widgets/menu/calendar/week_recipe_route.dart';
 import 'package:butlery/widgets/menu/veckomeny_dialogs.dart'
     show VeckomenyDialogs;
@@ -322,6 +323,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     final pane = DetailPaneScope.maybeOf(context);
     WeekRecipeRoute.refreshPane(pane, planVm.plan);
     final entry = planVm.dishToOffer;
+    final household = context.read<HouseholdWeekViewModel?>();
     if (pane == null ||
         entry == null ||
         (identical(pane, _offeredTo) && entry.id == _offeredEntryId)) {
@@ -334,7 +336,15 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       pane.offerFirst(
-        WeekRecipeRoute.settings(recipe, entry: entry),
+        WeekRecipeRoute.settings(
+          recipe,
+          entry: entry,
+          week: WeekDishLink(
+            week: planVm,
+            entryId: entry.id,
+            household: household,
+          ),
+        ),
         key: recipe.id,
       );
     });

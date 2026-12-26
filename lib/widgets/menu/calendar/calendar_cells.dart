@@ -19,6 +19,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
+import 'package:butlery/widgets/menu/adapt/entry_swaps.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_choice_note.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_drag.dart';
@@ -132,6 +133,7 @@ class CalendarWeekTable extends StatelessWidget {
         showLunchbox: boxVerdicts.isNotEmpty,
         showFixedDay: entries.any((e) => vm.isFixedDayBroken(e.id)),
         showSwapped: entries.any((e) => previousTitleOf(vm, e) != null),
+        showDishSwap: entries.any((e) => entryHasSwap(vm, e)),
         showUnjudged:
             entries.any((e) => vm.isAllergenUnchecked(e.id)) ||
             boxVerdicts.contains(LunchboxVerdict.unjudged),
@@ -350,6 +352,7 @@ class _DayCells {
           unjudged: vm.isAllergenUnchecked(entry.id),
           placementOrder: order,
           swappedFrom: previousTitleOf(vm, entry),
+          dishSwap: entryHasSwap(vm, entry),
           cookName: _cookName(entry),
           changeNote: _noteFor(context, entry),
         ),
@@ -476,6 +479,7 @@ class _DayCells {
               .map((e) => previousTitleOf(vm, e))
               .nonNulls
               .firstOrNull,
+          dishSwap: entries.any((e) => entryHasSwap(vm, e)),
         ),
         semanticsLabel: selecting
             ? l10n.a11yWeeklyMenuSelectEntry
