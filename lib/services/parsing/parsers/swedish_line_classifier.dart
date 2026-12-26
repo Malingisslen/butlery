@@ -337,8 +337,13 @@ class SwedishLineClassifier {
       }
       for (final line in section.lines) {
         lineIndex++;
+        final numberedStep =
+            sentences.contains(lineIndex) &&
+            _numbered.hasMatch(line.text.trim());
         final rescued =
-            line.type != LineType.ingredient && listRows.contains(lineIndex);
+            line.type != LineType.ingredient &&
+            listRows.contains(lineIndex) &&
+            !numberedStep;
         final type =
             prose[lineIndex] ??
             (rescued
@@ -367,6 +372,8 @@ class SwedishLineClassifier {
             // only removes a phantom "deg" row. The detector must err toward
             // "it's an ingredient" so a real allergen-bearing line is never
             // dropped from tagging input.
+            // "Portioner:" beside its buttons heads no part.
+            if (_portionsLabel.hasMatch(text)) break;
             final role = LineRoles.of(text);
             if (role.kind == LineRoleKind.ingredient) {
               // BUT-1714: the colon-stripped label, so lookup can resolve it.
@@ -501,8 +508,9 @@ class SwedishLineClassifier {
         if (text.isEmpty) continue;
         if (lines[i].type == LineType.ingredient ||
             !_sentence.hasMatch(text) ||
-            !IngredientRowJudge.opensOnVerb(text) ||
-            !PageTextRows.namesFood(text)) {
+            !_cooksInOven(text) &&
+                (!IngredientRowJudge.opensOnVerb(text) ||
+                    !PageTextRows.namesFood(text))) {
           break;
         }
         found.add(i);
@@ -525,7 +533,7 @@ class SwedishLineClassifier {
           above.step &&
           above.number > 1 &&
           number == above.number + 1;
-      if (next && line.type == LineType.ingredient) found.add(i);
+      if (next) found.add(i);
       above = (
         number: number,
         step: next || line.type == LineType.instruction || found.contains(i),
@@ -533,6 +541,14 @@ class SwedishLineClassifier {
     }
     return found;
   }
+
+  /// "När degen har jäst formar du bullar. Grädda dem i 180 grader."
+  static bool _cooksInOven(String text) => text
+      .split(_sentenceEnd)
+      .any((s) => _heat.hasMatch(s) && IngredientRowJudge.opensOnVerb(s));
+
+  static final _sentenceEnd = RegExp(r'(?<=[.!?])\s+');
+  static final _heat = RegExp(r'\d\s*(?:°|grader)', caseSensitive: false);
 
   /// "3. Rör om i grytan": a number and at least three words, no amount.
   static final _numbered = RegExp(
@@ -604,6 +620,7 @@ class SwedishLineClassifier {
       final isStep =
           instance.classifyLine(text).type == LineType.instruction ||
           IngredientRowJudge.opensOnVerb(text) ||
+          _cooksInOven(text) ||
           _tip.hasMatch(text) ||
           text.split(_whitespaceSplit).length <= 12 &&
               PageTextRows.namesFood(text);
@@ -619,7 +636,16 @@ class SwedishLineClassifier {
     unicode: true,
   );
 
-  static final _proseSentence = RegExp(r'^\p{Lu}.*[.!?…]$', unicode: true);
+  static final _proseSentence = RegExp(
+    // A blogger ends on hearts and faces.
+    r'^\p{Lu}.*[.!?…](?:\s*[\p{So}\p{Sk}\uFE0F\u200D])*$',
+    unicode: true,
+  );
+
+  static final _portionsLabel = RegExp(
+    r'^(?:antal )?portioner\s*:?$',
+    caseSensitive: false,
+  );
 
   static bool _headsSteps(String text) =>
       text.endsWith(':') &&

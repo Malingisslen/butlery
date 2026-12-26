@@ -141,7 +141,7 @@ class IngredientPreprocessor {
   /// Remove bullet/list markers (• ● - * 1.) from start of line.
   static ({String text, bool modified}) _removeBullets(String text) {
     final bulletPattern = RegExp(
-      r'^[\u2022\u25CF\u25CB\u25E6\u25BA\u25AA\u25B8\-\*]\s*|'
+      r'^[\u2022\u00B7\u25CF\u25CB\u25E6\u25BA\u25AA\u25B8\-\*]\s*|'
       // "1.5 dl" is an amount, not the first row of a numbered list.
       r'^\d+[.)](?!\d)\s*',
     );

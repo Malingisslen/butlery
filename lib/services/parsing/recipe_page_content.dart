@@ -24,8 +24,10 @@ RecipePage readRecipePage(String source) {
   final heading = _recipeHeading(document);
   final title = heading == null
       ? dishBesideSiteName(document)
-      : (_sharedStart(document, heading) ?? collapsed(heading.text))
-            .replaceFirst(_label, '');
+      : (_sharedStart(document, heading) ?? headingText(heading)).replaceFirst(
+          _label,
+          '',
+        );
   final cut = _removeBelowMethod(document) + markPartHeadings(document);
   // The page's name goes along: the first line is read as the dish, and must
   // never be a row ("Jordnötter").
@@ -62,7 +64,7 @@ Element? _recipeHeading(Document document) {
   Element? best;
   var length = 0;
   for (final heading in document.querySelectorAll('h1, h2, h3')) {
-    final text = collapsed(heading.text).toLowerCase();
+    final text = headingText(heading).toLowerCase();
     if (text.length > max(length, 2) &&
         name.startsWith(text) &&
         !_letter.hasMatch(name.substring(text.length)) &&
@@ -86,7 +88,7 @@ Element? _recipeHeading(Document document) {
     ...document.querySelectorAll('.post-title, .entry-title'),
     ?_headingOverFirstAmount(document),
   ]) {
-    final text = collapsed(heading.text).toLowerCase();
+    final text = headingText(heading).toLowerCase();
     final at = name.length - text.length;
     if (text.length > 2 &&
         name.endsWith(text) &&
@@ -105,7 +107,7 @@ final _letter = RegExp(r'^\p{L}', unicode: true);
 /// the name says its own dish ("Kyckling – thailändsk stil").
 String? _sharedStart(Document document, Element heading) {
   final name = collapsed((document.querySelector('title')?.text).orEmpty());
-  final text = collapsed(heading.text);
+  final text = headingText(heading);
   final start = text.split(_dash).first;
   return start.length > 3 &&
           start != text &&
@@ -438,6 +440,12 @@ bool _isSurrounding(Element element, Element? heading) {
       names.contains('sidebar') ||
       // A window that opens over the page: sign in, get the newsletter.
       names.contains('modal') ||
+      // Stars are a list with no words in it.
+      (names.contains('cta') || names.contains('rating')) &&
+          element.querySelectorAll('li').every((e) => e.text.trim().isEmpty) ||
+      // The button beside a list: "Print", "Skriv ut".
+      const {'a', 'button'}.contains(element.localName) &&
+          names.contains('print') ||
       element.attributes['role'] == 'dialog';
   if (_choosesPage(element)) return true;
   if (!comments && !menu && !beside) return false;

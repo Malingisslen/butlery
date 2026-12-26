@@ -1,5 +1,7 @@
 import 'package:html_unescape/html_unescape.dart';
 
+import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
+
 /// [html] with the rows of its amount tables on one line each, where the
 /// source puts every cell on a line of its own.
 ///
@@ -23,12 +25,44 @@ String joinAmountCells(String html) {
     written = end;
   }
   out.write(html.substring(written));
-  return out.toString().replaceAllMapped(
-    _term,
-    (m) => isAmountAlone(_text(m[2]!)) || isAmountAlone(_text(m[4]!))
-        ? '${m[1]}${m[2]!.trim()}</dt>${m[3]}${m[4]!.trim()}</dd>'
-        : m[0]!,
-  );
+  return out
+      .toString()
+      .replaceAllMapped(
+        _term,
+        (m) => isAmountAlone(_text(m[2]!)) || isAmountAlone(_text(m[4]!))
+            ? '${m[1]}${m[2]!.trim()}</dt>${m[3]}${m[4]!.trim()}</dd>'
+            : m[0]!,
+      )
+      .replaceAllMapped(_item, _joinedItem)
+      .replaceAllMapped(
+        _amountOnLineAbove,
+        (m) => isAmountAlone(_text(m[1]!)) ? '${m[1]!.trimRight()} ' : m[0]!,
+      );
+}
+
+/// A list row whose amount, unit and food are boxes on lines of their own.
+String _joinedItem(Match item) {
+  final parts = [
+    for (final part in item[0]!.split(_tag))
+      if (_text(part) case final text when text.isNotEmpty) text,
+  ];
+  // Past "1", "st" and "burk à 400 g" one food is left. Two are two rows, and
+  // "1", "Skala löken." is a step.
+  final foods = [
+    for (final part in parts)
+      if (!isAmountAlone(part) &&
+          !isAmountAlone('1 $part') &&
+          !_pack.hasMatch(part))
+        part,
+  ];
+  final joins =
+      parts.length > 1 &&
+      isAmountAlone(parts.first) &&
+      parts.where(_opensOnNumber.hasMatch).length == 1 &&
+      foods.length == 1 &&
+      !foods.single.endsWith('.') &&
+      !IngredientRowJudge.opensOnVerb(foods.single);
+  return joins ? item[0]!.replaceAll(_space, ' ') : item[0]!;
 }
 
 String _joinedTable(String table) {
@@ -85,6 +119,19 @@ final _cell = RegExp(
   caseSensitive: false,
 );
 final _cellStart = RegExp(r'<t[dh]\b', caseSensitive: false);
+
+/// A row the source breaks after its amount ("2\n  msk socker"), inside one
+/// piece of text, where a page shows no break.
+final _amountOnLineAbove = RegExp(
+  r'(?<=[>\n])([^<>\n]{1,20})\r?\n[^\S\n]*(?=\p{Ll})',
+  unicode: true,
+);
+// One box around the whole row at most.
+final _item = RegExp(
+  r'<li\b[^>]*>\s*(?:<div\b[^>]*>)?'
+  r'(?:(?!</?(?:li|br|p|div|ul|ol|dl|table|h[1-6])\b)[\s\S])*',
+  caseSensitive: false,
+);
 final _term = RegExp(
   r'(<dt\b[^>]*>)([^<]*)</dt>\s*(<dd\b[^>]*>)([^<]*)</dd>',
   caseSensitive: false,
@@ -93,6 +140,7 @@ final _block = RegExp(
   r'<(?:br|p|div|li|ul|ol|dl|table|h[1-6])\b',
   caseSensitive: false,
 );
+final _pack = RegExp(r'^\p{L}+ à \d+ ?(?:g|kg|ml|cl|dl|l)$', unicode: true);
 final _opensOnNumber = RegExp(r'^(?:ca\.?\s*)?[\d½¼¾⅓⅔⅛]');
 final _amountAlone = RegExp(
   r'^(?:ca\.?\s*|cirka\s+)?[\d½¼¾⅓⅔⅛][\d\s½¼¾⅓⅔⅛.,/–-]*'

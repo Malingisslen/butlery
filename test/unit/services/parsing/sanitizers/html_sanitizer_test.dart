@@ -1341,6 +1341,58 @@ void main() {
       );
     });
 
+    List<String> items(String html) => HtmlSanitizer.stripToPlainText(html)
+        .split('\n')
+        .map((line) => line.trim())
+        .where((line) => line.isNotEmpty)
+        .toList();
+
+    test('a list row with its amount, unit and food in boxes', () {
+      expect(
+        items(
+          '<ul><li><div class="row">\n<span>1 </span>\n<span>st</span>\n'
+          '<span>\ngul lök</span></div></li>'
+          '<li>\n<span>2</span>\n<span>burkar à 400 g</span>\n'
+          '<span>kikärter</span></li></ul>',
+        ),
+        ['1 st gul lök', '2 burkar à 400 g kikärter'],
+      );
+    });
+
+    test('nor a step with its number in a box', () {
+      expect(
+        items(
+          '<ol><li>\n<span>1</span>\n<span>Skala löken.</span></li>'
+          '<li>\n<span>2</span>\n<span>Koka linserna</span></li></ol>',
+        ),
+        ['1', 'Skala löken.', '2', 'Koka linserna'],
+      );
+    });
+
+    test('a row the source breaks after its amount', () {
+      expect(
+        items('<p>· </p><p>2\n\t\tmsk socker</p><p>3 st\n  Räkor</p>'),
+        ['·', '2 msk socker', '3 st', 'Räkor'],
+      );
+      expect(items('<p>Salt\npeppar</p>'), ['Salt', 'peppar']);
+    });
+
+    test('but not a list row that holds two foods', () {
+      expect(
+        items(
+          '<ul><li><span>2 dl</span>\n<span>mjölk</span>\n<span>1 msk</span>\n'
+          '<span>jordnötssmör</span></li>'
+          '<li><span>Mjölk</span>\n<span>Räkor</span></li>'
+          '<li><span>1</span>\n<span>Sojasås</span>\n<span>Jordnötter</span>'
+          '</li></ul>',
+        ),
+        [
+          ...['2 dl', 'mjölk', '1 msk', 'jordnötssmör', 'Mjölk', 'Räkor'],
+          ...['1', 'Sojasås', 'Jordnötter'],
+        ],
+      );
+    });
+
     test('two foods on one row of an amount table stay apart', () {
       expect(
         HtmlSanitizer.stripToPlainText(
