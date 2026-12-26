@@ -156,6 +156,17 @@ abstract final class HouseholdWeekMerge {
           onBothChanged: bothChanged,
         ),
       ),
+      // Worked out by each phone, not chosen, so two that differ are no
+      // conflict to tell anyone about: theirs stands.
+      usualEaters: _unflat(
+        _mergeKeyed(
+          _flat(base.usualEaters),
+          _flat(theirs.usualEaters),
+          _flat(mine.usualEaters),
+          (a, b) => a == b,
+          onBothChanged: () {},
+        ),
+      ),
     );
     if (suitsLunchbox != null) {
       merged = LunchboxFollow.apply(
@@ -245,6 +256,11 @@ abstract final class HouseholdWeekMerge {
         _sameKeyed(
           _flat(a.eaterCounts),
           _flat(b.eaterCounts),
+          (x, y) => x == y,
+        ) &&
+        _sameKeyed(
+          _flat(a.usualEaters),
+          _flat(b.usualEaters),
           (x, y) => x == y,
         );
   }
