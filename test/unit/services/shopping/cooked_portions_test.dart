@@ -92,6 +92,54 @@ void main() {
     expect(batch(week(), recipe: unsized), isNull);
   });
 
+  WeeklyMenuPlan emptied(WeeklyMenuPlan plan, DayOfWeek day) => plan.copyWith(
+    presenceBySlot: {
+      day: {MealSlot.middag: const []},
+    },
+  );
+
+  test('nothing is bought for a meal nobody is home for', () {
+    final plan = emptied(leftoverWeek(middagar: {_mon: 'stew'}), _mon);
+    final entry = plan.entryAt(_mon, MealSlot.middag)!;
+
+    expect(cooksNothing(plan, entry), isTrue);
+    final bought = MenuWeekPlacements.of(
+      plan,
+      recipes,
+      LunchboxShoppingPortions.empty,
+    );
+    expect(bought.placements, isEmpty);
+    expect(bought.slots, isEmpty);
+    expect(bought.scaledMeals, 1);
+  });
+
+  test('a set count is bought for even with everyone unticked', () {
+    final plan = emptied(
+      leftoverWeek(middagar: {_mon: 'stew'}, counts: {_mon: 3}),
+      _mon,
+    );
+    final entry = plan.entryAt(_mon, MealSlot.middag)!;
+
+    expect(cooksNothing(plan, entry), isFalse);
+    expect(
+      cookedPortionsFor(
+        plan,
+        entry,
+        recipes['stew']!,
+        LunchboxShoppingPortions.empty,
+      ),
+      3,
+    );
+  });
+
+  test('a dish leftovers are taken from is bought for those portions only', () {
+    final plan = emptied(week(portions: 3), _mon);
+    final entry = plan.entryAt(_mon, MealSlot.middag)!;
+
+    expect(cooksNothing(plan, entry), isFalse);
+    expect(batch(plan), 3);
+  });
+
   test('the shopping list buys the same number', () {
     for (final (plan, household) in [
       (week(), 2),

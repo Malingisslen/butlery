@@ -533,6 +533,33 @@ void main() {
       );
     });
 
+    test('a dinner nobody was home for takes nothing silently, but a ticked '
+        'one still does (BUT-2730)', () async {
+      final nobodyMonday = _week().copyWith(
+        presenceBySlot: {
+          DayOfWeek.mon: {MealSlot.middag: const []},
+        },
+      );
+
+      h.serverWeek = nobodyMonday;
+      await at(_thursday, () async {
+        await h.service.check(sundayDinnerCooked: false);
+      });
+      // Only Tuesday's 3 dl, not Monday's 2 dl as well.
+      expect(h.takesOf(h.settles.single).single.amount, closeTo(3, 1e-9));
+
+      SharedPreferences.setMockInitialValues({});
+      final ticked = _Harness()..serverWeek = nobodyMonday;
+      addTearDown(ticked.service.dispose);
+      await at(_monday, () async {
+        await ticked.service.answer(await ticked.card(), ticked.allIds);
+      });
+      expect(
+        ticked.takesOf(ticked.settles.single).single.amount,
+        closeTo(5, 1e-9),
+      );
+    });
+
     test('nothing is settled on a week with no dinners: it is marked done '
         'and the next check reads nothing', () async {
       h.serverWeek = _week(entries: const []);

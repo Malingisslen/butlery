@@ -1425,11 +1425,8 @@ void main() {
       expect(amount, 4);
     });
 
-    test('null presence (no selection) and empty presence (nobody home) both '
-        'buy the FULL authored amount — never scaled down', () async {
-      // Both "everyone" (unset) and an explicitly-emptied slot fall back to the
-      // recipe portions so the shopper never under-buys. Two runs, one plan
-      // each, both must keep the authored 6 dl.
+    test('null presence (no selection) buys the authored amount, a meal nobody '
+        'is home for buys nothing', () async {
       Future<UnifiedShoppingList> runWith(
         Map<DayOfWeek, Map<MealSlot, List<String>>> presence,
       ) async {
@@ -1470,16 +1467,19 @@ void main() {
       );
 
       // Empty: slot explicitly emptied.
-      BaseUnitTest.resetMocks();
-      when(() => pantryService.getAll(any())).thenAnswer((_) async => const []);
-      final emptyPresence = await runWith({
-        DayOfWeek.mon: {MealSlot.middag: const []},
-      });
-      expect(
-        {for (final i in emptyPresence.items) i.name: i}['mjölk']!.amount,
-        6,
-        reason: 'explicitly empty (nobody home) still buys the full 6 dl',
+      when(() => menuService.readWeek(any())).thenAnswer(
+        (_) async => _read(
+          _planWith(
+            [_entry('r1', DayOfWeek.mon, MealSlot.middag)],
+            presenceBySlot: {
+              DayOfWeek.mon: {MealSlot.middag: const []},
+            },
+          ),
+        ),
       );
+      final empty = await generator.sourceForWeek(_date);
+      expect(empty!.isEmpty, isTrue);
+      expect(empty.scaledMeals, 1);
     });
 
     test('a recipe with portions == null is left unscaled regardless of '

@@ -327,7 +327,8 @@ class WeekReviewService with ErrorHandlingMixin {
     final taking = auto
         ? [
             for (final d in dinners)
-              if (!d.alreadyCooked) d,
+              // Nothing was bought for a dish nobody was home for (BUT-2730).
+              if (!d.alreadyCooked && !cooksNothing(week, d.entry)) d,
           ]
         : ticked;
     final dishes =
