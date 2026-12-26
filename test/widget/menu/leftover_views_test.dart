@@ -5,6 +5,7 @@ library;
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
@@ -24,6 +25,9 @@ import 'package:butlery/viewmodels/menu/leftover_outcome.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/viewmodels/menu_viewmodel.dart';
+import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/views/hem/hem_tonight_card.dart';
 import 'package:butlery/widgets/menu/calendar/leftover_evening_sheet.dart';
 import 'package:butlery/widgets/menu/calendar_weekly_menu_widget.dart';
@@ -113,6 +117,15 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(inRow(_sv.menuAllergenUnsafeAtMeal), findsOneWidget);
+        expect(
+          find.descendant(
+            of: row(),
+            matching: find.byWidgetPredicate(
+              (w) => w is ButleryIcon && w.icon == ButleryIcons.triangleAlert,
+            ),
+          ),
+          findsOneWidget,
+        );
       });
     });
 
@@ -198,6 +211,128 @@ void main() {
 
     // The recipe serves four, and four more have the leftovers on Wednesday.
     expect((arguments! as Map<String, Object>)['cookedPortions'], 8);
+  });
+
+  testWidgets('the recipe page opened from the leftover evening is told to '
+      'cook for both', (tester) async {
+    addTearDown(() => h.close());
+    await tester.runAsync(
+      () => h.open(
+        stored: weekWithEvening(portions: 4, dinner: LeftoverDinner.asked),
+        library: [stew, soup],
+      ),
+    );
+    Object? arguments;
+    await onMonday(() async {
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          onGenerateRoute: (settings) {
+            arguments = settings.arguments;
+            return MaterialPageRoute<void>(builder: (_) => const SizedBox());
+          },
+          child: ChangeNotifierProvider<WeeklyMenuPlanViewModel>.value(
+            value: h.vm,
+            child: const SingleChildScrollView(
+              child: CalendarWeeklyMenuWidget(asList: true),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('week-list-wed')),
+          matching: find.text('Linsgryta'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_sv.weeklyMealActionsOpenRecipe));
+      await tester.pumpAndSettle();
+    });
+
+    final args = arguments! as Map<String, Object>;
+    expect(args['cookedPortions'], 8);
+    expect(args['weekEntryId'], 'e-mon');
+  });
+
+  testWidgets('an evening of leftovers is not counted as a box on the day it '
+      'is cooked', (tester) async {
+    await open(tester);
+    await onMonday(() async {
+      for (final asList in [false, true]) {
+        await tester.pumpWidget(week(asList: asList));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining(RegExp(r'\d (låda|lådor)')), findsNothing);
+      }
+    });
+  });
+
+  testWidgets('a screen reader is not told the leftovers are a lunchbox', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await open(tester);
+    await onMonday(() async {
+      await tester.pumpWidget(week(asList: false));
+      await tester.pumpAndSettle();
+
+      final label = tester
+          .getSemantics(find.text('Rester från måndag'))
+          .label
+          .toLowerCase();
+      expect(label, contains('ändra resterna på onsdag'));
+      expect(label, isNot(contains('matlåd')));
+    });
+    semantics.dispose();
+  });
+
+  testWidgets('at 1.5 times the text size the cell breaks no word in two', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await open(tester);
+    await onMonday(() async {
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(1.5)),
+              child: ChangeNotifierProvider<WeeklyMenuPlanViewModel>.value(
+                value: h.vm,
+                child: const SingleChildScrollView(
+                  child: CalendarWeeklyMenuWidget(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const meta = 'Rester från måndag';
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.text(meta),
+          matching: find.byType(RichText),
+        ),
+      );
+      for (final word in RegExp(r'\S+').allMatches(meta)) {
+        final lines = paragraph.getBoxesForSelection(
+          TextSelection(baseOffset: word.start, extentOffset: word.end),
+        );
+        expect(
+          {for (final box in lines) box.top.round()},
+          hasLength(1),
+          reason: word[0],
+        );
+      }
+    });
   });
 
   group('the sheet', () {
@@ -352,6 +487,30 @@ void main() {
       expect(
         autoPlacedText(_sv, placed: 4, boxes: 0, leftoverEvenings: 1),
         '4 rätter och 1 kväll med rester placerade i kalendern.',
+      );
+    });
+
+    test('leftover dinners among the found ones are not added again', () {
+      expect(
+        autoPlacedText(
+          _sv,
+          placed: 4,
+          boxes: 0,
+          leftoverEvenings: 2,
+          leftovers: const LeftoverOutcome(
+            placed: {DayOfWeek.wed, DayOfWeek.fri},
+            replacedRecipeIds: {'a', 'b'},
+          ),
+          partial: const MenuPartialOutcome(
+            found: 6,
+            requested: 7,
+            missing: [],
+          ),
+        ),
+        allOf(
+          startsWith('Hittade 6 av 7 middagar.'),
+          endsWith('Varav 2 kvällar med rester.'),
+        ),
       );
     });
 

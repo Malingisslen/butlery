@@ -26849,6 +26849,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get adaptNothing => 'Det finns inget att byta i det här receptet.';
 
   @override
+  String a11yLeftoverEveningOpen(String day) {
+    return 'Ändra resterna på $day';
+  }
+
+  @override
   String leftoverEveningFrom(String day) {
     return 'Rester från $day';
   }
@@ -26912,6 +26917,17 @@ class AppLocalizationsSv extends AppLocalizations {
       one: '1 kväll',
     );
     return 'Plus $_temp0 med rester.';
+  }
+
+  @override
+  String menuAutoPlacedLeftoversAmong(int evenings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      evenings,
+      locale: localeName,
+      other: '$evenings kvällar',
+      one: '1 kväll',
+    );
+    return 'Varav $_temp0 med rester.';
   }
 
   @override

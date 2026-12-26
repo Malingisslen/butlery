@@ -20,6 +20,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/permission_service.dart';
@@ -353,8 +354,15 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
         vm: vm,
         day: day,
         household: _household,
-        openRecipe: (recipe) =>
-            unawaited(_navigateToRecipe(context, recipe.id)),
+        // The middag the food is cooked on, so the page opens on the whole
+        // batch.
+        openRecipe: (recipe) => unawaited(
+          _navigateToRecipe(
+            context,
+            recipe.id,
+            entry: vm.plan?.leftoverEvenings[day]?.middagIn(vm.plan!),
+          ),
+        ),
       );
     }
     Future<void> editor() => openLunchboxFlow(

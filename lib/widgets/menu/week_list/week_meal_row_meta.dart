@@ -82,23 +82,11 @@ Widget? mealAllergenLine(
   WeeklyMenuPlanViewModel vm,
   WeeklyMenuPlanEntry entry,
 ) {
-  final l10n = context.l10n;
-  final cs = Theme.of(context).colorScheme;
   if (vm.isAllergenUnsafe(entry.id)) {
-    return _AllergenLine(
-      text: l10n.menuAllergenUnsafeAtMeal,
-      color: cs.error,
-      bold: true,
-      showIcon: true,
-    );
+    return const MealAllergenLine(unsafe: true);
   }
   if (vm.isAllergenUnchecked(entry.id)) {
-    return _AllergenLine(
-      text: l10n.lunchboxUnjudgedMark,
-      color: cs.onSurfaceVariant,
-      bold: true,
-      showIcon: false,
-    );
+    return const MealAllergenLine(unsafe: false);
   }
   return null;
 }
@@ -166,7 +154,10 @@ String? _eatersAndBoxes(
   }
   final boxes = entry.slot == MealSlot.middag
       ? plan.lunchboxes.values
-            .where((b) => b.followsMiddag && b.fromDay == entry.day)
+            .where(
+              (b) =>
+                  b.followsMiddag && b.fromDay == entry.day && b.dinner == null,
+            )
             .fold(0, (sum, b) => sum + b.portions)
       : 0;
   if (boxes > 0) {
@@ -180,35 +171,35 @@ String? _eatersAndBoxes(
   return eaters == null ? null : l10n.weeklyMenuCellEaters(eaters);
 }
 
-class _AllergenLine extends StatelessWidget {
-  const _AllergenLine({
-    required this.text,
-    required this.color,
-    required this.bold,
-    required this.showIcon,
-  });
+/// The warning as a week row draws it: [unsafe] is "contains", with its icon;
+/// otherwise "not checked".
+class MealAllergenLine extends StatelessWidget {
+  const MealAllergenLine({super.key, required this.unsafe});
 
-  final String text;
-  final Color color;
-  final bool bold;
-  final bool showIcon;
+  final bool unsafe;
 
   @override
   Widget build(BuildContext context) {
-    final style =
-        (bold ? AppTextStyles.labelSmallBold : AppTextStyles.labelSmall)
-            .copyWith(color: color);
+    final cs = Theme.of(context).colorScheme;
+    final color = unsafe ? cs.error : cs.onSurfaceVariant;
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: AppDimensions.space4,
       children: [
-        if (showIcon)
+        if (unsafe)
           ButleryIcon(
             ButleryIcons.triangleAlert,
             size: AppDimensions.iconSize14,
             color: color,
           ),
-        Flexible(child: Text(text, style: style)),
+        Flexible(
+          child: Text(
+            unsafe
+                ? context.l10n.menuAllergenUnsafeAtMeal
+                : context.l10n.lunchboxUnjudgedMark,
+            style: AppTextStyles.labelSmallBold.copyWith(color: color),
+          ),
+        ),
       ],
     );
   }

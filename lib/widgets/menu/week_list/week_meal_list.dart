@@ -282,7 +282,6 @@ class _LeftoverMeta extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
-    final warning = leftoverVerdictLabel(l10n, evening.verdict);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -291,15 +290,10 @@ class _LeftoverMeta extends StatelessWidget {
           leftoverFromLabel(l10n, evening.fromDay),
           style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
         ),
-        if (warning != null)
-          Text(
-            warning,
+        if (evening.verdict != LunchboxVerdict.safe)
+          MealAllergenLine(
             key: const ValueKey('week-list-leftover-allergen'),
-            style: AppTextStyles.labelSmallBold.copyWith(
-              color: evening.verdict == LunchboxVerdict.unsafe
-                  ? cs.error
-                  : cs.onSurfaceVariant,
-            ),
+            unsafe: evening.verdict == LunchboxVerdict.unsafe,
           ),
       ],
     );

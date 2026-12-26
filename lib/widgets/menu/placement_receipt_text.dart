@@ -30,10 +30,17 @@ String autoPlacedText(
           partial: partial,
           tallies: tallies,
         );
+  // "X av Y" already counts the dinners leftovers took over, so those are
+  // named as part of X rather than added to it.
+  final counted = partial != null && boxes == 0 && placed > 0
+      ? (leftovers?.replacedRecipeIds.length ?? 0).clamp(0, leftoverEvenings)
+      : 0;
   return withLeftovers(
     l10n,
-    message,
-    evenings: plain ? 0 : leftoverEvenings,
+    counted > 0
+        ? _joined(message, l10n.menuAutoPlacedLeftoversAmong(counted))
+        : message,
+    evenings: plain ? 0 : leftoverEvenings - counted,
     outcome: leftovers,
   );
 }

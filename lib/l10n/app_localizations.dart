@@ -40830,6 +40830,12 @@ abstract class AppLocalizations {
   /// **'Det finns inget att byta i det här receptet.'**
   String get adaptNothing;
 
+  /// Screen reader: a calendar cell with leftovers
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra resterna på {day}'**
+  String a11yLeftoverEveningOpen(String day);
+
   /// Under a dish on an evening that eats leftovers
   ///
   /// In sv, this message translates to:
@@ -40895,6 +40901,12 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Plus {evenings, plural, =1{1 kväll} other{{evenings} kvällar}} med rester.'**
   String menuAutoPlacedLeftoversExtra(int evenings);
+
+  /// Appended to a partial receipt whose found dinners include leftover evenings
+  ///
+  /// In sv, this message translates to:
+  /// **'Varav {evenings, plural, =1{1 kväll} other{{evenings} kvällar}} med rester.'**
+  String menuAutoPlacedLeftoversAmong(int evenings);
 
   /// A wished-for leftover evening did not fit
   ///

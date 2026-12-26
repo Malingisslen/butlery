@@ -230,10 +230,15 @@ class _DayCells {
     return vm.tripOverlay.eatersWithoutOwnTrip(plan, day, slot, eaters, ids);
   }
 
-  /// The lunchbox portions this day's middag makes.
+  /// The lunchbox portions this day's middag makes. An evening of leftovers
+  /// is no box.
   int _boxesMadeHere() => plan.lunchboxes.values
-      .where((b) => b.followsMiddag && b.fromDay == day)
+      .where((b) => b.followsMiddag && b.fromDay == day && b.dinner == null)
       .fold(0, (sum, b) => sum + b.portions);
+
+  /// Whether anything, a box or an evening, is made from this day's middag.
+  bool get _feedsLater =>
+      plan.lunchboxes.values.any((b) => b.followsMiddag && b.fromDay == day);
 
   String? _eatersMeta(AppLocalizations l10n, MealSlot slot) {
     final away = _whileAway(slot);
@@ -346,7 +351,7 @@ class _DayCells {
         onChoiceTap: choice == null || _readOnly
             ? null
             : () => _switchBack(context, entry.id, choice),
-        edgeColor: slot == MealSlot.middag && _boxesMadeHere() > 0
+        edgeColor: slot == MealSlot.middag && _feedsLater
             ? _middagColor(Theme.of(context).colorScheme, day)
             : null,
         marks: CalendarCellMarks(
@@ -405,6 +410,8 @@ class _DayCells {
     final l10n = context.l10n;
     final lunch = slot == MealSlot.lunch;
     final box = plan.boxAt(day, slot);
+    final leftovers =
+        slot == MealSlot.middag && plan.leftoverEvenings.containsKey(day);
     return CalendarDishCell(
       title: vm.boxTitle(day, slot) ?? l10n.lunchboxNoDish,
       meta: box == null ? null : _boxMeta(l10n, box),
@@ -412,10 +419,13 @@ class _DayCells {
       marks: CalendarCellMarks(
         isNew: lunch && vm.isLunchboxRecentlyPlaced(day),
         lunchbox: true,
+        leftovers: leftovers,
         allergenUnsafe: verdict == LunchboxVerdict.unsafe,
         unjudged: verdict == LunchboxVerdict.unjudged,
       ),
-      semanticsLabel: lunch
+      semanticsLabel: leftovers
+          ? l10n.a11yLeftoverEveningOpen(leftoverDayName(l10n, day))
+          : lunch
           ? l10n.a11yLunchboxOpen(day.displayLabel)
           : l10n.a11yBoxOpenAt(slot.displayLabel, day.displayLabel),
       onTap: () {

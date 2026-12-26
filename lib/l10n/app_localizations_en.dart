@@ -27119,6 +27119,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adaptNothing => 'There is nothing to swap in this recipe.';
 
   @override
+  String a11yLeftoverEveningOpen(String day) {
+    return 'Change the leftovers on $day';
+  }
+
+  @override
   String leftoverEveningFrom(String day) {
     return 'Leftovers from $day';
   }
@@ -27181,6 +27186,17 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 evening',
     );
     return 'Plus $_temp0 of leftovers.';
+  }
+
+  @override
+  String menuAutoPlacedLeftoversAmong(int evenings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      evenings,
+      locale: localeName,
+      other: '$evenings evenings',
+      one: '1 evening',
+    );
+    return 'Including $_temp0 of leftovers.';
   }
 
   @override
