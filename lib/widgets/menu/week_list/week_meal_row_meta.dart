@@ -8,6 +8,7 @@ import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/app_icon_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -65,8 +66,7 @@ Widget? weekMealRowMeta(
     children: [
       ?allergen,
       if (swapLine != null) Text(swapLine, style: quiet),
-      if (choice != null)
-        Text(capitalised(calendarChoiceNote(l10n, choice)), style: quiet),
+      if (choice != null) Text(_choiceLine(l10n, choice), style: quiet),
       if (facts.isNotEmpty) Text('· ${facts.first}', style: quiet),
       if (facts.length > 1)
         Text(
@@ -76,6 +76,12 @@ Widget? weekMealRowMeta(
       for (final line in people) Text('· $line', style: quiet),
     ],
   );
+}
+
+/// "Margarin i stället för smör · +1", as a dish with more than one swap.
+String _choiceLine(AppLocalizations l10n, EntryChoiceNote choice) {
+  final first = capitalised(calendarChoiceNote(l10n, choice));
+  return choice.more == 0 ? first : l10n.adaptListMore(first, choice.more);
 }
 
 /// What the household's allergens say about [entry]: "contains" or "not

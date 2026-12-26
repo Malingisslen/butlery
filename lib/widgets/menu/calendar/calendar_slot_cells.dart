@@ -247,6 +247,7 @@ class CalendarDishCell extends StatelessWidget {
     this.meta,
     this.metaBold = false,
     this.choiceNote,
+    this.moreChoices = 0,
     this.onChoiceTap,
     this.choiceSemanticsLabel,
     this.edgeColor,
@@ -270,6 +271,7 @@ class CalendarDishCell extends StatelessWidget {
   /// BUT-2483: "Margarin i stället för smör" under the name. One tap takes the
   /// choice back ([onChoiceTap]); the dish itself still opens on its own tap.
   final String? choiceNote;
+  final int moreChoices;
   final VoidCallback? onChoiceTap;
   final String? choiceSemanticsLabel;
 
@@ -442,6 +444,7 @@ class CalendarDishCell extends StatelessWidget {
                           if (choiceNote case final text?)
                             CalendarChoiceRow(
                               text: text,
+                              more: moreChoices,
                               semanticsLabel: choiceSemanticsLabel,
                               onTap: selectionMode ? null : onChoiceTap,
                             ),

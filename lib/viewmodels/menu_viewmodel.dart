@@ -218,14 +218,14 @@ class MenuViewModel extends BaseViewModel {
   int get countWithoutSwapped =>
       menuWithoutSwapped.values.fold(0, (sum, list) => sum + list.length);
 
+  /// A meal left with no dish goes too, so no empty heading is saved.
   Map<String, List<Recipe>> _menuWithout(Set<String> ids) {
     if (ids.isEmpty) return menu;
     return {
       for (final MapEntry(:key, :value) in menu.entries)
-        key: [
-          for (final r in value)
-            if (!ids.contains(r.id)) r,
-        ],
+        if (value.where((r) => !ids.contains(r.id)).toList() case final kept
+            when kept.isNotEmpty)
+          key: kept,
     };
   }
 
@@ -1222,7 +1222,14 @@ class MenuViewModel extends BaseViewModel {
     List<WeekTemplateEntry> weekEntries = const [],
   }) async {
     final l = AppLocale.current;
-    if (!_stateManager.validateMenuForSaving() || countWithoutSwapped == 0) {
+    // Another adult's household-shared recipe stays in the household week, and
+    // one the person is only invited to is not theirs to pass on, and one taken
+    // with a swap would lose it; a saved or shared menu leaves them out, and
+    // the heading of a meal that held nothing else.
+    final ownMenu = SharedHouseholdPool.withoutShared(
+      OwnWeekLibrary.withoutInvited(menuWithoutSwapped),
+    )..removeWhere((_, dishes) => dishes.isEmpty);
+    if (!_stateManager.validateMenuForSaving() || ownMenu.isEmpty) {
       _stateManager.setError(l.errorNoMenuToSave);
       return false;
     }
@@ -1232,12 +1239,6 @@ class MenuViewModel extends BaseViewModel {
       return false;
     }
 
-    // Another adult's household-shared recipe stays in the household week, and
-    // one the person is only invited to is not theirs to pass on, and one taken
-    // with a swap would lose it; a saved or shared menu leaves them out.
-    final ownMenu = SharedHouseholdPool.withoutShared(
-      OwnWeekLibrary.withoutInvited(menuWithoutSwapped),
-    );
     try {
       // Save to Firestore
       final menuId = await _storage.saveMenu(

@@ -24741,6 +24741,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String a11yWeeklyMenuChoiceMore(String first, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more choices',
+      one: 'one more choice',
+    );
+    return '$first, $_temp0';
+  }
+
+  @override
   String a11yWeeklyMenuChoiceSwitchBack(String original) {
     return 'Switch back to $original';
   }

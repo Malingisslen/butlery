@@ -78,6 +78,13 @@ void main() {
     expect(menuIds(rig.vm.menuWithoutChoiceAdmitted), ['soup']);
   });
 
+  test('leave no empty meal behind in a menu saved as written', () async {
+    await rig.generate([cream], admission: room);
+
+    expect(rig.vm.dishSwaps.keys, ['cream']);
+    expect(rig.vm.menuWithoutSwapped, isEmpty);
+  });
+
   test('are not counted among the dishes the allergies hid', () async {
     final cheese = await swaps.dish('cheese', ['2 dl grädde', '400 g ris']);
     rig.setLibrary([rig.soup, cream, cheese]);

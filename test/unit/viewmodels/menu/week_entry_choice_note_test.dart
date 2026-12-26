@@ -53,6 +53,24 @@ void main() {
       final note = choices().noteFor(_entry([margarine]));
       expect(note?.variant.chosen, 'margarin');
       expect(note?.original, 'smör');
+      expect(note?.more, 0);
+    });
+
+    test('counts the other choices the dish needs', () {
+      final gratin = butterAndCream(id: 'kaka');
+      EntryVariant pick(int index, String chosen) => EntryVariant(
+        ingredientIndex: index,
+        lineHash: gratin.tagResult!.lineChoices!.lines[index].hash,
+        chosen: chosen,
+        reasonKey: 'mjölk',
+      );
+      int? more(EntryVariant second) => choices(
+        recipeFor: (_) => gratin,
+      ).noteFor(_entry([pick(0, 'margarin'), second]))?.more;
+
+      expect(more(pick(1, 'havregrädde')), 1);
+      // Cream holds the milk it was picked against: nothing to follow.
+      expect(more(pick(1, 'grädde')), 0);
     });
 
     test('says nothing for a dish with no choice', () {
