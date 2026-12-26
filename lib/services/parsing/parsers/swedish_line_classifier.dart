@@ -4,6 +4,7 @@ import 'package:butlery/constants/preparation_words.dart';
 import 'package:butlery/services/parsing/swedish_units.dart';
 import 'package:butlery/services/parsing/parsers/ingredient_block.dart';
 import 'package:butlery/services/parsing/parsers/viterbi_context_processor.dart';
+import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
 
@@ -108,9 +109,12 @@ class SwedishLineClassifier {
 
   /// Patterns for instruction section headers.
   static final _instructionHeaders = [
-    RegExp(r'^(gör\s+så\s+här|så\s+gör\s+du):?\s*$', caseSensitive: false),
+    RegExp(
+      r'^(gör\s+så\s*här|så\s+gör\s+du|så\s*här\s+gör\s+du):?\s*$',
+      caseSensitive: false,
+    ),
     RegExp(r'^instruktion(er)?:?\s*$', caseSensitive: false),
-    RegExp(r'^tillagnin(g|gssätt):?\s*$', caseSensitive: false),
+    RegExp(r'^tillagnin(g|gssätt)[:.]?\s*$', caseSensitive: false),
     RegExp(r'^framställning:?\s*$', caseSensitive: false),
     RegExp(r'^steg:?\s*$', caseSensitive: false),
     RegExp(r'^metod:?\s*$', caseSensitive: false),
@@ -157,10 +161,22 @@ class SwedishLineClassifier {
     caseSensitive: false,
   );
 
+  /// "4 port." or "Ingredienser till 4 portioner.": a full stop also ends a
+  /// step ("Dela degen i 16 portioner."), so nothing else may stand there.
+  static final _portionsWithFullStop = RegExp(
+    r'^(?:ingredienser\s+)?(?:(?:ca\.?|cirka|för|till|ger)\s+)*'
+    r'(\d+)(?:\s*[-–]\s*\d+)?\s*(?:port(?:ion(?:er)?)?|pers(?:on(?:er)?)?)\.$',
+    caseSensitive: false,
+  );
+
+  static Match? _portionsMatch(String text) =>
+      _portionsPattern.firstMatch(text) ??
+      _portionsWithFullStop.firstMatch(text.trim());
+
   /// Where [text] states a time or a yield, whichever comes first.
   static Match? firstTimeOrYield(String text) {
     final time = _timePattern.firstMatch(text);
-    final servings = _portionsPattern.firstMatch(text);
+    final servings = _portionsMatch(text);
     if (time == null || servings == null) return time ?? servings;
     return time.start < servings.start ? time : servings;
   }
@@ -300,6 +316,7 @@ class SwedishLineClassifier {
     final lines = [for (final section in sections) ...section.lines];
     final pageText = PageTextRows.find([for (final line in lines) line.text]);
     final listRows = IngredientBlock.rows(lines, pageText);
+    final sentences = _sentencesBetweenSteps(lines);
     var lineIndex = -1;
     final classifierRows = <String>[];
 
@@ -313,7 +330,11 @@ class SwedishLineClassifier {
         lineIndex++;
         final rescued =
             line.type != LineType.ingredient && listRows.contains(lineIndex);
-        final type = rescued ? LineType.ingredient : line.type;
+        final type = rescued
+            ? LineType.ingredient
+            : sentences.contains(lineIndex)
+            ? LineType.instruction
+            : line.type;
         switch (type) {
           case LineType.title:
             title ??= line.text.trim();
@@ -408,15 +429,63 @@ class SwedishLineClassifier {
       title: title,
       ingredients: ingredients,
       ingredientSections: ingredientSections,
-      instructions: instructions,
+      instructions: _once(instructions),
       portions: portions,
       totalTime: totalTime,
       classifierRows: classifierRows,
     );
   }
 
+  /// Whole sentences the scoring knew no cooking verb in ("Ha i vattnet och
+  /// smöret."), when they stand between two steps under a method heading.
+  static Set<int> _sentencesBetweenSteps(List<ClassifiedLine> lines) {
+    final found = <int>{};
+    var waiting = <int>[];
+    var underHeading = false;
+    for (final (i, line) in lines.indexed) {
+      final text = line.text.trim();
+      switch (line.type) {
+        case LineType.sectionHeader:
+          underHeading = _instructionHeaders.any((h) => h.hasMatch(text));
+          waiting = [];
+        case LineType.instruction:
+          found.addAll(waiting);
+          waiting = [];
+        case LineType.noise || LineType.title:
+          if (underHeading &&
+              _sentence.hasMatch(text) &&
+              text.split(_whitespaceSplit).length >= 4) {
+            waiting.add(i);
+          }
+        case LineType.ingredient:
+          // "Strimla vitkålen, skiva löken och hacka chilin." is full of food,
+          // which its neighbours can make a row of.
+          if (underHeading &&
+              _sentence.hasMatch(text) &&
+              text.split(_whitespaceSplit).length >= 6 &&
+              IngredientRowJudge.opensOnVerb(text)) {
+            waiting.add(i);
+          }
+        case LineType.metadata || LineType.empty:
+      }
+    }
+    return found;
+  }
+
+  static final _sentence = RegExp(r'^\p{Lu}.*\.$', unicode: true);
+
+  /// A page built for both phone and computer can hold its method twice.
+  static List<String> _once(List<String> steps) {
+    final half = steps.length ~/ 2;
+    if (half < 2 || steps.length.isOdd) return steps;
+    for (var i = 0; i < half; i++) {
+      if (steps[i] != steps[half + i]) return steps;
+    }
+    return steps.sublist(0, half);
+  }
+
   static int? _portionsIn(String text) =>
-      int.tryParse((_portionsPattern.firstMatch(text)?.group(1)).orEmpty());
+      int.tryParse((_portionsMatch(text)?.group(1)).orEmpty());
 
   static final _onePortionOf = RegExp(
     r'1\s*port(?:ion)?(?!\p{L})',
@@ -429,6 +498,8 @@ class SwedishLineClassifier {
     if (match == null) return null;
     final value = int.tryParse(match.group(1).orEmpty()) ?? 0;
     final unit = match.group(2).orEmpty().toLowerCase();
+    // "499 SEK" is a price, and no recipe is done in seconds.
+    if (unit.startsWith('sek')) return null;
     return unit.startsWith('tim') || unit.startsWith('h')
         ? Duration(hours: value)
         : Duration(minutes: value);
@@ -447,7 +518,7 @@ class SwedishLineClassifier {
   bool _isMetadata(String text) {
     // Short line with time or portions info
     if (text.length > 50) return false;
-    return _timePattern.hasMatch(text) || _portionsPattern.hasMatch(text);
+    return _timePattern.hasMatch(text) || _portionsMatch(text) != null;
   }
 
   double _scoreAsIngredient(

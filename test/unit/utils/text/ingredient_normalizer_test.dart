@@ -565,4 +565,12 @@ void main() {
       });
     });
   });
+
+  test('orange is kept in the name of a fruit, removed as a colour', () {
+    String name(String row) => IngredientNormalizer.normalize(row).normalized;
+    expect(name('blood orange'), 'blood orange');
+    expect(name('navel orange'), 'navel orange');
+    expect(name('orange paprika'), 'paprika');
+    expect(name('paprika orange'), 'paprika');
+  });
 }

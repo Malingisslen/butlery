@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-26): de sista falska varningarna på engelska namn (BUT-2722)
+
+Se `tasks/but-2722-plan.md`.
+
 # Aktiv plan (2026-12-26): säkra falska varningar på engelska ord (BUT-2717)
 
 Se `tasks/but-2717-plan.md`.
