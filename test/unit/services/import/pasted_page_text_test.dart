@@ -377,4 +377,27 @@ void main() {
       expect(rows('1 msk\nport\n2 dl\ngrädde'), ['1 msk port', '2 dl grädde']);
     });
   });
+
+  test('a blog\'s menu and its own method heading are known', () {
+    final text = PastedPageText.clean('''
+Startsida
+Om mig
+Recept A-Ö
+Päronkaka med täcke
+Ingredienser
+Jordnötter att strö över
+100 g smör
+3 dl vetemjöl
+Så här gjorde jag
+Smält smöret och låt det svalna.
+Rör ner mjölet.
+2 kommentarer
+Så god kaka, tack!''');
+
+    expect(text, startsWith('Päronkaka med täcke'));
+    expect(text, contains('Jordnötter att strö över'));
+    expect(text, contains('Gör så här'));
+    expect(text, isNot(contains('Startsida')));
+    expect(text, isNot(contains('Så god kaka')));
+  });
 }

@@ -21,7 +21,9 @@ RecipePage readRecipePage(String source) {
   final heading = _recipeHeading(document);
   final title = heading == null
       ? null
-      : _collapsed(heading.text).replaceFirst(_label, '');
+      : (_sharedStart(document, heading) ?? _collapsed(heading.text))
+            .replaceFirst(_label, '');
+  final cut = _removeBelowMethod(document);
   // The page's name goes along: the first line is read as the dish, and must
   // never be a row ("Jordnötter").
   // A dish that no heading names could stand outside the box.
@@ -33,6 +35,7 @@ RecipePage readRecipePage(String source) {
     }
   }
   final removed =
+      cut +
       _removeOtherPosts(heading) +
       _removeSurroundings(document.documentElement!, heading);
   return (title: title, html: removed == 0 ? null : document.outerHtml);
@@ -69,6 +72,12 @@ Element? _recipeHeading(Document document) {
   }
   if (best != null) return best;
 
+  for (final heading in document.querySelectorAll('h1, h2, h3')) {
+    if (_sharedStart(document, heading) != null && !_leadsHome(heading)) {
+      return heading;
+    }
+  }
+
   // "Matbloggen: Linsgryta" ends on the dish, but "Så lagar du linsgryta -
   // Matbloggen" on the site. The dish is the heading right over the recipe.
   // A blog's theme says which one that is.
@@ -89,6 +98,100 @@ Element? _recipeHeading(Document document) {
 }
 
 final _letter = RegExp(r'^\p{L}', unicode: true);
+
+/// "Linsgryta – så gör du den bäst" in a page named "Linsgryta – så lyckas du":
+/// the dish is what both say before the dash. A heading that stands whole in
+/// the name says its own dish ("Kyckling – thailändsk stil").
+String? _sharedStart(Document document, Element heading) {
+  final name = _collapsed((document.querySelector('title')?.text).orEmpty());
+  final text = _collapsed(heading.text);
+  final start = text.split(_dash).first;
+  return start.length > 3 &&
+          start != text &&
+          !name.toLowerCase().startsWith(text.toLowerCase()) &&
+          !_label.hasMatch('$start: ') &&
+          start != name &&
+          start.toLowerCase() == name.split(_dash).first.toLowerCase()
+      ? start
+      : null;
+}
+
+final _dash = RegExp(r'\s[–—-]\s');
+
+/// A page can go on for long under the method with advice and questions, which
+/// read as steps. The first heading of a higher rank that says so ends the
+/// recipe; one that does not ("Glasyr") may head a part of it.
+///
+/// Only when no row stands below it: a lost row can hide an allergen.
+int _removeBelowMethod(Document document) {
+  final headings = document.querySelectorAll('h1, h2, h3, h4');
+  final method = headings.lastIndexWhere(
+    (e) => _isMethodHeading(_collapsed(e.text)),
+  );
+  if (method < 0) return 0;
+  final rank = headings[method].localName!;
+  final next = headings
+      .skip(method + 1)
+      .where(
+        (e) =>
+            e.localName!.compareTo(rank) < 0 &&
+            _advice.hasMatch(_collapsed(e.text)),
+      )
+      .firstOrNull;
+  if (next == null) return 0;
+
+  final below = <Element>[];
+  for (Element? at = next; at != null; at = at.parent) {
+    final siblings = at.parent?.nodes ?? const <Node>[];
+    for (final node in siblings.skip(
+      siblings.indexOf(at) + (at == next ? 0 : 1),
+    )) {
+      if (node is Element) below.add(node);
+      // Bare text between line breaks cannot be judged line by line here.
+      if (node is Text && node.text.trim().isNotEmpty) return 0;
+    }
+  }
+  final page = below.where((e) => !_unseen.contains(e.localName)).toList();
+  if (page.any((e) => _holdsRowsFor(e, apart: _isCommentBox))) return 0;
+  for (final element in page) {
+    element.remove();
+  }
+  return page.length;
+}
+
+final _advice = RegExp(
+  r'^(?:så (?:får|lyckas|blir|undviker|förvarar)|tips|information|frågor|'
+  r'vanliga (?:frågor|misstag|fel)|varför|hur länge|förvaring|hållbarhet|'
+  r'näringsvärden?|variationer|läs mer)(?!\p{L})|\?$',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// The box of comments itself, not a post that "has-comments".
+bool _isCommentBox(Element element) => [
+  ...element.classes,
+  element.id,
+].any((name) => _commentBox.hasMatch(name));
+
+final _commentBox = RegExp(
+  r'^(?:(?:comments?|kommentarer)(?:-?(?:area|list|section|wrapper))?|'
+  r'wpdiscuz|wpdcom)$',
+  caseSensitive: false,
+);
+
+bool _isComments(Element element) => _namesOf(element).any(_comments.contains);
+
+/// Whether a row stands in [element] outside what [apart] names.
+bool _holdsRowsFor(Element element, {required bool Function(Element) apart}) {
+  if (apart(element) || _namesAnotherPage(element)) return false;
+  return _lines(element, skip: (e) => apart(e) || _namesAnotherPage(e)).any(
+        (line) =>
+            _isRow(line) || RecipeSectionDetector.isIngredientHeader(line),
+      ) ||
+      // Food with no amount is a row, but in a link it is one of the blog's
+      // labels.
+      _lines(element, links: false, skip: apart).any(BareFoodRow.matches);
+}
 
 Element? _headingOverFirstAmount(Document document) {
   Element? heading;
@@ -161,6 +264,7 @@ int _removeOtherPosts(Element? heading) {
 String? recipePostHtml(String source) {
   final document = html_parser.parse(source);
   final heading = _recipeHeading(document);
+  _removeBelowMethod(document);
   final body = heading == null ? null : _postBody(document);
   if (body == null) return null;
   return _holds(body, heading!)
@@ -194,17 +298,9 @@ Element? _postBody(Document document) {
   bool apart(Element e) =>
       identical(e, body) ||
       _unseen.contains(e.localName) ||
-      _namesOf(e).any(_comments.contains) && !_holds(e, body);
+      _isComments(e) && !_holds(e, body);
   final page = document.documentElement!;
-  final rowsOutside =
-      _lines(page, skip: (e) => apart(e) || _namesAnotherPage(e)).any(
-        (line) =>
-            _isRow(line) || RecipeSectionDetector.isIngredientHeader(line),
-      ) ||
-      // Food with no amount is a row, but in a link it is one of the blog's
-      // labels.
-      _lines(page, links: false, skip: apart).any(BareFoodRow.matches);
-  return rowsOutside ? null : body;
+  return _holdsRowsFor(page, apart: apart) ? null : body;
 }
 
 /// "6 sätt att variera potatisgratängen", alone in its link, is another post

@@ -478,4 +478,27 @@ void main() {
       'Knåda degen i 10 minuter och låt den jäsa.',
     );
   });
+
+  test('letters a reader glued or misread are put right', () {
+    for (final (read, meant) in [
+      ('Knåda degeni 10 minuter.', 'Knåda degen i 10 minuter.'),
+      ('Lägg fiskeni en form.', 'Lägg fisken i en form.'),
+      ('Baka fiskeni\n20 minuter.', 'Baka fisken i 20 minuter.'),
+      ('Servera sâsen till.', 'Servera såsen till.'),
+    ]) {
+      expect(reflowWrappedLines(read), meant);
+    }
+  });
+
+  test('real words that end on i or have a circumflex stay', () {
+    for (final text in [
+      'Koka spaghetti 8 minuter.',
+      '100 g pâté',
+      '1 gâteau',
+      '1 påse mâche',
+      'Hacka zucchini en stund.',
+    ]) {
+      expect(reflowWrappedLines(text), text);
+    }
+  });
 }

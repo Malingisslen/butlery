@@ -18,10 +18,9 @@ import 'package:butlery/utils/text/swedish_word_boundary.dart';
 String reflowWrappedLines(String text) {
   // Files checked out with CRLF (git autocrlf on Windows) and pasted text
   // both carry '\r', which would otherwise stay glued to each line's end.
-  final lines = text
-      .replaceAll('\r\n', '\n')
-      .replaceAll('\r', '\n')
-      .split('\n');
+  final lines = _repairedLetters(
+    text,
+  ).replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
   final out = <String>[];
   var i = 0;
   while (i < lines.length) {
@@ -44,6 +43,24 @@ String reflowWrappedLines(String text) {
   }
   return out.join('\n');
 }
+
+/// "degeni 10 minuter" and "sâsen" are what a reader makes of "degen i 10
+/// minuter" and "såsen". No Swedish word has "â", but "pâté" does.
+String _repairedLetters(String text) => text
+    .replaceAllMapped(_gluedPreposition, (m) => '${m[1]} i${m[2]}')
+    .replaceAllMapped(
+      _wordWithCircumflex,
+      (m) => _french.hasMatch(m[0]!)
+          ? m[0]!
+          : m[0]!.replaceAll('â', 'å').replaceAll('Â', 'Å'),
+    );
+
+final _gluedPreposition = RegExp(
+  r'(\p{L}{2,}(?:en|et|na))i(\s)(?=(?:\d|(?:en|ett|den|det)[ \t]))',
+  unicode: true,
+);
+final _wordWithCircumflex = RegExp(r'\p{L}*[âÂ]\p{L}*', unicode: true);
+final _french = RegExp('é|è|^(?:p|g|ch|r)â|^mâch', caseSensitive: false);
 
 /// Joins only the words an OCR reader split across two lines ("kar-" /
 /// "damumma"), leaving every other line break as it was. For text that keeps
