@@ -192,7 +192,7 @@ class _FixedDayCellSheetState extends State<FixedDayCellSheet> {
                 l.recurringRuleDayLong(widget.day.name).toLowerCase(),
                 l.fixedDaysMeal(_meal.name),
               ),
-              style: AppTextStyles.titleSmall.copyWith(color: cs.onSurface),
+              style: AppTextStyles.titleLarge.copyWith(color: cs.onSurface),
             ),
             if (widget.meal == null) ...[
               const SizedBox(height: AppDimensions.space12),

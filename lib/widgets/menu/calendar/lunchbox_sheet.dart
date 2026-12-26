@@ -27,6 +27,7 @@ import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/list/person_check_row.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/menu/calendar/lunchbox_stock_section.dart';
 
 sealed class LunchboxSheetResult {
@@ -284,7 +285,6 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cs = Theme.of(context).colorScheme;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.only(bottom: AppDimensions.space16),
@@ -292,18 +292,8 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppDimensions.space16,
-                0,
-                AppDimensions.space16,
-                AppDimensions.space8,
-              ),
-              child: Text(
-                widget.title,
-                style: AppTextStyles.titleSmall.copyWith(color: cs.onSurface),
-              ),
-            ),
+            ButlerySheetHeader(title: widget.title),
+            const SizedBox(height: AppDimensions.space8),
             ..._sourceRows(context),
             if (widget.roster.length > 1) ..._takerRows(context),
             _portionsRow(context),

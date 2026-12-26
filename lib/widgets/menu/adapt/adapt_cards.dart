@@ -63,7 +63,7 @@ class _AdaptCardsState extends State<AdaptCards> {
       builder: (context, _) {
         final l10n = context.l10n;
         final side = widget.margin ? AppDimensions.space16 : 0.0;
-        final quiet = AppTextStyles.bodySmall.copyWith(
+        final quiet = AppTextStyles.captionBase.copyWith(
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         );
         if (_vm.failed) {
@@ -173,7 +173,8 @@ class _AdaptCardsState extends State<AdaptCards> {
           : l10n.adaptMoreAndOwn(
               [names.first, ...names.skip(1).map(lowered)].join(', '),
             ),
-      trailing: const ButleryChevron(),
+      expanded: false,
+      trailing: const _Turn(open: false),
       onTap: () => setState(() => _more = true),
     );
   }
