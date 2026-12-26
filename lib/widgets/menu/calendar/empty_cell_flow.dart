@@ -17,6 +17,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/day_suggestion_picker.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/search/typed_wish.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -65,7 +66,7 @@ Future<void> showEmptyCellFlow(
     preference = await dayPreferenceOf(plan, wish, pool: pool);
     return [
       for (final r in pool)
-        if (wish.keepsOut(r)) r,
+        if (wish.keepsOut(r) && PartyNeedsVerdict.allows(plan, r, day, slot)) r,
     ];
   }
 

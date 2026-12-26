@@ -57,7 +57,7 @@ class MenuWeekPlacements {
         recipe: recipe,
         factor: cooked == null ? 1.0 : cooked / recipe.portions!,
       ));
-      slots.add((day: entry.day, meal: _mealOf(entry.slot)));
+      slots.add((day: entry.day, meal: _mealOf(entry.meal)));
       choices.add(
         household.portionsAt(plan, entry, recipe, total: cooked).shown,
       );
@@ -93,13 +93,13 @@ class MenuWeekPlacements {
     WeeklyMenuPlanEntry entry,
     Recipe recipe,
   ) {
-    final counted = plan.eaterCountFor(entry.day, entry.slot) != null;
-    if (entry.slot.isMulti && !counted) return 1.0; // övrigt
+    final counted = plan.eaterCountFor(entry.day, entry.meal) != null;
+    if (entry.meal.isMulti && !counted) return 1.0; // övrigt
     final portions = recipe.portions;
     if (portions == null || portions <= 0) return 1.0;
     final servings = plan.servingsFor(
       entry.day,
-      entry.slot,
+      entry.meal,
       fallback: portions,
     );
     return servings / portions;

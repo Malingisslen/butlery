@@ -36,6 +36,7 @@ import 'package:butlery/services/menu/day_pin_placement.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/services/menu/next_week_takes.dart';
+import 'package:butlery/services/menu/party_edits.dart';
 import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/menu/own_week_choices.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
@@ -708,6 +709,8 @@ class WeeklyMenuPlanService extends BaseService {
 
     final newEntries = <WeeklyMenuPlanEntry>[];
     for (final src in source.entries) {
+      // A party is not copied: its main dish comes along as an ordinary one.
+      if (src.course != null) continue;
       final duplicate = dest.entries.any(
         (e) =>
             e.day == src.day &&
@@ -736,7 +739,15 @@ class WeeklyMenuPlanService extends BaseService {
 
     final (mergedCounts, countsAdded) = _mergeCountsForward(
       dest.eaterCounts,
-      source.eaterCounts,
+      {
+        for (final MapEntry(key: day, value: bySlot)
+            in source.eaterCounts.entries)
+          day: {
+            for (final MapEntry(key: slot, value: count) in bySlot.entries)
+              if (slot != MealSlot.middag || !source.isPartyOn(day))
+                slot: count,
+          },
+      },
     );
 
     if (newEntries.isEmpty && !presenceAdded && !countsAdded) return 0;
@@ -1304,18 +1315,37 @@ class WeeklyMenuPlanService extends BaseService {
   /// who is ticked stays as it is. A later pin for the same meal wins.
   static WeeklyMenuPlan withWishCounts(
     WeeklyMenuPlan plan,
-    List<EaterCountPin> pins,
-  ) {
+    List<EaterCountPin> pins, {
+    int? householdSize,
+  }) {
     if (pins.isEmpty) return plan;
-    var counts = plan.eaterCounts;
+    var week = plan;
     for (final pin in pins) {
       if (pin.weekdayIndex < 1 || pin.weekdayIndex > 7) continue;
-      if (!isValidEaterCount(pin.count)) continue;
       final day = DayOfWeek.values[pin.weekdayIndex - 1];
+      if (pin.isParty) {
+        final home = householdSize ?? 1;
+        final said = pin.count;
+        final count = said == null
+            ? week.eaterCountFor(day, MealSlot.middag) ?? home
+            : pin.besideHousehold
+            ? home + said
+            : said;
+        week = PartyEdits.make(
+          week,
+          day: day,
+          count: count.clamp(kMinEaterCount, kMaxEaterCount),
+        );
+        continue;
+      }
+      final count = pin.count;
+      if (count == null || !isValidEaterCount(count)) continue;
       final slot = pin.mealType == 'lunch' ? MealSlot.lunch : MealSlot.middag;
-      counts = withSlotCount(counts, day, slot, pin.count);
+      week = week.copyWith(
+        eaterCounts: withSlotCount(week.eaterCounts, day, slot, count),
+      );
     }
-    return plan.copyWith(eaterCounts: counts);
+    return week;
   }
 
   /// "Vilka äter?": [withPresence] plus the eater [count] for the same
@@ -1408,6 +1438,10 @@ class WeeklyMenuPlanService extends BaseService {
   /// targets, swaps with the occupant if any. Self-drop is a no-op. A dish
   /// dropped on a box at a lunch or middag swaps with the box ([moveBox]),
   /// unless the box may not stand where the dish was; then nothing moves.
+  ///
+  /// A party (BUT-2546) goes whole with its main dish to another middag; its
+  /// main dish moved to a lunch or övrigt ends it ([PartyEdits.restore] is
+  /// the way back), and another of its dishes moved becomes an ordinary one.
   WeeklyMenuPlan moveEntry({
     required WeeklyMenuPlan plan,
     required String entryId,
@@ -1441,7 +1475,9 @@ class WeeklyMenuPlanService extends BaseService {
       return moved.copyWith(
         entries: [
           for (final e in moved.entries)
-            e.id == entryId ? e.copyWith(day: toDay, slot: toSlot) : e,
+            e.id == entryId
+                ? e.copyWith(day: toDay, slot: toSlot).withCourse(null)
+                : e,
         ],
       );
     }
@@ -1457,14 +1493,20 @@ class WeeklyMenuPlanService extends BaseService {
       );
       if (occupantIndex != -1) {
         final occupant = updated[occupantIndex];
-        updated[occupantIndex] = occupant.copyWith(
-          day: source.day,
-          slot: source.slot,
-        );
+        final traded = occupant.copyWith(day: source.day, slot: source.slot);
+        // A party dish made the main one leaves its part to the dish it took
+        // the place of.
+        updated[occupantIndex] = source.course != null && source.day == toDay
+            ? traded.withCourse(source.course)
+            : traded;
       }
     }
-    updated.add(source.copyWith(day: toDay, slot: toSlot));
-    return plan.copyWith(entries: updated);
+    updated.add(source.copyWith(day: toDay, slot: toSlot).withCourse(null));
+    final moved = plan.copyWith(entries: updated);
+    if (source.slot != MealSlot.middag) return moved;
+    return toSlot == MealSlot.middag
+        ? moved.withPartiesTraded(source.day, toDay)
+        : moved.withoutParty(source.day);
   }
 
   /// Move the box at [from] to [to]; see
@@ -1534,6 +1576,7 @@ class WeeklyMenuPlanService extends BaseService {
           : _recipeById?.call(recipeId)?.invitation?.ownerId ?? _currentUserId,
       // The cook cooks whatever the dish becomes (hushållet del 7).
       cookId: old.cookId,
+      course: old.course,
       variants: variants,
     );
     return plan.copyWith(entries: updated);
@@ -1571,7 +1614,9 @@ class WeeklyMenuPlanService extends BaseService {
     if (!entry.slot.isMulti && plan.isOccupied(entry.day, entry.slot)) {
       return plan;
     }
-    final restored = plan.copyWith(entries: [...plan.entries, entry]);
+    final restored = plan.copyWith(
+      entries: [...plan.entries, PartyEdits.fitted(plan, entry)],
+    );
     if (entry.slot != MealSlot.middag) return restored;
     return LunchboxFollow.restore(
       restored,
@@ -1580,10 +1625,15 @@ class WeeklyMenuPlanService extends BaseService {
     );
   }
 
-  /// Clear every entry from the plan. No-op if already empty.
+  /// Clear every entry and party from the plan. No-op if already empty.
   WeeklyMenuPlan clearWeek(WeeklyMenuPlan plan) {
-    if (plan.entries.isEmpty) return plan;
-    return plan.copyWith(entries: const []);
+    if (plan.entries.isEmpty && !(plan.parties?.isNotEmpty ?? false)) {
+      return plan;
+    }
+    return plan.copyWith(
+      entries: const [],
+      parties: plan.partiesWhere((_) => false),
+    );
   }
 
   /// Restore [entries] onto [plan], replacing whatever is there now.
@@ -1593,13 +1643,15 @@ class WeeklyMenuPlanService extends BaseService {
   /// box and a dish never share that meal (BUT-2486).
   WeeklyMenuPlan restoreWeek(
     WeeklyMenuPlan plan,
-    List<WeeklyMenuPlanEntry> entries,
-  ) {
+    List<WeeklyMenuPlanEntry> entries, {
+    WeekParties? parties,
+  }) {
     return plan.copyWith(
-      entries: [
+      entries: withoutStrayCourses([
         for (final e in entries)
           if (!plan.hasBoxAt(e.day, e.slot)) e,
-      ],
+      ], parties),
+      parties: parties,
     );
   }
 

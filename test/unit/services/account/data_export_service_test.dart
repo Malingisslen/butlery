@@ -1410,6 +1410,32 @@ void main() {
         expect(data['pantry_items']['total_count'], equals(1));
       });
 
+      test('BUT-2546: the own week\'s parties and guest needs leave with it, '
+          'as stored', () async {
+        await fakeFirestore
+            .collection('weekly_menu_plans')
+            .doc('${testUserId}_2026-W17')
+            .set({
+              'userId': testUserId,
+              'parties': 'fri;sat;',
+              'partyNeeds': 'sat:nötter,laktos;',
+              'entries': [
+                {'id': 'e1', 'slot': 'ovrigt', 'course': 'dessert'},
+              ],
+            });
+
+        final data =
+            json.decode(await service.exportUserData()) as Map<String, dynamic>;
+
+        final week =
+            (data['weekly_menu_plans']['weekly_menu_plans'] as List)
+                    .single['data']
+                as Map<String, dynamic>;
+        expect(week['parties'], 'fri;sat;');
+        expect(week['partyNeeds'], 'sat:nötter,laktos;');
+        expect((week['entries'] as List).single['course'], 'dessert');
+      });
+
       test('BUT-1235: export bundle includes recipe_cook_events with the '
           'user\'s cook events as {event_id, data}', () async {
         // Seed directly (logCookEvent uses FieldValue.increment, which is

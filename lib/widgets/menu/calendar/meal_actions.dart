@@ -18,6 +18,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/cook_quick_pool.dart';
 import 'package:butlery/services/menu/day_suggestion_picker.dart';
 import 'package:butlery/services/menu/dish_shortfall.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/viewmodels/menu/adapt_dish_factory.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -74,7 +75,7 @@ Future<void> showEntryActions(
   @visibleForTesting Future<List<Recipe>> Function()? swapSuggestions,
   HouseholdWeekViewModel? household,
 }) async {
-  final (day, slot) = (entry.day, entry.slot);
+  final (day, slot) = (entry.day, entry.meal);
   final title = vm.entryTitle(entry);
   final l10n = context.l10n;
   household?.markEntrySeen(entry);
@@ -136,7 +137,7 @@ Future<void> showEntryActions(
           (swaps.isEmpty || swaps.any((s) => !s.onPortion)),
       adapt: adapt,
       loadSuggestions: swapSuggestions == null
-          ? () => _swapSuggestions(vm, day, slot, entry, household)
+          ? () => _swapSuggestions(vm, day, entry.slot, entry, household)
           : () async => SwapOffer(await swapSuggestions()),
     ),
   );
@@ -269,6 +270,8 @@ Future<SwapOffer> _swapSuggestions(
   WeeklyMenuPlanEntry? entry,
   HouseholdWeekViewModel? household,
 ) async {
+  // A party's starter is stored as övrigt but eaten at the middag.
+  final meal = entry?.meal ?? slot;
   final wish = await weekWishOf(vm.plan);
   final (:pool, :hidden) = await DaySuggestionSheet.readPoolWithHidden();
   const wanted = 3;
@@ -276,7 +279,9 @@ Future<SwapOffer> _swapSuggestions(
     pool: cookQuickPool(
       pool: [
         for (final r in pool)
-          if (wish.fits(r, slot)) r,
+          if (wish.fits(r, meal) &&
+              PartyNeedsVerdict.allows(vm.plan, r, day, meal))
+            r,
       ],
       cookId: household?.active == true ? entry?.cookId : null,
       roster: household?.roster ?? const [],
@@ -301,7 +306,7 @@ Future<SwapOffer> _swapSuggestions(
             hidden: hidden,
             pool: pool,
             meal: slot.name,
-            fitsWish: (r) => wish.fits(r, slot),
+            fitsWish: (r) => wish.fits(r, meal),
             inWeekIds: {...?vm.plan?.entries.map((e) => e.recipeId)},
             // The dish being swapped is no answer to why there are few others.
             offered: {for (final r in dishes) r.id, ?entry?.recipeId},
@@ -469,5 +474,6 @@ Future<void> _undoClear(
   // calendar with an error state over a week that is fine.
   if (restored || vm.error != null || !context.mounted) return;
   if (vm.plan?.householdId == null) return;
-  offerPutBack(context, vm, vm.takeRefusedUndo());
+  final refused = vm.takeRefusedUndo();
+  offerPutBack(context, vm, refused.entries, parties: refused.parties);
 }

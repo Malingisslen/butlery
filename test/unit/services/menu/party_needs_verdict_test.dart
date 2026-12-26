@@ -1,0 +1,227 @@
+/// SAFETY (BUT-2546): a dish a party's guests are served is free of what they
+/// need only when that is known. Unknown never reads as free.
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
+import 'package:butlery/services/tagging/tag_generator.dart'
+    show kTagGeneratorVersion;
+import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
+
+import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../test_support/party_fixtures.dart';
+import '../../../test_support/week_wish_fixtures.dart';
+
+/// A recipe the tagger read as [state] for [key] and nothing else.
+Recipe _read(
+  String key,
+  TriState state, {
+  double coverage = 1.0,
+  String version = kTagGeneratorVersion,
+}) {
+  final base = RecipeFactory.build(id: 'r-$key', mealType: 'Middag');
+  final diet = PartyNeeds.diets.contains(key);
+  return Recipe(
+    core: base.core.copyWith(
+      tagResult: TagResult(
+        tags: const {},
+        allergenStatus: diet ? const {} : {key: state},
+        dietaryStatus: diet ? {key: state} : const {},
+        coverage: coverage,
+        generatedAt: DateTime(2026),
+        generatorVersion: version,
+        hasCoverageAnomaly: false,
+      ),
+    ),
+    type: base.type,
+  );
+}
+
+PartyNeedState _state(Recipe recipe, String need) =>
+    PartyNeedsVerdict.judge(recipe, needs: {need})[need]!;
+
+void main() {
+  group('every need key', () {
+    for (final key in PartyNeeds.keys) {
+      test('$key: free, unknown, contains and untagged', () {
+        expect(_state(_read(key, TriState.free), key), PartyNeedState.free);
+        expect(
+          _state(_read(key, TriState.unknown), key),
+          PartyNeedState.unchecked,
+        );
+        expect(
+          _state(_read(key, TriState.contains), key),
+          PartyNeedState.contains,
+        );
+        expect(
+          _state(RecipeFactory.build(id: 'raw'), key),
+          PartyNeedState.unchecked,
+        );
+      });
+    }
+
+    test('a free that is stale or covers only part of the recipe is not '
+        'free', () {
+      expect(
+        _state(_read('nötter', TriState.free, coverage: 0.9), 'nötter'),
+        PartyNeedState.unchecked,
+      );
+      expect(
+        _state(_read('nötter', TriState.free, version: '0.0.1'), 'nötter'),
+        PartyNeedState.unchecked,
+      );
+    });
+
+    test('a key this app does not know is never free, however the recipe is '
+        'tagged', () {
+      expect(_state(safeDish, 'nytt'), PartyNeedState.unchecked);
+    });
+  });
+
+  test('a swap the app cannot read leaves a free dish unchecked', () {
+    final recipe = wishRecipe('r', ingredients: ['1 dl grädde']);
+    final states = PartyNeedsVerdict.judge(
+      recipe,
+      needs: nutFree,
+      variants: [
+        EntryVariant(
+          ingredientIndex: 0,
+          lineHash: LineChoices.hashOf('1 dl grädde'),
+          chosen: '1 dl havregrädde',
+          kind: EntryVariantKind.swap,
+        ),
+      ],
+    );
+
+    expect(states['nötter'], PartyNeedState.unchecked);
+  });
+
+  test('a swap on one person\'s portion leaves a free dish unchecked: nobody '
+      'has said which portion a guest gets', () {
+    final recipe = wishRecipe('r', ingredients: ['1 dl grädde']);
+    final states = PartyNeedsVerdict.judge(
+      recipe,
+      needs: nutFree,
+      variants: [
+        EntryVariant(
+          ingredientIndex: 0,
+          lineHash: LineChoices.hashOf('1 dl grädde'),
+          chosen: '1 dl havregrädde',
+          kind: EntryVariantKind.portionSwap,
+          reasonKey: 'mjölk',
+        ),
+      ],
+    );
+
+    expect(states['nötter'], PartyNeedState.unchecked);
+  });
+
+  group('which dishes are asked about', () {
+    final party = saturdayParty(needs: nutFree, main: 'nut', starter: 'nut');
+    final recipes = {
+      for (final r in [nutDish, wishRecipe('cake'), unknownDish]) r.id: r,
+    };
+
+    test('every dish of the party, and no other meal or day', () {
+      final week = party.copyWith(
+        entries: [
+          ...party.entries,
+          partyDish('other-day', DayOfWeek.mon, recipeId: 'nut'),
+          partyDish(
+            'lunch',
+            DayOfWeek.sat,
+            slot: MealSlot.lunch,
+            recipeId: 'nut',
+          ),
+          partyDish(
+            'snack',
+            DayOfWeek.sat,
+            slot: MealSlot.ovrigt,
+            recipeId: 'nut',
+          ),
+        ],
+      );
+
+      final marks = PartyNeedsVerdict.marks(week, (id) => recipes[id]);
+
+      expect(marks.unsafe, {'e-main', 'e-starter'});
+      expect(marks.unchecked, isEmpty);
+    });
+
+    test('a dish whose recipe cannot be found is not checked', () {
+      final marks = PartyNeedsVerdict.marks(party, (_) => null);
+
+      expect(marks.unchecked, {'e-main', 'e-starter', 'e-dessert'});
+      expect(marks.unsafe, isEmpty);
+    });
+
+    test('a party without needs marks nothing', () {
+      final marks = PartyNeedsVerdict.marks(saturdayParty(), (_) => null);
+
+      expect(marks.unsafe, isEmpty);
+      expect(marks.unchecked, isEmpty);
+    });
+  });
+
+  group('allows', () {
+    test('only a dish known to be free goes on a party middag by itself', () {
+      final week = saturdayParty(needs: nutFree);
+      bool allows(Recipe r, DayOfWeek day, MealSlot slot) =>
+          PartyNeedsVerdict.allows(week, r, day, slot);
+
+      expect(allows(safeDish, DayOfWeek.sat, MealSlot.middag), isTrue);
+      expect(allows(nutDish, DayOfWeek.sat, MealSlot.middag), isFalse);
+      expect(allows(unknownDish, DayOfWeek.sat, MealSlot.middag), isFalse);
+      expect(allows(nutDish, DayOfWeek.mon, MealSlot.middag), isTrue);
+      expect(allows(nutDish, DayOfWeek.sat, MealSlot.lunch), isTrue);
+    });
+  });
+
+  group('beside the household\'s own check', () {
+    const lenient = UserAllergenPreferences(
+      trackedAllergens: {},
+      trackedDietary: {},
+      includeUnknownInMenu: true,
+    );
+    final scope = MealAllergenScope(household: lenient);
+    final week = saturdayParty(needs: nutFree, main: 'nut', starter: 'unknown');
+    final recipes = {
+      for (final r in [nutDish, unknownDish, wishRecipe('cake')]) r.id: r,
+    };
+
+    test('a household that lets unknown dishes through does not decide for a '
+        'guest', () {
+      final verdicts = scope.entryVerdicts(week, (id) => recipes[id]);
+
+      expect(verdicts.unsafe, {'e-main'});
+      expect(verdicts.unchecked, {'e-starter'});
+    });
+
+    test('a dish the household can eat but a guest cannot is not safe with a '
+        'week wish either', () {
+      final main = week.entries.firstWhere((e) => e.id == 'e-main');
+      final starter = week.entries.firstWhere((e) => e.id == 'e-starter');
+
+      expect(
+        scope.entrySafeWith(nutDish, main, const {}, plan: week),
+        isFalse,
+      );
+      expect(
+        scope.entrySafeWith(unknownDish, starter, const {}, plan: week),
+        isFalse,
+      );
+      expect(
+        scope.entrySafeWith(safeDish, main, const {}, plan: week),
+        isTrue,
+      );
+    });
+  });
+}

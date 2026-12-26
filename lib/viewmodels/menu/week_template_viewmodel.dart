@@ -10,6 +10,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/leftover_evening_copy.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/services/menu/week_template_apply.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/permission_service.dart';
@@ -36,7 +37,8 @@ class TemplatePreviewRow {
 
   bool get isUnchecked =>
       dish.state == TemplateDishState.unverified ||
-      (finding?.uncheckedAllergens.isNotEmpty ?? false);
+      (finding?.uncheckedAllergens.isNotEmpty ?? false) ||
+      (finding?.uncheckedDiets.isNotEmpty ?? false);
 }
 
 /// BUT-2522: saving the calendar's week as a template, renaming one, and
@@ -200,6 +202,11 @@ class WeekTemplateViewModel extends BaseViewModel {
               dislikes: dislikes,
               day: dish.entry.day,
               slot: dish.entry.slot,
+              guestNeeds: PartyNeedsVerdict.needsAt(
+                plan,
+                dish.entry.day,
+                dish.entry.slot,
+              ),
             ),
             null => null,
           },

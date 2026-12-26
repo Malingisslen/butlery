@@ -6,12 +6,14 @@ import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/models/menu/change_stamp.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/week_parties.dart';
 import 'package:butlery/models/menu/week_review.dart';
 import 'package:butlery/models/menu/weekly_menu_plan_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan_serialization.dart';
 import 'package:uuid/uuid.dart';
 
 export 'package:butlery/models/menu/change_stamp.dart';
+export 'package:butlery/models/menu/week_parties.dart';
 export 'package:butlery/models/menu/weekly_menu_plan_entry.dart';
 
 /// Meal slot for weekly planning. Frukost is intentionally absent — breakfast
@@ -143,6 +145,11 @@ class WeeklyMenuPlan {
   /// differs from the ticked members. Docs without it parse to an empty map.
   final Map<DayOfWeek, Map<MealSlot, int>> eaterCounts;
 
+  /// BUT-2546: the party evenings. Null when the week never had one, empty
+  /// when it had: from then on every save must say so, since `firestore.rules`
+  /// refuses one that does not know of parties and would drop them.
+  final WeekParties? parties;
+
   /// BUT-2561: the household this week belongs to, or null for a person's
   /// own week. A household week is stored under `households/{hid}/weeks`
   /// with [userId] set to the same id, and every save routes on this field.
@@ -179,6 +186,7 @@ class WeeklyMenuPlan {
     this.baseRevId,
     this.lunchboxes = const {},
     this.eaterCounts = const {},
+    this.parties,
     this.householdId,
     this.contributorUserIds = const [],
     this.lastChanged,
@@ -325,11 +333,12 @@ class WeeklyMenuPlan {
   WeeklyMenuPlan withoutEntriesFromToday(DateTime now) {
     if (IsoWeekUtils.weekStartOf(now) !=
         IsoWeekUtils.weekStartOf(weekStartDate)) {
-      return copyWith(entries: const []);
+      return copyWith(entries: const [], parties: partiesWhere((_) => false));
     }
     final today = DayOfWeek.fromDateTime(now).index;
     return copyWith(
       entries: entries.where((e) => e.day.index < today).toList(),
+      parties: partiesWhere((day) => day.index < today),
     );
   }
 
@@ -354,7 +363,7 @@ class WeeklyMenuPlan {
   }
 
   /// This plan, as the revision it is, holding [other]'s dishes, boxes, who
-  /// is home and how many eat: "Behåll min" and Ångra write one week's
+  /// is home, how many eat and parties: "Behåll min" and Ångra write one week's
   /// content over the revision on screen, so the save builds on that one.
   WeeklyMenuPlan withContentOf(WeeklyMenuPlan other) => copyWith(
     entries: other.entries,
@@ -362,6 +371,7 @@ class WeeklyMenuPlan {
     awayBySlot: other.awayBySlot,
     lunchboxes: other.lunchboxes,
     eaterCounts: other.eaterCounts,
+    parties: other.parties ?? (parties == null ? null : const {}),
   );
 
   WeeklyMenuPlan copyWith({
@@ -372,6 +382,7 @@ class WeeklyMenuPlan {
     Map<DayOfWeek, Map<MealSlot, List<String>>>? awayBySlot,
     Map<BoxSlot, Lunchbox>? lunchboxes,
     Map<DayOfWeek, Map<MealSlot, int>>? eaterCounts,
+    WeekParties? parties,
     List<String>? contributorUserIds,
     ChangeStamp? lastChanged,
   }) {
@@ -387,6 +398,7 @@ class WeeklyMenuPlan {
       awayBySlot: awayBySlot ?? this.awayBySlot,
       lunchboxes: lunchboxes ?? this.lunchboxes,
       eaterCounts: eaterCounts ?? this.eaterCounts,
+      parties: parties ?? this.parties,
       revId: revId,
       baseRevId: baseRevId,
       householdId: householdId,
@@ -411,6 +423,7 @@ class WeeklyMenuPlan {
     awayBySlot: awayBySlot,
     lunchboxes: lunchboxes,
     eaterCounts: eaterCounts,
+    parties: storableParties,
     revId: const Uuid().v4(),
     baseRevId: revId,
     householdId: householdId,

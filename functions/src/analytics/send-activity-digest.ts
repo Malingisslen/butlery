@@ -1,11 +1,8 @@
 /**
  * Send Weekly Activity Digest
  *
- * Runs every Monday 08:00 UTC as the FIRST task in `weeklyReports` (see
- * `functions/src/scheduled/maintenance-dispatchers.ts`); it no longer owns a
- * Cloud Scheduler job of its own. It is deliberately first in that chain
- * because it is the only user-facing task in it — its send time is preserved
- * to the minute, and `northStarWeekly` (a report) runs after it.
+ * Runs in the `weeklyReports` chain, Mondays 08:00 UTC (see
+ * `functions/src/scheduled/maintenance-dispatchers.ts`).
  *
  * For each recently active user, aggregates their weekly activity (new
  * recipes, comments) and writes a notification to their notifications

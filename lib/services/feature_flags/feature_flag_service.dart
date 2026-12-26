@@ -302,6 +302,11 @@ class FeatureFlagService {
     // portion, and new such swaps. Off until the privacy policy names them.
     'enable_portion_swaps': false,
 
+    // BUT-2546: making a party, by hand or in a wish. Off until its views
+    // exist and the privacy policy names guests' needs. A party already in a
+    // week is judged whatever this says.
+    'enable_party_dinner': false,
+
     // "Inte i kväll" on Hem moves tonight's dinner to another day.
     'enable_not_tonight': true,
 
@@ -587,6 +592,7 @@ abstract final class FeatureFlags {
   static const enablePlanningReminder = 'enable_planning_reminder';
   static const enableDishSwaps = 'enable_dish_swaps';
   static const enablePortionSwaps = 'enable_portion_swaps';
+  static const enablePartyDinner = 'enable_party_dinner';
   static const enableThawReminder = 'enable_thaw_reminder';
   static const enableNotTonight = 'enable_not_tonight';
 

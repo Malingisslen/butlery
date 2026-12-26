@@ -91,6 +91,23 @@ void main() {
     expect(m.isBroken(_entry('free')), isFalse);
   });
 
+  test('a party\'s dessert answers to the fixed day of its middag', () async {
+    final m = await marks(
+      [_rule('Fisk, utan nötter')],
+      {'cake': _dish('cake', nuts: TriState.contains)},
+    );
+    WeeklyMenuPlanEntry cake({PartyCourse? course}) => WeeklyMenuPlanEntry(
+      id: 'e',
+      day: DayOfWeek.mon,
+      slot: MealSlot.ovrigt,
+      recipeId: 'cake',
+      recipeTitle: 'cake',
+      course: course,
+    );
+    expect(m.isBroken(cake(course: PartyCourse.dessert)), isTrue);
+    expect(m.isBroken(cake()), isFalse, reason: 'an ordinary övrigt dish');
+  });
+
   test('a free dish is marked while a swap on it is not read, and when the '
       'swap brought the allergen, but not when it did not', () async {
     final free = _dish('free', nuts: TriState.free);

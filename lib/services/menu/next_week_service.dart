@@ -188,10 +188,12 @@ class NextWeekService extends BaseService {
 
   /// Whether the dish [entry] of [week] can be asked for next week, without a
   /// read. In a household's week every dish with a known owner can: the
-  /// household already eats it.
+  /// household already eats it. A party's dishes beside its main one cannot:
+  /// next week has no party for them.
   bool canMarkEntry(WeeklyMenuPlan week, WeeklyMenuPlanEntry entry) {
     final me = _currentUserId();
     if (me == null || entry.recipeId.isEmpty) return false;
+    if (entry.course != null) return false;
     if (week.householdId != null) {
       return entry.recipeOwnerId.orEmpty().isNotEmpty;
     }

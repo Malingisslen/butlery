@@ -620,6 +620,14 @@
       ]
     },
     {
+      "collectionGroup": "weeks",
+      "fieldPath": "partyNeeds",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
       "collectionGroup": "dish_wishes",
       "fieldPath": "contributorUserIds",
       "indexes": [

@@ -22,6 +22,7 @@ import {
   assertSucceeds,
 } from "@firebase/rules-unit-testing";
 import firebase from "firebase/compat/app";
+import { BAD_PARTIES, PARTY_NEED_KEYS } from "./_party-cases";
 
 const PROJECT_ID = "butlery-rules-household-weeks";
 const RULES_PATH = path.resolve(__dirname, "../../../firestore.rules");
@@ -610,10 +611,69 @@ test("create + update: a teen, a guest and an outsider cannot write a swap (cont
   await assertSucceeds(weekAs(ADULT).set(update(ADULT, { variants: swap() })));
 });
 
+// --- parties (BUT-2546) ----------------------------------------------------
+
+const NEEDS = PARTY_NEED_KEYS.join(",");
+const DAY_NAMES = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+/** Seven parties, each with every need there is: the longest text allowed. */
+const FULL_PARTIES = {
+  parties: DAY_NAMES.map((d) => `${d};`).join(""),
+  partyNeeds: DAY_NAMES.map((d) => `${d}:${NEEDS};`).join(""),
+};
+
+test("create + update: a party with needs, and all seven with every need", async () => {
+  for (const party of [{ parties: "" }, { parties: "sat;", partyNeeds: "sat:nötter,laktos;" }, FULL_PARTIES]) {
+    await seed({ week: null });
+    await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, party)));
+    await seed();
+    await assertSucceeds(weekAs(ADULT).set(update(ADULT, party)));
+  }
+});
+
+test("create + update: anything but days and known needs is denied", async () => {
+  for (const [what, bad] of BAD_PARTIES) {
+    try {
+      await seed({ week: null });
+      await assertFails(weekAs(ADULT).set(weekBody(ADULT, { parties: "sat;", ...bad })));
+      await seed();
+      await assertFails(weekAs(ADULT).set(update(ADULT, { parties: "sat;", ...bad })));
+    } catch (err) {
+      throw new Error(`${what}: expected deny (${err})`);
+    }
+  }
+});
+
+test("update: a save that has lost `parties` is denied, with or without needs (control: an empty one)", async () => {
+  const stored = async () => {
+    await seed();
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(`households/${HID}/weeks/2026-W50`)
+        .update({ parties: "sat;", partyNeeds: "sat:nötter;" });
+    });
+  };
+  await stored();
+  await assertFails(weekAs(ADULT).set(update(ADULT)));
+  await assertFails(weekAs(ADULT).set(update(ADULT, { partyNeeds: "sat:nötter;" })));
+  await assertSucceeds(weekAs(ADULT).set(update(ADULT, { parties: "" })));
+});
+
+test("update: a teen marks a party's dish cooked but cannot change the party", async () => {
+  await seed();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`households/${HID}/weeks/2026-W50`)
+      .update({ parties: "sat;", partyNeeds: "sat:nötter;" });
+  });
+  const now = firebase.firestore.FieldValue.serverTimestamp();
+  const step = { revId: "rev-teen", baseRevId: STORED_REV, updatedAt: now };
+  await assertFails(weekAs(TEEN_BY_YEAR).update({ ...step, partyNeeds: "sat:ägg;" }));
+  await assertFails(weekAs(TEEN_BY_YEAR).update({ ...step, parties: "" }));
+  await assertSucceeds(weekAs(TEEN_BY_YEAR).update({ ...step, cooked: { e1: now } }));
+});
+
 // The update limb runs closest to the 1000-expression cap: the row sets below
 // are saved on a week carrying everything it can hold (21 lunchbox keys, 200
 // contributors, 20 stored cooked marks plus a new one, a review taken back in
-// the same save, a cook on every dish).
+// the same save, a cook on every dish, seven parties with every need).
 const ROW_SETS: [string, (i: number) => Record<string, unknown>][] = [
   ["10 swaps with a null reason", () => SWAP_ROW],
   ["10 portion swaps", () => ({ ...SWAP_ROW, kind: "portionSwap", reasonKey: "aip-vänlig" })],
@@ -651,6 +711,7 @@ for (const [what, rowAt] of ROW_SETS) {
       lunchboxes: Object.fromEntries(days.flatMap((d) =>
         [d, `${d}_middag`, `${d}_ovrigt`].map((k) =>
           [k, { source: "leftover", portions: 1, takerIds: [] }]))),
+      ...FULL_PARTIES,
     };
     await env.withSecurityRulesDisabled(async (ctx) => {
       await ctx.firestore().doc(`households/${HID}/weeks/2026-W50`).set(weekBody(OWNER, {
@@ -660,6 +721,9 @@ for (const [what, rowAt] of ROW_SETS) {
     await assertSucceeds(weekAs(ADULT).set(update(ADULT, {
       ...full, cooked: marks(21), review: { at, auto: true, undone: true },
     })));
+
+    await seed({ week: null });
+    await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, full)));
   });
 }
 

@@ -12,11 +12,14 @@ import 'package:butlery/services/menu/usual_week_days.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 /// Whether a suggested week may make an evening of leftovers.
-bool leftoverDinnersEnabled() {
+bool leftoverDinnersEnabled() => _isOn(FeatureFlags.enableLeftoverDinners);
+
+/// Whether a party can be made (BUT-2546).
+bool partyDinnerEnabled() => _isOn(FeatureFlags.enablePartyDinner);
+
+bool _isOn(String flag) {
   try {
-    return ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
-          FeatureFlags.enableLeftoverDinners,
-        ) ??
+    return ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(flag) ??
         false;
   } catch (_) {
     return false;

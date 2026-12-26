@@ -236,6 +236,34 @@ void main() {
     expect(FamilyExportManager.weeksNote, contains('clock of the phone'));
   });
 
+  test('the week\'s parties, guest needs and courses are exported as stored '
+      '(BUT-2546)', () async {
+    final week0 = _week(_hh);
+    week0['entries'] = [
+      ...week0['entries'] as List,
+      {
+        'id': 'e2',
+        'day': 'monday',
+        'slot': 'ovrigt',
+        'recipeId': 'r2',
+        'recipeTitle': 'Glass',
+        'course': 'dessert',
+      },
+    ];
+    await weeksOf(_hh).doc('2026-W50').set({
+      ...week0,
+      'parties': 'fri;sat;',
+      'partyNeeds': 'sat:nötter,laktos;',
+    });
+
+    final out = await manager.exportFamily(_malin);
+
+    final week = (out['weeks'] as List).single as Map;
+    expect(week['parties'], 'fri;sat;');
+    expect(week['partyNeeds'], 'sat:nötter,laktos;');
+    expect((week['entries'] as List).last['course'], 'dessert');
+  });
+
   test(
     'a household the requester is not a member of yields no weeks',
     () async {

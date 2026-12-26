@@ -556,7 +556,12 @@ void main() {
       final lenient = _avoiding({'gluten'}, unknownPasses: true);
       expect(lenient.entryVerdicts(plan, (_) => recipe).unchecked, {'e1'});
       expect(
-        lenient.entrySafeWith(recipe, plan.entries.single, const {}),
+        lenient.entrySafeWith(
+          recipe,
+          plan.entries.single,
+          const {},
+          plan: plan,
+        ),
         isFalse,
       );
       expect(

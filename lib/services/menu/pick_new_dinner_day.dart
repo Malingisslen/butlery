@@ -32,14 +32,17 @@ List<DayOfWeek> laterFreeOfRules({
 /// the person a choice rather than guess.
 ///
 /// A fixed day is never taken over, empty or not: its rule decides what is
-/// cooked there.
+/// cooked there. Nor is a party's day (BUT-2546).
 NewDinnerDay? pickNewDinnerDay({
   required WeeklyMenuPlan plan,
   required DayOfWeek today,
   required Set<DayOfWeek> fixedDays,
   bool Function(WeeklyMenuPlanEntry dish) fitsTonight = _anyDish,
 }) {
-  final later = laterFreeOfRules(today: today, fixedDays: fixedDays);
+  final later = laterFreeOfRules(
+    today: today,
+    fixedDays: fixedDays,
+  ).where((d) => !plan.isPartyOn(d)).toList();
   WeeklyMenuPlanEntry? dinnerOn(DayOfWeek d) {
     for (final e in plan.entries) {
       if (e.day == d && e.slot == MealSlot.middag) return e;

@@ -18,6 +18,7 @@ import 'package:butlery/services/menu/parser/leftover_reader.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/novelty_reader.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
+import 'package:butlery/services/menu/parser/party_reader.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
 import 'package:butlery/services/menu/parser/thrift_reader.dart';
 import 'package:butlery/services/menu/parser/unread_refusal.dart';
@@ -39,15 +40,17 @@ class MenuConstraintParser {
   /// [readsSlips] puts misspelled words right and says so in the trace, and
   /// asks about a misspelled diet. The recipe search has a rule of its own.
   /// [readsLeftovers] reads what the wish says about leftovers as middag; off,
-  /// the words are left where they stand.
+  /// the words are left where they stand. [readsParties] reads "bjudning på
+  /// lördag för 10" as a party that evening (BUT-2546).
   static ParsedMenuRequest parse(
     String prompt,
     Lexicon lexicon, {
     bool readsSlips = true,
     bool readsLeftovers = false,
+    bool readsParties = false,
   }) {
     ParsedMenuRequest read(String text, Lexicon words) =>
-        _readWish(text, words, readsLeftovers);
+        _readWish(text, words, readsLeftovers, readsParties);
     return readsSlips
         ? WishSlips(lexicon, read).read(prompt)
         : read(prompt, lexicon);
@@ -57,10 +60,16 @@ class MenuConstraintParser {
     String prompt,
     Lexicon lexicon,
     bool readsLeftovers,
+    bool readsParties,
   ) {
-    final strict = _read(prompt, lexicon, readsLeftovers);
+    final strict = _read(prompt, lexicon, readsLeftovers, readsParties);
     if (!mayWishForFish(prompt, strict, lexicon)) return strict;
-    final withFish = _read(prompt, withFishAsDish(lexicon), readsLeftovers);
+    final withFish = _read(
+      prompt,
+      withFishAsDish(lexicon),
+      readsLeftovers,
+      readsParties,
+    );
     return readsFishSafely(withFish) ? withFish : strict;
   }
 
@@ -68,6 +77,7 @@ class MenuConstraintParser {
     String prompt,
     Lexicon lexicon,
     bool readsLeftovers,
+    bool readsParties,
   ) {
     if (prompt.trim().isEmpty) return ParsedMenuRequest.empty(prompt);
 
@@ -137,7 +147,11 @@ class MenuConstraintParser {
     final dinnerDaysOff = <int>{};
     bool skipFrukost = false;
 
+    if (readsParties) {
+      working = extractParties(working, lexicon, eaterCounts, understood);
+    }
     working = extractEaterCounts(working, lexicon, eaterCounts, understood);
+    working = extractSpokenCounts(working, lexicon, eaterCounts, understood);
     final usualWeek = extractUsualWeek(
       working,
       lexicon,

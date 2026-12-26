@@ -125,10 +125,15 @@ export function weekStoppedFor(
   return now === null || !householdWeekCanApply(now.data, uid);
 }
 
-/** A dish through the allowlist, or null when it lacks what the app reads. */
+/**
+ * A dish through the allowlist, or null when it lacks what the app reads or is
+ * one of a party's dishes beside the main one: the party stays with the
+ * household, and without it that row would be a dish of its own.
+ */
 export function copiedEntry(raw: unknown): Record<string, string> | null {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
   const e = raw as Record<string, unknown>;
+  if (typeof e.course === "string") return null;
   const out: Record<string, string> = {};
   for (const key of COPIED_ENTRY_KEYS) {
     const v = e[key];

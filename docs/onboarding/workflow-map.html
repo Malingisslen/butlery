@@ -3588,7 +3588,7 @@
         {
           "from": "svc-menu",
           "to": "svc-recurring-rule-pins",
-          "payload": "MenuConstraintParser (lexikon, ej LLM) tolkar prompten, sedan slår _withRules ihop regelpinnarna med den tolkade förfrågan (BUT-2490): varje aktiv regel (veckodag + måltid + slag och värde, t.ex. en matkategori) blir en fastnålad dag för en måltid som prompten ber om, och en dag + måltid som prompten själv fastnålat vinner över regeln. Pinnarna placeras av day_pin_placement; en regel vars recept-pool är tom hoppas över och dess id returneras som omatchad. Ett önskemål utan antal (t.ex. ”utan nötter”) får en middag per vanlig middagsdag kvar via UsualWeek.withDinnersIfNoneAsked, en delad levande meny använder alla dagar kvar. Meny-inkop 3d: sedan lägger UsualWeek.apply den vanliga veckan över förfrågan (middagsdagar minus dagar önskemålet tar bort, t.ex. ”ingen middag på fredag”; antalet middagar kapas till middagsdagarna kvar från i dag) och en middagsregel på en dag utan middag ger ingen pinne",
+          "payload": "MenuConstraintParser (lexikon, ej LLM) tolkar prompten (bjudningar som \"bjudning på lördag för 10\" bara med enable_party_dinner på, BUT-2546), sedan slår _withRules ihop regelpinnarna med den tolkade förfrågan (BUT-2490): varje aktiv regel (veckodag + måltid + slag och värde, t.ex. en matkategori) blir en fastnålad dag för en måltid som prompten ber om, och en dag + måltid som prompten själv fastnålat vinner över regeln. Pinnarna placeras av day_pin_placement; en regel vars recept-pool är tom hoppas över och dess id returneras som omatchad. Ett önskemål utan antal (t.ex. ”utan nötter”) får en middag per vanlig middagsdag kvar via UsualWeek.withDinnersIfNoneAsked, en delad levande meny använder alla dagar kvar. Meny-inkop 3d: sedan lägger UsualWeek.apply den vanliga veckan över förfrågan (middagsdagar minus dagar önskemålet tar bort, t.ex. ”ingen middag på fredag”; antalet middagar kapas till middagsdagarna kvar från i dag) och en middagsregel på en dag utan middag ger ingen pinne",
           "transport": "method call",
           "verified": true
         },
@@ -6424,7 +6424,7 @@
         {
           "from": "vm-weekly-plan-tray",
           "to": "svc-weekly-plan",
-          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring",
+          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring; flyttas en bjudnings huvudrätt till en annan middag följer bjudningen med, till lunch eller övrigt upphör den (BUT-2546, bakom enable_party_dinner)",
           "transport": "method call",
           "verified": true
         },
@@ -6459,7 +6459,7 @@
         {
           "from": "vm-weekly-plan",
           "to": "vm-week-conflicts",
-          "payload": "BUT-2561 del 2b: varje sparning går via WeekConflictManager.save, en nekad (WeekPlanConflictException) till onConflict. Egen vecka: serverns vecka visas med ”Behåll min” (BUT-2215). Hushållets vecka: min ändring läggs på deras (HouseholdWeekMerge, trevägs mot revisionen jag byggde på) och sparas på den, högst maxAttempts gånger inom retryBudget, sedan ”Veckan kunde inte sparas”. Ångra efter Rensa veckan nekas när en sparning som hann före lagt något på en rensad måltid; då erbjuds ”Lägg tillbaka” (HouseholdPutBack.onTop: en ledig måltid får tillbaka sin rätt, en upptagen lägger den i brickan, ingen rätt två gånger)",
+          "payload": "BUT-2561 del 2b: varje sparning går via WeekConflictManager.save, en nekad (WeekPlanConflictException) till onConflict. Egen vecka: serverns vecka visas med ”Behåll min” (BUT-2215). Hushållets vecka: min ändring läggs på deras (HouseholdWeekMerge, trevägs mot revisionen jag byggde på) och sparas på den, högst maxAttempts gånger inom retryBudget, sedan ”Veckan kunde inte sparas”. Ångra efter Rensa veckan nekas när en sparning som hann före lagt något på en rensad måltid; då erbjuds ”Lägg tillbaka” (HouseholdPutBack.onTop: en ledig måltid får tillbaka sin rätt, en upptagen lägger den i brickan, ingen rätt två gånger); Rensa veckan tar bort veckans bjudningar och Ångra lägger tillbaka dem, och två ändringar av samma bjudning slås ihop av PartyMerge (BUT-2546)",
           "transport": "method call",
           "verified": true
         },
@@ -10646,7 +10646,7 @@
         {
           "from": "v-week-trip-tabs",
           "to": "vm-weekly-plan",
-          "payload": "\"Min resa\": veckan laddas som personens egen, bara resedagarna visas och fylls, \"Föreslå veckomeny\" fyller bara resedagarna",
+          "payload": "\"Min resa\": veckan laddas som personens egen, bara resedagarna visas och fylls, \"Föreslå veckomeny\" fyller bara resedagarna; bjudningar på dagar utanför resan står kvar orörda (BUT-2546)",
           "transport": "method call",
           "verified": true
         },

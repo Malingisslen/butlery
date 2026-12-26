@@ -1,0 +1,221 @@
+/// The parties of a week (BUT-2546): which evenings are one, and what the food
+/// there must be. Never a name, a number of guests with a need, or free text.
+library;
+
+import 'package:clock/clock.dart';
+
+import 'package:butlery/models/menu/slot_count_map.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+
+/// The most dishes a party holds beside its main dish.
+const int kMaxPartyExtras = 6;
+
+/// A party dish beside the main dish. It is stored as an övrigt row, so that
+/// everything reading one middag per day still does, and is eaten at the
+/// middag ([WeeklyMenuPlanEntry.meal]).
+enum PartyCourse {
+  starter,
+  side,
+  dessert;
+
+  static PartyCourse? fromName(Object? name) =>
+      values.where((c) => c.name == name).firstOrNull;
+}
+
+/// What the food at a party may have to be: the app's own allergen and diet
+/// keys. Pregnancy, halal and kosher are left out on purpose, since they say
+/// something about a person rather than about the food.
+abstract final class PartyNeeds {
+  static const Set<String> allergens = {
+    'gluten',
+    'mjölk',
+    'ägg',
+    'fisk',
+    'kräftdjur',
+    'blötdjur',
+    'trädnötter',
+    'jordnötter',
+    'soja',
+    'sesam',
+    'selleri',
+    'senap',
+    'lupin',
+    'sulfiter',
+    'laktos',
+    'skaldjur',
+    'nötter',
+  };
+  static const Set<String> diets = {'vegetarisk', 'vegansk'};
+
+  /// `weekPartiesOk` in `firestore.rules` accepts exactly these.
+  static const Set<String> keys = {...allergens, ...diets};
+}
+
+/// Party days, each with what its food must be.
+typedef WeekParties = Map<DayOfWeek, Set<String>>;
+
+const _daysField = 'parties';
+const _needsField = 'partyNeeds';
+
+/// Two fields: the days, kept for good so a save that lacks them can be
+/// refused, and the needs, absent when there are none so the server's sweep
+/// reads only weeks that still hold some.
+Map<String, dynamic> weekPartiesToFirestore(WeekParties? parties) {
+  if (parties == null) return const {};
+  final needs = StringBuffer();
+  for (final day in DayOfWeek.values) {
+    final stored = parties[day];
+    if (stored == null || stored.isEmpty) continue;
+    needs.write('${day.name}:${_ordered(stored).join(',')};');
+  }
+  return {
+    _daysField: [
+      for (final day in DayOfWeek.values)
+        if (parties.containsKey(day)) '${day.name};',
+    ].join(),
+    if (needs.isNotEmpty) _needsField: needs.toString(),
+  };
+}
+
+Iterable<String> _ordered(Set<String> needs) => [
+  ...PartyNeeds.keys.where(needs.contains),
+  ...needs.where((k) => !PartyNeeds.keys.contains(k)),
+];
+
+/// Null for a week that never had a party. A day that has needs is a party day
+/// even when the days do not name it, and a key this app does not know is kept
+/// and written back, so a need never disappears without anyone removing it.
+WeekParties? weekPartiesFromFirestore(Map<String, dynamic> data) {
+  if (!data.containsKey(_daysField) && !data.containsKey(_needsField)) {
+    return null;
+  }
+  final parties = <DayOfWeek, Set<String>>{};
+  for (final name in _parts(data[_daysField], ';')) {
+    if (_dayNamed(name) case final day?) parties[day] = const {};
+  }
+  for (final row in _parts(data[_needsField], ';')) {
+    final colon = row.indexOf(':');
+    if (colon < 0) continue;
+    final day = _dayNamed(row.substring(0, colon));
+    if (day == null) continue;
+    parties[day] = Set.unmodifiable(_parts(row.substring(colon + 1), ','));
+  }
+  return Map.unmodifiable(parties);
+}
+
+Iterable<String> _parts(Object? raw, String separator) => raw is String
+    ? raw.split(separator).map((s) => s.trim()).where((s) => s.isNotEmpty)
+    : const [];
+
+DayOfWeek? _dayNamed(String name) =>
+    DayOfWeek.values.where((d) => d.name == name).firstOrNull;
+
+/// [entries] where only an övrigt row on a party day keeps its course: any
+/// other one is an ordinary dish.
+List<WeeklyMenuPlanEntry> withoutStrayCourses(
+  List<WeeklyMenuPlanEntry> entries,
+  WeekParties? parties,
+) {
+  bool strays(WeeklyMenuPlanEntry e) =>
+      e.course != null &&
+      (e.slot != MealSlot.ovrigt || !(parties?.containsKey(e.day) ?? false));
+  if (!entries.any(strays)) return entries;
+  return [for (final e in entries) strays(e) ? e.withCourse(null) : e];
+}
+
+extension WeeklyMenuPlanParties on WeeklyMenuPlan {
+  bool isPartyOn(DayOfWeek day) => parties?.containsKey(day) ?? false;
+
+  /// What the food on [day] must be, passed days included.
+  Set<String> storedNeedsOn(DayOfWeek day) => parties?[day] ?? const {};
+
+  /// What the food on [day] must be: nothing once that day is over.
+  Set<String> needsOn(DayOfWeek day) =>
+      _isBefore(day, clock.now()) ? const {} : storedNeedsOn(day);
+
+  /// The dishes of the party on [day] beside its main dish, in the order they
+  /// are served.
+  List<WeeklyMenuPlanEntry> partyExtrasOn(DayOfWeek day) => [
+    for (final course in PartyCourse.values)
+      for (final e in entries)
+        if (e.day == day && e.course == course) e,
+  ];
+
+  /// The parties of the days [keep] accepts; null stays null.
+  WeekParties? partiesWhere(bool Function(DayOfWeek day) keep) {
+    final stored = parties;
+    if (stored == null) return null;
+    return {
+      for (final MapEntry(key: day, value: needs) in stored.entries)
+        if (keep(day)) day: needs,
+    };
+  }
+
+  /// This week with [day] an ordinary evening again: the dishes beside the
+  /// main one go. The main dish and how many eat stay.
+  WeeklyMenuPlan withoutParty(DayOfWeek day) => !isPartyOn(day)
+      ? this
+      : copyWith(
+          entries: [
+            for (final e in entries)
+              if (e.day != day || e.course == null) e,
+          ],
+          parties: partiesWhere((d) => d != day),
+        );
+
+  /// This week after the middagar of [a] and [b] traded places: a party goes
+  /// with its main dish, whole, and so does how many eat it. Who is home that
+  /// evening belongs to the evening and stays. Nothing without a party.
+  WeeklyMenuPlan withPartiesTraded(DayOfWeek a, DayOfWeek b) {
+    if (a == b || (!isPartyOn(a) && !isPartyOn(b))) return this;
+    DayOfWeek other(DayOfWeek day) => switch (day) {
+      _ when day == a => b,
+      _ when day == b => a,
+      _ => day,
+    };
+    final countA = eaterCountFor(a, MealSlot.middag);
+    final countB = eaterCountFor(b, MealSlot.middag);
+    return copyWith(
+      entries: [
+        for (final e in entries)
+          e.course == null ? e : e.copyWith(day: other(e.day)),
+      ],
+      parties: {
+        for (final MapEntry(key: day, value: needs) in parties!.entries)
+          other(day): needs,
+      },
+      eaterCounts: withSlotCount(
+        withSlotCount(eaterCounts, a, MealSlot.middag, countB),
+        b,
+        MealSlot.middag,
+        countA,
+      ),
+    );
+  }
+
+  /// [parties] as the next save stores them. Needs go two days after their
+  /// day and not at midnight, so that a phone with the wrong date does not
+  /// take tonight's needs from the whole household.
+  WeekParties? get storableParties {
+    final stored = parties;
+    if (stored == null) return null;
+    final limit = clock.now().subtract(const Duration(days: 1));
+    bool gone(DayOfWeek day) =>
+        stored[day]!.isNotEmpty && _isBefore(day, limit);
+    if (!stored.keys.any(gone)) return stored;
+    return {
+      for (final MapEntry(key: day, value: needs) in stored.entries)
+        day: gone(day) ? const {} : needs,
+    };
+  }
+
+  bool _isBefore(DayOfWeek day, DateTime now) {
+    final monday = weekStartDate;
+    final date = DateTime.utc(
+      monday.year,
+      monday.month,
+      monday.day + day.index,
+    );
+    return date.isBefore(DateTime.utc(now.year, now.month, now.day));
+  }
+}

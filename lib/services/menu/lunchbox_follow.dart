@@ -143,7 +143,9 @@ class LunchboxFollow {
       }
       final now = restored[at];
       final free = now == null
-          ? at.slot.isMulti || plan.entryAt(at.day, at.slot) == null
+          ? at.slot.isMulti ||
+                (plan.entryAt(at.day, at.slot) == null &&
+                    !(at.slot == MealSlot.middag && plan.isPartyOn(at.day)))
           : _sameBoxResourced(now, box);
       if (free) {
         restored[at] = box;

@@ -9,6 +9,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 
 /// What the calendar says about one day's lunchbox (BUT-2486).
@@ -135,9 +136,12 @@ class WeeklyAllergenMarks {
       }
       unawaited(_load(plan, key, ++_loads));
     }
-    final entries = _scope?.entryVerdicts(plan, _recipeFor);
-    _unsafe = entries?.unsafe ?? const {};
-    _unchecked = entries?.unchecked ?? const {};
+    // What a party's guests need is known without the household's scope.
+    final entries =
+        _scope?.entryVerdicts(plan, _recipeFor) ??
+        PartyNeedsVerdict.marks(plan, _recipeFor);
+    _unsafe = entries.unsafe;
+    _unchecked = entries.unchecked;
     final scope = _scope;
     if (scope != null && _resolvedKey == key) {
       final verdicts = scope.lunchboxVerdicts(plan, _recipeFor);
@@ -198,6 +202,12 @@ class WeeklyAllergenMarks {
         '|box.${BoxSlots.keyOf(at)}:${box.source.name}:'
         '${box.recipeIdIn(plan).orEmpty()}:${takers.join(',')}',
       );
+    }
+    for (final day in DayOfWeek.values) {
+      final needs = plan.needsOn(day).toList()..sort();
+      if (needs.isNotEmpty) {
+        buffer.write('|needs.${day.name}:${needs.join(',')}');
+      }
     }
     if (plan.entries.any((e) => e.variants.any((v) => v.isPortionSwap))) {
       buffer.write('|portions');

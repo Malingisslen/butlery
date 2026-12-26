@@ -43,11 +43,13 @@ class MenuService extends BaseService {
     List<RecurringDayRule> Function()? recurringRules,
     Set<int> Function()? usualDinnerDays,
     bool Function()? readsLeftovers,
+    bool Function()? readsParties,
   }) : _lexiconProvider = lexiconProvider,
        _random = random ?? Random(),
        _recurringRules = recurringRules,
        _usualDinnerDays = usualDinnerDays,
-       _readsLeftovers = readsLeftovers;
+       _readsLeftovers = readsLeftovers,
+       _readsParties = readsParties;
 
   final LexiconProvider? _lexiconProvider;
 
@@ -74,11 +76,15 @@ class MenuService extends BaseService {
   /// Whether a wish may ask for leftovers as middag (BUT-2540).
   final bool Function()? _readsLeftovers;
 
+  /// Whether a wish may ask for a party (BUT-2546).
+  final bool Function()? _readsParties;
+
   ParsedMenuRequest _parse(String input, Lexicon lexicon) =>
       MenuConstraintParser.parse(
         input,
         lexicon,
         readsLeftovers: _orElse(_readsLeftovers, false, 'Leftover words'),
+        readsParties: _orElse(_readsParties, false, 'Party words'),
       );
 
   Set<int> _dinnerDaysNow() =>

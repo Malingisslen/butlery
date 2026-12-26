@@ -24,6 +24,7 @@ import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/dish_portions.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/cook_quick_pool.dart';
 import 'package:butlery/services/menu/next_week_service.dart';
@@ -331,7 +332,9 @@ class HemViewModel extends BaseViewModel {
 
   List<Recipe> _dishCandidates(WeeklyMenuPlanEntry entry) => hemSwapCandidates(
     _cooks.poolFor(_suggestionPool, entry.cookId),
-    fits: (r) => _wish.fits(r, entry.slot),
+    fits: (r) =>
+        _wish.fits(r, entry.meal) &&
+        PartyNeedsVerdict.allows(_plan, r, entry.day, entry.meal),
     currentRecipeId: entry.recipeId,
     inWeek: _weekRecipeIds,
   );
@@ -470,7 +473,11 @@ class HemViewModel extends BaseViewModel {
   Future<void> _showSuggestion() async {
     final suggestions = _suggestions;
     final left = _leftTonight;
-    final pool = suggestions.without(left);
+    final tonight = DayOfWeek.fromDateTime(clock.now());
+    final pool = [
+      for (final r in suggestions.without(left))
+        if (PartyNeedsVerdict.allows(_plan, r, tonight, MealSlot.middag)) r,
+    ];
     if (pool.isEmpty) return;
     final generation = _generation;
     // Started before the ranking so both share one pantry read.

@@ -17,10 +17,10 @@ int? cookedPortionsFor(
 ) {
   final portions = recipe.portions;
   if (portions == null || portions <= 0) return null;
-  if (entry.slot.isMulti && plan.eaterCountFor(entry.day, entry.slot) == null) {
+  if (entry.meal.isMulti && plan.eaterCountFor(entry.day, entry.meal) == null) {
     return null;
   }
-  final eaten = plan.servingsFor(entry.day, entry.slot, fallback: portions);
+  final eaten = plan.servingsFor(entry.day, entry.meal, fallback: portions);
   final extra = entry.slot == MealSlot.middag
       ? boxes.extraMiddagPortions[entry.day] ?? 0
       : 0;

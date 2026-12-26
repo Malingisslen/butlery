@@ -829,6 +829,7 @@ class ContentModule implements DIModule {
               day.isoWeekday,
           },
           readsLeftovers: leftoverDinnersEnabled,
+          readsParties: partyDinnerEnabled,
         ),
       );
 

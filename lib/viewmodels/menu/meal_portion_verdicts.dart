@@ -43,7 +43,7 @@ extension _PortionVerdicts on MealAllergenScope {
     // Otherwise never more than an ordinary dish is held to: the swap must not
     // make the app warn about what it lets through beside it.
     final told = portions!.avoidedWithout({
-      if (isScoped) ...plan.allergenAwayIdsFor(entry.day, entry.slot),
+      if (isScoped) ...plan.allergenAwayIdsFor(entry.day, entry.meal),
       ...cooked.eaterIds,
     });
     final others = UserAllergenPreferences(

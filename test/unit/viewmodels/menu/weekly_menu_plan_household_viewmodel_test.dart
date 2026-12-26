@@ -6,6 +6,7 @@ library;
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:firebase_performance/firebase_performance.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -200,11 +201,11 @@ void main() {
 
       expect(viewModel.plan, same(theirs));
       expect(viewModel.error, isNull);
-      expect(viewModel.takeRefusedUndo().map(showDish), [
+      expect(viewModel.takeRefusedUndo().entries.map(showDish), [
         showDish(soup),
         showDish(lunch),
       ]);
-      expect(viewModel.takeRefusedUndo(), isEmpty);
+      expect(viewModel.takeRefusedUndo().entries, isEmpty);
       verify(
         () => service.saveRevision(any(), previous: any(named: 'previous')),
       ).called(1);
@@ -221,7 +222,7 @@ void main() {
 
       expect(viewModel.plan, same(theirs));
       expect(saved, isEmpty);
-      expect(viewModel.takeRefusedUndo().map(showDish), [
+      expect(viewModel.takeRefusedUndo().entries.map(showDish), [
         showDish(soup),
         showDish(lunch),
       ]);
@@ -242,7 +243,7 @@ void main() {
       expect(await viewModel.undoClearWeek(), isFalse);
 
       final ok = await viewModel.putBack(
-        viewModel.takeRefusedUndo(),
+        viewModel.takeRefusedUndo().entries,
         weekId: theirs.id,
       );
 
@@ -254,6 +255,86 @@ void main() {
         [showDish(gryta), showDish(lunch)]..sort(),
       );
       expect(viewModel.overflow.map((r) => r.id), ['r1']);
+    });
+
+    group('a party', () {
+      final dessert = WeeklyMenuPlanEntry(
+        id: 'd',
+        day: DayOfWeek.mon,
+        slot: MealSlot.ovrigt,
+        recipeId: 'r-cake',
+        recipeTitle: 'Tårta',
+        course: PartyCourse.dessert,
+      );
+      const needs = {'nötter'};
+      // A need ends with its day, and the fixtures' week is in the past.
+      final thatMonday = Clock.fixed(DateTime(2026, 12, 7, 9));
+
+      setUp(
+        () => withClock(thatMonday, () async {
+          when(() => service.clearWeek(any())).thenAnswer(
+            (inv) => (inv.positionalArguments.first as WeeklyMenuPlan).copyWith(
+              entries: const [],
+              parties: const {},
+            ),
+          );
+          final party = week
+              .copyWith(
+                entries: [soup, lunch, dessert],
+                parties: {DayOfWeek.mon: needs},
+              )
+              .nextRevision();
+          watcher.keep(party);
+          watcher.weeks.add(party);
+          await Future<void>.delayed(Duration.zero);
+          await viewModel.clearWeek();
+        }),
+      );
+
+      Future<void> putBack() async {
+        final refused = viewModel.takeRefusedUndo();
+        await viewModel.putBack(
+          refused.entries,
+          weekId: viewModel.plan!.id,
+          parties: refused.parties,
+        );
+        final plan = viewModel.plan!;
+        expect(plan.storedNeedsOn(DayOfWeek.mon), needs);
+        expect(
+          plan.entries.firstWhere((e) => e.id == 'd').course,
+          PartyCourse.dessert,
+        );
+      }
+
+      test(
+        'comes back with its needs and courses when the cleared meal was '
+        'filled before Ångra',
+        () => withClock(thatMonday, () async {
+          theySave([gryta]);
+          expect(await viewModel.undoClearWeek(), isFalse);
+
+          await putBack();
+        }),
+      );
+
+      test(
+        'and when their save was only met by the Ångra',
+        () => withClock(thatMonday, () async {
+          final cleared = viewModel.plan!;
+          watcher.keep(cleared);
+          final theirs = cleared.copyWith(entries: [gryta]).nextRevision();
+          when(
+            () => service.saveRevision(any(), previous: any(named: 'previous')),
+          ).thenThrow(WeekPlanConflictException(theirs));
+          expect(await viewModel.undoClearWeek(), isFalse);
+          expect(viewModel.plan!.isPartyOn(DayOfWeek.mon), isFalse);
+          when(
+            () => service.saveRevision(any(), previous: any(named: 'previous')),
+          ).thenAnswer((inv) async => saved.add(inv.positionalArguments.first));
+
+          await putBack();
+        }),
+      );
     });
 
     test(

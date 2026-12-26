@@ -56,6 +56,10 @@ class WeeklyMenuPlanEntry {
   /// phone; null means nobody yet.
   final String? cookId;
 
+  /// Which part of a party this dish is (BUT-2546), only on an övrigt row of a
+  /// day that has one. Null for the main dish and every other dish.
+  final PartyCourse? course;
+
   const WeeklyMenuPlanEntry({
     required this.id,
     required this.day,
@@ -71,7 +75,12 @@ class WeeklyMenuPlanEntry {
     this.changed,
     this.variants = const [],
     this.cookId,
+    this.course,
   });
+
+  /// The meal the dish is eaten at, and so whose count, presence and allergies
+  /// it follows. Differs from [slot], where it is stored, for a party's dishes.
+  MealSlot get meal => course == null ? slot : MealSlot.middag;
 
   /// The name to show: the recipe's own title when [current] is loaded, so a
   /// renamed recipe reads the same in the calendar as in the library, else
@@ -137,6 +146,7 @@ class WeeklyMenuPlanEntry {
       changed: changed,
       variants: variants ?? this.variants,
       cookId: cookId,
+      course: course,
     );
   }
 
@@ -154,6 +164,7 @@ class WeeklyMenuPlanEntry {
     changed: changed,
     variants: variants,
     cookId: cookId,
+    course: course,
   );
 
   /// This entry with [stamp] as its [changed], null clearing it.
@@ -172,6 +183,7 @@ class WeeklyMenuPlanEntry {
     changed: stamp,
     variants: variants,
     cookId: cookId,
+    course: course,
   );
 
   /// This entry with [cook] as its [cookId], null meaning nobody yet.
@@ -190,6 +202,26 @@ class WeeklyMenuPlanEntry {
     changed: changed,
     variants: variants,
     cookId: cook,
+    course: course,
+  );
+
+  /// This entry as [part] of a party, null making it an ordinary dish.
+  WeeklyMenuPlanEntry withCourse(PartyCourse? part) => WeeklyMenuPlanEntry(
+    id: id,
+    day: day,
+    slot: slot,
+    recipeId: recipeId,
+    recipeTitle: recipeTitle,
+    recipeImageUrl: recipeImageUrl,
+    proposedBy: proposedBy,
+    recipeOwnerId: recipeOwnerId,
+    votedInBy: votedInBy,
+    previousRecipeId: previousRecipeId,
+    previousRecipeTitle: previousRecipeTitle,
+    changed: changed,
+    variants: variants,
+    cookId: cookId,
+    course: part,
   );
 
   @override

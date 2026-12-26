@@ -281,14 +281,20 @@ extension WeeklyMenuPlanLunchboxes on WeeklyMenuPlan {
   /// This week with [box] at [at]. A box at a lunch or middag IS that meal,
   /// so a dish already in `entries` there is removed: the same meal must not
   /// be planned, shopped for or checked twice. At övrigt the box sits beside
-  /// the dishes.
-  WeeklyMenuPlan withBox(BoxSlot at, Lunchbox box) => copyWith(
-    entries: [
-      for (final e in entries)
-        if (at.slot.isMulti || !(e.day == at.day && e.slot == at.slot)) e,
-    ],
-    lunchboxes: {...lunchboxes, at: box},
-  );
+  /// the dishes. The week itself when [at] is a party's middag (BUT-2546):
+  /// food for the guests is cooked, not taken out of a box.
+  WeeklyMenuPlan withBox(BoxSlot at, Lunchbox box) => _isPartyMiddag(at)
+      ? this
+      : copyWith(
+          entries: [
+            for (final e in entries)
+              if (at.slot.isMulti || !(e.day == at.day && e.slot == at.slot)) e,
+          ],
+          lunchboxes: {...lunchboxes, at: box},
+        );
+
+  bool _isPartyMiddag(BoxSlot at) =>
+      at.slot == MealSlot.middag && isPartyOn(at.day);
 
   /// The leftover evenings the app placed (BUT-2540), by day.
   Map<DayOfWeek, Lunchbox> get leftoverEvenings => {
@@ -365,10 +371,14 @@ extension WeeklyMenuPlanLunchboxes on WeeklyMenuPlan {
   /// at a lunch or middag a dish there takes [from]'s place; at övrigt the
   /// dishes stay and the box joins them. The week itself when there is no
   /// box, or when a box made from a middag would land on or before that
-  /// middag's day, where it is not cooked yet.
+  /// middag's day, where it is not cooked yet. Between two middagar a party
+  /// goes with its dish; from any other place no box may take a party's middag.
   WeeklyMenuPlan withBoxMoved(BoxSlot from, BoxSlot to) {
     final box = lunchboxes[from];
     if (box == null || from == to) return this;
+    final betweenMiddagar =
+        from.slot == MealSlot.middag && to.slot == MealSlot.middag;
+    if (!betweenMiddagar && _isPartyMiddag(to)) return this;
     final other = lunchboxes[to];
     if (!box.fitsOn(to.day)) return this;
     if (other != null && !other.fitsOn(from.day)) return this;
@@ -376,7 +386,7 @@ extension WeeklyMenuPlanLunchboxes on WeeklyMenuPlan {
     boxes[to] = box;
     if (other != null) boxes[from] = other;
     final dishMoves = other == null && !to.slot.isMulti;
-    return copyWith(
+    final moved = copyWith(
       entries: [
         for (final e in entries)
           if (dishMoves && e.day == to.day && e.slot == to.slot)
@@ -386,6 +396,7 @@ extension WeeklyMenuPlanLunchboxes on WeeklyMenuPlan {
       ],
       lunchboxes: boxes,
     );
+    return betweenMiddagar ? moved.withPartiesTraded(from.day, to.day) : moved;
   }
 
   /// Whether [withBoxMoved] would change the week.

@@ -4,6 +4,7 @@
 /// `AuthRepository`, rather than bolting it onto the raw-mock service suite.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -522,6 +523,81 @@ void main() {
         WeeklyMenuPlan.empty(userId: 'u', date: nextMon),
       );
       expect(saved.entries.single.recipeOwnerId, isNull);
+    });
+  });
+
+  // BUT-2546: a party is not copied. Its main dish comes along as an ordinary
+  // one, without the count or the needs.
+  group('copyWeek and a party', () {
+    final nextMon = mon.add(const Duration(days: 7));
+    const sat = DayOfWeek.sat;
+
+    WeeklyMenuPlanEntry dish(String id, MealSlot slot, [PartyCourse? course]) =>
+        WeeklyMenuPlanEntry(
+          id: id,
+          day: sat,
+          slot: slot,
+          recipeId: id,
+          recipeTitle: id,
+          course: course,
+        );
+
+    final source = WeeklyMenuPlan.empty(userId: 'u', date: mon).copyWith(
+      entries: [
+        dish('stek', MealSlot.middag),
+        dish('soppa', MealSlot.ovrigt, PartyCourse.starter),
+        dish('tarta', MealSlot.ovrigt, PartyCourse.dessert),
+      ],
+      parties: {
+        sat: {'nötter'},
+      },
+      eaterCounts: {
+        sat: {MealSlot.middag: 8},
+      },
+    );
+
+    Future<WeeklyMenuPlan> copyInto(WeeklyMenuPlan dest) async {
+      when(
+        () => repo.fetchForWeek(userId: 'u', weekStart: mon),
+      ).thenAnswer((_) async => source);
+      when(
+        () => repo.fetchForWeek(userId: 'u', weekStart: nextMon),
+      ).thenAnswer((_) async => dest);
+      await service.copyWeek(fromWeekStart: mon, toWeekStart: nextMon);
+      return verify(() => repo.save(captureAny())).captured.single
+          as WeeklyMenuPlan;
+    }
+
+    test('only the main dish comes, with no party, count or needs', () async {
+      final saved = await copyInto(
+        WeeklyMenuPlan.empty(userId: 'u', date: nextMon),
+      );
+
+      expect(saved.entries.map((e) => (e.recipeId, e.course)), [
+        ('stek', null),
+      ]);
+      expect(saved.parties, isNull);
+      expect(saved.eaterCountFor(sat, MealSlot.middag), isNull);
+    });
+
+    test('a party already in the next week keeps its own needs, so the copied '
+        'dish is judged by them', () async {
+      // The dates of this file are past by now, and a save ends passed needs.
+      final saved = await withClock(
+        Clock.fixed(mon),
+        () => copyInto(
+          WeeklyMenuPlan.empty(userId: 'u', date: nextMon).copyWith(
+            parties: {
+              sat: {'gluten'},
+            },
+          ),
+        ),
+      );
+
+      expect(saved.parties, {
+        sat: {'gluten'},
+      });
+      expect(saved.entryAt(sat, MealSlot.middag)?.recipeId, 'stek');
     });
   });
 }

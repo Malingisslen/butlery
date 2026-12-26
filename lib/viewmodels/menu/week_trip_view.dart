@@ -89,7 +89,7 @@ class WeekTripView {
   /// personal week.
   bool shows(WeeklyMenuPlan plan) => !onTrip || plan.householdId == null;
 
-  /// [after] with [before]'s dishes on the days "Min resa" does not draw, so
+  /// [after] with [before]'s dishes and parties on the days "Min resa" does not draw, so
   /// a clear or a new suggestion never removes what the person cannot see.
   WeeklyMenuPlan keepHiddenDays(WeeklyMenuPlan before, WeeklyMenuPlan after) {
     final shown = shownDays(after.weekStartDate);
@@ -101,6 +101,12 @@ class WeekTripView {
         for (final e in before.entries)
           if (!shown.contains(e.day)) e,
       ],
+      parties: before.parties == null && after.parties == null
+          ? null
+          : {
+              ...?after.partiesWhere(shown.contains),
+              ...?before.partiesWhere((day) => !shown.contains(day)),
+            },
     );
   }
 

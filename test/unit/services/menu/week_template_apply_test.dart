@@ -349,4 +349,54 @@ void main() {
       expect(_at(undone, mon, middag), ['nytt']);
     });
   });
+
+  group('a party\'s dishes beside its main one (BUT-2546)', () {
+    const sat = DayOfWeek.sat;
+    const ovrigt = MealSlot.ovrigt;
+    final dessert = _planned(sat, ovrigt, 'tarta').withCourse(
+      PartyCourse.dessert,
+    );
+    final party = _plan([_planned(sat, MealSlot.middag, 'stek'), dessert])
+        .copyWith(
+          parties: {
+            sat: {'nötter'},
+          },
+        );
+
+    test('are no occupied place for a template', () {
+      final only = _plan([dessert]).copyWith(parties: {sat: const {}});
+
+      expect(
+        WeekTemplateApply.overlaps(only, [_dish(sat, ovrigt, 'bullar')]),
+        isFalse,
+      );
+    });
+
+    test('stay when a template replaces that day\'s övrigt', () {
+      final result = WeekTemplateApply.apply(
+        plan: party,
+        dishes: [_dish(sat, ovrigt, 'bullar')],
+        mode: WeekTemplateApplyMode.replace,
+      );
+
+      expect(_at(result.plan, sat, ovrigt), ['tarta', 'bullar']);
+      expect(result.removedEntries, isEmpty);
+      expect(result.plan.parties, party.parties);
+    });
+
+    test('the party stays when a template replaces its main dish, and Ångra '
+        'brings the old one back', () {
+      final result = WeekTemplateApply.apply(
+        plan: party,
+        dishes: [_dish(sat, MealSlot.middag, 'lax')],
+        mode: WeekTemplateApplyMode.replace,
+      );
+      expect(_at(result.plan, sat, MealSlot.middag), ['lax']);
+      expect(result.plan.parties, party.parties);
+
+      final back = WeekTemplateApply.undo(result.plan, result);
+      expect(_at(back, sat, MealSlot.middag), ['stek']);
+      expect(_at(back, sat, ovrigt), ['tarta']);
+    });
+  });
 }
