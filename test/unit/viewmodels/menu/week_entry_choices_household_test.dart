@@ -205,6 +205,30 @@ void main() {
       expect(note?.who?.self, isTrue);
     });
 
+    test('counts a choice nobody at home explains, without a name', () {
+      final gratin = butterAndCream(id: 'kaka');
+      final guest = EntryVariant(
+        ingredientIndex: 1,
+        lineHash: gratin.tagResult!.lineChoices!.lines[1].hash,
+        chosen: 'havregrädde',
+        reasonKey: 'laktos',
+      );
+      final note =
+          WeekEntryChoices(
+            recipeFor: (_) => gratin,
+            scopeFor: (_) => null,
+            householdFor: (_) => HouseholdChoiceSnapshot([
+              _source({'mjölk'}, name: 'Elsa'),
+            ]),
+          ).noteFor(
+            _entry('a', variants: [variantFor('mjölk'), guest]),
+            plan: household,
+          );
+      expect(note?.variant.chosen, 'margarin');
+      expect(note?.who?.names, ['Elsa']);
+      expect(note?.more, 1);
+    });
+
     test('says nothing with no snapshot', () {
       expect(choices(null).noteFor(dish, plan: household), isNull);
     });

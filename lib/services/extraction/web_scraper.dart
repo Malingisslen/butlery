@@ -421,6 +421,29 @@ class WebScraper {
     return (address: address, html: page.html);
   }
 
+  /// The markup as it stands once the text has been read, so that both show the
+  /// same page: one that builds itself may have been half built at [first].
+  /// [first] is kept when the browser now shows another site or a robot check.
+  static Future<String> _laterMarkup(
+    InAppWebViewController controller,
+    PublicHosts hosts,
+    ({Uri address, String html}) first,
+  ) async {
+    try {
+      final later = await _readMarkup(controller, hosts);
+      return later != null &&
+              _sameSite(later.address, first.address) &&
+              !isBotChallengePage(later.html)
+          ? later.html
+          : first.html;
+    } catch (_) {
+      return first.html;
+    }
+  }
+
+  static bool _sameSite(Uri a, Uri b) =>
+      a.scheme == b.scheme && a.host == b.host && a.port == b.port;
+
   /// The text of the page whose markup was read at [address], null when the
   /// browser has moved to another site meanwhile.
   Future<String?> _readText(
@@ -430,12 +453,7 @@ class WebScraper {
   ) async {
     final text = await _extractTextForPlatform(controller, platform);
     final now = await PageMarkup.addressOf(controller);
-    final same =
-        now != null &&
-        now.scheme == address.scheme &&
-        now.host == address.host &&
-        now.port == address.port;
-    return same ? text : null;
+    return now != null && _sameSite(now, address) ? text : null;
   }
 
   /// Fetches a page's HTML via headless browser, and reads its text from the
@@ -562,10 +580,14 @@ class WebScraper {
               latestHtml = html;
               await read(controller, page.address);
               if (hasCompleted || _isDisposed) return;
+              latestHtml = await _laterMarkup(controller, hosts, page);
+              if (hasCompleted || _isDisposed) return;
             }
             hasCompleted = true;
             timeoutTimer.cancel();
-            completer.complete(html);
+            completer.complete(
+              read != null && page != null ? latestHtml : html,
+            );
 
             await Future<void>.delayed(const Duration(milliseconds: 500));
             _safeCleanup();

@@ -336,9 +336,10 @@ class _DayCells {
         meta: _eatersMeta(l10n, slot),
         metaBold: family && _eatersDeviate(slot),
         choiceNote: choice == null ? null : calendarChoiceNote(l10n, choice),
+        moreChoices: choice?.more ?? 0,
         choiceSemanticsLabel: choice == null
             ? null
-            : l10n.a11yWeeklyMenuChoiceSwitchBack(choice.original),
+            : choiceSwitchBackLabel(l10n, choice),
         onChoiceTap: choice == null || _readOnly
             ? null
             : () => _switchBack(context, entry.id, choice),

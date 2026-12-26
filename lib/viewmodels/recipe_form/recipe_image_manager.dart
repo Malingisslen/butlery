@@ -1405,8 +1405,26 @@ class RecipeImageManager extends ChangeNotifier with StreamManagementMixin {
   }
 
   /// Get enhanced upload queue summary for UI display with analytics
-  Map<String, dynamic> get uploadQueueSummary =>
-      UploadQueueSummaryCalculator.calculateQueueSummary(_imageStates);
+  Map<String, dynamic> get uploadQueueSummary {
+    final summary = UploadQueueSummaryCalculator.calculateQueueSummary(
+      _imageStates,
+    );
+    // Pictures the recipe came with were not uploaded here: a page's own
+    // picture is only linked to.
+    final own = Map.fromEntries(
+      _imageStates.entries.where(
+        (e) =>
+            e.value.state != ImageUploadState.completed ||
+            _neverSaved.contains(e.key),
+      ),
+    );
+    return {
+      ...summary,
+      'statusText': UploadQueueSummaryCalculator.calculateQueueSummary(
+        own,
+      )['statusText'],
+    };
+  }
 
   ///Thread-safe cancel all active uploads with proper coordination
   void cancelAllUploads() {

@@ -177,6 +177,9 @@ class CompoundSplitter {
     // out of "mald" and reads the spice instead.
     if (left == 'mal' && !right.startsWith('d ')) return 0;
 
+    // Nor does the fish "asp" open the English "asparagus" (BUT-2702).
+    if (left == 'asp' && right.startsWith('aragus')) return 0;
+
     // Base score: length of left component (prefer longer, more specific bases)
     var score = left.length.toDouble() - penalty;
 
