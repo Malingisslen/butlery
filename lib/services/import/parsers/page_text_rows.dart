@@ -321,6 +321,7 @@ abstract final class PageTextRows {
     return _pageWords.contains(lower) ||
         NeverFoodRows.isLabel(lower) ||
         _skipLink.hasMatch(lower) ||
+        _followMe.hasMatch(lower) ||
         _counter.hasMatch(lower) ||
         _price.hasMatch(line.trim()) ||
         _date.hasMatch(lower) ||
@@ -394,6 +395,12 @@ abstract final class PageTextRows {
     'cookiepolicy',
     'cookie-inställningar',
     'om cookies',
+    'hantera cookies',
+    'nödvändiga',
+    'godkänn alla',
+    'acceptera alla',
+    'avvisa alla',
+    'spara inställningar',
     'integritetspolicy',
     'personuppgiftspolicy',
     'användarvillkor',
@@ -410,6 +417,11 @@ abstract final class PageTextRows {
   static final _skipLink = RegExp(
     r'^skip to [a-z ]+$|^(?:gå|hoppa) (?:direkt )?till (?:text|huvud)?innehåll|'
     r'^javascript (?:är|måste) ',
+  );
+
+  static final _followMe = RegExp(
+    r'^(?:följ (?:mig|oss)|vill du se mer)(?!\p{L})',
+    unicode: true,
   );
 
   /// A number or a sign alone. Not every line without letters: an emoji can

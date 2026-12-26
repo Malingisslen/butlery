@@ -21,6 +21,13 @@ void main() {
         expect(result.hadBullet, isTrue);
       });
 
+      test('should remove middle dot bullet', () {
+        expect(
+          IngredientPreprocessor.preprocess('· 2 msk socker').cleaned,
+          '2 msk socker',
+        );
+      });
+
       test('should remove dash bullet', () {
         final result = IngredientPreprocessor.preprocess('- 3 ägg');
         expect(result.cleaned, '3 ägg');

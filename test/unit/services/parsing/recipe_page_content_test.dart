@@ -136,6 +136,42 @@ void main() {
       }
     });
 
+    test('a print button and a box that leads on are removed', () {
+      final html = _read(
+        '<h1>Linsgryta</h1><a class="btn-print-link">Print</a>'
+        '<p>2 dl linser</p><section class="trip-cta">Utforska fler</section>'
+        '<div class="star-rating">Lämna omdöme</div>'
+        '<div class="print-area"><p>1 dl räkor</p></div>',
+      ).html;
+
+      expect(html, isNotNull);
+      expect(html, isNot(contains('Print')));
+      expect(html, isNot(contains('Utforska')));
+      expect(html, isNot(contains('omdöme')));
+      expect(html, contains('1 dl räkor'));
+    });
+
+    test('but a list in a box named for its rating stays', () {
+      for (final name in ['recipe has-rating', 'ingredients cta']) {
+        final html = _read(
+          '<nav>Meny</nav><h1>Linsgryta</h1><p>2 dl linser</p>'
+          '<div class="$name"><ul><li>Nougat</li></ul></div>',
+        ).html;
+
+        expect(html, contains('Nougat'), reason: name);
+      }
+    });
+
+    test('a date inside the heading is not part of the dish', () {
+      final page = _read(
+        '<h3>Sök recept</h3>'
+        '<h2><time>Oct 13</time> Linsgryta</h2><p>2 dl linser</p>',
+      );
+
+      expect(page.title, 'Linsgryta');
+      expect(page.html, isNot(contains('Sök recept')));
+    });
+
     test('a window that opens over the page is removed', () {
       final html = _read(
         '<h1>Linsgryta</h1><p>2 dl linser</p>'

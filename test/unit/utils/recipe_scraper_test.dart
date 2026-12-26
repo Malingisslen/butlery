@@ -631,6 +631,52 @@ grädda sedan."]}
         expect(result!['name'], equals('Microdata Only'));
       });
 
+      Map<String, dynamic> microdata(String inside) => extractRecipeFromHtml(
+        '<div itemscope itemtype="http://schema.org/Recipe">'
+        '<h1 itemprop="name">Linsgryta</h1>$inside</div>',
+      )!;
+
+      test('a step with its text in a box of its own is read once', () {
+        expect(
+          microdata(
+            '<ol itemprop="recipeInstructions">'
+            '<li><span itemprop="text">Skala löken.</span></li>'
+            '<li><p>Koka <span>linserna</span>.</p></li></ol>',
+          )['recipeInstructions'],
+          ['Skala löken.', 'Koka linserna.'],
+        );
+      });
+
+      test('a box around several steps gives each of them', () {
+        expect(
+          microdata(
+            '<span itemprop="recipeInstructions"><span><p>Skala löken.</p>'
+            '<p>Koka linserna.</p></span></span>',
+          )['recipeInstructions'],
+          ['Skala löken.', 'Koka linserna.'],
+        );
+      });
+
+      test('a box that says more than the boxes in it is kept whole', () {
+        expect(
+          microdata(
+            '<ol itemprop="recipeInstructions">'
+            '<li>Skala löken. <p>Koka linserna.</p></li></ol>',
+          )['recipeInstructions'],
+          ['Skala löken. Koka linserna.'],
+        );
+      });
+
+      test('the page says the portions its data lacks, but no row does', () {
+        const rows =
+            '<ul><li itemprop="recipeIngredient">4 portioner ris</li></ul>';
+        expect(
+          microdata('$rows<h3>6 portioner linsgryta</h3>')['recipeYield'],
+          '6',
+        );
+        expect(microdata(rows)['recipeYield'], isNull);
+      });
+
       test('should use first Microdata recipe if multiple exist', () {
         const html = '''
         <html>
