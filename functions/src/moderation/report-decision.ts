@@ -37,9 +37,10 @@ export const DECISION_RETENTION_DAYS = 365;
 /**
  * What the moderator did. The first two are stamped on the report by the
  * app's takedown, in the same batch as the takedown itself
- * (`ReportService.deleteReportedContent` / `suspendReportedProfile`).
+ * (`ReportService.deleteReportedContent` / `suspendReportedProfile`). The last
+ * is written by `close-recipe-link.ts` alone (BUT-681).
  */
-export const MODERATOR_ACTIONS = ["content_removed", "profile_hidden"] as const;
+export const MODERATOR_ACTIONS = ["content_removed", "profile_hidden", "link_closed"] as const;
 export type Decision = (typeof MODERATOR_ACTIONS)[number] | "no_action";
 
 /**
@@ -56,7 +57,7 @@ const RULES = [
 
 const CONTENT_TYPES = [
   "recipe", "comment", "message", "profile", "cook_snap", "group", "menu_dish", "image",
-  "recipe_suggestion",
+  "recipe_suggestion", "recipe_link",
 ];
 
 /**
@@ -221,7 +222,7 @@ export async function recordDecision(
       // decision the people were told about put them.
       tx.update(decisionRef, { revision: round, reconfirmedAt: decidedAtTs });
     }
-    const effects = applyStrikeFollowUp(tx, strike);
+    const effects = applyStrikeFollowUp(db, tx, strike);
     stageModerationAudit(db, tx, {
       actorUid: moderatorId,
       operation:

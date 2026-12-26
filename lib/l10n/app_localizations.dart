@@ -30262,6 +30262,114 @@ abstract class AppLocalizations {
   /// **'{who, select, owner{Din bild} other{En bild}}'**
   String decisionSubjectImage(String who);
 
+  /// BUT-681: content type label for a closed recipe link
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptlänk'**
+  String get moderatorContentTypeRecipeLink;
+
+  /// BUT-681: a moderator decision, short form
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken stängd'**
+  String get moderatorDecisionLinkClosed;
+
+  /// BUT-681: motivation text, key link_closed_rules
+  ///
+  /// In sv, this message translates to:
+  /// **'Den öppna länken till ditt recept är stängd, eftersom receptet bryter mot våra regler. Receptet finns kvar hos dig.'**
+  String get motivationLinkClosedRules;
+
+  /// BUT-681: decision headline
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken har stängts'**
+  String get decisionHeadlineLinkClosed;
+
+  /// BUT-681: what a decision is about; who is owner or reporter
+  ///
+  /// In sv, this message translates to:
+  /// **'{who, select, owner{Länken till ditt recept} other{En receptlänk}}'**
+  String decisionSubjectRecipeLink(String who);
+
+  /// BUT-681: outcome line when a recipe link was closed
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken till receptet har stängts eftersom receptet bröt mot gemenskapsreglerna.'**
+  String get myReportsOutcomeLinkClosed;
+
+  /// BUT-681: confirm body when a closed link is changed to no action
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken släpps, varningen tas bort och ägaren får besked om det nya beslutet. Länken är öppen igen bara om ägaren har den på.'**
+  String get moderatorChangeConfirmBodyLink;
+
+  /// BUT-681: menu entry and sheet title
+  ///
+  /// In sv, this message translates to:
+  /// **'Stäng en receptlänk'**
+  String get moderatorLinkCloseEntry;
+
+  /// BUT-681: label of the link field
+  ///
+  /// In sv, this message translates to:
+  /// **'Klistra in länken'**
+  String get moderatorLinkField;
+
+  /// BUT-681: looks a pasted link up
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa receptet'**
+  String get moderatorLinkShowRecipe;
+
+  /// BUT-681: status of a looked up link
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är öppen'**
+  String get moderatorLinkOpen;
+
+  /// BUT-681: status of a looked up link
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är stängd'**
+  String get moderatorLinkNotOpen;
+
+  /// BUT-681: status of a looked up link
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är redan stängd av en moderator'**
+  String get moderatorLinkAlreadyClosed;
+
+  /// BUT-681: closes the link
+  ///
+  /// In sv, this message translates to:
+  /// **'Stäng länken'**
+  String get moderatorLinkCloseButton;
+
+  /// BUT-681: line above the close button
+  ///
+  /// In sv, this message translates to:
+  /// **'Ägaren får besked och kan överklaga.'**
+  String get moderatorLinkOwnerTold;
+
+  /// BUT-681: lookup error
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken finns inte'**
+  String get moderatorLinkNotFound;
+
+  /// BUT-681: lookup error
+  ///
+  /// In sv, this message translates to:
+  /// **'Det där är ingen receptlänk'**
+  String get moderatorLinkInvalid;
+
+  /// BUT-681: confirmation after closing
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är stängd'**
+  String get moderatorLinkClosed;
+
   /// BUT-818: content type label for an image removed by the automatic check
   ///
   /// In sv, this message translates to:

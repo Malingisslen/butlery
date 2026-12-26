@@ -8,6 +8,17 @@ import 'package:butlery/models/social/moderation_outcome.dart';
 
 void main() {
   group('ModerationMotivation', () {
+    test('a closed link has its own decision and one motivation', () {
+      expect(
+        ModeratorDecision.fromWire('link_closed'),
+        ModeratorDecision.linkClosed,
+      );
+      expect(ModeratorDecision.linkClosed.wireName, 'link_closed');
+      expect(ModerationMotivation.choicesFor(ModeratorDecision.linkClosed), [
+        ModerationMotivation.linkClosedRules,
+      ]);
+    });
+
     test('wire keys are exactly the contract keys', () {
       expect(ModerationMotivation.values.map((m) => m.wireName), [
         'removed_copyright',
@@ -17,6 +28,7 @@ void main() {
         'removed_other',
         'hidden_rules',
         'hidden_spam',
+        'link_closed_rules',
         'kept_no_breach',
         'kept_already_gone',
         'kept_unclear',

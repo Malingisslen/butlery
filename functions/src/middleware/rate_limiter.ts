@@ -402,6 +402,13 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     refillIntervalMs: 3600000, // 1 hour
     dailyLimit: 400,
   },
+  // BUT-681: each closed link takes a look-up and a close.
+  closeReportedRecipeLink: {
+    maxTokens: 30,
+    refillRate: 30,
+    refillIntervalMs: 3600000, // 1 hour
+    dailyLimit: 200,
+  },
   reopenReport: {
     maxTokens: 30,
     refillRate: 30,

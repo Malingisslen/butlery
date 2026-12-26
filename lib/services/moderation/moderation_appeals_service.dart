@@ -6,6 +6,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/models/social/closed_report.dart';
 import 'package:butlery/models/social/moderation_outcome.dart';
+import 'package:butlery/models/social/report_reason.dart';
 import 'package:butlery/models/social/report_evidence.dart';
 
 /// Why an appeal was refused, mapped from the callable's error codes.
@@ -55,6 +56,31 @@ class FreezeEvidenceException implements Exception {
   String toString() => 'FreezeEvidenceException($block)';
 }
 
+/// Why `closeReportedRecipeLink` was refused.
+enum RecipeLinkFailure { invalidLink, notFound, other }
+
+class RecipeLinkException implements Exception {
+  const RecipeLinkException(this.failure);
+  final RecipeLinkFailure failure;
+
+  @override
+  String toString() => 'RecipeLinkException($failure)';
+}
+
+/// The recipe behind a link: [open] is whether its owner has the link on,
+/// [closed] whether a moderator has stopped it, now or earlier.
+class ReportedRecipeLink {
+  const ReportedRecipeLink({
+    required this.title,
+    required this.open,
+    required this.closed,
+  });
+
+  final String title;
+  final bool open;
+  final bool closed;
+}
+
 /// What the server did: [until] is the hold's new end for freeze and extend;
 /// [deleted] is true when a release removed the copy because its case is
 /// already closed.
@@ -96,7 +122,7 @@ class QuarantinedImages {
 
 /// The appeal callables: `submitAppeal` for the two parties, and the
 /// admin-only `listOpenAppeals` / `answerAppeal` / `getQuarantinedImages`, `listClosedReports` and
-/// `reopenReport` and `freezeReportEvidence`.
+/// `reopenReport` and `freezeReportEvidence` and `closeReportedRecipeLink`.
 class ModerationAppealsService extends BaseService {
   ModerationAppealsService({required FirebaseFunctions functions})
     : _functions = functions;
@@ -232,6 +258,37 @@ class ModerationAppealsService extends BaseService {
 
   static ReopenBlock? reopenBlockFor(FirebaseFunctionsException e) =>
       e.code == 'failed-precondition' ? ReopenBlock.fromWire(e.message) : null;
+
+  /// Closes the open link [link] for [reason]; without a reason it only looks
+  /// the link up. Throws [RecipeLinkException] on a refusal.
+  Future<ReportedRecipeLink> closeReportedRecipeLink(
+    String link, {
+    ReportReason? reason,
+  }) async {
+    final Map<dynamic, dynamic> data;
+    try {
+      final result = await _callable(
+        'closeReportedRecipeLink',
+      ).call<Map<dynamic, dynamic>>({'link': link, 'reason': reason?.wireName});
+      data = result.data;
+    } on FirebaseFunctionsException catch (e) {
+      throw RecipeLinkException(recipeLinkFailureFor(e));
+    }
+    final title = data['title'];
+    final open = data['open'];
+    final closed = data['closed'];
+    if (title is! String || open is! bool || closed is! bool) {
+      throw const RecipeLinkException(RecipeLinkFailure.other);
+    }
+    return ReportedRecipeLink(title: title, open: open, closed: closed);
+  }
+
+  static RecipeLinkFailure recipeLinkFailureFor(FirebaseFunctionsException e) =>
+      switch (e.message) {
+        'invalid_link' => RecipeLinkFailure.invalidLink,
+        'no_link' => RecipeLinkFailure.notFound,
+        _ => RecipeLinkFailure.other,
+      };
 
   /// [reason] is required by the server for freeze and extend. Throws
   /// [FreezeEvidenceException] on a refusal.

@@ -19722,6 +19722,73 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get moderatorContentTypeRecipeLink => 'Recipe link';
+
+  @override
+  String get moderatorDecisionLinkClosed => 'Link closed';
+
+  @override
+  String get motivationLinkClosedRules =>
+      'The open link to your recipe has been closed because the recipe breaks our rules. You still have the recipe.';
+
+  @override
+  String get decisionHeadlineLinkClosed => 'The link has been closed';
+
+  @override
+  String decisionSubjectRecipeLink(String who) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'The link to your recipe',
+        'other': 'A recipe link',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myReportsOutcomeLinkClosed =>
+      'The link to the recipe was closed because the recipe broke the community guidelines.';
+
+  @override
+  String get moderatorChangeConfirmBodyLink =>
+      'The link is released, the warning is removed and the owner is told about the new decision. The link is open again only if the owner has it on.';
+
+  @override
+  String get moderatorLinkCloseEntry => 'Close a recipe link';
+
+  @override
+  String get moderatorLinkField => 'Paste the link';
+
+  @override
+  String get moderatorLinkShowRecipe => 'Show the recipe';
+
+  @override
+  String get moderatorLinkOpen => 'The link is open';
+
+  @override
+  String get moderatorLinkNotOpen => 'The link is closed';
+
+  @override
+  String get moderatorLinkAlreadyClosed =>
+      'A moderator has already closed the link';
+
+  @override
+  String get moderatorLinkCloseButton => 'Close the link';
+
+  @override
+  String get moderatorLinkOwnerTold => 'The owner is told and can appeal.';
+
+  @override
+  String get moderatorLinkNotFound => 'The link does not exist';
+
+  @override
+  String get moderatorLinkInvalid => 'That is not a recipe link';
+
+  @override
+  String get moderatorLinkClosed => 'The link is closed';
+
+  @override
   String get moderatorContentTypeImage => 'Image';
 
   @override
