@@ -2,6 +2,7 @@
 /// from a free-form Swedish prompt into [MenuService] selection logic.
 library;
 
+import 'package:butlery/models/menu/leftover_wish.dart';
 import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/models/menu/thrift_wish.dart';
 
@@ -46,6 +47,9 @@ class ParsedMenuRequest {
   /// cheap ones. A cheap wish about some dishes is on their
   /// [RecipeConstraint.cheap].
   final bool cheapWeek;
+
+  /// Evenings with leftovers from an earlier middag (BUT-2540).
+  final LeftoverWish leftovers;
   final ExtractionTrace trace;
   final String rawPrompt;
 
@@ -63,6 +67,7 @@ class ParsedMenuRequest {
     this.fillsWeek = false,
     this.novelty = NoveltyWish.none,
     this.cheapWeek = false,
+    this.leftovers = LeftoverWish.none,
     required this.trace,
     required this.rawPrompt,
   });
@@ -88,6 +93,7 @@ class ParsedMenuRequest {
     fillsWeek: fillsWeek ?? this.fillsWeek,
     novelty: novelty,
     cheapWeek: cheapWeek,
+    leftovers: leftovers,
     trace: trace ?? this.trace,
     rawPrompt: rawPrompt ?? this.rawPrompt,
   );
@@ -147,6 +153,7 @@ class ParsedMenuRequest {
           dinnerDaysOff.isNotEmpty ||
           weekMaxTimeMinutes != null ||
           !novelty.isNone ||
+          !leftovers.isNone ||
           cheapWeek);
 }
 

@@ -3,7 +3,9 @@
 /// parser reads the rest. Pure: no I/O.
 library;
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/parser_utils.dart';
 
 // Dart's \b is ASCII-only, so Swedish words are bounded by lookarounds.
 const wordStart = r'(?<![a-zåäö0-9])';
@@ -31,6 +33,25 @@ const _nos = {
   'undvika', 'hoppa', 'utom', 'förutom', 'exklusive', 'minus', 'eller', 'än',
   'hatar', 'ogillar', 'trött', 'trötta', 'less', 'tål', 'bort',
 };
+
+/// The numbers a wish may hold, in digits or in the lexicon's words.
+class WishNumbers {
+  WishNumbers.of(Lexicon lexicon)
+    : _values = lexicon.of(LexiconCategory.numbers);
+
+  final Map<String, String> _values;
+
+  /// Longest word first, so a number word is not cut short by one it holds.
+  late final String pattern = [
+    '\\d+',
+    ...(_values.keys.map(RegExp.escape).toList()
+      ..sort((a, b) => b.length.compareTo(a.length))),
+  ].join('|');
+
+  int? read(String? said) => said == null
+      ? null
+      : readWishNumber(said) ?? int.tryParse(_values[said].orEmpty());
+}
 
 /// Whether a word says no, by itself or in [lexicon].
 bool Function(String) refusalWordsOf(Lexicon lexicon) =>

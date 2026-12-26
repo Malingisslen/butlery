@@ -4,7 +4,6 @@ library;
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
-import 'package:butlery/models/recipe_unified.dart';
 
 /// One meal of the week: the place a box can stand (meny-inkop, 2026-11-30).
 typedef BoxSlot = ({DayOfWeek day, MealSlot slot});
@@ -55,6 +54,15 @@ enum LunchboxSource {
       );
 }
 
+/// Why a middag is leftovers from an earlier middag of the week (BUT-2540).
+enum LeftoverDinner {
+  /// The app put it there: the first middag's recipe is enough for both.
+  suggested,
+
+  /// The wish asked for it, so a bigger batch is cooked when it has to be.
+  asked,
+}
+
 /// The dish, how many boxes and who takes one.
 class Lunchbox {
   final LunchboxSource source;
@@ -90,6 +98,12 @@ class Lunchbox {
   final MealBoxLocation? mealBoxLocation;
   final DateTime? mealBoxStoredOn;
 
+  /// Set on a leftover evening the app placed; see
+  /// [WeeklyMenuPlanLunchboxes.leftoverEvenings]. A box put on a middag by
+  /// hand has none and is never judged again or filled. An app from before
+  /// BUT-2540 drops it on save.
+  final LeftoverDinner? dinner;
+
   const Lunchbox({
     required this.source,
     this.recipeId,
@@ -101,6 +115,7 @@ class Lunchbox {
     this.mealBoxId,
     this.mealBoxLocation,
     this.mealBoxStoredOn,
+    this.dinner,
   });
 
   /// A lunch from a box in the fridge or freezer.
@@ -148,6 +163,15 @@ class Lunchbox {
   WeeklyMenuPlanEntry? middagIn(WeeklyMenuPlan plan) =>
       followsMiddag ? plan.entryAt(fromDay!, MealSlot.middag) : null;
 
+  /// These leftovers with another middag or another number of portions.
+  Lunchbox withLeftovers({DayOfWeek? fromDay, int? portions}) => Lunchbox(
+    source: source,
+    fromDay: fromDay ?? this.fromDay,
+    portions: portions ?? this.portions,
+    takerIds: takerIds,
+    dinner: dinner,
+  );
+
   Map<String, dynamic> toMap() => {
     'source': source.name,
     if (!followsMiddag && recipeId != null) 'recipeId': recipeId,
@@ -160,6 +184,7 @@ class Lunchbox {
     if (mealBoxLocation != null) 'mealBoxLocation': mealBoxLocation!.name,
     if (mealBoxStoredOn != null)
       'mealBoxStoredOn': MealBox.dateKey(mealBoxStoredOn!),
+    if (dinner != null) 'dinner': dinner!.name,
   };
 
   factory Lunchbox.fromMap(Map<String, dynamic> data) {
@@ -195,6 +220,9 @@ class Lunchbox {
         data,
         'mealBoxStoredOn',
       ),
+      dinner: LeftoverDinner.values
+          .where((d) => d.name == data['dinner'])
+          .firstOrNull,
     );
   }
 
@@ -231,6 +259,42 @@ extension WeeklyMenuPlanLunchboxes on WeeklyMenuPlan {
     ],
     lunchboxes: {...lunchboxes, at: box},
   );
+
+  /// The leftover evenings the app placed (BUT-2540), by day.
+  Map<DayOfWeek, Lunchbox> get leftoverEvenings => {
+    for (final MapEntry(key: at, value: box) in lunchboxes.entries)
+      if (at.slot == MealSlot.middag && box.dinner != null && box.followsMiddag)
+        at.day: box,
+  };
+
+  /// This week without the leftover evenings whose middag is gone.
+  WeeklyMenuPlan get withoutOrphanEvenings {
+    final orphans = [
+      for (final MapEntry(key: day, value: box) in leftoverEvenings.entries)
+        if (entryAt(box.fromDay!, MealSlot.middag) == null) day,
+    ];
+    if (orphans.isEmpty) return this;
+    return copyWith(
+      lunchboxes: {...lunchboxes}
+        ..removeWhere(
+          (at, _) => at.slot == MealSlot.middag && orphans.contains(at.day),
+        ),
+    );
+  }
+
+  /// This week with [evenings] back where their middag is and the evening is
+  /// still free.
+  WeeklyMenuPlan withEveningsBack(Map<DayOfWeek, Lunchbox> evenings) {
+    var week = this;
+    for (final MapEntry(key: day, value: box) in evenings.entries) {
+      if (isOccupied(day, MealSlot.middag) ||
+          entryAt(box.fromDay!, MealSlot.middag) == null) {
+        continue;
+      }
+      week = week.withBox((day: day, slot: MealSlot.middag), box);
+    }
+    return week;
+  }
 
   WeeklyMenuPlan withLunchbox(DayOfWeek day, Lunchbox box) =>
       withBox(BoxSlots.lunch(day), box);
@@ -276,7 +340,7 @@ extension WeeklyMenuPlanLunchboxes on WeeklyMenuPlan {
   /// This week without the boxes whose STORED dish is [recipeId]. Same-week
   /// leftovers follow their middag, which the entry scrub already removes.
   /// A box from the fridge or freezer stays: the food is still there, and
-  /// its name is kept on the box.
+  /// its name is kept on the box. A leftover evening without its middag goes.
   WeeklyMenuPlan withoutLunchboxesOf(String recipeId) => copyWith(
     lunchboxes: {
       for (final e in lunchboxes.entries)
@@ -285,20 +349,5 @@ extension WeeklyMenuPlanLunchboxes on WeeklyMenuPlan {
             e.value.recipeId != recipeId)
           e.key: e.value,
     },
-  );
-}
-
-/// Whether a recipe suits a lunchbox: the `meal-prep` tag the tagging rules
-/// guess, unless the user corrected it on the recipe (`tagOverrides`), in
-/// which case the correction wins either way.
-class LunchboxSuitability {
-  LunchboxSuitability._();
-
-  static const String tag = 'meal-prep';
-
-  static bool suits(Recipe recipe) {
-    final auto = recipe.tagResult?.tags.toSet() ?? const <String>{};
-    final effective = recipe.tagOverrides?.getEffectiveTags(auto) ?? auto;
-    return effective.contains(tag);
-  }
+  ).withoutOrphanEvenings;
 }

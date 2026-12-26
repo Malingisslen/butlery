@@ -17,10 +17,10 @@ import 'package:clock/clock.dart';
 
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
-import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
@@ -33,6 +33,7 @@ import 'package:butlery/services/shopping/recipe_pantry_check.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
+import 'package:butlery/viewmodels/hem/hem_leftover_evenings.dart';
 import 'package:butlery/viewmodels/hem/hem_dinner_mover.dart';
 import 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
 import 'package:butlery/viewmodels/hem/hem_hero.dart';
@@ -100,21 +101,26 @@ class HemViewModel extends BaseViewModel {
     final weeks = ServiceLocator.get<WeeklyMenuPlanService>();
     final recipes = ServiceLocator.get<UnifiedRecipeService>();
     final recipeById = recipes.libraryRecipeById;
+    UserProfile? ownProfile() =>
+        ServiceLocator.get<UserService>().currentUserProfile;
+    Future<UserAllergenPreferences?> prefs() =>
+        hemHouseholdPrefs(ServiceLocator.get<UserService>());
+    final evenings = hemLeftoverEveningsFromServices(weeks, recipes, prefs);
     return HemViewModel(
       readWeek: weeks.readWeek,
       recipeById: recipeById,
       pantry: HemPantryRead.fromServices().items,
       isOnline: () => offline?.isOnline ?? true,
       library: () => recipes.libraryRecipes,
-      householdPrefs: () =>
-          hemHouseholdPrefs(ServiceLocator.get<UserService>()),
+      householdPrefs: prefs,
       currentUserId: () =>
           ServiceLocator.get<PermissionService>().currentUserId,
       replaceDish: (swap) => hemReplaceDish(
         weeks,
         swap,
         recipeById: recipeById,
-        profile: () => ServiceLocator.get<UserService>().currentUserProfile,
+        profile: ownProfile,
+        evenings: evenings,
       ),
       householdRoster: readHouseholdRoster,
       weekWish: ServiceLocator.tryGet<WeekWishes>()?.of,
@@ -122,14 +128,16 @@ class HemViewModel extends BaseViewModel {
         weeks,
         move,
         recipeById: recipeById,
-        profile: () => ServiceLocator.get<UserService>().currentUserProfile,
+        profile: ownProfile,
+        evenings: evenings,
       ),
       strikeDinner: (strike, {required undo}) => hemStrikeDinner(
         weeks,
         strike,
         undo: undo,
         recipeById: recipeById,
-        profile: () => ServiceLocator.get<UserService>().currentUserProfile,
+        profile: ownProfile,
+        evenings: evenings,
       ),
       moveEnabled: () =>
           ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
@@ -137,18 +145,10 @@ class HemViewModel extends BaseViewModel {
           ) ??
           false,
       fixedDinnerDays: () => {
-        for (final r
-            in ServiceLocator.get<UserService>()
-                    .currentUserProfile
-                    ?.recurringDayRules ??
-                const <RecurringDayRule>[])
+        for (final r in ownProfile()?.recurringDayRules ?? const [])
           if (r.meal == MealSlot.middag && !r.paused) r.day,
       },
-      isAdult: () =>
-          ServiceLocator.get<UserService>()
-              .currentUserProfile
-              ?.isAccountAdult ??
-          false,
+      isAdult: () => ownProfile()?.isAccountAdult ?? false,
     );
   }
 

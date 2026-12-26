@@ -11,9 +11,11 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
-import 'package:butlery/services/menu/own_week_choices.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
+import 'package:butlery/services/menu/reheat_rule.dart';
+import 'package:butlery/viewmodels/hem/hem_leftover_evenings.dart';
+import 'package:butlery/viewmodels/menu/leftover_evenings.dart';
 
 /// A dinner moved from [from] to [to] in the week of [weekOf].
 class HemDinnerMove {
@@ -82,6 +84,7 @@ Future<HemDishWrite> hemMoveDinner(
   HemDinnerMove move, {
   required Recipe? Function(String recipeId) recipeById,
   required UserProfile? Function() profile,
+  LeftoverEvenings? evenings,
 }) async {
   final read = await service.readWeek(move.weekOf);
   if (read.readFailed) return HemDishWrite.readFailed;
@@ -104,14 +107,20 @@ Future<HemDishWrite> hemMoveDinner(
     after: moved,
     suitsLunchbox: (id) {
       final recipe = recipeById(id);
-      return recipe != null && LunchboxSuitability.suits(recipe);
+      return recipe != null && ReheatRule.suits(recipe);
     },
-  ).plan;
+  );
   await service.save(
-    OwnWeekChoices.apply(
-      LunchboxFollow.restore(followed, fromDay: move.to, boxes: move.restore),
-      previous: before,
-      profile: profile(),
+    await hemSettled(
+      evenings,
+      before: before,
+      after: LunchboxFollow.restore(
+        followed.plan,
+        fromDay: move.to,
+        boxes: move.restore,
+      ),
+      opened: followed.opened,
+      profile: profile,
       recipeById: recipeById,
     ),
   );
@@ -146,6 +155,7 @@ Future<HemDishWrite> hemStrikeDinner(
   required bool undo,
   required Recipe? Function(String recipeId) recipeById,
   required UserProfile? Function() profile,
+  LeftoverEvenings? evenings,
 }) async {
   final read = await service.readWeek(strike.weekOf);
   if (read.readFailed) return HemDishWrite.readFailed;
@@ -166,14 +176,16 @@ Future<HemDishWrite> hemStrikeDinner(
     after: changed,
     suitsLunchbox: (rid) {
       final recipe = recipeById(rid);
-      return recipe != null && LunchboxSuitability.suits(recipe);
+      return recipe != null && ReheatRule.suits(recipe);
     },
-  ).plan;
+  );
   await service.save(
-    OwnWeekChoices.apply(
-      followed,
-      previous: before,
-      profile: profile(),
+    await hemSettled(
+      evenings,
+      before: before,
+      after: followed.plan,
+      opened: followed.opened,
+      profile: profile,
       recipeById: recipeById,
     ),
   );

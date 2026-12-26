@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/week_template_apply.dart';
@@ -198,6 +199,50 @@ void main() {
           _dish(mon, middag, 'a', state: TemplateDishState.missing),
         ]),
         isFalse,
+      );
+    });
+  });
+
+  group('an evening with leftovers of Monday (BUT-2540)', () {
+    final stew = _planned(DayOfWeek.mon, MealSlot.middag, 'stew');
+    final before = _plan([stew]).withBox(
+      (day: DayOfWeek.wed, slot: MealSlot.middag),
+      const Lunchbox(
+        source: LunchboxSource.leftovers,
+        fromDay: DayOfWeek.mon,
+        portions: 2,
+        dinner: LeftoverDinner.suggested,
+      ),
+    );
+    WeekTemplateApplyResult put(String id) => WeekTemplateApply.apply(
+      plan: before,
+      dishes: [_dish(DayOfWeek.mon, MealSlot.middag, id)],
+      mode: WeekTemplateApplyMode.replace,
+    );
+
+    test('goes when the template replaces that dish, and undo brings it '
+        'back', () {
+      final result = put('fish');
+
+      expect(result.plan.leftoverEvenings, isEmpty);
+      final undone = WeekTemplateApply.undo(result.plan, result);
+      expect(_at(undone, DayOfWeek.mon, MealSlot.middag), ['stew']);
+      expect(undone.leftoverEvenings, before.leftoverEvenings);
+    });
+
+    test('stays when the template has the same dish', () {
+      expect(put('stew').plan.leftoverEvenings, before.leftoverEvenings);
+    });
+
+    test('does not return beside another dish chosen since', () {
+      final result = put('fish');
+      final edited = result.plan.copyWith(
+        entries: [_planned(DayOfWeek.mon, MealSlot.middag, 'prawns')],
+      );
+
+      expect(
+        WeekTemplateApply.undo(edited, result).leftoverEvenings,
+        isEmpty,
       );
     });
   });

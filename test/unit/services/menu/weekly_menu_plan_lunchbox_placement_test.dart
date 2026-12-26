@@ -34,6 +34,13 @@ const _box = Lunchbox(
   recipeTitle: 'Chili',
 );
 
+const _evening = Lunchbox(
+  source: LunchboxSource.leftovers,
+  fromDay: DayOfWeek.mon,
+  portions: 2,
+  dinner: LeftoverDinner.suggested,
+);
+
 Recipe _recipe(String id) => Recipe(
   core: RecipeCore(
     id: id,
@@ -103,6 +110,57 @@ void main() {
       () => repo.fetchForWeek(userId: 'u', weekStart: weekStart),
     ).thenAnswer((_) async => plan);
   }
+
+  test('a dish put on the day an evening gets its leftovers from takes the '
+      'evening away (BUT-2540)', () async {
+    final week = WeeklyMenuPlan.empty(userId: 'u', date: mon)
+        .copyWith(entries: [_entry(DayOfWeek.mon, MealSlot.middag, 'stew')])
+        .withBox(
+          (day: DayOfWeek.wed, slot: MealSlot.middag),
+          _evening,
+        );
+    stubWeek(mon, week);
+
+    Future<WeeklyMenuPlan> putOn(DayOfWeek day) async {
+      await service.assignRecipeToTargets(
+        weekStart: mon,
+        recipe: _recipe('prawns'),
+        targets: [(day: day, slot: MealSlot.middag)],
+      );
+      return verify(() => repo.save(captureAny())).captured.last
+          as WeeklyMenuPlan;
+    }
+
+    expect((await putOn(DayOfWeek.fri)).leftoverEvenings.keys, [
+      DayOfWeek.wed,
+    ]);
+    expect((await putOn(DayOfWeek.mon)).leftoverEvenings, isEmpty);
+  });
+
+  test('a copied count of eaters takes the evening of the week it lands in '
+      'away (BUT-2540)', () async {
+    stubWeek(
+      mon,
+      WeeklyMenuPlan.empty(userId: 'u', date: mon).copyWith(
+        eaterCounts: const {
+          DayOfWeek.wed: {MealSlot.middag: 6},
+        },
+      ),
+    );
+    stubWeek(
+      nextMon,
+      WeeklyMenuPlan.empty(userId: 'u', date: nextMon)
+          .copyWith(entries: [_entry(DayOfWeek.mon, MealSlot.middag, 'stew')])
+          .withBox((day: DayOfWeek.wed, slot: MealSlot.middag), _evening),
+    );
+
+    await service.copyWeek(fromWeekStart: mon, toWeekStart: nextMon);
+
+    final saved =
+        verify(() => repo.save(captureAny())).captured.single as WeeklyMenuPlan;
+    expect(saved.leftoverEvenings, isEmpty);
+    expect(saved.eaterCountFor(DayOfWeek.wed, MealSlot.middag), 6);
+  });
 
   WeeklyMenuPlan boxedWeek({
     DateTime? date,

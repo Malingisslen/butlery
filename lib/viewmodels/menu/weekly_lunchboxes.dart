@@ -3,6 +3,7 @@
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/reheat_rule.dart';
 
 /// What the calendar reads about a week's lunchboxes (BUT-2486), from the
 /// week and the recipes already loaded. Makes no reads of its own.
@@ -39,7 +40,7 @@ class WeeklyLunchboxes {
 
   /// The loaded recipes that suit a lunchbox, by name.
   static List<Recipe> suggestions(Iterable<Recipe> recipes) =>
-      recipes.where(LunchboxSuitability.suits).toList()..sort(
+      recipes.where(ReheatRule.suits).toList()..sort(
         (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
       );
 

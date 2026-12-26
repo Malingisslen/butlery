@@ -236,10 +236,10 @@ void main() {
     test('removing the source while a meal-prep middag sits closer saves '
         'the box on that middag', () async {
       final source = _entry(DayOfWeek.mon, MealSlot.middag, 'stew');
-      final other = _entry(DayOfWeek.tue, MealSlot.middag, 'lins');
+      final other = _entry(DayOfWeek.tue, MealSlot.middag, 'linsgryta');
       when(
-        () => recipes.getRecipeById('lins'),
-      ).thenReturn(_tagged('lins', tags: {'meal-prep'}));
+        () => recipes.getRecipeById('linsgryta'),
+      ).thenReturn(_tagged('linsgryta'));
       await load(
         _week(
           entries: [source, other],
