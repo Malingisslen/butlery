@@ -117,6 +117,31 @@ void main() {
     });
   });
 
+  group('the upload line speaks only of pictures uploaded here', () {
+    test('a picture the recipe came with is not called uploaded', () {
+      imageManager.setUploadedImageUrls(['https://www.ica.se/pannkakor.jpg']);
+
+      expect(imageManager.imageUrls, hasLength(1), reason: 'premise');
+      expect(imageManager.uploadQueueSummary['statusText'], isEmpty);
+    });
+
+    test('a photo picked in the form is, and is counted alone', () async {
+      await upload(_own('new'));
+      final alone = imageManager.uploadQueueSummary['statusText'];
+      expect(alone, isNotEmpty);
+
+      imageManager.addUploadedImageUrl('https://www.ica.se/pannkakor.jpg');
+
+      expect(imageManager.uploadQueueSummary['statusText'], alone);
+    });
+
+    test('a photo still waiting is spoken of', () {
+      imageManager.addPendingImage(File('/tmp/waiting.jpg'));
+
+      expect(imageManager.uploadQueueSummary['statusText'], isNotEmpty);
+    });
+  });
+
   group('removeImageAndCleanup defers Storage deletion (BUT-932)', () {
     test('does not call deleteRecipeImage synchronously', () async {
       const url = 'https://firebase.com/storage/img.jpg';
