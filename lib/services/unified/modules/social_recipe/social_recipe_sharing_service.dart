@@ -24,8 +24,8 @@ import 'package:butlery/core/l10n/app_locale.dart';
 ///   `shared_recipes` discovery doc.
 /// - [fullyShared] is true only when BOTH writes succeeded.
 ///
-/// Callers that only need access to exist (accepting a share request, notifying
-/// the recipient) act on [accessGranted]; UI callers that offer a retry act on
+/// Callers that only need access to exist (accepting a share request) act on
+/// [accessGranted]; UI callers that offer a retry act on
 /// [fullyShared] — the idempotent secondary write self-heals on the next try.
 enum RecipeShareResult {
   failed(accessGranted: false, fullyShared: false),
@@ -247,7 +247,7 @@ class SocialRecipeSharingService extends BaseService with UserContextMixin {
       // attempt fails we return RecipeShareResult.partial: access WAS granted
       // (the primary write succeeded), but the share isn't discoverable yet.
       // UI callers that key off [fullyShared] still prompt a retry; callers
-      // that only needed access (accept-request, notify) key off
+      // that only needed access (accept-request) key off
       // [accessGranted] and proceed.
       Object? secondaryError;
       for (var attempt = 1; attempt <= _maxSecondaryWriteAttempts; attempt++) {

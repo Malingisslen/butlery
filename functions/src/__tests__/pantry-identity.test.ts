@@ -285,7 +285,7 @@ const cases: UnitCase[] = [
         previous: { fields: {} }, updatedBy: "someone", extra: "dropped",
       };
       const view = viewOf("o", data) as PantryRowView;
-      const out = householdRowFrom(data, view, "me", NOW);
+      const out = householdRowFrom(data, view, "me");
       for (const k of Object.keys(out)) {
         if (!RULE_KEYS.has(k)) throw new Error(`key ${k} is not allowed by the rule`);
       }
@@ -293,6 +293,7 @@ const cases: UnitCase[] = [
       assertEqual("ingredientId" in out, false, "over-long id dropped");
       assertEqual((out.unit as string).length, 40, "unit");
       assertEqual(out.location, "pantry", "unknown location");
+      assertEqual(out.addedAt, NOW, "addedAt carried over");
       assertEqual("expiryDate" in out, false, "non-timestamp expiry dropped");
       assertEqual((out.note as string).length, 1000, "note");
       assertEqual(out.isStaple, true, "staple");
@@ -302,13 +303,18 @@ const cases: UnitCase[] = [
     },
   },
   {
-    name: "a new row from a row without an amount writes quantity null, and addedAt now when missing",
+    name: "a new row from a row without an amount writes quantity null, and one without a date gets none",
     fn: () => {
-      const data = { ingredientName: "salt" };
-      const out = householdRowFrom(data, viewOf("o", data) as PantryRowView, "me", NOW);
-      assertEqual(out.quantity, null, "quantity");
-      assertEqual(out.addedAt, NOW, "addedAt");
-      assertEqual(out.unit, "", "unit");
+      for (const data of [
+        { ingredientName: "salt" },
+        { ingredientName: "salt", addedAt: null },
+        { ingredientName: "salt", addedAt: "2026-12-01" },
+      ]) {
+        const out = householdRowFrom(data, viewOf("o", data) as PantryRowView, "me");
+        assertEqual(out.quantity, null, "quantity");
+        assertEqual("addedAt" in out, false, "unknown age stays unknown");
+        assertEqual(out.unit, "", "unit");
+      }
     },
   },
   {
