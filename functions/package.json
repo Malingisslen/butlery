@@ -257,6 +257,7 @@
     "test:account-deletion-cascade-reset-script": "ts-node src/__tests__/account-deletion-cascade-reset-script.test.ts",
     "test:account-deletion-cascade-moderation-holds": "ts-node src/__tests__/account-deletion-cascade-moderation-holds.test.ts",
     "test:account-deletion-cascade-comments-ratings": "ts-node src/__tests__/account-deletion-cascade-comments-ratings.test.ts",
+    "test:residual-probe-top-level": "ts-node src/__tests__/residual-probe-top-level.test.ts",
     "test:account-deletion-cascade-own-account-data": "ts-node src/__tests__/account-deletion-cascade-own-account-data.test.ts",
     "test:account-deletion-cascade-household-weeks": "ts-node src/__tests__/account-deletion-cascade-household-weeks.test.ts",
     "test:account-deletion-cascade-household-rows": "ts-node src/__tests__/account-deletion-cascade-household-rows.test.ts",
