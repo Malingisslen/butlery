@@ -226,7 +226,11 @@ service cloud.firestore {
                                   'generatorVersion', 'isPartial', 'schemaVersion',
                                   'errorReason', 'hasDraftIngredients',
                                   'configRevision', 'lineChoices',
-                                  'household']) &&
+                                  'household', 'ingredientsAt', 'staleAt']) &&
+        // BUT-2709: which ingredients the result was made from, and the change
+        // that made it outdated.
+        (tagResult.get('ingredientsAt', null) == null || tagResult.get('ingredientsAt', null) is timestamp) &&
+        (tagResult.get('staleAt', null) == null || tagResult.get('staleAt', null) is timestamp) &&
         // BUT-1482: configRevision is the combined tagConfigs version the tags
         // were generated under. Int, or absent when tagging ran on the static
         // fallback. Bounded so it cannot be used as free storage.

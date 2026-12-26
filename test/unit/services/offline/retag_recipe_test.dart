@@ -85,4 +85,54 @@ void main() {
     final stored = await storage.getRecipeForUser(recipe.id, uid);
     expect(stored?.title, 'Ändrad titel');
   });
+
+  TagResult tagged(String version) => TagResult(
+    tags: const {},
+    allergenStatus: const {},
+    dietaryStatus: const {},
+    coverage: 1,
+    unknownIngredients: const [],
+    generatedAt: DateTime(2026, 10, 8),
+    generatorVersion: version,
+  );
+
+  Future<bool> queuesTagging(String version) async {
+    await db.delete(db.syncQueueEntries).go();
+    await storage.saveRecipeForUser(
+      recipe.copyWith(tagResult: tagged(version)),
+      uid,
+    );
+    final entries = await db.select(db.syncQueueEntries).get();
+    return entries.any((e) => e.operation == SyncOperation.tag.name);
+  }
+
+  test('a marker carrying its version still queues the tagging', () async {
+    expect(await queuesTagging('stale-properties@2.4.24'), isTrue);
+    expect(await queuesTagging('2.4.24'), isFalse);
+  });
+
+  test('what a newer app tagged is not queued for tagging', () async {
+    expect(await queuesTagging('stale-properties@99.0.0'), isFalse);
+    expect(await queuesTagging('99.0.0'), isFalse);
+  });
+
+  test('retagging keeps a newer result and queues nothing', () async {
+    await storage.saveRecipeForUser(
+      recipe.copyWith(tagResult: tagged('99.0.0')),
+      uid,
+      queueTagging: false,
+    );
+    final before = await queued();
+
+    final retagged = await storage.retagRecipeForUser(
+      recipe.id,
+      uid,
+      (_) async => tagged('2.4.24'),
+    );
+
+    expect(retagged, isFalse);
+    expect(await queued(), before);
+    final stored = await storage.getRecipeForUser(recipe.id, uid);
+    expect(stored?.core.tagResult?.generatorVersion, '99.0.0');
+  });
 }

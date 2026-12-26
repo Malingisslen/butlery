@@ -530,6 +530,8 @@ async function main(): Promise<void> {
   for (const id of diff.toRemove) {
     batch.update(db.collection("ingredients").doc(id), {
       status: "deleted",
+      // The phones ask for what changed since their newest `updatedAt`.
+      updatedAt: FieldValue.serverTimestamp(),
       deletedAt: FieldValue.serverTimestamp(),
       expireAt: Timestamp.fromDate(
         new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)

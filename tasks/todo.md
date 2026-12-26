@@ -1,3 +1,6 @@
+# Aktiv plan (2026-12-26): äldre app och allergimärkningen (BUT-2709, BUT-2710)
+
+Se `tasks/but-2709-2710-plan.md`.
 # Aktiv plan (2026-12-26): valet som en gästs allergi kräver (BUT-2712)
 
 Se `tasks/but-2712-plan.md`.

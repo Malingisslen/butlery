@@ -452,6 +452,7 @@ class HouseholdMeaningService extends BaseService
       final due = <Recipe>[];
       for (final recipe in _ownRecipes()) {
         if (_account != account || due.length >= limit) break;
+        if (recipe.core.tagResult?.isFromNewerTagger ?? false) continue;
         if (recipe.core.ingredients.any(
               (l) => keys.contains(HouseholdMeaningKey.of(l)),
             ) &&

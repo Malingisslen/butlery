@@ -7,6 +7,7 @@ import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/models/tagging/household_tag_result.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_decision.dart';
+import 'package:butlery/models/tagging/tagger_version.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/config/allergen_config.dart';
 import 'package:butlery/services/tagging/config/dietary_config.dart';
@@ -26,6 +27,10 @@ const int kTagResultSchemaVersion = 2;
 /// The [TagResult.generatorVersion] of a recipe whose ingredients were all
 /// unknown, followed by `@` and the tagger version that found none.
 const String kAllUnknownMarker = 'all_unknown';
+
+/// The marker, followed by `@` and the version, of a result whose ingredients
+/// have changed since. The server writes the same one.
+const String kStalePropertiesMarker = 'stale-properties';
 
 /// MED-2: Maximum length for errorReason field to prevent Firestore issues.
 /// Longer reasons are truncated with ellipsis.
@@ -109,6 +114,14 @@ class TagResult {
   /// above; `AllergenVerdict` is its one reader.
   final HouseholdTagResult? household;
 
+  /// The registry's newest server time when the lines were looked up. Null on
+  /// a result from before the field, or when no registry was loaded.
+  final DateTime? ingredientsAt;
+
+  /// The server time of the ingredient change that made this result outdated.
+  /// Only a tagging built on data at least that new clears the mark.
+  final DateTime? staleAt;
+
   /// Creates a TagResult with the given properties.
   ///
   /// CRIT-2: Coverage is validated to be in [0.0, 1.0] range.
@@ -129,6 +142,8 @@ class TagResult {
     this.configRevision,
     this.lineChoices,
     this.household,
+    this.ingredientsAt,
+    this.staleAt,
     bool? hasCoverageAnomaly,
   }) : coverage = _validateAndClampCoverage(coverage),
        hasCoverageAnomaly =
@@ -356,6 +371,10 @@ class TagResult {
       ),
       lineChoices: LineChoices.fromFirestore(migratedData['lineChoices']),
       household: HouseholdTagResult.fromFirestore(migratedData['household']),
+      ingredientsAt: SerializationUtils.parseDateTimeValue(
+        migratedData['ingredientsAt'],
+      ),
+      staleAt: SerializationUtils.parseDateTimeValue(migratedData['staleAt']),
       // CRIT-2: Track coverage anomaly from stored data
       hasCoverageAnomaly: hasCoverageAnomaly,
     );
@@ -457,6 +476,14 @@ class TagResult {
       result['household'] = household!.toFirestore();
     }
 
+    if (ingredientsAt != null) {
+      result['ingredientsAt'] = Timestamp.fromDate(ingredientsAt!);
+    }
+
+    if (staleAt != null) {
+      result['staleAt'] = Timestamp.fromDate(staleAt!);
+    }
+
     return result;
   }
 
@@ -490,6 +517,10 @@ class TagResult {
       if (configRevision != null) 'configRevision': configRevision,
       if (lineChoices != null) 'lineChoices': lineChoices!.toFirestore(),
       if (household != null) 'household': household!.toFirestore(),
+      if (ingredientsAt != null)
+        // With its zone: a phone that travels must not read another moment.
+        'ingredientsAt': ingredientsAt!.toUtc().toIso8601String(),
+      if (staleAt != null) 'staleAt': staleAt!.toUtc().toIso8601String(),
       // H3: Include decisions if present (for debugging)
       if (decisions != null && decisions!.isNotEmpty)
         'decisions': decisions!.map((d) => d.toJson()).toList(),
@@ -572,6 +603,10 @@ class TagResult {
       ),
       lineChoices: LineChoices.fromFirestore(migratedData['lineChoices']),
       household: HouseholdTagResult.fromFirestore(migratedData['household']),
+      ingredientsAt: SerializationUtils.parseDateTimeValue(
+        migratedData['ingredientsAt'],
+      ),
+      staleAt: SerializationUtils.parseDateTimeValue(migratedData['staleAt']),
       // CRIT-2: Track coverage anomaly from stored data
       hasCoverageAnomaly: hasCoverageAnomaly,
     );
@@ -858,23 +893,70 @@ class TagResult {
   /// Returns true if ingredient lookup timed out.
   bool get isLookupTimeout => generatorVersion == 'lookup_timeout';
 
-  /// Checks if this result needs retagging due to version mismatch, failure, pending status,
-  /// or coverage anomaly.
-  ///
-  /// Returns true if:
-  /// - Generator version is 'failed' (tagging error)
-  /// - Generator version is 'pending' (saved offline, awaiting tagging)
-  /// - Generator version differs from current version
-  /// - Generator version is null (legacy data)
-  /// - Coverage value was out of range (CRIT-2)
+  /// Whether the lookup reached an answer, so that there is something to lose
+  /// when a tagging that did not is saved over it.
+  bool get hasAnswer {
+    final stamp = TaggerStamp.parse(generatorVersion);
+    return stamp.version != null ||
+        stamp.marker == kStalePropertiesMarker ||
+        stamp.marker == 'stale-ingredient' ||
+        stamp.marker == 'outdated';
+  }
+
+  /// The recipe had no ingredients, as [TagResult.empty].
+  bool get isEmptyRecipe => generatorVersion == 'empty';
+
+  /// Whether both say the same of the recipe, whenever and from whatever
+  /// ingredients they were made.
+  bool saysTheSameAs(TagResult other) =>
+      _setEquals(tags, other.tags) &&
+      _mapEquals(allergenStatus, other.allergenStatus) &&
+      _mapEquals(dietaryStatus, other.dietaryStatus) &&
+      coverage == other.coverage &&
+      _listEquals(unknownIngredients, other.unknownIngredients) &&
+      isPartial == other.isPartial &&
+      hasDraftIngredients == other.hasDraftIngredients &&
+      lineChoices == other.lineChoices &&
+      household == other.household;
+
+  /// A newer app tagged this, so this one leaves it alone: it may show it, but
+  /// never tags the recipe again over it (BUT-2709).
+  bool get isFromNewerTagger =>
+      TaggerStamp.parse(generatorVersion).isNewerThan(kTagGeneratorVersion);
+
+  /// Whether the ingredients were read before [time]. Compared in whole
+  /// milliseconds: a phone keeps microseconds that a browser does not.
+  bool isBuiltBefore(DateTime time) =>
+      ingredientsAt == null ||
+      ingredientsAt!.millisecondsSinceEpoch < time.millisecondsSinceEpoch;
+
+  /// The same moment read from Firestore and from the device is two unequal
+  /// `DateTime`s.
+  static int? _moment(DateTime? time) => time?.millisecondsSinceEpoch;
+
+  /// This result as outdated: what it contains stands, nothing in it is read
+  /// as free, and the tagger that made it stays named. The new [generatedAt]
+  /// makes the save count as a tagging of its own.
+  TagResult marked({required DateTime staleAt}) {
+    final stamp = TaggerStamp.parse(generatorVersion);
+    return copyWith(
+      generatorVersion: stamp.version == null
+          ? kStalePropertiesMarker
+          : '$kStalePropertiesMarker@${stamp.version}',
+      generatedAt: clock.now(),
+      staleAt: staleAt,
+    );
+  }
+
+  /// Whether this is not a finished answer that can be trusted for "free
+  /// from": no version, a marker such as `failed` or `stale-properties`, an
+  /// unfinished tagging, a coverage out of range, or an older tagger. A newer
+  /// tagger's plain result is trusted.
   bool get needsRetagging {
-    if (generatorVersion == null) return true;
-    if (hasFailed) return true;
-    if (isPending) return true;
-    if (hasCoverageAnomaly) {
-      return true; // CRIT-2: Coverage anomaly triggers retagging
-    }
-    return generatorVersion != kTagGeneratorVersion;
+    if (hasCoverageAnomaly) return true;
+    final stamp = TaggerStamp.parse(generatorVersion);
+    if (!stamp.isPlain) return true;
+    return compareTaggerVersions(stamp.version!, kTagGeneratorVersion) < 0;
   }
 
   /// HIGH-6: Equality includes decisions but NOT generatedAt.
@@ -897,6 +979,8 @@ class TagResult {
           configRevision == other.configRevision && // BUT-1482
           lineChoices == other.lineChoices &&
           household == other.household &&
+          _moment(ingredientsAt) == _moment(other.ingredientsAt) &&
+          _moment(staleAt) == _moment(other.staleAt) &&
           _decisionsEqual(decisions, other.decisions) &&
           errorReason == other.errorReason;
 
@@ -936,6 +1020,8 @@ class TagResult {
     configRevision, // BUT-1482
     lineChoices,
     household,
+    _moment(ingredientsAt),
+    _moment(staleAt),
     decisions != null ? Object.hashAll(decisions!) : null,
     errorReason,
   );
@@ -962,6 +1048,8 @@ class TagResult {
     int? configRevision,
     LineChoices? lineChoices,
     HouseholdTagResult? household,
+    DateTime? ingredientsAt,
+    DateTime? staleAt,
   }) {
     return TagResult(
       tags: tags ?? this.tags,
@@ -979,6 +1067,8 @@ class TagResult {
       configRevision: configRevision ?? this.configRevision,
       lineChoices: lineChoices ?? this.lineChoices,
       household: household ?? this.household,
+      ingredientsAt: ingredientsAt ?? this.ingredientsAt,
+      staleAt: staleAt ?? this.staleAt,
     );
   }
 
@@ -1003,6 +1093,8 @@ class TagResult {
       hasCoverageAnomaly: hasCoverageAnomaly,
       hasDraftIngredients: hasDraftIngredients,
       configRevision: configRevision,
+      ingredientsAt: ingredientsAt,
+      staleAt: staleAt,
     );
   }
 
@@ -1024,6 +1116,8 @@ class TagResult {
           hasDraftIngredients: hasDraftIngredients,
           configRevision: configRevision,
           lineChoices: lineChoices,
+          ingredientsAt: ingredientsAt,
+          staleAt: staleAt,
         );
 
   /// Merges tags from another TagResult (used for combining phases).

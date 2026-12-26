@@ -9735,7 +9735,7 @@
         {
           "from": "cf-ingredient-props-changed",
           "to": "ds-recipes",
-          "payload": "paginerad batch-update över collectionGroup('recipes'), dvs. users/{uid}/recipes hos ALLA användare: sätter tagResult.generatorVersion='stale-properties' på varje recept som innehåller ingrediensen. BUT-1781 (2026-08-01): läste tidigare en top-level recipes-collection som aldrig funnits — noll träffar, inget fel, kaskaden var död. Kräver ett COLLECTION_GROUP-index på core.ingredientsNormalized (firestore.indexes.json). BUT-1794 (2026-08-01): frågan matchade inget för ingredienser med å/ä/ö — den sökte på diakritstrippad text medan Dart-sidan sparar originalstavningen. Frågar nu med array-contains-any över BÅDA stavningarna (ingredientMatchVariants i shared/swedish-normalize.ts), eftersom korpusen innehåller båda. 8 av 14 EU-allergener har å/ä/ö i sina svenska namn. Kör med timeoutSeconds 540 + retry:true och en åldersgräns på 1h, så ett avbrott mitt i utrullningen görs om i stället för att tyst lämna resten av recepten med allergentaggar från ingrediensens GAMLA egenskaper. (Obs: täcker bara ingredients-collectionen — en ändring i fjärrstyrd tag_configs saknar helt en trigger, se RECIPE_PIPELINE.md 'MISSING LINK')",
+          "payload": "paginerad batch-update över collectionGroup('recipes'), dvs. users/{uid}/recipes hos ALLA användare: sätter tagResult.generatorVersion='stale-properties@<version>' och staleAt = ingrediensens updatedAt på varje recept som innehåller ingrediensen, även via alias (shared/stale-tags.ts). BUT-2709: versionen står kvar så att en äldre app inte taggar om en nyares recept. BUT-1781 (2026-08-01): läste tidigare en top-level recipes-collection som aldrig funnits — noll träffar, inget fel, kaskaden var död. Kräver ett COLLECTION_GROUP-index på core.ingredientsNormalized (firestore.indexes.json). BUT-1794 (2026-08-01): frågan matchade inget för ingredienser med å/ä/ö — den sökte på diakritstrippad text medan Dart-sidan sparar originalstavningen. Frågar nu med array-contains-any över BÅDA stavningarna (ingredientMatchVariants i shared/swedish-normalize.ts), eftersom korpusen innehåller båda. 8 av 14 EU-allergener har å/ä/ö i sina svenska namn. Kör med timeoutSeconds 540 + retry:true och en åldersgräns på 1h, så ett avbrott mitt i utrullningen görs om i stället för att tyst lämna resten av recepten med allergentaggar från ingrediensens GAMLA egenskaper. (Obs: täcker bara ingredients-collectionen — en ändring i fjärrstyrd tag_configs saknar helt en trigger, se RECIPE_PIPELINE.md 'MISSING LINK')",
           "transport": "Firestore batch write",
           "verified": true
         },
@@ -9749,14 +9749,14 @@
         {
           "from": "cf-ingredient-soft-deleted",
           "to": "ds-recipes",
-          "payload": "samma kaskad, samma collectionGroup('recipes')-fråga, samma index, timeout och retry — sätter generatorVersion='stale-ingredient'. Delar även BUT-1794-fixen: samma array-contains-any över båda stavningarna via ingredientMatchVariants",
+          "payload": "samma kaskad, samma collectionGroup('recipes')-fråga, samma index, timeout och retry — sätter generatorVersion='stale-ingredient@<version>' och staleAt. Delar även BUT-1794-fixen: samma array-contains-any över båda stavningarna via ingredientMatchVariants",
           "transport": "Firestore batch write",
           "verified": true
         },
         {
           "from": "ds-recipes",
           "to": "svc-retag-scheduler",
-          "payload": "generatorVersion ≠ kTagGeneratorVersion → needsRetagging blir true → plockas upp vid nästa periodiska skanning. BUT-1781: klientens _needsRetagging (offline_user_storage.dart) kände tidigare bara igen 'stale-ingredient', så egenskapskaskadens 'stale-properties' markerade recept som sedan aldrig taggades om; båda markörerna räknas nu, och samma par ligger i STALE_TAG_MARKERS på serversidan",
+          "payload": "generatorVersion ≠ kTagGeneratorVersion → needsRetagging blir true → plockas upp vid nästa periodiska skanning. BUT-1781: klientens _needsRetagging (offline_user_storage.dart) kände tidigare bara igen 'stale-ingredient', så egenskapskaskadens 'stale-properties' markerade recept som sedan aldrig taggades om; båda markörerna räknas nu, och samma lista ligger i STALE_TAG_MARKERS på serversidan. BUT-2710: när registret är nyare än receptet senast prövades mot kör telefonen taggaren i minnet och sparar bara ett annat svar, så ett recept som servern inte nådde rättas ändå; recept från en nyare app lämnas",
           "transport": "client-side omvärdering vid läsning",
           "verified": true
         }
