@@ -10,6 +10,7 @@ import 'package:butlery/models/avatar_write_outcome.dart';
 import 'package:butlery/models/household_allergen_share.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/menu/usual_weeks_serialization.dart';
 import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -388,6 +389,7 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
             homeHouseholdId: UserProfile.parseHomeHouseholdId(
               s['homeHouseholdId'],
             ),
+            usualWeeks: SavedUsualWeeks.of(s),
             // BUT-1465: the household-allergen-filter opt-out is written to the
             // settings sub-doc (setUseHouseholdAllergens) — merge it back or the
             // opt-out never survives a reload. safeBool (not `as bool?`) so a

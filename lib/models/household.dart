@@ -18,6 +18,7 @@ import 'package:clock/clock.dart';
 import 'package:butlery/core/types/app_timestamp.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/models/ingredient_meanings.dart';
+import 'package:butlery/models/menu/usual_weeks_serialization.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart'
     show SharedListPermission;
@@ -150,6 +151,11 @@ class Household {
   /// member changes it.
   final MealFit mealFit;
 
+  /// The household's shared usual weeks (BUT-2539). Read-only here for the
+  /// same reason as [nutritionFoodChoices], and from [Household.fromMap] only:
+  /// a copy from the device's cache may be older than what a save must name.
+  final SavedUsualWeeks usualWeeks;
+
   /// When `startHouseholdWeek` moved the group's coming weeks into the
   /// household's week (BUT-2561), or null before it has. Written only by that
   /// callable; read here, never written by [toFirestore].
@@ -174,6 +180,7 @@ class Household {
     this.nutritionAmountChoices = const {},
     this.ingredientMeanings = const {},
     this.mealFit = MealFit.allFit,
+    this.usualWeeks = SavedUsualWeeks.none,
     this.householdWeekStartedAt,
     this.recipeSharerIds = const [],
   });
@@ -351,6 +358,7 @@ class Household {
       nutritionAmountChoices: nutritionAmountChoices,
       ingredientMeanings: ingredientMeanings,
       mealFit: mealFit,
+      usualWeeks: usualWeeks,
       householdWeekStartedAt: householdWeekStartedAt,
       recipeSharerIds: recipeSharerIds,
     );
@@ -403,6 +411,7 @@ class Household {
       nutritionAmountChoices: _readAmounts(data['nutritionAmountChoices']),
       ingredientMeanings: IngredientMeanings.read(data['ingredientMeanings']),
       mealFit: MealFit.read(data['mealFit']),
+      usualWeeks: SavedUsualWeeks.of(data),
       householdWeekStartedAt: SerializationUtils.safeDateTime(
         data,
         'householdWeekStartedAt',

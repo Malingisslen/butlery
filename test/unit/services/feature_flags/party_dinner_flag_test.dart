@@ -1,5 +1,5 @@
-// BUT-2546: making a party is off until its views exist and the privacy policy
-// names guests' needs.
+// Flags that stay off until their views exist and the privacy policy names what
+// they store: a party's guests (BUT-2546) and several usual weeks (BUT-2539).
 
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +32,7 @@ void main() {
         verify(() => remote.setDefaults(captureAny())).captured.single
             as Map<String, dynamic>;
     expect(defaults[FeatureFlags.enablePartyDinner], isFalse);
+    expect(defaults[FeatureFlags.enableUsualWeeks], isFalse);
   });
 
   test('the switch is off when nothing answers for it', () {
