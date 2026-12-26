@@ -14,6 +14,28 @@ class ChoiceFilterMatch {
   final List<String> keys;
 
   const ChoiceFilterMatch(this.picks, {this.keys = const []});
+
+  /// The keys of [verdict] that are free with a choice, or null when there
+  /// are none.
+  static ChoiceFilterMatch? of(HouseholdVerdict verdict) {
+    final freed = [
+      for (final e in [
+        ...verdict.allergens.entries,
+        ...verdict.diets.entries,
+      ])
+        if (e.value.verdict == ChoiceVerdict.freeWithChoice) e,
+    ];
+    final picks = <int, String>{
+      for (final e in freed)
+        for (final p in e.value.picks.entries) p.key: p.value.name,
+    };
+    if (picks.isEmpty) return null;
+    final lines = picks.keys.toList()..sort();
+    return ChoiceFilterMatch(
+      {for (final i in lines) picks[i]!}.toList(),
+      keys: [for (final e in freed) e.key],
+    );
+  }
 }
 
 /// The recipe list's allergen and status-diet filters as ONE set (BUT-2483):
@@ -52,23 +74,6 @@ class RecipeChoiceFilter {
           a.verdict == ChoiceVerdict.free ||
           a.verdict == ChoiceVerdict.freeWithChoice,
     );
-    if (!passes) return null;
-    final picks = <int, String>{
-      for (final a in answers)
-        if (a.verdict == ChoiceVerdict.freeWithChoice)
-          for (final p in a.picks.entries) p.key: p.value.name,
-    };
-    if (picks.isEmpty) return null;
-    final lines = picks.keys.toList()..sort();
-    return ChoiceFilterMatch(
-      {for (final i in lines) picks[i]!}.toList(),
-      keys: [
-        for (final e in [
-          ...verdict.allergens.entries,
-          ...verdict.diets.entries,
-        ])
-          if (e.value.verdict == ChoiceVerdict.freeWithChoice) e.key,
-      ],
-    );
+    return passes ? ChoiceFilterMatch.of(verdict) : null;
   }
 }

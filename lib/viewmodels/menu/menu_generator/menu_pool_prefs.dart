@@ -11,6 +11,7 @@ import 'package:butlery/services/menu/menu_allergen_trust.dart';
 import 'package:butlery/services/menu/present_diner_prefs_resolver.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/household_choice_verdict.dart';
+import 'package:butlery/viewmodels/recipe_list/recipe_choice_filter.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/menu_pool_models.dart';
 
@@ -178,6 +179,21 @@ abstract final class MenuPoolPrefs {
     }
     return admitted;
   }
+
+  /// What [recipe] is free with when [admittedByChoice] lets it through for
+  /// [prefs], else null.
+  static ChoiceFilterMatch? choiceOn(
+    Recipe recipe,
+    UserAllergenPreferences prefs,
+  ) => admittedByChoice([recipe], prefs).isEmpty
+      ? null
+      : ChoiceFilterMatch.of(
+          AllergenVerdict.forHousehold(
+            recipe,
+            allergens: prefs.trackedAllergens,
+            diets: const {},
+          ),
+        );
 
   /// As [admittedByChoice] on a household's week, whose choices are made only
   /// for what is [shared] there (H-82): the choices the week would save must
