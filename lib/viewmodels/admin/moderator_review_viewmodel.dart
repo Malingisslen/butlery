@@ -258,6 +258,12 @@ class ModeratorReviewViewModel extends BaseViewModel {
       report.moderatorAction != null &&
       report.moderatorAction == report.reopenedDecision;
 
+  /// No client may delete a suggestion, and a closed link leaves the recipe
+  /// with its owner.
+  bool canTakeDown(ContentReport report) =>
+      report.contentType != ContentType.recipeSuggestion &&
+      report.contentType != ContentType.recipeLink;
+
   /// What the close will record: the takedown already made, else no action.
   ModeratorDecision decisionFor(ContentReport report) =>
       report.moderatorAction ?? ModeratorDecision.noAction;

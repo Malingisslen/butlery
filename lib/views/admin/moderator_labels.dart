@@ -18,6 +18,7 @@ String moderatorContentTypeLabel(AppLocalizations l10n, ContentType type) =>
       ContentType.menuDish => l10n.moderatorContentTypeMenuDish,
       ContentType.recipeSuggestion => l10n.moderatorContentTypeRecipeSuggestion,
       ContentType.image => l10n.moderatorContentTypeImage,
+      ContentType.recipeLink => l10n.moderatorContentTypeRecipeLink,
     };
 
 /// Reports saved before reasons had ids hold their label as text; the one
@@ -40,6 +41,7 @@ String moderatorDecisionLabel(AppLocalizations l10n, ModeratorDecision d) =>
     switch (d) {
       ModeratorDecision.contentRemoved => l10n.moderatorDecisionContentRemoved,
       ModeratorDecision.profileHidden => l10n.moderatorDecisionProfileHidden,
+      ModeratorDecision.linkClosed => l10n.moderatorDecisionLinkClosed,
       ModeratorDecision.noAction => l10n.moderatorDecisionNoAction,
     };
 

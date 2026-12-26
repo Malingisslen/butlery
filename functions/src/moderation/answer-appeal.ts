@@ -146,7 +146,7 @@ export async function runAnswerAppealWithDb(
 
     const effects = plan
       ? applyReversal(tx, plan)
-      : { strikeRemoved: false, profileUnhidden: false };
+      : { strikeRemoved: false, profileUnhidden: false, linkReleased: false };
     tx.update(ref, {
       status: outcome,
       answeredAt: Timestamp.fromDate(now),

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/l10n/app_localizations_en.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/feedback_entry.dart';
+import 'package:butlery/models/social/content_report.dart';
 import 'package:butlery/models/social/content_type.dart';
 import 'package:butlery/views/admin/moderator_labels.dart';
 
@@ -56,6 +57,25 @@ void main() {
       };
       expect(labels.length, ContentType.values.length);
     });
+  });
+
+  test('a closed link has its own decision and type words', () {
+    expect(
+      moderatorDecisionLabel(sv, ModeratorDecision.linkClosed),
+      'Länken stängd',
+    );
+    expect(
+      moderatorDecisionLabel(en, ModeratorDecision.linkClosed),
+      'Link closed',
+    );
+    expect(
+      moderatorContentTypeLabel(sv, ContentType.recipeLink),
+      'Receptlänk',
+    );
+    expect(
+      moderatorContentTypeLabel(en, ContentType.recipeLink),
+      'Recipe link',
+    );
   });
 
   group('feedbackCategoryLabel', () {

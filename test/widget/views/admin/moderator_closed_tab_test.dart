@@ -2,6 +2,8 @@
 // reopened report in the Rapporter queue.
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -131,6 +133,18 @@ void main() {
     await tester.tap(find.text(_sv.moderatorTabClosed));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('the page menu opens the sheet that closes a recipe link', (
+    tester,
+  ) async {
+    await pumpView(tester);
+    await tester.tap(find.byTooltip(_sv.socialMoreOptions));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(_sv.moderatorLinkCloseEntry));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('link-field')), findsOneWidget);
+  });
 
   group('Stängda tab', () {
     testWidgets('is the third tab, has no count and loads only when shown', (
@@ -467,6 +481,49 @@ void main() {
       expect(find.text(_sv.moderatorKeepDecision), findsOneWidget);
       expect(find.text(_sv.moderatorChangeToNoAction), findsOneWidget);
       expect(find.byTooltip(_sv.moderatorCloseTooltip), findsNothing);
+    });
+
+    testWidgets('a reopened link case with no reporter is kept or released, '
+        'with no take-down', (tester) async {
+      // Parsed as the server writes it, with reporterId null.
+      final db = FakeFirebaseFirestore();
+      await db.collection('reports').doc('link_1').set({
+        'reporterId': null,
+        'contentOwnerId': 'owner',
+        'contentType': 'recipe_link',
+        'contentId': 'rcp1',
+        'reason': 'copyright',
+        'source': 'recipe_link',
+        'status': 'actioned',
+        'reviewRound': 1,
+        'moderatorAction': 'link_closed',
+        'reopenedDecision': 'link_closed',
+        'createdAt': Timestamp.fromDate(DateTime(2026, 10, 8)),
+      });
+      final report = ContentReport.fromFirestore(
+        await db.collection('reports').doc('link_1').get(),
+      )!;
+      expect(report.reporterId, isEmpty);
+      await pumpView(tester, report);
+
+      expect(
+        find.text(
+          _sv.moderatorPreviousDecision(_sv.moderatorDecisionLinkClosed),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(_sv.moderatorKeepDecision), findsOneWidget);
+      expect(find.text(_sv.moderatorActionDelete), findsNothing);
+      expect(find.text(_sv.moderatorActionHide), findsNothing);
+      expect(find.text(_sv.moderatorReporterErased), findsNothing);
+
+      await tester.tap(find.text(_sv.moderatorChangeToNoAction));
+      await tester.pumpAndSettle();
+      expect(find.text(_sv.moderatorChangeConfirmBodyLink), findsOneWidget);
+      await tester.tap(find.text(_sv.moderatorChangeConfirm));
+      await tester.pumpAndSettle();
+
+      verify(() => reports.closeWithNoAction(report)).called(1);
     });
 
     testWidgets('an ordinary report has neither pill nor buttons', (

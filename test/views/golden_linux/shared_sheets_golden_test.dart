@@ -23,6 +23,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/cooking/dish_adaptations.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/moderation/moderation_appeals_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -31,6 +32,7 @@ import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/universal_share_dialog_viewmodel.dart';
+import 'package:butlery/views/admin/moderator_link_close_sheet.dart';
 import 'package:butlery/views/mina_recept/recipe_actions_sheet.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
@@ -66,6 +68,8 @@ class _MockPlanService extends Mock implements WeeklyMenuPlanService {
   @override
   Stream<void> get savedOrWritten => const Stream<void>.empty();
 }
+
+class _MockAppeals extends Mock implements ModerationAppealsService {}
 
 class _NoAdaptations extends Mock implements DishAdaptations {}
 
@@ -502,6 +506,31 @@ final _shots = <_Shot>[
     },
   ),
   _Shot('ark_vanligen_fri', open: UsuallyFreeSheet.show),
+  _Shot(
+    'ark_receptlank',
+    open: (context) {
+      final appeals = _MockAppeals();
+      when(() => appeals.closeReportedRecipeLink(any())).thenAnswer(
+        (_) async => const ReportedRecipeLink(
+          title: 'Mormors köttbullar',
+          open: true,
+          closed: false,
+        ),
+      );
+      TestServiceLocator.registerMock<ModerationAppealsService>(appeals);
+      return showModeratorLinkCloseSheet(context);
+    },
+    reach: (tester) async {
+      await tester.enterText(
+        find.byType(TextField),
+        'butlery.se/r/Ab3dEf7h',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('link-look-up')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Upphovsrättsintrång'));
+    },
+  ),
 ];
 
 class _Dropdown extends StatelessWidget {
