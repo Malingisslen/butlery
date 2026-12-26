@@ -8,6 +8,9 @@
 /// Chocolate (chokladkonfekt matches the `choklad` row) follows for mjölk,
 /// gluten and soja, mayonnaise for senap.
 ///
+/// What a count of Swedish products says is usually absent reads FREE instead
+/// (`UsualMake`, Malin 2026-12-25).
+///
 /// Both config branches are pinned: the static fallback and the Firebase
 /// config built from the JSON seeded to production tag_configs.
 library;
@@ -173,20 +176,36 @@ void main() {
       });
 
       for (final row in [
-        _buljong,
-        _buljongpulver,
         _honsbuljong,
         _vegetableBroth,
+      ]) {
+        test('${row.swedish} withholds selleri, and is usually without the '
+            'rest', () {
+          final status = allergens([_potatis, row]);
+          expect(status['selleri'], TriState.unknown);
+          for (final key in ['gluten', 'mjölk', 'laktos', 'soja']) {
+            expect(status[key], TriState.free, reason: key);
+          }
+        });
+      }
+
+      for (final (row, expected) in [
+        (_falukorv, TriState.free),
+        (_chilisas, TriState.free),
+      ]) {
+        test('${row.swedish} reads $expected on all of them', () {
+          final status = allergens([_potatis, row]);
+          for (final key in _brothKeys) {
+            expect(status[key], expected, reason: key);
+          }
+        });
+      }
+
+      for (final row in [
         _skaldjursfond,
-        _falukorv,
         _sas,
-        _chilisas,
         // Reached by its id alone: the name neither says buljong nor ends
         // in fond.
-        _row('veal-stock-concentrate', 'kalvfond koncentrat', {
-          'animal-product',
-          'meat',
-        }),
         _row('chicken-broth-x', 'hönsspad', {'animal-product', 'meat'}),
         _row('bouillon-cube-x', 'tärning', {'plant-based'}),
         _row('pork-sausage', 'grillkorvar', {'animal-product', 'meat'}),
@@ -201,10 +220,10 @@ void main() {
         });
       }
 
-      test('choklad withholds mjölk, gluten, soja but not selleri', () {
+      test('choklad withholds mjölk and soja but not gluten or selleri', () {
         final status = allergens([_choklad]);
         expect(status['mjölk'], TriState.unknown);
-        expect(status['gluten'], TriState.unknown);
+        expect(status['gluten'], TriState.free);
         expect(status['soja'], TriState.unknown);
         expect(status['selleri'], TriState.free);
       });
@@ -212,7 +231,8 @@ void main() {
       for (final (id, name, withheld) in [
         ('miso', 'miso', ['gluten']),
         ('miso-paste-red', 'röd misopasta', ['gluten']),
-        ('falafel', 'falafel', ['gluten', 'sesam', 'soja']),
+        ('falafel-mix', 'falafelmix', ['gluten', 'sesam', 'soja']),
+        ('falafel', 'falafel', ['gluten']),
         ('a', 'vegetarisk färs', ['gluten', 'soja', 'ägg', 'mjölk', 'laktos']),
         ('b', 'vegofärs', ['gluten', 'soja', 'ägg', 'mjölk', 'laktos']),
         ('c', 'växtbaserad färs', ['gluten', 'soja', 'ägg', 'mjölk']),
@@ -252,32 +272,32 @@ void main() {
         expect(allergens([remoulad])['senap'], TriState.unknown);
       });
 
-      test('ströbröd withholds mjölk and laktos and keeps gluten', () {
+      test('ströbröd is free of mjölk and laktos and keeps gluten', () {
         final strobrod = _row('breadcrumbs', 'ströbröd', {
           'contains-gluten',
           'plant-based',
           'vegan-friendly',
         });
         final status = allergens([strobrod]);
-        expect(status['mjölk'], TriState.unknown);
-        expect(status['laktos'], TriState.unknown);
+        expect(status['mjölk'], TriState.free);
+        expect(status['laktos'], TriState.free);
         expect(status['soja'], TriState.free);
         expect(status['gluten'], TriState.contains);
         expect(status['selleri'], TriState.free);
       });
 
-      test('a pickled cucumber withholds sulfiter, a fresh one does not', () {
+      test('mixed pickles withhold sulfiter, pickled cucumber does not', () {
         final pickled = _row('pickled-cucumber', 'inlagd gurka', {
           'plant-based',
           'vegan-friendly',
         });
-        final fresh = _row('cucumber', 'gurka', {
+        final mixed = _row('picklade-grönsaker', 'picklade grönsaker', {
           'plant-based',
           'vegan-friendly',
         });
-        expect(allergens([pickled])['sulfiter'], TriState.unknown);
-        expect(allergens([pickled])['mjölk'], TriState.free);
-        expect(allergens([fresh])['sulfiter'], TriState.free);
+        expect(allergens([pickled])['sulfiter'], TriState.free);
+        expect(allergens([mixed])['sulfiter'], TriState.unknown);
+        expect(allergens([mixed])['mjölk'], TriState.free);
       });
 
       test('majonnäs withholds senap only', () {

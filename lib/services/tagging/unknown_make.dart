@@ -8,9 +8,8 @@ import 'package:butlery/services/tagging/unsaid_animal.dart';
 abstract final class UnknownMake {
   /// A bought product whose recipe varies by brand (bouillon, sausage,
   /// sauce, chocolate, breadcrumbs, pickles) cannot prove these allergens absent, whatever its
-  /// registry row says: every FREE on a key triggered by one of the returned
-  /// properties becomes UNKNOWN. CONTAINS verdicts are left alone (BUT-2572,
-  /// Malin 2026-12-07).
+  /// registry row says (BUT-2572, Malin 2026-12-07). A count can say that it is
+  /// usually without one (`UsualMake`).
   static Set<String> of(IngredientData row) {
     final name = row.swedish.toLowerCase();
     final id = row.id.toLowerCase();

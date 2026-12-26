@@ -410,6 +410,10 @@ void main() {
           find.text(AppLocalizationsSv().ownAllergenConsentAgree),
         );
         await tester.pumpAndSettle();
+        await tester.tap(
+          find.text(AppLocalizationsSv().allergenUsuallyUnderstood),
+        );
+        await tester.pumpAndSettle();
         expect(viewModel.isAllergenSelected('gluten'), isTrue);
 
         // Advance to import page — primary button becomes "Kom igång".

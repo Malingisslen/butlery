@@ -6,7 +6,7 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/config/allergen_config.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_dietary.dart';
-import 'package:butlery/services/tagging/unknown_make.dart';
+import 'package:butlery/services/tagging/usual_make.dart';
 
 /// What the ingredient lexicon says about one ingredient line, measured
 /// against a set of allergen keys. Sealed, so an exhaustive `switch` has to
@@ -39,7 +39,7 @@ final class IngredientAllergenClear extends IngredientAllergenReading {
 /// The lexicon could not answer: the name was blank, the lookup failed, a
 /// name did not match, a key has no allergen config, a row is marine of an
 /// unnamed kind for a marine key, or a row leaves the key open
-/// ([UnknownMake]). Callers show nothing for this line.
+/// ([UsualMake.mayHold]). Callers show nothing for this line.
 final class IngredientAllergenUnknown extends IngredientAllergenReading {
   const IngredientAllergenUnknown();
 }
@@ -51,9 +51,8 @@ final class IngredientAllergenUnknown extends IngredientAllergenReading {
 /// name was looked up whole, that name matched a lexicon row, and no row
 /// carries a trigger property of any key. The trigger properties come from
 /// [AllergenConfig], and a row carrying only the generic `seafood` property
-/// withholds a clear answer on the marine keys, and one [UnknownMake] leaves
-/// open withholds it on those keys, as `Phase1AllergenCalculator` withholds
-/// FREE.
+/// withholds a clear answer on the marine keys, and one [UsualMake.mayHold] leaves
+/// open withholds it on those keys.
 class SubstitutionSafetyFilter extends BaseService {
   SubstitutionSafetyFilter({
     required IngredientLookupService lookupService,
@@ -179,7 +178,7 @@ class SubstitutionSafetyFilter extends BaseService {
     );
 
     final leftOpen = {
-      for (final row in lookup.matched) ...UnknownMake.of(row),
+      for (final row in lookup.matched) ...UsualMake.mayHold(row),
     };
 
     for (final key in allergenKeys) {

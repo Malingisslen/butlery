@@ -8883,7 +8883,7 @@
   "recipeStartCookingTooltip": "Börja laga",
   "taggingDegradedWarning": "Allergen- och kostdata kan vara opålitlig",
   "recipeEditTags": "Redigera taggar",
-  "allergenDisclaimer": "Allergeninformation baseras på automatisk analys och är endast vägledande. Kontrollera alltid originalreceptet och produktförpackningar. Ersätter inte medicinsk rådgivning.",
+  "allergenDisclaimer": "Bedömningen är automatisk och vägledande. Varor som vanligen är fria från något visas som fria. Läs alltid originalreceptet och förpackningarna. Ersätter inte medicinsk rådgivning.",
   "emailVerificationTitle": "Bekräfta din e-post",
   "emailVerificationMessage": "Vi har skickat en länk till {email}. Skärmen går vidare av sig själv när du klickat.",
   "@emailVerificationMessage": {
@@ -14490,7 +14490,27 @@
   "@allergenDisplayUnknownLabel": {
     "description": "Toggle label: include recipes with unknown allergen status in menu suggestions"
   },
-  "allergenLabelNote": "Märkningen bygger på ingredienslistan. Kontrollera alltid förpackningen om allergin är allvarlig.",
+  "allergenUsuallyTitle": "Så bedömer Butlery allergener",
+  "@allergenUsuallyTitle": {
+    "description": "Title of the sheet shown after the first yes to storing allergies, and the row that opens it again"
+  },
+  "allergenUsuallyRule": "När en vara vanligen är fri från något visar vi den som fri, även om vissa märken innehåller det. Pepparkakor är till exempel vanligen utan soja, och margarin vanligen utan mjölk.",
+  "@allergenUsuallyRule": {
+    "description": "First paragraph: usually free is shown as free"
+  },
+  "allergenUsuallyPackage": "Läs därför alltid förpackningen, även när det står ”Innehåller inte”.",
+  "@allergenUsuallyPackage": {
+    "description": "Second paragraph; quotes tagAllergenChoiceFree"
+  },
+  "allergenUsuallyUnchecked": "”Ej kontrollerat” betyder att vi inte kan säga, till exempel för att varan ofta innehåller ämnet eller för att vi inte känner igen den.",
+  "@allergenUsuallyUnchecked": {
+    "description": "Third paragraph; quotes allergenUncheckedLabel"
+  },
+  "allergenUsuallyUnderstood": "Jag förstår",
+  "@allergenUsuallyUnderstood": {
+    "description": "Closes the sheet"
+  },
+  "allergenLabelNote": "Märkningen bygger på ingredienslistan och på vad varor vanligen innehåller. Läs alltid förpackningen.",
   "@allergenLabelNote": {
     "description": "Muted note under the display toggles on the allergens page"
   },

@@ -95,7 +95,9 @@ typedef ConfigBackedPhases = ({
 /// add (BUT-2695).
 /// 2.4.22: gluten-free tortillas, flour mixes and pasta are open for what makers
 /// add (BUT-2695).
-const String kTagGeneratorVersion = '2.4.22';
+/// 2.4.23: a food that is usually free of something reads as free, one that
+/// often is not reads as unknown (`UsualMake`, Malin 2026-12-25).
+const String kTagGeneratorVersion = '2.4.23';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

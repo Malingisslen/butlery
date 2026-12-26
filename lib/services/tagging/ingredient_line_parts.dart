@@ -80,6 +80,12 @@ abstract final class IngredientLineParts {
         .replaceAll(RegExp(r'\ssamt\s', caseSensitive: false), ' och ')
         .replaceAllMapped(_pure, (m) => m[1]!)
         .replaceAllMapped(_garlicClove, (m) => m[1]!);
+    if (_otherChocolate.hasMatch(raw)) {
+      raw = raw.replaceAllMapped(_darkChocolate, (m) => m[1]!);
+    }
+    if (_lowFat.hasMatch(raw)) {
+      raw = raw.replaceAll(_margarine, 'lättmargarin');
+    }
     final known = additionalKnown ?? KnownIngredients.all;
     bool isKnown(String name) => known.contains(name.toLowerCase());
     raw = _joined(raw, _splitsIn(raw, isKnown), joins);
@@ -416,6 +422,29 @@ abstract final class IngredientLineParts {
   /// "2 cloves garlic" is garlic, not the spice.
   static final _garlicClove = RegExp(
     r'(?<![a-zåäö])cloves?\s+(?:of\s+)?(garlic)(?![a-zåäö])',
+    caseSensitive: false,
+  );
+
+  /// "mörk choklad (eller ljus)", "ljus- eller mörk choklad": a row that names
+  /// a light or white one too is not the dark one only.
+  static final _otherChocolate = RegExp(
+    r'(?<![a-zåäö])(?:ljus|vit)[at]?(?![a-zåäö])',
+    caseSensitive: false,
+  );
+  static final _darkChocolate = RegExp(
+    r'(?<![a-zåäö])mörk\s+(choklad)(?![a-zåäö])',
+    caseSensitive: false,
+  );
+
+  /// "margarin 40%": that little fat is lättmargarin, which often has milk.
+  /// Not "matfett": "nötfärs, 10 % matfett" says how fat the mince is.
+  static final _lowFat = RegExp(
+    r'(?<![\d,.])[1-5]?\d(?:[,.]\d+)?[\s-]*(?:%|procent)',
+    caseSensitive: false,
+  );
+  static final _margarine = RegExp(
+    r'(?<![a-zåäö])(?:lätt\s+|växt|bak|bords)?margarin(?:et|e)?'
+    r'(?![a-zåäö])',
     caseSensitive: false,
   );
 

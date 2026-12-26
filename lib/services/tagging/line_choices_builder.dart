@@ -9,6 +9,7 @@ import 'package:butlery/services/tagging/config/package_check_ingredients.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_allergen.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_dietary.dart';
+import 'package:butlery/services/tagging/usual_make.dart';
 
 /// Builds a recipe's [LineChoices] from the same lookup and the same Phase 1
 /// calculators that give the recipe its own status, so an alternative is
@@ -89,7 +90,11 @@ abstract final class LineChoicesBuilder {
           _namedAsWritten(alternative, byName),
       checkPackage:
           policy == PackageCheckPolicy.freeCheckPackage &&
-          lookup.matched.any((i) => kPackageCheckIngredients.containsKey(i.id)),
+          lookup.matched.any(
+            (i) =>
+                kPackageCheckIngredients.containsKey(i.id) ||
+                UsualMake.freeOf(i).isNotEmpty,
+          ),
     );
   }
 
