@@ -12,6 +12,7 @@ import 'package:butlery/repositories/firebase/firebase_data_export_repository.da
 
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/models/diner_profile.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/family_rating.dart';
 import 'package:butlery/models/household.dart';
 import 'package:butlery/repositories/firebase/firebase_diner_profile_repository.dart';
@@ -163,6 +164,31 @@ void main() {
         .map((d) => (d as Map)['name'])
         .toList();
     expect(names, contains('Mormor'));
+  });
+
+  test('exports the diet of a diner beside the allergies', () async {
+    final profile = DinerProfile.create(
+      householdId: _hh,
+      name: 'Elsa',
+      ageBand: DinerAgeBand.adult,
+      createdBy: _malin,
+      allergenPreferences: const UserAllergenPreferences(
+        trackedAllergens: {'gluten'},
+        trackedDietary: {'vegetarisk'},
+      ),
+    );
+    await fs
+        .collection(FirestoreCollections.dinerProfiles)
+        .doc(profile.id)
+        .set(profile.toFirestore());
+
+    final out = await manager.exportFamily(_malin);
+    final elsa = (out['diner_profiles'] as List).cast<Map>().singleWhere(
+      (d) => d['name'] == 'Elsa',
+    );
+    final prefs = elsa['allergenPreferences'] as Map;
+    expect(prefs['trackedDietary'], ['vegetarisk']);
+    expect(prefs['trackedAllergens'], ['gluten']);
   });
 
   test('exports the household nutrition food choices', () async {

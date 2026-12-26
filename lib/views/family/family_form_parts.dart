@@ -208,6 +208,7 @@ class FormCheckRow extends StatelessWidget {
 }
 
 /// Two columns of [FormCheckRow]s: the allergens, as the sketch lists them.
+/// One column where a label's widest word would break between letters.
 class FormCheckGrid extends StatelessWidget {
   const FormCheckGrid({required this.items, super.key});
 
@@ -218,7 +219,16 @@ class FormCheckGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         const gap = AppDimensions.space16;
-        final width = (constraints.maxWidth - gap) / 2;
+        final half = (constraints.maxWidth - gap) / 2;
+        final widest = widestWord(
+          context,
+          items.map((item) => item.label),
+          AppTextStyles.bodyMedium,
+        );
+        final wordsFit =
+            widest <=
+            half - AppDimensions.minTouchTarget - AppDimensions.space4;
+        final width = wordsFit ? half : constraints.maxWidth;
         return Wrap(
           spacing: gap,
           children: [

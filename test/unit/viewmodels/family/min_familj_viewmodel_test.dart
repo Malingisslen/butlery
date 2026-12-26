@@ -139,6 +139,22 @@ void main() {
       expect(vm.familyMembers, isEmpty);
     });
 
+    test('a diet without explicit consent is rejected', () async {
+      final vm = _vm();
+      await vm.load();
+
+      final ok = await vm.saveFamilyMember(
+        name: 'Elsa',
+        ageBand: DinerAgeBand.child,
+        guardianConsentGiven: true,
+        allergenConsentGiven: false,
+        dietaryKeys: {'vegetarisk'},
+      );
+
+      expect(ok, isFalse);
+      expect(vm.familyMembers, isEmpty);
+    });
+
     test('an empty name is rejected', () async {
       final vm = _vm();
       await vm.load();
@@ -205,6 +221,50 @@ void main() {
         );
       },
     );
+
+    test(
+      'a diet alone is stored with the consent, and withdrawing erases it',
+      () async {
+        final vm = _vm();
+        await vm.load();
+
+        final ok = await vm.saveFamilyMember(
+          name: 'Elsa',
+          ageBand: DinerAgeBand.child,
+          guardianConsentGiven: true,
+          allergenConsentGiven: true,
+          dietaryKeys: {'vegetarisk'},
+        );
+
+        expect(ok, isTrue);
+        final elsa = vm.familyMembers.single;
+        expect(elsa.allergenPreferences?.trackedDietary, {'vegetarisk'});
+        expect(elsa.allergenPreferences?.trackedAllergens, isEmpty);
+        expect(elsa.hasAllergenConsent, isTrue);
+
+        expect(await vm.withdrawAllergenConsent(elsa), isTrue);
+        final stored = await fs.collection('diner_profiles').doc(elsa.id).get();
+        expect(stored.exists, isTrue);
+        expect(stored.data()?['allergenPreferences'], isNull);
+        expect(vm.familyMembers.single.hasAllergenConsent, isFalse);
+      },
+    );
+
+    test('an adult guest with only a diet gets a consent record', () async {
+      final vm = _vm();
+      await vm.load();
+
+      final ok = await vm.saveFamilyMember(
+        name: 'Farmor',
+        ageBand: DinerAgeBand.adult,
+        guardianConsentGiven: false,
+        allergenConsentGiven: true,
+        dietaryKeys: {'halalanpassad'},
+      );
+
+      expect(ok, isTrue);
+      expect(vm.familyMembers.single.hasAllergenConsent, isTrue);
+    });
 
     test('an adult guest with no allergens needs no consent record', () async {
       final vm = _vm();
@@ -395,6 +455,34 @@ void main() {
         expect(after.allergensCoverShoppingList, isFalse);
       },
     );
+
+    test('adding a diet to a v1 diner keeps v1 and its date', () async {
+      final vm = _vm();
+      await vm.load();
+      final v1 = await seedV1Liam(vm);
+
+      await withClock(
+        Clock.fixed(DateTime.utc(2030, 1, 1)),
+        () => vm.saveFamilyMember(
+          existing: v1,
+          name: 'Liam',
+          ageBand: DinerAgeBand.child,
+          guardianConsentGiven: true,
+          allergenConsentGiven: true,
+          allergenKeys: {'gluten'},
+          dietaryKeys: {'vegetarisk'},
+        ),
+      );
+
+      final after = vm.familyMembers.single;
+      expect(after.allergenPreferences?.trackedAllergens, {'gluten'});
+      expect(after.allergenPreferences?.trackedDietary, {'vegetarisk'});
+      expect(after.guardianConsent!.consentVersion, 'v1');
+      expect(
+        after.guardianConsent!.at.isAtSameMomentAs(v1.guardianConsent!.at),
+        isTrue,
+      );
+    });
 
     test(
       'ticking the renewal moves a v1 diner to the current wording and '

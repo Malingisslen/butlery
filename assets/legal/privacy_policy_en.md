@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
 **Last updated:** December 26, 2026
-**Version:** 1.84
+**Version:** 1.85
 
 ---
 
@@ -204,6 +204,10 @@ If you enter allergies or dietary choices, we store them, and when you said yes,
 If you choose to share your allergy list with your household, its members — including anyone who joins later — can see the allergies and dietary choices you have entered, so the weekly menu can be planned around them. Allergy information is health data and is therefore processed on the basis of your **explicit consent (Art. 9(2)(a))**. Sharing is off by default, is per person, and can be withdrawn at any time, upon which the list is deleted immediately. The data never leaves your household, is never shared with third parties, and is not part of any public or aggregated figure.
 
 If you shared with the newer consent text, or approved it later, your name is shown with your allergies, also to members under 18. The household then sees in “Who’s eating?” when a dish contains something you can’t eat, in the household's week when an alternative was chosen for you, and the shopping list reminders can name you. If you shared with an earlier text, your allergies are shown without your name until you approve the newer one. Account holders aged 15–17 can share for themselves.
+
+**Children's and guests' diner profiles (if you have consented):**
+
+You can add a child or a guest without an account of their own to your household, and enter allergies, dietary choices (for example vegetarian or halal) and food the person does not like. For a child, the guardian's consent is required. Allergies and dietary choices can say something about the person's health or beliefs and are therefore stored only with an **explicit consent (Art. 6(1)(a) and 9(2)(a))**, which you give in the profile. We use them for the household's weekly menu and for swaps in recipes, and the allergies also for reminders on the shopping list if the consent covers them. Everyone in the household can see and change the profile, including those under 18. You withdraw the consent in the profile. The allergies and dietary choices are then deleted at once. Otherwise they remain until the profile or the household is deleted, or until nobody has changed anything in the household for two years. The diner profiles are then deleted, 30 days after we have noticed it at the earliest. A choice or swap already on a dish in the household's week can remain until the week is changed or deleted, a choice with the allergy or diet it was for, but never with a name. A swap can also remain in a lunchbox of the dish until it is deleted.
 
 **Reminders on the shopping list (if the consent covers them):**
 
@@ -504,7 +508,7 @@ You can manage data processing consent in: **More > Privacy and data > Consents*
 
 ## 12. Children and minors
 
-Butlery is intended for users aged 15 or older. We do not knowingly collect personal data from children under 15.
+Butlery is intended for users aged 15 or older. We do not knowingly collect personal data from children under 15. A guardian can add a child to their household, see section 5.2.
 
 The 15-year age limit follows from Swedish data-protection law (the Data Protection Act, ch. 2 § 4), which sets 15 for information-society services with a social component. Butlery has social features (comments, sharing, groups, ratings) and is therefore subject to the 15 limit — stricter than the GDPR general age limit of 13 (Article 8), which applies to ordinary processing without a social component.
 
@@ -572,7 +576,7 @@ To exercise your GDPR rights:
 | **Erasure** | Delete the account | More > Privacy and data > Delete account permanently |
 | **Portability** | Export data | More > Privacy and data > Export my data |
 | **Restriction** | Pause processing | Contact integritet@butlery.se |
-| **Withdraw consent** | Take back approval | More > Privacy and data > Consents, also for your own allergies; for shared allergies More > My household > Allergies in the household, for a child's allergy details More > My household > the child's row |
+| **Withdraw consent** | Take back approval | More > Privacy and data > Consents, also for your own allergies; for shared allergies More > My household > Allergies in the household, for a child's or guest's allergies and dietary choices More > My household > the person's row |
 | **Object** | Protest processing | Contact integritet@butlery.se |
 | **Complain** | Report to authority | Contact IMY (imy.se) |
 

@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 26 december 2026
-**Version:** 1.84
+**Version:** 1.85
 
 ---
 
@@ -204,6 +204,10 @@ Om du anger allergier eller kostval sparar vi dem, och när du sade ja, för att
 Om du väljer att dela din allergilista med ditt hushåll får hushållets medlemmar – även de som går med senare – se vilka allergier och kostval du har angett, så att veckomenyn kan planeras runt dem. Uppgifter om allergier är hälsouppgifter och behandlas därför med stöd av ditt **uttryckliga samtycke (art. 9.2 a)**. Delningen är avstängd som standard, sker per person och kan återkallas när som helst; listan tas då bort omedelbart. Uppgifterna lämnar aldrig hushållet, delas aldrig med tredje part och ingår inte i något offentligt eller sammanslaget mått.
 
 Har du delat med den nyare samtyckestexten, eller godkänt den i efterhand, visas ditt namn tillsammans med dina allergier, även för medlemmar som är under 18 år. Hushållet ser då i ”Vilka äter?” när en rätt innehåller något du inte tål, i hushållets vecka när ett alternativ valts för dig, och påminnelserna på inköpslistan kan nämna dig. Har du delat med en äldre text visas dina allergier utan ditt namn tills du godkänner den nyare. Den som har eget konto och är 15–17 år kan själv dela.
+
+**Barns och gästers matprofiler (om du har samtyckt):**
+
+Du kan lägga in ett barn eller en gäst utan eget konto i ditt hushåll, och ange allergier, kostval (till exempel vegetariskt eller halal) och mat som personen inte tycker om. För ett barn krävs vårdnadshavarens samtycke. Allergier och kostval kan säga något om personens hälsa eller tro och sparas därför bara med ett **uttryckligt samtycke (art. 6.1 a och 9.2 a)**, som du ger i profilen. Vi använder dem för hushållets veckomeny och för byten i recept, och allergierna även för påminnelser på inköpslistan om samtycket gäller dem. Alla i hushållet kan se och ändra profilen, även de som är under 18 år. Du tar tillbaka samtycket i profilen. Då raderas allergierna och kostvalen direkt. Annars finns de kvar tills profilen eller hushållet raderas, eller tills ingen har ändrat något i hushållet på två år. Då raderas matprofilerna, tidigast 30 dagar efter att vi har upptäckt det. Ett val eller byte som redan ligger på en rätt i hushållets vecka kan stå kvar tills veckan ändras eller raderas, ett val med vilken allergi eller kost det gällde, men aldrig med namn. Ett byte kan också stå kvar i en matlåda av rätten tills den raderas.
 
 **Påminnelser på inköpslistan (om samtycket gäller dem):**
 
@@ -505,7 +509,7 @@ Du kan hantera samtycke för databehandling i: **Mer → Integritet och data →
 
 ## 12. Barn och minderåriga
 
-Butlery är avsedd för användare som är 15 år eller äldre. Vi samlar inte medvetet in personuppgifter från barn under 15 år.
+Butlery är avsedd för användare som är 15 år eller äldre. Vi samlar inte medvetet in personuppgifter från barn under 15 år. En vårdnadshavare kan lägga in ett barn i sitt hushåll, se avsnitt 5.2.
 
 Åldersgränsen 15 år följer av svensk dataskyddslagstiftning (dataskyddslagen 2 kap. 4 §), som sätter 15 år för informationssamhällets tjänster med ett socialt inslag. Butlery har sociala funktioner (kommentarer, delning, grupper, betyg) och omfattas därför av 15-årsgränsen – striktare än GDPR:s allmänna åldersgräns på 13 år (artikel 8), som gäller vanlig behandling utan socialt inslag.
 
@@ -573,7 +577,7 @@ För att utöva dina GDPR-rättigheter:
 | **Radering** | Radera kontot | Mer → Integritet och data → Radera konto permanent |
 | **Portabilitet** | Exportera data | Mer → Integritet och data → Exportera mina data |
 | **Begränsning** | Pausa behandling | Kontakta integritet@butlery.se |
-| **Återkalla samtycke** | Ta tillbaka godkännande | Mer → Integritet och data → Samtycken, även för dina egna allergier; för delade allergier Mer → Mitt hushåll → Allergier i hushållet, för ett barns allergiuppgifter Mer → Mitt hushåll → barnets rad |
+| **Återkalla samtycke** | Ta tillbaka godkännande | Mer → Integritet och data → Samtycken, även för dina egna allergier; för delade allergier Mer → Mitt hushåll → Allergier i hushållet, för ett barns eller en gästs allergier och kostval Mer → Mitt hushåll → personens rad |
 | **Invända** | Protestera behandling | Kontakta integritet@butlery.se |
 | **Klaga** | Rapportera till myndighet | Kontakta IMY (imy.se) |
 
