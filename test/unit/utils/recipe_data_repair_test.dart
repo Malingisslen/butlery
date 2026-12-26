@@ -1,0 +1,288 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:butlery/utils/recipe_scraper.dart';
+
+/// A page whose JSON-LD says [data] and whose visible text is [body].
+String _page(Map<String, Object?> data, [String body = '']) =>
+    '<html><head><script type="application/ld+json">'
+    '${jsonEncode({'@type': 'Recipe', 'name': 'Linsgryta', ...data})}'
+    '</script></head><body>$body</body></html>';
+
+Map<String, dynamic> _read(String html) => extractRecipeFromHtml(html)!;
+
+List<String> _steps(Object? instructions, [String body = '']) => _texts(
+  _read(_page({'recipeInstructions': instructions}, body)),
+);
+
+/// One step alone stays a string, several are a list.
+List<String> _texts(Map<String, dynamic> data) {
+  final value = data['recipeInstructions'];
+  return value is String ? [value] : recipeInstructionTexts(value);
+}
+
+String _row(String written, String body) =>
+    (_read(
+                  _page({
+                    'recipeIngredient': [written],
+                  }, body),
+                )['recipeIngredient']
+                as List)
+            .single
+        as String;
+
+void main() {
+  test('unescaped quotes in a tag inside a string do not cost the recipe', () {
+    const html =
+        '<html><head><script type="application/ld+json">'
+        '{"@type": "Recipe", "name": "Linsgryta", '
+        '"recipeIngredient": ["2 dl röda linser"], '
+        '"recipeInstructions": "Koka <a href="/linser">linserna</a> mjuka."}'
+        '</script></head><body></body></html>';
+
+    final data = _read(html);
+
+    expect(data['name'], 'Linsgryta');
+    expect(data['recipeIngredient'], ['2 dl röda linser']);
+    expect(_texts(data), ['Koka linserna mjuka.']);
+  });
+
+  group('markup in the method', () {
+    test('a list becomes one step per item, without heading and links', () {
+      expect(
+        _steps(
+          '<ol><li>Hacka <b>löken</b>.</li><li>Fräs den mjuk.</li></ol>'
+          '<h3>Fler grytor</h3>'
+          '<p><a href="/bongryta">Böngryta med chili</a></p>',
+        ),
+        ['Hacka löken.', 'Fräs den mjuk.'],
+      );
+    });
+
+    test('a paragraph after the list that is no link is kept', () {
+      expect(
+        _steps(
+          '<ol><li>Fräs löken.</li></ol><p>Servera grytan med bröd.</p>',
+        ),
+        ['Fräs löken.', 'Servera grytan med bröd.'],
+      );
+    });
+
+    test('line breaks written <br/> part the steps', () {
+      expect(_steps('Hacka löken.<br/>Fräs den mjuk.'), [
+        'Hacka löken.',
+        'Fräs den mjuk.',
+      ]);
+    });
+
+    test('a heading that is a sentence or long is kept as a step', () {
+      expect(
+        _steps(
+          '<h2>Koka riset mjukt.</h2>'
+          '<h2>Rör sedan ner alla linserna i den stora grytan</h2>'
+          '<p>Servera.</p>',
+        ),
+        [
+          'Koka riset mjukt.',
+          'Rör sedan ner alla linserna i den stora grytan',
+          'Servera.',
+        ],
+      );
+    });
+
+    test('the steps inside a HowToSection lose their tags', () {
+      expect(
+        _steps([
+          {
+            '@type': 'HowToSection',
+            'name': 'Sås',
+            'itemListElement': [
+              {'@type': 'HowToStep', 'text': 'Vispa <b>grädden</b>.'},
+              {'@type': 'HowToStep', 'text': 'Rör ner löken.'},
+            ],
+          },
+        ]),
+        ['Vispa grädden.', 'Rör ner löken.'],
+      );
+    });
+
+    test('a row loses its tags but not the space they stood for', () {
+      expect(_row('<b>2 dl</b> mjölk', ''), '2 dl mjölk');
+      expect(_row('<div>2 dl</div><div>mjölk</div>', ''), '2 dl mjölk');
+      expect(_row('2 dl mjölk<br/>1 dl nötter', ''), '2 dl mjölk 1 dl nötter');
+    });
+
+    test('a HowToStep with inline tags reads as plain text', () {
+      expect(
+        _steps([
+          {
+            '@type': 'HowToStep',
+            'text': 'Vispa <strong>grädden</strong> hårt.',
+          },
+          {'@type': 'HowToStep', 'text': 'Vänd ner bären.'},
+        ]),
+        ['Vispa grädden hårt.', 'Vänd ner bären.'],
+      );
+    });
+
+    test('entity-encoded tags are read as tags', () {
+      expect(
+        _steps(
+          '&lt;ol&gt;&lt;li&gt;Koka riset.&lt;/li&gt;'
+          '&lt;li&gt;Stek tofun.&lt;/li&gt;&lt;/ol&gt;',
+        ),
+        ['Koka riset.', 'Stek tofun.'],
+      );
+    });
+  });
+
+  group('words written together', () {
+    test('take their space from the page\'s visible text', () {
+      expect(
+        _row('1 rödpaprika', '<ul><li>1 röd paprika</li></ul>'),
+        '1 röd paprika',
+      );
+      expect(
+        _row(
+          '1 citrontill servering',
+          '<ul><li><span>1 citron</span> till servering</li></ul>',
+        ),
+        '1 citron till servering',
+      );
+    });
+
+    test('take their space in the steps too', () {
+      expect(
+        _steps(
+          'Hacka den rödapaprikan.',
+          '<p>Hacka den röda paprikan.</p>',
+        ),
+        ['Hacka den röda paprikan.'],
+      );
+    });
+
+    test('stay when the page also shows them as written', () {
+      expect(
+        _row(
+          '1 rödpaprika',
+          '<ul><li>1 rödpaprika</li></ul><p>1 röd paprika</p>',
+        ),
+        '1 rödpaprika',
+      );
+    });
+
+    test('stay when the page spells them two ways', () {
+      expect(
+        _row('2 rödapaprikor', '<p>2 röda paprikor</p><p>2 röd apaprikor</p>'),
+        '2 rödapaprikor',
+      );
+    });
+
+    test('stay when the page only has fewer spaces', () {
+      expect(_row('1 röd paprika', '<li>1 rödpaprika</li>'), '1 röd paprika');
+    });
+
+    test('stay when the characters differ', () {
+      expect(_row('1 rödpaprika', '<li>1 gul paprika</li>'), '1 rödpaprika');
+    });
+
+    test('never add or drop an ingredient row', () {
+      const rows = ['1 rödpaprika', '2 dl grädde', '1 krm salt'];
+      final data = _read(
+        _page(
+          {'recipeIngredient': rows},
+          '<ul><li>1 röd paprika</li><li>3 ägg</li></ul>',
+        ),
+      );
+
+      expect(data['recipeIngredient'], [
+        '1 röd paprika',
+        '2 dl grädde',
+        '1 krm salt',
+      ]);
+    });
+  });
+
+  group('a cut-off method', () {
+    const first = 'Skala och hacka löken fint på en skärbräda.';
+    const second = 'Fräs den mjuk i smör i en stor gryta.';
+    const third = 'Häll på buljongen och koka i tjugo minuter.';
+    const cut = 'Skala och hacka löken fint på en skärbräda. Fräs den...';
+
+    test('is replaced by the page\'s paragraphs and those after them', () {
+      expect(
+        _steps(cut, '<div><p>$first</p><p>$second</p><p>$third</p></div>'),
+        [first, second, third],
+      );
+    });
+
+    test('is replaced by the page\'s list', () {
+      expect(
+        _steps(
+          cut,
+          '<ol><li>$first</li><li>$second</li><li>$third</li></ol>',
+        ),
+        [first, second, third],
+      );
+    });
+
+    test('does not take in what the page says after the method', () {
+      expect(
+        _steps(
+          cut,
+          '<div><p>$first</p><p>$second</p><p>$third</p>'
+          '<p>Följ mig på Instagram!</p></div>',
+        ),
+        [first, second, third],
+      );
+    });
+
+    test('keeps a step with a link in it or an exclamation mark', () {
+      expect(
+        _steps(
+          cut,
+          '<p>$first</p><p>$second</p><p>Häll i <a href="/b">buljongen</a>.</p>'
+          '<p>Rör så att det inte bränns!</p><p><a href="/m">Fler rätter</a></p>'
+          '<p>Servera med bröd.</p>',
+        ),
+        [
+          first,
+          second,
+          'Häll i buljongen.',
+          'Rör så att det inte bränns!',
+          'Servera med bröd.',
+        ],
+      );
+    });
+
+    test('keeps steps that do not open on what to do', () {
+      const later = 'När löken mjuknat är det dags för buljongen.';
+      const last = 'Under tiden kokar riset.';
+
+      expect(
+        _steps(cut, '<p>$first</p><p>$second</p><p>$later</p><p>$last</p>'),
+        [first, second, later, last],
+      );
+    });
+
+    test('goes on by the page\'s own numbers', () {
+      expect(
+        _steps(
+          cut,
+          '<p>1. $first</p><p>2. $second</p><p>3. Under tiden vilar degen.</p>'
+          '<p>Tack för att du läser!</p>',
+        ),
+        ['1. $first', '2. $second', '3. Under tiden vilar degen.'],
+      );
+    });
+
+    test('stays when the page\'s own text is cut the same way', () {
+      expect(_steps(cut, '<div><p>$cut</p></div>'), [cut]);
+    });
+
+    test('stays when nothing on the page begins that way', () {
+      expect(_steps(cut, '<div><p>$third</p></div>'), [cut]);
+    });
+  });
+}

@@ -183,9 +183,15 @@ abstract final class IngredientBlock {
     return _nameLike.hasMatch(text) &&
         !_isTimeOrYield(line) &&
         !_isLoneUnit(lines, i) &&
+        !_photoCredit.hasMatch(text) &&
         HeadingWordLists.recipeTrailerKind(text) == null &&
         IngredientRowJudge.judge(text) != RowVerdict.noise;
   }
+
+  static final _photoCredit = RegExp(
+    r'^foto(?:graf)?\s*:',
+    caseSensitive: false,
+  );
 
   /// A letter, or a picture of the food.
   static final _nameLike = RegExp(r'\p{L}|\p{So}', unicode: true);
@@ -291,7 +297,7 @@ abstract final class IngredientBlock {
       _methodHeader.hasMatch(text);
 
   static final _methodHeader = RegExp(
-    r'^(?:(?:gör så ?här|så gör du|så här gör du|instruktion(?:er)?|'
+    r'^(?:(?:gör så ?här|så gör du|så ?här gör du|instruktion(?:er)?|'
     r'instructions|method|directions)(?!\p{L})(?:[^.!]{0,30})$|'
     r'steg\s*\d+(?!\p{L}))',
     caseSensitive: false,
@@ -299,5 +305,5 @@ abstract final class IngredientBlock {
   );
 
   static String _label(String text) =>
-      text.toLowerCase().replaceFirst(RegExp(r'\s*:$'), '');
+      text.toLowerCase().replaceFirst(RegExp(r'\s*[:.]$'), '');
 }

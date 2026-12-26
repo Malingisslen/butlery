@@ -1,6 +1,6 @@
-# Aktiv plan (2026-12-26): varningen innan ett stilla hushåll rensas (BUT-2721)
+# Aktiv plan (2026-12-26): de sista falska varningarna på engelska namn (BUT-2722)
 
-Se `tasks/but-2721-plan.md`.
+Se `tasks/but-2722-plan.md`.
 
 # Aktiv plan (2026-12-26): säkra falska varningar på engelska ord (BUT-2717)
 

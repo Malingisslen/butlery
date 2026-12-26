@@ -38,6 +38,7 @@ import 'package:html/parser.dart' as html_parser;
 import 'package:html/dom.dart';
 import 'package:html_unescape/html_unescape.dart';
 
+import 'package:butlery/utils/recipe_data_repair.dart';
 import 'package:butlery/utils/recipe_html_steps.dart';
 
 /// Result of recipe extraction, distinguishing "no structured data found"
@@ -66,7 +67,10 @@ RecipeExtractionResult extractRecipeFromDocument(Document document) {
   final jsonLdResult = _extractJsonLd(document);
   if (jsonLdResult.data != null) {
     return RecipeExtractionResult(
-      data: _withStepsFromHtml(jsonLdResult.data!, document),
+      data: _withStepsFromHtml(
+        repairRecipeData(jsonLdResult.data!, document),
+        document,
+      ),
       hadStructuredData: true,
     );
   }
@@ -144,21 +148,34 @@ bool isJsonLdMediaType(String? typeAttribute) {
 /// Strict first. Some sites leave a raw line break inside a string, which JSON
 /// forbids and which would cost the whole recipe, so a block that fails is
 /// read once more with the control characters inside its strings escaped
-/// (BUT-2697). Throws [FormatException] when that fails too.
+/// (BUT-2697), and then with the quotes inside its HTML tags escaped too
+/// (`"<a href="/x">"`). Throws [FormatException] when that fails as well.
 dynamic decodeJsonLd(String source) {
   try {
     return json.decode(source);
   } on FormatException {
-    final escaped = source.replaceAllMapped(
-      _jsonString,
-      (string) => string[0]!.replaceAllMapped(
-        _controlCharacter,
-        (c) => '\\u${c[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
-      ),
-    );
-    return json.decode(escaped);
+    try {
+      return json.decode(_withControlsEscaped(source));
+    } on FormatException {
+      final quoted = source.replaceAllMapped(
+        _htmlTag,
+        (tag) => tag[0]!.replaceAll(_bareQuote, r'\"'),
+      );
+      return json.decode(_withControlsEscaped(quoted));
+    }
   }
 }
+
+String _withControlsEscaped(String source) => source.replaceAllMapped(
+  _jsonString,
+  (string) => string[0]!.replaceAllMapped(
+    _controlCharacter,
+    (c) => '\\u${c[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
+  ),
+);
+
+final _htmlTag = RegExp(r'<[a-zA-Z][^<>]*>');
+final _bareQuote = RegExp(r'(?<!\\)"');
 
 final _jsonString = RegExp(r'"[^"\\]*(?:\\.[^"\\]*)*"', dotAll: true);
 final _controlCharacter = RegExp(r'[\u0000-\u001F]');

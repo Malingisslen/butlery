@@ -686,4 +686,17 @@ void main() {
       expect(structure.ingredients, ['2 dl grädde']);
     });
   });
+
+  test('a photo credit inside the list is no row', () {
+    final structure = _parse([
+      'Provrätt',
+      'Ingredienser',
+      '2 dl grädde',
+      'Foto: Anna Ek',
+      '1 dl dill',
+      ..._method,
+    ]);
+
+    expect(structure.ingredients, ['2 dl grädde', '1 dl dill']);
+  });
 }

@@ -128,8 +128,8 @@ class CompoundSplitter {
     '^(?:ginger(?!bread(?! spice))(?:bread|snaps?)?|mackerels?|herrings?|'
     'portobellos?|ostrich(?:es)?|filberts?|glasswort|'
     '(?:fillet steaks?|vinegars?|romaine|romano|roma|vine|mulled|'
-    'roman (?:beans?|pecorino)|'
-    'aspen boletes?|glass noodles?|beluga lentils?|'
+    'roman (?:beans?|cauliflow(?:er)?|pecorino)|'
+    'aspen boletes?|glass noodles?|beluga lentils?|navel oranges?|'
     'vital wheat|white cheddar)(?![a-zåäö]))',
   );
 
