@@ -18861,6 +18861,10 @@
   "@menuSavedWeeksRow": {
     "description": "Row on an empty week menu that opens saved weeks and templates"
   },
+  "menuSavedWeeksOwnKept": "Det du planerat själv ligger kvar här",
+  "@menuSavedWeeksOwnKept": {
+    "description": "Second line of the saved-weeks row on a household week, for an adult"
+  },
   "weekTemplateSaveWeekButton": "Spara veckan",
   "@weekTemplateSaveWeekButton": {
     "description": "Button under the calendar week that saves the week as a template"
@@ -21536,6 +21540,10 @@
   "@hemWeekReviewBand": {"description": "Hem: band after the week review settled the pantry"},
   "hemWeekReviewUndone": "Avdraget är ångrat",
   "@hemWeekReviewUndone": {"description": "Hem: band after Ångra put the groceries back"},
+  "hemWeekReviewBandNothingTaken": "Förra veckans middagar är avstämda",
+  "@hemWeekReviewBandNothingTaken": {"description": "Hem: band after the week review when no groceries were deducted, or this phone cannot tell; must be true either way"},
+  "hemWeekReviewUndoneNothingTaken": "Avstämningen är ångrad",
+  "@hemWeekReviewUndoneNothingTaken": {"description": "Hem: shown after Ångra on a week review that deducted nothing"},
   "hemWeekReviewUndoFailed": "Det gick inte att ångra. Försök igen.",
   "@hemWeekReviewUndoFailed": {"description": "Hem: band, line shown when Ångra failed"},
   "hemWeekReviewUndoLater": "Försök igen om en stund.",

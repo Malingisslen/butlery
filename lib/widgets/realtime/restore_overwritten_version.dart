@@ -34,6 +34,7 @@ import 'package:butlery/models/realtime/overwritten_version.dart';
 import 'package:butlery/models/realtime/realtime_resource.dart';
 import 'package:butlery/services/realtime/overwritten_version_service.dart';
 import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 
@@ -199,26 +200,28 @@ abstract final class RestoreOverwrittenVersion {
           width: double.maxFinite,
           child: ButlerySheetListCard(
             margin: false,
-            child: ListView(
+            child: ListView.separated(
               shrinkWrap: true,
-              children: [
-                for (final v in versions)
-                  ButleryItemRow(
-                    key: pickerRowKey(v.id),
-                    title: l.overwrittenVersionFrom(
-                      ContentTimeLabels.whenLabel(l, v.overwrittenAt, now),
-                    ),
-                    subtitle: v.overwrittenByName.isEmpty
-                        ? l.overwrittenVersionByUnnamed(
-                            ContentTimeLabels.dateLabel(l, v.expiresAt, now),
-                          )
-                        : l.overwrittenVersionBy(
-                            v.overwrittenByName,
-                            ContentTimeLabels.dateLabel(l, v.expiresAt, now),
-                          ),
-                    onTap: () => Navigator.of(dialogContext).pop(v),
+              itemCount: versions.length,
+              separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
+              itemBuilder: (_, index) {
+                final v = versions[index];
+                return ButleryItemRow(
+                  key: pickerRowKey(v.id),
+                  title: l.overwrittenVersionFrom(
+                    ContentTimeLabels.whenLabel(l, v.overwrittenAt, now),
                   ),
-              ],
+                  subtitle: v.overwrittenByName.isEmpty
+                      ? l.overwrittenVersionByUnnamed(
+                          ContentTimeLabels.dateLabel(l, v.expiresAt, now),
+                        )
+                      : l.overwrittenVersionBy(
+                          v.overwrittenByName,
+                          ContentTimeLabels.dateLabel(l, v.expiresAt, now),
+                        ),
+                  onTap: () => Navigator.of(dialogContext).pop(v),
+                );
+              },
             ),
           ),
         ),

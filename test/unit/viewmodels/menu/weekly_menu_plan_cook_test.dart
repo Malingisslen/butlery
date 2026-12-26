@@ -18,7 +18,10 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import '../../../test_support/base_unit_test.dart';
 import '../../../test_support/own_recipes_only.dart';
 
-class _MockService extends Mock implements WeeklyMenuPlanService {}
+class _MockService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _MockRecipes extends Mock
     with OwnRecipesOnly

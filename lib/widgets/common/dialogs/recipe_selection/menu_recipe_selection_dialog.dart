@@ -1,6 +1,7 @@
 // lib/widgets/common/dialogs/recipe_selection/menu_recipe_selection_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -179,8 +180,9 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
                     }
                   },
                 )
-              : ListView.builder(
+              : ListView.separated(
                   itemCount: filteredRecipes.length,
+                  separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
                   itemBuilder: (context, index) {
                     final unifiedRecipe = filteredRecipes[index];
                     final isSelected = _selectedRecipeIds.contains(

@@ -2,7 +2,15 @@ import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 
 class WhatsNewItem {
-  const WhatsNewItem({required this.title, required this.body, this.route});
+  const WhatsNewItem({
+    required this.title,
+    required this.body,
+    this.route,
+    this.appOnly = false,
+  });
+
+  /// News about something the web app does not have.
+  final bool appOnly;
 
   final String Function(AppLocalizations l10n) title;
   final String Function(AppLocalizations l10n) body;
@@ -30,7 +38,11 @@ const List<WhatsNewRelease> whatsNewReleases = [
         route: Routes.weeklyMenu,
       ),
       WhatsNewItem(title: _dishSwapTitle, body: _dishSwapBody),
-      WhatsNewItem(title: _webSearchTitle, body: _webSearchBody),
+      WhatsNewItem(
+        title: _webSearchTitle,
+        body: _webSearchBody,
+        appOnly: true,
+      ),
     ],
   ),
 ];

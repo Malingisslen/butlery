@@ -33,6 +33,7 @@ HemViewModel hemViewModelFromServices() {
   final evenings = hemLeftoverEveningsFromServices(weeks, recipes, prefs);
   return HemViewModel(
     readWeek: weeks.readWeek,
+    weekSaved: weeks.savedOrWritten,
     recipeById: recipeById,
     pantry: HemPantryRead.fromServices().items,
     isOnline: () => offline?.isOnline ?? true,

@@ -12079,3 +12079,12 @@ recipe section, which exports the document whole, and goes with the document. Th
 from key lists. The household `get` grants read the raw document, so those readers can see the ids.
 Non-blocking: `FirebaseRecipeRepository.update` reads the document itself instead of through `read()`,
 so an ownership refusal there no longer writes an audit row (`validateOwnership` only logs locally).
+
+
+## 2026-12-26 - BUT-2723, friend search says when it was not answered; sign-out from a stuck onboarding (gate review, clean)
+
+`searchProfilesResult` sets `failed` on an empty result when a name query was refused or came from cache, or
+`findUserByEmail` threw anything but `invalid-argument`. The callable answers `{uid: null}` for "no account",
+"does not allow it" and "hidden" alike, so the flag does not tell whether an address exists. Queries, limits and
+the `isSearchable`/`isHidden` filters are unchanged. The onboarding sign-out changes no age-gate branch and is not
+offered to a guest. The band mark (`taken`) lies in `week_review_v1_`, cleared by `LocalUserDataRegistry`.

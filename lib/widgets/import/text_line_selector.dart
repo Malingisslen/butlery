@@ -123,9 +123,10 @@ class TextLineSelector extends StatelessWidget {
         Expanded(
           child: visibleLines.isEmpty
               ? _buildEmptyState(theme)
-              : ListView.builder(
+              : ListView.separated(
                   itemCount: visibleLines.length,
                   padding: AppDimensions.paddingVertical8,
+                  separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
                   itemBuilder: (context, index) {
                     final entry = visibleLines[index];
                     return _LineItem(

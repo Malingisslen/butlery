@@ -2,6 +2,8 @@
 /// stores it: a Swedish name and a registry id that differs from it.
 library;
 
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -34,7 +36,12 @@ const _uid = 'test_user';
 // Friday 10 July 2026: the day rotation over three recipes picks the second.
 final _day = DateTime(2026, 7, 10, 18);
 
-class _Plans extends Mock implements WeeklyMenuPlanService {}
+class _Plans extends Mock implements WeeklyMenuPlanService {
+  final saves = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get savedOrWritten => saves.stream;
+}
 
 class _Pantry extends Mock implements PantryService {}
 
@@ -115,6 +122,16 @@ void main() {
     await withClock(Clock.fixed(_day), vm.load);
     return vm.hero;
   }
+
+  test('a week saved elsewhere is read again', () async {
+    await shown(const []);
+    clearInteractions(plans);
+
+    plans.saves.add(null);
+    await Future<void>.delayed(const Duration(milliseconds: 1300));
+
+    verify(() => plans.readWeek(any())).called(1);
+  });
 
   test('what expires soon is suggested first and is "allt i skafferiet", '
       'for one pantry read', () async {

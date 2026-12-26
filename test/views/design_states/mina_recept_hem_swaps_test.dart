@@ -22,7 +22,10 @@ import 'state_host.dart';
 import 'state_hosts.dart';
 import 'state_runner.dart';
 
-class _MockPlans extends Mock implements WeeklyMenuPlanService {}
+class _MockPlans extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 const _swap = EntryVariant(
   kind: EntryVariantKind.swap,

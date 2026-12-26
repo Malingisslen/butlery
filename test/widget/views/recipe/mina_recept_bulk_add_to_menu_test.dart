@@ -22,7 +22,10 @@ import '../../../test_support/base_unit_test.dart';
 
 class _MockRecipeListViewModel extends Mock implements RecipeListViewModel {}
 
-class _MockPlanService extends Mock implements WeeklyMenuPlanService {}
+class _MockPlanService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 Widget _app(Widget child) => MaterialApp(
   theme: AppTheme.lightTheme,

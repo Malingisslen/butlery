@@ -1,7 +1,8 @@
 // lib/views/hem/week_review_band.dart
 //
-// "Förra veckans varor drogs av", for three days. Ångra only on the phone
-// that took the groceries; after Ångra the band says so and loses the button.
+// Last week is settled, shown for three days: "Förra veckans varor drogs av"
+// when groceries went, else only that the dinners are settled. Ångra only on
+// the phone that settled the week.
 library;
 
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 class WeekReviewBandView extends StatelessWidget {
   const WeekReviewBandView({
     required this.canUndo,
+    required this.groceriesTaken,
     required this.retryLater,
     required this.failed,
     required this.busy,
@@ -26,6 +28,9 @@ class WeekReviewBandView extends StatelessWidget {
   });
 
   final bool canUndo;
+
+  /// Whether the band may say that groceries were deducted.
+  final bool groceriesTaken;
 
   /// Ångra came before the settling reached the server.
   final bool retryLater;
@@ -44,7 +49,9 @@ class WeekReviewBandView extends StatelessWidget {
         ? l10n.hemWeekReviewUndoLater
         : failed
         ? l10n.hemWeekReviewUndoFailed
-        : l10n.hemWeekReviewBand;
+        : groceriesTaken
+        ? l10n.hemWeekReviewBand
+        : l10n.hemWeekReviewBandNothingTaken;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppDimensions.layoutMargin,

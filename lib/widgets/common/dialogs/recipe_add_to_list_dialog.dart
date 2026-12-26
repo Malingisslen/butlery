@@ -1,6 +1,7 @@
 // lib/widgets/common/dialogs/recipe_add_to_list_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -224,9 +225,10 @@ class _RecipeAddToListDialogState extends State<RecipeAddToListDialog> {
         ),
         child: ButlerySheetListCard(
           margin: false,
-          child: ListView.builder(
+          child: ListView.separated(
             shrinkWrap: true,
             itemCount: widget.items.length,
+            separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
             itemBuilder: (context, index) {
               final item = widget.items[index];
               final note = item.note.orEmpty();

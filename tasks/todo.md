@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-26): småfel från provet av 0.10.0 (BUT-2723)
+
+Se `tasks/but-2723-plan.md`.
+
 # Aktiv plan (2026-12-26): matbloggar, foton och inklistrad text efter prov 6 (BUT-2609)
 
 Se `tasks/but-2609-bloggar-plan.md`.

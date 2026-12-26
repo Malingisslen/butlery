@@ -44,6 +44,7 @@ void main() {
         dark,
         WeekReviewBandView(
           canUndo: true,
+          groceriesTaken: true,
           retryLater: false,
           failed: false,
           busy: false,

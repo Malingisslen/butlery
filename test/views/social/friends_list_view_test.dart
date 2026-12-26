@@ -339,6 +339,21 @@ void main() {
       verify(() => friendsViewModel.updateSearch('')).called(1);
     });
 
+    testWidgets('a search the server refused says so, never that nobody '
+        'matched (BUT-2723)', (tester) async {
+      const unavailable =
+          'Sökningen är inte tillgänglig just nu. Försök igen om en stund.';
+      when(() => friendsViewModel.searchDegraded).thenReturn(true);
+      when(() => friendsViewModel.searchError).thenReturn(unavailable);
+      await pumpView(tester);
+
+      await tester.enterText(find.byType(TextField), 'erik');
+      await tester.pumpAndSettle();
+
+      expect(find.text(unavailable), findsOneWidget);
+      expect(find.text('Inga vänner matchade din sökning'), findsNothing);
+    });
+
     testWidgets('a sent request leaves a link to the requests page, where '
         'Skickade and Välj live', (tester) async {
       when(() => friendsViewModel.sentRequests).thenReturn([

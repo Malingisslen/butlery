@@ -33,6 +33,9 @@ import '../../../infrastructure/mocks/production_mocks.dart';
 import '../state_host.dart';
 
 class _MockPlanService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+
   // BUT-2215: the week menu listens from its constructor.
   @override
   Stream<String?> get weekWrites => const Stream.empty();

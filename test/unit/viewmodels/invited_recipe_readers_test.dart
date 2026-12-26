@@ -45,7 +45,10 @@ class _Match extends Mock implements IngredientMatchService {}
 
 class _Ingredients extends Mock implements IngredientRepository {}
 
-class _Weeks extends Mock implements WeeklyMenuPlanService {}
+class _Weeks extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 const _me = 'u1';
 
