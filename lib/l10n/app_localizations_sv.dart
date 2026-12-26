@@ -17738,6 +17738,27 @@ class AppLocalizationsSv extends AppLocalizations {
       'Kunde inte återställa förra versionen';
 
   @override
+  String get whatsNewLeftoversTitle => 'Rester blir middag';
+
+  @override
+  String get whatsNewLeftoversBody =>
+      'Räcker ett recept till en kväll till kan veckomenyn lägga in det som rester. Du kan alltid laga något annat.';
+
+  @override
+  String get whatsNewDishSwapTitle => 'Byt i veckans rätt';
+
+  @override
+  String get whatsNewDishSwapBody =>
+      'Byt ut en ingrediens i en rätt för veckan, direkt från receptet.';
+
+  @override
+  String get whatsNewWebSearchTitle => 'Sök recept på nätet';
+
+  @override
+  String get whatsNewWebSearchBody =>
+      'Sök i appen och hämta receptet till din kokbok.';
+
+  @override
   String get whatsNewTitle => 'Det här är nytt';
 
   @override
