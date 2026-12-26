@@ -1155,9 +1155,17 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     // tagging reads (safety invariant).
     String? currentSection;
 
-    // The heading with no colon the rows stand under. It groups nothing, but a
-    // row under it is not a repeat of the same row above it.
+    // The heading with no colon the rows stand under: a row under it is not a
+    // repeat of the same row above it.
     String? part;
+
+    // The heading the user sees over the rows, with a colon or without. Kept
+    // apart from [currentSection] and [part], which decide what is a repeat, so
+    // that showing a heading never changes which rows are kept.
+    String? shown;
+    // A heading with no colon, until the rules below have had their say about
+    // its line.
+    ({int line, String text})? openHeading;
 
     // One row per source line, so a line is never counted twice. The
     // whole-line reading replaces what STAGE 1's pattern cut out of it,
@@ -1181,6 +1189,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
           measured.single.text,
           section: currentSection,
           part: part,
+          shown: shown,
           listed: true,
         );
         return;
@@ -1193,6 +1202,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
             text,
             section: currentSection,
             part: part,
+            shown: shown,
             listed: true,
             rescued: rescued,
             vouched: vouched,
@@ -1242,12 +1252,23 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       stepLines.add(line);
       // A heading over the ingredient rows does not reach past the method.
       currentSection = null;
+      shown = null;
     }
 
     for (int i = 0; i < lines.length; i++) {
       final line = _withoutOuterParentheses(lines[i].trim());
       final lowerLine = line.toLowerCase();
       listStarted |= inIngredients || inInstructions || afterIngredientRow;
+
+      if (openHeading case final heading?) {
+        openHeading = null;
+        // A line kept as a row has set its heading already, if it is one.
+        if (!ingredients.any((r) => r.line == heading.line)) {
+          shown = inInstructions || stepLines.contains(heading.text)
+              ? null
+              : _withoutEndDot(heading.text);
+        }
+      }
 
       if (line.isEmpty) continue;
       // The post repeats the title it was given above its text.
@@ -1302,6 +1323,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         // A fresh ingredient block ("Ingredienser:") clears any sub-group
         // carried over from an earlier block.
         currentSection = null;
+        shown = null;
         part = null;
         continue;
       }
@@ -1332,6 +1354,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         if (!ingredientSide) partBelowMethod = false;
         afterIngredientRow = ingredientSide;
         currentSection = null;
+        shown = null;
         part = null;
         continue;
       }
@@ -1347,6 +1370,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         final subHeading = _ingredientSubHeading(line);
         if (subHeading != null) {
           currentSection = subHeading;
+          shown = subHeading;
           part = null;
           afterIngredientRow = true;
           continue;
@@ -1364,7 +1388,16 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         }
       }
 
-      if (_isPartHeading(lowerLine)) part = _withoutEndDot(lowerLine);
+      if (_isPartHeading(lowerLine)) {
+        part = _withoutEndDot(lowerLine);
+        if (_groupsRowsBelow(lines, i)) {
+          openHeading = (line: i, text: line);
+          // "Kolasås" over "2 dl socker" stays a row (BUT-2242) and is the
+          // heading as well: the recipe form has no way to end a group, so the
+          // rows below would otherwise stand under the heading above.
+          if (_startsNewPart(lines, i)) shown = _withoutEndDot(line);
+        }
+      }
 
       if (aboveFirstAmount.contains(i) || postRows.contains(i)) {
         final ingredient = _parseIngredientLine(line, post: post);
@@ -1406,8 +1439,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
           inInstructions = false;
           listReopened = true;
           partBelowMethod = true;
-          // BUT-2242: on this path a heading with no colon groups nothing.
           currentSection = _ingredientSubHeading(line);
+          shown = currentSection;
           afterIngredientRow = true;
           continue;
         }
@@ -1707,7 +1740,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     );
     final keptRows = _deduplicateIngredients(_joinBrokenRows(ingredients));
     final cleanedIngredients = [for (final row in keptRows) row.text];
-    final sections = [for (final row in keptRows) row.section];
+    final sections = [for (final row in keptRows) row.shown];
     final cleanedInstructions = _joinParagraphSteps(
       _dropRepeatedStepRuns(
         instructions
@@ -1807,6 +1840,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         text,
         section: above!.section,
         part: above.part,
+        shown: above.shown,
         listed: above.listed,
         rescued: above.rescued,
         vouched: above.vouched,
@@ -1855,7 +1889,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         kept.add(row);
         keptNames.add(name);
       } else if (row.text.length > kept[at.first].text.length) {
-        kept[at.first] = row;
+        kept[at.first] = row.shownUnder(row.shown ?? kept[at.first].shown);
       }
     }
 
@@ -1882,6 +1916,44 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     if (words.length > 4) return false;
     return words.first == 'till' && words.length > 1 ||
         words.length == 1 && _partWordEnding.hasMatch(lowerLine);
+  }
+
+  /// Whether the part heading at [i] is one the user should see over the rows.
+  /// "Till ..." opens page text and steps too ("Till startsidan", "Till sist"),
+  /// so it groups only when food stands right under it. A heading with a colon
+  /// is [_ingredientSubHeading]'s.
+  bool _groupsRowsBelow(List<String> lines, int i) {
+    if (lines[i].trim().endsWith(':')) return false;
+    final lower = _withoutEndDot(lines[i].trim().toLowerCase());
+    if (!lower.startsWith('till ')) return true;
+    if (_tillNotAPart.hasMatch(lower)) return false;
+    final below = _lineBelow(lines, i);
+    return below != null && (_isQuantityRow(below) || _isFoodRow(below));
+  }
+
+  static String? _lineBelow(List<String> lines, int i) =>
+      lines.skip(i + 1).where((l) => l.trim().isNotEmpty).firstOrNull;
+
+  static final _tillNotAPart = RegExp(
+    r'^till (?:sist|slut|exempel|startsidan|toppen|innehållet|varukorgen|kassan)(?![a-zåäö])|'
+    r'(?<![a-zåäö])(?:pers|person|personer|portion|portioner)$',
+  );
+
+  /// What is bought ready-made: a row of the part it stands in, not a new part.
+  static final _readyMade = RegExp(
+    r'^(?:(?:soja|fisk|ostron|hoisin|chili|teriyaki|worcester|bbq)sås|(?:smör|filo)deg)$',
+    caseSensitive: false,
+  );
+
+  /// Whether the part heading at [i] heads the rows below it also where it is
+  /// kept as a row.
+  bool _startsNewPart(List<String> lines, int i) {
+    final line = _withoutEndDot(lines[i].trim());
+    final below = _lineBelow(lines, i);
+    return !_opensInLowerCase.hasMatch(line) &&
+        !_readyMade.hasMatch(line) &&
+        below != null &&
+        _isQuantityRow(below);
   }
 
   static String _withoutEndDot(String line) =>
@@ -2321,6 +2393,7 @@ class _IngredientRow {
     this.text, {
     this.section,
     this.part,
+    this.shown,
     this.listed = false,
     this.rescued = false,
     this.vouched = false,
@@ -2335,6 +2408,20 @@ class _IngredientRow {
   /// Which part of the list the row stands in, also where the heading over it
   /// is not kept as a [section].
   final String? part;
+
+  /// The heading shown over the row. Decides nothing about which rows are kept.
+  final String? shown;
+
+  _IngredientRow shownUnder(String? heading) => _IngredientRow(
+    line,
+    text,
+    section: section,
+    part: part,
+    shown: heading,
+    listed: listed,
+    rescued: rescued,
+    vouched: vouched,
+  );
 
   /// Read as a row of the list, not only as an amount cut out of a line.
   final bool listed;
