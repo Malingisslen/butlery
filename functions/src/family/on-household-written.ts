@@ -9,13 +9,14 @@
  *   member who leaves takes nothing from the list, pantry or meal boxes
  *   (del 4).
  * - A member is no longer in `memberUserIds`: they are taken out of every
- *   week's role fields (`presenceBySlot`, `awayBySlot`, the lunchboxes'
- *   `takerIds`), since they no longer eat in this household, and out of its
+ *   week's role fields (`presenceBySlot`, `awayBySlot`, `usualEaters`, the
+ *   lunchboxes' `takerIds`), since they no longer eat in this household, and out of its
  *   change stamps (`entries[].changedBy`/`changedAt`, `lastChangedBy`/
  *   `lastChangedAt`) in the same write. Their name on a dish (`proposedBy`,
  *   `votedInBy`) and in `contributorUserIds` stays, as in a group's weeks
  *   (BUT-1971, Malin 2026-08-30). Their keys in `pantryMergedBy` and
- *   `mealBoxesMergedBy` come off the household. On the household's dish
+ *   `mealBoxesMergedBy` come off the household, and they come out of its usual
+ *   weeks (`usual-weeks-scrub.ts`). On the household's dish
  *   wishes their name does come off, unlike on a week's dishes, and wishes
  *   for their own recipes are deleted, since those recipes leave the
  *   household (`household-dish-wish-scrub.ts`). Their own trip in the
@@ -62,6 +63,7 @@ import { syncHouseholdShares } from "./household-recipe-share-store";
 import { handOverHouseholdWeek } from "./household-week-handover";
 import { scrubDepartedFromDishWishes } from "./household-dish-wish-scrub";
 import { deleteDepartedAway } from "./household-away";
+import { scrubDepartedFromUsualWeeks } from "./usual-weeks-scrub";
 
 export const WEEK_PAGE_SIZE = 50;
 /** About twenty years of weeks; a household holding more is planted. */
@@ -79,6 +81,7 @@ export function departedMembers(
 export interface WeekScrubPatch {
   presenceBySlot?: Record<string, unknown>;
   awayBySlot?: Record<string, unknown>;
+  usualEaters?: Record<string, unknown>;
   lunchboxes?: Record<string, unknown>;
   /** `entries` without the departed's `changedBy`/`changedAt` pairs. */
   entries?: unknown[];
@@ -144,10 +147,15 @@ export function lastChangedDeletes(): Record<string, FieldValue> {
 /**
  * `{day: {slot: [uid]}}` without [departed]. Null when nothing was removed.
  * Anything that is not that shape is kept as it is.
+ *
+ * An emptied list stays empty: it says nobody eats there, where a missing slot
+ * would fall back to everyone. With [dropEmptied] the slot goes instead: in
+ * `usualEaters` nobody chose that no one eats.
  */
 function scrubSlotMemberMap(
   raw: unknown,
   departed: Set<string>,
+  dropEmptied = false,
 ): Record<string, unknown> | null {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
     return null;
@@ -167,8 +175,7 @@ function scrubSlotMemberMap(
       }
       const kept = ids.filter((id) => !(typeof id === "string" && departed.has(id)));
       if (kept.length !== ids.length) changed = true;
-      // An emptied list stays empty: it says nobody eats there, where a
-      // missing slot would fall back to everyone.
+      if (dropEmptied && kept.length === 0 && ids.length > 0) continue;
       slots[slot] = kept;
     }
     out[day] = slots;
@@ -212,19 +219,21 @@ export function planDepartedWeekScrub(
   if (week === undefined || departed.size === 0) return null;
   const presenceBySlot = scrubSlotMemberMap(week.presenceBySlot, departed);
   const awayBySlot = scrubSlotMemberMap(week.awayBySlot, departed);
+  const usualEaters = scrubSlotMemberMap(week.usualEaters, departed, true);
   const lunchboxes = scrubLunchboxes(week.lunchboxes, departed);
   const entries = scrubEntryStamps(week.entries, departed);
   const removeLastChanged = typeof week.lastChangedBy === "string" &&
     departed.has(week.lastChangedBy);
   if (
-    presenceBySlot === null && awayBySlot === null && lunchboxes === null &&
-    entries === null && !removeLastChanged
+    presenceBySlot === null && awayBySlot === null && usualEaters === null &&
+    lunchboxes === null && entries === null && !removeLastChanged
   ) {
     return null;
   }
   return {
     ...(presenceBySlot !== null ? { presenceBySlot } : {}),
     ...(awayBySlot !== null ? { awayBySlot } : {}),
+    ...(usualEaters !== null ? { usualEaters } : {}),
     ...(lunchboxes !== null ? { lunchboxes } : {}),
     ...(entries !== null ? { entries } : {}),
     ...(removeLastChanged ? { removeLastChanged: true as const } : {}),
@@ -373,6 +382,9 @@ export async function handleHouseholdWritten(
   }
   const departed = departedMembers(before, after);
   if (departed.length > 0) {
+    // First: until it has run, a phone that was offline can write the leaver
+    // back into the usual weeks.
+    await scrubDepartedFromUsualWeeks(db, householdId, before, departed);
     const { scanned, changed } =
       await scrubDepartedFromWeeks(db, householdId, departed);
     logger.info("[onHouseholdWritten] departed members scrubbed from weeks", {

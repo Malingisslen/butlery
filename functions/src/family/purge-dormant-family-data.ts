@@ -24,25 +24,20 @@
  * when a member last used the app (BUT-2721). A member who opens the app after
  * the warning has therefore cancelled the purge.
  *
- * Hushållet del 4: a purge also deletes the household's list, pantry and
- * meal boxes (`household-shares-retention.ts`), and a household with only those to
- * purge goes through the same warn and grace steps.
+ * A purge also deletes the household's list, pantry and meal boxes
+ * (`household-shares-retention.ts`) and its usual weeks (BUT-2539), and a
+ * household with only those to purge goes through the same warn and grace steps.
  *
  * BUT-2561: each household visited also loses its weeks older than two years
  * and its list's ticked rows older than 30 days (`runHouseholdRetention`),
  * after its dormancy is judged.
  *
  * BUT-1600 — orphan reconciliation (runs first, every household, every sweep,
- * regardless of dormancy): a `family_ratings` doc whose `memberId` is no longer
- * in the household roster (a deleted diner profile, or a departed account
- * holder) still counts toward the recipe-detail breakdown total and the
- * denormalised recipe-card family average, even though no roster row renders for
- * it — so the count can exceed the visible rows. Diner-profile deletion does not
- * cascade to its ratings, so this janitor is the catch-all: it deletes such
- * orphaned ratings (each delete fires `onFamilyRatingDeleted` → public
- * aggregation recompute) and recomputes the denormalised
- * `core.familyAverage`/`core.familyRatingCount` on each household member's own
- * recipe copy from the surviving ratings.
+ * regardless of dormancy): a `family_ratings` doc whose `memberId` left the
+ * roster still counts toward the recipe's family average though no row shows
+ * it. Diner-profile deletion does not cascade to its ratings, so this janitor
+ * deletes them and recomputes `core.familyAverage`/`core.familyRatingCount` on
+ * each member's own recipe copy.
  */
 
 import { logger } from "firebase-functions/logger";
@@ -274,8 +269,11 @@ async function processHousehold(
       ? await householdShareActivity(hh.ref)
       : null;
 
+  // BUT-2539: who is away which week says when the children live there.
+  const usualWeeks = data.usualWeeks !== undefined;
+
   // Nothing to purge → don't carry a stale schedule.
-  if (familyEmpty && shares?.exists !== true) {
+  if (familyEmpty && !usualWeeks && shares?.exists !== true) {
     if (data.familyDataPurgeScheduledAt) {
       await hh.ref.update({
         familyDataPurgeScheduledAt: FieldValue.delete(),
@@ -350,6 +348,7 @@ async function processHousehold(
       db, hh.ref, HOUSEHOLD_SHARED_SUBCOLLECTIONS);
   }
   await hh.ref.update({
+    ...(usualWeeks ? { usualWeeks: FieldValue.delete() } : {}),
     familyDataPurgeScheduledAt: FieldValue.delete(),
     familyDataPurgedAt: Timestamp.fromDate(now),
   });
@@ -357,6 +356,7 @@ async function processHousehold(
   const purgedWhat = [
     ...(childDocs.length > 0 ? [`${childDocs.length} family docs`] : []),
     ...(shares?.exists === true ? ["the list, pantry and meal boxes"] : []),
+    ...(usualWeeks ? ["the usual weeks"] : []),
   ].join(" and ");
   logger.info(`family-retention: purged ${purgedWhat} for household ${hid}`);
 }
