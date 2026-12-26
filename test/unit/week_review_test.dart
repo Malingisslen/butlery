@@ -1082,6 +1082,82 @@ void main() {
     });
   });
 
+  group('what the band may say about the groceries (BUT-2723)', () {
+    Future<WeekReviewBand> bandNow() async =>
+        await h.service.check(sundayDinnerCooked: false) as WeekReviewBand;
+
+    test('every dinner unticked: nothing was taken, and Ångra stays', () async {
+      await at(_monday, () async {
+        final card = await h.card();
+        await h.service.answer(card, const {});
+
+        final band = await bandNow();
+        expect(h.takesOf(h.settles.single), isEmpty);
+        expect(band.groceriesTaken, isFalse);
+        expect(band.canUndo, isTrue);
+      });
+    });
+
+    test('a ticked dinner that took from the pantry', () async {
+      await at(_monday, () async {
+        await h.service.answer(await h.card(), h.allIds);
+        expect((await bandNow()).groceriesTaken, isTrue);
+      });
+    });
+
+    test('a ticked dinner with none of its groceries at home', () async {
+      h.pantry = [];
+      await at(_monday, () async {
+        await h.service.answer(await h.card(), h.allIds);
+        expect((await bandNow()).groceriesTaken, isFalse);
+      });
+    });
+
+    test('the silent settling, at once and on the next check', () async {
+      for (final (pantry, taken) in [
+        ([_flour(10)], true),
+        (<PantryItem>[], false),
+      ]) {
+        SharedPreferences.setMockInitialValues({});
+        final h = _Harness()..pantry = pantry;
+        addTearDown(h.service.dispose);
+        await at(_thursday, () async {
+          for (var i = 0; i < 2; i++) {
+            final band = await h.service.check(sundayDinnerCooked: false);
+            expect((band as WeekReviewBand).groceriesTaken, taken);
+          }
+        });
+      }
+    });
+
+    test('another phone claims nothing, also from its own memory', () async {
+      final reviewAt = _monday.subtract(const Duration(hours: 14));
+      for (final (auto, cooked) in [
+        (false, <String>{}),
+        (false, {'e1'}),
+        (true, <String>{}),
+      ]) {
+        SharedPreferences.setMockInitialValues({});
+        final h = _Harness()
+          ..serverWeek = _week(
+            review: _review(reviewAt, auto: auto),
+            cooked: cooked,
+          );
+        addTearDown(h.service.dispose);
+        await at(_monday, () async {
+          for (var i = 0; i < 2; i++) {
+            final band =
+                await h.service.check(sundayDinnerCooked: false)
+                    as WeekReviewBand;
+            expect(band.groceriesTaken, isFalse, reason: '$auto $cooked');
+            expect(band.canUndo, isFalse);
+          }
+          expect(h.weekReads, 1);
+        });
+      }
+    });
+  });
+
   group('another member settled the week (K10)', () {
     test('the band shows without Ångra while the review is under three days '
         'old, from one read, and again from none', () async {

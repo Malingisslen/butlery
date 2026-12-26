@@ -201,7 +201,11 @@ class WeekReviewStore {
 
   /// Until when this phone shows the band without Ångra for [weekId]: a
   /// week another member settled (K10), seen once in the week's document.
-  Future<DateTime?> bandUntil(String userId, String weekId) async {
+  /// [groceriesTaken] is what the band may claim.
+  Future<({DateTime until, bool groceriesTaken})?> band(
+    String userId,
+    String weekId,
+  ) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_bandKey(userId));
@@ -210,19 +214,31 @@ class WeekReviewStore {
       if (map is! Map || map['week'] != weekId || map['until'] is! int) {
         return null;
       }
-      return DateTime.fromMillisecondsSinceEpoch(map['until'] as int);
+      return (
+        until: DateTime.fromMillisecondsSinceEpoch(map['until'] as int),
+        groceriesTaken: map['taken'] == true,
+      );
     } catch (e) {
       AppLogger.warning('WeekReviewStore: band read failed ($e)');
       return null;
     }
   }
 
-  Future<void> setBand(String userId, String weekId, DateTime until) async {
+  Future<void> setBand(
+    String userId,
+    String weekId,
+    DateTime until, {
+    bool groceriesTaken = false,
+  }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
         _bandKey(userId),
-        jsonEncode({'week': weekId, 'until': until.millisecondsSinceEpoch}),
+        jsonEncode({
+          'week': weekId,
+          'until': until.millisecondsSinceEpoch,
+          'taken': groceriesTaken,
+        }),
       );
     } catch (e) {
       AppLogger.warning('WeekReviewStore: band write failed ($e)');

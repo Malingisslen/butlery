@@ -31,7 +31,9 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(weekReviewTestCard());
-    registerFallbackValue(const WeekReviewBand(weekKey: '', canUndo: false));
+    registerFallbackValue(
+      const WeekReviewBand(weekKey: '', canUndo: false, groceriesTaken: true),
+    );
   });
 
   setUp(() {
@@ -76,7 +78,11 @@ void main() {
     ).thenAnswer((_) => slow.future);
     final first = controller.refresh();
 
-    const band = WeekReviewBand(weekKey: '2026-W28', canUndo: true);
+    const band = WeekReviewBand(
+      weekKey: '2026-W28',
+      canUndo: true,
+      groceriesTaken: true,
+    );
     checkAnswers(band);
     await controller.refresh();
     slow.complete(weekReviewTestCard());
@@ -120,7 +126,13 @@ void main() {
       when(
         () => service.answer(any(), any()),
       ).thenAnswer((_) async => const []);
-      checkAnswers(const WeekReviewBand(weekKey: '2026-W28', canUndo: true));
+      checkAnswers(
+        const WeekReviewBand(
+          weekKey: '2026-W28',
+          canUndo: true,
+          groceriesTaken: true,
+        ),
+      );
 
       await controller.answer(card, {'a', 'c'});
 
@@ -161,7 +173,13 @@ void main() {
 
   group('undo', () {
     setUp(() async {
-      checkAnswers(const WeekReviewBand(weekKey: '2026-W28', canUndo: true));
+      checkAnswers(
+        const WeekReviewBand(
+          weekKey: '2026-W28',
+          canUndo: true,
+          groceriesTaken: true,
+        ),
+      );
       await controller.refresh();
     });
 
@@ -193,7 +211,11 @@ void main() {
   });
 
   test('closing the band takes it away on this phone', () async {
-    const band = WeekReviewBand(weekKey: '2026-W28', canUndo: false);
+    const band = WeekReviewBand(
+      weekKey: '2026-W28',
+      canUndo: false,
+      groceriesTaken: true,
+    );
     checkAnswers(band);
     await controller.refresh();
 

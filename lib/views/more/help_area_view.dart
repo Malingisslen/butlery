@@ -49,7 +49,7 @@ class _HelpAreaViewState extends State<HelpAreaView> {
     final l10n = context.l10n;
     final version = VersionInfo.appVersion;
     final latest = WhatsNewService.latestReleaseUpTo(
-      widget.catalog,
+      WhatsNewService.forPlatform(widget.catalog),
       widget.currentVersion ?? version,
     );
     void open(String route) => Navigator.pushNamed(context, route);

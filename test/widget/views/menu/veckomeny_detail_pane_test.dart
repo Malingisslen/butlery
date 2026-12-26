@@ -56,6 +56,9 @@ class _FakeMenuViewModel extends Mock implements MenuViewModel {}
 
 class _MockPlanService extends Mock implements WeeklyMenuPlanService {
   @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+
+  @override
   Stream<String?> get weekWrites => const Stream.empty();
 
   @override

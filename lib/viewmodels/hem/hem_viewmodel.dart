@@ -13,6 +13,8 @@
 // * Row 4 is decided by the library, which the recipe view owns.
 library;
 
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 
 import 'package:butlery/core/utils/logger.dart';
@@ -27,6 +29,7 @@ import 'package:butlery/services/menu/cook_quick_pool.dart';
 import 'package:butlery/services/menu/next_week_service.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/shopping/recipe_pantry_check.dart';
+import 'package:butlery/viewmodels/hem/hem_week_saves.dart';
 import 'package:butlery/viewmodels/hem/hem_dish_read.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/hem/hem_leftover_dinner.dart';
@@ -63,6 +66,7 @@ class HemViewModel extends BaseViewModel {
     HemLeftoverDinner? leftoverDinner,
     NextWeekService? Function()? nextWeek,
     Future<PortionHousehold?> Function(WeeklyMenuPlan week)? portionHousehold,
+    Stream<void>? weekSaved,
   }) : _readWeek = readWeek,
        _leftoverDinner =
            leftoverDinner ?? HemLeftoverDinner(recipeById: recipeById),
@@ -92,7 +96,12 @@ class HemViewModel extends BaseViewModel {
       now: () => clock.now(),
       nextWeek: nextWeek,
     );
+    _weekSaves = HemWeekSaves(weekSaved, () {
+      if (!isDisposed && _generation > 0) unawaited(_load(keepPool: true));
+    });
   }
+
+  late final HemWeekSaves _weekSaves;
 
   factory HemViewModel.fromServices() => hemViewModelFromServices();
 
@@ -159,6 +168,7 @@ class HemViewModel extends BaseViewModel {
 
   @override
   void dispose() {
+    _weekSaves.dispose();
     dinnerMover.dispose();
     super.dispose();
   }

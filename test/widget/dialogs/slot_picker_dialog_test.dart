@@ -32,7 +32,10 @@ import '../../infrastructure/helpers/word_break_finder.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cell_frame.dart';
 
-class _MockPlanService extends Mock implements WeeklyMenuPlanService {}
+class _MockPlanService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 void main() {
   late _MockPlanService planService;

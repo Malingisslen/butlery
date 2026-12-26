@@ -1,6 +1,7 @@
 // lib/widgets/common/dialogs/menu_selection_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -159,8 +160,9 @@ class _MenuSelectionDialogState extends State<MenuSelectionDialog> {
     }
 
     // Menu list
-    return ListView.builder(
+    return ListView.separated(
       itemCount: menus.length,
+      separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
       itemBuilder: (context, index) {
         final menu = menus[index];
         return _MenuListItem(

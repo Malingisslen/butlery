@@ -4,6 +4,7 @@
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
@@ -148,10 +149,12 @@ class _SheetContentState extends State<_SheetContent> {
                         : Align(
                             alignment: Alignment.topCenter,
                             child: ButlerySheetListCard(
-                              child: ListView.builder(
+                              child: ListView.separated(
                                 shrinkWrap: true,
                                 controller: scrollController,
                                 itemCount: _filtered.length,
+                                separatorBuilder: (_, _) =>
+                                    const ButleryDivider(spacing: 1),
                                 itemBuilder: (context, index) {
                                   final recipe = _filtered[index];
                                   return ButleryItemRow(

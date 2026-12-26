@@ -49,7 +49,10 @@ class _WishRepo extends Mock implements HouseholdDishWishRepository {}
 
 class _Household extends Mock implements HouseholdService {}
 
-class _Plans extends Mock implements WeeklyMenuPlanService {}
+class _Plans extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _Pantry extends Mock implements PantryService {}
 
