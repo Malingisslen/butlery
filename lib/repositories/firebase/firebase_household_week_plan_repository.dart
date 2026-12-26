@@ -40,7 +40,8 @@ typedef HouseholdWeekOwner = ({String householdId, bool started});
 /// copy is not trusted over the server while one can be reached.
 class FirebaseHouseholdWeekPlanRepository
     extends BaseFirebaseRepository<WeeklyMenuPlan>
-    implements WeekPlanStore, NextWeekMarkStore {
+    with SavesWithNextWeekMarks
+    implements WeekPlanStore {
   FirebaseHouseholdWeekPlanRepository({
     super.firestore,
     required super.authRepository,
@@ -297,16 +298,6 @@ class FirebaseHouseholdWeekPlanRepository
       rethrow;
     }
   }
-
-  @override
-  Future<void> save(WeeklyMenuPlan plan) =>
-      saveWithMealBoxTakes(plan, const []);
-
-  @override
-  Future<void> saveWithMealBoxTakes(
-    WeeklyMenuPlan plan,
-    List<MealBoxTake> takes,
-  ) => saveWithNextWeekMarks(plan, takes, const {});
 
   @override
   Future<void> saveWithNextWeekMarks(

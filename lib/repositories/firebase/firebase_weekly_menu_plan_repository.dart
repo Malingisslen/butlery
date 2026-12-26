@@ -26,10 +26,8 @@ import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 /// a list against the stored owner, and refuses a doc-ID range (BUT-2581).
 class FirebaseWeeklyMenuPlanRepository
     extends BaseFirebaseRepository<WeeklyMenuPlan>
-    implements
-        WeeklyMenuPlanRepository,
-        OwnUpcomingWeeksReader,
-        NextWeekMarkStore {
+    with SavesWithNextWeekMarks
+    implements WeeklyMenuPlanRepository, OwnUpcomingWeeksReader {
   FirebaseWeeklyMenuPlanRepository({
     super.firestore,
     required super.authRepository,
@@ -118,16 +116,6 @@ class FirebaseWeeklyMenuPlanRepository
     if (!snapshot.exists) return null;
     return fromFirestore(snapshot);
   }
-
-  @override
-  Future<void> save(WeeklyMenuPlan plan) =>
-      saveWithMealBoxTakes(plan, const []);
-
-  @override
-  Future<void> saveWithMealBoxTakes(
-    WeeklyMenuPlan plan,
-    List<MealBoxTake> takes,
-  ) => saveWithNextWeekMarks(plan, takes, const {});
 
   @override
   Future<void> saveWithNextWeekMarks(

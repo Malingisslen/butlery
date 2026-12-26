@@ -15,3 +15,15 @@ abstract interface class NextWeekMarkStore {
     Map<String, DateTime?> marks,
   );
 }
+
+/// The plain week saves of a repository that writes marks: each is
+/// [saveWithNextWeekMarks] with nothing to add.
+mixin SavesWithNextWeekMarks implements NextWeekMarkStore {
+  Future<void> save(WeeklyMenuPlan plan) =>
+      saveWithMealBoxTakes(plan, const []);
+
+  Future<void> saveWithMealBoxTakes(
+    WeeklyMenuPlan plan,
+    List<MealBoxTake> takes,
+  ) => saveWithNextWeekMarks(plan, takes, const {});
+}
