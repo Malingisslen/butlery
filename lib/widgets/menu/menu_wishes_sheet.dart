@@ -111,7 +111,7 @@ class MenuWishesSheet extends StatelessWidget {
               children: [
                 Text(
                   l10n.menuWishesSheetTitle,
-                  style: AppTextStyles.titleSmall.copyWith(
+                  style: AppTextStyles.titleLarge.copyWith(
                     color: cs.onSurface,
                   ),
                 ),

@@ -105,7 +105,7 @@ void main() {
 
     expect(find.text('Visa receptet'), findsOneWidget);
     expect(find.text('Sök bland alla recept'), findsOneWidget);
-    expect(find.text('Byt mot'), findsOneWidget);
+    expect(find.text('BYT MOT'), findsOneWidget);
     expect(find.text('Byt rätt'), findsNothing);
     expect(find.text('Flytta'), findsOneWidget);
     expect(find.text('Ta bort'), findsOneWidget);

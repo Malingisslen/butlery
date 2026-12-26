@@ -145,7 +145,13 @@ void main() {
       DishAction.move,
       DishAction.remove,
     ]) {
-      expect(find.byKey(ValueKey('dish-sheet-${action.name}')), findsOneWidget);
+      final row = find.byKey(ValueKey('dish-sheet-${action.name}'));
+      expect(row, findsOneWidget);
+      // Only the row that takes the dish away is drawn in red.
+      expect(
+        tester.widget<ButleryItemRow>(row).danger,
+        action == DishAction.remove,
+      );
     }
   });
 
