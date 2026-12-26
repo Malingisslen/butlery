@@ -4903,3 +4903,11 @@ namn som delas av kött från olika djur, och det hittade två till. Skriv det t
 Den 22 december skrevs "Fortfarande fel: 1 tbsp malt läses som fritt från gluten" i en kommentar på BUT-2608. Ärendet
 stängdes samma kväll och felet låg kvar i tre dagar, tills Malin hörde det i en sammanfattning och frågade. Ett känt fel som
 inte rättas i samma ändring får ett eget ärende innan det gamla stängs, särskilt när det gäller allergier.
+
+## [Code] En kaskad som ändrar dokument utan att höja `rev` lämnar ett spår som sparningen läser (BUT-2690, 2026-12-26)
+
+Borttagning och sammanslagning av taggar ändrade recepten utan att höja `rev`, så en sparning från en äldre kopia mötte
+ingen konflikt och lade tillbaka taggen. Kaskaden skriver nu också vad den tog bort, och varje sparväg läser det. Samma
+arbete visade att reglerna nekade varje borttagning av en tagg: `allow write` med `request.resource.data` nekar alltid
+`delete`, eftersom `request.resource` är null då. Dart-testerna såg det inte, eftersom `fake_cloud_firestore` inte kör
+reglerna. Dela upp regeln i `create, update` och `delete`, och pröva ägarens egen borttagning mot emulatorn.

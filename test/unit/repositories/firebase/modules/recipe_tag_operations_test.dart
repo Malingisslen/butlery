@@ -251,6 +251,31 @@ void main() {
     });
   });
 
+  // `invitedMineAllowed` and the update rule above it in firestore.rules.
+  test('writes nothing but `mine` on an invited copy', () async {
+    final firestore = FakeFirebaseFirestore();
+    final copy = _userRecipes(firestore, _userId).doc('copy');
+    const tag = {'tagId': 'tag-a', 'name': 'name-a'};
+    final ops = RecipeTagOperations(
+      firestore: firestore,
+      getCollectionForUser: (userId) => _userRecipes(firestore, userId),
+      field: 'mine',
+    );
+    for (final change in [
+      () => ops.removePersonalTagFromRecipes(_userId, 'tag-a'),
+      () => ops.replaceTagInRecipes(_userId, 'tag-a', 'tag-b', tag),
+    ]) {
+      await copy.set({
+        'mine': {
+          'personalTagIds': ['tag-a'],
+          'personalTags': [tag],
+        },
+      });
+      expect(await change(), 1);
+      expect((await copy.get()).data()!.keys, ['mine']);
+    }
+  });
+
   group('removePersonalTagFromRecipes', () {
     test('returns 0 on empty tagId', () async {
       final firestore = FakeFirebaseFirestore();
@@ -469,6 +494,44 @@ void main() {
         (afterCommit.data()!['core'] as Map)['personalTagIds'],
         <String>[],
       );
+    });
+
+    // Each used to write the whole list with names, so the last one put the
+    // first tag's entry back.
+    test('takes two tags off the same recipe in one batch', () async {
+      final firestore = FakeFirebaseFirestore();
+      await _seedRecipe(
+        firestore,
+        userId: _userId,
+        recipeId: 'r1',
+        tagIds: ['tag-a', 'tag-b', 'keep'],
+        tags: const [
+          {'tagId': 'tag-a', 'name': 'name-a'},
+          {'tagId': 'tag-b', 'name': 'name-b'},
+          {'tagId': 'keep', 'name': 'name-keep'},
+        ],
+      );
+
+      final batch = firestore.batch();
+      for (final id in ['tag-a', 'tag-b']) {
+        await _ops(
+          firestore,
+        ).addRemovePersonalTagFromRecipesToBatch(_userId, batch, id);
+      }
+      await batch.commit();
+
+      final data = (await _userRecipes(
+        firestore,
+        _userId,
+      ).doc('r1').get()).data()!;
+      expect((data['core'] as Map)['personalTagIds'], ['keep']);
+      expect((data['core'] as Map)['personalTags'], [
+        {'tagId': 'keep', 'name': 'name-keep'},
+      ]);
+      expect(data['removedPersonalTags'], [
+        {'tagId': 'tag-a'},
+        {'tagId': 'tag-b'},
+      ]);
     });
 
     test('adds updates for all matching docs', () async {

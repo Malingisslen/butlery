@@ -6555,3 +6555,8 @@ Old and new spelling of `chosen` gave the same verdicts on the 16 cases of CHOSE
 Mutants on the final rules: `{0,61}` 63/66; without `(?s)` 65/66. Before the `chosen` change: reason relaxation reverted 57/65; any kind may lack a reason 61/65; absent kind as no choice 64/65; `swaps` bound 13, 11 or without `is list`: killed on both box rules.
 Pre-existing: a teen whose uid is in `contributorUserIds` could not undo the review on a full week with 8 rows, since both update limbs are paid for (all five row sets, before and after the `chosen` change).
 `firebase-tools` latest needs Java 25; the CI-pinned 15.13.0 runs on Java 21.
+
+## 2026-12-26 — BUT-2690, owner delete on `personal_tags` and `personal_tag_groups`
+
+Suites: firestore-rules 74/74, household-list 85/85. Ten mutants on the two tag blocks (delete limb removed, opened to all, opened to any signed-in user; owner check off create/update; each size bound off) and one on the own pantry (uid check off create/update) each killed exactly one test in firestore-rules; the pantry one also killed the own-pantry test in household-list. No other `write` or `delete` limb in `firestore.rules` has `request.resource` in its own condition (helper bodies not searched).
+Mutants ran without touching a repo file: `NODE_OPTIONS="-r hook.js"`, where the hook answers `fs.readFileSync` of `firestore.rules` with the file named in an env var. The cached emulator jar run directly works on Java 21.

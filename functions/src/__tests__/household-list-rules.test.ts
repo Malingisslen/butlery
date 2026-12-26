@@ -816,7 +816,14 @@ test("own pantry: the same writes on the person's own row", async () => {
   }));
   await assertSucceeds(row.update({ addedAt: del, quantity: del, ...stamp() }));
   await assertSucceeds(row.delete());
-  await assertFails(dbAs(ADULT).doc(`users/${TEEN}/pantry/own`).set(pantryBody(ADULT)));
+
+  // `updatedBy` may be left out, so these fail on who the writer is alone.
+  const { updatedBy: _, ...unsigned } = pantryBody(TEEN);
+  const asOther = dbAs(ADULT).doc(`users/${TEEN}/pantry/own`);
+  await assertFails(asOther.set(unsigned));
+  await assertSucceeds(row.set(unsigned));
+  await assertFails(asOther.update({ quantity: 9, updatedAt: serverTime() }));
+  await assertSucceeds(row.update({ quantity: 9, updatedAt: serverTime() }));
 });
 
 test("pantry: a teen member deletes a row", async () => {

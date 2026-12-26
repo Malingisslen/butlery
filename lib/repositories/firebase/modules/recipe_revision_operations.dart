@@ -15,6 +15,7 @@ import 'package:butlery/core/exceptions/repository_exception.dart';
 import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
+import 'package:butlery/repositories/firebase/modules/removed_recipe_tags.dart';
 import 'package:butlery/services/parsing/sanitizers/recipe_sanitizer.dart';
 import 'package:butlery/utils/text/ingredient_processor.dart';
 
@@ -182,9 +183,9 @@ class RecipeRevisionOperations {
     Recipe recipe, {
     int? expectedRev,
   }) {
-    final sent = toFirestore(recipe);
     return runTransactionWithNativeErrors<int>(firestore, (tx) async {
       final (:server, :data) = await readOwnedRecipe(tx, ref, checkOwner);
+      final sent = toFirestore(await _withoutRemoved(tx, ref, recipe, data));
       final serverRev = server.rev ?? 0;
       if (expectedRev != null && serverRev != expectedRev) {
         if (_sameContent(sent, server)) return serverRev;
@@ -223,10 +224,23 @@ class RecipeRevisionOperations {
       }
       final server = Recipe.fromMap(snap.id, data);
       await checkOwner(server);
-      if ((server.rev ?? 0) == 0 && _sameContent(fields, server)) return 0;
+      final sent = toFirestore(await _withoutRemoved(tx, ref, recipe, data));
+      if ((server.rev ?? 0) == 0 && _sameContent(sent, server)) return 0;
       throw RecipeRevisionConflictException(server);
     });
   }
+
+  static Future<Recipe> _withoutRemoved(
+    Transaction tx,
+    DocumentReference<Map<String, dynamic>> ref,
+    Recipe recipe,
+    Map<String, dynamic> data,
+  ) => RemovedRecipeTags.takenOff(
+    recipe,
+    data,
+    ref,
+    (tag) async => (await tx.get(tag)).exists,
+  );
 
   /// Both sides through the same serializer, so a difference in how a value
   /// is stored (a Timestamp against a DateTime) is not taken for an edit.
