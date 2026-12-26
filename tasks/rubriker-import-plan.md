@@ -55,10 +55,20 @@ tomt. Villkoret "testmiljön före produktion" är alltså inte uppfyllt för 4.
 - Inga öppna frågor som ändrar bygget. Antagande: modellen följer ett obligatoriskt fält bättre än
   ett valfritt; provet avgör.
 
-## Del 2 (efter BUT-2699): telefonens läsning och inklistrad text
-4. `lib/services/import/text_import_strategy.dart`: en rubrik utan kolon ur den kända ordlistan
-   sätter `section`, med samma skydd som kolonrubriker. D3 ersätts i båda avvikelsefilerna.
-   Ordlistans metodord ("servera", "tillagning", "woka ihop") grupperar aldrig.
+## Del 2 (BUT-2699 är inne): telefonens läsning och inklistrad text
+4. En produktionsfil: `lib/services/import/text_import_strategy.dart`. Raderna får ett eget fält,
+   `shown`, för rubriken som visas. `section` och `part`, som styr dubbletter och ihopsatta rader, är
+   orörda, så den platta listan som allergimärkningen läser är densamma som före ändringen.
+   - `shown` följer kolonrubriken som i dag. En rubrik utan kolon som `_isPartHeading` känner igen
+     sätter `shown` till texten som den är skriven, när raden varken blev ingrediens eller steg.
+   - Metodord ("servera", "tillagning", "woka ihop"), "Till sist" och "Till fyra personer"
+     grupperar aldrig. "Till ..." grupperar bara när raden under är mat.
+   - En rubrik som står kvar som rad ("Kolasås", D2) blir ingen rubrik, men raderna under den
+     hamnar inte under rubriken ovanför. En köpt sås ("Sojasås") är en vanlig rad.
+   - D3 (rubrik utan kolon grupperar bara för länkar) ersätts i båda avvikelsefilerna.
+   - Bevis: konformitetstestet, `short_ingredient_rows_test.dart`, nya fall för varje punkt ovan,
+     `rows_never_disappear_test.dart` orört grönt, och testrecepten före och efter (de 35
+     sidor som gick att hämta): samma platta lista rad för rad.
 
 ## Acceptanskriterier
 - Ingen ingrediens försvinner: samma platta lista före och efter, i konformitetstestet och på

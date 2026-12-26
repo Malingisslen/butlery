@@ -10004,3 +10004,18 @@ scope limits below are defaults taken. Swaps are behind `enable_dish_swaps`; the
 - **Unchanged.** The row in the week still needs a current source on a household week (H-56/H-57), and a household week's
   suggestion still never makes a choice for the wish (H-82).
 - Default taken by the coordinator, not decided by Malin.
+
+## Headings without a colon group the rows on the text path too (FO-76, Malin 2026-12-25)
+
+- **SUPERSEDES D3 in the BUT-2242 section** ("a colon-less vocabulary heading ("Till servering") groups the rows below it on
+  the URL path only"). Malin chose "Ja, behåll rubrikerna": pasted text and the phone's own reading of a photo now stamp
+  "Deg", "Fyllning" and "Till servering" on the rows below as `section`. D4 and D5 stand.
+- **What is read as an ingredient is unchanged.** `_IngredientRow.shown` carries the heading to the recipe; `section` and
+  `part`, which decide what is a repeat, are untouched, so the flat list the allergen check reads is the same.
+- **A heading the path keeps as a row stays a row** ("Kolasås", "Till såsen" or "Kanelfyllning" under "Ingredienser"), as
+  the BUT-2242 capitalised-word decision has it. It is no heading as well, and a measured row under it is not put in the group above.
+- **"Till ..." groups only when food stands right under it**, since page text and steps open the same way.
+- **What reads the heading afterwards treats it as from a link:** nutrition leaves out rows under "Till servering"
+  (`NutritionLineState.isServed`), and a page reference there counts as a side dish (`PageReferenceClassifier`), not
+  a missing part. A missing part withholds every FREE; a side dish does not, and its row is judged by its own words.
+- Pinned in `colonless_headings_test.dart` and `line_classification_conformance_test.dart`.
