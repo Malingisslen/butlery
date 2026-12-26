@@ -155,10 +155,7 @@ class MenuDraw {
     final available = [...pool];
     final selected = <Recipe>[];
     while (selected.length < count && available.isNotEmpty) {
-      final chosen = _weightedPick(
-        firstChoices(available, cheap: cheap),
-        cheap: cheap,
-      );
+      final chosen = _pick(firstChoices(available, cheap: cheap), cheap: cheap);
       available.remove(chosen);
       selected.add(chosen);
       _count(chosen, 1);
@@ -170,6 +167,21 @@ class MenuDraw {
     if (_isFresh(r)) _freshDrawn += by;
     SharedFreshFoods.add(_foodCounts, _context.freshFoodsById[r.id], by);
   }
+
+  /// A dish that needs a swap gives way to those in [candidates] that fit as
+  /// written and weigh as much.
+  Recipe _pick(List<Recipe> candidates, {required bool cheap}) {
+    final pick = _weightedPick(candidates, cheap: cheap);
+    if (!_isSwapped(pick)) return pick;
+    final weight = _weight(pick, cheap: cheap);
+    final asWritten = [
+      for (final r in candidates)
+        if (!_isSwapped(r) && _weight(r, cheap: cheap) >= weight) r,
+    ];
+    return asWritten.isEmpty ? pick : _weightedPick(asWritten, cheap: cheap);
+  }
+
+  bool _isSwapped(Recipe r) => _context.swappedIds.contains(r.id);
 
   Recipe _weightedPick(List<Recipe> candidates, {required bool cheap}) {
     final weights = [for (final r in candidates) _weight(r, cheap: cheap)];
@@ -374,7 +386,8 @@ class MenuDraw {
     var bestWeight = -1.0;
     for (final recipe in candidates) {
       final weight = _weight(recipe, cheap: _cheapAsked);
-      if (weight > bestWeight) {
+      if (weight > bestWeight ||
+          (weight == bestWeight && _isSwapped(best!) && !_isSwapped(recipe))) {
         bestWeight = weight;
         best = recipe;
       }

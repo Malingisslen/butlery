@@ -30,8 +30,9 @@ class SwappedDishService extends BaseService implements SwapReader {
   final TaggingService? Function() _tagging;
   final String? Function() _currentUserId;
 
-  /// Four weeks of dishes at three meals a day.
-  static const int _maxReadings = 84;
+  /// Four weeks of dishes at three meals a day, and the dishes one suggestion
+  /// tries with a swap.
+  static const int _maxReadings = 160;
 
   /// A failed or open reading is tried again after this, on the next ask.
   static const Duration retryAfter = Duration(minutes: 1);

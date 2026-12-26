@@ -4,6 +4,7 @@ import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/thrift_wish.dart';
+import 'package:butlery/models/menu/week_admission.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/analytics_events.dart';
@@ -15,8 +16,10 @@ import 'package:butlery/services/menu/shared_fresh_foods.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
+import 'package:butlery/viewmodels/hem/hem_pantry_read.dart';
 import 'package:butlery/viewmodels/menu/menu_generation_run.dart';
 import 'package:butlery/viewmodels/menu/menu_quality_analyzer.dart';
 import 'package:butlery/services/menu/menu_pick_reasons.dart';
@@ -29,6 +32,7 @@ import 'package:butlery/viewmodels/menu/menu_generator/recent_plan_reader.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/section_recheck.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/recipe_swap.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/section_reroll.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/swap_pool.dart';
 
 export 'package:butlery/viewmodels/menu/menu_generator/menu_pool_models.dart';
 
@@ -141,25 +145,30 @@ class MenuGenerator extends MenuPoolReader {
   /// wish), for the week to keep only where that choice is saved.
   ChoiceAdmitted? lastChoiceAdmitted;
 
+  /// BUT-2488: the swaps the last [generateMenuFromPrompt] took dishes with,
+  /// by recipe id, for the week to save on them.
+  Map<String, SuggestedSwap> lastDishSwaps = const {};
+
   /// Throws when the library is empty (errorNoRecipesAvailable). Returns an
   /// empty map when the library has recipes but none matched (P6-U01).
   ///
   /// BUT-2157: [isCancelled] is asked after each step; once it answers true
   /// no further read starts and [MenuGenerationCancelled] is thrown.
   ///
-  /// BUT-2483: [admitByChoice] with a [scope] also takes dishes only a saved
-  /// choice makes free ([lastChoiceAdmitted]); otherwise the pool and the
-  /// wish are strict.
+  /// [admission] with a [scope] also takes dishes that fit only with a saved
+  /// choice ([lastChoiceAdmitted]) or swap ([lastDishSwaps]); otherwise the
+  /// pool and the wish are strict.
   Future<Map<String, List<Recipe>>> generateMenuFromPrompt(
     String prompt, {
     bool Function()? isCancelled,
     bool pantryFocus = false,
     MenuWeekScope? scope,
-    bool admitByChoice = false,
+    WeekAdmission? admission,
   }) async {
     // A failed or cancelled run must not repeat the last run's misses.
     lastUnmatchedRules = const [];
     lastChoiceAdmitted = choicePool = null;
+    lastDishSwaps = const {};
     lastDishWishes = DishWishPlacementResult.none;
     await ensureRecipeServiceInitialized();
     _stopIfCancelled(isCancelled);
@@ -168,11 +177,20 @@ class MenuGenerator extends MenuPoolReader {
     // trust guards), never the sync single-user one.
     final available = await getAvailableRecipesAsync(
       isCancelled: isCancelled,
-      admitByChoice: admitByChoice && scope != null,
+      admission: scope == null ? null : admission,
     );
     _stopIfCancelled(isCancelled);
     lastPool = available;
-    if (available.isEmpty) {
+    var swaps = await _swapsFor(
+      prompt,
+      available,
+      scope: scope,
+      admission: admission,
+      isCancelled: isCancelled,
+    );
+    _stopIfCancelled(isCancelled);
+    final pool = swaps.into(available);
+    if (pool.isEmpty) {
       throw MenuNoRecipesException(
         allHidden: lastPoolStats?.hiddenRecipes.isNotEmpty ?? false,
       );
@@ -185,24 +203,39 @@ class MenuGenerator extends MenuPoolReader {
     final inWeek = _inWeek(scope, available);
     final scoringContext = await MenuScoringReads.context(
       userService,
-      available,
-      unplaceableIn(available),
+      pool,
+      unplaceableIn(pool),
       pantryFocus: pantryFocus,
       eatenIds: recent.eatenIds,
       freshInWeek: DishFamiliarities.countFresh(inWeek),
       alreadyChosen: inWeek,
+      swappedIds: swaps.ids,
     );
     _stopIfCancelled(isCancelled);
     lastPantryFocusFoundNothing =
         pantryFocus && scoringContext.pantryMatchByRecipeId.isEmpty;
 
-    final drawn = await _menuService.generateMenuFromPrompt(
-      prompt,
-      available,
-      recentlyUsedRecipeIds: recentIds,
-      scoringContext: scoringContext,
-      scope: choicePool?.widen(scope) ?? scope,
-    );
+    Future<Map<String, List<Recipe>>> draw(List<Recipe> from) =>
+        _menuService.generateMenuFromPrompt(
+          prompt,
+          from,
+          recentlyUsedRecipeIds: recentIds,
+          scoringContext: scoringContext,
+          scope: choicePool?.widen(scope) ?? scope,
+        );
+    var cooked = await draw(pool);
+    final roomFor = admission == null
+        ? null
+        : swaps.fitting(
+            cooked,
+            room: admission.swapRoom,
+            avoided: admission.shared ?? poolPrefs,
+          );
+    if (roomFor != null) {
+      swaps = roomFor;
+      cooked = await draw(swaps.into(available));
+    }
+    final drawn = swaps.written(cooked);
     final wished = await DishWishPlacement.fromLocator(
       users: userService,
       menuService: _menuService,
@@ -215,6 +248,7 @@ class MenuGenerator extends MenuPoolReader {
     _stopIfCancelled(isCancelled);
     lastDishWishes = wished.result;
     final generatedMenu = wished.menu;
+    lastDishSwaps = swaps.of(generatedMenu);
     lastChoiceAdmitted = choicePool?.withWish(_menuService.lastChoiceAdmitted);
     final rules = _activeRules;
     lastUnmatchedRules = rules.isEmpty
@@ -237,14 +271,55 @@ class MenuGenerator extends MenuPoolReader {
     return generatedMenu;
   }
 
-  /// The dishes the week already holds. One planned earlier this week still
-  /// counts, so filling the rest does not add two more brand new dishes to it.
+  Future<SwapPool> _swapsFor(
+    String prompt,
+    List<Recipe> available, {
+    required MenuWeekScope? scope,
+    required WeekAdmission? admission,
+    required bool Function()? isCancelled,
+  }) async {
+    if (scope == null || admission == null || admission.swapRoom <= 0) {
+      return SwapPool.empty;
+    }
+    final parsed = await _menuService.parsePrompt(prompt, scope: scope);
+    if (parsed == null) return SwapPool.empty;
+    // Another household member's recipe cannot be read again when it is
+    // cooked, and one a choice already makes free needs no swap.
+    final own = {
+      for (final r in recipeService.libraryRecipes)
+        if (!(choicePool?.ids.contains(r.id) ?? false)) r.id,
+    };
+    return SwapPool.find(
+      admission: admission,
+      parsed: parsed,
+      prefs: poolPrefs,
+      removed: [
+        for (final r in lastPoolStats?.hiddenRecipes ?? const <Recipe>[])
+          if (own.contains(r.id)) r,
+      ],
+      available: [
+        for (final r in available)
+          if (own.contains(r.id)) r,
+      ],
+      inWeekIds: scope.excludeRecipeIds,
+      pantry: () => HemPantryRead.fromServices().items(),
+      stopIfCancelled: () => _stopIfCancelled(isCancelled),
+    );
+  }
+
+  /// The dishes the week already holds, as they are cooked there. One planned
+  /// earlier this week still counts, so filling the rest does not add two more
+  /// brand new dishes to it.
   List<Recipe> _inWeek(MenuWeekScope? scope, List<Recipe> available) {
     final ids = scope?.excludeRecipeIds ?? const <String>{};
     if (ids.isEmpty) return const [];
     return {
       for (final r in [...available, ...recipeService.libraryRecipes])
-        if (ids.contains(r.id)) r.id: r,
+        if (ids.contains(r.id))
+          r.id: SwappedDish.asCooked(
+            r,
+            scope?.variantsById[r.id] ?? const [],
+          ).recipe,
     }.values.toList();
   }
 

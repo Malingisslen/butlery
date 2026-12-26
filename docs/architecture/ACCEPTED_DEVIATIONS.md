@@ -9950,3 +9950,26 @@ Malin, 2026-12-25, decision card "Ta bort den gamla listdelningen under 'Delat m
   nowhere, so "Fortsätt laga" opens the recipe as it is written.
 - **"Justera stegen"** puts the saved recipe on the week's dish and has no Ångra of its own; the dish sheet offers
   "Byt tillbaka till" the original.
+
+### 2026-12-26: a suggested week may take a dish that fits after a swap (BUT-2488 del 3)
+
+**Supersedes** the clause "on a household week or with the per-meal choice on nothing is admitted" of the BUT-2483 del C D2
+entry (2026-12-11) and its `acceptsChoiceAdmission`. Malin approved the plan 2026-12-25 (rules 10, 11, 14, 21-23); the
+scope limits below are defaults taken. Swaps are behind `enable_dish_swaps`; the household week's choices are not.
+
+- **Free, not probably free.** The app swaps by itself only when every row to change has a substitute in the table, at most
+  three, and the dish then reads free of everything the pool avoids and the wish asks for. "Visa okontrollerade" does not
+  loosen this: a person may accept an unknown, the app may not choose one for them. The dish is judged again as the week is
+  saved, on the recipe as it then stands, and dropped if it no longer holds.
+- **The household's week.** What may cause a choice or a swap is what diner profiles and valid shares avoid (H-82), since
+  every member sees the row. The dish must still fit everything the pool avoids, so an unshared need can keep a dish out but
+  never bring one in. When the sources cannot be read nothing is admitted.
+- **Where a swap cannot follow, neither does the dish.** The tray, a saved or shared menu, hand placement and the draft kept
+  for the next start store no swap, so a dish that rests on one is left out of all four. A dish a choice frees is now left
+  out of the draft too: a restore checks the household, not the week's wish.
+- **Not covered, on purpose:** re-roll of a section, swapping one dish, day suggestions, Hem, a group's vote, another
+  member's recipe, a demand on some of the dishes ("två glutenfria middagar") and a week with the per-meal choice on. They
+  stay strict. So does a dish that needs both a swap and a choice in the recipe.
+- **The recipe page opened from the unsaved list** shows the recipe as written; the swap line stands in the list.
+- **An own ingredient** that shares its name with a substitute is read on its owner's phone only, so two phones in a
+  household can judge the same dish differently. Each marks it by its own reading.

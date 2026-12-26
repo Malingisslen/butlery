@@ -214,7 +214,9 @@ abstract final class WeekEditPreviewer {
       random: random,
       preference: DayPreference.beside([
         for (final e in plan.entries)
-          if (e.id != entry.id) ?recipeFor(e.recipeId),
+          if (e.id != entry.id)
+            if (recipeFor(e.recipeId) case final r?)
+              SwappedDish.asCooked(r, e.variants).recipe,
       ], thrift: wish.thrift),
     );
 

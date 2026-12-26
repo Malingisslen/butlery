@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/menu/week_admission.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/household_service.dart';
@@ -123,13 +124,17 @@ abstract class MenuPoolReader {
   @protected
   ChoicePool? choicePool;
 
+  /// What the last [getAvailableRecipesAsync] filtered by.
+  @protected
+  UserAllergenPreferences poolPrefs = UserAllergenPreferences.none;
+
   /// A run cancelled while the preferences are read leaves [lastPoolStats]
   /// alone, since the screen has gone back to the suggestion they describe.
-  /// [admitByChoice] (the suggested week only) also takes the dishes
-  /// [MenuPoolPrefs.admittedByChoice] lets in.
+  /// [admission] (the suggested week only) also takes the dishes a choice
+  /// saved on that week lets in ([ChoicePool]).
   Future<List<Recipe>> getAvailableRecipesAsync({
     bool Function()? isCancelled,
-    bool admitByChoice = false,
+    WeekAdmission? admission,
   }) async {
     if (!recipeService.isInitialized) return [];
 
@@ -138,6 +143,7 @@ abstract class MenuPoolReader {
       forOwnWeek: forOwnWeek?.call() ?? false,
     );
 
+    poolPrefs = UserAllergenPreferences.none;
     if (!filterByAllergens && !filterByDietary) {
       lastPoolStats = MenuPoolStats.empty;
       return recipes;
@@ -147,6 +153,7 @@ abstract class MenuPoolReader {
       userService,
       presentMemberIds,
     );
+    poolPrefs = prefs;
     final before = recipes;
     final unknownSoft = <String>{};
     if (filterByAllergens) {
@@ -162,7 +169,9 @@ abstract class MenuPoolReader {
           if (!safeIds.contains(r.id)) r,
       ];
       final scoped = await _mealScopedIn(removed);
-      final byChoice = admitByChoice ? ChoicePool.of(removed, prefs) : null;
+      final byChoice = admission == null
+          ? null
+          : ChoicePool.of(removed, prefs, shared: admission.shared);
       if (byChoice != null) choicePool = byChoice;
       final kept = {...safeIds, ...scoped, ...?byChoice?.ids};
       recipes = [
