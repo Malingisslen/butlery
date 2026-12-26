@@ -252,6 +252,19 @@ void main() {
 
     final use = find.byKey(const ValueKey('adapt-use-vegetarisk'));
 
+    testWidgets('"Till" is a quiet line and its choices stand close', (
+      tester,
+    ) async {
+      await pumpCard(tester);
+
+      expect(find.text('Till'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Alla')).dy -
+            tester.getTopLeft(find.text('Bara Elsa')).dy,
+        lessThan(64),
+      );
+    });
+
     testWidgets('is for the person until "Alla" is picked', (tester) async {
       await pumpCard(tester);
 

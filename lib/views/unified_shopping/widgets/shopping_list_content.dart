@@ -18,6 +18,7 @@ import 'package:butlery/views/unified_shopping/widgets/shopping_item_tiles.dart'
 import 'package:butlery/views/unified_shopping/widgets/category_picker_sheet.dart';
 import 'package:butlery/views/unified_shopping/widgets/have_at_home_action.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/services/shopping/fresh_row_split.dart';
 import 'package:butlery/widgets/shopping/shopping_dietary_hints_scope.dart';
 import 'package:butlery/widgets/shopping/shopping_from_recipe.dart';
 import 'package:butlery/widgets/shopping/shopping_from_previous_list.dart';
@@ -207,7 +208,9 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
         pendingMap.putIfAbsent(category, () => []).add(item);
       }
     }
-    _pendingByCategory = pendingMap;
+    _pendingByCategory = pendingMap.map(
+      (category, rows) => MapEntry(category, FreshRowSplit.earliestFirst(rows)),
+    );
     final compare = ShoppingCategory.orderComparator(categoryOrder);
     _pendingSortedKeys = pendingMap.keys.toList()..sort(compare);
     _completedByCategory = completedMap;

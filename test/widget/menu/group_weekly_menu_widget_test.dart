@@ -368,6 +368,7 @@ void main() {
       await openDish(tester);
       // U-13: the dishes stand in the sheet's white card.
       expect(find.byType(ButlerySheetCard), findsOneWidget);
+      expect(find.text('Mån · middag'), findsOneWidget);
       expect(removeButton('e1'), findsNothing);
       expect(
         find.text('Du kan se gruppens meny men inte ändra i den.'),

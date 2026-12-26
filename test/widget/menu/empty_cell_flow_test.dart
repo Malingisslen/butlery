@@ -262,6 +262,7 @@ void main() {
   testWidgets('a dinner place has no lunchbox row', (tester) async {
     await open(tester, MealSlot.middag);
 
+    expect(find.text('Tis · Middag'), findsOneWidget);
     expect(find.text('Matlåda från kylen eller frysen'), findsNothing);
   });
 
