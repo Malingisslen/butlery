@@ -18,6 +18,7 @@ import 'dart:io';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -487,13 +488,18 @@ void main() {
         final eyebrow = find.text('IKVÄLL · 45 MIN · 4 PORT.');
         expect(eyebrow, findsOneWidget);
         expect(find.byKey(HemTonightCard.swapKey), findsOneWidget);
-        // One line is the height the same text takes with unlimited width.
-        final text = tester.widget<Text>(eyebrow);
+        // One line is the height the same paragraph takes with unlimited
+        // width. It must be the rendered paragraph: the theme adds settings
+        // to the widget's style.
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: eyebrow, matching: find.byType(RichText)),
+        );
         final oneLine = TextPainter(
-          text: TextSpan(text: text.data, style: text.style),
-          textDirection: TextDirection.ltr,
+          text: paragraph.text,
+          textDirection: paragraph.textDirection,
+          textScaler: paragraph.textScaler,
         )..layout();
-        expect(tester.getSize(eyebrow).height, closeTo(oneLine.height, 0.5));
+        expect(paragraph.size.height, closeTo(oneLine.height, 0.5));
         await tester.pumpWidget(const SizedBox());
         vm.dispose();
       });
