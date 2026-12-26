@@ -152,7 +152,8 @@ int _removeBelowMethod(Document document) {
     }
   }
   final page = below.where((e) => !_unseen.contains(e.localName)).toList();
-  if (page.any((e) => _holdsRowsFor(e, apart: _isCommentBox))) return 0;
+  bool apart(Element e) => _isCommentBox(e) || _unseen.contains(e.localName);
+  if (page.any((e) => _holdsRowsFor(e, apart: apart))) return 0;
   for (final element in page) {
     element.remove();
   }
@@ -322,7 +323,11 @@ final _measured = RegExp(
   unicode: true,
 );
 
-const _unseen = {'head', 'script', 'style', 'noscript', 'template'};
+const _unseen = {
+  'head', 'script', 'style', 'noscript', 'template', //
+  // A blog's menu on a phone is a list to choose from: "Ost", "Frön".
+  'select', 'datalist',
+};
 
 List<String> _namesOf(Element element) =>
     '${element.className} ${element.id}'.toLowerCase().split(_nameParts);
@@ -399,6 +404,7 @@ bool _isSurrounding(Element element, Element? heading) {
       element.localName == 'aside' ||
       element.localName == 'footer' ||
       names.contains('sidebar');
+  if (_choosesPage(element)) return true;
   if (!comments && !menu && !beside) return false;
   return !_isAround(element, heading) &&
       element.querySelector('main, article') == null &&
@@ -406,6 +412,20 @@ bool _isSurrounding(Element element, Element? heading) {
       // A menu's "Fisk" is a link. In a comment "Lax!" is an exclamation.
       (comments || !_lines(element, links: !menu).any(BareFoodRow.matches));
 }
+
+/// A list to choose from whose every choice is another page's address.
+bool _choosesPage(Element element) {
+  if (element.localName != 'select') return false;
+  final values = [
+    for (final choice in element.querySelectorAll('option[value]'))
+      if (choice.attributes['value']!.trim() case final value
+          when value.isNotEmpty)
+        value,
+  ];
+  return values.isNotEmpty && values.every(_address.hasMatch);
+}
+
+final _address = RegExp(r'^(?:https?:/)?/');
 
 bool _isAround(Element box, Element? heading) {
   for (var at = heading; at != null; at = at.parent) {
@@ -420,8 +440,19 @@ bool _holdsRows(Element element) => _lines(element).any(_isRow);
 
 bool _isRow(String line) =>
     _ingredientsHeading.hasMatch(line) ||
-    PageTextRows.opensWithAmountOfFood(line) ||
-    PageTextRows.countsFood(line);
+    !_isNumberedStep(line) &&
+        (PageTextRows.opensWithAmountOfFood(line) ||
+            PageTextRows.countsFood(line));
+
+/// "2. Lägg inte för många kikärtor på samma plåt": the number is no amount.
+bool _isNumberedStep(String line) {
+  final number = _stepNumber.firstMatch(line);
+  if (number == null) return false;
+  final text = line.substring(number.end);
+  return IngredientRowJudge.opensOnVerb(text) && !_digit.hasMatch(text);
+}
+
+final _stepNumber = RegExp(r'^\d{1,2}[.)]\s+');
 
 final _ingredientsHeading = RegExp(r'^ingrediens', caseSensitive: false);
 

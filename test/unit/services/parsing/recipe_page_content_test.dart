@@ -205,12 +205,32 @@ void main() {
       });
     }
 
+    test('ends there although a numbered heading names a food', () {
+      final html = _read(
+        '<h2>Linsgryta</h2>$recipe$advice'
+        '<h3>2. Lägg inte för många linser i samma kastrull</h3>',
+      ).html;
+
+      expect(html, isNotNull);
+      expect(html, isNot(contains('Rör om ofta')));
+    });
+
+    for (final row in ['2. Salta jordnötter', '2. Rosta 1 dl jordnötter']) {
+      test('is kept whole when "$row" stands below', () {
+        expect(
+          _read('<h2>Linsgryta</h2>$recipe$advice<p>$row</p>').html,
+          isNull,
+        );
+      });
+    }
+
     test('ends there although the comments name an amount', () {
       final html = _read(
         '<h2>Linsgryta</h2>$recipe$advice'
         '<div id="comments"><p>1 dl grädde</p></div>',
       ).html;
 
+      expect(html, isNotNull);
       expect(html, isNot(contains('Rör om ofta')));
     });
 
@@ -260,6 +280,36 @@ void main() {
         ).title,
         'Linsgryta',
       );
+    });
+  });
+
+  group('a menu to choose from', () {
+    const recipe =
+        '<h3>Linsgryta</h3><div class="post-body">2 dl linser<br>'
+        '1 gul lök<br>1 dl grädde<br>Gör så här:<br>Koka linserna.</div>';
+
+    test('is not the recipe, and does not hide the post box', () {
+      final html = recipePostHtml(
+        '<html><head><title>Linsgryta</title></head><body>'
+        '<select><option value="">Flytta till</option>'
+        '<option value="https://blogg.example/ost">Ost</option></select>'
+        '$recipe</body></html>',
+      );
+
+      expect(html, contains('2 dl linser'));
+      expect(html, isNot(contains('Ost')));
+    });
+
+    test('goes from a page with no post box when it leads to pages', () {
+      final html = _read(
+        '<select><option value="">Välj sida</option>'
+        '<option value="/ost">Ost</option></select>'
+        '<select><option value="4">4 portioner</option></select>'
+        '<h2>Linsgryta</h2><p>2 dl linser</p>',
+      ).html;
+
+      expect(html, isNot(contains('Ost')));
+      expect(html, contains('4 portioner'));
     });
   });
 
