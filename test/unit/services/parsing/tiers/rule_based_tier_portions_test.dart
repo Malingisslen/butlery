@@ -81,4 +81,34 @@ Servera.
 
     expect(portions.value, 6);
   });
+
+  test('servings on a short line of their own are read', () async {
+    final portions = await portionsOf('Kanelbullar\nPortioner: 8\n\n$body');
+
+    expect(portions.value, 8);
+  });
+
+  test('a row that counts a portion of food is not the servings', () async {
+    final portions = await portionsOf(
+      'Risskål\n\nIngredienser\n1 portion ris\n2 dl linser\n1 gul lök\n\n'
+      'Gör så här\nKoka riset mjukt.\nBlanda med linser och hackad lök.\n',
+    );
+
+    expect(portions.value, isNull);
+  });
+
+  test('a portions line below the steps is not read', () async {
+    final portions = await portionsOf('Kanelbullar\n\n$body\nPortioner: 2\n');
+
+    expect(portions.value, isNull);
+  });
+
+  test('a number of persons inside a story is not servings', () async {
+    const story =
+        'I somras när vi var 2 personer i stugan bakade vi de här nästan '
+        'varje kväll.';
+    final portions = await portionsOf('Kanelbullar\n\n$story\n\n$body');
+
+    expect(portions.value, isNull);
+  });
 }

@@ -897,5 +897,152 @@ Vispa och stek.
       expect(lookupKeyFor('Mjöl:'), 'mjol:');
       expect(lookupKeyFor('Mjöl:'), isNot(lookupKeyFor('Mjöl')));
     });
+
+    group('BUT-2609: web page text', () {
+      const rows = ['2 dl mjölk', '50 g smör', '5 dl vetemjöl'];
+
+      ParsedRecipeStructure read(List<String> method) =>
+          classifier.parseStructure(
+            ['Bullar', 'Ingredienser', ...rows, ...method].join('\n'),
+          );
+
+      for (final heading in ['Tillagning.', 'Såhär gör du:']) {
+        test('"$heading" heads the method and is no row', () {
+          final structure = read([
+            heading,
+            'Smält smöret i en kastrull.',
+            'Rör ner mjölet i kastrullen.',
+          ]);
+
+          expect(structure.ingredients, rows);
+          expect(structure.instructions, [
+            'Smält smöret i en kastrull.',
+            'Rör ner mjölet i kastrullen.',
+          ]);
+        });
+      }
+
+      test('"4 port." is the portions and not a row', () {
+        final structure = classifier.parseStructure(
+          ['Bullar', 'Ingredienser', '4 port.', ...rows].join('\n'),
+        );
+
+        expect(structure.portions, 4);
+        expect(structure.ingredients, rows);
+      });
+
+      test('a step that ends on portions stays a step', () {
+        const step = 'Dela degen i 16 portioner.';
+        final structure = classifier.parseStructure(
+          [
+            'Bullar',
+            '4 portioner',
+            'Ingredienser',
+            ...rows,
+            'Gör så här',
+            'Smält smöret i en kastrull.',
+            step,
+          ].join('\n'),
+        );
+
+        expect(structure.portions, 4);
+        expect(structure.instructions, contains(step));
+      });
+
+      // A blank line between the lines, as a page's paragraphs read as text.
+      ParsedRecipeStructure spaced(List<String> method) =>
+          classifier.parseStructure(
+            [
+              'Bullar',
+              'Ingredienser',
+              ...rows,
+              'Gör så här',
+              ...method,
+            ].join('\n\n'),
+          );
+
+      for (final (what, sentence) in [
+        ('with no cooking verb', 'Ha i vattnet och smöret.'),
+        (
+          'full of food',
+          'Skiva purjolöken, morötterna, selleri och paprika tunt.',
+        ),
+      ]) {
+        test('a sentence $what between two steps is a step', () {
+          final method = [
+            'Koka upp mjölken i en kastrull.',
+            sentence,
+            'Vispa ner mjölet och rör slätt.',
+          ];
+          final structure = spaced(method);
+
+          expect(structure.instructions, method);
+          expect(structure.ingredients, rows);
+        });
+      }
+
+      test('a measured row that ends in a full stop stays a row', () {
+        const row = 'Gärna 1 dl rostade jordnötter till servering.';
+        final structure = spaced([
+          'Koka upp mjölken i en kastrull.',
+          row,
+          'Vispa ner mjölet och rör slätt.',
+        ]);
+
+        expect(structure.ingredients, [...rows, row]);
+      });
+
+      test('a sentence after the last step is not added', () {
+        const lines = [
+          (LineType.sectionHeader, 'Gör så här'),
+          (LineType.instruction, 'Koka upp mjölken i en kastrull.'),
+          (LineType.noise, 'Alla rättigheter tillhör sidans ägare.'),
+        ];
+        final structure = SwedishLineClassifier.extractStructureFromSections([
+          RecipeSection(
+            type: LineSectionType.instructions,
+            lines: [
+              for (final (type, text) in lines)
+                ClassifiedLine(text: text, type: type, confidence: 0.8),
+            ],
+          ),
+        ]);
+
+        expect(structure.instructions, ['Koka upp mjölken i en kastrull.']);
+      });
+
+      test('a method the page holds twice is kept once', () {
+        const method = [
+          'Koka upp mjölken i en kastrull.',
+          'Vispa ner mjölet och rör slätt.',
+        ];
+
+        expect(
+          read(['Gör så här', ...method, ...method]).instructions,
+          method,
+        );
+      });
+
+      test('a method that only repeats a line is left alone', () {
+        const method = [
+          'Vänd degen och vik den.',
+          'Låt degen vila i en timme.',
+          'Vänd degen och vik den.',
+          'Grädda bröden i ugnen.',
+        ];
+
+        expect(read(['Gör så här', ...method]).instructions, method);
+      });
+
+      test('a price gives no time', () {
+        final structure = read([
+          'Pris 499 SEK',
+          'Gör så här',
+          'Koka upp mjölken i en kastrull.',
+        ]);
+
+        expect(structure.totalTime, isNull);
+      });
+    });
   });
 }
