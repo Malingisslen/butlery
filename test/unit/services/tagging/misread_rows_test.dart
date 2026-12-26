@@ -543,4 +543,67 @@ void main() {
       }
     });
   });
+
+  group('English foods that open as a Swedish one (BUT-2717)', () {
+    for (final (row, id, key) in [
+      ('1 msk ginger powder', 'mald-ingefara', 'alkohol'),
+      ('1 inch ginger root', 'ginger', 'alkohol'),
+      ('4 mackerel fillets', 'mackerel', 'gluten'),
+      ('4 portobello mushrooms', 'mushroom-portobello', 'alkohol'),
+      ('300 g ostrich steak', 'ostrich-steak', 'mjölk'),
+      ('2 heads romaine lettuce', 'lettuce-romaine', 'alkohol'),
+      ('1 roma tomato', 'tomato-roma', 'alkohol'),
+      ('4 vine-ripened tomatoes', 'tomato-vine', 'alkohol'),
+      ('2 dl mulled wine', 'glogg', 'fisk'),
+      ('100 g aspen bolete', 'aspsopp', 'fisk'),
+      ('300 g fillet steak', 'beef-tenderloin', 'mjölk'),
+      ('1 dl filberts', 'hazelnuts', 'mjölk'),
+      ('100 g glasswort', 'samphire', 'mjölk'),
+      ('200 g glass noodles', 'glass-noodles', 'mjölk'),
+      ('2 dl beluga lentils', 'lentils-beluga', 'fisk'),
+      ('2 blood oranges', 'orange-blood', 'fläsk'),
+      ('2 dl vital wheat gluten', 'vital-wheat-gluten', 'ägg'),
+    ]) {
+      test('$row is $id and free of $key', () async {
+        final (result, tags) = await read(row);
+        expect(result.matched.map((i) => i.id).toSet(), {id});
+        expect(tags.allergenStatus[key], TriState.free);
+      });
+    }
+
+    test('what the food does hold still warns', () async {
+      for (final (row, key) in [
+        ('4 mackerel fillets', 'fisk'),
+        ('1 dl filberts', 'nötter'),
+        ('2 dl mulled wine', 'alkohol'),
+        ('300 g fillet steak', 'nötkött'),
+        ('ginger and gin', 'alkohol'),
+        ('mackerel with macaroni', 'gluten'),
+        ('ostrich with cheese', 'mjölk'),
+        ('300 g aspen', 'fisk'),
+        ('1 tsp rennet', 'kött'),
+        ('2 dl vital wheat gluten', 'gluten'),
+      ]) {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus[key], TriState.contains, reason: row);
+      }
+    });
+
+    test('gingerbread and a bare fillet prove nothing free', () async {
+      for (final (row, key) in [
+        ('200 g gingerbread', 'ägg'),
+        ('200 g gingerbread', 'mjölk'),
+        ('200 g gingerbread cookies', 'ägg'),
+        ('1 fillet', 'kött'),
+        ('1 fillet', 'nötkött'),
+      ]) {
+        final (_, tags) = await read(row);
+        expect(
+          tags.allergenStatus[key],
+          isNot(TriState.free),
+          reason: '$row: $key',
+        );
+      }
+    });
+  });
 }

@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-26): säkra falska varningar på engelska ord (BUT-2717)
+
+Se `tasks/but-2717-plan.md`.
+
 # Aktiv plan (2026-12-26): färsk pasta och ägg (BUT-2720)
 
 Se `tasks/but-2720-plan.md`.

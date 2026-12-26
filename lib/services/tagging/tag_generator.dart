@@ -105,7 +105,8 @@ typedef ConfigBackedPhases = ({
 /// rows read as a food that lacks what they hold prove nothing free (BUT-2719).
 /// 2.4.27: fresh pasta of every shape leaves egg open, and gnocchi milk
 /// (BUT-2720).
-const String kTagGeneratorVersion = '2.4.27';
+/// 2.4.28: more English words no longer split as a Swedish food (BUT-2717).
+const String kTagGeneratorVersion = '2.4.28';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

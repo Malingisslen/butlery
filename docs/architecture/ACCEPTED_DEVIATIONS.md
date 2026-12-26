@@ -10049,3 +10049,13 @@ substitute then breaks an unshared need is left out, rather than given another f
   fusilloni, Garant's lasagna sheets and Rana's tagliatelle, all four with egg (Rana's sheet is from 2013). Few, but one-sided.
   Of plain potato gnocchi, Eldorado's and ICA's have milk and Nonna Elide's has not; none has egg.
 - Default taken by the coordinator, not decided by Malin.
+
+## English words are not split as a Swedish food (BUT-2717, 2026-12-26)
+
+- **What.** `kTagGeneratorVersion` is 2.4.28. `CompoundSplitter` no longer splits inside the English words listed in
+  `_englishOpener` (ginger, mackerel, herring, portobello, ostrich, roma, romaine, vine, vinegar, mulled wine, fillet steak
+  and a few more), so they no longer warn for gin, macaroni, cheese, rum or wine. What the food itself holds still warns.
+- **Kept with a warning on purpose.** "rennet" can come from an animal; "aspen" alone is the fish in Swedish;
+  "gingerbread" is often baked with egg and milk; "fillet" alone would be read as fish and free of meat.
+- **Still wrong, too strict.** "1 blood orange" (pork), "herring roe", "yellowtail fillet" and "roman cauliflower".
+- Decided by Malin 2026-12-26, card "Ja, ta bort de säkra": the words that were tried and are safe stop warning, unsure ones keep it.
