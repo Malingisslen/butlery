@@ -17,6 +17,7 @@ import 'package:butlery/services/import/parsers/unread_line_detector.dart';
 import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
 import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
 import 'package:butlery/models/account/user_consent.dart';
+import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/connectivity_monitoring_service.dart';
 import 'package:butlery/services/import/import_manager.dart';
@@ -461,4 +462,177 @@ void main() {
       expect(result.aiRecipes!.droppedRecipeCount, 1);
     },
   );
+
+  group('headings, portions and yield of every AI-read recipe', () {
+    setUp(() => SharedPreferences.setMockInitialValues(const {}));
+
+    Recipe grouped(
+      String title,
+      List<(String, String?)> rows, {
+      int? portions,
+      String? makes,
+    }) => Recipe.personal(
+      title: title,
+      description: '',
+      mealType: 'Middag',
+      portions: portions,
+      yieldText: makes,
+      ingredients: [for (final (raw, _) in rows) raw],
+      structuredIngredients: [
+        for (final (raw, section) in rows)
+          RecipeIngredient(raw: raw, name: raw, section: section),
+      ],
+      instructions: const ['Blanda.', 'Grädda i 8 minuter.'],
+    );
+
+    // "Smör" with no amount closes one recipe above the next one's servings:
+    // parsed as text, that row reads as a title.
+    List<Recipe> spread() => [
+      grouped('Kanelbullar', [
+        ('50 g jäst', 'Deg'),
+        ('150 g smör', 'Deg'),
+        ('150 g smör', 'Fyllning'),
+        ('Smör', null),
+      ], makes: '20 bullar'),
+      grouped('Stekt kyckling', [('4 kycklingfiléer', null)], portions: 4),
+    ];
+
+    List<Object?> facts(PhotoImportViewModel vm) => [
+      for (final r in vm.parsedRecipes)
+        (
+          r.title,
+          r.portions,
+          r.core.yieldText,
+          [
+            for (final i in r.structuredIngredients) '${i.section}: ${i.raw}',
+          ].join('|'),
+          r.instructions.join('|'),
+        ),
+    ];
+
+    final expected = [
+      (
+        'Kanelbullar',
+        null,
+        '20 bullar',
+        'Deg: 50 g jäst|Deg: 150 g smör|Fyllning: 150 g smör|null: Smör',
+        'Blanda.|Grädda i 8 minuter.',
+      ),
+      (
+        'Stekt kyckling',
+        4,
+        null,
+        'null: 4 kycklingfiléer',
+        'Blanda.|Grädda i 8 minuter.',
+      ),
+    ];
+
+    Future<void> draftSaved() async {
+      final sw = Stopwatch()..start();
+      while (await vm.loadPersistedDraft() == null &&
+          sw.elapsed < const Duration(seconds: 5)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    }
+
+    test('are there straight after the reading', () async {
+      visionAnswers([answer(spread())]);
+      await readThroughOffer(1);
+      expect(facts(vm), expected);
+    });
+
+    test('are there when the draft is restored, under new ids', () async {
+      visionAnswers([answer(spread())]);
+      await readThroughOffer(1);
+      final ids = [for (final r in vm.parsedRecipes) r.id];
+      await draftSaved();
+
+      final later = PhotoImportViewModel(importManager: manager);
+      expect(await later.restoreDraft(), isTrue);
+      expect(facts(later), expected);
+      expect(later.recipesReadByAi, isTrue);
+      expect(later.canAskAiToRead, isFalse);
+      expect([for (final r in later.parsedRecipes) r.id], isNot(ids));
+      later.dispose();
+      verifyNever(
+        () => manager.autoParseMulti(
+          any(),
+          layout: any(named: 'layout'),
+          channel: any(named: 'channel'),
+          reflow: any(named: 'reflow'),
+        ),
+      );
+    });
+
+    test('are there when a page is added to a restored draft', () async {
+      visionAnswers([
+        answer(spread()),
+        answer([
+          grouped('Pannkakor', [('3 ägg', null)], portions: 2),
+        ]),
+      ]);
+      await readThroughOffer(1);
+      await draftSaved();
+
+      final later =
+          PhotoImportViewModel(
+              importManager: manager,
+              connectivity: _OnlineConnectivity(),
+            )
+            ..hasAiConsentOverride = (() async => true)
+            ..grantAiConsentOverride = (() async => true);
+      addTearDown(later.dispose);
+      expect(await later.restoreDraft(), isTrue);
+      later.stagePageForTesting(OCRTestImages.uniqueImage(9));
+      await later.readPages();
+      await later.acceptAiOffer();
+
+      expect(facts(later), [
+        ...expected,
+        (
+          'Pannkakor',
+          2,
+          null,
+          'null: 3 ägg',
+          'Blanda.|Grädda i 8 minuter.',
+        ),
+      ]);
+      verifyNever(
+        () => manager.autoParseMulti(
+          any(),
+          layout: any(named: 'layout'),
+          channel: any(named: 'channel'),
+          reflow: any(named: 'reflow'),
+        ),
+      );
+    });
+
+    test('are there when a page is moved or removed', () async {
+      final [buns, chicken] = spread();
+      visionAnswers([
+        answer([buns]),
+        answer([chicken]),
+      ]);
+      await readThroughOffer(2);
+      expect(facts(vm), expected);
+
+      await vm.reorderPage(0, 2);
+      expect(facts(vm), expected.reversed);
+
+      await vm.removePage(0);
+      expect(facts(vm), [expected.first]);
+      expect(vm.parsedRecipe?.core.yieldText, '20 bullar');
+    });
+
+    test('are there when an added page could not be read', () async {
+      visionAnswers([answer(spread())]);
+      await readThroughOffer(1);
+
+      vm.stagePageForTesting(OCRTestImages.uniqueImage(9));
+      await vm.readPages();
+      await vm.declineAiOffer();
+
+      expect(facts(vm), expected);
+    });
+  });
 }
