@@ -6,6 +6,14 @@ final anyWhitespace = RegExp(r'[\s\u00a0]+');
 
 String collapsed(String text) => text.replaceAll(anyWhitespace, ' ').trim();
 
+/// What [heading] says, without the date a blog writes inside it.
+String headingText(Element heading) => collapsed(
+  heading.nodes
+      .where((node) => node is! Element || node.localName != 'time')
+      .map((node) => node.text.orEmpty())
+      .join(),
+);
+
 /// The lines [element] shows, one per box. Without [links] what only leads
 /// elsewhere is left out, and [skip] leaves out whole boxes.
 Iterable<String> pageLines(

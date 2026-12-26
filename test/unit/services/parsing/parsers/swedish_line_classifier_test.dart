@@ -1222,6 +1222,7 @@ Vispa och stek.
 
     for (final (what, line, stays) in [
       ('a whole paragraph', paragraph, false),
+      ('a paragraph that ends on a heart', '$paragraph 💚👌', false),
       ('a paragraph with an amount', '$paragraph Ta 2 dl grädde också.', true),
       (
         'a mid-length sentence',
@@ -1316,6 +1317,62 @@ Vispa och stek.
 
       expect(structure.instructions, contains(above));
       expect(structure.instructions, contains(first));
+    });
+
+    test('a short numbered step among numbered steps is a step', () {
+      final structure = SwedishLineClassifier.extractStructureFromSections([
+        RecipeSection(
+          type: LineSectionType.instructions,
+          lines: [
+            for (final row in rows)
+              ClassifiedLine(
+                text: row,
+                type: LineType.ingredient,
+                confidence: 0.8,
+              ),
+            for (final (type, text) in [
+              (LineType.sectionHeader, 'Gör så här'),
+              (LineType.instruction, '1. Knäck äggen.'),
+              (LineType.instruction, '2. Vispa ner mjölet.'),
+              (LineType.instruction, '3. Smält smöret i pannan.'),
+              (LineType.noise, '4. Salta efter smak.'),
+              (LineType.instruction, '5. Stek tunna pannkakor.'),
+            ])
+              ClassifiedLine(text: text, type: type, confidence: 0.8),
+          ],
+        ),
+      ]);
+
+      expect(structure.ingredients, rows);
+      expect(structure.instructions, hasLength(5));
+    });
+
+    test('"Portioner" beside its buttons heads no part of the list', () {
+      final structure = parse([
+        'Bullar',
+        'Ingredienser',
+        'Portioner:',
+        ...rows,
+        'Gör så här',
+        first,
+        second,
+      ]);
+
+      expect(structure.ingredients, rows);
+      expect(structure.ingredientSections, everyElement(isNull));
+    });
+
+    test('a last paragraph that bakes in the oven is a step', () {
+      const baking =
+          'När degen jäst formar du bullarna med två skedar, som doppas i '
+          'vatten efter varje formning så att degen inte fastnar. '
+          'Grädda dem sedan i 180 grader varmluft i ca 20 minuter.';
+      final structure = read([
+        baking,
+        'I går var det 25 grader ute, så vi åt i trädgården.',
+      ]);
+
+      expect(structure.instructions, [first, second, baking]);
     });
 
     test('chatter below the last step goes, a tip stays', () {

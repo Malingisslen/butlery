@@ -349,6 +349,17 @@ void main() {
     expect(_pageText([...page, ..._recipe]), containsAll(page));
   });
 
+  test('a blogger who asks to be followed and a cookie box are page text', () {
+    const page = [
+      'Följ mig då gärna på Instagram',
+      'Vill du se mer vegogott från mig?',
+      'Godkänn alla',
+      'Nödvändiga',
+    ];
+
+    expect(_pageText([...page, ..._recipe]), containsAll(page));
+  });
+
   test('links that skip the menu and words about scripts are page text', () {
     const page = [
       'Gå direkt till textinnehållet',

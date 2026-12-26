@@ -38,6 +38,9 @@ import 'package:html/parser.dart' as html_parser;
 import 'package:html/dom.dart';
 import 'package:html_unescape/html_unescape.dart';
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/services/parsing/page_lines.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/utils/recipe_data_repair.dart';
 import 'package:butlery/utils/recipe_html_steps.dart';
 
@@ -298,7 +301,7 @@ Map<String, dynamic> _parseRecipeMicrodata(Element root) {
   final instructions = <String>[];
   for (final el in instrElems) {
     // If the element contains <li>, <p> or <span> as children
-    final subElems = el.querySelectorAll('li, p, span');
+    final subElems = stepBoxes(el);
     if (subElems.isEmpty) {
       final parentText = el.text.trim();
       if (parentText.isNotEmpty) {
@@ -318,7 +321,17 @@ Map<String, dynamic> _parseRecipeMicrodata(Element root) {
   // 4) Portioner: itemprop="recipeYield"
   final yieldElem = root.querySelector('[itemprop="recipeYield"]');
   if (yieldElem != null) {
-    result['recipeYield'] = yieldElem.text.trim();
+    final written = yieldElem.text.trim();
+    result['recipeYield'] = written.isEmpty
+        ? (yieldElem.attributes['content']?.trim()).orEmpty()
+        : written;
+  }
+  // The sanitizer takes the page's `<meta>` tags, and the yield is often one.
+  if (result['recipeYield'] case null || '') {
+    final portions = portionsOnOwnLine(
+      pageLines(root).where((line) => !ingredients.contains(line)),
+    );
+    if (portions != null) result['recipeYield'] = '$portions';
   }
 
   // 5) Total tid: itemprop="totalTime"
