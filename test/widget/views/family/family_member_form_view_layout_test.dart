@@ -14,6 +14,7 @@ import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/views/family/family_form_parts.dart';
 import 'package:butlery/views/family/family_member_form_view.dart';
 import 'package:butlery/views/family/profile_colors.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
@@ -258,16 +259,19 @@ void main() {
   group('allergen consent renewal (BUT-2494)', () {
     final sv = AppLocalizationsSv();
 
-    DinerProfile diner(String version) => DinerProfile(
+    DinerProfile diner(
+      String version, {
+      Set<String> diets = const {},
+    }) => DinerProfile(
       id: 'd1',
       householdId: 'h1',
       name: 'Siri',
       ageBand: DinerAgeBand.adult,
       avatarColor: kProfileColors.first,
       createdBy: 'test-user-123',
-      allergenPreferences: const UserAllergenPreferences(
-        trackedAllergens: {'ägg'},
-        trackedDietary: {},
+      allergenPreferences: UserAllergenPreferences(
+        trackedAllergens: const {'ägg'},
+        trackedDietary: diets,
       ),
       guardianConsent: GuardianConsent(
         byUid: 'test-user-123',
@@ -357,6 +361,183 @@ void main() {
       expect(renewRow, findsNothing);
     });
 
+    testWidgets('a diet is chosen under the consent and saved', (tester) async {
+      await open(tester, diner('v2'));
+
+      expect(
+        find.widgetWithText(
+          FormFieldLabel,
+          sv.allergenSectionDietary.toUpperCase(),
+        ),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.text('Vegetarisk'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vegetarisk'));
+      await tester.pump();
+      final saved = await save(tester);
+
+      expect(saved.allergenPreferences?.trackedAllergens, {'ägg'});
+      expect(saved.allergenPreferences?.trackedDietary, {'vegetarisk'});
+    });
+
+    testWidgets('a stored diet is ticked and survives another edit', (
+      tester,
+    ) async {
+      await open(tester, diner('v2', diets: {'vegetarisk'}));
+
+      expect(
+        tester
+            .widgetList<FormCheckRow>(find.byType(FormCheckRow))
+            .where((r) => r.value)
+            .map((r) => r.label),
+        containsAll(['Ägg', 'Vegetarisk']),
+      );
+      await tester.enterText(find.byType(TextField).first, 'Siri B');
+      await tester.pump();
+      final saved = await save(tester);
+
+      expect(saved.name, 'Siri B');
+      expect(saved.allergenPreferences?.trackedDietary, {'vegetarisk'});
+    });
+
+    testWidgets('a ticked diet can be unticked again', (tester) async {
+      await open(tester, diner('v2', diets: {'vegetarisk', 'vegansk'}));
+
+      await tester.ensureVisible(find.text('Vegansk'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vegansk'));
+      await tester.pump();
+      final saved = await save(tester);
+
+      expect(saved.allergenPreferences?.trackedDietary, {'vegetarisk'});
+    });
+
+    testWidgets('leaving with only a diet changed asks first', (tester) async {
+      await open(tester, diner('v2'));
+
+      await tester.ensureVisible(find.text('Vegetarisk'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vegetarisk'));
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text(sv.unsavedChangesTitle), findsOneWidget);
+    });
+
+    testWidgets('the folded row counts allergens and diets together', (
+      tester,
+    ) async {
+      await open(tester, diner('v2', diets: {'vegetarisk'}));
+
+      expect(
+        find.text(sv.familyFoldedSummary(sv.familyOptionalBadge, 2)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('no diet can be chosen before the consent is ticked', (
+      tester,
+    ) async {
+      await open(tester, null);
+
+      expect(find.text(sv.familyAllergenHealthNote), findsOneWidget);
+      expect(
+        find.widgetWithText(
+          FormFieldLabel,
+          sv.allergenSectionDietary.toUpperCase(),
+        ),
+        findsNothing,
+      );
+      expect(find.text('Vegetarisk'), findsNothing);
+    });
+
+    testWidgets('unticking the consent clears allergens and diets', (
+      tester,
+    ) async {
+      await open(tester, diner('v2', diets: {'vegetarisk'}));
+
+      await tester.tap(find.text(sv.familyAllergenConsentTextV2('Siri')));
+      await tester.pump();
+      expect(find.text('Vegetarisk'), findsNothing);
+      final saved = await save(tester);
+
+      expect(saved.allergenPreferences, isNull);
+      expect(saved.hasAllergenConsent, isFalse);
+    });
+
+    testWidgets('withdrawing leaves no old choice behind a new consent', (
+      tester,
+    ) async {
+      await open(tester, diner('v2', diets: {'vegetarisk'}));
+
+      final withdraw = find.text(sv.familyWithdrawAllergenConsent);
+      await tester.ensureVisible(withdraw);
+      await tester.pumpAndSettle();
+      await tester.tap(withdraw);
+      await tester.pumpAndSettle();
+      final erased =
+          verify(() => _dinerRepo.update(captureAny())).captured.single
+              as DinerProfile;
+      expect(erased.allergenPreferences, isNull);
+
+      final consent = find.text(sv.familyAllergenConsentTextV2('Siri'));
+      await tester.ensureVisible(consent);
+      await tester.pumpAndSettle();
+      await tester.tap(consent);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Vegetarisk'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<FormCheckRow>(find.byType(FormCheckRow))
+            .where((r) => r.value)
+            .map((r) => r.label),
+        [sv.familyAllergenConsentTextV2('Siri')],
+      );
+
+      await tester.ensureVisible(find.text('Vegansk'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vegansk'));
+      await tester.pump();
+      final again = await save(tester);
+      expect(again.allergenPreferences?.trackedDietary, {'vegansk'});
+      expect(
+        again.guardianConsent!.at.isAfter(DateTime.utc(2026, 5, 1)),
+        isTrue,
+        reason: 'the withdrawn consent must not be the one that is stored',
+      );
+    });
+
+    testWidgets('a consent given after withdrawing v1 is asked with the v2 '
+        'text', (tester) async {
+      await open(tester, diner('v1'));
+
+      final withdraw = find.text(sv.familyWithdrawAllergenConsent);
+      await tester.ensureVisible(withdraw);
+      await tester.pumpAndSettle();
+      await tester.tap(withdraw);
+      await tester.pumpAndSettle();
+      clearInteractions(_dinerRepo);
+
+      expect(find.text(sv.familyAllergenConsentText('Siri')), findsNothing);
+      final consent = find.text(sv.familyAllergenConsentTextV2('Siri'));
+      await tester.ensureVisible(consent);
+      await tester.pumpAndSettle();
+      await tester.tap(consent);
+      await tester.pumpAndSettle();
+
+      expect(consent, findsOneWidget);
+      expect(renewRow, findsNothing);
+      await tester.ensureVisible(find.text('Vegansk'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vegansk'));
+      await tester.pump();
+      final saved = await save(tester);
+      expect(saved.guardianConsent?.consentVersion, 'v2');
+    });
+
     testWidgets('ticking the renewal saves the consent as v2', (tester) async {
       await open(tester, diner('v1'));
 
@@ -442,6 +623,48 @@ void main() {
       await tester.tap(consent);
       await tester.pumpAndSettle();
       expect(consent, findsOneWidget);
+    });
+  });
+
+  group('FormCheckGrid', () {
+    Future<List<Offset>> corners(WidgetTester tester, double scale) async {
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 500,
+                child: FormCheckGrid(
+                  items: [
+                    for (final label in ['Vegansk', 'Kosheranpassad'])
+                      (label: label, value: false, onChanged: (_) {}),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      return [
+        for (final row in find.byType(FormCheckRow).evaluate())
+          tester.getTopLeft(find.byWidget(row.widget)),
+      ];
+    }
+
+    testWidgets('lists two columns while the words fit', (tester) async {
+      final [first, second] = await corners(tester, 0.8);
+      expect(second.dy, first.dy);
+      expect(second.dx, greaterThan(first.dx));
+    });
+
+    testWidgets('lists one column when a word would break inside', (
+      tester,
+    ) async {
+      final [first, second] = await corners(tester, 2);
+      expect(second.dx, first.dx);
+      expect(second.dy, greaterThan(first.dy));
     });
   });
 }

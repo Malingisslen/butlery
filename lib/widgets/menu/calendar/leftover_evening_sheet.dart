@@ -114,7 +114,7 @@ class _LeftoverSheet extends StatelessWidget {
             evening.reason == LeftoverDinner.asked
                 ? l10n.leftoverSheetAsked(to, from)
                 : l10n.leftoverSheetSuggested(to, from),
-            style: AppTextStyles.bodySmall.copyWith(color: cs.onSurface),
+            style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
           ),
           if (warning != null) ...[
             const SizedBox(height: AppDimensions.space8),

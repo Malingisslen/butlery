@@ -637,6 +637,23 @@ void main() {
       expect(milk(own.single), TriState.unknown);
     });
 
+    test('leaves a recipe a newer app tagged to that app', () async {
+      await households([_home({})]);
+      final here = await tag(_recipe('here', ['1 dl zhoug']));
+      own = [
+        here,
+        _recipe('newer', ['1 dl zhoug']).copyWith(
+          tagResult: here.tagResult!.copyWith(generatorVersion: '99.0.0'),
+        ),
+      ];
+
+      expect(
+        await service.saveAnswer(rawLine: 'zhoug', ingredientId: 'koriander'),
+        1,
+      );
+      expect(saved.map((r) => r.id), ['here']);
+    });
+
     test('retags at most a hundred', () async {
       await households([_home({})]);
       final tags = (await tag(_recipe('r', ['1 dl zhoug']))).tagResult;

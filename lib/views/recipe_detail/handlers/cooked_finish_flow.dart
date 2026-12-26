@@ -109,6 +109,9 @@ class CookedFinishFlow {
     }
   }
 
+  /// [cookedWith] is the choices cooking mode opened with, where the page may
+  /// have followed its dish to others since.
+  ///
   /// The remaining parameters default to the production sheets and services;
   /// they exist so the order of steps can be proven without the household,
   /// pantry and photo services.
@@ -120,6 +123,7 @@ class CookedFinishFlow {
     BuildContext context,
     RecipeDetailViewModel viewModel,
     CookedAmount amount, {
+    List<EntryVariant>? cookedWith,
     WhoPicker? pickWho,
     PantryOffer? offerPantry,
     CookDetailsPicker? showDetails,
@@ -173,7 +177,7 @@ class CookedFinishFlow {
           context,
           viewModel.recipe,
           amount,
-          variants: viewModel.weekVariants ?? const [],
+          variants: cookedWith ?? viewModel.weekVariants ?? const [],
         );
       }
       if (!context.mounted) return _end(_done);

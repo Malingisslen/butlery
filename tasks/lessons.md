@@ -4904,6 +4904,14 @@ Den 22 december skrevs "Fortfarande fel: 1 tbsp malt läses som fritt från glut
 stängdes samma kväll och felet låg kvar i tre dagar, tills Malin hörde det i en sammanfattning och frågade. Ett känt fel som
 inte rättas i samma ändring får ett eget ärende innan det gamla stängs, särskilt när det gäller allergier.
 
+## [Code] En märkning som flera appversioner skriver behöver en regel för vem som vinner (BUT-2709, 2026-12-26)
+
+Varje app frågade bara "är märkningen gjord med min version?" och skrev annars över den, även en nyare och rättare. Dessutom
+tog serverns markering bort versionen, så ingen kunde se att märkningen var nyare. Ett fält som flera versioner skriver ska
+bära vilken version och vilken data svaret bygger på, och jämförelsen ligger i en enda funktion som varje sparväg frågar.
+Två utkast av planen föll på granskning för att telefonen själv skulle räkna ut vilka recept en ändrad ingrediens rör: namnen
+missar sammansättningar och borttagna alias. Att köra taggaren i minnet och bara spara ett annat svar behöver ingen sådan lista.
+
 ## [Code] En kaskad som ändrar dokument utan att höja `rev` lämnar ett spår som sparningen läser (BUT-2690, 2026-12-26)
 
 Borttagning och sammanslagning av taggar ändrade recepten utan att höja `rev`, så en sparning från en äldre kopia mötte

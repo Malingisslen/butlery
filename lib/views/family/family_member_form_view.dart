@@ -51,7 +51,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
   /// The stored allergen consent predates the wording that names the
   /// shopping list, so the form offers the new text as its own tick.
   bool get _offersRenewal {
-    final e = widget.existing;
+    final e = _existing;
     return e != null &&
         e.hasAllergenConsent &&
         !e.allergensCoverShoppingList &&
@@ -63,11 +63,16 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
   final Set<String> _opened = {};
 
   bool get _storedConsentCanRenew {
-    final e = widget.existing;
+    final e = _existing;
     return e != null && e.hasAllergenConsent && !e.allergensCoverShoppingList;
   }
 
+  /// The stored profile, as [_withdraw] left it: a consent given again after a
+  /// withdrawal is a new one, with its own date and giver.
+  late DinerProfile? _existing;
+
   late Set<String> _allergens;
+  late Set<String> _diets;
   late Set<String> _dislikes;
 
   /// Common disliked ingredients offered as quick-pick chips. A soft
@@ -91,14 +96,14 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
     'russin': 'Russin',
   };
 
-  bool get _isEdit => widget.existing != null;
+  bool get _isEdit => _existing != null;
   bool get _isMinor => _band.isMinor;
-  bool get _hasAllergens => _allergens.isNotEmpty;
+  bool get _hasSensitive => _allergens.isNotEmpty || _diets.isNotEmpty;
 
   bool get _canSave {
     if (_name.text.trim().isEmpty) return false;
     if (_isMinor && !_guardianConsent) return false;
-    if (_hasAllergens && !_allergenConsent) return false;
+    if (_hasSensitive && !_allergenConsent) return false;
     return true;
   }
 
@@ -106,12 +111,13 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
   void initState() {
     super.initState();
     _vm = MinFamiljViewModel()..load();
-    final e = widget.existing;
+    final e = _existing = widget.existing;
     _name = TextEditingController(text: (e?.name).orEmpty())
       ..addListener(() => setState(() {}));
     _color = canonicalProfileColor(e?.avatarColor ?? kProfileColors.first);
     _band = e?.ageBand ?? DinerAgeBand.child;
     _allergens = {...?e?.allergenPreferences?.trackedAllergens};
+    _diets = {...?e?.allergenPreferences?.trackedDietary};
     _dislikes = {...?e?.dislikedIngredients};
     // Never pre-ticked for a new member; reflects the stored state on edit.
     _guardianConsent = e?.guardianConsent != null;
@@ -127,6 +133,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
     _allergenConsent,
     _allergenConsentRenewed,
     ([..._allergens]..sort()).join(','),
+    ([..._diets]..sort()).join(','),
     ([..._dislikes]..sort()).join(','),
   ].join('|');
 
@@ -151,7 +158,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
       await _vm.load();
     }
     final ok = await _vm.saveFamilyMember(
-      existing: widget.existing,
+      existing: _existing,
       name: _name.text,
       ageBand: _band,
       avatarColor: _color,
@@ -159,18 +166,28 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
       allergenConsentGiven: _allergenConsent,
       allergenConsentRenewed: _offersRenewal && _allergenConsentRenewed,
       allergenKeys: _allergens,
+      dietaryKeys: _diets,
       dislikedKeys: _dislikes,
     );
     if (ok && mounted) Navigator.of(context).pop(true);
   }
 
   Future<void> _withdraw() async {
-    final e = widget.existing;
+    final e = _existing;
     if (e == null) return;
     final ok = await _vm.withdrawAllergenConsent(e);
     if (ok && mounted) {
       setState(() {
+        _existing = e.copyWith(
+          allergenPreferences: null,
+          guardianConsent: e.guardianConsent?.copyWith(
+            includesAllergenConsent: false,
+          ),
+        );
+        // A v1 profile's section is open only while it offers the renewal.
+        _opened.add('allergens');
         _allergens = {};
+        _diets = {};
         _allergenConsent = false;
         _allergenConsentRenewed = false;
       });
@@ -178,7 +195,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
   }
 
   Future<void> _delete() async {
-    final e = widget.existing;
+    final e = _existing;
     if (e == null) return;
     final l10n = context.l10n;
     final confirmed =
@@ -238,7 +255,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
                   if (_isMinor) _guardianConsentSection(context),
                   _allergenSection(context),
                   _dislikesSection(context),
-                  if (_isEdit && widget.existing?.guardianConsent != null)
+                  if (_isEdit && _existing?.guardianConsent != null)
                     _consentGivenInfo(context),
                   if (_vm.hasError) _errorBox(context),
                 ],
@@ -411,8 +428,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
   Widget _allergenSection(BuildContext context) {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
-    final showWithdraw =
-        _isEdit && (widget.existing?.hasAllergenConsent ?? false);
+    final showWithdraw = _isEdit && (_existing?.hasAllergenConsent ?? false);
     return _fold(
       id: 'allergens',
       title: l10n.familyAllergenSectionTitle,
@@ -421,7 +437,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
       forceOpen: _storedConsentCanRenew,
       summary: l10n.familyFoldedSummary(
         l10n.familyOptionalBadge,
-        _allergens.length,
+        _allergens.length + _diets.length,
       ),
       children: [
         Text(
@@ -430,6 +446,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
             color: cs.onSurfaceVariant,
           ),
         ),
+        const SizedBox(height: AppDimensions.space8),
         FormCheckRow(
           // The wording the stored consent was given under, while it stands;
           // a new consent is given to the text that names the shopping list.
@@ -443,7 +460,10 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
           value: _allergenConsent,
           onChanged: (v) => setState(() {
             _allergenConsent = v;
-            if (!_allergenConsent) _allergens = {};
+            if (!v) {
+              _allergens = {};
+              _diets = {};
+            }
           }),
           bodyStyle: true,
         ),
@@ -456,25 +476,17 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
             onChanged: (v) => setState(() => _allergenConsentRenewed = v),
             bodyStyle: true,
           ),
-        if (_allergenConsent)
-          FormCheckGrid(
-            items: [
-              for (final entry in AllergenPreferenceOptions.allergens.entries)
-                (
-                  label: entry.value,
-                  value: _allergens.contains(entry.key),
-                  onChanged: (on) => setState(() {
-                    if (on) {
-                      _allergens.add(entry.key);
-                    } else {
-                      _allergens.remove(entry.key);
-                    }
-                  }),
-                ),
-            ],
-          ),
+        if (_allergenConsent) ...[
+          const SizedBox(height: AppDimensions.space16),
+          FormFieldLabel(l10n.allergenSectionAllergens),
+          _choiceGrid(AllergenPreferenceOptions.allergens, _allergens),
+          const SizedBox(height: AppDimensions.space24),
+          FormFieldLabel(l10n.allergenSectionDietary),
+          _choiceGrid(AllergenPreferenceOptions.dietary, _diets),
+          const SizedBox(height: AppDimensions.space8),
+        ],
         // Withdraw sits inside the section so it's clearly the control that
-        // erases the allergen data shown above (consent-clarity).
+        // erases the allergens and diets shown above (consent-clarity).
         if (showWithdraw)
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -487,6 +499,20 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
       ],
     );
   }
+
+  Widget _choiceGrid(Map<String, String> options, Set<String> chosen) =>
+      FormCheckGrid(
+        items: [
+          for (final entry in options.entries)
+            (
+              label: entry.value,
+              value: chosen.contains(entry.key),
+              onChanged: (on) => setState(
+                () => on ? chosen.add(entry.key) : chosen.remove(entry.key),
+              ),
+            ),
+        ],
+      );
 
   /// Disliked-ingredients picker. A soft preference with no consent friction —
   /// always shown, no checkbox gate (unlike the allergen section).
@@ -533,7 +559,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
   Widget _consentGivenInfo(BuildContext context) {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
-    final consent = widget.existing!.guardianConsent!;
+    final consent = _existing!.guardianConsent!;
     final d = consent.at;
     final date =
         '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
