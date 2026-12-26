@@ -12,6 +12,7 @@ import 'package:butlery/widgets/menu/adapt/scale_lines.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/menu/adapt/swap_notes.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
+import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -153,6 +154,9 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
   /// for every ingredient row.
   RecipeChoiceReading? _choices;
 
+  /// What the week chose on each line, read once per build as [_choices].
+  late Map<int, String> _weekPicks;
+
   /// The week dish's swaps, by the row each one stands on.
   late Map<int, ShownSwap> _swaps;
 
@@ -196,6 +200,10 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
       weekVariants: viewModel.weekVariants,
       allergens: userAllergenPrefs,
       diets: userDietaryPrefs,
+    );
+    _weekPicks = EntryChoices.picksToCook(
+      _cooked,
+      viewModel.weekVariants ?? const [],
     );
 
     return Column(
@@ -338,7 +346,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
       line.text,
       ingredientIndex: line.ingredientIndex,
       showDivider: prevIsLine,
-      weekPick: _choices?.weekPickAt(line.ingredientIndex)?.name,
+      weekPick: _weekPicks[line.ingredientIndex],
     );
   }
 

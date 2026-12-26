@@ -14,6 +14,7 @@ import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/menu/week_admission.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/viewmodels/menu_viewmodel.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../test_support/base_unit_test.dart';
@@ -80,6 +81,85 @@ void main() {
     vm.isHouseholdUnsafe(rig.extra);
     await pumpEventQueue();
     expect(vm.isHouseholdUnsafe(rig.extra), isTrue);
+  });
+
+  group('a dish taken for the week\'s wish, not for the household', () {
+    Future<MenuViewModel> suggested(Set<String> household) async {
+      rig.stubTracked({});
+      rig.menuService.lastChoiceAdmitted = (
+        recipeIds: {'kaka'},
+        wishAllergens: {'mjölk'},
+      );
+      final vm = rig.newViewModel(
+        householdAllergens: () async => UserAllergenPreferences(
+          trackedAllergens: household,
+          trackedDietary: const {},
+        ),
+      );
+      addTearDown(vm.dispose);
+      await rig.generate([rig.soup, rig.extra], on: vm);
+      vm.isHouseholdUnsafe(rig.extra);
+      await pumpEventQueue();
+      return vm;
+    }
+
+    test('says which choice frees it', () async {
+      final vm = await suggested({});
+
+      expect(vm.choiceOn(rig.extra)!.picks, ['margarin']);
+      expect(vm.choiceOn(rig.extra)!.keys, ['mjölk']);
+      expect(vm.isHouseholdUnsafe(rig.extra), isFalse);
+      expect(vm.choiceOn(rig.soup), isNull);
+    });
+
+    test('is still marked when the household avoids what no choice '
+        'frees', () async {
+      final base = rig.extra;
+      final cake = base.copyWith(
+        tagResult: base.tagResult!.copyWith(
+          allergenStatus: {
+            ...base.tagResult!.allergenStatus,
+            'gluten': TriState.contains,
+          },
+        ),
+      );
+      final vm = await suggested({'gluten'});
+
+      expect(vm.choiceOn(cake), isNull);
+      expect(vm.isHouseholdUnsafe(cake), isTrue);
+    });
+
+    test('names no choice that frees the household but not the '
+        'wish', () async {
+      final base = rig.extra;
+      final cake = base.copyWith(
+        tagResult: base.tagResult!.copyWith(
+          allergenStatus: {
+            ...base.tagResult!.allergenStatus,
+            'ägg': TriState.contains,
+          },
+        ),
+      );
+      rig.stubTracked({});
+      rig.menuService.lastChoiceAdmitted = (
+        recipeIds: {'kaka'},
+        wishAllergens: {'ägg'},
+      );
+      final vm = rig.newViewModel(
+        householdAllergens: () async => const UserAllergenPreferences(
+          trackedAllergens: {'mjölk'},
+          trackedDietary: {},
+        ),
+      );
+      addTearDown(vm.dispose);
+      await rig.generate([rig.soup, cake], on: vm);
+      vm.isHouseholdUnsafe(cake);
+      await pumpEventQueue();
+
+      expect(vm.choiceAdmitted!.recipeIds, {'kaka'}, reason: 'premise');
+      expect(vm.choiceOn(cake), isNull);
+      expect(vm.isHouseholdUnsafe(cake), isTrue);
+    });
   });
 
   test('alone on screen, the dish still says which allergen nobody has '

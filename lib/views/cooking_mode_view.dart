@@ -1061,16 +1061,19 @@ class _IngredientsPanel extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final split = splitIngredientQuantity(line.text);
     final replaced = vm.swapsByRow[line.ingredientIndex]?.original;
-    final insteadOf = replaced == null
-        ? null
-        : context.l10n.adaptInsteadOf(lowered(replaced));
+    final pick = vm.weekPicks[line.ingredientIndex];
+    final note = replaced != null
+        ? context.l10n.adaptInsteadOf(lowered(replaced))
+        : pick != null
+        ? context.l10n.choiceChosenForWeek(pick)
+        : null;
     void swap() => _showSubstitutionSheet(context, vm, line.ingredientIndex);
     // One node with the whole line, as before the amount got its own column,
     // read as shown ("1,5 dl", not "1 1/2 dl").
     return Semantics(
       label: [
         split.quantity.isEmpty ? line.text : '${split.quantity} ${split.name}',
-        ?insteadOf,
+        ?note,
       ].join(', '),
       excludeSemantics: true,
       onLongPress: swap,
@@ -1110,14 +1113,14 @@ class _IngredientsPanel extends StatelessWidget {
                   color: cs.onPrimary,
                 ),
               );
-              final name = insteadOf == null
+              final name = note == null
                   ? Text(split.name, style: nameStyle)
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(split.name, style: nameStyle),
                         Text(
-                          insteadOf,
+                          note,
                           style: AppTextStyles.bodySmall.copyWith(
                             color: AppModeColors.textSecondaryOnInk(),
                           ),

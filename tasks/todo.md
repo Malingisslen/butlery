@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-26): valet som en gästs allergi kräver (BUT-2712)
+
+Se `tasks/but-2712-plan.md`.
+
 # Aktiv plan (2026-12-26): recept utanför de 100 senaste försvinner (BUT-2705)
 
 Se `tasks/but-2705-plan.md`.
