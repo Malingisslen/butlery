@@ -2023,7 +2023,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get householdAllergenShareConfirmBody =>
-      'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.';
+      'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk, eller så får du byten på din egen portion om hushållet har valt det.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.';
 
   @override
   String get householdAllergenNoneTitle => 'Har du inga allergier?';
@@ -26990,4 +26990,107 @@ class AppLocalizationsSv extends AppLocalizations {
   String nextWeekRemove(String dish) {
     return 'Ta bort $dish';
   }
+
+  @override
+  String portionApartLine(String kind, String owner) {
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'self': 'Laga din portion separat, använd rena redskap',
+        'named': 'Laga $owner portion separat, använd rena redskap',
+        'other': 'Laga portionen med bytet separat, använd rena redskap',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String portionApartNotice(String kind, String owner) {
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'self': 'Laga din portion separat. Använd rena redskap.',
+        'named': 'Laga $owner portion separat. Använd rena redskap.',
+        'other': 'Laga portionen med bytet separat. Använd rena redskap.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String portionLineFor(String who) {
+    return 'till $who';
+  }
+
+  @override
+  String portionCountWord(String key, String number) {
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'n1': 'en',
+        'n2': 'två',
+        'n3': 'tre',
+        'n4': 'fyra',
+        'n5': 'fem',
+        'n6': 'sex',
+        'n7': 'sju',
+        'n8': 'åtta',
+        'n9': 'nio',
+        'n10': 'tio',
+        'n11': 'elva',
+        'n12': 'tolv',
+        'other': '$number',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adaptFoodFor(String food, String who) {
+    return '$food till $who';
+  }
+
+  @override
+  String get adaptToHeading => 'Till';
+
+  @override
+  String adaptToOnly(String who) {
+    return 'Bara $who';
+  }
+
+  @override
+  String get adaptToAll => 'Alla';
+
+  @override
+  String get mealFitHeading => 'När någon inte äter samma';
+
+  @override
+  String get mealFitAllTitle => 'Allt ska passa alla';
+
+  @override
+  String get mealFitAllSubtitle =>
+      'Appen väljer bara rätter som alla hemma kan äta.';
+
+  @override
+  String get mealFitPersonTitle => 'Byte för den personen';
+
+  @override
+  String get mealFitPersonSubtitle =>
+      'Alla får vanliga rätter. Den som äter annat får ett byte på sin portion.';
+
+  @override
+  String get mealFitConfirmTitle => 'Byta bara för den personen?';
+
+  @override
+  String get mealFitConfirmBody =>
+      'Då kan en rätt som någon hemma inte tål planeras in, om den personens portion går att laga för sig med ett byte. Appen påminner om att laga separat med rena redskap. Är allergin allvarlig, behåll ”Allt ska passa alla”.';
+
+  @override
+  String get mealFitConfirmButton => 'Slå på';
+
+  @override
+  String get mealFitAdultOnly => 'En vuxen i hushållet ändrar det här.';
+
+  @override
+  String get mealFitSaveFailed => 'Det gick inte att ändra. Försök igen.';
 }

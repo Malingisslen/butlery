@@ -493,6 +493,25 @@ shares given under consent wording `v3` only:
   follows into the copy for someone whose household week ends. A swap in a small
   household can hint at an allergy that a member shared or a wish of the one who
   swapped. **Residual:** Low.
+- **Swaps on one person's portion (2026-12-26, BUT-2488 del 5):** when an adult member
+  has set the household to "Byte för den personen" (`households/{hid}.mealFit`), a dish
+  that is cooked in parts can carry a swap for the portion of whoever does not eat the
+  same. Unlike a swap for the whole dish, its row names the allergen or diet it is for
+  (`reasonKey`, required by `firestore.rules`; `personId` still refused), since the
+  phone needs it to work out whose portion it is. **Who sees it:** every member,
+  teenagers included, as a food "åt Elsa" for a diner profile or a `v3` share, else "åt
+  en i hushållet". How many portions, whose and the name are worked out on the phone
+  and are never stored, logged, put on a shopping row or sent. **What causes one:** only
+  a diner profile or a valid share; a need the person saving has and has not shared can
+  stop a swap, never cause one. On a person's own week their own list and the
+  household's profiles and shares can cause one, and that row is read by the owner
+  alone. **How long:** the server removes it from the household's weeks when a share
+  is deleted or loses the key, as for a choice above, with the same ten seconds and the
+  same two ways it can be written back. A changed or deleted diner profile starts no
+  server run, and neither does anything on a person's own week: the next save with a
+  freshly read household removes the row there, and a failed read removes nothing. The
+  copy for someone whose household week ends leaves these rows out. **Residual:** Low;
+  the leftover key names an allergen or diet, not a person.
 
 ### R14 — An empty list is read as "no allergies" (2026-12-22, BUT-2606)
 - **What happens:** a member who never chose any allergies, or unticked the last
@@ -707,6 +726,14 @@ name. The `v3` body below is `householdAllergenShareConfirmBody` in the ARB file
 paragraph for paragraph, with the same code points; title and buttons are
 unchanged.
 
+**Amended 2026-12-26 (BUT-2488 del 5):** the sentence about dietary choices now
+also names swaps on the person's own portion, which the household can choose.
+Approved by Malin the same day (card "Ändra en mening i texten man godkänner när
+man delar sina allergier?", "Ja, lägg till egen portion"). The version stays `v3`:
+nobody new sees the list, and there are no users before the test group. Before the
+amendment the sentence ended "planeras hela hushållets meny vegansk." / "the whole
+household’s menu is planned vegan."
+
 **Body v3 (SV):**
 
 > Alla i hushållet får se vilka allergier och kostval du har angett, och att de är
@@ -722,7 +749,7 @@ unchanged.
 > för andra som har tillgång till listan.
 >
 > Kostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny
-> vegansk.
+> vegansk, eller så får du byten på din egen portion om hushållet har valt det.
 >
 > Du kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan
 > bort direkt, och menyn går tillbaka till att vara försiktig åt dig.
@@ -742,7 +769,8 @@ unchanged.
 > to anyone else who has access to the list.
 >
 > Dietary choices count as a requirement: if you share “vegan”, the whole
-> household’s menu is planned vegan.
+> household’s menu is planned vegan, or you get swaps on your own portion if the
+> household has chosen that.
 >
 > You can stop sharing at any time with one tap under My household. The list is
 > removed immediately and the menu goes back to being cautious on your behalf.

@@ -15,6 +15,7 @@ import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_cards.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_own_rows.dart';
 import 'package:butlery/widgets/menu/adapt/entry_swaps.dart';
+import 'package:butlery/widgets/menu/adapt/portion_labels.dart';
 
 /// "Havregrädde i stället för grädde, och 1 till". With [vm] a tap opens
 /// "Välj själv" under it; without one the row only tells.
@@ -45,6 +46,7 @@ class _DishSwapSummaryRowState extends State<DishSwapSummaryRow> {
     final row = ButleryItemRow(
       key: const ValueKey('dish-sheet-swaps'),
       leadingIcon: ButleryIcons.swapHorizontal,
+      subtitle: apartLine(l10n, widget.swaps),
       title: widget.swaps.length == 1
           ? first
           : l10n.adaptAndMore(first, widget.swaps.length - 1),
@@ -74,7 +76,11 @@ class _DishSwapSummaryRowState extends State<DishSwapSummaryRow> {
                 alignment: AlignmentDirectional.centerEnd,
                 child: ButleryTextButton(
                   key: const ValueKey('adapt-use-own'),
-                  onPressed: () => widget.onUse(vm.ownSwaps, vm.ownBack),
+                  onPressed: () => widget.onUse(
+                    vm.ownSwaps,
+                    vm.ownBack,
+                    portionFor: vm.ownPortionFor,
+                  ),
                   label: l10n.adaptUse,
                   semanticLabel: l10n.a11yAdaptUseOwn,
                 ),

@@ -2061,7 +2061,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get householdAllergenShareConfirmBody =>
-      'Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.';
+      'Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan, or you get swaps on your own portion if the household has chosen that.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.';
 
   @override
   String get householdAllergenNoneTitle => 'Do you have no allergies?';
@@ -27260,4 +27260,109 @@ class AppLocalizationsEn extends AppLocalizations {
   String nextWeekRemove(String dish) {
     return 'Remove $dish';
   }
+
+  @override
+  String portionApartLine(String kind, String owner) {
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'self': 'Cook your portion separately, use clean utensils',
+        'named': 'Cook $owner portion separately, use clean utensils',
+        'other':
+            'Cook the portion with the swap separately, use clean utensils',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String portionApartNotice(String kind, String owner) {
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'self': 'Cook your portion separately. Use clean utensils.',
+        'named': 'Cook $owner portion separately. Use clean utensils.',
+        'other':
+            'Cook the portion with the swap separately. Use clean utensils.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String portionLineFor(String who) {
+    return 'for $who';
+  }
+
+  @override
+  String portionCountWord(String key, String number) {
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'n1': 'one',
+        'n2': 'two',
+        'n3': 'three',
+        'n4': 'four',
+        'n5': 'five',
+        'n6': 'six',
+        'n7': 'seven',
+        'n8': 'eight',
+        'n9': 'nine',
+        'n10': 'ten',
+        'n11': 'eleven',
+        'n12': 'twelve',
+        'other': '$number',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adaptFoodFor(String food, String who) {
+    return '$food for $who';
+  }
+
+  @override
+  String get adaptToHeading => 'For';
+
+  @override
+  String adaptToOnly(String who) {
+    return 'Only $who';
+  }
+
+  @override
+  String get adaptToAll => 'Everyone';
+
+  @override
+  String get mealFitHeading => 'When someone doesn\'t eat the same';
+
+  @override
+  String get mealFitAllTitle => 'Everything should suit everyone';
+
+  @override
+  String get mealFitAllSubtitle =>
+      'The app only picks dishes everyone at home can eat.';
+
+  @override
+  String get mealFitPersonTitle => 'A swap for that person';
+
+  @override
+  String get mealFitPersonSubtitle =>
+      'Everyone gets ordinary dishes. Whoever eats differently gets a swap on their own portion.';
+
+  @override
+  String get mealFitConfirmTitle => 'Swap for that person only?';
+
+  @override
+  String get mealFitConfirmBody =>
+      'A dish that someone at home cannot have may then be planned, if that person\'s portion can be cooked on its own with a swap. The app reminds you to cook it separately with clean utensils. If the allergy is serious, keep “Everything should suit everyone”.';
+
+  @override
+  String get mealFitConfirmButton => 'Turn on';
+
+  @override
+  String get mealFitAdultOnly => 'An adult in the household changes this.';
+
+  @override
+  String get mealFitSaveFailed => 'Could not change it. Try again.';
 }

@@ -157,6 +157,47 @@ class PresentDinerPrefsResolver {
     return _foldDiners(base, diners.map((d) => d.allergenPreferences)).prefs;
   }
 
+  /// What each person the household filter counts avoids, by member id, over
+  /// the same people as [resolveAllExcept]. An account whose list could not be
+  /// read has the common allergens in it. Null when nobody could be read.
+  Future<Map<String, UserAllergenPreferences>?> everyone({
+    Iterable<String> householdAccountIds = const [],
+  }) async {
+    final rosterService = _links.roster();
+    final householdRepo = _links.households();
+    final householdService = _links.householdService();
+    final uid = _links.currentUserId();
+    if (rosterService == null ||
+        householdRepo == null ||
+        householdService == null ||
+        uid == null) {
+      return null;
+    }
+    final List<HouseholdRosterMember>? roster;
+    try {
+      final households = await householdRepo.eatingHouseholdsFor(uid);
+      roster = households.isEmpty
+          ? const []
+          : await rosterService.tryGetRosters(households.map((h) => h.id));
+    } catch (e) {
+      AppLogger.warning('Household roster read failed (${e.runtimeType})');
+      return null;
+    }
+    if (roster == null) return null;
+    return {
+      ...await householdService.allergenPreferencesByMember({
+        uid,
+        ...householdAccountIds,
+        ...householdService.getHouseholdMemberIds(),
+        for (final m in roster)
+          if (m.isUser) m.memberId,
+      }),
+      for (final m in roster)
+        if (!m.isUser)
+          m.memberId: m.allergenPreferences ?? UserAllergenPreferences.none,
+    };
+  }
+
   /// [base] with every diner's preferences folded in: allergens and diets
   /// unioned, and one cautious diner makes the whole meal cautious. Null =
   /// a diner who recorded none, so it contributes nothing.

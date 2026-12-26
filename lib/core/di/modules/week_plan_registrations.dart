@@ -34,6 +34,7 @@ import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 abstract final class WeekPlanRegistrations {
@@ -186,6 +187,8 @@ abstract final class WeekPlanRegistrations {
             : null,
         readPantry: (userId) => container<PantryService>().getAll(userId),
         householdSize: leftoverHouseholdSize,
+        portionHousehold: (week) =>
+            container<PortionHouseholdReader>().forPlan(week),
         nextWeek: () => container<NextWeekService>(),
         libraryRecipe: (recipeId) =>
             container<UnifiedRecipeService>().libraryRecipeById(recipeId),

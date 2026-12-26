@@ -1,6 +1,8 @@
 // lib/services/shopping/menu_shopping_aggregator.dart
 
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
@@ -116,7 +118,9 @@ class MenuShoppingAggregator {
   /// [choices] holds for the placement at the same index, else the first
   /// ([EntryChoices.shoppingNames]). A [choices] of another length is
   /// ignored, as [slots] is. A swapped row (BUT-2488) is written as it is
-  /// cooked, with the swap's own amount.
+  /// cooked, with the swap's own amount. A swap on one person's portion
+  /// splits its row: the written food for the others and the swap for them,
+  /// each at its part of the dish.
   static MenuShoppingAggregation aggregateForMerge(
     List<ScaledRecipe> placements, {
     bool mergeDuplicates = true,
@@ -136,16 +140,16 @@ class MenuShoppingAggregator {
     var rawRows = 0;
 
     for (final (index, placement) in placements.indexed) {
-      final factor = placement.factor;
       final variants = choiceOf?[index] ?? const <EntryVariant>[];
       final cooked = SwappedRows.shown(placement.recipe, variants);
       final chosen = EntryChoices.shoppingNames(cooked, variants);
       // One entry per ingredient line, structured or raw-only — the facade
       // getter guarantees alignment and fallback, so a row's position is its
       // index in `core.ingredients`, the index a choice line names.
-      for (final (row, entry) in cooked.structuredIngredients.indexed) {
+      for (final (:row, :entry, :part, :isSwap) in _split(cooked, variants)) {
+        final factor = placement.factor * part;
         final line = IngredientQuantity.shoppingLine(entry);
-        final alternative = chosen[row];
+        final alternative = isSwap ? null : chosen[row];
         final amount = line.amount;
         final hasAmount = amount != null;
         final (name: displayName, :unit) = ShoppingLineCleaner.clean(
@@ -178,13 +182,17 @@ class MenuShoppingAggregator {
           index,
           hasAmount ? amount * factor : null,
           unit,
-          insteadOf: _swappedFrom(
-            placement.recipe,
-            cooked,
-            row,
-            alternative,
-            nameKey,
-          ),
+          // The others still get what the recipe says, so nothing is bought
+          // in its place.
+          insteadOf: isSwap
+              ? null
+              : _swappedFrom(
+                  placement.recipe,
+                  cooked,
+                  row,
+                  alternative,
+                  nameKey,
+                ),
         );
         // The line's registry id names the line as written, which may be
         // another alternative than the one written here.
@@ -248,6 +256,46 @@ class MenuShoppingAggregator {
       rawRowCount: rawRows,
       convertedCount: converted.value,
     );
+  }
+
+  /// [cooked]'s lines as they are bought, each with the part of the dish it is
+  /// for: a line some portions have another food on is followed by that food,
+  /// and left out when nobody eats it as written.
+  static Iterable<({int row, RecipeIngredient entry, double part, bool isSwap})>
+  _split(Recipe cooked, List<EntryVariant> variants) sync* {
+    for (final (row, entry) in cooked.structuredIngredients.indexed) {
+      // A swap two needs explain for the same people is bought once.
+      final swaps = {
+        for (final v in variants)
+          if (v.isPortionSwap && v.ingredientIndex == row)
+            if (v.share case final share? when share.total > 0)
+              (v.chosen, share.group): (food: v.chosen, share: share),
+      }.values;
+      final others = swaps.fold(
+        swaps.firstOrNull?.share.total ?? 1,
+        (left, s) => left - s.share.portions,
+      );
+      if (swaps.isEmpty) {
+        yield (row: row, entry: entry, part: 1, isSwap: false);
+        continue;
+      }
+      if (others > 0) {
+        yield (
+          row: row,
+          entry: entry,
+          part: others / swaps.first.share.total,
+          isSwap: false,
+        );
+      }
+      for (final (:food, :share) in swaps) {
+        yield (
+          row: row,
+          entry: StructuredIngredientDeriver.derive(food),
+          part: share.portions / share.total,
+          isSwap: true,
+        );
+      }
+    }
   }
 
   /// What [recipe] names first on [row] when the list writes something else:

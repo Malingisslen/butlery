@@ -194,8 +194,10 @@ class HemTonightCard extends StatelessWidget {
             key: startCookingKey,
             label: hero.forTonight ? l10n.hemCookIt : l10n.hemStartCooking,
             minimumSize: const Size(0, AppDimensions.hemStartButtonHeight),
-            onPressed: () =>
-                onStartCooking(recipe, hero.entry?.variants ?? const []),
+            onPressed: () => onStartCooking(
+              recipe,
+              hero.variants ?? hero.entry?.variants ?? const [],
+            ),
           );
 
     return Padding(

@@ -3,6 +3,7 @@
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/shopping/lunchbox_shopping_portions.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/menu_shopping_links.dart';
@@ -110,7 +111,12 @@ class MenuShoppingSourceReader {
       (id) => recipeById[id],
       householdSize: _links.householdSize?.call(plan),
     );
-    final week = MenuWeekPlacements.of(plan, recipeById, boxes);
+    final week = MenuWeekPlacements.of(
+      plan,
+      recipeById,
+      boxes,
+      household: await _householdOf(plan),
+    );
     return MenuShoppingSource(
       week: date,
       placements: week.placements,
@@ -122,6 +128,23 @@ class MenuShoppingSourceReader {
       lunchboxPortions: boxes.portions,
       ownWeek: ownWeek,
     );
+  }
+
+  /// Throws when the week holds a swap on someone's portion and the household
+  /// could not be read: a list without the swap would take its rows off a list
+  /// that has them.
+  Future<PortionHousehold> _householdOf(WeeklyMenuPlan plan) async {
+    final carries = plan.entries.any(
+      (e) => e.variants.any((v) => v.isPortionSwap),
+    );
+    if (!carries) return PortionHousehold.off;
+    final household = await _links.portionHousehold?.call(plan);
+    if (household == null) {
+      throw StateError(
+        'Refusing to generate a shopping list: the household could not be read',
+      );
+    }
+    return household;
   }
 
   /// The generated menu in list mode (not yet placed in a week): each dish

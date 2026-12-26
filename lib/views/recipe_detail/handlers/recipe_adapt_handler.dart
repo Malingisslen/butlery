@@ -71,7 +71,7 @@ class RecipeAdapt {
     void read() {
       final entry = dish.entry;
       if (entry != null && entry.recipeId == viewModel.recipe.id) {
-        viewModel.showWeekVariants(entry.variants);
+        viewModel.showWeekVariants(dish.variantsFor(viewModel.recipe));
       }
     }
 
@@ -94,6 +94,9 @@ class RecipeAdapt {
       recipe: recipe,
       variants: variants,
       avoided: _avoided,
+      meal: entry == null
+          ? null
+          : () => link!.week.portionMealAt(entry, recipe),
     );
     if (adapt == null) return;
     final result = await showButlerySheet<DishSheetResult>(
@@ -101,7 +104,7 @@ class RecipeAdapt {
       builder: (_) => AdaptRecipeSheet(
         title: recipe.title,
         vm: adapt,
-        swaps: ShownSwaps.of(recipe, variants),
+        swaps: ShownSwaps.all(recipe, link?.variantsFor(recipe) ?? variants),
         forWeek: entry != null,
       ),
     );
@@ -150,6 +153,7 @@ class RecipeAdapt {
         recipe,
         swaps: result.swaps,
         back: result.back,
+        portionFor: result.portionFor,
       );
     }
   }

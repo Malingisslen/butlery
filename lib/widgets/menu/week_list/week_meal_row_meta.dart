@@ -37,7 +37,10 @@ Widget? weekMealRowMeta(
   // A warning that someone cannot eat the dish stands alone.
   final unsafe = vm.isAllergenUnsafe(entry.id);
   final swaps = unsafe ? const <ShownSwap>[] : entrySwaps(vm, entry);
-  final swapLine = swapsLine(l10n, swaps);
+  // A recipe not read here cannot say what was swapped, as in the calendar.
+  final swapLine =
+      swapsLine(l10n, swaps) ??
+      (!unsafe && entryHasSwap(vm, entry) ? l10n.calendarLegendDishSwap : null);
   final choice = unsafe ? null : vm.choiceNoteFor(entry);
   final facts = <String>[
     if (swappedFrom != null) l10n.weeklyMenuSwappedFrom(swappedFrom),

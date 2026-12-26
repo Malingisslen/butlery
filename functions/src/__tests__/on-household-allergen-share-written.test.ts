@@ -320,6 +320,22 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "a swap on one person's portion goes with its key, while one whose key is still held stays",
+    fn: async () => {
+      const s = new Store();
+      const w = week("laktos");
+      const portion = (key: string): Doc => ({
+        ...choice(key), chosen: "2 dl havregrädde", kind: "portionSwap",
+      });
+      w.variants = [portion("laktos"), portion("mjolk")];
+      s.docs.set(WEEK, w);
+      s.docs.set(`household_allergen_shares/${HID}_b`, share(["mjolk"], [], { userId: "b" }));
+      await run(s, share(["laktos", "mjolk"]), undefined);
+      assertEqual(JSON.stringify((s.docs.get(WEEK) as Doc).variants),
+        JSON.stringify([portion("mjolk")]), "rows");
+    },
+  },
+  {
     name: "another household's share or diner does not keep the choice",
     fn: async () => {
       const s = new Store();

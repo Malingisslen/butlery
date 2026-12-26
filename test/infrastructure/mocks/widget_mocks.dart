@@ -162,6 +162,9 @@ class MockRecipeDetailViewModel extends MockBaseViewModel
   Recipe get recipeWithSwaps => swappedRecipe ?? recipe;
 
   @override
+  Recipe recipeToBuy(int portions) => recipeWithSwaps;
+
+  @override
   bool get isLoading => _isLoading;
 
   void setRecipeDetailState({

@@ -98,7 +98,8 @@ Future<void> openHouseholdRecipe(
           'householdOwnerName': ?name,
           'presentServings': ?presentServings,
           'cookedPortions': ?cookedPortionsOf?.call(entry, recipe),
-          'weekVariants': entry.variants,
+          'weekVariants':
+              week?.variantsToShow(entry, recipe: recipe) ?? entry.variants,
           'weekEntryId': entry.id,
           if (week != null)
             'weekDish': WeekDishLink(

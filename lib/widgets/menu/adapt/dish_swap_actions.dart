@@ -24,6 +24,7 @@ import 'package:butlery/services/cooking/dish_adaptations.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/tagging/swapped_dish.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_labels.dart';
@@ -38,6 +39,7 @@ Future<void> useDishSwaps(
   Recipe recipe, {
   required Map<int, String> swaps,
   required Set<int> back,
+  Map<int, Set<String>>? portionFor,
 }) async {
   if (swaps.isEmpty) {
     if (back.isNotEmpty) await removeDishSwaps(context, vm, entry, rows: back);
@@ -48,6 +50,7 @@ Future<void> useDishSwaps(
     recipe: recipe,
     swaps: swaps,
     back: back,
+    portionFor: portionFor,
   );
   if (!context.mounted) return;
   switch (outcome) {
@@ -60,10 +63,12 @@ Future<void> useDishSwaps(
     case DishSwapOutcome.failed:
       return;
   }
+  final now = vm.plan?.entries.where((e) => e.id == entry.id).firstOrNull;
   final after = _variantsOf(vm, entry.id);
   final made = [
-    for (final swap in ShownSwaps.of(recipe, after))
-      if (swaps.containsKey(swap.index)) swap,
+    if (now != null)
+      for (final swap in ShownSwaps.all(recipe, shownVariants(vm, now, recipe)))
+        if (swaps.containsKey(swap.index)) swap,
   ];
   _showUndo(
     context,
@@ -206,9 +211,9 @@ Future<void> saveSwappedRecipe(
 }
 
 /// [recipe] with its swaps written in under [title], carrying none of the
-/// original's own rating or tags.
+/// original's own rating or tags. A swap on one person's portion is left out.
 Recipe swappedCopy(Recipe recipe, List<EntryVariant> variants, String title) =>
-    SwappedDish.asOwnRecipe(recipe, variants).copyWith(
+    SwappedDish.asOwnRecipe(recipe, SwappedRows.restOf(variants)).copyWith(
       title: title,
       personalTagIds: const <String>[],
       personalTags: const <RecipePersonalTag>[],
@@ -225,7 +230,12 @@ Future<String> swappedTitle(
   final l10n = context.l10n;
   return l10n.adaptOwnTitle(
     recipe.title,
-    await _titleSuffix(context, recipe, variants, avoided),
+    await _titleSuffix(
+      context,
+      recipe,
+      SwappedRows.restOf(variants),
+      avoided,
+    ),
   );
 }
 

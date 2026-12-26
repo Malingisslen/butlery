@@ -48,7 +48,9 @@ class _WeekDishFollowerState extends State<WeekDishFollower> {
     // A dish that now opens another recipe leaves the shown one without
     // choices.
     page.showWeekVariants(
-      entry.recipeId == page.recipe.id ? entry.variants : <EntryVariant>[],
+      entry.recipeId == page.recipe.id
+          ? _followed!.variantsFor(page.recipe)
+          : <EntryVariant>[],
     );
   }
 

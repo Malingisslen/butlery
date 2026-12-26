@@ -74,6 +74,7 @@ import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/user_property_bootstrap.dart';
 import 'package:butlery/services/in_app_review_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
+import 'package:butlery/viewmodels/cooking/portion_lines.dart';
 import 'package:butlery/viewmodels/recipe_detail/cook_record_manager.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
@@ -240,6 +241,13 @@ class RecipeDetailViewModel extends BaseViewModel {
   /// and taken from the pantry. Never saved.
   Recipe get recipeWithSwaps =>
       SwappedRows.shown(_recipe, weekVariants ?? const []);
+
+  /// [recipe] as the shopping list takes it when it is cooked in [portions].
+  Recipe recipeToBuy(int portions) => PortionLines.toBuy(
+    _recipe,
+    weekVariants ?? const [],
+    portions: portions,
+  );
 
   /// Exposes recipe service for sub-widgets that need social operations (e.g. rating checks).
   UnifiedRecipeService get recipeService => _recipeService;

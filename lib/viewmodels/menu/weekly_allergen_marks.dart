@@ -93,6 +93,7 @@ class WeeklyAllergenMarks {
     return MealAllergenScope(
       household: scope.household,
       isComplete: scope.isComplete,
+      portions: scope.portions,
     );
   }
 
@@ -129,6 +130,7 @@ class WeeklyAllergenMarks {
         _scope = MealAllergenScope(
           household: interim.household,
           isComplete: interim.isComplete,
+          portions: interim.portions,
         );
       }
       unawaited(_load(plan, key, ++_loads));
@@ -171,8 +173,9 @@ class WeeklyAllergenMarks {
   void dispose() => _disposed = true;
 
   /// The week, who is away at each meal, each lunchbox, whether the
-  /// per-meal choice is on and the trips laid over the week: everything the
-  /// scope depends on that this side can see.
+  /// per-meal choice is on, the trips laid over the week and whether a dish
+  /// has a swap on one person's portion: everything the scope depends on that
+  /// this side can see.
   @visibleForTesting
   static String keyFor(
     WeeklyMenuPlan plan, {
@@ -195,6 +198,9 @@ class WeeklyAllergenMarks {
         '|box.${BoxSlots.keyOf(at)}:${box.source.name}:'
         '${box.recipeIdIn(plan).orEmpty()}:${takers.join(',')}',
       );
+    }
+    if (plan.entries.any((e) => e.variants.any((v) => v.isPortionSwap))) {
+      buffer.write('|portions');
     }
     return buffer.toString();
   }

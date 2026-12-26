@@ -197,12 +197,12 @@ void main() {
       test('household week variants', () {
         final bounded = body('householdWeekVariantsOk');
         final cap = RegExp(
-          r'd\.variants\.size\(\)\s*<=\s*(\d+)',
+          r'v is list && v\.size\(\)\s*<=\s*(\d+)',
         ).firstMatch(bounded);
         expect(cap, isNotNull, reason: 'no `<=` bound on variants');
         expect(int.parse(cap!.group(1)!), kMaxHouseholdWeekVariants);
         final checked = RegExp(
-          r'_householdVariantOk\(d\.variants,\s*(\d+)\)',
+          r'_householdVariantRowOk\(v\[(\d+)\], k\)',
         ).allMatches(bounded).map((m) => int.parse(m.group(1)!)).toSet();
         expect(
           checked,

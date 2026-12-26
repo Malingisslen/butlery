@@ -97,7 +97,12 @@ Set<String> _allowlistAfter(String rules, String anchor, String mustContain) {
   );
   final call = rules.indexOf('hasOnly(', at);
   expect(call, isNot(-1), reason: 'no hasOnly( after "$anchor"');
-  final open = rules.indexOf('[', call);
+  // A list handed to a helper (`hasOnly(k)`) is the `let k = [...]` after the
+  // anchor.
+  final name = RegExp(r'hasOnly\((\w+)\)').matchAsPrefix(rules, call)?.group(1);
+  final from = name == null ? call : rules.indexOf('let $name = [', at);
+  expect(from, isNot(-1), reason: 'no list named "$name" after "$anchor"');
+  final open = rules.indexOf('[', from);
   final close = rules.indexOf(']', open);
   final found = RegExp(
     "'([^']+)'",
@@ -752,9 +757,11 @@ void main() {
     // map, guarded in allowlists, and two affectedKeys().hasOnly for the
     // household's `ingredientMeanings` (the update's fields and the one key a
     // write may change), both diff restrictions.
+    // BUT-2488 del 5 added one: the affectedKeys().hasOnly(['mealFit',
+    // 'updatedAt']) of the household's setting, a diff restriction.
     expect(
       'hasOnly('.allMatches(rules).length,
-      96,
+      97,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

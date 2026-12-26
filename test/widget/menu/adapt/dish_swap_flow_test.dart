@@ -122,6 +122,12 @@ void main() {
       );
 
     vm = _MockVm();
+    when(() => vm.portionMealAt(any(), any())).thenAnswer((_) async => null);
+    when(
+      () => vm.variantsToShow(any(), recipe: any(named: 'recipe')),
+    ).thenAnswer(
+      (i) => (i.positionalArguments.first as WeeklyMenuPlanEntry).variants,
+    );
     when(() => vm.isAllergenUnsafe(any())).thenReturn(false);
     when(() => vm.isAllergenUnchecked(any())).thenReturn(false);
     when(() => vm.entryTitle(any())).thenReturn('Lasagne');

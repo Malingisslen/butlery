@@ -20,8 +20,14 @@ import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_labels.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_own_rows.dart';
+import 'package:butlery/widgets/menu/adapt/adapt_portion_choice.dart';
 
-typedef UseSwaps = void Function(Map<int, String> swaps, Set<int> back);
+typedef UseSwaps =
+    void Function(
+      Map<int, String> swaps,
+      Set<int> back, {
+      Map<int, Set<String>>? portionFor,
+    });
 
 class AdaptCards extends StatefulWidget {
   const AdaptCards({
@@ -135,7 +141,9 @@ class _AdaptCardsState extends State<AdaptCards> {
   Map<int, String>? get _selected {
     final open = _open;
     if (open != null && open.usable) return open.swaps;
-    if (_vm.ownChanged && _vm.ownSwaps.isNotEmpty) return _vm.ownSwaps;
+    if (_vm.ownSwaps.isNotEmpty && _vm.ownPortionFor == null) {
+      return _vm.ownSwaps;
+    }
     final usable = [
       for (final card in [...?_vm.first, ..._vm.more])
         if (card.usable) card,
@@ -183,9 +191,14 @@ class _AdaptCardsState extends State<AdaptCards> {
     final l10n = context.l10n;
     final a = card.adaptation;
     final name = cardName(l10n, card);
+    final who = card.forAll ? null : offerWho(l10n, card.offer!);
     final foods = capitalised(
       joinedWords(l10n, [
-        for (final row in a.rows) card.pickedOn(row).name,
+        for (final row in a.rows)
+          if (who == null)
+            card.pickedOn(row).name
+          else
+            l10n.adaptFoodFor(card.pickedOn(row).name, who),
       ]),
     );
     final lines = <String>[
@@ -226,7 +239,11 @@ class _AdaptCardsState extends State<AdaptCards> {
                         ButleryTextButton(
                           key: ValueKey('adapt-use-${a.keys.join('+')}'),
                           onPressed: card.usable
-                              ? () => widget.onUse(card.swaps, const {})
+                              ? () => widget.onUse(
+                                  card.swaps,
+                                  const {},
+                                  portionFor: card.portionFor,
+                                )
                               : null,
                           label: l10n.adaptUse,
                           semanticLabel: l10n.a11yAdaptUse(name),
@@ -234,8 +251,10 @@ class _AdaptCardsState extends State<AdaptCards> {
                     ],
                   ),
           ),
-          if (open)
+          if (open) ...[
             for (final row in a.rows) _group(context, card, row),
+            if (card.offer != null) AdaptPortionChoice(vm: _vm, card: card),
+          ],
         ],
       ),
     );
@@ -255,8 +274,8 @@ class _AdaptCardsState extends State<AdaptCards> {
           ),
           child: Text(
             context.l10n.weeklyMenuChoiceNote(
-              picked.row,
-              lowered(row.row),
+              _vm.partOn(card, picked.row),
+              lowered(_vm.partOn(card, row.row)),
             ),
             style: AppTextStyles.bodySmall.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -318,7 +337,11 @@ class _AdaptCardsState extends State<AdaptCards> {
                 if (_vm.ownChanged)
                   ButleryTextButton(
                     key: const ValueKey('adapt-use-own'),
-                    onPressed: () => widget.onUse(_vm.ownSwaps, _vm.ownBack),
+                    onPressed: () => widget.onUse(
+                      _vm.ownSwaps,
+                      _vm.ownBack,
+                      portionFor: _vm.ownPortionFor,
+                    ),
                     label: l10n.adaptUse,
                     semanticLabel: l10n.a11yAdaptUseOwn,
                   ),

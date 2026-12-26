@@ -8,10 +8,10 @@ import 'package:collection/collection.dart' show DeepCollectionEquality;
 /// (`weekVariantsBounded`) checks each of them by index.
 const int kMaxWeekVariants = 12;
 
-/// The cap on a household week (`householdWeekVariantsOk`): twelve checked
+/// The cap on a household week (`householdWeekVariantsOk`): thirteen checked
 /// rows on that week's update rule exceeded Firestore's 1000-expression limit
 /// in the emulator.
-const int kMaxHouseholdWeekVariants = 8;
+const int kMaxHouseholdWeekVariants = 10;
 
 /// The same cut `LineAlternative` makes to a stored alternative's name.
 const int kMaxVariantChosenLength = 60;
@@ -29,10 +29,26 @@ const int kMaxVariantIdLength = 128;
 
 /// [choice] picks one alternative a recipe line offers ("smör eller
 /// margarin"); [swap] replaces a whole row (BUT-2488).
+/// [portionSwap] is a swap for the portions of whoever eats the dish and has
+/// the need in `reasonKey`; the rest is cooked as written (BUT-2488 del 5).
 /// [unreadable] is a row from a later app version: it changes the dish in a
 /// way this version cannot read, so nothing here may say what the dish is
 /// free of, and the row goes back as it was stored ([EntryVariant.raw]).
-enum EntryVariantKind { choice, swap, unreadable }
+enum EntryVariantKind { choice, swap, portionSwap, unreadable }
+
+/// Who a [EntryVariantKind.portionSwap] is cooked for at one meal, worked out
+/// on the phone each time the dish is shown: `self` is the signed-in person,
+/// `names` those whose name may be shown, `unnamed` how many more there are.
+/// `portions` of `total` get the swap. `group` tells those who eat with other
+/// swaps apart when the rest is the same, as for two people with no name.
+typedef PortionShare = ({
+  int group,
+  bool self,
+  List<String> names,
+  int unnamed,
+  int portions,
+  int total,
+});
 
 class EntryVariant {
   /// The line's index in `recipe.core.ingredients`.
@@ -62,6 +78,11 @@ class EntryVariant {
   /// every other.
   final Map<String, dynamic>? raw;
 
+  /// Set only on the copies handed to a view or the shopping list, never on
+  /// the week itself, and never stored: who eats what is nobody else's to read
+  /// off the dish.
+  final PortionShare? share;
+
   const EntryVariant({
     required this.ingredientIndex,
     required this.lineHash,
@@ -70,6 +91,7 @@ class EntryVariant {
     this.reasonKey,
     this.auto = false,
     this.personId,
+    this.share,
   }) : raw = null;
 
   /// A row this version cannot read, kept as it is stored.
@@ -80,9 +102,33 @@ class EntryVariant {
       kind = EntryVariantKind.unreadable,
       reasonKey = null,
       auto = false,
-      personId = null;
+      personId = null,
+      share = null;
 
   bool get isChoice => kind == EntryVariantKind.choice;
+
+  bool get isPortionSwap => kind == EntryVariantKind.portionSwap;
+
+  /// This row for the portions in [share].
+  EntryVariant sharedBy(PortionShare share) => EntryVariant(
+    ingredientIndex: ingredientIndex,
+    lineHash: lineHash,
+    chosen: chosen,
+    kind: kind,
+    reasonKey: reasonKey,
+    auto: auto,
+    personId: personId,
+    share: share,
+  );
+
+  /// This row as if the whole dish were cooked with it.
+  EntryVariant get onWholeDish => EntryVariant(
+    ingredientIndex: ingredientIndex,
+    lineHash: lineHash,
+    chosen: chosen,
+    kind: EntryVariantKind.swap,
+    auto: auto,
+  );
 
   /// Whether this variant fits every bound `firestore.rules` checks.
   bool get isWithinBounds =>
@@ -179,6 +225,9 @@ class EntryVariant {
       auto: auto,
       personId: personId as String?,
     );
+    if (variant.isPortionSwap && (reasonKey == null || personId != null)) {
+      return null;
+    }
     return variant.isWithinBounds ? (entryId: entryId, variant: variant) : null;
   }
 
@@ -192,7 +241,15 @@ class EntryVariant {
       other.reasonKey == reasonKey &&
       other.auto == auto &&
       other.personId == personId &&
+      _sameShare(other.share, share) &&
       const DeepCollectionEquality().equals(other.raw, raw);
+
+  static bool _sameShare(PortionShare? a, PortionShare? b) =>
+      a?.self == b?.self &&
+      a?.unnamed == b?.unnamed &&
+      a?.portions == b?.portions &&
+      a?.total == b?.total &&
+      const DeepCollectionEquality().equals(a?.names, b?.names);
 
   @override
   int get hashCode => Object.hash(

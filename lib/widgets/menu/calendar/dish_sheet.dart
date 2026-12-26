@@ -40,18 +40,21 @@ class DishSheetResult {
   const DishSheetResult.action(DishAction this.action)
     : swapTo = null,
       swaps = const {},
-      back = const {};
+      back = const {},
+      portionFor = null;
   const DishSheetResult.swap(Recipe this.swapTo)
     : action = null,
       swaps = const {},
-      back = const {};
-  const DishSheetResult.useSwaps(this.swaps, this.back)
+      back = const {},
+      portionFor = null;
+  const DishSheetResult.useSwaps(this.swaps, this.back, {this.portionFor})
     : action = DishAction.useSwaps,
       swapTo = null;
   const DishSheetResult.save(this.swaps)
     : action = DishAction.saveOwn,
       swapTo = null,
-      back = const {};
+      back = const {},
+      portionFor = null;
 
   final DishAction? action;
   final Recipe? swapTo;
@@ -59,6 +62,9 @@ class DishSheetResult {
   /// The rows to swap and to take back, for [DishAction.useSwaps].
   final Map<int, String> swaps;
   final Set<int> back;
+
+  /// The needs each row is swapped for, when the swap is on one portion.
+  final Map<int, Set<String>>? portionFor;
 }
 
 /// The dishes under "Byt mot", and why there are no more when they are few.
@@ -85,12 +91,16 @@ class DishSheet extends StatefulWidget {
     this.swaps = const [],
     this.offerSaveOwn = false,
     this.unnamedSwaps = const [],
+    this.unnamedApart = false,
     this.canChange = true,
   });
 
   /// The swapped rows as cooked, where the recipe is not loaded to say what
   /// they replaced.
   final List<String> unnamedSwaps;
+
+  /// One of [unnamedSwaps] is on one person's portion.
+  final bool unnamedApart;
 
   /// False where the swaps are only shown.
   final bool canChange;
@@ -156,8 +166,13 @@ class _DishSheetState extends State<DishSheet> {
 
   void _close(DishSheetResult result) => Navigator.of(context).pop(result);
 
-  void _use(Map<int, String> swaps, Set<int> back) =>
-      _close(DishSheetResult.useSwaps(swaps, back));
+  void _use(
+    Map<int, String> swaps,
+    Set<int> back, {
+    Map<int, Set<String>>? portionFor,
+  }) => _close(
+    DishSheetResult.useSwaps(swaps, back, portionFor: portionFor),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -224,6 +239,10 @@ class _DishSheetState extends State<DishSheet> {
                     ButleryItemRow(
                       leadingIcon: ButleryIcons.swapHorizontal,
                       title: l10n.adaptChangedTo(row),
+                    ),
+                  if (widget.unnamedApart)
+                    ButleryItemRow(
+                      title: l10n.portionApartLine('other', ''),
                     ),
                   if (widget.canChange)
                     _row(

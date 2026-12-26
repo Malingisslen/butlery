@@ -3179,7 +3179,7 @@ abstract class AppLocalizations {
   /// BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there
   ///
   /// In sv, this message translates to:
-  /// **'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.'**
+  /// **'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk, eller så får du byten på din egen portion om hushållet har valt det.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.'**
   String get householdAllergenShareConfirmBody;
 
   /// BUT-2606: title of the question asked when a member shares a list with no allergens chosen
@@ -40997,6 +40997,114 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Ta bort {dish}'**
   String nextWeekRemove(String dish);
+
+  /// reminder for a swap on one portion; owner is a name already in the genitive
+  ///
+  /// In sv, this message translates to:
+  /// **'{kind, select, self{Laga din portion separat, använd rena redskap} named{Laga {owner} portion separat, använd rena redskap} other{Laga portionen med bytet separat, använd rena redskap}}'**
+  String portionApartLine(String kind, String owner);
+
+  /// the same reminder on its own, on the recipe page and in cooking mode
+  ///
+  /// In sv, this message translates to:
+  /// **'{kind, select, self{Laga din portion separat. Använd rena redskap.} named{Laga {owner} portion separat. Använd rena redskap.} other{Laga portionen med bytet separat. Använd rena redskap.}}'**
+  String portionApartNotice(String kind, String owner);
+
+  /// under an ingredient amount, whose portions it is ("till Elsa", "till tre")
+  ///
+  /// In sv, this message translates to:
+  /// **'till {who}'**
+  String portionLineFor(String who);
+
+  /// a number of portions in words; key is n plus the number
+  ///
+  /// In sv, this message translates to:
+  /// **'{key, select, n1{en} n2{två} n3{tre} n4{fyra} n5{fem} n6{sex} n7{sju} n8{åtta} n9{nio} n10{tio} n11{elva} n12{tolv} other{{number}}}'**
+  String portionCountWord(String key, String number);
+
+  /// a swapped food on a card when it is for one person
+  ///
+  /// In sv, this message translates to:
+  /// **'{food} till {who}'**
+  String adaptFoodFor(String food, String who);
+
+  /// heading over whom a swap is for
+  ///
+  /// In sv, this message translates to:
+  /// **'Till'**
+  String get adaptToHeading;
+
+  /// the swap is for this person alone
+  ///
+  /// In sv, this message translates to:
+  /// **'Bara {who}'**
+  String adaptToOnly(String who);
+
+  /// the swap is for the whole dish
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla'**
+  String get adaptToAll;
+
+  /// heading of the household setting
+  ///
+  /// In sv, this message translates to:
+  /// **'När någon inte äter samma'**
+  String get mealFitHeading;
+
+  /// the cautious choice
+  ///
+  /// In sv, this message translates to:
+  /// **'Allt ska passa alla'**
+  String get mealFitAllTitle;
+
+  /// under mealFitAllTitle
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen väljer bara rätter som alla hemma kan äta.'**
+  String get mealFitAllSubtitle;
+
+  /// a swap on one portion
+  ///
+  /// In sv, this message translates to:
+  /// **'Byte för den personen'**
+  String get mealFitPersonTitle;
+
+  /// under mealFitPersonTitle
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla får vanliga rätter. Den som äter annat får ett byte på sin portion.'**
+  String get mealFitPersonSubtitle;
+
+  /// dialog title before turning it on
+  ///
+  /// In sv, this message translates to:
+  /// **'Byta bara för den personen?'**
+  String get mealFitConfirmTitle;
+
+  /// dialog body
+  ///
+  /// In sv, this message translates to:
+  /// **'Då kan en rätt som någon hemma inte tål planeras in, om den personens portion går att laga för sig med ett byte. Appen påminner om att laga separat med rena redskap. Är allergin allvarlig, behåll ”Allt ska passa alla”.'**
+  String get mealFitConfirmBody;
+
+  /// dialog confirm button
+  ///
+  /// In sv, this message translates to:
+  /// **'Slå på'**
+  String get mealFitConfirmButton;
+
+  /// shown to someone who may not change the setting
+  ///
+  /// In sv, this message translates to:
+  /// **'En vuxen i hushållet ändrar det här.'**
+  String get mealFitAdultOnly;
+
+  /// failure notice for the setting
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att ändra. Försök igen.'**
+  String get mealFitSaveFailed;
 }
 
 class _AppLocalizationsDelegate

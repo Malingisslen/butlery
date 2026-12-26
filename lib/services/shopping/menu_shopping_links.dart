@@ -5,6 +5,7 @@ library;
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -19,6 +20,7 @@ class MenuShoppingLinks {
     required this.shopping,
     required this.analytics,
     this.householdSize,
+    this.portionHousehold,
   });
 
   final WeeklyMenuPlanService Function() menuPlans;
@@ -33,4 +35,9 @@ class MenuShoppingLinks {
   /// How many eat a week's middagar when no day says otherwise, from memory;
   /// null when it is not filled in (BUT-2540).
   final int? Function(WeeklyMenuPlan week)? householdSize;
+
+  /// Who in the household gets a swap on their own portion in a week; answers
+  /// null when that could not be read.
+  final Future<PortionHousehold?> Function(WeeklyMenuPlan week)?
+  portionHousehold;
 }

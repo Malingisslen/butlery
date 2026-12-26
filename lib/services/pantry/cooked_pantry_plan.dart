@@ -9,6 +9,7 @@ import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/pantry/pantry_unit_factor.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
 import 'package:butlery/utils/text/unit_definitions.dart';
@@ -67,7 +68,7 @@ class CookedPantryPlan {
     final factor = base > 0 ? portions / base : batchFactor;
     final rows = MenuShoppingAggregator.aggregateForMerge(
       [(recipe: recipe, factor: factor)],
-      choices: [variants],
+      choices: [SwappedRows.sharedAt(variants, portions)],
     ).items;
 
     final takes = <CookedPantryTake>[];

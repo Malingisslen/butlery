@@ -12,6 +12,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/cooking/dish_adaptations.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/viewmodels/menu/adapt_dish_viewmodel.dart';
 
 const _oat = SwapOption(name: 'havregrädde', row: '2 dl havregrädde');
@@ -31,6 +32,7 @@ const _chicken = SwappableRow(
 class _Adaptations implements DishAdaptations {
   final judged = <Completer<AdaptedVerdict>>[];
   bool broken = false;
+  bool noCards = false;
 
   @override
   Future<DishAdaptationOffer> offersFor(
@@ -40,6 +42,8 @@ class _Adaptations implements DishAdaptations {
     List<PantryItem> pantry = const [],
   }) async => broken
       ? throw StateError('no registry')
+      : noCards
+      ? const DishAdaptationOffer()
       : const DishAdaptationOffer(
           first: [
             DishAdaptation(
@@ -88,6 +92,7 @@ void main() {
   Future<AdaptDishViewModel> opened({
     List<EntryVariant> variants = const [],
     bool pantryFails = false,
+    PortionMeal? meal,
   }) async {
     final vm = AdaptDishViewModel(
       recipe: recipe,
@@ -96,6 +101,7 @@ void main() {
       avoided: () async => UserAllergenPreferences.none,
       pantry: () async => pantryFails ? throw StateError('offline') : const [],
       search: (_) async => const [],
+      meal: meal == null ? null : () async => meal,
     );
     addTearDown(vm.dispose);
     await vm.load();
@@ -109,6 +115,69 @@ void main() {
     expect(vm.failed, isFalse);
     expect(vm.first!.single.swaps, {0: '2 dl havregrädde'});
     expect(vm.first!.single.usable, isTrue);
+  });
+
+  group('a swap on one portion', () {
+    const elsa = PortionEater(
+      memberId: 'elsa',
+      allergens: {'mjölk'},
+      diets: {},
+      name: 'Elsa',
+    );
+    // A card would ask the real table whom it can be for.
+    setUp(() => adaptations.noCards = true);
+    const meal = (eaters: [elsa], people: 4, cooked: 4);
+    EntryVariant on(String need, {String chosen = '2 dl havregrädde'}) =>
+        EntryVariant(
+          ingredientIndex: 0,
+          lineHash: LineChoices.hashOf('2 dl grädde'),
+          chosen: chosen,
+          kind: EntryVariantKind.portionSwap,
+          reasonKey: need,
+        );
+
+    test('stays on it when another food is chosen', () async {
+      final vm = await opened(variants: [on('mjölk')], meal: meal);
+      expect(vm.ownChanged, isFalse);
+
+      vm.chooseOption(_cream, _soy);
+      expect(vm.ownSwaps, {0: '2 dl sojagrädde'});
+      expect(vm.ownPortionFor, {
+        0: {'mjölk'},
+      });
+
+      vm.chooseFood(_chicken, 'quornbitar');
+      expect(vm.ownSwaps.keys, {0, 1});
+      expect(vm.ownPortionFor!.keys, {0});
+    });
+
+    test('shows and steps the amount that person eats', () async {
+      final vm = await opened(variants: [on('mjölk')], meal: meal);
+      expect(vm.partAt(0, vm.ownOn(0)!.row), '½ dl havregrädde');
+
+      vm.stepAmount(0, up: true);
+      expect(vm.partAt(0, vm.ownOn(0)!.row), '1 dl havregrädde');
+      // The week keeps the amount for the whole dish.
+      expect(vm.ownSwaps, {0: '4 dl havregrädde'});
+    });
+
+    test('can be taken off', () async {
+      final vm = await opened(variants: [on('mjölk')], meal: meal);
+      vm.useRecipeFood(0);
+      expect(vm.ownBack, {0});
+    });
+
+    test('is not offered for change when the row has several', () async {
+      final vm = await opened(
+        variants: [
+          on('mjölk'),
+          on('soja', chosen: '2 dl kokosgrädde'),
+        ],
+        meal: meal,
+      );
+      expect(vm.failed, isFalse);
+      expect([for (final row in vm.rows!) row.index], [1]);
+    });
   });
 
   test('another option is judged before it can be used', () async {

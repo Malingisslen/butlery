@@ -334,6 +334,27 @@ class FirebaseHouseholdRepository extends BaseFirebaseRepository<Household>
   }
 
   @override
+  Future<void> setMealFit(String householdId, MealFit mealFit) async {
+    final userId = requireCurrentUserId();
+    final current = await _loadRaw(householdId);
+    final allowed = current != null && current.isMember(userId);
+    logPermissionCheck(
+      userId: userId,
+      resource: 'Household/$householdId/mealFit',
+      operation: 'update',
+      granted: allowed,
+      auditRepository: auditRepository,
+    );
+    if (!allowed) {
+      throw StateError('Not allowed to change this household');
+    }
+    await collection.doc(householdId).update({
+      'mealFit': mealFit == MealFit.allFit ? FieldValue.delete() : mealFit.name,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  @override
   Future<void> setNutritionAmountChoice({
     required String householdId,
     required String key,

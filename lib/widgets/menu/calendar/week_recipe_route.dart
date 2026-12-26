@@ -25,7 +25,9 @@ abstract final class WeekRecipeRoute {
     'recipe': recipe,
     'presentServings': ?presentServings,
     'cookedPortions': ?cookedPortions,
-    'weekVariants': entry?.variants ?? const <EntryVariant>[],
+    'weekVariants': entry == null
+        ? const <EntryVariant>[]
+        : week?.week.variantsToShow(entry, recipe: recipe) ?? entry.variants,
     _entryId: ?entry?.id,
     'weekDish': ?week,
   };

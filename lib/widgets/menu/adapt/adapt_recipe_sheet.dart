@@ -50,8 +50,13 @@ class _AdaptRecipeSheetState extends State<AdaptRecipeSheet> {
 
   void _close(DishSheetResult result) => Navigator.of(context).pop(result);
 
-  void _use(Map<int, String> swaps, Set<int> back) =>
-      _close(DishSheetResult.useSwaps(swaps, back));
+  void _use(
+    Map<int, String> swaps,
+    Set<int> back, {
+    Map<int, Set<String>>? portionFor,
+  }) => _close(
+    DishSheetResult.useSwaps(swaps, back, portionFor: portionFor),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -89,14 +94,17 @@ class _AdaptRecipeSheetState extends State<AdaptRecipeSheet> {
                         const DishSheetResult.action(DishAction.removeSwaps),
                       ),
                     ),
-                    ButleryItemRow(
-                      key: ValueKey('dish-sheet-${DishAction.saveOwn.name}'),
-                      leadingIcon: ButleryIcons.copy,
-                      title: l10n.adaptSaveOwn,
-                      onTap: () => _close(
-                        const DishSheetResult.action(DishAction.saveOwn),
+                    // A copy of one's own is the dish without anybody's
+                    // portion swap.
+                    if (widget.swaps.any((s) => !s.onPortion))
+                      ButleryItemRow(
+                        key: ValueKey('dish-sheet-${DishAction.saveOwn.name}'),
+                        leadingIcon: ButleryIcons.copy,
+                        title: l10n.adaptSaveOwn,
+                        onTap: () => _close(
+                          const DishSheetResult.action(DishAction.saveOwn),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),

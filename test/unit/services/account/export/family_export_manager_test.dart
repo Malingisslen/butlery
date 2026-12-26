@@ -78,6 +78,7 @@ void main() {
         'salt': {'a': 1, 'u': 'tsk'},
       },
       'ingredientMeanings': {'zhoug': 'koriander'},
+      'mealFit': 'personSwap',
     });
 
     final householdRepo = FirebaseHouseholdRepository(
@@ -190,6 +191,14 @@ void main() {
     expect(prefs['trackedDietary'], ['vegetarisk']);
     expect(prefs['trackedAllergens'], ['gluten']);
   });
+
+  test(
+    'exports what the household does when someone eats differently',
+    () async {
+      final out = await manager.exportFamily(_malin);
+      expect(out['meal_fit'], 'personSwap');
+    },
+  );
 
   test('exports the household nutrition food choices', () async {
     final out = await manager.exportFamily(_malin);

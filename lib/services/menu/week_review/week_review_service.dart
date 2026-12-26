@@ -12,6 +12,7 @@ import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/week_review_repository.dart';
 import 'package:butlery/services/menu/next_week_service.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/menu/week_review/week_review_next_week.dart';
 import 'package:butlery/services/menu/week_review/week_review_plan.dart';
 import 'package:butlery/services/menu/week_review/week_review_store.dart';
@@ -74,11 +75,13 @@ class WeekReviewService with ErrorHandlingMixin {
     otherRecipe,
     required bool Function() enabled,
     int? Function(WeeklyMenuPlan week)? householdSize,
+    Future<PortionHousehold?> Function(WeeklyMenuPlan week)? portionHousehold,
     NextWeekService Function()? nextWeek,
     WeekReviewStore store = const WeekReviewStore(),
   }) : _repository = repository,
        _enabled = enabled,
        _householdSize = householdSize,
+       _portionHousehold = portionHousehold,
        _nextWeek = WeekReviewNextWeekTaker(nextWeek, store),
        _currentUserId = currentUserId,
        _weekHouseholdIdFor = weekHouseholdIdFor,
@@ -106,6 +109,10 @@ class WeekReviewService with ErrorHandlingMixin {
 
   /// How many eat a middag of the week whose day says nothing about it.
   final int? Function(WeeklyMenuPlan week)? _householdSize;
+
+  /// Whose portion had another food, so the pantry gives up what was cooked.
+  final Future<PortionHousehold?> Function(WeeklyMenuPlan week)?
+  _portionHousehold;
 
   /// "Ta med nästa vecka" on a dinner that was not cooked.
   final WeekReviewNextWeekTaker _nextWeek;
@@ -292,18 +299,23 @@ class WeekReviewService with ErrorHandlingMixin {
         : ticked;
     final dishes =
         <({Recipe recipe, List<EntryVariant> variants, int? portions})>[];
+    final household =
+        await _portionHousehold?.call(week) ?? PortionHousehold.off;
     for (final d in taking) {
       final recipe = await _recipeOf(uid, d.entry);
       if (recipe != null) {
+        final portions = leftoverBatchPortions(
+          week,
+          d.entry,
+          recipe,
+          householdSize: _householdSize?.call(week),
+        );
         dishes.add((
           recipe: recipe,
-          variants: d.entry.variants,
-          portions: leftoverBatchPortions(
-            week,
-            d.entry,
-            recipe,
-            householdSize: _householdSize?.call(week),
-          ),
+          variants: household
+              .portionsAt(week, d.entry, recipe, total: portions)
+              .shown,
+          portions: portions,
         ));
       }
     }

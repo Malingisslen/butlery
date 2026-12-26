@@ -43,6 +43,10 @@ import 'package:butlery/viewmodels/cooking_mode_viewmodel.dart';
 import 'package:butlery/views/cooking_mode/cooking_step_card.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/views/cooking_mode/ingredient_quantity_split.dart';
+import 'package:butlery/views/cooking_mode/cooking_portion_apart.dart';
+import 'package:butlery/viewmodels/cooking/portion_lines.dart';
+import 'package:butlery/services/cooking/shown_swaps.dart';
+import 'package:butlery/widgets/menu/adapt/portion_labels.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -396,6 +400,7 @@ class _CookingModeViewState extends State<CookingModeView> {
     final voiceController = _voiceController;
     if (!_vm.hasSteps || voiceController == null) {
       return CookingNoStepsState(
+        swaps: _vm.allSwaps,
         hasIngredients: widget.recipe.ingredients.any(
           (line) => line.trim().isNotEmpty,
         ),
@@ -458,9 +463,13 @@ class CookingNoStepsState extends StatelessWidget {
     required this.onWriteSteps,
     required this.onToShoppingList,
     required this.onClose,
+    this.swaps = const [],
   });
 
   final bool hasIngredients;
+
+  /// The dish's swaps: one on a person's portion is said here too.
+  final List<ShownSwap> swaps;
 
   /// Q6-05 = C: "Spara min kopia" in place of "Skriv stegen".
   final bool copyInsteadOfEdit;
@@ -508,6 +517,7 @@ class CookingNoStepsState extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          CookingPortionApart(swaps),
                           ExcludeSemantics(
                             child: ButleryIcon(
                               ButleryIcons.utensils,
@@ -613,6 +623,7 @@ class _CookingModeContent extends StatelessWidget {
               // Self-hides (SizedBox.shrink) when online, so the split layout is
               // untouched with a connection.
               LayoutComponents.offlineIndicator(),
+              CookingPortionApart(vm.allSwaps),
               _buildTopBar(context, vm, voiceController),
               Expanded(
                 child: Stack(
@@ -991,7 +1002,10 @@ class _IngredientsPanel extends StatelessWidget {
                           ),
                           Text(
                             l10n.cookingModeIngredientRows(
-                              vm.scaledIngredients.length,
+                              vm.portionLines.values.fold(
+                                vm.scaledIngredients.length,
+                                (sum, parts) => sum + parts.length - 1,
+                              ),
                             ),
                             style: AppTextStyles.bodySmall.copyWith(
                               color: muted,
@@ -1023,7 +1037,7 @@ class _IngredientsPanel extends StatelessWidget {
                       ),
                     )
                   else
-                    _ingredientRow(context, row as IngredientLineRow, line),
+                    ..._ingredientRows(context, row as IngredientLineRow, line),
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     vertical: AppDimensions.space12,
@@ -1053,26 +1067,57 @@ class _IngredientsPanel extends StatelessWidget {
     );
   }
 
-  Widget _ingredientRow(
+  /// One row, or one for each portion's food where the row is split.
+  Iterable<Widget> _ingredientRows(
     BuildContext context,
     IngredientLineRow line,
     BorderSide rule,
   ) {
+    final parts = vm.portionLines[line.ingredientIndex];
+    return parts == null
+        ? [_ingredientRow(context, line, rule)]
+        : [
+            for (final part in parts)
+              _ingredientRow(context, line, rule, part: part),
+          ];
+  }
+
+  Widget _ingredientRow(
+    BuildContext context,
+    IngredientLineRow line,
+    BorderSide rule, {
+    PortionLine? part,
+  }) {
     final cs = Theme.of(context).colorScheme;
-    final split = splitIngredientQuantity(line.text);
-    final replaced = vm.swapsByRow[line.ingredientIndex]?.original;
-    final pick = vm.weekPicks[line.ingredientIndex];
-    final note = replaced != null
-        ? context.l10n.adaptInsteadOf(lowered(replaced))
-        : pick != null
-        ? context.l10n.choiceChosenForWeek(pick)
-        : null;
+    final split = splitIngredientQuantity(part?.text ?? line.text);
+    // What is said of the row as the others have it is not said of one
+    // person's own food.
+    final own = part?.share != null;
+    final replaced = own ? null : vm.swapsByRow[line.ingredientIndex]?.original;
+    final pick = own ? null : vm.weekPicks[line.ingredientIndex];
+    final portionNote = part == null
+        ? null
+        : context.l10n.portionLineFor(
+            part.share == null
+                ? portionCount(context.l10n, part.portions)
+                : shareWho(context.l10n, part.share),
+          );
+    final said = [
+      ?portionNote,
+      if (replaced != null)
+        context.l10n.adaptInsteadOf(lowered(replaced))
+      else if (pick != null)
+        context.l10n.choiceChosenForWeek(pick),
+    ];
+    final note = said.isEmpty ? null : said.join(' · ');
     void swap() => _showSubstitutionSheet(context, vm, line.ingredientIndex);
     // One node with the whole line, as before the amount got its own column,
     // read as shown ("1,5 dl", not "1 1/2 dl").
     return Semantics(
       label: [
-        split.quantity.isEmpty ? line.text : '${split.quantity} ${split.name}',
+        split.quantity.isEmpty
+            ? part?.text ?? line.text
+            : '${split.quantity} ${split.name}',
         ?note,
       ].join(', '),
       excludeSemantics: true,

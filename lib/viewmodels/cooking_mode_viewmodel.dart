@@ -12,6 +12,8 @@ import 'package:butlery/models/recipe/ingredient_display_row.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/viewmodels/cooking/cooking_analytics.dart';
+import 'package:butlery/viewmodels/cooking/cooking_portion_rows.dart';
+import 'package:butlery/viewmodels/cooking/portion_lines.dart';
 import 'package:butlery/services/unified/operations/cooking/cooking_session_module.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
@@ -35,7 +37,18 @@ class CookingModeViewModel extends ChangeNotifier {
   /// Whether the line at [index] is swapped in the week's dish, so changing
   /// the recipe there would not change what is cooked.
   bool isSwappedForWeek(int index) =>
-      SwappedRows.read(_recipe, _weekVariants).rows.containsKey(index);
+      SwappedRows.read(_recipe, _weekVariants).rows.containsKey(index) ||
+      SwappedRows.portionsIn(
+        _recipe,
+        _weekVariants,
+      ).any((v) => v.ingredientIndex == index);
+
+  /// Every swap, those on one person's portion included.
+  List<ShownSwap> get allSwaps => ShownSwaps.all(_recipe, _weekVariants);
+
+  /// The rows written once for each portion's food, at [currentPortions].
+  Map<int, List<PortionLine>> get portionLines => _portionLines;
+  late Map<int, List<PortionLine>> _portionLines;
 
   /// The week dish's swaps, by the row each one stands on.
   Map<int, ShownSwap> get swapsByRow => {
@@ -48,7 +61,7 @@ class CookingModeViewModel extends ChangeNotifier {
 
   /// Which steps name a swapped food.
   ({List<List<ShownSwap>> bySteps, List<ShownSwap> unplaced}) get stepSwaps =>
-      ShownSwaps.inSteps(instructions, swapsByRow.values.toList());
+      ShownSwaps.inSteps(instructions, allSwaps);
 
   late int _currentPortions;
   BatchSize _batch = BatchSize.one;
@@ -230,10 +243,19 @@ class CookingModeViewModel extends ChangeNotifier {
       _cooked.structuredIngredients,
       _scaledIngredients,
     );
+    _portionLines = PortionLines.of(
+      _recipe,
+      _weekVariants,
+      portions: _currentPortions,
+    );
     _stepQuantities = StepQuantityMatcher.matchAll(
       recipe.instructions,
       _cooked.structuredIngredients,
-      _scaledIngredients,
+      stepAmountLines(
+        _cooked.structuredIngredients,
+        _scaledIngredients,
+        _portionLines,
+      ),
     );
   }
 
