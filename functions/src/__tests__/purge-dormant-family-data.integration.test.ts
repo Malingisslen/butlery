@@ -14,6 +14,9 @@
 
 import { Timestamp, getFirestore } from "firebase-admin/firestore";
 import { getApps, initializeApp } from "firebase-admin/app";
+import { readFileSync } from "fs";
+import { join } from "path";
+import type { InboxRow } from "../notifications/recipient-inbox";
 
 process.env.FIRESTORE_EMULATOR_HOST =
   process.env.FIRESTORE_EMULATOR_HOST ?? "localhost:8080";
@@ -29,6 +32,9 @@ const {
   PURGE_CURSOR_DOC,
 } = require("../family/purge-dormant-family-data");
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { newestMemberUseFromAuth, pushWarning } = require("../family/dormant-household-warning");
+
 const RUN = Date.now().toString(36);
 const NOW = new Date(Date.UTC(2027, 0, 15));
 const DAY = 24 * 60 * 60 * 1000;
@@ -36,6 +42,39 @@ const ts = (msFromNow: number) =>
   Timestamp.fromMillis(NOW.getTime() + msFromNow);
 const dormant = ts(-800 * DAY); // > 24 months ago
 const recent = ts(-10 * DAY);
+
+/** Pushes sent, and when a member last used the app (0 when not listed). */
+const pushed: InboxRow[] = [];
+const lastUse = new Map<string, number>();
+const askedAbout: string[] = [];
+const deps = () => ({
+  newestMemberUse: async (uids: string[]) => {
+    askedAbout.push(...uids);
+    return Math.max(0, ...uids.map((u) => lastUse.get(u) ?? 0));
+  },
+  push: async (row: InboxRow) => {
+    pushed.push(row);
+  },
+});
+
+/**
+ * The collection the app's notification list reads, taken from the app's own
+ * source: a warning written anywhere else is seen by nobody (BUT-2721).
+ */
+function appInboxCollection(): string {
+  const lib = join(__dirname, "../../../lib");
+  const repo = readFileSync(
+    join(lib, "repositories/firebase/firebase_notification_history_repository.dart"),
+    "utf8"
+  );
+  const constant = /collectionName => FirestoreCollections\.(\w+);/.exec(repo)?.[1];
+  const name = new RegExp(`String ${constant}\\s*=\\s*'([^']+)'`).exec(
+    readFileSync(join(lib, "core/constants/firestore_collections.dart"), "utf8")
+  )?.[1];
+  if (!name) throw new Error("the app's notification list collection was not found");
+  return name;
+}
+const INBOX = appInboxCollection();
 
 let failed = 0;
 function assert(cond: boolean, msg: string): void {
@@ -399,7 +438,7 @@ async function main(): Promise<void> {
   await seedHousehold(oldBoxDormant, { activity: dormant, member: `m-obf-${RUN}` });
   await seedBox(oldBoxDormant, dormant);
 
-  const firstRun = await runDormantFamilyPurge(db, NOW);
+  const firstRun = await runDormantFamilyPurge(db, NOW, undefined, undefined, deps());
   assert(
     firstRun.passComplete && !(await db.doc(PURGE_CURSOR_DOC).get()).exists,
     "a run that reaches the end completes the pass and deletes the cursor"
@@ -422,17 +461,30 @@ async function main(): Promise<void> {
 
   // Fresh-dormant → warned (scheduled + notified), data kept this pass.
   const freshHh = (await db.collection("households").doc(fresh).get()).data();
-  const notif = await db
-    .collection("user_notifications")
-    .where("userId", "==", `m-fresh-${RUN}`)
-    .where("type", "==", "family_data_retention")
-    .get();
+  const notif = await inboxWarnings(`m-fresh-${RUN}`);
   assert(
     freshHh?.familyDataPurgeScheduledAt !== undefined &&
       (await exists("family_ratings", `${fresh}|fr`)),
     "fresh-dormant: purge scheduled, data NOT yet deleted"
   );
-  assert(notif.size === 1, "fresh-dormant: member was warned (1 notification)");
+  assert(notif.size === 1, `fresh-dormant: the warning is in the app's list (${INBOX})`);
+  const warning = notif.docs[0]?.data();
+  assert(
+    warning?.category === "system" &&
+      warning?.sentAt?.toMillis() === NOW.getTime() &&
+      warning?.data?.title !== "" &&
+      String(warning?.data?.body).includes("matprofiler") &&
+      warning?.data?.route === "/home",
+    "the warning carries what the list shows, sorts by and opens"
+  );
+  assert(
+    pushed.filter((r) => r.userId === `m-fresh-${RUN}`).length === 1,
+    "fresh-dormant: the warning is also pushed once"
+  );
+  assert(
+    !askedAbout.includes(`m-active-${RUN}`),
+    "a household with recent data costs no Auth lookup"
+  );
 
   // Grace-elapsed → purged.
   assert(
@@ -581,6 +633,8 @@ async function main(): Promise<void> {
   );
 
   await cursorScenario();
+  await appUseScenario();
+  await authAndPushScenario();
 
   console.log(`\n${failed === 0 ? "ALL PASS" : `${failed} FAILED`}`);
   if (failed > 0) process.exit(1);
@@ -612,14 +666,156 @@ async function seedPoisonHousehold(id: string): Promise<void> {
   });
 }
 
+function inboxWarnings(member: string) {
+  return db
+    .collection(INBOX)
+    .where("userId", "==", member)
+    .where("data.notificationType", "==", "family_data_retention")
+    .get();
+}
+
 async function warnings(member: string): Promise<number> {
-  return (
-    await db
-      .collection("user_notifications")
-      .where("userId", "==", member)
-      .where("type", "==", "family_data_retention")
-      .get()
-  ).size;
+  return (await inboxWarnings(member)).size;
+}
+
+/** The production halves the sweep's tests replace. */
+async function authAndPushScenario(): Promise<void> {
+  console.log("\nAuth lookup and push (BUT-2721)");
+  const at = (days: number) => ts(-days * DAY).toDate().toUTCString();
+  const users: Record<string, Record<string, string>> = {
+    u0: { creationTime: at(1500), lastSignInTime: at(1400), lastRefreshTime: at(900) },
+    u120: { creationTime: at(1500), lastSignInTime: at(1400), lastRefreshTime: at(3) },
+    never: { creationTime: at(1000) },
+  };
+  const auth = () => ({
+    getUsers: async (ids: { uid: string }[]) => {
+      if (ids.length > 100) throw new Error("too many identifiers");
+      return {
+        users: ids.filter((i) => users[i.uid]).map((i) => ({ metadata: users[i.uid] })),
+        notFound: [],
+      };
+    },
+  });
+  const many = Array.from({ length: 121 }, (_, i) => `u${i}`);
+  assert(
+    (await newestMemberUseFromAuth(["u0"], auth)) === Date.parse(at(900)) &&
+      (await newestMemberUseFromAuth(["never"], auth)) === Date.parse(at(1000)),
+    "the token refresh counts as use, else the newest time the account has"
+  );
+  assert(
+    (await newestMemberUseFromAuth(many, auth)) === Date.parse(at(3)),
+    "a member past the first hundred counts"
+  );
+  assert((await newestMemberUseFromAuth(["erased"], auth)) === 0, "an erased account is unused");
+  let passedOn = false;
+  await newestMemberUseFromAuth(["u0"], () => ({
+    getUsers: async () => { throw new Error("down"); },
+  })).catch(() => { passedOn = true; });
+  assert(passedOn, "a failed lookup is passed on");
+
+  const row = {
+    id: "r", userId: "u", senderId: null, category: "system", title: "t", body: "b",
+    route: "/home", targetId: "", notificationType: "family_data_retention",
+  };
+  let sent: unknown[] = [];
+  const send = async (...args: unknown[]) => { sent = args; };
+  let queued: { payload?: { data: Record<string, string> } } = {};
+  await pushWarning(row, NOW, async (o: typeof queued) => {
+    queued = o;
+    return { action: "delayed" };
+  }, send);
+  assert(
+    sent.length === 0 && queued.payload?.data.category === "system",
+    "quiet hours queue the push under its own category"
+  );
+  await pushWarning(row, NOW, async () => ({ action: "proceed" }), send);
+  assert(sent[0] === "u" && sent[2] === "system", "outside quiet hours it is sent");
+}
+
+/** BUT-2721: nothing is deleted from a household whose members use the app. */
+async function appUseScenario(): Promise<void> {
+  console.log("\nmembers' use of the app (BUT-2721)");
+  const all = await db.collection("households").get();
+  await Promise.all(all.docs.map((d) => d.ref.delete()));
+  await db.doc(PURGE_CURSOR_DOC).delete();
+  const scheduled = async (id: string) =>
+    (await db.collection("households").doc(id).get()).data()
+      ?.familyDataPurgeScheduledAt !== undefined;
+  const kept = async (id: string) =>
+    (await exists("diner_profiles", `${id}|dp`)) &&
+    (await exists("family_ratings", `${id}|fr`));
+
+  const used = `hh-used-${RUN}`;
+  const back = `hh-back-${RUN}`;
+  const unused = `hh-unused-${RUN}`;
+  await seedHousehold(used, { activity: dormant, member: `m-used-${RUN}` });
+  await seedHousehold(back, {
+    activity: dormant, scheduledAt: ts(-1 * DAY), member: `m-back-${RUN}`,
+  });
+  await seedHousehold(unused, {
+    activity: dormant, scheduledAt: ts(-1 * DAY), member: `m-unused-${RUN}`,
+  });
+  lastUse.set(`m-used-${RUN}`, recent.toMillis());
+  lastUse.set(`m-back-${RUN}`, ts(-2 * DAY).toMillis());
+  lastUse.set(`m-unused-${RUN}`, dormant.toMillis());
+
+  // A failed lookup must stop the purge, not read as "nobody uses it".
+  const blind = await runDormantFamilyPurge(db, NOW, undefined, undefined, {
+    ...deps(),
+    newestMemberUse: async () => {
+      throw new Error("auth unavailable");
+    },
+  });
+  assert(
+    blind.failed === 3 && blind.purged === 0 && blind.warned === 0 &&
+      (await kept(unused)),
+    `a failed lookup deletes and warns nothing, got ${JSON.stringify(blind)}`
+  );
+
+  await runDormantFamilyPurge(db, NOW, undefined, undefined, deps());
+  assert(
+    (await kept(used)) && !(await scheduled(used)) &&
+      (await warnings(`m-used-${RUN}`)) === 0,
+    "old household data but a member who uses the app: not warned, not scheduled"
+  );
+  assert(
+    (await kept(back)) && !(await scheduled(back)),
+    "a member who opened the app after the warning cancels the purge"
+  );
+  assert(!(await kept(unused)), "a household nobody uses is purged after its grace");
+
+  // The projection reads empty: the members are still asked about and warned.
+  const unlisted = `hh-unlisted-${RUN}`;
+  await seedHousehold(unlisted, { activity: dormant, member: `m-unlisted-${RUN}` });
+  await db.collection("households").doc(unlisted).update({ memberUserIds: [] });
+  await runDormantFamilyPurge(db, NOW, undefined, undefined, deps());
+  assert(
+    askedAbout.includes(`m-unlisted-${RUN}`) &&
+      (await warnings(`m-unlisted-${RUN}`)) === 1,
+    "an empty memberUserIds falls back to the members list"
+  );
+
+  // No warning, no date: the row and the date are one batch.
+  const unsaved = `hh-unsaved-${RUN}`;
+  await seedHousehold(unsaved, { activity: dormant, member: `m-unsaved-${RUN}` });
+  const noInbox = new Proxy(db, {
+    get(target, prop) {
+      if (prop === "collection") {
+        return (name: string) => {
+          if (name === INBOX) throw new Error("inbox unavailable");
+          return target.collection(name);
+        };
+      }
+      const value = Reflect.get(target, prop, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  const pushesBefore = pushed.length;
+  const lost = await runDormantFamilyPurge(noInbox, NOW, undefined, undefined, deps());
+  assert(
+    lost.failed === 1 && !(await scheduled(unsaved)) && pushed.length === pushesBefore,
+    "a warning that cannot be saved sets no purge date"
+  );
 }
 
 /**
@@ -644,7 +840,7 @@ async function cursorScenario(): Promise<void> {
     let t = 0;
     return () => (t += 1000);
   };
-  const run1 = await runDormantFamilyPurge(db, NOW, 2500, steppingClock());
+  const run1 = await runDormantFamilyPurge(db, NOW, 2500, steppingClock(), deps());
   const cursor = (await db.doc(PURGE_CURSOR_DOC).get()).data() ?? {};
   assert(
     !run1.passComplete && run1.scanned === 3 && run1.failed === 1,
@@ -667,7 +863,7 @@ async function cursorScenario(): Promise<void> {
 
   // The cursor household disappears between runs (e.g. an account erasure).
   await db.collection("households").doc(id(2)).delete();
-  const run2 = await runDormantFamilyPurge(db, NOW, 2500, steppingClock());
+  const run2 = await runDormantFamilyPurge(db, NOW, 2500, steppingClock(), deps());
   assert(
     run2.passComplete && run2.scanned === 2 && run2.failed === 0,
     `run 2 resumes after the deleted cursor household and completes, got scanned ${run2.scanned} complete ${run2.passComplete}`
@@ -687,8 +883,8 @@ async function cursorScenario(): Promise<void> {
   // The next pass starts over inside the grace window: nothing is purged, and
   // a household that became active since its warning is reactivated.
   await db.collection("diner_profiles").doc(`${id(3)}|dp`).update({ updatedAt: recent });
-  await runDormantFamilyPurge(db, NOW, 2500, steppingClock());
-  await runDormantFamilyPurge(db, NOW, 2500, steppingClock());
+  await runDormantFamilyPurge(db, NOW, 2500, steppingClock(), deps());
+  await runDormantFamilyPurge(db, NOW, 2500, steppingClock(), deps());
   assert(
     await exists("family_ratings", `${id(0)}|fr`),
     "a warned household is not purged before its date when the pass wraps"
@@ -706,7 +902,7 @@ async function cursorScenario(): Promise<void> {
     passStartedAt: ts(-30 * DAY),
     updatedAt: ts(-7 * DAY),
   });
-  const late = await runDormantFamilyPurge(db, NOW, 2500, steppingClock());
+  const late = await runDormantFamilyPurge(db, NOW, 2500, steppingClock(), deps());
   assert(
     late.overdue && late.passAgeDays === 30,
     `a 30-day-old pass is overdue, got ${late.passAgeDays} days overdue=${late.overdue}`

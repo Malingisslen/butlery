@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-26): varningen innan ett stilla hushåll rensas (BUT-2721)
+
+Se `tasks/but-2721-plan.md`.
+
 # Aktiv plan (2026-12-26): specialkost på matprofiler (BUT-2488 del 4)
 
 Se `tasks/but-2488-del4-plan.md`.

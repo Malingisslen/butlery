@@ -30,6 +30,8 @@ const HIGH_IMPORTANCE_TYPES: ReadonlySet<string> = new Set([
   "recipe_share_request",
   "collaboration_invite",
   "comment_mention",
+  // BUT-2721: the sweep runs at night, inside most quiet hours.
+  "family_data_retention",
 ]);
 
 const LOW_IMPORTANCE_TYPES: ReadonlySet<string> = new Set([

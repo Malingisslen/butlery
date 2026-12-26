@@ -9,7 +9,7 @@ collections (the household family-rating feature). Mirrors the structure of
 ✅ **DPO-CONFIRMED (2026-06-29): 24 months, warn-before-purge.** The dormancy
 sweep is **built and tested**: `purgeDormantFamilyData`
 (`functions/src/family/purge-dormant-family-data.ts`), a weekly scheduled Cloud
-Function (europe-west1) that warns dormant households (in-app notification +
+Function (europe-west1) that warns dormant households (a row in each member's notification list, a push and a
 `familyDataPurgeScheduledAt` grace stamp) and, after the 30-day grace window,
 purges their `diner_profiles` + `family_ratings` (strict batch). Verified by
 `purge-dormant-family-data.integration.test.ts` on the emulator. Account
@@ -46,7 +46,7 @@ data for *dormant* households that were never explicitly deleted.
 record, OR a split (e.g. 24 months for profiles/ratings, shorter for the Art. 9
 allergen field). The sweep mechanism handles either.
 
-**Dormancy signal (proposed):** the most recent of — the household's newest
+**Dormancy signal (as proposed in June; what is built is under "Sweep" below):** the most recent of — the household's newest
 `recipe_cook_events` entry, newest `family_ratings.lastUpdatedAt`, and any
 member account's last sign-in. A household is dormant when that max is older
 than the retention window. A **reminder notification** is sent before the purge
@@ -193,22 +193,29 @@ never purged the instant it becomes eligible:
    profiles' `updatedAt`, its family ratings' `lastUpdatedAt`, its weeks'
    `updatedAt` (`households/{hid}/weeks`, read only when the others are older
    than the line), and its newest list row's, pantry row's and meal box's
-   `updatedAt` (read only when the household otherwise looks dormant). Each household
+   `updatedAt` (read only when the household otherwise looks dormant), and when a
+   member last used the app (Auth's `lastRefreshTime`, asked last, never stored). Each household
    visited also loses its weeks older than two years (`purgeOldHouseholdWeeks`,
    below), its dish wishes older than 28 days (`purgeOldHouseholdDishWishes`,
    above) and its trips that ended before yesterday (`purgeEndedHouseholdAway`,
    above).
-2. **Warn pass** — a household crossing the 24-month line gets an in-app
-   notification to each member and a `familyDataPurgeScheduledAt = now + 30d`
-   stamp. (In-app is the recorded warning; email is a stronger channel for
-   truly-dormant users — a sensible future enhancement.)
+2. **Warn pass** — a household crossing the 24-month line gets a warning in
+   each member's notification list (`notification_history`) and a
+   `familyDataPurgeScheduledAt = now + 30d` stamp in the same batch, then a push,
+   which quiet hours delay. A member who no longer has the app is not reached:
+   there is no email channel.
 3. **Purge pass** — once the grace window elapses and the household is still
    dormant, its `diner_profiles` + `family_ratings` are deleted (strict batch:
    a failed chunk throws → run recorded failed, never a silent partial
    purge), and then its list, pantry and meal boxes; a household with only a
    list, pantry or meal boxes goes through the same warning and grace. The household doc +
    member accounts are **not** deleted here.
-4. **Reactivation** at any point clears the scheduled purge.
+4. **Reactivation** at any point clears the scheduled purge; a member opening the
+   app is enough.
+
+**2026-12-26 (BUT-2721):** until this date the warning was written to
+`user_notifications`, which no screen reads, and a member's use of the app did not
+count. No push was sent.
 
 **2026-10-09 (BUT-1671):** a pass resumes across weekly runs. Each run stops
 after `SWEEP_DEADLINE_MS` (240 s), saves the last household id it reached in

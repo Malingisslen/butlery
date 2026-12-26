@@ -88,6 +88,10 @@
   protected, retention length is itself a justification factor) argues against
   anything longer and supports a possibly-shorter window for the Art. 9 allergen
   field. Full research + sources in [`family-data-retention.md`](../security/family-data-retention.md). **[DPO]** confirms the number (24mo whole-record, or a split).
+- **Dormancy and the warning (added 2026-12-26, BUT-2721):** a household is dormant
+  only when its data is old and no member has used the app for 24 months. The
+  warning goes to every member's notification list and as a push, without names
+  or allergens. A member without the app is not reached.
 
 ---
 
