@@ -248,6 +248,27 @@ void main() {
     );
   });
 
+  test('the privacy policy says when diner profiles are deleted (BUT-2721)', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(
+      sv,
+      contains(
+        'tills ingen i hushållet har använt appen på två år. Då varnar vi alla i '
+        'hushållet i appen, och matprofilerna raderas tidigast 30 dagar senare.',
+      ),
+    );
+    expect(
+      en,
+      contains(
+        'until nobody in the household has used the app for two years. We then '
+        'warn everyone in the household in the app, and the diner profiles are '
+        'deleted 30 days later at the earliest.',
+      ),
+    );
+  });
+
   test('the privacy policy names the household weeks and their two years', () {
     final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
     final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();

@@ -32,6 +32,12 @@ const DAY = 24 * 60 * 60 * 1000;
 const hid = (n: string) => `oldwishes-${RUN}-${n}`;
 const NOW = new Date(Date.UTC(2027, 1, 15, 12));
 
+// The emulator suite has neither Auth nor FCM.
+const NO_AUTH_OR_PUSH = {
+  newestMemberUse: async () => 0,
+  push: async () => undefined,
+};
+
 let failed = 0;
 function assert(cond: boolean, msg: string): void {
   console.log(`  ${cond ? "PASS" : "FAIL"}  ${msg}`);
@@ -126,7 +132,7 @@ async function main(): Promise<void> {
   const d = hid("d");
   await seedHousehold(d);
   await seedWish(d, "u1_old", cut + DAY);
-  const run = await runDormantFamilyPurge(db, NOW);
+  const run = await runDormantFamilyPurge(db, NOW, undefined, undefined, NO_AUTH_OR_PUSH);
   assert(
     run.dishWishesDeleted >= 1 && (await wishIds(d)).length === 0,
     `the family sweep deletes old wishes, got dishWishesDeleted=${run.dishWishesDeleted}`

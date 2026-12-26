@@ -37,6 +37,12 @@ const SUNDAY_CUT = new Date(Date.UTC(2028, 11, 26, 12));
 // now − 730 days is Thursday 2026-01-01, inside 2026-W01 (29 Dec 2025–4 Jan).
 const YEAR_TURN = new Date(Date.UTC(2028, 0, 1, 12));
 
+// The emulator suite has neither Auth nor FCM.
+const NO_AUTH_OR_PUSH = {
+  newestMemberUse: async () => 0,
+  push: async () => undefined,
+};
+
 let failed = 0;
 function assert(cond: boolean, msg: string): void {
   console.log(`  ${cond ? "PASS" : "FAIL"}  ${msg}`);
@@ -133,7 +139,7 @@ async function main(): Promise<void> {
   );
 
   // The weekly sweep runs it for every household it visits.
-  const run = await runDormantFamilyPurge(db, SUNDAY_CUT);
+  const run = await runDormantFamilyPurge(db, SUNDAY_CUT, undefined, undefined, NO_AUTH_OR_PUSH);
   assert(
     run.weeksDeleted >= 1 && run.weeksFailed === 0 &&
       (await weekKeys(e)).length === 0,
@@ -171,12 +177,14 @@ async function main(): Promise<void> {
       }
       return () => {
         const batch = target.batch();
-        const armed = !thrown;
-        thrown = true;
+        let deletes = false;
         return new Proxy(batch, {
           get(bt, bp) {
-            if (bp === "commit" && armed) {
+            if (bp === "delete") deletes = true;
+            // Only the first batch that deletes: the warning is a batch too.
+            if (bp === "commit" && deletes && !thrown) {
               return async () => {
+                thrown = true;
                 throw Object.assign(new Error("injected"), { code: 14 });
               };
             }
@@ -187,7 +195,7 @@ async function main(): Promise<void> {
       };
     },
   });
-  const broken = await runDormantFamilyPurge(flaky, SUNDAY_CUT);
+  const broken = await runDormantFamilyPurge(flaky, SUNDAY_CUT, undefined, undefined, NO_AUTH_OR_PUSH);
   const fDoc = (await db.collection("households").doc(f).get()).data();
   assert(
     broken.weeksFailed === 1 &&

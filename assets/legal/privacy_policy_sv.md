@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 26 december 2026
-**Version:** 1.85
+**Version:** 1.86
 
 ---
 
@@ -207,7 +207,7 @@ Har du delat med den nyare samtyckestexten, eller godkänt den i efterhand, visa
 
 **Barns och gästers matprofiler (om du har samtyckt):**
 
-Du kan lägga in ett barn eller en gäst utan eget konto i ditt hushåll, och ange allergier, kostval (till exempel vegetariskt eller halal) och mat som personen inte tycker om. För ett barn krävs vårdnadshavarens samtycke. Allergier och kostval kan säga något om personens hälsa eller tro och sparas därför bara med ett **uttryckligt samtycke (art. 6.1 a och 9.2 a)**, som du ger i profilen. Vi använder dem för hushållets veckomeny och för byten i recept, och allergierna även för påminnelser på inköpslistan om samtycket gäller dem. Alla i hushållet kan se och ändra profilen, även de som är under 18 år. Du tar tillbaka samtycket i profilen. Då raderas allergierna och kostvalen direkt. Annars finns de kvar tills profilen eller hushållet raderas, eller tills ingen har ändrat något i hushållet på två år. Då raderas matprofilerna, tidigast 30 dagar efter att vi har upptäckt det. Ett val eller byte som redan ligger på en rätt i hushållets vecka kan stå kvar tills veckan ändras eller raderas, ett val med vilken allergi eller kost det gällde, men aldrig med namn. Ett byte kan också stå kvar i en matlåda av rätten tills den raderas.
+Du kan lägga in ett barn eller en gäst utan eget konto i ditt hushåll, och ange allergier, kostval (till exempel vegetariskt eller halal) och mat som personen inte tycker om. För ett barn krävs vårdnadshavarens samtycke. Allergier och kostval kan säga något om personens hälsa eller tro och sparas därför bara med ett **uttryckligt samtycke (art. 6.1 a och 9.2 a)**, som du ger i profilen. Vi använder dem för hushållets veckomeny och för byten i recept, och allergierna även för påminnelser på inköpslistan om samtycket gäller dem. Alla i hushållet kan se och ändra profilen, även de som är under 18 år. Du tar tillbaka samtycket i profilen. Då raderas allergierna och kostvalen direkt. Annars finns de kvar tills profilen eller hushållet raderas, eller tills ingen i hushållet har använt appen på två år. Då varnar vi alla i hushållet i appen, och matprofilerna raderas tidigast 30 dagar senare. Ett val eller byte som redan ligger på en rätt i hushållets vecka kan stå kvar tills veckan ändras eller raderas, ett val med vilken allergi eller kost det gällde, men aldrig med namn. Ett byte kan också stå kvar i en matlåda av rätten tills den raderas.
 
 **Påminnelser på inköpslistan (om samtycket gäller dem):**
 
