@@ -1467,7 +1467,7 @@
       "id": "svc-menu-shopping-aggregator",
       "label": "Ingrediensaggregering (städar raden så samma vara slås ihop, valda alternativ och byten ur veckans variants)",
       "context": "service",
-      "path": "lib/services/shopping/menu_shopping_aggregator.dart, lib/services/shopping/shopping_line_cleaner.dart, lib/services/shopping/shopping_origin_parts.dart, lib/models/unified/shopping_item_origin.dart, lib/services/tagging/swapped_rows.dart"
+      "path": "lib/services/shopping/menu_shopping_aggregator.dart, lib/services/shopping/fresh_row_split.dart, lib/services/shopping/buy_later.dart, lib/services/shopping/shopping_line_cleaner.dart, lib/services/shopping/shopping_origin_parts.dart, lib/models/unified/shopping_item_origin.dart, lib/services/tagging/swapped_rows.dart"
     },
     {
       "id": "svc-unified-shopping",
@@ -6869,7 +6869,7 @@
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-menu-shopping-aggregator",
-          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter; räkneord summeras ihop, så \"3 ägg\" och \"2 st ägg\" blir en rad, och \"citron, finrivet skal\" blir citron (BUT-2639), dra av skafferiet: färskt räknas i 5 dagar, hållbart tills det tar slut, vid känd brist köps skillnaden (MenuShoppingPantryDeduction, FoodKeeping, BUT-2491)); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning; en rätt där veckan valt ett annat alternativ än det receptet nämner först bär insteadOf i sin origins-post, och raden visar ”I stället för smör” när alla dess rätter bytt bort samma sak (ShoppingItemOrigins.insteadOf → ShoppingRowExtras)",
+          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter; räkneord summeras ihop, så \"3 ägg\" och \"2 st ägg\" blir en rad, och \"citron, finrivet skal\" blir citron (BUT-2639), dra av skafferiet: färskt räknas i 5 dagar, hållbart tills det tar slut, vid känd brist köps skillnaden (MenuShoppingPantryDeduction, FoodKeeping, BUT-2491)); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning; en rätt där veckan valt ett annat alternativ än det receptet nämner först bär insteadOf i sin origins-post, och raden visar ”I stället för smör” när alla dess rätter bytt bort samma sak (ShoppingItemOrigins.insteadOf → ShoppingRowExtras). BUT-2545: efter skafferiavdraget blir färsk mat som inte håller till alla veckans rätter en rad per inköp (FreshRowSplit, origins.part), och en rad vars mat inte håller från i dag till sin dag visar \"Köp senare, till <dag>\" (BuyLater, räknas när raden ritas och sparas inte; inte på listor delade med vänner)",
           "transport": "method call",
           "verified": true
         },
