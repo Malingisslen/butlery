@@ -53,6 +53,7 @@ const Map<String, (_Scope, String)> _classified = {
   'starter_recipes_seeded_': (_Scope.perAccount, 'uid in the key'),
   'household_meal_boxes_skipped_v1_': (_Scope.perAccount, 'uid in the key'),
   'household_pantry_skipped_v1_': (_Scope.perAccount, 'uid in the key'),
+  'retag_checked_v1_': (_Scope.perAccount, 'uid in the key'),
   'menu_dinner_days_v1_': (_Scope.perAccount, 'uid in the key'),
   'menu_lunchbox_days_v1_': (_Scope.perAccount, 'uid in the key'),
   'menu_seen_changes_v1_': (_Scope.perAccount, 'uid in the key'),

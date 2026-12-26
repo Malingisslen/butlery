@@ -303,21 +303,6 @@ class TagResult {
     );
     final migratedData = _migrateSchema(data, schemaVersion);
 
-    // H7/CRIT-2: Clamp coverage to valid [0.0, 1.0] range and track anomaly
-    final rawCoverage = SerializationUtils.safeDouble(
-      migratedData,
-      'coverage',
-      defaultValue: 0.0,
-    );
-    final hasCoverageAnomaly = rawCoverage < 0.0 || rawCoverage > 1.0;
-    final coverage = rawCoverage.clamp(0.0, 1.0);
-    if (hasCoverageAnomaly) {
-      AppLogger.warning(
-        'CRIT-2: Coverage anomaly detected in Firestore data: $rawCoverage',
-        'TagResult',
-      );
-    }
-
     // H11: Log warning when DateTime is missing (could indicate data corruption)
     DateTime generatedAt;
     final rawGeneratedAt = migratedData['generatedAt'];
@@ -336,48 +321,7 @@ class TagResult {
       );
     }
 
-    return TagResult(
-      tags: _parseStringSet(migratedData['tags']),
-      // M11: Use validated parsing for allergen/dietary status
-      allergenStatus: _parseAllergenStatus(migratedData['allergenStatus']),
-      dietaryStatus: _parseDietaryStatus(migratedData['dietaryStatus']),
-      coverage: coverage,
-      unknownIngredients: _parseStringList(migratedData['unknownIngredients']),
-      generatedAt: generatedAt,
-      generatorVersion: SerializationUtils.safeNullableString(
-        migratedData,
-        'generatorVersion',
-      ),
-      isPartial: SerializationUtils.safeBool(
-        migratedData,
-        'isPartial',
-        defaultValue: false,
-      ),
-      // V2: Read errorReason field
-      errorReason: SerializationUtils.safeNullableString(
-        migratedData,
-        'errorReason',
-      ),
-      // Persist draft ingredient warning across reloads
-      hasDraftIngredients: SerializationUtils.safeBool(
-        migratedData,
-        'hasDraftIngredients',
-        defaultValue: false,
-      ),
-      // BUT-1482: read the config revision (absent on pre-BUT-1482 docs → null)
-      configRevision: SerializationUtils.safeNullableInt(
-        migratedData,
-        'configRevision',
-      ),
-      lineChoices: LineChoices.fromFirestore(migratedData['lineChoices']),
-      household: HouseholdTagResult.fromFirestore(migratedData['household']),
-      ingredientsAt: SerializationUtils.parseDateTimeValue(
-        migratedData['ingredientsAt'],
-      ),
-      staleAt: SerializationUtils.parseDateTimeValue(migratedData['staleAt']),
-      // CRIT-2: Track coverage anomaly from stored data
-      hasCoverageAnomaly: hasCoverageAnomaly,
-    );
+    return TagResult._stored(migratedData, generatedAt: generatedAt);
   }
 
   /// Converts to Firestore map (uses Timestamp for dates).
@@ -549,6 +493,22 @@ class TagResult {
       );
     }
 
+    return TagResult._stored(
+      migratedData,
+      generatedAt: SerializationUtils.parseRequiredDateTimeValue(
+        migratedData['generatedAt'],
+      ),
+      // H3: Parse decisions if present
+      decisions: _parseDecisions(migratedData['decisions']),
+    );
+  }
+
+  /// What Firestore and JSON store alike, for both readers.
+  factory TagResult._stored(
+    Map<String, dynamic> migratedData, {
+    required DateTime generatedAt,
+    List<TagDecision>? decisions,
+  }) {
     // H7/CRIT-2: Clamp coverage to valid [0.0, 1.0] range and track anomaly
     final rawCoverage = SerializationUtils.safeDouble(
       migratedData,
@@ -559,7 +519,7 @@ class TagResult {
     final coverage = rawCoverage.clamp(0.0, 1.0);
     if (hasCoverageAnomaly) {
       AppLogger.warning(
-        'CRIT-2: Coverage anomaly detected in JSON data: $rawCoverage',
+        'CRIT-2: Coverage anomaly detected in stored data: $rawCoverage',
         'TagResult',
       );
     }
@@ -571,9 +531,7 @@ class TagResult {
       dietaryStatus: _parseDietaryStatus(migratedData['dietaryStatus']),
       coverage: coverage,
       unknownIngredients: _parseStringList(migratedData['unknownIngredients']),
-      generatedAt: SerializationUtils.parseRequiredDateTimeValue(
-        migratedData['generatedAt'],
-      ),
+      generatedAt: generatedAt,
       generatorVersion: SerializationUtils.safeNullableString(
         migratedData,
         'generatorVersion',
@@ -583,8 +541,6 @@ class TagResult {
         'isPartial',
         defaultValue: false,
       ),
-      // H3: Parse decisions if present
-      decisions: _parseDecisions(migratedData['decisions']),
       // V2: Read errorReason field
       errorReason: SerializationUtils.safeNullableString(
         migratedData,
@@ -609,6 +565,7 @@ class TagResult {
       staleAt: SerializationUtils.parseDateTimeValue(migratedData['staleAt']),
       // CRIT-2: Track coverage anomaly from stored data
       hasCoverageAnomaly: hasCoverageAnomaly,
+      decisions: decisions,
     );
   }
 
