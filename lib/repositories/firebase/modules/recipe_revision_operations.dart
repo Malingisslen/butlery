@@ -69,8 +69,8 @@ class RecipeRevisionOperations {
   static const String _coreField = 'core';
 
   /// The parts of `core` something other than a recipe save writes: cooking,
-  /// the rating functions and the family's and owner's own verdicts. A content save takes them
-  /// from the server's document.
+  /// the rating functions, the family's and owner's own verdicts and "Ta med
+  /// nästa vecka". A content save takes them from the server's document.
   static const List<String> _othersCoreFields = [
     'cookCount',
     'lastCookedAt',
@@ -83,6 +83,7 @@ class RecipeRevisionOperations {
     'familyRatingCount',
     'familyLowest',
     'ownLatestStars',
+    'nextWeekAt',
   ];
 
   /// [entity] as it is saved: sanitized, with its ingredients normalized when

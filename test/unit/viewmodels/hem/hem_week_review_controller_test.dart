@@ -12,6 +12,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/next_week_mark.dart';
 import 'package:butlery/services/menu/week_review/week_review_service.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
 import 'package:butlery/viewmodels/hem/hem_week_review_controller.dart';
@@ -116,7 +117,9 @@ void main() {
   group('answer', () {
     test('writes, then reads again', () async {
       final card = weekReviewTestCard();
-      when(() => service.answer(any(), any())).thenAnswer((_) async {});
+      when(
+        () => service.answer(any(), any()),
+      ).thenAnswer((_) async => const []);
       checkAnswers(const WeekReviewBand(weekKey: '2026-W28', canUndo: true));
 
       await controller.answer(card, {'a', 'c'});
@@ -128,14 +131,14 @@ void main() {
     });
 
     test('a second answer while the first is written is dropped', () async {
-      final gate = Completer<void>();
+      final gate = Completer<List<NextWeekMark>>();
       when(() => service.answer(any(), any())).thenAnswer((_) => gate.future);
       checkAnswers(const WeekReviewNone());
       final card = weekReviewTestCard();
 
       final first = controller.answer(card, {'a'});
       await controller.answer(card, {'a'});
-      gate.complete();
+      gate.complete(const []);
       await first;
 
       verify(() => service.answer(any(), any())).called(1);

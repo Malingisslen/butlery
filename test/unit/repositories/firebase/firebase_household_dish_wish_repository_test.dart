@@ -254,6 +254,52 @@ void main() {
     });
   });
 
+  group('removeMyHeart (BUT-2541)', () {
+    test('takes only my heart; a wish left without hearts goes', () async {
+      await _seed(firestore, _lasagneId, votes: ['bob', 'carol']);
+      expect(
+        await _as(firestore, 'bob').removeMyHeart(_hid, _lasagne),
+        DishWishHeartOutcome.unhearted,
+      );
+      expect((await _data(firestore, _lasagneId))!['votedInBy'], ['carol']);
+      await _as(firestore, 'carol').removeMyHeart(_hid, _lasagne);
+      expect(await _data(firestore, _lasagneId), isNull);
+    });
+
+    test('never gives a heart or makes a wish', () async {
+      expect(
+        await _as(firestore, 'bob').removeMyHeart(_hid, _lasagne),
+        DishWishHeartOutcome.unchanged,
+      );
+      expect(await _data(firestore, _lasagneId), isNull);
+      await _seed(firestore, _lasagneId, votes: ['carol']);
+      await _as(firestore, 'bob').removeMyHeart(_hid, _lasagne);
+      expect((await _data(firestore, _lasagneId))!['votedInBy'], ['carol']);
+    });
+  });
+
+  test('wishFor reads the one wish, for a member only', () async {
+    await _seed(firestore, _lasagneId);
+    final bob = _as(firestore, 'bob');
+    final wish = await bob.wishFor(
+      _hid,
+      recipeOwnerId: 'alice',
+      recipeId: 'r1',
+    );
+    expect(wish?.votedInBy, ['bob']);
+    expect(
+      await bob.wishFor(_hid, recipeOwnerId: 'alice', recipeId: 'r2'),
+      isNull,
+    );
+    await expectLater(
+      _as(
+        firestore,
+        'mallory',
+      ).wishFor(_hid, recipeOwnerId: 'alice', recipeId: 'r1'),
+      throwsA(isA<PermissionDeniedException>()),
+    );
+  });
+
   group('addChildHeart', () {
     test(
       'creates a wish with only the child\'s heart, proposed by the adult',
@@ -333,6 +379,7 @@ void main() {
       firestore,
       'carol',
     ).dishesInSavedWeeksFrom(_hid, '2026-W52');
-    expect(standing, {'alice_r1', 'bob_r2'});
+    expect(standing.map((d) => d.wishId), ['alice_r1', 'bob_r2']);
+    expect(standing.first.weekStart, DateTime(2026, 12, 21));
   });
 }

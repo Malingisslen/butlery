@@ -127,6 +127,7 @@ RecipeCore _fullCore() => RecipeCore(
   familyRatingCount: 2,
   familyLowest: 2,
   ownLatestStars: 3,
+  nextWeekAt: _t0,
   lastRatedAt: _t0,
   dataChecksum: RecipeCore.computeChecksum(
     id: 'r1',
@@ -323,6 +324,7 @@ void main() {
       'familyRatingCount',
       'familyLowest',
       'ownLatestStars',
+      'nextWeekAt',
       'personalTags',
       'relatedRecipeIds',
       'sourceArtefact',

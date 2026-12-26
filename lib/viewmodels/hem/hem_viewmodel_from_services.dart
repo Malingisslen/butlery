@@ -4,6 +4,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/menu/next_week_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
@@ -77,5 +78,6 @@ HemViewModel hemViewModelFromServices() {
         if (r.meal == MealSlot.middag && !r.paused) r.day,
     },
     isAdult: () => ownProfile()?.isAccountAdult ?? false,
+    nextWeek: () => ServiceLocator.tryGet<NextWeekService>(),
   );
 }

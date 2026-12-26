@@ -5,6 +5,10 @@ Se `tasks/but-2488-del4-plan.md`.
 # Aktiv plan (2026-12-26): äldre app och allergimärkningen (BUT-2709, BUT-2710)
 
 Se `tasks/but-2709-2710-plan.md`.
+# Aktiv plan (2026-12-26): Ta med nästa vecka, data och placering (BUT-2541)
+
+Se `tasks/but-2541-plan.md`.
+
 # Aktiv plan (2026-12-26): okänd ålder i skafferiet, borttagna taggar (BUT-2691, BUT-2690)
 
 Se `tasks/but-2690-2691-plan.md`.

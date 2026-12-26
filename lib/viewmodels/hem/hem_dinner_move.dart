@@ -11,6 +11,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
+import 'package:butlery/services/menu/next_week_mark.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
 import 'package:butlery/services/menu/reheat_rule.dart';
@@ -65,12 +66,20 @@ enum HemMoveStatus {
 }
 
 class HemMoveResult {
-  const HemMoveResult(this.status, [this.move]);
+  const HemMoveResult(this.status, [this.move, this.mark, this.markKept]);
 
   final HemMoveStatus status;
 
   /// The move made; null unless [status] is [HemMoveStatus.moved].
   final HemDinnerMove? move;
+
+  /// "Nästa vecka": how asking for the dish next week ended. When it does not
+  /// stand ([NextWeekMark.stands]) the dinner was left where it was.
+  final NextWeekMark? mark;
+
+  /// After Ångra of "Nästa vecka": the dish is back tonight, but this mark
+  /// could not be taken back, so it is still asked for next week.
+  final NextWeekMark? markKept;
 }
 
 typedef HemMoveDinner = Future<HemDishWrite> Function(HemDinnerMove move);
@@ -134,10 +143,15 @@ class HemDinnerStrike {
     required this.weekOf,
     required this.entry,
     this.lunchboxes = const {},
+    this.nextWeek,
   });
 
   final DateTime weekOf;
   final WeeklyMenuPlanEntry entry;
+
+  /// "Nästa vecka": the dish was asked for next week when it left tonight.
+  /// Null for "Stryk".
+  final NextWeekMark? nextWeek;
 
   /// The week's leftover lunchboxes as they stood before the strike.
   final Map<BoxSlot, Lunchbox> lunchboxes;

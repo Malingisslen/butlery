@@ -54,8 +54,16 @@ const _readers = <String, (int, String)>{
     'weekLibrary on a household week',
   ),
   'lib/viewmodels/menu/menu_generator/dish_wish_placement.dart': (
-    1,
-    'a household wish',
+    2,
+    'a household wish, and the marks on owned recipes',
+  ),
+  'lib/services/menu/next_week_service.dart': (
+    3,
+    'a mark is stored on an owned recipe',
+  ),
+  'lib/services/menu/own_next_week_marks.dart': (
+    2,
+    'a mark is stored on an owned recipe',
   ),
   'lib/widgets/menu/dish_wishes/dish_wish_sheet.dart': (1, 'a household wish'),
   // Asks whether the user already has the recipe.

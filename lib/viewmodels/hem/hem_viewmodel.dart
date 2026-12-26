@@ -22,6 +22,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/cook_quick_pool.dart';
+import 'package:butlery/services/menu/next_week_service.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/shopping/recipe_pantry_check.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
@@ -58,6 +59,7 @@ class HemViewModel extends BaseViewModel {
     bool Function()? isAdult,
     Future<WeekWish> Function(DateTime week)? weekWish,
     HemLeftoverDinner? leftoverDinner,
+    NextWeekService? Function()? nextWeek,
   }) : _readWeek = readWeek,
        _leftoverDinner =
            leftoverDinner ?? HemLeftoverDinner(recipeById: recipeById),
@@ -85,6 +87,7 @@ class HemViewModel extends BaseViewModel {
       isAdult: isAdult ?? () => false,
       reload: () => _load(keepPool: true),
       now: () => clock.now(),
+      nextWeek: nextWeek,
     );
   }
 

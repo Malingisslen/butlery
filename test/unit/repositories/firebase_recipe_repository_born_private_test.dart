@@ -4,6 +4,7 @@ library;
 
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/firebase/firebase_recipe_repository.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -86,5 +87,34 @@ void main() {
     await repository.update(shown('own'));
 
     expect((await storedCore('own'))['showOnProfile'], isTrue);
+  });
+
+  group('"Ta med nästa vecka" (BUT-2541)', () {
+    final at = DateTime(2026, 12, 26);
+
+    test('a copy of a marked recipe is born without the mark', () async {
+      Recipe marked(String id) => shown(id).copyWith(nextWeekAt: at);
+      await repository.create(marked('m'));
+      await repository.addRecipes([marked('m2')]);
+      expect((await storedCore('m'))['nextWeekAt'], isNull);
+      expect((await storedCore('m2'))['nextWeekAt'], isNull);
+    });
+
+    test('the mark is written and taken off, and nothing else but the time of '
+        'the change', () async {
+      await repository.create(RecipeFactory.build(id: 'own', createdBy: uid));
+      final before = await storedCore('own');
+
+      await repository.setNextWeekAt('own', at);
+      final marked = await storedCore('own');
+      expect((marked['nextWeekAt'] as Timestamp).toDate(), at);
+      const own = {'nextWeekAt', 'updatedAt'};
+      for (final key in before.keys.toSet().difference(own)) {
+        expect(marked[key], before[key], reason: key);
+      }
+
+      await repository.setNextWeekAt('own', null);
+      expect((await storedCore('own'))['nextWeekAt'], isNull);
+    });
   });
 }

@@ -66,6 +66,7 @@
   "rowsOnPaper": {
     "lib/views/admin/moderator_appeals_tab.dart": 1,
     "lib/views/admin/moderator_closed_tab.dart": 1,
+    "lib/views/hem/hem_not_tonight.dart": 1,
     "lib/views/more/account_sign_in_methods_sheet.dart": 3,
     "lib/views/recipe_detail/recipe_detail_comments.dart": 1,
     "lib/views/unified_shopping/widgets/category_order_sheet.dart": 1,
@@ -93,6 +94,7 @@
     "lib/widgets/cooking/substitution_bottom_sheet.dart": 1
   },
   "pictures": {
+    "lib/widgets/menu/next_week/next_week_page.dart": ["ark_onska_nasta_vecka"],
     "lib/views/recipe_detail/handlers/recipe_adapt_handler.dart": ["ark_anpassa_recept"],
     "lib/widgets/menu/adapt/by_food_sheet.dart": ["ark_byt_vara"],
     "lib/views/mina_recept/recipe_actions_sheet.dart": [

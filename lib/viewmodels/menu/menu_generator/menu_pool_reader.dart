@@ -128,6 +128,13 @@ abstract class MenuPoolReader {
   @protected
   UserAllergenPreferences poolPrefs = UserAllergenPreferences.none;
 
+  /// [poolPrefs] when they are everyone's allergens and diets, else null.
+  @protected
+  UserAllergenPreferences? get wholeHouseholdPrefs =>
+      filterByAllergens && filterByDietary && presentMemberIds == null
+      ? poolPrefs
+      : null;
+
   /// A run cancelled while the preferences are read leaves [lastPoolStats]
   /// alone, since the screen has gone back to the suggestion they describe.
   /// [admission] (the suggested week only) also takes the dishes a choice

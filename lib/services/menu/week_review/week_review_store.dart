@@ -6,6 +6,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/repositories/interfaces/week_review_repository.dart';
 
+/// A dinner of the week asked for next week, by its entry: the entry names the
+/// recipe and its owner, so no uid is kept here (K11).
+typedef WeekReviewNextWeek = ({
+  String entryId,
+  String? householdId,
+  DateTime? previousAt,
+});
+
 /// What one settling of a week took, so Ångra on this phone can put it back
 /// (Malin's card P3: Ångra only on the phone that took it). Holds no uid and
 /// no person (K11): the household id names a household, not a member.
@@ -34,6 +42,9 @@ class WeekReviewUndo {
   /// stood before is not here, so Ångra leaves it.
   final List<String> marks;
 
+  /// The dinners this answer asked for next week ([WeekReviewNextWeek]).
+  final List<WeekReviewNextWeek> nextWeek;
+
   const WeekReviewUndo({
     required this.weekKey,
     required this.weekStart,
@@ -43,7 +54,21 @@ class WeekReviewUndo {
     required this.takes,
     required this.cooks,
     this.marks = const [],
+    this.nextWeek = const [],
   });
+
+  WeekReviewUndo withNextWeek(List<WeekReviewNextWeek> nextWeek) =>
+      WeekReviewUndo(
+        weekKey: weekKey,
+        weekStart: weekStart,
+        householdId: householdId,
+        pantryHouseholdId: pantryHouseholdId,
+        takenAt: takenAt,
+        takes: takes,
+        cooks: cooks,
+        marks: marks,
+        nextWeek: nextWeek,
+      );
 
   /// One of [cooks], as [WeekReviewUndo] keeps it.
   static Map<String, dynamic> cookRecord(WeekReviewCook c) => {
@@ -79,6 +104,15 @@ class WeekReviewUndo {
     'takes': [for (final t in takes) t.toJson()],
     'cooks': cooks,
     'marks': marks,
+    if (nextWeek.isNotEmpty)
+      'nextWeek': [
+        for (final n in nextWeek)
+          {
+            'entryId': n.entryId,
+            'householdId': n.householdId,
+            'prev': n.previousAt?.millisecondsSinceEpoch,
+          },
+      ],
   };
 
   static WeekReviewUndo? fromJson(Object? raw) {
@@ -110,6 +144,19 @@ class WeekReviewUndo {
       marks: [
         for (final id in (raw['marks'] as List? ?? const []))
           if (id is String) id,
+      ],
+      nextWeek: [
+        for (final n in (raw['nextWeek'] as List? ?? const []))
+          if (n is Map && n['entryId'] is String)
+            (
+              entryId: n['entryId'] as String,
+              householdId: n['householdId'] is String
+                  ? n['householdId'] as String
+                  : null,
+              previousAt: n['prev'] is int
+                  ? DateTime.fromMillisecondsSinceEpoch(n['prev'] as int)
+                  : null,
+            ),
       ],
     );
   }

@@ -14,6 +14,7 @@ class MenuWeekScope {
     this.variantsById = const {},
     this.choiceAllergens,
     this.admits,
+    this.takesWishes = true,
   });
 
   /// ISO weekdays that get a middag. Empty means none, not every day: a week
@@ -41,6 +42,10 @@ class MenuWeekScope {
   /// refuses leaves the pool, as those in the week do. Null admits all.
   final bool Function(Recipe recipe)? admits;
 
+  /// Whether the suggestion places the dishes asked for next week ("Ta med
+  /// nästa vecka" and the household's wishes, BUT-2541).
+  final bool takesWishes;
+
   MenuWeekScope admitting(bool Function(Recipe recipe) admits) => MenuWeekScope(
     dinnerDays: dinnerDays,
     fromWeekday: fromWeekday,
@@ -48,6 +53,7 @@ class MenuWeekScope {
     variantsById: variantsById,
     choiceAllergens: choiceAllergens,
     admits: admits,
+    takesWishes: takesWishes,
   );
 
   MenuWeekScope withChoiceAllergens(Set<String> allergens) => MenuWeekScope(
@@ -57,6 +63,7 @@ class MenuWeekScope {
     variantsById: variantsById,
     choiceAllergens: allergens,
     admits: admits,
+    takesWishes: takesWishes,
   );
 
   List<Recipe> poolOf(List<Recipe> recipes) => [

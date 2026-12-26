@@ -10,6 +10,7 @@ import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/widgets/common/dialogs/slot_picker_dialog.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
+import 'package:butlery/widgets/menu/next_week/next_week_messages.dart';
 
 /// BUT-999: weekly-menu action handler for the recipe detail view.
 ///
@@ -24,7 +25,18 @@ class RecipeMenuHandler {
     // Null = cancelled. A non-null selection always has >=1 target (the
     // confirm button is disabled at 0); the service short-circuits empty
     // lists anyway.
-    final selection = await showMultiSlotPickerDialog(context);
+    bool? nextWeek;
+    final selection = await showMultiSlotPickerDialog(
+      context,
+      nextWeekRecipe: recipe,
+      onNextWeek: (mark) => nextWeek = mark,
+    );
+    if (nextWeek case final mark? when context.mounted) {
+      await (mark
+          ? markForNextWeek(context, recipe)
+          : unmarkForNextWeek(context, recipe));
+      return;
+    }
     if (selection == null) return;
     if (!context.mounted) return;
     if (!await confirmManualAdd(context, [recipe]) || !context.mounted) return;

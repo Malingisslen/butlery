@@ -482,14 +482,24 @@ class _DayCells {
         .whereType<int>()
         .firstOrNull;
     final l10n = context.l10n;
+    final first = entries.first;
+    final choice = vm.choiceNoteFor(first);
     return wrapAsDropTarget(
       context: context,
       vm: vm,
       day: day,
       slot: MealSlot.ovrigt,
       child: CalendarDishCell(
-        title: vm.entryTitle(entries.first),
+        title: vm.entryTitle(first),
         extraCount: entries.length - 1,
+        choiceNote: choice == null ? null : calendarChoiceNote(l10n, choice),
+        moreChoices: choice?.more ?? 0,
+        choiceSemanticsLabel: choice == null
+            ? null
+            : choiceSwitchBackLabel(l10n, choice),
+        onChoiceTap: choice == null || _readOnly
+            ? null
+            : () => _switchBack(context, first.id, choice),
         marks: CalendarCellMarks(
           isNew: entries.any((e) => vm.isRecentlyPlaced(e.id)),
           allergenUnsafe: entries.any((e) => vm.isAllergenUnsafe(e.id)),

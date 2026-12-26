@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/menu/next_week_service.dart';
 import 'package:butlery/services/menu/pick_new_dinner_day.dart';
 import 'package:butlery/viewmodels/hem/hem_dinner_move.dart';
 import 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
@@ -29,7 +30,9 @@ class HemDinnerMover extends ChangeNotifier {
     required bool Function() isAdult,
     required Future<void> Function() reload,
     required DateTime Function() now,
+    NextWeekService? Function()? nextWeek,
   }) : _write = write,
+       _nextWeek = nextWeek,
        _strike = strike,
        _fitsTonight = fitsTonight,
        _enabled = enabled,
@@ -50,6 +53,7 @@ class HemDinnerMover extends ChangeNotifier {
   final bool Function() _isAdult;
   final Future<void> Function() _reload;
   final DateTime Function() _now;
+  final NextWeekService? Function()? _nextWeek;
 
   bool _busy = false;
   bool _disposed = false;
@@ -80,6 +84,37 @@ class HemDinnerMover extends ChangeNotifier {
     if (_write == null || plan == null || !_enabled()) return false;
     if (hero == null || hero.entry == null || !hero.isTonight) return false;
     return plan.householdId == null || _isAdult();
+  }
+
+  /// "Nästa vecka" is offered for tonight's dinner. Never for an evening of
+  /// leftovers, which has no dish of its own to ask for.
+  bool get canTakeNextWeek {
+    final entry = _hero()?.entry;
+    final plan = _plan();
+    if (!canMove || _strike == null || entry == null || plan == null) {
+      return false;
+    }
+    return _nextWeek?.call()?.canMarkEntry(plan, entry) ?? false;
+  }
+
+  /// Ändra also offers "Nästa vecka" for the dinner just moved.
+  bool get canTakeMovedNextWeek {
+    final move = moved;
+    final plan = _plan();
+    final service = _nextWeek?.call();
+    if (move == null || plan == null || service == null || _strike == null) {
+      return false;
+    }
+    return plan.entries.any(
+      (e) => e.id == move.entryId && service.canMarkEntry(plan, e),
+    );
+  }
+
+  /// The move taken back first, then as [takeNextWeek].
+  Future<HemMoveResult> takeMovedNextWeek() async {
+    final back = await undo();
+    if (back.status != HemMoveStatus.moved) return back;
+    return takeNextWeek();
   }
 
   bool _isToday(DateTime? on) {
@@ -231,10 +266,45 @@ class HemDinnerMover extends ChangeNotifier {
     if (!canMove || entry == null || plan == null || _strike == null) {
       return const HemMoveResult(HemMoveStatus.unchanged);
     }
+    return _strikeEntry(entry, plan);
+  }
+
+  /// "Nästa vecka": the dish is asked for next week and tonight's dinner
+  /// leaves the week; [undo] takes both back. Asked for first, so the dish is
+  /// never gone from the week without being asked for.
+  Future<HemMoveResult> takeNextWeek() async {
+    final entry = _hero()?.entry;
+    final plan = _plan();
+    final service = _nextWeek?.call();
+    if (_busy) return const HemMoveResult(HemMoveStatus.busy);
+    if (!canTakeNextWeek || entry == null || plan == null || service == null) {
+      return const HemMoveResult(HemMoveStatus.unchanged);
+    }
+    _busy = true;
+    final NextWeekMark mark;
+    try {
+      mark = await service.markEntry(plan, entry);
+    } finally {
+      _busy = false;
+    }
+    if (!mark.stands) {
+      return HemMoveResult(HemMoveStatus.saveFailed, null, mark);
+    }
+    final result = await _strikeEntry(entry, plan, nextWeek: mark);
+    if (result.status != HemMoveStatus.moved) await service.undo(mark);
+    return result;
+  }
+
+  Future<HemMoveResult> _strikeEntry(
+    WeeklyMenuPlanEntry entry,
+    WeeklyMenuPlan plan, {
+    NextWeekMark? nextWeek,
+  }) async {
     final strike = HemDinnerStrike(
       weekOf: plan.weekStartDate,
       entry: entry,
       lunchboxes: plan.lunchboxes,
+      nextWeek: nextWeek,
     );
     final status = (await _freeing(
       entry.recipeId,
@@ -246,18 +316,21 @@ class HemDinnerMover extends ChangeNotifier {
       _movedOn = _now();
       _notify();
     }
-    return HemMoveResult(status);
+    return HemMoveResult(status, null, nextWeek);
   }
 
   Future<HemMoveResult> _undoStrike(HemDinnerStrike strike) async {
     if (_busy) return const HemMoveResult(HemMoveStatus.busy);
     final status = await _runStrike(strike, undo: true);
-    if (status == HemMoveStatus.moved) {
-      _freedOn = null;
-      _struck = null;
-      _notify();
-    }
-    return HemMoveResult(status);
+    if (status != HemMoveStatus.moved) return HemMoveResult(status);
+    _freedOn = null;
+    _struck = null;
+    _notify();
+    final mark = strike.nextWeek;
+    final service = _nextWeek?.call();
+    if (mark == null || service == null) return HemMoveResult(status);
+    final back = await service.undo(mark) == NextWeekUndo.undone;
+    return HemMoveResult(status, null, null, back ? null : mark);
   }
 
   Future<HemMoveStatus> _runStrike(

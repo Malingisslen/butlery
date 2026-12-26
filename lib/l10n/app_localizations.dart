@@ -40907,6 +40907,96 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Alla kvällar med rester gick inte att lägga in.'**
   String get menuLeftoversMissed;
+
+  /// Row that asks for a recipe in next week's menu (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta med nästa vecka'**
+  String get nextWeekAdd;
+
+  /// The recipe is already asked for next week (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Tas med nästa vecka'**
+  String get nextWeekMarked;
+
+  /// Under "Ta med nästa vecka" (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen väljer dag'**
+  String get nextWeekAppPicksDay;
+
+  /// Under "Tas med nästa vecka" (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Tryck för att ta bort'**
+  String get nextWeekTapToRemove;
+
+  /// Said after the choice is taken back (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Tas inte med nästa vecka'**
+  String get nextWeekRemoved;
+
+  /// The next-week choice was not saved (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Valet kunde inte sparas'**
+  String get nextWeekFailed;
+
+  /// Offline in a household (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Det kräver nät att ta med en rätt i hushållet'**
+  String get nextWeekOffline;
+
+  /// Last row when moving a dinner (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Nästa vecka'**
+  String get nextWeekRow;
+
+  /// Band and message naming the dish (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} tas med nästa vecka'**
+  String nextWeekTaken(String dish);
+
+  /// Undo put the dinner back but could not take the choice back (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Middagen är tillbaka, men {dish} tas fortfarande med nästa vecka'**
+  String nextWeekStillMarked(String dish);
+
+  /// After a suggestion: a wished dish without room (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} fick inte plats och väntar'**
+  String nextWeekWaiting(String dish);
+
+  /// After a suggestion: a wished dish not placed; never names a person or allergy (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} passar inte alla som äter'**
+  String nextWeekUnsuited(String dish);
+
+  /// After a suggestion: a wished dish that could not be checked or read (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} kunde inte kontrolleras och väntar'**
+  String nextWeekUnchecked(String dish);
+
+  /// Top of the wished page without a household (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätterna kommer med i nästa förslag. Sedan försvinner de härifrån.'**
+  String get nextWeekPageExplanation;
+
+  /// Screen reader label on the cross of a wished dish (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort {dish}'**
+  String nextWeekRemove(String dish);
 }
 
 class _AppLocalizationsDelegate

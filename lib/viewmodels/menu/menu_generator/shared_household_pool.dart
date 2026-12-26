@@ -9,6 +9,9 @@ import 'package:butlery/services/menu/menu_allergen_trust.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/menu_pool_prefs.dart';
 
+/// Whether a dish suits everyone who eats; [unsure] is never placed.
+enum DishSuits { yes, no, unsure }
+
 /// The other adults' shared recipes in the household week's suggestion pool
 /// (BUT-2561 del 3b, acceptance criterion 8).
 ///
@@ -106,6 +109,33 @@ abstract final class SharedHouseholdPool {
       return false;
     }
     return true;
+  }
+
+  /// Whether everyone who shares [prefs] can eat [recipe], as [admit] judges
+  /// it, with a no told apart from a doubt. [own] is the person's own recipe,
+  /// which needs no complete tagging when nothing at all is tracked.
+  static DishSuits suits(
+    Recipe recipe,
+    UserAllergenPreferences prefs, {
+    required bool own,
+  }) {
+    final statuses = [
+      for (final allergen in prefs.trackedAllergens)
+        MenuAllergenTrust.effectiveAllergenStatus(recipe, allergen),
+      for (final diet in prefs.trackedDietary)
+        MenuAllergenTrust.effectiveDietaryStatus(recipe, diet),
+    ];
+    if (statuses.contains(TriState.contains)) {
+      // "Smör eller margarin" reads as contains, yet a choice may free it.
+      return recipe.tagResult?.lineChoices != null
+          ? DishSuits.unsure
+          : DishSuits.no;
+    }
+    if (own && statuses.isEmpty) return DishSuits.yes;
+    return isCurrentAndComplete(recipe) &&
+            statuses.every((s) => s == TriState.free)
+        ? DishSuits.yes
+        : DishSuits.unsure;
   }
 
   static bool _everyTrackedKeyFree(

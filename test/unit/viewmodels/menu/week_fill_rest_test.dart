@@ -204,6 +204,26 @@ void main() {
       expect(scope.excludeRecipeIds, {'r-past'});
     });
 
+    test('wishes come along to an empty week or a later one, never to Fyll i '
+        'resten or this week planned over (BUT-2541)', () {
+      bool takes(WeekAction action, WeeklyMenuPlan plan) =>
+          WeekFillRest.scopeFor(
+            action,
+            plan,
+            now: _thursday,
+            dinnerDays: _everyDay,
+          ).takesWishes;
+      final next = _monday.add(const Duration(days: 7));
+      final nextPlanned = _week(start: next, entries: [_middag(DayOfWeek.mon)]);
+
+      expect(takes(WeekAction.fillRest, week), isFalse);
+      expect(takes(WeekAction.fillRest, nextPlanned), isFalse);
+      expect(takes(WeekAction.replan, week), isFalse);
+      expect(takes(WeekAction.suggest, _week()), isTrue);
+      expect(takes(WeekAction.suggest, _week(start: next)), isTrue);
+      expect(takes(WeekAction.replan, nextPlanned), isTrue);
+    });
+
     test('only the usual middag days are opened', () {
       final scope = WeekFillRest.scopeFor(
         WeekAction.fillRest,

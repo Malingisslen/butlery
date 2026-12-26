@@ -10,6 +10,8 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/repositories/firebase/week_meal_box_takes.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/firebase/next_week_mark_write.dart';
+import 'package:butlery/repositories/interfaces/next_week_mark_store.dart';
 import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
@@ -24,7 +26,10 @@ import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 /// a list against the stored owner, and refuses a doc-ID range (BUT-2581).
 class FirebaseWeeklyMenuPlanRepository
     extends BaseFirebaseRepository<WeeklyMenuPlan>
-    implements WeeklyMenuPlanRepository, OwnUpcomingWeeksReader {
+    implements
+        WeeklyMenuPlanRepository,
+        OwnUpcomingWeeksReader,
+        NextWeekMarkStore {
   FirebaseWeeklyMenuPlanRepository({
     super.firestore,
     required super.authRepository,
@@ -122,6 +127,13 @@ class FirebaseWeeklyMenuPlanRepository
   Future<void> saveWithMealBoxTakes(
     WeeklyMenuPlan plan,
     List<MealBoxTake> takes,
+  ) => saveWithNextWeekMarks(plan, takes, const {});
+
+  @override
+  Future<void> saveWithNextWeekMarks(
+    WeeklyMenuPlan plan,
+    List<MealBoxTake> takes,
+    Map<String, DateTime?> marks,
   ) async {
     // Deterministic upsert on `{uid}_{ISO week}`.
     //
@@ -166,7 +178,7 @@ class FirebaseWeeklyMenuPlanRepository
       takes: takes,
     );
     try {
-      if (boxWrites.isEmpty) {
+      if (boxWrites.isEmpty && marks.isEmpty) {
         await collection.doc(plan.id).set(toFirestore(plan));
       } else {
         // One batch: the week's rule decides the takes as well, also when a
@@ -176,9 +188,14 @@ class FirebaseWeeklyMenuPlanRepository
         for (final write in boxWrites) {
           batch.set(write.ref, write.data, SetOptions(merge: true));
         }
+        NextWeekMarkWrite.addTo(batch, firestore, actorId, marks);
         await batch.commit();
       }
     } on FirebaseException catch (e) {
+      // Only a mark updates a document that has to exist.
+      if (e.code == 'not-found' && marks.isNotEmpty) {
+        return saveWithMealBoxTakes(plan, takes);
+      }
       if (e.code != 'permission-denied') rethrow;
       final stored = await _storedAfterRefusal(plan);
       // A resent write the server already applied is refused because its
@@ -188,7 +205,12 @@ class FirebaseWeeklyMenuPlanRepository
           stored.revId == plan.revId) {
         return;
       }
-      if (stored == null || !_weekMovedOn(stored, plan)) rethrow;
+      if (stored == null || !_weekMovedOn(stored, plan)) {
+        // The week is not what was refused, or not it alone: a recipe the
+        // rules no longer accept a write to must not hold the week back.
+        if (marks.isNotEmpty) return saveWithMealBoxTakes(plan, takes);
+        rethrow;
+      }
       throw WeekPlanConflictException(stored, originalError: e);
     }
   }

@@ -11,6 +11,8 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/week_review_repository.dart';
+import 'package:butlery/services/menu/next_week_service.dart';
+import 'package:butlery/services/menu/week_review/week_review_next_week.dart';
 import 'package:butlery/services/menu/week_review/week_review_plan.dart';
 import 'package:butlery/services/menu/week_review/week_review_store.dart';
 import 'package:butlery/services/menu/week_review/week_review_window.dart';
@@ -72,10 +74,12 @@ class WeekReviewService with ErrorHandlingMixin {
     otherRecipe,
     required bool Function() enabled,
     int? Function(WeeklyMenuPlan week)? householdSize,
+    NextWeekService Function()? nextWeek,
     WeekReviewStore store = const WeekReviewStore(),
   }) : _repository = repository,
        _enabled = enabled,
        _householdSize = householdSize,
+       _nextWeek = WeekReviewNextWeekTaker(nextWeek, store),
        _currentUserId = currentUserId,
        _weekHouseholdIdFor = weekHouseholdIdFor,
        _pantryHouseholdIdFor = pantryHouseholdIdFor,
@@ -102,6 +106,9 @@ class WeekReviewService with ErrorHandlingMixin {
 
   /// How many eat a middag of the week whose day says nothing about it.
   final int? Function(WeeklyMenuPlan week)? _householdSize;
+
+  /// "Ta med nästa vecka" on a dinner that was not cooked.
+  final WeekReviewNextWeekTaker _nextWeek;
 
   final StreamController<String> _refusals = StreamController.broadcast();
 
@@ -206,22 +213,39 @@ class WeekReviewService with ErrorHandlingMixin {
 
   /// The card's answer: [cookedEntryIds] are the dinners kept ticked.
   /// Ticked dinners get a cook event and are taken from the pantry; the
-  /// rest are let go (Malin 6 Dec: no move to another week).
-  Future<void> answer(WeekReviewCard card, Set<String> cookedEntryIds) async {
+  /// rest are let go, but for [nextWeekEntryIds], which are asked for next
+  /// week (BUT-2541). Returns how each of those ended.
+  Future<List<NextWeekMark>> answer(
+    WeekReviewCard card,
+    Set<String> cookedEntryIds, {
+    Set<String> nextWeekEntryIds = const {},
+  }) async {
     final uid = _currentUserId();
-    if (uid == null) return;
+    if (uid == null) return const [];
     final weekKey = IsoWeekUtils.weekKeyOf(card.week.weekStartDate);
     // A second tap, or a card shown before another answer here, takes nothing.
-    if (!_settling.add(weekKey)) return;
+    if (!_settling.add(weekKey)) return const [];
     try {
-      if (await _store.isDone(uid, weekKey)) return;
+      if (await _store.isDone(uid, weekKey)) return const [];
       await _answer(uid, card, cookedEntryIds);
+      return await _nextWeek.take(uid, card.week, [
+        for (final d in card.dinners)
+          if (nextWeekEntryIds.contains(d.entry.id) &&
+              !cookedEntryIds.contains(d.entry.id) &&
+              canTakeNextWeek(card, d))
+            d.entry,
+      ]);
     } finally {
       _settling.remove(weekKey);
     }
   }
 
   final Set<String> _settling = {};
+
+  /// Whether the sheet offers "Ta med nästa vecka" on [dinner] while it is
+  /// unticked. Evenings of leftovers are not among the card's dinners.
+  bool canTakeNextWeek(WeekReviewCard card, WeekReviewDinner dinner) =>
+      !dinner.alreadyCooked && _nextWeek.canTake(card.week, dinner.entry);
 
   Future<void> _answer(
     String uid,
@@ -430,6 +454,7 @@ class WeekReviewService with ErrorHandlingMixin {
       unbumps: undo.unbumps,
       marks: undo.marks,
     );
+    await _nextWeek.undo(uid, week, undo.nextWeek);
     await _store.clearUndo(uid);
     await _store.setBand(uid, undo.weekKey, clock.now());
   }
