@@ -385,6 +385,7 @@ abstract final class PastedPageText {
       !t.contains('»') &&
       !t.contains('›') &&
       RegExp('^["”]?[A-ZÅÄÖÉ]').hasMatch(t) &&
+      HeadingWordLists.recipeTrailerKind(t) == null &&
       !HeadingWordLists.isPageFurniture(t);
 
   static bool _isProse(String t) =>

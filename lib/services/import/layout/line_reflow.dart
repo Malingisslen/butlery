@@ -8,6 +8,7 @@
 library;
 
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
+import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/import/yield_layout.dart';
 import 'package:butlery/utils/text/swedish_word_boundary.dart';
@@ -62,6 +63,31 @@ String joinHyphenatedWords(String text) {
   return out.join('\n');
 }
 
+/// Joins a step the writer broke in the middle of a sentence ("Smält smöret.
+/// Blanda ner" / "sockret och rör om."). For web pages, which mostly keep
+/// their lines: only a line that opens on a cooking verb takes more.
+String joinBrokenSteps(String text) {
+  final out = <String>[];
+  for (final line in text.split('\n')) {
+    final above = out.isEmpty ? '' : out.last.trimRight();
+    final next = line.trim();
+    if (_startsLowercase(next) &&
+        !_terminal.hasMatch(above) &&
+        !_opensALine(next) &&
+        above.length < _longestStep &&
+        above.split(_whitespace).length >= 3 &&
+        IngredientRowJudge.opensOnVerb(above.split(_sentenceEnd).last)) {
+      out[out.length - 1] = _join(above, next);
+    } else {
+      out.add(line);
+    }
+  }
+  return out.join('\n');
+}
+
+/// A page of loose lowercase lines is no step, and joining it all is slow.
+const _longestStep = 600;
+
 /// Whether [next] is the rest of [line] rather than a line of its own.
 bool _continues(
   String line,
@@ -87,6 +113,7 @@ bool _continues(
         !HeadingWordLists.isPostAge(b);
   }
   if (_startsUppercase(b) && _runsOnIntoCapital(a, b)) return true;
+  if (_runsOnIntoTime(a, b)) return true;
   // Also what keeps a blank line, a bullet, a numbered step and a row that
   // opens with a digit on their own: none of them starts with a lowercase
   // letter.
@@ -102,6 +129,7 @@ bool _continues(
   // holds a "225 g".
   if (!stepMarker.hasMatch(a.trim()) &&
       !_isBulletSentence(a) &&
+      !_holdsFinishedSentence(a) &&
       RecipeSectionDetector.looksLikeIngredient(a) &&
       RecipeSectionDetector.instructionScore(a) < 2) {
     return false;
@@ -165,12 +193,33 @@ bool _runsOnIntoCapital(String a, String b) {
   if (_isListHeading(a) || _opensALine(b)) return false;
   if (HeadingWordLists.isPostAge(b)) return false;
   if (!stepMarker.hasMatch(a.trim()) &&
+      !_holdsFinishedSentence(a) &&
       RecipeSectionDetector.looksLikeIngredient(a) &&
       RecipeSectionDetector.instructionScore(a) < 2) {
     return false;
   }
-  return b.split(_whitespace).length >= 3;
+  final words = b.split(_whitespace).length;
+  return words >= 3 ||
+      words == 2 && b.endsWith('.') && a.trim().split(_whitespace).length >= 5;
 }
+
+/// "Knåda degen i" / "10 minuter och låt den jäsa.": a time or a temperature
+/// that finishes the sentence above. A time on a line of its own ("30 min")
+/// can be the page's, so the sentence has to end with it.
+bool _runsOnIntoTime(String a, String b) =>
+    _timeFirst.hasMatch(b) &&
+    b.endsWith('.') &&
+    !_terminal.hasMatch(a) &&
+    !_isListHeading(a) &&
+    a.trim().split(_whitespace).length >= 3 &&
+    (RecipeSectionDetector.instructionScore(a) >= 1 ||
+        IngredientRowJudge.opensOnVerb(a.split(_sentenceEnd).last));
+
+final _timeFirst = RegExp(
+  r'^\d+(?:\s*[-–]\s*\d+)?\s*(?:min(?:ut(?:er)?)?|tim(?:m(?:e|ar))?|sekunder|'
+  r'grader|°C?)'
+  '${SwedishWordBoundary.after}',
+);
 
 String _join(String line, String next) {
   final a = line.trimRight();
@@ -181,7 +230,12 @@ String _join(String line, String next) {
     final keep = _coordinator.hasMatch(b);
     return keep ? '$a $b' : '${a.substring(0, a.length - 1)}$b';
   }
-  return '$a $b';
+  // The reader's capital in "häll den" / "Över jästen.".
+  final isTail =
+      _startsUppercase(b) &&
+      _danglingWord.hasMatch(a) &&
+      b.split(_whitespace).length == 2;
+  return '$a ${isTail ? b[0].toLowerCase() + b.substring(1) : b}';
 }
 
 /// A continuation never starts a heading (a "steg 2" row is one) or a
@@ -211,6 +265,15 @@ bool _isBulletSentence(String a) =>
     _bullet.hasMatch(a) &&
     _danglingWord.hasMatch(a) &&
     a.split(_whitespace).length >= 5;
+
+/// "Smula jästen. Värm mjölken till 37 grader och häll den": two sentences
+/// are no ingredient row, although "37 g" reads as an amount.
+bool _holdsFinishedSentence(String a) =>
+    _sentenceBreak.hasMatch(a) &&
+    IngredientRowJudge.judge(a) != RowVerdict.ingredient;
+
+final _sentenceEnd = RegExp(r'[.!?]\s+');
+final _sentenceBreak = RegExp(r'[a-zåäö][.!?]\s+[A-ZÅÄÖÉ]');
 
 bool _startsLowercase(String s) => _lowerFirst.hasMatch(s);
 bool _startsUppercase(String s) => _upperFirst.hasMatch(s);

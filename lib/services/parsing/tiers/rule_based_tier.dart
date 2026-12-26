@@ -4,7 +4,11 @@ import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/parsing/parsed_ingredient.dart';
 import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/models/parsing/tier_result.dart';
+import 'package:butlery/services/import/layout/line_reflow.dart';
+import 'package:butlery/services/import/parsers/bare_food_row.dart';
+import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/import/parsers/recipe_evidence.dart';
+import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/line_classifier/neural_line_classifier.dart';
 import 'package:butlery/services/parsing/parsers/swedish_line_classifier.dart';
@@ -68,14 +72,14 @@ class RuleBasedTier extends ParsingTier with QualityScoring {
       final page = readRecipePage(content);
       if (page.html case final article?) {
         recipe = await _readText(
-          HtmlSanitizer.stripToPlainText(article),
+          joinBrokenSteps(HtmlSanitizer.stripToPlainText(article)),
           context,
           pageTitle: page.title,
         );
       }
       // Without a recipe in the article alone, the whole page is read.
       recipe ??= await _readText(
-        HtmlSanitizer.stripToPlainText(content),
+        joinBrokenSteps(HtmlSanitizer.stripToPlainText(content)),
         context,
         pageTitle: page.title,
       );
@@ -102,6 +106,20 @@ class RuleBasedTier extends ParsingTier with QualityScoring {
     ParsingContext context, {
     String? pageTitle,
   }) async {
+    if (pageTitle != null && !BareFoodRow.matches(pageTitle)) {
+      // The post often repeats its title over the list, where it reads as a
+      // food ("Farmors äppelkaka"). A title that is a food can be a row.
+      final title = pageTitle.toLowerCase();
+      var inList = false;
+      text = [
+        for (final line in text.split('\n'))
+          if ((inList |=
+                  RecipeSectionDetector.isIngredientHeader(line.trim()) ||
+                  PageTextRows.opensWithAmountOfFood(line)) ||
+              line.trim().toLowerCase() != title)
+            line,
+      ].join('\n');
+    }
     if (text.isEmpty) return null;
 
     // Classify and parse (cached across tiers). Thread the kill switch so

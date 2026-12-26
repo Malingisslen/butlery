@@ -176,4 +176,17 @@ void main() {
     );
     expect(OcrErrorCorrector.correctLine('1 st (rnorot'), '1 st (morot');
   });
+
+  group('a lone l before a word', () {
+    test('is a one, also when no unit follows', () {
+      expect(OcrErrorCorrector.correctLine('l gul lök'), '1 gul lök');
+      expect(OcrErrorCorrector.correctLine('l dl mjölk'), '1 dl mjölk');
+    });
+
+    test('an i that opens a sentence is left', () {
+      const sentence = 'i en kastrull smälter du smöret.';
+      expect(OcrErrorCorrector.correctLine(sentence), sentence);
+      expect(OcrErrorCorrector.correctLine('i ugnen'), 'i ugnen');
+    });
+  });
 }
