@@ -155,18 +155,11 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
     String userId,
     ResourcePermission permission,
   ) async {
-    final result = await _membershipService.addMemberToRecipe(
+    return _membershipService.addMemberToRecipe(
       recipeId,
       userId,
       permission,
     );
-
-    // Send notification after successful addition
-    if (result) {
-      await sendMemberAdditionNotification(recipeId, userId);
-    }
-
-    return result;
   }
 
   Future<bool> removeMemberFromRecipe(String recipeId, String userId) async =>
@@ -186,20 +179,11 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
     List<String> userIds,
     ResourcePermission permission,
   ) async {
-    final result = await _sharingService.shareRecipeWithUsers(
+    return _sharingService.shareRecipeWithUsers(
       recipeId,
       userIds,
       permission,
     );
-
-    // BUT-1503: notify whenever access was actually granted (the primary
-    // memberPermissions write succeeded), even if the secondary discovery-doc
-    // write failed — the recipient can open the recipe and must be told.
-    if (result.accessGranted) {
-      await sendRecipeSharingNotifications(recipeId, userIds);
-    }
-
-    return result;
   }
 
   /// Set while a recipe is shared as a copy (BUT-2660). Null shares as before.
@@ -268,38 +252,6 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
 
   Future<List<Recipe>> loadCachedCollaborativeRecipes() async =>
       await _queryService.loadCachedCollaborativeRecipes();
-  Future<void> sendCollaborationInvitations(
-    String recipeId,
-    List<String> userIds,
-  ) async {
-    AppLogger.info(
-      '📧 Sending collaboration invitations to ${userIds.length} users for recipe $recipeId',
-    );
-    // Note: Notification system implementation would be integrated here
-    // when NotificationService dependency is available in this coordinator
-  }
-
-  Future<void> sendMemberAdditionNotification(
-    String recipeId,
-    String addedUserId,
-  ) async {
-    AppLogger.info(
-      '📧 Sending member addition notification for recipe $recipeId to user ${addedUserId.maskedUserId}',
-    );
-    // Note: Notification system implementation would be integrated here
-    // when NotificationService dependency is available in this coordinator
-  }
-
-  Future<void> sendRecipeSharingNotifications(
-    String recipeId,
-    List<String> sharedWithUserIds,
-  ) async {
-    AppLogger.info(
-      '📧 Sending sharing notifications to ${sharedWithUserIds.length} users for recipe $recipeId',
-    );
-    // Note: Notification system implementation would be integrated here
-    // when NotificationService dependency is available in this coordinator
-  }
 
   /// Shares [recipeId] with friends: grants them read on the recipe and writes
   /// the "Delat med mig" row. Returns the recipe id, or null when either write
@@ -331,9 +283,6 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
           : ResourcePermission.viewer,
       message: message,
     );
-    if (result.accessGranted) {
-      await sendRecipeInvitationNotifications(recipeId, inviteeUserIds);
-    }
     // A partial share granted the read but wrote no row, so the friend cannot
     // find it yet; the sender is offered a retry, which is idempotent.
     return result.fullyShared ? recipeId : null;
@@ -752,18 +701,6 @@ class SocialRecipeCoordinator extends BaseService with UserContextMixin {
       AppLogger.error('Failed to mark recipe as viewed: $e');
       return false;
     }
-  }
-
-  /// Send recipe invitation notifications (placeholder)
-  Future<void> sendRecipeInvitationNotifications(
-    String recipeId,
-    List<String> inviteeUserIds,
-  ) async {
-    AppLogger.info(
-      '📧 Sending recipe invitation notifications to ${inviteeUserIds.length} users for recipe $recipeId',
-    );
-    // Note: Notification system implementation would be integrated here
-    // when NotificationService dependency is available in this coordinator
   }
 
   bool validateCollaborativeRecipeData({
