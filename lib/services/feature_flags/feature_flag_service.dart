@@ -295,9 +295,8 @@ class FeatureFlagService {
 
     // BUT-2488: new swaps on a week's dish. Reading a swap has no flag, and
     // whatever carries an existing one (a move, a box, a save) ignores this
-    // too. Off until the views that show a swap are built and the rules and
-    // functions that carry one are deployed.
-    'enable_dish_swaps': false,
+    // too. On, so it can be switched off remotely.
+    'enable_dish_swaps': true,
 
     // "Inte i kväll" on Hem moves tonight's dinner to another day.
     'enable_not_tonight': true,

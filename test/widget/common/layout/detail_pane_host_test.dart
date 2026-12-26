@@ -1,11 +1,14 @@
 // BUT-723: DetailPaneHost on a phone, in portrait and on a tablet held in
 // landscape. Pages are stand-ins; the app router is not built here.
 
+import 'dart:async';
+
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/common/layout/layout_scaffolds.dart';
+import 'package:butlery/widgets/common/layout/main_tab_shown.dart';
 import 'package:butlery/widgets/common/navigation/adaptive_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -16,6 +19,12 @@ final _sv = AppLocalizationsSv();
 
 Route<dynamic>? _routes(RouteSettings settings) {
   final name = settings.name;
+  if (name == '/form') {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => const Scaffold(body: TextField()),
+    );
+  }
   if (name == '/leaf') {
     return MaterialPageRoute<void>(
       settings: settings,
@@ -138,6 +147,273 @@ void main() {
       expect(find.text('the list'), findsNothing);
     });
   }
+
+  // BUT-2696: turning to portrait must not tear down what the user is in.
+  group('turned to portrait', () {
+    Future<void> turn(WidgetTester tester, {required bool portrait}) async {
+      tester.view.physicalSize = portrait
+          ? const Size(800, 1280)
+          : const Size(1280, 800);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a picked page stays alive, full screen, and turning back '
+        'puts it beside the list', (tester) async {
+      _size(tester, 1280, 800);
+      await tester.pumpWidget(_app());
+      await _tap(tester, 'open a');
+      final page = tester.element(find.text('page /a'));
+
+      await turn(tester, portrait: true);
+      expect(page.mounted, isTrue);
+      expect(find.text('page /a'), findsOneWidget);
+      expect(find.text('the list'), findsNothing);
+      expect(find.byType(BackButton), findsOneWidget);
+
+      await turn(tester, portrait: false);
+      expect(page.mounted, isTrue);
+      expect(find.text('the list'), findsOneWidget);
+      expect(find.byType(BackButton), findsNothing);
+    });
+
+    testWidgets('what a page awaits still finds it mounted', (tester) async {
+      _size(tester, 1280, 800);
+      await tester.pumpWidget(_app());
+      await _tap(tester, 'open a');
+      final page = tester.element(find.text('page /a'));
+      final left = Navigator.of(page, rootNavigator: true).push<void>(
+        MaterialPageRoute<void>(builder: (_) => const Text('cooking')),
+      );
+      await tester.pumpAndSettle();
+
+      await turn(tester, portrait: true);
+      Navigator.of(
+        tester.element(find.text('cooking')),
+        rootNavigator: true,
+      ).pop();
+      await left;
+
+      expect(page.mounted, isTrue);
+    });
+
+    testWidgets('the back arrow and system back both show the list', (
+      tester,
+    ) async {
+      for (final system in const [false, true]) {
+        _size(tester, 1280, 800);
+        await tester.pumpWidget(_app());
+        await _tap(tester, 'open a');
+        await turn(tester, portrait: true);
+
+        if (system) {
+          await tester.binding.handlePopRoute();
+        } else {
+          await tester.tap(find.byType(BackButton));
+        }
+        await tester.pumpAndSettle();
+
+        expect(find.text('the list'), findsOneWidget, reason: '$system');
+        expect(find.text('page /a'), findsNothing);
+
+        // The list offers its default again, as on a fresh start.
+        await turn(tester, portrait: false);
+        expect(_controller(tester).selected, isNull);
+        await _tap(tester, 'offer b');
+        expect(find.text('page /b'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
+    testWidgets('a page pushed on the right is popped first', (tester) async {
+      _size(tester, 1280, 800);
+      await tester.pumpWidget(_app());
+      await _tap(tester, 'open a');
+      await _tap(tester, 'push inner');
+      await turn(tester, portrait: true);
+      expect(find.text('page /inner'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('page /a'), findsOneWidget);
+    });
+
+    // The web and a screen reader tap through semantics, with no pointer.
+    testWidgets('a default with something open over it stays, with no touch', (
+      tester,
+    ) async {
+      for (final root in const [true, false]) {
+        _size(tester, 1280, 800);
+        await tester.pumpWidget(_app());
+        await _tap(tester, 'offer b');
+        final page = tester.element(find.text('page /b'));
+        unawaited(
+          Navigator.of(page, rootNavigator: root).push<void>(
+            MaterialPageRoute<void>(builder: (_) => const Text('over')),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await turn(tester, portrait: true);
+        Navigator.of(
+          tester.element(find.text('over')),
+          rootNavigator: root,
+        ).pop();
+        await tester.pumpAndSettle();
+
+        expect(page.mounted, isTrue, reason: 'root: $root');
+        expect(find.text('page /b'), findsOneWidget, reason: 'root: $root');
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
+    testWidgets('opening and closing a page from the list in portrait leaves '
+        'the default off screen', (tester) async {
+      _size(tester, 1280, 800);
+      await tester.pumpWidget(_app());
+      await _tap(tester, 'offer b');
+      await turn(tester, portrait: true);
+
+      await _tap(tester, 'open a');
+      Navigator.of(tester.element(find.text('page /a'))).pop();
+      await tester.pumpAndSettle();
+
+      expect(find.text('the list'), findsOneWidget);
+      expect(find.text('page /b'), findsNothing);
+    });
+
+    testWidgets('a page replaced while it fills the screen can still be left', (
+      tester,
+    ) async {
+      for (final inside in const [true, false]) {
+        _size(tester, 1280, 800);
+        await tester.pumpWidget(_app());
+        await _tap(tester, 'open a');
+        final controller = _controller(tester);
+        await turn(tester, portrait: true);
+        if (inside) {
+          unawaited(
+            Navigator.of(
+              tester.element(find.text('page /a')),
+            ).pushReplacementNamed('/b'),
+          );
+        } else {
+          controller.replaceShown(const RouteSettings(name: '/b'));
+        }
+        await tester.pumpAndSettle();
+        expect(find.text('page /b'), findsOneWidget, reason: '$inside');
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('the list'), findsOneWidget, reason: '$inside');
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
+    // Cooking mode covers every tab at once; only the one looked at keeps.
+    testWidgets('a hidden tab does not keep its default when covered', (
+      tester,
+    ) async {
+      _size(tester, 1280, 800);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('sv'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          theme: AppTheme.lightTheme,
+          home: MainTabShown(
+            shown: false,
+            child: DetailPaneHost(
+              master: const _Master(),
+              onGenerateRoute: _routes,
+            ),
+          ),
+        ),
+      );
+      await _tap(tester, 'offer b');
+      final navigator = Navigator.of(
+        tester.element(find.text('page /b')),
+        rootNavigator: true,
+      );
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute<void>(builder: (_) => const Text('over')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await turn(tester, portrait: true);
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      expect(find.text('the list'), findsOneWidget);
+      expect(find.text('page /b'), findsNothing);
+    });
+
+    testWidgets('Helskärm ends at the turn, so landscape shows the list', (
+      tester,
+    ) async {
+      _size(tester, 1280, 800);
+      await tester.pumpWidget(_app());
+      await _tap(tester, 'open a');
+      _controller(tester).setExpanded(true);
+      await tester.pumpAndSettle();
+
+      await turn(tester, portrait: true);
+      await turn(tester, portrait: false);
+
+      expect(find.text('page /a'), findsOneWidget);
+      expect(find.text('the list'), findsOneWidget);
+    });
+
+    testWidgets('a later offer never replaces a default the user touched', (
+      tester,
+    ) async {
+      _size(tester, 1280, 800);
+      await tester.pumpWidget(_app());
+      await _tap(tester, 'offer b');
+      final page = tester.element(find.text('page /b'));
+      final controller = _controller(tester);
+      await tester.tap(find.text('page /b'));
+      await turn(tester, portrait: true);
+
+      controller.offerFirst(const RouteSettings(name: '/a'), key: 'a');
+      await tester.pumpAndSettle();
+
+      expect(page.mounted, isTrue);
+      expect(find.text('page /b'), findsOneWidget);
+    });
+
+    testWidgets('a default being typed in stays, with no touch', (
+      tester,
+    ) async {
+      _size(tester, 1280, 800);
+      await tester.pumpWidget(_app());
+      _controller(
+        tester,
+      ).offerFirst(const RouteSettings(name: '/form'), key: 'f');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'halvskrivet');
+      await turn(tester, portrait: true);
+
+      expect(find.text('halvskrivet'), findsOneWidget);
+      expect(find.text('the list'), findsNothing);
+    });
+
+    testWidgets('an untouched default shows the list, a touched one stays', (
+      tester,
+    ) async {
+      _size(tester, 1280, 800);
+      await tester.pumpWidget(_app());
+      await _tap(tester, 'offer b');
+      await turn(tester, portrait: true);
+      expect(find.text('the list'), findsOneWidget);
+      expect(find.text('page /b'), findsNothing);
+
+      await turn(tester, portrait: false);
+      await tester.tap(find.text('page /b'));
+      await turn(tester, portrait: true);
+      expect(find.text('page /b'), findsOneWidget);
+      expect(find.text('the list'), findsNothing);
+    });
+  });
 
   group('1280 x 800', () {
     testWidgets('shows list and detail, and a tap swaps the detail', (

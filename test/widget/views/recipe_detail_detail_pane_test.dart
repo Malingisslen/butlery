@@ -8,6 +8,7 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/cook_snap.dart';
+import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/models/recipe_comment.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -40,6 +41,7 @@ const _testUserId = 'test-user-123';
 
 void main() {
   late Recipe recipe;
+  late RecipeCookingService cooking;
 
   setUpAll(() {
     production.ServiceLocator.initialize(DIContainer());
@@ -57,9 +59,8 @@ void main() {
     final recipeService = MockUnifiedRecipeService();
     recipeService.setRecipeState(recipes: [recipe], isInitialized: true);
     TestServiceLocator.registerMock<UnifiedRecipeService>(recipeService);
-    TestServiceLocator.registerMock<RecipeCookingService>(
-      MockFactory.createRecipeCookingService(),
-    );
+    cooking = MockFactory.createRecipeCookingService();
+    TestServiceLocator.registerMock<RecipeCookingService>(cooking);
     final userService = MockUserService();
     when(
       () => userService.allergenPreferences,
@@ -234,6 +235,53 @@ void main() {
       await settleRoute(tester);
       expect(find.text('cooking-root-marker'), findsNothing);
       expect(find.text('Helskärm'), findsOneWidget);
+    });
+
+    // BUT-2696: a large tablet turned to portrait while cooking lost "Klart".
+    testWidgets('Klart still counts when the tablet was turned while cooking', (
+      tester,
+    ) async {
+      await pumpPane(tester);
+      final start = find.byKey(
+        const ValueKey('test-recipe-detail-start-cooking'),
+      );
+      await tester.ensureVisible(start);
+      await tester.tap(start);
+      await settleRoute(tester);
+
+      tester.view.physicalSize = const Size(800, 1280);
+      await settleRoute(tester);
+      Navigator.of(
+        tester.element(find.text('cooking-root-marker')),
+      ).pop(const CookedAmount());
+      await settleRoute(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(RecipeDetailView), findsOneWidget);
+      verify(
+        () => cooking.markAsCooked(
+          recipe.id,
+          attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
+          invitedCopyId: any(named: 'invitedCopyId'),
+          ownsRecipe: any(named: 'ownsRecipe'),
+        ),
+      ).called(1);
+    });
+
+    testWidgets('turned to portrait, the recipe trades Helskärm for a back '
+        'arrow to the list', (tester) async {
+      await pumpPane(tester);
+
+      tester.view.physicalSize = const Size(800, 1280);
+      await settleRoute(tester);
+
+      expect(find.text('Helskärm'), findsNothing);
+      expect(find.byType(ButleryBottomNavigation), findsNothing);
+      await tester.tap(find.byTooltip('Tillbaka'));
+      await settleRoute(tester);
+      expect(find.text('lista'), findsOneWidget);
+      expect(find.byType(RecipeDetailView), findsNothing);
     });
 
     testWidgets('Helskärm expands to two columns and Visa listan returns', (

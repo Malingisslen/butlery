@@ -101,11 +101,6 @@
   quoted while paraphrases survive in sibling comments and in a TEST NAME the same round wrote,
   leaving one file carrying both verdicts (BUT-1922: "scope pop"/"Reachable"/"signing out"
   against an APP-scope singleton `popUserScope()` never disposes).
-- **A SNACKBAR SEVERITY swap owes no test AT THE CALL SITE** — every discriminator belongs to
-  `SnackBarUtils`, not the screen, and a call-site pin reddens on edits to a shared helper the screen
-  does not own. If severity is a contract it earns ONE test in `snackbar_utils_test.dart`. **The
-  narrower surviving rule (BUT-1971, same ticket): what is banned is pinning a THEME TOKEN a screen
-  does not own; an ICON IDENTITY is stable and does kill the swap, so that assertion stands.**
 - **A source lint over an unmountable VIEW is the right instrument, and "can its bounded gap match
   the wrong thing" is SETTLED BY MEASURING OFFSETS, never by eyeballing the bound.** Collapse the
   file the way the lint does, then print every occurrence of each token as an offset from the
@@ -206,3 +201,6 @@ the wrong belief and has been corrected in place):**
 - `setState(() => _f = load())` returns the Future and throws in debug only: tap every "Försök igen" that reloads, and grep that shape.
 - **A box taking a shared controller's answer AND resetting it on open** races: act on the answer after reopening (BUT-2484).
 - **An action built from a typed link (open, share, store) owes a scheme-less fixture** (`www.facebook.com/x`): the box accepts it, `openExternalLink` refuses it (BUT-2484).
+- **A `Focus(onFocusChange:)` wrapped around a `Navigator` does not hear focus move INSIDE it** — the
+  route's scope takes focus as it opens, and a later move to a field never calls it again. A "the
+  user is typing here" guard owes a test that focuses the field by `enterText`, with no pointer (BUT-2696).

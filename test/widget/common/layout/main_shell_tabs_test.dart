@@ -10,6 +10,7 @@ import 'package:butlery/core/keyboard/app_actions.dart'
     show mainTabSwitchRequest;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/common/layout/layout_scaffolds.dart';
 import 'package:butlery/widgets/common/layout/main_tab_shown.dart';
 import 'package:flutter/material.dart';
@@ -20,22 +21,39 @@ const _names = ['tab-hem', 'tab-meny', 'tab-inkop', 'tab-mer'];
 
 Widget _tab(int i) => Center(child: Text(_names[i]));
 
-Widget _shellApp({int initialIndex = 0}) => MaterialApp(
-  restorationScopeId: 'app',
-  locale: const Locale('sv'),
-  supportedLocales: AppLocalizations.supportedLocales,
-  localizationsDelegates: const [
-    AppLocalizations.delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-  ],
-  theme: AppTheme.lightTheme,
-  home: LayoutScaffolds.mainMenu(
-    initialIndex: initialIndex,
-    tabBuilder: _tab,
+/// A tab with a list and a right side, as Hem, Meny and Mer have.
+Widget _paneTab(int i) => DetailPaneHost(
+  master: Builder(
+    builder: (context) => Center(
+      child: TextButton(
+        onPressed: () => openDetail(context, '/a'),
+        child: Text(_names[i]),
+      ),
+    ),
+  ),
+  onGenerateRoute: (settings) => MaterialPageRoute<void>(
+    settings: settings,
+    builder: (_) => const Text('page a'),
   ),
 );
+
+Widget _shellApp({int initialIndex = 0, Widget Function(int) tab = _tab}) =>
+    MaterialApp(
+      restorationScopeId: 'app',
+      locale: const Locale('sv'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      theme: AppTheme.lightTheme,
+      home: LayoutScaffolds.mainMenu(
+        initialIndex: initialIndex,
+        tabBuilder: tab,
+      ),
+    );
 
 /// The tab the IndexedStack shows.
 int _shown(WidgetTester tester) =>
@@ -87,6 +105,54 @@ void main() {
     await tester.pump();
     expect(popped, isTrue);
     expect(_shown(tester), LayoutScaffolds.homeTab);
+  });
+
+  // BUT-2696: a page that filled the screen when the tablet was turned owns
+  // the back button, and only on its own tab.
+  testWidgets('Back closes a turned page before it leaves the tab', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _shellApp(initialIndex: LayoutScaffolds.moreTab, tab: _paneTab),
+    );
+    await tester.tap(find.text('tab-mer'));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(800, 1280);
+    await tester.pumpAndSettle();
+    expect(find.text('page a'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(_shown(tester), LayoutScaffolds.moreTab);
+    expect(find.text('page a'), findsNothing);
+    expect(find.text('tab-mer'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(_shown(tester), LayoutScaffolds.homeTab);
+  });
+
+  testWidgets('a turned page on a hidden tab leaves Back alone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _shellApp(initialIndex: LayoutScaffolds.moreTab, tab: _paneTab),
+    );
+    await tester.tap(find.text('tab-mer'));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(800, 1280);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('test-rail-${Routes.home}')));
+    await tester.pumpAndSettle();
+
+    expect(_shown(tester), LayoutScaffolds.homeTab);
+    expect(await tester.binding.handlePopRoute(), isFalse);
   });
 
   testWidgets('the keyboard shortcut switches tab', (tester) async {

@@ -557,4 +557,24 @@ void main() {
     expect(sv, contains('Rättelser av halal och kosher skickas inte.'));
     expect(en, contains('Corrections of halal and kosher are not sent.'));
   });
+
+  test('the policy tells what a swap in a dish stores and who sees it', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(sv, contains('sparar vi på rätten vad du bytte till, men inte'));
+    expect(
+      sv,
+      contains(
+        'Appen kan också göra bytet själv när den föreslår en veckomeny',
+      ),
+    );
+    expect(en, contains('we store on the dish what you swapped to, but not'));
+    expect(
+      en,
+      contains(
+        'The app can also make the swap itself when it suggests a weekly menu',
+      ),
+    );
+  });
 }
