@@ -51,6 +51,10 @@ class MenuWeekPlacements {
     for (final entry in plan.entries) {
       final recipe = recipeById[entry.recipeId];
       if (recipe == null) continue;
+      if (cooksNothing(plan, entry)) {
+        scaledMeals++;
+        continue;
+      }
       if (_presenceFactor(plan, entry, recipe) != 1.0) scaledMeals++;
       final cooked = cookedPortionsFor(plan, entry, recipe, boxes);
       placements.add((
@@ -84,7 +88,8 @@ class MenuWeekPlacements {
   /// - the recipe has no usable authored serving count (can't form a ratio —
   ///   the same guard cooking mode uses, BUT-1322); or
   /// - presence is unset/empty, so [WeeklyMenuPlan.servingsFor] falls back to
-  ///   the recipe's own portions (→ factor 1.0).
+  ///   the recipe's own portions (→ factor 1.0). A dish [cooksNothing] leaves
+  ///   out never gets here.
   /// Otherwise factor = [WeeklyMenuPlan.servingsFor] / authored portions.
   /// Without the boxes, so "Mängderna följer vilka som är hemma" stays about
   /// presence.

@@ -309,15 +309,10 @@ class WeeklyMenuPlan {
   /// the slot has an explicit, NON-EMPTY selection, otherwise [fallback] (the
   /// recipe's own authored serving count).
   ///
-  /// Both `null` (no selection = everyone/default) and `[]` (explicitly "nobody
-  /// home") fall back to [fallback]: the shopping list buys the full amount
-  /// rather than under-buying when presence was left unset or deliberately
-  /// emptied — decided 2026-07-23. This is the shopping-list scaler's serving
-  /// count (raw `ids.length`). Cooking mode derives its own count at the
-  /// calendar call site, roster-filtered so it matches the portion number shown
-  /// on the presence row; the two agree unless a member is removed from the
-  /// roster after being marked present (then the stale id counts here but not
-  /// there — a rare, bounded divergence).
+  /// Both `null` (no selection = everyone/default) and `[]` (nobody home)
+  /// give [fallback]. What the shopping list buys for a meal nobody is home for
+  /// is decided by [nobodyHome], not here. Cooking mode derives its own count at
+  /// the calendar call site.
   int servingsFor(DayOfWeek day, MealSlot slot, {required int fallback}) {
     final count = eaterCountFor(day, slot);
     if (count != null) return count;
@@ -325,6 +320,12 @@ class WeeklyMenuPlan {
     if (ids == null || ids.isEmpty) return fallback;
     return ids.length;
   }
+
+  /// Whether it is said that nobody eats at [day]/[slot]: every member is
+  /// unticked or away and no count is set. False when nothing is said.
+  bool nobodyHome(DayOfWeek day, MealSlot slot) =>
+      eaterCountFor(day, slot) == null &&
+      (presentMemberIdsFor(day, slot)?.isEmpty ?? false);
 
   /// The plan as it stands once a new suggestion replaces the rest of the
   /// week: dishes on days that have already passed in the current week stay,

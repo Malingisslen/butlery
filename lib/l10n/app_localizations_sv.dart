@@ -1519,6 +1519,10 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get menuShoppingNobodyHome =>
+      'Ingen är hemma till veckans rätter, så det finns inget att handla';
+
+  @override
   String get menuShoppingListGenerationEmpty =>
       'Veckomenyn har inga recept med ingredienser ännu';
 
