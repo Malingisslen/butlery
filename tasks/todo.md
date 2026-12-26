@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-26): okänd ålder i skafferiet, borttagna taggar (BUT-2691, BUT-2690)
+
+Se `tasks/but-2690-2691-plan.md`.
+
 # Aktiv plan (2026-12-26): en ny telefon får bara de 100 senaste recepten (BUT-2707)
 
 Se `tasks/but-2707-plan.md`.

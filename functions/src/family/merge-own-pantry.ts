@@ -37,7 +37,6 @@ import {
   FieldValue,
   Firestore,
   Query,
-  Timestamp,
   getFirestore,
 } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
@@ -174,7 +173,7 @@ async function mergeRow(
     let created: IndexedRow | null = null;
     if (target.kind === "create") {
       const ref = householdPantry.doc();
-      tx.set(ref, householdRowFrom(data, own, uid, Timestamp.now()));
+      tx.set(ref, householdRowFrom(data, own, uid));
       created = { ref, key, ingredientId: own.ingredientId };
     } else if (target.kind === "add" || target.kind === "fill") {
       tx.update(householdPantry.doc(target.row.id), householdUpdateFor(target, own, uid));
