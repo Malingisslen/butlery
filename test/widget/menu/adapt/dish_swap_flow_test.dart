@@ -6,8 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:butlery/widgets/menu/adapt/adapt_cards.dart';
-import 'package:butlery/viewmodels/menu/adapt_dish_viewmodel.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/menu/entry_variant.dart';
@@ -222,9 +220,12 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    AdaptDishViewModel picks() =>
-        tester.widget<AdaptCards>(find.byType(AdaptCards)).vm;
-    final before = picks();
+    await tester.tap(find.text('Mjölkfri'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sojagrädde'));
+    await tester.pumpAndSettle();
+    final picked = find.text('2 dl sojagrädde i stället för 2 dl vispgrädde');
+    expect(picked, findsOneWidget);
 
     final drag = await tester.startGesture(
       tester.getTopLeft(find.byType(BottomSheet)) + const Offset(200, 12),
@@ -234,7 +235,7 @@ void main() {
     await drag.up();
     await tester.pumpAndSettle();
 
-    expect(picks(), same(before));
+    expect(picked, findsOneWidget);
   });
 
   testWidgets('a week with no room says so', (tester) async {

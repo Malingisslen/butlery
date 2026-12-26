@@ -22,6 +22,10 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/cooking/dish_adaptations.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/nutrition/nutrient_values.dart';
+import 'package:butlery/services/nutrition/nutrition_calculator.dart';
+import 'package:butlery/services/nutrition/nutrition_service.dart';
+import 'package:butlery/services/nutrition/nutrition_table.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/operations/personal_recipe_operations.dart';
@@ -31,7 +35,6 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_adapt_handler.dart';
-import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
@@ -61,6 +64,26 @@ class _MockRecipes extends MockUnifiedRecipeService {
 class _MockPersonal extends Mock implements PersonalRecipeOperations {}
 
 class _MockPermission extends Mock implements PermissionService {}
+
+class _MockNutrition extends Mock implements NutritionService {}
+
+NutritionSummary _calories(double kcal) => NutritionSummary(
+  total: NutrientValues(kcal: kcal),
+  basePortions: 1,
+  lines: const [
+    NutritionLine(
+      name: 'Grädde',
+      storageKey: 'gradde',
+      food: NutritionFood(
+        id: 1,
+        name: 'Grädde',
+        per100g: NutrientValues(kcal: 100),
+      ),
+      grams: 200,
+      status: NutritionLineStatus.counted,
+    ),
+  ],
+);
 
 class _FakeEntry extends Fake implements WeeklyMenuPlanEntry {}
 
@@ -388,6 +411,22 @@ void main() {
       () => user.allergenPreferences,
     ).thenReturn(UserAllergenPreferences.none);
     page = viewModel([_swap]);
+    final nutrition = _MockNutrition();
+    when(() => nutrition.table()).thenAnswer(
+      (_) async => NutritionTable.fromJsonStrings(
+        foodsJson: '{"version":"2026-01-01","foods":[]}',
+        matchingJson: '{"ingredients":{}}',
+      ),
+    );
+    when(() => nutrition.summarize(any())).thenAnswer(
+      (call) async => _calories(
+        (call.positionalArguments.single as Recipe).ingredients.first ==
+                '2 dl havregrädde'
+            ? 210
+            : 390,
+      ),
+    );
+    TestServiceLocator.registerMock<NutritionService>(nutrition);
     final actions = RecipeDetailActions()..initializeScaling(recipe);
     await pump(
       tester,
@@ -404,13 +443,9 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    final counted = tester
-        .widget<RecipeNutritionSection>(find.byType(RecipeNutritionSection))
-        .recipe;
-    expect(counted.ingredients.first, '2 dl havregrädde');
-    expect(counted.id, recipe.id);
+    expect(find.text('210 kcal'), findsOneWidget);
   });
 
   testWidgets('Justera stegen saved puts the own recipe on the week', (
