@@ -557,6 +557,41 @@ void main() {
       expect(saved.single.entries.single.variants, [swap]);
     });
 
+    test('give a row back in the same save, and that room counts', () async {
+      flag(true);
+      final starch = EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 1,
+        lineHash: LineChoices.hashOf('1 msk maizena'),
+        chosen: '1 msk potatismjöl',
+      );
+      await load(
+        planned([
+          starch,
+          for (var i = 2; i <= kMaxWeekVariants; i++)
+            EntryVariant(
+              ingredientIndex: i,
+              lineHash: 'h$i',
+              chosen: 'vara $i',
+            ),
+        ]),
+      );
+
+      expect(
+        await vm.swapRows(
+          entryId: 'e1',
+          recipe: sauce,
+          swaps: {0: '2 dl havregrädde'},
+          back: {1},
+        ),
+        DishSwapOutcome.saved,
+      );
+      final kept = saved.single.entries.single.variants;
+      expect(kept, contains(swap));
+      expect(kept, isNot(contains(starch)));
+      expect(kept, hasLength(kMaxWeekVariants));
+    });
+
     test('report failed when the save fails', () async {
       flag(true);
       await load(planned());
@@ -593,6 +628,33 @@ void main() {
 
       expect(await vm.removeSwaps('e1'), isTrue);
       expect(saved.single.entries.single.variants, isEmpty);
+    });
+
+    test('are put back by Ångra with the flag off', () async {
+      flag(false);
+      await load(planned([swap]));
+      await vm.removeSwaps('e1');
+
+      expect(
+        await vm.restoreSwaps('e1', rows: {0}, before: [swap]),
+        isTrue,
+      );
+      expect(saved.last.entries.single.variants, [swap]);
+    });
+
+    test('Ångra of a new swap leaves the other rows alone', () async {
+      const other = EntryVariant(
+        ingredientIndex: 3,
+        lineHash: 'h3',
+        chosen: 'vara 3',
+      );
+      await load(planned([other, swap]));
+
+      expect(
+        await vm.restoreSwaps('e1', rows: {0}, before: [other]),
+        isTrue,
+      );
+      expect(saved.last.entries.single.variants, [other]);
     });
 
     test('come back with Ångra after "Byt rätt"', () async {

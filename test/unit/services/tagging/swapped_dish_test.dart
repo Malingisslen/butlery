@@ -10,6 +10,7 @@ import 'package:butlery/models/menu/box_swaps.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/nutrition_info.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
@@ -568,5 +569,37 @@ void main() {
         {at},
       );
     });
+  });
+
+  test('a recipe of its own holds the swapped row, is read anew and keeps '
+      'only what makes it less safe', () async {
+    final written = (await tagged([_cream, '400 g pasta'])).copyWith(
+      nutritionInfo: const NutritionInfo(calories: 500),
+      tagOverrides: TagOverrides(
+        allergenOverrides: const {
+          'mjölk': TriState.free,
+          'sesam': TriState.contains,
+          'soja': TriState.unknown,
+        },
+        allergenEditedAt: {
+          'mjölk': DateTime(2026),
+          'sesam': DateTime(2026),
+          'soja': DateTime(2026),
+        },
+      ),
+    );
+
+    final own = SwappedDish.asOwnRecipe(written, [_swap('2 dl havregrädde')]);
+
+    expect(own.core.ingredients, ['2 dl havregrädde', '400 g pasta']);
+    expect(own.core.tagResult, isNull);
+    expect(own.core.nutritionInfo, isNull);
+    expect(own.tagOverrides!.allergenOverrides, {
+      'sesam': TriState.contains,
+      'soja': TriState.unknown,
+    });
+    // Undated, a doubt takes away a "free" and never hides soy the swap holds.
+    expect(own.tagOverrides!.allergenEditedAt.keys, ['sesam']);
+    expect(written.core.ingredients.first, _cream);
   });
 }

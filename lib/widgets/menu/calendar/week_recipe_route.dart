@@ -9,6 +9,7 @@ import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
+import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
 
 abstract final class WeekRecipeRoute {
   static const _entryId = 'weekEntryId';
@@ -19,19 +20,24 @@ abstract final class WeekRecipeRoute {
     Recipe recipe, {
     WeeklyMenuPlanEntry? entry,
     int? presentServings,
+    WeekDishLink? week,
   }) => {
     'recipe': recipe,
     'presentServings': ?presentServings,
     'weekVariants': entry?.variants ?? const <EntryVariant>[],
     _entryId: ?entry?.id,
+    'weekDish': ?week,
   };
 
   /// The recipe page for [recipe] opened from the dish [entry].
-  static RouteSettings settings(Recipe recipe, {WeeklyMenuPlanEntry? entry}) =>
-      RouteSettings(
-        name: Routes.recipeDetail,
-        arguments: args(recipe, entry: entry),
-      );
+  static RouteSettings settings(
+    Recipe recipe, {
+    WeeklyMenuPlanEntry? entry,
+    WeekDishLink? week,
+  }) => RouteSettings(
+    name: Routes.recipeDetail,
+    arguments: args(recipe, entry: entry, week: week),
+  );
 
   /// [shown] with its dish's choices as [plan] holds them now. Null when they
   /// are unchanged, or when [shown] was not opened from a dish [plan] still

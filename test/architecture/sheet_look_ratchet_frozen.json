@@ -93,6 +93,8 @@
     "lib/widgets/cooking/substitution_bottom_sheet.dart": 1
   },
   "pictures": {
+    "lib/views/recipe_detail/handlers/recipe_adapt_handler.dart": ["ark_anpassa_recept"],
+    "lib/widgets/menu/adapt/by_food_sheet.dart": ["ark_byt_vara"],
     "lib/views/mina_recept/recipe_actions_sheet.dart": [
       "ark_receptmeny"
     ],

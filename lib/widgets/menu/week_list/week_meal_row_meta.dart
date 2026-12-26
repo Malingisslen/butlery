@@ -4,6 +4,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
@@ -11,6 +12,7 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/app_icon_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/menu/adapt/entry_swaps.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
 
 /// The line under a dish in the list: what needs a second look first (an
@@ -29,6 +31,15 @@ Widget? weekMealRowMeta(
   final quiet = AppTextStyles.labelSmall.copyWith(color: cs.onSurfaceVariant);
   final allergen = mealAllergenLine(context, vm, entry);
   final swappedFrom = previousTitleOf(vm, entry);
+  // A warning that someone cannot eat the dish stands alone.
+  final swaps = vm.isAllergenUnsafe(entry.id)
+      ? const <ShownSwap>[]
+      : entrySwaps(vm, entry);
+  final swapLine = swaps.isEmpty
+      ? null
+      : swaps.length == 1
+      ? swapText(l10n, swaps.first)
+      : l10n.adaptListMore(swapText(l10n, swaps.first), swaps.length - 1);
   final facts = <String>[
     if (swappedFrom != null) l10n.weeklyMenuSwappedFrom(swappedFrom),
     if (vm.isRecentlyPlaced(entry.id)) l10n.weeklyMenuNewMark,
@@ -43,12 +54,15 @@ Widget? weekMealRowMeta(
     if (cook != null) l10n.weeklyMenuRowCook(cook),
     if (note != null) changedByText(l10n, note),
   ];
-  if (allergen == null && facts.isEmpty && people.isEmpty) return null;
+  if (allergen == null && swapLine == null && facts.isEmpty && people.isEmpty) {
+    return null;
+  }
   return Wrap(
     spacing: AppDimensions.space8,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       ?allergen,
+      if (swapLine != null) Text(swapLine, style: quiet),
       if (facts.isNotEmpty) Text('· ${facts.first}', style: quiet),
       if (facts.length > 1)
         Text(

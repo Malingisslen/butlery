@@ -74,6 +74,9 @@ Recipe _recipe(
 }
 
 class _Reads implements SwapReader {
+  @override
+  Future<void> ready(Recipe recipe, Map<int, String> swaps) async {}
+
   _Reads(this.result);
   final TagResult result;
 

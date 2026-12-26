@@ -18,11 +18,14 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/cook_quick_pool.dart';
 import 'package:butlery/services/menu/day_suggestion_picker.dart';
 import 'package:butlery/services/menu/dish_shortfall.dart';
+import 'package:butlery/viewmodels/menu/adapt_dish_factory.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/menu/adapt/dish_swap_actions.dart';
+import 'package:butlery/widgets/menu/adapt/entry_swaps.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/calendar/cook_picker_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/dish_sheet.dart';
@@ -30,6 +33,7 @@ import 'package:butlery/widgets/menu/calendar/move_picker.dart';
 import 'package:butlery/widgets/menu/calendar/move_with_undo.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_row_meta.dart';
 import 'package:butlery/widgets/menu/calendar/undo_or_offer.dart';
+import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
 import 'package:butlery/widgets/menu/calendar/week_wish_of.dart';
 import 'package:butlery/widgets/menu/day_suggestion_sheet.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
@@ -87,6 +91,24 @@ Future<void> showEntryActions(
   final cookValue = household?.active == true && !household!.isTeen
       ? _cookValue(l10n, household, entry.cookId)
       : null;
+  // Who may change the week's dish: everyone but a teen on a household week.
+  final mayChange = !(household?.active == true && household!.isTeen);
+  final swaps = entrySwaps(vm, entry);
+  // A week that has passed shows its swaps and changes none.
+  final plan = vm.plan;
+  final open = plan != null && mayChangeDishes(plan, household);
+  final on = open && dishSwapsOn;
+  final found = vm.resolveForNavigation(entry.recipeId);
+  final recipe = on || swaps.isNotEmpty ? found : null;
+  // Outside the builder, which runs again whenever the sheet is dragged. The
+  // sheet disposes of it.
+  final adapt = on && recipe != null
+      ? newAdaptDishViewModel(
+          recipe: recipe,
+          variants: entry.variants,
+          avoided: () => vm.avoidedAt(entry),
+        )
+      : null;
   final result = await showButlerySheet<DishSheetResult>(
     context: context,
     builder: (_) => DishSheet(
@@ -100,6 +122,13 @@ Future<void> showEntryActions(
       allergenLine: mealAllergenLine(context, vm, entry),
       swapBackTitle: _swapBackTitle(vm, entry),
       whoCanOpen: _whoCanOpen(l10n, vm, entry, household),
+      swaps: swaps,
+      unnamedSwaps: found == null
+          ? [for (final v in entry.variants.where(isDishSwap)) v.chosen]
+          : const [],
+      canChange: open,
+      offerSaveOwn: mayChange && dishSwapsOn && recipe != null,
+      adapt: adapt,
       loadSuggestions: swapSuggestions == null
           ? () => _swapSuggestions(vm, day, slot, entry, household)
           : () async => SwapOffer(await swapSuggestions()),
@@ -126,6 +155,24 @@ Future<void> showEntryActions(
       await _moveDish(context, vm, entry, title);
     case DishAction.remove:
       await _removeDish(context, vm, entry, title);
+    case DishAction.useSwaps:
+      await useDishSwaps(
+        context,
+        vm,
+        entry,
+        recipe!,
+        swaps: result.swaps,
+        back: result.back,
+      );
+    case DishAction.removeSwaps:
+      await removeDishSwaps(context, vm, entry);
+    case DishAction.saveOwn:
+      await saveSwappedRecipe(
+        context,
+        recipe: recipe!,
+        variants: entry.variants,
+        avoided: () => vm.avoidedAt(entry),
+      );
   }
 }
 

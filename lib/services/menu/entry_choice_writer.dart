@@ -215,6 +215,17 @@ abstract final class EntryChoiceWriter {
   ) {
     final at = plan.entries.indexWhere((e) => e.id == entryId);
     if (at < 0 || plan.entries[at].recipeId != recipe.id) return null;
+    final variants = variantsWith(plan.entries[at].variants, recipe, swaps);
+    return variants == null ? null : _replaced(plan, at, variants);
+  }
+
+  /// [before] with [swaps] made on [recipe], each in place of what its row
+  /// had; null when a row cannot be swapped.
+  static List<EntryVariant>? variantsWith(
+    List<EntryVariant> before,
+    Recipe recipe,
+    Map<int, String> swaps,
+  ) {
     final rows = recipe.core.ingredients;
     final made = <EntryVariant>[];
     for (final MapEntry(key: index, value: row) in swaps.entries) {
@@ -228,14 +239,14 @@ abstract final class EntryChoiceWriter {
       if (!swap.isWithinBounds) return null;
       made.add(swap);
     }
-    return _replaced(plan, at, [
-      for (final v in plan.entries[at].variants)
+    return [
+      for (final v in before)
         if (v.kind == EntryVariantKind.unreadable ||
             v.personId != null ||
             !swaps.containsKey(v.ingredientIndex))
           v,
       ...made,
-    ]);
+    ];
   }
 
   /// [plan] without the whole dish's swaps on [rows] of [entryId], or without

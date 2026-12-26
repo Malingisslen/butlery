@@ -22,6 +22,7 @@ class RecipeStepRow extends StatelessWidget {
     required this.onToggle,
     required this.onTimerTap,
     this.timerChip,
+    this.note,
     super.key,
   });
 
@@ -33,6 +34,9 @@ class RecipeStepRow extends StatelessWidget {
 
   /// The chip's look while a timer for this step is on; null shows the phrase.
   final TimerChipView? timerChip;
+
+  /// Drawn under the step's text.
+  final Widget? note;
 
   @override
   Widget build(BuildContext context) {
@@ -68,12 +72,24 @@ class RecipeStepRow extends StatelessWidget {
                     ButleryCheckboxMark(checked: isDone),
                     const SizedBox(width: AppDimensions.space12),
                     Expanded(
-                      child: InlineTimerText(
-                        text: text,
-                        onTimerTap: onTimerTap,
-                        timerChip: timerChip,
-                        chipColor: cs.onSurface,
-                        style: style,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          InlineTimerText(
+                            text: text,
+                            onTimerTap: onTimerTap,
+                            timerChip: timerChip,
+                            chipColor: cs.onSurface,
+                            style: style,
+                          ),
+                          if (note case final note?)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                top: AppDimensions.space8,
+                              ),
+                              child: note,
+                            ),
+                        ],
                       ),
                     ),
                   ],

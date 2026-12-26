@@ -20,6 +20,9 @@ class _FakeSwapReader implements SwapReader {
   final Map<String, TriState> allergens;
 
   @override
+  Future<void> ready(Recipe recipe, Map<int, String> swaps) async {}
+
+  @override
   SwapReading? readingFor(Recipe recipe, Map<int, String> swaps) => SwapReading(
     rows: [
       for (final (i, row) in recipe.core.ingredients.indexed) swaps[i] ?? row,

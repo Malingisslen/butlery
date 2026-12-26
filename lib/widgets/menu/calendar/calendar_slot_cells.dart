@@ -22,6 +22,7 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_choice_note.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cell_frame.dart';
 export 'package:butlery/widgets/menu/calendar/calendar_cell_frame.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_drag.dart';
@@ -151,6 +152,7 @@ class CalendarCellMarks {
     this.unjudged = false,
     this.fixedDayBroken = false,
     this.swappedFrom,
+    this.dishSwap = false,
     this.cookName,
     this.changeNote,
   });
@@ -167,6 +169,9 @@ class CalendarCellMarks {
 
   /// Name of the dish "Byt rätt" replaced; null when none was.
   final String? swappedFrom;
+
+  /// The dish is cooked with a swapped food.
+  final bool dishSwap;
 
   /// The dish does not clear the allergen demand of the fixed day on its
   /// place (BUT-2490).
@@ -372,8 +377,17 @@ class CalendarDishCell extends StatelessWidget {
                                 children: corner,
                               ),
                             ),
-                          name,
-                          if (marks.swappedFrom != null || meta != null)
+                          // The choice row under it already draws this mark.
+                          if (marks.dishSwap && choiceNote != null)
+                            Semantics(
+                              label: context.l10n.calendarLegendDishSwap,
+                              child: name,
+                            )
+                          else
+                            name,
+                          if (marks.swappedFrom != null ||
+                              meta != null ||
+                              marks.dishSwap && choiceNote == null)
                             Row(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               spacing: AppDimensions.space4,
@@ -394,12 +408,16 @@ class CalendarDishCell extends StatelessWidget {
                                                   ),
                                         ),
                                 ),
-                                if (marks.swappedFrom case final from?)
-                                  CalendarSwappedMark(from: from),
+                                if (marks.swappedFrom != null ||
+                                    marks.dishSwap && choiceNote == null)
+                                  CalendarSwappedMark(
+                                    from: marks.swappedFrom,
+                                    inDish: marks.dishSwap,
+                                  ),
                               ],
                             ),
                           if (choiceNote case final text?)
-                            _ChoiceRow(
+                            CalendarChoiceRow(
                               text: text,
                               semanticsLabel: choiceSemanticsLabel,
                               onTap: selectionMode ? null : onChoiceTap,
@@ -436,61 +454,5 @@ class CalendarDishCell extends StatelessWidget {
     final payload = dragPayload;
     if (selectionMode || payload == null) return cell;
     return wrapAsDraggable(context: context, payload: payload, child: cell);
-  }
-}
-
-class _ChoiceRow extends StatelessWidget {
-  const _ChoiceRow({
-    required this.text,
-    required this.semanticsLabel,
-    required this.onTap,
-  });
-
-  final String text;
-  final String? semanticsLabel;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final row = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ButleryIcon(
-          ButleryIcons.swapHorizontal,
-          size: AppDimensions.iconSize14,
-          color: cs.onSurfaceVariant,
-        ),
-        const SizedBox(width: AppDimensions.space4),
-        Flexible(
-          child: Text(
-            text,
-            key: const ValueKey('calendar-choice-note'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: cs.onSurfaceVariant,
-            ),
-          ),
-        ),
-      ],
-    );
-    if (onTap == null) return row;
-    return Semantics(
-      label: semanticsLabel,
-      button: true,
-      container: true,
-      excludeSemantics: true,
-      child: PressFill(
-        surface: PressSurface.base,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
-            child: row,
-          ),
-        ),
-      ),
-    );
   }
 }

@@ -1,6 +1,7 @@
 // lib/views/skriv_sjalv_recept_view.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/views/recipe_form/recipe_form_mode.dart';
 import 'package:butlery/views/recipe_form_view.dart';
@@ -29,7 +30,12 @@ class SkrivSjalvReceptView extends StatelessWidget {
     this.importedWithoutIngredients = false,
     this.relatedRecipeNames = const [],
     this.navigateToDetailOnSave = true,
+    this.adjustSteps = false,
+    this.stepSwaps = const [],
   });
+
+  final bool adjustSteps;
+  final List<ShownSwap> stepSwaps;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +45,8 @@ class SkrivSjalvReceptView extends StatelessWidget {
       importedWithoutIngredients: importedWithoutIngredients,
       relatedRecipeNames: relatedRecipeNames,
       navigateToDetailOnSave: navigateToDetailOnSave,
+      adjustSteps: adjustSteps,
+      stepSwaps: stepSwaps,
     );
   }
 }
