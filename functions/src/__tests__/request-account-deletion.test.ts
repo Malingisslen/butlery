@@ -740,6 +740,7 @@ test("BUT-788: full cascade reports every step + writes audit + calls auth.delet
     "recipe_copied_from",
     // BUT-2463, same reason.
     "deep_links",
+    "recipe_links",
     "messages",
     "shared_content",
     "comments_ratings",

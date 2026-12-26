@@ -1295,6 +1295,7 @@ async function erasingCopiedFrom(): Promise<void> {
       ran.push("invited");
       return syncInvitedStep(db, owner, recipe);
     },
+    endLink: async () => undefined,
     endInvitedSeats: async () => void ran.push("ended"),
     recountSaves: async () => void ran.push("saves"),
   }, s.friend, keptId, before, after);

@@ -26,6 +26,7 @@ import {
   publicImagePath,
   storageImageStore,
 } from "./public-recipe-images";
+import { endsRecipeLink, removeEndedLink } from "./recipe-link-store";
 import { memberCopyChanged } from "./member-recipe-copy";
 import { syncMemberCopy } from "./sync-member-recipe";
 import { invitedContentChanged } from "./invited-recipe-copy";
@@ -386,6 +387,8 @@ export interface RecipeWriteSteps {
   syncInvitedCopies: (uid: string, recipeId: string) => Promise<InvitedSyncAction>;
   /** Ends the invitations of a recipe that is gone, each person keeping a copy of [last]. */
   endInvitedSeats: (uid: string, recipeId: string, last: Data) => Promise<unknown>;
+  /** BUT-681: removes the open link of a recipe that is gone or now shared. */
+  endLink: (uid: string, recipeId: string) => Promise<unknown>;
   /** BUT-2525: counts who has saved a public recipe, when a saved copy comes or goes. */
   recountSaves: (from: SavedFrom) => Promise<void>;
 }
@@ -403,6 +406,14 @@ export class InvitedCopiesFailedError extends Error {
   constructor() {
     super("invited recipe copies failed");
     this.name = "InvitedCopiesFailedError";
+  }
+}
+
+/** Thrown last, so the trigger's retry removes the open link. */
+export class RecipeLinkFailedError extends Error {
+  constructor() {
+    super("open recipe link not removed");
+    this.name = "RecipeLinkFailedError";
   }
 }
 
@@ -444,6 +455,19 @@ export async function handleRecipeWritten(
   } catch {
     mark = "failed";
   }
+  let linkFailed = false;
+  if (endsRecipeLink(before, after)) {
+    try {
+      await steps.endLink(uid, recipeId);
+    } catch (err) {
+      linkFailed = true;
+      logger.error("recipe_link.end_failed", {
+        recipeId,
+        errCode: (err as { code?: unknown } | null)?.code ?? null,
+        errName: err instanceof Error ? err.name : typeof err,
+      });
+    }
+  }
   let memberCopyFailed = false;
   if (memberCopyChanged(uid, before, after)) {
     try {
@@ -479,6 +503,7 @@ export async function handleRecipeWritten(
     }
   }
   const savesCounted = await recountSavesStep(steps, uid, recipeId, before, after);
+  if (linkFailed) throw new RecipeLinkFailedError();
   if (invited === "failed") throw new InvitedCopiesFailedError();
   if (memberCopyFailed) throw new MemberCopyFailedError();
   if (mark === "failed") throw new HouseholdIndexMarkFailedError();
@@ -582,6 +607,8 @@ export const syncPublicRecipe = onDocumentWritten(
           doc: last,
           deletedAtMs: eventMillis(event.time),
         }),
+      endLink: (owner, recipe) =>
+        removeEndedLink(getFirestore(), owner, recipe, eventMillis(event.time)),
       recountSaves: (from) => recountSaves(getFirestore(), from),
     }, uid, recipeId, before, after);
   },

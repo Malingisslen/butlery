@@ -10085,6 +10085,20 @@ substitute then breaks an unshared need is left out, rather than given another f
   Of plain potato gnocchi, Eldorado's and ICA's have milk and Nonna Elide's has not; none has egg.
 - Default taken by the coordinator, not decided by Malin.
 
+## Open recipe links (BUT-681, 2026-12-26)
+
+- People aged 15 to 17 may open a recipe to anyone with the link, although they may not show a
+  recipe on their profile. Malin chose it on a card 2026-12-26, against the recommendation. It
+  holds on these terms, checked before the switch goes on: the app says "Alla som har länken kan se
+  receptet" before the first tap, the page shows no name and is kept out of search engines, own
+  photos carry no location, the link can be closed at once, and the policy and the DPIA say so.
+- A closed or stopped `recipe_links` document has no end date while its recipe exists. It holds
+  no recipe text. The owner's row is what makes Ångra give the same link and what keeps a
+  moderator's stop in force; a stopped one also stays while the recipe lies in the trash, or
+  delete and restore would lift the stop.
+- `closeRecipeLink` asks for neither age, account age nor the switch: taking a link back must
+  always work. App Check, sign-in and a rate limit remain.
+
 ## English words are not split as a Swedish food (BUT-2717, 2026-12-26)
 
 - **What.** `kTagGeneratorVersion` is 2.4.28. `CompoundSplitter` no longer splits inside the English words listed in

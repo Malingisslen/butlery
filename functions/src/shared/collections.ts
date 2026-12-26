@@ -24,6 +24,10 @@ export const Collections = {
   invitedRecipes: "invited_recipes",
   // `{ownerId}_{recipeId}`: who holds such a copy. Server-written.
   recipeInviteMembers: "recipe_invite_members",
+  // BUT-681: the open link to a recipe. Both `recipe_links/{code}`, which no
+  // client reads, and `users/{uid}/recipe_links/{recipeId}`, the owner's own
+  // row. Written by `recipes/recipe-link-store.ts` only.
+  recipeLinks: "recipe_links",
   // A change suggested to someone else's recipe, kept 7 days. The Dart writer
   // is `FirestoreCollections.recipeSuggestions`.
   recipeSuggestions: "recipe_suggestions",

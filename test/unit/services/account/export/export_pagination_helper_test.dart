@@ -200,6 +200,13 @@ void main() {
       expect(ExportPaginationHelper.exportLimits['user_trash'], 200);
     });
 
+    test('the open recipe links share the recipes\' own cap', () {
+      expect(
+        ExportPaginationHelper.exportLimits['user_recipe_links'],
+        ExportPaginationHelper.exportLimits['recipes'],
+      );
+    });
+
     test('the profile-copy cap is declared', () {
       expect(ExportPaginationHelper.exportLimits['user_public_recipes'], 200);
     });

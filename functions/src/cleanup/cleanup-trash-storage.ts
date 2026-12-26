@@ -25,6 +25,7 @@ import {
 import { deleteParkedOwnerFields } from "./parked-owner-fields";
 import { deleteUnsharedRecipePhotos } from "./photo-references";
 import { deleteRecipePhotos, recipePhotoUrls } from "./storage-path-guard";
+import { removeEndedLink } from "../recipes/recipe-link-store";
 import { isData } from "../recipes/invited-recipe-copy";
 import { endSeatsOfDeletedRecipe, eventMillis } from "../recipes/sync-invited-recipes";
 import { clearSharedEventImages } from "./clear-shared-event-images";
@@ -32,6 +33,8 @@ import { clearSharedEventImages } from "./clear-shared-event-images";
 export interface TrashCleanupDeps extends CleanupDeps {
   /** BUT-2619: deletes the owner's parked fields. Logs, never throws. */
   dropParkedFields?: (userId: string, recipeId: string) => Promise<unknown>;
+  /** BUT-681: removes what is left of the recipe's open link. */
+  endLink?: (userId: string, recipeId: string) => Promise<unknown>;
   /** Gives the people invited to the recipe their own copy, photos included. */
   endInvitedSeats?: (userId: string, recipeId: string, lastDoc: unknown) => Promise<unknown>;
 }
@@ -87,6 +90,7 @@ export async function handleTrashItemDeleted(
   // failure stops here and the trigger runs again.
   await deps.endInvitedSeats?.(userId, sourceId, data.payload);
   await deps.dropParkedFields?.(userId, sourceId);
+  await deps.endLink?.(userId, sourceId);
   const urls = recipePhotoUrls(data.payload);
   if (typeof data.thumbnailUrl === "string") urls.push(data.thumbnailUrl);
   let result = await deleteUnsharedRecipePhotos(
@@ -146,6 +150,8 @@ export const onTrashItemDeleted = onDocumentDeleted(
         feed: db,
         dropParkedFields: (owner, recipe) =>
           deleteParkedOwnerFields(db, bucket, owner, recipe, "onTrashItemDeleted"),
+        endLink: (owner, recipe) =>
+          removeEndedLink(db, owner, recipe, eventMillis(event.time)),
         endInvitedSeats: (owner, recipe, lastDoc) =>
           endSeatsOfDeletedRecipe(
             db,
