@@ -190,6 +190,12 @@ abstract final class UnknownMake {
     // Fresh sheets are made with egg.
     'gf-lasagna-sheets': {'egg'},
     'lasagneplatta': {'egg'},
+    // Rice Krispies have barley malt in them, plain puffed rice does not.
+    'rice-krispies': {'contains-gluten'},
+    // The same drink as julmust, which has malt in it.
+    'paskmust': {'contains-gluten'},
+    // "Rye" is the grain in a loaf and the whiskey in a drink.
+    'rye-grain': {'contains-alcohol'},
     'croutons': {'dairy', 'contains-lactose', 'soy', 'sesame'},
     'cake-base-sponge': {'dairy', 'contains-lactose', 'soy'},
     'pizza-dough-ready': {'dairy', 'contains-lactose', 'soy'},
