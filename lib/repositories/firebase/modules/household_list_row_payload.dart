@@ -125,7 +125,12 @@ abstract final class HouseholdListRowPayload {
     'ingredientId': item.ingredientId,
     'generatedFrom': item.generatedFrom,
     'generatedAs': item.generatedAs,
-    'origins': item.origins?.toMap(),
+    // Merged into the stored map, where a key left out keeps its old value,
+    // so part 1 is written out too.
+    'origins': switch (item.origins) {
+      final origins? => {...origins.toMap(), 'part': origins.part},
+      null => null,
+    },
     'pantryMark': item.pantryMark?.name,
     'updatedAt': FieldValue.serverTimestamp(),
   };

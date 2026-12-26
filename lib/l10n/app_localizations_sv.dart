@@ -16088,6 +16088,32 @@ class AppLocalizationsSv extends AppLocalizations {
   String get shoppingMergeUndoFailedKept => 'Varorna finns kvar i listan.';
 
   @override
+  String shoppingRowBuyLater(String day) {
+    return 'Köp senare, till $day';
+  }
+
+  @override
+  String shoppingOriginsKeeps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dagar',
+      one: '1 dag',
+    );
+    return 'Håller ungefär $_temp0 i kylen.';
+  }
+
+  @override
+  String shoppingOriginsBuyFrom(String day) {
+    return 'Köp på $day eller senare. Datumet på förpackningen går före.';
+  }
+
+  @override
+  String shoppingOriginsBuyFromOrFreeze(String day) {
+    return 'Köp på $day eller senare, eller köp nu och frys in. Datumet på förpackningen går före.';
+  }
+
+  @override
   String shoppingRowInsteadOf(String original) {
     return 'I stället för $original';
   }

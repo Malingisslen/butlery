@@ -69,6 +69,21 @@ abstract final class IsoWeekUtils {
     return '${userId}_${weekKeyOf(date)}';
   }
 
+  /// The Monday of the week [weekKeyOf] writes as [key]; null when [key] is
+  /// not a week that exists.
+  static DateTime? weekStartOfKey(String key) {
+    final match = RegExp(r'^(\d{4})-W(\d{2})$').firstMatch(key);
+    if (match == null) return null;
+    // 4 January is always in week 1.
+    final first = weekStartOf(DateTime(int.parse(match[1]!), 1, 4));
+    final monday = DateTime(
+      first.year,
+      first.month,
+      first.day + 7 * (int.parse(match[2]!) - 1),
+    );
+    return weekKeyOf(monday) == key ? monday : null;
+  }
+
   static bool _isLeapYear(int year) {
     return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
   }

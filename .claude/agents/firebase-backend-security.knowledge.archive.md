@@ -12088,6 +12088,15 @@ so an ownership refusal there no longer writes an audit row (`validateOwnership`
 "does not allow it" and "hidden" alike, so the flag does not tell whether an address exists. Queries, limits and
 the `isSearchable`/`isHidden` filters are unchanged. The onboarding sign-out changes no age-gate branch and is not
 offered to a guest. The band mark (`taken`) lies in `week_review_v1_`, cleared by `LocalUserDataRegistry`.
+## 2026-12-26 - BUT-2545, two rows for one fresh food (gate review, blocked)
+
+`origins.part` is omitted at 1, and `HouseholdListRowPayload.generated` goes through
+`set(merge: true)`, so a household row that goes from part 2 back to 1 keeps `part: 2` (measured on
+the Firestore emulator and through `HouseholdListMerge.apply` with the real repository). The row was
+then rewritten by the next sync too, and after a tick a newly planned Sunday dish got no row while
+Tuesday's was asked for again. A person's own list writes rows whole and is not affected. Export,
+erasure and rules clean: `part` is a number, in `ORIGINS_EXPORT_KEYS`, and `origins` is a map in the
+rules. New principle in repo-guards-audit.
 
 
 ## 2026-12-26 - BUT-2727, a stuck guest may leave onboarding when the erasure is not confirmed (gate review, clean)

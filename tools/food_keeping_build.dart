@@ -1,6 +1,7 @@
 /// Builds `lib/services/pantry/food_keeping_table.dart` from the ingredient
 /// dictionary `docs/tagging/data/Butlery_Ingredients_INGREDIENTS.csv`: which
-/// foods are fresh and which keep, for the pantry deduction (BUT-2491).
+/// foods are fresh and which keep, for the pantry deduction (BUT-2491), and how
+/// many days some of them last in the fridge, for "buy later" (BUT-2545).
 ///
 ///   dart run tools/food_keeping_build.dart [--check]
 ///
@@ -162,6 +163,122 @@ bool _isFresh(String name, {required String group, required bool cold}) {
   return _freshGroups.any(group.startsWith);
 }
 
+/// Foods the rule would give days, taken out after reading the whole list.
+const _noDaysAnyway = {
+  'mjölmask',
+  // Mostly bought in a jar or dried.
+  'svart tryffel',
+  'vit tryffel',
+  'murklor',
+  'sjögurka',
+  'manet',
+  // Also means a roll of something that is not food.
+  'rulle',
+  // Sold frozen.
+  'renskav',
+  'calamari ringar',
+  'öronsnäcka',
+  // An alias of a fresh food that is preserved, and one that says too little.
+  'confit',
+  'filé',
+};
+
+typedef _Days = ({int days, bool freezes});
+
+final _herb = RegExp(
+  'persilja|dill\$|koriander\$|basilika|mynta|gräslök|dragon|körvel|'
+  'citronmeliss|krasse|ramslök',
+);
+final _leaf = RegExp(
+  'sallad(?!s)|sallat|spenat|ruccola|rucola|mâche|machê|mizuna|romansallad|'
+  'isberg|frisé|endiv|vattenkrasse|ängssyra|mangold',
+);
+final _keptSeafood = RegExp(
+  'ansjovis|anjovis|sardell|sardin|rom\$|kaviar|tonfisk\$|surströmming|'
+  'böckling|sill\$|matjes|alg|tång|nori|kombu|wakame|surimi|crabstick|'
+  'lutfisk|bottarga|bonito|tobiko|inläggning|kräftstjärt|dashi|klippfisk|'
+  'fiskbull|fiskpinn|räk|kräft|hummer|krabb|skaldjur',
+);
+final _clam = RegExp('mussl|ostron');
+final _berry = RegExp(
+  'hallon|blåbär|jordgubb|björnbär|^bär\$|vinbär|smultron',
+);
+// Mince, formed mince and offal.
+final _shortMeat = RegExp(
+  'färs|hamburgar|pannbiff|lever|njur|bräss|inälv|hjärta',
+);
+
+/// Names that take the answer of their food rather than one of their own.
+final _followsFood = RegExp('färs(?!k)|mal(?:et|en|d)|mussl|ostron|vongole');
+
+/// How long [name] of [group] lasts in the fridge, null when the app does not
+/// know. The most generous source wins.
+_Days? _daysOf(String name, String group) {
+  final n = name.toLowerCase();
+  if (_noDaysAnyway.contains(n)) return null;
+  if (FoodKeepingWords.isRawSausage(n)) return (days: 4, freezes: true);
+  if (FoodKeepingWords.rulesOutDays(n)) return null;
+  if (group.startsWith('protein/seafood')) {
+    if (_keptSeafood.hasMatch(n)) return null;
+    final days = _clam.hasMatch(n) ? 1 : (n.contains('lax') ? 4 : 3);
+    return (days: days, freezes: true);
+  }
+  if (group.startsWith('protein/meat')) {
+    if (FoodKeepingWords.isCured(n)) return null;
+    final short = group.endsWith('poultry') || _shortMeat.hasMatch(n);
+    return (days: short ? 4 : 5, freezes: true);
+  }
+  int? days;
+  if (group == 'spice/herb-fresh' && _herb.hasMatch(n)) days = 5;
+  if (group.startsWith('vegetable/') && _leaf.hasMatch(n)) days = 7;
+  if (group == 'vegetable/mushroom') days = 7;
+  if (group == 'fruit/berry' && _berry.hasMatch(n)) days = 7;
+  return days == null ? null : (days: days, freezes: false);
+}
+
+/// Ids and name keys with their days. A key that two foods share has none if
+/// one of them has none, else the longer time.
+Map<String, ({int days, bool freezes})> keepsDaysOf(String csv) {
+  final days = <String, _Days>{};
+  final unknown = <String>{};
+  for (final row in parseCsv(csv)) {
+    String cell(String name) => (row[name] ?? '').trim();
+    final swedish = cell('swedish');
+    final group = cell('group');
+    final food = _daysOf(swedish, group);
+    if (food != null) days['#${cell('id')}'] = food;
+    // The food's own name first, so that its aliases do not overrule it.
+    final own = <String, _Days?>{};
+    for (final raw in [swedish, ...cell('aliases_sv').split(RegExp('[;,]'))]) {
+      final name = raw.trim().toLowerCase();
+      final key = IngredientIdentity.nameKey(name);
+      // A name that says it keeps is turned away before the key is looked up,
+      // and its key can be the fresh food's ("fryst lax" is "lax").
+      if (key.isEmpty || FoodKeepingWords.rulesOutDays(name)) continue;
+      // The alias of a food with no days is not given any: "kalles" is not
+      // fresh fish. It does not take them from another food either.
+      // A raw sausage is the exception: it is listed under "italiensk korv".
+      if (food == null &&
+          name != swedish.toLowerCase() &&
+          !FoodKeepingWords.isRawSausage(name)) {
+        continue;
+      }
+      final follows =
+          _followsFood.hasMatch(name) || _followsFood.hasMatch(swedish);
+      own.putIfAbsent(key, () => follows ? food : _daysOf(name, group));
+    }
+    own.forEach((key, value) {
+      if (value == null) {
+        unknown.add(key);
+        return;
+      }
+      final other = days[key];
+      if (other == null || value.days > other.days) days[key] = value;
+    });
+  }
+  return days..removeWhere((key, _) => unknown.contains(key));
+}
+
 String foodKeepingSource(String csv) {
   final (:fresh, :lasting) = foodKeepingOf(csv);
   return '''
@@ -171,12 +288,15 @@ String foodKeepingSource(String csv) {
 // Registry ids start with #, the rest are IngredientIdentity name keys.
 
 ${_constant('kFreshFoods', fresh)}
-${_constant('kLastingFoods', lasting)}''';
+${_constant('kLastingFoods', lasting)}
+// Days in the fridge; f marks fish, meat and poultry, which can be frozen.
+${_constant('kKeepsDays', {for (final MapEntry(:key, :value) in keepsDaysOf(csv).entries) '$key ${value.days}${value.freezes ? ' f' : ''}'})}''';
 }
 
 String _constant(String name, Set<String> keys) {
   final sorted = keys.toList()..sort();
-  return 'const String $name = r"""\n${sorted.join('\n')}\n""";\n';
+  final quote = sorted.any((k) => k.contains("'")) ? '"""' : "'''";
+  return 'const String $name = r$quote\n${sorted.join('\n')}\n$quote;\n';
 }
 
 void main(List<String> args) {

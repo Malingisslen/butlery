@@ -72,9 +72,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/ingredients/product_marks.dart` (pure function — which words in a name say it
   is not the ordinary product, as the recipe match reads them; no async, no Firebase)
 - `lib/services/pantry/food_keeping.dart`, `food_keeping_words.dart`, `food_keeping_table.dart` and
-  `pantry_purchase.dart` beside them, and `lib/services/shopping/menu_shopping_pantry_deduction.dart`
-  (pure functions and generated data — whether food at home still counts, what a check-off or "Har
-  hemma" writes, and what the pantry takes off a list; no async, no Firebase). The table is made by
+  `pantry_purchase.dart` and `keeps_days.dart` beside them, and `lib/services/shopping/menu_shopping_pantry_deduction.dart`
+  and `fresh_row_split.dart` beside it (pure functions and generated data — whether food at home still counts, what a check-off or "Har
+  hemma" writes, how many days a food lasts in the fridge, and what the pantry takes off a list; no async, no Firebase). The table is made by
   `dart run tools/food_keeping_build.dart` from the ingredient registry
 - `lib/services/shopping/ingredient_categorizer.dart` (pure-compute rule engine — no async, no Firebase)
 - `lib/services/shopping/shopping_dietary_hints.dart` (pure function — which allergy reminder
