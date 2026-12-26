@@ -19,6 +19,7 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/slot_count_map.dart';
+import 'package:butlery/models/menu/week_admission.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -39,6 +40,7 @@ import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart'
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/overflow_pool_sort.dart';
 import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
+import 'package:butlery/viewmodels/menu/suggested_swap_fill.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
@@ -311,17 +313,33 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     );
   }
 
-  /// BUT-2483 D2: whether a suggestion for the week on screen may take a
-  /// dish only a saved choice makes free: the person's own week, the
-  /// per-meal choice off (its placement guard reads the recipe without
-  /// choices) and the allergen scope in memory (the choice is made against
-  /// it).
-  bool get acceptsChoiceAdmission {
-    final plan = _plan;
-    if (plan == null || plan.householdId != null) return false;
-    if (_allergenScope != null && _allergenScopeOn()) return false;
-    return _allergenMarks?.scopeFor(plan) != null;
+  /// What a suggestion for the week on screen may take besides dishes that
+  /// fit as written (BUT-2483, BUT-2488). [base] is that week as the
+  /// suggestion leaves it. Null with the per-meal choice on (its placement
+  /// guard reads the recipe without choices), before the allergen scope is in
+  /// memory, and on a household's week whose sources cannot be read (H-82).
+  Future<WeekAdmission?> admissionFor(WeeklyMenuPlan base) async {
+    if (_allergenScope != null && _allergenScopeOn()) return null;
+    if (_allergenMarks?.scopeFor(base) == null) return null;
+    final householdId = base.householdId;
+    final sources = householdId == null
+        ? null
+        : await _householdChoices.ensure(householdId);
+    if (householdId != null && sources == null) return null;
+    final used = base.entries.fold(0, (sum, e) => sum + e.variants.length);
+    return WeekAdmission(
+      householdId: householdId,
+      shared: sources?.avoided,
+      swapRoom: _dishSwapsOn ? EntryChoiceWriter.maxVariantsOn(base) - used : 0,
+    );
   }
+
+  /// The flag stops new swaps, never one a week already carries.
+  bool get _dishSwapsOn =>
+      ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
+        FeatureFlags.enableDishSwaps,
+      ) ??
+      false;
 
   /// BUT-2362: whether someone eating [entryId]'s meal cannot eat its dish.
   bool isAllergenUnsafe(String entryId) =>
@@ -1185,6 +1203,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// dishes are placed later without the wish: one that is not placed is
   /// dropped.
   ///
+  /// BUT-2488: a dish of [dishSwaps] gets its swaps, and stays only where it
+  /// is then surely free ([SuggestedSwapFill.keepFree]); like those of
+  /// [choiceAdmitted] it is never put in the tray.
+  ///
   /// Hushållet del 6b: the dishes [dishWishes] placed get their wish's
   /// proposer and hearts on the household week the wishes were read for.
   Future<int?> applyGeneratedMenu(
@@ -1195,6 +1217,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     Set<DayOfWeek> lunchboxDays = const {},
     void Function(int placed, WeeklyMenuPlan? base)? onPublished,
     ChoiceAdmitted? choiceAdmitted,
+    Map<String, SuggestedSwap> dishSwaps = const {},
     DishWishPlacementResult? dishWishes,
   }) async {
     // A refused second tap returns null WITHOUT setting an error: on this
@@ -1228,6 +1251,12 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     _dislikesByMember = dislikesByMember;
     bool Function(Recipe, DayOfWeek, MealSlot)? allowedAt;
     StockLunches stock = StockLunchFill.none;
+    final swapFill = SuggestedSwapFill(
+      dishSwaps,
+      householdId: _plan?.householdId,
+      on: _dishSwapsOn,
+    );
+    generated = swapFill.usable(generated);
     try {
       // The guard has to be judged on the week it is applied to: a week
       // switch or a presence change during the read reads it again. The
@@ -1250,6 +1279,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           dislikesByMember: dislikesByMember,
           now: now ?? clock.now(),
         );
+        await swapFill.ready(generated);
       } while (!isDisposed &&
           (!identical(_plan, judged) || currentWeekStart != judgedWeek));
     } catch (e) {
@@ -1294,7 +1324,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
               );
         final baseIds = base?.entries.map((e) => e.id).toSet() ?? const {};
         final result = _service.distributeFromGeneratedMenu(
-          generated: generated,
+          generated: swapFill.cooked(generated),
           weekStart: currentWeekStart,
           existing: base,
           dislikes: _dislikesFor(base, dislikesByMember),
@@ -1309,12 +1339,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         // set before the guard is evaluated, a refused call would leave the
         // header chips describing a distribution that never ran.
         _lastParsedRequest = parsedRequest;
-        final distributed =
+        final placed =
             dishWishes?.stampPlaced(result.plan, baseIds) ?? result.plan;
-        final newIds = distributed.entries
+        final newIds = placed.entries
             .map((e) => e.id)
             .where((id) => !baseIds.contains(id))
             .toSet();
+        // Before the lunchboxes, which take the dish as it is cooked.
+        final distributed = swapFill.place(placed, newIds);
         final leftovers = LeftoverLunchFill.place(
           current == null ? distributed : _followed(current, distributed),
           lunchboxDays: lunchboxDays,
@@ -1340,16 +1372,21 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         final held = _choices.keepChosen(
           chosen,
           current,
-          recipeIds: admittedIds,
+          recipeIds: {...admittedIds, ...swapFill.ids},
           wish: wish,
+        );
+        final sure = swapFill.keepFree(
+          held.plan,
+          newIds,
+          _recipeService.libraryRecipeById,
         );
         final tray = [
           for (final r in result.overflow)
-            if (!admittedIds.contains(r.id)) r,
+            if (!admittedIds.contains(r.id) && !dishSwaps.containsKey(r.id)) r,
         ];
-        final kept = held.removed.isEmpty
+        final kept = held.removed.isEmpty && sure.removed.isEmpty
             ? chosen
-            : _followed(chosen, held.plan);
+            : _followed(chosen, sure.plan);
         final withEvenings = _leftoverDinnersOn()
             ? _evenings.place(
                 kept,
@@ -1589,10 +1626,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     required Map<int, String> swaps,
     Set<int> back = const {},
   }) async {
-    final on = ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
-      FeatureFlags.enableDishSwaps,
-    );
-    if (on != true || swaps.isEmpty) return DishSwapOutcome.refused;
+    if (!_dishSwapsOn || swaps.isEmpty) return DishSwapOutcome.refused;
     var refused = false;
     final saved = await _writeEntries(
       (current) {

@@ -3,6 +3,7 @@
 /// the week already holds.
 library;
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 
 class MenuWeekScope {
@@ -10,6 +11,7 @@ class MenuWeekScope {
     required this.dinnerDays,
     required this.fromWeekday,
     this.excludeRecipeIds = const {},
+    this.variantsById = const {},
     this.choiceAllergens,
     this.admits,
   });
@@ -26,6 +28,9 @@ class MenuWeekScope {
   /// so the generator picks another dish instead of losing a place.
   final Set<String> excludeRecipeIds;
 
+  /// How those of [excludeRecipeIds] that are changed for the week are cooked.
+  final Map<String, List<EntryVariant>> variantsById;
+
   /// BUT-2483: what the household avoids, when the suggestion may take a
   /// dish the week's wish ("utan mjölk") refuses only because a choice line
   /// ("smör eller margarin") carries the allergen. Null keeps the wish as
@@ -40,6 +45,7 @@ class MenuWeekScope {
     dinnerDays: dinnerDays,
     fromWeekday: fromWeekday,
     excludeRecipeIds: excludeRecipeIds,
+    variantsById: variantsById,
     choiceAllergens: choiceAllergens,
     admits: admits,
   );
@@ -48,6 +54,7 @@ class MenuWeekScope {
     dinnerDays: dinnerDays,
     fromWeekday: fromWeekday,
     excludeRecipeIds: excludeRecipeIds,
+    variantsById: variantsById,
     choiceAllergens: allergens,
     admits: admits,
   );

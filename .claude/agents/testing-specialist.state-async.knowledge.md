@@ -155,3 +155,8 @@
 - **A facade VM's "forwards to X" test proves nothing about the screen.** Grep which members the view reads, inject REAL view models for those and assert on what they show; a `verify` on a mocked sibling VM stays green when the page draws from another one (BUT-2679).
 - "Nothing happened" from a sync/service that catches and logs is often the HARNESS throwing inside it: a mocked `ensureReady` leaves `tz.local` unset (initialise it in the test), and `when()` on a concrete mixin method (`OwnRecipesOnly.libraryRecipeById`) is no stub (BUT-2488).
 - **A cancel on sign-out is masked by the run's own user-id check** — a test that only signs out stays green with `cancel()` deleted. Sign out and in again as the SAME account while the page is held (BUT-2707).
+
+### In-memory facts beside a persisted draft (BUT-2488)
+- A fact that makes a dish on screen safe for the wish but lives only in memory (swaps) needs a
+  RESTORE test: the draft keeps recipe ids, and the restore filters by the household, not by the
+  week's wish. Use a person who tracks nothing, or the household filter drops the dish and hides it.

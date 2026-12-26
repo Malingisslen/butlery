@@ -36,6 +36,7 @@ abstract final class MenuScoringReads {
     int freshInWeek = 0,
     int freshInMenu = 0,
     Iterable<Recipe> alreadyChosen = const [],
+    Set<String> swappedIds = const {},
   }) async {
     // The pantry, pooled and dislike reads are independent I/O — all are
     // started before any is awaited, so generation waits for the slowest,
@@ -53,6 +54,7 @@ abstract final class MenuScoringReads {
       freshInMenu: freshInMenu,
       freshFoodsById: await foodsFuture,
       foodsInWeek: SharedFreshFoods.count(alreadyChosen, await foodsFuture),
+      swappedIds: swappedIds,
     );
   }
 

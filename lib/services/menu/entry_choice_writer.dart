@@ -220,12 +220,14 @@ abstract final class EntryChoiceWriter {
   }
 
   /// [before] with [swaps] made on [recipe], each in place of what its row
-  /// had; null when a row cannot be swapped.
+  /// had; null when a row cannot be swapped. [auto] marks the ones the app
+  /// makes by itself, which lapse when the table no longer offers the food.
   static List<EntryVariant>? variantsWith(
     List<EntryVariant> before,
     Recipe recipe,
-    Map<int, String> swaps,
-  ) {
+    Map<int, String> swaps, {
+    bool auto = false,
+  }) {
     final rows = recipe.core.ingredients;
     final made = <EntryVariant>[];
     for (final MapEntry(key: index, value: row) in swaps.entries) {
@@ -235,6 +237,7 @@ abstract final class EntryChoiceWriter {
         lineHash: LineChoices.hashOf(rows[index]),
         chosen: row.trim(),
         kind: EntryVariantKind.swap,
+        auto: auto,
       );
       if (!swap.isWithinBounds) return null;
       made.add(swap);

@@ -44,3 +44,15 @@ bool entryHasSwap(WeeklyMenuPlanViewModel vm, WeeklyMenuPlanEntry entry) {
 /// "Havregrädde i stället för grädde".
 String swapText(AppLocalizations l10n, ShownSwap swap) =>
     capitalised(l10n.weeklyMenuChoiceNote(swap.name, lowered(swap.original)));
+
+/// [swaps] on one line, the first in words and the rest as a count; null when
+/// there are none.
+String? swapsLine(AppLocalizations l10n, List<ShownSwap> swaps) =>
+    switch (swaps) {
+      [] => null,
+      [final only] => swapText(l10n, only),
+      [final first, ...] => l10n.adaptListMore(
+        swapText(l10n, first),
+        swaps.length - 1,
+      ),
+    };
