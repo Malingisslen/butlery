@@ -22,6 +22,7 @@ whether or not it is exported.
 | `block_mirror` | The uids of everyone who has blocked this user, in one `current` document | Let `firestore.rules` refuse a blocked person's poll vote without a per-participant read of `blocks` | `sync-block-mirror.ts` (Admin SDK only; every client write is denied) | **Exempt** |
 | `invited_recipes` | One document per recipe someone else invited the user to: a copy of its content without the owner's ratings, notes and personal tags, the owner's uid and display name, and what the user added themselves (`mine`: favourite, own tags, cook count) | Let an invited person read a recipe and follow the owner's changes (BUT-2660) | `functions/src/social/accept-recipe-invitation.ts` and `functions/src/recipes/sync-invited-recipes.ts`; only `mine` by its holder. Also erased with the owner's account | **Exported** as `invited_recipes`: title, owner, whether it is paused and `mine`, not the content |
 | `public_recipe_stats` | One document, `saves`: per recipe the user shows on their profile, how many accounts hold a copy saved from it. No uid and no name of a saver | Tell the owner that a recipe they show is used (BUT-2525) | `functions/src/recipes/public-recipe-saves.ts` (Admin SDK only); read by its owner. The entry goes when the recipe stops being shown | **Exported**; the saver's own `copiedFromRecipeId` is in their recipes, as stored |
+| `recipe_links` | One document per recipe the user has made an open link for, id = the recipe's id: the link's code, whether it is on, any reason the server stops it, when it was made and when the owner last turned it on or asked for it | Show the owner their link and let them turn it off (BUT-681) | `functions/src/recipes/recipe-link-store.ts` (Admin SDK only); read by its owner. The half the page looks up: `recipe-links-retention.md` | **Exported** |
 
 ## Collections with no live writer
 
@@ -66,6 +67,7 @@ BUT-1997 write the row without checking consent; such a row is not counted.
 Contract (Art. 6(1)(b)) for `recipe_source_texts`: the import the user asked for, kept for
 their own comparison. The page can carry personal data of people other than the user beyond
 what the scrub replaces; the Art. 14(5)(b) question for that text is open (ADR-0048).
+Contract (Art. 6(1)(b)) for `recipe_links`: the link the user asked for.
 Legitimate interests (Art. 6(1)(f)) for `block_mirror` too, on a different interest: the
 safety of the person who placed the block, whose choice it enforces.
 Legitimate interests (Art. 6(1)(f)) for `public_recipe_stats` and for `copiedFromRecipeId` on the
@@ -176,3 +178,6 @@ Its counterpart, `scenario_everyUserSubcollectionHasADeleter`, holds DELETION âŠ
 break the invariant is Dart-only â€” a repository starting to write a new subcollection, or an
 export section being deleted. Until the commit gate runs it on a `lib/` diff too, the guard is
 asleep for exactly that case (BUT-2002).
+
+A `recipe_links` document is also deleted when its recipe is deleted or gets members. One that the
+server has stopped stays, closed, while the recipe exists or lies in the trash.

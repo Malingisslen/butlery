@@ -10125,3 +10125,17 @@ The form for a child or a guest now offers the same diets as Allergener & kost. 
 - When the week holds a portion swap and the household cannot be read, the shopping list is refused with its ordinary error rather than made without the swap, so a list already made loses no rows (BUT-2488 del 5, 2026-12-26, default taken)
 - The app offers a portion swap only where a written rule finds that the food is laid on, folded in or served beside in the recipe's own steps (`DivisibleDish`); unsure is no. In 285 everyday recipes that lets about seven through, and none of 124 one-pot dishes. Do not loosen it to get more: a wrong yes is food cooked in the same pot (BUT-2488 del 5, rule 17, Malin 2026-12-25 "Ja")
 - "Välj själv" on a row that is already swapped for one person stays on that person's portion, also when the new food is one the table does not cook apart, or none it knows. The dish is judged with the food chosen, so a food that holds the need still warns. Built as "always the whole dish" first, changing the amount silently made one person's swap everyone's. A swap from the cards is still offered for one person only while every picked food is cooked apart (BUT-2488 del 5, 2026-12-26, default taken, awaiting Malin)
+
+## Open recipe links (BUT-681, 2026-12-26)
+
+- People aged 15 to 17 may open a recipe to anyone with the link, although they may not show a
+  recipe on their profile. Malin chose it on a card 2026-12-26, against the recommendation. It
+  holds on these terms, checked before the switch goes on: the app says "Alla som har länken kan se
+  receptet" before the first tap, the page shows no name and is kept out of search engines, own
+  photos carry no location, the link can be closed at once, and the policy and the DPIA say so.
+- A closed or stopped `recipe_links` document has no end date while its recipe exists. It holds
+  no recipe text. The owner's row is what makes Ångra give the same link and what keeps a
+  moderator's stop in force; a stopped one also stays while the recipe lies in the trash, or
+  delete and restore would lift the stop.
+- `closeRecipeLink` asks for neither age, account age nor the switch: taking a link back must
+  always work. App Check, sign-in and a rate limit remain.

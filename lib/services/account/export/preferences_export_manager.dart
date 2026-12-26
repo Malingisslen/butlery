@@ -241,6 +241,11 @@ class PreferencesExportManager {
       'user_public_recipe_stats',
       (max) => _exports.exportPublicRecipeStats(userId, maxDocuments: max),
     );
+    await readLeg(
+      'recipe_links',
+      'user_recipe_links',
+      (max) => _exports.exportRecipeLinks(userId, maxDocuments: max),
+    );
 
     return {
       ...reads.section,

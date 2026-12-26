@@ -28,6 +28,8 @@ import { eraseSeatedBy } from "../account/cascade/chat-group-seats";
 import { collectFriendIds, eraseFriendships } from "../account/cascade/friendships";
 import { scrubIngredientChangeRequestAuthors } from "../account/cascade/ingredient-change-requests";
 import { cascadeArrayRemove, commitInChunks } from "../shared/batch-update";
+import { runLegs } from "../account/cascade/core";
+import { deleteRecipeLinks } from "../recipes/recipe-link-store";
 import { SHARE_SENDER_FIELDS } from "../social/share-sender";
 import {
   stageCascadeAuditEntry,
@@ -204,6 +206,10 @@ export async function cleanupUserSocialData(
   // BUT-886: own-data delete — audit row records the cascade for GDPR Art. 17
   // traceability. Standalone (single doc, no batch context here).
   await db.collection("public_profiles").doc(userId).delete();
+  // BUT-681: an account removed directly in Auth never meets the cascade, and
+  // nobody is left who could close its open links. After the profile, which a
+  // new link needs.
+  await runLegs("recipe_links", userId, [() => deleteRecipeLinks(db, userId)]);
   await writeCascadeAuditEntry(db, {
     subjectUserId: userId,
     targetUid: null,

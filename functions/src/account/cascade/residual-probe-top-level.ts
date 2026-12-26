@@ -108,6 +108,31 @@ export async function probeOwnerFieldCollections(
       },
     );
   }
+  // BUT-681: open recipe links are keyed on `ownerId`.
+  try {
+    const snap = await db
+      .collection(Collections.recipeLinks)
+      .where("ownerId", "==", uid)
+      .count()
+      .get();
+    const count = snap.data().count ?? 0;
+    if (count > 0) {
+      residual += count;
+      logger.warn(
+        `[deletion-cascade] residual in ${Collections.recipeLinks}: ${count} docs`,
+      );
+    }
+  } catch (err) {
+    residual += 1;
+    logger.error(
+      `[deletion-cascade] residual probe failed: ${Collections.recipeLinks}`,
+      {
+        uid_prefix: uid.slice(0, 6),
+        errCode: (err as { code?: number | string }).code ?? null,
+        errName: err instanceof Error ? err.name : typeof err,
+      },
+    );
+  }
   // Alias candidates hold voters in a `userIds` array, so they cannot join
   // the `userId` list above.
   try {

@@ -392,6 +392,12 @@ const cases: UnitCase[] = [
       );
     },
   },
+  {
+    name: "RATE_LIMIT_CONFIGS: createRecipeLink daily cap is 50",
+    fn: async () => {
+      assertEqual(RATE_LIMIT_CONFIGS.createRecipeLink.dailyLimit, 50, "createRecipeLink.dailyLimit");
+    },
+  },
   // BUT-2089. One call writes up to 50 list invitations.
   {
     name: "RATE_LIMIT_CONFIGS: sendListInvitations daily cap is 50",
@@ -596,6 +602,7 @@ const cases: UnitCase[] = [
         "sendListInvitations",
         "sendRecipeInvitations",
         "shareRecipeCopies",
+        "createRecipeLink",
         "findUserByEmail",
         "submitFoodCorrection",
         "setHouseholdRecipeShare",
