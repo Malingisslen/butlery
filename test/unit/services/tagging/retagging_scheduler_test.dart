@@ -1,3 +1,4 @@
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -69,9 +70,7 @@ void main() {
     scheduler = RetaggingScheduler(
       taggingService: mockTaggingService,
       getRecipes: () async => recipes,
-      saveRecipe: (recipe) async {
-        savedRecipes[recipe.id] = recipe;
-      },
+      saveRecipe: (recipe) async => savedRecipes[recipe.id] = recipe,
     );
   });
 
@@ -445,6 +444,99 @@ void main() {
           verify(() => mockTaggingService.generateTags(any())).called(1);
         },
       );
+    });
+
+    // BUT-2701
+    group('saves', () {
+      setUp(() {
+        when(
+          () => mockTaggingService.generateTags(any()),
+        ).thenAnswer((_) async => successTagResult());
+      });
+
+      RetaggingScheduler saving(Future<Object?> Function(Recipe) save) {
+        final made = RetaggingScheduler(
+          taggingService: mockTaggingService,
+          getRecipes: () async => recipes,
+          saveRecipe: save,
+        );
+        addTearDown(made.dispose);
+        return made;
+      }
+
+      test('a refused or failed save is not counted, and the recipe is tried '
+          'again however often it happened', () async {
+        recipes = [
+          buildRecipe(id: 'a'),
+          buildRecipe(id: 'b'),
+        ].map((r) => r.copyWith(tagResult: failedTagResult())).toList();
+        var works = false;
+        final made = saving((recipe) async {
+          if (works) return true;
+          if (recipe.id == 'a') return false;
+          throw StateError('offline');
+        });
+
+        for (var i = 0; i < 4; i++) {
+          expect(await made.triggerManualRetagging(), 0);
+        }
+        works = true;
+        expect(await made.triggerManualRetagging(), 2);
+      });
+
+      test('a run that fills its last batch exactly reads once per batch and '
+          'ends without a pause after it', () {
+        fakeAsync((async) {
+          recipes = [
+            for (var i = 0; i < 20; i++)
+              buildRecipe(id: 'r$i', tagResult: failedTagResult()),
+          ];
+          var reads = 0;
+          final made = RetaggingScheduler(
+            taggingService: mockTaggingService,
+            getRecipes: () async {
+              reads++;
+              return recipes;
+            },
+            saveRecipe: (_) async => true,
+          );
+          addTearDown(made.dispose);
+
+          int? count;
+          made.triggerManualRetagging().then((c) => count = c);
+          // One pause, between the two batches.
+          async.elapse(const Duration(seconds: 5));
+
+          expect(count, 20);
+          // The first list, then one read for each of the two batches.
+          expect(reads, 3);
+        });
+      });
+
+      test('a recipe edited while the run is under way is not written back '
+          'as it was', () {
+        fakeAsync((async) {
+          recipes = [
+            for (var i = 0; i < 12; i++)
+              buildRecipe(id: 'r$i', tagResult: failedTagResult()),
+          ];
+          final saved = <Recipe>[];
+          saving((r) async => saved.add(r)).triggerManualRetagging();
+          async.elapse(const Duration(seconds: 1));
+          expect(saved, hasLength(10));
+
+          // Edited, still to be tagged; and edited with new tags already.
+          recipes = [
+            ...recipes.take(10),
+            recipes[10].copyWith(title: 'Nytt namn'),
+            recipes[11].copyWith(tagResult: successTagResult()),
+          ];
+          async.elapse(const Duration(seconds: 10));
+
+          expect(saved, hasLength(11));
+          expect(saved.last.title, 'Nytt namn');
+        });
+      });
     });
 
     group('resetFailureTracking', () {

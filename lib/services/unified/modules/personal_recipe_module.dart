@@ -448,6 +448,18 @@ class PersonalRecipeModule {
     }
   }
 
+  /// Saves a recipe its caller has just tagged, and returns it as saved: with
+  /// ingredient ids linked and the personal tag rules run, as
+  /// [updatePersonalRecipe] does, but not tagged again, not marked as edited
+  /// and outside the write limit for edits. Throws when it was not saved.
+  Future<Recipe> saveRetagged(Recipe recipe) async {
+    final ready = await _applyPersonalTagRules(
+      await _withIngredientIds(recipe),
+    );
+    await saveRecipeRaw(ready);
+    return ready;
+  }
+
   Future<bool> deletePersonalRecipe(String recipeId) async {
     final currentUserId = PermissionHelper.requireAuthWithError(
       getCurrentUserId: _getCurrentUserId,

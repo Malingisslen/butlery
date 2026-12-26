@@ -12983,19 +12983,19 @@ abstract class AppLocalizations {
   /// No description provided for @retagRetaggingRecipes.
   ///
   /// In sv, this message translates to:
-  /// **'Omtaggar recept …'**
+  /// **'Går igenom recept …'**
   String get retagRetaggingRecipes;
 
   /// No description provided for @retagRetaggingProgress.
   ///
   /// In sv, this message translates to:
-  /// **'Omtaggar {current} av {total} recept …'**
+  /// **'Går igenom {current} av {total} recept …'**
   String retagRetaggingProgress(int current, int total);
 
   /// No description provided for @retagRecipesRetagged.
   ///
   /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 recept omtaggat} other{{count} recept omtaggade}}'**
+  /// **'{count, plural, =0{Inga recept behövde ändras} =1{1 recept uppdaterat} other{{count} recept uppdaterade}}'**
   String retagRecipesRetagged(int count);
 
   /// No description provided for @filterFavorites.
@@ -27295,7 +27295,7 @@ abstract class AppLocalizations {
   /// P7-B2: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08).
   ///
   /// In sv, this message translates to:
-  /// **'Omtaggningen kunde inte slutföras.'**
+  /// **'Inte alla recept kunde uppdateras.'**
   String get retagFailed;
 
   /// P7-B2: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08).

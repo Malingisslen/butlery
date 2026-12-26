@@ -9642,7 +9642,7 @@
         {
           "from": "svc-retag-scheduler",
           "to": "svc-tagging",
-          "payload": "generateTags per recept, batchar 10 i taget med 5s fördröjning, tak 100/session",
+          "payload": "generateTags per recept, batchar 10 i taget med 5s fördröjning, alla recept som behöver det i samma körning; varje batch läser listan i minnet på nytt",
           "transport": "method call",
           "verified": true
         },
