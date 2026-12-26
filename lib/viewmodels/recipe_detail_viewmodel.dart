@@ -56,6 +56,7 @@
 
 // lib/viewmodels/recipe_detail_viewmodel.dart
 
+import 'package:collection/collection.dart' show ListEquality;
 import 'package:clock/clock.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'dart:async';
@@ -105,7 +106,17 @@ class RecipeDetailViewModel extends BaseViewModel {
 
   /// The chosen alternatives of the week's dish the recipe was opened from;
   /// see `RecipeDetailRouteArgs.weekVariants`.
-  final List<EntryVariant>? weekVariants;
+  List<EntryVariant>? get weekVariants => _weekVariants;
+  List<EntryVariant>? _weekVariants;
+
+  /// The page changed the dish it was opened from and reads it as it is now.
+  void showWeekVariants(List<EntryVariant>? variants) {
+    if (const ListEquality<EntryVariant>().equals(_weekVariants, variants)) {
+      return;
+    }
+    _weekVariants = variants;
+    notifyListeners();
+  }
 
   /// Initializes recipe detail ViewModel with comprehensive service integration and reactive state coordination.
   /// [recipe] Recipe instance for detailed display and interaction management
@@ -121,8 +132,9 @@ class RecipeDetailViewModel extends BaseViewModel {
     RecipeCookingService? cookingService,
     CookEventRepository? cookEventRepository,
     bool logView = true,
-    this.weekVariants,
+    List<EntryVariant>? weekVariants,
   }) : _recipe = recipe,
+       _weekVariants = weekVariants,
        _recipeService =
            recipeService ?? ServiceLocator.get<UnifiedRecipeService>(),
        _analyticsService =

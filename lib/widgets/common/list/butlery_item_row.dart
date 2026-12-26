@@ -49,6 +49,7 @@ class ButleryItemRow extends StatelessWidget with ButleryFullBleedRow {
     this.hairline = false,
     this.semanticLabel,
     this.checked,
+    this.expanded,
     this.stackTrailingAtLargeText = false,
     this.alignTop = false,
     super.key,
@@ -142,6 +143,10 @@ class ButleryItemRow extends StatelessWidget with ButleryFullBleedRow {
   /// Non-null for a row that is ticked or not, as in a list to choose from;
   /// a screen reader says the state with the name.
   final bool? checked;
+
+  /// Non-null for a row that opens more under itself; a screen reader says
+  /// whether it is open.
+  final bool? expanded;
 
   /// Drops [trailing] to a line under the name at large text. For a control
   /// wide enough to leave the name a sliver; a stepper, drag handle or
@@ -334,6 +339,7 @@ class ButleryItemRow extends StatelessWidget with ButleryFullBleedRow {
       button: true,
       label: semanticLabel,
       checked: checked,
+      expanded: expanded,
       selected: selected ? true : null,
       onLongPress: effectiveOnLongPress,
       enabled: enabled,

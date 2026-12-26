@@ -27,6 +27,7 @@ import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/nutrition/recipe_nutrition_section.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_metadata.dart';
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/views/recipe_detail/recipe_tag_editing.dart';
@@ -148,7 +149,11 @@ abstract final class RecipeDetailSharedWidgets {
           ButleryExpandedHitArea(
             reach: RecipeFactRow.factReach,
             child: RecipeNutritionSection(
-              recipe: recipe,
+              // Counted on the rows the page lists, a week's swaps made.
+              recipe: SwappedRows.shown(
+                recipe,
+                viewModel.weekVariants ?? const [],
+              ),
               portions: actions.currentPortions,
               canAnswerFoods: canAnswerFoods(
                 recipe,

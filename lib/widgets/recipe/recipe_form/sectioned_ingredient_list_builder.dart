@@ -60,6 +60,9 @@ class SectionedIngredientListBuilder extends StatelessWidget {
   /// directly (no heading between).
   final void Function(int lineIndex)? onMergeWithNext;
 
+  /// What is said under a line's field; null says nothing under any.
+  final Widget Function(int lineIndex)? noteUnderLine;
+
   /// Whether a line whose food looks misspelled gets an [IngredientSlipHint].
   final bool asksAboutSlips;
 
@@ -96,6 +99,7 @@ class SectionedIngredientListBuilder extends StatelessWidget {
     this.title,
     this.keyPrefix = '',
     this.onMergeWithNext,
+    this.noteUnderLine,
     this.asksAboutSlips = false,
     this.headingSubtitleFor,
     this.headingTrailingFor,
@@ -410,6 +414,7 @@ class SectionedIngredientListBuilder extends StatelessWidget {
               ),
             ),
           ),
+        ?noteUnderLine?.call(lineIndex),
         if (onMerge != null && mergesWithNext)
           StepMergeLink(index: lineIndex, onMerge: onMerge),
       ],

@@ -21,6 +21,7 @@ import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/slot_count_map.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/entry_choice_writer.dart';
@@ -1580,11 +1581,13 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// Makes [swaps] (row index to the whole row as it will be cooked) on the
   /// dish [entryId] for this week only; the recipe is untouched. The flag stops
   /// new swaps here and nothing else: a week, a box or Ångra that carries an
-  /// existing one must never drop it (BUT-2488).
+  /// existing one must never drop it (BUT-2488). Rows in [back] are the
+  /// recipe's again in the same save.
   Future<DishSwapOutcome> swapRows({
     required String entryId,
     required Recipe recipe,
     required Map<int, String> swaps,
+    Set<int> back = const {},
   }) async {
     final on = ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
       FeatureFlags.enableDishSwaps,
@@ -1594,7 +1597,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     final saved = await _writeEntries(
       (current) {
         final next = EntryChoiceWriter.withSwaps(
-          current,
+          back.isEmpty
+              ? current
+              : EntryChoiceWriter.withoutSwaps(current, entryId, rows: back),
           entryId,
           recipe,
           swaps,
@@ -1608,11 +1613,45 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     return saved ? DishSwapOutcome.saved : DishSwapOutcome.failed;
   }
 
+  /// What the people eating [entry]'s meal avoid, for the swaps offered on it.
+  /// Read when the week's marks are not there yet, so nobody is left out.
+  Future<UserAllergenPreferences> avoidedAt(WeeklyMenuPlanEntry entry) async {
+    final week = _trips.overlaid(_plan);
+    if (week == null) return UserAllergenPreferences.none;
+    final scope =
+        _allergenMarks?.scopeFor(week) ?? await _allergenScope?.call(week);
+    return scope?.prefsAt(entry.day, entry.slot) ??
+        UserAllergenPreferences.none;
+  }
+
   /// "Ta bort bytet": the dish is cooked as the recipe says on [rows], or on
   /// every row.
   Future<bool> removeSwaps(String entryId, {Set<int>? rows}) => _writeEntries(
     (current) => EntryChoiceWriter.withoutSwaps(current, entryId, rows: rows),
     errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
+  );
+
+  /// Ångra for [swapRows] and [removeSwaps]: [rows] of [entryId] are cooked as
+  /// [before] had them, in one save. Not behind the flag: it carries what was
+  /// there.
+  Future<bool> restoreSwaps(
+    String entryId, {
+    required Set<int> rows,
+    required List<EntryVariant> before,
+  }) => _writeEntries(
+    (current) {
+      var next = EntryChoiceWriter.withoutSwaps(current, entryId, rows: rows);
+      for (final v in before) {
+        if (v.kind == EntryVariantKind.unreadable ||
+            v.personId != null ||
+            !rows.contains(v.ingredientIndex)) {
+          continue;
+        }
+        next = _choices.withChoice(next, entryId, v);
+      }
+      return next;
+    },
+    errorPrefix: AppLocale.current.weeklyMenuSaveFailed,
   );
 
   /// What [recipe] was swapped for when it was cooked in the week before this

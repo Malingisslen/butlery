@@ -187,7 +187,10 @@ import 'package:butlery/services/notifications/thaw_reminder_sync.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/cooking/substitution_suggestion_service.dart';
+import 'package:butlery/services/cooking/dish_adaptations.dart';
 import 'package:butlery/services/cooking/substitution_safety_filter.dart';
+import 'package:butlery/services/nutrition/nutrition_key.dart';
+import 'package:butlery/services/nutrition/nutrition_service.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/ingredients/ingredient_id_resolver.dart';
 
@@ -272,6 +275,8 @@ class ContentModule implements DIModule {
     SubstitutionSuggestionService,
     // Allergen-safe substitutes for the recipe page's suggestion row
     SubstitutionSafetyFilter,
+    // Ready-made swaps for a dish ("Anpassa")
+    DishAdaptations,
     // Köksbutlern: OS TTS readouts
     TtsService,
     // Cooking-mode step timer (BUT-406) + backgrounded-expiry alert (BUT-1242)
@@ -517,6 +522,16 @@ class ContentModule implements DIModule {
       () => SubstitutionSafetyFilter(
         lookupService: app<IngredientLookupService>(),
         currentUserId: () => app<PermissionService>().currentUserId,
+      ),
+    );
+
+    container.registerLazySingleton<DishAdaptations>(
+      () => DishAdaptations(
+        filter: container<SubstitutionSafetyFilter>(),
+        gramsPerPiece: (food) async =>
+            (await ServiceLocator.tryGet<NutritionService>()?.table())
+                ?.curated(NutritionKey.lookupKey(food))
+                ?.gramsPerUnit['st'],
       ),
     );
 

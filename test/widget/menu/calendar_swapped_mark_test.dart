@@ -21,6 +21,7 @@ import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../test_support/base_unit_test.dart';
 import '../../test_support/own_recipes_only.dart';
+import 'adapt/adapt_harness.dart' show swapOn;
 
 class _MockService extends Mock implements WeeklyMenuPlanService {
   @override
@@ -144,6 +145,29 @@ void main() {
     expect(
       find.bySemanticsLabel(RegExp(sv.weeklyMenuSwappedFrom('Gammal gryta'))),
       findsOneWidget,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a dish cooked with a swapped food carries the mark and one '
+      'legend line', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpMonday(tester, [
+      WeeklyMenuPlanEntry(
+        id: 'e-swapped',
+        day: DayOfWeek.mon,
+        slot: MealSlot.middag,
+        recipeId: 'r-gryta',
+        recipeTitle: 'Lasagne',
+        variants: [swapOn(0, '2 dl havregrädde')],
+      ),
+    ]);
+
+    expect(find.byKey(mark), findsOneWidget);
+    expect(find.text(sv.calendarLegendDishSwap), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp(sv.calendarLegendDishSwap)),
+      findsWidgets,
     );
     handle.dispose();
   });

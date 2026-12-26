@@ -97,6 +97,9 @@ class _Reads implements SwapReader {
   final TagResult result;
 
   @override
+  Future<void> ready(Recipe recipe, Map<int, String> swaps) async {}
+
+  @override
   SwapReading? readingFor(Recipe recipe, Map<int, String> swaps) => SwapReading(
     rows: recipe.core.ingredients,
     result: result,

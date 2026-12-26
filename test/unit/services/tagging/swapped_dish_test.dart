@@ -10,6 +10,7 @@ import 'package:butlery/models/menu/box_swaps.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/nutrition_info.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
@@ -87,6 +88,18 @@ class _StubTagging extends Fake implements TaggingService {
   @override
   Future<TagResult?> readTags(Recipe recipe) async =>
       answer((await real.readTags(recipe))!);
+}
+
+/// Keeps what it was asked to read, and answers nothing.
+class _AskedReader implements SwapReader {
+  final List<Map<int, String>> asked = [];
+
+  @override
+  SwapReading? readingFor(Recipe recipe, Map<int, String> swaps) => null;
+
+  @override
+  Future<void> ready(Recipe recipe, Map<int, String> swaps) async =>
+      asked.add(swaps);
 }
 
 void main() {
@@ -365,6 +378,36 @@ void main() {
     }
   });
 
+  test(
+    'a dish somebody waits on is read only for swaps that can be made',
+    () async {
+      final recipe = await tagged([_cream]);
+      final unreadable = EntryVariant.fromFirestore(const {
+        'entryId': 'e1',
+        'kind': 'portionSwap',
+        'ingredientIndex': 0,
+      })!.variant;
+      final reader = _AskedReader();
+      SwappedDish.readAs(reader);
+
+      final lapsed = await SwappedDish.whenRead(recipe, [
+        _swap('havregrädde', at: 1),
+      ]);
+      expect(identical(lapsed.recipe, recipe), isTrue);
+      final unread = await SwappedDish.whenRead(recipe, [
+        _swap('havregrädde'),
+        unreadable,
+      ]);
+      expect(unread.settled, isFalse);
+      expect(reader.asked, isEmpty);
+
+      await SwappedDish.whenRead(recipe, [_swap('havregrädde')]);
+      expect(reader.asked, [
+        {0: 'havregrädde'},
+      ]);
+    },
+  );
+
   test('a correction to CONTAINS follows the dish, one to free does not, and '
       'one to unknown takes away a free', () async {
     final recipe = await tagged(
@@ -568,5 +611,37 @@ void main() {
         {at},
       );
     });
+  });
+
+  test('a recipe of its own holds the swapped row, is read anew and keeps '
+      'only what makes it less safe', () async {
+    final written = (await tagged([_cream, '400 g pasta'])).copyWith(
+      nutritionInfo: const NutritionInfo(calories: 500),
+      tagOverrides: TagOverrides(
+        allergenOverrides: const {
+          'mjölk': TriState.free,
+          'sesam': TriState.contains,
+          'soja': TriState.unknown,
+        },
+        allergenEditedAt: {
+          'mjölk': DateTime(2026),
+          'sesam': DateTime(2026),
+          'soja': DateTime(2026),
+        },
+      ),
+    );
+
+    final own = SwappedDish.asOwnRecipe(written, [_swap('2 dl havregrädde')]);
+
+    expect(own.core.ingredients, ['2 dl havregrädde', '400 g pasta']);
+    expect(own.core.tagResult, isNull);
+    expect(own.core.nutritionInfo, isNull);
+    expect(own.tagOverrides!.allergenOverrides, {
+      'sesam': TriState.contains,
+      'soja': TriState.unknown,
+    });
+    // Undated, a doubt takes away a "free" and never hides soy the swap holds.
+    expect(own.tagOverrides!.allergenEditedAt.keys, ['sesam']);
+    expect(written.core.ingredients.first, _cream);
   });
 }

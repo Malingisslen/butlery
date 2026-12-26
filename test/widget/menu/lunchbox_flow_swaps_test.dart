@@ -46,6 +46,9 @@ TagResult _tags(TriState gluten) => TagResult(
 
 class _OatReading implements SwapReader {
   @override
+  Future<void> ready(Recipe recipe, Map<int, String> swaps) async {}
+
+  @override
   SwapReading readingFor(Recipe recipe, Map<int, String> swaps) => SwapReading(
     rows: swaps.values.toList(),
     result: _tags(TriState.contains),

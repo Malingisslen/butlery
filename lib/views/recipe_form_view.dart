@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/auth_service.dart';
@@ -20,6 +21,8 @@ class RecipeFormView extends StatefulWidget {
     this.importedWithoutIngredients = false,
     this.relatedRecipeNames = const [],
     this.navigateToDetailOnSave = true,
+    this.adjustSteps = false,
+    this.stepSwaps = const [],
   }) : assert(
          entry != RecipeFormEntry.edit || recipe != null,
          'An edit needs the recipe it edits',
@@ -30,6 +33,8 @@ class RecipeFormView extends StatefulWidget {
   final bool importedWithoutIngredients;
   final List<String> relatedRecipeNames;
   final bool navigateToDetailOnSave;
+  final bool adjustSteps;
+  final List<ShownSwap> stepSwaps;
 
   @override
   State<RecipeFormView> createState() => _RecipeFormViewState();
@@ -60,6 +65,8 @@ class _RecipeFormViewState extends State<RecipeFormView> {
       recipe: widget.recipe,
       importedWithoutIngredients: widget.importedWithoutIngredients,
       navigateToDetailOnSave: widget.navigateToDetailOnSave,
+      adjustSteps: widget.adjustSteps,
+      stepSwaps: widget.stepSwaps,
     );
     if (widget.entry.isEdit) {
       return MultiProvider(

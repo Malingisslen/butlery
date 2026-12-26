@@ -3,6 +3,7 @@
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
+import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe/batch_size.dart';
@@ -34,6 +35,15 @@ class CookingModeViewModel extends ChangeNotifier {
   /// the recipe there would not change what is cooked.
   bool isSwappedForWeek(int index) =>
       SwappedRows.read(_recipe, _weekVariants).rows.containsKey(index);
+
+  /// The week dish's swaps, by the row each one stands on.
+  Map<int, ShownSwap> get swapsByRow => {
+    for (final swap in ShownSwaps.of(_recipe, _weekVariants)) swap.index: swap,
+  };
+
+  /// Which steps name a swapped food.
+  ({List<List<ShownSwap>> bySteps, List<ShownSwap> unplaced}) get stepSwaps =>
+      ShownSwaps.inSteps(instructions, swapsByRow.values.toList());
 
   late int _currentPortions;
   BatchSize _batch = BatchSize.one;

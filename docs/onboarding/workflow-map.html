@@ -3178,6 +3178,24 @@
       "label": "analytics/ingredients/unmatched",
       "context": "datastore",
       "path": "Firestore"
+    },
+    {
+      "id": "v-adapt-dish",
+      "label": "Byt vara i rätten (arket, korten och raderna)",
+      "context": "view",
+      "path": "lib/widgets/menu/adapt/adapt_cards.dart, lib/widgets/menu/adapt/adapt_recipe_sheet.dart, lib/widgets/menu/adapt/by_food_sheet.dart, lib/widgets/menu/adapt/dish_swap_actions.dart, lib/widgets/menu/calendar/dish_sheet.dart, lib/views/recipe_detail/handlers/recipe_adapt_handler.dart"
+    },
+    {
+      "id": "vm-adapt-dish",
+      "label": "AdaptDishViewModel",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/adapt_dish_viewmodel.dart, lib/viewmodels/menu/adapt_dish_factory.dart"
+    },
+    {
+      "id": "svc-dish-adaptations",
+      "label": "Färdiga förslag på byten för en rätt",
+      "context": "service",
+      "path": "lib/services/cooking/dish_adaptations.dart, lib/services/cooking/substitution_safety_filter.dart"
     }
   ],
   "actions": [
@@ -6577,7 +6595,7 @@
         {
           "from": "v-veckomeny",
           "to": "vm-household-recipe-opener",
-          "payload": "tryck på en annan medlems rätt i hushållets vecka (calendar_weekly_menu_widget _navigateToRecipe → household_recipe_flow): en egen rätt öppnas som vanligt (WeekRecipeRoute.args i lib/widgets/menu/calendar/week_recipe_route.dart bär rättens val som weekVariants till receptsidan), en annans via openern, utan val (en hushållsvecka bär inga)",
+          "payload": "tryck på en annan medlems rätt i hushållets vecka (calendar_weekly_menu_widget _navigateToRecipe → household_recipe_flow): en egen rätt öppnas som vanligt (WeekRecipeRoute.args i lib/widgets/menu/calendar/week_recipe_route.dart bär rättens val som weekVariants till receptsidan), en annans via openern; båda bär rättens val och byten som weekVariants och en länk till rätten i veckan (WeekDishLink)",
           "transport": "method call",
           "verified": true
         },
@@ -10694,6 +10712,91 @@
         }
       ],
       "area": "inställningar & motor"
+    },
+    {
+      "id": "flow-adapt-dish",
+      "label": "byt en vara i en rätt",
+      "description": "BUT-2488: en rätt i veckan kan få en vara utbytt, till exempel havregrädde i stället för vispgrädde. Bytet sparas på rätten i veckan, receptet rörs inte. Allergier, näring, laga-läget, inköpslistan och matlådan läser rätten som den lagas. Bakom flaggan enable_dish_swaps: är den av erbjuds inget nytt, men ett byte som redan finns visas.",
+      "steps": [
+        {
+          "from": "v-veckomeny",
+          "to": "v-adapt-dish",
+          "payload": "tryck på en rätt i veckan → rättens ark med kort för färdiga förslag, \"Fler\" och byte per vara",
+          "transport": "bottenark",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-detail",
+          "to": "v-adapt-dish",
+          "payload": "\"Anpassa receptet\" på receptsidan, öppnad från veckan eller från receptlistan",
+          "transport": "bottenark",
+          "verified": true
+        },
+        {
+          "from": "v-adapt-dish",
+          "to": "vm-adapt-dish",
+          "payload": "newAdaptDishViewModel(recept, rättens byten, vad de som äter undviker); vad personen har hemma läses ur skafferiet",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-adapt-dish",
+          "to": "svc-dish-adaptations",
+          "payload": "offersFor(): förslag utan något av det som undviks, och de vanliga behoven mjölk, gluten och vegetariskt",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-dish-adaptations",
+          "to": "ds-substitution-table",
+          "payload": "vad varan får bytas mot; tabellen säger aldrig att rätten är säker",
+          "transport": "in-memory return",
+          "verified": true
+        },
+        {
+          "from": "svc-dish-adaptations",
+          "to": "svc-ingredient-lookup",
+          "payload": "SubstitutionSafetyFilter slår upp ersättningen mot personens allergier och kost",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-adapt-dish",
+          "to": "vm-weekly-plan",
+          "payload": "swapRows / removeSwaps på rätten i veckan, med Ångra (restoreSwaps)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-weekly-plan",
+          "to": "svc-weekly-plan",
+          "payload": "bytet sparas i veckans variants i samma sparning som en vanlig ändring",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-adapt-dish",
+          "to": "svc-unified-recipe",
+          "payload": "\"Spara som eget recept\": addUnifiedRecipe med bytena inskrivna i raderna",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-adapt-dish",
+          "to": "v-recipe-form",
+          "payload": "\"Justera stegen\": formuläret öppnas på rättens egen version; efter sparning blir den veckans rätt (replaceEntryRecipe)",
+          "transport": "navigation",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-detail",
+          "to": "v-cooking-mode",
+          "payload": "rättens byten följer med till laga-läget; från receptlistan gäller de bara den gången och sparas inte",
+          "transport": "navigation",
+          "verified": true
+        }
+      ],
+      "area": "meny & inköp"
     }
   ]
 }</script>
