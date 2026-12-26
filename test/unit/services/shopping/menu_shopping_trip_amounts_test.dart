@@ -12,6 +12,7 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/family/household_trip.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
@@ -97,6 +98,7 @@ void main() {
   late MockUnifiedShoppingService shopping;
   late MenuShoppingListGenerator generator;
   late List<UnifiedShoppingList> writes;
+  int? householdSize;
 
   setUpAll(() {
     production.ServiceLocator.initialize(DIContainer());
@@ -125,6 +127,7 @@ void main() {
       () => pantry.watchAll(any()),
     ).thenAnswer((_) => Stream.value(const <PantryItem>[]));
     writes = [];
+    householdSize = null;
     stubPersonalMerge(shopping, writes);
     generator = MenuShoppingListGenerator(
       links: MenuShoppingLinks(
@@ -134,6 +137,7 @@ void main() {
         pantry: () => pantry,
         shopping: () => shopping,
         analytics: () => null,
+        householdSize: (_) => householdSize,
       ),
     );
   });
@@ -174,6 +178,31 @@ void main() {
     final source = await generator.sourceForWeek(_date);
 
     expect(factors(source!), [1.0, 1.0]);
+  });
+
+  test('a middag eaten twice is bought for the household and the leftovers '
+      'together', () async {
+    when(() => menus.readWeek(any())).thenAnswer(
+      (_) async => _read(
+        _householdWeek([DayOfWeek.mon]).withBox(
+          (day: DayOfWeek.tue, slot: MealSlot.middag),
+          const Lunchbox(
+            source: LunchboxSource.leftovers,
+            fromDay: DayOfWeek.mon,
+            portions: 2,
+            dinner: LeftoverDinner.suggested,
+          ),
+        ),
+      ),
+    );
+
+    // Four on Monday and two on Tuesday, of a recipe for four.
+    householdSize = 4;
+    expect(factors((await generator.sourceForWeek(_date))!), [1.5]);
+
+    // Nobody has said how many eat: two each evening, which the recipe holds.
+    householdSize = null;
+    expect(factors((await generator.sourceForWeek(_date))!), [1.0]);
   });
 
   test('the overlaid week is never written back, and the week read stays as '

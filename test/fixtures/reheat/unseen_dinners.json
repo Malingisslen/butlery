@@ -1,0 +1,825 @@
+[
+ {
+  "title": "Mormors fredagsgryta",
+  "lines": [
+   "600 g högrev",
+   "2 gula lökar",
+   "3 morötter",
+   "2 msk tomatpuré",
+   "4 dl kalvfond och vatten",
+   "1 dl grädde",
+   "2 lagerblad",
+   "800 g potatis"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Långkokt köttgryta blir ofta bättre dag två."
+ },
+ {
+  "title": "Krämig vardagsfavorit",
+  "lines": [
+   "500 g kycklinglårfilé",
+   "1 gul lök",
+   "200 g champinjoner",
+   "3 dl matlagningsgrädde",
+   "1 msk dijonsenap",
+   "1 kycklingbuljongtärning",
+   "4 port ris",
+   "timjan"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Gräddig kycklinggryta värms bra, koka nytt ris."
+ },
+ {
+  "title": "Flygande Jakob",
+  "lines": [
+   "1 grillad kyckling",
+   "3 dl vispgrädde",
+   "1 dl chilisås",
+   "2 bananer",
+   "140 g bacon",
+   "1 dl jordnötter",
+   "1 tsk italiensk krydda",
+   "4 port ris"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": true,
+  "why": "Går att värma men bacon och nötter mjuknar och bananen blir mosig."
+ },
+ {
+  "title": "Korv stroganoff",
+  "lines": [
+   "500 g falukorv",
+   "1 gul lök",
+   "2 msk tomatpuré",
+   "3 dl matlagningsgrädde",
+   "1 dl mjölk",
+   "1 tsk senap",
+   "4 port ris"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Såsig rätt som klarar uppvärmning utmärkt."
+ },
+ {
+  "title": "Stekt strömming med potatismos",
+  "lines": [
+   "600 g strömmingsfilé",
+   "1 dl rågmjöl",
+   "1 ägg",
+   "smör till stekning",
+   "800 g mjölig potatis",
+   "2 dl mjölk",
+   "lingonsylt",
+   "salt"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": false,
+  "why": "Stekt fisk tappar ytan och luktar vid uppvärmning."
+ },
+ {
+  "title": "Ugnspannkaka med fläsk",
+  "lines": [
+   "3 ägg",
+   "6 dl mjölk",
+   "3 dl vetemjöl",
+   "300 g rimmat fläsk",
+   "1 tsk salt",
+   "1 msk smör",
+   "lingonsylt"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": true,
+  "why": "Går att värma i panna men blir segare och tappar pösigheten."
+ },
+ {
+  "title": "Kökets räddare",
+  "lines": [
+   "4 ägg",
+   "300 g kokt potatis",
+   "1 gul lök",
+   "150 g rökt skinka",
+   "1 paprika",
+   "1 dl riven ost",
+   "2 msk smör",
+   "gräslök"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": true,
+  "why": "Äggrätt som blir gummiaktig, men ätbar uppvärmd."
+ },
+ {
+  "title": "Ramen med mjuka ägg",
+  "lines": [
+   "200 g ramennudlar",
+   "1 liter kycklingbuljong",
+   "3 msk soja",
+   "1 msk miso",
+   "4 ägg",
+   "200 g pak choi",
+   "300 g kycklingfilé",
+   "salladslök"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": true,
+  "why": "Nudlar sväller och ägg blir hårda, endast buljongen håller."
+ },
+ {
+  "title": "Spaghetti vongole",
+  "lines": [
+   "400 g spaghetti",
+   "800 g färska hjärtmusslor",
+   "3 vitlöksklyftor",
+   "1 dl vitt vin",
+   "1 röd chili",
+   "4 msk olivolja",
+   "persilja"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": false,
+  "why": "Musslor blir sega och bör inte sparas."
+ },
+ {
+  "title": "Lax i ugn med citronsås",
+  "lines": [
+   "600 g laxfilé",
+   "1 citron",
+   "2 dl crème fraiche",
+   "1 msk dill",
+   "800 g potatis",
+   "200 g broccoli",
+   "salt och peppar"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": false,
+  "why": "Lax blir torr och stark i smaken vid uppvärmning."
+ },
+ {
+  "title": "Fiskgratäng med räkor",
+  "lines": [
+   "500 g torskfilé",
+   "200 g skalade räkor",
+   "3 dl grädde",
+   "1 msk fiskfond",
+   "1 dl riven ost",
+   "800 g potatis till mos",
+   "dill"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": true,
+  "why": "Går att värma försiktigt men fisk och räkor blir torra."
+ },
+ {
+  "title": "Gröna drömmen",
+  "lines": [
+   "400 g tagliatelle",
+   "1 dl pesto",
+   "2 dl grädde",
+   "200 g zucchini",
+   "150 g gröna ärtor",
+   "50 g parmesan",
+   "citron"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": true,
+  "why": "Pastan suger upp såsen och blir mjuk och torr."
+ },
+ {
+  "title": "Pasta med räkor och vitlök",
+  "lines": [
+   "400 g linguine",
+   "300 g räkor",
+   "3 vitlöksklyftor",
+   "2 dl crème fraiche",
+   "1 dl vitt vin",
+   "1 citron",
+   "persilja"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": false,
+  "why": "Räkorna blir sega och pastan mosig."
+ },
+ {
+  "title": "Tacofredag",
+  "lines": [
+   "500 g nötfärs",
+   "1 påse tacokrydda",
+   "8 tortillabröd",
+   "1 isbergssallad",
+   "3 tomater",
+   "1 gurka",
+   "2 dl gräddfil",
+   "1 dl riven ost"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": true,
+  "why": "Färsen håller men tillbehören är färska och måste skäras på nytt."
+ },
+ {
+  "title": "Kycklingcurry med kokosmjölk",
+  "lines": [
+   "600 g kycklingfilé",
+   "2 msk röd currypasta",
+   "400 ml kokosmjölk",
+   "1 paprika",
+   "1 gul lök",
+   "1 msk fisksås",
+   "lime",
+   "4 port jasminris"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Curry blir minst lika god dag två."
+ },
+ {
+  "title": "Kikärtsgryta med spenat",
+  "lines": [
+   "2 förp kikärtor",
+   "400 g krossade tomater",
+   "2 dl kokosmjölk",
+   "1 gul lök",
+   "2 tsk garam masala",
+   "150 g bladspenat",
+   "vitlök",
+   "4 port ris"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Vegansk gryta som fördjupas i smak."
+ },
+ {
+  "title": "Snabb wok med nudlar",
+  "lines": [
+   "400 g fläskfilé",
+   "300 g äggnudlar",
+   "1 paprika",
+   "1 broccoli",
+   "2 morötter",
+   "3 msk ostronsås",
+   "2 msk soja",
+   "ingefära"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": true,
+  "why": "Grönsakerna mjuknar och nudlarna klibbar, men går att steka om."
+ },
+ {
+  "title": "Ceasarsallad med kyckling",
+  "lines": [
+   "2 kycklingfiléer",
+   "1 romansallad",
+   "2 dl krutonger",
+   "50 g parmesan",
+   "140 g bacon",
+   "1 dl caesardressing",
+   "citron"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": false,
+  "why": "Sallad kan inte värmas."
+ },
+ {
+  "title": "Råraka med rom",
+  "lines": [
+   "800 g fast potatis",
+   "2 msk smör",
+   "80 g löjrom",
+   "2 dl crème fraiche",
+   "1 rödlök",
+   "dill",
+   "citron"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": false,
+  "why": "Frasig yta försvinner helt."
+ },
+ {
+  "title": "Wienerschnitzel",
+  "lines": [
+   "4 skivor kalvinnanlår",
+   "1 dl vetemjöl",
+   "2 ägg",
+   "2 dl ströbröd",
+   "smör och olja",
+   "1 citron",
+   "kapris",
+   "800 g potatis"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": false,
+  "why": "Paneringen blir mjuk och köttet torrt."
+ },
+ {
+  "title": "Halloumiburgare",
+  "lines": [
+   "400 g halloumi",
+   "4 hamburgerbröd",
+   "1 avokado",
+   "2 tomater",
+   "sallad",
+   "1 dl chilimajonnäs",
+   "800 g klyftpotatis"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": false,
+  "why": "Halloumi blir seg och brödet tråkigt."
+ },
+ {
+  "title": "Hemgjorda hamburgare",
+  "lines": [
+   "600 g högrevsfärs",
+   "4 hamburgerbröd",
+   "4 skivor cheddar",
+   "1 rödlök",
+   "saltgurka",
+   "sallad",
+   "hamburgerdressing"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": false,
+  "why": "Uppvärmda burgare blir torra och måste byggas om."
+ },
+ {
+  "title": "Kalle Blomkvists gryta",
+  "lines": [
+   "500 g blandfärs",
+   "1 gul lök",
+   "2 dl röda linser",
+   "400 g krossade tomater",
+   "2 dl grädde",
+   "1 msk curry",
+   "1 äpple",
+   "4 port ris"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Färsgryta med sås värms utmärkt."
+ },
+ {
+  "title": "Köttbullar med gräddsås",
+  "lines": [
+   "500 g blandfärs",
+   "1 dl ströbröd",
+   "1 dl mjölk",
+   "1 ägg",
+   "1 gul lök",
+   "3 dl grädde",
+   "kalvfond",
+   "800 g potatis"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Köttbullar i sås klarar uppvärmning bra."
+ },
+ {
+  "title": "Kåldolmar",
+  "lines": [
+   "1 vitkålshuvud",
+   "400 g blandfärs",
+   "1 dl grötris",
+   "2 dl mjölk",
+   "1 ägg",
+   "2 msk sirap",
+   "2 dl grädde",
+   "800 g potatis"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Klassiker som gärna värms."
+ },
+ {
+  "title": "Janssons frestelse",
+  "lines": [
+   "900 g potatis",
+   "2 gula lökar",
+   "125 g ansjovis",
+   "3 dl vispgrädde",
+   "2 msk ströbröd",
+   "2 msk smör",
+   "svartpeppar"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Krämig gratäng som värms bra i ugn eller mikro."
+ },
+ {
+  "title": "Falukorv i ugn",
+  "lines": [
+   "600 g falukorv",
+   "2 msk senap",
+   "1 äpple",
+   "1 gul lök",
+   "1 dl riven ost",
+   "800 g potatis",
+   "2 dl mjölk"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Korven och moset värms utan problem."
+ },
+ {
+  "title": "Pytt i panna",
+  "lines": [
+   "600 g kokt potatis",
+   "300 g överblivet kött",
+   "200 g falukorv",
+   "2 gula lökar",
+   "smör",
+   "4 ägg",
+   "inlagda rödbetor"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": true,
+  "why": "Värms i panna, men ägget steks nytt och ytan tappas i mikro."
+ },
+ {
+  "title": "Farfars söndagssoppa",
+  "lines": [
+   "600 g oxbringa",
+   "3 morötter",
+   "1 palsternacka",
+   "1 purjolök",
+   "1/4 rotselleri",
+   "6 potatisar",
+   "lagerblad",
+   "persilja"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Köttsoppa håller fint."
+ },
+ {
+  "title": "Tomatsoppa med ägg",
+  "lines": [
+   "800 g krossade tomater",
+   "1 gul lök",
+   "2 vitlöksklyftor",
+   "5 dl grönsaksbuljong",
+   "1 dl grädde",
+   "4 ägg",
+   "basilika"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": true,
+  "why": "Soppan värms bra men äggen bör kokas färska."
+ },
+ {
+  "title": "Fisksoppa med saffran",
+  "lines": [
+   "400 g torsk",
+   "200 g räkor",
+   "1 fänkål",
+   "2 dl vitt vin",
+   "5 dl fiskbuljong",
+   "2 dl grädde",
+   "0,5 g saffran",
+   "aioli"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": true,
+  "why": "Basen håller men fisk och skaldjur blir övertillagade."
+ },
+ {
+  "title": "Broccolisoppa med ost",
+  "lines": [
+   "500 g broccoli",
+   "1 gul lök",
+   "2 potatisar",
+   "8 dl grönsaksbuljong",
+   "150 g cheddar",
+   "1 dl grädde",
+   "bröd"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Slät grönsakssoppa värms utan problem."
+ },
+ {
+  "title": "Vegetarisk moussaka",
+  "lines": [
+   "2 auberginer",
+   "2 dl gröna linser",
+   "400 g krossade tomater",
+   "1 gul lök",
+   "kanel",
+   "5 dl mjölk",
+   "3 msk vetemjöl",
+   "100 g ost"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Ugnsrätt som sätter sig och blir god dag två."
+ },
+ {
+  "title": "Gårdagens hjältar",
+  "lines": [
+   "400 g sötpotatis",
+   "1 förp svarta bönor",
+   "200 g majs",
+   "1 rödlök",
+   "400 g krossade tomater",
+   "2 tsk spiskummin",
+   "150 g fetaost",
+   "4 port ris"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Bön- och rotfruktsform värms bra."
+ },
+ {
+  "title": "Quornfilé i pepparsås",
+  "lines": [
+   "400 g quornfiléer",
+   "1 schalottenlök",
+   "2 msk grönpeppar",
+   "3 dl havregrädde",
+   "1 msk soja",
+   "grönsaksfond",
+   "800 g potatis"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Såsig rätt som klarar värmning."
+ },
+ {
+  "title": "Tofu med krispig yta",
+  "lines": [
+   "400 g fast tofu",
+   "3 msk majsstärkelse",
+   "2 msk soja",
+   "2 msk sweet chili",
+   "1 paprika",
+   "sesamfrön",
+   "olja",
+   "4 port ris"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": true,
+  "why": "Den krispiga ytan blir mjuk, smaken finns kvar."
+ },
+ {
+  "title": "Familjens pizza",
+  "lines": [
+   "5 g jäst och 5 dl vetemjöl",
+   "2 dl tomatsås",
+   "150 g skinka",
+   "200 g mozzarella",
+   "100 g champinjoner",
+   "oregano",
+   "olivolja"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": true,
+  "why": "Pizza går att värma i panna men blir inte en god middag i mikro."
+ },
+ {
+  "title": "Västerbottenpaj",
+  "lines": [
+   "3 dl vetemjöl",
+   "125 g smör",
+   "3 ägg",
+   "2 dl grädde",
+   "200 g västerbottensost",
+   "1 krm cayenne",
+   "grönsallad"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": true,
+  "why": "Paj värms i ugn men mikro gör degen mjuk."
+ },
+ {
+  "title": "Ost- och skinkpaj",
+  "lines": [
+   "1 pajskal",
+   "150 g rökt skinka",
+   "1 purjolök",
+   "3 ägg",
+   "2 dl mjölk",
+   "150 g riven ost",
+   "salt"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": true,
+  "why": "Ätbar uppvärmd men skalet mjuknar."
+ },
+ {
+  "title": "Äggröra med rökt makrill",
+  "lines": [
+   "8 ägg",
+   "1 dl mjölk",
+   "200 g rökt makrill",
+   "2 msk smör",
+   "gräslök",
+   "4 skivor bröd",
+   "tomater"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": false,
+  "why": "Äggröra och rökt fisk ska lagas färskt."
+ },
+ {
+  "title": "Shakshuka",
+  "lines": [
+   "1 gul lök",
+   "1 röd paprika",
+   "800 g krossade tomater",
+   "2 tsk spiskummin",
+   "1 tsk paprikapulver",
+   "6 ägg",
+   "100 g fetaost",
+   "bröd"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": true,
+  "why": "Såsen håller men äggen blir hårda."
+ },
+ {
+  "title": "Biff à la Lindström",
+  "lines": [
+   "500 g nötfärs",
+   "2 inlagda rödbetor",
+   "1 msk kapris",
+   "1 gul lök",
+   "1 äggula",
+   "smör",
+   "800 g potatis",
+   "gräddsås"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": true,
+  "why": "Färsbiffar går att värma men blir torrare."
+ },
+ {
+  "title": "Jambalaya",
+  "lines": [
+   "300 g chorizo",
+   "300 g kycklingfilé",
+   "3 dl långkornigt ris",
+   "1 paprika",
+   "2 selleristjälkar",
+   "400 g krossade tomater",
+   "cajunkrydda",
+   "6 dl buljong"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Risgryta med korv värms bra."
+ },
+ {
+  "title": "Räkrisotto",
+  "lines": [
+   "3 dl arborioris",
+   "1 schalottenlök",
+   "1 dl vitt vin",
+   "1 liter skaldjursbuljong",
+   "300 g räkor",
+   "50 g parmesan",
+   "smör"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": false,
+  "why": "Risotton klumpar och räkorna blir sega."
+ },
+ {
+  "title": "Sushibowl",
+  "lines": [
+   "3 dl sushiris",
+   "2 msk risvinäger",
+   "250 g rå lax",
+   "1 avokado",
+   "1 gurka",
+   "edamame",
+   "japansk majonnäs",
+   "soja"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": false,
+  "why": "Kall rätt med rå fisk, värms inte."
+ },
+ {
+  "title": "Pannkakor med sylt",
+  "lines": [
+   "3 ägg",
+   "6 dl mjölk",
+   "3 dl vetemjöl",
+   "1/2 tsk salt",
+   "2 msk smör",
+   "sylt",
+   "vispgrädde"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": true,
+  "why": "Kan värmas i panna men blir mjukare och tappar kanterna."
+ },
+ {
+  "title": "Isterband med dillstuvad potatis",
+  "lines": [
+   "600 g isterband",
+   "800 g potatis",
+   "3 msk smör",
+   "3 msk vetemjöl",
+   "5 dl mjölk",
+   "1 knippe dill",
+   "rödbetor"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": false,
+  "why": "Stuvning och korv värms fint."
+ },
+ {
+  "title": "Lördagsmys för stora och små",
+  "lines": [
+   "600 g kycklingvingar",
+   "2 msk honung",
+   "2 msk soja",
+   "800 g pommes frites",
+   "2 dl dipsås",
+   "morotsstavar",
+   "selleri"
+  ],
+  "portions": 4,
+  "good": false,
+  "borderline": false,
+  "why": "Pommes och glaserat skinn blir slappa."
+ },
+ {
+  "title": "Ugnsbakad gnocchi i tomatsås",
+  "lines": [
+   "800 g gnocchi",
+   "500 g körsbärstomater",
+   "2 vitlöksklyftor",
+   "150 g färskost",
+   "125 g mozzarella",
+   "spenat",
+   "basilika"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": true,
+  "why": "Gnocchin blir mjuk men formen går att värma."
+ },
+ {
+  "title": "Svärmors hemlighet",
+  "lines": [
+   "600 g fläskfilé",
+   "150 g gorgonzola",
+   "3 dl vispgrädde",
+   "1 msk tomatpuré",
+   "1 msk kalvfond",
+   "svartpeppar",
+   "4 port ris"
+  ],
+  "portions": 4,
+  "good": true,
+  "borderline": true,
+  "why": "Gryta med sås värms bra men filén blir lätt torr."
+ }
+]
