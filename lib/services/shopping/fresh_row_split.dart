@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show setEquals;
 
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/pantry/keeps_days.dart';
 import 'package:butlery/services/pantry/pantry_unit_factor.dart';
@@ -47,6 +48,33 @@ class FreshRowSplit {
     if (day == null) return 1;
     final n = day.index + 1;
     return n <= days ? 1 : 2 + (n - days - 1) ~/ (days + 1);
+  }
+
+  /// [rows] with the purchases of one food in the order they are bought. The
+  /// household's list comes in the order of its hashed row ids, so the later
+  /// purchase could stand first. Every other row keeps its place.
+  static List<UnifiedShoppingItem> earliestFirst(
+    List<UnifiedShoppingItem> rows,
+  ) {
+    final places = <(String, String?), List<int>>{};
+    for (final (i, row) in rows.indexed) {
+      final key = (IngredientIdentity.nameKey(row.name), row.origins?.week);
+      (places[key] ??= []).add(i);
+    }
+    final ordered = [...rows];
+    for (final at in places.values.where((at) => at.length > 1)) {
+      final bought = [for (final i in at) (place: i, row: rows[i])]
+        ..sort((a, b) {
+          final byPart = (a.row.origins?.part ?? 1).compareTo(
+            b.row.origins?.part ?? 1,
+          );
+          return byPart != 0 ? byPart : a.place.compareTo(b.place);
+        });
+      for (final (n, i) in at.indexed) {
+        ordered[i] = bought[n].row;
+      }
+    }
+    return ordered;
   }
 
   static FreshRowSplitResult split(

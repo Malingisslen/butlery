@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -31,7 +32,7 @@ void main() {
   }
 
   String row(DayOfWeek day, MealSlot slot) =>
-      '${day.displayLabel} · ${slot.displayLabel}';
+      '${toBeginningOfSentenceCase(day.displayLabel)} · ${slot.displayLabel}';
 
   testWidgets('a box day offers its middag and övrigt but not its lunch', (
     tester,

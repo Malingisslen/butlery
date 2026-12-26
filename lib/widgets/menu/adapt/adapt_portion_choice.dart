@@ -11,7 +11,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/adapt_dish_viewmodel.dart';
 import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
-import 'package:butlery/widgets/common/section_heading.dart';
+import 'package:butlery/widgets/menu/adapt/adapt_radio_group.dart';
 import 'package:butlery/widgets/menu/adapt/portion_labels.dart';
 
 /// The people [offer] swaps for, in words.
@@ -49,24 +49,29 @@ class AdaptPortionChoice extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.space16,
+          padding: const EdgeInsets.fromLTRB(
+            AppDimensions.space16,
+            AppDimensions.space16,
+            AppDimensions.space16,
+            AppDimensions.space4,
           ),
-          child: SectionHeading(l10n.adaptToHeading),
+          child: AdaptGroupLabel(l10n.adaptToHeading),
         ),
-        RadioGroup<bool>(
-          groupValue: card.forAll,
-          onChanged: (all) {
-            if (all != null) vm.setForAll(card, forAll: all);
-          },
-          child: Column(
-            children: [
-              ButleryRadioRow<bool>(
-                title: l10n.adaptToOnly(offerWho(l10n, offer)),
-                value: false,
-              ),
-              ButleryRadioRow<bool>(title: l10n.adaptToAll, value: true),
-            ],
+        AdaptRadioDensity(
+          child: RadioGroup<bool>(
+            groupValue: card.forAll,
+            onChanged: (all) {
+              if (all != null) vm.setForAll(card, forAll: all);
+            },
+            child: Column(
+              children: [
+                ButleryRadioRow<bool>(
+                  title: l10n.adaptToOnly(offerWho(l10n, offer)),
+                  value: false,
+                ),
+                ButleryRadioRow<bool>(title: l10n.adaptToAll, value: true),
+              ],
+            ),
           ),
         ),
         if (!card.forAll)

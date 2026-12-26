@@ -21,6 +21,7 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_labels.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_own_rows.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_portion_choice.dart';
+import 'package:butlery/widgets/menu/adapt/adapt_radio_group.dart';
 
 typedef UseSwaps =
     void Function(
@@ -96,7 +97,12 @@ class _AdaptCardsState extends State<AdaptCards> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: side),
+              padding: EdgeInsets.fromLTRB(
+                side,
+                AppDimensions.space8,
+                side,
+                AppDimensions.space4,
+              ),
               child: SectionHeading(l10n.adaptHeading),
             ),
             ButlerySheetCard(margin: widget.margin, rows: body),
@@ -270,25 +276,16 @@ class _AdaptCardsState extends State<AdaptCards> {
             AppDimensions.space16,
             AppDimensions.space8,
             AppDimensions.space16,
-            0,
+            AppDimensions.space4,
           ),
-          child: Text(
+          child: AdaptGroupLabel(
             context.l10n.weeklyMenuChoiceNote(
               _vm.partOn(card, picked.row),
               lowered(_vm.partOn(card, row.row)),
             ),
-            style: AppTextStyles.bodySmall.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
           ),
         ),
-        // The theme's row padding twice over would set the foods of one group
-        // further apart than the groups.
-        ListTileTheme.merge(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.space16,
-          ),
-          minVerticalPadding: AppDimensions.space4,
+        AdaptRadioDensity(
           child: RadioGroup<SwapOption>(
             groupValue: picked,
             onChanged: (option) {

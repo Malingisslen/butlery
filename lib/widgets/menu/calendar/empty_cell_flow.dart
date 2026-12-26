@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -94,7 +95,10 @@ Future<void> showEmptyCellFlow(
     context: context,
     builder: (_) => FreePlaceSheet(
       title: context.l10n.weeklyMealEmptyTitle(meal),
-      subtitle: context.l10n.weeklyMealSheetSubtitle(day.displayLabel, meal),
+      subtitle: context.l10n.weeklyMealSheetSubtitle(
+        toBeginningOfSentenceCase(day.displayLabel),
+        meal,
+      ),
       showLunchbox: slot == MealSlot.lunch,
       loadPool: loadPool,
       picks: picks,

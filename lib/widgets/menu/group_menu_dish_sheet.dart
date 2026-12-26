@@ -7,6 +7,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -102,7 +103,7 @@ class _DishBlock extends StatelessWidget {
             style: AppTextStyles.titleBold.copyWith(color: cs.onSurface),
           ),
           Text(
-            '${day.displayLabel} · ${entry.slot.displayLabel}',
+            '${toBeginningOfSentenceCase(day.displayLabel)} · ${entry.slot.displayLabel}',
             style: muted,
           ),
           // A uid is never rendered; an unresolved profile drops the half it

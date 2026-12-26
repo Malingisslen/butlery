@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -41,7 +42,7 @@ class TrayPlaceSheet extends StatelessWidget {
             ButlerySheetHeader(
               title: l10n.menuPlacementTitle,
               subtitle: l10n.weeklyMealSheetSubtitle(
-                day.displayLabel,
+                toBeginningOfSentenceCase(day.displayLabel),
                 mealName(context, slot),
               ),
             ),
