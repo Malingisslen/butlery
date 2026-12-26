@@ -45,7 +45,7 @@ void main() {
         plan: weeks[m] ?? week(m),
         readFailed: false,
       ),
-      ingredientNames: (id) => recipes[id],
+      ingredientNames: (entry) => recipes[entry.recipeId],
     );
   }
 

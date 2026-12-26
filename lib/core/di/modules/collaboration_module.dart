@@ -249,7 +249,6 @@ class CollaborationModule implements DIModule {
         getOfflineService: () => container<OfflineService>(),
         getLookupService: () => container<IngredientLookupService>(),
         generateShortUrl: shortUrlFromLocator,
-        filterShareRecipients: shareRecipientsFromLocator,
       ),
       dispose: (s) => s.resetForLogout(),
     );

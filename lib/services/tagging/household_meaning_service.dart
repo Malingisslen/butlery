@@ -13,6 +13,7 @@ import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/services/tagging/household_answers.dart';
 import 'package:butlery/services/tagging/household_meaning_key.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
+import 'package:butlery/services/tagging/retag_own_recipes.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 
 export 'package:butlery/repositories/interfaces/household_meaning_repository.dart'
@@ -64,7 +65,7 @@ class HouseholdMeaningService extends BaseService
     required IngredientLookupService? Function() lookup,
     required TaggingService? Function() tagging,
     required List<Recipe> Function() ownRecipes,
-    required Future<void> Function(Recipe recipe) saveRecipe,
+    required Future<Object?> Function(Recipe recipe) saveRecipe,
     Future<void> Function(String name, String ingredientId)? onAnswered,
   }) : _repository = repository,
        _ingredients = ingredients,
@@ -94,7 +95,7 @@ class HouseholdMeaningService extends BaseService
   final IngredientLookupService? Function() _lookup;
   final TaggingService? Function() _tagging;
   final List<Recipe> Function() _ownRecipes;
-  final Future<void> Function(Recipe recipe) _saveRecipe;
+  final Future<Object?> Function(Recipe recipe) _saveRecipe;
 
   /// Told of every stored answer; never waited for and never throws.
   final Future<void> Function(String name, String ingredientId)? _onAnswered;
@@ -459,14 +460,15 @@ class HouseholdMeaningService extends BaseService
         }
       }
       if (_account != account || due.isEmpty) return 0;
-      return tagging.retagUserRecipes(
+      return retagOwnRecipes(
+        tagging: tagging,
         userId: account,
+        isSameAccount: () => _account == account,
         getRecipes: () async => due,
-        forceRetag: true,
-        saveRecipe: (recipe) async {
-          if (_account != account) throw StateError('The account changed');
-          await _saveRecipe(recipe);
-        },
+        now: (recipe) => _ownRecipe(recipe.id),
+        // An edit has already been tagged with the answers.
+        editedIsDue: answersDiffer,
+        saveRecipe: _saveRecipe,
       );
     });
     final counted = done.catchError((Object e) {
@@ -476,6 +478,9 @@ class HouseholdMeaningService extends BaseService
     _retagQueue = counted;
     return counted;
   }
+
+  Recipe? _ownRecipe(String id) =>
+      _ownRecipes().where((r) => r.id == id).firstOrNull;
 
   @override
   Future<void> onDispose() async {

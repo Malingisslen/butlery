@@ -67,6 +67,7 @@ import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/services/tagging/allergen_confirmation_service.dart';
 import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/services/tagging/swapped_dish.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/analytics/user_property_bootstrap.dart';
@@ -222,6 +223,11 @@ class RecipeDetailViewModel extends BaseViewModel {
   /// as the recipe and never saved.
   Recipe get cookedRecipe =>
       SwappedDish.asCooked(_recipe, weekVariants ?? const []).recipe;
+
+  /// The recipe with the week dish's swapped rows in place, for what is bought
+  /// and taken from the pantry. Never saved.
+  Recipe get recipeWithSwaps =>
+      SwappedRows.shown(_recipe, weekVariants ?? const []);
 
   /// Exposes recipe service for sub-widgets that need social operations (e.g. rating checks).
   UnifiedRecipeService get recipeService => _recipeService;

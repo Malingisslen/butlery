@@ -1500,6 +1500,27 @@ test("V8: a week without variants is still allowed", async () => {
   );
 });
 
+// BUT-2488: `chosen` is the whole row as cooked.
+test("V8b: swap rows are allowed on an own week, with 12 of them; 13 are denied", async () => {
+  const swapRow = variantRow({
+    chosen: "2 dl havregrädde", kind: "swap", reasonKey: null, auto: false,
+  });
+  const rows = (n: number) => Array.from({ length: n }, () => swapRow);
+  await assertSucceeds(writeVariants([swapRow]));
+  await assertFails(writeVariants(rows(13)));
+  await assertSucceeds(writeVariants(rows(12)));
+  const id = `${OWNER_UID}_2026-W45`;
+  await seed(id, planBody(OWNER_UID, { revId: "rev-1" }));
+  const save = (variants: unknown) => env.authenticatedContext(OWNER_UID).firestore()
+    .doc(`weekly_menu_plans/${id}`)
+    .set(planBody(OWNER_UID, {
+      updatedAt: LATER, revId: "rev-2", baseRevId: "rev-1", variants,
+    }));
+  await assertFails(save(rows(13)));
+  await assertFails(save([{ ...swapRow, chosen: "x".repeat(61) }]));
+  await assertSucceeds(save(rows(12)));
+});
+
 test("V9: someone else cannot write variants on a person's week", async () => {
   await assertFails(
     env.authenticatedContext(STRANGER_UID).firestore()

@@ -718,6 +718,19 @@ void main() {
         );
       });
 
+      test('a food that came back only as a heading is a row', () async {
+        final parsed = await parseIngredients(const [
+          ExtractedIngredient(name: 'socker', section: 'Räkor'),
+        ]);
+        expect(
+          [for (final i in parsed) (i.name, i.section)],
+          [
+            ('Räkor', null),
+            ('socker', null),
+          ],
+        );
+      });
+
       test(
         'sectionless duplicates keep merging (pre-section behavior)',
         () async {
@@ -790,6 +803,14 @@ void main() {
           );
           expect(parsed.single.quantity, '125');
           expect(parsed.single.section, isNull);
+        });
+
+        test('a food given only as a heading is still a row', () async {
+          final parsed = await parseIngredients(const [
+            ExtractedIngredient(name: 'socker', section: 'Räkor'),
+          ]);
+
+          expect(parsed.map((i) => i.name), ['Räkor', 'socker']);
         });
       });
     });

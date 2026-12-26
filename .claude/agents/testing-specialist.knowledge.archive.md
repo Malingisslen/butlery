@@ -40442,3 +40442,9 @@ Trigger: a service that judges each ingredient line alone via `recipe.copyWith(i
 `{name: ris, kind: allergen, target: gluten, direction: unknown->free}`. Cause: the one-line copy is
 capped by `MissingPartGuard` too. Test: `food_correction_sender_test.dart`, "a dish with a missing
 part blames no line" (red when written).
+
+### 2026-12-25 — BUT-2488 part 2: three harness traps while writing swap tests
+- `when(() => mock.concreteMixinMethod(...))` (`OwnRecipesOnly.libraryRecipeById`) is not a stub; stub `getRecipeById`.
+- `ThawReminderSync.sync` with a mocked `LocalReminderService` swallows a LateInitializationError from `tz.local`
+  (ensureReady is what sets it): initialise the timezone in the test, or it "schedules nothing".
+- A swap fixture read back from storage needs a 16-character `lineHash`, or `BoxSwaps` reads it as unreadable.

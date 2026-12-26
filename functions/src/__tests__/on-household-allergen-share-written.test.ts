@@ -241,6 +241,85 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "a swap, or a row of an unknown kind, stays and only loses the gone key",
+    fn: async () => {
+      // The recipe's owner is no member, so a choice on this dish is removed.
+      for (const kind of ["swap", "later-kind"]) {
+        const s = new Store();
+        const w = week();
+        (w.entries as Doc[])[0].recipeOwnerId = "stranger";
+        const kept: Doc = { ...choice("laktos"), chosen: "2 dl havregrädde", kind, auto: false };
+        const other = { ...choice("gluten"), kind: "swap" };
+        w.variants = [choice("laktos"), kept, other, { ...kept, reasonKey: null }];
+        s.docs.set(WEEK, clone(w));
+        s.docs.set("users/stranger/recipes/r1", cake());
+        s.docs.set("diner_profiles/kid", {
+          householdId: HID, allergenPreferences: { trackedAllergens: ["gluten", "mjolk"] },
+        });
+        await run(s, share(["laktos"]), undefined);
+        const bare = { ...kept, reasonKey: null };
+        const doc = s.docs.get(WEEK) as Doc;
+        assertEqual(JSON.stringify(doc.variants), JSON.stringify([bare, other, bare]), `${kind}: rows`);
+        assertEqual(doc.baseRevId as string, "rev-old", `${kind}: built on the stored revision`);
+        assertEqual(s.readPaths.join(), WEEK, `${kind}: no recipe read`);
+        // The key is gone, so a retry finds nothing to do.
+        await run(s, share(["laktos"]), undefined);
+        assertEqual(s.writes, 1, `${kind}: a second run writes nothing`);
+      }
+    },
+  },
+  {
+    name: "a row without a kind is judged as a choice: removed, or renamed to the key still held",
+    fn: async () => {
+      const bare = (reasonKey: string): Doc => {
+        const { kind: _kind, ...rest } = choice(reasonKey);
+        void _kind;
+        return rest;
+      };
+      for (const [held, want] of [[[], undefined], [["mjolk"], [bare("mjolk")]]] as [string[], Doc[] | undefined][]) {
+        const s = new Store();
+        const w = week();
+        w.variants = [bare("laktos")];
+        s.docs.set(WEEK, w);
+        s.docs.set(RECIPE, cake());
+        s.docs.set(`household_allergen_shares/${HID}_b`, share(held, [], { userId: "b" }));
+        await run(s, share(["laktos"]), undefined);
+        assertEqual(JSON.stringify((s.docs.get(WEEK) as Doc).variants), JSON.stringify(want), `held: ${held}`);
+      }
+    },
+  },
+  {
+    name: "a swap loses its key where a choice on the same dish is renamed to the key still held",
+    fn: async () => {
+      const s = new Store();
+      const w = week("laktos");
+      const swapped = { ...choice("laktos"), chosen: "2 dl havregrädde", kind: "swap" };
+      w.variants = [...(w.variants as Doc[]), swapped];
+      s.docs.set(WEEK, w);
+      s.docs.set(RECIPE, cake());
+      s.docs.set(`household_allergen_shares/${HID}_b`, share(["mjolk"], [], { userId: "b" }));
+      await run(s, share(["laktos"]), undefined);
+      assertEqual(JSON.stringify((s.docs.get(WEEK) as Doc).variants),
+        JSON.stringify([choice("mjolk"), { ...swapped, reasonKey: null }]), "rows");
+    },
+  },
+  {
+    name: "a week whose only row is a swap keeps its `variants`, and a key still held stays on it",
+    fn: async () => {
+      const s = new Store();
+      const w = week();
+      w.variants = [{ ...choice("mjolk"), kind: "swap" }];
+      s.docs.set(WEEK, w);
+      s.docs.set(`household_allergen_shares/${HID}_b`, share(["mjolk"], [], { userId: "b" }));
+      await run(s, share(["mjolk"]), undefined);
+      assertEqual(s.keys(), "mjolk", "still held");
+      s.docs.delete(`household_allergen_shares/${HID}_b`);
+      await run(s, share(["mjolk"]), undefined);
+      assertEqual(JSON.stringify((s.docs.get(WEEK) as Doc).variants),
+        JSON.stringify([{ ...choice("mjolk"), kind: "swap", reasonKey: null }]), "kept without the key");
+    },
+  },
+  {
     name: "another household's share or diner does not keep the choice",
     fn: async () => {
       const s = new Store();

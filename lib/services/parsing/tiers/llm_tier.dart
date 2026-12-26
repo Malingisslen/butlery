@@ -9,6 +9,7 @@ import 'package:butlery/models/parsing/parsed_ingredient.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/services/parsing/food_heading_rows.dart';
 import 'package:butlery/services/parsing/ingredient_conversion.dart';
 import 'package:butlery/services/parsing/swedish_units.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
@@ -636,7 +637,7 @@ class LlmTier extends ParsingTier with QualityScoring {
     // legitimate ingredients are unitless (e.g. `2 ägg`).
     final filtered = <ExtractedIngredient>[];
     var droppedUnknownUnit = 0;
-    for (final ing in extracted) {
+    for (final ing in withFoodHeadingsAsRows(extracted)) {
       final unitKey = ing.unit?.toLowerCase();
       final isUnitless = unitKey == null || unitKey.isEmpty;
       if (isUnitless || kSwedishUnits.contains(unitKey)) {

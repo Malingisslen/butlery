@@ -3,6 +3,7 @@
 library;
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/services/unified/types/recipe_types.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/views/recipe_detail/recipe_action_bar.dart';
@@ -115,6 +116,7 @@ void main() {
     WidgetTester tester,
     Recipe recipe, {
     Size size = const Size(420, 900),
+    List<EntryVariant>? weekVariants,
   }) async {
     pushedRoute = null;
     recipeService.setRecipeState(
@@ -140,7 +142,7 @@ void main() {
           GlobalCupertinoLocalizations.delegate,
         ],
         theme: AppTheme.lightTheme,
-        home: RecipeDetailView(recipe: recipe),
+        home: RecipeDetailView(recipe: recipe, weekVariants: weekVariants),
         onGenerateRoute: (settings) {
           pushedRoute = settings.name;
           pushedArgs = settings.arguments;
@@ -183,6 +185,27 @@ void main() {
     await tester.pump();
     expect(pushedRoute, Routes.cookingMode);
     expect((pushedArgs! as Map)['recipe'], isA<Recipe>());
+  });
+
+  testWidgets('cooking mode opened from a week dish gets the dish\'s swaps', (
+    tester,
+  ) async {
+    const variants = [
+      EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 0,
+        lineHash: '0123456789abcdef',
+        chosen: '2 dl havredryck',
+      ),
+    ];
+    CookingStepMemory.remember('r-resume', 2);
+    await pump(tester, own(), weekVariants: variants);
+
+    await tester.tap(find.byKey(resumeKey));
+    await tester.pump();
+
+    expect(pushedRoute, Routes.cookingMode);
+    expect((pushedArgs! as Map)['weekVariants'], variants);
   });
 
   testWidgets('R-87: cooking mode opens at the batches chosen on the page', (

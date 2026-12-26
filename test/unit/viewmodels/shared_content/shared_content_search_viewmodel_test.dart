@@ -20,11 +20,9 @@ library;
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/models/shared_recipe.dart';
-import 'package:butlery/models/shared_shopping_list.dart';
 import 'package:butlery/viewmodels/shared_content/shared_content_search_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_menu_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_recipe_viewmodel.dart';
-import 'package:butlery/viewmodels/shared_content/shared_shopping_viewmodel.dart';
 import 'package:clock/clock.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
@@ -36,14 +34,9 @@ class _MockSharedRecipeViewModel extends Mock
 
 class _MockSharedMenuViewModel extends Mock implements SharedMenuViewModel {}
 
-class _MockSharedShoppingViewModel extends Mock
-    implements SharedShoppingViewModel {}
-
 class _FakeSharedRecipe extends Fake implements SharedRecipe {}
 
 class _FakeSharedMenu extends Fake implements SharedMenu {}
-
-class _FakeSharedShoppingList extends Fake implements SharedShoppingList {}
 
 /// A fixed reference point so date-based filter assertions are deterministic.
 final _kNow = DateTime(2026, 5, 20, 12); // Wednesday
@@ -85,27 +78,6 @@ SharedMenu _makeMenu({
   );
 }
 
-SharedShoppingList _makeList({
-  required String id,
-  required String name,
-  String? description,
-  DateTime? sharedAt,
-  int itemCount = 0,
-  String sharedBy = 'Alice',
-}) {
-  return SharedShoppingList(
-    id: id,
-    sharedByUserId: 'uid-$sharedBy',
-    sharedByDisplayName: sharedBy,
-    sharedAt: sharedAt ?? _kNow,
-    listName: name,
-    listDescription: description,
-    itemCount: itemCount,
-    originalOwnerId: 'uid-$sharedBy',
-    originalOwnerDisplayName: sharedBy,
-  );
-}
-
 /// Configure status getters on a recipe VM mock.
 void _stubRecipeStatus(
   _MockSharedRecipeViewModel mock, {
@@ -135,62 +107,40 @@ void _stubMenuStatus(
   when(() => mock.getMenuSummary(any())).thenReturn(summary);
 }
 
-void _stubShoppingStatus(
-  _MockSharedShoppingViewModel mock, {
-  bool viewed = false,
-  bool dismissed = false,
-  bool joined = false,
-  String summary = '',
-}) {
-  when(() => mock.isShoppingListViewed(any())).thenReturn(viewed);
-  when(() => mock.isShoppingListDismissed(any())).thenReturn(dismissed);
-  when(() => mock.isShoppingListJoined(any())).thenReturn(joined);
-  when(() => mock.getShoppingListSummary(any())).thenReturn(summary);
-}
-
 void main() {
   setUpAll(() {
     registerFallbackValue(_FakeSharedRecipe());
     registerFallbackValue(_FakeSharedMenu());
-    registerFallbackValue(_FakeSharedShoppingList());
   });
 
   late _MockSharedRecipeViewModel recipeVm;
   late _MockSharedMenuViewModel menuVm;
-  late _MockSharedShoppingViewModel shoppingVm;
 
   setUp(() {
     recipeVm = _MockSharedRecipeViewModel();
     menuVm = _MockSharedMenuViewModel();
-    shoppingVm = _MockSharedShoppingViewModel();
 
     // Default: addListener/removeListener are no-op stubs.
     when(() => recipeVm.addListener(any())).thenAnswer((_) {});
     when(() => recipeVm.removeListener(any())).thenAnswer((_) {});
     when(() => menuVm.addListener(any())).thenAnswer((_) {});
     when(() => menuVm.removeListener(any())).thenAnswer((_) {});
-    when(() => shoppingVm.addListener(any())).thenAnswer((_) {});
-    when(() => shoppingVm.removeListener(any())).thenAnswer((_) {});
 
     // Default: empty content lists.
     when(() => recipeVm.content).thenReturn(<SharedRecipe>[]);
     when(() => menuVm.content).thenReturn(<SharedMenu>[]);
-    when(() => shoppingVm.content).thenReturn(<SharedShoppingList>[]);
 
     // Default: nothing matches search.
     when(() => recipeVm.contentMatchesSearch(any(), any())).thenReturn(false);
     when(() => menuVm.contentMatchesSearch(any(), any())).thenReturn(false);
-    when(() => shoppingVm.contentMatchesSearch(any(), any())).thenReturn(false);
 
     _stubRecipeStatus(recipeVm);
     _stubMenuStatus(menuVm);
-    _stubShoppingStatus(shoppingVm);
   });
 
   SharedContentSearchViewModel makeVm() => SharedContentSearchViewModel(
     recipeViewModel: recipeVm,
     menuViewModel: menuVm,
-    shoppingViewModel: shoppingVm,
   );
 
   group('debounce', () {
@@ -359,23 +309,18 @@ void main() {
   });
 
   group('filters', () {
-    /// Set up: 3 recipes (2 unread, 1 viewed), 1 menu, 1 list — all match query.
+    /// Set up: 3 recipes (2 unread, 1 viewed), 1 menu — all match query.
     /// We then exercise each filter axis and assert intersection semantics.
     SharedContentSearchViewModel buildPopulatedVm(FakeAsync async) {
       final r1 = _makeRecipe(id: 'r1', title: 'pasta carbonara');
       final r2 = _makeRecipe(id: 'r2', title: 'pasta bolognese');
       final m1 = _makeMenu(id: 'm1', title: 'pasta night');
-      final s1 = _makeList(id: 's1', name: 'pasta groceries');
 
       when(() => recipeVm.content).thenReturn([r1, r2]);
       when(() => menuVm.content).thenReturn([m1]);
-      when(() => shoppingVm.content).thenReturn([s1]);
 
       when(() => recipeVm.contentMatchesSearch(any(), any())).thenReturn(true);
       when(() => menuVm.contentMatchesSearch(any(), any())).thenReturn(true);
-      when(
-        () => shoppingVm.contentMatchesSearch(any(), any()),
-      ).thenReturn(true);
 
       // r1 unread, r2 viewed.
       when(() => recipeVm.isRecipeViewed(r1)).thenReturn(false);
@@ -388,7 +333,7 @@ void main() {
       return vm;
     }
 
-    test('contentType=recipes excludes menus and shopping lists', () {
+    test('contentType=recipes excludes menus', () {
       fakeAsync((async) {
         final vm = buildPopulatedVm(async);
         vm.setContentTypeFilter(ContentType.recipes);
@@ -487,18 +432,13 @@ void main() {
       fakeAsync((async) {
         final r1 = _makeRecipe(id: 'r1', title: 'pasta');
         final m1 = _makeMenu(id: 'm1', title: 'pasta');
-        final s1 = _makeList(id: 's1', name: 'pasta');
 
         when(() => recipeVm.content).thenReturn([r1]);
         when(() => menuVm.content).thenReturn([m1]);
-        when(() => shoppingVm.content).thenReturn([s1]);
         when(
           () => recipeVm.contentMatchesSearch(any(), any()),
         ).thenReturn(true);
         when(() => menuVm.contentMatchesSearch(any(), any())).thenReturn(true);
-        when(
-          () => shoppingVm.contentMatchesSearch(any(), any()),
-        ).thenReturn(true);
 
         final vm = makeVm();
         vm.updateSearchQuery('pasta');
@@ -512,7 +452,6 @@ void main() {
         expect(counts[ContentType.all], 1);
         expect(counts[ContentType.recipes], 1);
         expect(counts[ContentType.menus], 0);
-        expect(counts[ContentType.shoppingLists], 0);
         vm.dispose();
       });
     });
@@ -618,7 +557,7 @@ void main() {
       });
     });
 
-    /// dispose() must remove its listeners from all 3 collaborator VMs.
+    /// dispose() must remove its listeners from both collaborator VMs.
     /// This is the bug protection: leaking listeners → memory leak +
     /// orphan VM still receiving notifications after disposal.
     test('dispose() removes its listener from each collaborator VM', () {
@@ -627,7 +566,6 @@ void main() {
 
       verify(() => recipeVm.removeListener(any())).called(1);
       verify(() => menuVm.removeListener(any())).called(1);
-      verify(() => shoppingVm.removeListener(any())).called(1);
     });
   });
 

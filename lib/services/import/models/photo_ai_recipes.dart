@@ -9,6 +9,7 @@ class PhotoAiRecipes {
     List<Recipe> recipes, {
     this.firstContinuesFromPreviousPage = false,
     this.droppedRecipeCount = 0,
+    this.relatedNames = const [],
   }) : recipes = List.unmodifiable(recipes),
        assert(recipes.isNotEmpty, 'An AI reading that succeeded has a recipe');
 
@@ -20,4 +21,7 @@ class PhotoAiRecipes {
 
   /// Recipes on the photo the server read but could not use.
   final int droppedRecipeCount;
+
+  /// Recipes the page refers to by name.
+  final List<String> relatedNames;
 }

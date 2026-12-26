@@ -208,10 +208,12 @@ class MealAllergenScope {
         unjudged.add(at);
         continue;
       }
-      // Leftovers of this week's middag are that dish as it was cooked.
+      // A box holds the dish as it was cooked, also when the recipe has been
+      // rewritten since.
       final CookedDish(:recipe, :settled) = SwappedDish.asCooked(
         written,
-        box.middagIn(plan)?.variants ?? const [],
+        box.variantsIn(plan),
+        alreadyCooked: true,
       );
       final mustKnow =
           !settled &&

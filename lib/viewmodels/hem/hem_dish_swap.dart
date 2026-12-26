@@ -7,6 +7,7 @@ library;
 import 'package:collection/collection.dart';
 
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_profile.dart';
@@ -19,7 +20,16 @@ import 'package:butlery/viewmodels/menu/leftover_evenings.dart';
 
 /// A recipe as a planned dish stores it.
 class HemDish {
-  const HemDish({required this.recipeId, required this.title, this.imageUrl});
+  const HemDish({
+    required this.recipeId,
+    required this.title,
+    this.imageUrl,
+    this.variants = const [],
+  });
+
+  /// What was chosen and swapped on the dish, so Ångra puts it back as it was
+  /// cooked (BUT-2488). None on a dish that is new there.
+  final List<EntryVariant> variants;
 
   final String recipeId;
   final String title;
@@ -186,6 +196,7 @@ Future<HemDishWrite> hemReplaceDish(
     recipeId: swap.to.recipeId,
     recipeTitle: swap.to.title,
     recipeImageUrl: swap.to.imageUrl,
+    variants: swap.to.variants,
   );
   if (identical(replaced, before)) return HemDishWrite.changed;
   final followed = LunchboxFollow.apply(
@@ -221,6 +232,7 @@ HemDishSwap hemDishSwapTo(
     recipeId: entry.recipeId,
     title: entry.recipeTitle,
     imageUrl: entry.recipeImageUrl,
+    variants: entry.variants,
   ),
   to: HemDish(
     recipeId: recipe.id,

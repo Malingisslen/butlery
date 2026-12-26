@@ -17,6 +17,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
@@ -187,6 +188,7 @@ void main() {
         recipeId: any(named: 'recipeId'),
         recipeTitle: any(named: 'recipeTitle'),
         recipeImageUrl: any(named: 'recipeImageUrl'),
+        variants: any(named: 'variants'),
       ),
     ).thenAnswer(
       (inv) => real.replaceEntryRecipe(
@@ -195,6 +197,7 @@ void main() {
         recipeId: inv.namedArguments[#recipeId] as String,
         recipeTitle: inv.namedArguments[#recipeTitle] as String,
         recipeImageUrl: inv.namedArguments[#recipeImageUrl] as String?,
+        variants: inv.namedArguments[#variants] as List<EntryVariant>,
       ),
     );
     when(() => recipes.getRecipeById('o1')).thenReturn(pannkaka);
@@ -402,6 +405,25 @@ void main() {
         expect(vm.overflowDisplacedTitle, isNull);
       },
     );
+
+    wedTest('Ångra brings the week dish back with its swaps', () async {
+      final vm = await generated();
+      const swap = EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 0,
+        lineHash: 'h',
+        chosen: '2 dl havregrädde',
+      );
+
+      final replaced = (await vm.replaceWithTrayDish(
+        entry: entryAt(vm, 'e-4').copyWith(variants: const [swap]),
+        recipe: pannkaka,
+      ))!;
+      expect(entryAt(vm, 'e-4').variants, isEmpty, reason: 'premise');
+      await vm.undoReplaceWithTrayDish(replaced);
+
+      expect(entryAt(vm, 'e-4').variants, const [swap]);
+    });
 
     wedTest('a refused save puts the week and the tray back', () async {
       final vm = await generated();

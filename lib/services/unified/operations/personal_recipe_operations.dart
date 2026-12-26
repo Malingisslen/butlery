@@ -22,6 +22,7 @@ abstract class PersonalRecipeDelegate {
   Future<String?> createRecipeFrom(Recipe draft);
   Future<List<Recipe>> fetchAllUserRecipes(String userId);
   Future<void> saveRecipeRaw(Recipe recipe);
+  Future<void> saveRetagged(Recipe recipe);
   Future<bool> updateRecipe(Recipe recipe);
   Future<bool> deleteRecipe(String id);
   Future<bool> updateRecipeContent({
@@ -189,6 +190,8 @@ class PersonalRecipeOperations {
   Future<void> saveRecipeRaw(Recipe recipe) async {
     return await _delegate.saveRecipeRaw(recipe);
   }
+
+  Future<void> saveRetagged(Recipe recipe) => _delegate.saveRetagged(recipe);
 
   Future<bool> updateRecipe(Recipe recipe) async {
     return await _delegate.updateRecipe(recipe);

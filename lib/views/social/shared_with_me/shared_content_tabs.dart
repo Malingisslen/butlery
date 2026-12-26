@@ -5,10 +5,10 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/viewmodels/shared_content/shared_content_coordinator_viewmodel.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 
-enum SharedContentFilter { recipes, menus, shoppingLists }
+enum SharedContentFilter { recipes, menus }
 
-/// "Recept · 4 / Menyer · 1 / Listor · 2": the kinds of shared content, each
-/// with how many of it there are under the current search.
+/// "Recept · 4 / Menyer · 1": the kinds of shared content, each with how many
+/// of it there are under the current search.
 class SharedContentTabs extends StatelessWidget {
   const SharedContentTabs({
     required this.viewModel,
@@ -25,8 +25,6 @@ class SharedContentTabs extends StatelessWidget {
     SharedContentFilter.recipes =>
       viewModel.recipeViewModel.filteredContent.length,
     SharedContentFilter.menus => viewModel.menuViewModel.filteredContent.length,
-    SharedContentFilter.shoppingLists =>
-      viewModel.shoppingViewModel.filteredContent.length,
   };
 
   @override
@@ -39,9 +37,6 @@ class SharedContentTabs extends StatelessWidget {
       labelOf: (filter) => switch (filter) {
         SharedContentFilter.recipes => l10n.sharedTabRecipes(_count(filter)),
         SharedContentFilter.menus => l10n.sharedTabMenus(_count(filter)),
-        SharedContentFilter.shoppingLists => l10n.sharedTabShoppingLists(
-          _count(filter),
-        ),
       },
     );
   }

@@ -18,7 +18,9 @@
 
 import {
   parseRecipeResponse,
+  PHOTO_RECIPES_SCHEMA,
   PROMPT_VERSION,
+  RECIPE_ENHANCEMENT_SYSTEM_PROMPT,
   RECIPE_EXTRACTION_SYSTEM_PROMPT,
   IMAGE_OCR_SYSTEM_PROMPT,
   IMAGE_OCR_HANDWRITTEN_SYSTEM_PROMPT,
@@ -86,6 +88,29 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "the word for no group is no heading, a heading holding it is",
+    fn: () => {
+      const recipe = parseRecipeResponse(
+        buildRecipeJson([
+          { name: "salt", section: "null" },
+          { name: "peppar", section: " Ingen " },
+          { name: "smör", section: "None" },
+          { name: "socker", section: "Ingen deg utan jäst" },
+        ])
+      );
+      assert(recipe !== null, "recipe parses");
+      assertEqual(recipe!.ingredients.length, 4, "no row is lost");
+      assertEqual(recipe!.ingredients[0].section, null, "null");
+      assertEqual(recipe!.ingredients[1].section, null, "ingen");
+      assertEqual(recipe!.ingredients[2].section, null, "none");
+      assertEqual(
+        recipe!.ingredients[3].section,
+        "Ingen deg utan jäst",
+        "a real heading stays"
+      );
+    },
+  },
+  {
     name: "section is trimmed and truncated to 60 chars",
     fn: () => {
       const long = "X".repeat(80);
@@ -149,7 +174,7 @@ const cases: UnitCase[] = [
         `prompt version ${PROMPT_VERSION} is at least 3.1.0`
       );
       assert(
-        RECIPE_EXTRACTION_SYSTEM_PROMPT.includes('sätt section="Deg"'),
+        RECIPE_EXTRACTION_SYSTEM_PROMPT.includes('t.ex. section="Deg"'),
         "group rule instructs the section field"
       );
       assert(
@@ -172,7 +197,7 @@ const cases: UnitCase[] = [
     // photographed/transcribed grouped recipe can emit a phantom heading row.
     name: "v3.1.0: the group rule reaches the OCR, handwritten, and spoken prompts",
     fn: () => {
-      const rule = 'sätt section="Deg"';
+      const rule = 't.ex. section="Deg"';
       assert(
         IMAGE_OCR_SYSTEM_PROMPT.includes(rule),
         "photo OCR prompt carries the group rule"
@@ -189,6 +214,46 @@ const cases: UnitCase[] = [
         IMAGE_OCR_SYSTEM_PROMPT.includes("ALDRIG en egen ingrediens"),
         "the phantom-heading prohibition is present, not just the field name"
       );
+      for (const prompt of [
+        RECIPE_EXTRACTION_SYSTEM_PROMPT,
+        RECIPE_ENHANCEMENT_SYSTEM_PROMPT,
+        IMAGE_OCR_SYSTEM_PROMPT,
+        IMAGE_OCR_HANDWRITTEN_SYSTEM_PROMPT,
+        SPOKEN_CONTENT_SYSTEM_PROMPT,
+      ]) {
+        assert(
+          prompt.includes('med eller utan kolon ("Deg:", "Fyllning"'),
+          "a heading without a colon is a group too"
+        );
+        assert(
+          prompt.includes('är en ingrediens och ALDRIG en grupp'),
+          "a bare food row is never a group"
+        );
+      }
+    },
+  },
+  {
+    name: "a photo answer must say the group of every ingredient, null included",
+    fn: () => {
+      const recipe = PHOTO_RECIPES_SCHEMA.properties!.recipes.items!;
+      const row = recipe.properties!.ingredients.items!;
+      assert(row.required!.includes("section"), "section is required");
+      assertEqual(row.properties!.section.nullable, true, "null is allowed");
+      assertEqual(row.propertyOrdering![0], "section", "asked first");
+      assertEqual(
+        [...row.propertyOrdering!].sort().join(),
+        Object.keys(row.properties!).sort().join(),
+        "every field has its place in the order"
+      );
+      for (const prompt of [
+        IMAGE_OCR_SYSTEM_PROMPT,
+        IMAGE_OCR_HANDWRITTEN_SYSTEM_PROMPT,
+      ]) {
+        assert(
+          prompt.includes("Fyll i section på varje ingrediens"),
+          "the image prompts say how to fill it in"
+        );
+      }
     },
   },
 ];

@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:get_it/get_it.dart';
 import 'package:butlery/viewmodels/cooking_mode_viewmodel.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/recipe/ingredient_display_row.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/batch_size.dart';
@@ -121,6 +123,57 @@ void main() {
         ..updateBatch(BatchSize.two);
       expect(vm.batch, BatchSize.one);
       expect(vm.scaledIngredients, testRecipe.ingredients);
+    });
+  });
+
+  group('a week dish with a swapped row (BUT-2488)', () {
+    CookingModeViewModel cooking() => CookingModeViewModel(
+      recipe: testRecipe,
+      weekVariants: [
+        EntryVariant(
+          kind: EntryVariantKind.swap,
+          ingredientIndex: 0,
+          lineHash: LineChoices.hashOf('2 dl mjol'),
+          chosen: '2 dl havremjol',
+        ),
+      ],
+    );
+
+    test('cooks the substitute, scaled, and leaves the saved recipe as '
+        'written', () {
+      final vm = cooking();
+
+      expect(vm.scaledIngredients.first, '2 dl havremjol');
+      expect(vm.isSwappedForWeek(0), isTrue);
+      expect(vm.isSwappedForWeek(1), isFalse);
+      expect(vm.recipe.ingredients.first, '2 dl mjol');
+
+      vm.updatePortions(8);
+      expect(vm.scaledIngredients.first, '4 dl havremjol');
+      expect(
+        (vm.ingredientRows.first as IngredientLineRow).text,
+        '4 dl havremjol',
+      );
+      vm.dispose();
+    });
+
+    test('the swap still stands after another line of the recipe is '
+        'changed', () {
+      final vm = cooking();
+
+      vm.replaceRecipe(
+        testRecipe.copyWith(
+          ingredients: ['2 dl mjol', '3 st agg', '1 tsk havssalt'],
+        ),
+      );
+
+      expect(vm.scaledIngredients, [
+        '2 dl havremjol',
+        '3 st agg',
+        '1 tsk havssalt',
+      ]);
+      expect(vm.isSwappedForWeek(0), isTrue);
+      vm.dispose();
     });
   });
 

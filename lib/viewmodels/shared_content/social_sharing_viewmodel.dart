@@ -1,4 +1,4 @@
-/// Unified friend selection and social sharing across recipes, menus, and shopping lists.
+/// Unified friend selection and social sharing across recipes and menus.
 /// Handles friend management, sharing coordination, and social interaction tracking
 /// with content-specific delegation to Social Coordinators.
 
@@ -22,7 +22,6 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 enum ShareableContentType {
   recipe,
   menu,
-  shoppingList,
 }
 
 /// Social sharing operation result
@@ -222,14 +221,6 @@ class SocialSharingViewModel extends ChangeNotifier
           return AppLocale.current.shareMessageMenuWithTitle(contentTitle);
         }
         return AppLocale.current.shareMessageMenuDefault;
-
-      case ShareableContentType.shoppingList:
-        if (contentTitle != null) {
-          return AppLocale.current.shareMessageShoppingListWithTitle(
-            contentTitle,
-          );
-        }
-        return AppLocale.current.shareMessageShoppingListDefault;
     }
   }
 
@@ -265,9 +256,6 @@ class SocialSharingViewModel extends ChangeNotifier
           break;
         case ShareableContentType.menu:
           result = await _shareMenu(contentId, friendIds, message);
-          break;
-        case ShareableContentType.shoppingList:
-          result = await _shareShoppingList(contentId, friendIds, message);
           break;
       }
 
@@ -335,16 +323,6 @@ class SocialSharingViewModel extends ChangeNotifier
       'menu',
     );
   }
-
-  /// BUT-2399: a shopping list is shared by inviting to the live list, never by
-  /// writing a shared_content copy, so this path never creates one.
-  Future<SharingResult> _shareShoppingList(
-    String id,
-    List<String> friendIds,
-    String message,
-  ) async => SharingResult.failure(
-    'Shopping lists are shared through live-list invitations',
-  );
 
   /// Generic sharing helper with coordinator
   Future<SharingResult> _shareWithCoordinator(

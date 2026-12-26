@@ -306,6 +306,7 @@ class LeftoverEvenings {
           ? !next.isOccupied(o.day, MealSlot.middag)
           : there?.id == filler.id &&
                 there?.recipeId == filler.recipeId &&
+                there!.variants.every((v) => v.isChoice) &&
                 !next.lunchboxes.values.any(
                   (b) => b.followsMiddag && b.fromDay == o.day,
                 );

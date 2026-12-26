@@ -6,6 +6,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/input/boxed_stepper.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -117,6 +118,9 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
   bool _fromPreviousWeek = false;
   String? _recipeId;
   String? _recipeTitle;
+
+  /// What the chosen dish was cooked with, kept while the dish is the same.
+  List<EntryVariant> _swaps = const [];
   late Set<String> _takers;
   late int _portions;
   bool _portionsTouched = false;
@@ -140,6 +144,7 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
     if (box != null && !box.followsMiddag) {
       _recipeId = box.recipeId;
       _recipeTitle = box.recipeTitle ?? widget.currentTitle;
+      _swaps = box.swaps;
     }
     _takers = {...?box?.takerIds};
     _portions = box?.portions ?? 1;
@@ -205,10 +210,20 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
   Future<void> _pick(LunchboxSource source, {bool previousWeek = false}) async {
     final recipe = await widget.pickRecipe(context);
     if (recipe == null || !mounted) return;
+    // The box as it was saved already says how last week's dish was cooked; the
+    // flow reads that week only for a dish the box did not hold.
+    final current = widget.current;
+    final sameAsSaved =
+        previousWeek &&
+        current != null &&
+        current.fromPreviousWeek &&
+        !current.isFromStock &&
+        current.recipeId == recipe.id;
     setState(() {
       _box = null;
       _source = source;
       _fromPreviousWeek = previousWeek;
+      _swaps = sameAsSaved ? current.swaps : const [];
       _recipeId = recipe.id;
       _recipeTitle = recipe.title;
     });
@@ -220,6 +235,7 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
     _fromPreviousWeek = false;
     _recipeId = id;
     _recipeTitle = title;
+    _swaps = const [];
   });
 
   void _chooseSameWeekLeftovers() => setState(() {
@@ -228,6 +244,7 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
     _fromPreviousWeek = false;
     _recipeId = null;
     _recipeTitle = null;
+    _swaps = const [];
   });
 
   void _chooseBox(MealBox box) => setState(() {
@@ -236,6 +253,7 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
     _fromPreviousWeek = true;
     _recipeId = box.recipeId;
     _recipeTitle = box.recipeTitle;
+    _swaps = box.swaps;
     _portions = _portions.clamp(1, _maxPortions);
   });
 
@@ -259,6 +277,7 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
       fromPreviousWeek: _fromPreviousWeek,
       portions: _portions,
       takerIds: _takers.toList()..sort(),
+      swaps: sameWeek ? const [] : _swaps,
     );
   }
 

@@ -628,4 +628,105 @@ void main() {
       expect(EntryChoices.shoppingNames(edited, [_variant(0)]), isEmpty);
     });
   });
+
+  // BUT-2488: what a dish holds decides what it is judged as, so a swap is
+  // made whole or not at all.
+  group('withSwaps', () {
+    const row = '50 g kokosolja';
+    EntryVariant swapOf(String chosen, {int at = 0}) => EntryVariant(
+      kind: EntryVariantKind.swap,
+      ingredientIndex: at,
+      lineHash: LineChoices.hashOf(kaka.core.ingredients[at]),
+      chosen: chosen,
+    );
+    WeeklyMenuPlan full(int elsewhere, {String? household}) => _week([
+      _entry('e1', kaka.id),
+      _entry(
+        'e2',
+        'other',
+        variants: [for (var i = 0; i < elsewhere; i++) _variant(i)],
+      ),
+    ], household: household);
+
+    test('the swap takes the place of the row\'s choice, for no named reason '
+        'or person', () {
+      final week = _week([
+        _entry('e1', kaka.id, variants: [_variant(0)]),
+      ]);
+      final next = EntryChoiceWriter.withSwaps(week, 'e1', kaka, {0: ' $row '});
+      expect(next!.entries.single.variants, [swapOf(row)]);
+    });
+
+    test('another row\'s variant stays, in row order', () {
+      final week = _week([
+        _entry('e1', kaka.id, variants: [swapOf('2 dl havremjölk', at: 1)]),
+      ]);
+      final next = EntryChoiceWriter.withSwaps(week, 'e1', kaka, {0: row});
+      expect(next!.entries.single.variants, [
+        swapOf(row),
+        swapOf('2 dl havremjölk', at: 1),
+      ]);
+    });
+
+    test('nothing is swapped when one of the rows cannot be', () {
+      final week = _week([_entry('e1', kaka.id)]);
+      for (final bad in [
+        {0: row, 99: 'x'},
+        {0: row, 1: ''},
+        {0: row, 1: 'x' * 61},
+      ]) {
+        expect(
+          EntryChoiceWriter.withSwaps(week, 'e1', kaka, bad),
+          isNull,
+          reason: '$bad',
+        );
+      }
+    });
+
+    test('nothing is swapped on a dish that is gone or has another recipe', () {
+      final week = _week([_entry('e1', 'soppa')]);
+      expect(EntryChoiceWriter.withSwaps(week, 'e1', kaka, {0: row}), isNull);
+      expect(EntryChoiceWriter.withSwaps(week, 'e9', kaka, {0: row}), isNull);
+    });
+
+    test('an own week takes twelve and a household\'s eight', () {
+      WeeklyMenuPlan? swap(WeeklyMenuPlan week) =>
+          EntryChoiceWriter.withSwaps(week, 'e1', kaka, {0: row});
+      expect(swap(full(kMaxWeekVariants - 1)), isNotNull);
+      expect(swap(full(kMaxWeekVariants)), isNull);
+      expect(
+        swap(full(kMaxHouseholdWeekVariants - 1, household: 'h')),
+        isNotNull,
+      );
+      expect(swap(full(kMaxHouseholdWeekVariants, household: 'h')), isNull);
+    });
+
+    test('taken away again, on one row or on all', () {
+      final choice = _variant(2);
+      final week = _week([
+        _entry(
+          'e1',
+          kaka.id,
+          variants: [swapOf(row), swapOf('2 dl vatten', at: 1), choice],
+        ),
+      ]);
+      expect(
+        EntryChoiceWriter.withoutSwaps(
+          week,
+          'e1',
+          rows: {0},
+        ).entries.single.variants,
+        [swapOf('2 dl vatten', at: 1), choice],
+      );
+      expect(
+        EntryChoiceWriter.withoutSwaps(week, 'e1').entries.single.variants,
+        [choice],
+      );
+      final none = _week([_entry('e1', kaka.id)]);
+      expect(
+        identical(EntryChoiceWriter.withoutSwaps(none, 'e1'), none),
+        isTrue,
+      );
+    });
+  });
 }

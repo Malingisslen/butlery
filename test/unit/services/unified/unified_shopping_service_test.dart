@@ -429,7 +429,6 @@ void main() {
       getLookupService: () => lookup,
       getAnalyticsService: () => analyticsSpy,
       generateShortUrl: (url) async => url,
-      filterShareRecipients: (ids) async => ids,
     );
   });
 
@@ -1566,7 +1565,6 @@ void main() {
         getOfflineService: () => mockOfflineService,
         getLookupService: () => lookup,
         generateShortUrl: (url) async => url,
-        filterShareRecipients: (ids) async => ids,
         householdListFeed: feed,
       );
     });

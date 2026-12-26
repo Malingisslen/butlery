@@ -1800,6 +1800,8 @@ gyllenkantarell
 habanero
 habanero chili
 habaneropepp
+hajmal
+hajmalfilé
 halleflundra
 halleflundrafilé
 hallon
@@ -1843,6 +1845,7 @@ havsal
 havsbraxen
 havskatt
 havskrafta
+havsmal
 havsmussla
 havsora
 havsoring
@@ -2164,6 +2167,7 @@ krav-agg
 krav-mjolk
 kreml
 kremla
+krill
 kronartskocka
 krondill
 krondill dillkron
@@ -2349,6 +2353,7 @@ mald ren
 mald struts
 mald vildsvin
 malen fars
+malfilé
 mandarin
 mandeldryck
 mandelmjolk
@@ -5355,6 +5360,7 @@ genovese pesto
 getmessmor
 getsmor
 ghee
+gianduja
 giffl
 gin
 ginsprit
@@ -5707,6 +5713,7 @@ jordnotsolja
 jordnotssmor
 jordnott
 juiced citron
+julale
 julbrod
 julglogg
 julknack
@@ -5920,6 +5927,9 @@ korncereal
 kornfling
 korngryn
 korngryn till grot
+kornmalt
+kornmaltextrakt
+kornmaltsextrakt
 kornmjol
 kornparlgryn
 korsbar i lag
@@ -6048,6 +6058,7 @@ lins
 linschips
 livsmedelsfarg
 ljusagave
+ljusale
 ljusbrod
 ljusbrunt socker
 ljusmajssirap
@@ -6149,8 +6160,14 @@ malen vitpepp
 malet kaffe
 malna linfron
 malsock
+malt
 malt havre
+malta
+maltat korn
 maltextrakt
+maltmjol
+maltol
+maltsirap
 maltsock
 manchego
 manchego curado
@@ -6590,6 +6607,7 @@ ragkli
 ragknacke
 ragkorn
 ragkross
+ragmalt
 ragmjol
 ragsikt
 ragsiktmjol
@@ -7403,6 +7421,7 @@ vetekorn
 vetekott bas
 vetekross
 vetekross mjol
+vetemalt
 vetemjol
 vetemjol special
 vetenudl

@@ -366,6 +366,39 @@ test("bounds: 61 takes are denied, 60 allowed; values are not checked", async ()
   await assertSucceeds(boxAs(ADULT, "b-k2").set(boxBody(ADULT, { takes: { x: "anything" } })));
 });
 
+/** `BoxSwaps.toList`: what the dish was cooked with (BUT-2488). */
+const swapRows = (n: number) => Array.from({ length: n }, (_, i) => ({
+  ingredientIndex: i, lineHash: "9f2c4e1a7b3d5c60", chosen: "2 dl havregrädde",
+}));
+
+test("bounds: 13 swaps, a map, a string or null are denied on create and update (controls: 12, the marker, none)", async () => {
+  await seed();
+  const change = (swaps: unknown) => boxAs(ADULT, STORED).update({
+    swaps, updatedBy: ADULT, updatedAt: serverTime(),
+  });
+  for (const swaps of [swapRows(13), {}, { 0: swapRows(1)[0] }, "abc", null]) {
+    await assertFails(boxAs(ADULT, "b-s1").set(boxBody(ADULT, { swaps })));
+    await assertFails(change(swaps));
+  }
+  for (const [i, swaps] of [swapRows(12), [{ unreadable: true }], []].entries()) {
+    await assertSucceeds(boxAs(ADULT, `b-ok${i}`).set(boxBody(ADULT, { swaps })));
+    await assertSucceeds(change(swaps));
+  }
+  await assertSucceeds(boxAs(ADULT, "b-none").set(boxBody(ADULT)));
+});
+
+test("swaps: a teen member writes them, a guest and a non-member do not", async () => {
+  await seed();
+  const swaps = swapRows(1);
+  await assertSucceeds(boxAs(TEEN, "b-st").set(boxBody(TEEN, { swaps })));
+  for (const [uid, claims] of [[GUEST, GUEST_CLAIMS], [OUTSIDER, AGE_OK]] as [string, Record<string, unknown>][]) {
+    await assertFails(boxAs(uid, "b-sx", claims).set(boxBody(uid, { swaps })));
+    await assertFails(boxAs(uid, STORED, claims).update({
+      swaps, updatedBy: uid, updatedAt: serverTime(),
+    }));
+  }
+});
+
 test("bounds: a recipe id over 128 characters or null is denied (control: 128, none)", async () => {
   await seed();
   await assertFails(boxAs(ADULT, "b-r").set(boxBody(ADULT, { recipeId: "r".repeat(129) })));

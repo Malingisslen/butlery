@@ -8,7 +8,9 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -53,6 +55,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late _Pantry pantry;
+  late _Plans plans;
 
   setUpAll(() async {
     await BaseUnitTest.setupUnit();
@@ -88,7 +91,7 @@ void main() {
         isLoading: false,
         error: null,
       );
-    final plans = _Plans();
+    plans = _Plans();
     when(() => plans.readWeek(any())).thenAnswer(
       (_) async => WeeklyMenuPlanRead(
         plan: WeeklyMenuPlan.empty(userId: _uid, date: _day),
@@ -129,5 +132,40 @@ void main() {
     expect(hero?.recipe?.id, 'mushroom');
     expect(hero?.allInPantry, isTrue);
     verify(() => pantry.getAll(_uid)).called(1);
+  });
+
+  test('a planned dish with a swapped row is "allt i skafferiet" for the '
+      'substitute, not for what the recipe says', () async {
+    final plan = WeeklyMenuPlan.empty(userId: _uid, date: _day).copyWith(
+      entries: [
+        WeeklyMenuPlanEntry(
+          id: 'e1',
+          day: DayOfWeek.fri,
+          slot: MealSlot.middag,
+          recipeId: 'milk',
+          recipeTitle: 'Recept milk',
+          variants: [
+            EntryVariant(
+              kind: EntryVariantKind.swap,
+              ingredientIndex: 0,
+              lineHash: LineChoices.hashOf('5 dl mjölk'),
+              chosen: '5 dl havredryck',
+            ),
+          ],
+        ),
+      ],
+    );
+    when(() => plans.readWeek(any())).thenAnswer(
+      (_) async => WeeklyMenuPlanRead(plan: plan, readFailed: false),
+    );
+
+    // Dated against the day Hem is asked on.
+    PantryItem atHome(String name) =>
+        pantryRow(name, expiry: DateTime(2026, 7, 20));
+
+    final withSubstitute = await shown([atHome('havredryck')]);
+    expect(withSubstitute?.recipe?.id, 'milk', reason: 'premise: planned');
+    expect(withSubstitute?.allInPantry, isTrue);
+    expect((await shown([atHome('mjölk')]))?.allInPantry, isFalse);
   });
 }

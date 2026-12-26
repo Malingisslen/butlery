@@ -785,7 +785,6 @@ void main() {
         "lib/services/upload/upload_models.dart::String get displayPath => url ?? file?.path ?? '';",
         "lib/services/account/export/preferences_export_manager.dart::'title': data['title'] ?? '',",
         "lib/services/account/export/preferences_export_manager.dart::'body': data['body'] ?? '',",
-        "lib/models/shared_shopping_list.dart::originalOwnerId: data['originalOwnerId'] ?? data['sharedByUserId'] ?? '',",
         "lib/services/import/pipelines/tiktok_pipeline.dart::String title = match.group(1) ?? match.group(0) ?? '';",
         "lib/services/group_shared_content_service.dart::sharedByUserId: data['sharedByUserId'] ?? '',",
         "lib/services/import/llm/llm_enhancement_service.dart::final text = partial.extractedText ?? partial.rawHtml ?? '';",

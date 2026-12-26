@@ -128,8 +128,6 @@ mixin PhotoImportReadMixin
         await extractWithAi(photoPages.first.bytes, lastPickSource);
         return;
       }
-      final aiPages = <int, PhotoAiRecipes>{};
-      final relatedNames = <String>{};
       for (var i = 0; i < photoPages.length; i++) {
         final page = photoPages[i];
         if (page.isRead && !(reason?.readsEveryPage ?? false)) continue;
@@ -144,28 +142,15 @@ mixin PhotoImportReadMixin
           setError(_aiFailureText(result));
           return;
         }
-        photoPages[i] = PhotoPage(bytes: page.bytes, text: text, isRead: true);
-        if (found != null) {
-          aiPages[i] = found;
-          relatedNames.addAll(result.relatedRecipeNames);
-        }
-      }
-      // Pages the phone read, or the AI answered with text for, have no
-      // recipes to merge, so one of them keeps the text route for all pages.
-      if (aiPages.length == photoPages.length) {
-        photoBytes = photoPages.first.bytes;
-        photoOcrText = photoPages.map((p) => p.text).join('\n\n');
-        unawaited(
-          persistPhotoDraft(imageBytes: photoBytes!, ocrText: photoOcrText),
+        photoPages[i] = PhotoPage(
+          bytes: page.bytes,
+          text: text,
+          isRead: true,
+          ai: found,
         );
-        // The phone's reading confidence says nothing about the AI's text.
-        lastConfidence = null;
-        final pages = [for (var i = 0; i < photoPages.length; i++) aiPages[i]!];
-        showAiRecipes(pages, relatedNames: relatedNames.toList());
-        return;
       }
       await recombineAndParse();
-      keepDroppedRecipes(aiPages.values);
+      keepDroppedRecipes(photoPages.map((p) => p.ai).nonNulls);
     }, errorPrefix: AppLocale.current.errorGeneric);
   }
 
@@ -290,9 +275,10 @@ mixin PhotoImportReadMixin
       lastConfidence = null;
       photoPages
         ..clear()
-        ..add(PhotoPage(bytes: bytes, text: photoOcrText, isRead: true));
-      showAiRecipes([found], relatedNames: result.relatedRecipeNames);
-      unawaited(persistPhotoDraft(imageBytes: bytes, ocrText: photoOcrText));
+        ..add(
+          PhotoPage(bytes: bytes, text: photoOcrText, isRead: true, ai: found),
+        );
+      _showAiPages([found]);
       return;
     }
 
@@ -353,8 +339,35 @@ mixin PhotoImportReadMixin
     await offerAi(PhotoAiOfferReason.userAsked);
   }
 
-  PhotoAiRecipes _aiRecipesOf(ImportManagerResult result) =>
-      result.aiRecipes ?? PhotoAiRecipes([result.recipe!]);
+  PhotoAiRecipes _aiRecipesOf(ImportManagerResult result) {
+    final found = result.aiRecipes;
+    return PhotoAiRecipes(
+      found?.recipes ?? [result.recipe!],
+      firstContinuesFromPreviousPage:
+          found?.firstContinuesFromPreviousPage ?? false,
+      droppedRecipeCount: found?.droppedRecipeCount ?? 0,
+      relatedNames: result.relatedRecipeNames,
+    );
+  }
+
+  /// Shows what the AI found on [pages] and keeps those recipes in the draft.
+  void _showAiPages(List<PhotoAiRecipes> pages) {
+    // The phone's reading confidence says nothing about the AI's text.
+    lastConfidence = null;
+    final names = {for (final p in pages) ...p.relatedNames}.toList();
+    final recipes = showAiRecipes(pages, relatedNames: names);
+    unawaited(
+      persistPhotoDraft(
+        imageBytes: photoBytes,
+        ocrText: photoOcrText,
+        aiRecipes: PhotoAiRecipes(
+          recipes,
+          droppedRecipeCount: droppedRecipeCount,
+          relatedNames: names,
+        ),
+      ),
+    );
+  }
 
   String _reviewTextOf(List<Recipe> recipes) =>
       recipes.map(recipeToReviewText).join('\n\n');
@@ -373,6 +386,14 @@ mixin PhotoImportReadMixin
       photoOcrText = '';
       parsedRecipeList.clear();
       notifyListeners();
+      return;
+    }
+    // A page nobody could read has no text and takes nothing from the others.
+    final withText = photoPages.where((p) => p.text.trim().isNotEmpty);
+    final aiPages = withText.map((p) => p.ai).nonNulls.toList();
+    if (aiPages.isNotEmpty && aiPages.length == withText.length) {
+      photoOcrText = withText.map((p) => p.text).join('\n\n');
+      _showAiPages(aiPages);
       return;
     }
     // BUT-2455: each page loses its screenshot chrome, a page loses the lines
@@ -407,8 +428,8 @@ mixin PhotoImportReadMixin
   /// saves (no silent persistence). Failures degrade to the manual-parse path.
   ///
   /// [layout] is omitted by every caller that has no geometry to offer. In
-  /// production that is [restoreDraft] — the draft schema stages text and one
-  /// image, never per-line boxes — and the handwriting path's
+  /// production that is [restoreDraft], whose draft has no per-line boxes, and
+  /// the handwriting path's
   /// needs-assistance branch, which never went near an OCR tier. Omitting it
   /// is not a degraded path; it is the path that ships today.
   ///

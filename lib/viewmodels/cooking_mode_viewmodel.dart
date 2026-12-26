@@ -4,12 +4,14 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe/batch_size.dart';
 import 'package:butlery/models/recipe/ingredient_display_row.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/viewmodels/cooking/cooking_analytics.dart';
 import 'package:butlery/services/unified/operations/cooking/cooking_session_module.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/widgets/common/input/portion_scaler_logic.dart';
 import 'package:butlery/services/persistence_service.dart';
@@ -18,8 +20,20 @@ import 'package:butlery/core/providers/application_provider.dart';
 
 /// ViewModel for cooking mode — manages portion scaling, step tracking, and font scale.
 class CookingModeViewModel extends ChangeNotifier {
+  /// The saved recipe: what an edit writes to. What is cooked is [_cooked].
   Recipe _recipe;
   Recipe get recipe => _recipe;
+
+  final List<EntryVariant> _weekVariants;
+
+  /// [recipe] with the week dish's swapped rows in place, worked out again
+  /// whenever the recipe changes. Never saved.
+  late Recipe _cooked = SwappedRows.shown(_recipe, _weekVariants);
+
+  /// Whether the line at [index] is swapped in the week's dish, so changing
+  /// the recipe there would not change what is cooked.
+  bool isSwappedForWeek(int index) =>
+      SwappedRows.read(_recipe, _weekVariants).rows.containsKey(index);
 
   late int _currentPortions;
   BatchSize _batch = BatchSize.one;
@@ -64,11 +78,13 @@ class CookingModeViewModel extends ChangeNotifier {
 
   CookingModeViewModel({
     required Recipe recipe,
+    List<EntryVariant> weekVariants = const [],
     this.presentServings,
     int? chosenPortions,
     BatchSize batch = BatchSize.one,
     int initialStepIndex = 0,
-  }) : _recipe = recipe {
+  }) : _recipe = recipe,
+       _weekVariants = weekVariants {
     if (initialStepIndex > 0 && initialStepIndex < totalSteps) {
       _currentStepIndex = initialStepIndex;
       _maxVisitedIndex = initialStepIndex;
@@ -100,7 +116,7 @@ class CookingModeViewModel extends ChangeNotifier {
     if (chosen != null) {
       // Not logged: the recipe page logged the choice when it was made.
       _scaledIngredients = PortionScalerLogic.scaleEntries(
-        recipe.structuredIngredients,
+        _cooked.structuredIngredients,
         base!,
         chosen,
         false,
@@ -114,12 +130,12 @@ class CookingModeViewModel extends ChangeNotifier {
     } else if (!canScale && batch != BatchSize.one) {
       _batch = batch;
       _scaledIngredients = PortionScalerLogic.scaleEntriesByFactor(
-        recipe.structuredIngredients,
+        _cooked.structuredIngredients,
         batch.factor,
         false,
       );
     } else {
-      _scaledIngredients = List.from(recipe.ingredients);
+      _scaledIngredients = List.from(_cooked.ingredients);
     }
     // PR #211: build the section-grouped rows from the FINAL scaled list
     // (after any pre-scaling above).
@@ -141,16 +157,17 @@ class CookingModeViewModel extends ChangeNotifier {
   /// while cooking, at the portion count already chosen.
   void replaceRecipe(Recipe updated) {
     _recipe = updated;
+    _cooked = SwappedRows.shown(updated, _weekVariants);
     final base = updated.portions;
     _scaledIngredients = base != null && base > 0 && base != _currentPortions
         ? PortionScalerLogic.scaleEntries(
-            updated.structuredIngredients,
+            _cooked.structuredIngredients,
             base,
             _currentPortions,
             false,
           )
         : PortionScalerLogic.scaleEntriesByFactor(
-            updated.structuredIngredients,
+            _cooked.structuredIngredients,
             canScalePortions ? 1.0 : _batch.factor,
             false,
           );
@@ -184,7 +201,7 @@ class CookingModeViewModel extends ChangeNotifier {
   /// row rebuild, and notify.
   List<String> _scaleTo(int base, int target, String source) {
     final scaled = PortionScalerLogic.scaleEntries(
-      recipe.structuredIngredients,
+      _cooked.structuredIngredients,
       base,
       target,
       false,
@@ -195,12 +212,12 @@ class CookingModeViewModel extends ChangeNotifier {
 
   void _rebuildIngredientRows() {
     _ingredientRows = IngredientDisplayRow.build(
-      recipe.structuredIngredients,
+      _cooked.structuredIngredients,
       _scaledIngredients,
     );
     _stepQuantities = StepQuantityMatcher.matchAll(
       recipe.instructions,
-      recipe.structuredIngredients,
+      _cooked.structuredIngredients,
       _scaledIngredients,
     );
   }
@@ -263,7 +280,7 @@ class CookingModeViewModel extends ChangeNotifier {
     if (canScalePortions || batch == _batch) return;
     _batch = batch;
     _scaledIngredients = PortionScalerLogic.scaleEntriesByFactor(
-      recipe.structuredIngredients,
+      _cooked.structuredIngredients,
       batch.factor,
       false,
     );
@@ -410,7 +427,7 @@ class CookingModeViewModel extends ChangeNotifier {
     // BUT-444: structured-first scaling (persisted amounts; per-entry
     // string fallback for legacy recipes).
     _scaledIngredients = PortionScalerLogic.scaleEntries(
-      recipe.structuredIngredients,
+      _cooked.structuredIngredients,
       originalPortions,
       _currentPortions,
       false,

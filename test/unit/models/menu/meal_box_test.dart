@@ -5,6 +5,7 @@ library;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -184,6 +185,26 @@ void main() {
       expect(takes.single.recipeTitle, 'Gryta boxA');
       expect(takes.single.location, MealBoxLocation.fridge);
       expect(takes.single.storedOn, DateTime(2026, 1, 2));
+    });
+
+    test('the take carries the swaps the food was cooked with', () {
+      const swap = EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 0,
+        lineHash: '0123456789abcdef',
+        chosen: '2 dl havregrädde',
+      );
+
+      final takes = MealBoxTake.between(
+        null,
+        _week({
+          BoxSlots.lunch(DayOfWeek.wed): Lunchbox.fromStock(
+            a,
+          ).withSwaps(const [swap]),
+        }),
+      );
+
+      expect(takes.single.swaps, const [swap]);
     });
 
     test('an unchanged stock box writes nothing', () {

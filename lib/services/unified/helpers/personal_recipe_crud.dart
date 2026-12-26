@@ -101,7 +101,18 @@ class PersonalRecipeCrud {
       () => personalModule.saveRecipeRaw(recipe),
       maxAttempts: 3,
     );
+    _showSaved(recipe);
+  }
 
+  /// See [PersonalRecipeModule.saveRetagged].
+  Future<void> saveRetagged(Recipe recipe) async => _showSaved(
+    await withRetry(
+      () => personalModule.saveRetagged(recipe),
+      maxAttempts: 3,
+    ),
+  );
+
+  void _showSaved(Recipe recipe) {
     final index = recipes.indexWhere((r) => r.id == recipe.id);
     if (index != -1) {
       recipes[index] = personalModule.takeConflictWinner(recipe.id) ?? recipe;

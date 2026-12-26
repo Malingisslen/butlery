@@ -3,7 +3,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/viewmodels/shared_content/shared_content_coordinator_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_recipe_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_menu_viewmodel.dart';
-import 'package:butlery/viewmodels/shared_content/shared_shopping_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_content_search_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/social_sharing_viewmodel.dart';
 import '../../../test_support/base_unit_test.dart';
@@ -13,9 +12,6 @@ import '../../../infrastructure/di/test_service_locator.dart';
 class MockSharedRecipeViewModel extends Mock implements SharedRecipeViewModel {}
 
 class MockSharedMenuViewModel extends Mock implements SharedMenuViewModel {}
-
-class MockSharedShoppingViewModel extends Mock
-    implements SharedShoppingViewModel {}
 
 class MockSharedContentSearchViewModel extends Mock
     implements SharedContentSearchViewModel {}
@@ -36,7 +32,6 @@ void main() {
     late SharedContentCoordinatorViewModel viewModel;
     late MockSharedRecipeViewModel mockRecipeViewModel;
     late MockSharedMenuViewModel mockMenuViewModel;
-    late MockSharedShoppingViewModel mockShoppingViewModel;
     late MockSharedContentSearchViewModel mockSearchViewModel;
     late MockSocialSharingViewModel mockSocialSharingViewModel;
 
@@ -55,7 +50,6 @@ void main() {
       // Create mocks
       mockRecipeViewModel = MockSharedRecipeViewModel();
       mockMenuViewModel = MockSharedMenuViewModel();
-      mockShoppingViewModel = MockSharedShoppingViewModel();
       mockSearchViewModel = MockSharedContentSearchViewModel();
       mockSocialSharingViewModel = MockSocialSharingViewModel();
 
@@ -83,21 +77,6 @@ void main() {
       when(() => mockMenuViewModel.getEngagementStats()).thenReturn({});
       when(() => mockMenuViewModel.refreshContent()).thenAnswer((_) async {});
       when(() => mockMenuViewModel.markAllAsViewed()).thenAnswer((_) async {});
-
-      when(() => mockShoppingViewModel.isLoading).thenReturn(false);
-      when(() => mockShoppingViewModel.isOperating).thenReturn(false);
-      when(() => mockShoppingViewModel.unreadCount).thenReturn(0);
-      when(() => mockShoppingViewModel.totalCount).thenReturn(0);
-      when(() => mockShoppingViewModel.hasContent).thenReturn(false);
-      when(() => mockShoppingViewModel.filteredContent).thenReturn([]);
-      when(() => mockShoppingViewModel.content).thenReturn([]);
-      when(() => mockShoppingViewModel.getEngagementStats()).thenReturn({});
-      when(
-        () => mockShoppingViewModel.refreshContent(),
-      ).thenAnswer((_) async {});
-      when(
-        () => mockShoppingViewModel.markAllAsViewed(),
-      ).thenAnswer((_) async {});
 
       when(() => mockSearchViewModel.isSearching).thenReturn(false);
       when(() => mockSearchViewModel.hasSearchQuery).thenReturn(false);
@@ -139,10 +118,6 @@ void main() {
       when(() => mockMenuViewModel.removeListener(any())).thenReturn(null);
       when(() => mockMenuViewModel.dispose()).thenReturn(null);
 
-      when(() => mockShoppingViewModel.addListener(any())).thenReturn(null);
-      when(() => mockShoppingViewModel.removeListener(any())).thenReturn(null);
-      when(() => mockShoppingViewModel.dispose()).thenReturn(null);
-
       when(() => mockSearchViewModel.addListener(any())).thenReturn(null);
       when(() => mockSearchViewModel.removeListener(any())).thenReturn(null);
       when(() => mockSearchViewModel.dispose()).thenReturn(null);
@@ -175,7 +150,6 @@ void main() {
       return SharedContentCoordinatorViewModel(
         recipeViewModel: mockRecipeViewModel,
         menuViewModel: mockMenuViewModel,
-        shoppingViewModel: mockShoppingViewModel,
         searchViewModel: mockSearchViewModel,
         socialSharingViewModel: mockSocialSharingViewModel,
       );
@@ -211,7 +185,6 @@ void main() {
         // Assert
         expect(viewModel.recipeViewModel, mockRecipeViewModel);
         expect(viewModel.menuViewModel, mockMenuViewModel);
-        expect(viewModel.shoppingViewModel, mockShoppingViewModel);
         expect(viewModel.searchViewModel, mockSearchViewModel);
         expect(viewModel.socialSharingViewModel, mockSocialSharingViewModel);
       });
@@ -223,7 +196,6 @@ void main() {
         // Assert
         verify(() => mockRecipeViewModel.addListener(any())).called(1);
         verify(() => mockMenuViewModel.addListener(any())).called(1);
-        verify(() => mockShoppingViewModel.addListener(any())).called(1);
         verify(() => mockSearchViewModel.addListener(any())).called(1);
         verify(() => mockSocialSharingViewModel.addListener(any())).called(1);
       });
@@ -292,7 +264,6 @@ void main() {
         // Act & Assert
         expect(viewModel.getTabTitle(ContentTab.recipes), 'Recept');
         expect(viewModel.getTabTitle(ContentTab.menus), 'Menyer');
-        expect(viewModel.getTabTitle(ContentTab.shoppingLists), 'Inköp');
       });
 
       test('should provide tab titles with unread counts', () {
@@ -320,22 +291,20 @@ void main() {
         // Arrange
         when(() => mockRecipeViewModel.totalCount).thenReturn(10);
         when(() => mockMenuViewModel.totalCount).thenReturn(5);
-        when(() => mockShoppingViewModel.totalCount).thenReturn(3);
         viewModel = createViewModel();
 
         // Act & Assert
-        expect(viewModel.totalContentCount, 18);
+        expect(viewModel.totalContentCount, 15);
       });
 
       test('should aggregate total unread count', () {
         // Arrange
         when(() => mockRecipeViewModel.unreadCount).thenReturn(2);
         when(() => mockMenuViewModel.unreadCount).thenReturn(1);
-        when(() => mockShoppingViewModel.unreadCount).thenReturn(4);
         viewModel = createViewModel();
 
         // Act & Assert
-        expect(viewModel.totalUnreadCount, 7);
+        expect(viewModel.totalUnreadCount, 3);
       });
 
       test('should detect if any content exists', () {
@@ -355,7 +324,6 @@ void main() {
         // Arrange
         when(() => mockRecipeViewModel.totalCount).thenReturn(10);
         when(() => mockMenuViewModel.totalCount).thenReturn(5);
-        when(() => mockShoppingViewModel.totalCount).thenReturn(3);
         viewModel = createViewModel();
 
         // Act
@@ -364,14 +332,12 @@ void main() {
         // Assert
         expect(counts[ContentTab.recipes], 10);
         expect(counts[ContentTab.menus], 5);
-        expect(counts[ContentTab.shoppingLists], 3);
       });
 
       test('should provide unread counts by type', () {
         // Arrange
         when(() => mockRecipeViewModel.unreadCount).thenReturn(2);
         when(() => mockMenuViewModel.unreadCount).thenReturn(1);
-        when(() => mockShoppingViewModel.unreadCount).thenReturn(4);
         viewModel = createViewModel();
 
         // Act
@@ -380,7 +346,6 @@ void main() {
         // Assert
         expect(counts[ContentTab.recipes], 2);
         expect(counts[ContentTab.menus], 1);
-        expect(counts[ContentTab.shoppingLists], 4);
       });
     });
 
@@ -397,7 +362,6 @@ void main() {
         // Assert
         verify(() => mockRecipeViewModel.refreshContent()).called(1);
         verify(() => mockMenuViewModel.refreshContent()).called(1);
-        verify(() => mockShoppingViewModel.refreshContent()).called(1);
         verify(() => mockSocialSharingViewModel.refreshFriends()).called(1);
       });
 
@@ -427,7 +391,6 @@ void main() {
         // Assert
         verify(() => mockRecipeViewModel.markAllAsViewed()).called(1);
         verify(() => mockMenuViewModel.markAllAsViewed()).called(1);
-        verify(() => mockShoppingViewModel.markAllAsViewed()).called(1);
       });
 
       test('should perform unified search', () async {
@@ -467,9 +430,6 @@ void main() {
           () => mockMenuViewModel.getEngagementStats(),
         ).thenReturn({'views': 5});
         when(
-          () => mockShoppingViewModel.getEngagementStats(),
-        ).thenReturn({'views': 3});
-        when(
           () => mockSocialSharingViewModel.getSharingStats(),
         ).thenReturn({'shared': 2});
 
@@ -483,7 +443,6 @@ void main() {
         expect(analytics['coordinator'], isNotNull);
         expect(analytics['recipes'], isNotNull);
         expect(analytics['menus'], isNotNull);
-        expect(analytics['shoppingLists'], isNotNull);
         expect(analytics['search'], isNotNull);
         expect(analytics['socialSharing'], isNotNull);
       });
@@ -502,7 +461,6 @@ void main() {
         // Assert
         verify(() => mockRecipeViewModel.removeListener(any())).called(1);
         verify(() => mockMenuViewModel.removeListener(any())).called(1);
-        verify(() => mockShoppingViewModel.removeListener(any())).called(1);
         verify(() => mockSearchViewModel.removeListener(any())).called(1);
         verify(
           () => mockSocialSharingViewModel.removeListener(any()),
@@ -519,7 +477,6 @@ void main() {
         // Assert
         verify(() => mockRecipeViewModel.dispose()).called(1);
         verify(() => mockMenuViewModel.dispose()).called(1);
-        verify(() => mockShoppingViewModel.dispose()).called(1);
         verify(() => mockSearchViewModel.dispose()).called(1);
         verify(() => mockSocialSharingViewModel.dispose()).called(1);
       });

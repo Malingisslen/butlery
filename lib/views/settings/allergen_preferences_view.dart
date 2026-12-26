@@ -5,6 +5,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/services/tagging/retag_own_recipes.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/allergen_preferences_viewmodel.dart';
@@ -23,6 +24,7 @@ import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/consent/own_allergen_consent.dart';
+import 'package:butlery/widgets/consent/usually_free_sheet.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
@@ -122,6 +124,9 @@ class _AllergenPreferencesContentState
 
     Future<void> change(VoidCallback apply) async {
       apply();
+      final isFirstAllergen =
+          viewModel.stored.trackedAllergens.isEmpty &&
+          viewModel.trackedAllergens.isNotEmpty;
       if (viewModel.needsConsentToSave &&
           !await _askForConsent(context, viewModel)) {
         viewModel.discardChanges();
@@ -130,6 +135,7 @@ class _AllergenPreferencesContentState
       final success = await viewModel.save();
       if (success && context.mounted) {
         SnackBarUtils.showSuccess(context, l10n.allergenSettingsSaved);
+        if (isFirstAllergen) await UsuallyFreeSheet.show(context);
       }
     }
 
@@ -238,6 +244,14 @@ class _AllergenPreferencesContentState
           padding: EdgeInsets.only(top: AppDimensions.space8),
           child: AllergenDisclaimer(),
         ),
+        ButleryListSection(
+          rows: [
+            ButleryListRow(
+              label: l10n.allergenUsuallyTitle,
+              onTap: () => UsuallyFreeSheet.show(context),
+            ),
+          ],
+        ),
         if (_tab == _AllergenTab.display) ...[
           Padding(
             padding: const EdgeInsets.only(top: AppDimensions.space16),
@@ -273,21 +287,24 @@ class _AllergenPreferencesContentState
       barrierDismissible: false,
       builder: (context) => RetagProgressDialog(
         retagFunction: (onProgress) async {
-          final taggingService = ServiceLocator.get<TaggingService>();
           final authService = ServiceLocator.get<AuthService>();
           final recipeService = ServiceLocator.get<UnifiedRecipeService>();
+          final userId = authService.currentUser!.uid;
+          // Memory may hold only the latest recipes, so one that is missing
+          // there was deleted only if it was there when the run began.
+          final heldAtStart = {for (final r in recipeService.recipes) r.id};
 
-          return await taggingService.retagUserRecipes(
-            userId: authService.currentUser!.uid,
-            getRecipes: () => recipeService.personal.fetchAllUserRecipes(
-              authService.currentUser!.uid,
-            ),
-            // Use raw save to avoid double-tagging via updatePersonalRecipe
-            saveRecipe: (recipe) =>
-                recipeService.personal.saveRecipeRaw(recipe),
+          return await retagOwnRecipes(
+            tagging: ServiceLocator.get<TaggingService>(),
+            userId: userId,
+            isSameAccount: () => authService.currentUser?.uid == userId,
+            getRecipes: () =>
+                recipeService.personal.fetchAllUserRecipes(userId),
+            now: (recipe) =>
+                recipeService.getRecipeById(recipe.id) ??
+                (heldAtStart.contains(recipe.id) ? null : recipe),
+            saveRecipe: recipeService.personal.saveRetagged,
             onProgress: onProgress,
-            // User explicitly requested retag — process all recipes
-            forceRetag: true,
           );
         },
       ),

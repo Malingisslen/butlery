@@ -24,6 +24,7 @@ class _NoUserIngredients extends Mock implements UserIngredientRepository {}
 void main() {
   late IngredientLookupService lookup;
   late List<Map<String, dynamic>> registry;
+  late FirebaseIngredientRepository repo;
 
   setUpAll(() async {
     final firestore = FakeFirebaseFirestore();
@@ -41,7 +42,7 @@ void main() {
           .doc(row['id'] as String)
           .set(row);
     }
-    final repo = FirebaseIngredientRepository(firestore: firestore);
+    repo = FirebaseIngredientRepository(firestore: firestore);
     await repo.initialize();
     lookup = IngredientLookupService(
       ingredientRepository: repo,
@@ -284,6 +285,113 @@ void main() {
       final (result, tags) = await read('1 msk grovmalen svartpeppar');
       expect(result.matched.map((i) => i.swedish), ['svartpeppar']);
       expect(tags.allergenStatus['fisk'], TriState.free);
+    });
+  });
+
+  group('a short food name inside another word (BUT-2700)', () {
+    for (final (row, key) in [
+      ('1 tbsp malt', 'gluten'),
+      ('2 msk malt', 'gluten'),
+      ('1 msk rågmalt', 'gluten'),
+      ('1 msk vetemalt', 'gluten'),
+      ('1 msk ljus malt', 'gluten'),
+      ('1 msk maltsirap', 'gluten'),
+      ('1 msk kornmaltsextrakt', 'gluten'),
+      ('100 g mältat korn', 'gluten'),
+      ('1 msk maltmjöl', 'gluten'),
+      ('1 tsp diastatic malt', 'gluten'),
+      ('1 tbsp wheat malt', 'gluten'),
+      ('1 tbsp rye malt', 'gluten'),
+      ('1 tbsp malt extract', 'gluten'),
+      ('1 tbsp barley malt syrup', 'gluten'),
+      ('1 tbsp malt vinegar', 'gluten'),
+      ('100 g malted barley', 'gluten'),
+      ('100 g rye', 'gluten'),
+      ('2 oz rye whiskey', 'alkohol'),
+      ('4 cl rye whisky', 'alkohol'),
+      ('4 cl malt whisky', 'alkohol'),
+      ('2 msk malt whiskey', 'alkohol'),
+      ('4 cl single malt', 'alkohol'),
+      ('1 flaska stout', 'gluten'),
+      ('5 dl porter', 'gluten'),
+      ('75 g cornflakes', 'gluten'),
+      ('33 cl julmust', 'gluten'),
+      ('33 cl julale', 'gluten'),
+      ('33 cl paleale', 'gluten'),
+      ('33 cl maltöl', 'alkohol'),
+      ('100 g krill', 'kräftdjur'),
+      ('100 g gianduja', 'trädnötter'),
+      ('100 g mal', 'fisk'),
+      ('400 g malfilé', 'fisk'),
+      ('400 g havsmal', 'fisk'),
+      ('400 g hajmalfilé', 'fisk'),
+      ('1 gås', 'kött'),
+    ]) {
+      test('$row contains $key', () async {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus[key], TriState.contains);
+      });
+    }
+
+    for (final (row, key) in [
+      ('1 räksmörgås', 'gluten'),
+      ('1 räksmörgås', 'kräftdjur'),
+      ('4 räksmörgåsar', 'kräftdjur'),
+      ('2 smörgåsar med ost', 'gluten'),
+      ('6 cl rye', 'alkohol'),
+      ('5 dl påskmust', 'gluten'),
+      ('3 tbsp malt powder', 'mjölk'),
+      ('2 msk malted milk powder', 'mjölk'),
+      ('2 msk malt vinegar', 'sulfiter'),
+      ('2 dl malt chocolate', 'mjölk'),
+      ('1 msk krillolja', 'kräftdjur'),
+      ('2 dl rispuffar', 'gluten'),
+      ('2 dl puffat ris', 'gluten'),
+      ('2 dl maltdryck', 'gluten'),
+      ('2 msk maltvinäger', 'gluten'),
+      ('2 msk malted milk powder', 'gluten'),
+      ('75 g glutenfria cornflakes', 'gluten'),
+    ]) {
+      test('$row is not free of $key', () async {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus[key], isNot(TriState.free));
+      });
+    }
+
+    for (final row in [
+      '2 msk malt',
+      '1 msk maltsirap',
+      '1 dl malna nötter',
+      '1 mellanmål',
+      '200 g gammal',
+      '500 g maldkyckling',
+    ]) {
+      test('$row holds no fish', () async {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus['fisk'], isNot(TriState.contains));
+      });
+    }
+
+    test('4 tamales holds no ale', () async {
+      final (_, tags) = await read('4 tamales');
+      expect(tags.allergenStatus['alkohol'], isNot(TriState.contains));
+    });
+
+    test('no registry name with a "t" added is still that food', () async {
+      final names = {
+        for (final r in registry) (r['swedish'] as String).toLowerCase(),
+      };
+      final short = names.where(
+        (n) => RegExp(r'^[a-zåäö]{2,5}[bdfgklmnprsv]$').hasMatch(n),
+      );
+      expect(short.length, greaterThan(100));
+      final wrong = <String>[];
+      for (final name in short) {
+        if (names.contains('${name}t')) continue;
+        final found = await repo.findByName('${name}t');
+        if (found?.swedish.toLowerCase() == name) wrong.add(name);
+      }
+      expect(wrong, isEmpty);
     });
   });
 }

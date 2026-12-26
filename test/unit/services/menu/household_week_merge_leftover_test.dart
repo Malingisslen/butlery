@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/household_week_merge.dart';
@@ -36,6 +37,26 @@ WeeklyMenuPlan _week(
   boxes: evening ? {_wed: _evening} : const {},
 );
 
+WeeklyMenuPlan _swapped(WeeklyMenuPlan week, DayOfWeek day, int swaps) =>
+    week.copyWith(
+      entries: [
+        for (final e in week.entries)
+          e.day == day
+              ? e.copyWith(
+                  variants: [
+                    for (var i = 0; i < swaps; i++)
+                      EntryVariant(
+                        kind: EntryVariantKind.swap,
+                        ingredientIndex: i,
+                        lineHash: 'h$i',
+                        chosen: 'havregrädde',
+                      ),
+                  ],
+                )
+              : e,
+      ],
+    );
+
 void main() {
   test('the other member changing the source dish drops my new evening', () {
     final result = HouseholdWeekMerge.merge(
@@ -57,5 +78,44 @@ void main() {
 
     expect(result.plan.entryAt(_tue, MealSlot.middag)!.recipeId, 'fish');
     expect(result.plan.leftoverEvenings.keys, [DayOfWeek.wed]);
+  });
+
+  test('my swap that found no room does not cost their evening', () {
+    final result = HouseholdWeekMerge.merge(
+      base: _week('stew', 'soup', rev: 'base', evening: false),
+      mine: _swapped(
+        _week('stew', 'soup', rev: 'mine', evening: false),
+        _mon,
+        1,
+      ),
+      theirs: _swapped(
+        _week('stew', 'soup', rev: 'theirs'),
+        _tue,
+        kMaxHouseholdWeekVariants,
+      ),
+    );
+
+    expect(result.outcome, HouseholdMergeOutcome.lost);
+    expect(result.plan.entryAt(_mon, MealSlot.middag)!.variants, isEmpty);
+    expect(result.plan.leftoverEvenings.keys, [DayOfWeek.wed]);
+  });
+
+  test('the other member swapping a row of the source dish drops my new '
+      'evening', () {
+    final result = HouseholdWeekMerge.merge(
+      base: _week('stew', 'soup', rev: 'base', evening: false),
+      mine: _week('stew', 'soup', rev: 'mine'),
+      theirs: _swapped(
+        _week('stew', 'soup', rev: 'theirs', evening: false),
+        _mon,
+        1,
+      ),
+    );
+
+    expect(
+      result.plan.entryAt(_mon, MealSlot.middag)!.variants,
+      hasLength(1),
+    );
+    expect(result.plan.lunchboxes, isEmpty);
   });
 }

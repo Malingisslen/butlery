@@ -414,12 +414,17 @@ class TaggingService extends BaseService {
   /// [forceRetag] skips the needsRetagging filter, retagging ALL recipes.
   /// Use when the user explicitly requests a full retag (e.g. from settings).
   /// [onProgress] is called with (current, total) counts after each batch.
+  /// A recipe counts as retagged unless [saveRecipe] throws or answers false.
+  /// [current] is asked for each recipe just before its batch, since a save
+  /// replaces the whole recipe: it gives the recipe as it is now, or null to
+  /// skip it.
   Future<int> retagUserRecipes({
     required String userId,
     required Future<List<Recipe>> Function() getRecipes,
-    required Future<void> Function(Recipe) saveRecipe,
+    required Future<Object?> Function(Recipe) saveRecipe,
     void Function(int current, int total)? onProgress,
     bool forceRetag = false,
+    Future<Recipe?> Function(Recipe)? current,
   }) async {
     // Don't use executeServiceOperation here — errors must propagate
     // to the RetagProgressDialog so the user sees what went wrong
@@ -452,7 +457,10 @@ class TaggingService extends BaseService {
     // Process in batches for scalability
     for (var i = 0; i < recipesToRetag.length; i += batchSize) {
       final batchEnd = (i + batchSize).clamp(0, recipesToRetag.length);
-      final batch = recipesToRetag.sublist(i, batchEnd);
+      final batch = [
+        for (final recipe in recipesToRetag.sublist(i, batchEnd))
+          ?(current == null ? recipe : await current(recipe)),
+      ];
 
       // Process batch in parallel
       final results = await Future.wait(
@@ -471,7 +479,9 @@ class TaggingService extends BaseService {
                 offlineData: recipe.offlineData,
                 rev: recipe.rev,
               );
-              await saveRecipe(updatedRecipe);
+              if (await saveRecipe(updatedRecipe) == false) {
+                throw StateError('The recipe was not saved');
+              }
               return true;
             } else if (!_isValidTagResult(tagResult)) {
               AppLogger.warning(

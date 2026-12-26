@@ -138,6 +138,21 @@ export function copiedEntry(raw: unknown): Record<string, string> | null {
 }
 
 /**
+ * What [entries]' dishes were swapped for, so the copy is still the dish the
+ * household planned: without its swap an oat cream dish would read as free of
+ * gluten. Any row that is not a choice comes along, also a kind this code
+ * does not know. The reason and the person stay with the household, and so do
+ * the choices, which the app makes again for the person's own allergies.
+ */
+function copiedSwaps(raw: unknown, entries: Record<string, string>[]): DocumentData[] {
+  const ids = new Set(entries.map((e) => e.id));
+  return (Array.isArray(raw) ? raw : [])
+    .filter((row): row is DocumentData =>
+      row !== null && typeof row === "object" && row.kind !== "choice" && ids.has(row.entryId))
+    .map((row) => ({ ...row, reasonKey: null, personId: null }));
+}
+
+/**
  * The person's own week made from a household week, or null when it holds no
  * dish to copy or no start date.
  */
@@ -153,11 +168,13 @@ export function personalWeekCopy(
     .map(copiedEntry)
     .filter((e): e is Record<string, string> => e !== null);
   if (entries.length === 0) return null;
+  const variants = copiedSwaps(householdWeek.variants, entries);
   const at = Timestamp.fromDate(now);
   return {
     userId: uid,
     weekStartDate: householdWeek.weekStartDate,
     entries,
+    ...(variants.length > 0 ? { variants } : {}),
     schemaVersion: WEEK_SCHEMA_VERSION,
     createdAt: at,
     updatedAt: at,

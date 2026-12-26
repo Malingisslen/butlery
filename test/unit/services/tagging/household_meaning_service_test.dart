@@ -28,6 +28,8 @@ import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/helpers/registry_snapshot.dart';
+import '../../../infrastructure/mocks/production_mocks.dart'
+    show FakePermissionService;
 import '../../../test_support/base_unit_test.dart';
 
 class _FakeRepository implements HouseholdMeaningRepository {
@@ -101,6 +103,7 @@ class _Tagging extends Fake implements TaggingService {
     required Future<void> Function(Recipe) saveRecipe,
     void Function(int current, int total)? onProgress,
     bool forceRetag = false,
+    Future<Recipe?> Function(Recipe)? current,
   }) async {
     final recipes = await getRecipes();
     asked.add([for (final r in recipes) r.id]);
@@ -145,10 +148,13 @@ void main() {
   late _FakeRepository repository;
   late _Registry registry;
   late _Tagging tagging;
+  TaggingService? realTagging;
   late StreamController<String?> account;
   late String? uid;
   late String? homeId;
   late List<Recipe> own;
+  late List<Recipe> saved;
+  void Function()? onSaved;
   late List<String> created;
   late List<(String, String)> answered;
   late HouseholdMeaningService service;
@@ -181,9 +187,12 @@ void main() {
     uid = 'malin';
     homeId = null;
     own = [];
+    saved = [];
+    onSaved = null;
     created = [];
     answered = [];
     tagging = _Tagging(tag);
+    realTagging = null;
     service = HouseholdMeaningService(
       repository: repository,
       ingredients: registry,
@@ -195,10 +204,14 @@ void main() {
       currentUserId: () => uid,
       accountChanges: account.stream,
       lookup: () => lookup,
-      tagging: () => tagging,
+      tagging: () => realTagging ?? tagging,
       ownRecipes: () => own,
-      saveRecipe: (r) async =>
-          own = [for (final o in own) o.id == r.id ? r : o],
+      saveRecipe: (r) async {
+        saved.add(r);
+        own = [for (final o in own) o.id == r.id ? r : o];
+        onSaved?.call();
+        return true;
+      },
       onAnswered: (name, ingredientId) async =>
           answered.add((name, ingredientId)),
     );
@@ -413,7 +426,7 @@ void main() {
         lookup: () => lookup,
         tagging: () => tagging,
         ownRecipes: () => own,
-        saveRecipe: (_) async {},
+        saveRecipe: (_) async => true,
       );
       await fresh.initialize();
       addTearDown(fresh.dispose);
@@ -635,6 +648,45 @@ void main() {
         await service.saveAnswer(rawLine: 'zhoug', ingredientId: 'koriander'),
         HouseholdMeaningService.maxRetags,
       );
+    });
+
+    // BUT-2701: a save replaces the whole recipe.
+    test('a recipe edited or deleted while the retagging runs is not written '
+        'back as it was', () async {
+      await households([_home({})]);
+      final tags = (await tag(_recipe('r', ['1 dl zhoug']))).tagResult;
+      own = [
+        for (var i = 0; i < 12; i++)
+          _recipe('r$i', ['1 dl zhoug']).copyWith(tagResult: tags),
+      ];
+      realTagging = TaggingService(
+        lookupService: lookup,
+        permissionService: FakePermissionService(),
+        householdMeanings: service.meaningsForTagging,
+      );
+      onSaved = () {
+        // The first round of ten is done; the last two wait for the next.
+        if (saved.length != 10) return;
+        own = [
+          for (final r in own)
+            if (r.id == 'r10')
+              r.copyWith(title: 'Nytt namn')
+            else if (r.id != 'r11')
+              r,
+        ];
+      };
+
+      final n = await service.saveAnswer(
+        rawLine: 'zhoug',
+        ingredientId: 'koriander',
+      );
+
+      expect(saved.map((r) => r.id), isNot(contains('r11')));
+      expect(saved.last.id, 'r10');
+      expect(saved.last.title, 'Nytt namn');
+      expect(own, hasLength(11));
+      expect(own.map(milk).toSet(), {TriState.free});
+      expect(n, 11);
     });
 
     test('says why it was not stored, and changes nothing', () async {

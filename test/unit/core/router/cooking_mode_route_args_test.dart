@@ -11,6 +11,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/app_router.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe/batch_size.dart';
 import 'package:butlery/views/cooking_mode_view.dart';
 
@@ -69,5 +70,32 @@ void main() {
     expect(page, isA<CookingModeView>());
     expect((page as CookingModeView).batch, BatchSize.two);
     expect(page.chosenPortions, 6);
+  });
+
+  // BUT-2488: a lost argument would cook the dish as the recipe is written.
+  test('cooking mode gets the week dish\'s swaps from the route '
+      'arguments', () {
+    const swaps = [
+      EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 0,
+        lineHash: '0123456789abcdef',
+        chosen: '2 dl havregrädde',
+      ),
+    ];
+
+    final route =
+        AppRouter.generateRoute(
+              RouteSettings(
+                name: Routes.cookingMode,
+                arguments: <String, dynamic>{
+                  'recipe': RecipeFactory.build(),
+                  'weekVariants': swaps,
+                },
+              ),
+            )
+            as MaterialPageRoute<dynamic>;
+
+    expect((route.builder(_Context()) as CookingModeView).weekVariants, swaps);
   });
 }

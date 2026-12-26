@@ -3,8 +3,6 @@
 /// and real-time synchronization with Firebase.
 
 import 'package:butlery/services/deep_link_service.dart' show ShortUrlGenerator;
-import 'package:butlery/services/social/blocking/blocked_user_filter.dart'
-    show ShareRecipientFilter;
 import 'dart:async';
 import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
 import 'package:rxdart/rxdart.dart';
@@ -84,7 +82,6 @@ class UnifiedShoppingService
   final OfflineService Function() _getOfflineService;
   final IngredientLookupService Function() _getLookupService;
   final ShortUrlGenerator _generateShortUrl;
-  final ShareRecipientFilter _filterShareRecipients;
   JsonCacheHelper? _cacheHelper;
   FirebaseFirestore get _firestore => _firestoreRepository.firestore;
 
@@ -106,11 +103,8 @@ class UnifiedShoppingService
 
   ShoppingShareOperations get _shareOps =>
       __shareOps ??= ShoppingShareOperations(
-        firestoreRepository: _firestoreRepository,
         permissionService: _permissionService,
-        userService: _userService,
         generateShortUrl: _generateShortUrl,
-        filterShareRecipients: _filterShareRecipients,
       );
   ShoppingShareOperations? __shareOps;
 
@@ -145,7 +139,6 @@ class UnifiedShoppingService
     required OfflineService Function() getOfflineService,
     required IngredientLookupService Function() getLookupService,
     required ShortUrlGenerator generateShortUrl,
-    required ShareRecipientFilter filterShareRecipients,
     AnalyticsService? Function()? getAnalyticsService,
     HouseholdListFeed? householdListFeed,
   }) : _householdListFeed = householdListFeed,
@@ -159,7 +152,6 @@ class UnifiedShoppingService
        _getOfflineService = getOfflineService,
        _getLookupService = getLookupService,
        _generateShortUrl = generateShortUrl,
-       _filterShareRecipients = filterShareRecipients,
        _getAnalyticsService = getAnalyticsService {
     _initializeModules();
   }
@@ -370,9 +362,6 @@ class UnifiedShoppingService
   ShoppingShareOperations get share => _shareOps;
   ShoppingCategoryPreferencesModule get categoryPreferences =>
       _categoryPreferences;
-
-  /// Compatibility getter for legacy code
-  ShoppingShareOperations get sharing => _shareOps;
   List<UnifiedShoppingList> get lists => List.unmodifiable(_lists);
 
   List<UnifiedShoppingList> get personalLists =>

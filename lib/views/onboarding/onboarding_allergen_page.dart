@@ -9,6 +9,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
 import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 import 'package:butlery/widgets/consent/own_allergen_consent.dart';
+import 'package:butlery/widgets/consent/usually_free_sheet.dart';
 import 'package:butlery/widgets/onboarding/onboarding_parts.dart';
 
 class OnboardingAllergenPage extends StatelessWidget {
@@ -29,11 +30,13 @@ class OnboardingAllergenPage extends StatelessWidget {
     OnboardingViewModel viewModel,
     String key,
   ) async {
-    if (!viewModel.hasAllergenConsent) {
+    final isFirst = !viewModel.hasAllergenConsent;
+    if (isFirst) {
       if (!await OwnAllergenConsent.ask(context) || !context.mounted) return;
       viewModel.grantAllergenConsent();
     }
     viewModel.toggleAllergen(key);
+    if (isFirst) await UsuallyFreeSheet.show(context);
   }
 
   @override

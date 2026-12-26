@@ -139,4 +139,17 @@ void main() {
       expect(canSaveSwap(RecipeFactory.build(createdBy: ''), 'me'), isTrue);
     });
   });
+
+  group('foodNameOfLine', () {
+    for (final (line, name) in [
+      ('2 dl havregrädde', 'havregrädde'),
+      ('havregrädde', 'havregrädde'),
+      ('4 kycklingfiléer', 'kycklingfiléer'),
+      ('50 g smör, rumsvarmt', 'smör'),
+      ('saften av 1 citron', null),
+      ('', null),
+    ]) {
+      test('"$line" names $name', () => expect(foodNameOfLine(line), name));
+    }
+  });
 }

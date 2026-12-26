@@ -309,6 +309,32 @@ void main() {
         expect(viewModel.cookedRecipe, same(viewModel.recipe));
       });
 
+      test('recipeWithSwaps is the week dish as it will be cooked, which is '
+          'what is bought', () {
+        final recipe = RecipeBuilder().withId('swapped').withIngredients([
+          '2 dl mjölk',
+          'salt',
+        ]).build();
+        final page = RecipeDetailViewModel(
+          recipe: recipe,
+          recipeService: mockRecipeService,
+          analyticsService: mockAnalyticsService,
+          cookingService: mockCookingService,
+          weekVariants: [
+            EntryVariant(
+              kind: EntryVariantKind.swap,
+              ingredientIndex: 0,
+              lineHash: LineChoices.hashOf('2 dl mjölk'),
+              chosen: '2 dl havredryck',
+            ),
+          ],
+        );
+        addTearDown(page.dispose);
+
+        expect(page.recipeWithSwaps.ingredients, ['2 dl havredryck', 'salt']);
+        expect(page.recipe.ingredients, ['2 dl mjölk', 'salt']);
+      });
+
       test('should handle recipe with no tags', () {
         // Arrange
         final recipeNoTags = RecipeBuilder()

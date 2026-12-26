@@ -704,6 +704,7 @@ void main() {
           getRecipes: () async => recipes(2),
           saveRecipe: (r) async {
             if (r.id == 'r0') throw StateError('write refused');
+            return true;
           },
         );
         expect(count, 1);
@@ -717,6 +718,34 @@ void main() {
           throwsException,
         );
       });
+    });
+
+    // BUT-2701: updateRecipe answers false past the write limit.
+    test('a save that answers false is not counted as retagged', () async {
+      when(
+        () => mockLookupService.lookupFromRaw(
+          any(),
+          userId: any(named: 'userId'),
+        ),
+      ).thenAnswer((_) async => _createTestLookupResult());
+      final tagger = TaggingService(
+        lookupService: mockLookupService,
+        permissionService: FakePermissionService(),
+      );
+      final progress = <(int, int)>[];
+
+      final count = await tagger.retagUserRecipes(
+        userId: 'u1',
+        getRecipes: () async => [
+          for (final id in ['r0', 'r1', 'r2'])
+            RecipeBuilder().withId(id).withIngredients(['tomat']).build(),
+        ],
+        saveRecipe: (r) async => r.id != 'r1',
+        onProgress: (current, total) => progress.add((current, total)),
+      );
+
+      expect(count, 2);
+      expect(progress, [(2, 3)]);
     });
 
     group('tagging metrics', () {

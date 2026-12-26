@@ -36,16 +36,10 @@ class MealBoxTidyPlan {
       return MealBoxTidyPlan._(
         eatenKeys: eaten,
         delete: false,
-        result: MealBox(
-          id: box.id,
-          recipeId: box.recipeId,
-          recipeTitle: box.recipeTitle,
-          location: box.location,
-          storedOn: box.storedOn,
+        result: box.copyWith(
           count: (box.count - eatenCount).clamp(0, MealBox.maxCount),
           takes: {...box.takes}..removeWhere((k, _) => eaten.contains(k)),
-          updatedAt: foldedUpdatedAt,
-          updatedBy: box.updatedBy,
+          updatedAt: () => foldedUpdatedAt,
         ),
       );
     }
