@@ -130,6 +130,9 @@ async function scenario_implausibleCount(): Promise<void> {
   }
   check("above the cap the step declines", !(await eraseUidFromUsualWeeks(asDb(db), UID)));
   check("and writes nothing", json(db.get("users/u0/settings/preferences")).includes(`"${UID}"`));
+  db.set("users/u0/settings/preferences", { theme: "dark" });
+  check("at the cap it erases", await eraseUidFromUsualWeeks(asDb(db), UID));
+  check("every one of them", (await probeUsualWeeks(asDb(db), UID)) === 0);
 }
 
 async function scenario_currentHousehold(): Promise<void> {
