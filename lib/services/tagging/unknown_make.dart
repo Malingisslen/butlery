@@ -69,7 +69,7 @@ abstract final class UnknownMake {
       if (isMayonnaise) 'mustard',
       if (isBreadcrumbs) ...{'dairy', 'contains-lactose'},
       if (isPickled || DriedFruit.mayBeSulphured(row)) 'sulfites',
-      if (row.hasProperty(UnsaidAnimal.property)) ...UnsaidAnimal.animals,
+      ...UnsaidAnimal.openFor(row),
       ..._brandDecides(row),
     };
   }
@@ -196,6 +196,23 @@ abstract final class UnknownMake {
     'paskmust': {'contains-gluten'},
     // "Rye" is the grain in a loaf and the whiskey in a drink.
     'rye-grain': {'contains-alcohol'},
+    // Two of the three plain potato gnocchi read in Open Food Facts' Swedish
+    // products 2026-12-26 had milk in them. None had egg.
+    'gnocchi': {'dairy', 'contains-lactose'},
+    // Often fried from a batter with flour, egg and milk.
+    'fiskfrikadeller': {'contains-gluten', 'egg', 'dairy', 'contains-lactose'},
+    // Fresh sheets are often made with egg.
+    'wonton-wrappers': {'egg'},
+    // "Remoulade" is a name of it.
+    'tartar-sauce': {'mustard'},
+    // The yolk is stirred with mustard and cream, and topped with prawns or
+    // roe as often as not.
+    'agghalvor': {
+      'mustard', 'dairy', 'contains-lactose', 'fish', 'crustacean', //
+    },
+    // The best known brand has soy flour in it.
+    'speculaas': {'soy'},
+    'cookie-butter': {'soy'},
     'croutons': {'dairy', 'contains-lactose', 'soy', 'sesame'},
     'cake-base-sponge': {'dairy', 'contains-lactose', 'soy'},
     'pizza-dough-ready': {'dairy', 'contains-lactose', 'soy'},

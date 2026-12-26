@@ -258,4 +258,45 @@ void main() {
     expect(unexplained('krispig chili', 'krispig chili', oil), isNull);
     expect(unexplained('chili', 'chili', chilli), isNull);
   });
+
+  test('an English food found by its last part only is not read', () {
+    final mushroom = IngredientData(
+      id: 'slippery-jack',
+      swedish: 'smörsopp',
+      english: 'slippery jack',
+      group: 'vegetable/mushroom',
+      properties: const {},
+      aliasesEn: const ['jack', 'butter mushroom'],
+    );
+    expect(unexplained('monterey jack', 'jack', mushroom), 'jack');
+    expect(unexplained('jack', 'jack', mushroom), 'jack');
+    expect(unexplained('slippery jack', 'slippery jack', mushroom), isNull);
+    expect(unexplained('butter mushroom', 'butter mushroom', mushroom), isNull);
+
+    final snaps = food('snaps', aliases: ['gingersnaps']);
+    final gin = food('gin', aliases: ['gingersnap']);
+    final other = food('kaka', aliases: ['gingersnaps']);
+    expect(unexplained('gingersnaps', 'snaps', snaps), 'snaps');
+    expect(unexplained('gingersnap', 'gin', gin), 'gin');
+    expect(unexplained('snaps', 'snaps', snaps), isNull);
+    expect(unexplained('gin', 'gin', gin), isNull);
+    expect(unexplained('gingersnaps', 'gingersnaps', other), isNull);
+  });
+
+  test('a crust or filling counts unless the match has it in a name', () {
+    final fish = food('fisk', aliases: ['breaded fish', 'battered fish']);
+    for (final word in [
+      'breaded', 'battered', 'breadcrumbed', 'crumbed', 'coated', 'stuffed', //
+    ]) {
+      final prawns = food('räkor', aliases: ['$word prawn']);
+      expect(
+        unexplained('$word räkor', 'räkor', food('räkor')),
+        'räkor',
+        reason: word,
+      );
+      expect(unexplained('$word prawn', 'prawn', prawns), isNull, reason: word);
+    }
+    expect(unexplained('breaded fish', 'fish', fish), isNull);
+    expect(unexplained('fisk', 'fisk', fish), isNull);
+  });
 }

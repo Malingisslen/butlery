@@ -118,6 +118,21 @@ class CompoundSplitter {
     return null;
   }
 
+  /// English words that open with a Swedish food: "ginger" with gin,
+  /// "mackerel" with "mac", "ostrich" with cheese. No split falls inside one
+  /// (BUT-2717). Left out on purpose: "aspen" alone, the fish in Swedish;
+  /// "rennet", which can come from an animal; "gingerbread", which without the
+  /// warning would be free of the egg and milk many bake it with; and "fillet"
+  /// alone, which would be read as fish and free of meat.
+  static final _englishOpener = RegExp(
+    '^(?:ginger(?!bread(?! spice))(?:bread|snaps?)?|mackerels?|herrings?|'
+    'portobellos?|ostrich(?:es)?|filberts?|glasswort|'
+    '(?:fillet steaks?|vinegars?|romaine|romano|roma|vine|mulled|'
+    'roman (?:beans?|pecorino)|'
+    'aspen boletes?|glass noodles?|beluga lentils?|'
+    'vital wheat|white cheddar)(?![a-zåäö]))',
+  );
+
   /// Clear the cache (useful for testing)
   static void clearCache() => _cache.clear();
 
@@ -126,9 +141,12 @@ class CompoundSplitter {
     double bestScore = 0;
 
     final len = word.length;
+    final openerLength = _englishOpener.firstMatch(word)?.end ?? 0;
 
     // Try every split point where both sides are at least _minComponentLength
     for (var i = _minComponentLength; i <= len - _minComponentLength; i++) {
+      if (i < openerLength) continue;
+
       // Strategy 2: Direct split
       final left = word.substring(0, i);
       final right = word.substring(i);
