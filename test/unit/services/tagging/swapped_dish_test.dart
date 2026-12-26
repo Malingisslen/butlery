@@ -90,6 +90,18 @@ class _StubTagging extends Fake implements TaggingService {
       answer((await real.readTags(recipe))!);
 }
 
+/// Keeps what it was asked to read, and answers nothing.
+class _AskedReader implements SwapReader {
+  final List<Map<int, String>> asked = [];
+
+  @override
+  SwapReading? readingFor(Recipe recipe, Map<int, String> swaps) => null;
+
+  @override
+  Future<void> ready(Recipe recipe, Map<int, String> swaps) async =>
+      asked.add(swaps);
+}
+
 void main() {
   late IngredientRepository registry;
   late TaggingService tagging;
@@ -365,6 +377,36 @@ void main() {
       expect(allergens(dish).values, isNot(contains(TriState.free)));
     }
   });
+
+  test(
+    'a dish somebody waits on is read only for swaps that can be made',
+    () async {
+      final recipe = await tagged([_cream]);
+      final unreadable = EntryVariant.fromFirestore(const {
+        'entryId': 'e1',
+        'kind': 'portionSwap',
+        'ingredientIndex': 0,
+      })!.variant;
+      final reader = _AskedReader();
+      SwappedDish.readAs(reader);
+
+      final lapsed = await SwappedDish.whenRead(recipe, [
+        _swap('havregrädde', at: 1),
+      ]);
+      expect(identical(lapsed.recipe, recipe), isTrue);
+      final unread = await SwappedDish.whenRead(recipe, [
+        _swap('havregrädde'),
+        unreadable,
+      ]);
+      expect(unread.settled, isFalse);
+      expect(reader.asked, isEmpty);
+
+      await SwappedDish.whenRead(recipe, [_swap('havregrädde')]);
+      expect(reader.asked, [
+        {0: 'havregrädde'},
+      ]);
+    },
+  );
 
   test('a correction to CONTAINS follows the dish, one to free does not, and '
       'one to unknown takes away a free', () async {
