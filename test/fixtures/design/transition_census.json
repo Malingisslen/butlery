@@ -381,10 +381,6 @@
         },
         {
           "file": "test/unit/services/import/import_failure_cause_test.dart",
-          "name": "a 403 says the page requires login"
-        },
-        {
-          "file": "test/unit/services/import/import_failure_cause_test.dart",
           "name": "a page that is only a login form says it requires login"
         },
         {

@@ -7,12 +7,10 @@
 /// when nothing follows it. Anything else is left for the parser as written.
 library;
 
-import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/count_reader.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
-import 'package:butlery/services/menu/parser/parser_utils.dart';
 import 'package:butlery/services/menu/parser/phrase_taking.dart';
 
 const _l = wordStart;
@@ -168,10 +166,7 @@ final _minutes = RegExp(r'\d+\s*min(?:uter)?');
   Lexicon lexicon,
   List<TraceEntry> understood,
 ) {
-  final numbers = lexicon.of(LexiconCategory.numbers);
-  final words = numbers.keys.map(RegExp.escape).toList()
-    ..sort((a, b) => b.length.compareTo(a.length));
-  final number = ['\\d+', ...words].join('|');
+  final numbers = WishNumbers.of(lexicon);
   final isNo = refusalWordsOf(lexicon);
 
   var working = text;
@@ -186,7 +181,7 @@ final _minutes = RegExp(r'\d+\s*min(?:uter)?');
   var recentCooked = false;
 
   for (final phrase in _phrases) {
-    final re = phrase.build(number);
+    final re = phrase.build(numbers.pattern);
     var from = 0;
     while (from < working.length) {
       final m = re.allMatches(working, from).firstOrNull;
@@ -196,9 +191,7 @@ final _minutes = RegExp(r'\d+\s*min(?:uter)?');
         continue;
       }
       final said = m.groupCount > 0 ? m.group(1) : null;
-      final n = said == null
-          ? 0
-          : readWishNumber(said) ?? int.tryParse(numbers[said].orEmpty()) ?? 0;
+      final n = numbers.read(said) ?? 0;
       var stands = '';
       switch (phrase.kind) {
         case _Kind.safe:

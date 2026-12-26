@@ -26070,7 +26070,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'It may have been removed or be private.';
 
   @override
-  String get youtubeUnavailableTitle => 'YouTube isn\'t responding';
+  String get youtubeUnavailableTitle => 'The video couldn\'t be fetched';
 
   @override
   String get youtubeUnavailableBody =>

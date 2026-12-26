@@ -12,12 +12,9 @@ import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
-import 'package:butlery/services/tagging/tag_generator.dart'
-    show kTagGeneratorVersion;
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
@@ -385,15 +382,7 @@ void main() {
       tester,
     ) async {
       // Wednesday's dish suits a lunchbox, so it takes over as the source.
-      final prep = _recipe('r2', 'Tonfiskpasta', 20);
-      prep.core.tagResult = TagResult(
-        tags: const {LunchboxSuitability.tag},
-        allergenStatus: const {},
-        dietaryStatus: const {},
-        coverage: 1.0,
-        generatedAt: _now,
-        generatorVersion: kTagGeneratorVersion,
-      );
+      final prep = _recipe('r2', 'Linsgryta', 20);
       final world = _World(
         library: [_tonight, prep],
         others: [_dinner('wed', DayOfWeek.wed, 'r2')],

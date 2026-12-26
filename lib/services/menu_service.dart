@@ -42,10 +42,12 @@ class MenuService extends BaseService {
     Random? random,
     List<RecurringDayRule> Function()? recurringRules,
     Set<int> Function()? usualDinnerDays,
+    bool Function()? readsLeftovers,
   }) : _lexiconProvider = lexiconProvider,
        _random = random ?? Random(),
        _recurringRules = recurringRules,
-       _usualDinnerDays = usualDinnerDays;
+       _usualDinnerDays = usualDinnerDays,
+       _readsLeftovers = readsLeftovers;
 
   final LexiconProvider? _lexiconProvider;
 
@@ -68,6 +70,16 @@ class MenuService extends BaseService {
   /// The ISO weekdays of the usual week that get a middag (meny-inkop 3d).
   /// Null means every day.
   final Set<int> Function()? _usualDinnerDays;
+
+  /// Whether a wish may ask for leftovers as middag (BUT-2540).
+  final bool Function()? _readsLeftovers;
+
+  ParsedMenuRequest _parse(String input, Lexicon lexicon) =>
+      MenuConstraintParser.parse(
+        input,
+        lexicon,
+        readsLeftovers: _orElse(_readsLeftovers, false, 'Leftover words'),
+      );
 
   Set<int> _dinnerDaysNow() =>
       _orElse(_usualDinnerDays, _everyDay, 'Usual week');
@@ -202,7 +214,7 @@ class MenuService extends BaseService {
     final lexicon = await _loadLexicon();
     if (lexicon == null) return MenuGenerationOutcome.empty;
     final parsed = _withDinnersIfNoneAsked(
-      MenuConstraintParser.parse(input, lexicon),
+      _parse(input, lexicon),
       usualWeek: applyRules,
       scope: scope,
     );
@@ -239,7 +251,7 @@ class MenuService extends BaseService {
     if (lexicon == null) return null;
     return _withRules(
       _withDinnersIfNoneAsked(
-        MenuConstraintParser.parse(input, lexicon),
+        _parse(input, lexicon),
         usualWeek: true,
         scope: scope,
       ),

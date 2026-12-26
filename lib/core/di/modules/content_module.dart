@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 // Core interfaces
 import 'package:butlery/services/tagging/swapped_rows.dart';
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -809,6 +810,7 @@ class ContentModule implements DIModule {
             for (final day in container<UsualWeekDays>().dinnerDays)
               day.isoWeekday,
           },
+          readsLeftovers: leftoverDinnersEnabled,
         ),
       );
 
@@ -901,6 +903,7 @@ class ContentModule implements DIModule {
             analytics: () => container.isRegistered<AnalyticsService>()
                 ? container<AnalyticsService>()
                 : null,
+            householdSize: leftoverHouseholdSize,
           ),
         ),
       );
@@ -1100,24 +1103,7 @@ class ContentModule implements DIModule {
         services['InstagramPipeline'] = container<InstagramPipeline>();
       }
 
-      // Perform health checks on services that support it
-      for (final entry in services.entries) {
-        final service = entry.value;
-
-        if (service is HealthCheckable) {
-          final isHealthy = await service.healthCheck();
-          if (!isHealthy) {
-            return false;
-          }
-        }
-
-        // Basic validation - service is not null
-        if (service == null) {
-          return false;
-        }
-      }
-
-      return true;
+      return await areServicesHealthy(services);
     } catch (e) {
       return false;
     }

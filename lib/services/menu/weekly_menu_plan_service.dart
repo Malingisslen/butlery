@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/services/menu/leftover_dinner_follow.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -662,11 +663,14 @@ class WeeklyMenuPlanService extends BaseService {
 
     if (newEntries.isEmpty && !presenceAdded && !countsAdded) return 0;
 
-    dest = dest.copyWith(
-      entries: [...dest.entries, ...newEntries],
-      presenceBySlot: mergedPresence,
-      awayBySlot: _awayForward(dest, source),
-      eaterCounts: mergedCounts,
+    dest = LeftoverDinnerFollow.withoutChanged(
+      dest.copyWith(
+        entries: [...dest.entries, ...newEntries],
+        presenceBySlot: mergedPresence,
+        awayBySlot: _awayForward(dest, source),
+        eaterCounts: mergedCounts,
+      ),
+      before: dest,
     );
     // Every step above is now outside `executeServiceOperation`. Nothing
     // between the two reads and this save can fail in a way the caller should
@@ -1154,7 +1158,10 @@ class WeeklyMenuPlanService extends BaseService {
       plan = updated;
       placed++;
     }
-    if (placed > 0) await save(_withChoices(plan, loaded, [recipe]));
+    if (placed > 0) {
+      plan = LeftoverDinnerFollow.withoutChanged(plan, before: loaded);
+      await save(_withChoices(plan, loaded, [recipe]));
+    }
     return placed;
   }
 

@@ -65,6 +65,7 @@ import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
@@ -317,6 +318,9 @@ class UIModule implements DIModule {
           tripRoster: () async => [
             for (final m in await readHouseholdRoster() ?? const []) m.memberId,
           ],
+          weekWish: container.isRegistered<WeekWishes>()
+              ? container<WeekWishes>().of
+              : null,
         ),
       );
       // Unified Shopping ViewModel - Zero dependencies

@@ -39147,7 +39147,7 @@ abstract class AppLocalizations {
   /// Error when the text under a video cannot be fetched right now
   ///
   /// In sv, this message translates to:
-  /// **'YouTube svarar inte'**
+  /// **'Videon gick inte att hämta'**
   String get youtubeUnavailableTitle;
 
   /// Under youtubeUnavailableTitle

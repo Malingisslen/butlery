@@ -99,6 +99,16 @@ void main() {
     expect(box.toMap().containsKey('swaps'), isFalse);
   });
 
+  test('a leftover evening keeps its mark when it is given swaps', () {
+    const evening = Lunchbox(
+      source: LunchboxSource.leftovers,
+      fromDay: DayOfWeek.mon,
+      portions: 2,
+      dinner: LeftoverDinner.asked,
+    );
+    expect(evening.withSwaps([_swap]).dinner, LeftoverDinner.asked);
+  });
+
   test('a lunch of the week\'s middag was cooked as that middag', () {
     final week = WeeklyMenuPlan(
       id: 'u_2026-W50',

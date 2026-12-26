@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/menu/leftover_dinner_follow.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
 
 /// What became of my edit when it met a save someone else made first
@@ -152,8 +153,13 @@ abstract final class HouseholdWeekMerge {
       ).plan;
     }
     final room = _withinSwapCap(merged, fromMine, theirsById);
+    merged = LeftoverDinnerFollow.afterMerge(
+      room.plan,
+      mine: mine,
+      theirs: theirs,
+    );
     return WeekMergeResult(
-      plan: room.plan,
+      plan: merged,
       outcome: room.lost.isNotEmpty
           ? HouseholdMergeOutcome.lost
           : sameDish

@@ -1,6 +1,7 @@
 // lib/services/menu/lunchbox_follow.dart
 
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -13,6 +14,7 @@ class LunchboxFollowResult {
     this.followed = const {},
     this.newSource = const {},
     this.removed = const {},
+    this.opened = const {},
   });
 
   final WeeklyMenuPlan plan;
@@ -26,6 +28,10 @@ class LunchboxFollowResult {
 
   /// Boxes with no middag before them, taken out of the week.
   final Set<BoxSlot> removed;
+
+  /// Leftover evenings (BUT-2540) taken out because their middag is gone or
+  /// comes later than they do, with the box they had.
+  final Map<DayOfWeek, Lunchbox> opened;
 
   bool get isEmpty => followed.isEmpty && newSource.isEmpty && removed.isEmpty;
 }
@@ -78,6 +84,7 @@ class LunchboxFollow {
     final followed = <BoxSlot, DayOfWeek>{};
     final newSource = <BoxSlot, DayOfWeek>{};
     final removed = <BoxSlot>{};
+    final opened = <DayOfWeek, Lunchbox>{};
     for (final MapEntry(key: at, value: box) in after.lunchboxes.entries) {
       if (!box.followsMiddag) {
         boxes[at] = box;
@@ -90,19 +97,23 @@ class LunchboxFollow {
         continue;
       }
       if (kept != null) {
-        boxes[at] = _withFromDay(box, kept);
-        followed[at] = kept;
+        boxes[at] = box.withLeftovers(fromDay: kept);
+        if (box.dinner == null) followed[at] = kept;
+        continue;
+      }
+      if (at.slot == MealSlot.middag && box.dinner != null) {
+        opened[at.day] = box;
         continue;
       }
       final other = sourceFor(after, at.day, suitsLunchbox: suitsLunchbox);
       if (other == null) {
         removed.add(at);
       } else {
-        boxes[at] = _withFromDay(box, other);
+        boxes[at] = box.withLeftovers(fromDay: other);
         newSource[at] = other;
       }
     }
-    if (followed.isEmpty && newSource.isEmpty && removed.isEmpty) {
+    if (mapEquals(boxes, after.lunchboxes)) {
       return LunchboxFollowResult(plan: after);
     }
     return LunchboxFollowResult(
@@ -110,6 +121,7 @@ class LunchboxFollow {
       followed: followed,
       newSource: newSource,
       removed: removed,
+      opened: opened,
     );
   }
 
@@ -171,11 +183,4 @@ class LunchboxFollow {
     final now = after.entryAt(from, MealSlot.middag);
     return now != null && from.index < day.index ? from : null;
   }
-
-  static Lunchbox _withFromDay(Lunchbox box, DayOfWeek fromDay) => Lunchbox(
-    source: box.source,
-    fromDay: fromDay,
-    portions: box.portions,
-    takerIds: box.takerIds,
-  );
 }

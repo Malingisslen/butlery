@@ -195,7 +195,7 @@ class YouTubeImportError extends StatelessWidget {
 
   final bool _missing;
 
-  /// Closes the page for a missing video, tries again when YouTube is silent.
+  /// Closes the page for a missing video, tries again when it could not be fetched.
   final VoidCallback onAction;
 
   @override
