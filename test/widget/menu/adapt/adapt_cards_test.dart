@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/services/cooking/dish_adaptations.dart';
 import 'package:butlery/viewmodels/menu/adapt_dish_viewmodel.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_cards.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
@@ -153,6 +154,13 @@ void main() {
     // A card that cannot make the dish free is not named free, or at all.
     expect(find.textContaining('Glutenfri'), findsNothing);
     expect(find.text('Byt vilken vara du vill'), findsOneWidget);
+    // The rest opens in place, so the row says it is closed.
+    expect(
+      tester
+          .widget<ButleryItemRow>(find.byKey(const ValueKey('adapt-more')))
+          .expanded,
+      isFalse,
+    );
     await tester.tap(find.text('Fler'));
     await tester.pumpAndSettle();
     expect(find.text('Byt ut glutenet'), findsOneWidget);

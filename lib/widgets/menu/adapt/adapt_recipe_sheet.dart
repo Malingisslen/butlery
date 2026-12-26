@@ -8,7 +8,6 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/menu/adapt_dish_viewmodel.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
@@ -57,7 +56,6 @@ class _AdaptRecipeSheetState extends State<AdaptRecipeSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cs = Theme.of(context).colorScheme;
     return ButlerySheetFrame(
       title: widget.title,
       child: SingleChildScrollView(
@@ -85,10 +83,7 @@ class _AdaptRecipeSheetState extends State<AdaptRecipeSheet> {
                       key: ValueKey(
                         'dish-sheet-${DishAction.removeSwaps.name}',
                       ),
-                      leading: ButleryIcon(
-                        ButleryIcons.undo,
-                        color: cs.secondary,
-                      ),
+                      leadingIcon: ButleryIcons.undo,
                       title: l10n.adaptRemove,
                       onTap: () => _close(
                         const DishSheetResult.action(DishAction.removeSwaps),
@@ -96,10 +91,7 @@ class _AdaptRecipeSheetState extends State<AdaptRecipeSheet> {
                     ),
                     ButleryItemRow(
                       key: ValueKey('dish-sheet-${DishAction.saveOwn.name}'),
-                      leading: ButleryIcon(
-                        ButleryIcons.copy,
-                        color: cs.secondary,
-                      ),
+                      leadingIcon: ButleryIcons.copy,
                       title: l10n.adaptSaveOwn,
                       onTap: () => _close(
                         const DishSheetResult.action(DishAction.saveOwn),

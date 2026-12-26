@@ -34,7 +34,7 @@ final _wordsRe = RegExp(r'[a-zåäö]+');
 /// cannot read yet, not a doubt.
 void addUnreadRefusals(
   String text,
-  List<String> notUnderstood,
+  List<String> unreadParts,
   Lexicon lexicon,
   List<AllergyDoubt> doubts, {
   required bool Function(String word) afterNo,
@@ -44,6 +44,17 @@ void addUnreadRefusals(
   final nouns = lexicon.of(LexiconCategory.allergenNounStems);
   final folded = DeniedFood.allergenNouns(lexicon);
   final slip = RiskSlip(lexicon);
+  final newDay = _changesDay(text, lexicon);
+  final notUnderstood = _withNoBeside(
+    text,
+    unreadParts,
+    lexicon,
+    newDay: newDay,
+    isFood: (word) =>
+        PlainWish.isFood(word, folded) || slip.near(word).isNotEmpty,
+    isRisk: (word) =>
+        PlainWish.isRiskFood(word, folded) || slip.near(word).isNotEmpty,
+  );
   final beside = {if (keepsOut) ..._rarelyWishedIn(text, lexicon, folded)};
   for (final entry in notUnderstood) {
     for (final m in _wordsRe.allMatches(entry)) {
@@ -116,7 +127,7 @@ void addUnreadRefusals(
       }
       // The no can stand in another part: "5 middagar tan mjökl".
       final meant = notUnderstood.join(' ').replaceAll(word, near.first);
-      if (!_mayRefuse(meant, lexicon)) continue;
+      if (!_mayRefuse(meant, lexicon, newDay: newDay)) continue;
       // A yes puts "utan soja" in place of the whole entry, so another food in
       // it would be forgotten.
       final only = slips.length == 1 && !WishText.tokens(text).any(isFood);
@@ -169,7 +180,7 @@ void addUnreadRefusals(
     final words = WishText.tokens(entry);
     if (!words.any(turnedDown.contains) &&
         !(saysMore && words.any(isRisk)) &&
-        !_mayRefuse(entry, lexicon)) {
+        !_mayRefuse(entry, lexicon, newDay: newDay)) {
       continue;
     }
     if (doubts.any(
@@ -204,6 +215,67 @@ void addUnreadRefusals(
   }
 }
 
+/// [unread] with each food that stands alone in it joined to the no beside it
+/// in [text]: "nä nötter", "nötter nä". Beside a number of dishes the parser
+/// keeps the words apart and drops the shortest ones, so the no is gone from
+/// what it left unread ("4 middagar nä nötter").
+List<String> _withNoBeside(
+  String text,
+  List<String> unread,
+  Lexicon lexicon, {
+  required bool newDay,
+  required bool Function(String word) isFood,
+  required bool Function(String word) isRisk,
+}) {
+  final parts = [
+    for (final m in WishText.wordOrComma.allMatches(text)) m.group(0)!,
+  ];
+  final read = lexicon.of(LexiconCategory.negationWords);
+  final days = lexicon.of(LexiconCategory.dayNames);
+  bool isNo(int at) =>
+      at >= 0 &&
+      at < parts.length &&
+      !read.containsKey(parts[at]) &&
+      (_nejWord.hasMatch(parts[at]) ||
+          WishText.tokens(
+            WishText.prepare(parts[at]),
+          ).any((word) => RefusalReader.isNo(WishText.fold(word), lexicon)));
+  final joined = <String, String>{};
+  final taken = <String>{};
+  for (final (i, word) in parts.indexed) {
+    if (joined.containsKey(word) || !unread.contains(word) || isNo(i)) continue;
+    if (!isFood(WishText.fold(word))) continue;
+    var before = i - 1;
+    while (before > 0 &&
+        (_links.contains(parts[before]) || days.containsKey(parts[before]))) {
+      before--;
+    }
+    final (from, to) = isNo(before)
+        ? (before, i)
+        : isNo(i + 1) &&
+              !_isFoodAt(parts, i + 2, isRisk) &&
+              !(newDay &&
+                  (parts[i + 1] == 'nej' || _nejWord.hasMatch(parts[i + 1])) &&
+                  i + 2 < parts.length &&
+                  days.containsKey(parts[i + 2]))
+        ? (i, i + 1)
+        : (i, i);
+    if (from == to) continue;
+    joined[word] = parts.sublist(from, to + 1).join(' ');
+    taken.add(parts[from == i ? to : from]);
+  }
+  return [
+    for (final entry in unread)
+      if (!taken.contains(entry)) joined[entry] ?? entry,
+  ];
+}
+
+bool _isFoodAt(List<String> parts, int at, bool Function(String) isFood) =>
+    at < parts.length && isFood(WishText.fold(parts[at]));
+
+/// What may stand between a no and its food: "nä till nötter".
+const _links = {'med', 'för', 'på', 'till', 'mot', 'av'};
+
 /// The one food of [foods] that [entry] refuses in a part of its own after the
 /// dishes the wish names, "nä fisk" in "pasta på fredag, nä fisk". Null when
 /// the no may reach another food as well: one left unread ("lax, nä fisk"), one
@@ -230,23 +302,47 @@ String? _refusedAlone(
 
 /// Whether [text] holds a "nej" that is neither to a food after it ("nej till
 /// räkor") nor a change of day or number ("räkor på tisdag, nej onsdag").
-bool _saysNoAlone(String text, Lexicon lexicon) => _lone.allMatches(text).any((
-  m,
-) {
-  final next = m.group(1);
-  if (next == null) return true;
-  final before = WishText.tokens(text.substring(0, m.start));
+bool _saysNoAlone(String text, Lexicon lexicon) {
   final days = lexicon.of(LexiconCategory.dayNames);
-  if (days.containsKey(next)) return !before.any(days.containsKey);
   final numbers = lexicon.of(LexiconCategory.numbers);
   bool isNumber(String word) =>
       int.tryParse(word) != null || numbers.containsKey(word);
-  return !isNumber(next) || !before.any(isNumber);
-});
+  Iterable<String> before(Match m) =>
+      WishText.tokens(text.substring(0, m.start));
+  return _lone.allMatches(text).any((m) {
+        final next = m.group(1);
+        if (next == null) return true;
+        if (days.containsKey(next)) return !before(m).any(days.containsKey);
+        return !isNumber(next) || !before(m).any(isNumber);
+      }) ||
+      _noThenDay(text, lexicon).any((m) => !before(m).any(days.containsKey));
+}
+
+Iterable<Match> _noThenDay(String text, Lexicon lexicon) => _noThenWord
+    .allMatches(text)
+    .where((m) => lexicon.of(LexiconCategory.dayNames).containsKey(m[1]));
+
+/// Whether [text] says no before a day, always after a day already named, so it
+/// changes the day: "byt tisdag till pasta, nej onsdag". "Nötter nä fredag"
+/// names no day to change, so its no may be to the nuts.
+bool _changesDay(String text, Lexicon lexicon) {
+  final days = lexicon.of(LexiconCategory.dayNames);
+  final found = _noThenDay(text, lexicon);
+  return found.isNotEmpty &&
+      found.every(
+        (m) =>
+            WishText.tokens(text.substring(0, m.start)).any(days.containsKey),
+      );
+}
+
+/// "Nej" as it is said and as it is typed in a hurry.
+const _nej = '(?:nä+h?|näe|nee?|naj)';
+final _nejWord = RegExp('(?<![a-zåäö])$_nej(?![a-zåäö])');
 
 /// A "nej", and the word after it when that word ends the clause.
 final _lone = RegExp(
-  r'(?<![a-zåäö])nej(?![a-zåäö])(?!\s+(?:tack\s+)?till(?![a-zåäö]))'
+  '(?<![a-zåäö])(?:nej|$_nej(?=\\s*(?:[,.;!?]|\$)))'
+  r'(?![a-zåäö])(?!\s+(?:tack\s+)?till(?![a-zåäö]))'
   r'(?:,?\s+(?:på\s+)?([a-zåäö]+|\d+)(?=\s*(?:[,.;!?]|$|till\s|mot\s)))?',
 );
 
@@ -284,6 +380,7 @@ Set<String> _turnedDownIn(String text, Map<String, String> folded) => {
   if (_notForSomeone.hasMatch(text)) ...WishText.tokens(text),
   for (final m in _noAfterVerb.allMatches(text)) m.group(1)!,
   for (final m in _swapped.allMatches(text)) m.group(1)!,
+  for (final m in _nejThenFood.allMatches(text)) m.group(1)!,
   for (final m in _noAfterFood.allMatches(text))
     if (!PlainWish.isFood(WishText.fold(m.group(2)!), folded)) m.group(1)!,
 }..removeWhere((word) => !PlainWish.isFood(WishText.fold(word), folded));
@@ -309,7 +406,8 @@ final _noAfterFood = RegExp(
   '(?:hatar|ogillar|slipper|undviker)'
   r'\s+([a-zåäö]+))',
 );
-final _noThenWord = RegExp(r'(?<![a-zåäö])nej,?\s+([a-zåäö]+)');
+final _noThenWord = RegExp('(?<![a-zåäö])(?:nej|$_nej),?\\s+([a-zåäö]+)');
+final _nejThenFood = RegExp('(?<![a-zåäö])$_nej\\s+([a-zåäö]+)');
 final _swapped = RegExp(r'(?<![a-zåäö])byta?\s+ut\s+([a-zåäö]+)');
 
 Set<String> _rarelyWishedIn(
@@ -330,16 +428,21 @@ Set<String> _rarelyWishedIn(
 
 /// Whether [entry] says no in a way the menu's own negations do not cover, or
 /// holds a word that may do so beside a food people are allergic to.
-bool _mayRefuse(String text, Lexicon lexicon) {
-  // "byt tisdag till pasta, nej onsdag" corrects the day.
+bool _mayRefuse(String text, Lexicon lexicon, {required bool newDay}) {
+  // Only a whole "nej" is taken for a change of day here; "tisdag pasta,
+  // nötter nä fredag" is asked about.
   final entry = text.replaceAllMapped(
     _noThenWord,
-    (m) => lexicon.of(LexiconCategory.dayNames).containsKey(m.group(1))
+    (m) =>
+        newDay &&
+            m[0]!.startsWith('nej') &&
+            lexicon.of(LexiconCategory.dayNames).containsKey(m.group(1))
         ? ''
         : m[0]!,
   );
   final said = _withoutHarmless(entry, lexicon);
-  return WishText.tokens(
+  return _nejWord.hasMatch(said) ||
+      WishText.tokens(
         WishText.prepare(said),
       ).map(WishText.fold).any((word) => RefusalReader.isNo(word, lexicon)) ||
       PlainWish.unknownIn(said, lexicon) != null;
