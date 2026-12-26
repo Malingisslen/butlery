@@ -116,11 +116,7 @@ abstract final class WeekFillRest {
           !plan.isOccupied(DayOfWeek.values[weekday - 1], slot);
     }
 
-    return ParsedMenuRequest(
-      slotRequests: parsed.slotRequests,
-      globalAllergenAvoid: parsed.globalAllergenAvoid,
-      globalDietaryRequire: parsed.globalDietaryRequire,
-      globalExcludedTags: parsed.globalExcludedTags,
+    return parsed.copyWith(
       dayPins: [
         for (final pin in parsed.dayPins)
           if (open(pin.weekdayIndex, pin.mealType)) pin,
@@ -133,16 +129,6 @@ abstract final class WeekFillRest {
               : open(count.weekdayIndex, count.mealType))
             count,
       ],
-      dinnerDaysOff: parsed.dinnerDaysOff,
-      lunchboxDayChange: parsed.lunchboxDayChange,
-      dinnerDays: parsed.dinnerDays,
-      weekMaxTimeMinutes: parsed.weekMaxTimeMinutes,
-      fillsWeek: parsed.fillsWeek,
-      novelty: parsed.novelty,
-      cheapWeek: parsed.cheapWeek,
-      leftovers: parsed.leftovers,
-      trace: parsed.trace,
-      rawPrompt: parsed.rawPrompt,
     );
   }
 

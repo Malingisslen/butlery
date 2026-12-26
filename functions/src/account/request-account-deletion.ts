@@ -109,6 +109,7 @@ import { eraseUidFromRecipeShares } from "../family/household-recipe-share-store
 import { eraseUidFromHouseholdDishWishes } from "./cascade/household-dish-wishes";
 import { deleteHouseholdAway } from "./cascade/household-away";
 import { eraseUidFromOthersWeeklyMenus } from "./cascade/others-weekly-menu-plans";
+import { eraseUidFromUsualWeeks } from "./cascade/usual-weeks";
 import { eraseConversationIdentity } from "./cascade/conversation-identity";
 import { eraseSeatedBy } from "./cascade/chat-group-seats";
 import { collectFriendIds, eraseFriendships } from "./cascade/friendships";
@@ -644,6 +645,12 @@ export async function runAccountDeletionWithDeps(
   // away, who takes a lunchbox. Ships with its probe legs.
   await runStep("others_weekly_menu_plans", result, () =>
     eraseUidFromOthersWeeklyMenus(database, uid),
+  );
+
+  // BUT-2539: the uid in the usual weeks of households, left ones included,
+  // and of other accounts. Ships with its probe legs.
+  await runStep("usual_weeks", result, () =>
+    eraseUidFromUsualWeeks(database, uid),
   );
 
   // BUT-2564: founder and preview sender on chats, left ones included. After

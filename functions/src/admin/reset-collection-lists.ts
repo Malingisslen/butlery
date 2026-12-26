@@ -584,6 +584,7 @@ export const KNOWN_SUBCOLLECTION_NAMES = new Set<string>([
   "block_mirror", // users/{uid}
   "clicks", // deep_links/{code} (BUT-2463)
   "consent", // users/{uid}; read as a collection group by the acquisition eligible count (BUT-2406)
+  "settings", // users/{uid}; read as a collection group for usualWeeks (BUT-2539)
   "friendCategories", // users/{uid}, pre-rename spelling (BUT-2044)
   "comments", // menu_comments/{menuId}, and the {path=**} comment group
   "engagements", // shared_recipes/{id}, shared_menus/{id}
