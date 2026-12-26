@@ -20646,6 +20646,18 @@
       "original": {"type": "String"}
     }
   },
+  "a11yWeeklyMenuChoiceMore": "{first}, {count, plural, =1{one more choice} other{{count} more choices}}",
+  "@a11yWeeklyMenuChoiceMore": {
+    "description": "BUT-2713: read out for the row under a calendar dish that carries more than one chosen alternative. first is the row's own action.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "a11yWeeklyMenuChoiceSwitchBack": "Switch back to {original}",
   "@a11yWeeklyMenuChoiceSwitchBack": {
     "description": "BUT-2483: screen-reader action on the choice row under a dish.",

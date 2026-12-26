@@ -9954,6 +9954,10 @@ Malin, 2026-12-25, decision card "Ta bort den gamla listdelningen under 'Delat m
 - **Kept.** The group page's count of shared lists (MS-15) still reads `shared_content`, so it counts old rows only.
 - **How a list is shared.** By invitation to the live list (BUT-2089, BUT-2399); unchanged.
 
+## The group page no longer counts shared lists (2026-12-26)
+
+SUPERSEDES the bullet "**Kept.** The group page's count of shared lists (MS-15) still reads `shared_content`". Malin chose "Ta bort rutan" on the card "Ta bort gruppsidans listruta, så att två rutor blir kvar?". The box and the service's list reads are removed. `firestore.rules` is unchanged, and no stored row is deleted.
+
 ## "Anpassa", the views (BUT-2488 part 2, 2026-12-26, default taken)
 
 - **What a card promises.** "Mjölkfri" on a card is the recipe read again with the swaps made (`DishAdaptations` through
@@ -10015,6 +10019,10 @@ meal-box row of `dpia-household-list-pantry.md` describe what is stored.
 On a household's week the app now also picks the substitute by the shared needs alone, as the policy says. A dish whose first
 substitute then breaks an unshared need is left out, rather than given another food that would hint at it. Tried in the running app on the web, not on a phone.
 
-## The group page no longer counts shared lists (2026-12-26)
+## The English "asparagus" is not the fish "asp" (BUT-2702, 2026-12-26)
 
-SUPERSEDES the bullet "**Kept.** The group page's count of shared lists (MS-15) still reads `shared_content`". Malin chose "Ta bort rutan" on the card "Ta bort gruppsidans listruta, så att två rutor blir kvar?". The box and the service's list reads are removed. `firestore.rules` is unchanged, and no stored row is deleted.
+- **What.** The compound splitter no longer reads "asparagus" as "asp" plus a rest. `kTagGeneratorVersion` is 2.4.25, so saved
+  recipes are judged again. "Asp" and "aspfilé" are still fish, and so is a row that names a fish beside the asparagus.
+- **Why only this word.** Taking a warning away is Malin's decision, and she decided this one ("Ta bort varning om asparagus").
+  Over every English name in the registry only the asparagus rows changed. Other English words have the same fault, such as
+  "ginger" (gin) and "mackerel" (macaroni); they are listed in their own ticket and keep their warning until she decides.

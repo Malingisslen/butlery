@@ -32,6 +32,12 @@ String calendarChoiceNote(AppLocalizations l10n, EntryChoiceNote note) {
   return l10n.weeklyMenuChoiceFor(note.variant.chosen, text);
 }
 
+/// What a tap on the row does, and that the dish has more choices.
+String choiceSwitchBackLabel(AppLocalizations l10n, EntryChoiceNote note) {
+  final back = l10n.a11yWeeklyMenuChoiceSwitchBack(note.original);
+  return note.more == 0 ? back : l10n.a11yWeeklyMenuChoiceMore(back, note.more);
+}
+
 /// The row itself; a tap takes the choice back.
 class CalendarChoiceRow extends StatelessWidget {
   const CalendarChoiceRow({
@@ -39,11 +45,15 @@ class CalendarChoiceRow extends StatelessWidget {
     required this.text,
     required this.semanticsLabel,
     required this.onTap,
+    this.more = 0,
   });
 
   final String text;
   final String? semanticsLabel;
   final VoidCallback? onTap;
+
+  /// The dish's other choices, written "+1" where a long [text] cannot cut it.
+  final int more;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +78,13 @@ class CalendarChoiceRow extends StatelessWidget {
             ),
           ),
         ),
+        if (more > 0)
+          Text(
+            ' +$more',
+            style: AppTextStyles.labelSmall.copyWith(
+              color: cs.onSurfaceVariant,
+            ),
+          ),
       ],
     );
     if (onTap == null) return row;
@@ -76,6 +93,7 @@ class CalendarChoiceRow extends StatelessWidget {
       button: true,
       container: true,
       excludeSemantics: true,
+      onTap: onTap,
       child: PressFill(
         surface: PressSurface.base,
         child: InkWell(

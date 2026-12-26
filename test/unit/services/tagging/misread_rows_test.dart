@@ -394,4 +394,43 @@ void main() {
       expect(wrong, isEmpty);
     });
   });
+
+  group('the English "asparagus" is not the fish "asp" (BUT-2702)', () {
+    for (final row in [
+      'asparagus',
+      '200 g asparagus',
+      '1 bunch asparagus',
+      '200 g asparagus, trimmed',
+    ]) {
+      test('$row is read as asparagus and free of fish', () async {
+        final (result, tags) = await read(row);
+        expect(result.matched.map((i) => i.id), ['sparris']);
+        expect(tags.allergenStatus['fisk'], TriState.free);
+      });
+    }
+
+    for (final row in [
+      '8 asparagus spears',
+      '200 g asparagus tips',
+      '2 dl asparagussoppa',
+    ]) {
+      test('$row holds no fish', () async {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus['fisk'], isNot(TriState.contains));
+      });
+    }
+
+    for (final row in [
+      '300 g asp',
+      '300 g aspfilé',
+      '300 g asp med asparagus',
+      '200 g asparagus and salmon',
+      'salmon with asparagus',
+    ]) {
+      test('$row still contains fish', () async {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus['fisk'], TriState.contains);
+      });
+    }
+  });
 }
