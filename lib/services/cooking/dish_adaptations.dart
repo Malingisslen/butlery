@@ -116,10 +116,12 @@ class DishAdaptations extends BaseService {
   /// The swaps the app may make by itself so that [recipe] fits [avoided], or
   /// null when it cannot be sure: every row must have a substitute from the
   /// table, and the dish must then read free of all of [avoided], whatever
-  /// the person lets through unchecked.
+  /// the person lets through unchecked. [pickedFor] is what the substitute is
+  /// chosen by when that is less than [avoided].
   Future<SuggestedSwap?> automaticFor(
     Recipe recipe, {
     required UserAllergenPreferences avoided,
+    UserAllergenPreferences? pickedFor,
     List<PantryItem> pantry = const [],
   }) async {
     final keys = {
@@ -136,7 +138,7 @@ class DishAdaptations extends BaseService {
         recipe,
         row,
         held,
-        avoided,
+        pickedFor ?? avoided,
         pantry,
         fromTableOnly: true,
       );

@@ -21,7 +21,7 @@
 |---|---|---|---|
 | List row: name, amount, unit, category, the dishes it comes from (`origins`), ticked, `addedByUserId`/`addedByDisplayName`, `purchasedByUserId`/`purchasedByDisplayName`/`purchasedAt`, `lastModifiedByUserId`/`lastModifiedByDisplayName`/`lastModifiedAt`, `updatedAt` | `households/{hid}/lists/main/household_list_items` | Every member | Every member signed in, not a guest, age-compliant (teens included) |
 | Pantry row: the item and its amount, `updatedBy` (uid, no name), `updatedAt` | `households/{hid}/household_pantry` | Every member | As above |
-| Meal box: recipe id and title, fridge or freezer, date stored, count, `takes` (date → portions), `updatedBy`, `updatedAt` | `households/{hid}/household_meal_boxes` | Every member | As above |
+| Meal box: recipe id and title, fridge or freezer, date stored, count, `takes` (date → portions), `swaps` (the row in the recipe and the food used instead, not who or why; BUT-2488), `updatedBy`, `updatedAt` | `households/{hid}/household_meal_boxes` | Every member | As above |
 | Merge stamps: uid → time of merge | `pantryMergedBy`, `mealBoxesMergedBy` on `households/{hid}` | Every member | Cloud Functions |
 
 No field is Art. 9 data. Items and dishes can hint at the household's diet, and the readers are
