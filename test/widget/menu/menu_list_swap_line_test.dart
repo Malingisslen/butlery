@@ -10,6 +10,7 @@ import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart'
     show MenuPrefSource;
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
+import 'package:butlery/viewmodels/recipe_list/recipe_choice_filter.dart';
 import 'package:butlery/widgets/menu/menu_content_widgets.dart';
 
 import '../../infrastructure/factories/recipe_factory.dart';
@@ -48,8 +49,9 @@ void main() {
 
   Future<void> pump(
     WidgetTester tester,
-    Map<Recipe, List<ShownSwap>> dishes,
-  ) async {
+    Map<Recipe, List<ShownSwap>> dishes, {
+    Map<Recipe, ChoiceFilterMatch> choices = const {},
+  }) async {
     registerFallbackValue(sauce);
     final vm = _FakeMenuViewModel();
     when(() => vm.hasError).thenReturn(false);
@@ -70,6 +72,9 @@ void main() {
     when(() => vm.swapsOn(any())).thenAnswer(
       (i) => dishes[i.positionalArguments.single as Recipe] ?? const [],
     );
+    when(
+      () => vm.choiceOn(any()),
+    ).thenAnswer((i) => choices[i.positionalArguments.single as Recipe]);
 
     await tester.pumpWidget(
       createLocalizedTestApp(
@@ -92,6 +97,24 @@ void main() {
     final line = find.text('Havregrädde i stället för grädde');
     expect(line, findsOneWidget);
     expect(find.textContaining('i stället för'), findsOneWidget);
+    final y = tester.getCenter(line).dy;
+    expect(y, greaterThan(tester.getCenter(find.text('Gräddsås')).dy));
+    expect(y, lessThan(tester.getCenter(find.text('Ris')).dy));
+  });
+
+  testWidgets('a dish taken because of a choice in it says which choice', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      {sauce: const [], rice: const []},
+      choices: {
+        sauce: const ChoiceFilterMatch(['margarin'], keys: ['mjölk']),
+      },
+    );
+
+    final line = find.text('Blir mjölkfritt om du väljer margarin');
+    expect(line, findsOneWidget);
     final y = tester.getCenter(line).dy;
     expect(y, greaterThan(tester.getCenter(find.text('Gräddsås')).dy));
     expect(y, lessThan(tester.getCenter(find.text('Ris')).dy));

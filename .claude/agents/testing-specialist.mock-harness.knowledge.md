@@ -41,7 +41,7 @@
   alone cannot tell the provider from a direct `clock.now()`. Add a provider returning an
   instant the clock never produces. Same shape wherever two uid sources collapse in a fixture:
   assert the premise that they DIFFER before asserting which one a path uses (rate-limit stamp
-  tests, 2026-09-14).
+  tests, 2026-09-14). Clock-only ids: mint two under `Clock.fixed` and read both back.
 - Owner gates: the locator account (`test-user-123`) is not `RecipeFactory`'s creator (`test_user`); register `PermissionService`.
 - `MockUnifiedRecipeService.setRecipeState()` defaults `isInitialized: false` — pass it.
 - Debounced VM: `fakeAsync` + `async.elapse(300ms)`; `executeDebounced` fires 3 notifications.

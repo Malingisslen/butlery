@@ -21,6 +21,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
+import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu_service.dart' show ChoiceAdmitted;
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
@@ -298,6 +299,10 @@ void main() {
 
       expect(vm.plan!.entries.single.variants, [_margarin]);
       expect(vm.overflow, isEmpty);
+      // What the shopping list, the recipe page and cooking mode read.
+      final saved = vm.plan!.entries.single.variants;
+      expect(EntryChoices.shoppingNames(kaka, saved), {0: 'margarin'});
+      expect(EntryChoices.picksToCook(kaka, saved), {0: 'margarin'});
     });
 
     test('a dish whose only milk-free alternative carries the household\'s '

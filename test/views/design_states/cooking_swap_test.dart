@@ -18,6 +18,7 @@ import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/mock_factory.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../test_support/ingredient_swap_service.dart';
+import '../../unit/services/menu/entry_choice_fixtures.dart';
 import 'state_harness.dart';
 import 'state_runner.dart';
 
@@ -157,6 +158,46 @@ void main() {
     expect(find.text('Byt i receptet'), findsNothing);
     expect(
       find.text('Raden är utbytt i veckans rätt. Ändra bytet där.'),
+      findsOneWidget,
+    );
+    await finishState(tester, run);
+  });
+
+  // BUT-2712: the cook may avoid nothing; the choice was made for a guest.
+  testWidgets('a line offering a choice says what the week chose, on screen '
+      'and to a screen reader', (tester) async {
+    final run = await pumpState(tester, row, Brightness.light);
+    final recipe = butterOrMargarine();
+    Future<void> cook(List<EntryVariant> variants) async {
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: CookingModeView(
+            key: ValueKey('choices-${variants.length}'),
+            recipe: recipe,
+            weekVariants: variants,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await cook(const []);
+    expect(find.textContaining('Valt för veckan'), findsNothing);
+
+    await cook([
+      EntryVariant(
+        ingredientIndex: 0,
+        lineHash: LineChoices.hashOf(smorEllerMargarin),
+        chosen: 'margarin',
+        reasonKey: 'mjölk',
+        auto: true,
+      ),
+    ]);
+    expect(find.text('Valt för veckan: margarin'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        RegExp('smör eller margarin, Valt för veckan: margarin'),
+      ),
       findsOneWidget,
     );
     await finishState(tester, run);

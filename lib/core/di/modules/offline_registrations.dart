@@ -17,6 +17,7 @@ import 'package:butlery/services/realtime_sync_service.dart';
 import 'package:butlery/services/recipe/recipe_photo_copier.dart';
 import 'package:butlery/services/storage_service.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 
 abstract final class OfflineRegistrations {
@@ -32,7 +33,16 @@ abstract final class OfflineRegistrations {
     realtimeSync: () => container.isRegistered<RealtimeSyncService>()
         ? container<RealtimeSyncService>()
         : null,
+    stopLibraryCompletion: () => stopLibraryCompletion(container),
   );
+
+  /// Leaves a recipe service nobody has used yet unbuilt.
+  static void stopLibraryCompletion(GetIt container) {
+    if (container.isRegistered<UnifiedRecipeService>() &&
+        container.checkLazySingletonInstanceExists<UnifiedRecipeService>()) {
+      container<UnifiedRecipeService>().stopLibraryCompletion();
+    }
+  }
 
   static void wireSyncQueueSource(GetIt container) {
     SyncQueueSource.appSource = OfflineSyncQueueSource(
