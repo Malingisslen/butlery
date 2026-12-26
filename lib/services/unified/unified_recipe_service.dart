@@ -46,6 +46,7 @@ import 'package:butlery/services/unified/recipe_relations_service.dart';
 import 'package:butlery/services/unified/modules/personal_recipe_module.dart';
 import 'package:butlery/services/unified/modules/social_recipe_module.dart';
 import 'package:butlery/services/unified/modules/recipe_cache_module.dart';
+import 'package:butlery/services/unified/modules/recipe_library_completion.dart';
 import 'package:butlery/services/unified/modules/invited_recipe_module.dart';
 import 'package:butlery/services/unified/modules/sent_recipe_invitations_module.dart';
 import 'package:butlery/services/unified/modules/service_adapters/recipe_service_adapter.dart';
@@ -461,6 +462,7 @@ class UnifiedRecipeService
       // native the change is also cached, but nothing re-reads the cache
       // after the first sync, so a fresh install would stay empty.
       onRecipeUpdated: _handleDirectRecipeUpdate,
+      onRecipesLoaded: _handleRecipesLoaded,
       onRecipeRemoved: _handleDirectRecipeRemoval,
       hasUnsentWrite: _hasUnsentWrite,
       readRecipe: (recipeId) => _getRecipeRepository().read(recipeId),
@@ -645,6 +647,11 @@ class UnifiedRecipeService
     notifyListeners();
   }
 
+  void _handleRecipesLoaded(List<Recipe> recipes) {
+    takeRecipes(_recipes, recipes);
+    notifyListeners();
+  }
+
   /// BUT-1252: Self-contained — see [_handleDirectRecipeUpdate].
   void _handleDirectRecipeRemoval(String recipeId) {
     _recipes.removeWhere((r) => r.id == recipeId);
@@ -765,8 +772,8 @@ class UnifiedRecipeService
   /// (the skeleton list spins indefinitely). This bounds the fetch with a
   /// timeout and absorbs any failure locally: on timeout/error we keep whatever
   /// recipes are already loaded rather than rethrowing (which would fail
-  /// bootstrap) or spinning. The online path is unchanged — a successful fetch
-  /// resolves well within the timeout and replaces the list exactly as before.
+  /// bootstrap) or spinning. A successful fetch resolves well
+  /// within the timeout, and its recipes go into the list.
   ///
   /// Extracted and made visible for testing because the `kIsWeb` branch in
   /// [initialize] can't run in the Dart VM; this lets the "loading never hangs"
@@ -779,8 +786,8 @@ class UnifiedRecipeService
           .fetchUserRecipes(userId)
           .timeout(webRecipeFetchTimeout);
       if (generation != _generation) return;
-      _recipes.clear();
-      _recipes.addAll(firebaseRecipes);
+      // Fewer than the list may already hold, so they are put into it.
+      takeRecipes(_recipes, firebaseRecipes);
       AppLogger.info(
         '📦 [Web] Loaded ${firebaseRecipes.length} recipes directly from Firebase',
       );
@@ -1382,6 +1389,11 @@ class UnifiedRecipeService
           ? _cacheModule.getSyncStatus()
           : 'not initialized',
     };
+  }
+
+  /// See [RecipeCacheModule.stopLibraryCompletion].
+  void stopLibraryCompletion() {
+    if (_areModulesInitialized()) _cacheModule.stopLibraryCompletion();
   }
 
   /// Reset state for logout. Allows re-initialization for a new user session.

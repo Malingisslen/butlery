@@ -41,6 +41,7 @@ import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/core/providers/application_provider.dart'
     as app_provider;
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe_window.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/recipe_personal_tag.dart';
@@ -423,6 +424,7 @@ void main() {
             any(),
             onError: any(named: 'onError'),
             onSyncStatusChanged: any(named: 'onSyncStatusChanged'),
+            onWindow: any(named: 'onWindow'),
           ),
         ).thenAnswer((inv) {
           deliver =
@@ -444,6 +446,115 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 100));
 
         expect(service.recipes.map((r) => r.id), ['from-server']);
+      });
+
+      test('the recipes the listener does not cover come in together '
+          '(BUT-2707)', () async {
+        when(
+          () => mockCacheDao.putJson(
+            boxName: any(named: 'boxName'),
+            userId: any(named: 'userId'),
+            key: any(named: 'key'),
+            value: any(named: 'value'),
+          ),
+        ).thenAnswer((_) async {});
+        when(
+          () => mockCacheDao.putJsonBatch(
+            boxName: any(named: 'boxName'),
+            userId: any(named: 'userId'),
+            entries: any(named: 'entries'),
+          ),
+        ).thenAnswer((_) async {});
+        void Function(RecipeWindow)? onWindow;
+        when(
+          () => mockRecipeRepository.subscribeToUserRecipes(
+            any(),
+            any(),
+            onError: any(named: 'onError'),
+            onSyncStatusChanged: any(named: 'onSyncStatusChanged'),
+            onWindow: any(named: 'onWindow'),
+          ),
+        ).thenAnswer((inv) {
+          onWindow =
+              inv.namedArguments[#onWindow] as void Function(RecipeWindow);
+          return const Stream<void>.empty().listen((_) {});
+        });
+        await service.initialize();
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        service.optimisticRestore(RecipeFactory.build(id: 'a', title: 'Förr'));
+        final lengths = <int>[];
+        final sub = service.stateStream.listen(
+          (_) => lengths.add(service.recipes.length),
+        );
+        await pumpEventQueue();
+        lengths.clear();
+
+        onWindow!(
+          RecipeWindow(
+            updatedAt: const {'new': 9},
+            isFull: true,
+            older: ({downTo}) => Stream.value([
+              for (final id in ['a', 'b', 'c'])
+                RecipeFactory.build(id: id, title: 'Nu'),
+            ]),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+
+        expect(service.recipes.map((r) => r.id), ['a', 'b', 'c']);
+        expect(service.getRecipeById('a')?.title, 'Nu');
+        expect(lengths, [3]);
+        await sub.cancel();
+      });
+
+      // BUT-2707: what a caller about to empty the device calls.
+      test('stopped for a clear, the older recipes are not taken', () async {
+        // Without these the mark cannot be stored and nothing is asked for.
+        when(
+          () => mockCacheDao.putJson(
+            boxName: any(named: 'boxName'),
+            userId: any(named: 'userId'),
+            key: any(named: 'key'),
+            value: any(named: 'value'),
+          ),
+        ).thenAnswer((_) async {});
+        void Function(RecipeWindow)? onWindow;
+        when(
+          () => mockRecipeRepository.subscribeToUserRecipes(
+            any(),
+            any(),
+            onError: any(named: 'onError'),
+            onSyncStatusChanged: any(named: 'onSyncStatusChanged'),
+            onWindow: any(named: 'onWindow'),
+          ),
+        ).thenAnswer((inv) {
+          onWindow =
+              inv.namedArguments[#onWindow] as void Function(RecipeWindow);
+          return const Stream<void>.empty().listen((_) {});
+        });
+        await service.initialize();
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        var asked = 0;
+
+        service.stopLibraryCompletion();
+        onWindow!(
+          RecipeWindow(
+            updatedAt: const {'x': 9},
+            isFull: true,
+            older: ({downTo}) {
+              asked++;
+              return Stream.value([RecipeFactory.build(id: 'a')]);
+            },
+          ),
+        );
+        await pumpEventQueue();
+
+        expect(asked, 0);
+        expect(service.recipes, isEmpty);
+      });
+
+      test('there is nothing to stop before the modules are built', () {
+        expect(buildService().stopLibraryCompletion, returnsNormally);
       });
     });
 
@@ -754,6 +865,23 @@ void main() {
           reason: 'a fetch failure must not abort bootstrap',
         );
         expect(service.isLoading, isFalse);
+      });
+
+      test('the fetched recipes go into the list and take none out '
+          '(BUT-2707)', () async {
+        service
+          ..optimisticRestore(RecipeFactory.build(id: 'older', title: 'Äldre'))
+          ..optimisticRestore(RecipeFactory.build(id: 'web-1', title: 'Förr'));
+        when(() => mockRecipeRepository.fetchUserRecipes(any())).thenAnswer(
+          (_) async => [RecipeFactory.build(id: 'web-1', title: 'Nu')],
+        );
+
+        await service.loadWebRecipesBounded('test_user_123');
+
+        expect(
+          {for (final r in service.recipes) r.id: r.title},
+          {'older': 'Äldre', 'web-1': 'Nu'},
+        );
       });
 
       test('a fast successful fetch still replaces the recipe list (online '

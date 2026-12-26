@@ -124,7 +124,11 @@ class SuggestionRig {
   final analytics = SuggestionAnalytics();
   late final MenuViewModel vm;
 
-  MenuViewModel newViewModel({String? draftOwner}) => MenuViewModel(
+  MenuViewModel newViewModel({
+    String? draftOwner,
+    Future<UserAllergenPreferences> Function()? householdAllergens,
+  }) => MenuViewModel(
+    householdAllergens: householdAllergens,
     recipeService: recipes,
     menuService: menuService,
     analyticsService: analytics,

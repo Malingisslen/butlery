@@ -96,6 +96,57 @@ void main() {
         timer.cancel();
       });
 
+      // BUT-2707: the live sync does not bring back one it does not cover.
+      test('the user\'s own recipes stay, however old', () async {
+        final ownShared = Recipe(
+          core:
+              (RecipeBuilder()
+                    ..id = 'own_shared'
+                    ..createdBy = 'user_123')
+                  .build()
+                  .core,
+          type: RecipeType.collaborative,
+          socialData: const RecipeSocialData(ownerId: 'user_123'),
+        );
+        final unnamed = (RecipeBuilder()..id = 'unnamed').build()
+          ..core.createdBy = null;
+        final others =
+            (RecipeBuilder()
+                  ..id = 'others'
+                  ..createdBy = 'user_999')
+                .build();
+        mockCacheHelper.setCacheState(
+          cache: {
+            for (final r in [
+              oldRecipe,
+              ownShared,
+              unnamed,
+              collaborativeRecipe,
+              others,
+            ])
+              r.id: r.toJson(),
+          },
+        );
+
+        final timer = CacheOptimization.startPeriodicCleanup(
+          cleanupInterval: const Duration(milliseconds: 5),
+          cacheHelper: mockCacheHelper,
+          getCurrentUserId: () => 'user_123',
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        timer.cancel();
+
+        expect(
+          await mockCacheHelper.getAllKeys(),
+          unorderedEquals([
+            'old_recipe',
+            'own_shared',
+            'unnamed',
+            'collaborative_recipe',
+          ]),
+        );
+      });
+
       test('should stop periodic cleanup timer', () async {
         // Arrange
         String? getUserId() => 'user_123';
