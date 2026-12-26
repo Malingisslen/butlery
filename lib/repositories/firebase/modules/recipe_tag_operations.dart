@@ -5,7 +5,7 @@
 /// remove variant for callers that orchestrate cross-document tag deletion in
 /// their own batches.
 ///
-/// All paths read-modify-write the `personalTags` rich-object array under
+/// All paths change the `personalTags` rich-object array under
 /// [RecipeTagOperations.field]; `personalTagIds` (UUID array) beside it is
 /// mutated on remove and replace.
 /// No CRUD `read`/`update` calls are needed — operations work directly on
@@ -18,6 +18,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:butlery/core/extensions/iterable_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/repositories/firebase/modules/removed_recipe_tags.dart';
 
 class RecipeTagOperations {
   RecipeTagOperations({
@@ -33,6 +34,10 @@ class RecipeTagOperations {
   /// The map on the document that holds the user's tags: `core` on their own
   /// recipe, `mine` on their copy of one they are invited to (BUT-2660).
   final String field;
+
+  /// Not on an invited copy: the rules allow `mine` five fixed keys.
+  Map<String, dynamic> _removedMark(String tagId, {String? into}) =>
+      field == 'core' ? RemovedRecipeTags.mark(tagId, into: into) : const {};
 
   /// Renames a personal tag across all user recipes that contain it.
   ///
@@ -276,26 +281,25 @@ class RecipeTagOperations {
 
   /// Tag-removal update map shared by [removePersonalTagFromRecipes] and
   /// [addRemovePersonalTagFromRecipesToBatch]. Single point of truth for
-  /// the two-field mutation: pull [tagId] from the UUID array, and rebuild
-  /// the rich `personalTags` array with that entry filtered out.
+  /// the mutation: pull [tagId] from the UUID array and its entry from the
+  /// rich `personalTags` array, and mark it removed. No part writes a whole
+  /// list, so one batch can take several tags off the same recipe.
   Map<String, dynamic> _buildTagRemovalUpdate(
     Map<String, dynamic> data,
     String tagId,
   ) {
     final tagged = data[field] as Map<String, dynamic>? ?? {};
-    final personalTags = tagged['personalTags'] as List?;
+    final entries = [
+      for (final entry in tagged['personalTags'] as List? ?? const [])
+        if (entry is Map && entry['tagId'] == tagId) entry,
+    ];
 
-    final updates = <String, dynamic>{
+    return {
       '$field.personalTagIds': FieldValue.arrayRemove([tagId]),
+      if (entries.isNotEmpty)
+        '$field.personalTags': FieldValue.arrayRemove(entries),
+      ..._removedMark(tagId),
     };
-
-    if (personalTags != null) {
-      updates['$field.personalTags'] = personalTags
-          .where((entry) => entry is Map && entry['tagId'] != tagId)
-          .toList();
-    }
-
-    return updates;
   }
 
   /// Tag-replace (merge) update map used by [replaceTagInRecipes].
@@ -322,6 +326,7 @@ class RecipeTagOperations {
 
     final updates = <String, dynamic>{
       '$field.personalTagIds': ids,
+      ..._removedMark(fromTagId, into: toTagId),
     };
 
     final personalTags = tagged['personalTags'] as List?;
