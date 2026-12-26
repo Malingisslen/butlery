@@ -155,12 +155,14 @@ String _dayName(
 
 /// "Spara som eget recept": [recipe] with its swaps written in, as a new
 /// recipe of the person's own. The original and the week's dish stay as they
-/// are.
+/// are. [fromProfile] and what [recipe] may carry are as in
+/// `saveOthersRecipeCopy`.
 Future<void> saveSwappedRecipe(
   BuildContext context, {
   required Recipe recipe,
   required List<EntryVariant> variants,
   required Future<UserAllergenPreferences> Function() avoided,
+  bool fromProfile = false,
 }) async {
   final l10n = context.l10n;
   final bars = CapturedSnackBars.capture(context);
@@ -181,6 +183,9 @@ Future<void> saveSwappedRecipe(
               copiedFromUserId: !foreign || recipe.isMenuDish
                   ? null
                   : recipe.createdBy,
+              copiedFromPublicRecipeId: foreign && fromProfile
+                  ? recipe.id
+                  : null,
             ),
           );
       if (result.isSuccess) saved = title;

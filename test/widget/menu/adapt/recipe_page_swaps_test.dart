@@ -296,6 +296,50 @@ void main() {
     expect(cooked, isNull);
   });
 
+  for (final (from, publicCopy, fromProfile) in [
+    ('their profile', true, true),
+    ('the household', true, false),
+    ('a share', false, false),
+  ]) {
+    testWidgets('a version of someone else’s recipe, from $from', (
+      tester,
+    ) async {
+      recipe = dish(
+        createdBy: 'u2',
+      ).copyWith(imageUrls: const ['https://x/u2/p.jpg']);
+      recipe.core.thumbnailUrl = 'https://x/u2/t.jpg';
+      await openMenuSheet(
+        tester,
+        RecipeAdapt(
+          fromWeek: false,
+          publicCopy: publicCopy,
+          fromProfile: fromProfile,
+        ),
+      );
+
+      await tester.tap(find.text('Spara som eget recept'));
+      await tester.pumpAndSettle();
+
+      final copy =
+          verify(
+                () => personal.addUnifiedRecipe(captureAny()),
+              ).captured.single
+              as Recipe;
+      expect(copy.ingredients.first, '2 dl havregrädde');
+      expect(copy.core.createdBy, 'u1');
+      expect(copy.core.origin?.copiedFromUserId, 'u2');
+      // A public photo stops working when its owner takes the recipe down; a
+      // shared one is copied when the recipe is saved.
+      expect(copy.imageUrls, publicCopy ? isEmpty : recipe.imageUrls);
+      expect(copy.core.thumbnailUrl, publicCopy ? isNull : isNotNull);
+      expect(
+        copy.core.origin?.copiedFromRecipeId,
+        fromProfile ? recipe.id : isNull,
+      );
+      expect(find.text('Sparat som ”Lasagne, mjölkfri”'), findsOneWidget);
+    });
+  }
+
   testWidgets('from a week Använd swaps the dish and the page follows', (
     tester,
   ) async {
@@ -509,6 +553,27 @@ void main() {
       findsOneWidget,
     );
     expect(shown, isNull);
+  });
+
+  testWidgets('Justera stegen on a household member’s recipe leaves their '
+      'photos behind', (tester) async {
+    recipe = dish(
+      createdBy: 'u2',
+    ).copyWith(imageUrls: const ['https://x/u2/p.jpg']);
+    page = viewModel([_swap]);
+    await pumpContent(
+      tester,
+      adapt: RecipeAdapt(fromWeek: true, link: link(), publicCopy: true),
+    );
+    await tester.tap(find.text('Instruktioner'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Justera stegen'));
+    await tester.tap(find.text('Justera stegen'));
+    await tester.pumpAndSettle();
+
+    final opened = formArgs!['initialRecipe'] as Recipe;
+    expect(opened.ingredients.first, '2 dl havregrädde');
+    expect(opened.imageUrls, isEmpty);
   });
 
   testWidgets('Justera stegen left without saving leaves the week alone', (
