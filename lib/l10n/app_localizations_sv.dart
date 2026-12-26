@@ -13608,6 +13608,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get weeklyMenuBoxPlaceFreezer => 'frysen';
 
   @override
+  String get weeklyMenuLegendLeftovers => 'rester';
+
+  @override
+  String get weeklyMenuLegendLeftoverEdge =>
+      'Rester har en kant i samma färg som middagen de kommer från.';
+
+  @override
   String get weeklyMenuLegendBoxEdge =>
       'Kant till vänster betyder matlåda. Grå kant är ur kyl eller frys, färgad kant har samma färg som middagen den kommer från.';
 
@@ -14700,7 +14707,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get familyAllergenSectionTitle => 'Allergener';
+  String get familyAllergenSectionTitle => 'Allergener och specialkost';
 
   @override
   String get familyOptionalBadge => 'Valfritt';
@@ -14719,7 +14726,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get familyAllergenHealthNote =>
-      'Allergiuppgifter räknas som känsliga hälsouppgifter. Du kan spara profilen utan dem och lägga till senare.';
+      'Allergier och specialkost räknas som känsliga uppgifter, för de kan säga något om hälsa eller tro. Du kan spara profilen utan dem och lägga till dem senare.';
 
   @override
   String familyAllergenConsentText(String name) {
@@ -14731,7 +14738,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get familyWithdrawAllergenConsent =>
-      'Ta tillbaka samtycke och radera allergener';
+      'Ta tillbaka samtycke och radera allergener och specialkost';
 
   @override
   String get familyDeleteMember => 'Radera matgäst';

@@ -21143,6 +21143,18 @@ abstract class AppLocalizations {
   /// **'frysen'**
   String get weeklyMenuBoxPlaceFreezer;
 
+  /// Calendar legend for the mark on an evening of leftovers.
+  ///
+  /// In sv, this message translates to:
+  /// **'rester'**
+  String get weeklyMenuLegendLeftovers;
+
+  /// Calendar legend for the edge on an evening of leftovers.
+  ///
+  /// In sv, this message translates to:
+  /// **'Rester har en kant i samma färg som middagen de kommer från.'**
+  String get weeklyMenuLegendLeftoverEdge;
+
   /// Calendar legend for the lunchbox edge.
   ///
   /// In sv, this message translates to:
@@ -22891,7 +22903,7 @@ abstract class AppLocalizations {
   /// No description provided for @familyAllergenSectionTitle.
   ///
   /// In sv, this message translates to:
-  /// **'Allergener'**
+  /// **'Allergener och specialkost'**
   String get familyAllergenSectionTitle;
 
   /// No description provided for @familyOptionalBadge.
@@ -22909,7 +22921,7 @@ abstract class AppLocalizations {
   /// No description provided for @familyAllergenHealthNote.
   ///
   /// In sv, this message translates to:
-  /// **'Allergiuppgifter räknas som känsliga hälsouppgifter. Du kan spara profilen utan dem och lägga till senare.'**
+  /// **'Allergier och specialkost räknas som känsliga uppgifter, för de kan säga något om hälsa eller tro. Du kan spara profilen utan dem och lägga till dem senare.'**
   String get familyAllergenHealthNote;
 
   /// No description provided for @familyAllergenConsentText.
@@ -22927,7 +22939,7 @@ abstract class AppLocalizations {
   /// No description provided for @familyWithdrawAllergenConsent.
   ///
   /// In sv, this message translates to:
-  /// **'Ta tillbaka samtycke och radera allergener'**
+  /// **'Ta tillbaka samtycke och radera allergener och specialkost'**
   String get familyWithdrawAllergenConsent;
 
   /// No description provided for @familyDeleteMember.

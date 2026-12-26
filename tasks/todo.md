@@ -9,6 +9,9 @@ Se `tasks/but-2720-plan.md`.
 # Aktiv plan (2026-12-26): engelska ord som felaktigt läses som fria (BUT-2719)
 
 Se `tasks/but-2719-plan.md`.
+# Aktiv plan (2026-12-26): specialkost på matprofiler (BUT-2488 del 4)
+
+Se `tasks/but-2488-del4-plan.md`.
 
 # Aktiv plan (2026-12-26): äldre app och allergimärkningen (BUT-2709, BUT-2710)
 

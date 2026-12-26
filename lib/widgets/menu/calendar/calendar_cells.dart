@@ -131,7 +131,12 @@ class CalendarWeekTable extends StatelessWidget {
         showChanged: entries.any(
           (e) => household?.noteFor(plan, e) != null,
         ),
-        showLunchbox: boxVerdicts.isNotEmpty,
+        showLunchbox: plan.lunchboxes.keys.any(
+          (at) =>
+              !_isLeftovers(plan, at.day, at.slot) &&
+              vm.boxVerdict(at.day, at.slot) != null,
+        ),
+        showLeftovers: plan.leftoverEvenings.isNotEmpty,
         showFixedDay: entries.any((e) => vm.isFixedDayBroken(e.id)),
         showSwapped: entries.any((e) => previousTitleOf(vm, e) != null),
         showDishSwap: entries.any((e) => entryHasSwap(vm, e)),
@@ -142,6 +147,9 @@ class CalendarWeekTable extends StatelessWidget {
     );
   }
 }
+
+bool _isLeftovers(WeeklyMenuPlan plan, DayOfWeek day, MealSlot slot) =>
+    slot == MealSlot.middag && plan.leftoverEvenings.containsKey(day);
 
 /// The cells of one day, built from the plan and the view model.
 class _DayCells {
@@ -286,7 +294,8 @@ class _DayCells {
       for (final b in plan.lunchboxes.values)
         if (b.followsMiddag) b.fromDay!,
     }.toList()..sort((a, b) => a.index.compareTo(b.index));
-    final palette = [cs.primary, cs.secondary, cs.tertiary];
+    // Not primary: that is ink in both modes and vanishes on a dark cell.
+    final palette = [cs.onSurface, cs.secondary, cs.tertiary];
     return palette[sources.indexOf(from) % palette.length];
   }
 
@@ -411,15 +420,14 @@ class _DayCells {
     final l10n = context.l10n;
     final lunch = slot == MealSlot.lunch;
     final box = plan.boxAt(day, slot);
-    final leftovers =
-        slot == MealSlot.middag && plan.leftoverEvenings.containsKey(day);
+    final leftovers = _isLeftovers(plan, day, slot);
     return CalendarDishCell(
       title: vm.boxTitle(day, slot) ?? l10n.lunchboxNoDish,
       meta: box == null ? null : _boxMeta(l10n, box),
       edgeColor: box == null ? null : _boxEdge(context, box),
       marks: CalendarCellMarks(
         isNew: lunch && vm.isLunchboxRecentlyPlaced(day),
-        lunchbox: true,
+        lunchbox: !leftovers,
         leftovers: leftovers,
         allergenUnsafe: verdict == LunchboxVerdict.unsafe,
         unjudged: verdict == LunchboxVerdict.unjudged,

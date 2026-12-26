@@ -145,6 +145,24 @@ class CalendarLunchboxMark extends StatelessWidget {
   }
 }
 
+/// An evening of leftovers (BUT-2540). The words beside it say the same, so a
+/// screen reader is not given it.
+class LeftoverMark extends StatelessWidget {
+  const LeftoverMark({super.key});
+
+  static const Key markKey = ValueKey('leftover-mark');
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: ButleryIcon(
+      ButleryIcons.refrigerator,
+      key: markKey,
+      size: AppDimensions.iconSize14,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    ),
+  );
+}
+
 /// A dish that replaced another with "Byt rätt", a dish cooked with a swapped
 /// food, or both. The words name the dish it replaced, as the week list does.
 class CalendarSwappedMark extends StatelessWidget {
@@ -270,6 +288,7 @@ class CalendarLegend extends StatelessWidget {
     required this.showAllergen,
     required this.showPresence,
     this.showLunchbox = false,
+    this.showLeftovers = false,
     this.showUnjudged = false,
     this.showFixedDay = false,
     this.showSwapped = false,
@@ -281,6 +300,7 @@ class CalendarLegend extends StatelessWidget {
   final bool showAllergen;
   final bool showPresence;
   final bool showLunchbox;
+  final bool showLeftovers;
   final bool showUnjudged;
   final bool showFixedDay;
   final bool showSwapped;
@@ -295,6 +315,7 @@ class CalendarLegend extends StatelessWidget {
         !showAllergen &&
         !showPresence &&
         !showLunchbox &&
+        !showLeftovers &&
         !showUnjudged &&
         !showFixedDay &&
         !showSwapped &&
@@ -345,6 +366,12 @@ class CalendarLegend extends StatelessWidget {
               textAlign: TextAlign.center,
               style: style,
             ),
+          if (showLeftovers)
+            Text(
+              l10n.weeklyMenuLegendLeftoverEdge,
+              textAlign: TextAlign.center,
+              style: style,
+            ),
           if (showAllergen)
             entry(
               ButleryIcon(
@@ -381,6 +408,8 @@ class CalendarLegend extends StatelessWidget {
               ),
               l10n.lunchboxMark,
             ),
+          if (showLeftovers)
+            entry(const LeftoverMark(), l10n.weeklyMenuLegendLeftovers),
           if (showUnjudged)
             entry(
               ButleryIcon(
