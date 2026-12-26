@@ -433,4 +433,88 @@ void main() {
       });
     }
   });
+
+  group('no row is read as free of what it may hold (BUT-2719)', () {
+    Future<void> neverFree(String row, List<String> keys) async {
+      final (_, tags) = await read(row);
+      for (final key in keys) {
+        expect(
+          tags.allergenStatus[key] ?? tags.dietaryStatus[key],
+          isNot(TriState.free),
+          reason: '$row: $key',
+        );
+      }
+    }
+
+    const mayHold = {
+      '2 msk Indonesian soy': ['gluten'],
+      '1 cup fermented cabbage': ['fisk', 'vegansk'],
+      '2 cl cassis': ['alkohol'],
+      '200 g strips': ['kött', 'vegetarisk'],
+      '200 g tunga': ['kött', 'nötkött', 'pescetarian'],
+      '1 cup shredded monterey jack': ['mjölk', 'laktos', 'vegansk'],
+      '4 oz pepper jack, shredded': ['mjölk', 'laktos'],
+      '1 cup crushed gingersnaps': ['gluten', 'ägg', 'mjölk'],
+      '200 g breaded shrimp': ['gluten', 'ägg', 'mjölk'],
+      '200 g battered cod': ['gluten', 'ägg'],
+      '500 g breaded chicken': ['gluten', 'ägg'],
+      '200 g coated peanuts': ['gluten', 'soja'],
+      '200 g meatballs': ['gluten', 'fläsk', 'nötkött'],
+      '4 burger patties': ['gluten', 'kött', 'nötkött', 'fläsk', 'pescetarian'],
+      '4 fish patties': ['gluten', 'ägg', 'mjölk'],
+      '1 cup bone broth': ['kött', 'nötkött', 'vegetarisk'],
+      '100 g rom': ['fisk', 'vegansk', 'vegetarisk'],
+      '300 g färsk pasta': ['ägg', 'vegansk'],
+      '300 g pasta, färsk': ['ägg'],
+      '200 g fresh spaghetti': ['ägg'],
+      '20 wonton wrappers': ['ägg'],
+      '4 deviled eggs': ['senap', 'mjölk', 'fisk'],
+      '1 deviled egg': ['senap'],
+      '1 dl tartarsås': ['senap'],
+      '4 burger patties with fish sauce': ['nötkött'],
+      '1 tbsp bone broth powder': ['kött', 'nötkött'],
+      '100 g rom, lök och brynt brun smör': ['fisk'],
+      '200 g brunsås och färsk pasta': ['fläsk', 'nötkött', 'ägg'],
+      'fresh pasta and brown gravy': ['fläsk', 'nötkött', 'ägg'],
+      '4 speculoos': ['soja'],
+      '1 dl cookie butter': ['soja'],
+    };
+    for (final MapEntry(key: row, value: keys) in mayHold.entries) {
+      test(row, () => neverFree(row, keys));
+    }
+
+    test('what the row does say still stands', () async {
+      for (final (row, key) in [
+        ('4 burger patties', 'fisk'),
+        ('1 cup bone broth', 'selleri'),
+        ('200 g tunga', 'fisk'),
+        ('100 g rom', 'alkohol'),
+        ('200 g turkey meatballs', 'kött'),
+      ]) {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus[key], TriState.contains, reason: row);
+      }
+    });
+
+    test('rows that say which food is meant keep their answer', () async {
+      for (final (row, key) in [
+        ('4 cl rom', 'fisk'),
+        ('2 msk mörk rom', 'fisk'),
+        ('2 oz rum', 'fisk'),
+        ('romaine lettuce', 'fisk'),
+        ('300 g pasta', 'ägg'),
+        ('300 g pasta med färsk basilika', 'ägg'),
+        ('200 g slippery jack', 'mjölk'),
+        ('4 cl gin', 'gluten'),
+        ('200 g breaded fish', 'ägg'),
+        ('200 g turkey meatballs', 'fläsk'),
+        ('2 dl svarta vinbär', 'alkohol'),
+        ('200 g surkål', 'fisk'),
+        ('4 fish patties', 'nötkött'),
+      ]) {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus[key], TriState.free, reason: row);
+      }
+    });
+  });
 }

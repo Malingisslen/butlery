@@ -10026,3 +10026,16 @@ substitute then breaks an unshared need is left out, rather than given another f
 - **Why only this word.** Taking a warning away is Malin's decision, and she decided this one ("Ta bort varning om asparagus").
   Over every English name in the registry only the asparagus rows changed. Other English words have the same fault, such as
   "ginger" (gin) and "mackerel" (macaroni); they are listed in their own ticket and keep their warning until she decides.
+
+## Rows read as a food that lacks what they hold (BUT-2719, 2026-12-26)
+
+- **What.** `kTagGeneratorVersion` is 2.4.26. A row now proves nothing free when it goes by a second name of the match that
+  another registry food shares and that food holds more ("Indonesian soy" is both tempeh and sweet soy sauce), when it says
+  breaded, battered, coated or stuffed and the match has no such name, and for "monterey jack" (read as the mushroom slippery
+  jack) and "gingersnaps" (read as snaps). "Rom" leaves fish open unless the row says cl or a kind of rum, since it is also roe.
+  Fresh pasta leaves egg open, bone broth and patties meat. Ägghalvor, tartarsås, speculoos, cookie butter, wonton wrappers and
+  fiskfrikadeller leave open what many makers add.
+- **Left as it was.** What a count of products calls usual still reads as free, also over a shared name.
+- **Why.** Found by reading every registry name and a list of English foods. Compared before and after over all of them: no row
+  became free of anything it was not free of, and no warning was lost.
+- Default taken by the coordinator, not decided by Malin.
