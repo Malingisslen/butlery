@@ -46,6 +46,7 @@ MAX_PER_FILE=5
 MAX_TESTS=5
 REPORT=""
 TEST_TIMEOUT=600
+TEST_MEMORY_KB=8388608
 
 # Each entry: a literal "from@to" pair, applied to one line at a time.
 MUTATIONS=(
@@ -175,7 +176,11 @@ run_tests() { # <tests...>
     # After rapid file swaps flutter test can serve a stale kernel and report
     # a live mutant green (lessons-digest-testing, BUT-1971).
     rm -rf .dart_tool/flutter_build
-    timeout "$TEST_TIMEOUT" flutter test --reporter json "$@" >"$WORK/run.log" 2>&1
+    # A mutant that fills a list without end takes the whole runner down with it.
+    (
+      ulimit -v "$TEST_MEMORY_KB" 2>/dev/null
+      exec timeout "$TEST_TIMEOUT" flutter test --reporter json "$@"
+    ) >"$WORK/run.log" 2>&1
     # A mutant that hangs the tests is noticed.
     [ $? -eq 124 ] && { echo red; return; }
     node "$VERDICT" flutter "$WORK/run.log" | head -1 | cut -f2
