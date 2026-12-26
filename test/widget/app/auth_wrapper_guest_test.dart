@@ -28,6 +28,8 @@ import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/account/pending_deletion_viewmodel.dart';
 import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
 import 'package:butlery/viewmodels/profile/profile_viewmodel.dart';
+import 'package:butlery/widgets/common/dialogs/destructive_confirmation_dialog.dart';
+import 'package:butlery/widgets/guest/guest_erasure.dart';
 
 final _sv = AppLocalizationsSv();
 
@@ -71,9 +73,13 @@ class _FakeAuth extends Fake with ChangeNotifier implements AuthService {
 
   User? _user;
   int signOuts = 0;
+  bool failed = false;
 
   @override
   User? get currentUser => _user;
+
+  @override
+  bool get hasError => failed;
 
   void setUser(User? next) {
     _user = next;
@@ -359,14 +365,108 @@ void main() {
       expect(find.text(_sv.profileLogout), findsNothing);
     });
 
-    testWidgets('control: a guest is never offered sign-out', (tester) async {
-      await setUpWrapper(anonymous: true);
-      users.failed = true;
+    // BUT-2727: "Försök igen" was all a guest had here.
+    group('a guest, who cannot sign back in,', () {
+      final defaultErase = GuestErasure.erase;
+      late List<(String, Duration?)> erasures;
+      late bool erased;
 
-      await pumpHost(tester);
+      setUp(() {
+        erasures = [];
+        erased = true;
+        GuestErasure.erase = (reason, timeout) async {
+          erasures.add((reason, timeout));
+          // The real erasure signs out once the server has answered.
+          if (erased) auth._user = null;
+          return {'cfCompleted': erased};
+        };
+      });
 
-      expect(find.text(_sv.commonRetry), findsOneWidget);
-      expect(find.text(_sv.profileLogout), findsNothing);
+      tearDown(() => GuestErasure.erase = defaultErase);
+
+      Future<void> settle(WidgetTester tester) async {
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+      }
+
+      Future<void> answer(WidgetTester tester, String text) async {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(DestructiveConfirmationDialog),
+            matching: find.text(text),
+          ),
+        );
+        await settle(tester);
+      }
+
+      Future<void> pressSignOut(WidgetTester tester) async {
+        await setUpWrapper(anonymous: true);
+        users.failed = true;
+        await pumpHost(tester);
+        expect(find.text(_sv.commonRetry), findsOneWidget);
+        await tester.tap(find.text(_sv.profileLogout));
+        await settle(tester);
+      }
+
+      testWidgets('is told what is lost, and Avbryt loses nothing', (
+        tester,
+      ) async {
+        await pressSignOut(tester);
+        expect(find.text(_sv.guestLogoutBody), findsOneWidget);
+        await answer(tester, _sv.commonCancel);
+
+        expect(erasures, isEmpty);
+        expect(auth.signOuts, 0);
+        expect(find.text(_sv.commonRetry), findsOneWidget);
+      });
+
+      testWidgets('is erased by the server after a yes, in bounded time', (
+        tester,
+      ) async {
+        await pressSignOut(tester);
+        await answer(tester, _sv.guestLogoutConfirm);
+
+        expect(erasures, [
+          ('guest_sign_out', AccountDeletionService.stuckGuestTimeout),
+        ]);
+        expect(find.text(_sv.guestLogoutAnywayBody), findsNothing);
+      });
+
+      testWidgets('is signed out only after a second yes when the server does '
+          'not confirm the erasure', (tester) async {
+        erased = false;
+        await pressSignOut(tester);
+        await answer(tester, _sv.guestLogoutConfirm);
+        expect(find.text(_sv.guestLogoutAnywayBody), findsOneWidget);
+        expect(auth.signOuts, 0);
+
+        await answer(tester, _sv.profileLogout);
+        expect(auth.signOuts, 1);
+      });
+
+      testWidgets('is told when the sign-out itself failed', (tester) async {
+        erased = false;
+        await pressSignOut(tester);
+        await answer(tester, _sv.guestLogoutConfirm);
+        auth.failed = true;
+        await answer(tester, _sv.profileLogout);
+
+        expect(find.textContaining(_sv.errorCouldNotLogOut), findsOneWidget);
+      });
+
+      testWidgets('is not erased when the profile loads while the question is '
+          'open', (tester) async {
+        await pressSignOut(tester);
+        // The view is swapped for the start screen, as a new load does.
+        users.failed = false;
+        users.notifyListeners();
+        await settle(tester);
+        await answer(tester, _sv.guestLogoutConfirm);
+
+        expect(erasures, isEmpty);
+        expect(auth.signOuts, 0);
+      });
     });
   });
 

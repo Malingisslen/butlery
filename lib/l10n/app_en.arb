@@ -15040,6 +15040,10 @@
   "@guestLogoutConfirm": {
     "description": "Guest sign-out: destructive button (BUT-920)"
   },
+  "guestLogoutAnywayBody": "We got no confirmation from the server that the guest account has been deleted. The deletion may still go through. Anything not yet saved online may already be gone. If you sign out anyway you cannot get back to what you saved, and everything is deleted automatically once the account has not been used for 30 days.",
+  "@guestLogoutAnywayBody": {
+    "description": "Guest sign-out from an introduction step that is stuck, when the server did not confirm the erasure (no answer, or a refusal): body of the second question. The button is profileLogout (BUT-2727)"
+  },
   "guestErasing": "Deleting the guest account",
   "@guestErasing": {
     "description": "Guest erasure: waiting text while the guest account is erased (BUT-920)"

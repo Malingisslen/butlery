@@ -19649,6 +19649,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guestLogoutConfirm => 'Sign out and delete';
 
   @override
+  String get guestLogoutAnywayBody =>
+      'We got no confirmation from the server that the guest account has been deleted. The deletion may still go through. Anything not yet saved online may already be gone. If you sign out anyway you cannot get back to what you saved, and everything is deleted automatically once the account has not been used for 30 days.';
+
+  @override
   String get guestErasing => 'Deleting the guest account';
 
   @override

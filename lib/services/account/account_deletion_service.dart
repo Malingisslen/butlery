@@ -44,6 +44,10 @@ class AccountDeletionService extends BaseService {
   static const String _cancelCallableName = 'cancelAccountDeletion';
   static const String _claimName = 'deletionScheduledFor';
 
+  /// How long the server gets to erase a guest who cannot get further until
+  /// it has answered.
+  static const Duration stuckGuestTimeout = Duration(seconds: 30);
+
   AccountDeletionService({
     required AuthService authService,
     required FirebaseFunctions functions,
@@ -74,9 +78,14 @@ class AccountDeletionService extends BaseService {
   /// [reason] is the user's own answer to "Varför raderar du kontot?", asked
   /// before anything is deleted; it reaches the audit
   /// row through the callable.
+  ///
+  /// [timeout] ends the call itself. Do not put a `.timeout` on this future
+  /// instead: the steps after a late answer would sign out whoever is signed
+  /// in by then.
   Future<Map<String, dynamic>> deleteUserAccount({
     required String reason,
     bool createAuditLog = true,
+    Duration? timeout,
   }) async {
     final result = <String, dynamic>{
       'success': false,
@@ -124,7 +133,7 @@ class AccountDeletionService extends BaseService {
       final callable = _functions.httpsCallable(
         _callableName,
         options: HttpsCallableOptions(
-          timeout: const Duration(minutes: 9),
+          timeout: timeout ?? const Duration(minutes: 9),
         ),
       );
       final response = await callable.call<Map<dynamic, dynamic>>({

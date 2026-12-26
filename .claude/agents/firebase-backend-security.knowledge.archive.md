@@ -12097,3 +12097,11 @@ then rewritten by the next sync too, and after a tick a newly planned Sunday dis
 Tuesday's was asked for again. A person's own list writes rows whole and is not affected. Export,
 erasure and rules clean: `part` is a number, in `ORIGINS_EXPORT_KEYS`, and `origins` is a map in the
 rules. New principle in repo-guards-audit.
+
+
+## 2026-12-26 - BUT-2727, a stuck guest may leave onboarding when the erasure is not confirmed (gate review, clean)
+
+The timeout sits on the callable, so `deleteUserAccount` returns without signing anyone out late. A cascade the
+server is already running goes on. `assertRecentSignIn` exempts guests, and `isAbandonedGuest` counts from
+`lastRefreshTime`, so a guest who signs out unconfirmed is found after 30 days. The unconfirmed way out calls
+`AuthService.signOut` without `resetNotificationsForLogout`, as the e-mail confirmation's sign-out does.

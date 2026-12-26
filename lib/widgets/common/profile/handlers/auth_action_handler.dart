@@ -134,11 +134,15 @@ class AuthActionHandler {
   /// Sign-out from a screen that has no account area (e-mail confirmation).
   /// Same queue guard as [handleLogout], but no confirm dialog when nothing is
   /// waiting, and no navigation: the auth gate swaps the screen itself.
-  static Future<void> handleSignOutWithGuard(BuildContext context) async {
+  /// Returns whether a sign-out was tried; false when the person stayed.
+  static Future<bool> handleSignOutWithGuard(BuildContext context) async {
     final authService = ServiceLocator.get<AuthService>();
+    if (authService.currentUser?.isAnonymous ?? false) {
+      return _signOutStuckGuest(context, authService);
+    }
     final guard = guardFactory();
     final pending = await guard.pendingForCurrentUser();
-    if (!context.mounted) return;
+    if (!context.mounted) return false;
     if (!pending.isEmpty) {
       final choice = await ProfileDialogs.showPendingChangesDialog(
         context,
@@ -146,7 +150,7 @@ class AuthActionHandler {
       );
       if (choice != PendingChangesChoice.discardAndSignOut ||
           !context.mounted) {
-        return;
+        return false;
       }
       try {
         await guard.discardForCurrentUser();
@@ -158,10 +162,46 @@ class AuthActionHandler {
             what: context.l10n.signOutDiscardFailed,
           );
         }
-        return;
+        return false;
       }
     }
     await authService.signOut();
+    return true;
+  }
+
+  /// A guest stuck on a step the server does not answer. When the erasure is
+  /// not confirmed either, a second question offers to sign out; the server's
+  /// cleanup of unused guest accounts erases the account.
+  static Future<bool> _signOutStuckGuest(
+    BuildContext context,
+    AuthService authService,
+  ) async {
+    final l10n = context.l10n;
+    final confirmed = await GuestErasure.confirm(
+      context,
+      title: l10n.guestLogoutTitle,
+      body: l10n.guestLogoutBody,
+      confirmLabel: l10n.guestLogoutConfirm,
+    );
+    if (!confirmed || !context.mounted) return false;
+    final erased = await GuestErasure.eraseAndSignOut(
+      context,
+      reason: 'guest_sign_out',
+      timeout: AccountDeletionService.stuckGuestTimeout,
+      reportFailure: false,
+    );
+    if (!erased) {
+      if (!context.mounted) return false;
+      final leave = await GuestErasure.confirm(
+        context,
+        title: l10n.guestLogoutTitle,
+        body: l10n.guestLogoutAnywayBody,
+        confirmLabel: l10n.profileLogout,
+      );
+      if (!leave) return false;
+    }
+    if (authService.currentUser != null) await authService.signOut();
+    return true;
   }
 
   /// Nothing the guest saved can be reached after this, so the queue guard

@@ -269,6 +269,43 @@ void main() {
     );
   });
 
+  test('the privacy policy says a guest account can outlive a sign-out the '
+      'server did not confirm (BUT-2727)', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(
+      sv,
+      contains(
+        'Får appen ingen bekräftelse från servern på att det är raderat, och du '
+        'loggar ut ändå, kan gästkontot finnas kvar tills det inte har använts '
+        'på 30 dagar.',
+      ),
+    );
+    expect(
+      sv,
+      contains(
+        'De 30 dagarna gäller också om servern inte bekräftade raderingen när '
+        'du loggade ut | Fullgörande av avtal |',
+      ),
+    );
+    expect(
+      en,
+      contains(
+        'If the app gets no confirmation from the server that it has been '
+        'deleted, and you sign out anyway, the guest account can remain until '
+        'it has not been used for 30 days.',
+      ),
+    );
+    expect(
+      en,
+      contains(
+        'The 30 days also apply if the server did not confirm the deletion '
+        'when you signed out | Performance of contract |',
+      ),
+    );
+  });
+
   test('the privacy policy names the household weeks and their two years', () {
     final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
     final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();

@@ -234,6 +234,9 @@ void main() {
 
 void _tabSwitchGuardTests() {
   group('Tab shortcut and unsaved input', () {
+    setUp(AppActions.mainMenuOpened);
+    tearDown(AppActions.mainMenuClosed);
+
     testWidgets('a dirty form asks once and stays put', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -273,6 +276,9 @@ void _tabSwitchGuardTests() {
   });
 
   group('Tab shortcut on a clean stack', () {
+    setUp(AppActions.mainMenuOpened);
+    tearDown(AppActions.mainMenuClosed);
+
     final chords = <(LogicalKeyboardKey, int)>[
       (LogicalKeyboardKey.digit1, 0),
       (LogicalKeyboardKey.digit2, 1),
