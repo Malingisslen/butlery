@@ -297,11 +297,12 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-220 | En kväll med rester räknas som en av middagarna man bett om, men inte som en rätt i "X av Y" för Säkra kort och Storsparvecka | Plan BUT-2540, godkänd av Malin 25 dec 2026 | DELVIS | Byggt men avstängt (`enable_leftover_dinners`) tills vyerna i V-221 finns. `LeftoverEvenings.place`; kvittots ord byggs i V-221 | <!-- claim-lint:ok ögonblicksbild 2026-12-25, raden skrivs om när koden ändras -->
 | V-221 | Kvällen visas med rättens namn och "Rester från måndag" under (variant B) i Lista, Kalender och Ikväll på Hem, med skälet, "Laga något annat" och kvittot "4 rätter och 1 kväll med rester" | Kort 25 dec 2026, Malin valde variant B | EJ BYGGT | Del 2 av BUT-2540 | <!-- claim-lint:ok ögonblicksbild 2026-12-25, raden skrivs om när koden ändras -->
 | V-222 | Raden "Rester som middag" i Fasta dagar, på från början, stänger av för alltid | Plan BUT-2540, godkänd av Malin 25 dec 2026 | EJ BYGGT | Del 2 av BUT-2540. Ska vara inne innan resterna slås på | <!-- claim-lint:ok ögonblicksbild 2026-12-25, raden skrivs om när koden ändras -->
+| V-223 | Ett felstavat eller kort nej före eller efter mat som någon kan vara allergisk mot ("4 middagar nä nötter", "itne räkor", "igen nötter") ger en fråga innan menyn görs, med och utan komma, före och efter antalet middagar. Frågan visar nejet med maten och föreslår allergenet när bara ett kan vara menat. Vanliga önskemål ("4 middagar med nötter") frågar inte. Kända undantag, där nejet är ett vanligt ord: "en nötter", "hej nötter", "nötter igen", "nötter nät". Ett nej före en ny dag när en dag redan är nämnd läses som byte av dag ("räkor på tisdag nej onsdag") | Rättning av fel, vald av koordinatorn 26 dec 2026, inte av Malin | BYGGT | unread_refusal.dart, plain_wish.dart; misspelled_no_test.dart. Ej provat i körande app |
 
 ## Summering
 
-- Antal rader: 216 <!-- claim-lint:ok ögonblicksbild 2026-12-25, raden skrivs om när koden ändras -->
-- BYGGT: 196 <!-- claim-lint:ok ögonblicksbild 2026-12-25, raden skrivs om när koden ändras -->
+- Antal rader: 217 <!-- claim-lint:ok ögonblicksbild 2026-12-25, raden skrivs om när koden ändras -->
+- BYGGT: 197 <!-- claim-lint:ok ögonblicksbild 2026-12-25, raden skrivs om när koden ändras -->
 - DELVIS: 9 (V-210 till V-212; V-214 och V-216 till V-220, avstängt tills vyerna finns) <!-- claim-lint:ok ögonblicksbild 2026-12-25, raden skrivs om när koden ändras -->
 - EJ BYGGT: 4 <!-- claim-lint:ok ögonblicksbild 2026-12-25, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-23, raden skrivs om när koden ändras -->

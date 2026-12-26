@@ -41,9 +41,10 @@ String rewriteWishForAllergen(String wish, AllergyDoubt doubt) {
   final allergen = doubt.suggestedAllergen;
   if (allergen == null) return wish;
   // "utan mjökl" becomes "utan mjölk", not "utan utan mjölk".
+  // "nä. nötter" is asked about as "nä nötter".
   final pattern = RegExp(
     '(?:(?<![a-zåäö])(?:utan|tan|inga|ingen|inget|ing|inte|ite|ej|unga) +)?'
-    '${RegExp.escape(doubt.phrase)}',
+    '${doubt.phrase.split(' ').map(RegExp.escape).join(r'[\s.,;:!?…&–-]+')}',
     caseSensitive: false,
   );
   if (pattern.hasMatch(wish)) {
