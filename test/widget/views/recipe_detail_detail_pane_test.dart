@@ -6,14 +6,22 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
+import 'package:butlery/core/router/recipe_detail_route_args.dart';
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/models/recipe_comment.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/cook_snap_service.dart';
+import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/services/offline_service.dart';
+import 'package:butlery/services/pantry/pantry_service.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
+import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -23,10 +31,13 @@ import 'package:butlery/views/recipe_detail/recipe_detail_tablet_content.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/common/navigation/adaptive_navigation.dart';
+import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
+import 'package:butlery/widgets/menu/calendar/week_recipe_route.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/mock_factory.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
+import '../../infrastructure/fakes/fake_week_view_model.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../infrastructure/mocks/widget_mocks.dart';
 import '../../views/helpers/view_test_helpers.dart';
@@ -36,6 +47,8 @@ class _FakeCookSnapService extends Fake implements CookSnapService {
   Stream<List<CookSnap>> watchCookSnaps(String recipeId, {int limit = 20}) =>
       Stream.value(const <CookSnap>[]);
 }
+
+class _MockPantryService extends Mock implements PantryService {}
 
 const _testUserId = 'test-user-123';
 
@@ -60,6 +73,15 @@ void main() {
     recipeService.setRecipeState(recipes: [recipe], isInitialized: true);
     TestServiceLocator.registerMock<UnifiedRecipeService>(recipeService);
     cooking = MockFactory.createRecipeCookingService();
+    final analytics = MockAnalyticsService();
+    when(
+      () => analytics.logRecipeCooked(
+        recipeId: any(named: 'recipeId'),
+        mealType: any(named: 'mealType'),
+        isFirstTime: any(named: 'isFirstTime'),
+      ),
+    ).thenAnswer((_) async {});
+    TestServiceLocator.registerMock<AnalyticsService>(analytics);
     TestServiceLocator.registerMock<RecipeCookingService>(cooking);
     final userService = MockUserService();
     when(
@@ -113,7 +135,13 @@ void main() {
     home: home,
   );
 
-  Future<void> pumpPane(WidgetTester tester, {double textScale = 1}) async {
+  Future<void> pumpPane(
+    WidgetTester tester, {
+    double textScale = 1,
+    Widget master = const Center(child: Text('lista')),
+    RouteSettings? open,
+    bool offer = false,
+  }) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -124,10 +152,14 @@ void main() {
       app(
         Scaffold(
           body: DetailPaneHost(
-            master: const Center(child: Text('lista')),
+            master: master,
             onGenerateRoute: (settings) => MaterialPageRoute<void>(
               settings: settings,
-              builder: (_) => RecipeDetailView(recipe: recipe),
+              builder: (_) => settings.arguments == null
+                  ? RecipeDetailView(recipe: recipe)
+                  : RecipeDetailView.fromRouteArgs(
+                      decodeRecipeDetailRouteArgs(settings.arguments),
+                    ),
             ),
           ),
         ),
@@ -138,7 +170,12 @@ void main() {
     final controller = DetailPaneScope.maybeOf(
       tester.element(find.text('lista', skipOffstage: false)),
     )!;
-    controller.open(const RouteSettings(name: '/recipe'), key: recipe.id);
+    final settings = open ?? const RouteSettings(name: '/recipe');
+    if (offer) {
+      controller.offerFirst(settings, key: recipe.id);
+    } else {
+      controller.open(settings, key: recipe.id);
+    }
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
   }
@@ -267,6 +304,141 @@ void main() {
           ownsRecipe: any(named: 'ownsRecipe'),
         ),
       ).called(1);
+    });
+
+    WeeklyMenuPlanEntry dish(String chosen) => WeeklyMenuPlanEntry(
+      id: 'dish-1',
+      day: DayOfWeek.mon,
+      slot: MealSlot.middag,
+      recipeId: recipe.id,
+      recipeTitle: recipe.title,
+      variants: [
+        EntryVariant(
+          ingredientIndex: 1,
+          lineHash: '0123456789abcdef',
+          chosen: chosen,
+        ),
+      ],
+    );
+
+    testWidgets('Klart still counts when the dish changed on the week while '
+        'cooking (BUT-2714)', (tester) async {
+      final week = FakeWeekViewModel([dish('havregrädde')]);
+      addTearDown(week.dispose);
+      await pumpPane(
+        tester,
+        open: WeekRecipeRoute.settings(
+          recipe,
+          entry: dish('havregrädde'),
+          week: WeekDishLink(week: week, entryId: 'dish-1'),
+        ),
+      );
+      final start = find.byKey(
+        const ValueKey('test-recipe-detail-start-cooking'),
+      );
+      await tester.ensureVisible(start);
+      await tester.tap(start);
+      await settleRoute(tester);
+
+      week.change([dish('sojagrädde')]);
+      await settleRoute(tester);
+      Navigator.of(
+        tester.element(find.text('cooking-root-marker')),
+      ).pop(const CookedAmount());
+      await settleRoute(tester);
+
+      expect(tester.takeException(), isNull);
+      verify(
+        () => cooking.markAsCooked(
+          recipe.id,
+          attendeeMemberIds: any(named: 'attendeeMemberIds'),
+          previousLastCookedAt: any(named: 'previousLastCookedAt'),
+          invitedCopyId: any(named: 'invitedCopyId'),
+          ownsRecipe: any(named: 'ownsRecipe'),
+        ),
+      ).called(1);
+    });
+
+    // A web or screen-reader tap sends no pointer, so nothing else says the
+    // user is in the pane's default page.
+    testWidgets('cooking from the untouched default page keeps it when the '
+        'list offers another dish', (tester) async {
+      await pumpPane(tester, offer: true);
+      final controller = controllerOf(tester);
+      expect(controller.offered, isTrue);
+      final page = tester.state(find.byType(RecipeDetailView));
+      final start = find.byKey(
+        const ValueKey('test-recipe-detail-start-cooking'),
+      );
+      tester.widget<HeroButton>(start).onPressed!();
+      await settleRoute(tester);
+
+      controller.offerFirst(const RouteSettings(name: '/next'), key: 'next');
+      await settleRoute(tester);
+
+      expect(controller.isSelected(recipe.id), isTrue);
+      expect(page.mounted, isTrue);
+    });
+
+    // The cook used the choices cooking mode opened with, whatever the week
+    // says by the time of "Klart".
+    testWidgets('the pantry offer takes what was cooked, not the choice made '
+        'meanwhile', (tester) async {
+      final pantry = _MockPantryService();
+      when(() => pantry.getAll(any())).thenAnswer(
+        (_) async => [
+          PantryItem(
+            id: 'a',
+            ingredientName: 'Havregrädde',
+            quantity: 20,
+            unit: 'dl',
+            location: PantryLocation.pantry,
+            addedAt: DateTime.utc(2026, 1, 1),
+          ),
+        ],
+      );
+      TestServiceLocator.registerMock<PantryService>(pantry);
+      final oat = EntryVariant(
+        ingredientIndex: 1,
+        lineHash: LineChoices.hashOf(recipe.core.ingredients[1]),
+        chosen: '1 dl havregrädde',
+        kind: EntryVariantKind.swap,
+      );
+      WeeklyMenuPlanEntry cooked(List<EntryVariant> variants) =>
+          dish('x').copyWith(variants: variants);
+      final week = FakeWeekViewModel([
+        cooked([oat]),
+      ]);
+      addTearDown(week.dispose);
+      await pumpPane(
+        tester,
+        open: WeekRecipeRoute.settings(
+          recipe,
+          entry: cooked([oat]),
+          week: WeekDishLink(week: week, entryId: 'dish-1'),
+        ),
+      );
+      final start = find.byKey(
+        const ValueKey('test-recipe-detail-start-cooking'),
+      );
+      await tester.ensureVisible(start);
+      await tester.tap(start);
+      await settleRoute(tester);
+
+      week.change([cooked(const [])]);
+      await settleRoute(tester);
+      Navigator.of(
+        tester.element(find.text('cooking-root-marker')),
+      ).pop(const CookedAmount());
+      await settleRoute(tester);
+      await tester.tap(find.text('Hoppa över'));
+      await settleRoute(tester);
+
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(RecipeDetailView)),
+      );
+      expect(find.text(l10n.cookedPantryTitle), findsOneWidget);
+      expect(find.textContaining('Havregrädde'), findsWidgets);
     });
 
     testWidgets('turned to portrait, the recipe trades Helskärm for a back '

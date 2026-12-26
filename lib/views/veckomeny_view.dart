@@ -321,7 +321,6 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
   // already made is never replaced by the controller.
   void _offerDish(WeeklyMenuPlanViewModel planVm) {
     final pane = DetailPaneScope.maybeOf(context);
-    WeekRecipeRoute.refreshPane(pane, planVm.plan);
     final entry = planVm.dishToOffer;
     final household = context.read<HouseholdWeekViewModel?>();
     if (pane == null ||

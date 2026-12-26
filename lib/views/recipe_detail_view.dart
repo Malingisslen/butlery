@@ -2,6 +2,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/menu/calendar/week_dish_follower.dart';
 import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_adapt_handler.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
@@ -261,21 +262,26 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
           value: ServiceLocator.get<UserService>(),
         ),
       ],
-      child: _RecipeDetailViewContent(
-        recipe: widget.recipe,
-        scrollToComments: widget.scrollToComments,
-        readOnly:
-            widget.readOnly || widget.publicCopy || widget.receivedCopy != null,
-        publicCopy: _publicCopy,
-        fromProfile: widget.publicCopy,
-        receivedCopy: widget.receivedCopy,
-        shareRequest: widget.shareRequest,
-        presentServings: widget.presentServings,
-        backTo: widget.backTo,
-        cookbookName: widget.cookbookName,
-        cookbookNote: widget.cookbookNote,
-        householdRecipe: widget.householdRecipe,
-        householdOwnerName: widget.householdOwnerName,
+      child: WeekDishFollower(
+        link: widget.weekDish,
+        child: _RecipeDetailViewContent(
+          recipe: widget.recipe,
+          scrollToComments: widget.scrollToComments,
+          readOnly:
+              widget.readOnly ||
+              widget.publicCopy ||
+              widget.receivedCopy != null,
+          publicCopy: _publicCopy,
+          fromProfile: widget.publicCopy,
+          receivedCopy: widget.receivedCopy,
+          shareRequest: widget.shareRequest,
+          presentServings: widget.presentServings,
+          backTo: widget.backTo,
+          cookbookName: widget.cookbookName,
+          cookbookNote: widget.cookbookNote,
+          householdRecipe: widget.householdRecipe,
+          householdOwnerName: widget.householdOwnerName,
+        ),
       ),
     );
   }
@@ -463,6 +469,11 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
         Future<void> startCooking() async {
           // Cooking mode is always full screen, so inside the detail pane it
           // goes on the root navigator and returns to the same pane state.
+          // A web or screen-reader tap sends no pointer, so the pane's default
+          // page is kept here, or a new default would replace it mid-cook.
+          DetailPaneScope.maybeOf(context)?.keep();
+          // The week may change the page's choices while cooking.
+          final cookedWith = viewModel.weekVariants;
           final exit =
               await Navigator.of(
                 context,
@@ -477,7 +488,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                 // stegen".
                 arguments: {
                   'recipe': recipe,
-                  'weekVariants': ?viewModel.weekVariants,
+                  'weekVariants': ?cookedWith,
                   'presentServings': ?widget.presentServings,
                   'chosenPortions': ?_actions.chosenPortions,
                   'batch': _actions.batch,
@@ -493,7 +504,12 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
             // household's week is a cook like any other, whoever owns it.
             case final CookedAmount cooked:
               if (!widget.publicCopy || widget.householdRecipe) {
-                await CookedFinishFlow.run(context, viewModel, cooked);
+                await CookedFinishFlow.run(
+                  context,
+                  viewModel,
+                  cooked,
+                  cookedWith: cookedWith ?? const [],
+                );
               }
             // Q6-05 = C: "Spara min kopia" does exactly that, through the
             // same copy path as "Spara till mitt kök".
@@ -536,7 +552,10 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
           try {
             await startCooking();
           } finally {
-            viewModel.showWeekVariants(before);
+            // The dish may have changed on the week meanwhile; that stays.
+            if (identical(viewModel.weekVariants, variants)) {
+              viewModel.showWeekVariants(before);
+            }
           }
         }
 
