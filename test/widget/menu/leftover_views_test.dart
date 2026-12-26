@@ -402,19 +402,24 @@ void main() {
       final legend = find.byKey(CalendarLegend.legendKey);
       Finder inLegend(String text) =>
           find.descendant(of: legend, matching: find.text(text));
-      expect(inLegend(_sv.weeklyMenuLegendLeftovers), findsOneWidget);
-      expect(inLegend(_sv.weeklyMenuLegendLeftoverEdge), findsOneWidget);
+      expect(inLegend('rester'), findsOneWidget);
+      expect(
+        inLegend(
+          'Rester har en kant i samma färg som middagen de kommer från.',
+        ),
+        findsOneWidget,
+      );
       expect(inLegend(_sv.weeklyMenuLegendBoxEdge), findsNothing);
       expect(inLegend(_sv.lunchboxMark), findsNothing);
       // One in the cell and one in the legend.
-      expect(find.byKey(LeftoverMark.markKey), findsNWidgets(2));
+      expect(find.byKey(const ValueKey('leftover-mark')), findsNWidgets(2));
 
       await tester.pumpWidget(week(asList: true));
       await tester.pumpAndSettle();
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('week-list-wed')),
-          matching: find.byKey(LeftoverMark.markKey),
+          matching: find.byKey(const ValueKey('leftover-mark')),
         ),
         findsOneWidget,
       );
