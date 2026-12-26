@@ -152,7 +152,12 @@ void main() {
       _dish(recipe, [_margarine, _oatCream]),
     ], recipe);
 
-    // Two choices, but the row names the first one still in force.
+    // The row names the first choice still in force and counts the other.
+    expect(find.text(' +1'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Byt tillbaka till smör, ett val till'),
+      findsOneWidget,
+    );
     expect(find.text(margarineNote), findsOneWidget);
     expect(find.byKey(noteKey), findsOneWidget);
     expect(find.text(creamNote), findsNothing);

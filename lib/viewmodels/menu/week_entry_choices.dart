@@ -127,10 +127,11 @@ class WeekEntryChoices {
     EntryVariant variant,
   ) => EntryChoiceWriter.withChoice(plan, entryId, variant);
 
-  /// The first choice [entry] still carries, as the calendar words it, or
-  /// null when it has none or its recipe is not loaded. On a household
-  /// [plan] a choice shows only while a current source explains it, with
-  /// who it is for.
+  /// The first choice [entry] still carries, as the calendar words it, with
+  /// how many more it has, or null when it has none or its recipe is not
+  /// loaded. On a household [plan] a choice shows only while a current source
+  /// explains it, with who it is for. The count is of every other choice the
+  /// recipe page tells the cook to follow, whoever it was made for.
   EntryChoiceNote? noteFor(WeeklyMenuPlanEntry entry, {WeeklyMenuPlan? plan}) {
     if (entry.variants.isEmpty) return null;
     final household = plan?.householdId == null
@@ -144,12 +145,17 @@ class WeekEntryChoices {
       if (line == null) continue;
       final original = line.alternatives.first.name;
       if (original == variant.chosen) continue;
-      if (household == null) {
-        return EntryChoiceNote(variant: variant, original: original);
-      }
-      final who = household.whoFor(variant.reasonKey);
-      if (who == null) continue;
-      return EntryChoiceNote(variant: variant, original: original, who: who);
+      final who = household?.whoFor(variant.reasonKey);
+      if (household != null && who == null) continue;
+      return EntryChoiceNote(
+        variant: variant,
+        original: original,
+        who: who,
+        more: EntryChoices.picksToCook(
+          recipe,
+          entry.variants,
+        ).keys.where((i) => i != variant.ingredientIndex).length,
+      );
     }
     return null;
   }
@@ -163,9 +169,13 @@ class EntryChoiceNote {
     required this.variant,
     required this.original,
     this.who,
+    this.more = 0,
   });
 
   final EntryVariant variant;
   final String original;
   final HouseholdChoiceWho? who;
+
+  /// How many other choices the dish needs just as much.
+  final int more;
 }

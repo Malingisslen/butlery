@@ -37338,6 +37338,12 @@ abstract class AppLocalizations {
   /// **'Tillbaka till {original}'**
   String weeklyMenuChoiceSwitchedBack(String original);
 
+  /// BUT-2713: read out for the row under a calendar dish that carries more than one chosen alternative. first is the row's own action.
+  ///
+  /// In sv, this message translates to:
+  /// **'{first}, {count, plural, =1{ett val till} other{{count} val till}}'**
+  String a11yWeeklyMenuChoiceMore(String first, int count);
+
   /// BUT-2483: screen-reader action on the choice row under a dish.
   ///
   /// In sv, this message translates to:

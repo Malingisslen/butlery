@@ -200,6 +200,7 @@ void main() {
       ).thenAnswer(
         (_) async => {
           'Middag': [own, shared, friends, invitedRecipe('annas-lasagne')],
+          'Lunch': [invitedRecipe('annas-paj')],
         },
       );
       final ops =
@@ -240,6 +241,7 @@ void main() {
                 ),
               ).captured.single
               as Map<String, List<Recipe>>;
+      expect(sent.keys, ['Middag'], reason: 'no heading with no dish');
       expect(sent['Middag']!.map((r) => r.id), ['own-1', 'friend-1']);
 
       final docs = await FirestoreSingleton.instance.collection('menus').get();
@@ -247,10 +249,33 @@ void main() {
         docs.docs.single.data(),
         docs.docs.single.id,
       );
+      expect(stored.menuSnapshot.keys, ['Middag']);
       expect(stored.menuSnapshot['Middag']!.map((r) => r.id), [
         'own-1',
         'friend-1',
       ]);
     },
   );
+
+  test('a menu of only recipes the person is invited to is not saved '
+      'empty', () async {
+    when(
+      () => menuService.generateMenuFromPrompt(
+        any(),
+        any(),
+        recentlyUsedRecipeIds: any(named: 'recentlyUsedRecipeIds'),
+        scoringContext: any(named: 'scoringContext'),
+      ),
+    ).thenAnswer(
+      (_) async => {
+        'Middag': [invitedRecipe('annas-lasagne')],
+      },
+    );
+    await vm.generateMenu('Valid prompt');
+    expect(vm.menu['Middag'], hasLength(1), reason: 'premise');
+
+    expect(await vm.saveMenuWithNameAndComment('Namn', ''), isFalse);
+    final docs = await FirestoreSingleton.instance.collection('menus').get();
+    expect(docs.docs, isEmpty);
+  });
 }
