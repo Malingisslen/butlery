@@ -8,7 +8,6 @@ import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/viewmodels/menu/adapt_dish_viewmodel.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_chevron.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
@@ -41,12 +40,11 @@ class _DishSwapSummaryRowState extends State<DishSwapSummaryRow> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cs = Theme.of(context).colorScheme;
     final vm = widget.vm;
     final first = swapText(l10n, widget.swaps.first);
     final row = ButleryItemRow(
       key: const ValueKey('dish-sheet-swaps'),
-      leading: ButleryIcon(ButleryIcons.swapHorizontal, color: cs.secondary),
+      leadingIcon: ButleryIcons.swapHorizontal,
       title: widget.swaps.length == 1
           ? first
           : l10n.adaptAndMore(first, widget.swaps.length - 1),

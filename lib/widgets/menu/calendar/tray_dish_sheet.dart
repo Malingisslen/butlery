@@ -17,7 +17,6 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/menu/manual_add_check.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
@@ -102,7 +101,6 @@ class TrayDishSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final cs = Theme.of(context).colorScheme;
     final week = nextWeek;
     void close(TrayDishChoice choice) => Navigator.of(context).pop(choice);
     return SafeArea(
@@ -141,10 +139,7 @@ class TrayDishSheet extends StatelessWidget {
                 if (week != null)
                   ButleryItemRow(
                     key: nextWeekKey,
-                    leading: ButleryIcon(
-                      ButleryIcons.arrowRight,
-                      color: cs.secondary,
-                    ),
+                    leadingIcon: ButleryIcons.arrowRight,
                     title: l10n.weeklyMenuOverflowNextWeekAction(week),
                     onTap: () => close(const TrayDishNextWeek()),
                   ),

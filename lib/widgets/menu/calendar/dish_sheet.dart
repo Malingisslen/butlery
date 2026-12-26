@@ -12,11 +12,12 @@ import 'package:butlery/services/menu/dish_shortfall.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/adapt_dish_viewmodel.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/recipe_thumb.dart';
+import 'package:butlery/widgets/common/section_heading.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_cards.dart';
 import 'package:butlery/widgets/menu/adapt/dish_swap_rows.dart';
 import 'package:butlery/widgets/menu/dish_shortfall_text.dart';
@@ -175,30 +176,21 @@ class _DishSheetState extends State<DishSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            ButlerySheetHeader(title: widget.title, subtitle: widget.subtitle),
             Padding(
-              padding: const EdgeInsets.all(AppDimensions.space16),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.layoutMargin,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    widget.title,
-                    style: AppTextStyles.titleSmall.copyWith(
-                      color: cs.onSurface,
-                    ),
-                  ),
-                  Text(
-                    widget.subtitle,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: cs.onSurfaceVariant,
-                    ),
-                  ),
                   if (widget.whoCanOpen case final line?)
                     Padding(
                       key: const ValueKey('dish-sheet-who-can-open'),
                       padding: const EdgeInsets.only(top: AppDimensions.space4),
                       child: Text(
                         line,
-                        style: AppTextStyles.bodySmall.copyWith(
+                        style: AppTextStyles.captionBase.copyWith(
                           color: cs.onSurfaceVariant,
                         ),
                       ),
@@ -212,6 +204,7 @@ class _DishSheetState extends State<DishSheet> {
                 ],
               ),
             ),
+            const SizedBox(height: AppDimensions.space8),
             if (widget.adapt case final adapt?)
               if (widget.swaps.isEmpty) ...[
                 AdaptCards(vm: adapt, onUse: _use),
@@ -229,10 +222,7 @@ class _DishSheetState extends State<DishSheet> {
                     ),
                   for (final row in widget.unnamedSwaps)
                     ButleryItemRow(
-                      leading: ButleryIcon(
-                        ButleryIcons.swapHorizontal,
-                        color: cs.secondary,
-                      ),
+                      leadingIcon: ButleryIcons.swapHorizontal,
                       title: l10n.adaptChangedTo(row),
                     ),
                   if (widget.canChange)
@@ -292,10 +282,7 @@ class _DishSheetState extends State<DishSheet> {
                 AppDimensions.space16,
                 AppDimensions.space4,
               ),
-              child: Text(
-                l10n.weeklyMealSheetSwapHeading,
-                style: AppTextStyles.labelLarge.copyWith(color: cs.onSurface),
-              ),
+              child: SectionHeading(l10n.weeklyMealSheetSwapHeading),
             ),
             if (offer == null && !_unreadable)
               const SizedBox(height: 48, child: Center(child: PlateLine()))
@@ -352,7 +339,8 @@ class _DishSheetState extends State<DishSheet> {
     final cs = Theme.of(context).colorScheme;
     return ButleryItemRow(
       key: ValueKey('dish-sheet-${action.name}'),
-      leading: ButleryIcon(icon, color: cs.secondary),
+      leadingIcon: icon,
+      danger: action == DishAction.remove,
       title: label,
       trailing: value == null
           ? null
