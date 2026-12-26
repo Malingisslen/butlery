@@ -71,7 +71,7 @@ const AS_TEEN: Uids = { "adult-a": TEEN, "adult-b": ADULT_B };
 
 const EXPECTED_CASES = [
   "add", "adjustCountUp", "adjustCountDown", "setCount", "setStoredOn",
-  "delete", "foldTakes", "tidyFold", "tidyDelete", "moveKeepingSource",
+  "addWithSwaps", "delete", "foldTakes", "tidyFold", "tidyDelete", "moveKeepingSource",
   "moveWholeBox", "deleteThenRestore", "restoreOverOwn", "moveThenUndo",
   "moveWholeBoxThenUndo", "weekTake", "weekTakeThenUntake",
 ];
@@ -250,6 +250,35 @@ for (const [name, c] of Object.entries(fixture.cases)) {
     });
   }
 }
+
+/** [c] with `swaps` on every stored box and every box the app sets whole. */
+function withSwaps(c: Case, swaps: unknown[]): Case {
+  const isBox = (p: string) => p.includes("/household_meal_boxes/");
+  const add = (data: unknown) => ({ ...(data as Record<string, unknown>), swaps });
+  return {
+    seed: c.seed.map((s) => (isBox(s.path) ? { ...s, data: add(s.data) } : s)),
+    commits: c.commits.map((k) => ({
+      ...k,
+      ops: k.ops.map((op) => (op.op === "set" && isBox(op.path) ? { ...op, data: add(op.data) } : op)),
+    })),
+  };
+}
+
+// Every write of a box, not only `addWithSwaps`, may carry them (BUT-2488).
+test("every case with 12 swaps on its boxes goes through; 13 on the box set are refused", async () => {
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => ({
+    ingredientIndex: i, lineHash: "0123456789abcdef", chosen: "2 dl havregrädde",
+  }));
+  for (const c of Object.values(fixture.cases)) {
+    const w = withSwaps(c, rows(12));
+    await upTo(w, w.commits.length);
+  }
+  for (const name of ["add", "weekTake"]) {
+    const over = withSwaps(fixture.cases[name], rows(13));
+    await seed(fixture.cases[name], AS_ADULT);
+    await assertFails(sendAs(over.commits[0], AS_ADULT));
+  }
+});
 
 async function run(): Promise<void> {
   console.log("household meal boxes: the app's writes against the rules\n");

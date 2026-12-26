@@ -1,12 +1,11 @@
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
-import 'package:butlery/services/cooking/substitutions.dart';
 import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/services/tagging/missing_part_guard.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 
 /// A week's dish as it is cooked. [recipe] is for judging and never saved.
 class CookedDish {
@@ -62,29 +61,18 @@ abstract final class SwappedDish {
       variants.any((v) => !v.isChoice);
 
   /// [recipe] itself when nothing in [variants] swaps a row of it as it is
-  /// written now.
-  static CookedDish asCooked(Recipe recipe, List<EntryVariant> variants) {
+  /// written now. [alreadyCooked] is for food in a box: see [SwappedRows.read].
+  static CookedDish asCooked(
+    Recipe recipe,
+    List<EntryVariant> variants, {
+    bool alreadyCooked = false,
+  }) {
     if (!hasSwap(variants)) return CookedDish(recipe, settled: true);
-    final rows = recipe.core.ingredients;
-    final swaps = <int, String>{};
-    var readable = true;
-    for (final v in variants) {
-      if (v.isChoice) continue;
-      if (v.kind == EntryVariantKind.unreadable) {
-        readable = false;
-        continue;
-      }
-      final index = v.ingredientIndex;
-      if (index >= rows.length ||
-          LineChoices.hashOf(rows[index]) != v.lineHash) {
-        continue;
-      }
-      if (v.auto && !Substitutions.offers(v.chosen)) continue;
-      // One person's portion says nothing the whole dish can be judged by.
-      if (v.personId != null) readable = false;
-      if ((swaps[index] ?? v.chosen) != v.chosen) readable = false;
-      swaps[index] = v.chosen;
-    }
+    final (rows: swaps, :readable) = SwappedRows.read(
+      recipe,
+      variants,
+      alreadyCooked: alreadyCooked,
+    );
     if (readable && swaps.isEmpty) return CookedDish(recipe, settled: true);
     final reading = readable ? _reader?.readingFor(recipe, swaps) : null;
     if (reading == null) {

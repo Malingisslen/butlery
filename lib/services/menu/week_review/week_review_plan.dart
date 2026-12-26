@@ -2,6 +2,7 @@
 /// functions over what the service has read.
 library;
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -84,21 +85,22 @@ List<WeekReviewDinner> weekReviewDinners(
   ];
 }
 
-/// What the dinners in [recipes] take from [pantry], as one plan over one
+/// What [dishes], as each was cooked, take from [pantry], as one plan over one
 /// snapshot (K5): a row two dinners use is taken once with both amounts,
 /// never below zero, and a row is emptied only when nothing is left.
 /// Each recipe is cooked at its own portions, as "Lagat idag" does without a
 /// portion picked.
 List<WeekReviewPantryTake> weekReviewTakes(
-  List<Recipe> recipes,
+  List<({Recipe recipe, List<EntryVariant> variants})> dishes,
   List<PantryItem> pantry,
 ) {
   final original = {for (final item in pantry) item.id: item};
   var snapshot = [...pantry];
   final taken = <String, double>{};
-  for (final recipe in recipes) {
+  for (final (:recipe, :variants) in dishes) {
     final takes = CookedPantryPlan.of(
       recipe,
+      variants: variants,
       portions: recipe.portions ?? 1,
       pantry: snapshot,
     );

@@ -28,7 +28,7 @@ const int kMaxVariantReasonKeyLength = 40;
 const int kMaxVariantIdLength = 128;
 
 /// [choice] picks one alternative a recipe line offers ("smör eller
-/// margarin"); [swap] replaces an ingredient (BUT-2488, not written yet).
+/// margarin"); [swap] replaces a whole row (BUT-2488).
 /// [unreadable] is a row from a later app version: it changes the dish in a
 /// way this version cannot read, so nothing here may say what the dish is
 /// free of, and the row goes back as it was stored ([EntryVariant.raw]).
@@ -42,7 +42,8 @@ class EntryVariant {
   /// text has changed since no longer carries this variant.
   final String lineHash;
 
-  /// The alternative's name as the recipe's `lineChoices` stores it.
+  /// For a choice, the alternative's name as the recipe's `lineChoices`
+  /// stores it; for a swap, the whole row as it is cooked ("2 dl havregrädde").
   final String chosen;
 
   final EntryVariantKind kind;
@@ -71,7 +72,8 @@ class EntryVariant {
     this.personId,
   }) : raw = null;
 
-  const EntryVariant._unreadable(Map<String, dynamic> this.raw)
+  /// A row this version cannot read, kept as it is stored.
+  const EntryVariant.unreadable(Map<String, dynamic> this.raw)
     : ingredientIndex = 0,
       lineHash = '',
       chosen = '',
@@ -135,7 +137,7 @@ class EntryVariant {
     if (entryId is! String || entryId.isEmpty) return null;
     return (
       entryId: entryId,
-      variant: EntryVariant._unreadable({
+      variant: EntryVariant.unreadable({
         for (final e in raw.entries) '${e.key}': e.value,
       }),
     );

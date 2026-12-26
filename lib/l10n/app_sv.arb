@@ -10410,6 +10410,7 @@
       }
     }
   },
+  "cookingModeSubstitutionWeekSwap": "Raden är utbytt i veckans rätt. Ändra bytet där.",
   "cookingModeSubstitutionApplied": "Ingrediens utbytt",
   "@cookingModeSubstitutionApplied": {
     "description": "Snackbar confirming an ingredient substitution was saved to the recipe during cooking mode."

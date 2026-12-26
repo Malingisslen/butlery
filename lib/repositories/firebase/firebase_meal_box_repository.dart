@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/models/menu/box_swaps.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/household_meal_box_writes.dart';
@@ -99,6 +100,7 @@ class FirebaseMealBoxRepository extends BaseFirebaseRepository<MealBox>
     'location': entity.location.name,
     'storedOn': Timestamp.fromDate(entity.storedOn),
     'count': entity.count.clamp(0, MealBox.maxCount),
+    if (entity.swaps.isNotEmpty) 'swaps': BoxSwaps.toList(entity.swaps),
     'updatedAt': FieldValue.serverTimestamp(),
   };
 
@@ -289,13 +291,12 @@ class FirebaseMealBoxRepository extends BaseFirebaseRepository<MealBox>
     final batch = firestore.batch()
       ..set(target, {
         ...toFirestore(
-          MealBox(
+          box.copyWith(
             id: target.id,
-            recipeId: box.recipeId,
-            recipeTitle: box.recipeTitle,
             location: to,
             storedOn: storedOn,
             count: box.remaining,
+            takes: const {},
           ),
         ),
         ..._stamp(),
@@ -352,6 +353,7 @@ class FirebaseMealBoxRepository extends BaseFirebaseRepository<MealBox>
     'storedOn': Timestamp.fromDate(box.storedOn),
     'count': box.count.clamp(0, MealBox.maxCount),
     if (box.takes.isNotEmpty) 'takes': box.takes,
+    if (box.swaps.isNotEmpty) 'swaps': BoxSwaps.toList(box.swaps),
     'updatedAt': FieldValue.serverTimestamp(),
   };
 
@@ -388,6 +390,7 @@ class FirebaseMealBoxRepository extends BaseFirebaseRepository<MealBox>
     'location': take.location.name,
     'storedOn': Timestamp.fromDate(take.storedOn),
     'takes': {take.key: take.portions ?? FieldValue.delete()},
+    if (take.swaps.isNotEmpty) 'swaps': BoxSwaps.toList(take.swaps),
     'updatedAt': FieldValue.serverTimestamp(),
     if (writerId != null) ...HouseholdMealBoxWrites.stamp(writerId),
   };

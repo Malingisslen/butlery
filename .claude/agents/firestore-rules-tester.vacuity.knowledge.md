@@ -222,3 +222,9 @@
   `if isAuthenticated()` and the query must flip to ALLOW. Measured on `weekly_menu_plans`
   (hushållet 5a-ii): a `documentId()` range query is refused to the owner under the
   path-regex read limb, and the open mutant flips it.
+- A green "largest payload" allow says nothing about the room left under the 1000-expression cap.
+  Measure it: splice `&& true ` times N into the limb on a scratch copy, bisect N, and require
+  the cap line in the red run. `household weeks` update, full week with 8 `variants` rows: 21
+  terms left (2 before `chosen` became one `matches`; 8 rows multiply every per-row term).
+  Re-measure when a condition is added there. `matches('(?s)^.{0,N}$')` counts code points
+  where `size()` counts UTF-16 units: å costs 1 in both, an emoji 1 against 2 (BUT-2488).

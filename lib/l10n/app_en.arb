@@ -10297,6 +10297,7 @@
       }
     }
   },
+  "cookingModeSubstitutionWeekSwap": "This line is swapped in the week's dish. Change the swap there.",
   "cookingModeSubstitutionApplied": "Ingredient swapped",
   "@cookingModeSubstitutionApplied": {
     "description": "Snackbar confirming an ingredient substitution was saved to the recipe during cooking mode."

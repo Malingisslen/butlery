@@ -271,6 +271,23 @@ void main() {
     expect(amountOf(addedItems('week-1'), 'mjölk'), 4);
   });
 
+  testWidgets('a dish opened from the week puts its swapped rows on the '
+      'list, not what the recipe says', (tester) async {
+    viewModel.swappedRecipe = RecipeFactory.build(
+      title: 'Köttbullar',
+      portions: 4,
+      ingredients: ['2 dl havredryck'],
+    );
+
+    await press(tester);
+    await confirm(tester);
+
+    expect(
+      addedItems('week-1').map((i) => i.name.toLowerCase()),
+      ['havredryck'],
+    );
+  });
+
   testWidgets('a new list is created first and the add targets its id', (
     tester,
   ) async {

@@ -523,4 +523,95 @@ void main() {
       });
     });
   });
+
+  // BUT-2488: the stored week holds eight; a ninth left out unseen would show
+  // a swapped dish as the written one.
+  test('two people\'s swaps past the week\'s room: mine go back and are said '
+      'to be lost', () {
+    List<EntryVariant> swaps(int from, int count) => [
+      for (var i = from; i < from + count; i++)
+        EntryVariant(
+          kind: EntryVariantKind.swap,
+          ingredientIndex: i,
+          lineHash: 'h$i',
+          chosen: 'vara $i',
+        ),
+    ];
+    WeeklyMenuPlan swapped(String id, List<EntryVariant> variants) => _edit([
+      for (final e in _base.entries)
+        e.id == id ? e.copyWith(variants: variants) : e,
+    ], rev: 'rev-$id');
+    final r = _merge(
+      _base,
+      swapped('d-mon', swaps(0, 4)),
+      swapped('d-tue', swaps(4, 5)),
+    );
+    final byId = {for (final e in r.plan.entries) e.id: e};
+    expect(byId['d-mon']!.variants, isEmpty);
+    expect(byId['d-tue']!.variants, swaps(4, 5));
+    expect(r.outcome, HouseholdMergeOutcome.lost);
+    expect(r.lost.map((e) => e.id), ['d-mon']);
+
+    final fits = _merge(
+      _base,
+      swapped('d-mon', swaps(0, 3)),
+      swapped('d-tue', swaps(4, 5)),
+    );
+    expect(fits.plan.entries.expand((e) => e.variants), hasLength(8));
+    expect(fits.lost, isEmpty);
+  });
+
+  test('past the room, my dish never stays without its swaps', () {
+    List<EntryVariant> swaps(int from, int count) => [
+      for (var i = from; i < from + count; i++)
+        EntryVariant(
+          kind: EntryVariantKind.swap,
+          ingredientIndex: i,
+          lineHash: 'h$i',
+          chosen: 'vara $i',
+        ),
+    ];
+    final theirs = _edit([
+      for (final e in _base.entries)
+        e.id == 'd-tue' ? e.copyWith(variants: swaps(4, 5)) : e,
+    ], rev: 'rev-theirs');
+
+    final added = _merge(
+      _base,
+      _edit([
+        ..._base.entries,
+        _dish(
+          'd-new',
+          DayOfWeek.values.last,
+          _middag,
+          'paj',
+        ).copyWith(variants: swaps(0, 4)),
+      ]),
+      theirs,
+    );
+    expect(added.plan.entries.map((e) => e.id), isNot(contains('d-new')));
+    expect(added.lost.map((e) => e.id), ['d-new']);
+
+    final before = _base.entries.firstWhere((e) => e.id == 'd-mon');
+    final replaced = _merge(
+      _base,
+      _edit(
+        _baseWith(
+          replace: {
+            'd-mon': _dish(
+              'd-mon',
+              _mon,
+              _middag,
+              'paj',
+            ).copyWith(variants: swaps(0, 4)),
+          },
+        ),
+      ),
+      theirs,
+    );
+    final monday = replaced.plan.entries.firstWhere((e) => e.id == 'd-mon');
+    expect(monday.recipeId, before.recipeId);
+    expect(monday.variants, before.variants);
+    expect(replaced.lost.map((e) => e.id), ['d-mon']);
+  });
 }

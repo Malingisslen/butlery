@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -39,7 +40,10 @@ class HemTonightCard extends StatelessWidget {
   });
 
   final HemHero hero;
-  final ValueChanged<Recipe> onStartCooking;
+
+  /// With the choices and swaps of the planned dish, none for a suggestion.
+  final void Function(Recipe recipe, List<EntryVariant> variants)
+  onStartCooking;
   final VoidCallback onSwap;
 
   /// False for a suggestion with nothing else to change to.
@@ -170,7 +174,8 @@ class HemTonightCard extends StatelessWidget {
             key: startCookingKey,
             label: hero.forTonight ? l10n.hemCookIt : l10n.hemStartCooking,
             minimumSize: const Size(0, AppDimensions.hemStartButtonHeight),
-            onPressed: () => onStartCooking(recipe),
+            onPressed: () =>
+                onStartCooking(recipe, hero.entry?.variants ?? const []),
           );
 
     return Padding(

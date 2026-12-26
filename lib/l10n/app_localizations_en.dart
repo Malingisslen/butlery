@@ -14880,6 +14880,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get cookingModeSubstitutionWeekSwap =>
+      'This line is swapped in the week\'s dish. Change the swap there.';
+
+  @override
   String get cookingModeSubstitutionApplied => 'Ingredient swapped';
 
   @override
