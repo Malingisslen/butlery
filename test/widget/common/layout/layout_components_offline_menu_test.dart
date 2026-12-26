@@ -225,6 +225,7 @@ void main() {
       await tester.tap(find.text(_sv.commonShare));
       await tester.pumpAndSettle();
 
+      // props-only: the point is WHICH menu is handed on to be sent; the sheet draws none of its dishes.
       final sheet = tester.widget<UniversalShareDialog>(
         find.byType(UniversalShareDialog),
       );
