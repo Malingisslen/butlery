@@ -10014,3 +10014,11 @@ the two sentences on swaps the app makes itself (card "Ja, lägg till dem"); it 
 meal-box row of `dpia-household-list-pantry.md` describe what is stored.
 On a household's week the app now also picks the substitute by the shared needs alone, as the policy says. A dish whose first
 substitute then breaks an unshared need is left out, rather than given another food that would hint at it. Tried in the running app on the web, not on a phone.
+
+## The English "asparagus" is not the fish "asp" (BUT-2702, 2026-12-26)
+
+- **What.** The compound splitter no longer reads "asparagus" as "asp" plus a rest. `kTagGeneratorVersion` is 2.4.25, so saved
+  recipes are judged again. "Asp" and "aspfilé" are still fish, and so is a row that names a fish beside the asparagus.
+- **Why only this word.** Taking a warning away is Malin's decision, and she decided this one ("Ta bort varning om asparagus").
+  Over every English name in the registry only the asparagus rows changed. Other English words have the same fault, such as
+  "ginger" (gin) and "mackerel" (macaroni); they are listed in their own ticket and keep their warning until she decides.
