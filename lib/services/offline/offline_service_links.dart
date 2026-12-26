@@ -26,6 +26,7 @@ class OfflineServiceLinks {
     required this.cookSnapService,
     required this.tagging,
     required this.realtimeSync,
+    required this.stopLibraryCompletion,
   });
 
   final StorageService Function() storage;
@@ -40,4 +41,8 @@ class OfflineServiceLinks {
   /// Null when the service is not registered: a queued recipe conflict then
   /// has nowhere to be announced.
   final RealtimeSyncService? Function() realtimeSync;
+
+  /// Called before an account's rows are deleted: a recipe download still
+  /// running would put some back and mark the emptied device as complete.
+  final void Function() stopLibraryCompletion;
 }

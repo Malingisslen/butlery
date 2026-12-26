@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:butlery/repositories/interfaces/repository.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe_window.dart';
 import 'package:butlery/models/recipe_change.dart';
 import 'package:butlery/core/mixins/stream_management_mixin.dart';
 
@@ -64,11 +65,15 @@ abstract class RecipeRepository extends Repository<Recipe>
   ///
   /// A removal means the recipe is deleted. One that only fell out of the most
   /// recent [pageSize] is not reported (BUT-2705).
+  ///
+  /// [onWindow] is called after [onData] each time the server has confirmed
+  /// what the listener covers. The rest can be read from there (BUT-2707).
   StreamSubscription subscribeToUserRecipes(
     String userId,
     void Function(List<RecipeChange>) onData, {
     Function? onError,
     void Function(bool hasPendingWrites, bool isFromCache)? onSyncStatusChanged,
+    void Function(RecipeWindow window)? onWindow,
     int pageSize = 100,
   });
 

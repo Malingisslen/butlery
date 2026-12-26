@@ -5,9 +5,14 @@
 /// (not when() stubs) since that mock has @override implementations.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/services/unified/modules/recipe_cache_module.dart';
+import 'package:butlery/models/recipe_change.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe_window.dart';
+import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 
 import '../../../../test_support/base_unit_test.dart';
 import '../../../../infrastructure/factories/recipe_factory.dart';
@@ -170,6 +175,187 @@ void main() {
       test('should handle user logout and clear cache', () {
         module.onAuthStateChanged(null);
         // Should clear cache and stop sync without error
+      });
+    });
+
+    // BUT-2707: the module runs the fetch of the recipes the listener does not
+    // cover. Each test holds an older page back and acts before it lands.
+    group('a page of older recipes on its way', () {
+      const uid = 'test-user-123';
+      late _Listener server;
+      late _GatedCache cache;
+      late Map<String, String> onScreen;
+      late Set<String> unsent;
+      late Completer<void> page;
+      late int asked;
+      late RecipeCacheModule syncing;
+
+      Recipe copy(String id, String title) =>
+          RecipeFactory.build(id: id, title: title, createdBy: uid);
+
+      /// A full window whose older recipes are `a` and `b`, once [page] is let
+      /// through.
+      RecipeWindow window() => RecipeWindow(
+        updatedAt: const {'x': 9},
+        isFull: true,
+        older: ({downTo}) async* {
+          asked++;
+          await page.future;
+          yield [copy('a', 'old'), copy('b', 'old')];
+        },
+      );
+
+      RecipeCacheModule build({void Function(List<Recipe>)? onLoaded}) =>
+          RecipeCacheModule(
+            cacheHelper: cache,
+            getCurrentUserId: () => currentUserId,
+            setError: (error) {},
+            notifyListeners: () => notifyListenersCalled++,
+            onRecipeUpdated: (r) => onScreen[r.id] = r.title,
+            onRecipesLoaded: onLoaded,
+            onRecipeRemoved: onScreen.remove,
+            hasUnsentWrite: (id) async => unsent.contains(id),
+          );
+
+      void load(List<Recipe> recipes) =>
+          onScreen.addAll({for (final r in recipes) r.id: r.title});
+
+      Future<Map<String, String>> onDevice() async => {
+        for (final id in await cache.getAllKeys())
+          id: (await syncing.loadRecipeFromCache(id))!.title,
+      };
+
+      Future<void> startWithPageHeld() async {
+        await syncing.startFirebaseSync();
+        server.onWindow!(window());
+        await pumpEventQueue();
+        expect(asked, 1);
+      }
+
+      Future<void> letThePageLand() async {
+        page.complete();
+        await pumpEventQueue();
+      }
+
+      setUp(() {
+        server = _Listener();
+        TestServiceLocator.registerSingleton<RecipeRepository>(server);
+        cache = _GatedCache();
+        onScreen = {};
+        unsent = {};
+        page = Completer<void>();
+        asked = 0;
+        syncing = build(onLoaded: load);
+      });
+
+      tearDown(() => syncing.dispose());
+
+      test('left alone, the page reaches the device and the screen', () async {
+        await startWithPageHeld();
+        await letThePageLand();
+
+        expect(await onDevice(), {'a': 'old', 'b': 'old'});
+        expect(onScreen, {'a': 'old', 'b': 'old'});
+        expect(await cache.loadNote(), isNotNull);
+      });
+
+      test('signed out and in again as the same account, the old page is '
+          'dropped', () async {
+        await startWithPageHeld();
+
+        syncing.onAuthStateChanged(null);
+        await pumpEventQueue();
+        syncing.onAuthStateChanged(uid);
+        await pumpEventQueue();
+        await letThePageLand();
+
+        expect(await onDevice(), isEmpty);
+        expect(onScreen, isEmpty);
+      });
+
+      test('two starts at once read the older recipes once', () async {
+        await Future.wait([
+          syncing.startFirebaseSync(),
+          syncing.startFirebaseSync(),
+        ]);
+        expect(server.windows, hasLength(2));
+
+        for (final listener in server.windows) {
+          listener(window());
+        }
+        await letThePageLand();
+
+        expect(asked, 1);
+      });
+
+      test('a recipe changed meanwhile keeps the change', () async {
+        await startWithPageHeld();
+
+        server.deliver(RecipeChangeType.modified, copy('a', 'new'));
+        await pumpEventQueue();
+        await letThePageLand();
+
+        expect(await onDevice(), {'a': 'new', 'b': 'old'});
+        expect(onScreen, {'a': 'new', 'b': 'old'});
+      });
+
+      test('a recipe deleted meanwhile is not put back', () async {
+        await startWithPageHeld();
+
+        server.deliver(RecipeChangeType.removed, copy('a', 'old'));
+        await pumpEventQueue();
+        await letThePageLand();
+
+        expect(await onDevice(), {'b': 'old'});
+        expect(onScreen, {'b': 'old'});
+      });
+
+      test('a recipe changed while the page is being saved is not drawn '
+          'over', () async {
+        final save = cache.batch = Completer<void>();
+        await startWithPageHeld();
+        await letThePageLand();
+
+        server.deliver(RecipeChangeType.modified, copy('a', 'new'));
+        await pumpEventQueue();
+        save.complete();
+        await pumpEventQueue();
+
+        expect(onScreen, {'a': 'new', 'b': 'old'});
+      });
+
+      test('a recipe with an unsent write keeps the device\'s copy', () async {
+        await syncing.saveRecipeToCache(copy('a', 'mine'));
+        unsent.add('a');
+        await startWithPageHeld();
+        await letThePageLand();
+
+        expect(await onDevice(), {'a': 'mine', 'b': 'old'});
+        expect(onScreen, {'b': 'old'});
+      });
+
+      test('a synced change the device could not save leaves the older '
+          'recipes for the next start', () async {
+        cache.full = true;
+        await syncing.startFirebaseSync();
+
+        server.deliver(RecipeChangeType.added, copy('x', 'new'));
+        server.onWindow!(window());
+        await letThePageLand();
+
+        expect(asked, 0);
+        expect(await cache.loadNote(), isNull);
+      });
+
+      test('with nobody to hand the page to, the listeners are told', () async {
+        await syncing.dispose();
+        syncing = build();
+        await startWithPageHeld();
+        notifyListenersCalled = 0;
+
+        await letThePageLand();
+
+        expect(notifyListenersCalled, 1);
       });
     });
 
@@ -513,5 +699,48 @@ class _SwitchingCacheHelper extends FakeJsonCacheHelper {
   Future<bool> delete(String key) async {
     onWrite();
     return super.delete(key);
+  }
+}
+
+/// The live listener, driven by hand.
+class _Listener extends Fake implements RecipeRepository {
+  void Function(List<RecipeChange>)? _onData;
+  final windows = <void Function(RecipeWindow)>[];
+
+  void Function(RecipeWindow)? get onWindow => windows.lastOrNull;
+
+  void deliver(RecipeChangeType type, Recipe recipe) =>
+      _onData!([RecipeChange(type: type, recipe: recipe)]);
+
+  @override
+  StreamSubscription subscribeToUserRecipes(
+    String userId,
+    void Function(List<RecipeChange>) onData, {
+    Function? onError,
+    void Function(bool hasPendingWrites, bool isFromCache)? onSyncStatusChanged,
+    void Function(RecipeWindow window)? onWindow,
+    int pageSize = 100,
+  }) {
+    _onData = onData;
+    windows.add(onWindow!);
+    return const Stream<void>.empty().listen((_) {});
+  }
+}
+
+class _GatedCache extends FakeJsonCacheHelper {
+  /// Holds a page's save until completed.
+  Completer<void>? batch;
+
+  /// The device takes no more single recipes.
+  bool full = false;
+
+  @override
+  Future<bool> saveJson(String key, Map<String, dynamic> data) async =>
+      !full && await super.saveJson(key, data);
+
+  @override
+  Future<int> saveJsonBatch(Map<String, Map<String, dynamic>> items) async {
+    await batch?.future;
+    return super.saveJsonBatch(items);
   }
 }

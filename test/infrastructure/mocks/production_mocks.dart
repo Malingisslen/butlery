@@ -2166,6 +2166,12 @@ class FakeJsonCacheHelper extends Fake implements JsonCacheHelper {
   }
 
   @override
+  Future<int> saveJsonBatch(Map<String, Map<String, dynamic>> items) async {
+    _cache.addAll(items);
+    return items.length;
+  }
+
+  @override
   Future<List<Map<String, dynamic>>?> loadJsonList(String key) async {
     return _listCache[key];
   }
@@ -2201,8 +2207,20 @@ class FakeJsonCacheHelper extends Fake implements JsonCacheHelper {
 
   @override
   Future<bool> clear() async {
+    _note = null;
     _cache.clear();
     _listCache.clear();
+    return true;
+  }
+
+  Map<String, dynamic>? _note;
+
+  @override
+  Future<Map<String, dynamic>?> loadNote() async => _note;
+
+  @override
+  Future<bool> saveNote(Map<String, dynamic> note) async {
+    _note = note;
     return true;
   }
 

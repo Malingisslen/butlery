@@ -142,10 +142,42 @@ class JsonCacheHelper {
     }
   }
 
+  static const String _noteKey = 'note';
+  String get _noteBox => '${boxBaseName}_note';
+
+  /// Keeps [note] about the user's items here. It is not one of them, so
+  /// [getAllKeys] leaves it out, but [clear] takes it too.
+  Future<bool> saveNote(Map<String, dynamic> note) async {
+    try {
+      await _cacheDao.putJson(
+        boxName: _noteBox,
+        userId: _userId,
+        key: _noteKey,
+        value: jsonEncode(note),
+      );
+      return true;
+    } catch (e) {
+      AppLogger.error('Failed to save the note on $boxBaseName: $e');
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>?> loadNote() async {
+    try {
+      final note = await _cacheDao.getJson(_noteBox, _userId, _noteKey);
+      return note == null ? null : jsonDecode(note) as Map<String, dynamic>;
+    } catch (e) {
+      AppLogger.error('Failed to load the note on $boxBaseName: $e');
+      return null;
+    }
+  }
+
   Future<bool> clear() async {
     try {
       // Read once: the caller may drop the user while the clear is awaited.
       final userId = _userId;
+      // The note first: left behind, it would describe items that are gone.
+      await _cacheDao.clearJsonBox(_noteBox, userId);
       await _cacheDao.clearJsonBox(boxBaseName, userId);
 
       AppLogger.info(

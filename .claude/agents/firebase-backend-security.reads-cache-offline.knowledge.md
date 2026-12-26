@@ -215,3 +215,6 @@
   flag must go false or the entity must be re-read, or `ownMenuPreferences` turns a null
   allergen set into "declared none". Grade every constructor call that sets such a flag
   against the field set the same branch writes.
+- A stored "this device holds everything" mark is graded by who EMPTIES the store under it:
+  list every caller that clears the rows (sign-out, account deletion, discard, purge) and ask
+  whether a download still running can write the mark back afterwards, on a session that goes on.
