@@ -87,11 +87,18 @@ class FirebaseHouseholdMeaningRepository
   }
 
   @override
-  Stream<List<Household>> watchForUser(String userId) {
+  Stream<HouseholdsSnapshot> watchForUser(String userId) {
     if (!_isCaller(userId, 'watchForUser')) return const Stream.empty();
-    return _ownQuery(userId).snapshots().map(
-      (snap) => [for (final doc in snap.docs) fromFirestore(doc)],
-    );
+    // Without the metadata changes, a listener is never told that the server
+    // confirmed an answer that is the same as the stored one.
+    return _ownQuery(userId)
+        .snapshots(includeMetadataChanges: true)
+        .map(
+          (snap) => (
+            households: [for (final doc in snap.docs) fromFirestore(doc)],
+            fromCache: snap.metadata.isFromCache,
+          ),
+        );
   }
 
   @override
