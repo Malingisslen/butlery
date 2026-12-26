@@ -1551,6 +1551,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get menuShoppingNobodyHome =>
+      'Nobody is home for this week\'s dishes, so there is nothing to buy';
+
+  @override
   String get menuShoppingListGenerationEmpty =>
       'This week\'s plan has no recipes with ingredients yet';
 

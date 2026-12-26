@@ -1061,6 +1061,10 @@
       }
     }
   },
+  "menuShoppingNobodyHome": "Ingen är hemma till veckans rätter, så det finns inget att handla",
+  "@menuShoppingNobodyHome": {
+    "description": "Shown instead of the merge sheet when every dish of the week is at a meal nobody is home for (BUT-2730)"
+  },
   "menuShoppingListGenerationEmpty": "Veckomenyn har inga recept med ingredienser ännu",
   "menuShoppingListGenerationFailed": "Inköpslistan kunde inte skapas.",
   "@menuShoppingListGenerationFailed": {
