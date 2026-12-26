@@ -5456,12 +5456,6 @@ abstract class AppLocalizations {
   /// **'Recept'**
   String get groupContentTypeRecipe;
 
-  /// No description provided for @groupContentTypeShoppingList.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inköpslista'**
-  String get groupContentTypeShoppingList;
-
   /// No description provided for @groupCouldNotFetchMenu.
   ///
   /// In sv, this message translates to:
@@ -5563,18 +5557,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dela recept med gruppen för att inspirera varandra'**
   String get groupNoRecipesSharedSubtitle;
-
-  /// No description provided for @groupNoShoppingListsShared.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inga inköpslistor delade'**
-  String get groupNoShoppingListsShared;
-
-  /// No description provided for @groupNoShoppingListsSharedSubtitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Dela inköpslistor med gruppen för att samarbeta'**
-  String get groupNoShoppingListsSharedSubtitle;
 
   /// No description provided for @groupOnlyMember.
   ///
@@ -18204,12 +18186,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Namnlös meny'**
   String get labelUntitledMenu;
-
-  /// No description provided for @labelUntitledList.
-  ///
-  /// In sv, this message translates to:
-  /// **'Namnlös lista'**
-  String get labelUntitledList;
 
   /// No description provided for @labelUntitledRecipe.
   ///
@@ -31575,12 +31551,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count, plural, =1{meny} other{menyer}}'**
   String groupSharedMenusLabel(int count);
-
-  /// No description provided for @groupSharedListsLabel.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{inköpslista} other{inköpslistor}}'**
-  String groupSharedListsLabel(int count);
 
   /// No description provided for @groupInvitedLabel.
   ///

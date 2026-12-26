@@ -98,31 +98,7 @@ void main() {
       'old',
     ]);
     expect((await service.getSharedMenus(group)).map((i) => i.id), ['menu']);
-    expect((await service.getSharedShoppingLists(group)).map((i) => i.id), [
-      'list',
-    ]);
   });
-
-  test(
-    'a shared shopping list is titled by the listName it is written with',
-    () async {
-      await fakeFirestore
-          .collection(FirestoreCollections.sharedContent)
-          .doc('l1')
-          .set({
-            'contentType': 'shopping_list',
-            'sharedByUserId': friendId,
-            'listName': 'Inköpslista v.41',
-            'sharedToUserIds': const [friendId, viewerId],
-            'groupIds': const [groupId],
-            'sharedAt': Timestamp.fromDate(DateTime(2026, 10, 1)),
-          });
-
-      final lists = await service.getSharedShoppingLists(group);
-
-      expect(lists.single.title, 'Inköpslista v.41');
-    },
-  );
 
   test('signed out: nothing', () async {
     permissionService.setPermissionState(

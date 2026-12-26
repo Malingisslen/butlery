@@ -1,3 +1,13 @@
+# Aktiv plan (2026-12-26): gruppsidans ruta för delade listor tas bort
+
+Malin 2026-12-26, kort "Ta bort gruppsidans listruta, så att två rutor blir kvar?" ("Ta bort rutan").
+Ändras: `group_shared_content_section.dart` (två rutor), `shared_content_card.dart` och
+`group_shared_content_service.dart` (listgrenen bort), tre ARB-nycklar plus `labelUntitledList`,
+berörda tester, rad MS-15/MS-33 i `docs/loften/mersocialt.md`, nya skärmbilder.
+Orörda: regler, serverfunktioner, sparad data, radering och dataexport.
+Kontroll: analyze, berörda tester, granskare, CI.
+För Malin: gruppsidan visar rutorna för recept och menyer. Dagens inköpslistor påverkas inte.
+
 # Aktiv plan (2026-12-26): valet som en gästs allergi kräver (BUT-2712)
 
 Se `tasks/but-2712-plan.md`.

@@ -9985,3 +9985,7 @@ scope limits below are defaults taken. Swaps are behind `enable_dish_swaps`; the
 - **Unchanged.** The row in the week still needs a current source on a household week (H-56/H-57), and a household week's
   suggestion still never makes a choice for the wish (H-82).
 - Default taken by the coordinator, not decided by Malin.
+
+## The group page no longer counts shared lists (2026-12-26)
+
+SUPERSEDES the bullet "**Kept.** The group page's count of shared lists (MS-15) still reads `shared_content`". Malin chose "Ta bort rutan" on the card "Ta bort gruppsidans listruta, så att två rutor blir kvar?". The box and the service's list reads are removed. The export, the erasure and `firestore.rules` are unchanged, and no stored row is deleted.

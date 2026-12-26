@@ -3580,9 +3580,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupContentTypeRecipe => 'Recipe';
 
   @override
-  String get groupContentTypeShoppingList => 'Shopping list';
-
-  @override
   String get groupCouldNotFetchMenu => 'Could not fetch menu from server';
 
   @override
@@ -3637,13 +3634,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get groupNoRecipesSharedSubtitle =>
       'Share recipes with the group to inspire each other';
-
-  @override
-  String get groupNoShoppingListsShared => 'No shopping lists shared';
-
-  @override
-  String get groupNoShoppingListsSharedSubtitle =>
-      'Share shopping lists with the group to collaborate';
 
   @override
   String groupOnlyMember(String name) {
@@ -11681,9 +11671,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labelUntitledMenu => 'Untitled menu';
-
-  @override
-  String get labelUntitledList => 'Untitled list';
 
   @override
   String get labelUntitledRecipe => 'Untitled recipe';
@@ -20635,17 +20622,6 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: 'menus',
       one: 'menu',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String groupSharedListsLabel(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'shopping lists',
-      one: 'shopping list',
     );
     return '$_temp0';
   }
