@@ -277,6 +277,38 @@ void main() {
     expect(top('Smör'), lessThan(top('Lördagsgrytan')));
   });
 
+  testWidgets('on a person\'s own list a purchase for the list\'s own week '
+      'stands above the one for the next', (tester) async {
+    UnifiedShoppingItem chicken(String id, String dish, String? week) =>
+        _item(id, 'Kycklingfilé').copyWith(
+          origins: ShoppingItemOrigins.of([
+            ShoppingItemOrigin(
+              recipeId: dish,
+              recipeName: dish,
+              amount: 1,
+              unit: 'st',
+            ),
+          ]).withWeek(week),
+        );
+    await _pumpContent(
+      tester,
+      UnifiedShoppingList(
+        id: 'l',
+        name: 'l',
+        ownerId: 'me',
+        ownerDisplayName: '',
+        items: [
+          chicken('a', 'Lördagsgrytan', '2027-W01'),
+          chicken('b', 'Tisdagswoken', null),
+        ],
+        menuItemIds: const ['a', 'b'],
+        generatedForWeek: '2026-W53',
+      ),
+    );
+    double top(String text) => tester.getTopLeft(find.textContaining(text)).dy;
+    expect(top('Tisdagswoken'), lessThan(top('Lördagsgrytan')));
+  });
+
   for (final (type, shown) in [
     (ListType.personal, true),
     (ListType.household, true),

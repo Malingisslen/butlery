@@ -10198,3 +10198,11 @@ are defaults taken in the build plan, and the second one is the project coordina
   (`WeekListSync`), for one week too, so a tick made while the sheet was open counts.
 - **Other lists.** Rows put on another own list, or on a list made shared, lose the week fields, since those lists follow no
   week.
+- **Two lists written one after the other (BUT-2732, 2026-12-26, default taken).** When a row on the person's other week list
+  was ticked or changed by hand after the first write was computed, that write is made once more beside it. If the second try
+  fails, the food is on both lists until the next sync. A row that counted as bought stays on the other list also when its
+  tick was taken back in between, so the food is never on neither (`OtherWeekLists`).
+- **A tick on the other list with "Slå samman dubbletter" off (BUT-2732, 2026-12-26, default taken).** It answers for its own
+  dish: recipe, week, day, meal and amount. When that dish is no longer on the menu, it answers for one other of the same
+  recipe that needs no more than was bought. A dish that grew after the tick is therefore bought again in full: too much is
+  the lesser error (`FreshRowSplit`).

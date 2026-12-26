@@ -283,7 +283,7 @@ abstract final class WeekListReconciler {
   ) {
     final settled = <String, List<SettledRow>>{};
     void read(UnifiedShoppingItem row, {required bool elsewhere}) {
-      if (!row.bought && isUntouched(row)) return;
+      if (!isSettled(row)) return;
       final weeks = ShoppingItemOrigins.weeksOf(
         row.origins,
         listWeek: listWeek,
@@ -295,7 +295,10 @@ abstract final class WeekListReconciler {
           part: _partOf(row),
           ticked: row.bought,
           at: row.purchasedAt,
-          recipeIds: [...?row.origins?.entries.map((dish) => dish.recipeId)],
+          dishes: [
+            for (final dish in row.origins?.entries ?? const [])
+              dish.withWeek(dish.week ?? weeks.from),
+          ],
           elsewhere: elsewhere,
         ),
       );
@@ -445,6 +448,11 @@ abstract final class WeekListReconciler {
   /// Whether [row] still holds the values the sync wrote: nobody changed it.
   static bool isUntouched(UnifiedShoppingItem row) =>
       row.generatedAs == fingerprint(row);
+
+  /// Whether [row] is ticked or changed by hand, so that no sync changes it
+  /// ([SettledRow]).
+  static bool isSettled(UnifiedShoppingItem row) =>
+      row.bought || !isUntouched(row);
 
   static bool _differs(UnifiedShoppingItem row, UnifiedShoppingItem next) =>
       row.generatedAs != next.generatedAs ||
