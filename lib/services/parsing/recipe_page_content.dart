@@ -6,7 +6,9 @@ import 'package:html/parser.dart' as html_parser;
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/import/parsers/bare_food_row.dart';
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
+import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
+import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 
 /// A page without recipe data, read the way a person does: the article without
 /// the menus, comments and other posts around it.
@@ -19,8 +21,21 @@ RecipePage readRecipePage(String source) {
   final heading = _recipeHeading(document);
   final title = heading == null
       ? null
-      : _collapsed(heading.text).replaceFirst(_label, '');
+      : (_sharedStart(document, heading) ?? _collapsed(heading.text))
+            .replaceFirst(_label, '');
+  final cut = _removeBelowMethod(document);
+  // The page's name goes along: the first line is read as the dish, and must
+  // never be a row ("Jordnötter").
+  // A dish that no heading names could stand outside the box.
+  final name = document.querySelector('title');
+  if (name != null && heading != null) {
+    if (_postBody(document) case final body?) {
+      _removeSurroundings(body, heading);
+      return (title: title, html: '${name.outerHtml}${body.outerHtml}');
+    }
+  }
   final removed =
+      cut +
       _removeOtherPosts(heading) +
       _removeSurroundings(document.documentElement!, heading);
   return (title: title, html: removed == 0 ? null : document.outerHtml);
@@ -57,20 +72,126 @@ Element? _recipeHeading(Document document) {
   }
   if (best != null) return best;
 
+  for (final heading in document.querySelectorAll('h1, h2, h3')) {
+    if (_sharedStart(document, heading) != null && !_leadsHome(heading)) {
+      return heading;
+    }
+  }
+
   // "Matbloggen: Linsgryta" ends on the dish, but "Så lagar du linsgryta -
   // Matbloggen" on the site. The dish is the heading right over the recipe.
-  final over = _headingOverFirstAmount(document);
-  final text = _collapsed((over?.text).orEmpty()).toLowerCase();
-  final at = name.length - text.length;
-  return text.length > 2 &&
-          name.endsWith(text) &&
-          (at == 0 || !_letter.hasMatch(name.substring(at - 1))) &&
-          !_leadsHome(over!)
-      ? over
-      : null;
+  // A blog's theme says which one that is.
+  for (final heading in [
+    ...document.querySelectorAll('.post-title, .entry-title'),
+    ?_headingOverFirstAmount(document),
+  ]) {
+    final text = _collapsed(heading.text).toLowerCase();
+    final at = name.length - text.length;
+    if (text.length > 2 &&
+        name.endsWith(text) &&
+        (at == 0 || !_letter.hasMatch(name.substring(at - 1))) &&
+        !_leadsHome(heading)) {
+      return heading;
+    }
+  }
+  return null;
 }
 
 final _letter = RegExp(r'^\p{L}', unicode: true);
+
+/// "Linsgryta – så gör du den bäst" in a page named "Linsgryta – så lyckas du":
+/// the dish is what both say before the dash. A heading that stands whole in
+/// the name says its own dish ("Kyckling – thailändsk stil").
+String? _sharedStart(Document document, Element heading) {
+  final name = _collapsed((document.querySelector('title')?.text).orEmpty());
+  final text = _collapsed(heading.text);
+  final start = text.split(_dash).first;
+  return start.length > 3 &&
+          start != text &&
+          !name.toLowerCase().startsWith(text.toLowerCase()) &&
+          !_label.hasMatch('$start: ') &&
+          start != name &&
+          start.toLowerCase() == name.split(_dash).first.toLowerCase()
+      ? start
+      : null;
+}
+
+final _dash = RegExp(r'\s[–—-]\s');
+
+/// A page can go on for long under the method with advice and questions, which
+/// read as steps. The first heading of a higher rank that says so ends the
+/// recipe; one that does not ("Glasyr") may head a part of it.
+///
+/// Only when no row stands below it: a lost row can hide an allergen.
+int _removeBelowMethod(Document document) {
+  final headings = document.querySelectorAll('h1, h2, h3, h4');
+  final method = headings.lastIndexWhere(
+    (e) => _isMethodHeading(_collapsed(e.text)),
+  );
+  if (method < 0) return 0;
+  final rank = headings[method].localName!;
+  final next = headings
+      .skip(method + 1)
+      .where(
+        (e) =>
+            e.localName!.compareTo(rank) < 0 &&
+            _advice.hasMatch(_collapsed(e.text)),
+      )
+      .firstOrNull;
+  if (next == null) return 0;
+
+  final below = <Element>[];
+  for (Element? at = next; at != null; at = at.parent) {
+    final siblings = at.parent?.nodes ?? const <Node>[];
+    for (final node in siblings.skip(
+      siblings.indexOf(at) + (at == next ? 0 : 1),
+    )) {
+      if (node is Element) below.add(node);
+      // Bare text between line breaks cannot be judged line by line here.
+      if (node is Text && node.text.trim().isNotEmpty) return 0;
+    }
+  }
+  final page = below.where((e) => !_unseen.contains(e.localName)).toList();
+  if (page.any((e) => _holdsRowsFor(e, apart: _isCommentBox))) return 0;
+  for (final element in page) {
+    element.remove();
+  }
+  return page.length;
+}
+
+final _advice = RegExp(
+  r'^(?:så (?:får|lyckas|blir|undviker|förvarar)|tips|information|frågor|'
+  r'vanliga (?:frågor|misstag|fel)|varför|hur länge|förvaring|hållbarhet|'
+  r'näringsvärden?|variationer|läs mer)(?!\p{L})|\?$',
+  caseSensitive: false,
+  unicode: true,
+);
+
+/// The box of comments itself, not a post that "has-comments".
+bool _isCommentBox(Element element) => [
+  ...element.classes,
+  element.id,
+].any((name) => _commentBox.hasMatch(name));
+
+final _commentBox = RegExp(
+  r'^(?:(?:comments?|kommentarer)(?:-?(?:area|list|section|wrapper))?|'
+  r'wpdiscuz|wpdcom)$',
+  caseSensitive: false,
+);
+
+bool _isComments(Element element) => _namesOf(element).any(_comments.contains);
+
+/// Whether a row stands in [element] outside what [apart] names.
+bool _holdsRowsFor(Element element, {required bool Function(Element) apart}) {
+  if (apart(element) || _namesAnotherPage(element)) return false;
+  return _lines(element, skip: (e) => apart(e) || _namesAnotherPage(e)).any(
+        (line) =>
+            _isRow(line) || RecipeSectionDetector.isIngredientHeader(line),
+      ) ||
+      // Food with no amount is a row, but in a link it is one of the blog's
+      // labels.
+      _lines(element, links: false, skip: apart).any(BareFoodRow.matches);
+}
 
 Element? _headingOverFirstAmount(Document document) {
   Element? heading;
@@ -138,6 +259,101 @@ int _removeOtherPosts(Element? heading) {
   return 0;
 }
 
+/// The post alone under its own title, or null when it could not be told from
+/// the page around it.
+String? recipePostHtml(String source) {
+  final document = html_parser.parse(source);
+  final heading = _recipeHeading(document);
+  _removeBelowMethod(document);
+  final body = heading == null ? null : _postBody(document);
+  if (body == null) return null;
+  return _holds(body, heading!)
+      ? body.outerHtml
+      : '${heading.outerHtml}${body.outerHtml}';
+}
+
+/// The names blog themes give the box that holds the post's own text.
+const _postBodies = {
+  'post-body', 'entry-content', 'post-content', 'article-body', //
+  'articlebody', 'post-entry',
+};
+
+/// The box holding the post itself. Labels, the writer's profile and the
+/// blog's other posts stand outside it, under names no list can cover.
+///
+/// Only when exactly one such box on the page holds both a list and a method,
+/// and no row stands outside it but in the comments: a lost row can hide an
+/// allergen.
+Element? _postBody(Document document) {
+  final bodies = [
+    for (final box in document.querySelectorAll('[class], [itemprop]'))
+      if (_isPostBody(box) && _holdsRecipe(box)) box,
+  ];
+  final outermost = [
+    for (final box in bodies)
+      if (!bodies.any((other) => other != box && _holds(other, box))) box,
+  ];
+  if (outermost.length != 1) return null;
+  final body = outermost.single;
+  bool apart(Element e) =>
+      identical(e, body) ||
+      _unseen.contains(e.localName) ||
+      _isComments(e) && !_holds(e, body);
+  final page = document.documentElement!;
+  return _holdsRowsFor(page, apart: apart) ? null : body;
+}
+
+/// "6 sätt att variera potatisgratängen", alone in its link, is another post
+/// and "Choklad" a label. A linked "2 ägg" or "1 dl jordnötssmör" is a row.
+bool _namesAnotherPage(Element element) {
+  if (element.localName != 'a') return false;
+  final line = _collapsed(element.text);
+  return line == _collapsed((element.parent?.text).orEmpty()) &&
+      !_measured.hasMatch(line) &&
+      !(_digit.hasMatch(line) && BareFoodRow.matches(line));
+}
+
+final _digit = RegExp(r'\d');
+
+final _measured = RegExp(
+  r'(?:\d|[½¼¾⅓⅔⅛])\s*(?:kg|hg|g|gram|dl|cl|ml|l|liter|msk|tsk|krm|st|'
+  r'burk|paket|pkt|förp|påse|klyft(?:a|or)|näve|nypa|knippe|kruka)(?!\p{L})',
+  caseSensitive: false,
+  unicode: true,
+);
+
+const _unseen = {'head', 'script', 'style', 'noscript', 'template'};
+
+List<String> _namesOf(Element element) =>
+    '${element.className} ${element.id}'.toLowerCase().split(_nameParts);
+
+bool _isPostBody(Element box) {
+  if (_pageTags.contains(box.localName) && box.localName != 'article') {
+    return false;
+  }
+  final names = '${box.className} ${box.attributes['itemprop'].orEmpty()}'
+      .toLowerCase()
+      .split(_whitespace);
+  return names.any(_postBodies.contains);
+}
+
+bool _holds(Element box, Element inner) {
+  for (Element? at = inner; at != null; at = at.parent) {
+    if (identical(at, box)) return true;
+  }
+  return false;
+}
+
+bool _holdsRecipe(Element box) {
+  final lines = _lines(box).toList();
+  return (lines.where(PageTextRows.opensWithAmountOfFood).length >= 3 ||
+          lines.any(_ingredientsHeading.hasMatch)) &&
+      (lines.any(_isMethodHeading) ||
+          // "Gör så här: Blanda ihop ..." on one line.
+          lines.any((line) => _isMethodHeading(line.split(':').first)) ||
+          lines.where(IngredientRowJudge.opensOnVerb).length >= 2);
+}
+
 /// A heading that links to "#sas" is a part of this very recipe.
 bool _headingLeadsAway(Element box) {
   final links = box.querySelectorAll('h1 a[href], h2 a[href], h3 a[href]');
@@ -176,9 +392,7 @@ int _removeSurroundings(Element element, Element? heading) {
 
 bool _isSurrounding(Element element, Element? heading) {
   if (_pageTags.contains(element.localName)) return false;
-  final names = '${element.className} ${element.id}'.toLowerCase().split(
-    _nameParts,
-  );
+  final names = _namesOf(element);
   final comments = names.any(_comments.contains);
   final menu = element.localName == 'nav' || names.any(_menus.contains);
   final beside =
@@ -202,22 +416,28 @@ bool _isAround(Element box, Element? heading) {
 
 /// Themes name boxes loosely, so one that holds ingredients stays whatever it
 /// is called: a lost row can hide an allergen.
-bool _holdsRows(Element element) => _lines(element).any(
-  (line) =>
-      _ingredientsHeading.hasMatch(line) ||
-      PageTextRows.opensWithAmountOfFood(line) ||
-      PageTextRows.countsFood(line),
-);
+bool _holdsRows(Element element) => _lines(element).any(_isRow);
+
+bool _isRow(String line) =>
+    _ingredientsHeading.hasMatch(line) ||
+    PageTextRows.opensWithAmountOfFood(line) ||
+    PageTextRows.countsFood(line);
 
 final _ingredientsHeading = RegExp(r'^ingrediens', caseSensitive: false);
 
-Iterable<String> _lines(Element element, {bool links = true}) {
+Iterable<String> _lines(
+  Element element, {
+  bool links = true,
+  bool Function(Element)? skip,
+}) {
   final text = StringBuffer();
   void walk(Node node) {
     for (final child in node.nodes) {
       if (child is Text) {
         text.write(child.data.replaceAll('\n', ' '));
-      } else if (child is Element && (links || child.localName != 'a')) {
+      } else if (child is Element &&
+          (links || child.localName != 'a') &&
+          !(skip?.call(child) ?? false)) {
         final apart = !_inline.contains(child.localName);
         if (apart) text.write('\n');
         walk(child);

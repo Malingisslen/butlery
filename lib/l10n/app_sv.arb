@@ -13421,6 +13421,12 @@
   "@pantryRestorePreviousFailed": {
     "description": "BUT-2140: the viewmodel's failure text when restoring a pantry item's previous version, shown whole as the error (base_viewmodel.dart executeAsync)."
   },
+  "whatsNewLeftoversTitle": "Rester blir middag",
+  "whatsNewLeftoversBody": "Räcker ett recept till en kväll till kan veckomenyn lägga in det som rester. Du kan alltid laga något annat.",
+  "whatsNewDishSwapTitle": "Byt i veckans rätt",
+  "whatsNewDishSwapBody": "Byt ut en ingrediens i en rätt för veckan, direkt från receptet.",
+  "whatsNewWebSearchTitle": "Sök recept på nätet",
+  "whatsNewWebSearchBody": "Sök i appen och hämta receptet till din kokbok.",
   "whatsNewTitle": "Det här är nytt",
   "whatsNewDone": "Toppen",
   "whatsNewAboutTitle": "Nyheter",

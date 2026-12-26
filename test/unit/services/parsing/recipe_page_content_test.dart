@@ -171,4 +171,210 @@ void main() {
       expect(_read('<h1>Linsgryta</h1><p>2 dl linser</p>').html, isNull);
     });
   });
+
+  group('a page that goes on under the method', () {
+    const recipe =
+        '<h3>Ingredienser</h3><ul><li>2 dl linser</li><li>1 gul lök</li></ul>'
+        '<h3>Gör så här</h3><ol><li>Koka linserna.</li></ol><p>Servera.</p>';
+    const advice = '<h2>Så lyckas du</h2><p>Rör om ofta.</p>';
+
+    test('ends at the next heading of a higher rank', () {
+      final html = _read(
+        '<div><h2>Linsgryta</h2>$recipe$advice</div><div><h2>Frågor</h2></div>',
+      ).html;
+
+      expect(html, contains('Servera.'));
+      expect(html, isNot(contains('Rör om ofta')));
+      expect(html, isNot(contains('Frågor')));
+    });
+
+    for (final (what, below) in [
+      ('a measured row', '<p>1 dl jordnötssmör</p>'),
+      ('food with no amount', '<p>Jordnötssmör</p>'),
+      ('another list', '<h3>Du behöver även</h3><p>Dadelsirap</p>'),
+      ('bare text', '2 msk jordnötssmör<br>Sesamfrön<br>'),
+      (
+        'a post that has comments',
+        '<div class="entry has-comments"><p>1 dl jordnötter</p></div>',
+      ),
+    ]) {
+      test('is kept whole when $what stands below', () {
+        final html = '<h2>Linsgryta</h2>$recipe$advice$below';
+
+        expect(_read(html).html, isNull);
+      });
+    }
+
+    test('ends there although the comments name an amount', () {
+      final html = _read(
+        '<h2>Linsgryta</h2>$recipe$advice'
+        '<div id="comments"><p>1 dl grädde</p></div>',
+      ).html;
+
+      expect(html, isNot(contains('Rör om ofta')));
+    });
+
+    for (final part in ['Glasyr', 'Servering', 'Så här gör du såsen']) {
+      test('is kept whole when "$part" may head a part of the recipe', () {
+        expect(
+          _read(
+            '<h2>Linsgryta</h2>$recipe<h2>$part</h2><p>Vispa grädden.</p>',
+          ).html,
+          isNull,
+        );
+      });
+    }
+
+    for (final (name, title) in [
+      ('Veckans recept – Linsgryta', 'Linsgryta'),
+      ('Recept - Linsgryta', 'Linsgryta'),
+      ('Kyckling – thailändsk stil', 'Kyckling – thailändsk stil'),
+    ]) {
+      test('named "$name" is called "$title"', () {
+        expect(_read('<h2>$name</h2>$recipe', name: name).title, title);
+      });
+    }
+
+    test('is never named by a column that both begin with', () {
+      expect(
+        _read(
+          '<h2>Recept – linsgryta som värmer</h2>$recipe',
+          name: 'Recept – så blir grytan bäst',
+        ).title,
+        isNot('Recept'),
+      );
+    });
+
+    test('is kept whole when the next heading has the same rank', () {
+      expect(
+        _read('<h2>Linsgryta</h2>$recipe<h3>Tips</h3><p>Vispa.</p>').html,
+        isNull,
+      );
+    });
+
+    test('is named by what the page and the heading both begin with', () {
+      expect(
+        _read(
+          '<h2>Linsgryta – så gör du den bäst</h2>$recipe',
+          name: 'Linsgryta – så lyckas du',
+        ).title,
+        'Linsgryta',
+      );
+    });
+  });
+
+  group('the post box', () {
+    const list = '<p>2 dl linser</p><p>1 gul lök</p><p>4 dl vatten</p>';
+    const method = '<p>Gör så här</p><p>Koka linserna i vattnet.</p>';
+    const box = '<div class="entry-content">$list$method</div>';
+    const named = '<title>Linsgryta - Matbloggen</title>$box';
+    const around =
+        '<div class="etiketter">Vardagsmat Soppor</div>'
+        '<div class="profil">Jag heter Tora och odlar kål</div>'
+        '<div class="svar">Så himla gott!</div>';
+
+    String source(String body) =>
+        '<html><head><title>Linsgryta - Matbloggen</title></head>'
+        '<body>$body</body></html>';
+
+    test('is all that is read, under its title', () {
+      final page = _read('<h1>Linsgryta</h1>$box$around');
+
+      expect(page.html, named);
+      expect(page.title, 'Linsgryta');
+    });
+
+    for (final (what, body) in [
+      ('two boxes hold a recipe', '$box$box'),
+      ('an ingredient heading stands outside', '$box<h3>Ingredienser</h3>'),
+      (
+        'a row stands outside with no heading',
+        '$box<div class="topping"><p>Topping</p><p>1 dl jordnötssmör</p></div>',
+      ),
+      (
+        'another list heading stands outside',
+        '$box<h3>Du behöver även</h3><p>Dadelsirap från Iran</p>',
+      ),
+      (
+        'food with no amount stands outside',
+        '$box<h3>Topping</h3><ul><li>Jordnötssmör</li></ul>',
+      ),
+      ('a counted row stands outside', '$box<ul><li>2 ägg</li></ul>'),
+      (
+        'a row with a linked food stands outside',
+        '$box<ul><li>2 dl <a href="/j">jordnötssmör</a></li></ul>',
+      ),
+      (
+        'a linked row stands outside',
+        '$box<ul><li><a href="/agg">2 ägg</a></li></ul>',
+      ),
+      (
+        'the box has no method',
+        '<div class="entry-content">$list</div>$method',
+      ),
+    ]) {
+      test('is not trusted when $what', () {
+        final html = '<h1>Linsgryta</h1>$body$around';
+
+        expect(_read(html).html, isNull);
+        expect(recipePostHtml(source(html)), isNull);
+      });
+    }
+
+    test('counts a method that starts on the heading line', () {
+      const oneLine =
+          '<div class="post-body">$list'
+          '<p>Gör så här: Blanda allt i en gryta.</p></div>';
+
+      expect(
+        _read('<h1>Linsgryta</h1>$oneLine$around').html,
+        '<title>Linsgryta - Matbloggen</title>$oneLine',
+      );
+    });
+
+    test('is trusted when only a comment has a row', () {
+      const comment =
+          '<div class="comments"><p>Jag tog 2 dl grädde</p>'
+          '<p>2 dl grädde</p></div>';
+
+      expect(_read('<h1>Linsgryta</h1>$box$comment').html, named);
+    });
+
+    test('is trusted beside a link to a post that counts a food', () {
+      const link = '<ul><li><a href="/p">6 sätt att koka potatis</a></li></ul>';
+
+      expect(_read('<h1>Linsgryta</h1>$box$link').html, named);
+    });
+
+    test('is trusted beside linked labels that are foods', () {
+      const labels =
+          '<ul><li><a href="/e/choklad">Choklad</a></li>'
+          '<li><a href="/e/lax">Lax</a></li></ul>'
+          '<p>Etiketter: <a href="/e/kyckling">Kyckling</a>, '
+          '<a href="/e/fisk">Fisk</a></p>';
+
+      expect(_read('<h1>Linsgryta</h1>$box$labels').html, named);
+    });
+
+    test('is given with the title over it', () {
+      expect(
+        recipePostHtml(source('<h1>Linsgryta</h1>$box$around')),
+        '<h1>Linsgryta</h1>$box',
+      );
+    });
+
+    test('is not given when no heading names the dish', () {
+      expect(_read('<h1>Välkommen</h1>$box$around').html, isNull);
+      expect(recipePostHtml(source('<h1>Välkommen</h1>$box$around')), isNull);
+    });
+
+    test('the theme post title is the title when the name ends on it', () {
+      final page = _read(
+        '<h2 class="post-title">Linsgryta</h2><h3>Meny</h3>$list',
+        name: 'Matbloggen: Linsgryta',
+      );
+
+      expect(page.title, 'Linsgryta');
+    });
+  });
 }

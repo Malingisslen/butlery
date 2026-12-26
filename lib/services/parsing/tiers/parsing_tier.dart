@@ -186,7 +186,9 @@ mixin QualityScoring {
     final avgLength =
         instructions.map((s) => s.length).reduce((a, b) => a + b) /
         instructions.length;
-    if (avgLength > 50) score += 0.2;
+    // One whole sentence is enough: a short step beside it must not make the
+    // method count for less than without it.
+    if (instructions.any((s) => s.length > 50)) score += 0.2;
     if (avgLength > 100) score += 0.2;
 
     return score.clamp(0.0, 1.0);

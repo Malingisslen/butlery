@@ -30,6 +30,7 @@ import 'package:butlery/services/import/extractors/schema_org_recipe_extractor.d
 import 'package:butlery/services/import/utilities/html_utilities.dart';
 import 'package:butlery/services/import/heuristics/ingredient_line_detector.dart';
 import 'package:butlery/services/import/parsers/recipe_evidence.dart';
+import 'package:butlery/services/parsing/recipe_page_content.dart';
 import 'package:butlery/services/parsing/sanitizers/html_sanitizer.dart';
 import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
 import 'package:butlery/services/import/fallbacks/llm_extraction_fallback.dart';
@@ -225,7 +226,10 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       // Tier 1: Enhanced parser on HTTP HTML
       final parserOutcome = await _tryEnhancedParser(url, httpHtml, options);
       if (parserOutcome != null) {
-        final read = _readFrom(parserOutcome.result, httpHtml);
+        final read = _readFrom(
+          _withPageImage(parserOutcome.result, httpHtml, url),
+          httpHtml,
+        );
         if (parserOutcome.quality >= defaultQualityThreshold) return read;
         belowThresholdEnhanced ??= read;
       }
@@ -273,7 +277,10 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
           options,
         );
         if (scraperParserOutcome != null) {
-          final read = _readFrom(scraperParserOutcome.result, scraperHtml);
+          final read = _readFrom(
+            _withPageImage(scraperParserOutcome.result, scraperHtml, url),
+            scraperHtml,
+          );
           if (scraperParserOutcome.quality >= defaultQualityThreshold) {
             return read;
           }
@@ -307,8 +314,11 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       // Use best available HTML for remaining tiers
       final bestHtml = scraperHtml ?? httpHtml;
       // Tiers 5 and 6 read the same text: the page with its markup stripped.
+      // On a blog, only the post.
       final pageText = bestHtml != null && bestHtml.length > 100
-          ? HtmlSanitizer.stripToPlainText(bestHtml)
+          ? HtmlSanitizer.stripToPlainText(
+              recipePostHtml(bestHtml) ?? bestHtml,
+            )
           : null;
 
       // Tier 5: HTML text parse
@@ -407,6 +417,9 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       url: url,
       htmlContent: htmlContent,
       useLlm: false,
+      // The page is fetched anyway, and a kept parse gives back what an older
+      // version of the app read (BUT-2609).
+      useCache: false,
     );
     if (!parseResult.success || parseResult.recipe == null) return null;
 
@@ -731,7 +744,7 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     if (html == null || recipe == null || recipe.imageUrls.isNotEmpty) {
       return result;
     }
-    final image = HtmlUtilities.extractOgImage(html, url);
+    final image = HtmlUtilities.extractPageImage(html, url);
     if (image == null) return result;
     return ImportResult.success(
       recipe.copyWith(imageUrls: [image]),

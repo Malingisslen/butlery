@@ -416,4 +416,89 @@ void main() {
       expect(reflowWrappedLines(rows), rows);
     });
   });
+
+  group('joinBrokenSteps', () {
+    test('joins a step broken in the middle of a sentence', () {
+      expect(
+        joinBrokenSteps('Smält smöret. Blanda ner\nsockret och rör om.'),
+        'Smält smöret. Blanda ner sockret och rör om.',
+      );
+    });
+
+    for (final (what, text) in [
+      ('ingredient rows', '2 dl röda linser\nsalt och peppar'),
+      ('a finished sentence', 'Koka upp mjölken i grytan.\nsedan vilar den.'),
+      ('an amount row', 'Rör ner mjölet och\nca 2 dl vatten'),
+    ]) {
+      test('leaves $what alone', () {
+        expect(joinBrokenSteps(text), text);
+      });
+    }
+  });
+
+  group('a sentence cut before a time or its last words', () {
+    test('a time that ends the sentence joins it', () {
+      expect(
+        reflowWrappedLines('Vispa smeten i\n3 minuter och låt den vila.'),
+        'Vispa smeten i 3 minuter och låt den vila.',
+      );
+    });
+
+    test('a time on a line of its own is left', () {
+      const text = 'Vispa smeten ordentligt\n30 min';
+      expect(reflowWrappedLines(text), text);
+    });
+
+    test('the last words join in lower case', () {
+      expect(
+        reflowWrappedLines(
+          'Smula jästen. Värm mjölken till 37 grader och häll den\n'
+          'Över jästen.',
+        ),
+        'Smula jästen. Värm mjölken till 37 grader och häll den över jästen.',
+      );
+    });
+
+    test('a second reading changes nothing', () {
+      for (final text in [
+        'Vispa smeten i\n3 minuter och låt den vila.',
+        'Vispa smeten ordentligt\n30 min',
+        'Smula jästen. Värm mjölken till 37 grader och häll den\nÖver jästen.',
+      ]) {
+        final once = reflowWrappedLines(text);
+        expect(reflowWrappedLines(once), once);
+      }
+    });
+  });
+
+  test('a verb the step rules do not score still runs on into its time', () {
+    const text = 'Knåda degen i\n10 minuter och låt den jäsa.';
+    expect(
+      reflowWrappedLines(text),
+      'Knåda degen i 10 minuter och låt den jäsa.',
+    );
+  });
+
+  test('letters a reader glued or misread are put right', () {
+    for (final (read, meant) in [
+      ('Knåda degeni 10 minuter.', 'Knåda degen i 10 minuter.'),
+      ('Lägg fiskeni en form.', 'Lägg fisken i en form.'),
+      ('Baka fiskeni\n20 minuter.', 'Baka fisken i 20 minuter.'),
+      ('Servera sâsen till.', 'Servera såsen till.'),
+    ]) {
+      expect(reflowWrappedLines(read), meant);
+    }
+  });
+
+  test('real words that end on i or have a circumflex stay', () {
+    for (final text in [
+      'Koka spaghetti 8 minuter.',
+      '100 g pâté',
+      '1 gâteau',
+      '1 påse mâche',
+      'Hacka zucchini en stund.',
+    ]) {
+      expect(reflowWrappedLines(text), text);
+    }
+  });
 }

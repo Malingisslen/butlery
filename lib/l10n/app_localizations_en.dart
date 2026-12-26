@@ -17882,6 +17882,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t restore the previous version';
 
   @override
+  String get whatsNewLeftoversTitle => 'Leftovers become dinner';
+
+  @override
+  String get whatsNewLeftoversBody =>
+      'When a recipe is enough for one more evening, the weekly menu can add it as leftovers. You can always cook something else.';
+
+  @override
+  String get whatsNewDishSwapTitle => 'Swap in this week\'s dish';
+
+  @override
+  String get whatsNewDishSwapBody =>
+      'Swap an ingredient in a dish for the week, straight from the recipe.';
+
+  @override
+  String get whatsNewWebSearchTitle => 'Search the web for recipes';
+
+  @override
+  String get whatsNewWebSearchBody =>
+      'Search in the app and get the recipe into your cookbook.';
+
+  @override
   String get whatsNewTitle => 'What\'s new';
 
   @override

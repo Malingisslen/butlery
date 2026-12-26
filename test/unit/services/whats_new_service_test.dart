@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -143,5 +145,22 @@ void main() {
     );
     expect(WhatsNewService.latestReleaseUpTo(catalog, '1.1.0'), isNull);
     expect(WhatsNewService.latestReleaseUpTo(catalog, 'unknown'), isNull);
+  });
+
+  test('the shipped catalog reaches someone updating from 0.9.0', () async {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final current = RegExp(
+      r'^version: (\S+)',
+      multiLine: true,
+    ).firstMatch(pubspec)!.group(1)!;
+    final service = await _service(
+      current: current,
+      stored: '0.9.0',
+      catalog: whatsNewReleases,
+    );
+
+    final shown = await service.releasesToShow();
+
+    expect(shown, isNotEmpty);
   });
 }

@@ -1,3 +1,4 @@
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 
 class WhatsNewItem {
@@ -19,4 +20,24 @@ class WhatsNewRelease {
 }
 
 /// Entries are added per release once the texts are approved.
-const List<WhatsNewRelease> whatsNewReleases = [];
+const List<WhatsNewRelease> whatsNewReleases = [
+  WhatsNewRelease(
+    version: '0.10.0',
+    items: [
+      WhatsNewItem(
+        title: _leftoversTitle,
+        body: _leftoversBody,
+        route: Routes.weeklyMenu,
+      ),
+      WhatsNewItem(title: _dishSwapTitle, body: _dishSwapBody),
+      WhatsNewItem(title: _webSearchTitle, body: _webSearchBody),
+    ],
+  ),
+];
+
+String _leftoversTitle(AppLocalizations l10n) => l10n.whatsNewLeftoversTitle;
+String _leftoversBody(AppLocalizations l10n) => l10n.whatsNewLeftoversBody;
+String _dishSwapTitle(AppLocalizations l10n) => l10n.whatsNewDishSwapTitle;
+String _dishSwapBody(AppLocalizations l10n) => l10n.whatsNewDishSwapBody;
+String _webSearchTitle(AppLocalizations l10n) => l10n.whatsNewWebSearchTitle;
+String _webSearchBody(AppLocalizations l10n) => l10n.whatsNewWebSearchBody;
