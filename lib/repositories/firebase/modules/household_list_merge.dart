@@ -92,8 +92,8 @@ abstract final class HouseholdListMerge {
     return base.copyWith(items: List.unmodifiable(byId.values));
   }
 
-  /// New rows with the week on them and an id derived from week, source and
-  /// ingredient.
+  /// New rows with the week on them and an id derived from week, source,
+  /// ingredient and which purchase of it the row is.
   static List<UnifiedShoppingItem> _newRows(
     List<UnifiedShoppingItem> rows,
     String week,
@@ -115,10 +115,12 @@ abstract final class HouseholdListMerge {
     Set<String> taken,
   ) {
     final key = (row.generatedAs ?? row.name).split('|').take(2).join('|');
+    final part = row.origins?.part ?? 1;
+    // The first purchase keeps the id it had before rows carried a part.
     final base = HouseholdListRowPayload.generatedId(
       week,
       row.generatedFrom.orEmpty(),
-      key,
+      part > 1 ? '$key|$part' : key,
     );
     var id = base;
     for (var n = 2; !taken.add(id); n++) {

@@ -97,11 +97,16 @@ class PantryPurchase {
   /// "Har hemma" on [item]: every row the list counts for it is confirmed, a
   /// passed date is taken off, and a known amount too small for what the list
   /// needs is raised. Empty when the item is not in [pantry].
+  ///
+  /// With [otherParts], the same food's other rows on the list (BUT-2545), the
+  /// answer is about this row's amount only: food without an amount would
+  /// strike the other rows too. Empty then also when no row can take it.
   static List<PantryRowChange> confirm(
     UnifiedShoppingItem item,
     List<PantryItem> pantry,
-    DateTime now,
-  ) {
+    DateTime now, {
+    List<UnifiedShoppingItem> otherParts = const [],
+  }) {
     final line = ShoppingLineCleaner.clean(
       item.name,
       unit: UnitDefinitions.canonical(item.unit),
@@ -111,6 +116,9 @@ class PantryPurchase {
       item.ingredientId,
       pantry,
     );
+    if (hasOwnAmount(item, otherParts)) {
+      return _confirmPart(item, line.unit, otherParts, rows, now);
+    }
     final short = _shortOf(item, line.unit, rows);
     return [
       for (final (i, row) in rows.indexed)
@@ -120,6 +128,101 @@ class PantryPurchase {
           add: i == 0 && short != null ? short / _per(row, line.unit)! : 0,
         ),
     ];
+  }
+
+  /// Whether "Har hemma" on [item] writes its amount, so that [otherParts] of
+  /// the same food stay on the list.
+  static bool hasOwnAmount(
+    UnifiedShoppingItem item,
+    List<UnifiedShoppingItem> otherParts,
+  ) =>
+      otherParts.isNotEmpty &&
+      !keepsNoAmount(item) &&
+      (item.origins?.extraAmounts.isEmpty ?? true);
+
+  /// [item] as "Har hemma" adds it when no pantry row can take its own amount.
+  /// The new row is newer than the ticks of the [otherParts] already bought,
+  /// so the list gives them their share of it first: it is in the amount.
+  static UnifiedShoppingItem asNewRow(
+    UnifiedShoppingItem item,
+    List<UnifiedShoppingItem> otherParts,
+  ) {
+    if (!hasOwnAmount(item, otherParts)) return item;
+    final unit = ShoppingLineCleaner.clean(
+      item.name,
+      unit: UnitDefinitions.canonical(item.unit),
+    ).unit;
+    return item.copyWith(
+      amount: _needWith(item, unit, otherParts.where((part) => part.bought)),
+    );
+  }
+
+  static List<PantryRowChange> _confirmPart(
+    UnifiedShoppingItem item,
+    String unit,
+    List<UnifiedShoppingItem> otherParts,
+    List<PantryItem> rows,
+    DateTime now,
+  ) {
+    final counted = [
+      for (final row in rows)
+        if (_per(row, unit) != null) row,
+    ];
+    final need = _needWith(item, unit, otherParts);
+    if (counted.isEmpty) {
+      final unknown = rows.where((row) => row.quantity == null).firstOrNull;
+      return [
+        if (unknown != null) _write(unknown, now, add: need, unit: item.unit),
+      ];
+    }
+    final have = counted.fold(
+      0.0,
+      (total, row) => total + row.quantity! * _per(row, unit)!,
+    );
+    final short = need - have;
+    return [
+      for (final (i, row) in counted.indexed)
+        _write(
+          row,
+          now,
+          add: i == 0 && short > 1e-6 ? short / _per(row, unit)! : 0,
+        ),
+    ];
+  }
+
+  /// What must be at home in [unit] for [item] to be covered. The list gives
+  /// what is at home to the parts already bought, and to an earlier part it
+  /// shows with less than its dishes ask for. Their share is not [item]'s.
+  static double _needWith(
+    UnifiedShoppingItem item,
+    String unit,
+    Iterable<UnifiedShoppingItem> otherParts,
+  ) {
+    var need = _needOf(item, unit);
+    for (final part in otherParts) {
+      final per = PantryUnitFactor.unitsOfToPerFrom(
+        UnitDefinitions.canonical(part.unit),
+        unit,
+      );
+      if (per == null) continue;
+      final asked = _needOf(part, unit, shown: part.amount * per);
+      need += part.bought ? asked : asked - part.amount * per;
+    }
+    return need;
+  }
+
+  /// What [item]'s dishes ask for in [unit], never less than the row shows.
+  static double _needOf(
+    UnifiedShoppingItem item,
+    String unit, {
+    double? shown,
+  }) {
+    final amount = shown ?? item.amount;
+    final origins = item.origins;
+    final asked = origins == null || origins.entries.isEmpty
+        ? null
+        : _askedBy(item, unit);
+    return asked != null && asked > amount ? asked : amount;
   }
 
   /// How much [rows] lack of what the list needs in [unit]; null when nothing

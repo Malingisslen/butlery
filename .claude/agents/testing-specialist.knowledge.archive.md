@@ -40492,3 +40492,10 @@ reports it red before the random suffix was added.
 marked server copy. Found by a new test ("a marked save sent again after its answer was lost counts
 as done"); fixed by keeping the sent `generatedAt` on the marked map. Also: `fake_cloud_firestore` kept `staleAt`
 after a write whose map lacked it, so "cleared" was asserted on `contentPatch`.
+
+## 2026-12-26 [order-dependent match, per call site] BUT-2545 gate review
+Removing `neededParts: merge.neededParts` from the personal write in `menu_shopping_list_writer.dart`
+left `test/unit/services/shopping/` green (846). The check-off suite only ticked the LATE part, whose
+row stands second, so "first row answers" gave the right answer by luck. Added cases that tick
+Tuesday's (first) row: each call-site mutant (personal, household) now reddens its own case, with
+pantry filling on. Filling off does not discriminate.

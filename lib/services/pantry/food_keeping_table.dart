@@ -7530,3 +7530,1116 @@ yuca mjol
 za'at
 zaatar zat
 """;
+
+// Days in the fridge; f marks fish, meat and poultry, which can be frozen.
+const String kKeepsDays = r'''
+#alaska-pollock 3 f
+#amberjack 3 f
+#anago 3 f
+#arugula 7
+#asp 3 f
+#aspsopp 7
+#baby-squid 3 f
+#babyspenat 7
+#barracuda 3 f
+#barramundi 3 f
+#basil-fresh 5
+#beef 5 f
+#beef-bottom-round 5 f
+#beef-brisket 5 f
+#beef-burger-patty 4 f
+#beef-carpaccio 5 f
+#beef-cheek 5 f
+#beef-chuck 5 f
+#beef-cubed-steak 5 f
+#beef-entrecote 5 f
+#beef-flank 5 f
+#beef-flat-iron 5 f
+#beef-ground 4 f
+#beef-ground-lean 4 f
+#beef-hanger 5 f
+#beef-heart 4 f
+#beef-kidney 4 f
+#beef-liver 4 f
+#beef-minute-steak 5 f
+#beef-oxtail 5 f
+#beef-picanha 5 f
+#beef-porterhouse 5 f
+#beef-prime-rib 5 f
+#beef-shank 5 f
+#beef-sirloin 5 f
+#beef-skirt 5 f
+#beef-stew-meat 5 f
+#beef-strip-steak 5 f
+#beef-sukiyaki 5 f
+#beef-sweetbreads 4 f
+#beef-t-bone 5 f
+#beef-tenderloin 5 f
+#beef-tomahawk 5 f
+#beef-tongue 5 f
+#beef-top-round 5 f
+#beef-tri-tip 5 f
+#beef-veal-ground 4 f
+#beef-veal-shank 5 f
+#berries-generic 7
+#biff 5 f
+#biffar 5 f
+#bjorksopp 7
+#blackberry-fresh 7
+#blamusslor 1 f
+#bleak 3 f
+#blodriska 7
+#blueberry 7
+#bream 3 f
+#brill 3 f
+#brisket 5 f
+#brunsopp 7
+#burbot 3 f
+#carp 3 f
+#catfish 3 f
+#celtuce 7
+#champinjoner 7
+#char 3 f
+#chard 7
+#chervil-fresh 5
+#chicken 4 f
+#chicken-back 4 f
+#chicken-breast 4 f
+#chicken-drumstick 4 f
+#chicken-feet 4 f
+#chicken-gizzard 4 f
+#chicken-ground 4 f
+#chicken-heart 4 f
+#chicken-liver 4 f
+#chicken-neck 4 f
+#chicken-oyster 4 f
+#chicken-skin 4 f
+#chicken-tenderloin 4 f
+#chicken-thigh 4 f
+#chicken-whole 4 f
+#chicken-wing 4 f
+#chub 3 f
+#cilantro-fresh 5
+#clam 1 f
+#cobia 3 f
+#cockle 1 f
+#cod 3 f
+#cornish-hen 4 f
+#cress-fresh 5
+#crown-dill 5
+#crucian-carp 3 f
+#currant 7
+#cuttlefish 3 f
+#dab 3 f
+#dill 5
+#dill-fresh 5
+#dragon 5
+#duck-breast 4 f
+#duck-leg 4 f
+#duck-liver 4 f
+#duck-whole 4 f
+#eel 3 f
+#endive 7
+#enoki 7
+#escolar 3 f
+#fajita-steak 5 f
+#farticka 7
+#filet-mignon 5 f
+#fish-generic 3 f
+#flame-chanterelle 7
+#flaskkarre 5 f
+#flasklagg 5 f
+#flounder 3 f
+#frisee 7
+#frisk-koriander 5
+#game-meat-generic 5 f
+#garfish 3 f
+#gas 4 f
+#geoduck 3 f
+#goose-breast 4 f
+#goose-liver 4 f
+#goose-whole 4 f
+#grayling 3 f
+#green-mussel 1 f
+#ground-meat-generic 4 f
+#grouper 3 f
+#guinea-fowl 4 f
+#gurnard 3 f
+#haddock 3 f
+#hake 3 f
+#halibut 3 f
+#hare 5 f
+#hare-saddle 5 f
+#hare-whole 5 f
+#hjartmusslor 1 f
+#hjort 5 f
+#hoki-fish 3 f
+#hornfisk 3 f
+#högrrev 5 f
+#ide 3 f
+#john-dory 3 f
+#jordgubbe 7
+#kalkon 4 f
+#kanin 5 f
+#kantareller 7
+#king-oyster 7
+#kingfish 3 f
+#koriander 5
+#kremlor 7
+#kungschampinjon 7
+#kycklingbröst 4 f
+#kycklingfiléer 4 f
+#kycklinglarfile 4 f
+#källarrygg 5 f
+#lamb-breast 5 f
+#lamb-chop 5 f
+#lamb-ground 4 f
+#lamb-kidney 4 f
+#lamb-leg 5 f
+#lamb-lettuce 7
+#lamb-liver 4 f
+#lamb-loin 5 f
+#lamb-meat-generic 5 f
+#lamb-merguez 5 f
+#lamb-neck 5 f
+#lamb-rack 5 f
+#lamb-shoulder 5 f
+#lamb-stew-meat 5 f
+#lamb-sweetbreads 4 f
+#laxöring 4 f
+#lemon-balm-fresh 5
+#lemon-sole 3 f
+#lettuce-butter 7
+#lettuce-iceberg 7
+#lettuce-romaine 7
+#ling 3 f
+#luad-al 3 f
+#mackerel 3 f
+#mahi-mahi 3 f
+#maitake 7
+#marinerad-kyckling 4 f
+#meat-generic 5 f
+#megrim 3 f
+#mint-fresh 5
+#mixed-ground 4 f
+#mixed-salad 7
+#monkfish 3 f
+#moose 5 f
+#moose-ground 4 f
+#moose-roast 5 f
+#moose-steak 5 f
+#moose-tenderloin 5 f
+#mushroom-button 7
+#mushroom-chanterelle 7
+#mushroom-chestnut 7
+#mushroom-cremini 7
+#mushroom-generic 7
+#mushroom-mixed 7
+#mushroom-oyster 7
+#mushroom-porcini 7
+#mushroom-portobello 7
+#mushroom-shiitake 7
+#mussel 1 f
+#musslor 1 f
+#mynta 5
+#nameko 7
+#octopus 3 f
+#odlad-lax 4 f
+#oilfish 3 f
+#opah 3 f
+#ossobuco 5 f
+#ostrich-ground 4 f
+#ostrich-steak 4 f
+#oxbiff 5 f
+#oxfile 5 f
+#oxkött 5 f
+#oyster 1 f
+#oyster-pacific 1 f
+#pangasius 3 f
+#pannbiff 4 f
+#parasol-mushroom 7
+#parsley-curly-fresh 5
+#parsley-fresh 5
+#pepparmynta 5
+#perch 3 f
+#periwinkle 3 f
+#persilja 5
+#pheasant-breast 4 f
+#pheasant-whole 4 f
+#pike 3 f
+#pilgrimsmusslor 1 f
+#plaice 3 f
+#pollock 3 f
+#pompano 3 f
+#pork-baby-back-ribs 5 f
+#pork-belly 5 f
+#pork-belly-sliced 5 f
+#pork-chop 5 f
+#pork-ear 5 f
+#pork-ground 4 f
+#pork-ground-lean 4 f
+#pork-kidney 4 f
+#pork-liver 4 f
+#pork-loin 5 f
+#pork-meat 5 f
+#pork-neck 5 f
+#pork-roll 5 f
+#pork-shoulder 5 f
+#pork-tenderloin 5 f
+#pork-tenderloin-outer 5 f
+#pork-trotter 5 f
+#portabello 7
+#quail-breast 4 f
+#quail-whole 4 f
+#rabbit-leg 5 f
+#rabbit-whole 5 f
+#rapphona 5 f
+#raspberry 7
+#razor-clam 1 f
+#red-mullet 3 f
+#reindeer-ground 4 f
+#reindeer-heart 4 f
+#reindeer-steak 5 f
+#reindeer-tenderloin 5 f
+#reindeer-tongue 5 f
+#ren 5 f
+#ribeye 5 f
+#riska 7
+#river-lamprey 3 f
+#roach 3 f
+#ruccola 7
+#rudd 3 f
+#rådjur 5 f
+#salad-generic 7
+#salmon 4 f
+#salmon-belly 4 f
+#salmon-sashimi 4 f
+#sandsopp 7
+#scallop 1 f
+#scampi 3 f
+#sea-bass 3 f
+#sea-bream 3 f
+#sea-urchin 3 f
+#shaggy-parasol 7
+#silver-bream 3 f
+#sirloin 5 f
+#sjöföring 3 f
+#skrei 3 f
+#slippery-jack 7
+#smelt 3 f
+#snapper 3 f
+#sole 3 f
+#sorrel 7
+#spare-ribs 5 f
+#spenat 7
+#spinach-fresh 7
+#spiny-lobster 3 f
+#squid 3 f
+#stensopp 7
+#strawberry 7
+#strommingsfileer 3 f
+#strömming 3 f
+#surf-clam 1 f
+#svart-trumpetsvamp 7
+#swordfish 3 f
+#söt-thaibasilika 5
+#taggsvamp 7
+#tarragon-fresh 5
+#tegelsopp 7
+#tench 3 f
+#thai-basil-fresh 5
+#tilapia 3 f
+#tjader 5 f
+#trattkantarell 7
+#trout 3 f
+#trumpetsvamp 7
+#tuna-belly 3 f
+#turbot 3 f
+#turkey-breast 4 f
+#turkey-drumstick 4 f
+#turkey-ground 4 f
+#turkey-thigh 4 f
+#turkey-whole 4 f
+#unagi 3 f
+#veal 5 f
+#vendace 3 f
+#venison 5 f
+#venison-ground 4 f
+#venison-saddle 5 f
+#venison-steak 5 f
+#venison-stew-meat 5 f
+#vildfagel 5 f
+#vildlax 4 f
+#vildpersilja 5
+#vildsvin 5 f
+#vit-fisk 3 f
+#vit-fiskkött 3 f
+#vitling 3 f
+#wahoo 3 f
+#watercress 7
+#weever 3 f
+#whelk 3 f
+#whitefish 3 f
+#wild-boar 5 f
+#wild-boar-fillet 5 f
+#wild-boar-ground 4 f
+#wild-boar-steak 5 f
+#wild-garlic-fresh 5
+#wild-strawberry 7
+#witch-flounder 3 f
+#wolffish 3 f
+#wood-hedgehog 7
+#yellowtail 3 f
+#zander 3 f
+#ädelsvamp 7
+#äkta-körvel 5
+#älgbiff 5 f
+#öring 3 f
+abborre 3 f
+abborrfilé 3 f
+adelsvamp 7
+adla svamp 7
+akta korvel 5
+al 3 f
+alaska pollock 3 f
+alg 5 f
+algbiff 5 f
+algfars 4 f
+algfilé 5 f
+alginnerfilé 5 f
+algkott 5 f
+algrygg 5 f
+algstek 5 f
+algstek helbit 5 f
+anago 3 f
+and lar 4 f
+andbrost 4 f
+angssyra 7
+ankbrost 4 f
+anklar 4 f
+anklev 4 f
+asiatisk basilika 5
+asp 3 f
+asparagussallad 7
+aspfilé 3 f
+aspsopp 7
+attaarmad blackfisk 3 f
+babyblackfisk 3 f
+babyspenat 7
+backoring 3 f
+backroding 3 f
+bar 7
+barracuda 3 f
+barramundi 3 f
+basafilé 3 f
+basilika 5
+belgisk endive 7
+benloja 3 f
+bergtunga 3 f
+betsallad 7
+bib sallad 7
+biff 5 f
+biffstek 5 f
+bigorneaux 3 f
+bjorksopp 7
+bjornbar 7
+bla kummel 3 f
+blabar 7
+blackfisk 3 f
+blackfisk sepia 3 f
+bladpersilja 5
+bladspenat 7
+blamussl 1 f
+blamussla 1 f
+blandad sallad 7
+blandfars 4 f
+blandsvamp 7
+blasej 3 f
+blek taggsvamp 7
+blodriska 7
+bo 5 f
+bog 5 f
+bogbiff 5 f
+bogbit 5 f
+branzino 3 f
+brass 4 f
+braxen 3 f
+braxenfilé 3 f
+bringa 5 f
+bringbit 5 f
+brisket 5 f
+brostbit 5 f
+brostfilé 4 f
+brunchampinjon 7
+brunsopp 7
+brunsvamp 7
+buffalo wings 4 f
+buklapp 5 f
+bulot 3 f
+buri 3 f
+butterfish 3 f
+calamari 3 f
+caribbean lobst 3 f
+carpaccio-kott 5 f
+carré 5 f
+cep 7
+champinjon 7
+chateaubriand 5 f
+chipirones 3 f
+chuck 5 f
+chutoro 3 f
+cikoriasallad 7
+citronmeliss 5
+club steak 5 f
+cobia 3 f
+coquilles saint-jacques 1 f
+cornish hona 4 f
+cos sallad 7
+cremini 7
+cèpes 7
+dill 5
+dodens trumpet 7
+dolphinfish 3 f
+dorade 3 f
+dorado 3 f
+dover sole 3 f
+dovhjort 5 f
+dragon 5
+dragon estragon 5
+elefantmussla 3 f
+endive 7
+enoki 7
+enokisvamp 7
+entrecote 5 f
+entrecôte 5 f
+epinephelus 3 f
+eringi 7
+eringii 7
+eryngii 7
+escol 3 f
+europeiskt ostron 1 f
+fajita steak 5 f
+fajitakott 5 f
+falthare 5 f
+faltsallad 7
+farna 3 f
+fars 4 f
+farticka 7
+fasan 4 f
+fasanbrost 4 f
+fasanfilé 4 f
+filet mignon 5 f
+filé 4 f
+filé mignon 5 f
+finsvamp 7
+fisk 3 f
+fiskfilé 3 f
+fjallroding 3 f
+fjallskivling 7
+fjarsing 3 f
+flankbit 5 f
+flankstek 5 f
+flask 5 f
+flask ytterfilé 5 f
+flaskbog 5 f
+flaskbuk 5 f
+flaskfars 4 f
+flaskfars mag 4 f
+flaskfile 5 f
+flaskfilé 5 f
+flaskinnerfilé 5 f
+flaskkarre 5 f
+flaskkarré 5 f
+flaskkotlett 5 f
+flaskkott 5 f
+flaskkott malet 4 f
+flasklagg 5 f
+flasklev 4 f
+flasknacke 5 f
+flaskrulle 5 f
+flaskrygg 5 f
+flaskytterfile 5 f
+flaskytterfilé 5 f
+flat iron 5 f
+flodnejonoga 3 f
+florida pompano 3 f
+flundra 3 f
+forell 3 f
+fott 5 f
+fransk dragon 5
+fransk persilja 5
+frisk koriand 5
+frisée 7
+gadda 3 f
+gaddfilé 3 f
+gas 4 f
+gas filé 4 f
+gasbrost 4 f
+gaslev 4 f
+geoduck 3 f
+gilthead 3 f
+glasal 3 f
+glasv 3 f
+gos 3 f
+gosfilé 3 f
+grasej 3 f
+graskarp 3 f
+grillkyckling 4 f
+grisfott 5 f
+grislagg 5 f
+grisnjure 4 f
+grisoron 5 f
+gronlappad mussla 1 f
+gronmynta 5
+gronsallad 7
+group 3 f
+grytbit 5 f
+grytbitar lamm 5 f
+grytbitar not 5 f
+grytbitar vilt 5 f
+grytlamm 5 f
+guldmakrill 3 f
+guldnalssvamp 7
+gulhallon 7
+gulkantarell 7
+gulstjart 3 f
+gumpslock 5 f
+gyllenkantarell 7
+hajmal 3 f
+hajmalfilé 3 f
+halleflundra 3 f
+halleflundrafilé 3 f
+hallon 7
+hals 5 f
+hamachi 3 f
+hamburgare 4 f
+hamburgare not 4 f
+hamburgarkott 4 f
+hangmorad 5 f
+harasu 3 f
+hare 5 f
+haresadel 5 f
+harr 3 f
+harrfilé 3 f
+havsabborre 3 f
+havsabborrfisk 3 f
+havsal 3 f
+havsbraxen 3 f
+havskatt 3 f
+havsmal 3 f
+havsmussla 1 f
+havsoring 3 f
+havspadda 3 f
+hel anka 4 f
+hel fasan 4 f
+hel gas 4 f
+hel hare 5 f
+hel kalkon 4 f
+hel kanin 5 f
+hel kyckling 4 f
+hel vaktel 4 f
+helgeflundra 3 f
+hjarta 4 f
+hjartmussl 1 f
+hjartmussla 1 f
+hjartsallad 7
+hjort 5 f
+hjortkott 5 f
+hogrev 5 f
+hogrrev 5 f
+hoki 3 f
+hokkigai 1 f
+hornfisk 3 f
+horngadda 3 f
+id 3 f
+idfilé 3 f
+innanlar 5 f
+innanlarsbit 5 f
+inner kycklingfilé 4 f
+innerfilé 5 f
+inre bringfastet 5 f
+inside round 5 f
+isberg 7
+isbergssallad 7
+isbergssallat 7
+jaktbyte 5 f
+japansk al 3 f
+japansk buri 3 f
+japansk svamp 7
+japanskt ostron 1 f
+jattehavsabborre 3 f
+jattesandmussla 3 f
+jordgubb 7
+jordgubbe 7
+kalkon 4 f
+kalkon filé 4 f
+kalkonbrost 4 f
+kalkonfars 4 f
+kalkonklubb 4 f
+kalkonlar 4 f
+kalkonstek 4 f
+kallarrygg 5 f
+kalm 3 f
+kalops-kott 5 f
+kalvbrass 4 f
+kalvfars 4 f
+kalvkott 5 f
+kalvlagg 5 f
+kammussl 1 f
+kanin 5 f
+kaninkot 5 f
+kaninlar 5 f
+kanpachi 3 f
+kantarell 7
+karl-johan 7
+karljohansvamp 7
+karp 3 f
+karre 5 f
+karré 5 f
+karussa 3 f
+kastanjechampinjon 7
+kastanjesvamp 7
+kindbit 5 f
+klubb 4 f
+knivmussla 1 f
+knorrhane 3 f
+kokel 1 f
+kolja 3 f
+koljafilé 3 f
+koljarygg 3 f
+kongeral 3 f
+korallticka 7
+koriand 5
+kortel 5 f
+korvel 5
+kotlett 5 f
+kotlettrad 5 f
+kott 5 f
+kottbiff 5 f
+kottbit 5 f
+kottfars 4 f
+kottstycke 5 f
+kras 4 f
+krasse 5
+kreml 7
+kremla 7
+krondill 5
+kronhjort 5 f
+krusbladig persilja 5
+krusendivia 7
+kruspersilja 5
+kruspersilja krusbladig 5
+kryddad kyckling 4 f
+kummel 3 f
+kummelfilé 3 f
+kungschampinjon 7
+kungsfisk 3 f
+kungsmussla 7
+kungsmussling 7
+kungstrumpetsvamp 7
+kyckling 4 f
+kyckling filé 4 f
+kyckling hals 4 f
+kyckling lar 4 f
+kycklingbrost 4 f
+kycklingfars 4 f
+kycklingfile 4 f
+kycklingfilé 4 f
+kycklingfott 4 f
+kycklinghjarta 4 f
+kycklingklubb 4 f
+kycklingkras 4 f
+kycklinglar 4 f
+kycklinglarfilé 4 f
+kycklingliv 4 f
+kycklingoystern 4 f
+kycklingrygg 4 f
+kycklingskinn 4 f
+kycklingving 4 f
+lagg 5 f
+lake 3 f
+lakefilé 3 f
+lamm 5 f
+lamm rib 5 f
+lammbit 5 f
+lammbog 5 f
+lammbrass 4 f
+lammbringa 5 f
+lammfars 4 f
+lammfile 5 f
+lammfilé 5 f
+lammhals 5 f
+lammklubb 5 f
+lammkotlett 5 f
+lammkott 5 f
+lammlev 4 f
+lammnjure 4 f
+lammracks 5 f
+lammsadel 5 f
+lammstek 5 f
+langa 3 f
+langafilé 3 f
+langust 3 f
+lar kalkon 4 f
+lar kanin 5 f
+larfilé 4 f
+lax 4 f
+lax odlad 4 f
+laxbuk 4 f
+laxfilé 4 f
+laxmage 4 f
+laxoring 4 f
+laxrygg 4 f
+leg of lamb 5 f
+lev 4 f
+lindare 3 f
+littleneck 1 f
+loin back ribs 5 f
+loja 3 f
+loup de mer 3 f
+lovbiff 5 f
+luad al 3 f
+lubb 3 f
+mage 4 f
+magret 4 f
+maitake 7
+makrill 3 f
+makrillfilé 3 f
+mal 3 f
+mald alg 4 f
+mald flask 4 f
+mald kalkon 4 f
+mald kalv 4 f
+mald kyckling 4 f
+mald lamm 4 f
+mald radjur 4 f
+mald ren 4 f
+mald struts 4 f
+mald vildsvin 4 f
+malen fars 4 f
+malfilé 3 f
+manfisk 3 f
+mangold 7
+marinerad kyckling 4 f
+martensgas 4 f
+marulk 3 f
+marulkstjart 3 f
+matsvamp 7
+mellangarde 5 f
+merguez 5 f
+mero 3 f
+mexikanskt kott 5 f
+miniaturkyckling 4 f
+minutbiff 5 f
+mjuk sallad 7
+moonfish 3 f
+morkfilé 4 f
+mort 3 f
+mort kott 5 f
+muikku 3 f
+mulle 3 f
+mussl 1 f
+mussla 1 f
+mussling 7
+mynta 5
+mynta pepparmynta 5
+mâche 7
+nabbgadda 3 f
+nackbit 5 f
+nacke 5 f
+nackflask 5 f
+nameko 7
+nejonoga 3 f
+new york strip 5 f
+njure 4 f
+nors 3 f
+norsk torsk 3 f
+not 5 f
+notbiff 5 f
+notbog 5 f
+notbringa 5 f
+notfars 4 f
+notfars mag 4 f
+notkind 5 f
+notkott 5 f
+notkott malet 4 f
+notlev 4 f
+notrev 5 f
+numida 4 f
+nyazeelandsk kummel 3 f
+nyzeelandsk mussla 1 f
+odlad lax 4 f
+odlade blabar 7
+oljefisk 3 f
+onglet 5 f
+ono 3 f
+orata 3 f
+oring 3 f
+oron 5 f
+osso buco 5 f
+ossobuco 5 f
+ostron 1 f
+ostronskivling 7
+otoro 3 f
+outside round 5 f
+oxbiff 5 f
+oxfile 5 f
+oxfilé 5 f
+oxhjarta 4 f
+oxkind 5 f
+oxkott 5 f
+oxlev 4 f
+oxnjure 4 f
+oxsvans 5 f
+oxtunga 5 f
+palourde 1 f
+pangasius 3 f
+pangasiusfilé 3 f
+pannbiff 4 f
+pannbiff-kott 4 f
+parlhona 4 f
+pekinganka 4 f
+pepparmynta 5
+persilja 5
+persilja bladpersilja 5
+picanha 5 f
+piggv 3 f
+piggvarfilé 3 f
+pilgrimsmussl 1 f
+pilgrimsmussla 1 f
+pintade 4 f
+platt ostron 1 f
+pleurotus 7
+pollock 3 f
+pompano 3 f
+porcini 7
+pork belly 5 f
+portabella 7
+portabello 7
+porterhouse 5 f
+portobello 7
+portobellosvamp 7
+poussin 4 f
+prime rib 5 f
+pulpo 3 f
+rabiff 5 f
+radjur 5 f
+radjursfars 4 f
+radjurskott 5 f
+radjurssadel 5 f
+radjursstek 5 f
+raketsallad 7
+ramslok 5
+rapphona 5 f
+red snapp 3 f
+regnbagsforell 3 f
+ren 5 f
+rendjur 5 f
+renfars 4 f
+renfilé 5 f
+renhjarta 4 f
+renkott 5 f
+renstek 5 f
+rentunga 5 f
+revbensspjall 5 f
+rib eye 5 f
+rib roast 5 f
+ribb 5 f
+ribeye 5 f
+ris de veau 5 f
+riska 7
+rodfena 3 f
+rodgul trumpetsvamp 7
+rodhallon 7
+roding 3 f
+rodingfilé 3 f
+rodknorrhane 3 f
+rodkott 5 f
+rodmullus 3 f
+rodsnapp 3 f
+rodspatta 3 f
+rodspattafilé 3 f
+rodtunga 3 f
+romansallad 7
+ruccola 7
+rucola 7
+rucolasallad 7
+ruda 3 f
+rudderfish 3 f
+rump cap 5 f
+rygg 5 f
+ryggbiff 5 f
+ryggbit 4 f
+ryggrevben flask 5 f
+sadel 5 f
+sadel hare 5 f
+saint-pierre 3 f
+sallad 7
+salsiccia 4 f
+samgyeopsal 5 f
+sandart 3 f
+sandflundra 3 f
+sandskadda 3 f
+sandsopp 7
+sanktpetersfisk 3 f
+sarv 3 f
+sashimilax 4 f
+scampi 3 f
+sej 3 f
+sejfilé 3 f
+sejrygg 3 f
+sepia 3 f
+shabu shabu 5 f
+shiitake 7
+shiitakesvamp 7
+sidbit 5 f
+sidflask 5 f
+sidflask skiv 5 f
+sik 3 f
+sikfilé 3 f
+sikloja 3 f
+sirloin 5 f
+sjoborre 3 f
+sjoforing 3 f
+sjooring 3 f
+sjotunga 3 f
+sjotupp 3 f
+skansk al 3 f
+skarflundra 3 f
+skinn 4 f
+skirt steak 5 f
+skogsblabar 7
+skogschampinjon 7
+skogshare 5 f
+skogsmix 7
+skrei 3 f
+skrov 4 f
+skrubba 3 f
+skrubbskadda 3 f
+slaktarbiff 5 f
+slatbladig persilja 5
+slatv 3 f
+slatvarfilé 3 f
+slidmussla 1 f
+slom 3 f
+smorfisk 3 f
+smorgaskrasse 5
+smorsallad 7
+smorsopp 7
+smultron 7
+smultronbar 7
+snapp 3 f
+solskiva 3 f
+sot thaibasilika 5
+sotvattensal 3 f
+spad spenat 7
+spareribs 5 f
+spegelkarp 3 f
+spenat 7
+spenatsallad 7
+spet 3 f
+stek 5 f
+stenbit 3 f
+stensopp 7
+stillahavsostron 1 f
+stillahavstorsk 3 f
+stjalksallad 7
+stolt fjallskivling 7
+storre gulstjart 3 f
+strandsnacka 3 f
+strip loin 5 f
+stromming 3 f
+strommingsfilé 3 f
+struts 4 f
+strutsfars 4 f
+strutsfilé 4 f
+sukiyaki-kott 5 f
+surfmussla 1 f
+sushi-lax 4 f
+sutare 3 f
+svamp 7
+svampmix 7
+svans 5 f
+svardfisk 3 f
+svardfiskbiff 3 f
+svartfisk 3 f
+svarttrumpetsvamp 7
+t-benstek 5 f
+t-bone 5 f
+taggsvamp 7
+tamkanin 5 f
+tarnat 5 f
+tartarkott 5 f
+tegelsopp 7
+tenders 4 f
+thai basilika 5
+thaibasilika 5
+thanksgiving 4 f
+tilapia 3 f
+tilapiafilé 3 f
+tjad 5 f
+tomahawk 5 f
+tomahawk biff 5 f
+tomahawk stek 5 f
+tonfiskbuk 3 f
+top blade 5 f
+toro 3 f
+torsk 3 f
+torskfilé 3 f
+torskfisk 3 f
+torskrygg 3 f
+tournedos 5 f
+trattis 7
+trattkantarell 7
+tri-tip 5 f
+triangelbit 5 f
+tritip 5 f
+trumpetsvamp 7
+trumpinn 4 f
+trumsnacka 3 f
+tunga 5 f
+unagi 3 f
+ung spenat 7
+uni 3 f
+vaktel 4 f
+vaktelbrost 4 f
+vaktelfilé 4 f
+valthornssnacka 3 f
+varsallad 7
+vattenkrasse 7
+venusmussl 1 f
+vild lax 4 f
+vilda blabar 7
+vildfagel 5 f
+vildlax 4 f
+vildpersilja 5
+vildsvin 5 f
+vildsvins fars 4 f
+vildsvinsfars 4 f
+vildsvinsfilé 5 f
+vildsvinskott 5 f
+vildsvinsstek 5 f
+vilgrytbit 5 f
+vilt 5 f
+viltbit 5 f
+viltfars 4 f
+vilthare 5 f
+viltkott 5 f
+viltkottt 5 f
+vinbar 7
+ving 4 f
+vintorsk 3 f
+vitchampinjon 7
+vitfisk 3 f
+vitfiskkott 3 f
+vitling 3 f
+vitvinbar 7
+vongole 1 f
+wahoo 3 f
+yellowtail kingfish 3 f
+ytterfile 5 f
+ytterfilé 5 f
+ytterlar 5 f
+ytterlarsbit 5 f
+yttrefilé 5 f
+''';

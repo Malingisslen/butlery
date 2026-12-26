@@ -82,7 +82,8 @@ audit write), BUT-2106 (rating review text), BUT-1850, BUT-2110 and BUT-2648 (re
 BUT-2115, BUT-2318 and BUT-2398 (own likes and reactions), BUT-2330 (the moderation decision
 record; an emailed request is answered from it), ADR-0038 (AI samples), BUT-2651 (the members'
 copy of the requester's own shared recipe), BUT-2659 (the requester's own fields on a share they sent), BUT-2483 (the
-requester's own stored `showNutritionStrip`), and BUT-2414's `storage_files`.
+requester's own stored `showNutritionStrip`), BUT-2545 (which purchase of a fresh food a list row is),
+and BUT-2414's `storage_files`.
 
 ## Keeping this register current
 
