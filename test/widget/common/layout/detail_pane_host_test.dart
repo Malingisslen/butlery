@@ -296,7 +296,7 @@ void main() {
             ).pushReplacementNamed('/b'),
           );
         } else {
-          controller.replaceShown(const RouteSettings(name: '/b'));
+          controller.open(const RouteSettings(name: '/b'), key: 'b');
         }
         await tester.pumpAndSettle();
         expect(find.text('page /b'), findsOneWidget, reason: '$inside');

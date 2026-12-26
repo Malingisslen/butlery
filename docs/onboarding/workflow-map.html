@@ -6643,7 +6643,7 @@
         {
           "from": "v-veckomeny",
           "to": "v-recipe-detail",
-          "payload": "BUT-2483: receptsidan bredvid veckan byggs om när rättens val ändras — WeekRecipeRoute.refreshPane läser veckoplanen och anropar DetailPaneController.replaceShown med nya weekVariants; en rätt som nu öppnar ett annat recept lämnar den visade sidan utan val",
+          "payload": "BUT-2483/BUT-2714: receptsidan bredvid veckan följer rättens val på stället — WeekDishFollower lyssnar på veckans ViewModel och anropar showWeekVariants utan att sidan byggs om; en rätt som nu öppnar ett annat recept lämnar den visade sidan utan val",
           "transport": "method call",
           "verified": true
         },
