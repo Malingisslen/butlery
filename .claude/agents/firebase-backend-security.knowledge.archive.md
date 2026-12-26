@@ -12070,3 +12070,12 @@ condition. The mark sits in `json_cache` under the uid (`unified_recipes_cache_n
 download first. Non-blocking: `AccountDeletionService` calls `OfflineService.clearUserData` without
 `stopLibraryCompletion`, so a deletion refused by the server during the first download can leave a
 mark over an emptied cache. New principle in reads-cache-offline.
+
+
+## 2026-12-26 - BUT-2690/2691, marks for deleted personal tags and unknown pantry age (gate review, clean)
+
+`removedPersonalTags` (top-level on `users/{uid}/recipes/{id}`, tag ids only) ships in the Art. 15
+recipe section, which exports the document whole, and goes with the document. The member copy is built
+from key lists. The household `get` grants read the raw document, so those readers can see the ids.
+Non-blocking: `FirebaseRecipeRepository.update` reads the document itself instead of through `read()`,
+so an ownership refusal there no longer writes an audit row (`validateOwnership` only logs locally).
