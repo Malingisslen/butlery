@@ -1,0 +1,298 @@
+/// BUT-2488: the suggested week may take a dish that only fits after swaps.
+/// Runs the real MenuService, registry, tagger and substitution table, so
+/// what is drawn and what is refused is decided as in the app.
+library;
+
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart' as prod;
+import 'package:butlery/models/menu/menu_week_scope.dart';
+import 'package:butlery/models/menu/week_admission.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/cooking/dish_adaptations.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu_service.dart';
+import 'package:butlery/viewmodels/menu/menu_generator.dart';
+import 'package:clock/clock.dart';
+
+import '../../../infrastructure/di/test_service_locator.dart';
+import '../../../infrastructure/helpers/own_preferences_stub.dart';
+import '../../../infrastructure/mocks/production_mocks.dart';
+import '../../../test_support/base_unit_test.dart';
+import 'dish_swap_fixtures.dart';
+
+// A Monday, so the whole week is open.
+final _monday = DateTime(2026, 11, 30, 12);
+const _week = MenuWeekScope(dinnerDays: {1, 2, 3, 4, 5, 6, 7}, fromWeekday: 1);
+
+const _milk = UserAllergenPreferences(
+  trackedAllergens: {'mjölk'},
+  trackedDietary: {},
+);
+
+WeekAdmission _household(Set<String> shared, {int room = 8}) => WeekAdmission(
+  householdId: 'hh1',
+  shared: UserAllergenPreferences(
+    trackedAllergens: shared,
+    trackedDietary: const {},
+  ),
+  swapRoom: room,
+);
+
+const _own = WeekAdmission(swapRoom: 12);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    await BaseUnitTest.setupUnit();
+    await TestServiceLocator.initialize();
+    prod.ServiceLocator.initialize(DIContainer());
+  });
+
+  tearDownAll(() async {
+    await TestServiceLocator.reset();
+    await BaseUnitTest.teardownUnit();
+  });
+
+  late SwapRig rig;
+  late Recipe cream;
+  late Recipe rice;
+  late Recipe soup;
+
+  setUp(() async {
+    rig = await SwapRig.create();
+    TestServiceLocator.registerSingleton<DishAdaptations>(rig.adaptations);
+    cream = await rig.dish('cream', ['2 dl grädde', '400 g ris']);
+    rice = await rig.dish('rice', ['2 dl ris', '1 gul lök']);
+    soup = await rig.dish('soup', ['400 g potatis', '1 gul lök']);
+  });
+
+  tearDown(() => rig.dispose());
+
+  MenuGenerator generator(
+    List<Recipe> recipes, {
+    UserAllergenPreferences prefs = _milk,
+    List<Recipe>? library,
+  }) {
+    final users = MockUserService();
+    stubOwnPreferences(users, prefs, useHouseholdAllergens: false);
+    final service = MockUnifiedRecipeService()
+      ..setRecipeState(isInitialized: true, recipes: recipes);
+    if (library != null) service.setLibraryRecipes(library);
+    return MenuGenerator(
+      menuService: MenuService(
+        lexiconProvider: const CodeLexiconProvider(),
+        random: Random(7),
+      ),
+      recipeService: service,
+      userService: users,
+      filterByAllergens: true,
+      filterByDietary: true,
+    );
+  }
+
+  Future<List<Recipe>> generate(
+    MenuGenerator g, {
+    String prompt = '3 middagar',
+    WeekAdmission? admission = _own,
+  }) async {
+    final menu = await withClock(
+      Clock.fixed(_monday),
+      () => g.generateMenuFromPrompt(
+        prompt,
+        scope: _week,
+        admission: admission,
+      ),
+    );
+    return [for (final dishes in menu.values) ...dishes];
+  }
+
+  Set<String> ids(Iterable<Recipe> dishes) => {for (final r in dishes) r.id};
+
+  test('a dish the household filter removed is drawn with its swap, and the '
+      'menu and pool hold the recipe as written', () async {
+    final g = generator([cream, rice]);
+
+    final dishes = await generate(g);
+
+    expect(ids(dishes), {'cream', 'rice'});
+    final drawn = dishes.firstWhere((r) => r.id == 'cream');
+    expect(drawn.core.ingredients, ['2 dl grädde', '400 g ris']);
+    expect(drawn.tagResult, same(cream.tagResult));
+    expect(ids(g.lastPool), {'rice'});
+    expect(g.lastDishSwaps.keys, ['cream']);
+    expect(g.lastDishSwaps['cream']!.variants.single.chosen, contains('havre'));
+    expect(g.lastDishSwaps['cream']!.householdId, isNull);
+  });
+
+  test('with no row room or no admission nothing is swapped and the pool is '
+      'the strict one', () async {
+    for (final admission in [const WeekAdmission(), null]) {
+      final g = generator([cream, rice]);
+
+      expect(ids(await generate(g, admission: admission)), {'rice'});
+      expect(ids(g.lastPool), {'rice'});
+      expect(g.lastDishSwaps, isEmpty);
+    }
+  });
+
+  group('on a household week', () {
+    test(
+      'a shared allergy may cause a swap, saved for that household',
+      () async {
+        final g = generator([cream, rice]);
+
+        final dishes = await generate(g, admission: _household({'mjölk'}));
+
+        expect(ids(dishes), {'cream', 'rice'});
+        expect(g.lastDishSwaps['cream']!.householdId, 'hh1');
+      },
+    );
+
+    test('an allergy that is not shared never does (H-82)', () async {
+      for (final shared in [
+        <String>{},
+        {'gluten'},
+      ]) {
+        final g = generator([cream, rice]);
+
+        expect(ids(await generate(g, admission: _household(shared))), {'rice'});
+        expect(g.lastDishSwaps, isEmpty);
+      }
+    });
+
+    test(
+      'a dish holding one shared and one unshared allergy gets none',
+      () async {
+        final both = await rig.dish('both', ['2 dl grädde', '400 g pasta']);
+        const prefs = UserAllergenPreferences(
+          trackedAllergens: {'mjölk', 'gluten'},
+          trackedDietary: {},
+        );
+        final g = generator([both, rice], prefs: prefs);
+
+        expect(
+          ids(await generate(g, admission: _household({'mjölk'}))),
+          {'rice'},
+        );
+
+        final control = generator([both, rice], prefs: prefs);
+        expect(
+          ids(
+            await generate(control, admission: _household({'mjölk', 'gluten'})),
+          ),
+          {'both', 'rice'},
+          reason: 'control: with both shared the dish is swapped',
+        );
+      },
+    );
+
+    test(
+      'nor does an unshared allergy a choice in the recipe answers',
+      () async {
+        const prefs = UserAllergenPreferences(
+          trackedAllergens: {'mjölk', 'gluten'},
+          trackedDietary: {},
+        );
+        final both = await rig.dish('both', [
+          '2 dl grädde',
+          '400 g pasta eller risnudlar',
+        ]);
+        final g = generator([both, rice], prefs: prefs);
+        expect(ids(await generate(g, admission: _household({'mjölk'}))), {
+          'rice',
+        });
+        expect(g.lastDishSwaps, isEmpty);
+
+        final plain = await rig.dish('plain', [
+          '2 dl grädde',
+          '400 g risnudlar',
+        ]);
+        final control = generator([plain, rice], prefs: prefs);
+        expect(ids(await generate(control, admission: _household({'mjölk'}))), {
+          'plain',
+          'rice',
+        });
+      },
+    );
+
+    test('the week\'s wish never causes a swap there, as it does on a '
+        'person\'s own week', () async {
+      final noodles = await rig.dish('noodles', ['200 g äggnudlar', '1 lök']);
+      const prompt = '3 middagar, utan ägg';
+
+      final own = generator([noodles, rice]);
+      expect(ids(await generate(own, prompt: prompt)), {'noodles', 'rice'});
+      expect(own.lastDishSwaps.keys, ['noodles'], reason: 'control');
+
+      final shared = generator([noodles, rice]);
+      final dishes = await generate(
+        shared,
+        prompt: prompt,
+        admission: _household({'mjölk'}),
+      );
+      expect(ids(dishes), {'rice'});
+      expect(shared.lastDishSwaps, isEmpty);
+    });
+  });
+
+  test(
+    'a week wish for vegetarian may take a swapped dish on the own week',
+    () async {
+      final chicken = await rig.dish('chicken', [
+        '500 g kycklingfilé',
+        '1 lök',
+      ]);
+      const none = UserAllergenPreferences(
+        trackedAllergens: {},
+        trackedDietary: {},
+      );
+
+      final plain = generator([chicken, rice], prefs: none);
+      await generate(plain);
+      expect(plain.lastDishSwaps, isEmpty, reason: 'control: no wish, no swap');
+
+      final g = generator([chicken, rice], prefs: none);
+      final dishes = await generate(g, prompt: '3 middagar, vegetariskt');
+
+      expect(ids(dishes), {'chicken', 'rice'});
+      expect(g.lastDishSwaps['chicken']!.freeOf, contains('vegetarisk'));
+    },
+  );
+
+  test('dishes needing more rows than the week has room for are drawn again '
+      'within the room', () async {
+    final a = await rig.dish('a', ['2 dl grädde', '25 g smör']);
+    final b = await rig.dish('b', ['2 dl mjölk', '2 dl grädde']);
+    int rows(MenuGenerator g) =>
+        g.lastDishSwaps.values.fold(0, (s, w) => s + w.variants.length);
+
+    final roomy = generator([a, b, rice]);
+    await generate(roomy, admission: const WeekAdmission(swapRoom: 4));
+    expect(roomy.lastDishSwaps.keys.toSet(), {'a', 'b'}, reason: 'control');
+
+    final tight = generator([a, b, rice]);
+    final dishes = await generate(
+      tight,
+      admission: const WeekAdmission(swapRoom: 3),
+    );
+    expect(tight.lastDishSwaps, hasLength(1));
+    expect(rows(tight), lessThanOrEqualTo(3));
+    expect(ids(dishes), {'rice', ...tight.lastDishSwaps.keys});
+  });
+
+  test('another household member\'s recipe is never swapped', () async {
+    final control = generator([cream, rice, soup]);
+    expect(ids(await generate(control)), contains('cream'), reason: 'control');
+
+    final g = generator([cream, rice, soup], library: [rice, soup]);
+
+    expect(ids(await generate(g)), {'rice', 'soup'});
+    expect(g.lastDishSwaps, isEmpty);
+  });
+}

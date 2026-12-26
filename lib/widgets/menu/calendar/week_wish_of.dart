@@ -4,6 +4,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/day_suggestion_picker.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/menu_scoring_reads.dart';
 
@@ -16,8 +17,8 @@ Future<WeekWish> weekWishOf(WeeklyMenuPlan? plan) async {
   return await wishes?.of(plan.weekStartDate) ?? WeekWish.none;
 }
 
-/// The dishes of [plan] whose recipes are in memory, without the entry
-/// [replacing].
+/// The dishes of [plan] whose recipes are in memory, as they are cooked there,
+/// without the entry [replacing]. For what they hold, never to be saved.
 List<Recipe> weekDishesOf(
   WeeklyMenuPlan? plan, {
   Iterable<Recipe> pool = const [],
@@ -25,7 +26,7 @@ List<Recipe> weekDishesOf(
 }) {
   final ids = {
     for (final e in plan?.entries ?? const <WeeklyMenuPlanEntry>[])
-      if (e.id != replacing) e.recipeId,
+      if (e.id != replacing) e.recipeId: e.variants,
   };
   if (ids.isEmpty) return const [];
   final library =
@@ -33,7 +34,8 @@ List<Recipe> weekDishesOf(
       const <Recipe>[];
   return {
     for (final r in [...library, ...pool])
-      if (ids.contains(r.id)) r.id: r,
+      if (ids[r.id] case final variants?)
+        r.id: SwappedDish.asCooked(r, variants).recipe,
   }.values.toList();
 }
 

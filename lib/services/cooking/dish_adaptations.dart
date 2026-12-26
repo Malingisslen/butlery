@@ -1,12 +1,14 @@
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/models/cooking/ingredient_substitution.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/week_admission.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_line.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/cooking/dish_adaptation.dart';
 import 'package:butlery/services/cooking/substitution_safety_filter.dart';
 import 'package:butlery/services/cooking/substitutions.dart';
 import 'package:butlery/services/menu/entry_choice_writer.dart';
@@ -20,92 +22,7 @@ import 'package:butlery/services/tagging/swapped_dish_service.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/utils/text/ingredient_swap.dart';
 
-/// A food that can stand on a row instead of the recipe's.
-class SwapOption {
-  const SwapOption({
-    required this.name,
-    required this.row,
-    this.atHome = false,
-    this.note,
-  });
-
-  final String name;
-
-  /// The whole new row, amount included.
-  final String row;
-  final bool atHome;
-
-  /// How it behaves in cooking.
-  final String? note;
-}
-
-/// A row of the dish and what it can be swapped for, best first.
-class SwappableRow {
-  const SwappableRow({
-    required this.index,
-    required this.food,
-    required this.row,
-    this.options = const [],
-  });
-
-  final int index;
-
-  /// The food the recipe names there, without its amount.
-  final String food;
-
-  /// The recipe's row to swap: as written, or in grams when it counts pieces.
-  final String row;
-  final List<SwapOption> options;
-}
-
-/// What is known of a dish with its swaps made, for the needs asked about.
-enum AdaptedVerdict {
-  /// Free of all of them: "Mjölkfri".
-  free,
-
-  /// Nothing found, and not every row could be read: "Ej kontrollerat".
-  unchecked,
-
-  /// It still holds one of them.
-  contains,
-}
-
-/// Ready-made swaps that make a dish fit [keys].
-class DishAdaptation {
-  const DishAdaptation({
-    required this.keys,
-    required this.rows,
-    required this.verdict,
-    this.blocked = const [],
-  });
-
-  /// Allergen and diet keys.
-  final Set<String> keys;
-  final List<SwappableRow> rows;
-
-  /// Of the dish with the first option on every row.
-  final AdaptedVerdict verdict;
-
-  /// Foods nothing good can stand in for. Then there is nothing to use.
-  final List<String> blocked;
-
-  bool get usable =>
-      blocked.isEmpty && rows.isNotEmpty && verdict != AdaptedVerdict.contains;
-
-  Map<int, String> get firstChoice => {
-    for (final row in rows) row.index: row.options.first.row,
-  };
-}
-
-class DishAdaptationOffer {
-  const DishAdaptationOffer({this.first = const [], this.more = const []});
-
-  /// What the people eating need, shown at once.
-  final List<DishAdaptation> first;
-
-  /// Everything else, under "Fler".
-  final List<DishAdaptation> more;
-}
+export 'package:butlery/services/cooking/dish_adaptation.dart';
 
 /// The ready-made swaps for one dish (BUT-2488), from the substitution table
 /// and the tagger's own judgement; no AI and no read of its own. The table
@@ -175,14 +92,69 @@ class DishAdaptations extends BaseService {
   }) async {
     final after = EntryChoiceWriter.variantsWith(variants, recipe, swaps);
     if (after == null) return AdaptedVerdict.unchecked;
-    final cooked = await SwappedDish.whenRead(recipe, after);
-    final verdicts = _verdicts(cooked.recipe, after, keys).values;
+    return judgeCooked(await SwappedDish.whenRead(recipe, after), after, keys);
+  }
+
+  /// [cooked], a dish with [variants] made, judged for [keys].
+  static AdaptedVerdict judgeCooked(
+    CookedDish cooked,
+    List<EntryVariant> variants,
+    Set<String> keys,
+  ) {
+    final verdicts = _verdicts(cooked.recipe, variants, keys).values;
     if (verdicts.contains(ChoiceVerdict.contains)) {
       return AdaptedVerdict.contains;
     }
     return cooked.settled && !verdicts.contains(ChoiceVerdict.unknown)
         ? AdaptedVerdict.free
         : AdaptedVerdict.unchecked;
+  }
+
+  /// The most rows the app swaps in one dish by itself.
+  static const int maxAutomaticSwaps = 3;
+
+  /// The swaps the app may make by itself so that [recipe] fits [avoided], or
+  /// null when it cannot be sure: every row must have a substitute from the
+  /// table, and the dish must then read free of all of [avoided], whatever
+  /// the person lets through unchecked.
+  Future<SuggestedSwap?> automaticFor(
+    Recipe recipe, {
+    required UserAllergenPreferences avoided,
+    List<PantryItem> pantry = const [],
+  }) async {
+    final keys = {
+      ...avoided.trackedAllergens,
+      ...avoided.trackedDietary.difference(DietaryConfig.hiddenFromUsers),
+    };
+    final held = await _held(recipe, const [], keys);
+    if (held.isEmpty) return null;
+    final swaps = <int, String>{};
+    for (final row in await _rowsOf(recipe, const [])) {
+      if (!await _holds(row.now, held)) continue;
+      if (!row.whole || swaps.length == maxAutomaticSwaps) return null;
+      final options = await _options(
+        recipe,
+        row,
+        held,
+        avoided,
+        pantry,
+        fromTableOnly: true,
+      );
+      if (options.isEmpty) return null;
+      swaps[row.index] = options.first.row;
+    }
+    if (swaps.isEmpty) return null;
+    final variants = EntryChoiceWriter.variantsWith(
+      const [],
+      recipe,
+      swaps,
+      auto: true,
+    );
+    if (variants == null) return null;
+    final cooked = await SwappedDish.whenRead(recipe, variants);
+    return judgeCooked(cooked, variants, keys) == AdaptedVerdict.free
+        ? SuggestedSwap(variants: variants, freeOf: keys)
+        : null;
   }
 
   /// What the swaps in [variants] made [recipe] free of, for the name of a
@@ -395,13 +367,15 @@ class DishAdaptations extends BaseService {
 
   /// The other foods the row itself offers, then the table's, that keep
   /// [keys] and hold nothing in [avoided]; what is at home goes first.
+  /// [fromTableOnly] leaves out what the table does not offer.
   Future<List<SwapOption>> _options(
     Recipe recipe,
     _Row row,
     Set<String> keys,
     UserAllergenPreferences avoided,
-    List<PantryItem> pantry,
-  ) async {
+    List<PantryItem> pantry, {
+    bool fromTableOnly = false,
+  }) async {
     final alternatives = row.line?.choice ?? const <ChoiceNames>[];
     final candidates = <String, IngredientSubstitution>{
       for (final a in alternatives)
@@ -431,6 +405,11 @@ class DishAdaptations extends BaseService {
           swappedIngredientLine(row.written, c) ??
           swappedIngredientLine(await _weighed(row), c);
       if (text == null || !fits(text)) continue;
+      // Read back from the row, as a saved swap is (`SwappedRows.read`).
+      final food = foodNameOfLine(text);
+      if (fromTableOnly && (food == null || !Substitutions.offers(food))) {
+        continue;
+      }
       options.add(
         SwapOption(
           name: c.name,

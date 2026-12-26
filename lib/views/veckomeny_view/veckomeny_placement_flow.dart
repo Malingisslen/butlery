@@ -149,7 +149,9 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
       pantryFocus: wantPantry,
       answeredDoubts: answeredDoubts,
       scope: scope,
-      admitByChoice: calendarVm.acceptsChoiceAdmission,
+      admission: () => calendarVm.admissionFor(
+        WeekFillRest.baseFor(effective, plan, clock.now()),
+      ),
     );
     if (!mounted) return;
     if (end != MenuGenerationEnd.completed) {
@@ -348,6 +350,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
       lunchboxDays: lunchboxDaysFor(parsed),
       onPublished: onPublished,
       choiceAdmitted: boxesOnly ? null : menuVm.choiceAdmitted,
+      dishSwaps: boxesOnly ? const {} : menuVm.dishSwaps,
       dishWishes: boxesOnly ? null : menuVm.lastDishWishes,
     );
     if (placed == null &&
@@ -441,9 +444,8 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     final menuVm = context.read<MenuViewModel>();
     final calendarVm = context.read<WeeklyMenuPlanViewModel>();
     if (!menuVm.hasMenu) return;
-    // BUT-2483 D2: a dish the suggestion took only for its choice stays out
-    // of hand placement, which does not keep a dish whose saved choice fails
-    // to free it.
+    // Hand placement saves no swap and does not drop a dish whose saved
+    // choice fails to free it, so the dishes that rest on one stay out.
     final inTray = await calendarVm.trayForPlacingSelf(
       menuVm.menuWithoutChoiceAdmitted,
     );

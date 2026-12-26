@@ -76,6 +76,10 @@ class MenuScoringContext {
   /// part of it is made again, hold each fresh food.
   final Map<String, int> foodsInWeek;
 
+  /// Dishes that fit only with a swap (BUT-2488): one that fits as written
+  /// goes before them at the same weight.
+  final Set<String> swappedIds;
+
   const MenuScoringContext({
     this.pantryMatchByRecipeId = const {},
     this.pooledStatsByRecipeId = const {},
@@ -86,6 +90,7 @@ class MenuScoringContext {
     this.freshInMenu = 0,
     this.freshFoodsById = const {},
     this.foodsInWeek = const {},
+    this.swappedIds = const {},
   });
 
   /// A context that applies no personalisation — the identity for the weight

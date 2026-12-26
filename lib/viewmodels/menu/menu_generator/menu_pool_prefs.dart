@@ -6,6 +6,7 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/household_service.dart';
 import 'package:butlery/services/menu_service.dart' show ChoiceAdmitted;
+import 'package:butlery/services/menu/entry_choice_writer.dart';
 import 'package:butlery/services/menu/menu_allergen_trust.dart';
 import 'package:butlery/services/menu/present_diner_prefs_resolver.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
@@ -178,6 +179,52 @@ abstract final class MenuPoolPrefs {
     return admitted;
   }
 
+  /// As [admittedByChoice] on a household's week, whose choices are made only
+  /// for what is [shared] there (H-82): the choices the week would save must
+  /// let the dish through for everything [prefs] tracks, and may stand in for
+  /// nothing that is not shared.
+  static List<Recipe> admittedByShared(
+    List<Recipe> recipes,
+    UserAllergenPreferences prefs,
+    UserAllergenPreferences shared,
+  ) => [
+    for (final recipe in recipes)
+      if (_freedByShared(recipe, prefs, shared) case final freed
+          when freed.isNotEmpty &&
+              shared.trackedAllergens.containsAll(freed) &&
+              filterByPrefs(
+                [recipe],
+                prefs.copyWith(
+                  trackedAllergens: prefs.trackedAllergens.difference(freed),
+                ),
+                allergens: true,
+              ).isNotEmpty)
+        recipe,
+  ];
+
+  static Set<String> _freedByShared(
+    Recipe recipe,
+    UserAllergenPreferences prefs,
+    UserAllergenPreferences shared,
+  ) {
+    final choices = EntryChoiceWriter.choicesFor(
+      recipe,
+      allergens: shared.trackedAllergens,
+      diets: shared.trackedDietary,
+    );
+    if (choices.isEmpty) return const {};
+    final verdict = AllergenVerdict.forEntry(
+      recipe,
+      choices,
+      allergens: prefs.trackedAllergens,
+      diets: const {},
+    );
+    return {
+      for (final MapEntry(:key, :value) in verdict.allergens.entries)
+        if (value.verdict == ChoiceVerdict.freeWithChoice) key,
+    };
+  }
+
   static Set<String> _freedByChoice(Recipe recipe, Set<String> allergens) {
     final verdict = AllergenVerdict.forHousehold(
       recipe,
@@ -197,16 +244,30 @@ abstract final class MenuPoolPrefs {
 class ChoicePool {
   ChoicePool._(this.household, this.ids);
 
-  factory ChoicePool.of(List<Recipe> removed, UserAllergenPreferences prefs) =>
-      ChoicePool._(prefs.trackedAllergens, {
-        for (final r in MenuPoolPrefs.admittedByChoice(removed, prefs)) r.id,
-      });
+  /// [shared] is null on a person's own week ([WeekAdmission.shared]).
+  factory ChoicePool.of(
+    List<Recipe> removed,
+    UserAllergenPreferences prefs, {
+    UserAllergenPreferences? shared,
+  }) => shared == null
+      ? ChoicePool._(prefs.trackedAllergens, {
+          for (final r in MenuPoolPrefs.admittedByChoice(removed, prefs)) r.id,
+        })
+      : ChoicePool._(null, {
+          for (final r in MenuPoolPrefs.admittedByShared(
+            removed,
+            prefs,
+            shared,
+          ))
+            r.id,
+        });
 
-  final Set<String> household;
+  /// Null on a household's week, whose wish never causes a choice (H-82).
+  final Set<String>? household;
   final Set<String> ids;
 
   MenuWeekScope? widen(MenuWeekScope? scope) =>
-      scope?.withChoiceAllergens(household);
+      household == null ? scope : scope?.withChoiceAllergens(household!);
 
   /// These dishes together with those [wish] let past the week's wish.
   ChoiceAdmitted withWish(ChoiceAdmitted? wish) => (

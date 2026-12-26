@@ -127,7 +127,7 @@ class _SaveMenuDialogState extends State<SaveMenuDialog> {
           const SizedBox(height: AppDimensions.space4),
           Text(
             context.l10n.menuRecipesInCategories(
-              widget.viewModel.totalRecipeCount,
+              widget.viewModel.countWithoutSwapped,
               widget.viewModel.menu.length,
             ),
             style: AppTextStyles.bodySmall,
