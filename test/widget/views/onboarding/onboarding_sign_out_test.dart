@@ -1,6 +1,7 @@
 // BUT-2723: a new account whose age check the server did not answer sat on the
 // birth-year step with "Det gick inte att slutföra" and no way out. Signing out
-// is offered after such a failure, and leaves the account as it is.
+// is offered after such a failure, and leaves the account as it is. A guest is
+// asked first, since a guest cannot sign back in (BUT-2727).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -9,11 +10,15 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
+import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/services/account/account_deletion_service.dart';
 import 'package:butlery/services/account/age_verification_service.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
 import 'package:butlery/views/onboarding/onboarding_view.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
+import 'package:butlery/widgets/common/dialogs/destructive_confirmation_dialog.dart';
+import 'package:butlery/widgets/guest/guest_erasure.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
@@ -28,6 +33,8 @@ class _User extends FakeUser {
   @override
   final bool isAnonymous;
 }
+
+final _sv = AppLocalizationsSv();
 
 const _signOut = ValueKey('onboarding.signOut');
 const _next = ValueKey('onboarding.next');
@@ -127,13 +134,108 @@ void main() {
     expect(find.byKey(_signOut), findsNothing);
   });
 
-  testWidgets('a guest is not offered it: signing out abandons the guest', (
-    tester,
-  ) async {
-    when(() => auth.currentUser).thenReturn(_User(isAnonymous: true));
-    await pressNextOnBirthYear(tester);
+  group('a guest, who cannot sign back in,', () {
+    final defaultErase = GuestErasure.erase;
+    late List<(String, Duration?)> erasures;
+    var erased = true;
 
-    expect(find.byKey(_signOut), findsNothing);
+    setUp(() {
+      erasures = [];
+      erased = true;
+      when(() => auth.currentUser).thenReturn(_User(isAnonymous: true));
+      GuestErasure.erase = (reason, timeout) async {
+        erasures.add((reason, timeout));
+        // The real erasure signs out once the server has answered.
+        if (erased) when(() => auth.currentUser).thenReturn(null);
+        return {'cfCompleted': erased};
+      };
+    });
+
+    tearDown(() => GuestErasure.erase = defaultErase);
+
+    // Logga ut draws the plate line behind the questions, so nothing settles.
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    Future<void> tapText(WidgetTester tester, String text) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DestructiveConfirmationDialog),
+          matching: find.text(text),
+        ),
+      );
+      await settle(tester);
+    }
+
+    testWidgets('is told what is lost, and Avbryt loses nothing', (
+      tester,
+    ) async {
+      // An error left from before must not read as a failed sign-out.
+      when(() => auth.hasError).thenReturn(true);
+      await pressNextOnBirthYear(tester);
+
+      await tester.tap(find.byKey(_signOut));
+      await settle(tester);
+      expect(find.text(_sv.guestLogoutBody), findsOneWidget);
+      expect(find.text(_sv.deleteActionIrreversible), findsOneWidget);
+      await tapText(tester, _sv.commonCancel);
+
+      expect(erasures, isEmpty);
+      verifyNever(() => auth.signOut());
+      expect(find.textContaining(_sv.errorCouldNotLogOut), findsNothing);
+      expect(find.byKey(_signOut), findsOneWidget);
+    });
+
+    testWidgets('is erased by the server after a yes, in bounded time', (
+      tester,
+    ) async {
+      await pressNextOnBirthYear(tester);
+
+      await tester.tap(find.byKey(_signOut));
+      await settle(tester);
+      await tapText(tester, _sv.guestLogoutConfirm);
+
+      expect(erasures, [
+        ('guest_sign_out', AccountDeletionService.stuckGuestTimeout),
+      ]);
+      expect(find.text(_sv.guestLogoutAnywayBody), findsNothing);
+      verifyNever(() => auth.signOut());
+    });
+
+    testWidgets('is signed out after a second yes when the server does not '
+        'answer the erasure', (tester) async {
+      erased = false;
+      await pressNextOnBirthYear(tester);
+
+      await tester.tap(find.byKey(_signOut));
+      await settle(tester);
+      await tapText(tester, _sv.guestLogoutConfirm);
+
+      expect(find.text(_sv.guestLogoutAnywayBody), findsOneWidget);
+      expect(find.text(_sv.guestEraseFailed), findsNothing);
+      verifyNever(() => auth.signOut());
+
+      await tapText(tester, _sv.profileLogout);
+      verify(() => auth.signOut()).called(1);
+    });
+
+    testWidgets('stays signed in on Avbryt at the second question', (
+      tester,
+    ) async {
+      erased = false;
+      await pressNextOnBirthYear(tester);
+
+      await tester.tap(find.byKey(_signOut));
+      await settle(tester);
+      await tapText(tester, _sv.guestLogoutConfirm);
+      await tapText(tester, _sv.commonCancel);
+
+      verifyNever(() => auth.signOut());
+      expect(find.byKey(_signOut), findsOneWidget);
+    });
   });
 
   testWidgets('a failed skip offers it too, until the step is left', (

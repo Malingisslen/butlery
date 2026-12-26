@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 26 december 2026
-**Version:** 1.87
+**Version:** 1.88
 
 ---
 
@@ -74,7 +74,7 @@ Vi samlar in följande typer av personuppgifter när du använder Butlery:
 
 Om du provar Butlery utan konto skapar vi ett tillfälligt gästkonto utan e-postadress. Det du sparar som gäst (recept, menyer, inköpslistor, skafferi och allergier) och ditt födelseår och godkännande av villkoren sparas på samma sätt som för ett vanligt konto. Vi räknar också hur många AI-importer gästkontot har gjort, eftersom en gäst kan importera tre recept med AI.
 
-Som gäst kan du inte dela, publicera, chatta, lägga till vänner eller anmäla innehåll. Skapar du ett konto följer allt du sparat med. Loggar du ut som gäst raderas gästkontot och allt i det direkt. Använder du inte gästkontot på 30 dagar raderas det och allt i det automatiskt.
+Som gäst kan du inte dela, publicera, chatta, lägga till vänner eller anmäla innehåll. Skapar du ett konto följer allt du sparat med. Loggar du ut som gäst raderas gästkontot och allt i det direkt. Får appen ingen bekräftelse från servern på att det är raderat, och du loggar ut ändå, kan gästkontot finnas kvar tills det inte har använts på 30 dagar. Ett gästkonto som inte har använts på 30 dagar raderas automatiskt, med allt i det.
 
 ---
 
@@ -356,7 +356,7 @@ Loggar du in med Google eller Apple går inloggningen genom Firebase Authenticat
 | Kontouppgifter | Tills du raderar kontot | Fullgörande av avtal |
 | E-postadress på gästlistan (inbjudan att skapa konto) | Tills kontot är skapat och e-postadressen bekräftad. En oanvänd inbjudan slutar gälla efter 30 dagar och raderas automatiskt kort därefter | Berättigat intresse |
 | Inloggningssätt från Google eller Apple (användar-id, e-postadress och namn därifrån, och från Google en länk till profilbilden som inte visas) | Tills du tar bort inloggningssättet under Konto och säkerhet → Inloggningssätt eller raderar kontot | Fullgörande av avtal |
-| Gästkonto och allt du sparat som gäst, med räknaren för AI-importer | Tills du skapar ett konto, loggar ut, eller 30 dagar efter att du senast använde appen | Fullgörande av avtal |
+| Gästkonto och allt du sparat som gäst, med räknaren för AI-importer | Tills du skapar ett konto eller loggar ut, annars 30 dagar efter att du senast använde gästkontot. De 30 dagarna gäller också om servern inte bekräftade raderingen när du loggade ut | Fullgörande av avtal |
 | Recept och menyer | Tills du raderar dem eller kontot. Om någon du har delat ett recept med har sparat en egen kopia, eller har fått behålla receptet när en inbjudan tog slut, finns kopian kvar, med bilderna, även när du raderar receptet eller kontot | Fullgörande av avtal |
 | Inbjudan till ett recept (vem som bjöd in och vem som är inbjuden, receptets titel, bild, tid och portioner, det du skrev och svaret) | Så länge inbjudan gäller. En inbjudan utan svar slutar gälla efter 7 dagar. En inbjudan som har gått ut eller fått nej ligger kvar tills någon av er raderar sitt konto | Fullgörande av avtal |
 | Förslag på ändringar i ett recept, med bild | Raderas automatiskt kort efter 7 dagar, eller när någon av er raderar sitt konto. Bilden raderas när inget förslag visar den, och senast när den som föreslog raderar sitt konto | Fullgörande av avtal |

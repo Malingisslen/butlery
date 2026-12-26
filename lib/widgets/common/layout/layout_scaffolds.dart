@@ -128,6 +128,7 @@ class _MainMenuLayoutState extends State<_MainMenuLayout>
     super.initState();
     // BUT-521: react to keyboard shortcut (Ctrl/Cmd+1-3) tab switches.
     mainTabSwitchRequest.addListener(_onTabSwitchRequest);
+    AppActions.mainMenuOpened();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(showWhatsNewIfDue(context));
       if (mounted) unawaited(showSessionsRevokedNoticeIfDue(context));
@@ -137,6 +138,7 @@ class _MainMenuLayoutState extends State<_MainMenuLayout>
   @override
   void dispose() {
     mainTabSwitchRequest.removeListener(_onTabSwitchRequest);
+    AppActions.mainMenuClosed();
     _selected.dispose();
     super.dispose();
   }

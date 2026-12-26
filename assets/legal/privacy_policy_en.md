@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
 **Last updated:** December 26, 2026
-**Version:** 1.87
+**Version:** 1.88
 
 ---
 
@@ -74,7 +74,7 @@ We collect the following types of personal data when you use Butlery:
 
 If you try Butlery without an account, we create a temporary guest account with no email address. What you save as a guest (recipes, menus, shopping lists, pantry and allergies) and your birth year and acceptance of the terms are stored the same way as for a regular account. We also count how many AI imports the guest account has made, because a guest can import three recipes with AI.
 
-As a guest you cannot share, publish, chat, add friends or report content. If you create an account, everything you saved comes with you. If you sign out as a guest, the guest account and everything in it is deleted immediately. If you do not use the guest account for 30 days, it and everything in it is deleted automatically.
+As a guest you cannot share, publish, chat, add friends or report content. If you create an account, everything you saved comes with you. If you sign out as a guest, the guest account and everything in it is deleted immediately. If the app gets no confirmation from the server that it has been deleted, and you sign out anyway, the guest account can remain until it has not been used for 30 days. A guest account that has not been used for 30 days is deleted automatically, with everything in it.
 
 ---
 
@@ -355,7 +355,7 @@ If you sign in with Google or Apple, sign-in goes through Firebase Authenticatio
 | Account information | Until you delete the account | Performance of contract |
 | Email address on the guest list (an invitation to create an account) | Until the account is created and the email address confirmed. An unused invitation stops being valid after 30 days and is deleted automatically shortly after | Legitimate interest |
 | Sign-in methods from Google or Apple (user ID, email address and name from there, and from Google a link to the profile picture, which is not shown) | Until you remove the sign-in method under Account and security → Sign-in methods or delete the account | Performance of contract |
-| Guest account and everything you saved as a guest, with the AI import counter | Until you create an account, sign out, or 30 days after you last used the app | Performance of contract |
+| Guest account and everything you saved as a guest, with the AI import counter | Until you create an account or sign out, otherwise 30 days after you last used the guest account. The 30 days also apply if the server did not confirm the deletion when you signed out | Performance of contract |
 | Recipes and menus | Until you delete them or the account. If someone you shared a recipe with has saved their own copy, or got to keep the recipe when an invitation ended, that copy remains, with the photos, even when you delete the recipe or the account | Performance of contract |
 | An invitation to a recipe (who invited and who is invited, the recipe's title, photo, time and servings, what you wrote and the answer) | For as long as the invitation is active. An unanswered invitation stops being valid after 7 days. An invitation that has expired or been declined is kept until either of you deletes their account | Performance of contract |
 | Suggested changes to a recipe, with a photo | Deleted automatically shortly after 7 days, or when either of you deletes their account. The photo is deleted when no suggestion shows it, and at the latest when the person who suggested it deletes their account | Performance of contract |

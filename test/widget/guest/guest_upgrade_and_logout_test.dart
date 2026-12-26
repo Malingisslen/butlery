@@ -49,7 +49,7 @@ void main() {
   setUp(() {
     erasures = [];
     serverAnswers = true;
-    GuestErasure.erase = (reason) async {
+    GuestErasure.erase = (reason, _) async {
       erasures.add(reason);
       return {'cfCompleted': serverAnswers};
     };
