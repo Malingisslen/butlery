@@ -127,10 +127,10 @@ abstract class UserRepository extends Repository<UserProfile> {
   Future<List<UserProfile>> searchProfiles(String query);
 
   /// Like [searchProfiles] but carries a `failed` flag (BUT-1442): true when
-  /// every query attempt errored (a backend outage) rather than legitimately
-  /// matching zero profiles, so callers can show a degraded notice instead of
-  /// a neutral "no results" state. A successful zero-match search has
-  /// `failed == false`. [searchProfiles] delegates to this and returns `.hits`.
+  /// the backend did not answer the whole search and nobody was found, or no
+  /// name query was answered at all, so callers can show a degraded notice
+  /// instead of a neutral "no results" state. A zero-match search that was
+  /// answered in full has `failed == false`. [searchProfiles] delegates to this and returns `.hits`.
   Future<SearchResult<UserProfile>> searchProfilesResult(String query);
 
   /// Check if a display name is available

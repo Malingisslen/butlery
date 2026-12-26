@@ -97,10 +97,19 @@ class _HemWeekReviewState extends State<HemWeekReview>
     if (mounted) showNextWeekMarks(context, marks);
   }
 
-  Future<void> _undo(HemWeekReviewController controller) async {
+  Future<void> _undo(
+    HemWeekReviewController controller,
+    WeekReviewBand band,
+  ) async {
     final done = await controller.undo();
     if (done && mounted) {
-      SnackBarUtils.showSuccess(context, context.l10n.hemWeekReviewUndone);
+      final l10n = context.l10n;
+      SnackBarUtils.showSuccess(
+        context,
+        band.groceriesTaken
+            ? l10n.hemWeekReviewUndone
+            : l10n.hemWeekReviewUndoneNothingTaken,
+      );
     }
   }
 
@@ -126,10 +135,11 @@ class _HemWeekReviewState extends State<HemWeekReview>
           ),
           WeekReviewBand() => WeekReviewBandView(
             canUndo: state.canUndo,
+            groceriesTaken: state.groceriesTaken,
             retryLater: controller.retryLater,
             failed: controller.failed,
             busy: controller.busy,
-            onUndo: () => _undo(controller),
+            onUndo: () => _undo(controller, state),
             onClose: () => controller.closeBand(state),
           ),
         };

@@ -48,6 +48,180 @@ void main() {
     expect(_texts(data), ['Koka linserna mjuka.']);
   });
 
+  group('rows that lost their amounts', () {
+    const names = ['mjölk', 'ägg', 'salt', 'socker', 'socker'];
+    String box(String amount, String name) =>
+        '<div class="row"><div>$amount</div> <div>$name</div></div>';
+    List<Object?> rows(List<String> written, String body) =>
+        _read(_page({'recipeIngredient': written}, body))['recipeIngredient']
+            as List;
+
+    test('get them from their own boxes on the page', () {
+      final body = [
+        box('1 ½ dl', 'mjölk'),
+        box('2', 'ägg'),
+        box('', 'salt'),
+        box('2-3 msk', 'socker'),
+        '<h3>Glasyr</h3>',
+        '<ul><li><b>1</b><i>dl</i><span>socker</span></li></ul>',
+      ].join();
+
+      expect(rows(names, body), [
+        '1 ½ dl mjölk',
+        '2 ägg',
+        'salt',
+        '2-3 msk socker',
+        '1 dl socker',
+      ]);
+    });
+
+    test('stay as they are when one row is not found', () {
+      final body = [
+        box('1 dl', 'mjölk'),
+        box('2', 'ägg'),
+        box('1 dl', 'socker'),
+        box('2 dl', 'socker'),
+      ].join();
+
+      expect(rows(names, body), names);
+    });
+
+    test('stay as they are when the words beside one are no amount', () {
+      final body = [
+        box('1 dl', 'mjölk'),
+        box('Byt ut', 'ägg'),
+        box('2 dl', 'socker'),
+      ].join();
+
+      expect(rows(['mjölk', 'ägg', 'socker'], body), [
+        'mjölk',
+        'ägg',
+        'socker',
+      ]);
+    });
+
+    test('do not get the numbers of the list', () {
+      final body = [
+        for (final (i, name) in ['mjölk', 'ägg', 'socker'].indexed)
+          '<li><span>${i + 1}</span><span>$name</span></li>',
+      ].join();
+
+      expect(rows(['mjölk', 'ägg', 'socker'], body), [
+        'mjölk',
+        'ägg',
+        'socker',
+      ]);
+    });
+
+    test('get them one by one when the same food stands twice in a row', () {
+      String nested(String amount) =>
+          '<div><b>$amount</b>'
+          '<div><div><div></div><div>socker</div></div></div></div>';
+      final body = '${nested('1 dl')}${nested('2 msk')}${box('1', 'ägg')}';
+
+      expect(rows(['socker', 'socker', 'ägg'], body), [
+        '1 dl socker',
+        '2 msk socker',
+        '1 ägg',
+      ]);
+    });
+
+    test('are not touched when some row already has its amount', () {
+      final body = [
+        box('4 dl', '2 dl mjölk'),
+        box('2', 'ägg'),
+        box('1 dl', 'socker'),
+      ].join();
+
+      expect(rows(['2 dl mjölk', 'ägg', 'socker'], body), [
+        '2 dl mjölk',
+        'ägg',
+        'socker',
+      ]);
+    });
+  });
+
+  group('rows that end on their part', () {
+    List<Object?> rows(List<String> written) =>
+        _read(_page({'recipeIngredient': written}))['recipeIngredient'] as List;
+
+    test('get the part over them, and one name for each unit', () {
+      expect(
+        rows([
+          '1.5 deciliter (dl) socker - (Kaka)',
+          '2 ägg - (Kaka)',
+          '150 gram (g) smör - och mer till formen, (Kaka)',
+          '2 deciliter (dl) grädde - (Vaniljsås)',
+          '3 äggulor - (Vaniljsås)',
+        ]),
+        [
+          'Kaka:',
+          '1.5 dl socker',
+          '2 ägg',
+          '150 g smör - och mer till formen',
+          'Vaniljsås:',
+          '2 dl grädde',
+          '3 äggulor',
+        ],
+      );
+    });
+
+    test('are left alone when one row names no part', () {
+      const written = ['1 dl socker - (Kaka)', '2 ägg - (Kaka)', 'salt'];
+      expect(rows(written), written);
+    });
+
+    test('are left alone when all say the same of the food', () {
+      const written = [
+        '2 dl mjölk - (Laktosfri)',
+        '1 dl grädde - (Laktosfri)',
+        '1 msk smör - (Laktosfri)',
+      ];
+      expect(rows(written), written);
+    });
+
+    test('are left alone when the words are a remark on each row', () {
+      const written = [
+        '2 ägg - (Ekologiska)',
+        '1 dl mjölk - (Laktosfri)',
+        '1 msk smör - (Osaltat)',
+      ];
+      expect(rows(written), written);
+    });
+
+    test('a unit in brackets that says something else stays', () {
+      expect(rows(['1 liter (kall) mjölk']), ['1 liter (kall) mjölk']);
+    });
+  });
+
+  group('a method written with stars', () {
+    test('loses the stars and the headings', () {
+      expect(
+        _steps([
+          {'@type': 'HowToStep', 'text': 'Gör så här:  '},
+          {'@type': 'HowToStep', 'text': '**Såsen**'},
+          {'@type': 'HowToStep', 'text': 'Vispa **länge** på låg värme.'},
+          {'@type': 'HowToStep', 'text': '*Servera genast.*'},
+          {'@type': 'HowToStep', 'text': '**Rör hela tiden.**'},
+          {'@type': 'HowToStep', 'text': '**Tillsätt jordnötterna**'},
+        ]),
+        [
+          'Vispa länge på låg värme.',
+          'Servera genast.',
+          'Rör hela tiden.',
+          'Tillsätt jordnötterna',
+        ],
+      );
+    });
+
+    test('a lone star is text', () {
+      expect(_steps(['Smöra en form på 20*30*5 cm.', 'Servera*.']), [
+        'Smöra en form på 20*30*5 cm.',
+        'Servera*.',
+      ]);
+    });
+  });
+
   group('markup in the method', () {
     test('a list becomes one step per item, without heading and links', () {
       expect(

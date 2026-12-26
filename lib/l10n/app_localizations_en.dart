@@ -22961,6 +22961,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuSavedWeeksRow => 'Start from a saved week';
 
   @override
+  String get menuSavedWeeksOwnKept => 'What you planned yourself is still here';
+
+  @override
   String get weekTemplateSaveWeekButton => 'Save the week';
 
   @override
@@ -25878,6 +25881,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hemWeekReviewUndone => 'The deduction was undone';
+
+  @override
+  String get hemWeekReviewBandNothingTaken =>
+      'Last week\'s dinners are settled';
+
+  @override
+  String get hemWeekReviewUndoneNothingTaken => 'The week review was undone';
 
   @override
   String get hemWeekReviewUndoFailed => 'It could not be undone. Try again.';

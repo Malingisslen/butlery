@@ -23,7 +23,10 @@ import 'package:butlery/views/hem/hem_section.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
 
-class _MockService extends Mock implements WeeklyMenuPlanService {}
+class _MockService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _MockRepo extends Mock implements WeeklyMenuPlanRepository {}
 

@@ -389,6 +389,20 @@ class WeeklyMenuPlanService extends BaseService {
   /// edits as well, unlike [weekWrites].
   Stream<DateTime> get savedWeeks => _savedWeeks.stream;
 
+  /// One event for each of [weekWrites] and [savedWeeks]: a week may have
+  /// changed, whoever saved it.
+  Stream<void> get savedOrWritten => Stream<void>.multi((events) {
+    final subscriptions = [
+      weekWrites.listen((_) => events.add(null)),
+      savedWeeks.listen((_) => events.add(null)),
+    ];
+    events.onCancel = () async {
+      for (final s in subscriptions) {
+        await s.cancel();
+      }
+    };
+  });
+
   final StreamController<SavedHouseholdWeek> _savedHouseholdWeeks =
       StreamController<SavedHouseholdWeek>.broadcast();
 

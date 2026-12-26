@@ -154,9 +154,11 @@ class _RelatedRecipesPickerDialogState
                   alignment: Alignment.topCenter,
                   child: ButlerySheetListCard(
                     margin: false,
-                    child: ListView.builder(
+                    child: ListView.separated(
                       shrinkWrap: true,
                       itemCount: filtered.length,
+                      separatorBuilder: (_, _) =>
+                          const ButleryDivider(spacing: 1),
                       itemBuilder: (context, i) {
                         final recipe = filtered[i];
                         final selected = _selectedIds.contains(recipe.id);

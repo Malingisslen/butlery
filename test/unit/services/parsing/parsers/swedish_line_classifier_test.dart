@@ -1023,6 +1023,70 @@ Vispa och stek.
         );
       });
 
+      test('three steps said again after others are read once', () {
+        const method = [
+          'Koka upp mjölken i en kastrull.',
+          'Vispa ner mjölet och rör slätt.',
+          'Häll smeten i en form.',
+        ];
+        const first = 'Smöra formen och sätt på ugnen.';
+
+        expect(
+          read(['Gör så här', first, ...method, ...method]).instructions,
+          [first, ...method],
+        );
+      });
+
+      test('two steps said again among others are left alone', () {
+        const method = [
+          'Vänd degen och vik den.',
+          'Låt degen vila i en timme.',
+          'Vänd degen och vik den.',
+          'Låt degen vila i en timme.',
+          'Grädda bröden i ugnen.',
+        ];
+
+        expect(read(['Gör så här', ...method]).instructions, method);
+      });
+
+      group('the next number', () {
+        ParsedRecipeStructure under(LineType above) =>
+            SwedishLineClassifier.extractStructureFromSections([
+              RecipeSection(
+                type: LineSectionType.instructions,
+                lines: [
+                  ClassifiedLine(
+                    text: '1. Hacka moroten fint.',
+                    type: above,
+                    confidence: 0.9,
+                  ),
+                  ClassifiedLine(
+                    text: '2. Koka upp en gryta vatten.',
+                    type: above,
+                    confidence: 0.9,
+                  ),
+                  const ClassifiedLine(
+                    text: '3. Avsluta med en skvätt grädde',
+                    type: LineType.ingredient,
+                    confidence: 0.9,
+                  ),
+                ],
+              ),
+            ]);
+
+        test('under a numbered step is a step', () {
+          final result = under(LineType.instruction);
+          expect(result.ingredients, isEmpty);
+          expect(result.instructions, hasLength(3));
+        });
+
+        test('under a numbered row stays a row', () {
+          final result = under(LineType.ingredient);
+          expect(result.ingredients, contains(contains('skvätt grädde')));
+          expect(result.instructions, isEmpty);
+        });
+      });
+
       test('a method that only repeats a line is left alone', () {
         const method = [
           'Vänd degen och vik den.',

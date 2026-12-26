@@ -88,19 +88,6 @@
   `allow(RegExp(r'^\d*\.?\d*'))` TRUNCATES at the comma while `digitsOnly` CONCATENATES, and the two
   failures need OPPOSITE fixtures (truncation lands INSIDE any range the true value satisfies).
   Assert the parsed VALUE, or bound BETWEEN the truncated prefix and the true value (BUT-1920).
-- `SemanticsService.announce` in a fire-and-forget handler is skippable UNTIL the view gains a DI
-  seam — dated, not permanent. **A comment-only CORRECTION owes a grep of the CORRECTED SENTENCE
-  across `test/`**: a covering suite's group header quotes production prose, so the false claim has a
-  third copy there (BUT-1883). **That grep's HITS are not automatically findings — grade each
-  copy by the SCOPE it sits at.** A claim about a pure helper's ARGUMENT can be false on the
-  helper's doc and true verbatim at the `build()` line that chooses the argument, and true again
-  in the test header that drives that line; strike only the copy whose subject cannot carry it
-  (BUT-1864: `unitOptions`/`mealTypeOptions` are keyed identically, the divergence is entirely in
-  the two call sites). **A premise ANOTHER gate measured false mid-round gets the same
-  concept sweep, and it is the one that gets skipped** — the fix lands on the copy that gate
-  quoted while paraphrases survive in sibling comments and in a TEST NAME the same round wrote,
-  leaving one file carrying both verdicts (BUT-1922: "scope pop"/"Reachable"/"signing out"
-  against an APP-scope singleton `popUserScope()` never disposes).
 - **A source lint over an unmountable VIEW is the right instrument, and "can its bounded gap match
   the wrong thing" is SETTLED BY MEASURING OFFSETS, never by eyeballing the bound.** Collapse the
   file the way the lint does, then print every occurrence of each token as an offset from the
@@ -204,3 +191,6 @@ the wrong belief and has been corrected in place):**
 - **A `Focus(onFocusChange:)` wrapped around a `Navigator` does not hear focus move INSIDE it** — the
   route's scope takes focus as it opens, and a later move to a field never calls it again. A "the
   user is typing here" guard owes a test that focuses the field by `enterText`, with no pointer (BUT-2696).
+- **A `PageView` step that must not be left is left by more than a swipe** — also scroll intents, a
+  sideways wheel, the screen reader's scroll action and a drag that crosses the middle and turns back.
+  Pin each, plus the one button that may advance and swiping on the unlocked steps (BUT-2726).

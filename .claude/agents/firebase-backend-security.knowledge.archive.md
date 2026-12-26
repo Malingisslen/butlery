@@ -12081,6 +12081,13 @@ Non-blocking: `FirebaseRecipeRepository.update` reads the document itself instea
 so an ownership refusal there no longer writes an audit row (`validateOwnership` only logs locally).
 
 
+## 2026-12-26 - BUT-2723, friend search says when it was not answered; sign-out from a stuck onboarding (gate review, clean)
+
+`searchProfilesResult` sets `failed` on an empty result when a name query was refused or came from cache, or
+`findUserByEmail` threw anything but `invalid-argument`. The callable answers `{uid: null}` for "no account",
+"does not allow it" and "hidden" alike, so the flag does not tell whether an address exists. Queries, limits and
+the `isSearchable`/`isHidden` filters are unchanged. The onboarding sign-out changes no age-gate branch and is not
+offered to a guest. The band mark (`taken`) lies in `week_review_v1_`, cleared by `LocalUserDataRegistry`.
 ## 2026-12-26 - BUT-2545, two rows for one fresh food (gate review, blocked)
 
 `origins.part` is omitted at 1, and `HouseholdListRowPayload.generated` goes through

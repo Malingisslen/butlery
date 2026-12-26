@@ -34,6 +34,9 @@ import '../../test_support/own_recipes_only.dart';
 
 class _MockService extends Mock implements WeeklyMenuPlanService {
   @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+
+  @override
   Stream<String?> get weekWrites => const Stream.empty();
 
   @override

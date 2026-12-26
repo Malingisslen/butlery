@@ -23,6 +23,7 @@ import 'package:butlery/widgets/onboarding/onboarding_parts.dart';
 import 'package:butlery/views/onboarding/onboarding_import_page.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
+import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
 
 class OnboardingView extends StatelessWidget {
   /// When non-null, the wizard jumps to this page index on first frame
@@ -65,6 +66,11 @@ class _OnboardingContentState extends State<_OnboardingContent> {
   // children list and the viewmodel's _lastPageIndex (pageCount-1).
   static const int _pageCount = 4;
   static const Duration _doneScreenTime = Duration(milliseconds: 1800);
+
+  /// The server did not answer the age check or the completion, so signing out
+  /// is offered until the step is left.
+  bool _stuck = false;
+  bool _signingOut = false;
 
   @override
   void initState() {
@@ -155,6 +161,10 @@ class _OnboardingContentState extends State<_OnboardingContent> {
           Expanded(
             child: PageView(
               controller: _pageController,
+              // The age gate is left only through Next, after the server's yes.
+              physics: viewModel.isAgeGatePage
+                  ? const NeverScrollableScrollPhysics()
+                  : null,
               onPageChanged: viewModel.setPage,
               children: const [
                 OnboardingAgeGatePage(),
@@ -188,8 +198,18 @@ class _OnboardingContentState extends State<_OnboardingContent> {
                   : () => _goBack(context, viewModel),
             ),
           const Spacer(),
+          // Up here the failure snackbar does not cover it.
+          if (_stuck && _canSignOut)
+            ButleryTextButton(
+              key: const ValueKey('onboarding.signOut'),
+              label: context.l10n.profileLogout,
+              busy: _signingOut,
+              onPressed: viewModel.isCompleting || _signingOut
+                  ? null
+                  : _signOut,
+            )
           // Age-gating is compliance, not an optional step — no skip.
-          if (!viewModel.isAgeGatePage)
+          else if (!viewModel.isAgeGatePage)
             ButleryTextButton(
               label: context.l10n.onboardingSkip,
               onPressed: viewModel.isCompleting
@@ -218,7 +238,36 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     );
   }
 
+  /// Not a guest, whose sign-out would abandon the anonymous account.
+  bool get _canSignOut =>
+      ServiceLocator.tryGet<AuthService>()?.currentUser?.isAnonymous == false;
+
+  /// Signs out and leaves the account as it is: unlike the under-15 page this
+  /// follows a failed call, not a rejection. The auth gate swaps the screen.
+  Future<void> _signOut() async {
+    setState(() => _signingOut = true);
+    // The failure message stays until it is closed: it would follow the user
+    // to the sign-in page, or hold back a message from here.
+    ScaffoldMessenger.of(context).clearSnackBars();
+    await AuthActionHandler.handleSignOutWithGuard(context);
+    if (!mounted) return;
+    setState(() => _signingOut = false);
+    final auth = ServiceLocator.get<AuthService>();
+    if (auth.currentUser != null && auth.hasError) {
+      SnackBarUtils.showFailure(
+        context,
+        what: context.l10n.errorCouldNotLogOut,
+      );
+    }
+  }
+
+  void _showStuck(BuildContext context) {
+    setState(() => _stuck = true);
+    SnackBarUtils.showFailure(context, what: context.l10n.errorGeneric);
+  }
+
   void _goBack(BuildContext context, OnboardingViewModel viewModel) {
+    setState(() => _stuck = false);
     viewModel.previousPage();
     _pageController.previousPage(
       duration: AppMotion.standard.respectingMotion(context),
@@ -250,7 +299,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
           return;
         case AgeGateAdvanceResult.error:
           // Infrastructure failure — keep the user on the gate so they retry.
-          SnackBarUtils.showFailure(context, what: context.l10n.errorGeneric);
+          _showStuck(context);
           return;
         case AgeGateAdvanceResult.compliant:
           break; // fall through to advance
@@ -258,6 +307,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     }
 
     FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _stuck = false);
     viewModel.nextPage();
     if (!context.mounted) return;
     _pageController.nextPage(
@@ -304,7 +354,7 @@ class _OnboardingContentState extends State<_OnboardingContent> {
       // return the user to the start screen.
       await _handleAgeRejection(context);
     } else {
-      SnackBarUtils.showFailure(context, what: context.l10n.errorGeneric);
+      _showStuck(context);
     }
   }
 

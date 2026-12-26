@@ -4926,3 +4926,10 @@ Kontrollen "planted faults" bröts två gånger i CI: först med "shutdown signa
 Lokalt var den grön, så det såg ut som ett GitHub-fel. En körning med minnet loggat visade att ett inlagt fel fyllde en
 lista utan slut tills `flutter_tester` höll 12 GB. Här dödades processen och felet räknades som fångat, på GitHub följde
 hela maskinen med. `mutation_probe.sh` sätter nu ett minnestak på testkörningen.
+## [Workflow] Ett prov på sidor som redan rättats mäter rättningen, inte appen (BUT-2609, 2026-12-26)
+
+Prov 8 gav 13 av 16 rätt på sidor vars fel just hade rättats. Prov 9 med sju aldrig lästa sidor gav noll helt rätt. Varje
+mätomgång ska ha sidor som ingen rättning har sett, hämtade med appens egen user agent (mobilsidan kan vara en annan sida).
+Ett fel som bara syntes i appen gick inte att återskapa från min egen avskrift av sidan, eftersom avskriften saknade
+källkodens radbrytningar mellan tabellrutorna. Hämta sidans riktiga kod runt felet innan orsaken söks någon annanstans, och
+kör hela importen, inte bara tolkningsfunktionen.

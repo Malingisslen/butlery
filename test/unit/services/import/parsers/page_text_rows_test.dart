@@ -336,6 +336,30 @@ void main() {
     expect(_pageText([...page, ..._recipe]), containsAll(page));
   });
 
+  test('the age of a comment and an empty box are page text', () {
+    const page = [
+      '10 years ago',
+      '1 month ago',
+      'för 3 år sedan',
+      'för en vecka sedan',
+      'Tips!',
+      'Just nu finns det inga tips för detta recept',
+    ];
+
+    expect(_pageText([...page, ..._recipe]), containsAll(page));
+  });
+
+  test('links that skip the menu and words about scripts are page text', () {
+    const page = [
+      'Gå direkt till textinnehållet',
+      'Hoppa till huvudinnehåll',
+      'Javascript är avstängt',
+      'Advertisement',
+    ];
+
+    expect(_pageText([...page, ..._recipe]), containsAll(page));
+  });
+
   test('rows that look like a date or a byline stay', () {
     const rows = [
       '2 maj',
@@ -344,6 +368,8 @@ void main() {
       'Av vetemjöl',
       'Av Arla grädde',
       'Lax från Norge',
+      '2 dagar gammalt bröd',
+      '1 vecka gammal surdeg',
     ];
 
     expect(

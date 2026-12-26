@@ -4,6 +4,7 @@
 // seated by someone else, so this sends invitations and the person joins when
 // they accept.
 
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/services/search/typo_search.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
@@ -234,9 +235,11 @@ class _ShoppingInviteSheetState extends State<ShoppingInviteSheet> {
                       ),
                     )
                   : ButlerySheetListCard(
-                      child: ListView.builder(
+                      child: ListView.separated(
                         shrinkWrap: true,
                         itemCount: friends.length,
+                        separatorBuilder: (_, _) =>
+                            const ButleryDivider(spacing: 1),
                         itemBuilder: (context, i) =>
                             _friendTile(friends[i], cs),
                       ),

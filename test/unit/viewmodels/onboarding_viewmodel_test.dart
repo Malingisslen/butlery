@@ -38,8 +38,10 @@ class _MockAnalyticsService extends Mock implements AnalyticsService {}
 
 class _MockUnifiedRecipeService extends Mock implements UnifiedRecipeService {}
 
-class _MockWeeklyMenuPlanService extends Mock
-    implements WeeklyMenuPlanService {}
+class _MockWeeklyMenuPlanService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _MockMenuShoppingListGenerator extends Mock
     implements MenuShoppingListGenerator {}

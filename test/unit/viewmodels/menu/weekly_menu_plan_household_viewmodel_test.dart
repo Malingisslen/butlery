@@ -26,8 +26,10 @@ import '../../repositories/fake_week_plan_watcher.dart';
 import '../../services/menu/household_week_merge_fixtures.dart';
 import '../../../test_support/own_recipes_only.dart';
 
-class _MockWeeklyMenuPlanService extends Mock
-    implements WeeklyMenuPlanService {}
+class _MockWeeklyMenuPlanService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _MockUnifiedRecipeService extends Mock
     with OwnRecipesOnly

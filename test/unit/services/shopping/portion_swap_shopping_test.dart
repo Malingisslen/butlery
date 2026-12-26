@@ -30,7 +30,10 @@ import 'package:butlery/viewmodels/hem/hem_dish_read.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 
-class _Weeks extends Mock implements WeeklyMenuPlanService {}
+class _Weeks extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 const _chicken = '600 g kycklingfilé';
 const _halloumi = '480 g halloumi';

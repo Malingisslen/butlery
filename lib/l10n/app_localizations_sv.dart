@@ -22753,6 +22753,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuSavedWeeksRow => 'Börja från en sparad vecka';
 
   @override
+  String get menuSavedWeeksOwnKept => 'Det du planerat själv ligger kvar här';
+
+  @override
   String get weekTemplateSaveWeekButton => 'Spara veckan';
 
   @override
@@ -25638,6 +25641,13 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get hemWeekReviewUndone => 'Avdraget är ångrat';
+
+  @override
+  String get hemWeekReviewBandNothingTaken =>
+      'Förra veckans middagar är avstämda';
+
+  @override
+  String get hemWeekReviewUndoneNothingTaken => 'Avstämningen är ångrad';
 
   @override
   String get hemWeekReviewUndoFailed => 'Det gick inte att ångra. Försök igen.';

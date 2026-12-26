@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
@@ -384,9 +385,11 @@ class _FoodPickerDialogState extends State<_FoodPickerDialog> {
                       alignment: Alignment.topCenter,
                       child: ButlerySheetListCard(
                         margin: false,
-                        child: ListView.builder(
+                        child: ListView.separated(
                           shrinkWrap: true,
                           itemCount: _results.length,
+                          separatorBuilder: (_, _) =>
+                              const ButleryDivider(spacing: 1),
                           itemBuilder: (context, i) => ButleryListRow(
                             key: ValueKey('nutrition-food-${_results[i].id}'),
                             label: _results[i].name,

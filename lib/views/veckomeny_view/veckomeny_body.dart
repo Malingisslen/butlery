@@ -228,7 +228,17 @@ class VeckomenyBody extends StatelessWidget {
     // height and left the planning panel none (BUT-2341), so it scrolls
     // once it would leave the content under [_minContentHeight], and never
     // takes more than a third of a body shorter than that.
-    final teen = context.watch<HouseholdWeekViewModel?>()?.isTeen ?? false;
+    final household = context.watch<HouseholdWeekViewModel?>();
+    final teen = household?.isTeen ?? false;
+    // A household week stands where the person's own was, so an adult keeps
+    // the way to their own weeks once it has dishes too.
+    final householdAdult = (household?.active ?? false) && !teen;
+    final showsSavedWeeks =
+        (_showsWishes && weekState == WeekFillState.empty) ||
+        (householdAdult &&
+            !viewModel.isGenerating &&
+            (weekState == WeekFillState.partial ||
+                weekState == WeekFillState.full));
     return LayoutBuilder(
       builder: (_, constraints) => Column(
         children: [
@@ -293,15 +303,18 @@ class VeckomenyBody extends StatelessWidget {
                               onSelect: (mode) =>
                                   unawaited(onSetViewMode(mode)),
                             ),
-                            if (_showsWishes &&
-                                weekState == WeekFillState.empty) ...[
+                            if (showsSavedWeeks)
                               ButleryListRow(
                                 label: context.l10n.menuSavedWeeksRow,
+                                subtitle: householdAdult
+                                    ? context.l10n.menuSavedWeeksOwnKept
+                                    : null,
                                 leading: ButleryIcons.folder,
                                 onTap: onOpenSavedWeeks,
                               ),
+                            if (_showsWishes &&
+                                weekState == WeekFillState.empty)
                               const RecurringRulesEntryBand(),
-                            ],
                           ],
                         ),
                       ),

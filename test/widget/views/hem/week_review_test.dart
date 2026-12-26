@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/services/menu/week_review/week_review_service.dart';
+import 'package:butlery/viewmodels/hem/hem_week_review_controller.dart';
+import 'package:butlery/views/hem/hem_week_review.dart';
 import 'package:butlery/views/hem/week_review_band.dart';
 import 'package:butlery/views/hem/week_review_card.dart';
 import 'package:butlery/views/hem/week_review_sheet.dart';
@@ -8,6 +12,8 @@ import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
 import 'week_review_test_data.dart';
+
+class _MockService extends Mock implements WeekReviewService {}
 
 Widget _card({
   bool busy = false,
@@ -207,17 +213,21 @@ void main() {
   });
 
   group('WeekReviewBandView', () {
-    Widget band({bool canUndo = true, bool retryLater = false}) =>
-        createLocalizedTestApp(
-          child: WeekReviewBandView(
-            canUndo: canUndo,
-            retryLater: retryLater,
-            failed: false,
-            busy: false,
-            onUndo: () {},
-            onClose: () {},
-          ),
-        );
+    Widget band({
+      bool canUndo = true,
+      bool retryLater = false,
+      bool groceriesTaken = true,
+    }) => createLocalizedTestApp(
+      child: WeekReviewBandView(
+        canUndo: canUndo,
+        groceriesTaken: groceriesTaken,
+        retryLater: retryLater,
+        failed: false,
+        busy: false,
+        onUndo: () {},
+        onClose: () {},
+      ),
+    );
 
     testWidgets('Ångra only when it can undo', (tester) async {
       await tester.pumpWidget(band());
@@ -227,6 +237,44 @@ void main() {
       await tester.pumpWidget(band(canUndo: false));
       expect(find.text('Förra veckans varor drogs av'), findsOneWidget);
       expect(find.text('Ångra'), findsNothing);
+    });
+
+    testWidgets('with nothing taken neither the band nor its Ångra speaks of '
+        'groceries (BUT-2723)', (tester) async {
+      final service = _MockService();
+      when(() => service.lateRefusals).thenAnswer((_) => const Stream.empty());
+      when(
+        () => service.check(
+          sundayDinnerCooked: any(named: 'sundayDinnerCooked'),
+        ),
+      ).thenAnswer(
+        (_) async => const WeekReviewBand(
+          weekKey: '2026-W51',
+          canUndo: true,
+          groceriesTaken: false,
+        ),
+      );
+      when(service.undo).thenAnswer((_) async {});
+      final controller = HemWeekReviewController(
+        service: service,
+        sundayDinnerCooked: () => false,
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        createLocalizedTestApp(child: HemWeekReview(controller: controller)),
+      );
+      await tester.pump();
+
+      expect(find.text('Förra veckans middagar är avstämda'), findsOneWidget);
+      expect(find.text('Förra veckans varor drogs av'), findsNothing);
+
+      await tester.tap(find.text('Ångra'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      verify(service.undo).called(1);
+      expect(find.text('Avstämningen är ångrad'), findsOneWidget);
+      expect(find.text('Avdraget är ångrat'), findsNothing);
+      await tester.pumpAndSettle(const Duration(seconds: 10));
     });
 
     testWidgets('at large text Ångra lies under the words', (tester) async {

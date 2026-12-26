@@ -32,7 +32,10 @@ import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/base_unit_test.dart';
 import '../menu/entry_choice_fixtures.dart';
 
-class _MockMenuPlans extends Mock implements WeeklyMenuPlanService {}
+class _MockMenuPlans extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _MockPantry extends Mock implements PantryService {}
 

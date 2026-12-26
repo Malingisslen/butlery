@@ -35022,6 +35022,12 @@ abstract class AppLocalizations {
   /// **'Börja från en sparad vecka'**
   String get menuSavedWeeksRow;
 
+  /// Second line of the saved-weeks row on a household week, for an adult
+  ///
+  /// In sv, this message translates to:
+  /// **'Det du planerat själv ligger kvar här'**
+  String get menuSavedWeeksOwnKept;
+
   /// Button under the calendar week that saves the week as a template
   ///
   /// In sv, this message translates to:
@@ -38915,6 +38921,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Avdraget är ångrat'**
   String get hemWeekReviewUndone;
+
+  /// Hem: band after the week review when no groceries were deducted, or this phone cannot tell; must be true either way
+  ///
+  /// In sv, this message translates to:
+  /// **'Förra veckans middagar är avstämda'**
+  String get hemWeekReviewBandNothingTaken;
+
+  /// Hem: shown after Ångra on a week review that deducted nothing
+  ///
+  /// In sv, this message translates to:
+  /// **'Avstämningen är ångrad'**
+  String get hemWeekReviewUndoneNothingTaken;
 
   /// Hem: band, line shown when Ångra failed
   ///

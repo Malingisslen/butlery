@@ -18875,6 +18875,10 @@
   "@menuSavedWeeksRow": {
     "description": "Row on an empty week menu that opens saved weeks and templates"
   },
+  "menuSavedWeeksOwnKept": "What you planned yourself is still here",
+  "@menuSavedWeeksOwnKept": {
+    "description": "Second line of the saved-weeks row on a household week, for an adult"
+  },
   "weekTemplateSaveWeekButton": "Save the week",
   "@weekTemplateSaveWeekButton": {
     "description": "Button under the calendar week that saves the week as a template"
@@ -21552,6 +21556,10 @@
   "@hemWeekReviewBand": {"description": "Hem: band after the week review settled the pantry"},
   "hemWeekReviewUndone": "The deduction was undone",
   "@hemWeekReviewUndone": {"description": "Hem: band after Ångra put the groceries back"},
+  "hemWeekReviewBandNothingTaken": "Last week's dinners are settled",
+  "@hemWeekReviewBandNothingTaken": {"description": "Hem: band after the week review when no groceries were deducted, or this phone cannot tell; must be true either way"},
+  "hemWeekReviewUndoneNothingTaken": "The week review was undone",
+  "@hemWeekReviewUndoneNothingTaken": {"description": "Hem: shown after Ångra on a week review that deducted nothing"},
   "hemWeekReviewUndoFailed": "It could not be undone. Try again.",
   "@hemWeekReviewUndoFailed": {"description": "Hem: band, line shown when Ångra failed"},
   "hemWeekReviewUndoLater": "Try again in a moment.",

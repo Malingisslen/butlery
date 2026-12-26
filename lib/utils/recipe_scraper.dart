@@ -235,35 +235,12 @@ _JsonLdResult _extractJsonLd(Document document) {
     if (content.isEmpty) continue;
     try {
       final decoded = decodeJsonLd(content);
-      // If JSON-LD is a list, search through each object
-      if (decoded is List) {
-        for (final item in decoded) {
-          if (item is Map<String, dynamic> && _isRecipeType(item['@type'])) {
-            return _JsonLdResult(
-              data: Map<String, dynamic>.from(item),
-              hadJsonLdBlocks: true,
-            );
-          }
-        }
-      }
-      // If JSON-LD is a single object
-      else if (decoded is Map<String, dynamic> &&
-          _isRecipeType(decoded['@type'])) {
+      final recipe = _recipeIn(decoded);
+      if (recipe != null) {
         return _JsonLdResult(
-          data: Map<String, dynamic>.from(decoded),
+          data: Map<String, dynamic>.from(recipe),
           hadJsonLdBlocks: true,
         );
-      }
-      // Handle @graph pattern (common in WordPress/Yoast SEO)
-      else if (decoded is Map<String, dynamic> && decoded['@graph'] is List) {
-        for (final item in (decoded['@graph'] as List)) {
-          if (item is Map<String, dynamic> && _isRecipeType(item['@type'])) {
-            return _JsonLdResult(
-              data: Map<String, dynamic>.from(item),
-              hadJsonLdBlocks: true,
-            );
-          }
-        }
       }
     } catch (e) {
       debugPrint('JSON-LD parse error: $e');
@@ -271,6 +248,27 @@ _JsonLdResult _extractJsonLd(Document document) {
     }
   }
   return _JsonLdResult(hadJsonLdBlocks: hadBlocks);
+}
+
+/// What a page's own object can hold its recipe under: a graph (WordPress with
+/// Yoast), or the article the recipe belongs to.
+const _recipeHolders = ['@graph', 'recipe', 'mainEntity', 'mainEntityOfPage'];
+
+Map<String, dynamic>? _recipeIn(dynamic value, {int depth = 0}) {
+  if (depth > 4) return null;
+  if (value is List) {
+    for (final item in value) {
+      final recipe = _recipeIn(item, depth: depth + 1);
+      if (recipe != null) return recipe;
+    }
+  } else if (value is Map<String, dynamic>) {
+    if (_isRecipeType(value['@type'])) return value;
+    for (final holder in _recipeHolders) {
+      final recipe = _recipeIn(value[holder], depth: depth + 1);
+      if (recipe != null) return recipe;
+    }
+  }
+  return null;
 }
 
 /// Private helper: parse Microdata (schema.org/Recipe) from a DOM element.

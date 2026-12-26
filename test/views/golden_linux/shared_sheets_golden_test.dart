@@ -62,7 +62,10 @@ import '../../widget/menu/adapt/adapt_harness.dart';
 import '../design_states/state_harness.dart';
 import 'linux_golden_helper.dart';
 
-class _MockPlanService extends Mock implements WeeklyMenuPlanService {}
+class _MockPlanService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _NoAdaptations extends Mock implements DishAdaptations {}
 

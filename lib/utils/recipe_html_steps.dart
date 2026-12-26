@@ -32,6 +32,12 @@ bool _namedAsStepsInsideRecipe(Element list) {
   // "payment-method" list on the page count as steps.
   while (node != null && node.localName != 'body' && node.localName != 'html') {
     final name = '${node.className} ${node.id}';
+    // A page's path to the recipe can stand in the same box as the method.
+    if (!namedAsSteps &&
+        (node.localName == 'nav' ||
+            name.toLowerCase().contains('breadcrumb'))) {
+      return false;
+    }
     if (_stepsName.hasMatch(name)) namedAsSteps = true;
     if (namedAsSteps && _isRecipeContainer(node)) return true;
     node = node.parent;
