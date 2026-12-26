@@ -1055,6 +1055,18 @@
       }
     }
   },
+  "menuGeneratedShoppingListNameTwoWeeks": "Shopping list weeks {first} and {second}",
+  "@menuGeneratedShoppingListNameTwoWeeks": {
+    "description": "BUT-2548: name of a new shopping list for two weeks sent together. {first} and {second} are ISO week numbers, e.g. 53 and 1.",
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
   "menuShoppingListGenerationEmpty": "This week's plan has no recipes with ingredients yet",
   "menuShoppingListGenerationFailed": "The shopping list could not be created.",
   "@menuShoppingListGenerationFailed": {

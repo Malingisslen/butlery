@@ -37,6 +37,7 @@ import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/shopping_weeks.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/shopping/restorable_rows.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
@@ -1823,6 +1824,57 @@ void main() {
       final data = ((list['items'] as List).single as Map)['data'] as Map;
       expect(data['origins'], exportedOrigins);
       expect(data['pantryMark'], 'checkDate');
+      expect(() => jsonEncode(result), returnsNormally);
+    });
+
+    test('and the weeks of a row sent for two weeks (BUT-2548)', () async {
+      final list = UnifiedShoppingList.personal(
+        name: 'Vecka 53 och 1',
+        ownerId: 'user-uid',
+        ownerDisplayName: 'Alice A',
+        items: [
+          row.copyWith(
+            origins:
+                ShoppingItemOrigins.of(const [
+                  ShoppingItemOrigin(
+                    recipeId: 'gryta',
+                    recipeName: 'Mormors kycklinggryta',
+                    week: '2026-W53',
+                  ),
+                  ShoppingItemOrigin(
+                    recipeId: 'soppa',
+                    recipeName: 'Kycklingsoppa',
+                    week: '2027-W01',
+                  ),
+                ]).withWeeks(
+                  week: '2026-W53',
+                  lastWeek: '2027-W01',
+                  sent: ShoppingWeeks.of('2026-W53', '2027-W01'),
+                ),
+          ),
+        ],
+      );
+      final manager = _manager(
+        exports: _FakeDataExportRepository(
+          shoppingLists: [
+            {'id': 'week', 'data': list.toFirestore(), 'items': const []},
+          ],
+        ),
+      );
+
+      final result = await manager.exportShoppingLists('user-uid');
+
+      final exported = (result['shopping_lists'] as List).single as Map;
+      final item = ((exported['list_info'] as Map)['items'] as List).single;
+      final origins = (item as Map)['origins'] as Map;
+      expect(origins['week'], '2026-W53');
+      expect(origins['lastWeek'], '2027-W01');
+      expect(origins['sent'], {'from': '2026-W53', 'to': '2027-W01'});
+      expect(
+        // The first dish is in the row's own week, which is not repeated.
+        [for (final e in origins['entries'] as List) (e as Map)['week']],
+        [null, '2027-W01'],
+      );
       expect(() => jsonEncode(result), returnsNormally);
     });
 

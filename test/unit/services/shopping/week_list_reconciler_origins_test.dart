@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/shopping_weeks.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/repositories/interfaces/shopping_repository.dart';
 import 'package:butlery/services/shopping/week_list_reconciler.dart';
@@ -180,6 +181,34 @@ void _partTests() {
     expect([for (final row in write.add) row.id], ['y']);
     expect(write.update, isEmpty);
     expect(write.remove, isEmpty);
+  });
+
+  test('otherParts are also the rows for weeks sent together (BUT-2548)', () {
+    UnifiedShoppingItem onion(
+      String id,
+      String? week, {
+      bool together = true,
+    }) => WeekListReconciler.stamp([
+      UnifiedShoppingItem(
+        id: id,
+        name: 'gul lök',
+        amount: 3,
+        origins: ShoppingItemOrigins.of(const []).withWeeks(
+          week: week,
+          sent: together ? ShoppingWeeks.of('2026-W53', '2027-W01') : null,
+        ),
+      ),
+    ], ShoppingRowOrigin.plan).single;
+    final first = onion('first', '2026-W53');
+    final second = onion('second', '2027-W01');
+    final later = onion('later', '2027-W02', together: false);
+    // On a person's own list, written before the second week was sent.
+    final unnamed = onion('unnamed', null, together: false);
+    final rows = [first, second, later, unnamed];
+
+    expect(WeekListReconciler.otherParts(second, rows), [first, unnamed]);
+    expect(WeekListReconciler.otherParts(unnamed, rows), [first, second]);
+    expect(WeekListReconciler.otherParts(later, rows), isEmpty);
   });
 
   test('otherParts are the same food from the same source and week', () {

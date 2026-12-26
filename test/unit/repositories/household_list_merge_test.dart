@@ -126,6 +126,37 @@ void main() {
       );
     });
 
+    test('weeks sent together hand the sync the rows of each, and a new row '
+        'keeps the week it names, in its id too (BUT-2548)', () async {
+      List<UnifiedShoppingItem>? seen;
+      final result = await HouseholdListMerge.apply(
+        repository,
+        _list([
+          _row('typed'),
+          _row('before', week: '2026-W50'),
+          _row('first', week: _week),
+          _row('second', week: '2026-W52'),
+        ]),
+        PersonalMergeRequest(
+          generatedForWeek: _week,
+          weeks: const [_week, '2026-W52'],
+          sync: (rows) {
+            seen = rows;
+            return PersonalMergeWrite(
+              add: [_row('new', week: '2026-W52', generatedFrom: 'plan')],
+            );
+          },
+        ),
+      );
+
+      expect([for (final r in seen!) r.id], ['first', 'second']);
+      expect(result.added.single.origins!.week, '2026-W52');
+      expect(
+        result.added.single.id,
+        HouseholdListRowPayload.generatedId('2026-W52', 'plan', 'Mjölk new'),
+      );
+    });
+
     test('a second purchase of a food has an id of its own, the same on a '
         'phone that never saw the first (BUT-2545)', () async {
       UnifiedShoppingItem part(int part) => UnifiedShoppingItem(

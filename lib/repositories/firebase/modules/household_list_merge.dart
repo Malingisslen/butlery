@@ -10,15 +10,17 @@ import 'package:butlery/repositories/interfaces/shopping_repository.dart';
 
 /// The week menu's merge into the household's list, and its Ångra (del 4).
 ///
-/// A week's sync is handed the rows whose `origins.week` is that week.
+/// A sync is handed the rows whose `origins` name a week it is for.
 abstract final class HouseholdListMerge {
-  /// The rows of [list] written for [week].
+  /// The rows of [list] written for any of [weeks].
   static List<UnifiedShoppingItem> weekRows(
     UnifiedShoppingList list,
-    String week,
+    List<String> weeks,
   ) => [
     for (final item in list.items)
-      if (item.origins?.week == week) item,
+      if (ShoppingItemOrigins.weeksOf(item.origins) case final its?
+          when weeks.any(its.contains))
+        item,
   ];
 
   static Future<PersonalMergeResult> apply(
@@ -29,7 +31,7 @@ abstract final class HouseholdListMerge {
     _sameHousehold(repository, base);
     final week = request.generatedForWeek;
     final write = request.sync(
-      week == null ? const [] : weekRows(base, week),
+      week == null ? const [] : weekRows(base, request.weeks ?? [week]),
     );
     final add = week == null ? write.add : _newRows(write.add, week, base);
     final update = week == null
@@ -92,8 +94,8 @@ abstract final class HouseholdListMerge {
     return base.copyWith(items: List.unmodifiable(byId.values));
   }
 
-  /// New rows with the week on them and an id derived from week, source,
-  /// ingredient and which purchase of it the row is.
+  /// New rows with a week on them, [week] unless they name one, and an id
+  /// derived from it, source, ingredient and which purchase of it the row is.
   static List<UnifiedShoppingItem> _newRows(
     List<UnifiedShoppingItem> rows,
     String week,
@@ -104,7 +106,7 @@ abstract final class HouseholdListMerge {
     return [
       for (final row in rows)
         HouseholdListRowPayload.withFields(_inWeek(row, week), {
-          'id': _idFor(row, week, taken),
+          'id': _idFor(row, row.origins?.week ?? week, taken),
         }),
     ];
   }
@@ -140,9 +142,11 @@ abstract final class HouseholdListMerge {
   }
 
   static UnifiedShoppingItem _inWeek(UnifiedShoppingItem row, String week) =>
-      row.copyWith(
-        origins: (row.origins ?? ShoppingItemOrigins.of(const [])).withWeek(
-          week,
-        ),
-      );
+      row.origins?.week != null
+      ? row
+      : row.copyWith(
+          origins: (row.origins ?? ShoppingItemOrigins.of(const [])).withWeek(
+            week,
+          ),
+        );
 }

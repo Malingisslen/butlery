@@ -11,6 +11,7 @@ import 'package:butlery/services/unified/operations/collaborative_shopping/list_
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/shopping_weeks.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -519,6 +520,48 @@ void main() {
         expect(inviteCalls, [
           ('new_list_id', 'user_456', 'edit'),
         ]);
+      });
+
+      test('the rows of the shared list name no week (BUT-2548)', () async {
+        mockParentService.setShoppingState(
+          personalLists: [
+            testPersonalList.copyWith(
+              items: [
+                UnifiedShoppingItem(
+                  name: 'lök',
+                  amount: 6,
+                  origins: ShoppingItemOrigins.of(const []).withWeeks(
+                    week: '2026-W53',
+                    lastWeek: '2027-W01',
+                    sent: ShoppingWeeks.of('2026-W53', '2027-W01'),
+                  ),
+                ),
+                UnifiedShoppingItem(name: 'ljus', amount: 1),
+              ],
+            ),
+          ],
+        );
+
+        await operations.convertPersonalToCollaborative(
+          personalListId: 'personal_list_1',
+          memberIds: ['user_456'],
+        );
+
+        final items =
+            verify(
+                  () => mockParentService.createCollaborativeList(
+                    name: any(named: 'name'),
+                    description: any(named: 'description'),
+                    items: captureAny(named: 'items'),
+                    categoryIds: any(named: 'categoryIds'),
+                    allowGuestEditing: any(named: 'allowGuestEditing'),
+                    autoRemoveCompleted: any(named: 'autoRemoveCompleted'),
+                  ),
+                ).captured.single
+                as List<UnifiedShoppingItem>;
+        expect([for (final i in items) i.name], ['lök', 'ljus']);
+        expect(items.first.origins, ShoppingItemOrigins.of(const []));
+        expect(items.last.origins, isNull);
       });
 
       test('a failed invitation keeps the converted list and names who was '

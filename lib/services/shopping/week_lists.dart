@@ -1,0 +1,128 @@
+import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/models/unified/unified_shopping_list.dart';
+import 'package:butlery/services/shopping/menu_shopping_links.dart';
+import 'package:butlery/services/shopping/menu_shopping_merge.dart';
+import 'package:butlery/services/shopping/sent_weeks.dart';
+import 'package:butlery/services/shopping/week_list_reconciler.dart';
+
+/// Which list a week's rows are on, read from the lists in memory: asking
+/// costs no read.
+///
+/// A person's own week list is marked with one week (`generatedForWeek`).
+/// Weeks sent together share a list that keeps the mark it had, so the other
+/// weeks find it by the rows on it (BUT-2548).
+class WeekLists {
+  WeekLists(this._links);
+
+  final MenuShoppingLinks _links;
+
+  static String keyOf(DateTime week) => IsoWeekUtils.weekKeyOf(week);
+
+  /// The weeks [source] is for.
+  static List<String> weeksOf(MenuShoppingSource source) =>
+      source.sent?.weeks ?? [keyOf(source.week)];
+
+  /// Del 4: in a household the week's rows go to the household's one list.
+  /// [ownWeek]: the person's own week on "Min resa", whose list is their own
+  /// week list even in a household.
+  UnifiedShoppingList? household({bool ownWeek = false}) => ownWeek
+      ? null
+      : _links.shopping().lists.where((l) => l.isHousehold).firstOrNull;
+
+  /// The weeks to compute when [asked] are sent or saved ([SentWeeks.of]).
+  SentWeeks? sentWeeks(List<DateTime> asked, {bool ownWeek = false}) =>
+      SentWeeks.of(
+        asked,
+        household(ownWeek: ownWeek)?.items ??
+            _ownWeekLists.expand(WeekListReconciler.menuRows),
+      );
+
+  /// The list [weeks] are on; null when none of them has one.
+  UnifiedShoppingList? listOf(List<String> weeks, {bool ownWeek = false}) {
+    final shared = household(ownWeek: ownWeek);
+    if (shared == null) return ownListOf(weeks);
+    final view = householdView(shared, weeks);
+    return view.menuItemIds!.isEmpty ? null : view;
+  }
+
+  UnifiedShoppingList? ownListOf(List<String> weeks) {
+    for (final list in _ownWeekLists) {
+      for (final row in WeekListReconciler.menuRows(list)) {
+        final sent = row.origins?.sent;
+        if (sent != null && weeks.any(sent.contains)) return list;
+      }
+    }
+    for (final week in weeks) {
+      for (final list in _ownWeekLists) {
+        if (list.generatedForWeek == week) return list;
+      }
+    }
+    return null;
+  }
+
+  Iterable<UnifiedShoppingList> get _ownWeekLists =>
+      _links.shopping().personalLists.where((l) => l.generatedForWeek != null);
+
+  /// [household] seen as the list of [weeks]: `menuItemIds` names the rows
+  /// written for them, so the follow and the sheet treat those as a week
+  /// list's rows and nothing else on the list.
+  static UnifiedShoppingList householdView(
+    UnifiedShoppingList household,
+    List<String> weeks,
+  ) => household.copyWith(
+    generatedForWeek: weeks.first,
+    menuItemIds: [
+      for (final item in household.items)
+        if (_isFor(item.origins, weeks)) item.id,
+    ],
+  );
+
+  static bool _isFor(ShoppingItemOrigins? origins, List<String> weeks) {
+    final its = ShoppingItemOrigins.weeksOf(origins);
+    if (its == null) return false;
+    return weeks.any(
+      (week) => its.contains(week) || (origins?.sent?.contains(week) ?? false),
+    );
+  }
+
+  /// The person's other week lists for the weeks of [source], besides
+  /// [written]: each was made when its week was sent on its own.
+  List<UnifiedShoppingList> othersThan(
+    UnifiedShoppingList written,
+    MenuShoppingSource source,
+  ) {
+    if (source.sent == null || written.isHousehold) return const [];
+    final weeks = weeksOf(source);
+    return [
+      for (final list in _ownWeekLists)
+        if (list.id != written.id && weeks.contains(list.generatedForWeek))
+          list,
+    ];
+  }
+
+  /// The menu's rows on [lists], each naming its week.
+  static List<UnifiedShoppingItem> rowsOn(List<UnifiedShoppingList> lists) => [
+    for (final list in lists)
+      for (final row in WeekListReconciler.menuRows(list))
+        row.origins?.week != null
+            ? row
+            : row.copyWith(
+                origins: (row.origins ?? ShoppingItemOrigins.of(const []))
+                    .withWeek(list.generatedForWeek),
+              ),
+  ];
+
+  /// [source] knowing what the list it goes to already holds.
+  MenuShoppingSource withRowsOnList(MenuShoppingSource source) {
+    final list = listOf(weeksOf(source), ownWeek: source.ownWeek);
+    return list == null
+        ? source
+        : source.withRowsOnList(
+            WeekListReconciler.menuRows(list),
+            listWeek: list.generatedForWeek,
+            otherRows: rowsOn(othersThan(list, source)),
+          );
+  }
+}

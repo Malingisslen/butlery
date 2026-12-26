@@ -12,6 +12,8 @@ import 'package:intl/intl.dart';
 
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
+import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/unified/shopping_item_origin.dart';
@@ -93,7 +95,7 @@ class ShoppingOriginsSheet extends StatelessWidget {
               for (final entry in origins.entries)
                 ButleryItemRow(
                   title: entry.recipeName,
-                  subtitle: _when(context, l10n, entry),
+                  subtitle: _when(l10n, entry),
                   trailing: _amount(entry.amount, entry.unit),
                 ),
               for (final extra in origins.extraAmounts)
@@ -141,14 +143,12 @@ class ShoppingOriginsSheet extends StatelessWidget {
     return text.isEmpty ? null : Text(text);
   }
 
-  static String _when(
-    BuildContext context,
-    AppLocalizations l10n,
-    ShoppingItemOrigin entry,
-  ) {
+  String _when(AppLocalizations l10n, ShoppingItemOrigin entry) {
     final day = entry.day;
     if (day == null) return l10n.shoppingOriginsNoDay;
-    final dayName = _dayName(day, l10n.localeName);
+    final dayName =
+        _laterDate(day, entry.week ?? origins.week, l10n.localeName) ??
+        _dayName(day, l10n.localeName);
     return switch (entry.meal) {
       ShoppingOriginMeal.lunchbox => l10n.shoppingOriginsDayLunchbox(dayName),
       ShoppingOriginMeal.lunch => l10n.shoppingOriginsDayMeal(
@@ -167,11 +167,28 @@ class ShoppingOriginsSheet extends StatelessWidget {
     };
   }
 
-  // 2024-01-01 was a Monday.
-  static String _dayName(DayOfWeek day, String locale) {
-    final name = DateFormat.EEEE(
-      locale,
-    ).format(DateTime(2024, 1, 1 + day.index));
-    return name.isEmpty ? name : name[0].toUpperCase() + name.substring(1);
+  /// The date where the weekday alone would be read as the week before: a dish
+  /// in a later week than the first one sent to the list with it.
+  String? _laterDate(DayOfWeek day, String? week, String locale) {
+    final first = origins.sent?.from;
+    if (week == null || first == null || week.compareTo(first) <= 0) {
+      return null;
+    }
+    final monday = IsoWeekUtils.weekStartOfKey(week);
+    if (monday == null) return null;
+    return _capitalised(
+      ContextualTimeFormatter.shortDateWithWeekday(
+        DateTime(monday.year, monday.month, monday.day + day.index),
+        localeName: locale,
+      ),
+    );
   }
+
+  // 2024-01-01 was a Monday.
+  static String _dayName(DayOfWeek day, String locale) => _capitalised(
+    DateFormat.EEEE(locale).format(DateTime(2024, 1, 1 + day.index)),
+  );
+
+  static String _capitalised(String text) =>
+      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
 }
