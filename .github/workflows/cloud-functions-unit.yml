@@ -39,6 +39,9 @@ on:
       - "test/fixtures/nutrition/**"
       - "lib/services/nutrition/nutrition_key.dart"
       - "lib/services/nutrition/nutrition_row_rules.dart"
+      # BUT-681: the shared-recipe word filter the server keeps a copy of.
+      - "lib/services/moderation/content_filter_words.dart"
+      - "lib/services/moderation/content_filter_service.dart"
       # BUT-1675: the test-registration guard reads the rules workflow's
       # `paths:` triggers, so an edit there must re-run this job.
       - ".github/workflows/firestore-rules.yml"
@@ -127,6 +130,9 @@ on:
       - "test/fixtures/nutrition/**"
       - "lib/services/nutrition/nutrition_key.dart"
       - "lib/services/nutrition/nutrition_row_rules.dart"
+      # BUT-681: the shared-recipe word filter the server keeps a copy of.
+      - "lib/services/moderation/content_filter_words.dart"
+      - "lib/services/moderation/content_filter_service.dart"
       - ".github/workflows/firestore-rules.yml"
       # BUT-2002 — must mirror the `push` list above; the guard checks both.
       - "lib/repositories/firebase/**"

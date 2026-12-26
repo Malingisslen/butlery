@@ -30,6 +30,7 @@
  * `assertRecentSignIn`).
  */
 
+import { deleteRecipeLinks } from "../recipes/recipe-link-store";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
@@ -431,6 +432,8 @@ export async function runAccountDeletionWithDeps(
     ["activity_events", () => deleteActivityEvents(database, uid)],
     // BUT-2463: the user's short links and their clicks. Ships with its probe leg.
     ["deep_links", () => deleteDeepLinks(database, uid)],
+    // BUT-681: the open links to the user's recipes. Ships with its probe leg.
+    ["recipe_links", () => deleteRecipeLinks(database, uid)],
     // BUT-2028: uid-keyed rows no erasure path reached. Ships with its probe
     // leg; may find zero rows until a client first writes one.
     [

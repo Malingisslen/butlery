@@ -232,6 +232,7 @@ const STEPS: RecipeWriteSteps = {
   syncPublicCopy: async () => undefined,
   syncMemberCopy: async () => undefined,
   syncInvitedCopies: async () => "none",
+  endLink: async () => undefined,
   endInvitedSeats: async () => undefined,
   recountSaves: (from) => recountSaves(db, from),
 };

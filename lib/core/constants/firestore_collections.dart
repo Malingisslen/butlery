@@ -179,6 +179,10 @@ abstract final class FirestoreCollections {
   // each recipe on the profile. Written by the server only.
   static const String userPublicRecipeStats = 'public_recipe_stats';
 
+  /// BUT-681: `users/{uid}/recipe_links`, the owner's open recipe links.
+  /// Server-written.
+  static const String userRecipeLinks = 'recipe_links';
+
   // BUT-2651: users/{uid}/member_recipes, what the people a recipe is shared
   // with read of it. Server-written; `Collections.memberRecipes` in functions.
   static const String userMemberRecipes = 'member_recipes';

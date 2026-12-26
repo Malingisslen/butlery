@@ -63,6 +63,8 @@ export const COLLECTIONS_TO_DELETE: CollectionTarget[] = [
       "public_recipe_stats",
       // What members read of a shared recipe (BUT-2651).
       "member_recipes",
+      // The user's open recipe links (BUT-681).
+      "recipe_links",
       // What the user reads of recipes they are invited to.
       "invited_recipes",
       // BOTH spellings, deliberately (BUT-2040). `rate_limits` is the live one
@@ -146,6 +148,8 @@ export const COLLECTIONS_TO_DELETE: CollectionTarget[] = [
   { name: "realtime_menus" },
   { name: "realtime_resources" },
   { name: "deep_links", subcollections: ["clicks"] },
+  // BUT-681: an open link's code, with its owner and recipe.
+  { name: "recipe_links" },
   { name: "parsing_corrections" },
   { name: "parse_events" },
   { name: "connectivity_test" },
@@ -590,6 +594,7 @@ export const KNOWN_SUBCOLLECTION_NAMES = new Set<string>([
   "public_recipes", // users/{uid} (steg 10E)
   "member_recipes", // users/{uid} (BUT-2651)
   "invited_recipes", // users/{uid}
+  "recipe_links", // users/{uid} (BUT-681)
   "trash", // users/{uid}
   "report_history", // user_moderation/{contentOwnerId} (BUT-2046)
   "ratings", // menu_ratings/{menuId}

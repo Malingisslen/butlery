@@ -1917,7 +1917,7 @@
       "id": "cf-sync-public-recipe",
       "label": "syncPublicRecipe",
       "context": "cloud-function",
-      "path": "functions/src/recipes/sync-public-recipe.ts, functions/src/recipes/public-recipe-copy.ts, functions/src/recipes/published-activity.ts, functions/src/recipes/public-recipe-saves.ts, functions/src/recipes/public-recipe-images.ts, functions/src/recipes/sync-member-recipe.ts, functions/src/recipes/member-recipe-copy.ts, functions/src/recipes/sync-invited-recipes.ts, functions/src/recipes/invited-recipe-copy.ts"
+      "path": "functions/src/recipes/sync-public-recipe.ts, functions/src/recipes/public-recipe-copy.ts, functions/src/recipes/published-activity.ts, functions/src/recipes/public-recipe-saves.ts, functions/src/recipes/public-recipe-images.ts, functions/src/recipes/sync-member-recipe.ts, functions/src/recipes/member-recipe-copy.ts, functions/src/recipes/sync-invited-recipes.ts, functions/src/recipes/invited-recipe-copy.ts, functions/src/recipes/recipe-link-store.ts"
     },
     {
       "id": "ds-recipe-comments",
@@ -4551,7 +4551,7 @@
     {
       "id": "flow6",
       "label": "radera konto",
-      "description": "Sedan BUT-950 schemaläggs raderingen 7 dagar fram: claimet deletionScheduledFor sätts, alla enheter loggas ut, och inloggning under fristen visar sidan Kontot raderas (Ångra raderingen / Radera nu / Logga ut). runDueAccountDeletions kör varje timme samma serversidiga kaskad (BUT-788) när fristen gått ut; Radera nu och äldre appversioner anropar requestAccountDeletion direkt. BUT-2660 (2026-12-23): stegen recipe_invite_seats och recipe_invitations_owned avslutar receptinbjudningar åt båda håll före tier 1, så att ingen trigger hinner göra om en läskopia till ett eget recept; en plats som inte gick att avsluta ligger kvar och prövas igen av onUserDeleted. Steget recipe_copied_from tar bort användarens id (copiedFromUserId) från recept andra behållit efter en inbjudan, även i deras papperskorg; receptet står kvar.",
+      "description": "Sedan BUT-950 schemaläggs raderingen 7 dagar fram: claimet deletionScheduledFor sätts, alla enheter loggas ut, och inloggning under fristen visar sidan Kontot raderas (Ångra raderingen / Radera nu / Logga ut). runDueAccountDeletions kör varje timme samma serversidiga kaskad (BUT-788) när fristen gått ut; Radera nu och äldre appversioner anropar requestAccountDeletion direkt. BUT-2660 (2026-12-23): stegen recipe_invite_seats och recipe_invitations_owned avslutar receptinbjudningar åt båda håll före tier 1, så att ingen trigger hinner göra om en läskopia till ett eget recept; en plats som inte gick att avsluta ligger kvar och prövas igen av onUserDeleted. Steget recipe_copied_from tar bort användarens id (copiedFromUserId) från recept andra behållit efter en inbjudan, även i deras papperskorg; receptet står kvar. BUT-681 (2026-12-26): de öppna länkarna till användarens recept stängs när raderingen begärs (onAccountClosingStopLinks), öppnas igen om den ångras och tas bort av steget recipe_links; onUserDeleted tar bort dem för ett konto som raderats direkt i Auth.",
       "steps": [
         {
           "from": "v-settings",

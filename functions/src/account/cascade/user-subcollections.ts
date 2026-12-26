@@ -268,6 +268,10 @@ export const USER_SUBCOLLECTIONS: readonly string[] = [
   // BUT-2651: what the people a recipe is shared with read of it, written by
   // the trigger on the recipe. Not exported: see `EXPORT_EXEMPT`.
   "member_recipes",
+  // BUT-681: the open links to the user's recipes. Server-written, and
+  // exported in the account-subcollections section. The public half,
+  // `recipe_links/{code}`, has a cascade step of its own.
+  "recipe_links",
   // The recipes other people invited this user to, with what the user added.
   "invited_recipes",
   // NO live writer found in `lib/` or `functions/src`. Swept anyway, because

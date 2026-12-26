@@ -192,6 +192,7 @@ async function trigger(): Promise<void> {
           if (opts.member) throw new Error("down");
         },
         syncInvitedCopies: async () => (opts.gone ? "gone" as const : "none" as const),
+        endLink: async () => undefined,
         endInvitedSeats: async (_uid, _recipeId, last) => {
           order.push(`end:${String((last.core as Data).title)}`);
           if (opts.seats) throw new Error("down");
