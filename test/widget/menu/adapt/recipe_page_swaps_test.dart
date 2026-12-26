@@ -496,6 +496,8 @@ void main() {
     tester,
   ) async {
     formSaves = dish().copyWith(title: 'Lasagne, mjölkfri');
+    // The dish is cooked once for two evenings (BUT-2540).
+    when(() => vm.cookedPortionsOf(any(), formSaves!)).thenReturn(8);
     await pumpContent(
       tester,
       adapt: RecipeAdapt(fromWeek: true, link: link()),
@@ -525,6 +527,7 @@ void main() {
     // The week's page is now the own recipe.
     expect(shown?['recipe'], formSaves);
     expect(shown?['weekEntryId'], 'e1');
+    expect(shown?['cookedPortions'], 8);
   });
 
   testWidgets('a saved version the week did not take is said', (tester) async {

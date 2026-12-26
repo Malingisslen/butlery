@@ -145,8 +145,8 @@ void main() {
     );
   });
 
-  test("the match's own name settles it, also over a shorter phrase", () {
-    final hit = food('risvinäger', const {}, aliases: ['rice wine vinegar']);
+  test("the match's first name settles it, also over a shorter phrase", () {
+    final hit = food('rice wine vinegar', const {});
     final owners = {
       'rice wine': [
         food('risvin', {'egg'}),
@@ -157,5 +157,29 @@ void main() {
     };
     expect(rival('mild rice wine vinegar', hit, owners), isFalse);
     expect(rival('mild rice wine', hit, owners), isTrue);
+  });
+
+  test('a second name that another food shares settles nothing', () {
+    final hit = food('tempé', {'soy'}, aliases: ['indonesian soy']);
+    IngredientData sweetSoy(Set<String> properties) =>
+        food('ketjap manis', properties, aliases: ['indonesian soy']);
+    expect(
+      rival('indonesian soy', hit, {
+        'indonesian soy': [
+          hit,
+          sweetSoy({'soy', 'contains-gluten'}),
+        ],
+      }),
+      isTrue,
+    );
+    expect(
+      rival('indonesian soy', hit, {
+        'indonesian soy': [
+          hit,
+          sweetSoy({'soy'}),
+        ],
+      }),
+      isFalse,
+    );
   });
 }

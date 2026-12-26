@@ -1,6 +1,7 @@
 import 'package:butlery/models/tagging/ingredient_allergen_impact.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/services/tagging/match_certainty.dart';
+import 'package:butlery/services/tagging/usual_make.dart';
 
 /// Whether what a row says is the name of another registry food than the one
 /// it was matched to: "quorn pieces" cut down to "quorn", or "pannkaka", a
@@ -49,6 +50,22 @@ abstract final class RivalName {
   }) {
     final asked = phrases(line, written, name);
     final own = asked.where((p) => MatchCertainty.isOwnName(p, hit)).toList();
+    // "Indonesian soy" is a second name of tempeh and of sweet soy sauce, and
+    // the registry can only answer with one. What a count calls usual, or the
+    // food leaves open by itself, needs no rival.
+    final shared = own.where(
+      (p) => !_isFirstName(p, hit) && !own.any((o) => o != p && o.contains(p)),
+    );
+    final held = {
+      ...hit.properties,
+      ...UsualMake.freeOf(hit),
+      ...UsualMake.openFor(hit),
+    };
+    for (final phrase in shared) {
+      for (final other in owners[phrase] ?? const <IngredientData>[]) {
+        if (holdsMore(other.properties, held)) return true;
+      }
+    }
     for (final phrase in asked) {
       // "rice wine" says nothing when the match is "rice wine vinegar".
       if (own.any((o) => o.contains(phrase))) continue;
@@ -58,6 +75,10 @@ abstract final class RivalName {
     }
     return false;
   }
+
+  static bool _isFirstName(String phrase, IngredientData hit) =>
+      phrase == hit.swedish.toLowerCase() ||
+      phrase == hit.english.toLowerCase();
 
   /// Whether a food of [other] can hold an allergen or animal that [hit] says
   /// nothing of. [sulfites] counts them too.
