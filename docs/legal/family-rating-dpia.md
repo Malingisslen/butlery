@@ -32,7 +32,7 @@
 | Data | Category | Source |
 |---|---|---|
 | Diner name, age band, avatar colour | Ordinary (Art. 6) | Guardian enters |
-| Diner **allergens / dietary needs** | **Special category — health (Art. 9)** | Guardian enters (separate explicit consent) |
+| Diner **allergens / dietary needs** (diets such as vegetarian since 2026-12-26, BUT-2488) | **Special category — health (Art. 9)**; halal and kosher can also hint at a **belief (Art. 9)** | Guardian enters (separate explicit consent) |
 | Guardian-consent record (byUid, timestamp, version) | Ordinary | System |
 | Family rating (1–5 stars) per diner per recipe | Ordinary | Guardian/household enters |
 | Attendance (who ate) on a cook event | Ordinary | Household enters |
@@ -40,7 +40,8 @@
 ### 1.3 Purposes
 1. Plan household meals around each diner's needs (name/age/allergens).
 2. Record each diner's private meal verdict (family rating).
-3. Personalise menus (present-aware allergen filtering; rating influence).
+3. Personalise menus (present-aware allergen and diet filtering, swaps in a
+   recipe; rating influence).
 4. **Contribute each rating to the recipe's anonymous public average** (the
    unified public counter). **[DPO]** — see §3 risk R3.
 5. **Shopping-list reminders (added 2026-11-24, BUT-2494, ADR-0044):** remind a
@@ -96,8 +97,14 @@
 - **Mitigation:** two-tier consent at profile creation — a required guardian
   consent (Art. 6/8) and a *separate, unbundled, not-pre-ticked* explicit
   allergen consent (Art. 9). Consent is versioned + timestamped and withdrawable
-  one-tap; withdrawal **erases** the allergen data (verified: full-overwrite
-  write, not a merge). A profile can be created with **no** allergens.
+  one-tap; withdrawal **erases** the allergens and the diets (verified:
+  full-overwrite write, not a merge). A profile can be created with neither.
+- **Diets (added 2026-12-26, BUT-2488):** a diet needs the same explicit consent
+  as an allergen, in the form, the viewmodel, the repository and
+  `firestore.rules` (`dinerHasAllergenData`). The consent wording is unchanged:
+  `v1` and `v2` both name "allergi- och kostuppgifter", so a diet added later
+  keeps the consent and its date. The wording calls them health data and does not
+  name belief; the note above the tick and policy 1.85 do.
 - **Residual:** Low, subject to **[DPO]** confirming the consent wording.
 
 ### R2 — Special-category (allergen) health data exposure

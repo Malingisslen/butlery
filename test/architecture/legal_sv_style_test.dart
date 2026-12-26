@@ -577,4 +577,16 @@ void main() {
       ),
     );
   });
+
+  test('the policy names the diet and allergies of a child or guest', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(sv, contains('**Barns och gästers matprofiler'));
+    expect(sv, contains('kan säga något om personens hälsa eller tro'));
+    expect(sv, contains('raderas allergierna och kostvalen direkt'));
+    expect(en, contains("**Children's and guests' diner profiles"));
+    expect(en, contains("about the person's health or beliefs"));
+    expect(en, contains('dietary choices are then deleted at once'));
+  });
 }

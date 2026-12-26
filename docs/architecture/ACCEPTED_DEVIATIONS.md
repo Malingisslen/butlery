@@ -10026,3 +10026,18 @@ substitute then breaks an unshared need is left out, rather than given another f
 - **Why only this word.** Taking a warning away is Malin's decision, and she decided this one ("Ta bort varning om asparagus").
   Over every English name in the registry only the asparagus rows changed. Other English words have the same fault, such as
   "ginger" (gin) and "mackerel" (macaroni); they are listed in their own ticket and keep their warning until she decides.
+
+### 2026-12-26: a diet on a diner profile rides on the allergen consent (BUT-2488 del 4)
+
+The form for a child or a guest now offers the same diets as Allergener & kost. Malin approved that with the plan
+(2026-12-25, rule 26: "Samma samtycke: texten nämner redan "allergi- och kostuppgifter"").
+
+- Both stored wordings, `v1` and `v2`, name "allergi- och kostuppgifter", so a diet added to a profile with a consent asks
+  no new question, and the consent keeps its date and version. Raising the version would ask again for something already given.
+- The wording says "(hälsouppgifter)". Halal and kosher can also hint at a belief, which Art. 9 covers as well. The note above
+  the tick and the policy name it; the consent sentence is left as it was. Default taken; it goes with the other questions
+  for the lawyer before open launch (BUT-2575).
+- An app from before this change writes an empty diet list whenever it saves a profile, so the diet is lost there.
+  There are no users before launch, so nothing guards against it.
+- "Vilka äter?" and the calendar's mark judge allergens only, as they do for account holders. The diet steers the suggested
+  week, the swap suggestions and the household week's choices.

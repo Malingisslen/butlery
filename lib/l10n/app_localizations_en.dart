@@ -14822,7 +14822,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get familyAllergenSectionTitle => 'allergies & diet';
+  String get familyAllergenSectionTitle => 'Allergies and special diets';
 
   @override
   String get familyOptionalBadge => 'optional';
@@ -14841,7 +14841,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyAllergenHealthNote =>
-      'Allergy data counts as sensitive health data. You can save the profile without it and add it later.';
+      'Allergies and special diets count as sensitive data, since they can say something about health or belief. You can save the profile without them and add them later.';
 
   @override
   String familyAllergenConsentText(String name) {
@@ -14853,7 +14853,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyWithdrawAllergenConsent =>
-      'Withdraw consent & erase allergy data';
+      'Withdraw consent and erase allergies and special diets';
 
   @override
   String get familyDeleteMember => 'Delete guest';

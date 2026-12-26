@@ -117,6 +117,7 @@ class MinFamiljViewModel extends BaseViewModel {
     required bool allergenConsentGiven,
     bool allergenConsentRenewed = false,
     Set<String> allergenKeys = const {},
+    Set<String> dietaryKeys = const {},
     Set<String> dislikedKeys = const {},
   }) async {
     return executeAsyncVoid(() async {
@@ -131,30 +132,32 @@ class MinFamiljViewModel extends BaseViewModel {
         throw ArgumentError('Namn krävs');
       }
 
-      final hasAllergens = allergenKeys.isNotEmpty;
+      // A diet can hint at health or belief, so it needs the same consent.
+      final hasSensitive = allergenKeys.isNotEmpty || dietaryKeys.isNotEmpty;
 
       // Consent gates — mirror the repository + rules, surfaced early.
       if (ageBand.isMinor && !guardianConsentGiven) {
         throw StateError('Vårdnadshavarens samtycke krävs för en minderårig.');
       }
-      if (hasAllergens && !allergenConsentGiven) {
+      if (hasSensitive && !allergenConsentGiven) {
         throw StateError(
-          'Allergiuppgifter kräver uttryckligt samtycke (hälsouppgifter).',
+          'Allergi- och kostuppgifter kräver uttryckligt samtycke '
+          '(hälsouppgifter).',
         );
       }
 
       final consent = _buildConsent(
         existing: existing,
         uid: uid,
-        needsBaseConsent: ageBand.isMinor || hasAllergens,
-        includesAllergens: hasAllergens,
+        needsBaseConsent: ageBand.isMinor || hasSensitive,
+        includesAllergens: hasSensitive,
         renewed: allergenConsentRenewed,
       );
 
-      final prefs = hasAllergens
+      final prefs = hasSensitive
           ? UserAllergenPreferences(
               trackedAllergens: allergenKeys.toSet(),
-              trackedDietary: const {},
+              trackedDietary: dietaryKeys.toSet(),
             )
           : null;
 
@@ -192,7 +195,7 @@ class MinFamiljViewModel extends BaseViewModel {
     }, errorPrefix: AppLocale.current.familyMemberSaveFailed);
   }
 
-  /// One-tap allergen-consent withdrawal: erase the diner's allergen data and
+  /// One-tap allergen-consent withdrawal: erase the diner's allergens and diets and
   /// clear the allergen flag, keeping the base profile consent intact. As easy
   /// to withdraw as to give (spec §8 condition 2).
   Future<bool> withdrawAllergenConsent(DinerProfile profile) async {

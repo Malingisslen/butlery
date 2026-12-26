@@ -61,6 +61,7 @@ signal + notice lead-time are part of what the DPO confirms.
 | `ageBand` | Coarse age band (toddler/child/teen/adult); drives the minor-consent gate | Art. 6(1)(a); Art. 8 (children) | No |
 | `avatarColor` | UI personalisation only | Art. 6(1)(a) | No |
 | `allergenPreferences.trackedAllergens` | Present-aware allergen filtering / safety | **Art. 9(2)(a) — explicit consent** (health data) | **YES (Art. 9)** |
+| `allergenPreferences.trackedDietary` | Diet filtering of the household's menu, swaps in a recipe (BUT-2488) | **Art. 9(2)(a) — explicit consent**, the same as the allergens | **YES (Art. 9)**: health, and halal or kosher can hint at belief |
 | `guardianConsent.byUid` | Which adult granted consent (consent demonstrability) | Art. 7(1) — demonstrate consent | No (a UID) |
 | `guardianConsent.at` / `consentVersion` / `includesAllergenConsent` | Versioned, timestamped consent record | Art. 7(1) | No |
 | `householdId` / `createdBy` | Scope the profile to its household + custodian | Art. 6(1)(a) | No |
