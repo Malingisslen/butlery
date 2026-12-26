@@ -112,4 +112,74 @@ void main() {
       ['lamm'],
     );
   });
+
+  Set<String> open(IngredientData hit, String line, {String? written}) =>
+      UnsaidAnimal.openFor(
+        UnsaidAnimal.mark(written ?? line, hit, line: line),
+      );
+
+  test('"rom" may be roe unless the row says rum', () {
+    final rum = food('rom', properties: {'contains-alcohol'});
+    for (final row in ['rom', '100 g rom', 'rom och brynt brun smör']) {
+      expect(open(rum, row), {'fish', 'animal-product'}, reason: row);
+    }
+    for (final row in ['4 cl rom', 'mörk rom', 'rom, ljus', '2 oz rum']) {
+      expect(open(rum, row), isEmpty, reason: row);
+    }
+    expect(open(food('konjak'), 'rom'), isEmpty);
+    expect(UnsaidAnimal.openFor(UnsaidAnimal.mark('rom', rum)), isNotEmpty);
+  });
+
+  test('bone broth and patties are of a meat the row does not say', () {
+    const meat = {'pork', 'beef', 'meat', 'poultry', 'animal-product'};
+    final bouillon = food('buljong');
+    expect(open(bouillon, 'bone broth'), meat);
+    expect(
+      open(food('buljongpulver', id: 'bouillon-powder'), 'benbuljong'),
+      meat,
+    );
+    expect(open(bouillon, 'buljong'), isEmpty);
+    expect(open(food('vatten'), 'bone broth'), isEmpty);
+    expect(
+      open(
+        food('köttbuljong', properties: {'meat', 'beef'}),
+        'beef bone broth',
+      ),
+      isEmpty,
+    );
+
+    final fishCakes = food('fiskfrikadeller', properties: {'fish'});
+    expect(open(fishCakes, '4 burger patties'), meat);
+    expect(open(fishCakes, '4 patties with fish sauce'), meat);
+    expect(open(fishCakes, '4 fish patties'), isEmpty);
+    expect(open(fishCakes, '4 fiskfrikadeller'), isEmpty);
+    expect(open(food('potatis'), '4 patties'), isEmpty);
+  });
+
+  test('fresh pasta leaves egg open, dried does not', () {
+    final fusilli = food('fusilli', properties: {'contains-gluten'});
+    for (final row in [
+      'färsk fusilli',
+      'färsk ekologisk fusilli',
+      'fusilli, färsk',
+      'fusilli (färsk)',
+      'färskpasta fusilli',
+    ]) {
+      expect(open(fusilli, row), {'egg', 'animal-product'}, reason: row);
+    }
+    for (final row in [
+      'fusilli',
+      'torkad fusilli',
+      'fusilli med färsk basilika',
+      'färsk basilika och fusilli',
+    ]) {
+      expect(open(fusilli, row), isEmpty, reason: row);
+    }
+    expect(open(food('nudlar'), 'färsk pasta'), isEmpty);
+  });
+
+  test('a row that may be of another animal is given by name', () {
+    final rum = UnsaidAnimal.mark('rom', food('rom'));
+    expect(UnsaidAnimal.rowsIn([food('potatis'), rum]), ['rom']);
+  });
 }

@@ -433,4 +433,177 @@ void main() {
       });
     }
   });
+
+  group('no row is read as free of what it may hold (BUT-2719)', () {
+    Future<void> neverFree(String row, List<String> keys) async {
+      final (_, tags) = await read(row);
+      for (final key in keys) {
+        expect(
+          tags.allergenStatus[key] ?? tags.dietaryStatus[key],
+          isNot(TriState.free),
+          reason: '$row: $key',
+        );
+      }
+    }
+
+    const mayHold = {
+      '2 msk Indonesian soy': ['gluten'],
+      '1 cup fermented cabbage': ['fisk', 'vegansk'],
+      '2 cl cassis': ['alkohol'],
+      '200 g strips': ['kött', 'vegetarisk'],
+      '200 g tunga': ['kött', 'nötkött', 'pescetarian'],
+      '1 cup shredded monterey jack': ['mjölk', 'laktos', 'vegansk'],
+      '4 oz pepper jack, shredded': ['mjölk', 'laktos'],
+      '1 cup crushed gingersnaps': ['gluten', 'ägg', 'mjölk'],
+      '200 g breaded shrimp': ['gluten', 'ägg', 'mjölk'],
+      '200 g battered cod': ['gluten', 'ägg'],
+      '500 g breaded chicken': ['gluten', 'ägg'],
+      '200 g coated peanuts': ['gluten', 'soja'],
+      '200 g meatballs': ['gluten', 'fläsk', 'nötkött'],
+      '4 burger patties': ['gluten', 'kött', 'nötkött', 'fläsk', 'pescetarian'],
+      '4 fish patties': ['gluten', 'ägg', 'mjölk'],
+      '1 cup bone broth': ['kött', 'nötkött', 'vegetarisk'],
+      '100 g rom': ['fisk', 'vegansk', 'vegetarisk'],
+      '300 g färsk pasta': ['ägg', 'vegansk'],
+      '300 g pasta, färsk': ['ägg'],
+      '200 g fresh spaghetti': ['ägg'],
+      '250 g färsk fusilli': ['ägg', 'vegansk'],
+      '250 g färsk ekologisk penne': ['ägg'],
+      '250 g fresh farfalle': ['ägg'],
+      '250 g fusilli, färsk': ['ägg'],
+      '250 g färskpasta': ['ägg'],
+      '300 g pasta, färsk eller torkad': ['ägg'],
+      '300 g pasta, färsk (250 g)': ['ägg'],
+      '400 g rigatoni färsk 2 paket': ['ägg'],
+      '250 g linguine, färsk.': ['ägg'],
+      '300 g spaghetti, fresh if possible': ['ägg'],
+      '6 färska glutenfria lasagneplattor': ['ägg'],
+      '500 g gnocchi': ['mjölk', 'laktos'],
+      '250 g fusilli (färsk)': ['ägg'],
+      '500 g färska makaroner': ['ägg'],
+      '300 g färsk rigatoni': ['ägg'],
+      '300 g färsk fullkornspasta': ['ägg'],
+      '250 g färsk glutenfri pasta': ['ägg', 'vegansk'],
+      '250 g glutenfri pasta, färsk': ['ägg'],
+      '20 wonton wrappers': ['ägg'],
+      '4 deviled eggs': ['senap', 'mjölk', 'fisk'],
+      '1 deviled egg': ['senap'],
+      '1 dl tartarsås': ['senap'],
+      '4 burger patties with fish sauce': ['nötkött'],
+      '1 tbsp bone broth powder': ['kött', 'nötkött'],
+      '100 g rom, lök och brynt brun smör': ['fisk'],
+      '200 g brunsås och färsk pasta': ['fläsk', 'nötkött', 'ägg'],
+      'fresh pasta and brown gravy': ['fläsk', 'nötkött', 'ägg'],
+      '4 speculoos': ['soja'],
+      '1 dl cookie butter': ['soja'],
+    };
+    for (final MapEntry(key: row, value: keys) in mayHold.entries) {
+      test(row, () => neverFree(row, keys));
+    }
+
+    test('what the row does say still stands', () async {
+      for (final (row, key) in [
+        ('4 burger patties', 'fisk'),
+        ('1 cup bone broth', 'selleri'),
+        ('200 g tunga', 'fisk'),
+        ('100 g rom', 'alkohol'),
+        ('200 g turkey meatballs', 'kött'),
+      ]) {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus[key], TriState.contains, reason: row);
+      }
+    });
+
+    test('rows that say which food is meant keep their answer', () async {
+      for (final (row, key) in [
+        ('4 cl rom', 'fisk'),
+        ('2 msk mörk rom', 'fisk'),
+        ('2 oz rum', 'fisk'),
+        ('romaine lettuce', 'fisk'),
+        ('300 g pasta', 'ägg'),
+        ('300 g pasta med färsk basilika', 'ägg'),
+        ('300 g fusilli', 'ägg'),
+        ('500 g färsk gnocchi', 'ägg'),
+        ('300 g torkad fusilli', 'ägg'),
+        ('1 kruka färsk basilika och 300 g pasta', 'ägg'),
+        ('300 g makaroner', 'ägg'),
+        ('300 g penne med färska tomater', 'ägg'),
+        ('300 g fullkornspasta', 'ägg'),
+        ('300 g glutenfri pasta', 'ägg'),
+        ('200 g slippery jack', 'mjölk'),
+        ('4 cl gin', 'gluten'),
+        ('200 g breaded fish', 'ägg'),
+        ('200 g turkey meatballs', 'fläsk'),
+        ('2 dl svarta vinbär', 'alkohol'),
+        ('200 g surkål', 'fisk'),
+        ('4 fish patties', 'nötkött'),
+      ]) {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus[key], TriState.free, reason: row);
+      }
+    });
+  });
+
+  group('English foods that open as a Swedish one (BUT-2717)', () {
+    for (final (row, id, key) in [
+      ('1 msk ginger powder', 'mald-ingefara', 'alkohol'),
+      ('1 inch ginger root', 'ginger', 'alkohol'),
+      ('4 mackerel fillets', 'mackerel', 'gluten'),
+      ('4 portobello mushrooms', 'mushroom-portobello', 'alkohol'),
+      ('300 g ostrich steak', 'ostrich-steak', 'mjölk'),
+      ('2 heads romaine lettuce', 'lettuce-romaine', 'alkohol'),
+      ('1 roma tomato', 'tomato-roma', 'alkohol'),
+      ('4 vine-ripened tomatoes', 'tomato-vine', 'alkohol'),
+      ('2 dl mulled wine', 'glogg', 'fisk'),
+      ('100 g aspen bolete', 'aspsopp', 'fisk'),
+      ('300 g fillet steak', 'beef-tenderloin', 'mjölk'),
+      ('1 dl filberts', 'hazelnuts', 'mjölk'),
+      ('100 g glasswort', 'samphire', 'mjölk'),
+      ('200 g glass noodles', 'glass-noodles', 'mjölk'),
+      ('2 dl beluga lentils', 'lentils-beluga', 'fisk'),
+      ('2 blood oranges', 'orange-blood', 'fläsk'),
+      ('2 dl vital wheat gluten', 'vital-wheat-gluten', 'ägg'),
+    ]) {
+      test('$row is $id and free of $key', () async {
+        final (result, tags) = await read(row);
+        expect(result.matched.map((i) => i.id).toSet(), {id});
+        expect(tags.allergenStatus[key], TriState.free);
+      });
+    }
+
+    test('what the food does hold still warns', () async {
+      for (final (row, key) in [
+        ('4 mackerel fillets', 'fisk'),
+        ('1 dl filberts', 'nötter'),
+        ('2 dl mulled wine', 'alkohol'),
+        ('300 g fillet steak', 'nötkött'),
+        ('ginger and gin', 'alkohol'),
+        ('mackerel with macaroni', 'gluten'),
+        ('ostrich with cheese', 'mjölk'),
+        ('300 g aspen', 'fisk'),
+        ('1 tsp rennet', 'kött'),
+        ('2 dl vital wheat gluten', 'gluten'),
+      ]) {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus[key], TriState.contains, reason: row);
+      }
+    });
+
+    test('gingerbread and a bare fillet prove nothing free', () async {
+      for (final (row, key) in [
+        ('200 g gingerbread', 'ägg'),
+        ('200 g gingerbread', 'mjölk'),
+        ('200 g gingerbread cookies', 'ägg'),
+        ('1 fillet', 'kött'),
+        ('1 fillet', 'nötkött'),
+      ]) {
+        final (_, tags) = await read(row);
+        expect(
+          tags.allergenStatus[key],
+          isNot(TriState.free),
+          reason: '$row: $key',
+        );
+      }
+    });
+  });
 }

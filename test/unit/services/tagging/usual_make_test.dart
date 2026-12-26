@@ -12,6 +12,7 @@ import 'package:butlery/services/tagging/food_allergens.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_allergen.dart';
 import 'package:butlery/services/tagging/unknown_make.dart';
+import 'package:butlery/services/tagging/unsaid_animal.dart';
 import 'package:butlery/services/tagging/usual_make.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -602,5 +603,14 @@ void main() {
         expect(status['mjölk'], TriState.contains, reason: line);
       }
     });
+  });
+
+  test('how a row was written wins over a count of the food', () {
+    final dried = row('gluten-free-pasta');
+    expect(UsualMake.freeOf(dried), contains('egg'));
+    expect(UsualMake.openFor(dried), isNot(contains('egg')));
+    final fresh = UnsaidAnimal.mark('färsk glutenfri pasta', dried);
+    expect(UsualMake.freeOf(fresh), isNot(contains('egg')));
+    expect(UsualMake.openFor(fresh), contains('egg'));
   });
 }

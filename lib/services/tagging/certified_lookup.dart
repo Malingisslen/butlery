@@ -95,7 +95,7 @@ IngredientLookupResult certifiedLookup(
     final hit = DriedFruit.mark(
       raw,
       part.normalized,
-      UnsaidAnimal.mark(part.parsed, line.ingredients.single),
+      UnsaidAnimal.mark(part.parsed, line.ingredients.single, line: raw),
       others: others,
     );
     final gone = FreeOfClaim.ruledOut(raw, part.normalized, hit);

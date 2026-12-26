@@ -10062,6 +10062,39 @@ substitute then breaks an unshared need is left out, rather than given another f
   Over every English name in the registry only the asparagus rows changed. Other English words have the same fault, such as
   "ginger" (gin) and "mackerel" (macaroni); they are listed in their own ticket and keep their warning until she decides.
 
+## Rows read as a food that lacks what they hold (BUT-2719, 2026-12-26)
+
+- **What.** `kTagGeneratorVersion` is 2.4.26. A row now proves nothing free when it goes by a second name of the match that
+  another registry food shares and that food holds more ("Indonesian soy" is both tempeh and sweet soy sauce), when it says
+  breaded, battered, coated or stuffed and the match has no such name, and for "monterey jack" (read as the mushroom slippery
+  jack) and "gingersnaps" (read as snaps). "Rom" leaves fish open unless the row says cl or a kind of rum, since it is also roe.
+  Fresh pasta leaves egg open, bone broth and patties meat. Ägghalvor, tartarsås, speculoos, cookie butter, wonton wrappers and
+  fiskfrikadeller leave open what many makers add.
+- **Left as it was.** What a count of products calls usual still reads as free, also over a shared name.
+- **Why.** Found by reading every registry name and a list of English foods. Compared before and after over all of them: no row
+  became free of anything it was not free of, and no warning was lost.
+- Default taken by the coordinator, not decided by Malin.
+
+## Fresh pasta leaves egg open (BUT-2720, 2026-12-26)
+
+- **What.** `kTagGeneratorVersion` is 2.4.27. A row that calls a pasta fresh ("färsk fusilli", "fusilli, färsk", "färskpasta")
+  leaves egg open for every shape the registry has as dried. How a row was written wins over a count of the food, so fresh
+  gluten-free pasta leaves egg open too. Dried pasta reads as before. Gnocchi leaves milk and lactose open.
+- **Why.** Malin's limit is that at most one product in five may have it (2026-12-25). Read 2026-12-26: ICA's fettuccine and
+  fusilloni, Garant's lasagna sheets and Rana's tagliatelle, all four with egg (Rana's sheet is from 2013). Few, but one-sided.
+  Of plain potato gnocchi, Eldorado's and ICA's have milk and Nonna Elide's has not; none has egg.
+- Default taken by the coordinator, not decided by Malin.
+
+## English words are not split as a Swedish food (BUT-2717, 2026-12-26)
+
+- **What.** `kTagGeneratorVersion` is 2.4.28. `CompoundSplitter` no longer splits inside the English words listed in
+  `_englishOpener` (ginger, mackerel, herring, portobello, ostrich, roma, romaine, vine, vinegar, mulled wine, fillet steak
+  and a few more), so they no longer warn for gin, macaroni, cheese, rum or wine. What the food itself holds still warns.
+- **Kept with a warning on purpose.** "rennet" can come from an animal; "aspen" alone is the fish in Swedish;
+  "gingerbread" is often baked with egg and milk; "fillet" alone would be read as fish and free of meat.
+- **Still wrong, too strict.** "1 blood orange" (pork), "herring roe", "yellowtail fillet" and "roman cauliflower".
+- Decided by Malin 2026-12-26, card "Ja, ta bort de säkra": the words that were tried and are safe stop warning, unsure ones keep it.
+
 ### 2026-12-26: a diet on a diner profile rides on the allergen consent (BUT-2488 del 4)
 
 The form for a child or a guest now offers the same diets as Allergener & kost. Malin approved that with the plan
