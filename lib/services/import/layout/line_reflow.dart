@@ -95,8 +95,8 @@ bool _continues(
 
   if (_hyphenated.hasMatch(a)) return true;
   if (a.endsWith(',')) return true;
+  if (_isUnfinishedRow(a, b)) return true;
 
-  // Out of a quantity row only through a comma or a hyphen, handled above.
   // A numbered step is never one, however many "smör och olja" it carries,
   // and neither is a line that reads as a step: "Gratinera på 225 grader"
   // holds a "225 g".
@@ -122,6 +122,17 @@ bool _continues(
   }
   return false;
 }
+
+/// "4 stora tortillas av vete eller" / "majs", "vegetabilisk olja" / "till
+/// fritering", "4 dl buljong (tärning" / "och vatten)": the rest of the
+/// ingredient above, also after a row that opens with an amount.
+bool _isUnfinishedRow(String a, String b) =>
+    !a.trimRight().endsWith('.') &&
+    _readableStart.hasMatch(a) &&
+    (_openRow.hasMatch(a) ||
+        _purposeOnly.hasMatch(b) ||
+        _alternative.hasMatch(b) ||
+        a.lastIndexOf('(') > a.lastIndexOf(')') && b.contains(')'));
 
 /// A short capitalised line with no sentence end, after a line that ended a
 /// sentence and before a line that starts a new one, is the next recipe's
@@ -226,6 +237,16 @@ final _quantityRow = RegExp(
   r'(?:dl|cl|ml|l|kg|g|hg|msk|tsk|krm|st|bit|skiva|klyfta|burk|pkt|påse|port)'
   '${SwedishWordBoundary.after}',
 );
+
+// A row whose amount the reader garbled (", di torkade tranbär eller") only
+// passes as an ingredient while it is short.
+final _readableStart = RegExp(r'^\s*[-•*–(]?\s*[a-zåäöA-ZÅÄÖ\d½¼¾⅓⅔]');
+final _openRow = RegExp(r'\s(?:eller|av|med|samt|från|utan)$');
+final _purposeOnly = RegExp(
+  r'^till\s+(?:stekning|servering|garnering|fritering|pensling|formen|'
+  r'dekoration|utbakning)\.?$',
+);
+final _alternative = RegExp(r'^eller\s+[a-zåäö]');
 
 /// Words a Swedish sentence does not end on: the line wrapped after them.
 final _danglingWord = RegExp(

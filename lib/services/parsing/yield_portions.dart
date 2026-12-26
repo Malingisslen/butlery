@@ -136,6 +136,10 @@ const kPortionsSaidInText = 'Extracted from text';
 /// when it states none. "4-5 portioner" reads as the range's lower bound.
 int? portionsInText(String text) {
   final lower = text.toLowerCase();
+  for (final line in lower.split('\n')) {
+    final heading = _servingsHeading.firstMatch(line.trim());
+    if (heading != null) return int.tryParse(heading.group(1)!);
+  }
   for (final pattern in _statedPortions) {
     final match = pattern.firstMatch(lower);
     if (match != null && !_countsThings(match, text)) {
@@ -179,6 +183,14 @@ const _sizes = {
   'huvudrätter', 'förrätter', 'efterrätter', 'middagar', 'luncher',
 };
 
+/// Whether [line] is how some cookbooks open the ingredient list, saying who
+/// it feeds or what it makes: "För 4 behövs:", "Till soppa för 4-5:", "Till 6
+/// bröd:".
+bool isYieldHeading(String line) {
+  final lower = line.trim().toLowerCase();
+  return _servingsHeading.hasMatch(lower) || _makesHeading.hasMatch(lower);
+}
+
 /// What a free text says the recipe makes ("Ger 20 bullar", "Antal: 26 st"),
 /// or null when it says nothing or states servings.
 ///
@@ -219,6 +231,7 @@ String withoutMakesLines(String text) {
 /// dropped one hides an allergen.
 int? _countLineAt(List<String> lines) {
   final heading = lines.indexWhere(_ingredientHeading.hasMatch);
+  if (heading < 0) return _bareCountAt(lines);
   final amounts = [
     for (var i = 0; i < heading; i++)
       if (_opensWithAmount.hasMatch(lines[i]) && !_timeLine.hasMatch(lines[i]))
@@ -229,9 +242,29 @@ int? _countLineAt(List<String> lines) {
       : null;
 }
 
+/// Whether line [i] is "4 stycken" and the next line does not say of what.
+bool isCountOfNothing(List<String> lines, int i) {
+  if (!_bareCount.hasMatch(lines[i].trim())) return false;
+  final next = lines
+      .skip(i + 1)
+      .map((l) => l.trim())
+      .where((l) => l.isNotEmpty)
+      .firstOrNull;
+  return next == null || _opensWithAmount.hasMatch(next);
+}
+
+/// "25-30 st" over a list without a heading. A count that names nothing is no
+/// ingredient, unless the next line says what is counted.
+int? _bareCountAt(List<String> lines) {
+  final at = lines.indexWhere(_opensWithAmount.hasMatch);
+  if (at < 0 || !isCountOfNothing(lines, at)) return null;
+  return lines.skip(at + 1).any((l) => l.trim().isNotEmpty) ? at : null;
+}
+
 /// Whether the whole of [line] says what the recipe makes, so it is neither a
 /// title, an ingredient nor a step.
 bool isYieldLine(String line) {
+  if (isYieldHeading(line)) return true;
   final said = _said.firstMatch(line.trim());
   return said != null &&
       _saidMakes(line) != null &&
@@ -241,6 +274,8 @@ bool isYieldLine(String line) {
 
 String? _saidMakes(String line) {
   if (_nutrition.hasMatch(line)) return null;
+  final heading = _makesHeading.firstMatch(line.trim());
+  if (heading != null) return readYield(heading.group(1)).makes;
   for (final said in _said.allMatches(line)) {
     final count = said.group(1)!;
     final first = said.group(2)!;
@@ -301,6 +336,11 @@ final _countLine = RegExp(
   caseSensitive: false,
 );
 
+final _bareCount = RegExp(
+  '^(?:$_about\\s*)?\\d+(?:\\s*[-–]\\s*\\d+)?\\s*(?:st|styck(?:en)?)\\.?\$',
+  caseSensitive: false,
+);
+
 const _measures =
     'g|gram|kg|hg|mg|l|liter|dl|cl|ml|msk|tsk|krm|kopp(?:ar)?|cups?|tbsp|tsp|'
     'oz|lb|burk(?:ar)?|paket|pkt|förp(?:ackning(?:ar)?)?|påsar?|ask(?:ar)?|'
@@ -322,6 +362,24 @@ final _ingredientHeading = RegExp(
 );
 
 const _range = r'(\d+)(?:\s*[-–]\s*\d+)?';
+
+const _needs =
+    r'(?:behövs|behöver\s+(?:du|man)|kan\s+(?:du|man)\s+ta|tar\s+(?:du|man)|'
+    r'åtgår|går\s+det\s+åt)';
+
+/// The words or the colon are what tell it from a shop offer ("betala för 2").
+final _servingsHeading = RegExp(
+  '^(?:(?:(?:det\\s+här|detta)\\s+behövs|till\\s+[a-zåäö]+|[a-zåäö]+)\\s+'
+  '(?=för))?(?:för|till)\\s+(\\d{1,2})(?:\\s*[-–]\\s*\\d{1,2})?'
+  '(?:\\s+(?:hungriga|personer|portioner|pers))?'
+  '(?:\\s*$_needs\\s*:?|\\s*:|(?<=behövs\\s+för\\s+[\\d\\s–-]+))\$',
+);
+
+final _makesHeading = RegExp(
+  '^(?:till|för)\\s+(\\d{1,3}(?:\\s*[-–]\\s*\\d{1,3})?\\s+(?:$_letters\\s+)?(?:$_things))'
+  '(?:\\s*$_needs\\s*:?|\\s*:)\$',
+  caseSensitive: false,
+);
 // "2 persiljekvistar" is an ingredient, not two servings.
 const _persons = r'pers(?:on(?:er)?|\.)?(?![a-zåäö])';
 // "Portioner: 26 st" counts pieces, "Portioner: 5 dl" an amount.

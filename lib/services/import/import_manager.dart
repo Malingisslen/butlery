@@ -19,6 +19,7 @@ import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/import/caption_rules_reader.dart';
 import 'package:butlery/services/import/layout/frame_trim.dart';
 import 'package:butlery/services/import/layout/line_reflow.dart';
+import 'package:butlery/services/import/parsers/pasted_page_text.dart';
 import 'package:butlery/services/import/multi_recipe_splitter.dart';
 import 'package:butlery/services/import/recipe_title_picker.dart';
 import 'package:butlery/services/ocr/text_layout.dart';
@@ -1044,6 +1045,11 @@ class ImportManager {
     final layoutUsable = layout?.matchesLineCountOf(input) ?? false;
     if (reflow && !layoutUsable) {
       return MultiRecipeSplitter().split(reflowWrappedLines(input));
+    }
+    if (!reflow && layout == null) {
+      // A copied page is one recipe; the links around it are not.
+      final page = PastedPageText.clean(input);
+      if (!identical(page, input)) return [page];
     }
     final trimmed = withoutFrameNoise(input, layout);
     final blocks = MultiRecipeSplitter().split(
