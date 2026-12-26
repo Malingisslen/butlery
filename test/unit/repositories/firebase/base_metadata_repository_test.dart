@@ -1,7 +1,7 @@
 /// Unit tests for BaseMetadataRepository contract.
 ///
-/// Exercised through SharedShoppingViewRepository (concrete subclass) and
-/// SharedShoppingDismissalRepository (covers the dismissal-only methods).
+/// Exercised through SharedMenuViewRepository (concrete subclass) and
+/// SharedMenuDismissalRepository (covers the dismissal-only methods).
 /// Builds on top of base_shared_content_repository_test.dart, which already
 /// covers `addMetadata` / `hasMetadata` via markAsViewed / hasViewed; this
 /// file targets the still-uncovered base methods:
@@ -22,8 +22,8 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
-import 'package:butlery/repositories/firebase/shared_content/shared_shopping_dismissal_repository.dart';
-import 'package:butlery/repositories/firebase/shared_content/shared_shopping_view_repository.dart';
+import 'package:butlery/repositories/firebase/shared_content/shared_menu_dismissal_repository.dart';
+import 'package:butlery/repositories/firebase/shared_content/shared_menu_view_repository.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';
 
@@ -31,7 +31,7 @@ const _alice = 'user-alice';
 const _bob = 'user-bob';
 const _resource = 'list-1';
 
-SharedShoppingViewRepository _viewRepo(
+SharedMenuViewRepository _viewRepo(
   FakeFirebaseFirestore firestore, {
   String authedUserId = _alice,
 }) {
@@ -41,13 +41,13 @@ SharedShoppingViewRepository _viewRepo(
     userId: authedUserId,
     isAuthenticated: true,
   );
-  return SharedShoppingViewRepository(
+  return SharedMenuViewRepository(
     firestore: firestore,
     authRepository: mockAuth,
   );
 }
 
-SharedShoppingDismissalRepository _dismissRepo(
+SharedMenuDismissalRepository _dismissRepo(
   FakeFirebaseFirestore firestore, {
   String authedUserId = _alice,
 }) {
@@ -57,7 +57,7 @@ SharedShoppingDismissalRepository _dismissRepo(
     userId: authedUserId,
     isAuthenticated: true,
   );
-  return SharedShoppingDismissalRepository(
+  return SharedMenuDismissalRepository(
     firestore: firestore,
     authRepository: mockAuth,
   );
@@ -67,10 +67,10 @@ Future<void> _seedParent(
   FakeFirebaseFirestore firestore, {
   String resourceId = _resource,
 }) async {
-  // The validateMetadataAccess override in SharedShoppingViewRepository
+  // The validateMetadataAccess override in SharedMenuViewRepository
   // checks doc existence on shared_content/{id}.
   await firestore.collection('shared_content').doc(resourceId).set({
-    'contentType': 'shopping_list',
+    'contentType': 'menu',
   });
 }
 

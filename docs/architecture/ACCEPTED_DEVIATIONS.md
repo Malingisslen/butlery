@@ -9902,3 +9902,20 @@ security review.
 - **A household's answer** ("it is margarine") follows the same rule as the row itself.
 - **Diets are not counted.** "Dressing" and "hamburgerbröd" still read as vegan while ägg is "Ej kontrollerat", as before.
 - **Version.** `kTagGeneratorVersion` is 2.4.23.
+
+## SUPERSEDES the writer half of the `listData` entries (BUT-1716, BUT-2093) and "and a one-off share" (BUT-2485): the one-off shopping-list share is removed (Malin 2026-12-25)
+
+Malin, 2026-12-25, decision card "Ta bort den gamla listdelningen under 'Delat med mig'?": "Ta bort den".
+
+- **What went.** `ShoppingSocialShareModule`, `ShoppingShareViewModel`, the "Listor" tab under Delat med mig and the read
+  chain only that tab used. No screen started such a share before the removal. Retires, as descriptions of current code:
+  "`ShoppingSocialShareModule.shareWithFriends` stores `listData` without any key of" (BUT-2093), "written by
+  `shopping_social_share_module.dart`, carrying the same four per-item name fields" (BUT-1716) and "and a one-off share
+  copies the list into `shared_content.listData`" (BUT-2485).
+- **What stands.** No app code writes a `shared_content` row with `contentType: shopping_list`. Rows already written stay
+  as they are: `firestore.rules`, the erasure cascade, the block hold and the Art. 15 export (its `listData` redaction
+  included) are unchanged, and none of them may be removed as dead code while such rows can exist.
+- **Accepted cost.** A list shared the old way can no longer be opened, hidden or unshared in the app. It goes with the
+  sharer's account.
+- **Kept.** The group page's count of shared lists (MS-15) still reads `shared_content`, so it counts old rows only.
+- **How a list is shared.** By invitation to the live list (BUT-2089, BUT-2399); unchanged.

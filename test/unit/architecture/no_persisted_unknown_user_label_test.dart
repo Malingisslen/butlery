@@ -13,8 +13,6 @@ const _allowlist = <String, String>{
       'the literal only appears in a doc-comment example',
   'lib/models/messaging/conversation.dart':
       'reader: getDisplayTitle resolves the label when it is shown',
-  'lib/models/shared_shopping_list.dart':
-      'reader: shared-by and originally-shared-by lines',
   'lib/models/shared_menu.dart':
       'reader: builds the import note on the importing device',
   'lib/services/unified/unified_menu_service.dart':

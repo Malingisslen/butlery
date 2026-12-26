@@ -6,6 +6,10 @@ Se `tasks/rubriker-import-plan.md`.
 
 Se `tasks/but-2540-plan.md`.
 
+# Aktiv plan (2026-12-25): ta bort den gamla listdelningen under "Delat med mig"
+
+Se `tasks/shared-list-removal-plan.md`.
+
 # Aktiv plan (2026-12-25): fel från provet av Sök recept på nätet (BUT-2484)
 
 Se `tasks/but-2484-prov-fixar-plan.md`.

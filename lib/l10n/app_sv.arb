@@ -460,8 +460,6 @@
     }
   },
   "nounSettings": "inställningar",
-  "nounFriends": "vänner",
-  "nounFriendList": "vänlista",
   "groupInvitationMessage": "En inbjudan till gruppen {groupName} har anlänt.",
   "@groupInvitationMessage": {
     "placeholders": {
@@ -4463,13 +4461,11 @@
   "sharedContent": "Delat innehåll",
   "sharedCouldNotHideMenu": "Kunde inte dölja meny",
   "sharedCouldNotHideRecipe": "Kunde inte dölja recept",
-  "sharedCouldNotHideShoppingList": "Kunde inte dölja inköpslista",
   "sharedCouldNotJoinList": "Kunde inte gå med i listan",
   "sharedCouldNotJoinListTryAgain": "Kunde inte gå med i listan. Försök igen.",
   "sharedHideImported": "Dölj importerade",
   "sharedHideMenu": "Dölj meny",
   "sharedHideRecipe": "Dölj recept",
-  "sharedHideShoppingList": "Dölj inköpslista",
   "sharedReplyToSender": "Svara",
   "sharedImportFailed": "Import misslyckades",
   "sharedJoin": "Gå med",
@@ -4489,8 +4485,6 @@
       }
     }
   },
-  "sharedNoShoppingLists": "Inga delade inköpslistor",
-  "sharedNoShoppingListsDescription": "Inköpslistor som delas med dig visas här",
   "sharedSearchHint": "Sök delat innehåll …",
   "sharedTabRecipes": "Recept · {count}",
   "@sharedTabRecipes": {
@@ -4502,14 +4496,6 @@
   },
   "sharedTabMenus": "Menyer · {count}",
   "@sharedTabMenus": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "sharedTabShoppingLists": "Listor · {count}",
-  "@sharedTabShoppingLists": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -4557,17 +4543,6 @@
   "@sharedHideRecipeConfirm": {
     "placeholders": {
       "title": {
-        "type": "String"
-      },
-      "sharedBy": {
-        "type": "String"
-      }
-    }
-  },
-  "sharedHideShoppingListConfirm": "Vill du dölja inköpslistan ”{name}” delad av {sharedBy}?",
-  "@sharedHideShoppingListConfirm": {
-    "placeholders": {
-      "name": {
         "type": "String"
       },
       "sharedBy": {
@@ -4854,14 +4829,6 @@
     "placeholders": {
       "itemName": {
         "type": "String"
-      }
-    }
-  },
-  "shoppingItemCountText": "{count, plural, =1{1 vara} other{{count} varor}}",
-  "@shoppingItemCountText": {
-    "placeholders": {
-      "count": {
-        "type": "int"
       }
     }
   },
@@ -5463,15 +5430,6 @@
   "@unshareMenuConfirm": {
     "placeholders": {
       "title": {
-        "type": "String"
-      }
-    }
-  },
-  "unshareShoppingListTitle": "Sluta dela inköpslista?",
-  "unshareShoppingListConfirm": "Inköpslistan ”{name}” tas bort från alla grupper den delats med.",
-  "@unshareShoppingListConfirm": {
-    "placeholders": {
-      "name": {
         "type": "String"
       }
     }
@@ -6159,7 +6117,6 @@
   "errorDisplayNameCannotBeEmpty": "Visningsnamn kan inte vara tomt",
   "errorDisplayNameMinLength": "Visningsnamn måste vara minst 2 tecken",
   "errorSomeSharesFailed": "Vissa delningar misslyckades",
-  "errorNoFriendsToShareWith": "Du har inga vänner att dela med",
   "errorSelectAtLeastOneFriend": "Välj minst en vän att dela med",
   "errorFillRequiredFieldsCorrectly": "Fyll i alla obligatoriska fält korrekt",
   "errorNameAlreadyTaken": "Detta namn är redan taget",
@@ -7380,14 +7337,6 @@
       }
     }
   },
-  "shoppingSharingSummary": "Dela med: {friendNames}",
-  "@shoppingSharingSummary": {
-    "placeholders": {
-      "friendNames": {
-        "type": "String"
-      }
-    }
-  },
   "imageUploadTooLarge": "Bilden är för stor (max {maxSize}MB)",
   "@imageUploadTooLarge": {
     "placeholders": {
@@ -7414,15 +7363,6 @@
     }
   },
   "shareMessageMenuDefault": "Här är min veckomeny, kanske till inspiration.",
-  "shareMessageShoppingListWithTitle": "Vill du hjälpa mig med inköpslistan: ”{title}”?",
-  "@shareMessageShoppingListWithTitle": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "shareMessageShoppingListDefault": "Vill du hjälpa mig med inköpen denna vecka?",
   "textImportSuggestionIngredients": "Inkludera ingredienslista för bättre tolkning",
   "textImportSuggestionInstructions": "Inkludera instruktioner eller steg",
   "textImportSuggestionTime": "Inkludera tid att laga om tillgänglig",
@@ -7517,22 +7457,6 @@
       }
     }
   },
-  "shoppingListSharedBy": "Delad av {displayName}",
-  "@shoppingListSharedBy": {
-    "placeholders": {
-      "displayName": {
-        "type": "String"
-      }
-    }
-  },
-  "shoppingListOriginallySharedBy": "Ursprungligen delad av {displayName}",
-  "@shoppingListOriginallySharedBy": {
-    "placeholders": {
-      "displayName": {
-        "type": "String"
-      }
-    }
-  },
   "collaborationNotAllowed": "Ingen kollaboration tillåten",
   "collaborationReady": "Redo för kollaboration",
   "collaborationVersionCreated": "Kollaborativ version skapad",
@@ -7574,39 +7498,6 @@
       }
     }
   },
-  "timeMinutesAgoLong": "{minutes} min sedan",
-  "@timeMinutesAgoLong": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
-  "timeHoursAgoLong": "{hours} tim sedan",
-  "@timeHoursAgoLong": {
-    "placeholders": {
-      "hours": {
-        "type": "int"
-      }
-    }
-  },
-  "timeDaysAgoLong": "{days, plural, =1{1 dag} other{{days} dagar}} sedan",
-  "@timeDaysAgoLong": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "timeWeeksAgo": "{weeks, plural, =1{1 vecka} other{{weeks} veckor}} sedan",
-  "@timeWeeksAgo": {
-    "placeholders": {
-      "weeks": {
-        "type": "int"
-      }
-    }
-  },
-  "timeNow": "Nu",
   "dateTomorrow": "I morgon",
   "dateNoDate": "Inget datum",
   "dateDaysAhead": "{days, plural, =1{1 dag} other{{days} dagar}} framåt",
@@ -7628,7 +7519,6 @@
   "labelParticipantFallback": "Deltagare",
   "labelRecipes": "Recept",
   "labelMenus": "Menyer",
-  "labelShopping": "Inköp",
   "labelCollaborativeMenu": "Kollaborativ meny",
   "errorInvalidCategoryName": "Ogiltigt kategorinamn: {name}",
   "@errorInvalidCategoryName": {
@@ -7685,22 +7575,6 @@
     }
   },
   "errorCouldNotSendInvitations": "Kunde inte skicka inbjudningar",
-  "shoppingListAllDone": "{count, plural, =1{1 vara klar} other{Alla {count} varor klara}}",
-  "@shoppingListAllDone": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingListItemsToBuy": "{count, plural, =1{1 vara att köpa} other{{count} varor att köpa}}",
-  "@shoppingListItemsToBuy": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "errorGenericOccurred": "Det gick inte att slutföra",
   "fcmChannelGeneralTitle": "Allmänna notiser",
   "fcmChannelGeneralDescription": "Generella notiser från Butlery",
@@ -7954,34 +7828,6 @@
     }
   },
   "labelButleryUser": "Butlery-användare",
-  "shoppingListSummaryEmpty": "Inköpslistan är tom",
-  "shoppingListSummaryAllDone": "{count, plural, =1{1 vara klar} other{Alla {count} varor klara}}",
-  "@shoppingListSummaryAllDone": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingListSummaryToBuy": "{count, plural, =1{1 vara att köpa} other{{count} varor att köpa}}",
-  "@shoppingListSummaryToBuy": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingListSummaryRemaining": "{total, plural, =1{{remaining} av 1 vara kvar} other{{remaining} av {total} varor kvar}}",
-  "@shoppingListSummaryRemaining": {
-    "placeholders": {
-      "remaining": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "notificationBatchComments": "{count, plural, =1{1 ny kommentar} other{{count} nya kommentarer}} på dina recept",
   "@notificationBatchComments": {
     "placeholders": {
@@ -10442,10 +10288,6 @@
   "dialogUrlHint": "https://exempel.se",
   "@dialogUrlHint": {
     "description": "Default hint showing example URL format inside generic URL fields."
-  },
-  "unnamedSharedList": "(Namnlös lista)",
-  "@unnamedSharedList": {
-    "description": "BUT-1109: localized fallback shown when a shared shopping list lacks a name (legacy/malformed data). Replaces the literal '?' character."
   },
   "recipeRelatedSectionTitle": "Liknande recept",
   "@recipeRelatedSectionTitle": {

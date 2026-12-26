@@ -509,12 +509,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get nounSettings => 'inställningar';
 
   @override
-  String get nounFriends => 'vänner';
-
-  @override
-  String get nounFriendList => 'vänlista';
-
-  @override
   String groupInvitationMessage(String groupName) {
     return 'En inbjudan till gruppen $groupName har anlänt.';
   }
@@ -6808,9 +6802,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get sharedCouldNotHideRecipe => 'Kunde inte dölja recept';
 
   @override
-  String get sharedCouldNotHideShoppingList => 'Kunde inte dölja inköpslista';
-
-  @override
   String get sharedCouldNotJoinList => 'Kunde inte gå med i listan';
 
   @override
@@ -6825,9 +6816,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get sharedHideRecipe => 'Dölj recept';
-
-  @override
-  String get sharedHideShoppingList => 'Dölj inköpslista';
 
   @override
   String get sharedReplyToSender => 'Svara';
@@ -6869,13 +6857,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get sharedNoShoppingLists => 'Inga delade inköpslistor';
-
-  @override
-  String get sharedNoShoppingListsDescription =>
-      'Inköpslistor som delas med dig visas här';
-
-  @override
   String get sharedSearchHint => 'Sök delat innehåll …';
 
   @override
@@ -6886,11 +6867,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String sharedTabMenus(int count) {
     return 'Menyer · $count';
-  }
-
-  @override
-  String sharedTabShoppingLists(int count) {
-    return 'Listor · $count';
   }
 
   @override
@@ -6922,11 +6898,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String sharedHideRecipeConfirm(String title, String sharedBy) {
     return 'Vill du dölja receptet ”$title” delat av $sharedBy?';
-  }
-
-  @override
-  String sharedHideShoppingListConfirm(String name, String sharedBy) {
-    return 'Vill du dölja inköpslistan ”$name” delad av $sharedBy?';
   }
 
   @override
@@ -7254,17 +7225,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String shoppingItemAdded(String itemName) {
     return 'La till ”$itemName”';
-  }
-
-  @override
-  String shoppingItemCountText(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count varor',
-      one: '1 vara',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -8050,14 +8010,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String unshareMenuConfirm(String title) {
     return 'Menyn ”$title” tas bort från alla grupper den delats med.';
-  }
-
-  @override
-  String get unshareShoppingListTitle => 'Sluta dela inköpslista?';
-
-  @override
-  String unshareShoppingListConfirm(String name) {
-    return 'Inköpslistan ”$name” tas bort från alla grupper den delats med.';
   }
 
   @override
@@ -9752,9 +9704,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get errorSomeSharesFailed => 'Vissa delningar misslyckades';
 
   @override
-  String get errorNoFriendsToShareWith => 'Du har inga vänner att dela med';
-
-  @override
   String get errorSelectAtLeastOneFriend => 'Välj minst en vän att dela med';
 
   @override
@@ -11360,11 +11309,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String shoppingSharingSummary(String friendNames) {
-    return 'Dela med: $friendNames';
-  }
-
-  @override
   String imageUploadTooLarge(String maxSize) {
     return 'Bilden är för stor (max ${maxSize}MB)';
   }
@@ -11386,15 +11330,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get shareMessageMenuDefault =>
       'Här är min veckomeny, kanske till inspiration.';
-
-  @override
-  String shareMessageShoppingListWithTitle(String title) {
-    return 'Vill du hjälpa mig med inköpslistan: ”$title”?';
-  }
-
-  @override
-  String get shareMessageShoppingListDefault =>
-      'Vill du hjälpa mig med inköpen denna vecka?';
 
   @override
   String get textImportSuggestionIngredients =>
@@ -11532,16 +11467,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String shoppingListSharedBy(String displayName) {
-    return 'Delad av $displayName';
-  }
-
-  @override
-  String shoppingListOriginallySharedBy(String displayName) {
-    return 'Ursprungligen delad av $displayName';
-  }
-
-  @override
   String get collaborationNotAllowed => 'Ingen kollaboration tillåten';
 
   @override
@@ -11595,41 +11520,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String timeMinutesAgoLong(int minutes) {
-    return '$minutes min sedan';
-  }
-
-  @override
-  String timeHoursAgoLong(int hours) {
-    return '$hours tim sedan';
-  }
-
-  @override
-  String timeDaysAgoLong(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days dagar',
-      one: '1 dag',
-    );
-    return '$_temp0 sedan';
-  }
-
-  @override
-  String timeWeeksAgo(int weeks) {
-    String _temp0 = intl.Intl.pluralLogic(
-      weeks,
-      locale: localeName,
-      other: '$weeks veckor',
-      one: '1 vecka',
-    );
-    return '$_temp0 sedan';
-  }
-
-  @override
-  String get timeNow => 'Nu';
-
-  @override
   String get dateTomorrow => 'I morgon';
 
   @override
@@ -11665,9 +11555,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get labelMenus => 'Menyer';
-
-  @override
-  String get labelShopping => 'Inköp';
 
   @override
   String get labelCollaborativeMenu => 'Kollaborativ meny';
@@ -11772,28 +11659,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get errorCouldNotSendInvitations => 'Kunde inte skicka inbjudningar';
-
-  @override
-  String shoppingListAllDone(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Alla $count varor klara',
-      one: '1 vara klar',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String shoppingListItemsToBuy(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count varor att köpa',
-      one: '1 vara att köpa',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get errorGenericOccurred => 'Det gick inte att slutföra';
@@ -12108,42 +11973,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get labelButleryUser => 'Butlery-användare';
-
-  @override
-  String get shoppingListSummaryEmpty => 'Inköpslistan är tom';
-
-  @override
-  String shoppingListSummaryAllDone(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Alla $count varor klara',
-      one: '1 vara klar',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String shoppingListSummaryToBuy(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count varor att köpa',
-      one: '1 vara att köpa',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String shoppingListSummaryRemaining(int remaining, int total) {
-    String _temp0 = intl.Intl.pluralLogic(
-      total,
-      locale: localeName,
-      other: '$remaining av $total varor kvar',
-      one: '$remaining av 1 vara kvar',
-    );
-    return '$_temp0';
-  }
 
   @override
   String notificationBatchComments(int count) {
@@ -14785,9 +14614,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get dialogUrlHint => 'https://exempel.se';
-
-  @override
-  String get unnamedSharedList => '(Namnlös lista)';
 
   @override
   String get recipeRelatedSectionTitle => 'Liknande recept';

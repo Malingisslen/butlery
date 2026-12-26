@@ -1,6 +1,5 @@
 /// Firebase repository for shared recipe management with consistent invitation patterns.
-/// This repository implements unified recipe sharing functionality following Single Responsibility Principle,
-/// matching the patterns established by SharedShoppingList repository for consistent API design.
+/// This repository implements unified recipe sharing functionality following Single Responsibility Principle.
 /// It provides complete shared recipe operations while maintaining clean separation from
 /// business logic and ensuring consistent behavior across all shared content types.
 /// **Single Responsibility Focus:**
@@ -15,7 +14,7 @@
 /// - Recipe creation and editing (handled by recipe services)
 /// - User authentication (handled by auth services)
 /// **Shared Recipe Repository Features:**
-/// - **Consistent API**: Unified operations matching SharedShoppingList patterns
+/// - **Consistent API**: Unified operations matching SharedMenu patterns
 /// - **Status Tracking**: Read/unread, imported/dismissed status with efficient batch updates
 /// - **Permission Security**: Comprehensive access validation with audit logging
 /// - **Query Optimization**: Efficient Firestore queries with user-specific filtering
