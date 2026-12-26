@@ -20,6 +20,8 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
+import 'package:butlery/widgets/common/list/butlery_checkbox_grid.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 
@@ -419,7 +421,6 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
             _guardianConsent = v;
             _opened.add('guardian');
           }),
-          bodyStyle: true,
         ),
       ],
     );
@@ -465,7 +466,6 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
               _diets = {};
             }
           }),
-          bodyStyle: true,
         ),
         if (_offersRenewal)
           FormCheckRow(
@@ -474,15 +474,18 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
             ),
             value: _allergenConsentRenewed,
             onChanged: (v) => setState(() => _allergenConsentRenewed = v),
-            bodyStyle: true,
           ),
         if (_allergenConsent) ...[
-          const SizedBox(height: AppDimensions.space16),
-          FormFieldLabel(l10n.allergenSectionAllergens),
-          _choiceGrid(AllergenPreferenceOptions.allergens, _allergens),
-          const SizedBox(height: AppDimensions.space24),
-          FormFieldLabel(l10n.allergenSectionDietary),
-          _choiceGrid(AllergenPreferenceOptions.dietary, _diets),
+          _choiceCard(
+            l10n.allergenSectionAllergens,
+            AllergenPreferenceOptions.allergens,
+            _allergens,
+          ),
+          _choiceCard(
+            l10n.allergenSectionDietary,
+            AllergenPreferenceOptions.dietary,
+            _diets,
+          ),
           const SizedBox(height: AppDimensions.space8),
         ],
         // Withdraw sits inside the section so it's clearly the control that
@@ -500,19 +503,22 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
     );
   }
 
-  Widget _choiceGrid(Map<String, String> options, Set<String> chosen) =>
-      FormCheckGrid(
-        items: [
-          for (final entry in options.entries)
-            (
-              label: entry.value,
-              value: chosen.contains(entry.key),
-              onChanged: (on) => setState(
-                () => on ? chosen.add(entry.key) : chosen.remove(entry.key),
-              ),
-            ),
-        ],
-      );
+  Widget _choiceCard(
+    String title,
+    Map<String, String> options,
+    Set<String> chosen,
+  ) => ButleryListSection(
+    title: title,
+    rows: [
+      ButleryCheckboxGrid(
+        options: options,
+        isSelected: chosen.contains,
+        onToggle: (key) => setState(
+          () => chosen.contains(key) ? chosen.remove(key) : chosen.add(key),
+        ),
+      ),
+    ],
+  );
 
   /// Disliked-ingredients picker. A soft preference with no consent friction —
   /// always shown, no checkbox gate (unlike the allergen section).
