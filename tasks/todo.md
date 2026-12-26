@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-26): felstavat nej före allergimat (BUT-2703)
+
+Se `tasks/but-2703-plan.md`.
+
 # Aktiv plan (2026-12-25): rester i förslaget, del 1 (BUT-2540)
 
 Se `tasks/but-2540-plan.md`.
