@@ -25,6 +25,7 @@ import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/badges/unified_badge.dart';
 import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
+import 'package:butlery/widgets/menu/adapt/entry_swaps.dart';
 import 'package:butlery/widgets/menu/menu_slot_vote_section.dart';
 import 'package:butlery/widgets/menu/menu_view_helpers.dart';
 import 'package:butlery/widgets/menu/menu_why_section.dart';
@@ -204,6 +205,7 @@ class MenuListRow extends StatelessWidget {
               viewModel.hasUncheckedTrackedAllergen(recipe)
         ? UnifiedBadge.status(label: l10n.menuAllergenUnknownChip)
         : null;
+    final swapLine = swapsLine(l10n, viewModel.swapsOn(recipe));
     return DecoratedBox(
       decoration: BoxDecoration(
         // The chosen row takes the border: it already sits on the page's
@@ -262,6 +264,13 @@ class MenuListRow extends StatelessWidget {
                                   ),
                                 ?note,
                               ],
+                            ),
+                          if (swapLine != null)
+                            Text(
+                              swapLine,
+                              style: AppTextStyles.bodySmall.copyWith(
+                                color: cs.onSurfaceVariant,
+                              ),
                             ),
                           if (viewModel.canExplainPick(recipe))
                             MenuWhyToggle(

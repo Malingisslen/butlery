@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:butlery/services/auth/local_user_data_registry.dart';
+import 'package:butlery/services/import/models/photo_ai_recipes.dart';
 import 'package:butlery/services/persistence/auto_save_manager.dart';
 import 'package:butlery/viewmodels/photo_import/photo_import_draft.dart';
 import 'package:butlery/viewmodels/photo_import/draft_image_store_stub.dart'
@@ -52,6 +53,7 @@ mixin PhotoImportDraftMixin {
   Future<void> persistPhotoDraft({
     required Uint8List? imageBytes,
     required String ocrText,
+    PhotoAiRecipes? aiRecipes,
   }) async {
     final manager = _draftManager;
     if (manager == null || ocrText.isEmpty) return;
@@ -61,6 +63,7 @@ mixin PhotoImportDraftMixin {
     await manager.flush(
       PhotoImportDraft(
         ocrText: ocrText,
+        aiRecipes: aiRecipes,
         imagePath: imagePath,
         savedAtMs: DateTime.now().millisecondsSinceEpoch,
       ),

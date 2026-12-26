@@ -19,10 +19,13 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/cooking/dish_adaptations.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/viewmodels/menu/adapt_dish_viewmodel.dart';
 import 'package:butlery/viewmodels/universal_share_dialog_viewmodel.dart';
 import 'package:butlery/views/mina_recept/recipe_actions_sheet.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -40,16 +43,28 @@ import 'package:butlery/widgets/common/share_dialog/share_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 import 'package:butlery/widgets/common/universal_share_dialog.dart';
+import 'package:butlery/widgets/consent/usually_free_sheet.dart';
+import 'package:butlery/widgets/menu/adapt/adapt_recipe_sheet.dart';
+import 'package:butlery/widgets/menu/adapt/by_food_sheet.dart';
+import 'package:butlery/widgets/menu/calendar/dish_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/shopping_merge_sheet.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/factories/user_profile_factory.dart';
+import '../../widget/menu/adapt/adapt_harness.dart';
 import '../design_states/state_harness.dart';
 import 'linux_golden_helper.dart';
 
 class _MockPlanService extends Mock implements WeeklyMenuPlanService {}
+
+class _NoAdaptations extends Mock implements DishAdaptations {}
+
+final _sauce = RecipeFactory.build(
+  id: 'r-sauce',
+  ingredients: const ['2 dl vispgrädde'],
+);
 
 class _MockShareViewModel extends Mock
     implements UniversalShareDialogViewModel {}
@@ -243,6 +258,77 @@ final _shots = <_Shot>[
     ),
   ),
   _Shot(
+    'ark_byt_vara',
+    open: (context) => showByFoodSheet(
+      context,
+      vm: AdaptDishViewModel(
+        recipe: _sauce,
+        variants: const [],
+        adaptations: _NoAdaptations(),
+        avoided: () async => UserAllergenPreferences.none,
+        pantry: () async => const [],
+        search: (_) async => const [],
+      ),
+      row: const SwappableRow(
+        index: 0,
+        food: 'vispgrädde',
+        row: '2 dl vispgrädde',
+        options: [
+          SwapOption(
+            name: 'havregrädde',
+            row: '2 dl havregrädde',
+            atHome: true,
+          ),
+          SwapOption(name: 'sojagrädde', row: '2 dl sojagrädde'),
+        ],
+      ),
+    ),
+  ),
+  _Shot(
+    'ark_anpassa_recept',
+    open: (context) {
+      final vm = AdaptDishViewModel(
+        recipe: dish(),
+        variants: const [],
+        adaptations: FakeAdaptations(),
+        avoided: () async => UserAllergenPreferences.none,
+        pantry: () async => const [],
+        search: (_) async => const [],
+      );
+      unawaited(vm.load());
+      return showButlerySheet<void>(
+        context: context,
+        builder: (_) => AdaptRecipeSheet(title: 'Lasagne', vm: vm),
+      );
+    },
+  ),
+  _Shot(
+    'ark_ratt_i_veckan',
+    open: (context) {
+      final vm = AdaptDishViewModel(
+        recipe: dish(),
+        variants: const [],
+        adaptations: FakeAdaptations(),
+        avoided: () async => UserAllergenPreferences.none,
+        pantry: () async => const [],
+        search: (_) async => const [],
+      );
+      unawaited(vm.load());
+      return showButlerySheet<void>(
+        context: context,
+        builder: (_) => DishSheet(
+          title: 'Lasagne',
+          subtitle: 'Tors · Middag · 4 äter',
+          showWhoEats: true,
+          adapt: vm,
+          loadSuggestions: () async => SwapOffer([
+            RecipeFactory.build(id: 'pasta', title: 'Krämig pasta'),
+          ]),
+        ),
+      );
+    },
+  ),
+  _Shot(
     'ark_datum',
     open: (context) => showButleryDatePicker(
       context,
@@ -376,6 +462,7 @@ final _shots = <_Shot>[
       );
     },
   ),
+  _Shot('ark_vanligen_fri', open: UsuallyFreeSheet.show),
 ];
 
 class _Dropdown extends StatelessWidget {

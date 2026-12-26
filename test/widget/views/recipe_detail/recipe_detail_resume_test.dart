@@ -3,6 +3,7 @@
 library;
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/services/unified/types/recipe_types.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/views/recipe_detail/recipe_action_bar.dart';
@@ -21,6 +22,9 @@ import 'package:butlery/models/recipe_comment.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/cook_snap_service.dart';
+import 'package:butlery/services/cooking/dish_adaptations.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -36,6 +40,7 @@ import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../infrastructure/mocks/widget_mocks.dart';
 import '../../../views/helpers/view_test_helpers.dart';
+import '../../menu/adapt/adapt_harness.dart';
 
 class _FakeCookSnapService extends Fake implements CookSnapService {
   int watchCount = 0;
@@ -51,6 +56,8 @@ class _FakeCookSnapService extends Fake implements CookSnapService {
         : queued.removeAt(0);
   }
 }
+
+class _MockFlags extends Mock implements FeatureFlagService {}
 
 const _me = 'test-user-123';
 const _other = 'friend-user-456';
@@ -115,6 +122,9 @@ void main() {
     WidgetTester tester,
     Recipe recipe, {
     Size size = const Size(420, 900),
+    List<EntryVariant>? weekVariants,
+    bool publicCopy = false,
+    bool householdRecipe = false,
   }) async {
     pushedRoute = null;
     recipeService.setRecipeState(
@@ -140,7 +150,12 @@ void main() {
           GlobalCupertinoLocalizations.delegate,
         ],
         theme: AppTheme.lightTheme,
-        home: RecipeDetailView(recipe: recipe),
+        home: RecipeDetailView(
+          recipe: recipe,
+          weekVariants: weekVariants,
+          publicCopy: publicCopy,
+          householdRecipe: householdRecipe,
+        ),
         onGenerateRoute: (settings) {
           pushedRoute = settings.name;
           pushedArgs = settings.arguments;
@@ -183,6 +198,111 @@ void main() {
     await tester.pump();
     expect(pushedRoute, Routes.cookingMode);
     expect((pushedArgs! as Map)['recipe'], isA<Recipe>());
+  });
+
+  testWidgets('cooking mode opened from a week dish gets the dish\'s swaps', (
+    tester,
+  ) async {
+    const variants = [
+      EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 0,
+        lineHash: '0123456789abcdef',
+        chosen: '2 dl havredryck',
+      ),
+    ];
+    CookingStepMemory.remember('r-resume', 2);
+    await pump(tester, own(), weekVariants: variants);
+
+    await tester.tap(find.byKey(resumeKey));
+    await tester.pump();
+
+    expect(pushedRoute, Routes.cookingMode);
+    expect((pushedArgs! as Map)['weekVariants'], variants);
+  });
+
+  group('"Anpassa receptet" outside a week', () {
+    void flag({required bool on}) {
+      final flags = _MockFlags();
+      when(() => flags.isEnabled(any())).thenReturn(on);
+      TestServiceLocator.registerMock<FeatureFlagService>(flags);
+      TestServiceLocator.registerMock<DishAdaptations>(FakeAdaptations());
+      TestServiceLocator.registerMock<OwnProfileReader>(userService);
+    }
+
+    Future<void> openMenu(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('test-recipe-detail-more')));
+      await tester.pumpAndSettle();
+    }
+
+    const entry = ValueKey('test-recipe-detail-adapt');
+
+    testWidgets('cooks with the swap, and the page is as written after', (
+      tester,
+    ) async {
+      flag(on: true);
+      await pump(tester, dish(createdBy: _me), size: const Size(420, 2400));
+      await openMenu(tester);
+      await tester.tap(find.byKey(entry));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('adapt-use-mjölk')));
+      await tester.pumpAndSettle();
+
+      expect(pushedRoute, Routes.cookingMode);
+      final cooked = (pushedArgs! as Map)['weekVariants'] as List<EntryVariant>;
+      expect(cooked.single.chosen, '2 dl havregrädde');
+
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('vispgrädde'), findsWidgets);
+      expect(find.textContaining('havregrädde'), findsNothing);
+    });
+
+    for (final (from, publicCopy, household) in [
+      ('their profile', true, false),
+      ('the household week', false, true),
+    ]) {
+      testWidgets('a version saved from $from leaves their photo behind', (
+        tester,
+      ) async {
+        flag(on: true);
+        final theirs = dish(
+          createdBy: _other,
+        ).copyWith(imageUrls: const ['https://x/friend/p.jpg']);
+        await pump(
+          tester,
+          theirs,
+          size: const Size(420, 2400),
+          publicCopy: publicCopy,
+          householdRecipe: household,
+        );
+        await openMenu(tester);
+        await tester.tap(find.byKey(entry));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Spara som eget recept'));
+        await tester.pumpAndSettle();
+
+        final copy =
+            verify(
+                  () => personal.addUnifiedRecipe(captureAny()),
+                ).captured.single
+                as Recipe;
+        expect(copy.imageUrls, isEmpty);
+        expect(
+          copy.core.origin?.copiedFromRecipeId,
+          publicCopy ? theirs.id : isNull,
+        );
+      });
+    }
+
+    testWidgets('is not in the menu with the flag off', (tester) async {
+      flag(on: false);
+      await pump(tester, dish(createdBy: _me), size: const Size(420, 2400));
+      await openMenu(tester);
+
+      expect(find.text('Redigera'), findsOneWidget);
+      expect(find.byKey(entry), findsNothing);
+    });
   });
 
   testWidgets('R-87: cooking mode opens at the batches chosen on the page', (

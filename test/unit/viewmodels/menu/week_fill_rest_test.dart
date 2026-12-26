@@ -8,6 +8,7 @@ import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/menu/thrift_wish.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/menu/leftover_wish.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/novelty_wish.dart';
@@ -256,6 +257,7 @@ void main() {
       eaterCounts: counts,
       dinnerDays: const {4, 6, 7},
       novelty: const NoveltyWish(safeOnly: true),
+      leftovers: const LeftoverWish(off: true),
       trace: const ExtractionTrace(),
       rawPrompt: 'tacolördag, vi blir 8 på lördag',
     );
@@ -309,6 +311,7 @@ void main() {
       );
       expect(narrowed.dayPins.single.weekdayIndex, 7);
       expect(narrowed.novelty.safeOnly, isTrue);
+      expect(narrowed.leftovers.off, isTrue);
       expect(narrowed.eaterCounts.map((c) => (c.weekdayIndex, c.mealType)), [
         (7, 'middag'),
         (6, 'lunch'),

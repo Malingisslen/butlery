@@ -299,7 +299,7 @@ class TaggingModule implements DIModule {
               ServiceLocator.tryGet<UnifiedRecipeService>()?.personalRecipes ??
               const [],
           saveRecipe: (recipe) =>
-              container<UnifiedRecipeService>().personal.updateRecipe(recipe),
+              container<UnifiedRecipeService>().personal.saveRetagged(recipe),
           onAnswered: (name, ingredientId) =>
               container<FoodCorrectionSender>().ingredientSaid(
                 name,
@@ -424,18 +424,7 @@ class TaggingModule implements DIModule {
         services['PersonalTagService'] = container<PersonalTagService>();
       }
 
-      for (final entry in services.entries) {
-        final service = entry.value;
-
-        if (service is HealthCheckable) {
-          final isHealthy = await service.healthCheck();
-          if (!isHealthy) return false;
-        }
-
-        if (service == null) return false;
-      }
-
-      return true;
+      return await areServicesHealthy(services);
     } catch (e) {
       return false;
     }

@@ -11,6 +11,8 @@
 /// so an online mock is registered too.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -590,9 +592,8 @@ void main() {
       expect(y('Apelsin'), lessThan(y('Zucchini')));
     });
 
-    testWidgets('the more sheet offers applying the rules to all recipes', (
-      tester,
-    ) async {
+    testWidgets('"Tillämpa regler på alla recept" runs every tag\'s rules and '
+        'says how many recipes changed', (tester) async {
       fakeVm.setState(tags: [PersonalTag.create(name: 'Snabbt')]);
       await pumpView(tester);
 
@@ -600,11 +601,24 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tillämpa regler på alla recept'));
       await tester.pump();
+      await tester.pump();
 
       expect(find.byType(RetagProgressDialog), findsOneWidget);
-      // The dialog runs the retag on open and this harness has no tagging
-      // service, so let it finish with its failure state before teardown.
+      expect(find.text('Går igenom recept …'), findsOneWidget);
+      expect(find.text('Går igenom 3 av 12 recept …'), findsOneWidget);
+      // null: no single tag, so all of them.
+      expect(fakeVm.appliedFor, [null]);
+
+      fakeVm.applied.complete(
+        const BatchApplyResult(
+          recipesProcessed: 12,
+          recipesModified: 2,
+          tagsApplied: 5,
+        ),
+      );
       await tester.pumpAndSettle();
+      expect(find.byType(RetagProgressDialog), findsNothing);
+      expect(find.text('2 recept uppdaterade'), findsOneWidget);
     });
   });
 }
@@ -612,6 +626,20 @@ void main() {
 class _RecordingTagVm extends FakePersonalTagViewModel {
   int deleteUnusedCalls = 0;
   final merges = <(String, List<String>)>[];
+  final appliedFor = <String?>[];
+
+  /// Made on first use, so it belongs to the test's own fake clock.
+  late final applied = Completer<BatchApplyResult>();
+
+  @override
+  Future<BatchApplyResult> applyRulesToExistingRecipes({
+    String? onlyTagId,
+    void Function(int completed, int total)? onProgress,
+  }) {
+    appliedFor.add(onlyTagId);
+    onProgress?.call(3, 12);
+    return applied.future;
+  }
 
   @override
   Future<int> mergeTagsInto(String targetId, List<String> sourceIds) async {

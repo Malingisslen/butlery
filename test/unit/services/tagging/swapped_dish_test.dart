@@ -6,9 +6,11 @@ library;
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/box_swaps.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/nutrition_info.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
@@ -86,6 +88,18 @@ class _StubTagging extends Fake implements TaggingService {
   @override
   Future<TagResult?> readTags(Recipe recipe) async =>
       answer((await real.readTags(recipe))!);
+}
+
+/// Keeps what it was asked to read, and answers nothing.
+class _AskedReader implements SwapReader {
+  final List<Map<int, String>> asked = [];
+
+  @override
+  SwapReading? readingFor(Recipe recipe, Map<int, String> swaps) => null;
+
+  @override
+  Future<void> ready(Recipe recipe, Map<int, String> swaps) async =>
+      asked.add(swaps);
 }
 
 void main() {
@@ -364,6 +378,36 @@ void main() {
     }
   });
 
+  test(
+    'a dish somebody waits on is read only for swaps that can be made',
+    () async {
+      final recipe = await tagged([_cream]);
+      final unreadable = EntryVariant.fromFirestore(const {
+        'entryId': 'e1',
+        'kind': 'portionSwap',
+        'ingredientIndex': 0,
+      })!.variant;
+      final reader = _AskedReader();
+      SwappedDish.readAs(reader);
+
+      final lapsed = await SwappedDish.whenRead(recipe, [
+        _swap('havregrädde', at: 1),
+      ]);
+      expect(identical(lapsed.recipe, recipe), isTrue);
+      final unread = await SwappedDish.whenRead(recipe, [
+        _swap('havregrädde'),
+        unreadable,
+      ]);
+      expect(unread.settled, isFalse);
+      expect(reader.asked, isEmpty);
+
+      await SwappedDish.whenRead(recipe, [_swap('havregrädde')]);
+      expect(reader.asked, [
+        {0: 'havregrädde'},
+      ]);
+    },
+  );
+
   test('a correction to CONTAINS follows the dish, one to free does not, and '
       'one to unknown takes away a free', () async {
     final recipe = await tagged(
@@ -412,6 +456,40 @@ void main() {
         isTrue,
       ),
     );
+  });
+
+  test('a whole row as cooked, amount and all, is read as its food, chosen '
+      'by a person or by the app', () async {
+    final recipe = await tagged([_cream]);
+    for (final auto in [false, true]) {
+      signals = 0;
+      final dish = await cooked(recipe, [
+        _swap('2 dl havregrädde', auto: auto),
+      ]);
+      expect(dish.settled, isTrue, reason: 'auto $auto');
+      expect(dish.recipe.core.ingredients, ['2 dl havregrädde']);
+      expect(allergens(dish)['mjölk'], TriState.free, reason: 'auto $auto');
+      expect(
+        allergens(dish)['gluten'],
+        TriState.contains,
+        reason: 'auto $auto',
+      );
+    }
+  });
+
+  test('food already cooked with a swap whose row has since been rewritten '
+      'is free of nothing, while a dish still to be cooked drops the '
+      'swap', () async {
+    final recipe = await tagged(['3 dl grädde']);
+    final variants = [_swap('2 dl havregrädde')];
+
+    final box = SwappedDish.asCooked(recipe, variants, alreadyCooked: true);
+    expect(box.settled, isFalse);
+    expect(allergens(box).values, isNot(contains(TriState.free)));
+
+    final planned = SwappedDish.asCooked(recipe, variants);
+    expect(planned.settled, isTrue);
+    expect(identical(planned.recipe, recipe), isTrue);
   });
 
   group('the calendar', () {
@@ -466,5 +544,104 @@ void main() {
         {at},
       );
     });
+
+    test('judges a box by the swaps stored on it, for leftovers of last week '
+        'and food from the fridge alike', () async {
+      final recipe = await tagged([_cream]);
+      await cooked(recipe, [_swap('2 dl havregrädde')]);
+      const lastWeek = (day: DayOfWeek.mon, slot: MealSlot.lunch);
+      const stock = (day: DayOfWeek.tue, slot: MealSlot.lunch);
+      final swaps = [_swap('2 dl havregrädde')];
+      final plan = _week(
+        const [],
+        boxes: {
+          lastWeek: Lunchbox(
+            source: LunchboxSource.leftovers,
+            recipeId: 'r1',
+            fromPreviousWeek: true,
+            swaps: swaps,
+          ),
+          stock: Lunchbox(
+            source: LunchboxSource.leftovers,
+            recipeId: 'r1',
+            fromPreviousWeek: true,
+            mealBoxId: 'b1',
+            mealBoxStoredOn: DateTime(2026, 12, 4),
+            swaps: swaps,
+          ),
+        },
+      );
+
+      expect(
+        _avoiding({'gluten'}).lunchboxVerdicts(plan, (_) => recipe).unsafe,
+        {lastWeek, stock},
+      );
+      final milk = _avoiding({'mjölk'}).lunchboxVerdicts(plan, (_) => recipe);
+      expect(milk.unsafe, isEmpty);
+      expect(milk.unjudged, isEmpty);
+    });
+
+    test('says not checked for a box whose swap cannot be read, also to '
+        'someone who lets unknown dishes through', () async {
+      final recipe = await tagged(['2 dl vatten']);
+      const at = (day: DayOfWeek.mon, slot: MealSlot.lunch);
+      WeeklyMenuPlan boxWith(List<EntryVariant> swaps) => _week(
+        const [],
+        boxes: {
+          at: Lunchbox(
+            source: LunchboxSource.leftovers,
+            recipeId: 'r1',
+            fromPreviousWeek: true,
+            swaps: swaps,
+          ),
+        },
+      );
+      final lenient = _avoiding({'gluten'}, unknownPasses: true);
+
+      final asWritten = lenient.lunchboxVerdicts(
+        boxWith(const []),
+        (_) => recipe,
+      );
+      expect(asWritten.unjudged, isEmpty, reason: 'premise');
+      expect(asWritten.unsafe, isEmpty, reason: 'premise');
+      expect(
+        lenient
+            .lunchboxVerdicts(boxWith([BoxSwaps.unreadable]), (_) => recipe)
+            .unjudged,
+        {at},
+      );
+    });
+  });
+
+  test('a recipe of its own holds the swapped row, is read anew and keeps '
+      'only what makes it less safe', () async {
+    final written = (await tagged([_cream, '400 g pasta'])).copyWith(
+      nutritionInfo: const NutritionInfo(calories: 500),
+      tagOverrides: TagOverrides(
+        allergenOverrides: const {
+          'mjölk': TriState.free,
+          'sesam': TriState.contains,
+          'soja': TriState.unknown,
+        },
+        allergenEditedAt: {
+          'mjölk': DateTime(2026),
+          'sesam': DateTime(2026),
+          'soja': DateTime(2026),
+        },
+      ),
+    );
+
+    final own = SwappedDish.asOwnRecipe(written, [_swap('2 dl havregrädde')]);
+
+    expect(own.core.ingredients, ['2 dl havregrädde', '400 g pasta']);
+    expect(own.core.tagResult, isNull);
+    expect(own.core.nutritionInfo, isNull);
+    expect(own.tagOverrides!.allergenOverrides, {
+      'sesam': TriState.contains,
+      'soja': TriState.unknown,
+    });
+    // Undated, a doubt takes away a "free" and never hides soy the swap holds.
+    expect(own.tagOverrides!.allergenEditedAt.keys, ['sesam']);
+    expect(written.core.ingredients.first, _cream);
   });
 }

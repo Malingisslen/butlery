@@ -20,7 +20,7 @@ void main() {
   });
 
   group('Tagging golden dataset', () {
-    for (var i = 0; i < 20; i++) {
+    for (var i = 0; i < 21; i++) {
       test('recipe ${i + 1}', () {
         assert(i < dataset.length, 'Dataset has fewer than ${i + 1} entries');
         final entry = dataset[i] as Map<String, dynamic>;

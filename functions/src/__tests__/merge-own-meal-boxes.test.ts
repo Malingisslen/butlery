@@ -45,7 +45,7 @@ const RULES_PATH = path.resolve(__dirname, "../../../firestore.rules");
 
 /** The keys `householdMealBoxValid()` allows (firestore.rules). */
 const RULE_KEYS = new Set(["recipeId", "recipeTitle", "location", "storedOn",
-  "count", "takes", "updatedAt", "updatedBy"]);
+  "count", "takes", "swaps", "updatedAt", "updatedBy"]);
 
 let failed = 0;
 function assert(cond: boolean, msg: string): void {
@@ -298,6 +298,41 @@ async function main(): Promise<void> {
       ruleOk++;
     }
     assert(ruleOk === 4, `the household rule accepts all ${ruleOk} boxes written`);
+  }
+
+  // What a dish was cooked with moves with its box; one-sided swaps make the joined box unknown.
+  {
+    const uid = `swaps-${RUN}`;
+    const other = `swaps-other-${RUN}`;
+    const hid = `hh-swaps-${RUN}`;
+    const swaps = [{ ingredientIndex: 2, lineHash: "0123456789abcdef", chosen: "2 dl havregrädde" }];
+    await seedHousehold(hid, [uid, other]);
+    await seedBoxes(hhBoxes(hid), forSeed([["joined", box("Gryta", { updatedBy: "someone" })]]));
+    await seedBoxes(ownCol(uid), forSeed([
+      ["moved", box("Soppa", { swaps })],
+      ["joined", box("Gryta", { swaps })],
+      ["bad", box("Paj", { swaps: Array(13).fill(swaps[0]) })],
+    ]));
+    const res: Result = await mergeOwnMealBoxesWithDeps(db, uid);
+    assert(res.moved === 1 && res.merged === 1 && res.skipped === 1,
+      `swaps: moved 1, merged 1, skipped 1 (got ${JSON.stringify(res)})`);
+    const hh = await rowsOf(hhBoxes(hid));
+    const [got] = hh.get("moved")?.swaps as Row[];
+    assert((hh.get("moved")?.swaps as Row[]).length === 1 &&
+      JSON.stringify(Object.entries(got).sort()) === JSON.stringify(Object.entries(swaps[0]).sort()),
+    `swaps: moved as stored (${JSON.stringify(got)})`);
+    assert(JSON.stringify(hh.get("joined")?.swaps) === '[{"unreadable":true}]',
+      "swaps: on one side only, the joined box's food is unknown");
+    const left = await rowsOf(ownCol(uid));
+    assert([...left.keys()].join() === "bad" && !hh.has("bad"), "swaps: a box with 13 is left in place");
+    const client = env.authenticatedContext(other, { ageCompliant: true }).firestore();
+    for (const id of ["moved", "joined"]) {
+      await assertSucceeds(client.doc(`households/${hid}/household_meal_boxes/${id}`).update({
+        updatedBy: other,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      }));
+    }
+    assert(true, "swaps: the household rule accepts both boxes written");
   }
 
   // A run stopped by its budget, or by a failure, and run again gives the same result.

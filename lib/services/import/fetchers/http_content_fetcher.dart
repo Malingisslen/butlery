@@ -362,6 +362,15 @@ class HttpContentFetcher {
     }
   }
 
+  /// The app's browser may not load a page over plain http, so an old "http:"
+  /// address, such as the source an old pin names, is asked for over https.
+  static String _secured(String url) {
+    final uri = Uri.tryParse(url);
+    return uri != null && uri.isScheme('http') && !uri.hasPort
+        ? uri.replace(scheme: 'https').toString()
+        : url;
+  }
+
   /// Loads a page once in the headless browser (for sites that block simple
   /// HTTP or build themselves with JavaScript) and hands out both its HTML and
   /// the text a reader would see.
@@ -369,7 +378,7 @@ class HttpContentFetcher {
     try {
       final detector = pd.PlatformDetector();
       final platform = detector.detectPlatform(url);
-      final webUrl = detector.convertToWebUrl(url);
+      final webUrl = _secured(detector.convertToWebUrl(url));
       if (!await _mayBrowse(webUrl) || ImportCancel.requested) return null;
 
       final webScraper = _webScraperFactory?.call() ?? WebScraper();

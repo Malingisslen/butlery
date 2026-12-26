@@ -60,22 +60,6 @@ class ShoppingEventsTracker extends BaseTracker {
     );
   }
 
-  /// Log shopping list shared
-  Future<void> logShoppingListShared({
-    required String listId,
-    required int recipientCount,
-    String? shareMethod,
-  }) async {
-    await logEvent(
-      name: AnalyticsEvents.shoppingListShared,
-      parameters: {
-        'list_id': listId,
-        'recipient_count': recipientCount,
-        'share_method': ?shareMethod,
-      },
-    );
-  }
-
   /// Log shopping list completed
   Future<void> logShoppingListCompleted({
     required String listId,

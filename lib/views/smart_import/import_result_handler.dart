@@ -60,12 +60,15 @@ abstract final class ImportResultHandler {
   /// heirloom scan) to the one that replaces or is merged into the stored one;
   /// null from it means it could not, and nothing is written.
   ///
+  /// [onSaved] runs when the import was written to the stored recipe here.
+  ///
   /// [stayHere] keeps the current page: no answer leaves it. It is the review
   /// of a row with unread lines, so it offers no write to the stored recipe.
   static Future<bool> checkForDuplicates(
     BuildContext context,
     Recipe recipe, {
     Future<Recipe?> Function(Recipe)? prepareUpdate,
+    VoidCallback? onSaved,
     bool stayHere = false,
     bool bySource = true,
   }) async {
@@ -107,6 +110,7 @@ abstract final class ImportResultHandler {
             context,
             merged,
             prepareUpdate,
+            onSaved: onSaved,
             clearStoredSourceText: merged.sourceText?.isNotEmpty != true,
           );
           return false;
@@ -119,6 +123,7 @@ abstract final class ImportResultHandler {
             context,
             result.buildMergedRecipe(),
             prepareUpdate,
+            onSaved: onSaved,
           );
           return false;
       }
@@ -131,6 +136,7 @@ abstract final class ImportResultHandler {
     BuildContext context,
     Recipe merged,
     Future<Recipe?> Function(Recipe)? prepareUpdate, {
+    VoidCallback? onSaved,
     bool clearStoredSourceText = false,
   }) async {
     final prepared = prepareUpdate == null
@@ -145,18 +151,22 @@ abstract final class ImportResultHandler {
       context,
       ServiceLocator.get<UnifiedRecipeService>(),
       prepared,
+      onSaved: onSaved,
       clearStoredSourceText: clearStoredSourceText,
     );
   }
 
   /// The single-recipe handoff to the form for the photo and text imports.
-  /// [beforeOpen] runs only when the form is about to open.
+  /// [beforeOpen] runs only when the form is about to open, [onFinished] when
+  /// it is left with the import saved or thrown away, or when the import was
+  /// written to a recipe the user already had.
   static Future<void> openInForm(
     BuildContext context,
     Recipe? recipe, {
     bool replace = true,
     List<String> relatedRecipeNames = const [],
     VoidCallback? beforeOpen,
+    VoidCallback? onFinished,
     Future<Recipe?> Function(Recipe)? prepareUpdate,
   }) async {
     if (recipe != null &&
@@ -164,6 +174,7 @@ abstract final class ImportResultHandler {
           context,
           recipe,
           prepareUpdate: prepareUpdate,
+          onSaved: onFinished,
         )) {
       return;
     }
@@ -174,6 +185,7 @@ abstract final class ImportResultHandler {
       recipe,
       replace: replace,
       relatedRecipeNames: relatedRecipeNames,
+      onFinished: onFinished,
     );
   }
 
@@ -401,6 +413,7 @@ abstract final class ImportResultHandler {
     BuildContext context,
     UnifiedRecipeService recipeService,
     Recipe merged, {
+    VoidCallback? onSaved,
     bool clearStoredSourceText = false,
   }) async {
     final saved = await _writeMerge(
@@ -419,12 +432,14 @@ abstract final class ImportResultHandler {
             context,
             recipeService,
             merged,
+            onSaved: onSaved,
             clearStoredSourceText: clearStoredSourceText,
           ),
         ),
       );
       return;
     }
+    onSaved?.call();
     SnackBarUtils.showSuccess(context, context.l10n.duplicateMergeSuccess);
     // BUT-1779: pass the just-persisted Recipe — a bare id decodes to null on
     // the detail route, and the matched recipe is now stale.

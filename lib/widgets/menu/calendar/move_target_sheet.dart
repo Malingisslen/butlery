@@ -4,15 +4,14 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
-import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 
 /// Day + slot target picker for bulk-move. Returns null on dismiss.
 Future<(DayOfWeek, MealSlot)?> showMoveTargetSheet(
@@ -22,21 +21,15 @@ Future<(DayOfWeek, MealSlot)?> showMoveTargetSheet(
   return showButlerySheet<(DayOfWeek, MealSlot)>(
     context: context,
     builder: (sheetContext) {
-      final cs = Theme.of(sheetContext).colorScheme;
       return SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.all(AppDimensions.space16),
-              child: Text(
-                sheetContext.l10n.weeklyMenuMoveSheetTitle,
-                style: AppTextStyles.titleSmall.copyWith(
-                  color: cs.onSurface,
-                ),
-              ),
+            ButlerySheetHeader(
+              title: sheetContext.l10n.weeklyMenuMoveSheetTitle,
             ),
+            const SizedBox(height: AppDimensions.space8),
             Flexible(
               child: SingleChildScrollView(
                 child: Column(
@@ -48,10 +41,7 @@ Future<(DayOfWeek, MealSlot)?> showMoveTargetSheet(
                           for (final slot in MealSlot.values)
                             if (!(plan?.hasBoxAt(day, slot) ?? false))
                               ButleryItemRow(
-                                leading: ButleryIcon(
-                                  ButleryIcons.utensils,
-                                  color: cs.secondary,
-                                ),
+                                leadingIcon: ButleryIcons.utensils,
                                 title:
                                     '${day.displayLabel} · ${slot.displayLabel}',
                                 onTap: () =>

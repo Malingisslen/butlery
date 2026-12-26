@@ -794,6 +794,28 @@ void main() {
   });
 
   group('extractFromImage', () {
+    test('headings are kept, and a food read as one is a row', () async {
+      llm.ocrResponse = OcrRecipeImageResponse(
+        success: true,
+        estimatedCost: 0,
+        recipe: const ExtractedRecipe(
+          title: 'Kanelbullar',
+          ingredients: [
+            ExtractedIngredient(name: 'jäst', section: 'Deg'),
+            ExtractedIngredient(name: 'socker', section: 'Smör'),
+          ],
+          instructions: ['Baka.'],
+        ),
+      );
+      final r = await service.extractFromImage(Uint8List.fromList([1]));
+      final recipe = (r as ImportSuccess).recipe;
+      expect(recipe.ingredients, ['jäst', 'Smör', 'socker']);
+      expect(
+        [for (final i in recipe.structuredIngredients) i.section],
+        ['Deg', null, null],
+      );
+    });
+
     test('rate-limit denial short-circuits without invoking LLM', () async {
       limiter.result = const RateLimitDenied(
         message: 'nope',
@@ -1268,6 +1290,34 @@ void main() {
 
       expectStructuredWired(result.recipe);
     });
+  });
+
+  test('a row the AI gives that is never food is left out, and the rows stay '
+      'aligned (BUT-2697)', () async {
+    llm.structureResponse = StructureRecipeResponse(
+      success: true,
+      recipe: _extracted(
+        ingredients: const [
+          ExtractedIngredient(amount: 3, name: 'ägg'),
+          ExtractedIngredient(name: 'Dekoration'),
+          ExtractedIngredient(name: 'muffinsformar'),
+          ExtractedIngredient(name: 'dekoration', preparation: 'strössel'),
+        ],
+      ),
+      estimatedCost: 0,
+    );
+
+    final result =
+        await service.extractFromTranscript('caption text', 'https://u.test')
+            as ImportSuccess;
+
+    expect(result.recipe.ingredients, hasLength(2));
+    expect(result.recipe.ingredients.first, contains('ägg'));
+    expect(result.recipe.ingredients.last, contains('strössel'));
+    expect(
+      result.recipe.core.structuredIngredients!.map((i) => i.raw),
+      result.recipe.ingredients,
+    );
   });
 
   group('isAvailable', () {

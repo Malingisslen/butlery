@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/repositories/interfaces/meal_box_repository.dart';
 import 'package:butlery/services/menu/meal_box_service.dart';
@@ -30,6 +31,7 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     await BaseUnitTest.setupUnit();
     registerFallbackValue(_box('fallback'));
+    registerFallbackValue(DateTime(2026));
   });
 
   tearDownAll(() async {
@@ -121,5 +123,39 @@ void main() {
 
     expect(await vm.restore(_box('a')), isFalse);
     vm.dispose();
+  });
+  // BUT-2488: the box on screen is rebuilt before the write answers.
+  test('a changed count or date keeps the swaps on the box shown', () async {
+    const swap = EntryVariant(
+      kind: EntryVariantKind.swap,
+      ingredientIndex: 0,
+      lineHash: '0123456789abcdef',
+      chosen: '2 dl havregrädde',
+    );
+    when(() => service.list()).thenAnswer(
+      (_) async => [
+        MealBox(
+          id: 'a',
+          recipeTitle: 'Sås',
+          location: MealBoxLocation.fridge,
+          storedOn: DateTime(2026, 1, 2),
+          count: 2,
+          swaps: const [swap],
+        ),
+      ],
+    );
+    when(() => service.setRemaining(any(), any())).thenAnswer((_) async {});
+    when(() => service.setStoredOn(any(), any())).thenAnswer((_) async {});
+    final vm = build();
+    addTearDown(vm.dispose);
+    await vm.load();
+
+    await vm.setRemaining(vm.boxes.single, 5);
+    expect(vm.boxes.single.count, 5, reason: 'premise: rebuilt');
+    expect(vm.boxes.single.swaps, const [swap]);
+
+    await vm.setStoredOn(vm.boxes.single, DateTime(2026, 1, 5));
+    expect(vm.boxes.single.storedOn, DateTime(2026, 1, 5));
+    expect(vm.boxes.single.swaps, const [swap]);
   });
 }

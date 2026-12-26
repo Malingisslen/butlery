@@ -96,8 +96,7 @@ class ContentStage implements BootstrapStage {
 
   /// Initializes the RetaggingScheduler to automatically retry failed recipe tagging.
   ///
-  /// The scheduler runs 30 seconds after startup and then every 24 hours,
-  /// processing up to 100 recipes per session in batches of 10.
+  /// The scheduler runs shortly after startup and then every 24 hours.
   Future<void> _initializeRetaggingScheduler() async {
     try {
       // TaggingService and UnifiedRecipeService are user-scoped.
@@ -117,8 +116,12 @@ class ContentStage implements BootstrapStage {
           return recipeService.personalRecipes;
         },
         saveRecipe: (recipe) async {
-          // Update the recipe with new tags
-          await recipeService.personal.updateRecipe(recipe);
+          // Deleted, or the account changed, while it was being tagged.
+          if (recipeService.getRecipeById(recipe.id) == null) return false;
+          // Not updateRecipe: that one tags the recipe again and is refused
+          // past the client's write limit for edits.
+          await recipeService.personal.saveRetagged(recipe);
+          return true;
         },
         answerCheck:
             ServiceLocator.tryGet<HouseholdMeaningService>()?.answerCheck,

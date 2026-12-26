@@ -407,11 +407,11 @@ void main() {
       );
 
       expect(find.text('Videon går inte att öppna'), findsOneWidget);
-      expect(find.text('YouTube svarar inte'), findsNothing);
+      expect(find.text('Videon gick inte att hämta'), findsNothing);
       expect(find.byKey(const ValueKey('test-smart-import-url')), findsNothing);
     });
 
-    testWidgets('while YouTube is silent can be tried again', (tester) async {
+    testWidgets('that could not be fetched can be tried again', (tester) async {
       await importAnswering(
         tester,
         ImportManagerResult.failure(
@@ -419,7 +419,7 @@ void main() {
           errorCode: ImportErrorCode.youtubeUnavailable,
         ),
       );
-      expect(find.text('YouTube svarar inte'), findsOneWidget);
+      expect(find.text('Videon gick inte att hämta'), findsOneWidget);
 
       when(
         () => importManager.autoImport(

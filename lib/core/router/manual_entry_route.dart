@@ -1,3 +1,4 @@
+import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/views/recipe_form/recipe_form_mode.dart';
 import 'package:butlery/views/recipe_form_view.dart';
@@ -11,6 +12,13 @@ import 'package:butlery/views/skriv_sjalv_recept_view.dart';
 abstract final class ManualEntryRoute {
   static const importedWithoutIngredientsKey = 'importedWithoutIngredients';
   static const relatedRecipeNamesKey = 'relatedRecipeNames';
+
+  /// "Justera stegen": the form opens at its steps and says that it saves a
+  /// recipe of its own.
+  static const adjustStepsKey = 'adjustSteps';
+
+  /// The week's swaps, shown beside those steps.
+  static const stepSwapsKey = 'stepSwaps';
 
   static bool hasNoIngredients(Recipe recipe) =>
       recipe.ingredients.every((i) => i.trim().isEmpty);
@@ -38,6 +46,8 @@ abstract final class ManualEntryRoute {
       // back into its flow instead of flinging the user to a recipe detail.
       navigateToDetailOnSave:
           arguments['navigateToDetailOnSave'] as bool? ?? true,
+      adjustSteps: arguments[adjustStepsKey] as bool? ?? false,
+      stepSwaps: arguments[stepSwapsKey] as List<ShownSwap>? ?? const [],
     );
   }
 }

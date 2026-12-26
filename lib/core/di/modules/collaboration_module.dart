@@ -249,7 +249,6 @@ class CollaborationModule implements DIModule {
         getOfflineService: () => container<OfflineService>(),
         getLookupService: () => container<IngredientLookupService>(),
         generateShortUrl: shortUrlFromLocator,
-        filterShareRecipients: shareRecipientsFromLocator,
       ),
       dispose: (s) => s.resetForLogout(),
     );
@@ -363,22 +362,7 @@ class CollaborationModule implements DIModule {
         services['RealtimeMenuService'] = container<RealtimeMenuService>();
       }
 
-      for (final entry in services.entries) {
-        final service = entry.value;
-
-        if (service is HealthCheckable) {
-          final isHealthy = await service.healthCheck();
-          if (!isHealthy) {
-            return false;
-          }
-        }
-
-        if (service == null) {
-          return false;
-        }
-      }
-
-      return true;
+      return await areServicesHealthy(services);
     } catch (e) {
       return false;
     }

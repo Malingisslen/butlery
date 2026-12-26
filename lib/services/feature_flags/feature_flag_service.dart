@@ -69,6 +69,10 @@ class FeatureFlagService {
     // frysen". Gates the app only. On, so it can be switched off remotely.
     'enable_meal_boxes': true,
 
+    // BUT-2540: the suggested week may make an evening of leftovers. OFF until
+    // Hem and the week's views can show one; Hem reads only the dishes.
+    'enable_leftover_dinners': false,
+
     // Safety Flags (kill switches)
     'enable_social_features': true,
     'enable_sharing': true,
@@ -289,6 +293,12 @@ class FeatureFlagService {
     // Local "ta fram något ur frysen" reminder the evening before. On in the
     // code, but nobody gets one until they switch it on in Inställningar.
     'enable_thaw_reminder': true,
+
+    // BUT-2488: new swaps on a week's dish. Reading a swap has no flag, and
+    // whatever carries an existing one (a move, a box, a save) ignores this
+    // too. Off until the views that show a swap are built and the rules and
+    // functions that carry one are deployed.
+    'enable_dish_swaps': false,
 
     // "Inte i kväll" on Hem moves tonight's dinner to another day.
     'enable_not_tonight': true,
@@ -563,6 +573,9 @@ abstract final class FeatureFlags {
   static const enableRecipeInvitations = 'enable_recipe_invitations';
   // Fridge and freezer boxes (BUT-2486 part 5). Gates the app's views only.
   static const enableMealBoxes = 'enable_meal_boxes';
+  // Leftover evenings in the suggested week (BUT-2540). Gates placing new
+  // ones; those already in a week are still judged after an edit.
+  static const enableLeftoverDinners = 'enable_leftover_dinners';
   // Layout-aware recipe splitting — the split path is LIVE behind this flag;
   // see the defaults map above for the chain and the measured result.
   static const enableLayoutRecipeSplit = 'enable_layout_recipe_split';
@@ -570,6 +583,7 @@ abstract final class FeatureFlags {
   static const enableDocumentScanner = 'enable_document_scanner';
   // Local reminder to plan next week, and the offer shown after the first menu.
   static const enablePlanningReminder = 'enable_planning_reminder';
+  static const enableDishSwaps = 'enable_dish_swaps';
   static const enableThawReminder = 'enable_thaw_reminder';
   static const enableNotTonight = 'enable_not_tonight';
 

@@ -145,7 +145,6 @@ abstract final class AnalyticsEvents {
   static const shoppingListCreated = 'shopping_list_created';
   static const shoppingListItemAdded = 'shopping_list_item_added';
   static const shoppingListItemChecked = 'shopping_list_item_checked';
-  static const shoppingListShared = 'shopping_list_shared';
   static const shoppingListCompleted = 'shopping_list_completed';
   static const pantryHaveAtHomeTapped = 'pantry_have_at_home_tapped';
 

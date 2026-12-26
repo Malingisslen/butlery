@@ -31,7 +31,7 @@ These services intentionally don't extend `BaseService` because they're pure-com
   registry food; no async, no Firebase)
 - `lib/services/tagging/unshown_food.dart` (stateless — whether a row names a misspelled or unread
   food; it asks the registry through functions it is handed, no Firebase handle)
-- `lib/services/tagging/unsaid_animal.dart` and `unknown_make.dart` (pure functions — whether a
+- `lib/services/tagging/unsaid_animal.dart` and `unknown_make.dart`, `usual_make.dart` (pure functions — whether a
   row names a cut of meat without its animal, and what makers add to a food that its registry
   row does not say; no async, no Firebase)
 - `lib/services/tagging/dried_fruit.dart` (pure functions — whether a row is dried fruit that may
@@ -44,10 +44,15 @@ These services intentionally don't extend `BaseService` because they're pure-com
   `correction_trust.dart`; no async, no Firebase)
 - `lib/services/tagging/swapped_dish.dart` (static reader every judge of a week's dish asks, as
   `household_answers.dart`; the readings come from `SwappedDishService`)
+- `lib/services/tagging/swapped_rows.dart` (pure functions — a recipe's rows as a week's dish is
+  cooked, for `SwappedDish`, the shopping list, the pantry and boxes; no async, no Firebase)
 - `lib/services/cooking/substitutions.dart` and `substitution_table.dart` beside it (pure lookup over
   generated data, made by `dart run tools/substitution_build.dart` from
   `docs/tagging/data/Butlery_Substitutions.csv`; no async, no Firebase)
+- `lib/services/cooking/shown_swaps.dart` (pure functions — a week's swaps as the cook reads them,
+  and which step names the food; no async, no Firebase)
 - `lib/services/tagging/tagging_phase_outcome.dart` (value types only)
+- `lib/services/cooking/dish_adaptation.dart` (value types only)
 - `lib/services/menu/dish_shortfall.dart` (pure function — how many recipes each demand kept out
   of a suggestion; no async, no Firebase)
 - `lib/services/search/recipe_search_matcher.dart` (pure function — the one text-search rule
@@ -76,6 +81,10 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/menu/lunchbox_follow.dart` and `lib/services/menu/leftover_lunch_planner.dart`
   (pure functions — which middag a week's leftover lunchboxes come from after an edit, and
   which open lunch days a suggested week fills with leftovers; no async, no Firebase)
+- `lib/services/menu/reheat_rule.dart`, `leftover_dinner_rules.dart`, `leftover_dinner_planner.dart`,
+  `leftover_dinner_follow.dart` and `parser/leftover_reader.dart` beside them (pure functions — which
+  dishes can be eaten again, which evenings of a week are leftovers, before and after an edit, and
+  what the wish says of it; no async, no Firebase)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for
   the weekdays that need a lunchbox or a middag; no Firebase, never throws)
 - `lib/services/menu/dish_familiarity.dart`, `menu_draw.dart` and `wish_tally.dart` beside it, and

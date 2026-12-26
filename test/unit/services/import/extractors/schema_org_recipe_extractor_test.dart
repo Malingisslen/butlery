@@ -499,4 +499,20 @@ void main() {
       expect(recipe.sourceAuthor, 'Anna Berg');
     });
   });
+
+  test('words that are never food are not ingredients (BUT-2697)', () {
+    expect(
+      SchemaOrgRecipeExtractor.extractIngredients({
+        'recipeIngredient': [
+          '3 ägg',
+          'Dekoration',
+          'strössel',
+          'muffinsformar',
+          'Krustader',
+          'Sås',
+        ],
+      }),
+      ['3 ägg', 'strössel', 'Krustader', 'Sås'],
+    );
+  });
 }

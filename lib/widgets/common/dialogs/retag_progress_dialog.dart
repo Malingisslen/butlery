@@ -9,13 +9,14 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 
-/// Progress dialog for batch retagging all user recipes.
+/// Progress dialog for work that goes through all the user's recipes: reading
+/// them again for allergens, or running the personal tag rules.
 ///
 /// Shows a linear progress bar with current/total counts and a cancel button.
 /// Auto-closes on completion with a success snackbar showing the result count.
 class RetagProgressDialog extends StatefulWidget {
-  /// The retag function to execute. Receives an onProgress callback
-  /// and returns the number of recipes successfully retagged.
+  /// The work to run. Receives an onProgress callback and returns the number
+  /// of recipes it changed.
   final Future<int> Function(void Function(int current, int total) onProgress)
   retagFunction;
 

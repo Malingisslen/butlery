@@ -6562,6 +6562,7 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "contains-gluten",
       "plant-based",
       "vegan-friendly"
     ]
@@ -15344,11 +15345,13 @@
     "group": "other/nut-seed/tree-nut",
     "aliasesSv": [
       "nötkräm",
-      "nutella"
+      "nutella",
+      "gianduja"
     ],
     "aliasesEn": [
       "hazelnut butter",
-      "hazelnut spread"
+      "hazelnut spread",
+      "gianduja"
     ],
     "searchTerms": [
       "hasselnotskram hasselnot"
@@ -18096,6 +18099,7 @@
     ],
     "isCompoundName": false,
     "properties": [
+      "contains-gluten",
       "plant-based",
       "vegan-friendly"
     ]
@@ -21128,11 +21132,22 @@
     "english": "barley",
     "group": "grain/whole",
     "aliasesSv": [
-      "helkorn"
+      "helkorn",
+      "malt",
+      "kornmalt",
+      "maltat korn",
+      "mältat korn",
+      "maltmjöl",
+      "mälta"
     ],
     "aliasesEn": [
       "barley grain",
-      "whole barley"
+      "whole barley",
+      "malt",
+      "barley malt",
+      "malted barley",
+      "malt flour",
+      "diastatic malt"
     ],
     "searchTerms": [
       "korn barley gryn"
@@ -25819,7 +25834,10 @@
     "swedish": "mal",
     "english": "catfish",
     "group": "protein/seafood/fish",
-    "aliasesSv": [],
+    "aliasesSv": [
+      "malfilé",
+      "havsmal"
+    ],
     "aliasesEn": [
       "catfish fillet"
     ],
@@ -26107,11 +26125,18 @@
     "group": "other/sweetener",
     "aliasesSv": [
       "maltsocker",
-      "maltextrakt"
+      "maltextrakt",
+      "maltsirap",
+      "kornmaltsextrakt",
+      "kornmaltextrakt"
     ],
     "aliasesEn": [
       "malt sugar",
-      "maltose"
+      "maltose",
+      "malt extract",
+      "malt syrup",
+      "barley malt syrup",
+      "barley malt extract"
     ],
     "searchTerms": [
       "malsocker",
@@ -30378,7 +30403,9 @@
     "group": "protein/seafood/fish",
     "aliasesSv": [
       "pangasiusfilé",
-      "basafilé"
+      "basafilé",
+      "hajmal",
+      "hajmalfilé"
     ],
     "aliasesEn": [
       "pangasius fillet",
@@ -32199,6 +32226,7 @@
     "isCompoundName": false,
     "properties": [
       "contains-alcohol",
+      "contains-gluten",
       "plant-based",
       "sulfites",
       "vegan-friendly"
@@ -35461,11 +35489,14 @@
     "english": "rye grain",
     "group": "grain/whole",
     "aliasesSv": [
-      "hel råg"
+      "hel råg",
+      "rågmalt"
     ],
     "aliasesEn": [
       "whole rye",
-      "rye berries"
+      "rye berries",
+      "rye",
+      "rye malt"
     ],
     "searchTerms": [
       "råg hel korn"
@@ -35704,10 +35735,13 @@
     "swedish": "räkor",
     "english": "shrimp",
     "group": "protein/seafood/shellfish",
-    "aliasesSv": [],
+    "aliasesSv": [
+      "krill"
+    ],
     "aliasesEn": [
       "prawns",
-      "shrimp"
+      "shrimp",
+      "krill"
     ],
     "searchTerms": [
       "Generellt räkbegrepp"
@@ -41263,6 +41297,7 @@
     "isCompoundName": false,
     "properties": [
       "contains-alcohol",
+      "contains-gluten",
       "plant-based",
       "sulfites",
       "vegan-friendly"
@@ -47463,10 +47498,12 @@
     "group": "grain/whole",
     "aliasesSv": [
       "hel vete",
-      "vetegryn hela"
+      "vetegryn hela",
+      "vetemalt"
     ],
     "aliasesEn": [
-      "whole wheat berries"
+      "whole wheat berries",
+      "wheat malt"
     ],
     "searchTerms": [
       "vete hel korn"
@@ -49154,7 +49191,11 @@
     "aliasesEn": [
       "Scotch",
       "bourbon",
-      "rye"
+      "rye whiskey",
+      "rye whisky",
+      "malt whisky",
+      "malt whiskey",
+      "single malt"
     ],
     "searchTerms": [
       "whisky"
@@ -50529,12 +50570,17 @@
     "aliasesSv": [
       "matlagningsöl",
       "ljust öl",
-      "mörkt öl"
+      "mörkt öl",
+      "maltöl",
+      "julale",
+      "ljusale"
     ],
     "aliasesEn": [
       "cooking beer",
       "lager",
-      "ale"
+      "ale",
+      "pale ale",
+      "paleale"
     ],
     "searchTerms": [
       "öl beer matlagning"

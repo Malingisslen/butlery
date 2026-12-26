@@ -15,12 +15,14 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/llm/llm_models.dart';
+import 'package:butlery/services/parsing/food_heading_rows.dart';
 import 'package:butlery/services/parsing/ingredient_conversion.dart';
 import 'package:butlery/services/llm/llm_service.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/photo_ai_recipes.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
+import 'package:butlery/services/import/parsers/never_food_rows.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/services/parsing/tiers/parsing_tier.dart';
 import 'package:butlery/services/parsing/yield_portions.dart';
@@ -451,8 +453,9 @@ class LlmEnhancementService extends BaseService {
     // invariant that Recipe.structuredIngredients validates. This seam covers
     // every LLM-built recipe: TikTok/Instagram captions, photo vision
     // fallback, URL Tier-6 fallback, and enhance mode.
-    final parsedIngredients = extracted.ingredients
+    final parsedIngredients = withFoodHeadingsAsRows(extracted.ingredients)
         .map(parsedIngredientFromExtracted)
+        .where((i) => !NeverFoodRows.matches(i.originalLine))
         .toList();
 
     return Recipe.personal(

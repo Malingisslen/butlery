@@ -2,8 +2,11 @@
 library;
 
 import 'dart:async';
+import 'dart:math' show Random;
 
 import 'package:butlery/core/di/household_links_from_locator.dart';
+import 'package:butlery/models/menu/box_swaps.dart';
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -11,18 +14,24 @@ import 'package:clock/clock.dart';
 
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/leftover_wish.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/slot_count_map.dart';
+import 'package:butlery/models/menu/week_admission.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/family/household_trip_service.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/menu/entry_choice_writer.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu_service.dart' show ChoiceAdmitted;
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
@@ -31,6 +40,7 @@ import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart'
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/overflow_pool_sort.dart';
 import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
+import 'package:butlery/viewmodels/menu/suggested_swap_fill.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
@@ -41,11 +51,14 @@ import 'package:butlery/viewmodels/menu/fixed_day_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_lunchboxes.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
+import 'package:butlery/viewmodels/menu/leftover_evenings.dart';
 import 'package:butlery/viewmodels/menu/leftover_lunch_fill.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/menu/household_week_live_service.dart';
 import 'package:butlery/viewmodels/menu/household_put_back.dart';
 import 'package:butlery/viewmodels/menu/week_conflict_manager.dart';
+import 'package:butlery/services/menu/reheat_rule.dart';
+import 'package:butlery/services/menu/week_wish.dart';
 export 'package:butlery/viewmodels/menu/week_conflict_manager.dart'
     show WeekConflict, HouseholdMerge, HouseholdWeekChange;
 export 'package:butlery/viewmodels/menu/week_trip_view.dart' show WeekPlanView;
@@ -64,6 +77,18 @@ const shoppingMergeAlreadyRunning = MenuShoppingMergeReceipt(
   previousMenuItemIds: null,
   createdList: false,
 );
+
+/// What became of [WeeklyMenuPlanViewModel.swapRows].
+enum DishSwapOutcome {
+  saved,
+
+  /// Nothing was changed: swaps are switched off, a row cannot be swapped, or
+  /// the week has no room for them all.
+  refused,
+
+  /// The save failed; the week's own error message says so.
+  failed,
+}
 
 class WeeklyMenuPlanViewModel extends BaseViewModel {
   final WeeklyMenuPlanService _service;
@@ -93,7 +118,12 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     HouseholdChoiceSources? householdChoices,
     HouseholdTripService? householdTrips,
     Future<List<String>?> Function()? tripRoster,
+    bool Function() leftoverDinnersOn = leftoverDinnersEnabled,
+    int? Function(WeeklyMenuPlan week) householdSize = leftoverHouseholdSize,
+    Future<WeekWish> Function(DateTime weekStart)? weekWish,
+    Random? random,
   }) : _service = service,
+       _leftoverDinnersOn = leftoverDinnersOn,
        _householdChoices = householdChoices ?? HouseholdChoiceSources(),
        _stockLunchFill = stockLunchFill,
        _recipeService = recipeService,
@@ -105,6 +135,27 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
            MealDislikesResolver(householdLinksFromLocator()).readDislikes,
        _allergenScope = allergenScope,
        _allergenScopeOn = allergenScopeOn ?? _never {
+    _evenings = LeftoverEvenings(
+      recipeFor: _recipeService.libraryRecipeById,
+      library: _libraryFor,
+      addMiddag: (week, day, recipe) => _service.addEntry(
+        plan: week,
+        day: day,
+        slot: MealSlot.middag,
+        recipe: recipe,
+      ),
+      prefsAt: (week, day) => _allergenMarks
+          ?.scopeFor(_trips.overlaid(week)!)
+          ?.prefsAt(day, MealSlot.middag),
+      householdSize: householdSize,
+      dislikesFor: (week) => _dislikesFor(week, _dislikesByMember ?? const {}),
+      overlaid: (week) => _trips.overlaid(week)!,
+      weekWish: weekWish,
+      warmUp: () async {
+        _dislikesByMember ??= await _readDislikesOrNone();
+      },
+      random: random,
+    );
     _trips = WeekTripOverlayManager(
       trips: householdTrips,
       loadRoster: tripRoster ?? () async => null,
@@ -162,6 +213,25 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   }
 
   static bool _never() => false;
+
+  final bool Function() _leftoverDinnersOn;
+
+  /// BUT-2540: the evenings that are leftovers from an earlier middag.
+  late final LeftoverEvenings _evenings;
+
+  /// The dislikes as last read, for the dish put on an evening that stops
+  /// being leftovers.
+  Map<String, Set<String>>? _dislikesByMember;
+
+  /// Reads what an edit of a week with leftover evenings needs, before the
+  /// edit takes the week it builds on. Null, and no wait, for other weeks.
+  /// False when another week is on screen by then: the edit was not for it.
+  Future<bool>? _warmEvenings() {
+    final plan = _plan;
+    return plan != null && _evenings.concern(plan)
+        ? _evenings.warm(plan).then((_) => _plan?.id == plan.id)
+        : null;
+  }
 
   /// BUT-2362: the allergens each meal of a week has to avoid. Null (tests,
   /// and any caller that wires none) leaves placement unguarded by meal and
@@ -243,17 +313,33 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     );
   }
 
-  /// BUT-2483 D2: whether a suggestion for the week on screen may take a
-  /// dish only a saved choice makes free: the person's own week, the
-  /// per-meal choice off (its placement guard reads the recipe without
-  /// choices) and the allergen scope in memory (the choice is made against
-  /// it).
-  bool get acceptsChoiceAdmission {
-    final plan = _plan;
-    if (plan == null || plan.householdId != null) return false;
-    if (_allergenScope != null && _allergenScopeOn()) return false;
-    return _allergenMarks?.scopeFor(plan) != null;
+  /// What a suggestion for the week on screen may take besides dishes that
+  /// fit as written (BUT-2483, BUT-2488). [base] is that week as the
+  /// suggestion leaves it. Null with the per-meal choice on (its placement
+  /// guard reads the recipe without choices), before the allergen scope is in
+  /// memory, and on a household's week whose sources cannot be read (H-82).
+  Future<WeekAdmission?> admissionFor(WeeklyMenuPlan base) async {
+    if (_allergenScope != null && _allergenScopeOn()) return null;
+    if (_allergenMarks?.scopeFor(base) == null) return null;
+    final householdId = base.householdId;
+    final sources = householdId == null
+        ? null
+        : await _householdChoices.ensure(householdId);
+    if (householdId != null && sources == null) return null;
+    final used = base.entries.fold(0, (sum, e) => sum + e.variants.length);
+    return WeekAdmission(
+      householdId: householdId,
+      shared: sources?.avoided,
+      swapRoom: _dishSwapsOn ? EntryChoiceWriter.maxVariantsOn(base) - used : 0,
+    );
   }
+
+  /// The flag stops new swaps, never one a week already carries.
+  bool get _dishSwapsOn =>
+      ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
+        FeatureFlags.enableDishSwaps,
+      ) ??
+      false;
 
   /// BUT-2362: whether someone eating [entryId]'s meal cannot eat its dish.
   bool isAllergenUnsafe(String entryId) =>
@@ -477,6 +563,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   List<WeeklyMenuPlanEntry>? _preClearEntries;
   _OverflowTray? _preClearOverflow;
 
+  // The leftover evenings the clear took out; read only while
+  // [_preClearEntries] is set.
+  Map<DayOfWeek, Lunchbox> _preClearEvenings = const {};
+
   // BUT-1043: long-press multi-select state for bulk-move. When
   // [_selectionMode] is on, calendar cells toggle selection on tap instead
   // of navigating; the selection bar then offers "move N to (day, slot)".
@@ -605,27 +695,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     List<String>? memberIds, {
     List<String> away = const [],
     int? count,
-  }) async {
-    if (_readFailed) return false;
-    final current = _plan;
-    if (current == null) return false;
-    return _executeWrite(
-      () async {
-        final updated = WeeklyMenuPlanService.withEaters(
-          plan: current,
-          day: day,
-          slots: [slot],
-          memberIds: memberIds,
-          awayMemberIds: away,
-          count: count,
-        );
-        if (isDisposed) return;
-        await _publishThenSave(updated, current);
-      },
-      errorPrefix: AppLocale.current.weeklyMenuWhoIsHomeSaveFailed,
-      guarded: false,
-    );
-  }
+  }) => _setPresence(day, [slot], memberIds, away: away, count: count);
 
   /// BUT-1611 "Hela dagen": set the same selection on both meal slots of
   /// [day]. Null clears both back to the "everyone" default.
@@ -637,8 +707,17 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     List<String>? memberIds, {
     List<String> away = const [],
     int? count,
+  }) => _setPresence(day, kPresenceSlots, memberIds, away: away, count: count);
+
+  Future<bool> _setPresence(
+    DayOfWeek day,
+    List<MealSlot> slots,
+    List<String>? memberIds, {
+    required List<String> away,
+    required int? count,
   }) async {
     if (_readFailed) return false;
+    if (_warmEvenings() case final same? when !await same) return false;
     final current = _plan;
     if (current == null) return false;
     return _executeWrite(
@@ -646,7 +725,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         final updated = WeeklyMenuPlanService.withEaters(
           plan: current,
           day: day,
-          slots: kPresenceSlots,
+          slots: slots,
           memberIds: memberIds,
           awayMemberIds: away,
           count: count,
@@ -710,7 +789,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// What may be suggested for the week on screen. Without the recipes the
   /// person is only invited to on a household week, since the other members
   /// cannot open them (BUT-2660).
-  List<Recipe> get weekLibrary => _plan?.householdId == null
+  List<Recipe> get weekLibrary => _libraryFor(_plan);
+
+  List<Recipe> _libraryFor(WeeklyMenuPlan? week) => week?.householdId == null
       ? _recipeService.libraryRecipes
       : _recipeService.recipes;
 
@@ -756,12 +837,13 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   bool _suitsLunchbox(String recipeId) {
     final recipe = _recipeService.libraryRecipeById(recipeId);
-    return recipe != null && LunchboxSuitability.suits(recipe);
+    return recipe != null && ReheatRule.suits(recipe);
   }
 
   /// [after] with its lunchboxes kept on the middagar they come from.
   WeeklyMenuPlan _followed(WeeklyMenuPlan before, WeeklyMenuPlan after) {
     _lastLunchboxChange = null;
+    _openedByFollow = null;
     if (identical(before, after)) return after;
     final result = LunchboxFollow.apply(
       before: before,
@@ -769,7 +851,32 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       suitsLunchbox: _suitsLunchbox,
     );
     _lastLunchboxChange = result.isEmpty ? null : result;
+    _openedByFollow = (week: result.plan, evenings: result.opened);
     return result.plan;
+  }
+
+  /// What the latest [_followed] took out, and the week it gave.
+  ({WeeklyMenuPlan week, Map<DayOfWeek, Lunchbox> evenings})? _openedByFollow;
+
+  /// The evenings taken out of [week] by the [_followed] that gave it.
+  Map<DayOfWeek, Lunchbox> _openedIn(WeeklyMenuPlan week) {
+    final opened = _openedByFollow;
+    _openedByFollow = null;
+    return identical(opened?.week, week) ? opened!.evenings : const {};
+  }
+
+  /// [_followed] for the bulk move, which the service saves on its own.
+  WeeklyMenuPlan _followedAndSettled(
+    WeeklyMenuPlan before,
+    WeeklyMenuPlan after,
+  ) {
+    final next = _followed(before, after);
+    final settled = _evenings.settle(
+      before: before,
+      after: next,
+      opened: _openedIn(next),
+    );
+    return identical(settled, next) ? next : _choices.apply(settled, next);
   }
 
   /// BUT-2486: "Ingen matlåda". False when the day had no box to remove.
@@ -784,6 +891,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     WeeklyMenuPlan Function(WeeklyMenuPlan plan) edit,
   ) async {
     if (_readFailed) return false;
+    if (_warmEvenings() case final same? when !await same) return false;
     final current = _plan;
     if (current == null) return false;
     final updated = edit(current);
@@ -840,12 +948,22 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// the user.
   Future<void> _publishThenSave(
     WeeklyMenuPlan updated,
-    WeeklyMenuPlan previous,
-  ) async {
+    WeeklyMenuPlan previous, {
+    bool settleEvenings = true,
+  }) async {
     // BUT-2215: the published copy is the one saved, so a second quick edit,
     // offline too, names this copy's revId as its base. BUT-2483: a new
     // dish's choices go on before it is shown, or the next save drops them.
-    final next = _choices.apply(updated, previous).nextRevision();
+    // BUT-2540: the evenings are settled on the chosen week, since a dish
+    // cooked with a choice gives no leftovers.
+    final opened = _openedIn(updated);
+    final chosen = _choices.apply(updated, previous);
+    final settled = settleEvenings
+        ? _evenings.settle(before: previous, after: chosen, opened: opened)
+        : chosen;
+    final next =
+        (identical(settled, chosen) ? chosen : _choices.apply(settled, chosen))
+            .nextRevision();
     _plan = next;
     notifyListeners();
     _refreshHouseholdChoices(next);
@@ -887,7 +1005,12 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       _recentlyPlacedEntryIds = const {};
       _dishWishesPlaced = 0;
       _recentlyPlacedLunchboxDays = const {};
-      await _publishThenSave(rewind.restoredOn(current), current);
+      _evenings.forget();
+      await _publishThenSave(
+        rewind.restoredOn(current),
+        current,
+        settleEvenings: false,
+      );
     }, errorPrefix: AppLocale.current.weeklyMenuSaveFailed);
   }
 
@@ -1080,6 +1203,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// dishes are placed later without the wish: one that is not placed is
   /// dropped.
   ///
+  /// BUT-2488: a dish of [dishSwaps] gets its swaps, and stays only where it
+  /// is then surely free ([SuggestedSwapFill.keepFree]); like those of
+  /// [choiceAdmitted] it is never put in the tray.
+  ///
   /// Hushållet del 6b: the dishes [dishWishes] placed get their wish's
   /// proposer and hearts on the household week the wishes were read for.
   Future<int?> applyGeneratedMenu(
@@ -1090,6 +1217,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     Set<DayOfWeek> lunchboxDays = const {},
     void Function(int placed, WeeklyMenuPlan? base)? onPublished,
     ChoiceAdmitted? choiceAdmitted,
+    Map<String, SuggestedSwap> dishSwaps = const {},
     DishWishPlacementResult? dishWishes,
   }) async {
     // A refused second tap returns null WITHOUT setting an error: on this
@@ -1120,8 +1248,15 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     // Read before anything is captured: the rollback state below must be the
     // state the distribution actually builds on.
     final dislikesByMember = await _readDislikesOrNone();
+    _dislikesByMember = dislikesByMember;
     bool Function(Recipe, DayOfWeek, MealSlot)? allowedAt;
     StockLunches stock = StockLunchFill.none;
+    final swapFill = SuggestedSwapFill(
+      dishSwaps,
+      householdId: _plan?.householdId,
+      on: _dishSwapsOn,
+    );
+    generated = swapFill.usable(generated);
     try {
       // The guard has to be judged on the week it is applied to: a week
       // switch or a presence change during the read reads it again. The
@@ -1144,6 +1279,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           dislikesByMember: dislikesByMember,
           now: now ?? clock.now(),
         );
+        await swapFill.ready(generated);
       } while (!isDisposed &&
           (!identical(_plan, judged) || currentWeekStart != judgedWeek));
     } catch (e) {
@@ -1169,10 +1305,12 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       () async {
         final current = _withWishCounts(_plan, parsedRequest);
         final emptied = replaceExisting && current != null
-            ? _tripView.keepHiddenDays(
-                current,
-                current.withoutEntriesFromToday(now ?? clock.now()),
-              )
+            ? _tripView
+                  .keepHiddenDays(
+                    current,
+                    current.withoutEntriesFromToday(now ?? clock.now()),
+                  )
+                  .withoutOrphanEvenings
             : current;
         final base = emptied == null || stock.boxes.isEmpty
             ? emptied
@@ -1186,7 +1324,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
               );
         final baseIds = base?.entries.map((e) => e.id).toSet() ?? const {};
         final result = _service.distributeFromGeneratedMenu(
-          generated: generated,
+          generated: swapFill.cooked(generated),
           weekStart: currentWeekStart,
           existing: base,
           dislikes: _dislikesFor(base, dislikesByMember),
@@ -1201,12 +1339,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         // set before the guard is evaluated, a refused call would leave the
         // header chips describing a distribution that never ran.
         _lastParsedRequest = parsedRequest;
-        final distributed =
+        final placed =
             dishWishes?.stampPlaced(result.plan, baseIds) ?? result.plan;
-        final newIds = distributed.entries
+        final newIds = placed.entries
             .map((e) => e.id)
             .where((id) => !baseIds.contains(id))
             .toSet();
+        // Before the lunchboxes, which take the dish as it is cooked.
+        final distributed = swapFill.place(placed, newIds);
         final leftovers = LeftoverLunchFill.place(
           current == null ? distributed : _followed(current, distributed),
           lunchboxDays: lunchboxDays,
@@ -1232,22 +1372,44 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         final held = _choices.keepChosen(
           chosen,
           current,
-          recipeIds: admittedIds,
+          recipeIds: {...admittedIds, ...swapFill.ids},
           wish: wish,
+        );
+        final sure = swapFill.keepFree(
+          held.plan,
+          newIds,
+          _recipeService.libraryRecipeById,
         );
         final tray = [
           for (final r in result.overflow)
-            if (!admittedIds.contains(r.id)) r,
+            if (!admittedIds.contains(r.id) && !dishSwaps.containsKey(r.id)) r,
         ];
-        final placedIds = newIds.difference({
-          for (final e in held.removed) e.id,
+        final kept = held.removed.isEmpty && sure.removed.isEmpty
+            ? chosen
+            : _followed(chosen, sure.plan);
+        final withEvenings = _leftoverDinnersOn()
+            ? _evenings.place(
+                kept,
+                newIds: newIds,
+                request: parsedRequest,
+                wish: parsedRequest?.leftovers ?? LeftoverWish.none,
+                wishedRecipeIds: {
+                  for (final w in dishWishes?.placed ?? const []) w.recipeId,
+                },
+                hasOverflow: tray.isNotEmpty,
+                allowedAt: allowedAt,
+                dislikes: (week) => _dislikesFor(week, dislikesByMember),
+              )
+            : kept;
+        final placedIds = newIds.intersection({
+          for (final e in withEvenings.entries) e.id,
         });
+        _evenings.forget();
+        _openedByFollow = null;
         // BUT-1975/BUT-1965: publish FIRST. The old order awaited the save
         // before assigning `_plan`, so offline the generated week was never
         // rendered at all.
-        final next =
-            (held.removed.isEmpty ? chosen : _followed(chosen, held.plan))
-                .nextRevision();
+        final next = withEvenings.nextRevision();
         _plan = next;
         _lastApplyLeftWeekUnchanged = false;
         _setTray(
@@ -1394,6 +1556,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     required MealSlot slot,
     required Recipe recipe,
   }) async {
+    if (_warmEvenings() case final same? when !await same) return false;
     final current = _plan;
     if (current == null) return false;
     final added = _service.addEntry(
@@ -1431,12 +1594,13 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// "Byt rätt": the dish [entryId] becomes [recipeId] at the same day and
   /// meal, in one save. [recipeImageUrl] defaults to the loaded recipe's
   /// picture. True only when the dish really changed and was published, as
-  /// [moveEntry]. Ångra is the same call with the old recipe.
+  /// [moveEntry]. Ångra is the same call with the old recipe and [variants].
   Future<bool> replaceEntryRecipe({
     required String entryId,
     required String recipeId,
     required String recipeTitle,
     String? recipeImageUrl,
+    List<EntryVariant> variants = const [],
   }) => _writeEntries(
     (current) => _service.replaceEntryRecipe(
       plan: current,
@@ -1446,9 +1610,97 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       recipeImageUrl:
           recipeImageUrl ??
           _recipeService.libraryRecipeById(recipeId)?.primaryImageUrl,
+      variants: variants,
     ),
     errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
   );
+
+  /// Makes [swaps] (row index to the whole row as it will be cooked) on the
+  /// dish [entryId] for this week only; the recipe is untouched. The flag stops
+  /// new swaps here and nothing else: a week, a box or Ångra that carries an
+  /// existing one must never drop it (BUT-2488). Rows in [back] are the
+  /// recipe's again in the same save.
+  Future<DishSwapOutcome> swapRows({
+    required String entryId,
+    required Recipe recipe,
+    required Map<int, String> swaps,
+    Set<int> back = const {},
+  }) async {
+    if (!_dishSwapsOn || swaps.isEmpty) return DishSwapOutcome.refused;
+    var refused = false;
+    final saved = await _writeEntries(
+      (current) {
+        final next = EntryChoiceWriter.withSwaps(
+          back.isEmpty
+              ? current
+              : EntryChoiceWriter.withoutSwaps(current, entryId, rows: back),
+          entryId,
+          recipe,
+          swaps,
+        );
+        refused = next == null;
+        return next ?? current;
+      },
+      errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
+    );
+    if (refused) return DishSwapOutcome.refused;
+    return saved ? DishSwapOutcome.saved : DishSwapOutcome.failed;
+  }
+
+  /// What the people eating [entry]'s meal avoid, for the swaps offered on it.
+  /// Read when the week's marks are not there yet, so nobody is left out.
+  Future<UserAllergenPreferences> avoidedAt(WeeklyMenuPlanEntry entry) async {
+    final week = _trips.overlaid(_plan);
+    if (week == null) return UserAllergenPreferences.none;
+    final scope =
+        _allergenMarks?.scopeFor(week) ?? await _allergenScope?.call(week);
+    return scope?.prefsAt(entry.day, entry.slot) ??
+        UserAllergenPreferences.none;
+  }
+
+  /// "Ta bort bytet": the dish is cooked as the recipe says on [rows], or on
+  /// every row.
+  Future<bool> removeSwaps(String entryId, {Set<int>? rows}) => _writeEntries(
+    (current) => EntryChoiceWriter.withoutSwaps(current, entryId, rows: rows),
+    errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
+  );
+
+  /// Ångra for [swapRows] and [removeSwaps]: [rows] of [entryId] are cooked as
+  /// [before] had them, in one save. Not behind the flag: it carries what was
+  /// there.
+  Future<bool> restoreSwaps(
+    String entryId, {
+    required Set<int> rows,
+    required List<EntryVariant> before,
+  }) => _writeEntries(
+    (current) {
+      var next = EntryChoiceWriter.withoutSwaps(current, entryId, rows: rows);
+      for (final v in before) {
+        if (v.kind == EntryVariantKind.unreadable ||
+            v.personId != null ||
+            !rows.contains(v.ingredientIndex)) {
+          continue;
+        }
+        next = _choices.withChoice(next, entryId, v);
+      }
+      return next;
+    },
+    errorPrefix: AppLocale.current.weeklyMenuSaveFailed,
+  );
+
+  /// What [recipe] was swapped for when it was cooked in the week before this
+  /// one, for a box of last week's leftovers. One read, and only when such a
+  /// box is chosen.
+  Future<List<EntryVariant>> swapsOfPreviousWeek(Recipe recipe) async {
+    final monday = plan?.weekStartDate;
+    if (monday == null) return const [BoxSwaps.unreadable];
+    final read = await _service.readWeek(
+      DateTime(monday.year, monday.month, monday.day - 7),
+    );
+    return read.readFailed
+        ? const [BoxSwaps.unreadable]
+        : SwappedRows.cookedIn(read.plan, recipe);
+  }
 
   /// True only when the dish was removed and published, so a caller offers
   /// Ångra ([restoreEntry]) only then.
@@ -1521,6 +1773,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     WeeklyMenuPlan Function(WeeklyMenuPlan current) edit, {
     required String errorPrefix,
   }) async {
+    if (_warmEvenings() case final same? when !await same) return false;
     final current = _plan;
     if (current == null) return false;
     var changed = false;
@@ -1550,10 +1803,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     final previousOverflow = _tray;
     return _executeWrite(
       () async {
-        final clearedPlan = _tripView.keepHiddenDays(
-          current,
-          _service.clearWeek(current),
-        );
+        final clearedPlan = _tripView
+            .keepHiddenDays(current, _service.clearWeek(current))
+            .withoutOrphanEvenings;
         if (isDisposed) return;
         // A clear only removes, so the same count is the same week.
         final cleared = clearedPlan.entries.length == current.entries.length
@@ -1563,6 +1815,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         // and `_overflow` before the assignments below.
         _preClearEntries = List.unmodifiable(current.entries);
         _preClearOverflow = previousOverflow;
+        _preClearEvenings = {
+          for (final e in current.leftoverEvenings.entries)
+            if (!clearedPlan.leftoverEvenings.containsKey(e.key))
+              e.key: e.value,
+        };
         _plan = cleared;
         _setTray(_OverflowTray.empty);
         notifyListeners();
@@ -1620,7 +1877,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     final previousOverflow = _tray;
     return _executeWrite(
       () async {
-        final restored = back.nextRevision();
+        final restored = back
+            .withEveningsBack(_preClearEvenings)
+            .nextRevision();
         if (isDisposed) return;
         _plan = restored;
         // Restore the tray too — clearWeek wiped it, so undo must bring it back
@@ -1667,6 +1926,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     List<WeeklyMenuPlanEntry> entries, {
     required String weekId,
   }) async {
+    if (_warmEvenings() case final same? when !await same) return false;
     final current = _plan;
     final put = _putBackOf(entries);
     if (current == null || current.id != weekId || put == null) return false;
@@ -2260,6 +2520,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (_selectedEntryIds.isEmpty) return 0;
     final ids = _selectedEntryIds.toList(growable: false);
     final weekStart = currentWeekStart;
+    if (_warmEvenings() case final same? when !await same) return null;
     int? moved;
     final ok = await _executeWrite(
       () async {
@@ -2268,7 +2529,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           entryIds: ids,
           toDay: toDay,
           toSlot: toSlot,
-          adjust: _followed,
+          adjust: _followedAndSettled,
         );
         if (isDisposed) return;
         // Re-read so the calendar reflects the persisted layout. The plan's

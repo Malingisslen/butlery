@@ -192,7 +192,7 @@ List<WeekTemplateEntry> weekEntriesForShare(
     return const [];
   }
   return WeekTemplateEntry.placementsFor(plan, {
-    for (final dishes in viewModel.menu.values)
+    for (final dishes in viewModel.menuWithoutSwapped.values)
       for (final dish in dishes) dish.id,
   });
 }

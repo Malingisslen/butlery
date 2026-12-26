@@ -932,6 +932,22 @@ void main() {
       expect(strategy.receivedLines, ['3 dl mjol', '3 agg', 'salt']);
     });
 
+    test('words that are never food are not forwarded', () async {
+      final tier = SiteConfigTier(
+        ingredientStrategy: strategy,
+        preloadedConfig: fullConfig(),
+      );
+      await tier.parse(
+        urlContextFor(
+          htmlWith(
+            ingredients: ['3 ägg', 'cocotteformar', 'Dekoration', 'Pesto'],
+          ),
+        ),
+      );
+
+      expect(strategy.receivedLines, ['3 ägg', 'Pesto']);
+    });
+
     test(
       'a lone gluten word with a colon stays a row, colon stripped',
       () async {

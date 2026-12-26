@@ -1,0 +1,43 @@
+/// The switch and the household size leftover evenings (BUT-2540) are placed
+/// by, looked up here so the week, Hem and the shopping list share them.
+library;
+
+import 'dart:math';
+
+import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/household_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
+
+/// Whether a suggested week may make an evening of leftovers.
+bool leftoverDinnersEnabled() {
+  try {
+    return ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
+          FeatureFlags.enableLeftoverDinners,
+        ) ??
+        false;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// How many eat [week]'s middagar when no day says otherwise: the household
+/// size in the settings, null when it is not filled in. On a household's week
+/// the setting is one member's, so it never counts fewer than the members.
+/// From memory, never a read.
+int? leftoverHouseholdSize(WeeklyMenuPlan week) {
+  try {
+    final size = ServiceLocator.tryGet<OwnProfileReader>()
+        ?.currentUserProfile
+        ?.householdSize;
+    if (size == null || size <= 0) return null;
+    if (week.householdId == null) return size;
+    final members =
+        ServiceLocator.tryGet<HouseholdService>()?.getHouseholdMemberIds() ??
+        const <String>[];
+    return max(size, members.length);
+  } catch (_) {
+    return null;
+  }
+}

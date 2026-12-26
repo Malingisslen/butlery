@@ -6,6 +6,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/services/import/import_manager.dart';
+import 'package:butlery/services/import/models/photo_ai_recipes.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/persistence/auto_save_manager.dart';
 import 'package:butlery/services/unified/types/recipe_types.dart';
@@ -54,6 +55,33 @@ Vispa ihop smeten och stek i smör.''';
       expect(decoded.imagePath, draft.imagePath);
       expect(decoded.savedAtMs, draft.savedAtMs);
     });
+
+    test('round-trips what the AI missed and the names it related', () {
+      final draft = PhotoImportDraft(
+        ocrText: recipeText,
+        aiRecipes: PhotoAiRecipes(
+          [RecipeFactory.build(title: 'Pannkakor')],
+          droppedRecipeCount: 1,
+          relatedNames: const ['Sylt'],
+        ),
+      );
+      final ai = decodePhotoImportDraft(
+        encodePhotoImportDraft(draft)!,
+      )!.aiRecipes!;
+      expect(ai.recipes.single.title, 'Pannkakor');
+      expect(ai.droppedRecipeCount, 1);
+      expect(ai.relatedNames, ['Sylt']);
+    });
+
+    for (final stored in ['{"recipes":[{}]}', '{"recipes":[]}']) {
+      test('stored recipes $stored fall back to the text', () {
+        final decoded = decodePhotoImportDraft(
+          '{"ocrText":"Pannkakor","aiRecipes":$stored}',
+        )!;
+        expect(decoded.ocrText, 'Pannkakor');
+        expect(decoded.aiRecipes, isNull);
+      });
+    }
 
     test('decode treats a blob without OCR text as no-draft', () {
       expect(decodePhotoImportDraft('{"imagePath":"/tmp/x"}'), isNull);

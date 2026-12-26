@@ -45,7 +45,6 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/widgets/menu/calendar/read_household_roster.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
-import 'package:butlery/viewmodels/shopping_share_viewmodel.dart';
 import 'package:butlery/viewmodels/universal_share_dialog_viewmodel.dart';
 import 'package:butlery/viewmodels/cookbook_viewmodel.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
@@ -65,6 +64,7 @@ import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
@@ -132,7 +132,6 @@ class UIModule implements DIModule {
 
     // Shopping ViewModels
     UnifiedShoppingViewModel,
-    ShoppingShareViewModel,
 
     // Pantry ViewModel
     PantryViewModel,
@@ -317,19 +316,14 @@ class UIModule implements DIModule {
           tripRoster: () async => [
             for (final m in await readHouseholdRoster() ?? const []) m.memberId,
           ],
+          weekWish: container.isRegistered<WeekWishes>()
+              ? container<WeekWishes>().of
+              : null,
         ),
       );
       // Unified Shopping ViewModel - Zero dependencies
       container.registerFactory<UnifiedShoppingViewModel>(
         () => UnifiedShoppingViewModel(),
-      );
-
-      // Shopping Share ViewModel - only requires shopping and friends services
-      container.registerFactory<ShoppingShareViewModel>(
-        () => ShoppingShareViewModel(
-          shoppingService: container<UnifiedShoppingService>(),
-          friendsService: container<UnifiedFriendsService>(),
-        ),
       );
 
       // Friends ViewModel

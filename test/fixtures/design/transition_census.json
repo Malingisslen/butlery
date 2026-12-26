@@ -381,10 +381,6 @@
         },
         {
           "file": "test/unit/services/import/import_failure_cause_test.dart",
-          "name": "a 403 says the page requires login"
-        },
-        {
-          "file": "test/unit/services/import/import_failure_cause_test.dart",
           "name": "a page that is only a login form says it requires login"
         },
         {
@@ -684,10 +680,6 @@
         {
           "file": "test/unit/viewmodels/shared_content/shared_menu_viewmodel_test.dart",
           "name": "excludes content from blocked users (read at load time)"
-        },
-        {
-          "file": "test/unit/viewmodels/shared_content/shared_shopping_viewmodel_test.dart",
-          "name": "blocked-user content IS filtered out (BUT-1085 / BUT-1069 regression)"
         },
         {
           "file": "functions/src/__tests__/hold-shares-on-block.test.ts",

@@ -12,6 +12,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_theme.dart';
@@ -104,7 +105,7 @@ void main() {
 
     expect(find.text('Visa receptet'), findsOneWidget);
     expect(find.text('Sök bland alla recept'), findsOneWidget);
-    expect(find.text('Byt mot'), findsOneWidget);
+    expect(find.text('BYT MOT'), findsOneWidget);
     expect(find.text('Byt rätt'), findsNothing);
     expect(find.text('Flytta'), findsOneWidget);
     expect(find.text('Ta bort'), findsOneWidget);
@@ -295,6 +296,46 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(replaced, ['pasta', 'r-soppa']);
+  });
+
+  testWidgets('Ångra after a suggestion puts the old dish back with its '
+      'swaps', (tester) async {
+    const swap = EntryVariant(
+      kind: EntryVariantKind.swap,
+      ingredientIndex: 0,
+      lineHash: 'h',
+      chosen: '2 dl havregrädde',
+    );
+    soppa = soppa.copyWith(variants: const [swap]);
+    when(
+      () => vm.entriesAt(DayOfWeek.mon, MealSlot.middag),
+    ).thenReturn([soppa]);
+    final handedBack = <Object?>[];
+    when(
+      () => vm.replaceEntryRecipe(
+        entryId: any(named: 'entryId'),
+        recipeId: any(named: 'recipeId'),
+        recipeTitle: any(named: 'recipeTitle'),
+        recipeImageUrl: any(named: 'recipeImageUrl'),
+        variants: any(named: 'variants'),
+      ),
+    ).thenAnswer((inv) async {
+      handedBack.add(inv.namedArguments[#variants]);
+      return true;
+    });
+    final pasta = RecipeFactory.build(id: 'pasta', title: 'Pasta');
+    await tester.pumpWidget(host(swaps: () async => [pasta]));
+    await open(tester);
+    await tester.tap(find.text('Pasta'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ångra'));
+    await tester.pumpAndSettle();
+
+    expect(handedBack, [
+      const <EntryVariant>[],
+      const [swap],
+    ]);
   });
 
   testWidgets('Byt tillbaka to a dish with a tracked allergen is confirmed '

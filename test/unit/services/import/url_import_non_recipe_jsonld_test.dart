@@ -92,5 +92,17 @@ void main() {
         isTrue,
       );
     });
+
+    // BUT-2697: such a page HAS a recipe, so it is not reported as an article.
+    test('a recipe with a raw line break in a string is still a recipe', () {
+      expect(
+        strategy.hasOnlyNonRecipeJsonLd(
+          '<script type="application/ld+json">{"@type":"WebPage"}</script>'
+          '<script type="application/ld+json">'
+          '{"@type":"Recipe","description":"Rad ett\nrad två"}</script>',
+        ),
+        isFalse,
+      );
+    });
   });
 }

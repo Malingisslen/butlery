@@ -15,6 +15,7 @@ import 'package:butlery/core/validators/form_validators.dart';
 import 'package:butlery/services/import/gap_text_reader.dart';
 import 'package:butlery/models/recipe/recipe_line_limits.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/recipe_form/portion_amounts.dart';
@@ -35,6 +36,7 @@ import 'package:butlery/widgets/recipe/recipe_form/recipe_more_details_section.d
 import 'package:butlery/widgets/recipe/recipe_form/related_from_import_banners.dart';
 import 'package:butlery/widgets/recipe/recipe_form/sectioned_ingredient_list_builder.dart';
 import 'package:butlery/widgets/recipe/recipe_form/step_merge_link.dart';
+import 'package:butlery/widgets/recipe/recipe_form/step_swap_notes.dart';
 import 'package:butlery/widgets/recipe/recipe_form/suggestion_fields.dart';
 import 'package:butlery/widgets/recipe/recipe_image_permission_notice.dart';
 import 'package:butlery/widgets/recipe/recipe_image_picker.dart';
@@ -66,6 +68,8 @@ class RecipeFormFields extends StatelessWidget {
     required this.sourceUrlController,
     required this.ingredientsKey,
     required this.stepsKey,
+    this.stepsNote,
+    this.stepSwaps = const [],
     required this.moreDetailsKey,
     required this.showOriginal,
     required this.onShowOriginalChanged,
@@ -95,6 +99,12 @@ class RecipeFormFields extends StatelessWidget {
   final FocusNode titleFocusNode;
   final GlobalKey ingredientsKey;
   final GlobalKey stepsKey;
+
+  /// Said above the steps; null says nothing.
+  final String? stepsNote;
+
+  /// The week's swaps, told beside the steps that name the food.
+  final List<ShownSwap> stepSwaps;
   final GlobalKey moreDetailsKey;
   final bool showOriginal;
   final ValueChanged<bool> onShowOriginalChanged;
@@ -279,10 +289,32 @@ class RecipeFormFields extends StatelessWidget {
           const SizedBox(height: AppDimensions.formBlockGap),
           KeyedSubtree(
             key: stepsKey,
-            child: _gap(
-              ImportGap.steps,
-              _steps(context),
-              heading: l10n.recipeMethodHeading,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (stepsNote case final note?)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      bottom: AppDimensions.space12,
+                    ),
+                    child: Text(
+                      note,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                if (stepSwaps.isNotEmpty)
+                  StepSwapNotes.unplaced(
+                    swaps: stepSwaps,
+                    controllers: viewModel.instructionControllers,
+                  ),
+                _gap(
+                  ImportGap.steps,
+                  _steps(context),
+                  heading: l10n.recipeMethodHeading,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: AppDimensions.formBlockGap),
@@ -445,6 +477,13 @@ class RecipeFormFields extends StatelessWidget {
       onRemoveHeading: viewModel.removeInstructionHeading,
       onMoveLineToSection: viewModel.moveInstructionLineToSection,
       canAddHeading: sections.canAddHeading,
+      noteUnderLine: stepSwaps.isEmpty
+          ? null
+          : (line) => StepSwapNotes.under(
+              line,
+              swaps: stepSwaps,
+              controllers: viewModel.instructionControllers,
+            ),
       onMergeWithNext: (i) =>
           StepMergeLink.mergeWithUndo(context, viewModel, i),
       headerTrailing: RecipeDictationButton(

@@ -21,6 +21,7 @@ import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/upload/image_upload_service.dart';
 import 'package:butlery/viewmodels/collaborative_status_viewmodel.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
+import 'package:butlery/views/recipe_form/recipe_form_mode.dart';
 import 'package:butlery/views/skriv_sjalv_recept_view.dart';
 import 'package:butlery/widgets/import/youtube_logo_link.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
@@ -180,6 +181,39 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Granska importerat recept'), findsNothing);
+      });
+
+      testWidgets('Kasta importen tells the screen behind it', (tester) async {
+        Object? left;
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async =>
+                    left = await Navigator.of(context).push<Object?>(
+                      MaterialPageRoute(
+                        builder: (_) => SkrivSjalvReceptView(
+                          initialRecipe: RecipeFactory.build(
+                            id: 'imported-recipe',
+                            title: 'Dålig titel',
+                          ),
+                          isTemplate: true,
+                        ),
+                      ),
+                    ),
+                child: const Text('öppna'),
+              ),
+            ),
+            wrapInScaffold: false,
+          ),
+        );
+        await tester.tap(find.text('öppna'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Kasta importen'));
+        await tester.tap(find.text('Kasta importen'));
+        await tester.pumpAndSettle();
+
+        expect(left, RecipeFormExit.discarded);
       });
 
       testWidgets('an import with no source text shows no tabs', (

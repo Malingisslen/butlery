@@ -7,6 +7,7 @@ library;
 import 'package:butlery/constants/known_ingredients.dart';
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
+import 'package:butlery/services/import/parsers/never_food_rows.dart';
 import 'package:butlery/utils/text/swedish_pluralization.dart';
 
 /// **Safety hinge.** A line left out here is never read for allergens. So a
@@ -166,6 +167,9 @@ abstract final class PageTextRows {
   /// its first measured row at [first], up to and with the topmost that
   /// [isOnlyFood]. "Nougat" between "Räkor" and "2 dl grädde" is one of them
   /// although no list knows it. [endsList] says where the page above begins.
+  /// A [NeverFoodRows] line never does: "räkor" over "Garnering" is still a
+  /// row. Such a line is itself in the answer when food stands over it, and
+  /// the caller leaves it out or groups on it.
   static Set<int> aboveFirstAmount(
     List<String> lines,
     int first, {
@@ -176,6 +180,10 @@ abstract final class PageTextRows {
     for (var i = first - 1; i >= 0; i--) {
       final text = lines[i].trim();
       if (text.isEmpty) continue;
+      if (NeverFoodRows.matches(text)) {
+        unknown.add(i);
+        continue;
+      }
       if (endsList(i)) break;
       if (isOnlyFood(text)) {
         rows.addAll([...unknown, i]);

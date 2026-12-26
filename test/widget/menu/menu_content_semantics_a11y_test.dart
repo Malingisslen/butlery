@@ -38,6 +38,7 @@ void main() {
       when(() => vm.mealAllergenScopeOn).thenReturn(false);
       when(() => vm.unmetSoftWishCount).thenReturn(0);
       when(() => vm.canExplainPick(any())).thenReturn(false);
+      when(() => vm.swapsOn(any())).thenReturn(const []);
 
       final recipe = RecipeFactory.build(
         id: 'r1',
@@ -82,6 +83,7 @@ void main() {
       when(() => vm.mealAllergenScopeOn).thenReturn(false);
       when(() => vm.unmetSoftWishCount).thenReturn(0);
       when(() => vm.canExplainPick(any())).thenReturn(false);
+      when(() => vm.swapsOn(any())).thenReturn(const []);
 
       final recipe = RecipeFactory.build(
         id: 'r1',
@@ -125,6 +127,7 @@ void main() {
     when(() => vm.mealAllergenScopeOn).thenReturn(false);
     when(() => vm.unmetSoftWishCount).thenReturn(0);
     when(() => vm.canExplainPick(any())).thenReturn(false);
+    when(() => vm.swapsOn(any())).thenReturn(const []);
 
     final recipe = RecipeFactory.build(
       id: 'r1',

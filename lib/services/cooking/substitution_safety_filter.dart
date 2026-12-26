@@ -6,7 +6,7 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/config/allergen_config.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_dietary.dart';
-import 'package:butlery/services/tagging/unknown_make.dart';
+import 'package:butlery/services/tagging/usual_make.dart';
 
 /// What the ingredient lexicon says about one ingredient line, measured
 /// against a set of allergen keys. Sealed, so an exhaustive `switch` has to
@@ -39,7 +39,7 @@ final class IngredientAllergenClear extends IngredientAllergenReading {
 /// The lexicon could not answer: the name was blank, the lookup failed, a
 /// name did not match, a key has no allergen config, a row is marine of an
 /// unnamed kind for a marine key, or a row leaves the key open
-/// ([UnknownMake]). Callers show nothing for this line.
+/// ([UsualMake.mayHold]). Callers show nothing for this line.
 final class IngredientAllergenUnknown extends IngredientAllergenReading {
   const IngredientAllergenUnknown();
 }
@@ -51,9 +51,8 @@ final class IngredientAllergenUnknown extends IngredientAllergenReading {
 /// name was looked up whole, that name matched a lexicon row, and no row
 /// carries a trigger property of any key. The trigger properties come from
 /// [AllergenConfig], and a row carrying only the generic `seafood` property
-/// withholds a clear answer on the marine keys, and one [UnknownMake] leaves
-/// open withholds it on those keys, as `Phase1AllergenCalculator` withholds
-/// FREE.
+/// withholds a clear answer on the marine keys, and one [UsualMake.mayHold] leaves
+/// open withholds it on those keys.
 class SubstitutionSafetyFilter extends BaseService {
   SubstitutionSafetyFilter({
     required IngredientLookupService lookupService,
@@ -93,9 +92,9 @@ class SubstitutionSafetyFilter extends BaseService {
 
     final kept = <IngredientSubstitution>[];
     for (final candidate in candidates) {
-      final lookup = await _lookup(candidate.name);
-      if (lookup == null || !readsWholeName(lookup, candidate.name)) continue;
-      if (_readLookup(lookup, allergenKeys) is IngredientAllergenClear) {
+      final read = await lookup(candidate.name);
+      if (read == null || !readsWholeName(read, candidate.name)) continue;
+      if (readingOf(read, allergenKeys) is IngredientAllergenClear) {
         kept.add(candidate);
       }
     }
@@ -117,9 +116,9 @@ class SubstitutionSafetyFilter extends BaseService {
     if (dietKeys.isEmpty || safe.isEmpty) return safe;
     final kept = <IngredientSubstitution>[];
     for (final candidate in safe) {
-      final lookup = await _lookup(candidate.name);
-      if (lookup == null || !readsWholeName(lookup, candidate.name)) continue;
-      final diets = Phase1DietaryCalculator.calculate(lookup, null).status;
+      final read = await lookup(candidate.name);
+      if (read == null || !readsWholeName(read, candidate.name)) continue;
+      final diets = dietsOf(read);
       if (dietKeys.every((k) => diets[k] == TriState.free)) kept.add(candidate);
     }
     return List.unmodifiable(kept);
@@ -134,13 +133,18 @@ class SubstitutionSafetyFilter extends BaseService {
     required Set<String> allergenKeys,
   }) async {
     if (allergenKeys.isEmpty) return const IngredientAllergenClear();
-    final lookup = await _lookup(ingredientName);
-    if (lookup == null) return const IngredientAllergenUnknown();
-    return _readLookup(lookup, allergenKeys);
+    final read = await lookup(ingredientName);
+    if (read == null) return const IngredientAllergenUnknown();
+    return readingOf(read, allergenKeys);
   }
 
-  /// Null for a blank name or when the lookup threw.
-  Future<IngredientLookupResult?> _lookup(String ingredientName) async {
+  /// What the tagger says of a dish of [read]'s food alone, per diet key.
+  static Map<String, TriState> dietsOf(IngredientLookupResult read) =>
+      Phase1DietaryCalculator.calculate(read, null).status;
+
+  /// [ingredientName], or a whole recipe line, in the lexicon. Null for a
+  /// blank name or when the lookup threw.
+  Future<IngredientLookupResult?> lookup(String ingredientName) async {
     if (ingredientName.trim().isEmpty) return null;
     return executeServiceOperation<IngredientLookupResult>(
       () => _lookupService.lookupFromRaw([
@@ -164,7 +168,8 @@ class SubstitutionSafetyFilter extends BaseService {
             cleaned;
   }
 
-  static IngredientAllergenReading _readLookup(
+  /// What a line already looked up says of [allergenKeys].
+  static IngredientAllergenReading readingOf(
     IngredientLookupResult lookup,
     Set<String> allergenKeys,
   ) {
@@ -179,7 +184,7 @@ class SubstitutionSafetyFilter extends BaseService {
     );
 
     final leftOpen = {
-      for (final row in lookup.matched) ...UnknownMake.of(row),
+      for (final row in lookup.matched) ...UsualMake.mayHold(row),
     };
 
     for (final key in allergenKeys) {

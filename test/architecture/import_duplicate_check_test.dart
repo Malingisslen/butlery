@@ -22,6 +22,8 @@ const _allowedInitialRecipe = {
   'lib/views/mina_recept/invited_recipe_actions.dart', // a copy of an invited one
   'lib/views/onboarding/onboarding_import_page.dart', // a new, empty account
   'lib/widgets/import/batch_import_preview.dart', // review inside a picker; asks first
+  // the dish's own version of a recipe already held, not an import
+  'lib/views/recipe_detail/handlers/recipe_adapt_handler.dart',
 };
 
 /// The one hand-off after an assisted import, which asked before it saved.

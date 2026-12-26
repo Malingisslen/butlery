@@ -65,6 +65,64 @@ final RegExp _unitHead = RegExp(
 /// the amount, so no swap is offered for it. Null too for a counted line
 /// ("4 kycklingfiléer") and a substitute not counted in pieces.
 String? swappedIngredientLine(String rawLine, IngredientSubstitution swap) {
+  final parts = _partsOf(rawLine);
+  if (parts == null || (parts.unitless && !swap.counted)) return null;
+  final amount = parts.amount;
+  final first = amount[2];
+
+  var head = parts.head;
+  if (first != null && swap.ratio != 1 && swap.ratio > 0) {
+    final high = amount[4];
+    final scaled = [
+      amount[1]!,
+      _formatAmount(_readAmount(first) * swap.ratio),
+      if (high != null) ...[
+        amount[3]!,
+        _formatAmount(_readAmount(high) * swap.ratio),
+      ],
+    ].join();
+    head = head.replaceRange(0, amount.end, scaled);
+  }
+  return '${head.isEmpty ? '' : '$head '}${swap.name}${parts.note}';
+}
+
+/// A counted line in grams ("4 kycklingfiléer" as "500 g kycklingfiléer"),
+/// for a substitute that is weighed; a range takes its larger amount. Null
+/// when the line is not a number of pieces.
+String? weighedIngredientLine(String rawLine, double gramsPerPiece) {
+  final parts = _partsOf(rawLine);
+  if (parts == null || !parts.unitless || gramsPerPiece <= 0) return null;
+  final pieces = _readAmount(parts.amount[4] ?? parts.amount[2]!);
+  final grams = _formatAmount(pieces * gramsPerPiece);
+  return '${parts.amount[1]}$grams g ${parts.name}${parts.note}';
+}
+
+/// The one amount [line] states and its unit ("g", empty for pieces); null for
+/// a range, an amount in words and a line without one.
+({double amount, String unit})? amountOfLine(String line) {
+  final parts = _partsOf(line);
+  final first = parts?.amount[2];
+  if (parts == null || first == null || parts.amount[4] != null) return null;
+  final amount = _readAmount(first);
+  return amount <= 0
+      ? null
+      : (
+          amount: amount,
+          unit: parts.head.substring(parts.amount.end).trim().toLowerCase(),
+        );
+}
+
+/// Whether [line] is a number of pieces ("4 kycklingfiléer").
+bool isCountedLine(String line) => _partsOf(line)?.unitless ?? false;
+
+/// The food [line] names, as written: without its amount, its unit and a note
+/// after a comma. Null when the amount cannot be told from the name.
+String? foodNameOfLine(String line) => _partsOf(line)?.name;
+
+/// [rawLine] as amount and unit, name and note; null when part of the amount
+/// is still in the name. `unitless` is a counted line ("4 kycklingfiléer").
+({RegExpMatch amount, String head, String name, String note, bool unitless})?
+_partsOf(String rawLine) {
   final amount = _amountHead.firstMatch(rawLine)!;
   var end = amount.end;
   final first = amount[2];
@@ -73,13 +131,11 @@ String? swappedIngredientLine(String rawLine, IngredientSubstitution swap) {
   }
   final unit = _unitHead.firstMatch(rawLine.substring(end));
   final word = unit?[1]!.toLowerCase();
-  if (unit != null &&
+  final hasUnit =
+      unit != null &&
       (UnitDefinitions.standaloneUnits.contains(word) ||
-          _packUnits.contains(word))) {
-    end += unit.end;
-  } else if (first != null && !swap.counted) {
-    return null;
-  }
+          _packUnits.contains(word));
+  if (hasUnit) end += unit.end;
 
   final rest = rawLine.substring(end).trimLeft();
   // Not the comma of a decimal ("mjölk 1,5 %").
@@ -94,21 +150,13 @@ String? swappedIngredientLine(String rawLine, IngredientSubstitution swap) {
       RegExp(r'^(?:[-–/+&]|till\s|à\s|och\s)').hasMatch(outsideParens)) {
     return null;
   }
-
-  var head = rawLine.substring(0, end).trimRight();
-  if (first != null && swap.ratio != 1 && swap.ratio > 0) {
-    final high = amount[4];
-    final scaled = [
-      amount[1]!,
-      _formatAmount(_readAmount(first) * swap.ratio),
-      if (high != null) ...[
-        amount[3]!,
-        _formatAmount(_readAmount(high) * swap.ratio),
-      ],
-    ].join();
-    head = head.replaceRange(0, amount.end, scaled);
-  }
-  return '${head.isEmpty ? '' : '$head '}${swap.name}$note';
+  return (
+    amount: amount,
+    head: rawLine.substring(0, end).trimRight(),
+    name: name.trim(),
+    note: note,
+    unitless: first != null && !hasUnit,
+  );
 }
 
 double _readAmount(String text) {

@@ -148,6 +148,72 @@ void main() {
     });
   });
 
+  group('a dish that needs a swap (BUT-2488)', () {
+    const swapped = MenuScoringContext(swappedIds: {'swapped'});
+    final pool = [
+      _r('swapped', cookedDaysAgo: 90),
+      _r('written', cookedDaysAgo: 90),
+    ];
+
+    Set<String> picked(MenuScoringContext context) => at(
+      () => {
+        for (var seed = 0; seed < 200; seed++)
+          draw(seed, context: context).select(pool, 1).single.id,
+      },
+    );
+
+    test('gives way to one that fits as written at the same weight', () {
+      expect(
+        picked(MenuScoringContext.empty),
+        {
+          'swapped',
+          'written',
+        },
+        reason: 'control: without the mark both are drawn',
+      );
+      expect(picked(swapped), {'written'});
+    });
+
+    test('is not what the variety pass takes when another weighs as much', () {
+      // Three of one cuisine, so one of them is swapped out. The dish that
+      // needs a swap comes first in the pool, so only the tie-break passes it.
+      final three = [
+        for (var i = 0; i < 3; i++)
+          _r('it$i', cookedDaysAgo: 90, tags: {'italiensk'}),
+      ];
+      final spare = [
+        _r('swapped', cookedDaysAgo: 90, tags: {'asiatisk'}),
+        _r('written', cookedDaysAgo: 90, tags: {'asiatisk'}),
+      ];
+
+      final week = at(
+        () => draw(
+          1,
+          context: swapped,
+        ).diversify(three, [...three, ...spare], usedIds: const {}),
+      );
+
+      expect(week.map((r) => r.id), contains('written'));
+      expect(week.map((r) => r.id), isNot(contains('swapped')));
+    });
+
+    test('is still drawn when it weighs more, and when it is needed', () {
+      expect(
+        picked(
+          const MenuScoringContext(
+            swappedIds: {'swapped'},
+            pantryMatchByRecipeId: {'swapped': 1},
+          ),
+        ),
+        contains('swapped'),
+      );
+      expect(
+        at(() => draw(1, context: swapped).select(pool, 2)),
+        hasLength(2),
+      );
+    });
+  });
+
   group('the wish', () {
     final mixed = [..._cooked(6), ..._new(10)];
     List<Recipe> week(NoveltyWish wish, int seed, {int count = 5}) =>

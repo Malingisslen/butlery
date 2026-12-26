@@ -93,6 +93,8 @@
     "lib/widgets/cooking/substitution_bottom_sheet.dart": 1
   },
   "pictures": {
+    "lib/views/recipe_detail/handlers/recipe_adapt_handler.dart": ["ark_anpassa_recept"],
+    "lib/widgets/menu/adapt/by_food_sheet.dart": ["ark_byt_vara"],
     "lib/views/mina_recept/recipe_actions_sheet.dart": [
       "ark_receptmeny"
     ],
@@ -126,6 +128,9 @@
     ],
     "lib/widgets/common/share_dialog/share_sheet.dart": [
       "ark_dela"
+    ],
+    "lib/widgets/consent/usually_free_sheet.dart": [
+      "ark_vanligen_fri"
     ],
     "lib/widgets/menu/calendar/eaters_sheet.dart": [
       "ark_vilka_ater"
@@ -207,7 +212,6 @@
     "lib/views/smart_import/import_flows.dart": 2,
     "lib/views/social/collaborative_shopping/collaborative_shopping_actions.dart": 1,
     "lib/views/social/group_detail/group_share_actions.dart": 5,
-    "lib/views/social/shared_with_me/shared_shopping_list_card.dart": 1,
     "lib/views/social/user_profile_edit/cooking_preference_controls.dart": 1,
     "lib/views/social/user_profile_edit_view.dart": 1,
     "lib/views/sync/sync_queue_view.dart": 1,

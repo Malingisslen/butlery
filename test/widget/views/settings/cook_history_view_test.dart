@@ -132,7 +132,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(pushed.single.name, Routes.cookingMode);
-    expect((pushed.single.arguments as Recipe).id, 'r1');
+    final arguments = pushed.single.arguments as Map<String, dynamic>;
+    expect((arguments['recipe'] as Recipe).id, 'r1');
   });
 
   group('after Laga igen', () {

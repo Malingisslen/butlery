@@ -13,6 +13,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/meal_box_service.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/stock_lunch_planner.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/viewmodels/menu/manual_add_check.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
@@ -113,8 +114,14 @@ class StockLunchFill {
     required Recipe? Function(String recipeId) recipeFor,
   }) {
     final id = box.recipeId;
+    final written = id == null || id.isEmpty ? null : recipeFor(id);
+    final cooked = written == null
+        ? null
+        : SwappedDish.asCooked(written, box.swaps, alreadyCooked: true);
+    // Unsettled is free of nothing, which someone who lets unknown dishes
+    // through would still be given; the app never places one unasked.
     return isRecipeSafe(
-      id == null || id.isEmpty ? null : recipeFor(id),
+      cooked == null || !cooked.settled ? null : cooked.recipe,
       day,
       prefs: prefs,
       dislikes: dislikes,
@@ -122,12 +129,14 @@ class StockLunchFill {
   }
 
   /// [isSafe] for a dish the app makes a lunch of without asking: a box
-  /// from stock, or extra portions of the week's middag (step 3c).
+  /// from stock, or extra portions of the week's middag (step 3c), and at
+  /// middag for a leftover evening (BUT-2540).
   static bool isRecipeSafe(
     Recipe? recipe,
     DayOfWeek day, {
     required UserAllergenPreferences prefs,
     required MealDislikes dislikes,
+    MealSlot slot = MealSlot.lunch,
   }) {
     if (recipe == null) return false;
     if (MenuGenerator.filterByPrefs([recipe], prefs, allergens: true).isEmpty) {
@@ -145,7 +154,7 @@ class StockLunchFill {
       prefs: prefs,
       dislikes: dislikes,
       day: day,
-      slot: MealSlot.lunch,
+      slot: slot,
     ).isEmpty;
   }
 

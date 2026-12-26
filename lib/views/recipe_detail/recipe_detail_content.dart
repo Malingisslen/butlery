@@ -5,6 +5,13 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:butlery/widgets/menu/adapt/adapt_labels.dart';
+import 'package:butlery/widgets/menu/adapt/entry_swaps.dart';
+import 'package:butlery/views/recipe_detail/handlers/recipe_adapt_handler.dart';
+import 'package:butlery/widgets/menu/adapt/scale_lines.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/menu/adapt/swap_notes.dart';
+import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -146,12 +153,44 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
   /// for every ingredient row.
   RecipeChoiceReading? _choices;
 
+  /// The week dish's swaps, by the row each one stands on.
+  late Map<int, ShownSwap> _swaps;
+
+  /// The swapped lines and the written ones at the amounts on screen.
+  late List<String> _swappedLines;
+
+  /// Which steps name a swapped food.
+  late ({List<List<ShownSwap>> bySteps, List<ShownSwap> unplaced}) _stepSwaps;
+
+  /// Null where the week's dish may not be changed.
+  RecipeAdapt? get _adjust {
+    final adapt = recipeAdaptOf(context);
+    return adapt != null && dishSwapsOn && adapt.canChangeWeek ? adapt : null;
+  }
+
+  void _readSwaps() {
+    final shown = ShownSwaps.of(
+      viewModel.recipe,
+      viewModel.weekVariants ?? const [],
+    );
+    _swaps = {for (final swap in shown) swap.index: swap};
+    _stepSwaps = ShownSwaps.inSteps(viewModel.recipe.instructions, shown);
+    _swappedLines = _swaps.isEmpty
+        ? const []
+        : scaleLines(
+            viewModel.recipeWithSwaps,
+            portions: currentPortions,
+            batch: widget.batch,
+          );
+  }
+
   /// The recipe the rows are judged by, read once per build as [_choices].
   late Recipe _cooked;
 
   @override
   Widget build(BuildContext context) {
     _cooked = viewModel.cookedRecipe;
+    _readSwaps();
     _choices = RecipeChoiceReading.of(
       _cooked,
       weekVariants: viewModel.weekVariants,
@@ -324,11 +363,15 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
   Widget _buildIngredientRow(
     BuildContext context,
     int index,
-    String ingredient, {
+    String written, {
     required int ingredientIndex,
     required bool showDivider,
     String? weekPick,
   }) {
+    final swapped =
+        _swaps.containsKey(ingredientIndex) &&
+        ingredientIndex < _swappedLines.length;
+    final ingredient = swapped ? _swappedLines[ingredientIndex] : written;
     final cs = Theme.of(context).colorScheme;
     final parsed = IngredientParser.parseIngredient(ingredient);
     final allergen = _matchedAllergen(parsed.name);
@@ -459,6 +502,15 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
                                         color: cs.error,
                                       ),
                                     ),
+                                  if (swapped)
+                                    Text(
+                                      context.l10n.adaptInsteadOf(
+                                        lowered(written),
+                                      ),
+                                      style: AppTextStyles.bodySmall.copyWith(
+                                        color: cs.onSurfaceVariant,
+                                      ),
+                                    ),
                                   if (weekPick != null)
                                     Text(
                                       context.l10n.choiceChosenForWeek(
@@ -586,31 +638,56 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space16),
       // BUT-951: instructions via ListView.builder, mirrors ingredients change.
-      child: ListView.builder(
-        padding: EdgeInsets.zero,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: rows.length,
-        itemBuilder: (context, i) => switch (rows[i]) {
-          IngredientHeadingRow(:final label) => RecipeSectionHeading(
-            label: label,
-          ),
-          IngredientLineRow(:final ingredientIndex) => Padding(
-            key: RecipeTimerRowKeys.of(context)?.keyFor(
-              recipeStepTimerId(viewModel.recipe.id, ingredientIndex),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_stepSwaps.unplaced.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppDimensions.space12),
+              child: SwapNotes(_stepSwaps.unplaced),
             ),
-            padding: const EdgeInsets.only(bottom: AppDimensions.space8),
-            child: _stepRow(
-              context,
-              instructions[ingredientIndex],
-              ingredientIndex,
-              isActive: ingredientIndex == activeIndex,
+          _buildStepRows(context, rows, instructions, activeIndex),
+          if (_adjust case final adjust? when _swaps.isNotEmpty)
+            Align(
+              child: ButleryTextButton(
+                key: const ValueKey('adapt-adjust-steps'),
+                onPressed: () => adjust.adjustSteps(context, viewModel),
+                label: context.l10n.adaptAdjustSteps,
+              ),
             ),
-          ),
-        },
+        ],
       ),
     );
   }
+
+  Widget _buildStepRows(
+    BuildContext context,
+    List<IngredientDisplayRow> rows,
+    List<String> instructions,
+    int activeIndex,
+  ) => ListView.builder(
+    padding: EdgeInsets.zero,
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
+    itemCount: rows.length,
+    itemBuilder: (context, i) => switch (rows[i]) {
+      IngredientHeadingRow(:final label) => RecipeSectionHeading(
+        label: label,
+      ),
+      IngredientLineRow(:final ingredientIndex) => Padding(
+        key: RecipeTimerRowKeys.of(context)?.keyFor(
+          recipeStepTimerId(viewModel.recipe.id, ingredientIndex),
+        ),
+        padding: const EdgeInsets.only(bottom: AppDimensions.space8),
+        child: _stepRow(
+          context,
+          instructions[ingredientIndex],
+          ingredientIndex,
+          isActive: ingredientIndex == activeIndex,
+        ),
+      ),
+    },
+  );
 
   Widget _stepRow(
     BuildContext context,
@@ -624,6 +701,11 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
       isActive: isActive,
       onToggle: () => _toggleStepCompletion(index),
       timerChip: chip,
+      note:
+          index < _stepSwaps.bySteps.length &&
+              _stepSwaps.bySteps[index].isNotEmpty
+          ? SwapNotes(_stepSwaps.bySteps[index])
+          : null,
       // BUT-604: a duration phrase starts the step's timer; a running one
       // opens the sheet.
       onTimerTap: (match) =>

@@ -251,6 +251,41 @@
         }
       ]
     },
+    "addWithSwaps": {
+      "seed": [],
+      "commits": [
+        {
+          "kind": "write",
+          "ops": [
+            {
+              "op": "set",
+              "path": "households/hh-fixture/household_meal_boxes/auto-1",
+              "data": {
+                "count": 2,
+                "location": "fridge",
+                "recipeId": "r3",
+                "recipeTitle": "Sås",
+                "storedOn": {
+                  "__timestamp": "2026-01-09T00:00:00.000Z"
+                },
+                "swaps": [
+                  {
+                    "chosen": "2 dl havregrädde",
+                    "ingredientIndex": 0,
+                    "lineHash": "0123456789abcdef"
+                  }
+                ],
+                "updatedAt": {
+                  "__serverTimestamp": true
+                },
+                "updatedBy": "adult-a"
+              },
+              "merge": false
+            }
+          ]
+        }
+      ]
+    },
     "delete": {
       "seed": [
         {

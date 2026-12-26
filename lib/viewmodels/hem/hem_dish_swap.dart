@@ -7,18 +7,29 @@ library;
 import 'package:collection/collection.dart';
 
 import 'package:butlery/models/household_roster_member.dart';
-import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/menu/cook_quick_pool.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
-import 'package:butlery/services/menu/own_week_choices.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/menu/reheat_rule.dart';
+import 'package:butlery/viewmodels/hem/hem_leftover_evenings.dart';
+import 'package:butlery/viewmodels/menu/leftover_evenings.dart';
 
 /// A recipe as a planned dish stores it.
 class HemDish {
-  const HemDish({required this.recipeId, required this.title, this.imageUrl});
+  const HemDish({
+    required this.recipeId,
+    required this.title,
+    this.imageUrl,
+    this.variants = const [],
+  });
+
+  /// What was chosen and swapped on the dish, so Ångra puts it back as it was
+  /// cooked (BUT-2488). None on a dish that is new there.
+  final List<EntryVariant> variants;
 
   final String recipeId;
   final String title;
@@ -170,6 +181,7 @@ Future<HemDishWrite> hemReplaceDish(
   HemDishSwap swap, {
   required Recipe? Function(String recipeId) recipeById,
   required UserProfile? Function() profile,
+  LeftoverEvenings? evenings,
 }) async {
   final read = await service.readWeek(swap.weekOf);
   if (read.readFailed) return HemDishWrite.readFailed;
@@ -184,6 +196,7 @@ Future<HemDishWrite> hemReplaceDish(
     recipeId: swap.to.recipeId,
     recipeTitle: swap.to.title,
     recipeImageUrl: swap.to.imageUrl,
+    variants: swap.to.variants,
   );
   if (identical(replaced, before)) return HemDishWrite.changed;
   final followed = LunchboxFollow.apply(
@@ -191,14 +204,16 @@ Future<HemDishWrite> hemReplaceDish(
     after: replaced,
     suitsLunchbox: (id) {
       final recipe = recipeById(id);
-      return recipe != null && LunchboxSuitability.suits(recipe);
+      return recipe != null && ReheatRule.suits(recipe);
     },
-  ).plan;
+  );
   await service.save(
-    OwnWeekChoices.apply(
-      followed,
-      previous: before,
-      profile: profile(),
+    await hemSettled(
+      evenings,
+      before: before,
+      after: followed.plan,
+      opened: followed.opened,
+      profile: profile,
       recipeById: recipeById,
     ),
   );
@@ -217,6 +232,7 @@ HemDishSwap hemDishSwapTo(
     recipeId: entry.recipeId,
     title: entry.recipeTitle,
     imageUrl: entry.recipeImageUrl,
+    variants: entry.variants,
   ),
   to: HemDish(
     recipeId: recipe.id,

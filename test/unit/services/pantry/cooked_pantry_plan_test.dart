@@ -4,7 +4,9 @@ library;
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/pantry/cooked_pantry_plan.dart';
@@ -61,6 +63,36 @@ void main() {
     Clock.fixed(today),
     () => CookedPantryPlan.of(recipe, portions: portions, pantry: pantry),
   );
+
+  test('a row swapped for the week takes the substitute from the pantry and '
+      'leaves the original', () {
+    final recipe = _recipe([_ing(2, 'dl', 'grädde')]);
+    final pantry = [
+      _item('cream', 'grädde', 5, 'dl'),
+      _item('oat', 'havregrädde', 5, 'dl'),
+    ];
+    expect(plan(recipe, pantry).single.item.id, 'cream', reason: 'premise');
+
+    final takes = withClock(
+      Clock.fixed(today),
+      () => CookedPantryPlan.of(
+        recipe,
+        variants: [
+          EntryVariant(
+            kind: EntryVariantKind.swap,
+            ingredientIndex: 0,
+            lineHash: LineChoices.hashOf(recipe.core.ingredients.single),
+            chosen: '2 dl havregrädde',
+          ),
+        ],
+        portions: 4,
+        pantry: pantry,
+      ),
+    );
+
+    expect(takes.map((t) => t.item.id), ['oat']);
+    expect(takes.single.amount, closeTo(2, 1e-9));
+  });
 
   test('matches by name and caps the take by what is in stock', () {
     final takes = plan(

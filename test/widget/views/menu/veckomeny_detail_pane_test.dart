@@ -286,6 +286,7 @@ void main() {
       when(() => vm.mealAllergenScopeOn).thenReturn(false);
       when(() => vm.unmetSoftWishCount).thenReturn(0);
       when(() => vm.canExplainPick(any())).thenReturn(false);
+      when(() => vm.swapsOn(any())).thenReturn(const []);
       return Builder(
         builder: (context) => SingleChildScrollView(
           child: MenuContentWidgets.buildMenuSection(

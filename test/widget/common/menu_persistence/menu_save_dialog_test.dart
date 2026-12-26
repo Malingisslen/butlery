@@ -87,7 +87,7 @@ MenuViewModel _vm({
   String? error,
 }) {
   final vm = _FakeMenuViewModel();
-  when(() => vm.totalRecipeCount).thenReturn(totalRecipes);
+  when(() => vm.countWithoutSwapped).thenReturn(totalRecipes);
   // `menu` returns Map<String, List<Recipe>> — its .length is what the
   // dialog reads for the category count.
   when(() => vm.menu).thenReturn({
