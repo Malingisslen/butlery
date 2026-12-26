@@ -55,6 +55,7 @@ class DecisionRow extends StatelessWidget {
     ContentType.profile => ButleryIcons.user,
     ContentType.cookSnap || ContentType.image => ButleryIcons.camera,
     ContentType.group => ButleryIcons.users,
+    ContentType.recipeLink => ButleryIcons.link,
     null => ButleryIcons.flag,
   };
 

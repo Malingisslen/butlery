@@ -42,11 +42,13 @@ enum ReportStatus {
 }
 
 /// What the moderator decided on a report. [contentRemoved] and
-/// [profileHidden] are stamped on the open report by the takedown; [noAction]
-/// only ever comes from the server's closed-case outcome.
+/// [profileHidden] are stamped on the open report by the takedown; [linkClosed]
+/// is written only by the server; [noAction] only ever comes from the server's
+/// closed-case outcome.
 enum ModeratorDecision {
   contentRemoved('content_removed'),
   profileHidden('profile_hidden'),
+  linkClosed('link_closed'),
   noAction('no_action');
 
   final String wireName;

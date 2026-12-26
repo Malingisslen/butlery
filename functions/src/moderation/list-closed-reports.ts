@@ -165,7 +165,7 @@ export async function runListClosedReportsWithDb(
   );
   const [reports, appeals] = await Promise.all([
     db.getAll(...ids.map((id) => db.collection(REPORTS).doc(id)), {
-      fieldMask: ["status", "reporterId", "contentOwnerId", "reviewRound"],
+      fieldMask: ["status", "reporterId", "contentOwnerId", "reviewRound", "source", "contentType"],
     }),
     appealIds.length > 0
       ? db.getAll(...appealIds.map((a) => a.ref), { fieldMask: ["status"] })

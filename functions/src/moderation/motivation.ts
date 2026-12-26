@@ -16,12 +16,15 @@ export const MOTIVATIONS_BY_DECISION: Readonly<Record<Decision, readonly string[
     "removed_other",
   ],
   profile_hidden: ["hidden_rules", "hidden_spam"],
+  // One text: the reason beside it says which rule.
+  link_closed: ["link_closed_rules"],
   no_action: ["kept_no_breach", "kept_already_gone", "kept_unclear"],
 };
 
 export const DEFAULT_MOTIVATION: Readonly<Record<Decision, string>> = {
   content_removed: "removed_other",
   profile_hidden: "hidden_rules",
+  link_closed: "link_closed_rules",
   no_action: "kept_no_breach",
 };
 
