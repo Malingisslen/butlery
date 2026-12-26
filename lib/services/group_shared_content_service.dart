@@ -15,7 +15,7 @@ import 'package:butlery/repositories/interfaces/group_shared_content_repository.
 class SharedContentItem {
   final String id;
   final String title;
-  final String type; // 'recipe', 'menu', 'shopping_list'
+  final String type; // 'recipe', 'menu'
   final String sharedByUserId;
   final String sharedByDisplayName;
   final String? sharedByAvatarUrl;
@@ -55,10 +55,6 @@ class SharedContentItem {
 
   static String _extractTitle(Map<String, dynamic> data, String type) {
     switch (type) {
-      case 'shopping_list':
-        return data['title'] ??
-            data['listName'] ??
-            AppLocale.current.labelUntitledList;
       case 'menu':
         return data['title'] ??
             data['menuTitle'] ??
@@ -88,12 +84,6 @@ class GroupSharedContentService extends BaseService {
 
   // -- Public get methods --
 
-  Future<List<SharedContentItem>> getSharedShoppingLists(
-    FriendCategory group,
-  ) async {
-    return _getSharedContent(group, 'shopping_list');
-  }
-
   Future<List<SharedContentItem>> getSharedMenus(FriendCategory group) async {
     return _getSharedContent(group, 'menu');
   }
@@ -111,23 +101,15 @@ class GroupSharedContentService extends BaseService {
     final results = await Future.wait([
       getSharedRecipes(group),
       getSharedMenus(group),
-      getSharedShoppingLists(group),
     ]);
 
     return {
       'recipes': results[0],
       'menus': results[1],
-      'shopping_lists': results[2],
     };
   }
 
   // -- Public stream methods --
-
-  Stream<List<SharedContentItem>> streamSharedShoppingLists(
-    FriendCategory group,
-  ) {
-    return _streamSharedContent(group, 'shopping_list');
-  }
 
   Stream<List<SharedContentItem>> streamSharedMenus(FriendCategory group) {
     return _streamSharedContent(group, 'menu');

@@ -15,7 +15,7 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:butlery/widgets/common/cards/styled_card.dart';
 
-/// Card widget for displaying shared content items (recipes, menus, shopping lists)
+/// Card widget for displaying shared content items (recipes, menus)
 class SharedContentCard extends StatelessWidget {
   final SharedContentItem item;
   final VoidCallback? onView;
@@ -34,8 +34,6 @@ class SharedContentCard extends StatelessWidget {
         return ButleryIcons.utensils;
       case 'menu':
         return ButleryIcons.calendar;
-      case 'shopping_list':
-        return ButleryIcons.shoppingCart;
       default:
         return ButleryIcons.share2;
     }
@@ -48,8 +46,6 @@ class SharedContentCard extends StatelessWidget {
         return cs.onSurface;
       case 'menu':
         return context.modeColors.onSuccessContainer;
-      case 'shopping_list':
-        return AppModeColors.textWarning(Theme.of(context).brightness);
       default:
         return cs.onSurfaceVariant;
     }
@@ -61,8 +57,6 @@ class SharedContentCard extends StatelessWidget {
         return context.l10n.groupContentTypeRecipe;
       case 'menu':
         return context.l10n.groupContentTypeMenu;
-      case 'shopping_list':
-        return context.l10n.groupContentTypeShoppingList;
       default:
         return context.l10n.groupContentTypeContent;
     }

@@ -2326,7 +2326,6 @@
   "groupContentTypeContent": "Content",
   "groupContentTypeMenu": "Menu",
   "groupContentTypeRecipe": "Recipe",
-  "groupContentTypeShoppingList": "Shopping list",
   "groupCouldNotFetchMenu": "Could not fetch menu from server",
   "groupCouldNotFetchRecipe": "Could not fetch recipe from server",
   "groupCreateNew": "Create new group",
@@ -2344,8 +2343,6 @@
   "groupNoMenusSharedSubtitle": "Share menus with the group to plan together",
   "groupNoRecipesShared": "No recipes shared",
   "groupNoRecipesSharedSubtitle": "Share recipes with the group to inspire each other",
-  "groupNoShoppingListsShared": "No shopping lists shared",
-  "groupNoShoppingListsSharedSubtitle": "Share shopping lists with the group to collaborate",
   "groupOnlyMember": "You are the only member in “{name}”.",
   "@groupOnlyMember": {
     "placeholders": {
@@ -7505,7 +7502,6 @@
   "validationSelectIngredient": "Select at least one ingredient",
   "statusListLoaded": "List loaded",
   "labelUntitledMenu": "Untitled menu",
-  "labelUntitledList": "Untitled list",
   "labelUntitledRecipe": "Untitled recipe",
   "labelUnknownContent": "Unknown content",
   "hintPasteOrTypeRecipe": "Paste or type recipe text to get started",
@@ -16326,14 +16322,6 @@
   },
   "groupSharedMenusLabel": "{count, plural, =1{menu} other{menus}}",
   "@groupSharedMenusLabel": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "groupSharedListsLabel": "{count, plural, =1{shopping list} other{shopping lists}}",
-  "@groupSharedListsLabel": {
     "placeholders": {
       "count": {
         "type": "int"

@@ -2332,7 +2332,6 @@
   "groupContentTypeContent": "Innehåll",
   "groupContentTypeMenu": "Meny",
   "groupContentTypeRecipe": "Recept",
-  "groupContentTypeShoppingList": "Inköpslista",
   "groupCouldNotFetchMenu": "Kunde inte hämta meny från servern",
   "groupCouldNotFetchRecipe": "Kunde inte hämta recept från servern",
   "groupCreateNew": "Skapa ny grupp",
@@ -2350,8 +2349,6 @@
   "groupNoMenusSharedSubtitle": "Dela menyer med gruppen för att planera tillsammans",
   "groupNoRecipesShared": "Inga recept delade",
   "groupNoRecipesSharedSubtitle": "Dela recept med gruppen för att inspirera varandra",
-  "groupNoShoppingListsShared": "Inga inköpslistor delade",
-  "groupNoShoppingListsSharedSubtitle": "Dela inköpslistor med gruppen för att samarbeta",
   "groupOnlyMember": "Du är ensam kvar i ”{name}”.",
   "@groupOnlyMember": {
     "placeholders": {
@@ -7557,7 +7554,6 @@
   "validationSelectIngredient": "Välj minst en ingrediens",
   "statusListLoaded": "Lista laddad",
   "labelUntitledMenu": "Namnlös meny",
-  "labelUntitledList": "Namnlös lista",
   "labelUntitledRecipe": "Namnlöst recept",
   "labelUnknownContent": "Okänt innehåll",
   "hintPasteOrTypeRecipe": "Klistra in eller skriv recepttext för att komma igång",
@@ -16879,14 +16875,6 @@
   },
   "groupSharedMenusLabel": "{count, plural, =1{meny} other{menyer}}",
   "@groupSharedMenusLabel": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "groupSharedListsLabel": "{count, plural, =1{inköpslista} other{inköpslistor}}",
-  "@groupSharedListsLabel": {
     "placeholders": {
       "count": {
         "type": "int"

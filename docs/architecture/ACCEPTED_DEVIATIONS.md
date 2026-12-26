@@ -9954,6 +9954,10 @@ Malin, 2026-12-25, decision card "Ta bort den gamla listdelningen under 'Delat m
 - **Kept.** The group page's count of shared lists (MS-15) still reads `shared_content`, so it counts old rows only.
 - **How a list is shared.** By invitation to the live list (BUT-2089, BUT-2399); unchanged.
 
+## The group page no longer counts shared lists (2026-12-26)
+
+SUPERSEDES the bullet "**Kept.** The group page's count of shared lists (MS-15) still reads `shared_content`". Malin chose "Ta bort rutan" on the card "Ta bort gruppsidans listruta, så att två rutor blir kvar?". The box and the service's list reads are removed. `firestore.rules` is unchanged, and no stored row is deleted.
+
 ## "Anpassa", the views (BUT-2488 part 2, 2026-12-26, default taken)
 
 - **What a card promises.** "Mjölkfri" on a card is the recipe read again with the swaps made (`DishAdaptations` through

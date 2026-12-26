@@ -345,11 +345,6 @@ void main() {
           'the raised card, type labels are text colours', (tester) async {
         for (final (type, label, color) in [
           ('menu', sv.groupContentTypeMenu, modeColors.onSuccessContainer),
-          (
-            'shopping_list',
-            sv.groupContentTypeShoppingList,
-            AppModeColors.textWarning(theme.brightness),
-          ),
         ]) {
           await _pump(tester, theme, SharedContentCard(item: _item(type)));
           final tile = _decorationAbove(tester, find.byType(ButleryIcon).first);
