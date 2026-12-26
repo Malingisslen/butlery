@@ -766,6 +766,79 @@ void main() {
       },
     );
 
+    // BUT-2699: an entry the tier cannot read as a string was left out
+    // without a word.
+    test('an entry that is no plain string still gives its rows', () async {
+      final ctx = urlContextFor(
+        htmlWithJsonLd(
+          jsonEncode({
+            '@type': 'Recipe',
+            'name': 'Provrätt',
+            'recipeIngredient': [
+              '2 dl grädde',
+              {'@type': 'HowToSupply', 'name': '200 g räkor'},
+              ['3 ägg', '1 dl hackade nötter'],
+              {
+                '@type': 'ItemList',
+                'name': 'Sås:',
+                'itemListElement': [
+                  {'@type': 'ListItem', 'text': '1 msk senap'},
+                  {'@type': 'ListItem', 'item': '2 dl mjölk'},
+                ],
+              },
+            ],
+            'recipeInstructions': ['Blanda allt.'],
+          }),
+        ),
+      );
+
+      await tier.parse(ctx);
+
+      expect(strategy.receivedLines, [
+        '2 dl grädde',
+        '200 g räkor',
+        '3 ägg',
+        '1 dl hackade nötter',
+        '1 msk senap',
+        '2 dl mjölk',
+      ]);
+    });
+
+    test('a line break inside an entry does not cut the row in two', () async {
+      final ctx = urlContextFor(
+        htmlWithJsonLd(
+          jsonEncode({
+            '@type': 'Recipe',
+            'name': 'Provrätt',
+            'recipeIngredient': ['2 dl\n grädde', '200 g räkor'],
+            'recipeInstructions': ['Blanda allt.'],
+          }),
+        ),
+      );
+
+      await tier.parse(ctx);
+
+      expect(strategy.receivedLines, hasLength(2));
+      expect(strategy.receivedLines!.first, contains('grädde'));
+    });
+
+    test('one string with a row per line is a list', () async {
+      final ctx = urlContextFor(
+        htmlWithJsonLd(
+          jsonEncode({
+            '@type': 'Recipe',
+            'name': 'Provrätt',
+            'recipeIngredient': '2 dl grädde\n200 g räkor',
+            'recipeInstructions': ['Blanda allt.'],
+          }),
+        ),
+      );
+
+      await tier.parse(ctx);
+
+      expect(strategy.receivedLines, ['2 dl grädde', '200 g räkor']);
+    });
+
     /// Price-annotated ingredient lines (common on US food blogs that
     /// integrate affiliate grocery pricing). The "$0.18" suffix MUST be
     /// stripped before the strategy sees it — otherwise NER/CRF treat
@@ -799,13 +872,15 @@ void main() {
     /// filtered out via `whereType<String>()`. This prevents crashes
     /// on malformed JSON-LD.
     test(
-      'non-string ingredient entries are filtered, not crashed on',
+      'an entry with no text in it is skipped, not crashed on',
       () async {
         final jsonLd = '''
 {"@type":"Recipe","name":"x","recipeIngredient":[
   "1 cup flour",
   {"@type":"Ingredient","name":"sugar"},
+  {"@type":"Ingredient"},
   "2 eggs",
+  7,
   null
 ],"recipeInstructions":["s"]}
 ''';
@@ -814,7 +889,7 @@ void main() {
         final result = await tier.parse(ctx);
 
         expect(result.success, isTrue);
-        expect(strategy.receivedLines, ['1 cup flour', '2 eggs']);
+        expect(strategy.receivedLines, ['1 cup flour', 'sugar', '2 eggs']);
       },
     );
   });

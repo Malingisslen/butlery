@@ -65,4 +65,32 @@ void main() {
       expect(RecipeSectionDetector.isGarbage(utensil), isTrue, reason: utensil);
     }
   });
+
+  test('a label says what the recipe is, and never names a food', () {
+    for (final line in [
+      'Glutenfri',
+      'LAKTOSFRITT',
+      'Vegansk',
+      'Glutenfri, laktosfri',
+      'Vegetariskt | Glutenfritt',
+      'Dessert',
+    ]) {
+      expect(NeverFoodRows.isLabel(line), isTrue, reason: line);
+    }
+    for (final line in [
+      '',
+      'Glutenfri pasta',
+      'Laktosfri mjölk',
+      'Vegansk majonnäs',
+      'Glutenfri, mjölk',
+      'Dessertost',
+      'Dessertchoklad',
+      'Valfri',
+      'Mjölk',
+      'Oatly',
+    ]) {
+      expect(NeverFoodRows.isLabel(line), isFalse, reason: line);
+    }
+    expect(NeverFoodRows.meals.intersection(KnownIngredients.all), isEmpty);
+  });
 }

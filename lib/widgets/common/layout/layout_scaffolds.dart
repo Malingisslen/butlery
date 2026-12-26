@@ -107,6 +107,9 @@ class _MainMenuLayoutState extends State<_MainMenuLayout>
 
   /// The tab views, built once and kept (BUT-188).
   final List<Widget?> _tabs = List.filled(LayoutScaffolds._tabCount, null);
+  // Tabs whose right side fills the screen in portrait (BUT-2696); system
+  // back closes that page instead of leaving the tab.
+  final Set<int> _paneHoldsBack = {};
 
   static int _clamp(int index) => index.clamp(0, LayoutScaffolds._tabCount - 1);
 
@@ -151,16 +154,33 @@ class _MainMenuLayoutState extends State<_MainMenuLayout>
 
   Widget _buildTab(int index) {
     final custom = widget.tabBuilder;
-    if (custom != null) return _tabs[index] ??= custom(index);
-    _tabs[index] ??= switch (index) {
-      LayoutScaffolds.homeTab => _withDetailPane(const MinaReceptView()),
-      LayoutScaffolds.menuTab => _withDetailPane(const VeckomenyView()),
-      LayoutScaffolds.shoppingTab => const UnifiedShoppingView(),
-      LayoutScaffolds.moreTab => _withDetailPane(const MoreView()),
-      _ => const SizedBox.shrink(),
-    };
+    _tabs[index] ??= _hearBack(
+      index,
+      custom != null
+          ? custom(index)
+          : switch (index) {
+              LayoutScaffolds.homeTab => _withDetailPane(
+                const MinaReceptView(),
+              ),
+              LayoutScaffolds.menuTab => _withDetailPane(
+                const VeckomenyView(),
+              ),
+              LayoutScaffolds.shoppingTab => const UnifiedShoppingView(),
+              LayoutScaffolds.moreTab => _withDetailPane(const MoreView()),
+              _ => const SizedBox.shrink(),
+            },
+    );
     return _tabs[index]!;
   }
+
+  Widget _hearBack(int index, Widget tab) =>
+      NotificationListener<DetailPaneHoldsBack>(
+        onNotification: (note) {
+          note.holds ? _paneHoldsBack.add(index) : _paneHoldsBack.remove(index);
+          return true;
+        },
+        child: tab,
+      );
 
   // BUT-723: list and chosen item side by side on a tablet in landscape.
   Widget _withDetailPane(Widget tab) => DetailPaneHost(
@@ -173,7 +193,9 @@ class _MainMenuLayoutState extends State<_MainMenuLayout>
     return PopScope(
       canPop: _selectedIndex == LayoutScaffolds.homeTab,
       onPopInvokedWithResult: (bool didPop, Object? result) {
-        if (!didPop && _selectedIndex != LayoutScaffolds.homeTab) {
+        if (!didPop &&
+            !_paneHoldsBack.contains(_selectedIndex) &&
+            _selectedIndex != LayoutScaffolds.homeTab) {
           _select(LayoutScaffolds.homeTab);
           // BUT-521: keep notifier in sync with local state so the next
           // shortcut to tab 0 isn't deduped as a no-op.

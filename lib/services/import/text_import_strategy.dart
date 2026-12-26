@@ -18,13 +18,14 @@ import 'package:butlery/services/import/layout/line_reflow.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
+import 'package:butlery/services/import/parsers/bare_food_row.dart';
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
-import 'package:butlery/services/import/parsers/never_food_rows.dart';
 import 'package:butlery/services/import/parsers/text_import_normalizer.dart';
 import 'package:butlery/services/import/parsers/unread_line_detector.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_joiner.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
+import 'package:butlery/services/import/parsers/never_food_rows.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/import/parsers/recipe_time_extractor.dart';
@@ -269,7 +270,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   // not the unit. Compound numeric titles keep the digit attached
   // ("5-minuters bröd") and so survive.
   static final _leadingQuantity = RegExp(
-    r'^\s*(?:ca|cirka|c:a)?\s*\d+(?:[.,/]\d+)?\s+\S',
+    r'^\s*(?:ca|cirka|c:a)?\s*\d+(?:[.,/]\d+)?(?:\s*[-–]\s*\d+)?\s+\S',
     caseSensitive: false,
   );
 
@@ -608,8 +609,14 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   /// Food by its own form, and not the nutrition table's "18 g fett".
   bool _isRowOfFood(String line) =>
       !line.contains(RegExp(r'[.!?]$')) &&
-      !_nutrientAmount.hasMatch(line) &&
+      !(_nutrientAmount.hasMatch(line) && !_kitchenMeasure.hasMatch(line)) &&
       PageTextRows.opensWithAmountOfFood(line);
+
+  /// "1 tsk salt" and "2 dl socker" stand in no nutrition table.
+  static final _kitchenMeasure = RegExp(
+    r'\d\s*(?:dl|msk|tsk|krm|kg|hg|st|nypa|nypor|påse|paket|pkt)\s',
+    caseSensitive: false,
+  );
 
   static final _nutrientAmount = RegExp(
     r'\s(?:kcal|kj|protein|fett|kolhydrater?|(?:kost)?fibr?er|salt|'
@@ -673,26 +680,67 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     return _isQuantityRow(lines[i + 1]);
   }
 
-  /// Which [lines] stand as rows over the first measured row in a list with no
-  /// ingredient header ([PageTextRows.aboveFirstAmount]).
+  /// Which [lines] stand as rows over a measured row in a list with no
+  /// ingredient header ([PageTextRows.aboveFirstAmount]). Over each of them and
+  /// not only the first: "1 tsk salt" can stand above "senap", "Zhoug" and
+  /// "3 ägg".
   Set<int> _aboveFirstAmount(List<String> lines, String titleKey) {
-    final first = lines.indexWhere(_isMeasuredFood);
-    if (first < 1 || lines.take(first).any(_isIngredientMarker)) return {};
     final pageText = PageTextRows.find(lines);
-    return PageTextRows.aboveFirstAmount(
-      lines,
-      first,
-      endsList: (i) =>
-          _titleKey(lines[i]) == titleKey ||
-          pageText.contains(i) ||
-          _isAllCapsLabel(lines[i]) ||
-          _metadataLabel.hasMatch(lines[i].trim()) ||
-          _byline.hasMatch(lines[i].trim()) ||
-          RecipeSectionDetector.isSectionHeader(lines[i]) ||
-          RecipeSectionDetector.isInstructionHeader(lines[i].toLowerCase()) ||
-          IngredientRowJudge.opensOnVerb(lines[i]),
-    ).where((i) => !NeverFoodRows.matches(lines[i])).toSet();
+    bool isPartHeading(String line) =>
+        LineRoles.isPartHeading(line) || _isTillHeading(line);
+    final measured = {
+      for (var i = 0; i < lines.length; i++)
+        if (_isMeasuredFood(lines[i])) i,
+    };
+    return {
+          for (final at in measured)
+            ...PageTextRows.aboveFirstAmount(
+              lines,
+              at,
+              isTitle: (i) => _titleKey(lines[i]) == titleKey,
+              endsList: (i) =>
+                  measured.contains(i) ||
+                  _isIngredientMarker(lines[i]) ||
+                  pageText.contains(i) ||
+                  (_isAllCapsLabel(lines[i]) &&
+                      !PageTextRows.isOnlyFood(lines[i])) ||
+                  _metadataLabel.hasMatch(lines[i].trim()) ||
+                  _byline.hasMatch(lines[i].trim()) ||
+                  RecipeSectionDetector.isInstructionHeader(
+                    lines[i].toLowerCase(),
+                  ) ||
+                  IngredientRowJudge.opensOnVerb(lines[i]),
+              isPartHeading: isPartHeading,
+            ),
+        }
+        .where(
+          (i) => !NeverFoodRows.matches(lines[i]) && !isPartHeading(lines[i]),
+        )
+        .toSet();
   }
+
+  /// "Till såsen".
+  static bool _isTillHeading(String line) {
+    final lower = line.trim().toLowerCase();
+    return lower.startsWith('till ') &&
+        !lower.contains(': ') &&
+        _isPartHeading(lower);
+  }
+
+  /// Whether the line at [i], which gave the title, is also a row: a text can
+  /// lack a title, and then "senap" or "Kesella" in the list was picked.
+  /// Only a row of food above it says so: "24 Hembakat" is a page's number.
+  bool _isTitleInList(List<String> lines, int i) =>
+      BareFoodRow.matches(lines[i]) &&
+      (lines
+              .take(i)
+              .any(
+                (l) =>
+                    _isMeasuredFood(l) || PageTextRows.opensWithAmountOfFood(l),
+              ) ||
+          _opensInLowerCase.hasMatch(lines[i]) &&
+              i + 1 < lines.length &&
+              _isQuantityRow(lines[i + 1]));
 
   /// "2 dl yoghurt", "3 ägg", and not the numbered step "2 Stek fisken".
   bool _isMeasuredFood(String line) =>
@@ -745,6 +793,51 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         text.split(_whitespace).length <= (text.endsWith('.') ? 3 : 5) &&
         PageTextRows.namesFood(text);
   }
+
+  /// A row the shorter rules take for a sentence or find too long
+  /// (BUT-2699): "blandade nötter som hasselnötter och mandel som du hackar
+  /// själv". Under "Ingredienser" it is enough that the line names food and
+  /// does not open or end as a step. A photo puts the method's lines among the
+  /// rows, so there only a line that would be left out is taken.
+  bool _isWordyRow(
+    String line,
+    RowVerdict verdict, {
+    required bool underHeading,
+    required bool afterRow,
+    required bool rowBelow,
+    required bool photoPage,
+  }) {
+    final fits = RecipeSectionDetector.isValidIngredient(line);
+    if (verdict == RowVerdict.ingredient || fits && photoPage) return false;
+    if (PageTextRows.isLongRow(line)) return true;
+    if (IngredientRowJudge.opensOnVerb(line)) return false;
+    if (BareFoodRow.opensOnFood(line)) return underHeading || afterRow;
+    if (fits && verdict != RowVerdict.step) return false;
+    return (underHeading || afterRow && rowBelow) &&
+        !_sentenceMark.hasMatch(line) &&
+        PageTextRows.namesFood(line) &&
+        (underHeading && !fits ||
+            !IngredientRowJudge.hasInnerVerb(BareFoodRow.opening(line)));
+  }
+
+  static final _sentenceMark = RegExp(r'[.!?]$');
+
+  /// Food right under another row, in a list with no heading over it:
+  /// "Crème fraîche", "1-2 räkor", "Garnering: räkor". Below a blank line
+  /// "Ostsås" can be a heading, so there only a [BareFoodRow] counts.
+  bool _isFoodInList(String line, bool startsBlock) =>
+      BareFoodRow.matches(line) ||
+      (!startsBlock &&
+          !_saidToReader.hasMatch(line) &&
+          _isFoodRow(line) &&
+          PageTextRows.namesFood(line.split(_purpose).first));
+
+  // "Passar till fisk", "Byt mjölet", "Glutenfritt?".
+  static final _saidToReader = RegExp(
+    r'^(?:passar|byt|prova|pröva|testa)\s|\?$',
+    caseSensitive: false,
+  );
+  static final _purpose = RegExp(r'\s(?:till|för)\s');
 
   /// Below a step that ended the list again, a full stop is a step's.
   bool _isFoodRowAfterPart(String line) =>
@@ -818,7 +911,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     final t = line.trim();
     if (t.length > 30 || !_shortPhrase.hasMatch(t)) return false;
     if (t.toLowerCase().startsWith('till ')) return false;
-    return !startsBlock || t[0] == t[0].toLowerCase();
+    return !startsBlock || t[0] == t[0].toLowerCase() || BareFoodRow.matches(t);
   }
 
   // "Av Lisa Andersson | 12 mars 2024", "Recept: Maria Lind", "Foto: Johan
@@ -1135,6 +1228,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         : const <int>{};
     // The last line taken as a row right below the method.
     int? rowBelowMethod;
+    // "Rör om." is a step too short to be kept, and rows can follow it.
+    var shortStep = false;
     var listReopened = false;
     var partBelowMethod = false;
     void takeStep(int at, String line, String instruction) {
@@ -1161,6 +1256,13 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       }
       if (!titleIsAlsoGroup && line == recipeName) {
         titleLineSeen = true;
+        if (givenTitle == null && _isTitleInList(lines, i)) {
+          final ingredient = _parseIngredientLine(line);
+          if (ingredient != null) {
+            takeIngredient(i, ingredient, vouched: true);
+            afterIngredientRow = true;
+          }
+        }
         continue;
       }
       // The title line in its colon form, until the title line has been
@@ -1271,15 +1373,20 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
             i,
             ingredient,
             vouched: true,
-            rescued: postRows.contains(i),
+            rescued:
+                postRows.contains(i) ||
+                BareFoodRow.matches(line) ||
+                BareFoodRow.opensOnFood(line),
           );
           afterIngredientRow = true;
+          if (inInstructions) rowBelowMethod = i;
           continue;
         }
       }
 
       // Rows below the method (BUT-2636).
-      if (!inIngredients && instructions.isNotEmpty) {
+      if (!inIngredients &&
+          (instructions.isNotEmpty || shortStep || rowBelowMethod != null)) {
         final above = lines[i - 1].trim();
         final belowStep =
             rowBelowMethod == i - 1 ||
@@ -1332,6 +1439,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       }
 
       if (RecipeSectionDetector.isGarbage(line)) continue;
+      if (NeverFoodRows.isLabel(line)) continue;
       // "Tid: 25 min" is read into the time from the whole text, not a step.
       if (_timeMetadataLine.hasMatch(line)) continue;
       if (_portionsLine.hasMatch(line) || isYieldLine(line)) continue;
@@ -1369,8 +1477,46 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         continue;
       }
 
-      final verdict = IngredientRowJudge.judge(line);
+      var verdict = IngredientRowJudge.judge(line);
       if (verdict == RowVerdict.noise) continue;
+      // "Zhoug (koriander, chili, vitlök, olivolja, citron)" is no sentence for
+      // what the parenthesis lists.
+      final rowBelow = i + 1 < lines.length && _isQuantityRow(lines[i + 1]);
+      // A line like "Foto: Anna Berg" between two rows ends no list before the
+      // method has begun, for a line that is food and nothing else.
+      final foodInList =
+          (afterIngredientRow ||
+              listStarted && !inInstructions && instructions.isEmpty) &&
+          BareFoodRow.matches(line);
+      final inList =
+          inIngredients || afterIngredientRow || rowBelow || foodInList;
+      final outside = inList ? _outsideParentheses(line) : line;
+      if (verdict == RowVerdict.step &&
+          outside != line &&
+          PageTextRows.namesFood(line) &&
+          IngredientRowJudge.judge(outside) != RowVerdict.step) {
+        verdict = RowVerdict.undecided;
+      }
+      // "mjölk så det räcker" has a verb and is a row.
+      if (verdict == RowVerdict.step && foodInList) {
+        verdict = RowVerdict.undecided;
+      }
+      if (!inInstructions &&
+          _isWordyRow(
+            line,
+            verdict,
+            underHeading: inIngredients && !listReopened,
+            afterRow: afterIngredientRow && (!startsBlock[i] || rowBelow),
+            rowBelow: rowBelow,
+            photoPage: photoPage,
+          )) {
+        final ingredient = _parseIngredientLine(line);
+        if (ingredient != null) {
+          takeIngredient(i, ingredient, rescued: true);
+          afterIngredientRow = true;
+          continue;
+        }
+      }
       if (listReopened &&
           inIngredients &&
           !_isFoodRow(line) &&
@@ -1405,8 +1551,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       }
       if (verdict == RowVerdict.ingredient) {
         final ingredient = _parseIngredientLine(line);
-        if (ingredient != null &&
-            RecipeSectionDetector.isValidIngredient(ingredient)) {
+        if (ingredient != null && _isValidRow(ingredient)) {
           takeIngredient(i, ingredient);
           afterIngredientRow = true;
           if (inInstructions) rowBelowMethod = i;
@@ -1415,7 +1560,12 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       }
 
       var structuralRow = false;
-      final score = RecipeSectionDetector.instructionScore(line);
+      // "Ströbröd till formen och till paneringen" does not open on "strö".
+      final score = inList && BareFoodRow.matches(line)
+          ? 0
+          : RecipeSectionDetector.instructionScore(
+              verdict == RowVerdict.step ? line : outside,
+            );
       // The sentence splitter cuts one step into several, and a plain
       // sentence once the method has begun ("Forma till biffar och stek
       // hastigt för yta.") is more of it.
@@ -1432,7 +1582,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       }
 
       if (inIngredients) {
-        if (RecipeSectionDetector.isValidIngredient(line)) {
+        if (_isValidRow(line)) {
           final ingredient = _parseIngredientLine(line);
           if (ingredient != null) {
             takeIngredient(i, ingredient, vouched: true);
@@ -1443,9 +1593,22 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       }
 
       if (inInstructions) {
+        // "Steg 1" can head a part of the list. Food below it, before any
+        // step, is a row, and is too short to be kept as a step (BUT-2699).
+        if (instructions.isEmpty &&
+            (BareFoodRow.matches(line) || _isOnlyFoodRow(line))) {
+          final ingredient = _parseIngredientLine(line);
+          if (ingredient != null) {
+            takeIngredient(i, ingredient, vouched: true);
+            rowBelowMethod = i;
+            continue;
+          }
+        }
         final instruction = _parseInstructionLine(line);
         if (instruction != null && instruction.length > 10) {
           takeStep(i, line, instruction);
+        } else {
+          shortStep |= line.endsWith('.');
         }
         continue;
       }
@@ -1464,25 +1627,36 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         }
         afterIngredientRow = false;
       } else if (verdict != RowVerdict.step &&
-          (RecipeSectionDetector.looksLikeIngredient(line) ||
+          ((structuralRow =
+                  _opensIngredientParagraph(lines, i, startsBlock) ||
+                  PageTextRows.isLongRow(line) ||
+                  foodInList ||
+                  (afterIngredientRow &&
+                      _isFoodInList(line, startsBlock[i]))) ||
+              RecipeSectionDetector.looksLikeIngredient(line) ||
               _isQuantityRow(line) ||
-              (structuralRow = _opensIngredientParagraph(
-                lines,
-                i,
-                startsBlock,
-              )) ||
               _isBareRowInIngredientBlock(
                 line,
                 startsBlock[i],
                 afterIngredientRow,
               ))) {
         final ingredient = _parseIngredientLine(line);
-        if (ingredient != null &&
-            RecipeSectionDetector.isValidIngredient(ingredient)) {
+        if (ingredient != null && _isValidRow(ingredient)) {
           takeIngredient(
             i,
             ingredient,
-            vouched: structuralRow || _betweenQuantityRows(lines, i),
+            // "zhoug" right under a row. A photo's reading leaves loose words
+            // there, also in the middle of a sentence, and page text
+            // ("Facebook") opens with a capital.
+            vouched:
+                structuralRow ||
+                (!photoPage &&
+                    !startsBlock[i] &&
+                    _opensInLowerCase.hasMatch(line) &&
+                    _shortPhrase.hasMatch(line) &&
+                    !(i + 1 < lines.length &&
+                        _opensInLowerCase.hasMatch(lines[i + 1].trim()))) ||
+                _betweenQuantityRows(lines, i),
           );
           afterIngredientRow = true;
         }
@@ -1492,8 +1666,12 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
           score < 1 &&
           !_isPageMetadata(line)) {
         description = line;
-        afterIngredientRow = false;
-      } else if (!(startsBlock[i] && _shortPhrase.hasMatch(line.trim()))) {
+        // As below: a short word opening a block does not end the list.
+        afterIngredientRow &=
+            startsBlock[i] && _shortPhrase.hasMatch(line.trim());
+      } else if (line.contains(_letterOrDigit) &&
+          !_isTillHeading(line) &&
+          !(startsBlock[i] && _shortPhrase.hasMatch(line.trim()))) {
         // A line no rule claimed ends the list: a bare word after it is page
         // text, not a row the writer left the quantity off. A short word
         // opening a block ("Ostsås") does not end it.
@@ -1650,18 +1828,15 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
     for (final row in rows) {
       if (!row.rescued &&
-          (RecipeSectionDetector.isGarbage(row.text) ||
-              !RecipeSectionDetector.isValidIngredient(row.text))) {
-        continue;
-      }
-
-      if (!row.rescued &&
-          !row.vouched &&
-          !IngredientRowJudge.isPlausibleBareRow(row.text) &&
-          !PageTextRows.isOnlyFood(row.text)) {
-        continue;
-      }
-      if (!row.rescued && IngredientRowJudge.endsMidSentence(row.text)) {
+          !_formsToJudge(row.text).any(
+            (text) =>
+                !RecipeSectionDetector.isGarbage(text) &&
+                RecipeSectionDetector.isValidIngredient(text) &&
+                (row.vouched ||
+                    IngredientRowJudge.isPlausibleBareRow(text) ||
+                    PageTextRows.isOnlyFood(text)) &&
+                !IngredientRowJudge.endsMidSentence(text),
+          )) {
         continue;
       }
 
@@ -1713,6 +1888,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       line.endsWith('.') ? line.substring(0, line.length - 1).trim() : line;
 
   static final _digit = RegExp(r'\d');
+  static final _letterOrDigit = RegExp(r'[\p{L}\d]', unicode: true);
 
   static final _partWordEnding = RegExp(
     r'(?:fyllning|deg|glasyr|frosting|marinad|botten|smet|topping|kräm|sås)(?:en)?$',
@@ -1731,7 +1907,11 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     final lower = label.toLowerCase();
     // Text-path vetoes on top of the shared verdict: an instruction cue or a
     // real ingredient word is not a sub-group heading here.
-    if (RecipeSectionDetector.isInstructionSectionHeader(lower)) return null;
+    // "Övrigt:" can stand over rows too.
+    if (lower != 'övrigt' &&
+        RecipeSectionDetector.isInstructionSectionHeader(lower)) {
+      return null;
+    }
     if (RecipeSectionDetector.looksLikeIngredient(label)) return null;
     final role = LineRoles.of(trimmed);
     return role.kind == LineRoleKind.heading ? role.label : null;
@@ -1836,6 +2016,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   }
 
   static final _parenthesis = RegExp(r'\(([^()]*)\)');
+  static final _percent = RegExp(r'\d\s*(?:%|procent)');
   static final _measure = RegExp(
     r'^(?:ca\.?\s*|cirka\s+|à\s*)?\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*'
     r'(?:g|gram|hg|kg|ml|cl|dl|l|liter|oz|lbs?|st|tärning(?:ar)?)$',
@@ -1859,11 +2040,20 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       ...IngredientAlternatives.offers(cleaned),
       for (final m in _parenthesis.allMatches(cleaned))
         if (_measure.hasMatch(m.group(1)!) ||
-            // "Kryddor (paprikapulver, köttkrydda)": the row's foods.
+            // "1 påse kryddmix (senap, selleri)": the row's foods (BUT-2699).
+            PageTextRows.namesFood(m.group(1)!) ||
+            // "margarin (40 %)" is lättmargarin, which often has milk.
+            m.group(1)!.contains(_percent) ||
             post && PostFoodWords.namesFood(m.group(1)!))
           m.group(0)!,
     ];
-    cleaned = IngredientProcessor.preprocessOnly(cleaned, keepRanges: true);
+    // The preprocessor takes "till exempel hasselnötter" for what the row is
+    // for and drops it (BUT-2699).
+    cleaned = cleaned.replaceAll(_forExample, 't.ex.');
+    cleaned = _withFoodCutOff(
+      cleaned,
+      IngredientProcessor.preprocessOnly(cleaned, keepRanges: true),
+    );
     cleaned = cleaned.replaceAll(' ,', ',');
     if (kept.isNotEmpty) cleaned = '$cleaned ${kept.toSet().join(' ')}';
     // Repair systematic OCR misreads (e.g. "4 di" -> "4 dl"). Gate-safe: only
@@ -1884,6 +2074,56 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
     return cleaned;
   }
+
+  /// [line] itself when all of it stands in parentheses.
+  static String _outsideParentheses(String line) {
+    if (!line.contains('(')) return line;
+    final outside = _tidied(line.replaceAll(_parenthesis, ' '));
+    return outside.contains(_letterOrDigit) ? outside : line;
+  }
+
+  static bool _isValidRow(String row) =>
+      _formsToJudge(row).any(RecipeSectionDetector.isValidIngredient);
+
+  /// [row] whole, and without the parentheses and the purposes that
+  /// [_parseIngredientLine] keeps for the foods in them. What it keeps must not
+  /// make the row too long to be one (BUT-2699).
+  static Iterable<String> _formsToJudge(String row) {
+    final short = _tidied(row.replaceAll(_parenthesis, ' '));
+    return {row, short, _tidied(short.replaceAll(_cutPurpose, ' '))};
+  }
+
+  static String _tidied(String text) =>
+      text.replaceAll(_whitespace, ' ').replaceAll(_spaceBeforeMark, '').trim();
+
+  static final _spaceBeforeMark = RegExp(r' (?=[,.])');
+
+  /// The preprocessor cuts what a food is for, and "1 ägg till pensling +
+  /// sesamfrön" has a food after that. It also cuts a very long row short
+  /// (BUT-2699).
+  static String _withFoodCutOff(String line, String cleaned) {
+    final whole = line
+        .replaceAll(_parenthesis, ' ')
+        .replaceAll(_whitespace, ' ')
+        .trim();
+    final cutsFood =
+        whole.length > _preprocessorCap ||
+        _cutPurpose
+            .allMatches(whole)
+            .map((cut) => _oneMore.firstMatch(cut.group(0)!)?.group(1))
+            .any((more) => more != null && PageTextRows.namesFood(more));
+    return cutsFood ? whole : cleaned;
+  }
+
+  static const _preprocessorCap = 500;
+  static final _cutPurpose = RegExp(r'\still\s[^,;]*', caseSensitive: false);
+  static final _oneMore = RegExp(
+    r'(?:\s*[+&/]\s*|\s(?:och|samt|eller|alt\.?|alternativt)\s+)(.+)$',
+  );
+  static final _forExample = RegExp(
+    r'\btill\s+exempel\b',
+    caseSensitive: false,
+  );
 
   String? _parseInstructionLine(String line) {
     String cleaned = line.replaceAll(RegExp(r'^\d+\.\s*'), '').trim();

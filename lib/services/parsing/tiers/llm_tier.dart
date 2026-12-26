@@ -1,3 +1,4 @@
+import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:clock/clock.dart';
 import 'dart:convert';
@@ -462,9 +463,7 @@ class LlmTier extends ParsingTier with QualityScoring {
     }
 
     // Ingredients: ≥1, each name 1-100 chars; amount within per-unit ceiling
-    // or `kMaxAmountUnitless` when unit is missing. Unknown-unit rows are
-    // dropped at conversion time (not rejected here) — preserving the rest
-    // of the recipe is more useful than rejecting on a single bad unit.
+    // or `kMaxAmountUnitless` when unit is missing.
     if (extracted.ingredients.isEmpty) {
       errors.add('no_ingredients');
     }
@@ -631,37 +630,14 @@ class LlmTier extends ParsingTier with QualityScoring {
       return FieldResult.failed('No ingredients from LLM');
     }
 
-    // Drop unknown-unit rows so they can't corrupt downstream
-    // shopping-list / scaling / unit-conversion (which silently
-    // mis-interpret or ignore them). Empty/null unit is allowed — many
-    // legitimate ingredients are unitless (e.g. `2 ägg`).
-    final filtered = <ExtractedIngredient>[];
-    var droppedUnknownUnit = 0;
-    for (final ing in withFoodHeadingsAsRows(extracted)) {
-      final unitKey = ing.unit?.toLowerCase();
-      final isUnitless = unitKey == null || unitKey.isEmpty;
-      if (isUnitless || kSwedishUnits.contains(unitKey)) {
-        filtered.add(ing);
-      } else {
-        droppedUnknownUnit++;
-        AppLogger.warning(
-          '$tierName: Dropping ingredient "${ing.name}" — unknown unit "${ing.unit}"',
-        );
-      }
-    }
-
-    if (filtered.isEmpty) {
-      return FieldResult.failed(
-        'All LLM ingredients had unknown units (dropped $droppedUnknownUnit)',
-      );
-    }
+    final rows = withFoodHeadingsAsRows(extracted);
 
     // Kill switch: with capture off, strip sections BEFORE dedup so
     // same-name rows merge exactly as pre-feature (acceptance criterion 19).
     final sectionSource = isSectionCaptureEnabled
-        ? filtered
+        ? rows
         : [
-            for (final ing in filtered)
+            for (final ing in rows)
               ExtractedIngredient(
                 amount: ing.amount,
                 unit: ing.unit,
@@ -674,17 +650,41 @@ class LlmTier extends ParsingTier with QualityScoring {
     final parsed = <ParsedIngredient>[];
 
     for (final ing in deduped) {
-      parsed.add(parsedIngredientFromExtracted(ing));
+      final row = parsedIngredientFromExtracted(ing);
+      parsed.add(_hasKnownUnit(ing) ? row : _withoutAmount(row));
     }
 
     return FieldResult.mediumConfidence(parsed, 'LLM extraction');
   }
 
+  /// "2 kopp mjölk" keeps its food and its text, and states no amount: an
+  /// unknown unit would be misread by the shopping list and the scaling, and a
+  /// row left out is never read for allergens (BUT-516, BUT-2699).
+  static ParsedIngredient _withoutAmount(ParsedIngredient row) =>
+      ParsedIngredient(
+        name: row.name,
+        originalLine: row.originalLine,
+        preparation: row.preparation,
+        confidence: row.confidence,
+        section: row.section,
+      );
+
+  static bool _hasKnownUnit(ExtractedIngredient ing) {
+    final unit = ing.unit?.toLowerCase();
+    return unit == null || unit.isEmpty || kSwedishUnits.contains(unit);
+  }
+
+  static bool _statesAmount(ExtractedIngredient ing) =>
+      ing.amount != null && _hasKnownUnit(ing);
+
   /// Deduplicate ingredients by normalized name + section.
   /// Same name + same section + same unit → sum amounts.
-  /// Same name + same section + different units → keep first occurrence.
+  /// Same name + same section + different units → keep first occurrence, or
+  /// the first that states an amount in a unit we know (BUT-2699).
   /// Same name in DIFFERENT sections → never merged: "1 dl socker" in Deg
   /// and Fyllning are distinct rows (the sectioned-recipe contract).
+  /// A row whose preparation names a food ("mjölk", "eller mandeldryck") is
+  /// only a repeat of one that says the same.
   List<ExtractedIngredient> _deduplicateIngredients(
     List<ExtractedIngredient> ingredients,
   ) {
@@ -697,7 +697,9 @@ class LlmTier extends ParsingTier with QualityScoring {
       final sectionKey = (RecipeIngredient.normalizeSection(
         ing.section,
       )?.toLowerCase()).orEmpty();
-      final key = '${ing.name.toLowerCase().trim()}|$sectionKey';
+      final said = (ing.preparation?.toLowerCase().trim()).orEmpty();
+      final food = PageTextRows.namesFood(said) ? said : '';
+      final key = '${ing.name.toLowerCase().trim()}|$sectionKey|$food';
       final existing = seen[key];
 
       if (existing == null) {
@@ -713,8 +715,9 @@ class LlmTier extends ParsingTier with QualityScoring {
           preparation: existing.preparation ?? ing.preparation,
           section: existing.section,
         );
+      } else if (!_statesAmount(existing) && _statesAmount(ing)) {
+        seen[key] = ing;
       }
-      // Different units — keep first occurrence (skip duplicate)
     }
 
     return seen.values.toList();
