@@ -196,12 +196,12 @@ void main() {
       'nor does an unshared allergy a choice in the recipe answers',
       () async {
         const prefs = UserAllergenPreferences(
-          trackedAllergens: {'mjölk', 'gluten'},
+          trackedAllergens: {'mjölk', 'ägg'},
           trackedDietary: {},
         );
         final both = await rig.dish('both', [
           '2 dl grädde',
-          '400 g pasta eller risnudlar',
+          '2 ägg eller 1 banan',
         ]);
         final g = generator([both, rice], prefs: prefs);
         expect(ids(await generate(g, admission: _household({'mjölk'}))), {
@@ -220,6 +220,27 @@ void main() {
         });
       },
     );
+
+    test('an unshared allergy never steers which food it is', () async {
+      const prefs = UserAllergenPreferences(
+        trackedAllergens: {'mjölk', 'gluten'},
+        trackedDietary: {},
+      );
+      final g = generator([cream, rice], prefs: prefs);
+      expect(
+        ids(await generate(g, admission: _household({'mjölk'}))),
+        {'rice'},
+        reason: 'oat cream comes first for milk, and it holds gluten',
+      );
+      expect(g.lastDishSwaps, isEmpty);
+
+      final control = generator([cream, rice], prefs: prefs);
+      await generate(control, admission: _household({'mjölk', 'gluten'}));
+      expect(
+        control.lastDishSwaps['cream']!.variants.single.chosen,
+        isNot(contains('havre')),
+      );
+    });
 
     test('the week\'s wish never causes a swap there, as it does on a '
         'person\'s own week', () async {

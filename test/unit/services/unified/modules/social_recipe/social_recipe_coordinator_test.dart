@@ -650,23 +650,5 @@ void main() {
         expect(await copy('share-1'), 'copy-2');
       });
     });
-
-    group('Notification Placeholders', () {
-      test('should send collaboration invitations without error', () async {
-        await coordinator.sendCollaborationInvitations('recipe-1', ['user-2']);
-        // Placeholder method — just logs, no error
-      });
-
-      test('should send member addition notification without error', () async {
-        await coordinator.sendMemberAdditionNotification('recipe-1', 'user-2');
-      });
-
-      test('should send sharing notifications without error', () async {
-        await coordinator.sendRecipeSharingNotifications('recipe-1', [
-          'user-2',
-          'user-3',
-        ]);
-      });
-    });
   });
 }

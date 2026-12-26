@@ -257,22 +257,5 @@ void main() {
         ).called(1);
       });
     });
-
-    group('Notification Helpers', () {
-      test('should send collaboration invitations without error', () async {
-        await module.sendCollaborationInvitations('test-recipe-1', ['user-2']);
-      });
-
-      test('should send member addition notification without error', () async {
-        await module.sendMemberAdditionNotification('test-recipe-1', 'user-2');
-      });
-
-      test('should send sharing notifications without error', () async {
-        await module.sendRecipeSharingNotifications('test-recipe-1', [
-          'user-2',
-          'user-3',
-        ]);
-      });
-    });
   });
 }

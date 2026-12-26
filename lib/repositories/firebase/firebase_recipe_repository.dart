@@ -20,6 +20,7 @@ import 'package:butlery/repositories/firebase/modules/recipe_revision_operations
 import 'package:butlery/repositories/firebase/modules/recipe_sharing_state_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_source_text_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_tag_operations.dart';
+import 'package:butlery/repositories/firebase/modules/removed_recipe_tags.dart';
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/mixins/stream_management_mixin.dart';
@@ -427,8 +428,10 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
         _enforceShareCap(entity);
 
         // First check if recipe exists and user owns it
-        final existing = await read(entity.id);
-        if (existing == null) {
+        final ref = getCollectionRef().doc(entity.id);
+        final stored = await ref.get();
+        final data = stored.data();
+        if (data == null) {
           throw ResourceNotFoundException(
             'Recipe not found',
             resourceType: 'recipe',
@@ -436,6 +439,7 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
           );
         }
 
+        final existing = fromFirestore(stored);
         await validateOwnership(
           currentUserId: currentUser,
           resourceOwnerId: existing.ownerUid.orEmpty(),
@@ -445,9 +449,13 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
 
         final recipeToSave = RecipeRevisionOperations.prepare(entity);
         await _checkAllowed(currentUser, recipeToSave, 'update');
-        await getCollectionRef()
-            .doc(entity.id)
-            .update(_revisions.contentPatch(recipeToSave, existing));
+        final withoutRemoved = await RemovedRecipeTags.takenOff(
+          recipeToSave,
+          data,
+          ref,
+          _tagExists,
+        );
+        await ref.update(_revisions.contentPatch(withoutRemoved, existing));
         unawaited(_sourceTexts.writeAfterRecipe(recipeToSave));
 
         // Add performance metrics
@@ -466,6 +474,17 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
         );
       },
     );
+  }
+
+  /// A read that fails counts as deleted, so the mark on the recipe holds.
+  static Future<bool> _tagExists(
+    DocumentReference<Map<String, dynamic>> tag,
+  ) async {
+    try {
+      return (await tag.get()).exists;
+    } on FirebaseException {
+      return false;
+    }
   }
 
   @override

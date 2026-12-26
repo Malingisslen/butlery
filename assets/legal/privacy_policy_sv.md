@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
-**Senast uppdaterad:** 25 december 2026
-**Version:** 1.83
+**Senast uppdaterad:** 26 december 2026
+**Version:** 1.84
 
 ---
 
@@ -42,6 +42,7 @@ Vi samlar in följande typer av personuppgifter när du använder Butlery:
 - **Sparade önskemål i veckomenyn:** Om du sparar ett önskemål för veckomenyn, till exempel ”Barnvänliga middagar, inget starkt”, sparar vi namnet och texten du skrev. Vi sparar också ditt senaste önskemål så att du kan välja ”Som förra veckan”. Texten är fri, så den kan innehålla sådant du själv skriver om kost eller hälsa, till exempel att någon äter glutenfritt. Önskemålen används bara för att fylla i veckomenyn, ser bara du, ingår i dataexporten och raderas när du tar bort dem eller raderar kontot. Det senaste önskemålet skrivs över nästa gång du ber om en meny med ett annat önskemål.
 - **Matlådor i kyl och frys:** Om du sparar matlådor sparar vi rättens namn och vilket recept den kommer från, om lådorna står i kylen eller frysen, när maten lagades eller frystes och hur många lådor du har. När du väljer en låda som lunch i veckomenyn sparar vi vilken dag lådan tas, så att antalet stämmer. Matlådorna används bara för att hålla ordning på vad du har hemma och för veckomenyns luncher. De ser bara du, de ingår i dataexporten och raderas när du tar bort dem eller raderar kontot. En tom låda raderas automatiskt efter 30 dagar. Är du med i ett hushåll med andra delas matlådorna i stället med hushållet, se ”Hushållets inköpslista, skafferi och matlådor” i avsnitt 5.1.
 - **Val i recept med ”eller”:** Står det till exempel ”smör eller margarin” i ett recept i din egen veckomeny kan appen välja det alternativ som passar de allergier och kostval som gäller för måltiden. Då sparar vi på rätten vilket alternativ appen valde och vilken allergi eller kost som styrde valet, men aldrig vem det gäller. Valen i din egen veckomeny ser bara du. I hushållets gemensamma vecka väljer appen bara efter allergier och kostval som är delade med hushållet och efter barns och gästers matprofiler, och alla i hushållet, även de under 18 år, ser valet under rätten, till exempel ”Havremjölk åt Elsa”. Ett barns eller en gästs namn och namnet på den som har delat med den nyare samtyckestexten visas; annars står det ”åt en i hushållet”. Namnet räknas fram i telefonen och sparas inte, så det försvinner när någon slutar dela eller lämnar hushållet. Inköpslistan följer valet. Valen kommer aldrig med till en grupp eller i kopian till den som lämnar hushållet. De ingår i dataexporten och raderas med veckan eller när du raderar kontot.
+- **Byten i recept:** Byter du en vara i en rätt i veckomenyn, till exempel havregrädde i stället för vispgrädde, sparar vi på rätten vad du bytte till, men inte varför. Appen kan också göra bytet själv när den föreslår en veckomeny, så att rätten passar de allergier och kostval som gäller för måltiden. I hushållets gemensamma vecka utgår den då bara från allergier och kostval som är delade med hushållet och från barns och gästers matprofiler. Byten i din egen vecka ser bara du. I hushållets gemensamma vecka ser alla i hushållet dem, även de under 18 år. Inköpslistan följer bytet, och en matlåda av rätten sparar det så att allergierna stämmer. Slutar hushållets vecka gälla för dig följer bytena med i din kopia. De ingår i dataexporten och raderas med veckan eller matlådan. De som ligger i din egen vecka och dina egna matlådor raderas också när du raderar kontot.
 - **Kommunikation:** Meddelanden du skickar till oss eller andra användare
 - **Feedback:** När du skickar feedback i appen sparar vi det du skriver, vilken sorts feedback det är, din e-postadress om du anger den och en skärmbild om du bifogar en. Vi sparar också de senaste 20 skärmar och åtgärder du gjorde i appen före feedbacken, med tidpunkt, och vilken plattform, appversion och tidszon du har. Feedbacken sparas i cirka 12 månader och raderas tidigare om du raderar kontot.
 
@@ -526,7 +527,7 @@ Vi kan uppdatera denna policy när:
 Vid väsentliga ändringar:
 - Vi kan be om förnyat samtycke (om tillämpligt)
 
-**Senaste ändring:** 25 december 2026
+**Senaste ändring:** 26 december 2026
 **Versionshistorik:** Finns tillgänglig på förfrågan
 
 ---
