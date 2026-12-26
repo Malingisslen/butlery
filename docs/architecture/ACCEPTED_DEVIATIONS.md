@@ -9903,6 +9903,21 @@ security review.
 - **Diets are not counted.** "Dressing" and "hamburgerbröd" still read as vegan while ägg is "Ej kontrollerat", as before.
 - **Version.** `kTagGeneratorVersion` is 2.4.23.
 
+## Malt, rye, stout and krill were read as other foods (BUT-2700, 2026-12-25)
+
+- **What was wrong.** "malt" was read as the fish "mal" and so free of gluten, "rye" as whisky, "krill" as cured mackerel,
+  "räksmörgås" as goose; stout, porter and cornflakes had no gluten in the registry.
+- **The rule.** A Swedish neuter noun takes "-t" after a vowel, so a bare "t" after a consonant makes another word. "mal",
+  "ale" and "rye" end or open too many other words to be found inside one.
+- **Counted on Open Food Facts, 2026-12-25,** against Malin's limit of one in five, on the Swedish products that exist, however
+  few. Cornflakes: six of six with an ingredient list have barley malt. Julmust: three of three. Both contain gluten. Rice
+  Krispies have it and plain puffed rice does not, so puffed rice is unknown. Hazelnut cream: none, so it stays free.
+- **Defaults taken.** Påskmust, the same drink as julmust but with no list found, is unknown for gluten. Rye grain is unknown
+  for alcohol, because "6 cl rye" is a drink.
+- **Existing rows.** The CI sync refuses a new id, so malt is an alias of barley, rye grain, wheat berries and malt sugar.
+- **Not covered (BUT-2702).** "maltpulver" reads free of milk though some is malted milk powder. "asparagus" is still said to contain
+  fish ("asp"): a false warning, not a false free.
+
 ## SUPERSEDES the writer half of the `listData` entries (BUT-1716, BUT-2093) and "and a one-off share" (BUT-2485): the one-off shopping-list share is removed (Malin 2026-12-25)
 
 Malin, 2026-12-25, decision card "Ta bort den gamla listdelningen under 'Delat med mig'?": "Ta bort den".
