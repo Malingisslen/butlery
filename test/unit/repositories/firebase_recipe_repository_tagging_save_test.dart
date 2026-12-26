@@ -152,6 +152,22 @@ void main() {
         expect(after['tagResult']['staleAt'], Timestamp.fromDate(_staleAt));
       });
 
+      test('a newer tagger\'s marked result stays as it is under an older '
+          'one', () async {
+        await seed(
+          tagged('stale-properties@99.0.0', tag: 'nyare', staleAt: _staleAt),
+        );
+        final before = (await core())['tagResult'];
+
+        await save(
+          recipe('Ny titel', tagged('2.4.24', tag: 'äldre', minute: 1)),
+        );
+
+        final after = await core();
+        expect(after['title'], 'Ny titel');
+        expect(after['tagResult'], before);
+      });
+
       test('a result made from ingredients as new as the change clears the '
           'mark', () async {
         await seed(

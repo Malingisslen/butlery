@@ -131,6 +131,22 @@ void main() {
     });
   });
 
+  test('a recipe that has got its first ingredients since it was tagged is '
+      'tagged', () async {
+    recipes = [stored(TagResult.empty())];
+    finds(milk(TriState.contains));
+    when(
+      () => tagging.generateTags(any()),
+    ).thenAnswer((_) => found(milk(TriState.contains)));
+
+    expect(await scheduler().triggerManualRetagging(), 1);
+
+    expect(
+      saved.single.core.tagResult!.allergenStatus['mjölk'],
+      TriState.contains,
+    );
+  });
+
   test('a partial answer is not saved over a complete one', () async {
     finds(milk(TriState.unknown, isPartial: true));
 

@@ -9,6 +9,8 @@ import 'package:butlery/core/storage/drift/tables/sync_queue.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/services/offline/offline_user_storage.dart';
+import 'package:butlery/services/tagging/tag_generator.dart'
+    show kTagGeneratorVersion;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -107,8 +109,11 @@ void main() {
   }
 
   test('a marker carrying its version still queues the tagging', () async {
-    expect(await queuesTagging('stale-properties@2.4.24'), isTrue);
-    expect(await queuesTagging('2.4.24'), isFalse);
+    expect(
+      await queuesTagging('stale-properties@$kTagGeneratorVersion'),
+      isTrue,
+    );
+    expect(await queuesTagging(kTagGeneratorVersion), isFalse);
   });
 
   test('what a newer app tagged is not queued for tagging', () async {
