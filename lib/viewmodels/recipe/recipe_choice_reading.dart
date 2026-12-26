@@ -1,7 +1,6 @@
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/choice_display.dart';
-import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/household_choice_verdict.dart';
 import 'package:butlery/utils/text/ingredient_parser.dart';
@@ -17,9 +16,8 @@ import 'package:butlery/utils/text/ingredient_parser.dart';
 class RecipeChoiceReading {
   final Recipe _recipe;
   final HouseholdVerdict _verdict;
-  final bool _fromWeek;
 
-  RecipeChoiceReading._(this._recipe, this._verdict, this._fromWeek);
+  RecipeChoiceReading._(this._recipe, this._verdict);
 
   /// Null when the person tracks nothing: then nothing reads as a choice.
   static RecipeChoiceReading? of(
@@ -39,7 +37,7 @@ class RecipeChoiceReading {
             allergens: a,
             diets: d,
           );
-    return RecipeChoiceReading._(recipe, verdict, weekVariants != null);
+    return RecipeChoiceReading._(recipe, verdict);
   }
 
   ChoiceDisplay? choiceOf(ChoiceKeyKind kind, String key) {
@@ -68,18 +66,4 @@ class RecipeChoiceReading {
     for (final e in _verdict.allergens.entries)
       if (e.value.verdict == ChoiceVerdict.freeWithChoice) e.key,
   };
-
-  /// The alternative the week chose on ingredient line [index], when a key
-  /// the page shows as "Blir … om du väljer …" rests on it. Null outside a week.
-  LineAlternative? weekPickAt(int index) {
-    if (!_fromWeek) return null;
-    for (final answer in [
-      ..._verdict.allergens.values,
-      ..._verdict.diets.values,
-    ]) {
-      if (answer.verdict != ChoiceVerdict.freeWithChoice) continue;
-      if (answer.picks[index] case final pick?) return pick;
-    }
-    return null;
-  }
 }

@@ -47,6 +47,25 @@ abstract final class EntryChoices {
         line.alternatives.any((a) => a.name == variant.chosen);
   }
 
+  /// The alternative to cook with on each line of [recipe] the week chose one
+  /// for, by line index, whoever reads it: a choice may be made for a guest
+  /// nobody here shares an allergy with (BUT-2712). A choice of the very
+  /// alternative that holds what it was made for is not one to point at.
+  static Map<int, String> picksToCook(
+    Recipe recipe,
+    List<EntryVariant> variants,
+  ) => {
+    for (final v in current(recipe, variants))
+      if (lineAt(
+            recipe,
+            v.ingredientIndex,
+          )?.alternatives.where((a) => a.name == v.chosen).firstOrNull
+          case final pick?
+          when !pick.allergens.contains(v.reasonKey) &&
+              !pick.diets.contains(v.reasonKey))
+        v.ingredientIndex: pick.name,
+  };
+
   /// The name the shopping list writes for each of [recipe]'s current choice
   /// lines, by line index: the alternative [variants] chose, else the first
   /// one the line offers. A line the recipe does not offer as a choice is

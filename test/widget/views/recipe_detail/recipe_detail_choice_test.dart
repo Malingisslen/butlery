@@ -209,6 +209,7 @@ Future<void> _pumpIngredients(
   WidgetTester tester,
   Recipe recipe, {
   required List<EntryVariant>? weekVariants,
+  Set<String> tracked = _milk,
 }) async {
   tester.view.physicalSize = const Size(420, 2400);
   tester.view.devicePixelRatio = 1.0;
@@ -235,7 +236,7 @@ Future<void> _pumpIngredients(
         scaledIngredients: recipe.core.ingredients,
         currentPortions: 4,
         onPortionChanged: (_, _) {},
-        userAllergenPrefs: _milk,
+        userAllergenPrefs: tracked,
         userDietaryPrefs: const {},
       ),
     ),
@@ -461,6 +462,19 @@ void main() {
 
       expect(find.text('Valt för veckan: havredryck'), findsOneWidget);
       expect(find.text('innehåller mjölk'), findsNothing);
+    });
+
+    testWidgets('a choice made for a guest is said to a cook who avoids '
+        'nothing', (tester) async {
+      final recipe = _milkOrOat();
+      await _pumpIngredients(
+        tester,
+        recipe,
+        weekVariants: [_chose(recipe, 'havredryck')],
+        tracked: const {},
+      );
+
+      expect(find.text('Valt för veckan: havredryck'), findsOneWidget);
     });
 
     testWidgets('"Använd mjölk" on the week keeps "innehåller mjölk"', (

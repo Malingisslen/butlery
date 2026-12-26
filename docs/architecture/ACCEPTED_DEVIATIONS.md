@@ -9973,3 +9973,15 @@ scope limits below are defaults taken. Swaps are behind `enable_dish_swaps`; the
 - **The recipe page opened from the unsaved list** shows the recipe as written; the swap line stands in the list.
 - **An own ingredient** that shares its name with a substitute is read on its owner's phone only, so two phones in a
   household can judge the same dish differently. Each marks it by its own reading.
+
+## The week's choice is said to whoever cooks (BUT-2712, 2026-12-26)
+
+- **What.** The recipe page opened from a week and cooking mode write "Valt för veckan: margarin" under each line with a stored
+  choice that still holds, also for a reader who avoids nothing. Before, the page said it only for what the reader tracked and
+  cooking mode never did.
+- **Why.** The choice may be for a guest, through the week's wish, or for another household member. The one who cooks must know.
+- **Privacy.** Neither the person nor the allergy is named. On a household week a choice whose source is gone can be seen here
+  until the next calendar save removes it; the shopping list already bought by it.
+- **Unchanged.** The row in the week still needs a current source on a household week (H-56/H-57), and a household week's
+  suggestion still never makes a choice for the wish (H-82).
+- Default taken by the coordinator, not decided by Malin.
