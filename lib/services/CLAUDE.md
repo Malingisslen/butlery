@@ -76,6 +76,10 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/menu/lunchbox_follow.dart` and `lib/services/menu/leftover_lunch_planner.dart`
   (pure functions — which middag a week's leftover lunchboxes come from after an edit, and
   which open lunch days a suggested week fills with leftovers; no async, no Firebase)
+- `lib/services/menu/reheat_rule.dart`, `leftover_dinner_rules.dart`, `leftover_dinner_planner.dart`,
+  `leftover_dinner_follow.dart` and `parser/leftover_reader.dart` beside them (pure functions — which
+  dishes can be eaten again, which evenings of a week are leftovers, before and after an edit, and
+  what the wish says of it; no async, no Firebase)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for
   the weekdays that need a lunchbox or a middag; no Firebase, never throws)
 - `lib/services/menu/dish_familiarity.dart`, `menu_draw.dart` and `wish_tally.dart` beside it, and

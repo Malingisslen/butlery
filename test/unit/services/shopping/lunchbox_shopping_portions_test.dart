@@ -200,6 +200,97 @@ void main() {
     });
   });
 
+  group('leftover evenings (BUT-2540)', () {
+    Lunchbox evening({int portions = 2, bool asked = false}) => Lunchbox(
+      source: LunchboxSource.leftovers,
+      fromDay: DayOfWeek.mon,
+      portions: portions,
+      dinner: asked ? LeftoverDinner.asked : LeftoverDinner.suggested,
+    );
+    const wed = (day: DayOfWeek.wed, slot: MealSlot.middag);
+
+    WeeklyMenuPlan week(Lunchbox box) =>
+        _plan(middagar: [(DayOfWeek.mon, 'chili')]).withBox(wed, box);
+
+    test('two eating from four portions buy the recipe once', () {
+      final result = LunchboxShoppingPortions.of(
+        week(evening()),
+        lookup,
+        householdSize: 2,
+      );
+
+      expect(result.extraMiddagPortions, isEmpty);
+      expect(result.portions, 0);
+      expect(result.isEmpty, isTrue);
+    });
+
+    test('an asked double batch for four buys the four that do not fit, '
+        'and is not counted as extra lunches', () {
+      final result = LunchboxShoppingPortions.of(
+        week(evening(portions: 4, asked: true)),
+        lookup,
+        householdSize: 4,
+      );
+
+      expect(result.extraMiddagPortions, {DayOfWeek.mon: 4});
+      expect(result.portions, 0);
+      expect(result.isEmpty, isFalse);
+    });
+
+    test('the larger of the household and the evening eats the first day', () {
+      final result = LunchboxShoppingPortions.of(
+        week(evening(portions: 3, asked: true)),
+        lookup,
+        householdSize: 2,
+      );
+
+      expect(result.extraMiddagPortions, {DayOfWeek.mon: 2});
+    });
+
+    test('without a household size the evening says how many eat', () {
+      final result = LunchboxShoppingPortions.of(
+        week(evening(portions: 3, asked: true)),
+        lookup,
+      );
+
+      expect(result.extraMiddagPortions, {DayOfWeek.mon: 2});
+    });
+
+    test('with a count on the first day the evening is bought on top', () {
+      final plan = week(evening()).copyWith(
+        eaterCounts: {
+          DayOfWeek.mon: {MealSlot.middag: 2},
+        },
+      );
+
+      final result = LunchboxShoppingPortions.of(
+        plan,
+        lookup,
+        householdSize: 2,
+      );
+
+      expect(result.extraMiddagPortions, {DayOfWeek.mon: 2});
+      expect(result.portions, 0);
+      expect(result.isEmpty, isFalse);
+    });
+
+    test('a lunchbox and an evening from the same dish share what the recipe '
+        'has, and only the lunchbox is counted', () {
+      final plan = week(
+        evening(),
+      ).withLunchbox(DayOfWeek.tue, _leftovers(DayOfWeek.mon));
+
+      final result = LunchboxShoppingPortions.of(
+        plan,
+        lookup,
+        householdSize: 2,
+      );
+
+      expect(result.extraMiddagPortions, {DayOfWeek.mon: 1});
+      expect(result.portions, 1);
+    });
+  });
+
   group('recipeIdsOf', () {
     test('names the dishes cooked for a box, not leftovers', () {
       final plan = _plan(middagar: [(DayOfWeek.mon, 'chili')])

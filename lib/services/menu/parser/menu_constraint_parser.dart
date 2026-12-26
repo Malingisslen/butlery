@@ -6,6 +6,7 @@
 /// only the merged [Lexicon] snapshot.
 library;
 
+import 'package:butlery/models/menu/leftover_wish.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/clause_parser.dart';
@@ -13,6 +14,7 @@ import 'package:butlery/services/menu/parser/day_pin_extractor.dart';
 import 'package:butlery/services/menu/parser/eater_count_extractor.dart';
 import 'package:butlery/services/menu/parser/fish_wish.dart';
 import 'package:butlery/services/menu/parser/global_extractor.dart';
+import 'package:butlery/services/menu/parser/leftover_reader.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/novelty_reader.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
@@ -36,22 +38,37 @@ class MenuConstraintParser {
 
   /// [readsSlips] puts misspelled words right and says so in the trace, and
   /// asks about a misspelled diet. The recipe search has a rule of its own.
+  /// [readsLeftovers] reads what the wish says about leftovers as middag; off,
+  /// the words are left where they stand.
   static ParsedMenuRequest parse(
     String prompt,
     Lexicon lexicon, {
     bool readsSlips = true,
-  }) => readsSlips
-      ? WishSlips(lexicon, _readWish).read(prompt)
-      : _readWish(prompt, lexicon);
+    bool readsLeftovers = false,
+  }) {
+    ParsedMenuRequest read(String text, Lexicon words) =>
+        _readWish(text, words, readsLeftovers);
+    return readsSlips
+        ? WishSlips(lexicon, read).read(prompt)
+        : read(prompt, lexicon);
+  }
 
-  static ParsedMenuRequest _readWish(String prompt, Lexicon lexicon) {
-    final strict = _read(prompt, lexicon);
+  static ParsedMenuRequest _readWish(
+    String prompt,
+    Lexicon lexicon,
+    bool readsLeftovers,
+  ) {
+    final strict = _read(prompt, lexicon, readsLeftovers);
     if (!mayWishForFish(prompt, strict, lexicon)) return strict;
-    final withFish = _read(prompt, withFishAsDish(lexicon));
+    final withFish = _read(prompt, withFishAsDish(lexicon), readsLeftovers);
     return readsFishSafely(withFish) ? withFish : strict;
   }
 
-  static ParsedMenuRequest _read(String prompt, Lexicon lexicon) {
+  static ParsedMenuRequest _read(
+    String prompt,
+    Lexicon lexicon,
+    bool readsLeftovers,
+  ) {
     if (prompt.trim().isEmpty) return ParsedMenuRequest.empty(prompt);
 
     var working = normalize(WishText.readSigns(prompt));
@@ -70,17 +87,34 @@ class MenuConstraintParser {
         lexicon.of(LexiconCategory.mealStems).keys,
       ],
     );
-    working = stripPolitePreamble(
-      working,
-      lexicon.of(LexiconCategory.politePreamble).keys,
-    );
-    working = rewriteWishPhrasing(working, lexicon);
-    if (working.isEmpty) return ParsedMenuRequest.empty(prompt);
+    final asWritten = working;
+    final preamble = lexicon.of(LexiconCategory.politePreamble).keys;
+    working = stripPolitePreamble(working, preamble);
     // The guard reads the wish as rewritten, so a negation the rewrite makes
     // ("fisk nej tack" -> "utan fisk") counts too.
-    final rewritten = working;
+    final rewritten = rewriteWishPhrasing(working, lexicon);
+    if (rewritten.isEmpty) return ParsedMenuRequest.empty(prompt);
 
     final understood = <TraceEntry>[];
+    // Before the rewrite, which moves "två kvällar" to where dishes are
+    // counted, and with "laga" in place, which the preamble takes away.
+    var leftovers = LeftoverWish.none;
+    if (readsLeftovers) {
+      (text: working, wish: leftovers) = readLeftovers(
+        asWritten,
+        lexicon,
+        understood,
+      );
+      working = stripPolitePreamble(working, preamble);
+      if (leftovers.isNone) {
+        (text: working, wish: leftovers) = readLeftovers(
+          working,
+          lexicon,
+          understood,
+        );
+      }
+    }
+    working = rewriteWishPhrasing(working, lexicon);
     final (text: withoutNovelty, wish: novelty) = readNovelty(
       working,
       lexicon,
@@ -260,11 +294,15 @@ class MenuConstraintParser {
       lunchboxDayChange: usualWeek.lunchbox,
       weekMaxTimeMinutes: weekMaxTime,
       fillsWeek:
-          (weekWide.hasLook || !novelty.isNone || isCheapWeek) &&
+          (weekWide.hasLook ||
+              !novelty.isNone ||
+              isCheapWeek ||
+              !leftovers.isNone) &&
           !weekWide.countsDishes &&
           (safeSlots.isNotEmpty || safePins.isNotEmpty),
       novelty: novelty,
       cheapWeek: isCheapWeek,
+      leftovers: leftovers,
       trace: ExtractionTrace(
         understood: understood,
         notUnderstood: notUnderstood,

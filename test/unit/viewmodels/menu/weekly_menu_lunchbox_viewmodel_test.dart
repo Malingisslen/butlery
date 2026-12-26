@@ -316,13 +316,13 @@ void main() {
       'read made', () {
     when(() => recipes.recipes).thenReturn([
       _tagged('stekt fisk'),
-      _tagged('pastasallad', tags: {'meal-prep'}),
-      _tagged('linsgryta', tags: {'meal-prep'}),
+      _tagged('ärtsoppa'),
+      _tagged('linsgryta'),
     ]);
 
     expect(vm.lunchboxSuggestions.map((r) => r.id), [
       'linsgryta',
-      'pastasallad',
+      'ärtsoppa',
     ]);
   });
 }

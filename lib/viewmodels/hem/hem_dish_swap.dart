@@ -7,14 +7,15 @@ library;
 import 'package:collection/collection.dart';
 
 import 'package:butlery/models/household_roster_member.dart';
-import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/menu/cook_quick_pool.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
-import 'package:butlery/services/menu/own_week_choices.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/menu/reheat_rule.dart';
+import 'package:butlery/viewmodels/hem/hem_leftover_evenings.dart';
+import 'package:butlery/viewmodels/menu/leftover_evenings.dart';
 
 /// A recipe as a planned dish stores it.
 class HemDish {
@@ -170,6 +171,7 @@ Future<HemDishWrite> hemReplaceDish(
   HemDishSwap swap, {
   required Recipe? Function(String recipeId) recipeById,
   required UserProfile? Function() profile,
+  LeftoverEvenings? evenings,
 }) async {
   final read = await service.readWeek(swap.weekOf);
   if (read.readFailed) return HemDishWrite.readFailed;
@@ -191,14 +193,16 @@ Future<HemDishWrite> hemReplaceDish(
     after: replaced,
     suitsLunchbox: (id) {
       final recipe = recipeById(id);
-      return recipe != null && LunchboxSuitability.suits(recipe);
+      return recipe != null && ReheatRule.suits(recipe);
     },
-  ).plan;
+  );
   await service.save(
-    OwnWeekChoices.apply(
-      followed,
-      previous: before,
-      profile: profile(),
+    await hemSettled(
+      evenings,
+      before: before,
+      after: followed.plan,
+      opened: followed.opened,
+      profile: profile,
       recipeById: recipeById,
     ),
   );
