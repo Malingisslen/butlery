@@ -492,6 +492,22 @@ class SwedishLineClassifier {
         case LineType.empty:
       }
     }
+    // "Bred röran på brödet." with nothing but talk below it is the last step.
+    // One read as a row stays a row: steps are not read for allergens.
+    final last = lines.lastIndexWhere((l) => l.type == LineType.instruction);
+    if (last >= 0) {
+      for (var i = last + 1; i < lines.length; i++) {
+        final text = lines[i].text.trim();
+        if (text.isEmpty) continue;
+        if (lines[i].type == LineType.ingredient ||
+            !_sentence.hasMatch(text) ||
+            !IngredientRowJudge.opensOnVerb(text) ||
+            !PageTextRows.namesFood(text)) {
+          break;
+        }
+        found.add(i);
+      }
+    }
     return found;
   }
 

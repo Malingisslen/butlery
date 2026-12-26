@@ -443,7 +443,8 @@ abstract final class PastedPageText {
   );
   static final _methodHeading = RegExp(
     r'^(?:(?:gör\s+så\s+här|så\s*här\s+gör\s+du|så\s+gör\s+du|tillagning|'
-    r'instruktioner|tillredning|gör\s+såhär|instructions|method)'
+    r'instruktioner|tillredning|gör\s+såhär|instructions|method|'
+    r'så\s*(?:här\s+)?gjorde\s+(?:jag|vi))'
     r'(?:\s*[·•|-]\s*\d+\s+steg)?|'
     r'så\s+här\s+tillagar\s+du\s+receptet(?:\s*\([^)]*\))?)\s*[:.]?$',
     caseSensitive: false,
@@ -524,7 +525,8 @@ abstract final class PastedPageText {
     r'se\s+ingredienser\s+och\s+tillagningssteg.*|'
     r'dela\s+recept(?:et)?|(?:lägg\s+till\s+)?timer|\d+\s+sats(?:er)?|'
     r'insert\s+a\s+number.*|observera:\s+ändring.*|när\s+du\s+ändrar\s+antalet.*|'
-    r'räkna\s+om\s.*mått.*|stäng\s+meny|kokaihop|start|hem)$',
+    r'räkna\s+om\s.*mått.*|stäng\s+meny|kokaihop|start|startsida|hem|om\s+mig|'
+    r'recept\s+a\s*[-–]\s*ö)$',
     caseSensitive: false,
   );
 

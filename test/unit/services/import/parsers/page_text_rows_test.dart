@@ -324,4 +324,31 @@ void main() {
       );
     });
   });
+
+  test('a date, a byline and the head of a table are page text', () {
+    const page = [
+      'Publicerad',
+      '19 november 2026',
+      'Av Britta Ek',
+      'Ingrediens Mängd',
+    ];
+
+    expect(_pageText([...page, ..._recipe]), containsAll(page));
+  });
+
+  test('rows that look like a date or a byline stay', () {
+    const rows = [
+      '2 maj',
+      '1 mars',
+      'Av smör 50 g',
+      'Av vetemjöl',
+      'Av Arla grädde',
+      'Lax från Norge',
+    ];
+
+    expect(
+      _pageText([..._recipe.take(1), ...rows, ..._recipe.skip(1)]),
+      isEmpty,
+    );
+  });
 }

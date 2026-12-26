@@ -1204,6 +1204,38 @@ Vispa och stek.
       expect(structure.instructions, [first, second]);
     });
 
+    ParsedRecipeStructure typed(List<(LineType, String)> lines) =>
+        SwedishLineClassifier.extractStructureFromSections([
+          RecipeSection(
+            type: LineSectionType.mixed,
+            lines: [
+              for (final (type, text) in lines)
+                ClassifiedLine(text: text, type: type, confidence: 0.8),
+            ],
+          ),
+        ]);
+    final list = [for (final row in rows) (LineType.ingredient, row)];
+    const heading = (LineType.sectionHeader, 'Gör så här');
+
+    for (final type in [LineType.noise, LineType.ingredient]) {
+      test('a last line read as ${type.name} is kept, talk is not', () {
+        const last = 'Bred ett lager smör på bullarna följt av osten.';
+        final structure = typed([
+          ...list,
+          heading,
+          (LineType.instruction, first),
+          (LineType.instruction, second),
+          (type, last),
+          (LineType.noise, 'Så himla gott det blev!'),
+          (LineType.noise, 'Kram på er alla.'),
+        ]);
+
+        final isRow = type == LineType.ingredient;
+        expect(structure.instructions, [first, second, if (!isRow) last]);
+        expect(structure.ingredients, [...rows, if (isRow) last]);
+      });
+    }
+
     test('a method above the list is kept', () {
       const above = 'Smält smöret i en kastrull på svag värme.';
       final structure = parse([

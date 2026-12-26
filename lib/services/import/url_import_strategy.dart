@@ -417,6 +417,9 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       url: url,
       htmlContent: htmlContent,
       useLlm: false,
+      // The page is fetched anyway, and a kept parse gives back what an older
+      // version of the app read (BUT-2609).
+      useCache: false,
     );
     if (!parseResult.success || parseResult.recipe == null) return null;
 

@@ -172,6 +172,97 @@ void main() {
     });
   });
 
+  group('a page that goes on under the method', () {
+    const recipe =
+        '<h3>Ingredienser</h3><ul><li>2 dl linser</li><li>1 gul lök</li></ul>'
+        '<h3>Gör så här</h3><ol><li>Koka linserna.</li></ol><p>Servera.</p>';
+    const advice = '<h2>Så lyckas du</h2><p>Rör om ofta.</p>';
+
+    test('ends at the next heading of a higher rank', () {
+      final html = _read(
+        '<div><h2>Linsgryta</h2>$recipe$advice</div><div><h2>Frågor</h2></div>',
+      ).html;
+
+      expect(html, contains('Servera.'));
+      expect(html, isNot(contains('Rör om ofta')));
+      expect(html, isNot(contains('Frågor')));
+    });
+
+    for (final (what, below) in [
+      ('a measured row', '<p>1 dl jordnötssmör</p>'),
+      ('food with no amount', '<p>Jordnötssmör</p>'),
+      ('another list', '<h3>Du behöver även</h3><p>Dadelsirap</p>'),
+      ('bare text', '2 msk jordnötssmör<br>Sesamfrön<br>'),
+      (
+        'a post that has comments',
+        '<div class="entry has-comments"><p>1 dl jordnötter</p></div>',
+      ),
+    ]) {
+      test('is kept whole when $what stands below', () {
+        final html = '<h2>Linsgryta</h2>$recipe$advice$below';
+
+        expect(_read(html).html, isNull);
+      });
+    }
+
+    test('ends there although the comments name an amount', () {
+      final html = _read(
+        '<h2>Linsgryta</h2>$recipe$advice'
+        '<div id="comments"><p>1 dl grädde</p></div>',
+      ).html;
+
+      expect(html, isNot(contains('Rör om ofta')));
+    });
+
+    for (final part in ['Glasyr', 'Servering', 'Så här gör du såsen']) {
+      test('is kept whole when "$part" may head a part of the recipe', () {
+        expect(
+          _read(
+            '<h2>Linsgryta</h2>$recipe<h2>$part</h2><p>Vispa grädden.</p>',
+          ).html,
+          isNull,
+        );
+      });
+    }
+
+    for (final (name, title) in [
+      ('Veckans recept – Linsgryta', 'Linsgryta'),
+      ('Recept - Linsgryta', 'Linsgryta'),
+      ('Kyckling – thailändsk stil', 'Kyckling – thailändsk stil'),
+    ]) {
+      test('named "$name" is called "$title"', () {
+        expect(_read('<h2>$name</h2>$recipe', name: name).title, title);
+      });
+    }
+
+    test('is never named by a column that both begin with', () {
+      expect(
+        _read(
+          '<h2>Recept – linsgryta som värmer</h2>$recipe',
+          name: 'Recept – så blir grytan bäst',
+        ).title,
+        isNot('Recept'),
+      );
+    });
+
+    test('is kept whole when the next heading has the same rank', () {
+      expect(
+        _read('<h2>Linsgryta</h2>$recipe<h3>Tips</h3><p>Vispa.</p>').html,
+        isNull,
+      );
+    });
+
+    test('is named by what the page and the heading both begin with', () {
+      expect(
+        _read(
+          '<h2>Linsgryta – så gör du den bäst</h2>$recipe',
+          name: 'Linsgryta – så lyckas du',
+        ).title,
+        'Linsgryta',
+      );
+    });
+  });
+
   group('the post box', () {
     const list = '<p>2 dl linser</p><p>1 gul lök</p><p>4 dl vatten</p>';
     const method = '<p>Gör så här</p><p>Koka linserna i vattnet.</p>';

@@ -1474,6 +1474,23 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       ).thenAnswer((_) async => build());
     }
 
+    test('a page is read anew and never from a kept parse', () async {
+      stubParse(() => parseWithQuality(aboveThreshold: true));
+
+      await _strategyWith(
+        (req) async => _htmlResponse(_jsonLdRecipeHtml()),
+      ).import('http://8.8.8.8/recipe');
+
+      verify(
+        () => parser.parseFromUrl(
+          url: any(named: 'url'),
+          htmlContent: any(named: 'htmlContent'),
+          useLlm: false,
+          useCache: false,
+        ),
+      ).called(greaterThan(0));
+    });
+
     test('a recipe the parser reads at once gets the page\'s photo', () async {
       stubParse(() => parseWithQuality(aboveThreshold: true));
 
