@@ -54,6 +54,7 @@ void main() {
     when(() => vm.mealAllergenScopeOn).thenReturn(false);
     when(() => vm.unmetSoftWishCount).thenReturn(0);
     when(() => vm.canExplainPick(any())).thenReturn(false);
+    when(() => vm.swapsOn(any())).thenReturn(const []);
     when(() => vm.recencyReadFailed).thenReturn(recencyReadFailed);
     return vm;
   }

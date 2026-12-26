@@ -83,6 +83,10 @@ abstract final class WeekFillRest {
       },
       fromWeekday: math.min(from + 1, DateTime.sunday),
       excludeRecipeIds: {for (final e in base.entries) e.recipeId},
+      variantsById: {
+        for (final e in base.entries)
+          if (e.variants.isNotEmpty) e.recipeId: e.variants,
+      },
     );
   }
 

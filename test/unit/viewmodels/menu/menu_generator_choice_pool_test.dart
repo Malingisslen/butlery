@@ -7,6 +7,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/menu/menu_week_scope.dart';
+import 'package:butlery/models/menu/week_admission.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
@@ -115,10 +116,50 @@ void main() {
   test('the pool takes the dish only when asked to', () async {
     final g = generator();
     expect(ids(await g.getAvailableRecipesAsync()), ['soppa']);
-    expect(ids(await g.getAvailableRecipesAsync(admitByChoice: true)), [
-      'soppa',
-      'kaka',
-    ]);
+    expect(
+      ids(await g.getAvailableRecipesAsync(admission: const WeekAdmission())),
+      [
+        'soppa',
+        'kaka',
+      ],
+    );
+  });
+
+  group('on a household week', () {
+    Future<List<String>> pool({
+      required Set<String> shared,
+      Set<String> everyone = const {'mjölk'},
+    }) async {
+      stubOwnPreferences(
+        users,
+        UserAllergenPreferences(
+          trackedAllergens: everyone,
+          trackedDietary: const {},
+        ),
+        useHouseholdAllergens: false,
+      );
+      final g = generator();
+      return ids(
+        await g.getAvailableRecipesAsync(
+          admission: WeekAdmission(
+            householdId: 'hh1',
+            shared: UserAllergenPreferences(
+              trackedAllergens: shared,
+              trackedDietary: const {},
+            ),
+          ),
+        ),
+      );
+    }
+
+    test('a choice lets a dish in for a shared allergy', () async {
+      expect(await pool(shared: {'mjölk'}), ['soppa', 'kaka']);
+    });
+
+    test('never for one that is not shared (H-82)', () async {
+      expect(await pool(shared: {}), ['soppa']);
+      expect(await pool(shared: {'ägg'}), ['soppa']);
+    });
   });
 
   test('a suggested week draws from a pool with the dish and names it as '
@@ -130,7 +171,7 @@ void main() {
     await g.generateMenuFromPrompt(
       '2 middagar',
       scope: _week,
-      admitByChoice: true,
+      admission: const WeekAdmission(),
     );
     expect(ids(menuService.lastGenerateRecipes!), ['soppa', 'kaka']);
     expect(g.lastChoiceAdmitted!.recipeIds, {'kaka'});
@@ -143,7 +184,10 @@ void main() {
       menuService.setGenerateMenuResult({
         'middag': [soppa],
       });
-      await g.generateMenuFromPrompt('2 middagar', admitByChoice: true);
+      await g.generateMenuFromPrompt(
+        '2 middagar',
+        admission: const WeekAdmission(),
+      );
       expect(ids(menuService.lastGenerateRecipes!), ['soppa']);
       expect(g.lastChoiceAdmitted, isNull);
     },
@@ -168,7 +212,7 @@ void main() {
     await g.generateMenuFromPrompt(
       '1 middag',
       scope: _week,
-      admitByChoice: true,
+      admission: const WeekAdmission(),
     );
     expect(g.lastChoiceAdmitted!.recipeIds, {'kaka'}, reason: 'premise');
 

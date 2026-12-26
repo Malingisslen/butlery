@@ -224,7 +224,16 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
     link: widget.weekDish,
     fromWeek: widget.weekVariants != null,
     presentServings: widget.presentServings,
+    publicCopy: _publicCopy,
+    fromProfile: widget.publicCopy,
   );
+
+  // The household grant opens only the recipe document, and a received copy
+  // not even that, so the owner's social data is hidden as for a public copy.
+  bool get _publicCopy =>
+      widget.publicCopy ||
+      widget.householdRecipe ||
+      widget.receivedCopy != null;
 
   @override
   void initState() {
@@ -262,13 +271,7 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
         scrollToComments: widget.scrollToComments,
         readOnly:
             widget.readOnly || widget.publicCopy || widget.receivedCopy != null,
-        // The household grant opens only the recipe document, and a received
-        // copy not even that, so the owner's social data is hidden as for a
-        // public copy.
-        publicCopy:
-            widget.publicCopy ||
-            widget.householdRecipe ||
-            widget.receivedCopy != null,
+        publicCopy: _publicCopy,
         fromProfile: widget.publicCopy,
         receivedCopy: widget.receivedCopy,
         shareRequest: widget.shareRequest,

@@ -12,7 +12,10 @@ import 'package:flutter/foundation.dart';
 import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/models/menu/week_admission.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/cooking/shown_swaps.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -68,6 +71,7 @@ typedef _MenuScreen = ({
   bool recencyReadFailed,
   MenuWeekScope? scope,
   ChoiceAdmitted? choiceAdmitted,
+  Map<String, SuggestedSwap> dishSwaps,
   DishWishPlacementResult dishWishes,
   MenuPickSignals? pickSignals,
   Set<String> drawnIds,
@@ -180,13 +184,39 @@ class MenuViewModel extends BaseViewModel {
   /// here.
   ChoiceAdmitted? get choiceAdmitted => _choiceAdmitted;
 
+  Map<String, SuggestedSwap> _dishSwaps = const {};
+
+  /// BUT-2488: the swaps the dishes of the menu on screen were taken with, by
+  /// recipe id. Empty for a menu not generated here.
+  Map<String, SuggestedSwap> get dishSwaps => _dishSwaps;
+
+  /// The swaps on [recipe], for its row to write out.
+  List<ShownSwap> swapsOn(Recipe recipe) =>
+      ShownSwaps.of(recipe, _dishSwaps[recipe.id]?.variants ?? const []);
+
+  Recipe _asCooked(Recipe recipe) => SwappedDish.asCooked(
+    recipe,
+    _dishSwaps[recipe.id]?.variants ?? const [],
+  ).recipe;
+
   /// Hushållet del 6b: the dish wishes the last generation placed.
   DishWishPlacementResult get lastDishWishes => _generator.lastDishWishes;
 
-  /// [menu] without the dishes of [choiceAdmitted], for a path that saves
-  /// no choice on what it places.
+  /// [menu] without the dishes of [choiceAdmitted] and [dishSwaps], for a
+  /// path that saves neither a choice nor a swap on what it takes.
   Map<String, List<Recipe>> get menuWithoutChoiceAdmitted {
-    final ids = _choiceAdmitted?.recipeIds ?? const <String>{};
+    return _menuWithout({...?_choiceAdmitted?.recipeIds, ..._dishSwaps.keys});
+  }
+
+  /// [menu] without the dishes of [dishSwaps]: a menu that is saved or shared
+  /// carries recipes as they are written.
+  Map<String, List<Recipe>> get menuWithoutSwapped =>
+      _menuWithout(_dishSwaps.keys.toSet());
+
+  int get countWithoutSwapped =>
+      menuWithoutSwapped.values.fold(0, (sum, list) => sum + list.length);
+
+  Map<String, List<Recipe>> _menuWithout(Set<String> ids) {
     if (ids.isEmpty) return menu;
     return {
       for (final MapEntry(:key, :value) in menu.entries)
@@ -568,7 +598,7 @@ class MenuViewModel extends BaseViewModel {
       return false;
     }
     return MenuGenerator.filterByPrefs(
-      [recipe],
+      [_asCooked(recipe)],
       prefs,
       allergens: true,
     ).isEmpty;
@@ -581,9 +611,10 @@ class MenuViewModel extends BaseViewModel {
     if (isLiveMenu) return false;
     final prefs = _householdAllergens;
     if (prefs == null) return false;
+    final cooked = _asCooked(recipe);
     return prefs.trackedAllergens.any(
       (allergen) =>
-          AllergenVerdict.forAllergen(recipe, allergen).effective ==
+          AllergenVerdict.forAllergen(cooked, allergen).effective ==
           TriState.unknown,
     );
   }
@@ -642,6 +673,7 @@ class MenuViewModel extends BaseViewModel {
     _generator.lastUnmetSoftWishCount = 0;
     _scope = null;
     _choiceAdmitted = null;
+    _dishSwaps = const {};
     _generator.lastDishWishes = DishWishPlacementResult.none;
   }
 
@@ -650,14 +682,14 @@ class MenuViewModel extends BaseViewModel {
   /// [answeredDoubts], or the call ends [MenuGenerationEnd.needsAllergyAnswer]
   /// without touching the screen.
   ///
-  /// [admitByChoice]: whether the week it is for can save a dish's choice
+  /// [admission] reads what the week it is for can save on a dish
   /// (see [MenuGenerator.generateMenuFromPrompt]).
   Future<MenuGenerationEnd> generateMenu(
     String prompt, {
     bool pantryFocus = false,
     Set<String> answeredDoubts = const {},
     MenuWeekScope? scope,
-    bool admitByChoice = false,
+    Future<WeekAdmission?> Function()? admission,
   }) async {
     _leaveLiveMenu();
     // BUT-2362: someone's allergens may have changed since the last read.
@@ -691,13 +723,14 @@ class MenuViewModel extends BaseViewModel {
       if (!run.isCurrent) return MenuGenerationEnd.cancelled;
 
       final startTime = clock.now();
+      final weekTakes = admission == null ? null : await run.guard(admission());
       final generatedMenu = await run.guard(
         _generator.generateMenuFromPrompt(
           prompt.trim(),
           isCancelled: run.isCancelled,
           pantryFocus: pantryFocus,
           scope: scope,
-          admitByChoice: admitByChoice,
+          admission: weekTakes,
         ),
       );
       if (generatedMenu.values.every((dishes) => dishes.isEmpty)) {
@@ -705,6 +738,7 @@ class MenuViewModel extends BaseViewModel {
         // earlier suggestion gives way to it like any new generation.
         _noMatch = await run.guard(_noMatchFor(prompt.trim()));
         _choiceAdmitted = null;
+        _dishSwaps = const {};
         _stateManager.setMenu(const {});
         _stateManager.clearErrorAfterSuccess();
         _drafts.stopTracking();
@@ -727,6 +761,7 @@ class MenuViewModel extends BaseViewModel {
         _whyFew = await run.guard(_whyFewFor(prompt.trim(), offered));
       }
       _choiceAdmitted = _generator.lastChoiceAdmitted;
+      _dishSwaps = _generator.lastDishSwaps;
       _stateManager.setMenu(generatedMenu);
       _stateManager.clearErrorAfterSuccess();
 
@@ -750,7 +785,7 @@ class MenuViewModel extends BaseViewModel {
       unawaited(
         _drafts.record(
           prompt: lastPrompt,
-          menu: menu,
+          menu: menuWithoutChoiceAdmitted,
           requestedByMealType: _requestedByMealType,
         ),
       );
@@ -801,6 +836,7 @@ class MenuViewModel extends BaseViewModel {
     _whyFew = before.whyFew;
     _scope = before.scope;
     _choiceAdmitted = before.choiceAdmitted;
+    _dishSwaps = before.dishSwaps;
     _generator.lastPoolStats = before.poolStats;
     _generator.lastRecencyReadFailed = before.recencyReadFailed;
     _generator.lastDishWishes = before.dishWishes;
@@ -836,6 +872,7 @@ class MenuViewModel extends BaseViewModel {
     recencyReadFailed: _generator.lastRecencyReadFailed,
     scope: _scope,
     choiceAdmitted: _choiceAdmitted,
+    dishSwaps: _dishSwaps,
     dishWishes: _generator.lastDishWishes,
     pickSignals: _generator.lastPickSignals,
     drawnIds: {..._generator.drawnRecipeIds},
@@ -871,6 +908,7 @@ class MenuViewModel extends BaseViewModel {
     _whyFew = null;
     _scope = null;
     _choiceAdmitted = null;
+    _dishSwaps = const {};
     _generator.lastDishWishes = DishWishPlacementResult.none;
     _stateManager.loadMenuFromData(
       menu: restored.menu,
@@ -905,7 +943,7 @@ class MenuViewModel extends BaseViewModel {
       ? Future<void>.value()
       : _drafts.recordEdit(
           prompt: lastPrompt,
-          menu: menu,
+          menu: menuWithoutChoiceAdmitted,
           requestedByMealType: _requestedByMealType,
         );
 
@@ -1148,7 +1186,7 @@ class MenuViewModel extends BaseViewModel {
     List<WeekTemplateEntry> weekEntries = const [],
   }) async {
     final l = AppLocale.current;
-    if (!_stateManager.validateMenuForSaving()) {
+    if (!_stateManager.validateMenuForSaving() || countWithoutSwapped == 0) {
       _stateManager.setError(l.errorNoMenuToSave);
       return false;
     }
@@ -1159,10 +1197,10 @@ class MenuViewModel extends BaseViewModel {
     }
 
     // Another adult's household-shared recipe stays in the household week, and
-    // one the person is only invited to is not theirs to pass on; a saved or
-    // shared menu leaves both out.
+    // one the person is only invited to is not theirs to pass on, and one taken
+    // with a swap would lose it; a saved or shared menu leaves them out.
     final ownMenu = SharedHouseholdPool.withoutShared(
-      OwnWeekLibrary.withoutInvited(menu),
+      OwnWeekLibrary.withoutInvited(menuWithoutSwapped),
     );
     try {
       // Save to Firestore
@@ -1171,7 +1209,7 @@ class MenuViewModel extends BaseViewModel {
         comment: comment,
         menu: ownMenu,
         lastPrompt: lastPrompt,
-        totalRecipeCount: totalRecipeCount,
+        totalRecipeCount: countWithoutSwapped,
       );
 
       // Track menu saved analytics

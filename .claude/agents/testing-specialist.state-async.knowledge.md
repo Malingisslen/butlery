@@ -154,3 +154,8 @@
 - **A device list keyed by account reads EMPTY under the default `AutoSaveManager.defaultOwnerIdProvider`** (it answers nobody), so "nothing waiting, nothing fetched" passes vacuously. Set the provider (or inject `currentUserId`) and restore it (BUT-2484).
 - **A facade VM's "forwards to X" test proves nothing about the screen.** Grep which members the view reads, inject REAL view models for those and assert on what they show; a `verify` on a mocked sibling VM stays green when the page draws from another one (BUT-2679).
 - "Nothing happened" from a sync/service that catches and logs is often the HARNESS throwing inside it: a mocked `ensureReady` leaves `tz.local` unset (initialise it in the test), and `when()` on a concrete mixin method (`OwnRecipesOnly.libraryRecipeById`) is no stub (BUT-2488).
+
+### In-memory facts beside a persisted draft (BUT-2488)
+- A fact that makes a dish on screen safe for the wish but lives only in memory (swaps) needs a
+  RESTORE test: the draft keeps recipe ids, and the restore filters by the household, not by the
+  week's wish. Use a person who tracks nothing, or the household filter drops the dish and hides it.

@@ -35,11 +35,7 @@ Widget? weekMealRowMeta(
   final swaps = vm.isAllergenUnsafe(entry.id)
       ? const <ShownSwap>[]
       : entrySwaps(vm, entry);
-  final swapLine = swaps.isEmpty
-      ? null
-      : swaps.length == 1
-      ? swapText(l10n, swaps.first)
-      : l10n.adaptListMore(swapText(l10n, swaps.first), swaps.length - 1);
+  final swapLine = swapsLine(l10n, swaps);
   final facts = <String>[
     if (swappedFrom != null) l10n.weeklyMenuSwappedFrom(swappedFrom),
     if (vm.isRecentlyPlaced(entry.id)) l10n.weeklyMenuNewMark,

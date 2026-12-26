@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/week_admission.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
@@ -198,27 +199,30 @@ void main() {
       return vm;
     }
 
-    test('yes on the person\'s own week with the scope loaded', () async {
-      expect((await loaded()).acceptsChoiceAdmission, isTrue);
+    Future<WeekAdmission?> admission(WeeklyMenuPlanViewModel vm) =>
+        vm.admissionFor(vm.plan!);
+
+    test('yes on the person\'s own week with the scope loaded, and no swaps '
+        'while the flag is off', () async {
+      final it = await admission(await loaded());
+      expect(it, isNotNull);
+      expect(it!.shared, isNull);
+      expect(it.swapRoom, 0);
     });
 
-    test('no on a household week', () async {
+    test('no on a household week whose sources cannot be read', () async {
       stored = WeeklyMenuPlan.emptyHousehold(householdId: 'hh1', date: mon);
       final vm = await loaded();
       expect(vm.plan!.householdId, 'hh1', reason: 'premise');
-      expect(vm.acceptsChoiceAdmission, isFalse);
+      expect(await admission(vm), isNull);
     });
 
     test('no with the per-meal choice on', () async {
-      expect((await loaded(scopeOn: true)).acceptsChoiceAdmission, isFalse);
+      expect(await admission(await loaded(scopeOn: true)), isNull);
     });
 
     test('no with no allergen scope', () async {
-      expect((await loaded(household: null)).acceptsChoiceAdmission, isFalse);
-    });
-
-    test('no before a week is loaded', () {
-      expect(viewModel().acceptsChoiceAdmission, isFalse);
+      expect(await admission(await loaded(household: null)), isNull);
     });
   });
 

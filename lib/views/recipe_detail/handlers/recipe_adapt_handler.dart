@@ -19,6 +19,7 @@ import 'package:butlery/services/menu/entry_choice_writer.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/adapt_dish_factory.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
+import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_recipe_sheet.dart';
@@ -29,13 +30,24 @@ import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
 import 'package:butlery/widgets/menu/calendar/week_recipe_route.dart';
 
 class RecipeAdapt {
-  RecipeAdapt({this.link, required this.fromWeek, this.presentServings});
+  RecipeAdapt({
+    this.link,
+    required this.fromWeek,
+    this.presentServings,
+    this.publicCopy = false,
+    this.fromProfile = false,
+  });
 
   /// The dish opened; null outside a week, and where the page was opened from
   /// one without a way to change it.
   final WeekDishLink? link;
   final bool fromWeek;
   final int? presentServings;
+
+  /// As on the page: [publicCopy] leaves the owner's photos behind, and
+  /// [fromProfile] is the copy they show on their profile.
+  final bool publicCopy;
+  final bool fromProfile;
 
   VoidCallback? _unfollow;
 
@@ -104,9 +116,10 @@ class RecipeAdapt {
       }
       await saveSwappedRecipe(
         context,
-        recipe: recipe,
+        recipe: _copySource(recipe),
         variants: made,
         avoided: _avoided,
+        fromProfile: fromProfile,
       );
       return;
     }
@@ -141,6 +154,9 @@ class RecipeAdapt {
     }
   }
 
+  Recipe _copySource(Recipe recipe) =>
+      publicCopy ? withoutPublicPhotos(recipe) : recipe;
+
   /// "Justera stegen": the form on the dish's own version. Once saved, the
   /// week's dish is that recipe; a form left without saving changes nothing.
   Future<void> adjustSteps(
@@ -156,7 +172,11 @@ class RecipeAdapt {
     final saved = await Navigator.of(context).pushNamed<Object?>(
       Routes.manualEntry,
       arguments: {
-        'initialRecipe': swappedCopy(recipe, entry.variants, title),
+        'initialRecipe': swappedCopy(
+          _copySource(recipe),
+          entry.variants,
+          title,
+        ),
         'isTemplate': true,
         'adjustSteps': true,
         'stepSwaps': ShownSwaps.of(recipe, entry.variants),

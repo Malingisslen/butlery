@@ -40452,3 +40452,10 @@ part blames no line" (red when written).
 ### 2026-12-26 — [widget, fake-async, harness] leftover_views_test
 `LeftoverVmHarness.open` awaited directly in a `testWidgets` body hung until the 500 s shell
 timeout; `await tester.runAsync(() => h.open(...))` plus `addTearDown(h.close)` ran 20 tests in 2 s.
+### 2026-12-26 — BUT-2488 part 3: restored draft brings a swapped dish back without its swap
+Trigger: draft restore, dishSwaps, "utan mjölk" wish, user tracking no allergen.
+`MenuViewModel.restoreDraft` sets `_dishSwaps = const {}` and the draft stores ids only, so a dish
+taken only with a swap returned as written under the same prompt. Fixed by keeping such dishes out of the draft; test:
+`menu_viewmodel_dish_swaps_test.dart`, "a restored draft does not show one without its swap".
+Also learned: a pantry fixture for fresh food needs `addedAt: clock.now()`, else
+`RecipePantryCheck.allAtHome` says no and "at home goes first" fails for the wrong reason.

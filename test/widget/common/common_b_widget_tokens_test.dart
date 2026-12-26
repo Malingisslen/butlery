@@ -105,7 +105,7 @@ Finder _handle(double width, double height) => find.byWidgetPredicate(
 
 MenuViewModel _menuVm() {
   final vm = _FakeMenuViewModel();
-  when(() => vm.totalRecipeCount).thenReturn(7);
+  when(() => vm.countWithoutSwapped).thenReturn(7);
   when(() => vm.menu).thenReturn({'cat': const <Recipe>[]});
   when(() => vm.error).thenReturn(null);
   when(() => vm.refreshSavedMenus()).thenAnswer((_) async {});

@@ -70,7 +70,7 @@ class VeckomenyDialogs {
     required MenuViewModel menuViewModel,
     required UnifiedFriendsService friendsService,
   }) async {
-    if (!menuViewModel.hasMenu) {
+    if (!menuViewModel.hasMenu || menuViewModel.countWithoutSwapped == 0) {
       SnackBarUtils.showWarning(context, context.l10n.menuCreateBeforeShare);
       return;
     }
@@ -93,7 +93,7 @@ class VeckomenyDialogs {
     showUniversalShareSheet(
       context,
       builder: (context) => UniversalShareDialog.menu(
-        menu: menuViewModel.menu,
+        menu: menuViewModel.menuWithoutSwapped,
         menuName: menuName,
         viewModel: ServiceLocator.get<UniversalShareDialogViewModel>(),
         initialMessage: context.l10n.menuShareDefaultMessage,
@@ -110,7 +110,7 @@ class VeckomenyDialogs {
     final TextEditingController nameController = TextEditingController();
 
     // Generate default name suggestion
-    final recipeCount = menuViewModel.totalRecipeCount;
+    final recipeCount = menuViewModel.countWithoutSwapped;
     nameController.text = context.l10n.menuDefaultName(recipeCount);
 
     final result = await showButleryDialog<String>(

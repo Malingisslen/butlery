@@ -6,9 +6,12 @@ library;
 
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/week_admission.dart';
+import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
@@ -21,6 +24,7 @@ import 'package:butlery/services/nutrition/nutrition_key.dart';
 import 'package:butlery/services/nutrition/nutrition_table.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/tagging/swapped_dish_service.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 
 import '../../../infrastructure/helpers/registry_snapshot.dart';
@@ -349,5 +353,147 @@ void main() {
     expect(DishAdaptations.allergensIn(shrimp), ['kräftdjur']);
     final cream = (await registry.searchIngredients('vispgrädde')).first;
     expect(DishAdaptations.allergensIn(cream), ['mjölk']);
+  });
+
+  group('the swap the app makes by itself', () {
+    Future<SuggestedSwap?> automatic(
+      List<String> rows, {
+      Set<String> allergens = const {},
+      Set<String> diets = const {},
+      List<PantryItem> pantry = const [],
+      bool includeUnknown = false,
+    }) async => service.automaticFor(
+      await tagged(rows),
+      avoided: UserAllergenPreferences(
+        trackedAllergens: allergens,
+        trackedDietary: diets,
+        includeUnknownInMenu: includeUnknown,
+      ),
+      pantry: pantry,
+    );
+
+    List<String> chosen(SuggestedSwap? swap) => [
+      for (final v in swap!.variants) v.chosen,
+    ];
+
+    test(
+      'swaps cream for a milk avoider, and the saved row is read back',
+      () async {
+        const rows = ['2 dl grädde', '1 gul lök'];
+        final swap = await automatic(rows, allergens: {'mjölk'});
+
+        expect(chosen(swap), ['2 dl havregrädde']);
+        expect(swap!.variants.single.auto, isTrue);
+        expect(swap.freeOf, {'mjölk'});
+        final read = SwappedRows.read(await tagged(rows), swap.variants);
+        expect(read.readable, isTrue);
+        expect(read.rows, {0: '2 dl havregrädde'});
+      },
+    );
+
+    test(
+      'never puts oat cream in for someone who also avoids gluten',
+      () async {
+        final swap = await automatic(
+          ['2 dl grädde', '1 gul lök'],
+          allergens: {'mjölk', 'gluten'},
+        );
+
+        expect(chosen(swap).single, isNot(contains('havre')));
+        expect(swap!.freeOf, {'mjölk', 'gluten'});
+      },
+    );
+
+    test('never puts quorn in for someone who avoids egg', () async {
+      const rows = ['500 g kycklingfilé', '1 gul lök'];
+      final control = await automatic(rows, diets: {'vegetarisk'});
+      expect(chosen(control).single, contains('quorn'), reason: 'premise');
+
+      final swap = await automatic(
+        rows,
+        diets: {'vegetarisk'},
+        allergens: {'ägg'},
+      );
+      expect(swap, isNotNull);
+      expect(chosen(swap).single, isNot(contains('quorn')));
+    });
+
+    test('a minced meat dish can be made vegetarian', () async {
+      final swap = await automatic(
+        ['500 g köttfärs', '1 gul lök'],
+        diets: {'vegetarisk'},
+      );
+
+      expect(swap, isNotNull);
+      expect(chosen(swap).single, isNot(contains('köttfärs')));
+      expect(swap!.freeOf, contains('vegetarisk'));
+    });
+
+    for (final includeUnknown in [false, true]) {
+      test('a row the app cannot read gives no swap, unknown let through: '
+          '$includeUnknown', () async {
+        for (final needs in [
+          (allergens: {'mjölk'}, diets: <String>{}, food: '2 dl grädde'),
+          (
+            allergens: <String>{},
+            diets: {'vegetarisk'},
+            food: '500 g kycklingfilé',
+          ),
+        ]) {
+          Future<SuggestedSwap?> of(List<String> rows) => automatic(
+            rows,
+            allergens: needs.allergens,
+            diets: needs.diets,
+            includeUnknown: includeUnknown,
+          );
+          expect(await of([needs.food]), isNotNull, reason: 'control');
+          expect(await of([needs.food, '1 påse zhougblandning']), isNull);
+        }
+      });
+    }
+
+    test('three rows are swapped and never a fourth', () async {
+      const three = ['2 dl grädde', '25 g smör', '2 dl mjölk'];
+      final swap = await automatic(three, allergens: {'mjölk'});
+      expect(swap!.variants, hasLength(3));
+
+      expect(
+        await automatic(
+          [...three, '2 dl naturell yoghurt'],
+          allergens: {'mjölk'},
+        ),
+        isNull,
+      );
+    });
+
+    test('a food at home goes first', () async {
+      const rows = ['2 dl grädde'];
+      final without = await automatic(rows, allergens: {'mjölk'});
+      final atHome = await automatic(
+        rows,
+        allergens: {'mjölk'},
+        pantry: [
+          PantryItem(
+            id: 'p1',
+            ingredientName: 'sojagrädde',
+            quantity: 5,
+            unit: 'dl',
+            location: PantryLocation.values.first,
+            // Cream is fresh food: bought long ago it is not counted.
+            addedAt: clock.now(),
+          ),
+        ],
+      );
+
+      expect(chosen(without).single, contains('havregrädde'));
+      expect(chosen(atHome).single, contains('sojagrädde'));
+    });
+
+    test('a dish that fits already is not swapped', () async {
+      expect(
+        await automatic(['2 dl ris', '1 gul lök'], allergens: {'mjölk'}),
+        isNull,
+      );
+    });
   });
 }

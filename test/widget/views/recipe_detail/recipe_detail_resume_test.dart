@@ -123,6 +123,8 @@ void main() {
     Recipe recipe, {
     Size size = const Size(420, 900),
     List<EntryVariant>? weekVariants,
+    bool publicCopy = false,
+    bool householdRecipe = false,
   }) async {
     pushedRoute = null;
     recipeService.setRecipeState(
@@ -148,7 +150,12 @@ void main() {
           GlobalCupertinoLocalizations.delegate,
         ],
         theme: AppTheme.lightTheme,
-        home: RecipeDetailView(recipe: recipe, weekVariants: weekVariants),
+        home: RecipeDetailView(
+          recipe: recipe,
+          weekVariants: weekVariants,
+          publicCopy: publicCopy,
+          householdRecipe: householdRecipe,
+        ),
         onGenerateRoute: (settings) {
           pushedRoute = settings.name;
           pushedArgs = settings.arguments;
@@ -250,6 +257,43 @@ void main() {
       expect(find.textContaining('vispgrädde'), findsWidgets);
       expect(find.textContaining('havregrädde'), findsNothing);
     });
+
+    for (final (from, publicCopy, household) in [
+      ('their profile', true, false),
+      ('the household week', false, true),
+    ]) {
+      testWidgets('a version saved from $from leaves their photo behind', (
+        tester,
+      ) async {
+        flag(on: true);
+        final theirs = dish(
+          createdBy: _other,
+        ).copyWith(imageUrls: const ['https://x/friend/p.jpg']);
+        await pump(
+          tester,
+          theirs,
+          size: const Size(420, 2400),
+          publicCopy: publicCopy,
+          householdRecipe: household,
+        );
+        await openMenu(tester);
+        await tester.tap(find.byKey(entry));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Spara som eget recept'));
+        await tester.pumpAndSettle();
+
+        final copy =
+            verify(
+                  () => personal.addUnifiedRecipe(captureAny()),
+                ).captured.single
+                as Recipe;
+        expect(copy.imageUrls, isEmpty);
+        expect(
+          copy.core.origin?.copiedFromRecipeId,
+          publicCopy ? theirs.id : isNull,
+        );
+      });
+    }
 
     testWidgets('is not in the menu with the flag off', (tester) async {
       flag(on: false);
