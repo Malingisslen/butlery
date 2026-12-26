@@ -750,7 +750,9 @@
       "apelsiner",
       "söt apelsin"
     ],
-    "aliasesEn": [],
+    "aliasesEn": [
+      "navel orange"
+    ],
     "searchTerms": [
       "apelsin",
       "apelsiner",
@@ -8913,7 +8915,8 @@
     ],
     "aliasesEn": [
       "fish roe",
-      "roe"
+      "roe",
+      "herring roe"
     ],
     "searchTerms": [
       "fishroe",
@@ -14491,7 +14494,9 @@
     ],
     "aliasesEn": [
       "hamachi",
-      "Japanese amberjack"
+      "Japanese amberjack",
+      "yellowtail fillet",
+      "yellowtail fillets"
     ],
     "searchTerms": [
       "gulstjart"

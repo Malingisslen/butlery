@@ -10109,3 +10109,12 @@ The form for a child or a guest now offers the same diets as Allergener & kost. 
   There are no users before launch, so nothing guards against it.
 - "Vilka äter?" and the calendar's mark judge allergens only, as they do for account holders. The diet steers the suggested
   week, the swap suggestions and the household week's choices.
+
+### The last false warnings on English names (BUT-2722, 2026-12-26)
+
+- **What.** `kTagGeneratorVersion` is 2.4.29. "blood orange" and "navel orange" keep the word orange in `IngredientNormalizer`
+  and are the fruit; "herring roe" is fish roe, "yellowtail fillet" the fish and "roman cauliflower" romanesco. This retires the
+  "Still wrong, too strict" line of BUT-2717. "blood orange juice" is not checked, where it warned for pork before.
+- **Not done.** Stopping "ring" from being found inside "herring" for every English name also took true warnings away
+  ("crayfish roe" lost fish), so the names were added to the registry instead.
+- Under Malin's yes 2026-12-26 for safe words, card "Ja, ta bort de säkra".
