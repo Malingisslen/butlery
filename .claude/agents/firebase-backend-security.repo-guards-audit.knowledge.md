@@ -105,6 +105,10 @@
   so it succeeds when the doc is gone") recreates it on the INVERSE branch too: a removal
   (`FieldValue.delete()` on one key) against a deleted doc writes back an empty ghost row.
   Check the remove/give-back branch of every recreate-on-merge writer, and what sweeps it up.
+- A key a nested map OMITS at its default (`if (part > 1) 'part': part`) can never return to that
+  default through `set(merge: true)`: the merge is per leaf, so the old value stays. When a
+  nested serializer gains an omitted key, grep its merge writers and drive default -> set ->
+  default through the repository, not a mock.
 - A second CONSTRUCTOR that points a structurally-owned repository at a MULTI-WRITER path
   (`.household(hid)` on a `users/{uid}/…` class) changes what the class's missing mixin
   costs: "ownership is structural" no longer holds, so grade the new path against the

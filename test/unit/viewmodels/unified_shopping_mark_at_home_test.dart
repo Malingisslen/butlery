@@ -88,7 +88,11 @@ void main() {
       ),
     ).thenAnswer((_) async {});
     when(
-      () => checkoff.haveAtHome(any(), any()),
+      () => checkoff.haveAtHome(
+        any(),
+        any(),
+        rows: any(named: 'rows'),
+      ),
     ).thenAnswer((_) async => createdReceipt());
     when(() => checkoff.takeBack(any(), any())).thenAnswer((_) async {});
     when(
@@ -123,26 +127,69 @@ void main() {
 
       expect(marked!.item, row);
       expect(marked.listId, id);
-      verifyInOrder([
-        () => checkoff.haveAtHome(_me, row),
+      final sent = verifyInOrder([
+        () => checkoff.haveAtHome(_me, row, rows: captureAny(named: 'rows')),
         () => shopping.removeItemsFrom(id, ['i1']),
-      ]);
+      ]).captured;
+      expect(sent.first.single, [row, boughtRow]);
     });
   }
+
+  test('the rows sent along are those of the list the row is on, not of the '
+      'open one', () async {
+    final other = ShoppingListFactory.build(
+      id: 'other',
+      ownerId: _me,
+      type: ListType.personal,
+      items: [ShoppingListFactory.buildItem(id: 'o1', name: 'lax')],
+    );
+    final list = ShoppingListFactory.build(
+      id: _listId,
+      ownerId: _me,
+      type: ListType.personal,
+      items: [row, boughtRow],
+    );
+    shopping.setShoppingState(
+      lists: [other, list],
+      personalLists: [other, list],
+      activeListId: 'other',
+      isInitialized: true,
+      currentUserId: _me,
+    );
+
+    await viewModel.markAtHome('i1', listId: _listId);
+
+    final sent = verify(
+      () => checkoff.haveAtHome(_me, row, rows: captureAny(named: 'rows')),
+    ).captured;
+    expect(sent.single, [row, boughtRow]);
+  });
 
   test('refused on a list shared with others: nothing is written', () async {
     seed(ListType.collaborative);
 
     expect(await viewModel.markAtHome('i1'), isNull);
 
-    verifyNever(() => checkoff.haveAtHome(any(), any()));
+    verifyNever(
+      () => checkoff.haveAtHome(
+        any(),
+        any(),
+        rows: any(named: 'rows'),
+      ),
+    );
     verifyNever(() => shopping.removeItemsFrom(any(), any()));
   });
 
   test('refused on a bought row', () async {
     expect(await viewModel.markAtHome('i2'), isNull);
 
-    verifyNever(() => checkoff.haveAtHome(any(), any()));
+    verifyNever(
+      () => checkoff.haveAtHome(
+        any(),
+        any(),
+        rows: any(named: 'rows'),
+      ),
+    );
   });
 
   test('refused when the list cannot be edited', () async {
@@ -154,12 +201,22 @@ void main() {
 
     expect(await viewModel.markAtHome('i1'), isNull);
 
-    verifyNever(() => checkoff.haveAtHome(any(), any()));
+    verifyNever(
+      () => checkoff.haveAtHome(
+        any(),
+        any(),
+        rows: any(named: 'rows'),
+      ),
+    );
   });
 
   test('a pantry that cannot be written leaves the row on the list', () async {
     when(
-      () => checkoff.haveAtHome(any(), any()),
+      () => checkoff.haveAtHome(
+        any(),
+        any(),
+        rows: any(named: 'rows'),
+      ),
     ).thenAnswer((_) async => throw StateError('refused'));
 
     expect(await viewModel.markAtHome('i1'), isNull);
@@ -170,7 +227,11 @@ void main() {
   test('a row that cannot be removed takes the pantry back', () async {
     final receipt = createdReceipt();
     when(
-      () => checkoff.haveAtHome(any(), any()),
+      () => checkoff.haveAtHome(
+        any(),
+        any(),
+        rows: any(named: 'rows'),
+      ),
     ).thenAnswer((_) async => receipt);
     when(
       () => shopping.removeItemsFrom(any(), any()),
@@ -202,7 +263,13 @@ void main() {
     'an item that was there is measured with the age it had before',
     () async {
       final before = agedRow('mjölk', daysAgo: 9);
-      when(() => checkoff.haveAtHome(any(), any())).thenAnswer(
+      when(
+        () => checkoff.haveAtHome(
+          any(),
+          any(),
+          rows: any(named: 'rows'),
+        ),
+      ).thenAnswer(
         (_) async => PantryCheckoffReceipt([
           PantryRowChange.changed(
             before,

@@ -51,10 +51,16 @@ abstract final class WeekListReconciler {
   /// [listRows] are the rows the list's `menuItemIds` names; any other row is
   /// the user's own and is not passed in. [fresh] are [origin]'s rows as
   /// [stamp] returns them.
+  ///
+  /// [neededParts] names the food that does not keep all week and the parts
+  /// of it the week asks for, one that is at home included (BUT-2545). A row
+  /// answers for its own part, and for another only when the week no longer
+  /// needs its own.
   static PersonalMergeWrite reconcile({
     required List<UnifiedShoppingItem> listRows,
     required List<UnifiedShoppingItem> fresh,
     required ShoppingRowOrigin origin,
+    Map<String, Set<int>> neededParts = const {},
   }) {
     final own = <String, List<UnifiedShoppingItem>>{};
     // Rows written before rows carried their origin, from either source.
@@ -63,35 +69,35 @@ abstract final class WeekListReconciler {
       if (row.generatedFrom == origin.name) {
         // Known by what it was written as, so a row the user renamed still
         // answers for its ingredient and is not added again beside it.
-        (own[_matchKey(_writtenKey(row))] ??= []).add(row);
+        (own[_matchKey(_writtenKey(row), neededParts)] ??= []).add(row);
       } else if (row.generatedFrom == null) {
-        (legacy[_matchKey(_key(row))] ??= []).add(row);
+        (legacy[_matchKey(_key(row), neededParts)] ??= []).add(row);
       }
     }
 
     final add = <UnifiedShoppingItem>[];
     final update = <UnifiedShoppingItem>[];
     for (final next in fresh) {
-      final key = _matchKey(_key(next));
-      final mine = own[key];
-      if (mine != null && mine.isNotEmpty) {
-        final row = mine.removeAt(0);
+      final key = _matchKey(_key(next), neededParts);
+      final needed = neededParts[_nameOf(key)];
+      final row = _takeFor(next, own[key], needed);
+      if (row != null) {
         if (isUntouched(row) && !row.bought && _differs(row, next)) {
           update.add(_overwrite(row, next));
         }
         continue;
       }
-      final old = legacy[key];
-      if (old != null && old.isNotEmpty) {
-        final row = old.removeAt(0);
+      final old = _takeFor(next, legacy[key], needed);
+      if (old != null) {
         // Its amount is what the sync would write, so nobody changed it:
         // from now on it is this source's row. Otherwise it is left alone,
         // and no second row is added beside it.
-        if (row.amount == next.amount) {
+        if (old.amount == next.amount &&
+            _matchKey(_key(old)) == _matchKey(_key(next))) {
           update.add(
-            row.copyWith(
+            old.copyWith(
               generatedFrom: origin.name,
-              generatedAs: fingerprint(row),
+              generatedAs: fingerprint(old),
             ),
           );
         }
@@ -110,6 +116,113 @@ abstract final class WeekListReconciler {
       update: List.unmodifiable(update),
       remove: List.unmodifiable(remove),
     );
+  }
+
+  /// Takes the row that answers for [next] out of [rows]. [needed] is null
+  /// for food that keeps, whose rows answer in the order they stand.
+  static UnifiedShoppingItem? _takeFor(
+    UnifiedShoppingItem next,
+    List<UnifiedShoppingItem>? rows,
+    Set<int>? needed,
+  ) {
+    if (rows == null || rows.isEmpty) return null;
+    if (needed == null) return rows.removeAt(0);
+    final part = _partOf(next);
+    final samePart = rows.where((row) => _partOf(row) == part);
+    final row = samePart.isNotEmpty
+        ? _first(samePart, (row) => _duplicateRank(row, next))
+        : _first(
+            rows.where((row) => !needed.contains(_partOf(row))),
+            (row) => isUntouched(row) && !row.bought ? 0 : 1,
+          );
+    if (row != null) rows.remove(row);
+    return row;
+  }
+
+  static UnifiedShoppingItem? _first(
+    Iterable<UnifiedShoppingItem> rows,
+    int Function(UnifiedShoppingItem row) rank,
+  ) {
+    UnifiedShoppingItem? best;
+    for (final row in rows) {
+      if (best == null || rank(row) < rank(best)) best = row;
+    }
+    return best;
+  }
+
+  /// Two rows for one part, as when two phones wrote it at once: the ticked
+  /// one answers, so the other comes off. With "Slå samman dubbletter" off
+  /// they are different dishes instead, and a row answers for its own.
+  static int _duplicateRank(UnifiedShoppingItem row, UnifiedShoppingItem next) {
+    final dishes = {...?row.origins?.entries.map((dish) => dish.recipeId)};
+    final sameDishes =
+        next.origins?.entries.every((d) => dishes.contains(d.recipeId)) ?? true;
+    return (sameDishes ? 0 : 2) + (row.bought ? 0 : 1);
+  }
+
+  static int _partOf(UnifiedShoppingItem row) => row.origins?.part ?? 1;
+
+  /// [MenuShoppingSource.boughtParts], from [origin]'s rows on [list].
+  static Map<String, Map<int, DateTime?>> boughtParts(
+    UnifiedShoppingList list,
+    ShoppingRowOrigin origin,
+  ) {
+    final parts = <String, Map<int, DateTime?>>{};
+    for (final row in _weekRows(list, origin)) {
+      if (!row.bought) continue;
+      final ticks = parts[_nameOf(_writtenKey(row))] ??= {};
+      ticks.update(
+        _partOf(row),
+        (first) => row.purchasedAt == null || first == null
+            ? null
+            : (row.purchasedAt!.isBefore(first) ? row.purchasedAt : first),
+        ifAbsent: () => row.purchasedAt,
+      );
+    }
+    return parts;
+  }
+
+  /// [MenuShoppingSource.openParts], from [origin]'s rows on [list].
+  static Map<String, Set<int>> openParts(
+    UnifiedShoppingList list,
+    ShoppingRowOrigin origin,
+  ) {
+    final parts = <String, Set<int>>{};
+    for (final row in _weekRows(list, origin)) {
+      if (row.bought) continue;
+      (parts[_nameOf(_writtenKey(row))] ??= {}).add(_partOf(row));
+    }
+    return parts;
+  }
+
+  static Iterable<UnifiedShoppingItem> _weekRows(
+    UnifiedShoppingList list,
+    ShoppingRowOrigin origin,
+  ) {
+    final menuIds = (list.menuItemIds ?? const <String>[]).toSet();
+    return list.items.where(
+      (row) =>
+          menuIds.contains(row.id) &&
+          (row.generatedFrom == null || row.generatedFrom == origin.name),
+    );
+  }
+
+  /// The other parts of [item]'s food that the same source wrote for the same
+  /// week among [rows].
+  static List<UnifiedShoppingItem> otherParts(
+    UnifiedShoppingItem item,
+    Iterable<UnifiedShoppingItem> rows,
+  ) {
+    if (item.generatedFrom == null) return const [];
+    final name = _nameOf(_writtenKey(item));
+    return [
+      for (final row in rows)
+        if (row.generatedFrom == item.generatedFrom &&
+            row.origins?.week == item.origins?.week &&
+            _partOf(row) != _partOf(item) &&
+            _nameOf(_writtenKey(row)) == name)
+          row,
+    ];
   }
 
   /// Whether [list] holds a row an earlier sync of [origin] wrote, or with
@@ -132,11 +245,23 @@ abstract final class WeekListReconciler {
       '${IngredientIdentity.nameKey(item.name)}|'
       '${UnitDefinitions.canonical(item.unit)}';
 
-  /// [key] with "st" read as no unit, since both count pieces (BUT-2639).
+  /// [key] with "st" read as no unit, since both count pieces (BUT-2639). For
+  /// food in [neededParts] also one unit per measurement family: a split
+  /// moves 1.4 kg to 600 g, and both are the same food to buy (BUT-2545).
   /// For the comparison only: [fingerprint] is stored on every row, so a
   /// change there would read as the user's edit.
-  static String _matchKey(String key) =>
-      key.endsWith('|st') ? key.substring(0, key.length - 2) : key;
+  static String _matchKey(
+    String key, [
+    Map<String, Set<int>> neededParts = const {},
+  ]) {
+    final name = _nameOf(key);
+    final unit = key.substring(name.length + 1);
+    if (unit == 'st') return '$name|';
+    if (!neededParts.containsKey(name)) return key;
+    return '$name|${UnitDefinitions.baseFactor(unit)?.$2 ?? unit}';
+  }
+
+  static String _nameOf(String key) => key.split('|').first;
 
   static String _writtenKey(UnifiedShoppingItem row) {
     final written = row.generatedAs;

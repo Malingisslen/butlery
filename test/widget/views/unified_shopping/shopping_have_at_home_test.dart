@@ -104,7 +104,11 @@ void main() {
 
     checkoff = _MockCheckoff();
     when(
-      () => checkoff.haveAtHome(any(), any()),
+      () => checkoff.haveAtHome(
+        any(),
+        any(),
+        rows: any(named: 'rows'),
+      ),
     ).thenAnswer((_) async => createdReceipt());
     when(() => checkoff.takeBack(any(), any())).thenAnswer((_) async {});
 
@@ -203,7 +207,13 @@ void main() {
 
     await pressHouse(tester);
 
-    verify(() => checkoff.haveAtHome(_me, _onion)).called(1);
+    verify(
+      () => checkoff.haveAtHome(
+        _me,
+        _onion,
+        rows: any(named: 'rows'),
+      ),
+    ).called(1);
     verify(() => service.removeItemsFrom('list-vecka', ['i1'])).called(1);
     expect(_house('Gul lök'), findsNothing);
     expect(find.text(_sv.shoppingNowInPantry('Gul lök')), findsOneWidget);
@@ -213,7 +223,11 @@ void main() {
   testWidgets('a double tap writes the pantry once', (tester) async {
     final write = Completer<PantryCheckoffReceipt>();
     when(
-      () => checkoff.haveAtHome(any(), any()),
+      () => checkoff.haveAtHome(
+        any(),
+        any(),
+        rows: any(named: 'rows'),
+      ),
     ).thenAnswer((_) => write.future);
     await pump(tester);
 
@@ -223,7 +237,13 @@ void main() {
     write.complete(createdReceipt());
     await tester.pumpAndSettle();
 
-    verify(() => checkoff.haveAtHome(any(), any())).called(1);
+    verify(
+      () => checkoff.haveAtHome(
+        any(),
+        any(),
+        rows: any(named: 'rows'),
+      ),
+    ).called(1);
     verify(() => service.removeItemsFrom(any(), any())).called(1);
   });
 
@@ -231,7 +251,11 @@ void main() {
     tester,
   ) async {
     when(
-      () => checkoff.haveAtHome(any(), any()),
+      () => checkoff.haveAtHome(
+        any(),
+        any(),
+        rows: any(named: 'rows'),
+      ),
     ).thenAnswer((_) async => createdReceipt(household: true));
     await pump(tester, as: ListType.household);
 
@@ -248,7 +272,11 @@ void main() {
     tester,
   ) async {
     when(
-      () => checkoff.haveAtHome(any(), any()),
+      () => checkoff.haveAtHome(
+        any(),
+        any(),
+        rows: any(named: 'rows'),
+      ),
     ).thenAnswer((_) async => throw StateError('refused'));
     await pump(tester);
 

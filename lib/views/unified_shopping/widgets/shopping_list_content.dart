@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:butlery/services/shopping/buy_later.dart';
 import 'package:butlery/widgets/shopping/shopping_claim_trailing.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/core/keyboard/app_actions.dart'
@@ -429,6 +430,7 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
           ? () => _showCategoryPicker(context, item)
           : null,
       visualIndex: visualIndex,
+      week: BuyLater.weekOfRow(widget.viewModel.activeList, item),
       showBoughtBy: widget.viewModel.activeList?.isHousehold == true,
       claim: _claimFor(context, item),
       onHaveAtHome: _haveAtHomeFor(context, item),

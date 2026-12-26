@@ -40511,3 +40511,9 @@ Retired verbatim from the widgets-ui chapter in the same edit (size cap):
   quoted while paraphrases survive in sibling comments and in a TEST NAME the same round wrote,
   leaving one file carrying both verdicts (BUT-1922: "scope pop"/"Reachable"/"signing out"
   against an APP-scope singleton `popUserScope()` never disposes).
+## 2026-12-26 [order-dependent match, per call site] BUT-2545 gate review
+Removing `neededParts: merge.neededParts` from the personal write in `menu_shopping_list_writer.dart`
+left `test/unit/services/shopping/` green (846). The check-off suite only ticked the LATE part, whose
+row stands second, so "first row answers" gave the right answer by luck. Added cases that tick
+Tuesday's (first) row: each call-site mutant (personal, household) now reddens its own case, with
+pantry filling on. Filling off does not discriminate.

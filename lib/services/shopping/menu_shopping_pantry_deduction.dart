@@ -33,6 +33,7 @@ class MenuShoppingMergeLine {
     this.extraAmounts = const [],
     this.ingredientId,
     this.origins = const [],
+    this.part = 1,
   });
 
   final String name;
@@ -59,6 +60,23 @@ class MenuShoppingMergeLine {
 
   final List<ShoppingItemOrigin> origins;
 
+  /// [ShoppingItemOrigins.part].
+  final int part;
+
+  MenuShoppingMergeLine withPart(int part) => MenuShoppingMergeLine(
+    name: name,
+    amount: amount,
+    unit: unit,
+    category: category,
+    sourceCount: sourceCount,
+    mark: mark,
+    uncertain: uncertain,
+    extraAmounts: extraAmounts,
+    ingredientId: ingredientId,
+    origins: origins,
+    part: part,
+  );
+
   /// BUT-2485: the list row the week writes. The dishes, the amounts that
   /// could not join [unit] and the pantry's mark have fields of their own;
   /// the note is left to the user.
@@ -70,7 +88,10 @@ class MenuShoppingMergeLine {
     unit: unit,
     category: category,
     ingredientId: ingredientId,
-    origins: ShoppingItemOrigins.of(origins, extraAmounts: extraAmounts),
+    origins: ShoppingItemOrigins.of(
+      origins,
+      extraAmounts: extraAmounts,
+    ).withPart(part),
     pantryMark: mark == MenuShoppingPantryMark.none
         ? null
         : ShoppingRowPantryMark.values.byName(mark.name),
@@ -85,9 +106,22 @@ class MenuShoppingMergeLine {
 /// home, so the sheet cannot say that it has run out.
 typedef MenuShoppingCoveredRow = ({String name, bool staple});
 
+/// One row as the pantry left it. [line] is null when the row is covered, and
+/// [taken] is how much at home could be counted against it, in the row's unit:
+/// 0 when the row is bought in full, or covered by food whose amount nobody
+/// can count. [atHome] are the pantry's rows of the food.
+typedef MenuShoppingPantryRow = ({
+  AggregatedShoppingItem row,
+  MenuShoppingMergeLine? line,
+  double taken,
+  bool staple,
+  List<PantryItem> atHome,
+});
+
 /// What the pantry leaves of a set of rows ([MenuShoppingPantryDeduction.run]).
 class MenuShoppingPantryPass {
   const MenuShoppingPantryPass({
+    required this.rows,
     required this.lines,
     required this.covered,
     required this.lessened,
@@ -95,6 +129,9 @@ class MenuShoppingPantryPass {
     this.usedUp = const [],
     this.coveredBy = const {},
   });
+
+  /// Every row asked about, in the order they came in.
+  final List<MenuShoppingPantryRow> rows;
 
   /// The rows still to buy, in the order they came in.
   final List<MenuShoppingMergeLine> lines;
@@ -134,21 +171,35 @@ class MenuShoppingPantryDeduction {
   }) {
     final keyed = _keyed(pantry);
 
-    final lines = <MenuShoppingMergeLine>[];
+    final passed = <MenuShoppingPantryRow>[];
     final covered = <MenuShoppingCoveredRow>[];
     final usedUp = <String, PantryItem>{};
     final lessened = <String>[];
     final coveredBy = <String, List<PantryItem>>{};
     var atHome = 0;
+    void pass(
+      AggregatedShoppingItem row,
+      MenuShoppingMergeLine? line,
+      List<PantryItem> atHome, {
+      double taken = 0,
+      bool staple = false,
+    }) => passed.add((
+      row: row,
+      line: line,
+      taken: taken,
+      staple: staple,
+      atHome: atHome,
+    ));
     for (final row in rows) {
       final matches = _matching(row.name, row.ingredientId, keyed);
       if (matches.isEmpty) {
-        lines.add(_line(row, row.amount));
+        pass(row, lineOf(row, row.amount), matches);
         continue;
       }
       // A staple is always at home: no amount or date to count against.
       if (matches.any((item) => item.isStaple)) {
         atHome++;
+        pass(row, null, matches, staple: true);
         covered.add((name: row.name, staple: true));
         coveredBy[row.name] = matches;
         continue;
@@ -157,24 +208,30 @@ class MenuShoppingPantryDeduction {
         for (final item in matches) {
           usedUp[item.id] = item;
         }
-        lines.add(_line(row, row.amount));
+        pass(row, lineOf(row, row.amount), matches);
         continue;
       }
       atHome++;
       switch (_deduct(row, matches)) {
-        case _Covered():
+        case _Covered(:final taken):
+          pass(row, null, matches, taken: taken);
           covered.add((name: row.name, staple: false));
           coveredBy[row.name] = matches;
-        case _Remaining(:final amount, :final mark):
+        case _Remaining(:final amount, :final taken, :final mark):
           lessened.add(row.name);
-          lines.add(_line(row, amount, mark: mark));
+          pass(row, lineOf(row, amount, mark: mark), matches, taken: taken);
         case _Whole(:final mark, :final uncertain):
-          lines.add(_line(row, row.amount, mark: mark, uncertain: uncertain));
+          pass(
+            row,
+            lineOf(row, row.amount, mark: mark, uncertain: uncertain),
+            matches,
+          );
       }
     }
     return MenuShoppingPantryPass(
+      rows: List.unmodifiable(passed),
       coveredBy: coveredBy,
-      lines: List.unmodifiable(lines),
+      lines: List.unmodifiable([for (final row in passed) ?row.line]),
       covered: List.unmodifiable(covered),
       usedUp: List.unmodifiable(usedUp.values),
       lessened: List.unmodifiable(lessened),
@@ -222,7 +279,8 @@ class MenuShoppingPantryDeduction {
     ];
   }
 
-  static MenuShoppingMergeLine _line(
+  /// [row] as the list writes it, with [amount] left to buy.
+  static MenuShoppingMergeLine lineOf(
     AggregatedShoppingItem row,
     double? amount, {
     MenuShoppingPantryMark mark = MenuShoppingPantryMark.none,
@@ -262,13 +320,12 @@ class MenuShoppingPantryDeduction {
         if (!FoodKeeping.isPastFresh(item)) item,
     ];
     final need = row.amount;
-    if (_isEnough(row, _countOf(row, counted), counted)) {
-      return const _Covered();
-    }
-    final have = _countOf(row, counted).have;
+    final count = _countOf(row, counted);
+    final have = count.have;
+    if (_isEnough(row, count, counted)) return _Covered(have);
     // An amount in several units is one the pantry cannot be taken from.
     if (need != null && need > 0 && have > 0 && row.extraAmounts.isEmpty) {
-      return _Remaining(need - have, mark: mark);
+      return _Remaining(need - have, taken: have, mark: mark);
     }
     return _Whole(mark, uncertain: _mayBeEnough(row, inDate));
   }
@@ -347,13 +404,19 @@ sealed class _Deduction {
 
 /// Enough is at home: the row stays off the list.
 final class _Covered extends _Deduction {
-  const _Covered();
+  const _Covered(this.taken);
+  final double taken;
 }
 
 /// Some is at home: the difference goes on the list.
 final class _Remaining extends _Deduction {
-  const _Remaining(this.amount, {this.mark = MenuShoppingPantryMark.none});
+  const _Remaining(
+    this.amount, {
+    required this.taken,
+    this.mark = MenuShoppingPantryMark.none,
+  });
   final double amount;
+  final double taken;
   final MenuShoppingPantryMark mark;
 }
 
