@@ -196,6 +196,9 @@ abstract final class UnknownMake {
     'paskmust': {'contains-gluten'},
     // "Rye" is the grain in a loaf and the whiskey in a drink.
     'rye-grain': {'contains-alcohol'},
+    // Two of the three plain potato gnocchi read in Open Food Facts' Swedish
+    // products 2026-12-26 had milk in them. None had egg.
+    'gnocchi': {'dairy', 'contains-lactose'},
     // Often fried from a batter with flour, egg and milk.
     'fiskfrikadeller': {'contains-gluten', 'egg', 'dairy', 'contains-lactose'},
     // Fresh sheets are often made with egg.

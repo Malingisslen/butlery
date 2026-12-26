@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/services/tagging/unknown_make.dart';
+import 'package:butlery/services/tagging/unsaid_animal.dart';
 
 /// How many Swedish products of a food list each property as an ingredient.
 /// Traces ("kan innehålla") are not counted.
@@ -35,15 +36,22 @@ abstract final class UsualMake {
   static bool isUsual({required int found, required int of}) =>
       found * oneIn <= of;
 
-  /// What no verdict may call [row] free of.
+  /// What no verdict may call [row] free of. A count is of the food as it is
+  /// usually sold, so it says nothing against how the row was written: dried
+  /// pasta without gluten was counted, not fresh.
   static Set<String> openFor(IngredientData row) {
     final (:free, :often, some: _) = _counted(row.id.toLowerCase());
-    return {...UnknownMake.of(row).difference(free), ...often};
+    return {
+      ...UnknownMake.of(row).difference(free),
+      ...often,
+      ...UnsaidAnimal.openFor(row),
+    };
   }
 
   /// What [row] is usually free of although some makers add it.
-  static Set<String> freeOf(IngredientData row) =>
-      _counted(row.id.toLowerCase()).free;
+  static Set<String> freeOf(IngredientData row) => _counted(
+    row.id.toLowerCase(),
+  ).free.difference(UnsaidAnimal.openFor(row));
 
   /// Everything makers are known to add to [row], usual or not: for advice to
   /// put it in a dish for someone who avoids it, or to read the package.

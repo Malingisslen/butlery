@@ -10039,3 +10039,13 @@ substitute then breaks an unshared need is left out, rather than given another f
 - **Why.** Found by reading every registry name and a list of English foods. Compared before and after over all of them: no row
   became free of anything it was not free of, and no warning was lost.
 - Default taken by the coordinator, not decided by Malin.
+
+## Fresh pasta leaves egg open (BUT-2720, 2026-12-26)
+
+- **What.** `kTagGeneratorVersion` is 2.4.27. A row that calls a pasta fresh ("färsk fusilli", "fusilli, färsk", "färskpasta")
+  leaves egg open for every shape the registry has as dried. How a row was written wins over a count of the food, so fresh
+  gluten-free pasta leaves egg open too. Dried pasta reads as before. Gnocchi leaves milk and lactose open.
+- **Why.** Malin's limit is that at most one product in five may have it (2026-12-25). Read 2026-12-26: ICA's fettuccine and
+  fusilloni, Garant's lasagna sheets and Rana's tagliatelle, all four with egg (Rana's sheet is from 2013). Few, but one-sided.
+  Of plain potato gnocchi, Eldorado's and ICA's have milk and Nonna Elide's has not; none has egg.
+- Default taken by the coordinator, not decided by Malin.

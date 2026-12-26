@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-26): färsk pasta och ägg (BUT-2720)
+
+Se `tasks/but-2720-plan.md`.
+
 # Aktiv plan (2026-12-26): engelska ord som felaktigt läses som fria (BUT-2719)
 
 Se `tasks/but-2719-plan.md`.

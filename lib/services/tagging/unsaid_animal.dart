@@ -17,8 +17,9 @@ abstract final class UnsaidAnimal {
   /// Laid on rum, which has the same Swedish name as fish roe.
   static const roeProperty = 'unsaid-roe';
 
-  /// Laid on fresh pasta, which is made with egg as often as not. The
-  /// registry has the dried kind.
+  /// Laid on fresh pasta. The registry has the dried kind, but all four fresh
+  /// ones without a filling whose ingredients were read in Swedish shops
+  /// 2026-12-26 had egg in them: well over what `UsualMake` calls usual.
   static const eggProperty = 'unsaid-egg';
 
   /// Laid on bone broth, read as any bouillon, and on patties, read as the
@@ -102,14 +103,39 @@ abstract final class UnsaidAnimal {
     caseSensitive: false,
   );
 
-  static const _pasta =
-      '(?:pasta|spagh?ett?i|linguine|fett?uccine|pappardelle|bucatini|'
-      'penne|rigatoni|gnocchetti|orecchiette)';
-  static final _freshPasta = RegExp(
-    '(?<![a-zåäöéü])(?:(?:färska?|fresh)\\s+$_pasta|'
-    '$_pasta,?\\s+\\(?(?:färsk|fresh))(?![a-zåäöéü])',
-    caseSensitive: false,
-  );
+  /// Registry ids of pasta the registry has as dried, with no egg in it.
+  static const _driedPasta = {
+    'pasta', 'spaghetti', 'penne', 'fusilli', 'farfalle', 'macaroni', //
+    'conchiglie', 'linguine', 'rigatoni', 'orecchiette', 'orzo', 'cannelloni',
+    'vermicelli', 'whole-wheat-pasta', 'lasagneplatta', 'gluten-free-pasta',
+    'gf-spaghetti', 'gf-lasagna-sheets',
+  };
+
+  /// "Färsk fusilli", "färsk ekologisk fusilli", "fusilli, färsk". Not "fusilli
+  /// med färsk basilika". "Pasta, färsk basilika" counts as fresh pasta, so
+  /// that "pasta, färsk eller torkad" does.
+  static bool _saysFresh(String line, IngredientData hit) {
+    final names = {
+      'pasta',
+      for (final name in [
+        hit.swedish,
+        hit.english,
+        ...hit.aliasesSv,
+        ...hit.aliasesEn,
+      ])
+        if (name.trim().isNotEmpty) RegExp.escape(name.trim().toLowerCase()),
+    }.join('|');
+    const start = '(?<![a-zåäöéü])';
+    const fresh = '(?:färsk[at]?|fresh)';
+    const between =
+        r'(?:(?!(?:och|med|eller|samt|i|på|till|and|with|or|in)\s)'
+        r'[a-zåäöéü-]+\s+){0,2}';
+    return RegExp(
+      '${start}färskpasta|'
+      '$start$fresh\\s+$between(?:$names)|'
+      '$start(?:$names)[a-zåäö]*[,\\s]*\\(?$fresh(?![a-zåäöéü])',
+    ).hasMatch(line.toLowerCase());
+  }
 
   static final _word = RegExp('[a-zåäöéü]+');
 
@@ -147,10 +173,7 @@ abstract final class UnsaidAnimal {
     if (hit.id == 'rom' && _roe.hasMatch(row) && !_drink.hasMatch(row)) {
       return hit.copyWith(properties: {...hit.properties, roeProperty});
     }
-    if (hit.group == 'grain/pasta-bread' &&
-        !hit.properties.contains('egg') &&
-        !hit.properties.contains('meat') &&
-        _freshPasta.hasMatch(row)) {
+    if (_driedPasta.contains(hit.id) && _saysFresh(row, hit)) {
       return hit.copyWith(properties: {...hit.properties, eggProperty});
     }
     if (!hit.properties.contains('meat')) return hit;
