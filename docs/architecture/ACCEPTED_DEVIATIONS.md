@@ -10009,6 +10009,24 @@ scope limits below are defaults taken. Swaps are behind `enable_dish_swaps`; the
   suggestion still never makes a choice for the wish (H-82).
 - Default taken by the coordinator, not decided by Malin.
 
+### 2026-12-26: which tagging of a recipe stands when apps differ (BUT-2709, BUT-2710)
+
+Defaults taken, not asked. The rule is one function, `keptTagResult`, asked on every path that saves a recipe.
+
+- **A newer tagger's result stands** over an older app's for the same ingredient rows. Changed rows let the older app's
+  result through: tags for other food are worse than tags by an older rule, and the newer app tags the recipe again.
+- **An older app may only take a "free" away.** With newer ingredients than the stored result was made from, it withdraws
+  a "free" its own run contradicts by marking the result, never by writing its own.
+- **A mark keeps the version and the time of the change.** `staleAt` is cleared only by a result whose `ingredientsAt` is at
+  least as new, so a phone with an old registry cannot clear it.
+- **The phone does not rely on the server's mark.** The server finds recipes by name, which misses compounds and removed
+  aliases. The phone runs the tagger in memory when the registry has changed and writes only a different answer, so
+  an ingredient change costs no writes for recipes it does not touch.
+- **Accepted gaps.** An older app that finds an allergen a newer result calls unknown leaves it unknown until the newer app
+  tags again. A shared copy waits for the owner's app or the server's mark. Two phones saving at the same moment can
+  leave the older answer until the next try, and the second can show the "changed on another device" notice. An app from before this change follows none of this. A change in the remote
+  `tag_configs` retags nothing, as before.
+
 ### 2026-12-26: swaps are switched on (BUT-2488)
 
 **Supersedes** "holds back new swaps until the views, the rules and the functions are in" (part 2, 2026-12-25) and "Swaps are
@@ -10018,6 +10036,23 @@ the two sentences on swaps the app makes itself (card "Ja, lägg till dem"); it 
 meal-box row of `dpia-household-list-pantry.md` describe what is stored.
 On a household's week the app now also picks the substitute by the shared needs alone, as the policy says. A dish whose first
 substitute then breaks an unshared need is left out, rather than given another food that would hint at it. Tried in the running app on the web, not on a phone.
+
+## Headings without a colon group the rows on the text path too (FO-76, Malin 2026-12-25)
+
+- **SUPERSEDES D3 in the BUT-2242 section** ("a colon-less vocabulary heading ("Till servering") groups the rows below it on
+  the URL path only"). Malin chose "Ja, behåll rubrikerna": pasted text and the phone's own reading of a photo now stamp
+  "Deg", "Fyllning" and "Till servering" on the rows below as `section`. D4 and D5 stand.
+- **What is read as an ingredient is unchanged.** `_IngredientRow.shown` carries the heading to the recipe; `section` and
+  `part`, which decide what is a repeat, are untouched, so the flat list the allergen check reads is the same.
+- **A heading the path keeps as a row stays a row** ("Kolasås", "Till såsen" or "Kanelfyllning" under "Ingredienser"), as
+  the BUT-2242 capitalised-word decision has it. Over a measured row it is the heading of the rows below as well: the recipe form
+  has no way to end a group, so they would otherwise stand under the heading above. Foods bought ready-made ("Sojasås",
+  "Smördeg") are rows only.
+- **"Till ..." groups only when food stands right under it**, since page text and steps open the same way.
+- **What reads the heading afterwards treats it as from a link:** nutrition leaves out rows under "Till servering"
+  (`NutritionLineState.isServed`), and a page reference there counts as a side dish (`PageReferenceClassifier`), not
+  a missing part. A missing part withholds every FREE; a side dish does not, and its row is judged by its own words.
+- Pinned in `colonless_headings_test.dart` and `line_classification_conformance_test.dart`.
 
 ## The English "asparagus" is not the fish "asp" (BUT-2702, 2026-12-26)
 

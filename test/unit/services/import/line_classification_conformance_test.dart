@@ -70,9 +70,9 @@ const _expected = <String, Object>{
   'Gräddsås:': 'HEAD(gräddsås)',
   'Deg:': 'HEAD(deg)',
   'Till servering:': 'HEAD(till servering)',
-  // D3: a colon-less vocabulary heading groups the rows below it on the URL
-  // path only; neither path keeps it as an ingredient.
-  'Till servering': {'text': 'ABSENT', 'url': 'HEAD(till servering)'},
+  // D3 retired (Malin, 2026-12-25): a colon-less vocabulary heading groups the
+  // rows below it on both paths; neither keeps it as an ingredient.
+  'Till servering': 'HEAD(till servering)',
   'Ingredienser': 'ABSENT',
   'Ingredienser:': 'ABSENT',
 };

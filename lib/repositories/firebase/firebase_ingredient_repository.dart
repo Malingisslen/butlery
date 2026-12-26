@@ -9,6 +9,7 @@ import 'package:butlery/core/mixins/error_handling_mixin.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/tagging/ingredient_allergen_impact.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
+import 'package:butlery/repositories/interfaces/ingredient_freshness.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 
@@ -22,7 +23,7 @@ import 'package:butlery/core/constants/firestore_collections.dart';
 /// every Firestore reconnect.
 class FirebaseIngredientRepository
     with ErrorHandlingMixin
-    implements IngredientRepository {
+    implements IngredientRepository, IngredientFreshness {
   final FirebaseFirestore _firestore;
 
   final Map<String, IngredientData> _cache = {};
@@ -48,6 +49,15 @@ class FirebaseIngredientRepository
   /// immune to client clock skew). `null` when no loaded doc carried an
   /// `updatedAt` (legacy docs), which forces a full reload instead.
   Timestamp? _maxUpdatedAt;
+
+  /// See [readAt]. Never goes back: a full load lacks an ingredient that has
+  /// been removed, whose change these foods still are newer than.
+  DateTime? _readAt;
+
+  /// How soon a registry read from the device's own cache is asked for again.
+  static const _offlineRetry = Duration(minutes: 5);
+
+  static const _deletedStatus = 'deleted';
 
   /// In-flight refresh so concurrent callers coalesce to one fetch.
   Future<void>? _inFlightLoad;
@@ -77,11 +87,13 @@ class FirebaseIngredientRepository
   /// Adds a listener to be notified when the ingredient cache is invalidated.
   ///
   /// Useful for triggering re-tagging of recipes after ingredient sync.
+  @override
   void addCacheInvalidationListener(void Function() listener) {
     _onCacheInvalidatedListeners.add(listener);
   }
 
   /// Removes a cache invalidation listener.
+  @override
   void removeCacheInvalidationListener(void Function() listener) {
     _onCacheInvalidatedListeners.remove(listener);
   }
@@ -119,8 +131,39 @@ class FirebaseIngredientRepository
   ///
   /// Use when admin has updated the ingredients collection mid-session.
   Future<void> forceRefresh() async {
+    final loaded = _cacheLoaded;
+    final before = _serverReads;
     await loadCache(forceReload: true);
-    _notifyCacheInvalidated();
+    // A reload the server answered has told them itself, a first load has not.
+    if (!loaded || _serverReads == before) _notifyCacheInvalidated();
+  }
+
+  @override
+  Future<DateTime?> readAt() async {
+    await _ensureCacheLoaded();
+    return _readAt;
+  }
+
+  @override
+  Future<bool> refreshTo(DateTime time) async {
+    // One already on its way may have been answered before the change.
+    try {
+      await _inFlightLoad;
+    } catch (_) {}
+    final before = _serverReads;
+    await _refreshCacheInBackground();
+    if (_serverReads == before) return false;
+    _raiseReadAt(time);
+    return true;
+  }
+
+  /// How many times the server, not the device's cache, has answered.
+  int _serverReads = 0;
+
+  void _raiseReadAt(DateTime? time) {
+    if (time == null) return;
+    final current = _readAt;
+    if (current == null || time.isAfter(current)) _readAt = time;
   }
 
   /// Collection reference.
@@ -176,12 +219,8 @@ class FirebaseIngredientRepository
   /// (stale) cache keeps serving — the same degrade-not-crash contract as the
   /// full load (BUT-1331).
   ///
-  /// KNOWN LIMITATION (BUT-1475): a delta query on `updatedAt` cannot observe
-  /// DELETED docs — once a baseline is set, every background refresh is a delta,
-  /// so a removed ingredient lingers in the cache until the next `forceRefresh`
-  /// or app restart (which do a full reload). Acceptable for this rarely-mutated,
-  /// admin-managed collection; if ingredient deletions become routine, add a
-  /// periodic full reload (e.g. every Nth refresh).
+  /// A removed ingredient comes through as one with status `deleted`, 30 days
+  /// before its document goes; a delta cannot see a document that is gone.
   Future<void> _deltaRefreshOrFull() async {
     final baseline = _maxUpdatedAt;
     if (baseline == null) {
@@ -192,6 +231,8 @@ class FirebaseIngredientRepository
       final snapshot = await _collection
           .where('updatedAt', isGreaterThan: baseline)
           .get();
+      if (snapshot.metadata.isFromCache) return;
+      _serverReads++;
       if (snapshot.docs.isEmpty) {
         // Nothing changed since the last load — restamp freshness so the TTL
         // window resets without another delta query until it lapses again.
@@ -201,7 +242,11 @@ class FirebaseIngredientRepository
       var maxTs = baseline;
       for (final doc in snapshot.docs) {
         final ingredient = IngredientData.fromFirestore(doc);
-        _cache[ingredient.id] = ingredient;
+        if (ingredient.status == _deletedStatus) {
+          _cache.remove(ingredient.id);
+        } else {
+          _cache[ingredient.id] = ingredient;
+        }
         final ts = _readUpdatedAt(doc.data());
         if (ts != null && ts.compareTo(maxTs) > 0) maxTs = ts;
       }
@@ -210,10 +255,12 @@ class FirebaseIngredientRepository
       // map costs no extra reads.
       _rebuildIndexes();
       _maxUpdatedAt = maxTs;
+      _raiseReadAt(maxTs.toDate());
       _cacheLoadedAt = _now();
       AppLogger.info(
         'Ingredient cache delta refresh: ${snapshot.docs.length} changed doc(s)',
       );
+      _notifyCacheInvalidated();
     } catch (e, stack) {
       AppLogger.error(
         'Ingredient delta refresh failed; serving stale cache: $e',
@@ -289,15 +336,28 @@ class FirebaseIngredientRepository
       _riskNames = null;
       Timestamp? maxTs;
       for (final doc in snapshot.docs) {
-        _addToCache(IngredientData.fromFirestore(doc));
+        final ingredient = IngredientData.fromFirestore(doc);
+        if (ingredient.status != _deletedStatus) _addToCache(ingredient);
         final ts = _readUpdatedAt(doc.data());
         if (ts != null && (maxTs == null || ts.compareTo(maxTs) > 0)) {
           maxTs = ts;
         }
       }
-      // BUT-1475: record the delta baseline for the next background refresh.
-      _maxUpdatedAt = maxTs;
-      _cacheLoadedAt = _now();
+      final reloaded = _cacheLoaded;
+      if (snapshot.metadata.isFromCache) {
+        // One document read by itself can be newer than the rest of the
+        // device's cache, so its time says nothing about them: no baseline,
+        // and the whole registry again as soon as there is a connection.
+        _maxUpdatedAt = null;
+        _cacheLoadedAt = _now().subtract(cacheTtl - _offlineRetry);
+      } else {
+        // BUT-1475: record the delta baseline for the next background refresh.
+        _serverReads++;
+        _maxUpdatedAt = maxTs;
+        _raiseReadAt(maxTs?.toDate());
+        _cacheLoadedAt = _now();
+        if (reloaded) _notifyCacheInvalidated();
+      }
       stopwatch.stop();
       AppLogger.info(
         'Ingredient cache loaded: ${_cache.length} ingredients in ${stopwatch.elapsedMilliseconds}ms',
@@ -893,6 +953,7 @@ class FirebaseIngredientRepository
     _riskNames = null;
     _cacheLoadedAt = null;
     _maxUpdatedAt = null;
+    _readAt = null;
   }
 
   /// Disposes resources.

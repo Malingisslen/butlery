@@ -8,6 +8,7 @@ import 'package:butlery/services/family/own_trip_store.dart';
 import 'package:butlery/services/import/pending_import_store.dart';
 import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/services/offline/deleted_source_texts_store.dart';
+import 'package:butlery/services/tagging/retag_checked_store.dart';
 import 'package:butlery/services/tagging/sent_food_corrections_store.dart';
 import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
@@ -110,6 +111,7 @@ class LocalUserDataRegistry {
     await WeekWishStore.clearAll();
     await CookingStepMemory.clearAll();
     await DeletedSourceTextsStore.clearAll();
+    await RetagCheckedStore.clearAll();
     await SentFoodCorrectionsStore.clearAll();
     await RecipeCommentSeenStore.clearAll();
     await ReminderSettingsStore.clearAll();
