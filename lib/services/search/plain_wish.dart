@@ -108,17 +108,17 @@ class PlainWish {
   /// "laxpasta", "torskgratäng", "ostpaj".
   static bool _isDishOfRisk(String word, Map<String, String> nouns) {
     for (var cut = 3; cut <= word.length - 3; cut++) {
+      final end = word.substring(cut);
+      if (!_dishEnds.contains(end) && !SearchTerms.knows(end)) continue;
       final start = word.substring(0, cut);
       final food = start.length > 4 && start.endsWith('s')
           ? start.substring(0, start.length - 1)
           : start;
-      if (!_seafood.contains(start) &&
-          !_seafood.contains(food) &&
-          !SideFood.isRarelyWished(food, nouns)) {
-        continue;
+      if (_seafood.contains(start) ||
+          _seafood.contains(food) ||
+          SideFood.isRarelyWished(food, nouns)) {
+        return true;
       }
-      final end = word.substring(cut);
-      if (_dishEnds.contains(end) || SearchTerms.knows(end)) return true;
     }
     return false;
   }
@@ -178,6 +178,9 @@ class PlainWish {
     Map<String, String> nouns,
     bool Function(int at) isDay,
   ) =>
+      i + 1 < words.length &&
+          _isMaybeNo(parts[i]) &&
+          isRiskFood(words[i + 1], nouns) ||
       parts[i].startsWith('låt') ||
       // "Räkor åt gästerna", but not "ägg som måste gå åt".
       parts[i] == 'åt' &&
@@ -216,6 +219,29 @@ class PlainWish {
       words[i] == 'lat' && _startsAt(words, i + 1, const {'bli'}) ||
       words[i] == 'an' &&
           words.skip(i + 1).take(2).any((w) => isRiskFood(w, nouns));
+
+  /// Whether [word], right before a food someone may be ill from, is more
+  /// likely a no with a slip than the word it is: "igen nötter" for "ingen
+  /// nötter", "jä nötter" for "nä nötter".
+  static bool _isMaybeNo(String word) =>
+      _noAsOtherWord.contains(word) ||
+      _pair.hasMatch(word) && !_twoLetters.contains(word);
+
+  static final _pair = RegExp(r'^[a-zåäö]{2}$');
+
+  /// Words one letter from a no that nobody puts before a food.
+  static const _noAsOtherWord = {
+    'igen', 'hej', 'nät', 'vinga', 'kippa', 'kippar', 'varen', 'varmen', //
+    'varren', 'batar', 'datar', 'hetar', 'havar', 'jää',
+  };
+
+  static const _twoLetters = {
+    'av', 'ha', 'en', 'då', 'da', 'så', 'sa', 'på', 'pa', 'vi', 'ni', 'du', //
+    'de', 'är', 'ar', 'år', 'åt', 'at', 'få', 'fa', 'ge', 'gå', 'ga', 'se',
+    'ta', 'te', 'nu', 'ny', 'ju', 'ja', 'jo', 'ok', 'om', 'ur', 'ca', 'kl',
+    'st', 'dl', 'cl', 'ml', 'kg', 'gr', 'öl', 'rå', 'ra', 'tu', 'vs', 'ev',
+    'ah', 'åh', 'oh', 'ex', 'in', 'ät', 'er', 'al', 'mm',
+  };
 
   /// "Räkor när barnen är hos farmor": the food waits until someone is away.
   /// "Fisk när mamma är hemma" is not asked about, since "fiskpinnar när

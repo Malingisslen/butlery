@@ -12,8 +12,8 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 
 String mealName(BuildContext context, MealSlot slot) => switch (slot) {
   MealSlot.lunch => context.l10n.weeklyMenuListMealLunch,
@@ -39,24 +39,18 @@ class ChoiceSheet<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(AppDimensions.space16),
-            child: Text(
-              title,
-              style: AppTextStyles.titleSmall.copyWith(color: cs.onSurface),
-            ),
-          ),
+          ButlerySheetHeader(title: title),
+          const SizedBox(height: AppDimensions.space8),
           ButlerySheetCard(
             rows: [
               for (final choice in choices)
                 ButleryItemRow(
-                  leading: ButleryIcon(choice.icon, color: cs.secondary),
+                  leadingIcon: choice.icon,
                   title: choice.label,
                   onTap: () => Navigator.of(context).pop(choice.value),
                 ),
@@ -114,7 +108,7 @@ class _MovePickerSheetState extends State<MovePickerSheet> {
           children: [
             Text(
               l10n.weeklyMealMoveTitle(widget.title),
-              style: AppTextStyles.titleSmall.copyWith(color: cs.onSurface),
+              style: AppTextStyles.titleLarge.copyWith(color: cs.onSurface),
             ),
             const SizedBox(height: AppDimensions.space16),
             Text(l10n.weeklyMealMoveDayLabel, style: AppTextStyles.labelLarge),

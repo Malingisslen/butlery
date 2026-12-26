@@ -25,7 +25,6 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 import 'package:butlery/widgets/menu/calendar/leftover_evening_labels.dart';
 import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
 
@@ -135,20 +134,14 @@ class _LeftoverSheet extends StatelessWidget {
             rows: [
               ButleryItemRow(
                 key: const ValueKey('leftover-sheet-other'),
-                leading: ButleryIcon(
-                  ButleryIcons.swapHorizontal,
-                  color: cs.secondary,
-                ),
+                leadingIcon: ButleryIcons.swapHorizontal,
                 title: l10n.leftoverSheetCookOther,
                 onTap: () => Navigator.pop(context, _LeftoverAction.other),
               ),
               if (evening.recipe != null)
                 ButleryItemRow(
                   key: const ValueKey('leftover-sheet-recipe'),
-                  leading: ButleryIcon(
-                    ButleryIcons.utensils,
-                    color: cs.secondary,
-                  ),
+                  leadingIcon: ButleryIcons.utensils,
                   title: l10n.weeklyMealActionsOpenRecipe,
                   onTap: () => Navigator.pop(context, _LeftoverAction.recipe),
                 ),

@@ -50,6 +50,7 @@ import 'package:butlery/widgets/common/universal_share_dialog.dart';
 import 'package:butlery/widgets/consent/usually_free_sheet.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_recipe_sheet.dart';
 import 'package:butlery/widgets/menu/adapt/by_food_sheet.dart';
+import 'package:butlery/widgets/menu/calendar/dish_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/leftover_evening_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/shopping_merge_sheet.dart';
@@ -305,6 +306,32 @@ final _shots = <_Shot>[
       return showButlerySheet<void>(
         context: context,
         builder: (_) => AdaptRecipeSheet(title: 'Lasagne', vm: vm),
+      );
+    },
+  ),
+  _Shot(
+    'ark_ratt_i_veckan',
+    open: (context) {
+      final vm = AdaptDishViewModel(
+        recipe: dish(),
+        variants: const [],
+        adaptations: FakeAdaptations(),
+        avoided: () async => UserAllergenPreferences.none,
+        pantry: () async => const [],
+        search: (_) async => const [],
+      );
+      unawaited(vm.load());
+      return showButlerySheet<void>(
+        context: context,
+        builder: (_) => DishSheet(
+          title: 'Lasagne',
+          subtitle: 'Tors · Middag · 4 äter',
+          showWhoEats: true,
+          adapt: vm,
+          loadSuggestions: () async => SwapOffer([
+            RecipeFactory.build(id: 'pasta', title: 'Krämig pasta'),
+          ]),
+        ),
       );
     },
   ),
