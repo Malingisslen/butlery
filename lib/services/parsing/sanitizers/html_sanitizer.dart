@@ -499,10 +499,18 @@ class HtmlSanitizer {
     caseSensitive: false,
   );
   static final _blockElementPattern = RegExp(
-    r'<(?:br|p|div|li|tr|h[1-6])[^>]*>',
+    r'<(?:br|p|div|li|tr|dt|h[1-6])[^>]*>',
     caseSensitive: false,
   );
-  static final _tagPattern = RegExp(r'<[^>]+>');
+
+  /// An amount and its food in cells of their own: "2 dlgrädde" names no food.
+  static final _cellPattern = RegExp(
+    r'<(?:td|th|dd)(?:\s[^>]*)?>',
+    caseSensitive: false,
+  );
+
+  /// "vikt < 200 g" opens no tag, and what follows it is text.
+  static final _tagPattern = RegExp(r'<[a-z/!?][^>]*>', caseSensitive: false);
   static final _tabPattern = RegExp(r'\t+');
   static final _multiSpacePattern = RegExp(r' +');
   static final _excessNewlinePattern = RegExp(r'\n{3,}');
@@ -516,7 +524,9 @@ class HtmlSanitizer {
         .replaceAll(_scriptPattern, '')
         .replaceAll(_stylePattern, '');
 
-    text = text.replaceAll(_blockElementPattern, '\n');
+    text = text
+        .replaceAll(_blockElementPattern, '\n')
+        .replaceAll(_cellPattern, ' ');
     text = text.replaceAll(_tagPattern, '');
     text = _htmlUnescape.convert(text);
 
