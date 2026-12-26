@@ -21,9 +21,11 @@ abstract final class WeekRecipeRoute {
     WeeklyMenuPlanEntry? entry,
     int? presentServings,
     WeekDishLink? week,
+    int? cookedPortions,
   }) => {
     'recipe': recipe,
     'presentServings': ?presentServings,
+    'cookedPortions': ?cookedPortions,
     'weekVariants': entry?.variants ?? const <EntryVariant>[],
     _entryId: ?entry?.id,
     'weekDish': ?week,
@@ -34,9 +36,15 @@ abstract final class WeekRecipeRoute {
     Recipe recipe, {
     WeeklyMenuPlanEntry? entry,
     WeekDishLink? week,
+    int? cookedPortions,
   }) => RouteSettings(
     name: Routes.recipeDetail,
-    arguments: args(recipe, entry: entry, week: week),
+    arguments: args(
+      recipe,
+      entry: entry,
+      week: week,
+      cookedPortions: cookedPortions,
+    ),
   );
 
   /// [shown] with its dish's choices as [plan] holds them now. Null when they

@@ -15,6 +15,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/week_review.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -190,6 +191,7 @@ class _Harness {
         return otherRecipes['$owner/$id'];
       },
       enabled: () => enabled,
+      householdSize: (_) => 4,
     );
   }
 
@@ -311,6 +313,40 @@ void main() {
       });
 
       expect(h.takesOf(h.settles.single).single.amount, closeTo(3, 1e-9));
+    });
+
+    test('a dinner that was leftovers later in the week takes the bigger '
+        'batch (BUT-2540)', () async {
+      Future<double> taken({required bool evening}) async {
+        final h = _Harness();
+        addTearDown(h.service.dispose);
+        SharedPreferences.setMockInitialValues({});
+        h.serverWeek = _week(entries: [_entry('e1', DayOfWeek.mon, 'r1')])
+            .copyWith(
+              lunchboxes: {
+                if (evening)
+                  (day: DayOfWeek.wed, slot: MealSlot.middag): const Lunchbox(
+                    source: LunchboxSource.leftovers,
+                    fromDay: DayOfWeek.mon,
+                    portions: 4,
+                    dinner: LeftoverDinner.asked,
+                  ),
+              },
+            );
+        await at(
+          _thursday,
+          () => h.service.check(sundayDinnerCooked: false),
+        );
+        return h.takesOf(h.settles.single).single.amount;
+      }
+
+      final asWritten = await taken(evening: false);
+      final portions = _recipe('r1', 2).portions!;
+
+      expect(
+        await taken(evening: true),
+        closeTo(asWritten * 8 / portions, 1e-9),
+      );
     });
 
     test('a dinner cooked with a swap takes the substitute from the '

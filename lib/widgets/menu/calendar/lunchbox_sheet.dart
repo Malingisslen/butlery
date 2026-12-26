@@ -128,6 +128,12 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
   /// The box this lunch is taken from, or null. A stock lunch is stored as
   /// previous-week leftovers, so every check of the source looks here first.
   MealBox? _box;
+
+  /// The saved box while its middag of this week stays its source. That middag
+  /// may be several days back, so it is not the one a new choice of leftovers
+  /// gives ([_leftoversDay]); a leftover evening also keeps its mark
+  /// ([Lunchbox.dinner]). Null once another source is chosen.
+  Lunchbox? _kept;
   List<MealBox>? _stock;
   bool _stockLoading = false;
   bool _stockFailed = false;
@@ -139,6 +145,11 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
     super.initState();
     final box = widget.current;
     if (box != null && box.isFromStock) _box = mealBoxOfLunch(box);
+    if (box != null &&
+        box.followsMiddag &&
+        (widget.currentTitle != null || box.dinner != null)) {
+      _kept = box;
+    }
     _source = box?.source;
     _fromPreviousWeek = box?.fromPreviousWeek ?? false;
     if (box != null && !box.followsMiddag) {
@@ -191,7 +202,7 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
     return ((loaded?.remaining ?? 0) + own).clamp(1, kLunchboxMaxPortions);
   }
 
-  bool get _canSave => _box != null
+  bool get _canSave => _box != null || _kept != null
       ? true
       : switch (_source) {
           null => false,
@@ -221,6 +232,7 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
         current.recipeId == recipe.id;
     setState(() {
       _box = null;
+      _kept = null;
       _source = source;
       _fromPreviousWeek = previousWeek;
       _swaps = sameAsSaved ? current.swaps : const [];
@@ -231,6 +243,7 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
 
   void _chooseSuggestion(String id, String title) => setState(() {
     _box = null;
+    _kept = null;
     _source = LunchboxSource.suggestion;
     _fromPreviousWeek = false;
     _recipeId = id;
@@ -249,6 +262,7 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
 
   void _chooseBox(MealBox box) => setState(() {
     _box = box;
+    _kept = null;
     _source = LunchboxSource.leftovers;
     _fromPreviousWeek = true;
     _recipeId = box.recipeId;
@@ -272,12 +286,15 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
       recipeId: sameWeek ? null : _recipeId,
       recipeTitle: sameWeek ? null : _recipeTitle,
       fromDay: _source == LunchboxSource.leftovers
-          ? (_fromPreviousWeek ? DayOfWeek.sun : _leftoversDay)
+          ? (_fromPreviousWeek
+                ? DayOfWeek.sun
+                : _kept?.fromDay ?? _leftoversDay)
           : null,
       fromPreviousWeek: _fromPreviousWeek,
       portions: _portions,
       takerIds: _takers.toList()..sort(),
       swaps: sameWeek ? const [] : _swaps,
+      dinner: _kept?.dinner,
     );
   }
 
@@ -345,6 +362,10 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
   List<Widget> _sourceRows(BuildContext context) {
     final l10n = context.l10n;
     final monday = _leftoversDay == null;
+    final kept = _kept;
+    final leftoversTitle = kept == null
+        ? widget.leftoversTitle
+        : widget.currentTitle;
     final leftovers = _source == LunchboxSource.leftovers && _box == null;
     final prepDay = _source == LunchboxSource.prepDay;
     final shown = widget.suggestions.take(kLunchboxSuggestionRows).toList();
@@ -363,15 +384,17 @@ class _LunchboxSheetState extends State<LunchboxSheet> {
                 ? (leftovers && _recipeTitle != null
                       ? _recipeTitle!
                       : l10n.lunchboxLeftoversPreviousWeek)
-                : widget.leftoversTitle == null
+                : leftoversTitle == null
                 ? l10n.lunchboxLeftoversNone
-                : l10n.lunchboxLeftoversFrom(widget.leftoversTitle!),
-            enabled: monday || widget.leftoversTitle != null,
+                : kept != null && kept.fromDay != _leftoversDay
+                ? leftoversTitle
+                : l10n.lunchboxLeftoversFrom(leftoversTitle),
+            enabled: monday || leftoversTitle != null,
             selected: leftovers,
             showCheck: true,
             onTap: monday
                 ? () => _pick(LunchboxSource.leftovers, previousWeek: true)
-                : widget.leftoversTitle == null
+                : kept != null || leftoversTitle == null
                 ? null
                 : _chooseSameWeekLeftovers,
           ),

@@ -14,6 +14,7 @@ import 'package:butlery/repositories/interfaces/week_review_repository.dart';
 import 'package:butlery/services/menu/week_review/week_review_plan.dart';
 import 'package:butlery/services/menu/week_review/week_review_store.dart';
 import 'package:butlery/services/menu/week_review/week_review_window.dart';
+import 'package:butlery/services/shopping/cooked_portions.dart';
 
 export 'package:butlery/services/menu/week_review/week_review_plan.dart'
     show WeekReviewDinner;
@@ -70,9 +71,11 @@ class WeekReviewService with ErrorHandlingMixin {
     required Future<Recipe?> Function(String ownerId, String recipeId)
     otherRecipe,
     required bool Function() enabled,
+    int? Function(WeeklyMenuPlan week)? householdSize,
     WeekReviewStore store = const WeekReviewStore(),
   }) : _repository = repository,
        _enabled = enabled,
+       _householdSize = householdSize,
        _currentUserId = currentUserId,
        _weekHouseholdIdFor = weekHouseholdIdFor,
        _pantryHouseholdIdFor = pantryHouseholdIdFor,
@@ -96,6 +99,9 @@ class WeekReviewService with ErrorHandlingMixin {
   final Recipe? Function(String recipeId) _libraryRecipe;
   final Future<Recipe?> Function(String ownerId, String recipeId) _otherRecipe;
   final WeekReviewStore _store;
+
+  /// How many eat a middag of the week whose day says nothing about it.
+  final int? Function(WeeklyMenuPlan week)? _householdSize;
 
   final StreamController<String> _refusals = StreamController.broadcast();
 
@@ -260,11 +266,21 @@ class WeekReviewService with ErrorHandlingMixin {
               if (!d.alreadyCooked) d,
           ]
         : ticked;
-    final dishes = <({Recipe recipe, List<EntryVariant> variants})>[];
+    final dishes =
+        <({Recipe recipe, List<EntryVariant> variants, int? portions})>[];
     for (final d in taking) {
       final recipe = await _recipeOf(uid, d.entry);
       if (recipe != null) {
-        dishes.add((recipe: recipe, variants: d.entry.variants));
+        dishes.add((
+          recipe: recipe,
+          variants: d.entry.variants,
+          portions: leftoverBatchPortions(
+            week,
+            d.entry,
+            recipe,
+            householdSize: _householdSize?.call(week),
+          ),
+        ));
       }
     }
     final pantryHouseholdId = await _pantryHouseholdIdFor(uid);

@@ -5,6 +5,9 @@ Se `tasks/but-2705-plan.md`.
 # Aktiv plan (2026-12-26): rubriker som "Fyllning" från foto och inklistrad text
 
 Se `tasks/rubriker-import-plan.md`.
+# Aktiv plan (2026-12-26): rester som middag, del 2 (BUT-2540)
+
+Se `tasks/but-2540-del2-plan.md`.
 
 # Aktiv plan (2026-12-25): rester i förslaget, del 1 (BUT-2540)
 

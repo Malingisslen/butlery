@@ -40448,3 +40448,7 @@ part blames no line" (red when written).
 - `ThawReminderSync.sync` with a mocked `LocalReminderService` swallows a LateInitializationError from `tz.local`
   (ensureReady is what sets it): initialise the timezone in the test, or it "schedules nothing".
 - A swap fixture read back from storage needs a 16-character `lineHash`, or `BoxSwaps` reads it as unreadable.
+
+### 2026-12-26 — [widget, fake-async, harness] leftover_views_test
+`LeftoverVmHarness.open` awaited directly in a `testWidgets` body hung until the 500 s shell
+timeout; `await tester.runAsync(() => h.open(...))` plus `addTearDown(h.close)` ran 20 tests in 2 s.

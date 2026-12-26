@@ -21,6 +21,7 @@ import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/widgets/menu/adapt/entry_swaps.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/menu/calendar/leftover_evening_labels.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_choice_note.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_drag.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
@@ -251,6 +252,9 @@ class _DayCells {
   }
 
   String _boxMeta(AppLocalizations l10n, Lunchbox box) {
+    if (box.dinner != null && box.fromDay != null) {
+      return leftoverFromLabel(l10n, box.fromDay!);
+    }
     if (box.followsMiddag) {
       return l10n.weeklyMenuCellBoxFrom(
         box.portions,

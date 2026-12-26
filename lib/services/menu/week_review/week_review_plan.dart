@@ -88,20 +88,20 @@ List<WeekReviewDinner> weekReviewDinners(
 /// What [dishes], as each was cooked, take from [pantry], as one plan over one
 /// snapshot (K5): a row two dinners use is taken once with both amounts,
 /// never below zero, and a row is emptied only when nothing is left.
-/// Each recipe is cooked at its own portions, as "Lagat idag" does without a
-/// portion picked.
+/// A dish is cooked in its `portions`, else at the recipe's own, as "Lagat
+/// idag" does without a portion picked.
 List<WeekReviewPantryTake> weekReviewTakes(
-  List<({Recipe recipe, List<EntryVariant> variants})> dishes,
+  List<({Recipe recipe, List<EntryVariant> variants, int? portions})> dishes,
   List<PantryItem> pantry,
 ) {
   final original = {for (final item in pantry) item.id: item};
   var snapshot = [...pantry];
   final taken = <String, double>{};
-  for (final (:recipe, :variants) in dishes) {
+  for (final (:recipe, :variants, :portions) in dishes) {
     final takes = CookedPantryPlan.of(
       recipe,
       variants: variants,
-      portions: recipe.portions ?? 1,
+      portions: portions ?? recipe.portions ?? 1,
       pantry: snapshot,
     );
     if (takes.isEmpty) continue;

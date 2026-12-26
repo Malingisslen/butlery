@@ -8,6 +8,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/household_service.dart';
+import 'package:butlery/services/menu/usual_week_days.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 /// Whether a suggested week may make an evening of leftovers.
@@ -19,6 +20,19 @@ bool leftoverDinnersEnabled() {
         false;
   } catch (_) {
     return false;
+  }
+}
+
+/// Whether the person's usual week lets the app make an evening of leftovers.
+/// Read from the device; yes when there is no usual week to ask.
+Future<bool> leftoverDinnersWanted() async {
+  try {
+    final usual = ServiceLocator.tryGet<UsualWeekDays>();
+    if (usual == null) return true;
+    await usual.ensureLoaded();
+    return usual.leftoverDinners;
+  } catch (_) {
+    return true;
   }
 }
 

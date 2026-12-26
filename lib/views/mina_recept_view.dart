@@ -30,6 +30,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:butlery/widgets/common/search_note_row.dart';
+import 'package:butlery/widgets/home/hem_leftover_reread.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/responsive/breakpoints.dart';
 import 'package:butlery/core/keyboard/app_actions.dart'
@@ -131,7 +132,8 @@ class _MinaReceptViewState extends State<MinaReceptView> {
     _friendsViewModel = ServiceLocator.get<FriendsViewModel>();
     _hemViewModel = HemViewModel.fromServices();
     // HEM-HERO: the week is often read before the library has loaded; the
-    // hero picks up its recipe (Börja laga, minutes, pantry) when it lands.
+    // hero picks up its recipe (Börja laga, minutes, pantry) when it lands,
+    // and leftovers are judged again when their recipe is edited.
     _recipeListViewModel.addListener(_hemViewModel.resolveRecipe);
   }
 
@@ -177,7 +179,10 @@ class _MinaReceptViewState extends State<MinaReceptView> {
         ),
         ChangeNotifierProvider<HemViewModel>.value(value: _hemViewModel),
       ],
-      child: _MinaReceptViewContent(invitations: _invitations),
+      child: HemLeftoverReread(
+        hem: _hemViewModel,
+        child: _MinaReceptViewContent(invitations: _invitations),
+      ),
     );
   }
 }
@@ -446,6 +451,9 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
                             context,
                             recipe,
                             variants: variants,
+                            portions: context
+                                .read<HemViewModel>()
+                                .cookedPortionsOf(recipe),
                           ),
                       onOpenMenu: () =>
                           mainTabSwitchRequest.value = LayoutScaffolds.menuTab,

@@ -20,6 +20,7 @@ import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/search/typed_wish.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/free_place_sheet.dart';
@@ -150,4 +151,28 @@ void _offerUndo(
     ),
     onUndo: () => unawaited(vm.removeEntry(placed.id)),
   );
+}
+
+/// Puts what the recipe search returned on the tapped place.
+Future<void> placePicked(
+  BuildContext context,
+  WeeklyMenuPlanViewModel vm,
+  DayOfWeek day,
+  MealSlot slot,
+  List<Recipe> picked,
+) async {
+  // Only the recipes that will actually be placed are checked, in one
+  // dialog, before the first assign.
+  final toAdd = slot.isMulti ? picked : [picked.first];
+  if (!await confirmManualAdd(context, toAdd) || !context.mounted) return;
+  // For lunch/middag take the first; for övrigt accept all and queue them.
+  if (slot.isMulti) {
+    for (final recipe in toAdd) {
+      // Stop at the first refusal: each further write clears the error the
+      // user needs to read.
+      if (!await vm.assignRecipe(day: day, slot: slot, recipe: recipe)) break;
+    }
+  } else {
+    await vm.assignRecipe(day: day, slot: slot, recipe: picked.first);
+  }
 }

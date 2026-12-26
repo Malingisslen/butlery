@@ -147,6 +147,9 @@ class RecipeDetailView extends StatefulWidget {
   /// entry point into recipe detail.
   final int? presentServings;
 
+  /// See [RecipeDetailRouteArgs.cookedPortions].
+  final int? cookedPortions;
+
   /// The name of the view the back button returns to.
   /// Null keeps "Tillbaka".
   final String? backTo;
@@ -178,6 +181,7 @@ class RecipeDetailView extends StatefulWidget {
     this.publicCopy = false,
     this.shareRequest,
     this.presentServings,
+    this.cookedPortions,
     this.backTo,
     this.cookbookName,
     this.cookbookNote,
@@ -198,6 +202,7 @@ class RecipeDetailView extends StatefulWidget {
         publicCopy: args.publicCopy,
         shareRequest: args.shareRequest,
         presentServings: args.presentServings,
+        cookedPortions: args.cookedPortions,
         cookbookName: args.cookbookName,
         cookbookNote: args.cookbookNote,
         householdRecipe: args.householdRecipe,
@@ -268,6 +273,7 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
         receivedCopy: widget.receivedCopy,
         shareRequest: widget.shareRequest,
         presentServings: widget.presentServings,
+        cookedPortions: widget.cookedPortions,
         backTo: widget.backTo,
         cookbookName: widget.cookbookName,
         cookbookNote: widget.cookbookNote,
@@ -290,6 +296,9 @@ class _RecipeDetailViewContent extends StatefulWidget {
 
   /// BUT-1613: present count forwarded to cooking mode (see RecipeDetailView).
   final int? presentServings;
+
+  /// See [RecipeDetailRouteArgs.cookedPortions].
+  final int? cookedPortions;
   final String? backTo;
   final String? cookbookName;
   final String? cookbookNote;
@@ -305,6 +314,7 @@ class _RecipeDetailViewContent extends StatefulWidget {
     this.fromProfile = false,
     this.shareRequest,
     this.presentServings,
+    this.cookedPortions,
     this.backTo,
     this.cookbookName,
     this.cookbookNote,
@@ -340,7 +350,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   void initState() {
     super.initState();
     _timerService = ServiceLocator.tryGet<StepTimerService>();
-    _actions = RecipeDetailActions();
+    _actions = RecipeDetailActions(plannedPortions: widget.cookedPortions);
     _pantry = RecipePantryWatcher(
       pantryService: ServiceLocator.tryGet<PantryService>(),
       userId: ServiceLocator.tryGet<AuthRepository>()?.currentUserId,
@@ -475,7 +485,8 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                 arguments: {
                   'recipe': recipe,
                   'weekVariants': ?viewModel.weekVariants,
-                  'presentServings': ?widget.presentServings,
+                  'presentServings':
+                      ?widget.cookedPortions ?? widget.presentServings,
                   'chosenPortions': ?_actions.chosenPortions,
                   'batch': _actions.batch,
                   'copyInsteadOfEdit': widget.readOnly || isOthersRecipe,

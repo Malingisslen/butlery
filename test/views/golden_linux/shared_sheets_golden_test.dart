@@ -15,6 +15,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
@@ -26,6 +27,9 @@ import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/adapt_dish_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
+import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
+import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/universal_share_dialog_viewmodel.dart';
 import 'package:butlery/views/mina_recept/recipe_actions_sheet.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -46,6 +50,7 @@ import 'package:butlery/widgets/common/universal_share_dialog.dart';
 import 'package:butlery/widgets/consent/usually_free_sheet.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_recipe_sheet.dart';
 import 'package:butlery/widgets/menu/adapt/by_food_sheet.dart';
+import 'package:butlery/widgets/menu/calendar/leftover_evening_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/shopping_merge_sheet.dart';
 
@@ -64,6 +69,8 @@ final _sauce = RecipeFactory.build(
   id: 'r-sauce',
   ingredients: const ['2 dl vispgrädde'],
 );
+
+class _MockWeekViewModel extends Mock implements WeeklyMenuPlanViewModel {}
 
 class _MockShareViewModel extends Mock
     implements UniversalShareDialogViewModel {}
@@ -394,6 +401,35 @@ final _shots = <_Shot>[
       perMealAllergens: true,
       offerRecipe: true,
     ),
+  ),
+  _Shot(
+    'ark_rester',
+    open: (context) {
+      final week = _MockWeekViewModel();
+      when(() => week.leftoverEvening(DayOfWeek.wed)).thenReturn(
+        LeftoverEveningView(
+          day: DayOfWeek.wed,
+          fromDay: DayOfWeek.mon,
+          portions: 4,
+          reason: LeftoverDinner.suggested,
+          verdict: LunchboxVerdict.safe,
+          dish: const WeeklyMenuPlanEntry(
+            id: 'e1',
+            day: DayOfWeek.wed,
+            slot: MealSlot.middag,
+            recipeId: 'r1',
+            recipeTitle: 'Linsgryta',
+          ),
+          recipe: RecipeFactory.build(id: 'r1', title: 'Linsgryta'),
+        ),
+      );
+      return showLeftoverEveningActions(
+        context,
+        vm: week,
+        day: DayOfWeek.wed,
+        openRecipe: (_) {},
+      );
+    },
   ),
   _Shot(
     'ark_till_inkopslistan',

@@ -1,17 +1,22 @@
 import 'package:butlery/core/di/household_links_from_locator.dart';
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/leftover_evening_copy.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/week_template_apply.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
+import 'package:butlery/viewmodels/menu/leftover_judge.dart';
 import 'package:butlery/viewmodels/menu/manual_add_check.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/menu_storage.dart';
@@ -47,7 +52,13 @@ class WeekTemplateViewModel extends BaseViewModel {
     String? Function()? currentUserId,
     Future<MealAllergenScope> Function(WeeklyMenuPlan plan)? allergenScope,
     Future<Map<String, Set<String>>> Function()? readDislikes,
+    bool Function() leftoverDinnersOn = leftoverDinnersEnabled,
+    Future<bool> Function() wantsLeftoverDinners = leftoverDinnersWanted,
+    int? Function(WeeklyMenuPlan week) householdSize = leftoverHouseholdSize,
   }) : _calendar = calendar,
+       _leftoverDinnersOn = leftoverDinnersOn,
+       _wantsLeftoverDinners = wantsLeftoverDinners,
+       _householdSize = householdSize,
        _weekService = weekService,
        _recipes = recipes,
        _storage = storage,
@@ -74,6 +85,9 @@ class WeekTemplateViewModel extends BaseViewModel {
   final String? Function() _currentUserId;
   final Future<MealAllergenScope> Function(WeeklyMenuPlan plan) _allergenScope;
   final Future<Map<String, Set<String>>> Function() _readDislikes;
+  final bool Function() _leftoverDinnersOn;
+  final Future<bool> Function() _wantsLeftoverDinners;
+  final int? Function(WeeklyMenuPlan week) _householdSize;
 
   MenuStorage get _store => _storage ??= MenuStorage();
 
@@ -86,6 +100,18 @@ class WeekTemplateViewModel extends BaseViewModel {
   /// The scope [preview] read for [targetWeek]; [apply] makes the dishes'
   /// choices against it (BUT-2483 D3).
   MealAllergenScope? _scope;
+
+  /// The week [_scope] was read for. An evening of leftovers is placed on it
+  /// only (BUT-2540): in another, other people may be home.
+  WeeklyMenuPlan? _judgedPlan;
+  Map<String, Set<String>> _dislikesByMember = const {};
+  bool _placesEvenings = false;
+
+  /// The evenings of leftovers that come with [rows], each with its verdict.
+  /// Whichever way the template is put on, no evening is added that is not
+  /// here; with [needsChoice], filling empty places may add fewer.
+  List<LeftoverEveningView> _evenings = const [];
+  List<LeftoverEveningView> get evenings => _evenings;
 
   bool _previewFailed = false;
   bool get previewFailed => _previewFailed;
@@ -128,7 +154,9 @@ class WeekTemplateViewModel extends BaseViewModel {
     _targetWeek = target;
     _previewFailed = false;
     _rows = const [];
+    _evenings = const [];
     _scope = null;
+    _judgedPlan = null;
     setLoading(true);
     await _calendar.loadWeek(target);
     if (isDisposed || _targetWeek != target) return;
@@ -148,8 +176,15 @@ class WeekTemplateViewModel extends BaseViewModel {
       AppLogger.warning('Template preview: dislikes unreadable ($e)');
       dislikesByMember = const {};
     }
+    final placesEvenings =
+        entries.any((e) => e.leftoverDay != null) &&
+        _leftoverDinnersOn() &&
+        await _wantsLeftoverDinners();
     if (isDisposed || _targetWeek != target) return;
     _scope = scope;
+    _judgedPlan = plan;
+    _dislikesByMember = dislikesByMember;
+    _placesEvenings = placesEvenings;
     final dislikes = MealDislikes(
       dislikesByMember: dislikesByMember,
       plan: plan,
@@ -170,6 +205,7 @@ class WeekTemplateViewModel extends BaseViewModel {
           },
         ),
     ];
+    _evenings = _eveningsOfEitherMode();
     setLoading(false);
   }
 
@@ -245,16 +281,74 @@ class WeekTemplateViewModel extends BaseViewModel {
       mode: mode,
     );
     if (!result.changed) return result;
-    final chosen = WeekEntryChoices(
-      recipeFor: _recipeFor,
-      scopeFor: (_) => _scope,
-    ).apply(result.plan, plan);
     final saved = await _write(
-      chosen,
+      _completed(result, plan),
       AppLocale.current.weekTemplateApplyFailed,
       placed: result.addedEntryIds.toSet(),
     );
     return saved ? result : null;
+  }
+
+  /// [result]'s week with the choices on its new dishes and the template's
+  /// evenings of leftovers. After the choices, since a dish cooked with one
+  /// gives none.
+  WeeklyMenuPlan _completed(
+    WeekTemplateApplyResult result,
+    WeeklyMenuPlan plan,
+  ) {
+    final chosen = WeekEntryChoices(
+      recipeFor: _recipeFor,
+      scopeFor: (_) => _scope,
+    ).apply(result.plan, plan);
+    final scope = _scope;
+    if (!_placesEvenings || scope == null || !identical(plan, _judgedPlan)) {
+      return chosen;
+    }
+    final judge = LeftoverJudge(
+      recipeFor: _recipeFor,
+      prefsAt: (_, day) => scope.knownPrefsAt(day, MealSlot.middag),
+      householdSize: _householdSize,
+      dislikesFor: (week) =>
+          MealDislikes(dislikesByMember: _dislikesByMember, plan: week),
+      overlaid: (week) => _calendar.tripOverlay.overlaid(week)!,
+    );
+    return LeftoverEveningCopy.place(
+      chosen,
+      result.wantedEvenings,
+      rules: judge.rules(),
+    );
+  }
+
+  List<LeftoverEveningView> _eveningsOfEitherMode() {
+    final all = {
+      for (final mode in WeekTemplateApplyMode.values)
+        for (final evening in leftoverEveningsFor(mode))
+          (evening.day, evening.fromDay): evening,
+    };
+    return all.values.toList()
+      ..sort((a, b) => a.day.index.compareTo(b.day.index));
+  }
+
+  /// The evenings of leftovers [apply] with [mode] would add.
+  List<LeftoverEveningView> leftoverEveningsFor(WeekTemplateApplyMode mode) {
+    final plan = _shownTarget;
+    if (plan == null) return const [];
+    final result = WeekTemplateApply.apply(
+      plan: plan,
+      dishes: _dishes,
+      mode: mode,
+    );
+    final week = _completed(result, plan);
+    return [
+      for (final day in week.leftoverEvenings.keys)
+        if (!result.plan.leftoverEvenings.containsKey(day))
+          ?LeftoverEveningView.judgedBy(
+            _scope,
+            week,
+            day,
+            recipeFor: _recipeFor,
+          ),
+    ];
   }
 
   /// Takes [result] back off the week the calendar shows now, so an edit made

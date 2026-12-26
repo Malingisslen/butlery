@@ -10,6 +10,7 @@ import 'dart:math';
 
 import 'package:collection/collection.dart' show mergeSort;
 
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/week_edit_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -103,7 +104,7 @@ abstract final class WeekEditPreviewer {
   ) {
     final AvoidRequest(:allergens, :words, :tags, :day, :meal) = request;
     final entries = [
-      for (final e in _inWeekOrder(plan.entries))
+      for (final e in _inWeekOrder(plan.dishesWithEvenings))
         if ((day == null || e.day == day) && (meal == null || e.slot == meal))
           e,
     ];
@@ -166,7 +167,7 @@ abstract final class WeekEditPreviewer {
     MealSlot slot,
     Recipe? Function(String recipeId) recipeFor,
   ) {
-    final entry = plan.entryAt(day, slot);
+    final entry = dishAt(plan, day, slot);
     if (entry == null) return EmptyDayPreview(day: day, slot: slot);
     return RemovePreview(
       entry: entry,
@@ -268,13 +269,32 @@ abstract final class WeekEditPreviewer {
     );
   }
 
+  /// The dish of [slot] on [day]: the planned one, else at middag the one an
+  /// evening of leftovers holds (BUT-2540).
+  static WeeklyMenuPlanEntry? dishAt(
+    WeeklyMenuPlan plan,
+    DayOfWeek day,
+    MealSlot slot,
+  ) =>
+      plan.entryAt(day, slot) ??
+      (slot == MealSlot.middag ? plan.leftoverDishAt(day) : null);
+
+  /// Whether [listed], a dish of an earlier "utan X" list, is still to be
+  /// swapped. An evening of leftovers follows its middag, so once that is
+  /// swapped the evening holds another dish.
+  static bool stillStands(WeeklyMenuPlan plan, WeeklyMenuPlanEntry listed) {
+    if (plan.entries.any((e) => e.id == listed.id)) return true;
+    final evening = plan.leftoverDishAt(listed.day);
+    return evening?.id == listed.id && evening?.recipeId == listed.recipeId;
+  }
+
   static WeeklyMenuPlanEntry? _entryFor(
     WeeklyMenuPlan plan,
     SwapRequest request,
   ) {
     final id = request.entryId;
-    if (id == null) return plan.entryAt(request.day, request.slot);
-    for (final e in plan.entries) {
+    if (id == null) return dishAt(plan, request.day, request.slot);
+    for (final e in plan.dishesWithEvenings) {
       if (e.id == id) return e;
     }
     return null;

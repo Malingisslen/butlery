@@ -27117,4 +27117,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adaptNothing => 'There is nothing to swap in this recipe.';
+
+  @override
+  String leftoverEveningFrom(String day) {
+    return 'Leftovers from $day';
+  }
+
+  @override
+  String leftoverSheetTitle(String dish) {
+    return 'Leftovers: $dish';
+  }
+
+  @override
+  String leftoverSheetAsked(String day, String fromDay) {
+    return 'You asked for leftovers on $day, so a bigger batch is cooked on $fromDay.';
+  }
+
+  @override
+  String leftoverSheetSuggested(String day, String fromDay) {
+    return 'The recipe lasts one more evening, so what is cooked on $fromDay also covers $day.';
+  }
+
+  @override
+  String get leftoverSheetCookOther => 'Cook something else';
+
+  @override
+  String leftoverReplaced(String day, String dish) {
+    return '$day: $dish.';
+  }
+
+  @override
+  String get leftoverDinnersSwitch => 'Leftovers for dinner';
+
+  @override
+  String get leftoverDinnersOnHint => 'When a recipe lasts one more evening';
+
+  @override
+  String get leftoverDinnersOffHint => 'Every evening gets its own dish';
+
+  @override
+  String menuAutoPlacedLeftoversToast(int count, int evenings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      evenings,
+      locale: localeName,
+      other: '$evenings evenings',
+      one: '1 evening',
+    );
+    return '$_temp0 and $_temp1 of leftovers placed in the calendar.';
+  }
+
+  @override
+  String menuAutoPlacedLeftoversExtra(int evenings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      evenings,
+      locale: localeName,
+      other: '$evenings evenings',
+      one: '1 evening',
+    );
+    return 'Plus $_temp0 of leftovers.';
+  }
+
+  @override
+  String menuLeftoversMissedDays(String days) {
+    return 'Leftovers could not be placed on $days.';
+  }
+
+  @override
+  String get menuLeftoversMissed =>
+      'Not every evening of leftovers could be placed.';
 }

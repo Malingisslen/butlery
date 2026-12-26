@@ -408,22 +408,28 @@ class MenuViewModel extends BaseViewModel {
 
   /// How far the suggestion on screen came toward the safe cards the wish
   /// asked for (BUT-2537), or null when it got there.
-  WishTally? get wishTally => hasMenu && !isLiveMenu
-      ? WishTally.safeCards(
-          menu.values.expand((dishes) => dishes),
-          _generator.lastPickSignals,
-        )
-      : null;
+  WishTally? get wishTally => wishTallies.safe;
 
   /// The same for the cheap dishes the wish asked for (BUT-2495).
-  WishTally? get cheapTally => hasMenu && !isLiveMenu
-      ? WishTally.cheap(
-          menu.values.expand((dishes) => dishes),
-          _generator.lastPickSignals,
-        )
-      : null;
+  WishTally? get cheapTally => wishTallies.cheap;
 
-  WishTallies get wishTallies => (safe: wishTally, cheap: cheapTally);
+  WishTallies get wishTallies => wishTalliesWithout(const {});
+
+  /// [wishTallies] of the suggestion without [recipeIds]: the dishes an
+  /// evening of leftovers took the place of never came to the week
+  /// (BUT-2540), so they neither meet the wish nor count toward it.
+  WishTallies wishTalliesWithout(Set<String> recipeIds) {
+    if (!hasMenu || isLiveMenu) return (safe: null, cheap: null);
+    final dishes = [
+      for (final dish in menu.values.expand((dishes) => dishes))
+        if (!recipeIds.contains(dish.id)) dish,
+    ];
+    final signals = _generator.lastPickSignals;
+    return (
+      safe: WishTally.safeCards(dishes, signals),
+      cheap: WishTally.cheap(dishes, signals),
+    );
+  }
 
   /// The fresh food [recipe] shares with another dish of the menu as it is
   /// now, so the reason goes when that dish is swapped out.

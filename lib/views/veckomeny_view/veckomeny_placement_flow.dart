@@ -252,12 +252,15 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
       // The saved week is drawn in Kalender, where Till inköpslista is.
       unawaited(setViewMode(VeckomenyViewMode.kalender));
       if (action == WeekAction.fillRest) calendarVm.discardOverflow();
+      final tallies = menuVm.wishTalliesWithout(
+        calendarVm.lastLeftovers.replacedRecipeIds,
+      );
       if (action == null || action == WeekAction.suggest) {
         showAutoPlacedToast(
           placed,
           base: base,
           partial: menuVm.partialOutcome,
-          tallies: menuVm.wishTallies,
+          tallies: tallies,
         );
       } else {
         showWeekReceipt(
@@ -265,7 +268,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
           placed: placed,
           base: base,
           partial: menuVm.partialOutcome,
-          tallies: menuVm.wishTallies,
+          tallies: tallies,
         );
       }
       if (unmatchedNotice != null) _showUnmatchedNotice(unmatchedNotice);
@@ -417,6 +420,8 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
         boxes: boxes,
         partial: partial,
         tallies: tallies,
+        leftoverEvenings: calendarVm.lastLeftovers.placed.length,
+        leftovers: calendarVm.lastLeftovers,
       );
       if (base == null || plan == null) {
         SnackBarUtils.showInfo(context, message);

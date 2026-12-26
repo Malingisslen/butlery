@@ -3,8 +3,11 @@
 // What the hero card on Hem shows and how the week decides it.
 library;
 
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
+import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 
 /// Where the week's plan is.
 enum HemPlanStatus {
@@ -25,7 +28,19 @@ class HemHero {
     required this.isTonight,
     this.recipe,
     this.allInPantry = false,
-  }) : forTonight = false;
+  }) : forTonight = false,
+       leftover = null;
+
+  /// Leftovers of an earlier middag (BUT-2540). It has no [entry], so nothing
+  /// that moves, strikes or cooks a planned dish acts on the one that was
+  /// cooked then.
+  HemHero.leftovers(
+    LeftoverEveningView this.leftover, {
+    required this.isTonight,
+  }) : entry = null,
+       recipe = leftover.recipe,
+       allInPantry = false,
+       forTonight = false;
 
   /// A row 3 suggestion out of the library; nothing is planned.
   const HemHero.suggestion({
@@ -33,6 +48,7 @@ class HemHero {
     this.allInPantry = false,
     this.forTonight = false,
   }) : entry = null,
+       leftover = null,
        isTonight = false;
 
   /// A suggestion standing where tonight's dinner was, after "Inte i kväll"
@@ -40,15 +56,23 @@ class HemHero {
   final bool forTonight;
 
   /// The planned slot. Its identity is [WeeklyMenuPlanEntry.id]. Null for a
-  /// suggestion.
+  /// suggestion and for leftovers.
   final WeeklyMenuPlanEntry? entry;
+
+  final LeftoverEveningView? leftover;
+
+  /// The day the leftovers were cooked; null for any other dish.
+  DayOfWeek? get leftoverFrom => leftover?.fromDay;
+
+  /// Whether those eating the leftovers can; null for any other dish.
+  LunchboxVerdict? get leftoverVerdict => leftover?.verdict;
 
   /// Row 1: today's dinner. False for row 2, the next planned day, and for a
   /// suggestion.
   final bool isTonight;
 
   /// Row 3: a library recipe suggested because the week has no dinner left.
-  bool get isSuggestion => entry == null;
+  bool get isSuggestion => entry == null && leftover == null;
 
   /// The recipe, when the library can answer for it. Null for a recipe that
   /// is gone or not loaded; the card then shows the planned title only.
@@ -62,7 +86,9 @@ class HemHero {
 /// Rows 1 and 2 for [plan] on the day of [now]:
 /// today's dinner, else the first dinner planned later in the week, else
 /// null. Never an earlier day, and never a day outside [plan]'s week.
-({WeeklyMenuPlanEntry entry, bool isTonight})? hemHeroEntry(
+/// For an evening of leftovers `entry` is
+/// [WeeklyMenuPlanLunchboxes.leftoverDishAt], which is not in the week.
+({WeeklyMenuPlanEntry entry, bool isTonight, bool isLeftovers})? hemHeroEntry(
   WeeklyMenuPlan plan,
   DateTime now,
 ) {
@@ -76,18 +102,18 @@ class HemHero {
   final offset = day.difference(weekStart).inDays;
   if (offset < 0 || offset > 6) return null;
 
-  WeeklyMenuPlanEntry? dinnerOn(DayOfWeek d) {
-    for (final e in plan.entries) {
-      if (e.day == d && e.slot == MealSlot.middag) return e;
+  for (final d in DayOfWeek.values.skip(today.index)) {
+    final planned = plan.entries
+        .where((e) => e.day == d && e.slot == MealSlot.middag)
+        .firstOrNull;
+    final dinner = planned ?? plan.leftoverDishAt(d);
+    if (dinner != null) {
+      return (
+        entry: dinner,
+        isTonight: d == today,
+        isLeftovers: planned == null,
+      );
     }
-    return null;
-  }
-
-  final tonight = dinnerOn(today);
-  if (tonight != null) return (entry: tonight, isTonight: true);
-  for (var i = today.index + 1; i < DayOfWeek.values.length; i++) {
-    final later = dinnerOn(DayOfWeek.values[i]);
-    if (later != null) return (entry: later, isTonight: false);
   }
   return null;
 }

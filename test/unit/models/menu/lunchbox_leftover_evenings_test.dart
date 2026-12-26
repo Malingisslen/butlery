@@ -48,6 +48,41 @@ void main() {
     });
   });
 
+  group('the dish of an evening', () {
+    final week = leftoverWeek(
+      middagar: {_mon: 'stew', _tue: 'soup'},
+      boxes: {middagAt(_wed): eveningFrom(_mon)},
+    );
+
+    test('is its middag, on the evening, beside the dishes of the week', () {
+      final dish = week.leftoverDishAt(_wed)!;
+
+      expect(dish.recipeId, 'stew');
+      expect(dish.day, _wed);
+      expect(week.entries.map((e) => e.id), isNot(contains(dish.id)));
+      expect(week.leftoverDishAt(_tue), isNull);
+      expect(week.dishesWithEvenings.map((e) => e.recipeId), [
+        'stew',
+        'soup',
+        'stew',
+      ]);
+    });
+
+    test('is none when the middag is gone', () {
+      final gone = week.copyWith(entries: const []);
+
+      expect(gone.leftoverDishAt(_wed), isNull);
+      expect(gone.dishesWithEvenings, isEmpty);
+    });
+
+    test('keeps the evening an evening when its swaps are set', () {
+      final box = eveningFrom(_mon).withSwaps(const [oneVariant]);
+
+      expect(box.dinner, LeftoverDinner.suggested);
+      expect(box.swaps, const [oneVariant]);
+    });
+  });
+
   group('withoutOrphanEvenings', () {
     test('takes out an evening whose middag is gone and nothing else', () {
       final week = leftoverWeek(

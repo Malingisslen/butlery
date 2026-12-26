@@ -15,32 +15,23 @@ library;
 
 import 'package:clock/clock.dart';
 
-import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
-import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/cook_quick_pool.dart';
 import 'package:butlery/services/menu/week_wish.dart';
-import 'package:butlery/services/menu/week_wishes.dart';
-import 'package:butlery/services/offline_service.dart';
-import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/shopping/recipe_pantry_check.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
-import 'package:butlery/services/unified/unified_recipe_service.dart';
-import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
-import 'package:butlery/viewmodels/hem/hem_leftover_evenings.dart';
+import 'package:butlery/viewmodels/hem/hem_leftover_dinner.dart';
 import 'package:butlery/viewmodels/hem/hem_dinner_mover.dart';
 import 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
 import 'package:butlery/viewmodels/hem/hem_hero.dart';
-import 'package:butlery/viewmodels/hem/hem_pantry_read.dart';
 import 'package:butlery/viewmodels/hem/hem_suggestion_pool.dart';
-import 'package:butlery/widgets/menu/calendar/read_household_roster.dart';
+import 'package:butlery/viewmodels/hem/hem_viewmodel_from_services.dart';
 
 export 'package:butlery/viewmodels/hem/hem_dinner_mover.dart';
 export 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
@@ -66,7 +57,10 @@ class HemViewModel extends BaseViewModel {
     Set<DayOfWeek> Function()? fixedDinnerDays,
     bool Function()? isAdult,
     Future<WeekWish> Function(DateTime week)? weekWish,
+    HemLeftoverDinner? leftoverDinner,
   }) : _readWeek = readWeek,
+       _leftoverDinner =
+           leftoverDinner ?? HemLeftoverDinner(recipeById: recipeById),
        _recipeById = recipeById,
        _pantry = pantry,
        _isOnline = isOnline,
@@ -94,64 +88,7 @@ class HemViewModel extends BaseViewModel {
     );
   }
 
-  /// The existing sources: the week's plan (the Meny tab's service), the
-  /// library's recipes, and the pantry of the signed-in user (as the pantry
-  /// view reads it, PantryViewModel).
-  factory HemViewModel.fromServices() {
-    final offline = ServiceLocator.tryGet<OfflineService>();
-    final weeks = ServiceLocator.get<WeeklyMenuPlanService>();
-    final recipes = ServiceLocator.get<UnifiedRecipeService>();
-    final recipeById = recipes.libraryRecipeById;
-    UserProfile? ownProfile() =>
-        ServiceLocator.get<UserService>().currentUserProfile;
-    Future<UserAllergenPreferences?> prefs() =>
-        hemHouseholdPrefs(ServiceLocator.get<UserService>());
-    final evenings = hemLeftoverEveningsFromServices(weeks, recipes, prefs);
-    return HemViewModel(
-      readWeek: weeks.readWeek,
-      recipeById: recipeById,
-      pantry: HemPantryRead.fromServices().items,
-      isOnline: () => offline?.isOnline ?? true,
-      library: () => recipes.libraryRecipes,
-      householdPrefs: prefs,
-      currentUserId: () =>
-          ServiceLocator.get<PermissionService>().currentUserId,
-      replaceDish: (swap) => hemReplaceDish(
-        weeks,
-        swap,
-        recipeById: recipeById,
-        profile: ownProfile,
-        evenings: evenings,
-      ),
-      householdRoster: readHouseholdRoster,
-      weekWish: ServiceLocator.tryGet<WeekWishes>()?.of,
-      moveDinner: (move) => hemMoveDinner(
-        weeks,
-        move,
-        recipeById: recipeById,
-        profile: ownProfile,
-        evenings: evenings,
-      ),
-      strikeDinner: (strike, {required undo}) => hemStrikeDinner(
-        weeks,
-        strike,
-        undo: undo,
-        recipeById: recipeById,
-        profile: ownProfile,
-        evenings: evenings,
-      ),
-      moveEnabled: () =>
-          ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
-            FeatureFlags.enableNotTonight,
-          ) ??
-          false,
-      fixedDinnerDays: () => {
-        for (final r in ownProfile()?.recurringDayRules ?? const [])
-          if (r.meal == MealSlot.middag && !r.paused) r.day,
-      },
-      isAdult: () => ownProfile()?.isAccountAdult ?? false,
-    );
-  }
+  factory HemViewModel.fromServices() => hemViewModelFromServices();
 
   final Future<WeeklyMenuPlanRead> Function(DateTime date) _readWeek;
   final Recipe? Function(String recipeId) _recipeById;
@@ -162,6 +99,7 @@ class HemViewModel extends BaseViewModel {
   final Future<UserAllergenPreferences?> Function()? _householdPrefs;
   final String? Function()? _currentUserId;
   final HemReplaceDish? _replaceDish;
+  final HemLeftoverDinner _leftoverDinner;
   final HemCookRoster _cooks;
   final Future<WeekWish> Function(DateTime week)? _weekWish;
   WeekWish _wish = WeekWish.none;
@@ -204,6 +142,11 @@ class HemViewModel extends BaseViewModel {
         hero.entry?.cookId == me;
   }
 
+  /// How many portions "Börja laga" cooks the shown dish in when leftovers
+  /// come from it; null for every other dish.
+  int? cookedPortionsOf(Recipe recipe) =>
+      _leftoverDinner.batchOf(_plan, _hero?.entry, recipe);
+
   /// When the shown plan was last read while online. Null until then: a
   /// plan read offline comes from the device and its age is not known.
   DateTime? get fetchedAt => _fetchedAt;
@@ -216,6 +159,12 @@ class HemViewModel extends BaseViewModel {
 
   /// Reads the week of today. A second call while one runs wins.
   Future<void> load() => _load(keepPool: false);
+
+  /// [load] when the hero is leftovers, whose verdict depends on allergies and
+  /// eaters changed elsewhere in the app. Reads nothing for any other hero.
+  Future<void> rereadLeftover() async {
+    if (_hero?.leftover != null) await load();
+  }
 
   /// [keepPool] after a swap: the pool just used stays, so the household is
   /// not read again and "Byt rätt" does not drop out while it would be.
@@ -236,7 +185,12 @@ class HemViewModel extends BaseViewModel {
       return;
     }
     final picked = hemHeroEntry(read.plan, now);
-    final recipe = picked == null ? null : _recipeById(picked.entry.recipeId);
+    final leftover = picked != null && picked.isLeftovers
+        ? await _leftoverDinner.read(read.plan, picked.entry.day)
+        : null;
+    final recipe = picked == null || picked.isLeftovers
+        ? null
+        : _recipeById(picked.entry.recipeId);
     final allInPantry = picked == null || recipe == null
         ? false
         : await _allInPantry(recipe, picked.entry);
@@ -254,6 +208,12 @@ class HemViewModel extends BaseViewModel {
     _weekRecipeIds = {for (final e in read.plan.entries) e.recipeId};
     _hero = picked == null
         ? null
+        : leftover != null
+        ? HemHero.leftovers(
+            // The library may have changed during the reads above.
+            _leftoverDinner.seen(read.plan, leftover.day) ?? leftover,
+            isTonight: picked.isTonight,
+          )
         : HemHero(
             entry: picked.entry,
             isTonight: picked.isTonight,
@@ -290,8 +250,16 @@ class HemViewModel extends BaseViewModel {
       return;
     }
     final entry = hero.entry;
-    if (entry == null) return;
-    await _fillRecipe(hero, entry);
+    if (hero.isSuggestion) return;
+    if (entry != null) {
+      await _fillRecipe(hero, entry);
+    } else {
+      final changed = _leftoverDinner.changed(_plan, hero.leftover!);
+      if (changed != null) {
+        _hero = HemHero.leftovers(changed, isTonight: hero.isTonight);
+        notifyListeners();
+      }
+    }
     await _suggest();
   }
 
@@ -336,10 +304,10 @@ class HemViewModel extends BaseViewModel {
   /// Whether "Byt rätt" has a household-safe recipe to change the planned
   /// dish to. False until the household is resolved, and when it cannot be.
   bool get canSwapDish {
-    final entry = _hero?.entry;
-    return entry != null &&
-        _replaceDish != null &&
-        _dishCandidates(entry).isNotEmpty;
+    final leftover = _hero?.leftover;
+    final dish = _hero?.entry ?? leftover?.dish;
+    final writes = leftover == null ? _replaceDish : _leftoverDinner.replace;
+    return dish != null && writes != null && _dishCandidates(dish).isNotEmpty;
   }
 
   List<Recipe> _dishCandidates(WeeklyMenuPlanEntry entry) => hemSwapCandidates(
@@ -351,9 +319,11 @@ class HemViewModel extends BaseViewModel {
 
   /// "Byt rätt": the planned dish becomes the next recipe of the safe pool,
   /// in the week itself. The result carries what Ångra
-  /// ([undoDishSwap]) needs.
+  /// ([undoDishSwap]) needs. On an evening of leftovers the recipe is cooked
+  /// instead of them.
   Future<HemSwapResult> swapPlannedDish() async {
-    final entry = _hero?.entry;
+    final leftover = _hero?.leftover;
+    final entry = _hero?.entry ?? leftover?.dish;
     final weekOf = _weekOf;
     if (entry == null || weekOf == null || _swappingDish) {
       return const HemSwapResult(HemSwapStatus.unchanged);
@@ -363,8 +333,22 @@ class HemViewModel extends BaseViewModel {
     final candidates = _dishCandidates(entry);
     if (candidates.isEmpty) return const HemSwapResult(HemSwapStatus.unchanged);
     final at = (hemDayNumber(clock.now()) + _dishSkip) % candidates.length;
-    final swap = hemDishSwapTo(weekOf, entry, candidates[at]);
-    final status = await _writeDish(swap);
+    HemDishSwap? swap;
+    final HemSwapStatus status;
+    if (leftover == null) {
+      swap = hemDishSwapTo(weekOf, entry, candidates[at]);
+      status = await _writeDish(swap);
+    } else {
+      status = await _writing(() async {
+        final done = await _leftoverDinner.replace?.call(
+          _plan!,
+          leftover,
+          candidates[at],
+        );
+        swap = done?.swap;
+        return done?.write ?? HemDishWrite.changed;
+      });
+    }
     if (status != HemSwapStatus.swapped) return HemSwapResult(status);
     _dishSkip++;
     return HemSwapResult(status, swap);
@@ -373,15 +357,23 @@ class HemViewModel extends BaseViewModel {
   /// Ångra for [swapPlannedDish]: the previous recipe back, only while the
   /// dish still holds the one the swap put there.
   Future<HemSwapStatus> undoDishSwap(HemDishSwap swap) =>
-      _writeDish(swap.reversed);
+      swap is HemLeftoverSwap
+      ? _writing(
+          () async =>
+              await _leftoverDinner.undo?.call(swap) ?? HemDishWrite.changed,
+        )
+      : _writeDish(swap.reversed);
 
-  Future<HemSwapStatus> _writeDish(HemDishSwap swap) async {
-    final write = _replaceDish;
-    if (write == null || _swappingDish) return HemSwapStatus.unchanged;
+  Future<HemSwapStatus> _writeDish(HemDishSwap swap) => _writing(
+    () async => await _replaceDish?.call(swap) ?? HemDishWrite.changed,
+  );
+
+  Future<HemSwapStatus> _writing(Future<HemDishWrite> Function() write) async {
+    if (_swappingDish) return HemSwapStatus.unchanged;
     _swappingDish = true;
     HemSwapStatus status;
     try {
-      status = switch (await write(swap)) {
+      status = switch (await write()) {
         HemDishWrite.saved => HemSwapStatus.swapped,
         HemDishWrite.changed => HemSwapStatus.unchanged,
         HemDishWrite.readFailed => HemSwapStatus.readFailed,

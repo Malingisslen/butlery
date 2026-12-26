@@ -63,6 +63,26 @@ void main() {
     expect(prefs.getString('unrelated'), 'kept');
   });
 
+  group('evenings of leftovers (BUT-2540)', () {
+    test('wanted until the account turns them off', () async {
+      expect(await store.readLeftoverDinners('u-1'), isTrue);
+
+      await store.writeLeftoverDinners('u-1', false);
+
+      expect(await store.readLeftoverDinners('u-1'), isFalse);
+      expect(await store.readLeftoverDinners('u-2'), isTrue);
+    });
+
+    test('clearAll forgets the choice', () async {
+      await store.writeLeftoverDinners('u-1', false);
+
+      await LunchboxDaysStore.clearAll();
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys(), isEmpty);
+    });
+  });
+
   group('middag days (meny-inkop 3d)', () {
     test('nothing saved means every day', () async {
       expect(await store.readDinnerDays('u-1'), DayOfWeek.values.toSet());

@@ -1,5 +1,7 @@
 // lib/services/menu/leftover_dinner_planner.dart
 
+import 'dart:math';
+
 import 'package:butlery/models/menu/leftover_wish.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -39,6 +41,26 @@ class LeftoverDinnerPlanner {
     }
     if (!wish.asksForSome) placed.sweep(asked: false);
     return placed.boxes;
+  }
+
+  /// The evenings [wish] asked for that [boxes], what [plan] made of [week],
+  /// did not give: the days it named, and how many it named no day for. A
+  /// named day that already was leftovers is not missing.
+  static ({Set<DayOfWeek> days, int count}) missing({
+    required WeeklyMenuPlan week,
+    required LeftoverWish wish,
+    required Map<DayOfWeek, Lunchbox> boxes,
+  }) {
+    if (wish.off) return (days: const {}, count: 0);
+    final named = {for (final d in wish.days) DayOfWeek.values[d - 1]};
+    final already = named.intersection(week.leftoverEvenings.keys.toSet());
+    final days = named.difference({...boxes.keys, ...already});
+    final middagar = week.entries
+        .where((e) => e.slot == MealSlot.middag)
+        .length;
+    final asked = wish.evenings(middagar: middagar) ?? 0;
+    final met = boxes.length + already.length + days.length;
+    return (days: days, count: max(0, asked - met));
   }
 }
 
