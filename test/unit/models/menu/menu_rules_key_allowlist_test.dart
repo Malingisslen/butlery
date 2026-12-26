@@ -67,4 +67,13 @@ void main() {
       'sharedToUserIds',
     });
   });
+
+  // BUT-2546: a party's days and needs live on the week only. A menu that is
+  // shared or saved as a template has no field for them.
+  test('no menus key holds a party or its needs', () {
+    expect(
+      rulesMenuKeys().intersection({'parties', 'partyNeeds'}),
+      isEmpty,
+    );
+  });
 }

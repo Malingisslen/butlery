@@ -32,25 +32,28 @@ Future<void> undoOrOffer(
 }
 
 /// "Veckan hade ändrats, så Ångra gick inte." with "Lägg tillbaka", which
-/// lays [entries] on the week as it is now ([WeeklyMenuPlanViewModel.putBack]).
+/// lays [entries] and [parties] on the week as it is now
+/// ([WeeklyMenuPlanViewModel.putBack]).
 void offerPutBack(
   BuildContext context,
   WeeklyMenuPlanViewModel vm,
-  List<WeeklyMenuPlanEntry> entries,
-) {
+  List<WeeklyMenuPlanEntry> entries, {
+  WeekParties? parties,
+}) {
   final plan = vm.plan;
   if (plan == null) return;
   final l10n = context.l10n;
   // With nothing left to put back the notice stands alone, not as a dead
   // button.
-  final changes = vm.canPutBack(entries);
+  final changes = vm.canPutBack(entries, parties: parties);
   SnackBarUtils.showInfo(
     context,
     l10n.menuUndoWeekChanged,
     duration: kUndoWindow,
     actionLabel: changes ? l10n.menuUndoPutBack : null,
     onAction: changes
-        ? () => unawaited(vm.putBack(entries, weekId: plan.id))
+        ? () =>
+              unawaited(vm.putBack(entries, weekId: plan.id, parties: parties))
         : null,
   );
 }

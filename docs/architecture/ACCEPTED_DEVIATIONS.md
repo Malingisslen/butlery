@@ -10149,3 +10149,10 @@ below are defaults taken in the build plan.
   there are two.
 
 Amendment (code review, same day): food at home without a countable amount covers every part only while every part is open on the list. With one part ticked and no countable amount on the answered one, the answered row returns: a row too many, never a missing one. "Har hemma" with no pantry row also records the ticked part's amount.
+
+### A party in the week: what the rules do not check (BUT-2546, 2026-12-26)
+- **What.** `parties` and `partyNeeds` on `weekly_menu_plans` and `households/{hid}/weeks` are two texts, so that one `matches` each bounds them under the 1000-expression cap that a full household week is close to. The rules accept weekdays and `PartyNeeds.keys` only and refuse a save that drops a stored `parties` (an app that does not know the field would). They do not check a dish's `course`, how many dishes a party has or that a need's day is still to come: rules cannot loop over `entries`. The model reader turns a stray `course` into an ordinary dish.
+- **Who sees it.** Every member of the household, teens and members who join later included. No name can be written.
+- **How long.** The phone stops counting a need when its day is over. It is stored for two days more, so that a phone with the wrong date does not take tonight's needs from the whole household. `purgePassedPartyNeeds` deletes it on the first Monday after, with a new `revId` and `updatedAt` left as it was.
+- **How strict.** A guest's need holds for the whole dish, since the app does not know which portion is the guest's. The setting that lets unchecked recipes into the menu does not loosen it.
+- Plan approved by Malin 2026-12-26 ("Ja, bygg så"); the two days are a default taken.

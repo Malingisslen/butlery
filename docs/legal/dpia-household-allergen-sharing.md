@@ -546,6 +546,23 @@ shares given under consent wording `v3` only:
   recipe (plan, condition 13).
 - **Residual:** not yet put to the controller.
 
+### R16 — What a party's food must be points at a guest (2026-12-26, BUT-2546)
+- **What happens:** a dinner can say that its food must be, for example, free of nuts. When
+  only one person beside the household eats, the household can tell whom it is about. The
+  guest has no account and has agreed to nothing.
+- **Mitigation:** the week stores fixed allergen and diet keys only (`PartyNeeds.keys`,
+  enforced by `weekPartiesOk`). There is no field for a name, a number or free text.
+  Pregnancy, halal and kosher are left out, since they describe a person. The need is never
+  copied: not to a template, a copied week, a week handed over to a member who leaves, a
+  shared menu or picture, a log or a statistic, and it leaves no reason on a dish.
+- **Storage:** used until the day is over and deleted within a week of it
+  (`purgePassedPartyNeeds`). Backups keep their own schedule. It is in the Art. 15 export of
+  the household's weeks and the person's own.
+- **Who reads it:** every member of the household, teens and later members included.
+- **Open before a screen uses it:** the Art. 9 basis when the need concerns one identifiable
+  guest, decided by Malin with a lawyer, and the privacy-policy sentence, approved by Malin.
+- **Residual:** not yet put to the controller.
+
 ---
 
 ## 4. Relationship to the parent DPIA's premise

@@ -1795,4 +1795,32 @@ void main() {
       );
     });
   });
+
+  // BUT-2546: what a party adds to the writes the service already makes.
+  group('clearWeek and restoreWeek with a party', () {
+    final party = _emptyPlan(mon).copyWith(
+      parties: {
+        DayOfWeek.sat: {'nötter'},
+      },
+    );
+
+    test('a party with no dish is still something to clear', () {
+      expect(service.clearWeek(party).parties, isEmpty);
+    });
+
+    test('a restored course dish without its party is an ordinary dish', () {
+      final course = WeeklyMenuPlanEntry(
+        id: 'c',
+        day: DayOfWeek.sat,
+        slot: MealSlot.ovrigt,
+        recipeId: 'r',
+        recipeTitle: 'r',
+        course: PartyCourse.side,
+      );
+
+      final back = service.restoreWeek(_emptyPlan(mon), [course]);
+
+      expect(back.entries.single.course, isNull);
+    });
+  });
 }

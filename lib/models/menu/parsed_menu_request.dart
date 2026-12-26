@@ -361,12 +361,23 @@ class EaterCountPin {
 
   /// 'lunch' or 'middag'.
   final String mealType;
-  final int count;
+
+  /// Null only for a [isParty] nobody said how many come to: the household's
+  /// own number then.
+  final int? count;
+
+  /// The meal is a party (BUT-2546).
+  final bool isParty;
+
+  /// [count] are guests, who come to those who live there.
+  final bool besideHousehold;
 
   const EaterCountPin({
     required this.weekdayIndex,
     required this.mealType,
     required this.count,
+    this.isParty = false,
+    this.besideHousehold = false,
   });
 }
 

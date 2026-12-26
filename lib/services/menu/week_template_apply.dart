@@ -81,8 +81,9 @@ class WeekTemplateApplyResult {
 class WeekTemplateApply {
   const WeekTemplateApply._();
 
+  /// A party's dishes beside its main one stand in no place of a template.
   static bool _at(WeeklyMenuPlanEntry e, DayOfWeek day, MealSlot slot) =>
-      e.day == day && e.slot == slot;
+      e.day == day && e.slot == slot && e.course == null;
 
   /// Whether using [dishes] on [plan] would meet a place that already has a
   /// dish, which is when the person is asked how to apply it.

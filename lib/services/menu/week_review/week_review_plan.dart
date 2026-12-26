@@ -33,7 +33,8 @@ class WeekReviewDinner {
 bool _sameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 
-/// The week's dinners with a recipe, in day order. An entry the household
+/// The week's dinners with a recipe, in day order, a party's other dishes
+/// after its main one. An entry the household
 /// marked cooked, or whose recipe has a cook event of the person's in the
 /// week, is already cooked. Each event is used once: first by a dinner of
 /// its own day, then by the nearest open dinner of that recipe.
@@ -41,10 +42,15 @@ List<WeekReviewDinner> weekReviewDinners(
   WeeklyMenuPlan plan,
   List<({String recipeId, DateTime cookedAt})> events,
 ) {
-  final dinners = [
-    for (final e in plan.entries)
-      if (e.slot == MealSlot.middag && e.recipeId.isNotEmpty) e,
-  ]..sort((a, b) => a.day.index.compareTo(b.day.index));
+  final dinners =
+      [
+        for (final e in plan.entries)
+          if (e.meal == MealSlot.middag && e.recipeId.isNotEmpty) e,
+      ]..sort((a, b) {
+        final byDay = a.day.index.compareTo(b.day.index);
+        int part(WeeklyMenuPlanEntry e) => (e.course?.index ?? -1);
+        return byDay != 0 ? byDay : part(a).compareTo(part(b));
+      });
   final start = plan.weekStartDate;
   DateTime dateOf(WeeklyMenuPlanEntry e) =>
       DateTime(start.year, start.month, start.day + e.day.index);
@@ -157,7 +163,7 @@ String weekReviewEventId(String weekKey, String entryId) {
 const int kWeekReviewDinnerHour = 18;
 
 /// The cook events an answer writes: one for each ticked dinner not already
-/// cooked, at most one per day (K4), dated to the dinner's day and never
+/// cooked, at most one per day (K4) and one per other dish of a party, dated to the dinner's day and never
 /// later than [now] (K8: Sunday answered on Sunday is today, so "Lagat
 /// idag" after it is refused as a second cook). A recipe of the person's own
 /// or one they are invited to ([libraryRecipe] finds it) is counted once even
@@ -174,7 +180,8 @@ List<WeekReviewCook> weekReviewCooks({
   final bumped = <String>{};
   final cooks = <WeekReviewCook>[];
   for (final dinner in ticked) {
-    if (dinner.alreadyCooked || !days.add(dinner.entry.day)) continue;
+    if (dinner.alreadyCooked) continue;
+    if (dinner.entry.course == null && !days.add(dinner.entry.day)) continue;
     final recipeId = dinner.entry.recipeId;
     final d = dinner.date;
     final at = DateTime(d.year, d.month, d.day, kWeekReviewDinnerHour);

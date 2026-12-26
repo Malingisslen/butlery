@@ -21,6 +21,7 @@ import 'package:butlery/services/menu/ingredient_exclusion.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
@@ -105,7 +106,7 @@ abstract final class WeekEditPreviewer {
     final AvoidRequest(:allergens, :words, :tags, :day, :meal) = request;
     final entries = [
       for (final e in _inWeekOrder(plan.dishesWithEvenings))
-        if ((day == null || e.day == day) && (meal == null || e.slot == meal))
+        if ((day == null || e.day == day) && (meal == null || e.meal == meal))
           e,
     ];
     if (day != null && entries.isEmpty) {
@@ -190,7 +191,9 @@ abstract final class WeekEditPreviewer {
       return EmptyDayPreview(day: request.day, slot: request.slot);
     }
     final day = entry.day;
-    final slot = entry.slot;
+    // A party's starter is stored as övrigt and eaten at the middag: the
+    // place says what kind of dish it is, the meal whom it must suit.
+    final (slot, meal) = (entry.slot, entry.meal);
     final currentTitle = entry.titleFor(recipeFor(entry.recipeId));
     final want = request.want;
     final words = _titleWords(request.unreadWords);
@@ -206,11 +209,12 @@ abstract final class WeekEditPreviewer {
       plan: plan,
       recipes: [
         for (final r in recipes)
-          if (MenuService.matchesConstraint(r, demand) && wish.fits(r, slot)) r,
+          if (MenuService.matchesConstraint(r, demand) && wish.fits(r, meal)) r,
       ],
       scope: scope,
       day: day,
       slot: slot,
+      meal: meal,
       now: now,
       random: random,
       preference: DayPreference.beside([
@@ -246,7 +250,7 @@ abstract final class WeekEditPreviewer {
             MenuService.matchesConstraint(r, want) &&
             wish.keepsOut(r) &&
             (words.isEmpty || _titleHasAll(r.title, words)))
-          _judge(r, scope, day, slot),
+          _judge(plan, r, scope, day, meal),
     ];
     if (matches.isEmpty) {
       return NoMatchPreview(
@@ -314,23 +318,26 @@ abstract final class WeekEditPreviewer {
       want.proteinCategory != null;
 
   static SwapCandidate _judge(
+    WeeklyMenuPlan plan,
     Recipe recipe,
     MealAllergenScope? scope,
     DayOfWeek day,
     MealSlot slot,
   ) {
     if (scope == null) return SwapCandidate(recipe: recipe, judged: false);
-    final finding = _finding(recipe, scope, day, slot);
+    final finding = _finding(plan, recipe, scope, day, slot);
     return SwapCandidate(
       recipe: recipe,
       judged: true,
       containsAllergens: finding.containsAllergens,
+      brokenDiets: finding.brokenDiets,
     );
   }
 
   // Dislikes are left out: reading them costs a household read, and the
   // field adds none (V-122). The verdict is the one a hand swap gets.
   static ManualAddFinding _finding(
+    WeeklyMenuPlan plan,
     Recipe recipe,
     MealAllergenScope scope,
     DayOfWeek day,
@@ -341,6 +348,7 @@ abstract final class WeekEditPreviewer {
     dislikes: MealDislikes.none,
     day: day,
     slot: slot,
+    guestNeeds: PartyNeedsVerdict.needsAt(plan, day, slot),
   );
 
   // The StrictSafePool rule over memory: safe at the meal, no tracked
@@ -353,6 +361,7 @@ abstract final class WeekEditPreviewer {
     required MealAllergenScope? scope,
     required DayOfWeek day,
     required MealSlot slot,
+    required MealSlot meal,
     required DateTime now,
     required DayPreference preference,
     Random? random,
@@ -360,8 +369,8 @@ abstract final class WeekEditPreviewer {
     if (scope == null) return const [];
     final pool = [
       for (final r in recipes)
-        if (scope.safeAt(r, day, slot) &&
-            _finding(r, scope, day, slot).isEmpty &&
+        if (scope.safeAt(r, day, meal) &&
+            _finding(plan, r, scope, day, meal).isEmpty &&
             MenuGenerator.filterByPrefs(
               [r],
               scope.household,

@@ -4933,3 +4933,10 @@ mätomgång ska ha sidor som ingen rättning har sett, hämtade med appens egen 
 Ett fel som bara syntes i appen gick inte att återskapa från min egen avskrift av sidan, eftersom avskriften saknade
 källkodens radbrytningar mellan tabellrutorna. Hämta sidans riktiga kod runt felet innan orsaken söks någon annanstans, och
 kör hela importen, inte bara tolkningsfunktionen.
+
+## [Workflow] Nytt innehåll i veckan måste följa med i varje väg som bär veckan (BUT-2546, 2026-12-26)
+
+Bjudningen lades till i sammanslagningen och i Ångra, och allt såg klart ut. Granskarna hittade tre vägar till där den
+tappades: utgångsläget för en vecka som aldrig sparats, en Ångra som nekades och erbjöds igen, och svaret på "gick något
+förlorat". En förrätt eller efterrätt har dessutom platsen `ovrigt` men äts till middagen, så kod som läste `entry.slot`
+kontrollerade inte gästernas allergier. Ett test i `test/architecture` listar nu varje läsning av `.slot`.

@@ -51,7 +51,7 @@ abstract final class EntryChoiceWriter {
       final recipe = room > 0 && fresh(entry)
           ? recipeFor(entry.recipeId)
           : null;
-      final avoided = recipe == null ? null : avoidedAt(entry.day, entry.slot);
+      final avoided = recipe == null ? null : avoidedAt(entry.day, entry.meal);
       final picks = recipe == null || avoided == null
           ? const <EntryVariant>[]
           : choicesFor(

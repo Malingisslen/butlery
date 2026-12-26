@@ -590,4 +590,42 @@ void main() {
       expect(c[0].eventId, isNot(c[1].eventId));
     });
   });
+
+  // BUT-2546: a party's starter and dessert are stored as övrigt rows and are
+  // part of that evening's dinner.
+  group('a party evening', () {
+    WeeklyMenuPlanEntry course(String id, PartyCourse part) =>
+        _entry(id, DayOfWeek.sat, id, slot: MealSlot.ovrigt).withCourse(part);
+
+    final plan = _plan([
+      course('cake', PartyCourse.dessert),
+      _entry('snack', DayOfWeek.sat, 'bun', slot: MealSlot.ovrigt),
+      _entry('roast', DayOfWeek.sat, 'roast'),
+      course('soup', PartyCourse.starter),
+    ]);
+
+    test('every dish of the party is asked about, the main one first, and an '
+        'ordinary övrigt dish is not', () {
+      final dinners = weekReviewDinners(plan, const []);
+
+      expect([for (final d in dinners) d.entry.id], ['roast', 'soup', 'cake']);
+    });
+
+    test('each ticked dish of the party is one cook event, though an ordinary '
+        'day gives only one', () {
+      final cooks = weekReviewCooks(
+        weekKey: '2026-W51',
+        ticked: weekReviewDinners(plan, const []),
+        now: DateTime(2026, 12, 27),
+        libraryRecipe: (_) => null,
+      );
+
+      expect([for (final c in cooks) c.recipeId], ['roast', 'soup', 'cake']);
+      expect({for (final c in cooks) c.eventId}, hasLength(3));
+      expect(
+        {for (final c in cooks) c.cookedAt},
+        {DateTime(2026, 12, 19, kWeekReviewDinnerHour)},
+      );
+    });
+  });
 }

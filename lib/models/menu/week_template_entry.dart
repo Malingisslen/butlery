@@ -58,11 +58,12 @@ class WeekTemplateEntry {
   }
 
   /// The entries of [plan] in week order, as a template stores them. Entries
-  /// whose recipe id could not be stored are left out.
+  /// whose recipe id could not be stored are left out, and so are a party's
+  /// dishes beside its main one: a party is not a week that comes back.
   static List<WeekTemplateEntry> fromPlan(WeeklyMenuPlan plan) {
     final entries = [
       for (final e in plan.entries)
-        if (isStorableRecipeId(e.recipeId))
+        if (e.course == null && isStorableRecipeId(e.recipeId))
           fromPlanEntry(e, leftoverDay: _leftoverDayOf(plan, e)),
     ]..sort(_byPlace);
     return entries.take(maxEntries).toList();

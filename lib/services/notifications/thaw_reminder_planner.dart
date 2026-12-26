@@ -60,7 +60,7 @@ class ThawReminderPlanner {
     var complete = true;
     for (final entry in plan.entries) {
       final day = dateOf(entry.day);
-      if (entry.slot != MealSlot.middag || !day.isAfter(today)) continue;
+      if (entry.meal != MealSlot.middag || !day.isAfter(today)) continue;
       final names = ingredientNames(entry);
       if (names == null) {
         complete = false;

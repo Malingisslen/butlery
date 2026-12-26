@@ -133,7 +133,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `analytics_service.dart` | 605 | Explicit facade delegating to 7 specialized tracker modules. Refreshed 2026-12-09: 578 before the källtext follow-ups added `logRecipeOriginalTextRead` and the merge with the redesign branch, 605 after. |
 | `cache_optimization.dart` | 527 | Single-concern LRU + periodic cache cleanup utility |
 | `menu_service.dart` | 701 | Single-algorithm service for Swedish NLP menu generation; coherent domain; the weighted draw and the variety pass live in `menu_draw.dart` (BUT-2537) |
-| `menu_constraint_parser.dart` | 538 | One pass over the wish whose steps depend on the order they run in; each reader (`novelty_reader.dart`, `thrift_reader.dart`, `leftover_reader.dart`, `fish_wish.dart`) is already its own file, and what is left is the order (BUT-2540) |
+| `menu_constraint_parser.dart` | 552 | One pass over the wish whose steps depend on the order they run in; each reader (`novelty_reader.dart`, `thrift_reader.dart`, `leftover_reader.dart`, `fish_wish.dart`) is already its own file, and what is left is the order (BUT-2540) |
 | `persistence_service.dart` | 693 | SharedPreferences local persistence service; large due to many recipe+menu fields across platforms |
 | `personal_tag_crud_service.dart` | 750 | CRUD service extracted from PersonalTagService to keep each service under 500 lines | <!-- claim-lint:ok the 500 is the file-size limit, not a repo count; only the Lines figure was recounted -->
 | `universal_share_dialog_viewmodel.dart` | 566 | Dialog VM for multi-content sharing (recipes, menus, lists); single dialog scope |

@@ -395,6 +395,25 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "a party stays with the household: only its main dish is copied (BUT-2546)",
+    fn: async () => {
+      const copy = personalWeekCopy(LEAVER, {
+        ...hhWeek("2026-W51", [
+          dish("main"),
+          { ...dish("cake"), slot: "ovrigt", course: "dessert" },
+        ]),
+        parties: "sat;",
+        partyNeeds: "sat:nötter;",
+        eaterCounts: { sat: { middag: 10 } },
+      }, NOW, "rev-1")!;
+      assertEqual(copy.entries.map((e: { id: string }) => e.id).join(), "main", "the dishes");
+      for (const field of ["parties", "partyNeeds", "eaterCounts"]) {
+        assertEqual(field in copy, false, field);
+      }
+      assertEqual(JSON.stringify(copy).includes("nötter"), false, "no trace of the need");
+    },
+  },
+  {
     name: "mayWriteOver sits on the clock margin",
     fn: () => {
       const since = Date.UTC(2026, 10, 2, 10);

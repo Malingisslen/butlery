@@ -127,7 +127,11 @@ abstract final class WeekFillRest {
       ],
       eaterCounts: [
         for (final count in parsed.eaterCounts)
-          if (open(count.weekdayIndex, count.mealType)) count,
+          // A dish that stands there already is the party's main one.
+          if (count.isParty
+              ? count.weekdayIndex >= scope.fromWeekday
+              : open(count.weekdayIndex, count.mealType))
+            count,
       ],
       dinnerDaysOff: parsed.dinnerDaysOff,
       lunchboxDayChange: parsed.lunchboxDayChange,

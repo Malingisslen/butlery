@@ -50,7 +50,7 @@ class FixedDayAllergenMarks {
   bool isBroken(WeeklyMenuPlanEntry entry) {
     final lexicon = _lexicon;
     if (lexicon == null) return false;
-    final rule = RecurringDayRules.activeAt(_rules(), entry.day, entry.slot);
+    final rule = RecurringDayRules.activeAt(_rules(), entry.day, entry.meal);
     if (rule == null) return false;
     final demand = FixedDayAllergenCheck.demandOf(rule, lexicon);
     if (demand.isEmpty) return false;

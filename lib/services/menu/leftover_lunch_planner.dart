@@ -53,7 +53,7 @@ class LeftoverLunchPlanner {
   /// [week] with two of its middagar swapped when that gives a lunch day in
   /// [days] a middag that suits a lunchbox within [LunchboxFollow.maxDaysBefore]
   /// days before it. Only middagar in [movableIds] move, each only where
-  /// [canMoveTo] accepts it, and only when more lunch days are served after
+  /// [canMoveTo] accepts it, never to or from a party, and only when more lunch days are served after
   /// the swap than before. The week itself when no swap helps.
   static WeeklyMenuPlan preferSuitableMiddags({
     required WeeklyMenuPlan week,
@@ -64,6 +64,10 @@ class LeftoverLunchPlanner {
     required bool Function(WeeklyMenuPlanEntry middag, DayOfWeek day) canMoveTo,
   }) {
     final earliest = _firstDayFrom(week, today);
+    movableIds = {
+      for (final e in week.entries)
+        if (movableIds.contains(e.id) && !week.isPartyOn(e.day)) e.id,
+    };
     if (earliest == null || movableIds.length < 2) return week;
     final lunchDays = StockLunchPlanner.openDays(
       week: week,

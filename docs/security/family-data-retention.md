@@ -89,8 +89,16 @@ own schedule.
 | `entries` (dishes, `proposedBy`, `votedInBy`) | The household's planned meals and who proposed or voted for them | Art. 6(1)(b) — contract | No |
 | `presenceBySlot` / `awayBySlot` / `eaterCounts` | Who eats and who is away per meal, teens included (Art. 8 context) | Art. 6(1)(b) | No |
 | `lunchboxes` (`takerIds`) | Who takes a lunch box | Art. 6(1)(b) | No |
+| `parties`, `entries[].course` (BUT-2546) | Which dinners are a party and which part of it a dish is; kept with the week | Art. 6(1)(b) | No |
+| `partyNeeds` (BUT-2546) | What the food at a party must be ("free of nuts"), so that every dish is checked. No name, no number of guests, no free text | Open: Art. 6 and 9 bases to be decided by Malin with a lawyer before `enable_party_dinner` goes on | **Possibly**: with a single extra guest it can point at that person's health |
 | `contributorUserIds` | Finds the week again for a member's erasure after they leave | Art. 6(1)(c) | No (uids) |
 | `userId` / `householdId` / `revId` / `baseRevId` / `createdAt` / `updatedAt` | Scope, save conflicts, lifecycle; `updatedAt` contributes to the dormancy signal | Art. 6(1)(b) | N/A (housekeeping) |
+
+`partyNeeds` has its own, shorter period, on a person's own week (`weekly_menu_plans`)
+too: the app stops using it when the day is over, and `purgePassedPartyNeeds` deletes it
+on the first Monday after, at most a week later. A failed week fails the run and is tried
+again the next Monday. Every member of the household reads it while it stands, teens and
+members who join later included. Backups keep their own schedule.
 
 ## Per-field record (Art. 30) — the household list and pantry (BUT-2561, BUT-2491)
 

@@ -1,9 +1,8 @@
 /**
  * North Star weekly aggregation (BUT-638).
  *
- * Runs Mondays as the second task in the `weeklyReports` chain (08:00 UTC —
- * see `maintenance-dispatchers.ts`), after the user-facing activity digest;
- * it no longer owns a Cloud Scheduler job. Computes the week's North Star
+ * Runs in the `weeklyReports` chain, Mondays 08:00 UTC (see
+ * `maintenance-dispatchers.ts`). Computes the week's North Star
  * metrics from `activity_events` and writes a single doc per ISO week.
  *
  * Metrics:

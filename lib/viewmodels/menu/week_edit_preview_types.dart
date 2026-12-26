@@ -16,6 +16,7 @@ class SwapCandidate {
     required this.recipe,
     required this.judged,
     this.containsAllergens = const [],
+    this.brokenDiets = const [],
   });
 
   final Recipe recipe;
@@ -30,7 +31,10 @@ class SwapCandidate {
   /// undviker" line and "Byt ändå". Never names a person.
   final List<String> containsAllergens;
 
-  bool get warns => containsAllergens.isNotEmpty;
+  /// Diets a party's guests keep to that the dish breaks (BUT-2546).
+  final List<String> brokenDiets;
+
+  bool get warns => containsAllergens.isNotEmpty || brokenDiets.isNotEmpty;
 }
 
 /// "Byter Tisdag: Lasagne → Laxpasta". [candidates] holds one to three

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 
 import 'package:clock/clock.dart';
 
@@ -78,23 +77,24 @@ class WeekConflictManager {
 
   /// Revisions older than the one on screen, mine included: a copy carrying
   /// one is an echo or a step back, never taken over.
-  final _Recent _past = _Recent();
+  final RecentRevisions _past = RecentRevisions();
 
   /// My saves a merge already took in.
-  final _Recent _absorbed = _Recent();
+  final RecentRevisions _absorbed = RecentRevisions();
 
   /// Ångra after "Rensa veckan" in [_unsent]: the dishes each laid back.
   final Map<String, List<WeeklyMenuPlanEntry>> _undoneIn = {};
 
   /// Those of them refused because a save made first touched a cleared meal.
-  final _Recent _refusedUndos = _Recent();
+  final RecentRevisions _refusedUndos = RecentRevisions();
 
-  /// The dishes of refused Ångra not yet taken by [takeRefusedUndo].
-  final List<WeeklyMenuPlanEntry> _refusedEntries = [];
+  /// What refused Ångra held, not yet taken by [takeRefusedUndo].
+  RefusedUndo _refused = _nothing;
+  static const RefusedUndo _nothing = (entries: [], parties: null);
 
   /// Revisions this week menu saved, for telling its own merge from
   /// someone else's save when the listener brings it back.
-  final _Recent _savedHere = _Recent();
+  final RecentRevisions _savedHere = RecentRevisions();
 
   Future<bool>? _merging;
 
@@ -110,7 +110,7 @@ class WeekConflictManager {
 
   /// The week menu shows the week of [weekStart].
   void showWeek(DateTime weekStart) {
-    _refusedEntries.clear();
+    _refused = _nothing;
     _live?.wake();
     _live?.show(weekStart);
   }
@@ -118,7 +118,7 @@ class WeekConflictManager {
   /// The week menu shows the person's own week in place of the household's
   /// ("Min resa"): the household week's listener rests.
   void showOwnWeek() {
-    _refusedEntries.clear();
+    _refused = _nothing;
     _live?.rest();
   }
 
@@ -218,14 +218,23 @@ class WeekConflictManager {
     }
   }
 
-  /// Notes [entries] as an Ångra that could not be done.
-  void refuseUndo(List<WeeklyMenuPlanEntry> entries) =>
-      _refusedEntries.addAll(entries);
+  /// Notes [entries] and [parties] as an Ångra that could not be done.
+  void refuseUndo(List<WeeklyMenuPlanEntry> entries, WeekParties? parties) =>
+      _refused = (
+        entries: [..._refused.entries, ...entries],
+        parties: parties == null
+            ? _refused.parties
+            : {
+                ...?_refused.parties,
+                for (final MapEntry(key: day, value: needs) in parties.entries)
+                  day: {...?_refused.parties?[day], ...needs},
+              },
+      );
 
-  /// The dishes of the Ångra refused since the last call, then forgotten.
-  List<WeeklyMenuPlanEntry> takeRefusedUndo() {
-    final taken = List<WeeklyMenuPlanEntry>.of(_refusedEntries);
-    _refusedEntries.clear();
+  /// The Ångra refused since the last call, then forgotten.
+  RefusedUndo takeRefusedUndo() {
+    final taken = _refused;
+    _refused = _nothing;
     return taken;
   }
 
@@ -292,12 +301,13 @@ class WeekConflictManager {
         // Their save put something at a cleared meal: the Ångra goes, and
         // is never merged over what they put there.
         undo.by.forEach(_refusedUndos.add);
-        refuseUndo(undo.entries);
-        final laidBack = {for (final e in undo.entries) e.id};
-        m = m.copyWith(
-          entries: [...m.entries.where((e) => !laidBack.contains(e.id))],
-          updatedAt: m.updatedAt,
+        final left = HouseholdPutBack.takenOff(
+          m,
+          undo.entries,
+          standing: [?b, t],
         );
+        refuseUndo(undo.entries, m.partiesWhere((d) => !left.isPartyOn(d)));
+        m = left;
         undo = null;
         refused = true;
       }
@@ -475,6 +485,7 @@ class WeekConflictManager {
         awayBySlot: const {},
         lunchboxes: const {},
         eaterCounts: const {},
+        parties: const {},
       );
     }
     return _live?.knownRevision(plan.id, baseRevId);
@@ -483,18 +494,3 @@ class WeekConflictManager {
 
 /// The dishes Ångra after "Rensa veckan" lays back, and the saves doing it.
 typedef _Undo = ({List<WeeklyMenuPlanEntry> entries, List<String> by});
-
-/// The last few revision ids seen, oldest dropped first.
-class _Recent {
-  static const int _cap = 64;
-  final Queue<String> _order = Queue();
-  final Set<String> _ids = {};
-
-  void add(String? revId) {
-    if (revId == null || !_ids.add(revId)) return;
-    _order.add(revId);
-    if (_order.length > _cap) _ids.remove(_order.removeFirst());
-  }
-
-  bool contains(String? revId) => revId != null && _ids.contains(revId);
-}

@@ -1766,6 +1766,28 @@ service cloud.firestore {
                   'fri_ovrigt', 'sat_ovrigt', 'sun_ovrigt']));
     }
 
+    // BUT-2546: a week's parties. `parties` names the days and `partyNeeds` what
+    // the food must be, both as text, so that one `matches` each bounds them;
+    // the keys are `PartyNeeds.keys` in lib/models/menu/week_parties.dart. That
+    // leaves no room for a guest's name. Not checked: a dish's `course`, how
+    // many dishes a party has, or that a need's day is still to come.
+    function weekPartiesOk() {
+      let d = request.resource.data;
+      return (!('parties' in d)
+              || (d.parties is string
+                  && d.parties.matches('^((mon|tue|wed|thu|fri|sat|sun);){0,7}$')))
+          && (!('partyNeeds' in d)
+              || (d.partyNeeds is string
+                  && d.partyNeeds.size() <= 1043
+                  && d.partyNeeds.matches('^((mon|tue|wed|thu|fri|sat|sun):(gluten|mjölk|ägg|fisk|kräftdjur|blötdjur|trädnötter|jordnötter|soja|sesam|selleri|senap|lupin|sulfiter|laktos|skaldjur|nötter|vegetarisk|vegansk)(,(gluten|mjölk|ägg|fisk|kräftdjur|blötdjur|trädnötter|jordnötter|soja|sesam|selleri|senap|lupin|sulfiter|laktos|skaldjur|nötter|vegetarisk|vegansk))*;){0,7}$')));
+    }
+
+    // A week that has had a party keeps saying so, which refuses an app that
+    // does not know the field and would drop the party on save.
+    function weekPartiesKept() {
+      return !('parties' in resource.data) || 'parties' in request.resource.data;
+    }
+
     // BUT-2483: the alternatives chosen on a week's dishes (`EntryVariant` in
     // lib/models/menu/entry_variant.dart). Nothing reads this field for
     // safety, so the bound is storage hygiene: the list's length, and per row
@@ -1877,6 +1899,7 @@ service cloud.firestore {
         && request.auth.uid == request.resource.data.userId
         && !('review' in request.resource.data)
         && weekLunchboxesBounded()
+        && weekPartiesOk()
         && weekVariantsBounded();
 
       // `'userId'` in `cannotModify` is deliberately redundant with the two
@@ -1891,6 +1914,8 @@ service cloud.firestore {
         && weekSaveBuiltOnStored()
         && weekReviewLocked()
         && weekLunchboxesBounded()
+        && weekPartiesOk()
+        && weekPartiesKept()
         && weekVariantsBounded();
 
       allow delete: if isAuthenticated()
@@ -2153,6 +2178,7 @@ service cloud.firestore {
             && weekLunchboxesBounded()
             && isHouseholdMember(householdId)
             && isAccountAdult()
+            && weekPartiesOk()
             && householdWeekVariantsOk();
         }
 
@@ -2171,6 +2197,7 @@ service cloud.firestore {
                == resource.data.get('revId', null)
           && request.resource.data.contributorUserIds
                .hasAll(resource.data.get('contributorUserIds', []))
+          && weekPartiesKept()
           && weekReviewLocked()
           && householdWeekCookedOk();
 

@@ -113,6 +113,8 @@ class _Placed {
     final from = DayOfWeek.values[fromIndex];
     final to = DayOfWeek.values[toIndex];
     if (!cooked.contains(from) || !open.contains(to)) return false;
+    // A party is cooked for its guests, and is no evening of leftovers.
+    if (week.isPartyOn(from) || week.isPartyOn(to)) return false;
     if (_evenings.contains(from) || _evenings.contains(to)) return false;
     if (_givesBoxes(to) || _givesEvening(from)) return false;
     if (_evenings.any((d) => (d.index - toIndex).abs() == 1)) return false;

@@ -361,6 +361,73 @@ void main() {
       expect(saved.single.householdId, isNull);
     });
 
+    void ownWeekWithParties() {
+      when(() => service.readOwnWeek(any())).thenAnswer(
+        (inv) async => WeeklyMenuPlanRead(
+          plan: _own(inv.positionalArguments.first as DateTime).copyWith(
+            parties: {
+              DayOfWeek.mon: {'nötter'},
+              DayOfWeek.wed: {'laktos'},
+            },
+          ),
+          readFailed: false,
+        ),
+      );
+    }
+
+    run('clearing the week keeps the party on a day not shown', () async {
+      ownWeekWithParties();
+      // The real clear takes the parties with the dishes.
+      when(() => service.clearWeek(any())).thenAnswer(
+        (inv) => (inv.positionalArguments.first as WeeklyMenuPlan).copyWith(
+          entries: const [],
+          parties: const {},
+        ),
+      );
+      await openOnTrip();
+
+      expect(await vm.clearWeek(), isTrue);
+
+      expect(saved.single.parties, {
+        DayOfWeek.mon: {'nötter'},
+      });
+    });
+
+    run('a replacing suggestion keeps the party on a day not shown', () async {
+      ownWeekWithParties();
+      await openOnTrip();
+      when(
+        () => service.distributeFromGeneratedMenu(
+          generated: any(named: 'generated'),
+          weekStart: any(named: 'weekStart'),
+          existing: any(named: 'existing'),
+          now: any(named: 'now'),
+          dayPins: any(named: 'dayPins'),
+          dislikes: any(named: 'dislikes'),
+          allowedAt: any(named: 'allowedAt'),
+          dinnerDays: any(named: 'dinnerDays'),
+          fillDays: any(named: 'fillDays'),
+        ),
+      ).thenAnswer(
+        (inv) => WeeklyMenuDistributionResult(
+          plan: inv.namedArguments[#existing] as WeeklyMenuPlan,
+          overflow: const <Recipe>[],
+          overflowMealTypes: const {},
+        ),
+      );
+
+      await vm.applyGeneratedMenu(
+        const {},
+        now: _now,
+        replaceExisting: true,
+      );
+
+      // Monday is today, so only its being hidden keeps that party.
+      expect(saved.single.parties, {
+        DayOfWeek.mon: {'nötter'},
+      });
+    });
+
     run('copy to next week and multi-select are off', () async {
       await openOnTrip();
 

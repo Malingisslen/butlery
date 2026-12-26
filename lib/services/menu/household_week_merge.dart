@@ -5,6 +5,7 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/leftover_dinner_follow.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
+import 'package:butlery/services/menu/party_merge.dart';
 
 /// What became of my edit when it met a save someone else made first
 /// (BUT-2561). The names are the `outcome` of `household_week_merged`.
@@ -17,7 +18,8 @@ enum HouseholdMergeOutcome {
   sameDish('same_dish'),
 
   /// The week I built on was not known here, so theirs stands and my dishes
-  /// that are not in it are listed.
+  /// that are not in it are listed. The list is empty when what went was a
+  /// party of mine.
   lost('lost');
 
   const HouseholdMergeOutcome(this.analyticsName);
@@ -50,7 +52,8 @@ class WeekMergeResult {
 /// and the boxes by day and meal. A part only I changed comes from mine, a
 /// part only they changed from theirs, and a part we both changed from mine.
 /// Two dishes at one lunch or middag, or a dish and a box there, are one
-/// meal, so mine stands there too. Every comparison ignores who changed what
+/// meal, so mine stands there too. A party's middag is never a box.
+/// Every comparison ignores who changed what
 /// and when: the stamps are a courtesy, never content.
 abstract final class HouseholdWeekMerge {
   /// [base] is the revision [mine] was built on, or null when it is not known
@@ -102,6 +105,14 @@ abstract final class HouseholdWeekMerge {
       fromTheirs: boxesFromTheirs,
     );
 
+    final parties = PartyMerge.merge(base: base, mine: mine, theirs: theirs);
+    final boxCount = boxes.length;
+    boxes.removeWhere(
+      (at, _) =>
+          at.slot == MealSlot.middag && (parties?.containsKey(at.day) ?? false),
+    );
+    if (boxes.length != boxCount) bothChanged();
+
     final entries = [
       for (final id in [...theirsById.keys, ...mineById.keys]) ?byId.remove(id),
     ];
@@ -115,7 +126,8 @@ abstract final class HouseholdWeekMerge {
     if (placed.displaced) sameDish = true;
 
     var merged = theirs.copyWith(
-      entries: placed.entries,
+      entries: withoutStrayCourses(placed.entries, parties),
+      parties: parties,
       lunchboxes: placed.boxes,
       presenceBySlot: _unflat(
         _mergeKeyed(
@@ -213,7 +225,7 @@ abstract final class HouseholdWeekMerge {
   }
 
   /// Whether [a] and [b] hold the same week: dishes, boxes, who is home, who
-  /// is away and how many eat. Revision, stamps and contributors are not
+  /// is away, how many eat and the parties. Revision, stamps and contributors are not
   /// compared.
   static bool sameContent(WeeklyMenuPlan a, WeeklyMenuPlan b) {
     if (a.entries.length != b.entries.length) return false;
@@ -222,7 +234,8 @@ abstract final class HouseholdWeekMerge {
     for (final e in a.entries) {
       if (!sameEntry(e, other[e.id])) return false;
     }
-    return _sameKeyed(a.lunchboxes, b.lunchboxes, _sameBox) &&
+    return PartyMerge.sameParties(a.parties, b.parties) &&
+        _sameKeyed(a.lunchboxes, b.lunchboxes, _sameBox) &&
         _sameKeyed(
           _flat(a.presenceBySlot),
           _flat(b.presenceBySlot),
@@ -243,6 +256,7 @@ abstract final class HouseholdWeekMerge {
     return a.id == b.id &&
         a.day == b.day &&
         a.slot == b.slot &&
+        a.course == b.course &&
         a.recipeId == b.recipeId &&
         a.recipeTitle == b.recipeTitle &&
         a.recipeImageUrl == b.recipeImageUrl &&
@@ -254,7 +268,8 @@ abstract final class HouseholdWeekMerge {
   }
 
   /// Theirs stands. A dish of mine is listed as not in it unless theirs holds
-  /// it, or the same recipe at the same day and meal.
+  /// it, or the same recipe at the same day and meal. My parties are kept
+  /// ([PartyMerge.onTop]).
   static WeekMergeResult _withoutBase(
     WeeklyMenuPlan mine,
     WeeklyMenuPlan theirs,
@@ -271,9 +286,13 @@ abstract final class HouseholdWeekMerge {
             ))
           e,
     ];
+    final plan = PartyMerge.onTop(mine, theirs);
+    final keptParties = DayOfWeek.values.every(
+      (day) => !mine.isPartyOn(day) || plan.isPartyOn(day),
+    );
     return WeekMergeResult(
-      plan: theirs,
-      outcome: lost.isEmpty
+      plan: plan,
+      outcome: lost.isEmpty && keptParties
           ? HouseholdMergeOutcome.merged
           : HouseholdMergeOutcome.lost,
       lost: List.unmodifiable(lost),

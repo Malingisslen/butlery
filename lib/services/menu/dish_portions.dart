@@ -97,7 +97,7 @@ class PortionHousehold {
   ) {
     final written = recipe.portions ?? 0;
     if (!on || written < 1) return null;
-    final present = plan.presentMemberIdsFor(entry.day, entry.slot);
+    final present = plan.presentMemberIdsFor(entry.day, entry.meal);
     final everyone = present == null || present.isEmpty;
     return (
       eaters: [
@@ -115,9 +115,9 @@ class PortionHousehold {
     int written,
   ) =>
       // Övrigt is cooked as written until someone says how many eat.
-      entry.slot.isMulti && plan.eaterCountFor(entry.day, entry.slot) == null
+      entry.meal.isMulti && plan.eaterCountFor(entry.day, entry.meal) == null
       ? written
-      : plan.servingsFor(entry.day, entry.slot, fallback: written);
+      : plan.servingsFor(entry.day, entry.meal, fallback: written);
 
   /// How [entry]'s dish is cooked at its meal in [plan]. [total] is how many
   /// portions are cooked, when the caller knows better than the plan (boxes
@@ -133,7 +133,7 @@ class PortionHousehold {
     final written = recipe.portions ?? 0;
     if (!on || rows.isEmpty || written <= 0) return DishPortions(rest: rest);
 
-    final present = plan.presentMemberIdsFor(entry.day, entry.slot);
+    final present = plan.presentMemberIdsFor(entry.day, entry.meal);
     final everyone = present == null || present.isEmpty;
     final byRows = <String, (List<EntryVariant>, List<PortionEater>)>{};
     for (final eater in eaters) {

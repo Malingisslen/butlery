@@ -335,10 +335,12 @@ abstract final class WeekEditReader {
     if (changes > 1 || more) return const OneAtATime();
     if (read.eaterCounts.isNotEmpty) {
       final pin = read.eaterCounts.single;
+      final count = pin.count;
+      if (count == null) return const NotUnderstood();
       return CountRequest(
         day: corrected ?? DayOfWeek.values[pin.weekdayIndex - 1],
         slot: pin.mealType == 'lunch' ? MealSlot.lunch : MealSlot.middag,
-        count: pin.count,
+        count: count,
       );
     }
     if (corrected != null) return const NotUnderstood();

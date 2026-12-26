@@ -46,6 +46,7 @@ import {
 } from "@firebase/rules-unit-testing";
 
 // MUTATION-PROBE SEAM (same contract as writer-payload-rules.test.ts).
+import { BAD_PARTIES, PARTY_NEED_KEYS } from "./_party-cases";
 const PROJECT_ID =
   process.env.PROBE_PROJECT_ID ?? "butlery-rules-weekly-menu-plans";
 const RULES_PATH =
@@ -1527,6 +1528,73 @@ test("V9: someone else cannot write variants on a person's week", async () => {
       .doc(`weekly_menu_plans/${OWNER_UID}_2026-W43`)
       .set(planBody(OWNER_UID, { variants: [variantRow()] })),
   );
+});
+
+// P1-P4 (BUT-2546): a person's own week holds its parties like a household's.
+const PARTY_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const ALL_PARTIES = {
+  parties: PARTY_DAYS.map((d) => `${d};`).join(""),
+  partyNeeds: PARTY_DAYS.map((d) => `${d}:${PARTY_NEED_KEYS.join(",")};`).join(""),
+};
+let partyDoc = 0;
+function partyWeek() {
+  partyDoc++;
+  const id = `${OWNER_UID}_2026-W46-p${partyDoc}`;
+  return {
+    id,
+    doc: env.authenticatedContext(OWNER_UID).firestore().doc(`weekly_menu_plans/${id}`),
+  };
+}
+const nextSave = (extra: Record<string, unknown>) => planBody(OWNER_UID, {
+  updatedAt: LATER, revId: "rev-2", baseRevId: "rev-1", ...extra,
+});
+
+test("P1: parties and needs are allowed, all seven with every need on a full week too", async () => {
+  const variants = Array.from({ length: 12 }, () => variantRow());
+  const lunchboxes = Object.fromEntries(PARTY_DAYS.flatMap((d) =>
+    [d, `${d}_middag`, `${d}_ovrigt`].map((k) =>
+      [k, { source: "leftover", portions: 1, takerIds: [] }])));
+  for (const party of [
+    { parties: "" },
+    { parties: "sat;", partyNeeds: "sat:nötter,laktos;" },
+    { ...ALL_PARTIES, variants, lunchboxes },
+  ]) {
+    const { id, doc } = partyWeek();
+    await assertSucceeds(doc.set(planBody(OWNER_UID, party)));
+    await seed(id, planBody(OWNER_UID, { ...party, revId: "rev-1" }));
+    await assertSucceeds(doc.set(nextSave(party)));
+  }
+});
+
+test("P2: anything but days and known needs is denied on create and update", async () => {
+  for (const [what, bad] of BAD_PARTIES) {
+    try {
+      const { id, doc } = partyWeek();
+      await assertFails(doc.set(planBody(OWNER_UID, { parties: "sat;", ...bad })));
+      await seed(id, planBody(OWNER_UID, { revId: "rev-1" }));
+      await assertFails(doc.set(nextSave({ parties: "sat;", ...bad })));
+    } catch (err) {
+      throw new Error(`${what}: expected deny (${err})`);
+    }
+  }
+});
+
+test("P3: a save that has lost `parties` is denied, also one without `revId`", async () => {
+  const { id, doc } = partyWeek();
+  await seed(id, planBody(OWNER_UID, {
+    revId: "rev-1", parties: "sat;", partyNeeds: "sat:nötter;",
+  }));
+  await assertFails(doc.set(nextSave({})));
+  await assertFails(doc.set(planBody(OWNER_UID, { updatedAt: LATER })));
+  await assertSucceeds(doc.set(planBody(OWNER_UID, { updatedAt: LATER, parties: "" })));
+});
+
+test("P4: someone else can neither write nor read a party", async () => {
+  const { id } = partyWeek();
+  await seed(id, planBody(OWNER_UID, { parties: "sat;", partyNeeds: "sat:nötter;" }));
+  const doc = env.authenticatedContext(STRANGER_UID).firestore().doc(`weekly_menu_plans/${id}`);
+  await assertFails(doc.set(nextSave({ parties: "" })));
+  await assertFails(doc.get());
 });
 
 // ---------------------------------------------------------------------------
