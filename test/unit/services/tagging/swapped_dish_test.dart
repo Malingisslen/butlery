@@ -408,6 +408,25 @@ void main() {
     },
   );
 
+  test('a portion that reads as the rest does leaves the dish settled, one '
+      'that does not says so', () async {
+    final recipe = await tagged([_cream]);
+    for (final (food, settled) in [
+      ('2 dl vispgrädde', true),
+      ('2 dl havregrädde', false),
+    ]) {
+      final onPortion = EntryVariant(
+        ingredientIndex: 0,
+        lineHash: LineChoices.hashOf(_cream),
+        chosen: food,
+        kind: EntryVariantKind.portionSwap,
+        reasonKey: 'mjölk',
+      );
+      final dish = await SwappedDish.whenRead(recipe, [onPortion]);
+      expect(dish.settled, settled, reason: food);
+    }
+  });
+
   test('a correction to CONTAINS follows the dish, one to free does not, and '
       'one to unknown takes away a free', () async {
     final recipe = await tagged(

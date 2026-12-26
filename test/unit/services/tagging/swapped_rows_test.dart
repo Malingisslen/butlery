@@ -229,4 +229,53 @@ void main() {
       expect(identical(SwappedRows.shown(recipe, const []), recipe), isTrue);
     });
   });
+
+  group('a swap on one portion', () {
+    EntryVariant portion({int at = 0, String line = _cream}) => EntryVariant(
+      kind: EntryVariantKind.portionSwap,
+      ingredientIndex: at,
+      lineHash: LineChoices.hashOf(line),
+      chosen: _oat,
+      reasonKey: 'mjölk',
+    );
+    final rewritten = _recipe(rows: const ['2 dl grädde', '1 gul lök']);
+
+    test('makes the dish unreadable as a whole, also food already cooked', () {
+      for (final cooked in [false, true]) {
+        final read = SwappedRows.read(_dish, [
+          portion(),
+        ], alreadyCooked: cooked);
+        expect(read.rows, isEmpty);
+        expect(read.readable, isFalse, reason: 'cooked $cooked');
+      }
+    });
+
+    test('lapses when its row is rewritten or gone', () {
+      expect(SwappedRows.portionsIn(_dish, [portion()]), hasLength(1));
+      expect(SwappedRows.portionsIn(rewritten, [portion()]), isEmpty);
+      expect(SwappedRows.portionsIn(_dish, [portion(at: 2)]), isEmpty);
+    });
+
+    test('takes its row\'s place and keeps what cannot be read there', () {
+      final unreadable = EntryVariant(
+        kind: EntryVariantKind.unreadable,
+        ingredientIndex: 0,
+        lineHash: LineChoices.hashOf(_cream),
+        chosen: '',
+      );
+      final onions = _swap('1 röd lök', at: 1, line: '1 gul lök');
+      final mine = SwappedRows.withPortion(
+        [_swap('2 dl sojagrädde'), unreadable, onions, portion()],
+        [portion()],
+      );
+      expect(
+        [for (final v in mine) (v.kind, v.chosen)],
+        [
+          (EntryVariantKind.unreadable, ''),
+          (EntryVariantKind.swap, '1 röd lök'),
+          (EntryVariantKind.swap, _oat),
+        ],
+      );
+    });
+  });
 }
