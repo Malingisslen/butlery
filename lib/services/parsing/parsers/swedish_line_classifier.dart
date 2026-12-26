@@ -460,40 +460,47 @@ class SwedishLineClassifier {
 
   /// Whole sentences the scoring knew no cooking verb in ("Ha i vattnet och
   /// smöret."), when they stand between two steps under a method heading.
+  /// Without the heading they stand below a row and a step, and open on a verb.
   static Set<int> _sentencesBetweenSteps(List<ClassifiedLine> lines) {
     final found = <int>{};
     var waiting = <int>[];
     var underHeading = false;
+    var belowRow = false;
+    var amongSteps = false;
     for (final (i, line) in lines.indexed) {
       final text = line.text.trim();
+      bool saysWhatToDo() =>
+          (underHeading || amongSteps) &&
+          _sentence.hasMatch(text) &&
+          text.split(_whitespaceSplit).length >= 3 &&
+          IngredientRowJudge.opensOnVerb(text);
       switch (line.type) {
         case LineType.sectionHeader:
           underHeading = _instructionHeaders.any((h) => h.hasMatch(text));
+          amongSteps = false;
           waiting = [];
         case LineType.instruction:
           found.addAll(waiting);
           waiting = [];
+          amongSteps = belowRow;
         case LineType.noise || LineType.title:
-          if (underHeading &&
-              _sentence.hasMatch(text) &&
-              text.split(_whitespaceSplit).length >= 3) {
+          if (saysWhatToDo() ||
+              underHeading &&
+                  _sentence.hasMatch(text) &&
+                  text.split(_whitespaceSplit).length >= 3) {
             waiting.add(i);
           }
         case LineType.ingredient:
+          belowRow = true;
           // "Strimla vitkålen, skiva löken och hacka chilin." is full of food,
-          // which its neighbours can make a row of.
-          if (underHeading &&
-              _sentence.hasMatch(text) &&
-              text.split(_whitespaceSplit).length >= 3 &&
-              IngredientRowJudge.opensOnVerb(text)) {
+          // which its neighbours can make a row of. Without a method heading it
+          // stays one: steps are not read for allergens.
+          if (underHeading && saysWhatToDo()) {
             waiting.add(i);
           }
         case LineType.metadata:
           // "Grädda i ugnen i 30–35 min." is a step, not the page's time.
-          if (underHeading &&
-              _sentence.hasMatch(text) &&
-              text.split(_whitespaceSplit).length >= 3 &&
-              IngredientRowJudge.opensOnVerb(text)) {
+          if (saysWhatToDo()) {
             found.add(i);
           }
         case LineType.empty:

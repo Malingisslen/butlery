@@ -561,4 +561,41 @@ void main() {
       expect(page.title, 'Linsgryta');
     });
   });
+
+  group('what a theme puts round the recipe', () {
+    const list =
+        '<h1>Linsgryta</h1><h3>Ingredienser</h3><ul><li>2 dl linser</li></ul>'
+        '<h3>Gör så här</h3><p>Koka linserna.</p>';
+
+    test('share buttons and category links go', () {
+      final html = _read(
+        '$list<div class="sharedaddy"><ul><li>Dela på Pinterest</li></ul></div>'
+        '<span class="cat-links">i <a href="/c">Okategoriserade</a></span>',
+      ).html;
+
+      expect(html, isNotNull);
+      expect(html, isNot(contains('Pinterest')));
+      expect(html, isNot(contains('Okategoriserade')));
+      expect(html, contains('2 dl linser'));
+    });
+
+    test('a window of cookies goes with its table of years', () {
+      final html = _read(
+        '$list<div class="cli-modal"><table><tr><td>_ga</td><td>2 years</td>'
+        '</tr><tr><td>x</td><td>30 minutes</td></tr></table></div>',
+      ).html;
+
+      expect(html, isNotNull);
+      expect(html, isNot(contains('_ga')));
+    });
+
+    test('a box under that name with a row in it stays', () {
+      final html = _read(
+        '<nav>Meny</nav>$list<div class="sharedaddy"><p>1 dl räkor</p></div>',
+      ).html;
+
+      expect(html, isNotNull);
+      expect(html, contains('1 dl räkor'));
+    });
+  });
 }

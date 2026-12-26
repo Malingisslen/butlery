@@ -154,6 +154,39 @@ void main() {
     }
   });
 
+  group('a heading whose every word is one of its rows leaves', () {
+    const sauce = ['3 dl crème fraîche', '1 dl majonnäs', '1 dl färsk dill'];
+    const cases = [
+      ('Lax och potatis', ['800 g laxfilé', '900 g delikatesspotatis'], 'fisk'),
+      ('Dillsås', sauce, 'mjölk'),
+      ('Krämig dillsås', sauce, 'mjölk'),
+      ('Syrlig sallad', ['60 g fetaost', '½ fänkål', 'salt'], 'mjölk'),
+    ];
+    for (final (heading, group, allergen) in cases) {
+      test('$heading above $group', () async {
+        final recipe = await imported(heading, group);
+
+        expect(recipe.ingredients, isNot(contains(heading)));
+        expect(shown(recipe, allergen), TriState.contains);
+      });
+    }
+
+    for (final (heading, group) in const [
+      ('Lax och räkor', ['800 g laxfilé', '1 citron', 'dill']),
+      ('Räksås', ['3 dl grädde', '1 dl majonnäs', '1 dl färsk dill']),
+      ('Räksallad', ['60 g ruccola', '½ fänkål', '1 citron']),
+      ('Mjölk och dill', ['2 dl mjölk eller havredryck', '1 dl dill', 'salt']),
+      ('Ostig sallad', ['60 g ruccola', '½ fänkål', 'salt']),
+      ('Ost och lax', ['2 ostron', '600 g lax', 'salt']),
+      ('Mjölk och bröd', ['2 dl kokosmjölk', '4 skivor bröd', 'salt']),
+      ('Dillsås', ['1 dl dill', '2 dl grädde']),
+    ]) {
+      test('$heading above $group stays a row', () async {
+        expect((await imported(heading, group)).ingredients, contains(heading));
+      });
+    }
+  });
+
   test('the parser hands its known ingredients to the heading rule', () async {
     SchemaOrgTier tierKnowing(Set<String> names) => RecipeParserService(
       getCurrentUserId: () => 'u',
