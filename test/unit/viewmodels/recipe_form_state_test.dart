@@ -1154,6 +1154,7 @@ void main() {
           familyRatingCount: 2,
           familyLowest: 2,
           ownLatestStars: 3,
+          nextWeekAt: DateTime(2026, 12, 25),
           personalTagVersion: 2,
           isPublic: true,
           ratingCount: 3,
@@ -1190,6 +1191,7 @@ void main() {
         expect(core.familyRatingCount, 2);
         expect(core.familyLowest, 2);
         expect(core.ownLatestStars, 3);
+        expect(core.nextWeekAt, DateTime(2026, 12, 25));
         expect(core.personalTagVersion, 2);
         expect(core.isPublic, isTrue);
       });
@@ -1216,6 +1218,7 @@ void main() {
         expect(core.familyRatingCount, isNull);
         expect(core.familyLowest, isNull);
         expect(core.ownLatestStars, isNull);
+        expect(core.nextWeekAt, isNull);
         expect(core.personalTagVersion, isNull);
         expect(core.isPublic, isFalse);
       });

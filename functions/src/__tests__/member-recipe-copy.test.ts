@@ -46,6 +46,7 @@ const PRIVATE: Data = {
   cookCount: 7,
   lastCookedAt: 2,
   undoneCookEventId: "e",
+  nextWeekAt: 3,
 };
 
 function recipe(core: Data = {}, social: Data | null = {}): Data {

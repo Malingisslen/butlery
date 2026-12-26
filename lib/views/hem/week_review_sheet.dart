@@ -20,23 +20,36 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 
 /// Opens the sheet and returns the entry ids left ticked, or null when it was
 /// dismissed.
-Future<Set<String>?> showWeekReviewSheet(
+/// The dinners that stay ticked, and the unticked ones asked for next week.
+typedef WeekReviewAnswer = ({Set<String> cooked, Set<String> nextWeek});
+
+Future<WeekReviewAnswer?> showWeekReviewSheet(
   BuildContext context,
-  WeekReviewCard card,
-) => showButlerySheet<Set<String>>(
+  WeekReviewCard card, {
+  bool Function(WeekReviewDinner dinner)? canTakeNextWeek,
+}) => showButlerySheet<WeekReviewAnswer>(
   context: context,
   maxHeightFraction: 0.85,
   builder: (_) => WeekReviewSheet(
     card: card,
-    onSave: (ids) => Navigator.of(context).pop(ids),
+    canTakeNextWeek: canTakeNextWeek,
+    onSave: (answer) => Navigator.of(context).pop(answer),
   ),
 );
 
 class WeekReviewSheet extends StatefulWidget {
-  const WeekReviewSheet({required this.card, required this.onSave, super.key});
+  const WeekReviewSheet({
+    required this.card,
+    required this.onSave,
+    this.canTakeNextWeek,
+    super.key,
+  });
 
   final WeekReviewCard card;
-  final ValueChanged<Set<String>> onSave;
+  final ValueChanged<WeekReviewAnswer> onSave;
+
+  /// Whether an unticked dinner offers "Ta med nästa vecka".
+  final bool Function(WeekReviewDinner dinner)? canTakeNextWeek;
 
   @override
   State<WeekReviewSheet> createState() => _WeekReviewSheetState();
@@ -46,6 +59,9 @@ class _WeekReviewSheetState extends State<WeekReviewSheet> {
   late final Set<String> _ticked = {
     for (final d in widget.card.dinners) d.entry.id,
   };
+
+  // Not chosen from the start (BUT-2541).
+  final Set<String> _nextWeek = {};
 
   String _day(BuildContext context, DateTime date) {
     final locale = Localizations.localeOf(context).toLanguageTag();
@@ -86,7 +102,7 @@ class _WeekReviewSheetState extends State<WeekReviewSheet> {
                     margin: false,
                     rows: [
                       for (final dinner in widget.card.dinners)
-                        _row(context, dinner),
+                        _withNextWeek(context, dinner),
                     ],
                   ),
                 ],
@@ -97,11 +113,54 @@ class _WeekReviewSheetState extends State<WeekReviewSheet> {
               context,
               label: l10n.commonSave,
               isExpanded: true,
-              onPressed: () => widget.onSave(Set.of(_ticked)),
+              onPressed: () => widget.onSave((
+                cooked: Set.of(_ticked),
+                nextWeek: _nextWeek.difference(_ticked),
+              )),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  /// The dinner's row and, once it is unticked, the choice under it.
+  Widget _withNextWeek(BuildContext context, WeekReviewDinner dinner) {
+    final id = dinner.entry.id;
+    final offered =
+        !dinner.alreadyCooked &&
+        !_ticked.contains(id) &&
+        (widget.canTakeNextWeek?.call(dinner) ?? false);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _row(context, dinner),
+        if (offered)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              start: AppDimensions.space32,
+            ),
+            child: ButleryCheckboxTile(
+              key: ValueKey('week-review-next-week-$id'),
+              boxFirst: true,
+              value: _nextWeek.contains(id),
+              onChanged: (on) => setState(() {
+                if (on) {
+                  _nextWeek.add(id);
+                } else {
+                  _nextWeek.remove(id);
+                }
+              }),
+              title: Text(
+                context.l10n.nextWeekAdd,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 

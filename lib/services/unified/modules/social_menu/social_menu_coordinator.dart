@@ -188,7 +188,11 @@ class SocialMenuCoordinator
       attributedMenu[category] = recipes.map((recipe) {
         // BUT-1093: mirror createStaticCopyForOwner. Category names stay
         // original for imports, unlike full static copies which suffix them.
-        return recipe.copyWith(isOwnerCopy: true, lastCookedAt: null);
+        return recipe.copyWith(
+          isOwnerCopy: true,
+          lastCookedAt: null,
+          nextWeekAt: null,
+        );
       }).toList();
     });
 
@@ -576,6 +580,7 @@ class SocialMenuCoordinator
         return recipe.copyWith(
           isOwnerCopy: true,
           lastCookedAt: null, // Reset cooking history for static copy
+          nextWeekAt: null,
         );
       }).toList();
     });

@@ -2,6 +2,7 @@ import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/repositories/interfaces/next_week_mark_store.dart';
 import 'package:butlery/repositories/interfaces/own_week_reader.dart';
 import 'package:butlery/repositories/interfaces/week_plan_store.dart';
 import 'package:butlery/repositories/interfaces/week_plan_watcher.dart';
@@ -29,7 +30,11 @@ import 'package:butlery/repositories/household_week_scope.dart';
 /// As an [OwnWeekReader] it reads the person's own week whatever the scope
 /// names, for "Min resa" (hushållet del 5b, Vägval B).
 class WeekPlanRouter
-    implements WeeklyMenuPlanRepository, WeekPlanWatcher, OwnWeekReader {
+    implements
+        WeeklyMenuPlanRepository,
+        WeekPlanWatcher,
+        OwnWeekReader,
+        NextWeekMarkStore {
   WeekPlanRouter({
     required WeeklyMenuPlanRepository personal,
     required WeekPlanStore household,
@@ -151,6 +156,27 @@ class WeekPlanRouter
   ) => plan.householdId == null
       ? _personal.saveWithMealBoxTakes(plan, takes)
       : _refusalDropsScope(() => _household.saveWithMealBoxTakes(plan, takes));
+
+  /// A store that keeps no marks saves the week without them.
+  @override
+  Future<void> saveWithNextWeekMarks(
+    WeeklyMenuPlan plan,
+    List<MealBoxTake> takes,
+    Map<String, DateTime?> marks,
+  ) {
+    final own = plan.householdId == null;
+    return switch (own ? _personal : _household) {
+      final NextWeekMarkStore store when own => store.saveWithNextWeekMarks(
+        plan,
+        takes,
+        marks,
+      ),
+      final NextWeekMarkStore store => _refusalDropsScope(
+        () => store.saveWithNextWeekMarks(plan, takes, marks),
+      ),
+      _ => saveWithMealBoxTakes(plan, takes),
+    };
+  }
 
   /// The person's own weeks, then the household's from this week on. A failed
   /// household scrub is logged and leaves those weeks as they are; the recipe

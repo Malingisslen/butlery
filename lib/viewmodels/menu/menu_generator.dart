@@ -243,6 +243,7 @@ class MenuGenerator extends MenuPoolReader {
       prompt: prompt,
       scope: scope,
       ownWeek: includeHouseholdShared,
+      poolPrefs: wholeHouseholdPrefs,
       eatenIds: recent.eatenIds,
     ).place(drawn, scope: scope);
     _stopIfCancelled(isCancelled);

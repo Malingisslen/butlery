@@ -159,7 +159,7 @@ void main() {
         createLocalizedTestApp(
           child: WeekReviewSheet(
             card: weekReviewTestCard(),
-            onSave: (ids) => saved = ids,
+            onSave: (answer) => saved = answer.cooked,
           ),
         ),
       );
@@ -172,6 +172,36 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Spara'));
       expect(saved, {'b', 'c'});
+    });
+
+    testWidgets('Ta med nästa vecka shows under an unticked dinner only, and '
+        'is not chosen from the start (BUT-2541)', (tester) async {
+      WeekReviewAnswer? saved;
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: WeekReviewSheet(
+            card: weekReviewTestCard(),
+            canTakeNextWeek: (_) => true,
+            onSave: (answer) => saved = answer,
+          ),
+        ),
+      );
+      const next = ValueKey('week-review-next-week-a');
+      expect(find.byKey(next), findsNothing);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('week-review-a')),
+          matching: find.byType(ButleryCheckbox),
+        ),
+      );
+      await tester.pump();
+      expect(tester.widget<ButleryCheckboxTile>(find.byKey(next)).value, false);
+
+      await tester.tap(find.text('Ta med nästa vecka'));
+      await tester.pump();
+      await tester.tap(find.text('Spara'));
+      expect(saved?.nextWeek, {'a'});
+      expect(saved?.cooked, {'b', 'c'});
     });
   });
 

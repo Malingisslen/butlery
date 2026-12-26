@@ -107,6 +107,7 @@ void main() {
   late String? household;
   late List<String> handedOut;
   late bool canHandOut;
+  late List<Recipe> marked;
 
   setUpAll(() async {
     await BaseUnitTest.setupUnitWithProductionLocator();
@@ -128,9 +129,10 @@ void main() {
     household = _hid;
     handedOut = [];
     canHandOut = true;
+    marked = [];
     when(
       () => repo.dishesInSavedWeeksFrom(any(), any()),
-    ).thenAnswer((_) async => const {});
+    ).thenAnswer((_) async => const []);
     when(() => repo.deleteWishes(any(), any())).thenAnswer((_) async {});
   });
 
@@ -153,6 +155,7 @@ void main() {
     handOut: canHandOut ? (owner, id) => handedOut.add('$owner/$id') : null,
     dayPins: () async => pins,
     currentUserId: _me,
+    ownMarks: () => marked,
     now: () => _now,
   );
 
@@ -357,7 +360,16 @@ void main() {
     readable.addAll({'saved': _recipe('saved'), 'w1': _recipe('w1')});
     when(
       () => repo.dishesInSavedWeeksFrom(_hid, '2026-W53'),
-    ).thenAnswer((_) async => {'alice_saved'});
+    ).thenAnswer(
+      (_) async => [
+        (
+          wishId: 'alice_saved',
+          weekStart: DateTime(2027, 1, 4),
+          proposedBy: null,
+          changedAt: null,
+        ),
+      ],
+    );
     final placed = await place(generated);
     expect(placed.result.placed.map((w) => w.recipeId), ['w1']);
     final ids =
@@ -512,6 +524,97 @@ void main() {
       ]);
     },
   );
+
+  group('own marked recipes (BUT-2541)', () {
+    test('are placed without a household, oldest first, without a '
+        'read', () async {
+      household = null;
+      marked = [_marked('b', ageDays: 2), _marked('a', ageDays: 9)];
+      final placed = await place(generated);
+      expect(_ids(placed.menu['middag']), ['a', 'b', 'g1', 'g2']);
+      expect(placed.result.placedMarks.map((m) => m.recipeId), ['a', 'b']);
+      expect(placed.result.count, 2);
+      verifyZeroInteractions(repo);
+    });
+
+    test('count as one heart beside the wishes', () async {
+      marked = [_marked('mine', ageDays: 5)];
+      stored([
+        _wish('loved', votes: ['a', 'b']),
+        _wish('older', ageDays: 9),
+        _wish('newer', ageDays: 2),
+      ]);
+      readable.addAll({
+        for (final id in ['loved', 'older', 'newer']) id: _recipe(id),
+      });
+      final placed = await place(generated);
+      expect(_ids(placed.menu['middag']), ['loved', 'older', 'mine', 'newer']);
+    });
+
+    test(
+      'a dish both marked and wished for is one dish, as the wish',
+      () async {
+        marked = [_marked('both')];
+        stored([_wish('both')]);
+        readable['both'] = _recipe('both');
+        final placed = await place(generated);
+        expect(placed.result.count, 1);
+        expect(placed.result.placed.single.recipeId, 'both');
+      },
+    );
+
+    test('a mark older than 28 days, or already in the week, is left '
+        'out', () async {
+      household = null;
+      marked = [_marked('old', ageDays: 29), _marked('there')];
+      final placed = await place(
+        generated,
+        scope: const MenuWeekScope(
+          dinnerDays: {1, 2, 3, 4, 5},
+          fromWeekday: 1,
+          excludeRecipeIds: {'there'},
+        ),
+      );
+      expect(identical(placed.menu, generated), isTrue);
+      expect(placed.result.waitingTitles, isEmpty);
+    });
+
+    test('more than fit: the right number come and the rest wait', () async {
+      household = null;
+      marked = [
+        for (var i = 1; i <= 4; i++) _marked('m$i', ageDays: 10 - i),
+      ];
+      final placed = await place(
+        generated,
+        scope: const MenuWeekScope(dinnerDays: {4, 5}, fromWeekday: 4),
+      );
+      expect(placed.result.placedMarks.map((m) => m.recipeId), ['m1', 'm2']);
+      expect(placed.result.waitingTitles, ['m3', 'm4']);
+      expect(placed.menu['middag'], hasLength(4));
+    });
+
+    test('one the week cannot have is told apart from one that could not be '
+        'checked, and neither is placed', () async {
+      household = null;
+      marked = [
+        _marked('wheat', gluten: TriState.contains),
+        _marked('unsure', gluten: TriState.unknown),
+      ];
+      final placed = await place(generated);
+      expect(identical(placed.menu, generated), isTrue);
+      expect(placed.result.unsuitedTitles, ['wheat']);
+      expect(placed.result.uncheckedTitles, ['unsure']);
+      expect(placed.result.waitingTitles, isEmpty);
+    });
+  });
 }
+
+Recipe _marked(
+  String id, {
+  int ageDays = 1,
+  TriState gluten = TriState.free,
+}) => _recipe(id, gluten: gluten).copyWith(
+  nextWeekAt: _now.subtract(Duration(days: ageDays)),
+);
 
 class _NoIndex extends Fake implements HouseholdRecipeIndexRepository {}

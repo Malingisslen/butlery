@@ -732,8 +732,20 @@
       "path": "lib/viewmodels/family/household_dish_wishes_viewmodel.dart"
     },
     {
+      "id": "v-next-week",
+      "label": "Ta med nästa vecka — dagväljaren, Hem ”Inte i kväll”, ”Hur gick veckan” och sidan utan hushåll",
+      "context": "view",
+      "path": "lib/views/recipe_detail/handlers/recipe_menu_handler.dart, lib/widgets/common/dialogs/slot_picker_dialog.dart, lib/views/hem/hem_not_tonight.dart, lib/views/hem/week_review_sheet.dart, lib/widgets/menu/next_week/next_week_page.dart"
+    },
+    {
+      "id": "svc-next-week",
+      "label": "NextWeekService",
+      "context": "service",
+      "path": "lib/services/menu/next_week_service.dart, lib/services/menu/next_week_takes.dart"
+    },
+    {
       "id": "vm-dish-wish-placement",
-      "label": "DishWishPlacement — önskade rätter på lediga middagsplatser",
+      "label": "DishWishPlacement — önskade och ”nästa vecka”-märkta rätter på lediga middagsplatser",
       "context": "viewmodel",
       "path": "lib/viewmodels/menu/menu_generator/dish_wish_placement.dart"
     },
@@ -3618,7 +3630,7 @@
         {
           "from": "vm-menu-generator",
           "to": "vm-dish-wish-placement",
-          "payload": "hushållet 6b: efter dragningen, när den som ber om förslag är vuxen och veckan är hushållets egen, läggs hushållets önskningar på lediga middagsplatser innan menyn lämnas vidare; mot fasta dagar och veckans önskemål respekteras som för övriga rätter",
+          "payload": "hushållet 6b: efter dragningen, när den som ber om förslag är vuxen och veckan är den personen planerar i och en senare vecka eller tom (aldrig fillRest), läggs hushållets önskningar och egna recept märkta ”Ta med nästa vecka” (core.nextWeekAt, ur minnet) på lediga middagsplatser innan menyn lämnas vidare; mot fasta dagar och veckans önskemål respekteras som för övriga rätter",
           "transport": "method call (DishWishPlacement.place)",
           "verified": true
         },
@@ -3646,21 +3658,21 @@
         {
           "from": "vm-dish-wish-placement",
           "to": "svc-household-recipe-pool",
-          "payload": "en önskan vars recept tillhör en annan medlem prövas mot SharedHouseholdPool.admit (samma allergen- och kostkrav som de delade recepten) och markeras sedan utdelad (markHandedOut), så en meny som sparas får receptläsrätt; en önskan som inte släpps in hoppas över",
-          "transport": "method call (SharedHouseholdPool.admit, markHandedOut)",
+          "payload": "en önskan vars recept tillhör en annan medlem prövas mot SharedHouseholdPool.suits (samma allergen- och kostkrav som de delade recepten; nej skiljs från osäkert) och markeras sedan utdelad (markHandedOut), så en meny som sparas får receptläsrätt; en önskan som inte släpps in hoppas över och namnges i raden under förslaget",
+          "transport": "method call (SharedHouseholdPool.suits, markHandedOut)",
           "verified": true
         },
         {
           "from": "vm-dish-wish-placement",
           "to": "vm-menu-generator",
-          "payload": "menyn med placerade önskerätter + DishWishPlacementResult (antal som kommer med; stampPlaced stämplar proposedBy/votedInBy på de placerade rätterna)",
+          "payload": "menyn med placerade önskerätter + DishWishPlacementResult (antal som kommer med och titlarna som väntar, inte passar eller inte kunde prövas; stampPlaced stämplar proposedBy/votedInBy på de placerade rätterna)",
           "transport": "in-memory return",
           "verified": true
         },
         {
           "from": "vm-menu",
           "to": "v-dish-wishes-coming-along",
-          "payload": "WeeklyMenuPlanViewModel.dishWishesPlaced (bara på veckan förslaget lades i) → raden ”N önskningar kommer med” i veckomenyns kropp (0 = ingen rad)",
+          "payload": "WeeklyMenuPlanViewModel.dishWishesPlaced (bara på veckan förslaget lades i) → raden ”N önskningar kommer med” och rätterna som inte kom med i veckomenyns kropp (ingenting att säga eller tom vecka = ingen rad)",
           "transport": "in-memory return",
           "verified": true
         },
@@ -6657,7 +6669,7 @@
         {
           "from": "svc-weekly-plan",
           "to": "svc-household-dish-wish",
-          "payload": "saveRevision på en hushållsvecka skickar den sparade veckan på savedHouseholdWeeks; HouseholdDishWishService.followSavedWeeks (kopplad i week_plan_registrations) raderar önskningar vars rätt nu står i den sparade veckan, utan att fördröja sparningen",
+          "payload": "saveRevision på en hushållsvecka skickar den sparade veckan på savedHouseholdWeeks; HouseholdDishWishService.followSavedWeeks (kopplad i week_plan_registrations) raderar 30 s efter sparningen önskningar vars rätt den sparningen lade i veckan och som fortfarande står där (BUT-2541: en rätt som redan stod där rör inte önskan), utan att fördröja sparningen",
           "transport": "Dart-ström (savedHouseholdWeeks)",
           "verified": true
         },
@@ -6676,9 +6688,37 @@
           "verified": true
         },
         {
+          "from": "v-next-week",
+          "to": "svc-next-week",
+          "payload": "markera rätten för nästa vecka (dagväljaren, Hem ”Inte i kväll”, ”Hur gick veckan”, sidan utan hushåll) och Ångra",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-next-week",
+          "to": "svc-household-dish-wish",
+          "payload": "med hushåll: en önskan med eget hjärta (create / removeMyHeart / wishFor)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-next-week",
+          "to": "repo-recipe",
+          "payload": "utan hushåll: core.nextWeekAt på det egna receptet (UnifiedRecipeService.setNextWeekAt), bara ägaren",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-weekly-plan",
+          "to": "repo-weekly-plan",
+          "payload": "en sparning som lägger ett märkt eget recept i en vecka tar bort märket i samma batch (saveWithNextWeekMarks); nekas märket sparas veckan utan det",
+          "transport": "method call",
+          "verified": true
+        },
+        {
           "from": "v-veckomeny",
           "to": "v-household-dish-wishes",
-          "payload": "⋮ ”Önskat till nästa vecka” (bara på en hushållsvecka, inte en live-meny) öppnar önskesidan; ett konto som inte kan planera veckan ser ”Önska en rätt” i den tomma veckan; båda öppnar arket för en ny önskan",
+          "payload": "⋮ ”Önskat till nästa vecka” (inte en live-meny; utan hushåll öppnas NextWeekPage med egna märkta recept) öppnar önskesidan; ett konto som inte kan planera veckan ser ”Önska en rätt” i den tomma veckan; båda öppnar arket för en ny önskan",
           "transport": "onTap (veckomeny_root_actions / veckomeny_footer_row)",
           "verified": true
         },

@@ -10109,6 +10109,7 @@ The form for a child or a guest now offers the same diets as Allergener & kost. 
   There are no users before launch, so nothing guards against it.
 - "Vilka äter?" and the calendar's mark judge allergens only, as they do for account holders. The diet steers the suggested
   week, the swap suggestions and the household week's choices.
+- SUPERSEDES "wishes still standing in a saved week are deleted after `saveRevision` only" in the BUT-2561 del 6b line: they are also deleted after any other save that puts a wished dish on the household week, 30 seconds later so that Ångra keeps them (`HouseholdDishWishService.followSavedWeeks`); the rest of that line stands (BUT-2541, 2026-12-26)
 
 ### The last false warnings on English names (BUT-2722, 2026-12-26)
 

@@ -159,4 +159,22 @@ void main() {
 
     expect(service.libraryRecipeById('malins-recipe'), isNull);
   });
+
+  test('"Ta med nästa vecka" shows at once, and is as before when the write is '
+      'refused (BUT-2541)', () async {
+    final at = DateTime(2026, 12, 26);
+    service.optimisticRestore(own('soup'));
+    DateTime? shownDuring;
+    when(() => repo.setNextWeekAt('soup', at)).thenAnswer((_) async {
+      shownDuring = service.getRecipeById('soup')?.nextWeekAt;
+    });
+    expect(await service.setNextWeekAt('soup', at), isTrue);
+    expect(shownDuring, at);
+    expect(service.getRecipeById('soup')?.nextWeekAt, at);
+
+    when(() => repo.setNextWeekAt('soup', null)).thenThrow(Exception('denied'));
+    expect(await service.setNextWeekAt('soup', null), isFalse);
+    expect(service.getRecipeById('soup')?.nextWeekAt, at);
+    expect(await service.setNextWeekAt('not mine', at), isFalse);
+  });
 }

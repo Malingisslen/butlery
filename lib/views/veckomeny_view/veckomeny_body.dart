@@ -253,14 +253,18 @@ class VeckomenyBody extends StatelessWidget {
                   if (realtimeMenuId == null) const WeekTripTabs(),
                   // Only on the week "Föreslå veckomeny" placed wishes in, never
                   // in the empty week when it opens.
-                  if (realtimeMenuId == null &&
-                      (context.watch<HouseholdWeekViewModel?>()?.active ??
-                          false))
-                    DishWishesComingAlongLine(
-                      count: context
-                          .watch<WeeklyMenuPlanViewModel>()
-                          .dishWishesPlaced,
-                      weekIsEmpty: weekState == WeekFillState.empty,
+                  if (realtimeMenuId == null)
+                    Builder(
+                      builder: (context) {
+                        final vm = context.watch<WeeklyMenuPlanViewModel>();
+                        return DishWishesComingAlongLine(
+                          count: vm.dishWishesPlaced,
+                          waiting: vm.dishWishesWaiting,
+                          unsuited: vm.dishWishesUnsuited,
+                          unchecked: vm.dishWishesUnchecked,
+                          weekIsEmpty: weekState == WeekFillState.empty,
+                        );
+                      },
                     ),
                   // A new generation would overwrite the menu for everyone;
                   // an account that cannot edit the household week plans

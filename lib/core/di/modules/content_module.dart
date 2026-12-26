@@ -85,6 +85,7 @@ import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/repositories/firebase/firebase_menu_lexicon_repository.dart';
 import 'package:butlery/services/menu/usual_week_days.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
+import 'package:butlery/services/menu/own_next_week_marks.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/group_weekly_menu_plan_service.dart';
 import 'package:butlery/services/unified/operations/realtime_group_menu/realtime_group_menu_module.dart';
@@ -888,6 +889,9 @@ class ContentModule implements DIModule {
           userService: container<UserService>(),
           recipeById: (id) =>
               container<UnifiedRecipeService>().libraryRecipeById(id),
+          nextWeekMarks: OwnNextWeekMarks(
+            () => container<UnifiedRecipeService>(),
+          ),
         );
         // A week saved with dishes needs no planning reminder.
         if (container.isRegistered<LocalReminderService>()) {

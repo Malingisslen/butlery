@@ -67,6 +67,9 @@ abstract final class WeekFillRest {
   /// What [action] may fill: the [dinnerDays] from the anchor day on whose
   /// middag is open on [baseFor]'s week, counted from that day, with every
   /// dish left on that week kept out of the pool.
+  ///
+  /// Dishes asked for next week go into a suggestion for a later week, or for
+  /// this one when it holds no dish, never into the rest of a week.
   static MenuWeekScope scopeFor(
     WeekAction action,
     WeeklyMenuPlan plan, {
@@ -87,6 +90,12 @@ abstract final class WeekFillRest {
         for (final e in base.entries)
           if (e.variants.isNotEmpty) e.recipeId: e.variants,
       },
+      takesWishes:
+          action != WeekAction.fillRest &&
+          (plan.isEmpty ||
+              IsoWeekUtils.weekStartOf(
+                plan.weekStartDate,
+              ).isAfter(IsoWeekUtils.weekStartOf(now))),
     );
   }
 

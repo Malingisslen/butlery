@@ -266,5 +266,6 @@ class InvitedRecipeModule {
     'personalTags',
     'cookCount',
     'lastCookedAt',
+    'nextWeekAt',
   };
 }

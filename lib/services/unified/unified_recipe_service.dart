@@ -1327,6 +1327,31 @@ class UnifiedRecipeService
     }
   }
 
+  /// "Ta med nästa vecka" on the user's own recipe, or off it when [at] is
+  /// null (BUT-2541). One write, and [recipes] shows it at once. False, with
+  /// the recipe as it was, when the write is refused.
+  Future<bool> setNextWeekAt(String recipeId, DateTime? at) async {
+    final before = _recipeById[recipeId];
+    if (before == null) return false;
+    void show(DateTime? shown) {
+      final now = _recipeById[recipeId];
+      if (now == null) return;
+      optimisticUpdate(
+        now.copyWith(nextWeekAt: shown, updatedAt: now.updatedAt),
+      );
+    }
+
+    show(at);
+    try {
+      await _getRecipeRepository().setNextWeekAt(recipeId, at);
+      return true;
+    } catch (e) {
+      AppLogger.warning('Next week mark not written (${e.runtimeType})');
+      show(before.nextWeekAt);
+      return false;
+    }
+  }
+
   /// Insert recipe at a specific position for ordered restore after undo.
   /// Sync may have put the row back during the undo window. That copy is newer
   /// than the one held for the undo, so it stays and nothing is added.

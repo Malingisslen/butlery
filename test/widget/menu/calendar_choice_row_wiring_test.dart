@@ -55,15 +55,19 @@ final _oatCream = EntryVariant(
   chosen: 'havregrädde',
 );
 
-WeeklyMenuPlanEntry _dish(Recipe recipe, List<EntryVariant> variants) =>
-    WeeklyMenuPlanEntry(
-      id: 'e1',
-      day: DayOfWeek.mon,
-      slot: MealSlot.middag,
-      recipeId: recipe.id,
-      recipeTitle: recipe.id,
-      variants: variants,
-    );
+WeeklyMenuPlanEntry _dish(
+  Recipe recipe,
+  List<EntryVariant> variants, {
+  String id = 'e1',
+  MealSlot slot = MealSlot.middag,
+}) => WeeklyMenuPlanEntry(
+  id: id,
+  day: DayOfWeek.mon,
+  slot: slot,
+  recipeId: recipe.id,
+  recipeTitle: recipe.id,
+  variants: variants,
+);
 
 void main() {
   const noteKey = ValueKey('calendar-choice-note');
@@ -205,6 +209,34 @@ void main() {
     expect(saved.last.entries.single.variants, contains(_margarine));
     expect(variantIndexes(saved.last), unorderedEquals([0, 1]));
     expect(find.text(margarineNote), findsOneWidget);
+  });
+
+  testWidgets('an övrigt dish shows its choice, and tapping it takes it back '
+      'on the first dish only', (tester) async {
+    final recipe = butterAndCream();
+    await pumpWeek(tester, [
+      _dish(recipe, [_margarine, _oatCream], slot: MealSlot.ovrigt),
+      _dish(recipe, [_margarine], id: 'e2', slot: MealSlot.ovrigt),
+    ], recipe);
+
+    expect(find.text(margarineNote), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Byt tillbaka till smör, ett val till'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text(margarineNote));
+    await tester.pump();
+    await tester.pump();
+
+    List<int> indexes(WeeklyMenuPlan plan, String id) => [
+      for (final v in plan.entries.singleWhere((e) => e.id == id).variants)
+        v.ingredientIndex,
+    ];
+    expect(saved, hasLength(1));
+    expect(indexes(saved.single, 'e1'), [1]);
+    expect(indexes(saved.single, 'e2'), [0]);
+    expect(find.text(creamNote), findsOneWidget);
   });
 
   testWidgets('a dish without choices shows no row', (tester) async {

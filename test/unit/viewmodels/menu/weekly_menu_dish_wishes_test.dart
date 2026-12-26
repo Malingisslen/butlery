@@ -74,6 +74,7 @@ void main() {
   late _MockRepo repo;
   late WeeklyMenuPlanService service;
   WeeklyMenuPlan? stored;
+  late WeeklyMenuPlanViewModel vm;
 
   setUpAll(() async {
     await BaseUnitTest.setupUnitWithProductionLocator();
@@ -121,7 +122,7 @@ void main() {
         'drawn': drawn,
       }[i.positionalArguments.single],
     );
-    final vm = WeeklyMenuPlanViewModel(
+    vm = WeeklyMenuPlanViewModel(
       service: service,
       recipeService: recipes,
       shoppingListGenerator: _MockShopping(),
@@ -172,5 +173,36 @@ void main() {
     stored = WeeklyMenuPlan.emptyHousehold(householdId: 'hh1', date: mon);
     final saved = await applied(null);
     expect(entryOf(saved, 'wished').proposedBy, isNull);
+  });
+
+  group('what the receipt says (BUT-2541)', () {
+    const own = DishWishPlacementResult(
+      placedMarks: [(recipeId: 'wished', title: 'Önskad')],
+      waitingTitles: ['Linssoppa'],
+      unsuitedTitles: ['Pizza'],
+      uncheckedTitles: ['Paj'],
+    );
+
+    test(
+      'an own marked dish counts on the own week, with what waits',
+      () async {
+        await applied(own);
+        expect(vm.dishWishesPlaced, 1);
+        expect(vm.dishWishesWaiting, ['Linssoppa']);
+        expect(vm.dishWishesUnsuited, ['Pizza']);
+        expect(vm.dishWishesUnchecked, ['Paj']);
+      },
+    );
+
+    test('the next suggestion without wishes says nothing', () async {
+      await applied(own);
+      await vm.applyGeneratedMenu({
+        'middag': <Recipe>[drawn],
+      }, now: mon);
+      expect(vm.dishWishesPlaced, 0);
+      expect(vm.dishWishesWaiting, isEmpty);
+      expect(vm.dishWishesUnsuited, isEmpty);
+      expect(vm.dishWishesUnchecked, isEmpty);
+    });
   });
 }

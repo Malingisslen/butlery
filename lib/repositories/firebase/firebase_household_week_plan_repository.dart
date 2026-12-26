@@ -11,37 +11,21 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/firebase/next_week_mark_write.dart';
 import 'package:butlery/repositories/firebase/week_meal_box_takes.dart';
 import 'package:butlery/repositories/household_week_attribution.dart';
 import 'package:butlery/repositories/household_week_base_copies.dart';
+import 'package:butlery/repositories/household_week_id.dart';
 import 'package:butlery/repositories/household_week_live.dart';
 import 'package:butlery/repositories/household_week_refusal_triage.dart';
+import 'package:butlery/repositories/interfaces/next_week_mark_store.dart';
 import 'package:butlery/repositories/interfaces/week_plan_store.dart';
 import 'package:butlery/repositories/household_week_scope.dart'
     show HouseholdWeekScopeUnknownException;
 
+export 'package:butlery/repositories/household_week_id.dart';
 export 'package:butlery/repositories/household_week_scope.dart'
     show HouseholdWeekScopeUnknownException;
-
-/// The model id of a household week, `{hid}_{YYYY-Www}`, and the document id
-/// it is stored under in `households/{hid}/weeks`, the bare week key.
-abstract final class HouseholdWeekId {
-  static String of(String householdId, DateTime weekStart) =>
-      IsoWeekUtils.weekIdFor(householdId, weekStart);
-
-  /// The week key of [id], or null when [id] is not a week of [householdId].
-  static String? weekKeyOf(String householdId, String id) {
-    final prefix = '${householdId}_';
-    if (!id.startsWith(prefix)) return null;
-    final key = id.substring(prefix.length);
-    return _weekKey.hasMatch(key) ? key : null;
-  }
-
-  // The same pattern `firestore.rules` holds the document id to.
-  static final RegExp _weekKey = RegExp(
-    r'^20[2-9][0-9]-W(0[1-9]|[1-4][0-9]|5[0-3])$',
-  );
-}
 
 /// The household whose week someone plans in, and whether the group's coming
 /// weeks have been moved into it yet (`startHouseholdWeek`).
@@ -56,6 +40,7 @@ typedef HouseholdWeekOwner = ({String householdId, bool started});
 /// copy is not trusted over the server while one can be reached.
 class FirebaseHouseholdWeekPlanRepository
     extends BaseFirebaseRepository<WeeklyMenuPlan>
+    with SavesWithNextWeekMarks
     implements WeekPlanStore {
   FirebaseHouseholdWeekPlanRepository({
     super.firestore,
@@ -315,13 +300,10 @@ class FirebaseHouseholdWeekPlanRepository
   }
 
   @override
-  Future<void> save(WeeklyMenuPlan plan) =>
-      saveWithMealBoxTakes(plan, const []);
-
-  @override
-  Future<void> saveWithMealBoxTakes(
+  Future<void> saveWithNextWeekMarks(
     WeeklyMenuPlan plan,
     List<MealBoxTake> takes,
+    Map<String, DateTime?> marks,
   ) async {
     final actorId = requireCurrentUserId();
     if (!await validateUpdatePermission(actorId, plan.id, plan)) {
@@ -363,27 +345,39 @@ class FirebaseHouseholdWeekPlanRepository
     );
     baseCopies.recordPending(actorId, stamped);
     try {
-      if (boxWrites.isEmpty) {
+      if (boxWrites.isEmpty && marks.isEmpty) {
         await ref.set(data);
       } else {
         final batch = firestore.batch()..set(ref, data);
         for (final write in boxWrites) {
           batch.set(write.ref, write.data, SetOptions(merge: true));
         }
+        NextWeekMarkWrite.addTo(batch, firestore, actorId, marks);
         await batch.commit();
       }
       baseCopies.confirm(actorId, stamped);
     } on FirebaseException catch (e) {
       baseCopies.forget(actorId, stamped);
+      // Only a mark updates a document that has to exist.
+      if (e.code == 'not-found' && marks.isNotEmpty) {
+        return saveWithMealBoxTakes(plan, takes);
+      }
       if (e.code != 'permission-denied') rethrow;
-      await HouseholdWeekRefusalTriage.resolve(
-        ref: ref,
-        plan: plan,
-        parse: fromFirestore,
-        error: e,
-        resource: collectionName,
-        onStored: (stored) => baseCopies.recordServer(actorId, stored),
-      );
+      try {
+        await HouseholdWeekRefusalTriage.resolve(
+          ref: ref,
+          plan: plan,
+          parse: fromFirestore,
+          error: e,
+          resource: collectionName,
+          onStored: (stored) => baseCopies.recordServer(actorId, stored),
+        );
+      } on PermissionDeniedException {
+        // A recipe the rules no longer accept a write to must not hold the
+        // week back; a week that is itself refused is refused again.
+        if (marks.isEmpty) rethrow;
+        return saveWithMealBoxTakes(plan, takes);
+      }
     }
   }
 

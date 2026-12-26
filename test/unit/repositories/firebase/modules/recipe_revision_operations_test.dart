@@ -122,6 +122,7 @@ void main() {
         'core.lastCookedAt',
         'core.familyAverage',
         'core.ownLatestStars',
+        'core.nextWeekAt',
       ]) {
         expect(result.containsKey(key), isFalse, reason: key);
       }

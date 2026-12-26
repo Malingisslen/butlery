@@ -27,6 +27,7 @@ const NON_DISH_KEYS = new Set([
   "isFavorite",
   "cookCount",
   "lastCookedAt",
+  "nextWeekAt",
 ]);
 
 /** A map as Firestore hands it over, not a Timestamp or other SDK value. */

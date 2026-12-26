@@ -57,9 +57,9 @@ const everything = (extra: Data = {}): Data => ({
     ...extra,
   },
 });
-const core = buildInvitedCore("o", everything());
+const core = buildInvitedCore("o", everything({ nextWeekAt: "2026-12-26" }));
 check("no rating reaches them", NOT_INVITED_CORE_KEYS.every((k) => !(k in core)) && !("rating" in core));
-check("nor anything private", !("heirloom" in core));
+check("nor anything private", !("heirloom" in core) && !("nextWeekAt" in core));
 
 for (const tag of [
   "glutenfri", "Laktosfritt", "utan nötter", "vegansk", "Vegetarisk", "innehåller ägg",

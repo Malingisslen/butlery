@@ -27201,4 +27201,63 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get menuLeftoversMissed =>
       'Not every evening of leftovers could be placed.';
+
+  @override
+  String get nextWeekAdd => 'Include next week';
+
+  @override
+  String get nextWeekMarked => 'Included next week';
+
+  @override
+  String get nextWeekAppPicksDay => 'The app picks the day';
+
+  @override
+  String get nextWeekTapToRemove => 'Tap to remove';
+
+  @override
+  String get nextWeekRemoved => 'Not included next week';
+
+  @override
+  String get nextWeekFailed => 'Your choice could not be saved';
+
+  @override
+  String get nextWeekOffline =>
+      'Including a dish for the household needs a connection';
+
+  @override
+  String get nextWeekRow => 'Next week';
+
+  @override
+  String nextWeekTaken(String dish) {
+    return '$dish is included next week';
+  }
+
+  @override
+  String nextWeekStillMarked(String dish) {
+    return 'The dinner is back, but $dish is still included next week';
+  }
+
+  @override
+  String nextWeekWaiting(String dish) {
+    return '$dish did not fit and is waiting';
+  }
+
+  @override
+  String nextWeekUnsuited(String dish) {
+    return '$dish does not suit everyone who is eating';
+  }
+
+  @override
+  String nextWeekUnchecked(String dish) {
+    return '$dish could not be checked and is waiting';
+  }
+
+  @override
+  String get nextWeekPageExplanation =>
+      'These dishes come along in the next suggestion. Then they leave this list.';
+
+  @override
+  String nextWeekRemove(String dish) {
+    return 'Remove $dish';
+  }
 }

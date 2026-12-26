@@ -26932,4 +26932,62 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get menuLeftoversMissed =>
       'Alla kvällar med rester gick inte att lägga in.';
+
+  @override
+  String get nextWeekAdd => 'Ta med nästa vecka';
+
+  @override
+  String get nextWeekMarked => 'Tas med nästa vecka';
+
+  @override
+  String get nextWeekAppPicksDay => 'Appen väljer dag';
+
+  @override
+  String get nextWeekTapToRemove => 'Tryck för att ta bort';
+
+  @override
+  String get nextWeekRemoved => 'Tas inte med nästa vecka';
+
+  @override
+  String get nextWeekFailed => 'Valet kunde inte sparas';
+
+  @override
+  String get nextWeekOffline => 'Det kräver nät att ta med en rätt i hushållet';
+
+  @override
+  String get nextWeekRow => 'Nästa vecka';
+
+  @override
+  String nextWeekTaken(String dish) {
+    return '$dish tas med nästa vecka';
+  }
+
+  @override
+  String nextWeekStillMarked(String dish) {
+    return 'Middagen är tillbaka, men $dish tas fortfarande med nästa vecka';
+  }
+
+  @override
+  String nextWeekWaiting(String dish) {
+    return '$dish fick inte plats och väntar';
+  }
+
+  @override
+  String nextWeekUnsuited(String dish) {
+    return '$dish passar inte alla som äter';
+  }
+
+  @override
+  String nextWeekUnchecked(String dish) {
+    return '$dish kunde inte kontrolleras och väntar';
+  }
+
+  @override
+  String get nextWeekPageExplanation =>
+      'Rätterna kommer med i nästa förslag. Sedan försvinner de härifrån.';
+
+  @override
+  String nextWeekRemove(String dish) {
+    return 'Ta bort $dish';
+  }
 }

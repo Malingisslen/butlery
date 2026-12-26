@@ -172,7 +172,7 @@ void main() {
     ).thenAnswer((_) async => [wish('cashew'), wish('safe')]);
     when(
       () => repo.dishesInSavedWeeksFrom(any(), any()),
-    ).thenAnswer((_) async => const {});
+    ).thenAnswer((_) async => const []);
     stubOwnPreferences(users, UserAllergenPreferences.none, uid: _uid);
     when(() => household.aggregateAllergenPreferences()).thenAnswer(
       (_) async => const HouseholdAllergenAggregate.complete(

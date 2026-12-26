@@ -28,11 +28,14 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
+import 'package:butlery/repositories/interfaces/next_week_mark_store.dart';
 import 'package:butlery/repositories/interfaces/own_week_reader.dart';
+import 'package:butlery/repositories/interfaces/week_plan_watcher.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/day_pin_placement.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/services/menu/next_week_takes.dart';
 import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/menu/own_week_choices.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
@@ -318,9 +321,20 @@ String get weeklyPlanReadFailedMessage =>
 /// the week this device saved, [remote] the week the server kept.
 typedef LateWeekConflict = ({WeeklyMenuPlan sent, WeeklyMenuPlan remote});
 
+/// A household week the server has taken, and the dishes that save put in it
+/// ([WeekSaveTake.added]).
+typedef SavedHouseholdWeek = ({
+  WeeklyMenuPlan week,
+  List<WeeklyMenuPlanEntry> added,
+});
+
 class WeeklyMenuPlanService extends BaseService {
   final WeeklyMenuPlanRepository _repository;
   final OwnProfileReader _userService;
+
+  /// BUT-2541: a week that takes a dish marked "Ta med nästa vecka" takes its
+  /// mark off in the same write.
+  final NextWeekTakes _nextWeek;
 
   /// BUT-2483 D3: a recipe already in memory, for the choices on a copied
   /// week's dishes. Without it they get none.
@@ -330,8 +344,10 @@ class WeeklyMenuPlanService extends BaseService {
     required WeeklyMenuPlanRepository repository,
     required OwnProfileReader userService,
     Recipe? Function(String recipeId)? recipeById,
+    NextWeekMarks? nextWeekMarks,
   }) : _repository = repository,
        _userService = userService,
+       _nextWeek = NextWeekTakes(marks: nextWeekMarks),
        _recipeById = recipeById;
 
   /// BUT-2483 D3: [next] with choices on the dishes it adds to [previous]
@@ -373,12 +389,13 @@ class WeeklyMenuPlanService extends BaseService {
   /// edits as well, unlike [weekWrites].
   Stream<DateTime> get savedWeeks => _savedWeeks.stream;
 
-  final StreamController<WeeklyMenuPlan> _savedHouseholdWeeks =
-      StreamController<WeeklyMenuPlan>.broadcast();
+  final StreamController<SavedHouseholdWeek> _savedHouseholdWeeks =
+      StreamController<SavedHouseholdWeek>.broadcast();
 
   /// Hushållet del 6b: every household week [saveRevision] saved, once the
   /// server has taken it. Not [saveRevisionQueued], which may return before.
-  Stream<WeeklyMenuPlan> get savedHouseholdWeeks => _savedHouseholdWeeks.stream;
+  Stream<SavedHouseholdWeek> get savedHouseholdWeeks =>
+      _savedHouseholdWeeks.stream;
 
   final StreamController<DateTime> _plannedWeeks =
       StreamController<DateTime>.broadcast();
@@ -458,10 +475,10 @@ class WeeklyMenuPlanService extends BaseService {
             weekStart: weekStart,
           ),
         };
-        return WeeklyMenuPlanRead(
-          plan: saved ?? WeeklyMenuPlan.empty(userId: userId, date: weekStart),
-          readFailed: false,
-        );
+        final week =
+            saved ?? WeeklyMenuPlan.empty(userId: userId, date: weekStart);
+        _nextWeek.know(week);
+        return WeeklyMenuPlanRead(plan: week, readFailed: false);
       },
       operationName: 'readWeek',
     );
@@ -511,7 +528,7 @@ class WeeklyMenuPlanService extends BaseService {
   }
 
   Future<void> _saveQueued(WeeklyMenuPlan plan) => awaitOrLeaveQueued(
-    _repository.save(plan),
+    _write(plan),
     what: 'week ${IsoWeekUtils.weekKeyOf(plan.weekStartDate)}',
     onLateRefusal: (e, stack) {
       // With nobody listening (the week menu not open) it is logged instead.
@@ -530,6 +547,52 @@ class WeeklyMenuPlanService extends BaseService {
     },
   );
 
+  /// Saves [plan] and answers the dishes the save puts in the week.
+  Future<List<WeeklyMenuPlanEntry>> _write(
+    WeeklyMenuPlan plan, {
+    WeeklyMenuPlan? previous,
+  }) async {
+    if (!_nextWeek.knowsBaseOf(plan)) _learnBaseOf(plan, previous);
+    final take = _nextWeek.saving(plan, currentUserId: _currentUserId);
+    final takes = previous == null
+        ? const <MealBoxTake>[]
+        : MealBoxTake.between(previous, plan);
+    try {
+      switch (_repository) {
+        case final NextWeekMarkStore store when take.marks.isNotEmpty:
+          await store.saveWithNextWeekMarks(plan, takes, take.marks);
+        case final weeks when takes.isNotEmpty:
+          await weeks.saveWithMealBoxTakes(plan, takes);
+        case final weeks:
+          await weeks.save(plan);
+      }
+    } catch (e) {
+      _nextWeek.refused(
+        take,
+        stored: e is WeekPlanConflictException ? e.remote : null,
+      );
+      rethrow;
+    }
+    return take.added;
+  }
+
+  /// The household week's listener brings weeks this service never read.
+  void _learnBaseOf(WeeklyMenuPlan plan, WeeklyMenuPlan? previous) {
+    final baseRevId = plan.baseRevId;
+    if (previous != null &&
+        previous.id == plan.id &&
+        previous.revId == baseRevId) {
+      _nextWeek.know(previous);
+      return;
+    }
+    final base = switch (_repository) {
+      final WeekPlanWatcher watcher when baseRevId != null =>
+        watcher.knownRevision(plan.id, baseRevId),
+      _ => null,
+    };
+    if (base != null) _nextWeek.know(base);
+  }
+
   /// BUT-2215: saves exactly [plan], which the caller has already made a new
   /// revision with `nextRevision()`. The week menu publishes that copy before
   /// it saves, so a second quick edit builds on the new revision.
@@ -542,17 +605,10 @@ class WeeklyMenuPlanService extends BaseService {
     WeeklyMenuPlan plan, {
     WeeklyMenuPlan? previous,
   }) async {
-    final takes = previous == null
-        ? const <MealBoxTake>[]
-        : MealBoxTake.between(previous, plan);
-    if (takes.isEmpty) {
-      await _repository.save(plan);
-    } else {
-      await _repository.saveWithMealBoxTakes(plan, takes);
-    }
+    final added = await _write(plan, previous: previous);
     _announceSaved(plan);
     if (plan.householdId != null && !_savedHouseholdWeeks.isClosed) {
-      _savedHouseholdWeeks.add(plan);
+      _savedHouseholdWeeks.add((week: plan, added: added));
     }
   }
 
@@ -634,6 +690,7 @@ class WeeklyMenuPlanService extends BaseService {
 
     var dest =
         destFetched ?? WeeklyMenuPlan.empty(userId: userId, date: normalizedTo);
+    _nextWeek.know(dest);
 
     final newEntries = <WeeklyMenuPlanEntry>[];
     for (final src in source.entries) {
@@ -1308,8 +1365,11 @@ class WeeklyMenuPlanService extends BaseService {
       userId: userId,
       weekStart: normalizedWeekStart,
     );
-    return fetched ??
+    final week =
+        fetched ??
         WeeklyMenuPlan.empty(userId: userId, date: normalizedWeekStart);
+    _nextWeek.know(week);
+    return week;
   }
 
   /// Add a single recipe to a (day, slot). For lunch/middag, replaces any

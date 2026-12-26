@@ -21,6 +21,7 @@ import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
+import 'package:butlery/widgets/menu/next_week/next_week_messages.dart';
 
 String hemDayName(BuildContext context, DayOfWeek day) {
   final locale = Localizations.localeOf(context).toLanguageTag();
@@ -30,6 +31,14 @@ String hemDayName(BuildContext context, DayOfWeek day) {
 
 void _report(BuildContext context, HemMoveResult result) {
   final l10n = context.l10n;
+  // "Nästa vecka" could not ask for the dish: the dinner stays.
+  if (result.mark case final mark? when !mark.stands) {
+    showNextWeekMarkFailure(context, mark);
+    return;
+  }
+  if (result.markKept case final kept?) {
+    SnackBarUtils.showInfo(context, l10n.nextWeekStillMarked(kept.title));
+  }
   switch (result.status) {
     case HemMoveStatus.noDay:
     case HemMoveStatus.readFailed:
@@ -87,6 +96,7 @@ Future<void> _pickByHand(BuildContext context, HemDinnerMover mover) async {
                     title: sheet.l10n.hemNotTonightStrike,
                     onTap: () => Navigator.of(sheet).pop(_strike),
                   ),
+                  if (mover.canTakeNextWeek) _nextWeekRow(sheet),
                 ],
               ),
             ),
@@ -98,11 +108,22 @@ Future<void> _pickByHand(BuildContext context, HemDinnerMover mover) async {
   if (picked == null || !context.mounted) return;
   final result = picked is DayOfWeek
       ? await mover.moveTonight(day: picked)
+      : picked == _nextWeek
+      ? await mover.takeNextWeek()
       : await mover.strikeTonight();
   if (context.mounted) _report(context, result);
 }
 
 const Object _strike = 'strike';
+const Object _nextWeek = 'nextWeek';
+
+/// Last in both sheets: the dish leaves this week and is asked for next.
+Widget _nextWeekRow(BuildContext sheet) => ButleryItemRow(
+  key: HemDinnerMovedBand.nextWeekKey,
+  title: sheet.l10n.nextWeekRow,
+  subtitle: sheet.l10n.nextWeekAppPicksDay,
+  onTap: () => Navigator.of(sheet).pop(_nextWeek),
+);
 
 class HemDinnerMovedBand extends StatelessWidget {
   const HemDinnerMovedBand({
@@ -120,6 +141,7 @@ class HemDinnerMovedBand extends StatelessWidget {
   static const Key undoKey = ValueKey('hem-not-tonight-undo');
   static const Key changeKey = ValueKey('hem-not-tonight-change');
   static const Key strikeKey = ValueKey('hem-not-tonight-strike');
+  static const Key nextWeekKey = ValueKey('hem-not-tonight-next-week');
   static Key lunchKey(DayOfWeek day) =>
       ValueKey('hem-not-tonight-lunch-${day.name}');
 
@@ -156,7 +178,9 @@ class HemDinnerMovedBand extends StatelessWidget {
                             move.title,
                             hemDayName(context, move.to),
                           )
-                        : l10n.hemNotTonightStruck(struck!.entry.recipeTitle),
+                        : struck!.nextWeek != null
+                        ? l10n.nextWeekTaken(struck.entry.recipeTitle)
+                        : l10n.hemNotTonightStruck(struck.entry.recipeTitle),
                     style: AppTextStyles.bodyMedium.copyWith(
                       color: cs.onSurface,
                     ),
@@ -207,8 +231,9 @@ class HemDinnerMovedBand extends StatelessWidget {
 
   Future<void> _change(BuildContext context) async {
     final days = mover.otherDays;
-    if (days.isEmpty) return;
-    final picked = await showButlerySheet<DayOfWeek>(
+    final nextWeek = mover.canTakeMovedNextWeek;
+    if (days.isEmpty && !nextWeek) return;
+    final picked = await showButlerySheet<Object>(
       context: context,
       builder: (sheet) => SafeArea(
         child: Column(
@@ -231,6 +256,7 @@ class HemDinnerMovedBand extends StatelessWidget {
                         title: hemDayName(sheet, d),
                         onTap: () => Navigator.of(sheet).pop(d),
                       ),
+                    if (nextWeek) _nextWeekRow(sheet),
                   ],
                 ),
               ),
@@ -240,7 +266,9 @@ class HemDinnerMovedBand extends StatelessWidget {
       ),
     );
     if (picked == null || !context.mounted) return;
-    final result = await mover.moveTo(picked);
+    final result = picked is DayOfWeek
+        ? await mover.moveTo(picked)
+        : await mover.takeMovedNextWeek();
     if (context.mounted) _report(context, result);
   }
 }

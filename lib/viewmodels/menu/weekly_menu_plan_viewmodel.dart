@@ -554,15 +554,28 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   // Hushållet del 6b: how many dish wishes the latest suggestion placed, and
   // the week it placed them in. Cleared with the placement badge, so the line
   // "N önskningar kommer med" shows on that week only.
-  int _dishWishesPlaced = 0;
+  // The titles beside it are those that did not come along (BUT-2541).
+  _DishWishReceipt _dishWishes = _noDishWishes;
   DateTime? _dishWishesWeek;
 
-  /// Dish wishes the latest suggestion placed in the week on screen; zero on
-  /// any other week and once the week has been loaded again.
-  int get dishWishesPlaced =>
+  _DishWishReceipt get _dishWishesShown =>
       _dishWishesWeek != null && _dishWishesWeek == _plan?.weekStartDate
-      ? _dishWishesPlaced
-      : 0;
+      ? _dishWishes
+      : _noDishWishes;
+
+  /// Dish wishes and own marked dishes ("Ta med nästa vecka") the latest
+  /// suggestion placed in the week on screen; zero on any other week and once
+  /// the week has been loaded again. The three lists below empty with it.
+  int get dishWishesPlaced => _dishWishesShown.placed;
+
+  /// Titles of the dishes asked for that got no place and wait.
+  List<String> get dishWishesWaiting => _dishWishesShown.waiting;
+
+  /// Titles of the dishes asked for that do not suit everyone who eats.
+  List<String> get dishWishesUnsuited => _dishWishesShown.unsuited;
+
+  /// Titles of the dishes asked for that could not be checked in full.
+  List<String> get dishWishesUnchecked => _dishWishesShown.unchecked;
 
   // BUT-2486 part 6: the days whose fridge or freezer box the latest
   // suggestion placed, for the same badge, and the outcome for the receipt.
@@ -1045,7 +1058,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       if (!rewind.ofOneDish) {
         _setTray(_OverflowTray.empty);
         _recentlyPlacedEntryIds = const {};
-        _dishWishesPlaced = 0;
+        _dishWishes = _noDishWishes;
         _recentlyPlacedLunchboxDays = const {};
         _evenings.forget();
       }
@@ -1195,7 +1208,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         _plan = fetched;
         _refreshHouseholdChoices(fetched);
         _recentlyPlacedEntryIds = const {};
-        _dishWishesPlaced = 0;
+        _dishWishes = _noDishWishes;
         _recentlyPlacedLunchboxDays = const {};
         _placementOrder = const [];
         // A week (re)load is a fresh context — drop any in-progress
@@ -1343,7 +1356,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     final previousPlan = _plan;
     final previousTray = _tray;
     final previousPlacedIds = _recentlyPlacedEntryIds;
-    final previousDishWishesPlaced = _dishWishesPlaced;
+    final previousDishWishes = _dishWishes;
     final previousDishWishesWeek = _dishWishesWeek;
     final previousPlacedLunchboxDays = _recentlyPlacedLunchboxDays;
     final previousOrder = _placementOrder;
@@ -1441,9 +1454,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
                 newIds: newIds,
                 request: parsedRequest,
                 wish: leftoverWish,
-                wishedRecipeIds: {
-                  for (final w in dishWishes?.placed ?? const []) w.recipeId,
-                },
+                wishedRecipeIds: dishWishes?.placedRecipeIds ?? const {},
                 hasOverflow: tray.isNotEmpty,
                 allowedAt: allowedAt,
                 dislikes: (week) => _dislikesFor(week, dislikesByMember),
@@ -1469,7 +1480,17 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           ),
         );
         _recentlyPlacedEntryIds = placedIds;
-        _dishWishesPlaced = dishWishes?.countPlaced(next, baseIds) ?? 0;
+        _dishWishes = dishWishes == null
+            ? _noDishWishes
+            : (
+                placed: dishWishes.countPlaced(next, baseIds),
+                waiting: dishWishes.waitingAfter(next, baseIds, {
+                  for (final dishes in generated.values)
+                    for (final r in dishes) r.id,
+                }),
+                unsuited: dishWishes.unsuitedTitles,
+                unchecked: dishWishes.uncheckedTitles,
+              );
         _dishWishesWeek = next.weekStartDate;
         _recentlyPlacedLunchboxDays = Set.unmodifiable({
           ...stock.boxes.keys,
@@ -1491,7 +1512,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         void restoreApplyState() {
           _setTray(previousTray);
           _recentlyPlacedEntryIds = previousPlacedIds;
-          _dishWishesPlaced = previousDishWishesPlaced;
+          _dishWishes = previousDishWishes;
           _dishWishesWeek = previousDishWishesWeek;
           _recentlyPlacedLunchboxDays = previousPlacedLunchboxDays;
           _lastStockLunchCount = 0;
@@ -2685,6 +2706,21 @@ class OverflowTrayDiscard {
   /// How many recipes the tray showed ("3 rätter slängdes ur brickan").
   int get count => _tray.recipes.length;
 }
+
+/// What became of the dishes asked for next week in the latest suggestion.
+typedef _DishWishReceipt = ({
+  int placed,
+  List<String> waiting,
+  List<String> unsuited,
+  List<String> unchecked,
+});
+
+const _DishWishReceipt _noDishWishes = (
+  placed: 0,
+  waiting: [],
+  unsuited: [],
+  unchecked: [],
+);
 
 class _OverflowTray {
   _OverflowTray({

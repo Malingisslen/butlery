@@ -12,6 +12,7 @@ import 'package:clock/clock.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/menu/next_week_mark.dart';
 import 'package:butlery/services/menu/week_review/week_review_service.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
@@ -91,9 +92,29 @@ class HemWeekReviewController extends BaseViewModel {
     }
   }
 
-  /// "Stämmer" or the sheet's Spara: [cookedEntryIds] are the dinners cooked.
-  Future<void> answer(WeekReviewCard card, Set<String> cookedEntryIds) =>
-      _write(() => _service!.answer(card, cookedEntryIds), then: refresh);
+  /// "Stämmer" or the sheet's Spara: [cookedEntryIds] are the dinners cooked,
+  /// [nextWeekEntryIds] those not cooked that are asked for next week. The
+  /// band's Ångra takes both back. Returns how each of the latter ended; a
+  /// dish that did not stand ([NextWeekMark.stands]) is not asked for.
+  Future<List<NextWeekMark>> answer(
+    WeekReviewCard card,
+    Set<String> cookedEntryIds, {
+    Set<String> nextWeekEntryIds = const {},
+  }) async {
+    var marks = const <NextWeekMark>[];
+    await _write(() async {
+      marks = await _service!.answer(
+        card,
+        cookedEntryIds,
+        nextWeekEntryIds: nextWeekEntryIds,
+      );
+    }, then: refresh);
+    return marks;
+  }
+
+  /// Whether the sheet offers "Ta med nästa vecka" on [dinner].
+  bool canTakeNextWeek(WeekReviewCard card, WeekReviewDinner dinner) =>
+      _service?.canTakeNextWeek(card, dinner) ?? false;
 
   /// The card's cross: hides it on this phone, nothing is deducted.
   Future<void> hide(WeekReviewCard card) async {
