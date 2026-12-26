@@ -484,6 +484,35 @@ void main() {
         expect(await made.triggerManualRetagging(), 2);
       });
 
+      test('a run that fills its last batch exactly reads once per batch and '
+          'ends without a pause after it', () {
+        fakeAsync((async) {
+          recipes = [
+            for (var i = 0; i < 20; i++)
+              buildRecipe(id: 'r$i', tagResult: failedTagResult()),
+          ];
+          var reads = 0;
+          final made = RetaggingScheduler(
+            taggingService: mockTaggingService,
+            getRecipes: () async {
+              reads++;
+              return recipes;
+            },
+            saveRecipe: (_) async => true,
+          );
+          addTearDown(made.dispose);
+
+          int? count;
+          made.triggerManualRetagging().then((c) => count = c);
+          // One pause, between the two batches.
+          async.elapse(const Duration(seconds: 5));
+
+          expect(count, 20);
+          // The first list, then one read for each of the two batches.
+          expect(reads, 3);
+        });
+      });
+
       test('a recipe edited while the run is under way is not written back '
           'as it was', () {
         fakeAsync((async) {
