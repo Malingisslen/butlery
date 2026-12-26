@@ -27436,6 +27436,42 @@ abstract class AppLocalizations {
   /// **'Kunde inte återställa förra versionen'**
   String get pantryRestorePreviousFailed;
 
+  /// No description provided for @whatsNewLeftoversTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Rester blir middag'**
+  String get whatsNewLeftoversTitle;
+
+  /// No description provided for @whatsNewLeftoversBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Räcker ett recept till en kväll till kan veckomenyn lägga in det som rester. Du kan alltid laga något annat.'**
+  String get whatsNewLeftoversBody;
+
+  /// No description provided for @whatsNewDishSwapTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt i veckans rätt'**
+  String get whatsNewDishSwapTitle;
+
+  /// No description provided for @whatsNewDishSwapBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt ut en ingrediens i en rätt för veckan, direkt från receptet.'**
+  String get whatsNewDishSwapBody;
+
+  /// No description provided for @whatsNewWebSearchTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök recept på nätet'**
+  String get whatsNewWebSearchTitle;
+
+  /// No description provided for @whatsNewWebSearchBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök i appen och hämta receptet till din kokbok.'**
+  String get whatsNewWebSearchBody;
+
   /// No description provided for @whatsNewTitle.
   ///
   /// In sv, this message translates to:
