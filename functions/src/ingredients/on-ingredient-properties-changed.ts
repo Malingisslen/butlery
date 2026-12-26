@@ -11,9 +11,11 @@
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
-import { ingredientMatchVariants } from "../shared/swedish-normalize";
-import { batchUpdateQueryPaginated } from "../shared/batch-update";
-import { Collections } from "../shared/collections";
+import {
+  changedAt,
+  ingredientNames,
+  markRecipesNaming,
+} from "../shared/stale-tags";
 import {
   withTimeout,
   isCascadeEventExpired,
@@ -142,8 +144,6 @@ export const onIngredientPropertiesChanged = onDocumentUpdated(
       return;
     }
 
-    const ingredientNameVariants = ingredientMatchVariants(ingredientName);
-
     const addedProps = (afterProps || []).filter(
       (p) => !(beforeProps || []).includes(p)
     );
@@ -160,31 +160,17 @@ export const onIngredientPropertiesChanged = onDocumentUpdated(
     );
 
     const cascadeOperation = async (): Promise<void> => {
-      const db = getDb();
-      // Recipes live ONLY at users/{uid}/recipes/{recipeId} — there is no
-      // top-level `recipes` collection, so a collection-scoped read matched
-      // zero docs and this cascade never fired (BUT-1781). The matching
-      // COLLECTION_GROUP index for core.ingredientsNormalized is declared in
-      // firestore.indexes.json → fieldOverrides.
-      // Paginate the read: a common ingredient can match thousands of recipes,
-      // and loading them all at once risks an out-of-memory crash.
-      const recipesQuery = db
-        .collectionGroup(Collections.recipes)
-        .where(
-          "core.ingredientsNormalized",
-          "array-contains-any",
-          ingredientNameVariants
-        );
-
-      const totalUpdated = await batchUpdateQueryPaginated(
-        recipesQuery,
-        { "core.tagResult.generatorVersion": "stale-properties" },
-        db
+      // The names it had too: a recipe tagged before a rename rests on it.
+      const totalUpdated = await markRecipesNaming(
+        getDb(),
+        [...ingredientNames(before), ...ingredientNames(after)],
+        "stale-properties",
+        changedAt(before, after)
       );
 
       if (totalUpdated === 0) {
         logger.info(
-          `No recipes found using ingredient "${ingredientName}"`
+          `No recipes to mark for ingredient "${ingredientName}"`
         );
         return;
       }

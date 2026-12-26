@@ -227,7 +227,7 @@ class InvitedRecipeModule {
       if (userId != _userId) return;
       // A run that did not get through says less than the stored result, whose
       // "contains" still counts.
-      if (result == null || result.hasFailed || result.isLookupTimeout) {
+      if (result == null || (!result.hasAnswer && !result.isEmptyRecipe)) {
         continue;
       }
       _recounted[_taggedContent(recipe)] = result;
@@ -241,6 +241,7 @@ class InvitedRecipeModule {
 
   static bool _isStale(Recipe recipe) =>
       !(recipe.tagResult?.isAllUnknownToCurrentTagger ?? false) &&
+      !(recipe.tagResult?.isFromNewerTagger ?? false) &&
       (recipe.tagResult?.needsRetagging ?? true);
 
   Recipe _withKnownTags(Recipe recipe) {

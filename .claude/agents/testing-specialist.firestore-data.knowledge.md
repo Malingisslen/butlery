@@ -150,6 +150,9 @@
   unread and its "because other cases read it" justification is false. Same round, the case
   staging that parent as ABSENT explained its own outcome by the parent rather than by the seam —
   the refuted premise re-planted as a fixture comment (BUT-1917).
+- **A save that rewrites what is sent (a mark, a server field) must be resent in a test**: the
+  lost-answer compare has to apply the same rewrite, or the repeat is a false conflict. The fake
+  merges maps, so a key dropped from a map is asserted on the patch, not read back.
 ### Settings-hydration & sentinel-parameter template (recurring: BUT-1220, 674, 1322, 1610)
 Any field persisted via a private settings sub-doc needs: hydration seeding the sub-doc directly; a
 corrupt-value test ALSO asserting a sibling merged field survives (one `copyWith` in one try/catch can

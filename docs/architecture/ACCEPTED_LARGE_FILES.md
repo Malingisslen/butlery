@@ -67,7 +67,7 @@ Tightly coupled to base classes. Extraction yields only 15-25% reduction while a
 | `firebase_storage_repository.dart` | 682 | Storage operations — upload, resize, cache |
 | `firebase_user_repository.dart` | 1426 | User profile CRUD + settings + GDPR cascade methods (BUT-498). Row refreshed 2026-12-24 (was recorded at 1337). |
 | `firebase_household_allergen_share_repository.dart` | 518 | Allergen shares under consent, so the guards stay in one file (BUT-2569) |
-| `firebase_ingredient_repository.dart` | 892 | Ingredient CRUD + batch operations + the in-memory name match, one index shared by every step. Refreshed 2026-12-24 (BUT-2683): 847 before |
+| `firebase_ingredient_repository.dart` | 963 | Ingredient CRUD + batch operations + the in-memory name match, one index shared by every step. Refreshed 2026-12-26 (BUT-2709): what the registry was read at and who hears of a change; 892 before |
 | `firebase_friends_repository.dart` | 522 | Explicit facade coordinating three focused sub-repositories |
 | `firebase_data_export_repository.dart` | 1412 | Read-only GDPR export gateway — funnels residual-collection reads through one ownership-guarded query helper (`_guardSelfExport`/`_queryList`). Transitional-by-design per BUT-501 (shrinks as typed `exportXxxByUser` repos grow); cohesive one-method-per-collection, splitting would scatter the single ownership choke-point. +80 from BUT-1450 notification analytics. +94 from BUT-1774/1775/1798 (shared_content legs repointed, and the shopping-list leg that had never been exported at all). +69 from BUT-1832 (the per-poll vote probe, its read budget and its failure logging). +26 from BUT-1957 (the `users/{uid}/notifications` export leg). +72 from BUT-1992 (three `users/{uid}` export legs the deletion cascade already erased, and the settings read widened from one document to its collection). Row refreshed 2026-09-16 (BUT-1693 added the household-allergen-share export leg). Row refreshed 2026-10-09 (BUT-1701 `countConversations`, BUT-2114 `exportLikesByUser`). +18 from BUT-907 (the `users/{uid}/trash` export leg). Row refreshed 2026-10-09 (BUT-2082 `exportRecipeTitles`). Row refreshed 2026-10-19 (BUT-2413 replaced the per-poll vote probe with `exportPollVotesByUser`). +18 from BUT-2486 part 5 (the `users/{uid}/meal_boxes` export leg). |
 | `firebase_social_request_repository.dart` | 515 | Single unified social-request collection; clean extension of base repo class |
@@ -88,15 +88,15 @@ Already modular services or well-organized modules within service facades. Furth
 
 | File | Lines | Reason |
 |------|-------|--------|
-| `ingredient_lookup_service.dart` (`lib/services/tagging/`) | 590 | One lookup pipeline over one LRU cache; the judging of a match is already split out (`certified_lookup.dart`, `match_certainty.dart`, `rival_name.dart`, `free_of_claim.dart`). 493 before BUT-2608. 2026-12-22 |
+| `ingredient_lookup_service.dart` (`lib/services/tagging/`) | 618 | One lookup pipeline over one LRU cache; the judging of a match is already split out (`certified_lookup.dart`, `match_certainty.dart`, `rival_name.dart`, `free_of_claim.dart`). 493 before BUT-2608. 2026-12-22 |
 | `personal_recipe_module.dart` | 1,063 | Recipe CRUD + tagging + sync — methods deeply coupled via shared state |
-| `unified_recipe_service.dart` | 1227 | Service facade coordinating 4 modules. Refreshed 2026-12-09: 1194 before the källtext follow-ups and 1212 after they added `deleteSourceText` and the read event. |
+| `unified_recipe_service.dart` | 1462 | Service facade coordinating 4 modules. Refreshed 2026-12-09: 1194 before the källtext follow-ups and 1212 after they added `deleteSourceText` and the read event. |
 | `import_manager.dart` | 1287 | Import pipeline orchestrator — multi-format, multi-tier |
 | `social_recipe_coordinator.dart` | 680 | Social recipe sharing/rating coordinator |
 | `unified_menu_service.dart` | 665 | Menu service facade |
 | `recipe_discovery_service.dart` | 655 | Focused discovery/recommendation module; explicit "does not contain" SRP comment |
 | `friends_state_manager.dart` | 657 | Friends list state + stream management |
-| `tagging_service.dart` | 565 | Auto-tagging orchestrator (BUT-553: per-phase budget runner extracted to `tagging_pipeline_runner.dart`) |
+| `tagging_service.dart` | 642 | Auto-tagging orchestrator (BUT-553: per-phase budget runner extracted to `tagging_pipeline_runner.dart`) |
 | `messaging_service.dart` | 871 | Chat/messaging service. Poll close and winner resolution live in `messaging/poll_resolution_operations.dart` (BUT-1923). |
 | `text_import_strategy.dart` | 1980 | Text-based recipe import strategy. Row refreshed 2026-10-30, re-measured 2026-12-22. |
 | `friends_management_operations.dart` | 809 | Add/remove/block friends operations |

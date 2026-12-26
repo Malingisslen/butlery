@@ -152,6 +152,39 @@ void main() {
     });
   });
 
+  test('the recipes kept tagged are the user\'s own, shared or not', () async {
+    await service.initialize();
+    Recipe shared(String id, {required String owner}) => Recipe.fromMap(id, {
+      ...Recipe.collaborative(
+        title: id,
+        description: '',
+        ingredients: const ['a'],
+        instructions: const ['b'],
+        mealType: 'Middag',
+        ownerId: owner,
+        ownerDisplayName: owner,
+        memberPermissions: const {},
+      ).toFirestore(),
+    });
+    service
+      ..optimisticRestore(own('personal'))
+      ..optimisticRestore(shared('mine shared', owner: _me))
+      ..optimisticRestore(shared('theirs', owner: 'anna'))
+      ..optimisticRestore(
+        Recipe(
+          core: own('dish').core,
+          type: RecipeType.personal,
+          rev: Recipe.menuDishRev,
+        ),
+      );
+
+    expect(service.recipes, hasLength(4));
+    expect(
+      service.ownRecipes.map((r) => r.id),
+      unorderedEquals(['personal', 'mine shared']),
+    );
+  });
+
   group('a recipe that is on its way', () {
     test('is null at once while the gate is off', () async {
       on = false;

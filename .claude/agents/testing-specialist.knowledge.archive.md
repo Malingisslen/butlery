@@ -40484,3 +40484,11 @@ Trigger: `addStore` minted `store_<microseconds>`; two adds in one clock tick sh
 map-shaped merge write kept one. Test "two stores added in the same clock tick are both kept"
 (`firebase_category_preferences_repository_test.dart`) pins the clock and reads both back; the lead
 reports it red before the random suffix was added.
+### 2026-12-26 — marked save resent after a lost answer conflicts (BUT-2709, firestore, resend, fake-merge)
+
+`RecipeRevisionOperations.writeAtRevision` adds the server's `staleAt` mark to an older tagging
+(`_withMark`, new `generatedAt`). Sending the same edit again at the same `expectedRev` threw
+`RecipeRevisionConflictException(r1 at rev 1)`: `_sameContent` compares the unmarked send with the
+marked server copy. Found by a new test ("a marked save sent again after its answer was lost counts
+as done"); fixed by keeping the sent `generatedAt` on the marked map. Also: `fake_cloud_firestore` kept `staleAt`
+after a write whose map lacked it, so "cleared" was asserted on `contentPatch`.

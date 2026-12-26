@@ -10009,6 +10009,24 @@ scope limits below are defaults taken. Swaps are behind `enable_dish_swaps`; the
   suggestion still never makes a choice for the wish (H-82).
 - Default taken by the coordinator, not decided by Malin.
 
+### 2026-12-26: which tagging of a recipe stands when apps differ (BUT-2709, BUT-2710)
+
+Defaults taken, not asked. The rule is one function, `keptTagResult`, asked on every path that saves a recipe.
+
+- **A newer tagger's result stands** over an older app's for the same ingredient rows. Changed rows let the older app's
+  result through: tags for other food are worse than tags by an older rule, and the newer app tags the recipe again.
+- **An older app may only take a "free" away.** With newer ingredients than the stored result was made from, it withdraws
+  a "free" its own run contradicts by marking the result, never by writing its own.
+- **A mark keeps the version and the time of the change.** `staleAt` is cleared only by a result whose `ingredientsAt` is at
+  least as new, so a phone with an old registry cannot clear it.
+- **The phone does not rely on the server's mark.** The server finds recipes by name, which misses compounds and removed
+  aliases. The phone runs the tagger in memory when the registry has changed and writes only a different answer, so
+  an ingredient change costs no writes for recipes it does not touch.
+- **Accepted gaps.** An older app that finds an allergen a newer result calls unknown leaves it unknown until the newer app
+  tags again. A shared copy waits for the owner's app or the server's mark. Two phones saving at the same moment can
+  leave the older answer until the next try, and the second can show the "changed on another device" notice. An app from before this change follows none of this. A change in the remote
+  `tag_configs` retags nothing, as before.
+
 ### 2026-12-26: swaps are switched on (BUT-2488)
 
 **Supersedes** "holds back new swaps until the views, the rules and the functions are in" (part 2, 2026-12-25) and "Swaps are

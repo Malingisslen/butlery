@@ -1,8 +1,11 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/household_tag_result.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 import 'package:butlery/services/tagging/tagging_service.dart';
@@ -64,6 +67,9 @@ void main() {
 
   setUp(() {
     mockTaggingService = MockTaggingService();
+    when(
+      () => mockTaggingService.ingredientsReadAt(),
+    ).thenAnswer((_) async => null);
     recipes = [];
     savedRecipes = {};
 
@@ -76,6 +82,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(RecipeBuilder().build());
+    registerFallbackValue(DateTime(2026));
   });
 
   tearDown(() {
@@ -294,6 +301,9 @@ void main() {
         // is NOT called again.
         reset(mockTaggingService);
         when(
+          () => mockTaggingService.ingredientsReadAt(),
+        ).thenAnswer((_) async => null);
+        when(
           () => mockTaggingService.generateTags(any()),
         ).thenAnswer((_) async => failedTagResult());
 
@@ -323,6 +333,9 @@ void main() {
         // 4th attempt: should be skipped
         reset(mockTaggingService);
         when(
+          () => mockTaggingService.ingredientsReadAt(),
+        ).thenAnswer((_) async => null);
+        when(
           () => mockTaggingService.generateTags(any()),
         ).thenAnswer((_) async => null);
 
@@ -349,6 +362,9 @@ void main() {
 
         // 4th attempt: should be skipped
         reset(mockTaggingService);
+        when(
+          () => mockTaggingService.ingredientsReadAt(),
+        ).thenAnswer((_) async => null);
         when(
           () => mockTaggingService.generateTags(any()),
         ).thenThrow(Exception('Network error'));
@@ -433,6 +449,9 @@ void main() {
           savedRecipes.clear();
 
           reset(mockTaggingService);
+          when(
+            () => mockTaggingService.ingredientsReadAt(),
+          ).thenAnswer((_) async => null);
           when(
             () => mockTaggingService.generateTags(any()),
           ).thenAnswer((_) async => successTagResult());
@@ -539,88 +558,280 @@ void main() {
       });
     });
 
-    group('resetFailureTracking', () {
-      test(
-        'should allow previously-skipped recipes to be retried after reset',
-        () async {
-          final recipe = buildRecipe(
-            id: 'reset-1',
-            tagResult: failedTagResult(),
+    group('when the ingredients change', () {
+      final before = DateTime.utc(2026, 12, 1);
+      final after = DateTime.utc(2026, 12, 20);
+      const newer = '99.0.0';
+      late DateTime? readAt;
+      late int tried;
+      late void Function() changed;
+
+      TagResult milk(TriState status, {String? version, DateTime? at}) =>
+          TagResult(
+            tags: {'pasta'},
+            allergenStatus: {'mjölk': status},
+            dietaryStatus: const {},
+            coverage: 1,
+            generatedAt: DateTime.utc(2026, 12, 2),
+            generatorVersion: version ?? kTagGeneratorVersion,
+            ingredientsAt: at ?? before,
           );
-          recipes = [recipe];
 
-          // Fail 3 times to hit the skip threshold
-          when(
-            () => mockTaggingService.generateTags(any()),
-          ).thenAnswer((_) async => failedTagResult());
+      void finds(TagResult result) {
+        Future<TagResult?> answer(_) async {
+          tried++;
+          return result.copyWith(ingredientsAt: readAt);
+        }
 
-          await scheduler.triggerManualRetagging();
-          await scheduler.triggerManualRetagging();
-          await scheduler.triggerManualRetagging();
+        when(
+          () => mockTaggingService.generateTags(any()),
+        ).thenAnswer(answer);
+        when(() => mockTaggingService.readTags(any())).thenAnswer(answer);
+      }
 
-          // Confirm it is now skipped
-          reset(mockTaggingService);
-          when(
-            () => mockTaggingService.generateTags(any()),
-          ).thenAnswer((_) async => successTagResult());
+      Future<int> run() async {
+        final count = await scheduler.triggerManualRetagging();
+        recipes = [for (final r in recipes) savedRecipes[r.id] ?? r];
+        return count;
+      }
 
-          var count = await scheduler.triggerManualRetagging();
-          expect(count, 0);
-          verifyNever(() => mockTaggingService.generateTags(any()));
+      setUp(() {
+        SharedPreferences.setMockInitialValues({});
+        tried = 0;
+        readAt = after;
+        when(
+          () => mockTaggingService.ingredientsReadAt(),
+        ).thenAnswer((_) async => readAt);
+        when(() => mockTaggingService.refreshIngredientsTo(any())).thenAnswer(
+          (_) async => false,
+        );
+        when(() => mockTaggingService.addIngredientsListener(any())).thenAnswer(
+          (call) => changed = call.positionalArguments.first as void Function(),
+        );
+        scheduler = RetaggingScheduler(
+          taggingService: mockTaggingService,
+          getRecipes: () async => recipes,
+          saveRecipe: (recipe) async => savedRecipes[recipe.id] = recipe,
+          userId: () => 'malin',
+        );
+      });
 
-          // Reset failure tracking
-          scheduler.resetFailureTracking();
+      test('a recipe whose answer changed is saved once, and one whose answer '
+          'stands is not saved at all (BUT-2710)', () async {
+        recipes = [
+          buildRecipe(id: 'r1', tagResult: milk(TriState.free)),
+          buildRecipe(id: 'r2', tagResult: milk(TriState.contains)),
+        ];
+        finds(milk(TriState.contains));
 
-          // Now the recipe should be retried and succeed
-          count = await scheduler.triggerManualRetagging();
-          expect(count, 1);
-          verify(() => mockTaggingService.generateTags(any())).called(1);
-          expect(savedRecipes.containsKey('reset-1'), isTrue);
+        expect(await run(), 1);
+        expect(savedRecipes.keys, ['r1']);
+        expect(
+          savedRecipes['r1']!.core.tagResult!.allergenStatus['mjölk'],
+          TriState.contains,
+        );
+        expect(tried, 2);
+
+        savedRecipes.clear();
+        expect(await run(), 0);
+        expect(savedRecipes, isEmpty);
+        expect(tried, 2, reason: 'nothing new, so nothing is tried');
+      });
+
+      test('what was tried is remembered over a restart', () async {
+        recipes = [buildRecipe(id: 'r1', tagResult: milk(TriState.free))];
+        finds(milk(TriState.free));
+        await run();
+        scheduler = RetaggingScheduler(
+          taggingService: mockTaggingService,
+          getRecipes: () async => recipes,
+          saveRecipe: (recipe) async => savedRecipes[recipe.id] = recipe,
+          userId: () => 'malin',
+        );
+        await run();
+        expect(tried, 1);
+
+        readAt = DateTime.utc(2026, 12, 21);
+        await run();
+        expect(tried, 2, reason: 'the registry has changed since');
+      });
+
+      test('a recipe that came in after the change is tried too', () async {
+        finds(milk(TriState.contains));
+        await run();
+        recipes = [buildRecipe(id: 'late', tagResult: milk(TriState.free))];
+        expect(await run(), 1);
+      });
+
+      test('one a newer app tagged is neither tagged nor saved, start after '
+          'start (BUT-2709)', () async {
+        recipes = [
+          for (var i = 0; i < 5; i++)
+            buildRecipe(
+              id: 'r$i',
+              tagResult: milk(TriState.free, version: newer, at: after),
+            ),
+        ];
+        finds(milk(TriState.contains));
+        for (var i = 0; i < 3; i++) {
+          expect(await run(), 0);
+        }
+        expect(savedRecipes, isEmpty);
+        expect(tried, 0);
+      });
+
+      test('household answers do not make an older app tag over a newer one '
+          '(BUT-2709)', () async {
+        recipes = [
+          buildRecipe(
+            id: 'r1',
+            tagResult: milk(TriState.free, version: newer, at: after),
+          ),
+        ];
+        finds(milk(TriState.contains));
+        scheduler = RetaggingScheduler(
+          taggingService: mockTaggingService,
+          getRecipes: () async => recipes,
+          saveRecipe: (recipe) async => savedRecipes[recipe.id] = recipe,
+          answerCheck: () async =>
+              (_) async => true,
+          userId: () => 'malin',
+        );
+        expect(await run(), 0);
+        expect(tried, 0);
+      });
+
+      test('a newer free goes when an older app finds none of the food any '
+          'more', () async {
+        recipes = [
+          buildRecipe(
+            id: 'r1',
+            tagResult: milk(TriState.free, version: newer),
+          ),
+        ];
+        finds(TagResult.allUnknown(const ['pasta']));
+        expect(await run(), 1);
+        final saved = savedRecipes['r1']!.core.tagResult!;
+        expect(saved.generatorVersion, 'stale-properties@$newer');
+        expect(saved.needsRetagging, isTrue);
+      });
+
+      test('a recipe that rests on household answers waits until they are '
+          'read', () async {
+        final stored = milk(TriState.contains).copyWith(
+          household: const HouseholdTagResult(
+            answers: {'zhoug': 'koriander#0123456789abcdef'},
+            coverage: 1,
+            allergenStatus: {},
+            dietaryStatus: {},
+          ),
+        );
+        recipes = [buildRecipe(id: 'r1', tagResult: stored)];
+        finds(milk(TriState.unknown));
+        expect(await run(), 0);
+        expect(tried, 0);
+      });
+
+      test('an older app takes back a newer free that new ingredients '
+          'contradict, once, and leaves the rest as it was', () async {
+        recipes = [
+          buildRecipe(
+            id: 'r1',
+            tagResult: milk(TriState.free, version: newer),
+          ),
+        ];
+        finds(milk(TriState.contains));
+
+        expect(await run(), 1);
+        final marked = savedRecipes['r1']!.core.tagResult!;
+        expect(marked.generatorVersion, 'stale-properties@$newer');
+        expect(marked.needsRetagging, isTrue);
+        expect(marked.isFromNewerTagger, isTrue);
+        expect(marked.staleAt, after);
+        expect(marked.tags, {'pasta'});
+
+        savedRecipes.clear();
+        expect(await run(), 0);
+        expect(savedRecipes, isEmpty);
+      });
+
+      test('an older app that would find more free leaves a newer contains '
+          'and says nothing of a key it does not have', () async {
+        recipes = [
+          buildRecipe(
+            id: 'r1',
+            tagResult: milk(TriState.contains, version: newer),
+          ),
+          buildRecipe(
+            id: 'r2',
+            tagResult: milk(TriState.free, version: newer).copyWith(
+              allergenStatus: {'nytt': TriState.free},
+            ),
+          ),
+        ];
+        finds(milk(TriState.free));
+        expect(await run(), 0);
+      });
+
+      test('a phone with older ingredients reads the registry again before it '
+          'tags, and leaves the recipe when it cannot', () async {
+        readAt = before;
+        final stale = milk(TriState.contains).marked(staleAt: after);
+        recipes = [buildRecipe(id: 'r1', tagResult: stale)];
+        finds(milk(TriState.free));
+        expect(await run(), 0);
+        expect(tried, 0);
+
+        when(
+          () => mockTaggingService.refreshIngredientsTo(after),
+        ).thenAnswer((_) async {
+          readAt = after;
+          return true;
+        });
+        expect(await run(), 1);
+        expect(savedRecipes['r1']!.core.tagResult!.needsRetagging, isFalse);
+      });
+
+      test('a recipe without ingredients is not saved again', () async {
+        final recipe = buildRecipe(id: 'r1', tagResult: TagResult.empty());
+        recipes = [recipe.copyWith(ingredients: [])];
+        finds(TagResult.empty());
+        expect(await run(), 0);
+        expect(savedRecipes, isEmpty);
+      });
+
+      test('recipes given up after three failures are tried again', () async {
+        recipes = [buildRecipe(id: 'r1', tagResult: failedTagResult())];
+        finds(failedTagResult());
+        for (var i = 0; i < 4; i++) {
+          await run();
+        }
+        expect(tried, 3);
+        fakeAsync((async) {
+          scheduler.scheduleRetaggingCheck();
+          finds(milk(TriState.contains));
+          changed();
+          async.elapse(const Duration(seconds: 6));
+        });
+        expect(savedRecipes.keys, ['r1']);
+      });
+
+      test(
+        'a lookup that failed in any way is not saved over an answer',
+        () async {
+          recipes = [
+            buildRecipe(
+              id: 'r1',
+              tagResult: milk(TriState.contains, version: '1.0.0'),
+            ),
+          ];
+          finds(
+            milk(TriState.unknown).copyWith(generatorVersion: 'lookup_error'),
+          );
+          expect(await run(), 0);
+          expect(savedRecipes, isEmpty);
         },
       );
-
-      test('should clear tracking for multiple recipes at once', () async {
-        final recipe1 = buildRecipe(
-          id: 'multi-1',
-          tagResult: failedTagResult(),
-        );
-        final recipe2 = buildRecipe(
-          id: 'multi-2',
-          tagResult: failedTagResult(),
-        );
-        recipes = [recipe1, recipe2];
-
-        // Fail both 3 times
-        when(
-          () => mockTaggingService.generateTags(any()),
-        ).thenAnswer((_) async => failedTagResult());
-
-        await scheduler.triggerManualRetagging();
-        await scheduler.triggerManualRetagging();
-        await scheduler.triggerManualRetagging();
-
-        // Both should be skipped now
-        reset(mockTaggingService);
-        when(
-          () => mockTaggingService.generateTags(any()),
-        ).thenAnswer((_) async => successTagResult());
-
-        var count = await scheduler.triggerManualRetagging();
-        expect(count, 0);
-
-        // Reset and verify both are retried
-        scheduler.resetFailureTracking();
-
-        count = await scheduler.triggerManualRetagging();
-        expect(count, 2);
-        expect(savedRecipes.containsKey('multi-1'), isTrue);
-        expect(savedRecipes.containsKey('multi-2'), isTrue);
-      });
-
-      test('should be safe to call when no failures are tracked', () {
-        // Should not throw
-        scheduler.resetFailureTracking();
-      });
     });
 
     group('concurrent retagging guard', () {

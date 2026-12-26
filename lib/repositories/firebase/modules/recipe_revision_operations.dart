@@ -14,6 +14,8 @@ import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/exceptions/repository_exception.dart';
 import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tag_result_choice.dart';
 import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
 import 'package:butlery/repositories/firebase/modules/removed_recipe_tags.dart';
 import 'package:butlery/services/parsing/sanitizers/recipe_sanitizer.dart';
@@ -110,8 +112,8 @@ class RecipeRevisionOperations {
   /// write cannot undo it, not even when it waited in Firestore's own queue.
   Map<String, dynamic> contentPatch(Recipe recipe, Recipe existing) {
     final sent = toFirestore(recipe);
-    final core = _coreOf(sent);
     final stored = _coreOf(toFirestore(existing));
+    final core = _withMark(_coreOf(sent), stored);
     final left = _leftToServer(core, stored);
     return {
       for (final MapEntry(:key, :value) in _contentOf(sent).entries)
@@ -133,7 +135,8 @@ class RecipeRevisionOperations {
     Map<String, dynamic> stored,
   ) => {
     ..._othersCoreFields,
-    if (_isSameTagging(sent[_tagResultField], stored[_tagResultField]))
+    if (_isSameTagging(sent[_tagResultField], stored[_tagResultField]) ||
+        _isStoredTaggingKept(sent, stored))
       _tagResultField,
     ..._profileLeftToServer(sent, stored),
   };
@@ -146,6 +149,57 @@ class RecipeRevisionOperations {
       stored is Map &&
       sent[_generatedAtField] != null &&
       sent[_generatedAtField] == stored[_generatedAtField];
+
+  /// The last guard, for a phone that did not have the server's tagging when it
+  /// made its own (BUT-2709): [keptTagResult] over the server's copy.
+  static bool _isStoredTaggingKept(
+    Map<String, dynamic> sent,
+    Map<String, dynamic> stored,
+  ) {
+    final theirs = _taggingOf(stored);
+    final mine = _taggingOf(sent);
+    if (theirs == null || mine == null) return false;
+    return identical(
+      keptTagResult(
+        stored: theirs,
+        fresh: mine,
+        sameRows: isSameFood(sent, stored),
+      ),
+      theirs,
+    );
+  }
+
+  /// [sent] with the server's outdated mark, when its tagging was made from
+  /// ingredients older than the change that set the mark.
+  static Map<String, dynamic> _withMark(
+    Map<String, dynamic> sent,
+    Map<String, dynamic> stored,
+  ) {
+    final theirs = _taggingOf(stored);
+    final mine = _taggingOf(sent);
+    if (theirs?.staleAt == null || mine == null) return sent;
+    final kept = keptTagResult(
+      stored: theirs,
+      fresh: mine,
+      sameRows: isSameFood(sent, stored),
+    );
+    if (identical(kept, mine) || identical(kept, theirs)) return sent;
+    return {
+      ...sent,
+      // The time of the tagging sent, or a repeated send would look like
+      // another one.
+      _tagResultField: {
+        ...kept.toFirestore(),
+        _generatedAtField: (sent[_tagResultField] as Map)[_generatedAtField],
+      },
+    };
+  }
+
+  static TagResult? _taggingOf(Map<String, dynamic> core) =>
+      switch (core[_tagResultField]) {
+        final Map<String, dynamic> result => TagResult.fromFirestore(result),
+        _ => null,
+      };
 
   /// What of the choice about the profile a save of [sent] leaves: nothing
   /// when it is newer than [stored]'s (the owner's choice always sets the
@@ -191,12 +245,14 @@ class RecipeRevisionOperations {
         if (_sameContent(sent, server)) return serverRev;
         throw RecipeRevisionConflictException(server);
       }
+      final stored = _coreOf(toFirestore(server));
+      final core = _withMark(_coreOf(sent), stored);
       tx.update(ref, {
         ..._contentOf(sent),
         _coreField: _withServerFields(
-          _coreOf(sent),
+          core,
           data[_coreField],
-          _leftToServer(_coreOf(sent), _coreOf(toFirestore(server))),
+          _leftToServer(core, stored),
         ),
         revField: serverRev + 1,
       });

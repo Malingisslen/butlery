@@ -88,6 +88,7 @@ void main() {
     when(
       () => tagging.generateTags(any()),
     ).thenAnswer((_) async => _tags(kTagGeneratorVersion));
+    when(() => tagging.ingredientsReadAt()).thenAnswer((_) async => null);
     tagRules = _MockTagRules();
     when(
       () => tagRules.evaluateRulesForRecipe(any()),
@@ -118,7 +119,7 @@ void main() {
       notifyListeners: () {},
     );
     final service = _MockRecipeService();
-    when(() => service.personalRecipes).thenAnswer((_) => [...library]);
+    when(() => service.ownRecipes).thenAnswer((_) => [...library]);
     when(() => service.getRecipeById(any())).thenAnswer(
       (call) => library
           .where((r) => r.id == call.positionalArguments.single)
