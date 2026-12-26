@@ -100,7 +100,8 @@ typedef ConfigBackedPhases = ({
 /// 2.4.24: malt is no longer read as the fish "mal", nor "räksmörgås" as goose,
 /// rye, stout, porter, julmust and cornflakes hold gluten, krill is a
 /// crustacean, and puffed rice is never free of gluten (BUT-2700).
-const String kTagGeneratorVersion = '2.4.24';
+/// 2.4.25: the English "asparagus" is not the fish "asp" (BUT-2702).
+const String kTagGeneratorVersion = '2.4.25';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

@@ -1,5 +1,8 @@
 # Aktiv plan (2026-12-26): BUT-2696 surfplatta, se tasks/but-2696-plan.md
 
+# Aktiv plan (2026-12-26): engelska "asparagus" varnar för fisk (BUT-2702)
+
+Se `tasks/but-2702-plan.md`.
 # Aktiv plan (2026-12-26): valet som en gästs allergi kräver (BUT-2712)
 
 Se `tasks/but-2712-plan.md`.

@@ -10004,3 +10004,11 @@ scope limits below are defaults taken. Swaps are behind `enable_dish_swaps`; the
 - **Unchanged.** The row in the week still needs a current source on a household week (H-56/H-57), and a household week's
   suggestion still never makes a choice for the wish (H-82).
 - Default taken by the coordinator, not decided by Malin.
+
+## The English "asparagus" is not the fish "asp" (BUT-2702, 2026-12-26)
+
+- **What.** The compound splitter no longer reads "asparagus" as "asp" plus a rest. `kTagGeneratorVersion` is 2.4.25, so saved
+  recipes are judged again. "Asp" and "aspfilé" are still fish, and so is a row that names a fish beside the asparagus.
+- **Why only this word.** Taking a warning away is Malin's decision, and she decided this one ("Ta bort varning om asparagus").
+  Over every English name in the registry only the asparagus rows changed. Other English words have the same fault, such as
+  "ginger" (gin) and "mackerel" (macaroni); they are listed in their own ticket and keep their warning until she decides.
