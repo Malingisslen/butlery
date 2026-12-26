@@ -13729,6 +13729,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weeklyMenuBoxPlaceFreezer => 'the freezer';
 
   @override
+  String get weeklyMenuLegendLeftovers => 'leftovers';
+
+  @override
+  String get weeklyMenuLegendLeftoverEdge =>
+      'Leftovers have an edge in the colour of the dinner they come from.';
+
+  @override
   String get weeklyMenuLegendBoxEdge =>
       'A left edge means lunchbox. Grey is from the fridge or freezer; a colour matches the dinner it comes from.';
 

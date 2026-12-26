@@ -9072,6 +9072,14 @@
   "@weeklyMenuBoxPlaceFreezer": {
     "description": "Where a lunchbox is kept."
   },
+  "weeklyMenuLegendLeftovers": "leftovers",
+  "@weeklyMenuLegendLeftovers": {
+    "description": "Calendar legend for the mark on an evening of leftovers."
+  },
+  "weeklyMenuLegendLeftoverEdge": "Leftovers have an edge in the colour of the dinner they come from.",
+  "@weeklyMenuLegendLeftoverEdge": {
+    "description": "Calendar legend for the edge on an evening of leftovers."
+  },
   "weeklyMenuLegendBoxEdge": "A left edge means lunchbox. Grey is from the fridge or freezer; a colour matches the dinner it comes from.",
   "@weeklyMenuLegendBoxEdge": {
     "description": "Calendar legend for the lunchbox edge."

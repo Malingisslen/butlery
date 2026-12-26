@@ -21143,6 +21143,18 @@ abstract class AppLocalizations {
   /// **'frysen'**
   String get weeklyMenuBoxPlaceFreezer;
 
+  /// Calendar legend for the mark on an evening of leftovers.
+  ///
+  /// In sv, this message translates to:
+  /// **'rester'**
+  String get weeklyMenuLegendLeftovers;
+
+  /// Calendar legend for the edge on an evening of leftovers.
+  ///
+  /// In sv, this message translates to:
+  /// **'Rester har en kant i samma färg som middagen de kommer från.'**
+  String get weeklyMenuLegendLeftoverEdge;
+
   /// Calendar legend for the lunchbox edge.
   ///
   /// In sv, this message translates to:

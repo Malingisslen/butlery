@@ -69,7 +69,7 @@ class _UsualWeekSectionState extends State<UsualWeekSection> {
                 onToggle: _days.toggleDinnerDay,
               ),
               if (leftoverDinnersEnabled()) ...[
-                const SizedBox(height: AppDimensions.space8),
+                const SizedBox(height: AppDimensions.space16),
                 ButleryListSection(
                   key: const ValueKey('usual-week-leftovers'),
                   rows: [
@@ -85,7 +85,7 @@ class _UsualWeekSectionState extends State<UsualWeekSection> {
                 ),
               ],
               if (_boxes) ...[
-                const SizedBox(height: AppDimensions.space8),
+                const SizedBox(height: AppDimensions.space16),
                 VeckomenyLunchboxDays(
                   key: const ValueKey('usual-week-lunchbox'),
                   hint: l.usualWeekLunchboxHint,
