@@ -13047,7 +13047,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get allergenDisclaimer =>
-      'Allergeninformation baseras på automatisk analys och är endast vägledande. Kontrollera alltid originalreceptet och produktförpackningar. Ersätter inte medicinsk rådgivning.';
+      'Bedömningen är automatisk och vägledande. Varor som vanligen är fria från något visas som fria. Läs alltid originalreceptet och förpackningarna. Ersätter inte medicinsk rådgivning.';
 
   @override
   String get emailVerificationTitle => 'Bekräfta din e-post';
@@ -18482,8 +18482,26 @@ class AppLocalizationsSv extends AppLocalizations {
   String get allergenDisplayUnknownLabel => 'Okänd allergenstatus';
 
   @override
+  String get allergenUsuallyTitle => 'Så bedömer Butlery allergener';
+
+  @override
+  String get allergenUsuallyRule =>
+      'När en vara vanligen är fri från något visar vi den som fri, även om vissa märken innehåller det. Pepparkakor är till exempel vanligen utan soja, och margarin vanligen utan mjölk.';
+
+  @override
+  String get allergenUsuallyPackage =>
+      'Läs därför alltid förpackningen, även när det står ”Innehåller inte”.';
+
+  @override
+  String get allergenUsuallyUnchecked =>
+      '”Ej kontrollerat” betyder att vi inte kan säga, till exempel för att varan ofta innehåller ämnet eller för att vi inte känner igen den.';
+
+  @override
+  String get allergenUsuallyUnderstood => 'Jag förstår';
+
+  @override
   String get allergenLabelNote =>
-      'Märkningen bygger på ingredienslistan. Kontrollera alltid förpackningen om allergin är allvarlig.';
+      'Märkningen bygger på ingredienslistan och på vad varor vanligen innehåller. Läs alltid förpackningen.';
 
   @override
   String get allergenSectionMaintenance => 'Underhåll';

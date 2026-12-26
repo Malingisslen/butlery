@@ -1,9 +1,11 @@
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/household_tag_result.dart';
+import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/tagging/config/package_check_ingredients.dart';
 import 'package:butlery/services/tagging/phases/tag_phase1_base.dart';
+import 'package:butlery/services/tagging/usual_make.dart';
 
 /// What the allergen and diet verdicts read with the household's answers
 /// counted (BUT-2483), judged by the same [phase1] as the recipe itself.
@@ -16,7 +18,7 @@ abstract final class HouseholdStatuses {
     if (household == null) return null;
     final result = phase1.calculate(household.lookup, recipe);
     final mayCarry = {
-      for (final i in household.given) ...?kPackageCheckIngredients[i.id],
+      for (final i in household.given) ...?_mayCarry(i),
     };
     final worst = mayCarry.isEmpty
         ? result
@@ -29,6 +31,15 @@ abstract final class HouseholdStatuses {
     );
   }
 
+  /// What some brands of [food] hold, or null for a food that is usually
+  /// without it (`UsualMake`): that reads as free here too.
+  static Set<String>? _mayCarry(IngredientData food) {
+    final some = kPackageCheckIngredients[food.id];
+    return some != null && UsualMake.freeOf(food).any(some.contains)
+        ? null
+        : some;
+  }
+
   /// [lookup] as if a given ingredient that varies by brand did hold what
   /// some brands put in it. Only the package can tell, so what is free only
   /// without it stays unknown.
@@ -38,7 +49,7 @@ abstract final class HouseholdStatuses {
   ) => IngredientLookupResult(
     matched: [
       for (final i in lookup.matched)
-        kPackageCheckIngredients.containsKey(i.id)
+        _mayCarry(i) != null
             ? i.copyWith(properties: {...i.properties, ...mayCarry})
             : i,
     ],

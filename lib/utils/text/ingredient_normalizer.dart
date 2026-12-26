@@ -356,6 +356,8 @@ class IngredientNormalizer {
     return name;
   }
 
+  static final _darkChocolate = RegExp(r'(^|\s)mörk choklad(?![a-zåäö-])');
+
   /// Process name through all normalization steps
   static String _processName(
     String name,
@@ -406,6 +408,14 @@ class IngredientNormalizer {
 
     // Extract base ingredient from compounds
     result = _extractBaseIngredient(result, additionalKnown);
+
+    // Dark chocolate is a food of its own, usually without milk. Not when the
+    // line offers another kind beside it ("vit eller mörk choklad").
+    if (result == 'choklad' &&
+        !hadAlternatives &&
+        _darkChocolate.hasMatch(name)) {
+      return 'mörk choklad';
+    }
 
     return result;
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:butlery/services/import/models/photo_ai_recipes.dart';
 import 'package:butlery/services/ocr/text_layout.dart';
 
 /// BUT-903: one captured page of a multi-page photo import — the raw bytes and
@@ -22,10 +23,16 @@ class PhotoPage {
   /// Q4-04: false while the page waits for "Läs av N sidor".
   final bool isRead;
 
+  /// The recipes the AI reading found here; null for a page read any other
+  /// way. [text] is those recipes written out for the preview, without their
+  /// headings and portions.
+  final PhotoAiRecipes? ai;
+
   const PhotoPage({
     required this.bytes,
     required this.text,
     this.layout,
     this.isRead = false,
+    this.ai,
   });
 }

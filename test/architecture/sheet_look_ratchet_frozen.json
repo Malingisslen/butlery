@@ -127,6 +127,9 @@
     "lib/widgets/common/share_dialog/share_sheet.dart": [
       "ark_dela"
     ],
+    "lib/widgets/consent/usually_free_sheet.dart": [
+      "ark_vanligen_fri"
+    ],
     "lib/widgets/menu/calendar/eaters_sheet.dart": [
       "ark_vilka_ater"
     ],

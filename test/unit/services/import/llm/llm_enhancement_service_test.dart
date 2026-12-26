@@ -794,6 +794,28 @@ void main() {
   });
 
   group('extractFromImage', () {
+    test('headings are kept, and a food read as one is a row', () async {
+      llm.ocrResponse = OcrRecipeImageResponse(
+        success: true,
+        estimatedCost: 0,
+        recipe: const ExtractedRecipe(
+          title: 'Kanelbullar',
+          ingredients: [
+            ExtractedIngredient(name: 'jäst', section: 'Deg'),
+            ExtractedIngredient(name: 'socker', section: 'Smör'),
+          ],
+          instructions: ['Baka.'],
+        ),
+      );
+      final r = await service.extractFromImage(Uint8List.fromList([1]));
+      final recipe = (r as ImportSuccess).recipe;
+      expect(recipe.ingredients, ['jäst', 'Smör', 'socker']);
+      expect(
+        [for (final i in recipe.structuredIngredients) i.section],
+        ['Deg', null, null],
+      );
+    });
+
     test('rate-limit denial short-circuits without invoking LLM', () async {
       limiter.result = const RateLimitDenied(
         message: 'nope',

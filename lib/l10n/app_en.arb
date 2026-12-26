@@ -8658,7 +8658,7 @@
   "recipeStartCookingTooltip": "Start cooking",
   "taggingDegradedWarning": "Allergen and dietary data may be unreliable",
   "recipeEditTags": "Edit tags",
-  "allergenDisclaimer": "Allergen information is based on automated analysis and is for guidance only. Always check the original recipe and product packaging. Does not replace medical advice.",
+  "allergenDisclaimer": "The assessment is automatic and for guidance. Foods that are usually free of something are shown as free. Always read the original recipe and the packaging. Does not replace medical advice.",
   "emailVerificationTitle": "Confirm your email",
   "emailVerificationMessage": "We've sent a link to {email}. The screen moves on by itself once you've clicked it.",
   "@emailVerificationMessage": {
@@ -13780,7 +13780,27 @@
   "@allergenDisplayUnknownLabel": {
     "description": "Toggle label: include recipes with unknown allergen status in menu suggestions"
   },
-  "allergenLabelNote": "The labelling is based on the ingredient list. Always check the packaging if the allergy is serious.",
+  "allergenUsuallyTitle": "How Butlery assesses allergens",
+  "@allergenUsuallyTitle": {
+    "description": "Title of the sheet shown after the first yes to storing allergies, and the row that opens it again"
+  },
+  "allergenUsuallyRule": "When a food is usually free of something we show it as free, even if some brands contain it. Gingerbread biscuits, for example, are usually free of soy, and margarine is usually free of milk.",
+  "@allergenUsuallyRule": {
+    "description": "First paragraph: usually free is shown as free"
+  },
+  "allergenUsuallyPackage": "So always read the packaging, even when it says “Does not contain”.",
+  "@allergenUsuallyPackage": {
+    "description": "Second paragraph; quotes tagAllergenChoiceFree"
+  },
+  "allergenUsuallyUnchecked": "“Not checked” means that we cannot say, for example because the food often contains it or because we do not recognise it.",
+  "@allergenUsuallyUnchecked": {
+    "description": "Third paragraph; quotes allergenUncheckedLabel"
+  },
+  "allergenUsuallyUnderstood": "I understand",
+  "@allergenUsuallyUnderstood": {
+    "description": "Closes the sheet"
+  },
+  "allergenLabelNote": "The labelling is based on the ingredient list and on what foods usually contain. Always read the packaging.",
   "@allergenLabelNote": {
     "description": "Muted note under the display toggles on the allergens page"
   },

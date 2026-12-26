@@ -365,10 +365,10 @@ void main() {
   });
 
   test(
-    'a bought bouillon is never picked as free of milk (BUT-2572)',
+    'a bought dressing is never picked as free of milk (BUT-2572)',
     () async {
       final verdict = (await household(
-        [...rest, '50 g smör eller olja', '2 dl buljong eller korv'],
+        [...rest, '50 g smör eller olja', '2 dl dressing eller korv'],
         allergens: {'mjölk'},
       )).allergens['mjölk']!;
       expect(verdict.verdict, ChoiceVerdict.contains);
@@ -445,6 +445,19 @@ void main() {
       )).allergens['mjölk']!;
       expect(verdict.verdict, ChoiceVerdict.freeWithChoice);
       expect(verdict.picks.values.single.name, 'margarin');
+      expect(verdict.checkPackage, isTrue);
+    });
+
+    test('another food that is only usually free says so too', () async {
+      final verdict = (await household(
+        [
+          ...rest,
+          '400 g halloumi eller falukorv',
+        ],
+        allergens: {'mjölk'},
+      )).allergens['mjölk']!;
+      expect(verdict.verdict, ChoiceVerdict.freeWithChoice);
+      expect(verdict.picks.values.single.name, 'falukorv');
       expect(verdict.checkPackage, isTrue);
     });
 
@@ -577,8 +590,8 @@ void main() {
   });
 
   test('margarine beside butter is a choice for milk, with the package '
-      'warning, though a row of margarine is free of nothing its makers add '
-      '(BUT-2688)', () async {
+      'warning, and a row of margarine is free of what it usually is '
+      'without', () async {
     Future<KeyChoiceVerdict> read(String row, String key) async =>
         (await household([...rest, row], allergens: {key})).allergens[key]!;
 
@@ -595,20 +608,19 @@ void main() {
       ],
       allergens: {'mjölk', 'soja'},
     );
-    expect(both.allergens['mjölk']!.verdict, ChoiceVerdict.contains);
+    expect(both.allergens['mjölk']!.verdict, ChoiceVerdict.freeWithChoice);
 
-    // The warning speaks for milk only.
     for (final (row, key) in [
       ('1 msk sojasås eller margarin', 'soja'),
       ('1 msk sojasås eller margarin', 'gluten'),
     ]) {
-      expect((await read(row, key)).verdict, ChoiceVerdict.contains);
+      expect((await read(row, key)).verdict, ChoiceVerdict.freeWithChoice);
     }
 
     for (final key in ['mjölk', 'gluten', 'soja']) {
       expect(
         (await read('50 g margarin', key)).verdict,
-        ChoiceVerdict.unknown,
+        ChoiceVerdict.free,
         reason: key,
       );
     }

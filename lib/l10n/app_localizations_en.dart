@@ -13156,7 +13156,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allergenDisclaimer =>
-      'Allergen information is based on automated analysis and is for guidance only. Always check the original recipe and product packaging. Does not replace medical advice.';
+      'The assessment is automatic and for guidance. Foods that are usually free of something are shown as free. Always read the original recipe and the packaging. Does not replace medical advice.';
 
   @override
   String get emailVerificationTitle => 'Confirm your email';
@@ -18648,8 +18648,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allergenDisplayUnknownLabel => 'Unknown allergen status';
 
   @override
+  String get allergenUsuallyTitle => 'How Butlery assesses allergens';
+
+  @override
+  String get allergenUsuallyRule =>
+      'When a food is usually free of something we show it as free, even if some brands contain it. Gingerbread biscuits, for example, are usually free of soy, and margarine is usually free of milk.';
+
+  @override
+  String get allergenUsuallyPackage =>
+      'So always read the packaging, even when it says “Does not contain”.';
+
+  @override
+  String get allergenUsuallyUnchecked =>
+      '“Not checked” means that we cannot say, for example because the food often contains it or because we do not recognise it.';
+
+  @override
+  String get allergenUsuallyUnderstood => 'I understand';
+
+  @override
   String get allergenLabelNote =>
-      'The labelling is based on the ingredient list. Always check the packaging if the allergy is serious.';
+      'The labelling is based on the ingredient list and on what foods usually contain. Always read the packaging.';
 
   @override
   String get allergenSectionMaintenance => 'Maintenance';

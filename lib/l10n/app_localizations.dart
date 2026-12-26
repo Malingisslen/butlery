@@ -20276,7 +20276,7 @@ abstract class AppLocalizations {
   /// No description provided for @allergenDisclaimer.
   ///
   /// In sv, this message translates to:
-  /// **'Allergeninformation baseras på automatisk analys och är endast vägledande. Kontrollera alltid originalreceptet och produktförpackningar. Ersätter inte medicinsk rådgivning.'**
+  /// **'Bedömningen är automatisk och vägledande. Varor som vanligen är fria från något visas som fria. Läs alltid originalreceptet och förpackningarna. Ersätter inte medicinsk rådgivning.'**
   String get allergenDisclaimer;
 
   /// No description provided for @emailVerificationTitle.
@@ -28636,10 +28636,40 @@ abstract class AppLocalizations {
   /// **'Okänd allergenstatus'**
   String get allergenDisplayUnknownLabel;
 
+  /// Title of the sheet shown after the first yes to storing allergies, and the row that opens it again
+  ///
+  /// In sv, this message translates to:
+  /// **'Så bedömer Butlery allergener'**
+  String get allergenUsuallyTitle;
+
+  /// First paragraph: usually free is shown as free
+  ///
+  /// In sv, this message translates to:
+  /// **'När en vara vanligen är fri från något visar vi den som fri, även om vissa märken innehåller det. Pepparkakor är till exempel vanligen utan soja, och margarin vanligen utan mjölk.'**
+  String get allergenUsuallyRule;
+
+  /// Second paragraph; quotes tagAllergenChoiceFree
+  ///
+  /// In sv, this message translates to:
+  /// **'Läs därför alltid förpackningen, även när det står ”Innehåller inte”.'**
+  String get allergenUsuallyPackage;
+
+  /// Third paragraph; quotes allergenUncheckedLabel
+  ///
+  /// In sv, this message translates to:
+  /// **'”Ej kontrollerat” betyder att vi inte kan säga, till exempel för att varan ofta innehåller ämnet eller för att vi inte känner igen den.'**
+  String get allergenUsuallyUnchecked;
+
+  /// Closes the sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag förstår'**
+  String get allergenUsuallyUnderstood;
+
   /// Muted note under the display toggles on the allergens page
   ///
   /// In sv, this message translates to:
-  /// **'Märkningen bygger på ingredienslistan. Kontrollera alltid förpackningen om allergin är allvarlig.'**
+  /// **'Märkningen bygger på ingredienslistan och på vad varor vanligen innehåller. Läs alltid förpackningen.'**
   String get allergenLabelNote;
 
   /// Section overline for retag and reset rows on the allergens page

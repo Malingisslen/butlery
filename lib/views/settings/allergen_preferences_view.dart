@@ -23,6 +23,7 @@ import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/navigation/underline_tabs.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/consent/own_allergen_consent.dart';
+import 'package:butlery/widgets/consent/usually_free_sheet.dart';
 import 'package:butlery/widgets/tagging/tag_result_display.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
@@ -122,6 +123,9 @@ class _AllergenPreferencesContentState
 
     Future<void> change(VoidCallback apply) async {
       apply();
+      final isFirstAllergen =
+          viewModel.stored.trackedAllergens.isEmpty &&
+          viewModel.trackedAllergens.isNotEmpty;
       if (viewModel.needsConsentToSave &&
           !await _askForConsent(context, viewModel)) {
         viewModel.discardChanges();
@@ -130,6 +134,7 @@ class _AllergenPreferencesContentState
       final success = await viewModel.save();
       if (success && context.mounted) {
         SnackBarUtils.showSuccess(context, l10n.allergenSettingsSaved);
+        if (isFirstAllergen) await UsuallyFreeSheet.show(context);
       }
     }
 
@@ -237,6 +242,14 @@ class _AllergenPreferencesContentState
         const Padding(
           padding: EdgeInsets.only(top: AppDimensions.space8),
           child: AllergenDisclaimer(),
+        ),
+        ButleryListSection(
+          rows: [
+            ButleryListRow(
+              label: l10n.allergenUsuallyTitle,
+              onTap: () => UsuallyFreeSheet.show(context),
+            ),
+          ],
         ),
         if (_tab == _AllergenTab.display) ...[
           Padding(

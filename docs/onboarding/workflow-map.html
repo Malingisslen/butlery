@@ -4859,7 +4859,7 @@
         {
           "from": "v-onboarding",
           "to": "v-own-allergen-consent",
-          "payload": "BUT-2569: vid det första trycket frågar OwnAllergenConsent.ask ”Får vi spara dina allergier och kostval?”. ”Jag samtycker” → grantAllergenConsent, och chipen väljs; ”Inte nu” eller stängd dialog → inget väljs",
+          "payload": "BUT-2569: vid det första trycket frågar OwnAllergenConsent.ask ”Får vi spara dina allergier och kostval?”. ”Jag samtycker” → grantAllergenConsent, och chipen väljs; ”Inte nu” eller stängd dialog → inget väljs. Efter samtycket visas arket UsuallyFreeSheet, som förklarar vad ”vanligen fri” betyder",
           "transport": "dialog",
           "verified": true
         },
@@ -5742,7 +5742,7 @@
         {
           "from": "svc-photo-llm-vision",
           "to": "svc-photo-recipe-merge",
-          "payload": "Sidornas PhotoAiRecipes i sidordning; ett recept som fortsätter från föregående sida fogas till förra sidans sista recept, annars blir varje recept en egen post. Resultatet går direkt in i receptlistan utan att göras om till text och delas igen.",
+          "payload": "Sidornas PhotoAiRecipes i sidordning; ett recept som fortsätter från föregående sida fogas till förra sidans sista recept, annars blir varje recept en egen post. Resultatet går direkt in i receptlistan utan att göras om till text och delas igen. Recepten följer med sidan och utkastet (PhotoPage.ai, PhotoImportDraft.aiRecipes), så rubriker, portioner och Ger står kvar när utkastet återställs eller en sida flyttas. En matvara som AI:n bara lämnat som rubrik blir en rad (withFoodHeadingsAsRows)",
           "transport": "method-call",
           "verified": true
         },
@@ -9162,7 +9162,7 @@
         {
           "from": "vm-allergen-prefs",
           "to": "svc-user",
-          "payload": "save() → updateAllergenPreferences(preferences). Skulle valet spara en allergi eller kost utan samtycke frågar vyn först OwnAllergenConsent.ask (steget nedan); säger man nej kastas ändringen",
+          "payload": "save() → updateAllergenPreferences(preferences). Skulle valet spara en allergi eller kost utan samtycke frågar vyn först OwnAllergenConsent.ask (steget nedan); säger man nej kastas ändringen. När den första allergin är sparad visas arket ”Så bedömer Butlery allergener” (UsuallyFreeSheet)",
           "transport": "method call (save)",
           "verified": true
         },
