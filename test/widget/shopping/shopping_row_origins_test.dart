@@ -1,6 +1,7 @@
 import 'dart:ui' show CheckedState;
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/shopping_weeks.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_item_tiles.dart';
@@ -231,6 +232,37 @@ void main() {
       await tester.pumpAndSettle();
       expect(log, isEmpty);
       expect(find.text('Till de här rätterna'), findsOneWidget);
+    });
+
+    testWidgets('a dish in the later of two weeks is named by its date '
+        '(BUT-2548)', (tester) async {
+      final item = _item([_o('a', 'Tacos'), _o('b', 'Gryta')]);
+      ShoppingItemOrigin inWeek(int i, String week, DayOfWeek day) =>
+          ShoppingItemOrigin(
+            recipeId: '$i',
+            recipeName: 'Rätt $i',
+            day: day,
+            meal: ShoppingOriginMeal.middag,
+            week: week,
+          );
+      await pump(
+        tester,
+        item.copyWith(
+          origins:
+              ShoppingItemOrigins.of([
+                inWeek(1, '2026-W53', DayOfWeek.wed),
+                inWeek(2, '2027-W01', DayOfWeek.wed),
+              ]).withWeeks(
+                week: '2026-W53',
+                lastWeek: '2027-W01',
+                sent: ShoppingWeeks.of('2026-W53', '2027-W01'),
+              ),
+        ),
+      );
+      await tester.tap(find.byKey(ShoppingRow.detailsTapKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Onsdag · Middag'), findsOneWidget);
+      expect(find.text('Ons 6 jan · Middag'), findsOneWidget);
     });
 
     testWidgets('the badge row is the same target', (tester) async {

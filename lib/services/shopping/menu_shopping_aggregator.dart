@@ -111,7 +111,8 @@ class MenuShoppingAggregator {
   ///
   /// [slots], when given, holds the day and meal of the placement at the same
   /// index. A [slots] of another length is ignored, so the origins carry
-  /// recipes without days rather than the wrong days.
+  /// recipes without days rather than the wrong days. The same goes for
+  /// [weeks], each placement's ISO week (BUT-2548).
   ///
   /// BUT-2483: a line the recipe offers as a choice ("smör eller margarin")
   /// is written as one alternative, at the line's amount and unit: the one
@@ -127,6 +128,7 @@ class MenuShoppingAggregator {
     bool convertUnits = true,
     List<ShoppingPlacementSlot>? slots,
     List<List<EntryVariant>>? choices,
+    List<String>? weeks,
   }) {
     final slotOf = slots != null && slots.length == placements.length
         ? slots
@@ -241,6 +243,7 @@ class MenuShoppingAggregator {
                 origins: acc.origins.build(
                   (i) => placements[i].recipe,
                   slotOf,
+                  weeks?.length == placements.length ? weeks : null,
                 ),
               ),
             )

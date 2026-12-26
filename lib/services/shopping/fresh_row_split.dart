@@ -2,11 +2,14 @@ import 'package:flutter/foundation.dart' show setEquals;
 
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/shopping_weeks.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/pantry/keeps_days.dart';
 import 'package:butlery/services/pantry/pantry_unit_factor.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
+import 'package:butlery/services/shopping/week_buckets.dart';
 
 /// The list's lines after [FreshRowSplit.split].
 typedef FreshRowSplitResult = ({
@@ -25,7 +28,8 @@ typedef FreshRowSplitResult = ({
 });
 
 /// Fresh food that does not keep for every dish of the week becomes one row
-/// for each purchase (BUT-2545). Pure.
+/// for each purchase (BUT-2545). Of weeks sent together, food that keeps is
+/// one row for them all ([WeekBuckets], BUT-2548). Pure.
 ///
 /// Runs on what the pantry left, so food at home is counted once however many
 /// rows the food becomes.
@@ -39,6 +43,9 @@ class FreshRowSplit {
   /// placements in that part: the sheet computes this on each rebuild.
   final List<({Set<int> placements, Map<String, AggregatedShoppingItem> rows})>
   _parts = [];
+
+  /// The dishes on a row of another list that no line was answered by yet.
+  final Map<SettledRow, List<String>> _unanswered = {};
 
   /// Which purchase a dish on [day] belongs to, for food that keeps [days].
   /// The windows are fixed, so a dish moved within its window never changes
@@ -69,28 +76,59 @@ class FreshRowSplit {
         unit: row.unit,
         category: row.category,
       )?.days;
+      final key = IngredientIdentity.nameKey(row.name);
       if (days == null) {
-        if (line != null) lines.add(line);
+        if (line == null) continue;
+        final written = _source.sent == null
+            ? [line]
+            : _overWeeks(passed, line, key);
+        if (written.length > 1) extraLines += written.length - 1;
+        lines.addAll(written);
         continue;
       }
-      final key = IngredientIdentity.nameKey(row.name);
-      final parts = {
-        for (final dish in row.origins) partOf(dish.day, days),
-      }.toList()..sort();
-      if (parts.isEmpty) parts.add(1);
+      final purchases = {
+        for (final dish in row.origins)
+          _purchaseOf(dish.week, partOf(dish.day, days)): (
+            week: dish.week,
+            part: partOf(dish.day, days),
+          ),
+      };
+      if (purchases.isEmpty) {
+        final week = _source.sent?.weeks.first;
+        purchases[_purchaseOf(week, 1)] = (week: week, part: 1);
+      }
+      final parts = purchases.keys.toList()..sort();
       (neededParts[key] ??= {}).addAll(parts);
+      MenuShoppingMergeLine named(int part, MenuShoppingMergeLine line) {
+        final (:week, part: number) = purchases[part]!;
+        return line.withPart(number, weeks: ShoppingWeeks.of(week, week));
+      }
+
+      bool isElsewhere(int part) {
+        final (:week, part: number) = purchases[part]!;
+        return _answeredElsewhere(
+          key,
+          row.origins,
+          (other) => other.part == number && other.weeks.contains(week),
+        );
+      }
 
       final rows = parts.length == 1 ? null : _rowsOf(key, days, parts);
       if (rows == null) {
-        if (line != null) lines.add(line.withPart(parts.first));
+        if (line != null && !isElsewhere(parts.first)) {
+          lines.add(named(parts.first, line));
+        }
         continue;
       }
-      final written = _linesOf(
-        passed,
-        rows,
-        _source.boughtParts[key],
-        _source.openParts[key] ?? const {},
-      );
+      final written = [
+        for (final MapEntry(key: part, value: line) in _linesOf(
+          passed,
+          rows,
+          _source.boughtParts[key],
+          _source.openParts[key] ?? const {},
+        ).entries)
+          if (!isElsewhere(part)) named(part, line),
+      ];
       if (line == null && written.isNotEmpty) boughtAfterAll.add(row.name);
       if (written.length > 1) extraLines += written.length - 1;
       lines.addAll(written);
@@ -110,21 +148,108 @@ class FreshRowSplit {
     int days,
     List<int> parts,
   ) {
+    final weeks = _source.weeks;
     final rows = <int, AggregatedShoppingItem>{};
     for (final part in parts) {
-      final row = _aggregate(days, part)[key];
+      final row = _aggregate({
+        for (final (i, slot) in _source.slots!.indexed)
+          if (_purchaseOf(weeks?[i], partOf(slot.day, days)) == part) i,
+      })[key];
       if (row == null) return null;
       rows[part] = row;
     }
     return rows;
   }
 
-  Map<String, AggregatedShoppingItem> _aggregate(int days, int part) {
+  /// One week's purchases are its parts; of weeks sent together each week has
+  /// its own.
+  int _purchaseOf(String? week, int part) => _source.sent == null
+      ? part
+      : WeekBuckets.purchaseOf(week ?? _source.sent!.weeks.first, part);
+
+  /// Whether a settled row on another list, among those that [fits], is the
+  /// purchase of the row for [dishes].
+  ///
+  /// With "Slå samman dubbletter" off a row is one dish, and the untouched
+  /// rows are taken off the other list, so a row there answers only for its
+  /// own dishes and once for each.
+  bool _answeredElsewhere(
+    String key,
+    List<ShoppingItemOrigin> dishes,
+    bool Function(SettledRow row) fits,
+  ) {
+    final rows = (_source.settled[key] ?? const <SettledRow>[]).where(
+      (row) => row.elsewhere && fits(row),
+    );
+    if (_options.mergeDuplicates) return rows.isNotEmpty;
+    for (final row in rows) {
+      final left = [...(_unanswered[row] ?? row.recipeIds)];
+      if (dishes.every((dish) => left.remove(dish.recipeId))) {
+        _unanswered[row] = left;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// The rows of a food that keeps, over weeks sent together. Nothing is
+  /// written for a week a settled row answers for.
+  List<MenuShoppingMergeLine> _overWeeks(
+    MenuShoppingPantryRow passed,
+    MenuShoppingMergeLine line,
+    String key,
+  ) {
+    final sent = _source.sent!;
+    final dishes = passed.row.origins;
+    final needed = {for (final dish in dishes) ?dish.week};
+    if (needed.isEmpty) return [line.withWeeks(sent.range)];
+    final settled = _source.settled[key] ?? const <SettledRow>[];
+    // With "Slå samman dubbletter" off the row is one dish, in one week.
+    if (!_options.mergeDuplicates) {
+      final answered = _answeredElsewhere(
+        key,
+        dishes,
+        (row) => needed.every(row.weeks.contains),
+      );
+      return [if (!answered) line.withWeeks(_span(needed))];
+    }
+    final buckets = WeekBuckets.of(
+      needed: needed,
+      computed: sent.weeks,
+      settled: settled,
+    );
+    if (buckets.every((bucket) => bucket.settled != null)) return const [];
+    if (buckets.length == 1) return [line.withWeeks(_span(needed))];
+
+    final rows = <int, AggregatedShoppingItem>{};
+    for (final (index, bucket) in buckets.indexed) {
+      final row = _aggregate({
+        for (final (i, week) in _source.weeks!.indexed)
+          if (bucket.weeks.contains(week)) i,
+      })[key];
+      // Left whole rather than a week losing its food.
+      if (row == null) return [line.withWeeks(_span(needed))];
+      rows[index] = row;
+    }
+    final left = _linesOf(passed, rows, {
+      for (final (index, bucket) in buckets.indexed)
+        if (bucket.settled case final row? when row.ticked) index: row.at,
+    }, const {});
+    return [
+      for (final (index, bucket) in buckets.indexed)
+        if (bucket.settled == null)
+          ?left[index]?.withWeeks(_span(bucket.weeks)),
+    ];
+  }
+
+  static ShoppingWeeks? _span(Set<String> weeks) {
+    final sorted = weeks.toList()..sort();
+    return ShoppingWeeks.of(sorted.first, sorted.last);
+  }
+
+  Map<String, AggregatedShoppingItem> _aggregate(Set<int> placements) {
     final slots = _source.slots!;
-    final placements = {
-      for (final (i, slot) in slots.indexed)
-        if (partOf(slot.day, days) == part) i,
-    };
+    final weeks = _source.weeks;
     for (final done in _parts) {
       if (setEquals(done.placements, placements)) return done.rows;
     }
@@ -136,6 +261,7 @@ class FreshRowSplit {
       convertUnits: _options.convertUnits,
       slots: [for (final i in placements) slots[i]],
       choices: aligned ? [for (final i in placements) choices[i]] : null,
+      weeks: weeks == null ? null : [for (final i in placements) weeks[i]],
     ).items;
     final rows = {
       for (final item in items) IngredientIdentity.nameKey(item.name): item,
@@ -148,7 +274,7 @@ class FreshRowSplit {
   /// [bought] whose purchase reached the pantry, and then to the earliest part
   /// still to buy. A purchase that never reached it ("Lägg köpta varor i skafferiet" off)
   /// takes nothing from the others.
-  static List<MenuShoppingMergeLine> _linesOf(
+  static Map<int, MenuShoppingMergeLine> _linesOf(
     MenuShoppingPantryRow passed,
     Map<int, AggregatedShoppingItem> parts,
     Map<int, DateTime?>? bought,
@@ -161,18 +287,18 @@ class FreshRowSplit {
       for (final part in ticked)
         if (_reachedPantry(ticks[part], parts[part]!, atHome)) part,
     };
-    if (staple) return const [];
+    if (staple) return const {};
     // With a part that reached it, food at home nobody can count is that
     // purchase.
     if (line == null && reached.isEmpty) {
-      if (_isCounted(passed, parts.values)) return const [];
-      return [
+      if (_isCounted(passed, parts.values)) return const {};
+      return {
         for (final part in _stillToBuy(parts.keys, open, ticks.keys))
-          MenuShoppingPantryDeduction.lineOf(
+          part: MenuShoppingPantryDeduction.lineOf(
             _named(row, parts[part]!),
             parts[part]!.amount,
-          ).withPart(part),
-      ];
+          ),
+      };
     }
 
     var left = taken;
@@ -194,16 +320,16 @@ class FreshRowSplit {
       if (per != null) left -= used / per;
       if (need - used > _nothing) toBuy[part] = need - used;
     }
-    return [
+    return {
       for (final MapEntry(key: part, value: of) in parts.entries)
         if (toBuy.containsKey(part))
-          MenuShoppingPantryDeduction.lineOf(
+          part: MenuShoppingPantryDeduction.lineOf(
             _named(row, of),
             toBuy[part],
             mark: line?.mark ?? MenuShoppingPantryMark.none,
             uncertain: line?.uncertain ?? false,
-          ).withPart(part),
-    ];
+          ),
+    };
   }
 
   /// Whether what is at home was measured against every one of [parts], so

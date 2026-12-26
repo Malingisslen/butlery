@@ -191,7 +191,11 @@ class ListLifecycleOperations {
       name: personalList.name,
       description: description ?? personalList.description,
       memberIds: memberIds,
-      items: personalList.items,
+      // A shared list follows no week, so its rows name none.
+      items: [
+        for (final item in personalList.items)
+          item.copyWith(origins: item.origins?.withoutWeeks()),
+      ],
     );
     final collaborativeId = created.listId;
 

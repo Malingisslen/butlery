@@ -1514,6 +1514,11 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String menuGeneratedShoppingListNameTwoWeeks(int first, int second) {
+    return 'Inköpslista vecka $first och $second';
+  }
+
+  @override
   String get menuShoppingListGenerationEmpty =>
       'Veckomenyn har inga recept med ingredienser ännu';
 

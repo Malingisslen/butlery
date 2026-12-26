@@ -126,9 +126,14 @@ abstract final class HouseholdListRowPayload {
     'generatedFrom': item.generatedFrom,
     'generatedAs': item.generatedAs,
     // Merged into the stored map, where a key left out keeps its old value,
-    // so part 1 is written out too.
+    // so part 1 is written out too. A row for weeks sent together stays one,
+    // but its last week can come off (BUT-2548).
     'origins': switch (item.origins) {
-      final origins? => {...origins.toMap(), 'part': origins.part},
+      final origins? => {
+        ...origins.toMap(),
+        'part': origins.part,
+        if (origins.sent != null) 'lastWeek': origins.lastWeek,
+      },
       null => null,
     },
     'pantryMark': item.pantryMark?.name,
