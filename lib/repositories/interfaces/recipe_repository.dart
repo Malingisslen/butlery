@@ -61,6 +61,9 @@ abstract class RecipeRepository extends Repository<Recipe>
   /// Bounded to [pageSize] most recent recipes (default 100) for the same
   /// reason as [watchRecipes]: the live listener should not stream unbounded
   /// history. Older recipes are reachable via [loadMoreRecipes].
+  ///
+  /// A removal means the recipe is deleted. One that only fell out of the most
+  /// recent [pageSize] is not reported (BUT-2705).
   StreamSubscription subscribeToUserRecipes(
     String userId,
     void Function(List<RecipeChange>) onData, {
