@@ -300,6 +300,26 @@ void main() {
     );
   });
 
+  test(
+    'wishFor answers null when only one of the two ids is invalid',
+    () async {
+      // Stored under the very ids asked for, so a read would find them.
+      final long = 'x' * 129;
+      await _seed(firestore, 'alice_$long');
+      await _seed(firestore, '${long}_r1');
+      final bob = _as(firestore, 'bob');
+
+      expect(
+        await bob.wishFor(_hid, recipeOwnerId: 'alice', recipeId: long),
+        isNull,
+      );
+      expect(
+        await bob.wishFor(_hid, recipeOwnerId: long, recipeId: 'r1'),
+        isNull,
+      );
+    },
+  );
+
   group('addChildHeart', () {
     test(
       'creates a wish with only the child\'s heart, proposed by the adult',
