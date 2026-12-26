@@ -629,7 +629,7 @@ class UnifiedShoppingViewModel extends BaseViewModel {
     }
     if (item.bought || !canMarkAtHome(list)) return null;
     try {
-      final receipt = await service.haveAtHome(userId, item);
+      final receipt = await service.haveAtHome(userId, item, rows: list.items);
       if (!await _shoppingService.removeItemsFrom(list.id, [item.id])) {
         await service.takeBack(userId, receipt);
         return null;

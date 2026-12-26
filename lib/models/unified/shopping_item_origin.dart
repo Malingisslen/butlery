@@ -106,6 +106,7 @@ class ShoppingItemOrigins {
     required this.dishCount,
     required this.extraAmounts,
     this.week,
+    this.part = 1,
   });
 
   static const int maxEntries = 8;
@@ -139,6 +140,12 @@ class ShoppingItemOrigins {
   /// list, where the list itself carries the week.
   final String? week;
 
+  /// Which purchase of a fresh food the row is, when the food does not keep
+  /// for every dish of the week (BUT-2545). A row stored without one is 1.
+  final int part;
+
+  static const int maxPart = 14;
+
   static final _weekKey = RegExp(r'^\d{4}-W\d{2}$');
 
   /// What the whole row is bought instead of: set only when every dish on it
@@ -160,6 +167,7 @@ class ShoppingItemOrigins {
     dishCount: dishCount,
     extraAmounts: extraAmounts,
     week: week,
+    part: part,
   );
 
   /// This with [week] set; a value that is not a week key is dropped.
@@ -169,6 +177,17 @@ class ShoppingItemOrigins {
     dishCount: dishCount,
     extraAmounts: extraAmounts,
     week: week != null && _weekKey.hasMatch(week) ? week : null,
+    part: part,
+  );
+
+  /// This as purchase number [part]; a number out of bounds reads as 1.
+  ShoppingItemOrigins withPart(int part) => ShoppingItemOrigins._(
+    entries: entries,
+    more: more,
+    dishCount: dishCount,
+    extraAmounts: extraAmounts,
+    week: week,
+    part: _boundedPart(part),
   );
 
   /// [all] bounded. When there are more than [maxEntries], every dish gets
@@ -245,6 +264,7 @@ class ShoppingItemOrigins {
       ),
       extraAmounts: bounded.extraAmounts,
       week: week is String && _weekKey.hasMatch(week) ? week : null,
+      part: _boundedPart(raw['part']),
     );
   }
 
@@ -254,12 +274,13 @@ class ShoppingItemOrigins {
   /// left out counts as a dish of its own, since its id is not kept.
   /// [extraAmounts] in one unit are summed. A side that does not know its
   /// dishes may be bought as itself, so the other side's swaps are dropped.
+  /// [part] is kept when both sides have the same one.
   static ShoppingItemOrigins? join(
     ShoppingItemOrigins? a,
     ShoppingItemOrigins? b,
   ) {
-    if (a == null) return b?.withoutSwaps();
-    if (b == null) return a.withoutSwaps();
+    if (a == null) return b?.withoutSwaps().withPart(1);
+    if (b == null) return a.withoutSwaps().withPart(1);
     final extras = <String, double>{};
     for (final extra in [...a.extraAmounts, ...b.extraAmounts]) {
       extras.update(
@@ -281,6 +302,7 @@ class ShoppingItemOrigins {
       dishCount: _count(joined.dishCount + a._leftOutDishes + b._leftOutDishes),
       extraAmounts: joined.extraAmounts,
       week: a.week ?? b.week,
+      part: a.part == b.part ? a.part : 1,
     );
   }
 
@@ -298,6 +320,7 @@ class ShoppingItemOrigins {
         {'amount': extra.amount, 'unit': extra.unit},
     ],
     'week': ?week,
+    if (part > 1) 'part': part,
   };
 
   static ShoppingItemOrigin? _parseEntry(Object? raw) {
@@ -390,6 +413,9 @@ class ShoppingItemOrigins {
   static bool _isAmount(double? amount) =>
       amount == null || (amount.isFinite && amount >= 0 && amount <= maxAmount);
 
+  static int _boundedPart(Object? part) =>
+      part is int && part >= 1 && part <= maxPart ? part : 1;
+
   static int _count(int n) => n < 0 ? 0 : (n > maxCount ? maxCount : n);
 
   /// [text] cut to at most [max] UTF-16 code units without splitting a
@@ -411,6 +437,7 @@ class ShoppingItemOrigins {
       other.more == more &&
       other.dishCount == dishCount &&
       other.week == week &&
+      other.part == part &&
       listEquals(other.entries, entries) &&
       listEquals(other.extraAmounts, extraAmounts);
 
@@ -419,6 +446,7 @@ class ShoppingItemOrigins {
     more,
     dishCount,
     week,
+    part,
     Object.hashAll(entries),
     Object.hashAll(extraAmounts),
   );

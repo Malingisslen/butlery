@@ -57,7 +57,147 @@ PersonalMergeWrite _sync(
   origin: _plan,
 );
 
+void _partTests() {
+  const both = {
+    'kyckling': {1, 2},
+  };
+  final tue = _dish('gryta', DayOfWeek.tue, 600);
+  final sun = _dish('tacos', DayOfWeek.sun, 800);
+  UnifiedShoppingItem part(
+    String id,
+    int part,
+    ShoppingItemOrigin dish, {
+    bool bought = false,
+  }) {
+    final row = _written(id, 'kyckling', [dish]);
+    return row.copyWith(origins: row.origins!.withPart(part), bought: bought);
+  }
+
+  PersonalMergeWrite sync(
+    List<UnifiedShoppingItem> onList,
+    List<UnifiedShoppingItem> fresh, [
+    Map<String, Set<int>> needed = both,
+  ]) => WeekListReconciler.reconcile(
+    listRows: onList,
+    fresh: fresh,
+    origin: _plan,
+    neededParts: needed,
+  );
+
+  test('a row answers for its own part, whatever order the list has', () {
+    final onList = [part('b', 2, sun), part('a', 1, tue)];
+    expect(
+      sync(onList, [part('x', 1, tue), part('y', 2, sun)]).isEmpty,
+      isTrue,
+    );
+  });
+
+  test('a row whose part is still needed never answers for another part, '
+      'also when that part is at home and not among the new rows', () {
+    final write = sync([part('b', 2, sun, bought: true)], [part('x', 1, tue)]);
+    expect(write.add.single.id, 'x');
+    expect(write.update, isEmpty);
+  });
+
+  test('of two rows no longer needed, the open one is rewritten and the '
+      'ticked one stays', () {
+    final write = sync(
+      [part('c', 3, sun, bought: true), part('b', 2, sun)],
+      [part('x', 1, tue)],
+      const {
+        'kyckling': {1},
+      },
+    );
+    expect(write.add, isEmpty);
+    expect(write.remove, isEmpty);
+    expect(write.update.single.id, 'b');
+    expect(write.update.single.origins!.part, 1);
+  });
+
+  test('a row the user changed answers for a new part and is left alone', () {
+    final changed = part('b', 2, sun).copyWith(amount: 999);
+    expect(
+      sync(
+        [changed],
+        [part('x', 1, tue)],
+        const {
+          'kyckling': {1},
+        },
+      ).isEmpty,
+      isTrue,
+    );
+  });
+
+  test('two rows for one part become one, and the ticked one is kept', () {
+    for (final rows in [
+      [part('open', 1, tue), part('ticked', 1, tue, bought: true)],
+      [part('ticked', 1, tue, bought: true), part('open', 1, tue)],
+    ]) {
+      final write = sync(rows, [part('x', 1, tue)]);
+      expect([for (final row in write.remove) row.id], ['open']);
+      expect(write.add, isEmpty);
+      expect(write.update, isEmpty);
+    }
+    final open = sync(
+      [part('o1', 1, tue), part('o2', 1, tue)],
+      [part('x', 1, tue)],
+    );
+    expect(open.remove, hasLength(1));
+  });
+
+  test('with unmerged rows, taking the ticked dish off keeps the other '
+      'dish\'s row', () {
+    final wed = _dish('wok', DayOfWeek.wed, 200);
+    final write = sync(
+      [part('a', 1, tue), part('b', 1, wed, bought: true)],
+      [part('x', 1, tue)],
+    );
+    expect(write.isEmpty, isTrue);
+  });
+
+  test('g and kg are one food only for food that does not keep', () {
+    UnifiedShoppingItem kilo(String id) => WeekListReconciler.stamp([
+      _row(id, 'kyckling', [tue]).copyWith(amount: 1.4, unit: 'kg'),
+    ], _plan).single;
+
+    expect(
+      sync([kilo('a').copyWith(bought: true)], [part('x', 1, tue)]).isEmpty,
+      isTrue,
+    );
+    final keeps = sync([kilo('a')], [part('x', 1, tue)], const {});
+    expect(keeps.add.single.id, 'x');
+    expect(keeps.remove.single.id, 'a');
+  });
+
+  test('a row from before rows said who wrote them answers the same way', () {
+    final old = UnifiedShoppingItem(
+      id: 'old',
+      name: 'kyckling',
+      amount: 1.4,
+      unit: 'kg',
+    );
+    final write = sync([old], [part('x', 1, tue), part('y', 2, sun)]);
+    expect([for (final row in write.add) row.id], ['y']);
+    expect(write.update, isEmpty);
+    expect(write.remove, isEmpty);
+  });
+
+  test('otherParts are the same food from the same source and week', () {
+    UnifiedShoppingItem inWeek(UnifiedShoppingItem row, String? week) =>
+        row.copyWith(origins: row.origins!.withWeek(week));
+    final a = inWeek(part('a', 1, tue), '2026-W51');
+    final b = inWeek(part('b', 2, sun), '2026-W51');
+    final nextWeek = inWeek(part('c', 2, sun), '2026-W52');
+    final typed = UnifiedShoppingItem(id: 'd', name: 'kyckling', amount: 1);
+
+    expect(WeekListReconciler.otherParts(b, [a, b, nextWeek, typed]), [a]);
+    expect(WeekListReconciler.otherParts(typed, [a, b]), isEmpty);
+  });
+}
+
 void main() {
+  group('rows for one purchase each (BUT-2545)', _partTests);
+
   final gryta = _dish('gryta', DayOfWeek.mon, 300);
   final tacos = _dish('tacos', DayOfWeek.wed, 200);
 

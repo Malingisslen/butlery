@@ -143,7 +143,20 @@ class MenuShoppingListGenerator extends BaseService {
     bool ownWeek = false,
     MenuWeekOverlay? overlay,
   }) => executeServiceOperation<MenuShoppingSource?>(
-    () => _reader.readWeek(date, ownWeek: ownWeek, overlay: overlay),
+    () async {
+      final source = await _reader.readWeek(
+        date,
+        ownWeek: ownWeek,
+        overlay: overlay,
+      );
+      final list = _writer.weekList(date, ownWeek: ownWeek);
+      return list == null
+          ? source
+          : source.withPartsOnList(
+              bought: WeekListReconciler.boughtParts(list, source.origin),
+              open: WeekListReconciler.openParts(list, source.origin),
+            );
+    },
     operationName: 'sourceForWeek',
   );
 
@@ -167,11 +180,13 @@ class MenuShoppingListGenerator extends BaseService {
     MenuShoppingPantry pantry,
     MenuShoppingMergeOptions options, {
     Set<String> ranOut = const {},
+    bool splitFresh = true,
   }) => MenuShoppingMergePlanner.preview(
     source,
     pantry,
     options,
     ranOut: ranOut,
+    splitFresh: splitFresh,
   );
 
   /// Whether the week's list already holds rows from [origin], so the sheet

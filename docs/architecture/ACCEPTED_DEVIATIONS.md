@@ -10126,6 +10126,30 @@ The form for a child or a guest now offers the same diets as Allergener & kost. 
 - The app offers a portion swap only where a written rule finds that the food is laid on, folded in or served beside in the recipe's own steps (`DivisibleDish`); unsure is no. In 285 everyday recipes that lets about seven through, and none of 124 one-pot dishes. Do not loosen it to get more: a wrong yes is food cooked in the same pot (BUT-2488 del 5, rule 17, Malin 2026-12-25 "Ja")
 - "Välj själv" on a row that is already swapped for one person stays on that person's portion, also when the new food is one the table does not cook apart, or none it knows. The dish is judged with the food chosen, so a food that holds the need still warns. Built as "always the whole dish" first, changing the amount silently made one person's swap everyone's. A swap from the cards is still offered for one person only while every picked food is cooked apart (BUT-2488 del 5, 2026-12-26, default taken, awaiting Malin)
 
+### 2026-12-26: two rows for one fresh food (BUT-2545)
+
+A week's fresh food that does not keep for all its dishes becomes one row per purchase on the week's own list and the
+household's (`FreshRowSplit`). Built under the product plan Malin approved 2026-12-26 ("Ja, bygg så"); the three choices
+below are defaults taken in the build plan.
+
+- **`origins.part`.** 1 to 14, stored only above 1, and a missing or impossible number reads as 1. Nothing is migrated: a row
+  ticked in full before this change can get a part 2 beside it once. It is not in `WeekListReconciler.fingerprint`, since
+  that is stored on every row and would read as the user's edit. `firestore.rules` checks only that `origins` is a map. The
+  number is in the household row's id above 1, so two phones write the same row, and in `ORIGINS_EXPORT_KEYS`.
+- **Fixed windows.** The part comes from the dish's day and the days the food keeps, never from which other dishes there are.
+  Counting from the first uncovered day would renumber a row when another dish moves. The cost: food that keeps one day
+  (mussels, oysters) can get one row more.
+- **The pantry's order.** Counted once on the whole food, then given to the ticked parts whose purchase reached the pantry,
+  and then to the earliest part still to buy. A purchase has reached it when a pantry row of the food is at least as new as
+  the tick, since the ticking phone stamps both; with "Lägg köpta varor i skafferiet" off nothing is taken for it. "Har hemma" also
+  renews the row, so after such a tick it can read as the purchase and the other row can come back. After "Har hemma" on Sunday's 800 g, with Tuesday's 600 g open, the next
+  change of the week takes Tuesday's row off and brings Sunday's back at 600 g: the right amount, on the other row. Food at
+  home without a countable amount counts as the purchase when such a part is ticked, and otherwise covers every part, as before.
+- **Another list.** Rows sent to another own list are not split: that list does not carry the week, so it could not say why
+  there are two.
+
+Amendment (code review, same day): food at home without a countable amount covers every part only while every part is open on the list. With one part ticked and no countable amount on the answered one, the answered row returns: a row too many, never a missing one. "Har hemma" with no pantry row also records the ticked part's amount.
+
 ## Open recipe links (BUT-681, 2026-12-26)
 
 - People aged 15 to 17 may open a recipe to anyone with the link, although they may not show a

@@ -24934,6 +24934,30 @@ abstract class AppLocalizations {
   /// **'Varorna finns kvar i listan.'**
   String get shoppingMergeUndoFailedKept;
 
+  /// BUT-2545: badge on a shopping row whose fresh food would not last from today to its dish. {day} is a weekday or a short date.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köp senare, till {day}'**
+  String shoppingRowBuyLater(String day);
+
+  /// BUT-2545: how long a fresh food keeps, in the sheet of a row that should be bought later.
+  ///
+  /// In sv, this message translates to:
+  /// **'Håller ungefär {count, plural, =1{1 dag} other{{count} dagar}} i kylen.'**
+  String shoppingOriginsKeeps(int count);
+
+  /// BUT-2545: when to buy. {day} is a weekday or a short date.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köp på {day} eller senare. Datumet på förpackningen går före.'**
+  String shoppingOriginsBuyFrom(String day);
+
+  /// BUT-2545: when to buy a food that can be frozen instead (meat and fish).
+  ///
+  /// In sv, this message translates to:
+  /// **'Köp på {day} eller senare, eller köp nu och frys in. Datumet på förpackningen går före.'**
+  String shoppingOriginsBuyFromOrFreeze(String day);
+
   /// BUT-2483, V-104: badge on a shopping row bought as another alternative than the one the recipe names first (margarine where the recipe says butter or margarine). {original} is the recipe's first alternative. States the swap only, never that the item is safe.
   ///
   /// In sv, this message translates to:
