@@ -606,4 +606,40 @@ void main() {
       }
     });
   });
+
+  group('the last false warnings on English names (BUT-2722)', () {
+    for (final (row, id, held) in [
+      ('1 blood orange', 'orange-blood', <String>{}),
+      ('1 navel orange', 'orange', <String>{}),
+      ('2 navel oranges', 'orange', <String>{}),
+      ('100 g herring roe', 'fiskrom', {'fisk'}),
+      ('1 yellowtail fillet', 'yellowtail', {'fisk'}),
+      ('2 yellowtail fillets', 'yellowtail', {'fisk'}),
+      ('1 roman cauliflower', 'romanesco-broccoli', <String>{}),
+    ]) {
+      test('$row is $id', () async {
+        final (result, tags) = await read(row);
+        expect(result.matched.map((i) => i.id).toSet(), {id});
+        expect(containedIn(tags).toSet(), held);
+        expect(tags.allergenStatus['kött'], TriState.free);
+      });
+    }
+
+    test('blood orange juice is not checked', () async {
+      final (_, tags) = await read('2 dl blood orange juice');
+      expect(tags.allergenStatus['fläsk'], TriState.unknown);
+    });
+
+    test('blood, oxtail and rum still warn', () async {
+      for (final (row, key) in [
+        ('2 dl blood', 'fläsk'),
+        ('2 dl blod', 'fläsk'),
+        ('1 kg oxtail', 'nötkött'),
+        ('4 cl rom', 'alkohol'),
+      ]) {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus[key], TriState.contains, reason: row);
+      }
+    });
+  });
 }
