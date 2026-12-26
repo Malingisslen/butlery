@@ -238,10 +238,12 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       if (httpHtml != null) {
         final structuredResult = _tryStructuredExtraction(httpHtml, url);
         if (structuredResult != null) {
-          return _atTier(
+          final read = _atTier(
             _readFrom(structuredResult, httpHtml),
             'StructuredExtraction',
           );
+          if (_hasIngredients(read)) return read;
+          belowThresholdEnhanced ??= read;
         }
       }
 
@@ -292,10 +294,12 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
           url,
         );
         if (scraperStructuredResult != null) {
-          return _atTier(
+          final read = _atTier(
             _readFrom(scraperStructuredResult, scraperHtml),
             'StructuredExtraction',
           );
+          if (_hasIngredients(read)) return read;
+          belowThresholdEnhanced ??= read;
         }
       }
 
@@ -431,6 +435,11 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       quality: parseResult.recipe!.overallQuality,
     );
   }
+
+  /// Some sites leave the rows out of their recipe data and show them on the
+  /// page only, so the tiers that read the page get their turn.
+  static bool _hasIngredients(ImportResult result) =>
+      result.recipe?.core.ingredients.isNotEmpty ?? false;
 
   ImportResult? _tryStructuredExtraction(String html, String url) {
     final siteParser = SiteParserRegistry.getParser(url);

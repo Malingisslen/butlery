@@ -16,7 +16,12 @@
 
 import { Firestore, QueryDocumentSnapshot, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
-import { isClosedReportStatus, REPORTS } from "./report-status";
+import {
+  isAutomatedImageReport,
+  isClosedReportStatus,
+  isModeratedLinkReport,
+  REPORTS,
+} from "./report-status";
 
 const SYSTEM_EVENTS = "system_events";
 const USER_MODERATION = "user_moderation";
@@ -73,7 +78,7 @@ async function finishRetainedReport(
  *
  * Selected on `reporterId == null`, not on `reporterRetainUntil`: the `reports`
  * create rule requires `reporterId == request.auth.uid` and the update rule
- * forbids changing it, so only the erasure cascade produces a null. A client
+ * forbids changing it, so no client produces a null. A client
  * can put any field it likes on its own report, and selecting on one of those
  * would let it fill this run's cap and switch the sweep off, or plant a past
  * date and have its report deleted.
@@ -117,6 +122,8 @@ export async function sweepRetainedReporterReports(
       break;
     }
     examined += 1;
+    // Nobody reported these, so no erasure kept them.
+    if (isAutomatedImageReport(doc.data()) || isModeratedLinkReport(doc.data())) continue;
 
     const until = doc.get("reporterRetainUntil");
     if (!(until instanceof Timestamp)) {

@@ -374,6 +374,10 @@ async function scenario_retainedReportsSweep(): Promise<void> {
   seed("heldD", THIRD, { status: "new", reporterRetainUntil: past });
   store.set(`erasure_holds/${THIRD}`, { holdUntil: future });
   seed("plainE", OTHER, { status: "closed" });
+  seed("linkG", OTHER, { status: "closed", source: "recipe_link", contentType: "recipe_link" });
+  seed("imageH", OTHER, {
+    status: "new", source: "safe_search", reason: "explicit_image", contentType: "image",
+  });
   // A client's own report carrying the sweep's fields: its reporterId is the
   // client's uid, which only the erasure cascade can null.
   store.set("reports/plantedF", {
@@ -383,8 +387,18 @@ async function scenario_retainedReportsSweep(): Promise<void> {
     reporterRetainUntil: past,
   });
 
+  const { logger } = require("firebase-functions/logger");
+  const logError = logger.error;
+  const alarms: string[] = [];
+  logger.error = (_: string, data: { report_prefix?: string }) => alarms.push(data?.report_prefix ?? "?");
   const result = await sweepRetainedReporterReports(asDb(store), now);
+  logger.error = logError;
 
+  check(
+    "a case nobody reported is no missing cap, and any other row without one is",
+    alarms.join() === "plainE" && store.has("reports/linkG") && store.has("reports/imageH"),
+    `alarms: ${alarms.join()}`,
+  );
   check(
     "a kept report whose case closed is deleted with both derived rows",
     !store.has("reports/closedA") &&

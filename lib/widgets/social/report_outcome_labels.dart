@@ -13,6 +13,8 @@ String reportOutcomeText(
       return l10n.myReportsOutcomeContentRemoved;
     case ModeratorDecision.profileHidden:
       return l10n.myReportsOutcomeProfileHidden;
+    case ModeratorDecision.linkClosed:
+      return l10n.myReportsOutcomeLinkClosed;
     case ModeratorDecision.noAction:
       return l10n.myReportsOutcomeNoAction;
     case null:

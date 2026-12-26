@@ -79,3 +79,21 @@ export function isAutomatedImageReport(data: { [key: string]: unknown } | undefi
     data.contentType === "image"
   );
 }
+
+/** BUT-681: the case a moderator files by closing a recipe link. */
+export const RECIPE_LINK_SOURCE = "recipe_link";
+export const RECIPE_LINK_CONTENT_TYPE = "recipe_link";
+
+/**
+ * A case `close-recipe-link.ts` filed. Only the server can write one, for the
+ * reasons given on [isAutomatedImageReport]: the type is not one the create
+ * rule admits.
+ */
+export function isModeratedLinkReport(data: { [key: string]: unknown } | undefined): boolean {
+  return (
+    !!data &&
+    (data.reporterId === null || data.reporterId === undefined) &&
+    data.source === RECIPE_LINK_SOURCE &&
+    data.contentType === RECIPE_LINK_CONTENT_TYPE
+  );
+}

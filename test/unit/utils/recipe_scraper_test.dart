@@ -865,4 +865,117 @@ grädda sedan."]}
       expect(isJsonLdMediaType('application/json'), isFalse);
     });
   });
+
+  group('recipe data that leaves something out', () {
+    Map<String, dynamic> read(String body, {String extra = ''}) =>
+        extractRecipeFromHtml(
+          '<html><head><script type="application/ld+json">'
+          '{"@type":"Recipe","name":"Gryta",$extra'
+          '"recipeInstructions":["Koka."]}</script></head>'
+          '<body>$body</body></html>',
+        )!;
+    const rows =
+        '<p>4</p><p>portioner</p><div><b>1&nbsp;st</b>&nbsp;lök</div>'
+        '<div>2 dl linser</div><div>200 g räkor</div><div>salt</div>';
+    String page(String rows) =>
+        '<div><h3>Ingredienser</h3></div><div>$rows</div>'
+        '<div><h3>Gör så här</h3><p>Koka.</p></div>';
+
+    test('gets the rows the page shows under its heading', () {
+      expect(read(page(rows))['recipeIngredient'], [
+        '1 st lök',
+        '2 dl linser',
+        '200 g räkor',
+        'salt',
+      ]);
+    });
+
+    test('a card that says its name twice adds one row, and loses none', () {
+      expect(
+        read(
+          page(
+            '$rows<p>2 dl mandel mjölk</p><a href="/p">Fond</a><p>Mjölk</p>'
+            '<a href="/p">Fond</a>',
+          ),
+        )['recipeIngredient'],
+        [
+          '1 st lök',
+          '2 dl linser',
+          '200 g räkor',
+          'salt',
+          '2 dl mandel mjölk',
+          'Fond',
+          'Mjölk',
+        ],
+      );
+    });
+
+    test('gets none when the page has two lists', () {
+      expect(
+        read(
+          '${page(rows)}${page('<p>1 dl jordnötter</p>')}',
+        )['recipeIngredient'],
+        isNull,
+      );
+    });
+
+    test('gets none when a heading or an unknown row could be left out', () {
+      expect(
+        read(
+          page('$rows<h4>Till servering</h4><p>1 dl jordnötter</p>'),
+        )['recipeIngredient'],
+        isNull,
+      );
+      expect(
+        read(page('<p>Lite pistagekräm</p>$rows'))['recipeIngredient'],
+        isNull,
+      );
+    });
+
+    test(
+      'gets none when a sentence stands among them or the list is short',
+      () {
+        const sentence = '<p>Skölj linserna och koka dem i tjugo minuter.</p>';
+
+        expect(read(page('$rows$sentence'))['recipeIngredient'], isNull);
+        expect(
+          read(page('<p>2 dl linser</p><p>salt</p>'))['recipeIngredient'],
+          isNull,
+        );
+      },
+    );
+
+    test('keeps its own rows', () {
+      expect(
+        read(
+          page(rows),
+          extra: '"recipeIngredient":["1 lök"],',
+        )['recipeIngredient'],
+        ['1 lök'],
+      );
+    });
+
+    const own = '"recipeIngredient":["2 dl linser"],';
+
+    test('gets the servings that stand alone over its first row', () {
+      const list = '<h3>Ingredienser</h3><p>4 portioner</p><p>2 dl linser</p>';
+
+      expect(read(list, extra: own)['recipeYield'], '4 portioner');
+      expect(
+        read(list, extra: '$own"recipeYield":"6",')['recipeYield'],
+        '6',
+      );
+    });
+
+    test('gets no servings from another place or from talk', () {
+      for (final body in const [
+        '<p>2 dl linser</p><p>8 personer</p>',
+        '<p>Är 4 portioner lagom?</p><p>2 dl linser</p>',
+        '<p>8 personer</p><p>En<p>två<p>tre<p>fyra</p><p>2 dl linser</p>',
+        '<p>8 personer</p>',
+      ]) {
+        expect(read(body, extra: own)['recipeYield'], isNull, reason: body);
+      }
+    });
+  });
 }

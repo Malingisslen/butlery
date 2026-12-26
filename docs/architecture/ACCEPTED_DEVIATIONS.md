@@ -10098,6 +10098,12 @@ substitute then breaks an unshared need is left out, rather than given another f
   delete and restore would lift the stop.
 - `closeRecipeLink` asks for neither age, account age nor the switch: taking a link back must
   always work. App Check, sign-in and a rate limit remain.
+- A moderator who closes a reported recipe link (`closeReportedRecipeLink`, 2026-12-26, default taken) files a
+  closed case with no reporter. It counts as a strike like any other decision, since the owner can appeal it like
+  any other. `reopenReport` normally needs both people on the case; it accepts this one without a reporter, because
+  reopening is the moderator's way to undo a link closed by mistake. The person who wrote the mail is answered by
+  hand and stored nowhere. The case is deleted 12 months after the decision like any other, but the stop stays on
+  the link: from then on it can be neither appealed nor reopened, and that recipe gets no open link again.
 
 ## English words are not split as a Swedish food (BUT-2717, 2026-12-26)
 

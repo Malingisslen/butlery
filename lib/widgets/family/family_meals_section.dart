@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
+import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/views/family/household_portions_sheet.dart';
 import 'package:butlery/widgets/common/list/butlery_disclosure_row.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
@@ -76,6 +77,7 @@ class _FamilyMealsSectionState extends State<FamilyMealsSection> {
           ),
           if (widget.householdId case final id?)
             MealFitSection(householdId: id),
+          const SizedBox(height: AppDimensions.space16),
         ],
       ],
     );

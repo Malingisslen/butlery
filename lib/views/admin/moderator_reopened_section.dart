@@ -101,13 +101,15 @@ class ReopenedActions extends StatelessWidget {
 
   Future<void> _confirmChange(BuildContext context) async {
     final l10n = context.l10n;
-    final removed = report.moderatorAction == ModeratorDecision.contentRemoved;
     final confirmed = await ConfirmationDialogs.showConfirmationDialog(
       context,
       title: l10n.moderatorChangeConfirmTitle,
-      message: removed
-          ? l10n.moderatorChangeConfirmBodyRemoved
-          : l10n.moderatorChangeConfirmBodyProfile,
+      message: switch (report.moderatorAction) {
+        ModeratorDecision.contentRemoved =>
+          l10n.moderatorChangeConfirmBodyRemoved,
+        ModeratorDecision.linkClosed => l10n.moderatorChangeConfirmBodyLink,
+        _ => l10n.moderatorChangeConfirmBodyProfile,
+      },
       confirmText: l10n.moderatorChangeConfirm,
       cancelText: l10n.commonCancel,
     );

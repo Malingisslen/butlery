@@ -94,6 +94,7 @@
     "lib/widgets/cooking/substitution_bottom_sheet.dart": 1
   },
   "pictures": {
+    "lib/views/admin/moderator_link_close_sheet.dart": ["ark_receptlank"],
     "lib/widgets/menu/next_week/next_week_page.dart": ["ark_onska_nasta_vecka"],
     "lib/views/recipe_detail/handlers/recipe_adapt_handler.dart": ["ark_anpassa_recept"],
     "lib/widgets/menu/adapt/by_food_sheet.dart": ["ark_byt_vara"],

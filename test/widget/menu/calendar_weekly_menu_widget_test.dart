@@ -826,12 +826,15 @@ void main() {
           // second labelled wrapper beside it.
           final handle = tester.ensureSemantics();
           expect(find.bySemanticsLabel(RegExp(' · ')), findsNWidgets(21));
-          expect(find.bySemanticsLabel(RegExp('^mån lunch')), findsNothing);
+          expect(
+            find.bySemanticsLabel(RegExp('^mån lunch', caseSensitive: false)),
+            findsNothing,
+          );
           handle.dispose();
 
-          // Pick "mån · lunch" — the first tile in the sheet (guaranteed
+          // Pick "Mån · lunch" — the first tile in the sheet (guaranteed
           // on-screen at the default 800x600 surface) and a unique title.
-          await tester.tap(find.text('mån · lunch'));
+          await tester.tap(find.text('Mån · lunch'));
           await tester.pumpAndSettle();
 
           // The move was persisted to the target the user picked.
@@ -873,7 +876,7 @@ void main() {
 
           await tester.tap(find.byIcon(ButleryIcons.move));
           await tester.pumpAndSettle();
-          await tester.tap(find.text('mån · lunch'));
+          await tester.tap(find.text('Mån · lunch'));
           await tester.pumpAndSettle();
 
           // The failure surfaces the error copy (in the snackbar, and also in

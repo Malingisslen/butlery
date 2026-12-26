@@ -67,6 +67,26 @@ sharer is not known to have written it.
 
 Typical turnaround: under 24 hours from report creation to action.
 
+### A mail about an open recipe link (`recipe_link`)
+
+Whoever reads the page behind a link (`https://butlery.se/r/…`) may have no account, so the report comes by
+mail to support@butlery.se and is in no queue (BUT-681).
+
+1. Answer that the mail has come in, and act within 24 hours.
+2. In the moderator view, choose "Stäng en receptlänk", paste the address and check that the title is the
+   recipe the mail is about.
+3. If it breaks the rules, pick the reason and close it. The page stops at once. The owner is told, gets a
+   strike and can appeal. The recipe and its pictures stay in their account, so suspected `csam` is not dealt
+   with by this step alone: the sheet has no such reason, so pick "Olämpligt innehåll" to stop the page, and
+   handle the pictures on the recipe the case names.
+4. Tell the person who wrote what was decided, by hand. Their address is not stored in the app.
+
+"Länken finns inte": the owner may have closed it and opened a new one. Ask for the new address, or hide the
+profile.
+
+Closed the wrong link: reopen the case from the closed cases and close it again with no action. Several links
+from the same person: hide the profile, which stops all of them.
+
 ### Closing a report against an account that was already deleted
 
 If the reported person deletes their account while their case is open, the erasure

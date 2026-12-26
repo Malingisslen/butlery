@@ -86,7 +86,7 @@ Future<void> showEntryActions(
       vm.resolveForNavigation(entry.recipeId) != null ||
       (entry.recipeOwnerId?.isNotEmpty ?? false);
   final eaters = vm.eaterCountFor(day, slot);
-  final dayLabel = day.displayLabel;
+  final dayLabel = toBeginningOfSentenceCase(day.displayLabel);
   final meal = mealName(context, slot);
   // An adult on a household week; a teen opens no dish sheet at all.
   final cookValue = household?.active == true && !household!.isTeen

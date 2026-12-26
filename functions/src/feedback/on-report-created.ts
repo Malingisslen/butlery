@@ -35,7 +35,8 @@ import {
   captureThenWithdraw,
   withdrawReporterCredit,
 } from "../moderation/menu-dish-credit";
-import { isAutomatedImageReport, reportCountsAgainstOwner } from "../moderation/report-status";
+import { isAutomatedImageReport,
+  isModeratedLinkReport, reportCountsAgainstOwner } from "../moderation/report-status";
 import {
   checkRateLimit,
   RateLimitCheckResult,
@@ -350,6 +351,8 @@ export const onReportCreated = onDocumentCreated(
     // innocent owner towards the threshold — and no moderator page, since there
     // is nothing left to review.
     if (isAutomatedImageReport(reportData)) return;
+    // BUT-681: decided before it was filed, and its strike written with it.
+    if (isModeratedLinkReport(reportData)) return;
     const reportId = event.params.reportId;
 
     // Field names match the Dart ContentReport model

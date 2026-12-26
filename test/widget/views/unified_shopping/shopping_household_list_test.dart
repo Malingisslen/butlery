@@ -250,6 +250,33 @@ void main() {
     });
   });
 
+  testWidgets('the earlier purchase of a food stands above the later', (
+    tester,
+  ) async {
+    UnifiedShoppingItem chicken(String id, String dish, int part) =>
+        _item(id, 'Kycklingfilé').copyWith(
+          origins: ShoppingItemOrigins.of([
+            ShoppingItemOrigin(
+              recipeId: dish,
+              recipeName: dish,
+              amount: 1,
+              unit: 'st',
+            ),
+          ]).withWeek('2026-W53').withPart(part),
+        );
+    await _pumpContent(
+      tester,
+      _household([
+        chicken('a', 'Lördagsgrytan', 2),
+        _item('b', 'Smör'),
+        chicken('c', 'Tisdagswoken', 1),
+      ]),
+    );
+    double top(String text) => tester.getTopLeft(find.textContaining(text)).dy;
+    expect(top('Tisdagswoken'), lessThan(top('Smör')));
+    expect(top('Smör'), lessThan(top('Lördagsgrytan')));
+  });
+
   for (final (type, shown) in [
     (ListType.personal, true),
     (ListType.household, true),

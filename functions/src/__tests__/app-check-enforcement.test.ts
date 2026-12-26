@@ -62,6 +62,7 @@ const USER_FACING: ReadonlySet<string> = new Set([
   "answerAppeal", // moderation/answer-appeal.ts — BUT-2353 requireAdmin, called from the app's moderator screen
   "getQuarantinedImages", // storage/quarantine-review.ts — BUT-818 requireAdmin, called from the moderator's appeal card
   "listClosedReports", // moderation/list-closed-reports.ts — BUT-1528 requireAdmin, called from the app's moderator screen
+  "closeReportedRecipeLink", // moderation/close-recipe-link.ts — BUT-681 requireAdmin, called from the app's moderator screen (enforceAppCheck: true)
   "reopenReport", // moderation/reopen-report.ts — BUT-1528 requireAdmin, called from the app's moderator screen
   "adminInspectPool", // admin/pool-moderation.ts — BUT-1517 requireAdmin, called from the app's admin pool view
   "adminSetPoolQuarantine", // admin/pool-moderation.ts — BUT-1517 requireAdmin, called from the app's admin pool view

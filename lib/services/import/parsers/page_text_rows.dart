@@ -190,7 +190,7 @@ abstract final class PageTextRows {
     r'pers|person(?:er)?|port|portion(?:er)?|sid(?:a|or|an)|steg|gång(?:er)?|'
     r'kr|kronor|poäng|kcal|kj|kalorier|grader|min|minut(?:er)?|tim|'
     r'timm(?:e|ar)|sek|sekund(?:er)?|dag(?:ar)?|veck(?:a|or)|månad(?:er)?|'
-    r'år|sedan|januari|februari|mars|april|maj|juni|juli|augusti|september|'
+    r'år|sedan|years?|months?|weeks?|days?|hours?|minutes?|seconds?|januari|februari|mars|april|maj|juni|juli|augusti|september|'
     r'oktober|november|december)(?!\p{L})',
     unicode: true,
   );

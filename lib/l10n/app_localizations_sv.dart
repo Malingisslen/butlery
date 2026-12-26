@@ -19552,6 +19552,73 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get moderatorContentTypeRecipeLink => 'Receptlänk';
+
+  @override
+  String get moderatorDecisionLinkClosed => 'Länken stängd';
+
+  @override
+  String get motivationLinkClosedRules =>
+      'Den öppna länken till ditt recept är stängd, eftersom receptet bryter mot våra regler. Receptet finns kvar hos dig.';
+
+  @override
+  String get decisionHeadlineLinkClosed => 'Länken har stängts';
+
+  @override
+  String decisionSubjectRecipeLink(String who) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'Länken till ditt recept',
+        'other': 'En receptlänk',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myReportsOutcomeLinkClosed =>
+      'Länken till receptet har stängts eftersom receptet bröt mot gemenskapsreglerna.';
+
+  @override
+  String get moderatorChangeConfirmBodyLink =>
+      'Länken släpps, varningen tas bort och ägaren får besked om det nya beslutet. Länken är öppen igen bara om ägaren har den på.';
+
+  @override
+  String get moderatorLinkCloseEntry => 'Stäng en receptlänk';
+
+  @override
+  String get moderatorLinkField => 'Klistra in länken';
+
+  @override
+  String get moderatorLinkShowRecipe => 'Visa receptet';
+
+  @override
+  String get moderatorLinkOpen => 'Länken är öppen';
+
+  @override
+  String get moderatorLinkNotOpen => 'Länken är stängd';
+
+  @override
+  String get moderatorLinkAlreadyClosed =>
+      'Länken är redan stängd av en moderator';
+
+  @override
+  String get moderatorLinkCloseButton => 'Stäng länken';
+
+  @override
+  String get moderatorLinkOwnerTold => 'Ägaren får besked och kan överklaga.';
+
+  @override
+  String get moderatorLinkNotFound => 'Länken finns inte';
+
+  @override
+  String get moderatorLinkInvalid => 'Det där är ingen receptlänk';
+
+  @override
+  String get moderatorLinkClosed => 'Länken är stängd';
+
+  @override
   String get moderatorContentTypeImage => 'Bild';
 
   @override

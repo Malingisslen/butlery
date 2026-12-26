@@ -52,6 +52,10 @@ bygger bara servern. Ingen skärm, ingen webbsida, inget som syns i appen.
 Raden i `reports` skapas redan stängd med `reporterId: null`, som `fileImageDecision` gör för bilder
 (BUT-818), och beslutet skrivs direkt, eftersom `onReportDecision` bara lyssnar på uppdateringar.
 
+Avvikelser i bygget (2026-12-26): länken slås upp och titeln visas innan moderatorn bekräftar. Stängningen räknas
+som en varning, som andra beslut, och stängs en länk av misstag öppnas ärendet igen och avslutas utan åtgärd, trots att
+det saknar anmälare. Öppnas ärendet igen avgörs det i den vanliga kön.
+
 ### Granskningens villkor för del 2–4 (2026-12-26)
 - Del 2: sidan prövar själv, vid varje visning, att receptet finns och saknar medlemmar, att profilen finns
   och inte är dold, att ingen radering pågår och att texten saknar grova ord. `rel="nofollow ugc noopener"` och bara https på källänken, ingen egen CSP bredvid den som finns,

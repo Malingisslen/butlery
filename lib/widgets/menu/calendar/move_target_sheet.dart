@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
@@ -43,7 +44,7 @@ Future<(DayOfWeek, MealSlot)?> showMoveTargetSheet(
                               ButleryItemRow(
                                 leadingIcon: ButleryIcons.utensils,
                                 title:
-                                    '${day.displayLabel} · ${slot.displayLabel}',
+                                    '${toBeginningOfSentenceCase(day.displayLabel)} · ${slot.displayLabel}',
                                 onTap: () =>
                                     Navigator.of(sheetContext).pop((day, slot)),
                               ),

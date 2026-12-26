@@ -407,6 +407,7 @@ void main() {
     await tester.pumpWidget(host(swaps: () async => const []));
     await open(tester);
 
+    expect(find.textContaining('Mån · '), findsOneWidget);
     expect(find.textContaining('3 äter'), findsOneWidget);
   });
 
