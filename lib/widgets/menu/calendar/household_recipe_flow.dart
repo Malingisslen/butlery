@@ -9,6 +9,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/viewmodels/menu/household_recipe_opener.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
@@ -25,6 +26,7 @@ Future<void> openHouseholdRecipe(
   required String? currentUserId,
   required List<HouseholdRosterMember> roster,
   int? presentServings,
+  int? Function(WeeklyMenuPlanEntry entry, Recipe recipe)? cookedPortionsOf,
   String? entryId,
   HouseholdRecipeOpener? opener,
   WeeklyMenuPlanViewModel? week,
@@ -71,6 +73,7 @@ Future<void> openHouseholdRecipe(
     currentUserId: currentUserId,
     roster: roster,
     presentServings: presentServings,
+    cookedPortionsOf: cookedPortionsOf,
     entryId: entryId,
     opener: opener,
     week: week,
@@ -94,6 +97,7 @@ Future<void> openHouseholdRecipe(
           'householdRecipe': true,
           'householdOwnerName': ?name,
           'presentServings': ?presentServings,
+          'cookedPortions': ?cookedPortionsOf?.call(entry, recipe),
           'weekVariants': entry.variants,
           'weekEntryId': entry.id,
           if (week != null)

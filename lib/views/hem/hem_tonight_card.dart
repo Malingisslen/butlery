@@ -17,6 +17,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/cookbook_viewmodel.dart';
 import 'package:butlery/viewmodels/hem/hem_hero.dart';
 import 'package:butlery/viewmodels/hem/hem_suggestion_pool.dart';
+import 'package:butlery/widgets/menu/calendar/leftover_evening_labels.dart';
 import 'package:butlery/widgets/common/butlery_focus_ring.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
@@ -73,9 +74,15 @@ class HemTonightCard extends StatelessWidget {
         ? l10n.hemQuickTonight
         : hero.isTonight
         ? l10n.hemTonight
-        : entry == null
-        ? l10n.hemSuggestion
-        : _weekday(context, entry.day.isoWeekday);
+        : entry != null
+        ? _weekday(context, entry.day.isoWeekday)
+        : hero.leftover != null
+        ? _weekday(context, hero.leftover!.day.isoWeekday)
+        : l10n.hemSuggestion;
+    final leftoverFrom = hero.leftoverFrom;
+    final warning = hero.leftover == null
+        ? null
+        : leftoverVerdictLabel(l10n, hero.leftoverVerdict);
     final meta = [
       label,
       if (recipe?.timeMinutes != null)
@@ -148,14 +155,26 @@ class HemTonightCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          (recipe?.title ?? entry?.recipeTitle).orEmpty(),
+          (recipe?.title ?? entry?.recipeTitle ?? hero.leftover?.title)
+              .orEmpty(),
           key: const ValueKey('hem-tonight-title'),
           style: AppTextStyles.titleLargeBold.copyWith(
             color: paper,
             shadows: AppShadows.onPhotoText,
           ),
         ),
-        if (hero.allInPantry) ...[
+        if (leftoverFrom != null) ...[
+          const SizedBox(height: AppDimensions.space4),
+          Text(
+            [leftoverFromLabel(l10n, leftoverFrom), ?warning].join(' · '),
+            key: const ValueKey('hem-tonight-leftover'),
+            style: AppTextStyles.labelMedium.copyWith(
+              color: paper,
+              shadows: AppShadows.onPhotoText,
+            ),
+          ),
+        ],
+        if (hero.allInPantry && leftoverFrom == null) ...[
           const SizedBox(height: AppDimensions.space4),
           Text(
             l10n.hemAllInPantry,
@@ -168,7 +187,8 @@ class HemTonightCard extends StatelessWidget {
         ],
       ],
     );
-    final start = recipe == null
+    // Leftovers are already cooked.
+    final start = recipe == null || leftoverFrom != null
         ? null
         : HeroButton(
             key: startCookingKey,

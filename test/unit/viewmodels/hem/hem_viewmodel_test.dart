@@ -15,6 +15,7 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/services/tagging/tag_generator.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
@@ -300,7 +301,7 @@ void main() {
   group('hemHouseholdPrefs', () {
     final user = _MockUserService();
     Future<(UserAllergenPreferences, MenuPrefSource)> complete(
-      UserService _,
+      OwnProfileReader _,
     ) async => (_glutenAllergy, MenuPrefSource.household);
 
     test('no profile loaded gives nothing', () async {

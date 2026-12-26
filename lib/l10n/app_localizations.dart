@@ -40805,6 +40805,96 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Det finns inget att byta i det här receptet.'**
   String get adaptNothing;
+
+  /// Screen reader: a calendar cell with leftovers
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra resterna på {day}'**
+  String a11yLeftoverEveningOpen(String day);
+
+  /// Under a dish on an evening that eats leftovers
+  ///
+  /// In sv, this message translates to:
+  /// **'Rester från {day}'**
+  String leftoverEveningFrom(String day);
+
+  /// Sheet title for a leftover evening
+  ///
+  /// In sv, this message translates to:
+  /// **'Rester: {dish}'**
+  String leftoverSheetTitle(String dish);
+
+  /// Why the evening eats leftovers: the person asked
+  ///
+  /// In sv, this message translates to:
+  /// **'Du bad om rester på {day}. Därför lagas en större sats på {fromDay}.'**
+  String leftoverSheetAsked(String day, String fromDay);
+
+  /// Why the evening eats leftovers: the app suggested it
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet räcker till en kväll till, så det som lagas på {fromDay} räcker till {day} också.'**
+  String leftoverSheetSuggested(String day, String fromDay);
+
+  /// Row that replaces a leftover evening with a new dish
+  ///
+  /// In sv, this message translates to:
+  /// **'Laga något annat'**
+  String get leftoverSheetCookOther;
+
+  /// Snackbar after replacing a leftover evening
+  ///
+  /// In sv, this message translates to:
+  /// **'{day}: {dish}.'**
+  String leftoverReplaced(String day, String dish);
+
+  /// Switch in the usual week
+  ///
+  /// In sv, this message translates to:
+  /// **'Rester som middag'**
+  String get leftoverDinnersSwitch;
+
+  /// Hint while the switch is on
+  ///
+  /// In sv, this message translates to:
+  /// **'När ett recept räcker till en kväll till'**
+  String get leftoverDinnersOnHint;
+
+  /// Hint while the switch is off
+  ///
+  /// In sv, this message translates to:
+  /// **'Varje kväll får en egen rätt'**
+  String get leftoverDinnersOffHint;
+
+  /// Receipt after a suggestion with leftover evenings
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt} other{{count} rätter}} och {evenings, plural, =1{1 kväll} other{{evenings} kvällar}} med rester placerade i kalendern.'**
+  String menuAutoPlacedLeftoversToast(int count, int evenings);
+
+  /// Appended to a receipt that already says something else
+  ///
+  /// In sv, this message translates to:
+  /// **'Plus {evenings, plural, =1{1 kväll} other{{evenings} kvällar}} med rester.'**
+  String menuAutoPlacedLeftoversExtra(int evenings);
+
+  /// Appended to a partial receipt whose found dinners include leftover evenings
+  ///
+  /// In sv, this message translates to:
+  /// **'Varav {evenings, plural, =1{1 kväll} other{{evenings} kvällar}} med rester.'**
+  String menuAutoPlacedLeftoversAmong(int evenings);
+
+  /// A wished-for leftover evening did not fit
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att lägga rester på {days}.'**
+  String menuLeftoversMissedDays(String days);
+
+  /// Asked for more leftover evenings than fitted
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla kvällar med rester gick inte att lägga in.'**
+  String get menuLeftoversMissed;
 }
 
 class _AppLocalizationsDelegate

@@ -69,9 +69,8 @@ class FeatureFlagService {
     // frysen". Gates the app only. On, so it can be switched off remotely.
     'enable_meal_boxes': true,
 
-    // BUT-2540: the suggested week may make an evening of leftovers. OFF until
-    // Hem and the week's views can show one; Hem reads only the dishes.
-    'enable_leftover_dinners': false,
+    // BUT-2540: the suggested week may make an evening of leftovers.
+    'enable_leftover_dinners': true,
 
     // Safety Flags (kill switches)
     'enable_social_features': true,

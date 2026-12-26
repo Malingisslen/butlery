@@ -430,7 +430,8 @@ class AnalyticsService extends BaseService {
       );
 
   /// BUT-1322: portion scaling applied on a recipe surface.
-  /// `source`: 'household_default' (auto on open) | 'manual_override'.
+  /// `source`: 'household_default' or 'planned_portions' (auto on open) |
+  /// 'manual_override'.
   Future<void> logPortionScalingApplied({
     required String recipeId,
     required String source,

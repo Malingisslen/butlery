@@ -13,6 +13,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/services/menu/leftover_dinner_follow.dart';
+import 'package:butlery/services/menu/leftover_dinner_rules.dart';
+import 'package:butlery/services/menu/leftover_evening_copy.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -578,9 +580,14 @@ class WeeklyMenuPlanService extends BaseService {
   /// Signed out throws too (BUT-1993), for the same reason: returning 0 there
   /// spent the caller's "nothing to copy" answer on a week nobody read, and
   /// the view rendered it as "allt finns redan nästa vecka".
+  ///
+  /// BUT-2540: an evening of leftovers follows when its middag was copied and
+  /// [leftoverRules], asked for the week copied into, says it holds there.
+  /// Without rules, or when they cannot be read, the evening is left open.
   Future<int> copyWeek({
     required DateTime fromWeekStart,
     required DateTime toWeekStart,
+    Future<LeftoverDinnerRules?> Function(WeeklyMenuPlan week)? leftoverRules,
   }) async {
     final userId = _currentUserId;
     if (userId == null) {
@@ -677,8 +684,37 @@ class WeeklyMenuPlanService extends BaseService {
     // not hear about: the reads were hoisted out by BUT-1972, the save by
     // BUT-1962, and what is left in between is pure computation over values
     // already in hand. A wrapper here would only be able to swallow.
-    await save(_withChoices(dest, destFetched));
+    await save(
+      await _withCopiedEvenings(
+        _withChoices(dest, destFetched),
+        LeftoverEveningCopy.wantedFrom(
+          source,
+          copiedAs: {
+            for (final e in newEntries)
+              if (e.slot == MealSlot.middag) e.day: e.id,
+          },
+        ),
+        leftoverRules,
+      ),
+    );
     return newEntries.length;
+  }
+
+  static Future<WeeklyMenuPlan> _withCopiedEvenings(
+    WeeklyMenuPlan week,
+    List<WantedEvening> wanted,
+    Future<LeftoverDinnerRules?> Function(WeeklyMenuPlan week)? leftoverRules,
+  ) async {
+    if (wanted.isEmpty || leftoverRules == null) return week;
+    try {
+      final rules = await leftoverRules(week);
+      return rules == null
+          ? week
+          : LeftoverEveningCopy.place(week, wanted, rules: rules);
+    } catch (e) {
+      AppLogger.warning('Copied week without leftovers (${e.runtimeType})');
+      return week;
+    }
   }
 
   /// Deep-merges [source] presence into [dest], with dest winning on any

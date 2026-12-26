@@ -169,6 +169,8 @@ and a probe would only return an untrustworthy green.**
   `[<default>, null]`, so `captured.whereType<String>().single` throws). **`.captured` follows the
   SOURCE order of the `captureAny` calls inside the `verify` closure, NOT the mocked method's
   signature order** — so an index is stable (BUT-1858/1971).
+- **A real-VM harness that calls `pumpEventQueue` HANGS inside `testWidgets`** (fake time never
+  fires it): open it through `tester.runAsync` and dispose with `addTearDown`.
 ### One-off gotchas, Windows/runner notes, and the revert-probe technique
 - **THE PROBE LADDER, cheapest first**: (1) analytic — make the two sources DIFFERENT literals so a
   revert can't coincide with expected; (2) SCRATCHPAD replica via `dart.bat

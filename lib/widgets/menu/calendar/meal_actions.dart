@@ -238,6 +238,20 @@ Future<void> _pickCook(
   await vm.setEntryCook(entry.id, pick.cookId);
 }
 
+/// One middag for [day] from the same pool and rules as a dish's swaps; null
+/// when the pool has none.
+Future<Recipe?> suggestDinner(
+  WeeklyMenuPlanViewModel vm,
+  DayOfWeek day,
+  HouseholdWeekViewModel? household,
+) async => (await _swapSuggestions(
+  vm,
+  day,
+  MealSlot.middag,
+  null,
+  household,
+)).dishes.firstOrNull;
+
 /// Three dishes from the allergen-safe pool, picked by the same rules as the
 /// empty-cell suggestions, all within the week's wish; quick ones when a child
 /// cooks the dish.
@@ -245,7 +259,7 @@ Future<SwapOffer> _swapSuggestions(
   WeeklyMenuPlanViewModel vm,
   DayOfWeek day,
   MealSlot slot,
-  WeeklyMenuPlanEntry entry,
+  WeeklyMenuPlanEntry? entry,
   HouseholdWeekViewModel? household,
 ) async {
   final wish = await weekWishOf(vm.plan);
@@ -257,7 +271,7 @@ Future<SwapOffer> _swapSuggestions(
         for (final r in pool)
           if (wish.fits(r, slot)) r,
       ],
-      cookId: household?.active == true ? entry.cookId : null,
+      cookId: household?.active == true ? entry?.cookId : null,
       roster: household?.roster ?? const [],
     ),
     plan: vm.plan,
@@ -269,7 +283,7 @@ Future<SwapOffer> _swapSuggestions(
       vm.plan,
       wish,
       pool: pool,
-      replacing: entry.id,
+      replacing: entry?.id,
     ),
   );
   return SwapOffer(
@@ -283,7 +297,7 @@ Future<SwapOffer> _swapSuggestions(
             fitsWish: (r) => wish.fits(r, slot),
             inWeekIds: {...?vm.plan?.entries.map((e) => e.recipeId)},
             // The dish being swapped is no answer to why there are few others.
-            offered: {for (final r in dishes) r.id, entry.recipeId},
+            offered: {for (final r in dishes) r.id, ?entry?.recipeId},
           ),
   );
 }

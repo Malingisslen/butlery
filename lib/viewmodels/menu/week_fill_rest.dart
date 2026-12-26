@@ -9,6 +9,7 @@ import 'package:butlery/models/menu/thrift_wish.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/menu_draw.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -168,7 +169,15 @@ abstract final class WeekFillRest {
 /// Ångra for a suggestion: the week as it was before it, while the week on
 /// screen is still the revision the suggestion published.
 class WeekRewind {
-  const WeekRewind({required this.before, required this.publishedRevId});
+  const WeekRewind({
+    required this.before,
+    required this.publishedRevId,
+    this.ofOneDish = false,
+  });
+
+  /// Ångra for an edit of one dish: the overflow tray and the marks of the
+  /// latest suggestion are not that edit's, so they stay.
+  final bool ofOneDish;
 
   final WeeklyMenuPlan before;
   final String? publishedRevId;
@@ -184,22 +193,37 @@ class WeekRewind {
 
 /// What a suggestion added to the week, for its receipt.
 class ReceiptCounts {
-  const ReceiptCounts({required this.dishes, required this.boxes});
+  const ReceiptCounts({
+    required this.dishes,
+    required this.boxes,
+    this.leftoverEvenings = 0,
+  });
 
-  /// Dishes and boxes in [published] that [before] did not have.
+  /// Dishes, boxes and evenings of leftovers in [published] that [before]
+  /// did not have.
   factory ReceiptCounts.between(
     WeeklyMenuPlan before,
     WeeklyMenuPlan published,
   ) {
     final oldIds = {for (final e in before.entries) e.id};
+    final oldEvenings = before.leftoverEvenings.keys.toSet();
+    final evenings = published.leftoverEvenings.keys;
     return ReceiptCounts(
       dishes: published.entries.where((e) => !oldIds.contains(e.id)).length,
       boxes: published.lunchboxes.keys
-          .where((at) => !before.lunchboxes.containsKey(at))
+          .where(
+            (at) =>
+                !before.lunchboxes.containsKey(at) &&
+                !(at.slot == MealSlot.middag && evenings.contains(at.day)),
+          )
           .length,
+      leftoverEvenings: evenings.where((d) => !oldEvenings.contains(d)).length,
     );
   }
 
   final int dishes;
+
+  /// Lunchboxes, the evenings of leftovers left out.
   final int boxes;
+  final int leftoverEvenings;
 }

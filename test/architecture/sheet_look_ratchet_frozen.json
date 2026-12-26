@@ -135,6 +135,9 @@
     "lib/widgets/menu/calendar/eaters_sheet.dart": [
       "ark_vilka_ater"
     ],
+    "lib/widgets/menu/calendar/leftover_evening_sheet.dart": [
+      "ark_rester"
+    ],
     "lib/widgets/menu/household_week_notices.dart": [
       "hushall_kom_inte_med"
     ],

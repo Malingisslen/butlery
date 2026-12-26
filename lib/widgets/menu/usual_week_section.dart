@@ -4,6 +4,8 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/core/di/meal_box_feature_from_locator.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -66,6 +68,22 @@ class _UsualWeekSectionState extends State<UsualWeekSection> {
                 selected: _days.dinnerDays,
                 onToggle: _days.toggleDinnerDay,
               ),
+              if (leftoverDinnersEnabled()) ...[
+                const SizedBox(height: AppDimensions.space8),
+                ButleryListSection(
+                  key: const ValueKey('usual-week-leftovers'),
+                  rows: [
+                    ButleryListRow.toggle(
+                      label: l.leftoverDinnersSwitch,
+                      subtitle: _days.leftoverDinners
+                          ? l.leftoverDinnersOnHint
+                          : l.leftoverDinnersOffHint,
+                      checked: _days.leftoverDinners,
+                      onChanged: _days.setLeftoverDinners,
+                    ),
+                  ],
+                ),
+              ],
               if (_boxes) ...[
                 const SizedBox(height: AppDimensions.space8),
                 VeckomenyLunchboxDays(

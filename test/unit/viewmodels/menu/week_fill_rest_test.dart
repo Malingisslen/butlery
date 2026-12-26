@@ -494,6 +494,35 @@ void main() {
       final counts = ReceiptCounts.between(before, published);
       expect(counts.dishes, 2);
       expect(counts.boxes, 1);
+      expect(counts.leftoverEvenings, 0);
+    });
+
+    test('an evening of leftovers is counted apart from the boxes', () {
+      const evening = Lunchbox(
+        source: LunchboxSource.leftovers,
+        fromDay: DayOfWeek.mon,
+        portions: 2,
+        dinner: LeftoverDinner.suggested,
+      );
+      final before = _week(
+        entries: [_middag(DayOfWeek.mon)],
+        lunchboxes: {
+          (day: DayOfWeek.wed, slot: MealSlot.middag): evening,
+        },
+      );
+      final published = _week(
+        entries: [_middag(DayOfWeek.mon)],
+        lunchboxes: {
+          ...before.lunchboxes,
+          BoxSlots.lunch(DayOfWeek.fri): _leftovers,
+          (day: DayOfWeek.thu, slot: MealSlot.middag): evening,
+        },
+      );
+
+      final counts = ReceiptCounts.between(before, published);
+
+      expect(counts.boxes, 1);
+      expect(counts.leftoverEvenings, 1);
     });
   });
 }

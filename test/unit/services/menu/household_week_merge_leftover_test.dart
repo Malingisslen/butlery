@@ -100,6 +100,23 @@ void main() {
     expect(result.plan.leftoverEvenings.keys, [DayOfWeek.wed]);
   });
 
+  test('the week full of swaps, and their swap on the source dish, drops my '
+      'new evening', () {
+    final result = HouseholdWeekMerge.merge(
+      base: _week('stew', 'soup', rev: 'base', evening: false),
+      mine: _swapped(_week('stew', 'soup', rev: 'mine'), _tue, 1),
+      theirs: _swapped(
+        _week('stew', 'soup', rev: 'theirs', evening: false),
+        _mon,
+        kMaxHouseholdWeekVariants,
+      ),
+    );
+
+    expect(result.outcome, HouseholdMergeOutcome.lost);
+    expect(result.plan.entryAt(_tue, MealSlot.middag)!.variants, isEmpty);
+    expect(result.plan.lunchboxes, isEmpty);
+  });
+
   test('the other member swapping a row of the source dish drops my new '
       'evening', () {
     final result = HouseholdWeekMerge.merge(

@@ -4,6 +4,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/leftover_dinner_follow.dart';
+import 'package:butlery/services/menu/leftover_evening_copy.dart';
 
 /// What is known about a template dish's recipe when the template is used.
 enum TemplateDishState {
@@ -52,12 +53,18 @@ class WeekTemplateApplyResult {
   final List<WeeklyMenuPlanEntry> removedEntries;
   final int missingCount;
 
+  /// The evenings of leftovers the template has for the dishes it added
+  /// (BUT-2540). [plan] holds none of them: the caller places those that suit
+  /// who eats this week ([LeftoverEveningCopy.place]).
+  final List<WantedEvening> wantedEvenings;
+
   const WeekTemplateApplyResult({
     required this.before,
     required this.plan,
     required this.addedEntryIds,
     required this.removedEntries,
     required this.missingCount,
+    this.wantedEvenings = const [],
   });
 
   /// The leftover evenings that came from a dish the template replaced.
@@ -95,6 +102,7 @@ class WeekTemplateApply {
     final added = <String>[];
     final removed = <WeeklyMenuPlanEntry>[];
     final cleared = <(DayOfWeek, MealSlot)>{};
+    final evenings = <WantedEvening>[];
     var missing = 0;
 
     for (final dish in dishes) {
@@ -126,6 +134,11 @@ class WeekTemplateApply {
       );
       entries.add(entry);
       added.add(entry.id);
+      // A dish that stood there already may be bought for one evening only.
+      final stood = plan.entryAt(day, slot)?.recipeId == entry.recipeId;
+      if (dish.entry.leftoverDay case final evening? when !stood) {
+        evenings.add((day: evening, dishId: entry.id, asked: false));
+      }
     }
 
     return WeekTemplateApplyResult(
@@ -137,17 +150,28 @@ class WeekTemplateApply {
       addedEntryIds: added,
       removedEntries: removed,
       missingCount: missing,
+      wantedEvenings: evenings,
     );
   }
 
-  /// Takes [result] back off [current]: the dishes it added go, the dishes it
+  /// Takes [result] back off [shown]: the dishes it added go, with the
+  /// evenings of leftovers made from them, and the dishes it
   /// replaced return. Edits made since are kept, so a replaced dish does not
   /// return to a place someone has filled again.
   static WeeklyMenuPlan undo(
-    WeeklyMenuPlan current,
+    WeeklyMenuPlan shown,
     WeekTemplateApplyResult result,
   ) {
     final addedIds = result.addedEntryIds.toSet();
+    // First, or an evening made from an added dish would be read as leftovers
+    // of the dish that returns to that day.
+    final current = shown.copyWith(
+      lunchboxes: {
+        for (final MapEntry(key: at, value: box) in shown.lunchboxes.entries)
+          if (box.dinner == null || !addedIds.contains(box.middagIn(shown)?.id))
+            at: box,
+      },
+    );
     final entries = current.entries
         .where((e) => !addedIds.contains(e.id))
         .toList();

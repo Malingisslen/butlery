@@ -4,6 +4,7 @@ import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/services/shopping/cooked_portions.dart';
 import 'package:butlery/services/shopping/lunchbox_shopping_portions.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 
@@ -45,11 +46,11 @@ class MenuWeekPlacements {
     for (final entry in plan.entries) {
       final recipe = recipeById[entry.recipeId];
       if (recipe == null) continue;
-      final factor = _presenceFactor(plan, entry, recipe);
-      if (factor != 1.0) scaledMeals++;
+      if (_presenceFactor(plan, entry, recipe) != 1.0) scaledMeals++;
+      final cooked = cookedPortionsFor(plan, entry, recipe, boxes);
       placements.add((
         recipe: recipe,
-        factor: factor + _lunchboxFactor(entry, recipe, boxes),
+        factor: cooked == null ? 1.0 : cooked / recipe.portions!,
       ));
       slots.add((day: entry.day, meal: _mealOf(entry.slot)));
       choices.add(entry.variants);
@@ -78,6 +79,8 @@ class MenuWeekPlacements {
   /// - presence is unset/empty, so [WeeklyMenuPlan.servingsFor] falls back to
   ///   the recipe's own portions (→ factor 1.0).
   /// Otherwise factor = [WeeklyMenuPlan.servingsFor] / authored portions.
+  /// Without the boxes, so "Mängderna följer vilka som är hemma" stays about
+  /// presence.
   static double _presenceFactor(
     WeeklyMenuPlan plan,
     WeeklyMenuPlanEntry entry,
@@ -100,18 +103,4 @@ class MenuWeekPlacements {
     MealSlot.middag => ShoppingOriginMeal.middag,
     MealSlot.ovrigt => ShoppingOriginMeal.ovrigt,
   };
-
-  /// BUT-2486: what leftovers boxes add to a middag's factor, kept apart from
-  /// presence so "Mängderna följer vilka som är hemma" stays about presence.
-  static double _lunchboxFactor(
-    WeeklyMenuPlanEntry entry,
-    Recipe recipe,
-    LunchboxShoppingPortions boxes,
-  ) {
-    if (entry.slot != MealSlot.middag) return 0;
-    final extra = boxes.extraMiddagPortions[entry.day];
-    final portions = recipe.portions;
-    if (extra == null || portions == null || portions <= 0) return 0;
-    return extra / portions;
-  }
 }
