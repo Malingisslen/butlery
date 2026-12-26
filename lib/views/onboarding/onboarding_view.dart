@@ -72,6 +72,10 @@ class _OnboardingContentState extends State<_OnboardingContent> {
   bool _stuck = false;
   bool _signingOut = false;
 
+  /// One press of Nästa at a time, until the step has changed: the button is
+  /// live until its next frame, and again while the next step slides in.
+  bool _advancing = false;
+
   @override
   void initState() {
     super.initState();
@@ -238,20 +242,22 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     );
   }
 
-  /// Not a guest, whose sign-out would abandon the anonymous account.
   bool get _canSignOut =>
-      ServiceLocator.tryGet<AuthService>()?.currentUser?.isAnonymous == false;
+      ServiceLocator.tryGet<AuthService>()?.currentUser != null;
 
   /// Signs out and leaves the account as it is: unlike the under-15 page this
-  /// follows a failed call, not a rejection. The auth gate swaps the screen.
+  /// follows a failed call, not a rejection. A guest, who cannot sign back in,
+  /// is asked first and erased. The auth gate swaps the screen.
   Future<void> _signOut() async {
+    if (_signingOut) return;
     setState(() => _signingOut = true);
     // The failure message stays until it is closed: it would follow the user
     // to the sign-in page, or hold back a message from here.
     ScaffoldMessenger.of(context).clearSnackBars();
-    await AuthActionHandler.handleSignOutWithGuard(context);
+    final tried = await AuthActionHandler.handleSignOutWithGuard(context);
     if (!mounted) return;
     setState(() => _signingOut = false);
+    if (!tried) return;
     final auth = ServiceLocator.get<AuthService>();
     if (auth.currentUser != null && auth.hasError) {
       SnackBarUtils.showFailure(
@@ -269,6 +275,10 @@ class _OnboardingContentState extends State<_OnboardingContent> {
   void _goBack(BuildContext context, OnboardingViewModel viewModel) {
     setState(() => _stuck = false);
     viewModel.previousPage();
+    if (isReducedMotion(context)) {
+      _pageController.jumpToPage(viewModel.currentPage);
+      return;
+    }
     _pageController.previousPage(
       duration: AppMotion.standard.respectingMotion(context),
       curve: AppMotion.curve,
@@ -276,6 +286,19 @@ class _OnboardingContentState extends State<_OnboardingContent> {
   }
 
   Future<void> _handleNext(
+    BuildContext context,
+    OnboardingViewModel viewModel,
+  ) async {
+    if (_advancing) return;
+    _advancing = true;
+    try {
+      await _advance(context, viewModel);
+    } finally {
+      _advancing = false;
+    }
+  }
+
+  Future<void> _advance(
     BuildContext context,
     OnboardingViewModel viewModel,
   ) async {
@@ -310,7 +333,11 @@ class _OnboardingContentState extends State<_OnboardingContent> {
     setState(() => _stuck = false);
     viewModel.nextPage();
     if (!context.mounted) return;
-    _pageController.nextPage(
+    if (isReducedMotion(context)) {
+      _pageController.jumpToPage(viewModel.currentPage);
+      return;
+    }
+    await _pageController.nextPage(
       duration: AppMotion.standard.respectingMotion(context),
       curve: AppMotion.curve,
     );

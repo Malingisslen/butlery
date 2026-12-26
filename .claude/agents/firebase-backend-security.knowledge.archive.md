@@ -12088,3 +12088,11 @@ so an ownership refusal there no longer writes an audit row (`validateOwnership`
 "does not allow it" and "hidden" alike, so the flag does not tell whether an address exists. Queries, limits and
 the `isSearchable`/`isHidden` filters are unchanged. The onboarding sign-out changes no age-gate branch and is not
 offered to a guest. The band mark (`taken`) lies in `week_review_v1_`, cleared by `LocalUserDataRegistry`.
+
+
+## 2026-12-26 - BUT-2727, a stuck guest may leave onboarding when the erasure is not confirmed (gate review, clean)
+
+The timeout sits on the callable, so `deleteUserAccount` returns without signing anyone out late. A cascade the
+server is already running goes on. `assertRecentSignIn` exempts guests, and `isAbandonedGuest` counts from
+`lastRefreshTime`, so a guest who signs out unconfirmed is found after 30 days. The unconfirmed way out calls
+`AuthService.signOut` without `resetNotificationsForLogout`, as the e-mail confirmation's sign-out does.

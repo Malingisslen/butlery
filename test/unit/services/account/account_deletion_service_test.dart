@@ -98,6 +98,39 @@ void main() {
       }
     });
 
+    test(
+      'a stuck guest gets a shorter call, everyone else nine minutes',
+      () async {
+        callResult = _FakeCallableResult({'success': true});
+        when(
+          () => callable.call<Map<dynamic, dynamic>>(any()),
+        ).thenAnswer((_) async => callResult);
+        final service = AccountDeletionService(
+          authService: auth,
+          functions: functions,
+          offlineService: () => null,
+          resetNotificationsForLogout: notifService.resetForLogout,
+        );
+
+        await service.deleteUserAccount(reason: 'user_request');
+        await service.deleteUserAccount(
+          reason: 'guest_sign_out',
+          timeout: AccountDeletionService.stuckGuestTimeout,
+        );
+
+        final options = verify(
+          () => functions.httpsCallable(
+            any(),
+            options: captureAny(named: 'options'),
+          ),
+        ).captured.cast<HttpsCallableOptions>();
+        expect(options.map((o) => o.timeout), [
+          const Duration(minutes: 9),
+          const Duration(seconds: 30),
+        ]);
+      },
+    );
+
     /// BUT-2046 follow-up: the callable's `retained` list survives the hop
     /// into the result map, as PARSED records rather than raw maps.
     ///

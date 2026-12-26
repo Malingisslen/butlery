@@ -25,6 +25,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/app/auth/pending_deletion_gate.dart';
 import 'package:butlery/app/auth/pending_notice_gate.dart';
 import 'package:butlery/app/auth/terms_gate.dart';
@@ -44,6 +45,7 @@ import 'package:butlery/widgets/common/layout/layout_scaffolds.dart';
 import 'package:butlery/widgets/common/brand/start_splash.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 
 class InitializationWrapper extends StatelessWidget {
@@ -78,6 +80,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
   GuestStartCoordinator? _guestStart;
   bool _verificationDismissed = false;
   bool _wasAuthenticated = false;
+  bool _guestSigningOut = false;
   String? _upgradeCheckedFor;
 
   /// Only gate users created after this date (grandfather existing users).
@@ -170,6 +173,26 @@ class _AuthWrapperState extends State<AuthWrapper> {
     );
   }
 
+  /// A guest cannot sign back in, so the handler asks before it erases.
+  /// [context] is the error view's own: if the profile loads meanwhile the
+  /// guest is no longer stuck, and the handler stops there.
+  Future<void> _signOutGuest(BuildContext context) async {
+    if (_guestSigningOut) return;
+    _guestSigningOut = true;
+    try {
+      final tried = await AuthActionHandler.handleSignOutWithGuard(context);
+      if (!tried || !context.mounted) return;
+      if (_authService.currentUser != null && _authService.hasError) {
+        SnackBarUtils.showFailure(
+          context,
+          what: context.l10n.errorCouldNotLogOut,
+        );
+      }
+    } finally {
+      _guestSigningOut = false;
+    }
+  }
+
   @override
   void dispose() {
     AppLogger.debug(
@@ -239,15 +262,20 @@ class _AuthWrapperState extends State<AuthWrapper> {
       // bare spinner while genuinely loading — when the load errored, show a
       // retryable error state so the user isn't stuck on an endless spinner.
       if (_userService.hasError) {
-        return _ProfileLoadErrorView(
-          message: _userService.error ?? context.l10n.errorCouldNotLoadProfile,
-          onRetry: () => _userService.retryLoadProfile(),
-          // A retry cannot help an account that came without an address
-          // (BUT-916 C2); signing out and choosing again can. Never offered
-          // to a guest, whose sign-out would abandon the anonymous account.
-          onSignOut: user.email == null && !user.isAnonymous
-              ? _authService.signOut
-              : null,
+        return Builder(
+          builder: (context) => _ProfileLoadErrorView(
+            message:
+                _userService.error ?? context.l10n.errorCouldNotLoadProfile,
+            onRetry: () => _userService.retryLoadProfile(),
+            // A retry cannot help an account that came without an address
+            // (BUT-916 C2); signing out and choosing again can. A guest is
+            // offered the same, asked first (BUT-2727).
+            onSignOut: user.isAnonymous
+                ? () => _signOutGuest(context)
+                : user.email == null
+                ? _authService.signOut
+                : null,
+          ),
         );
       }
       // The start screen: plate line plus text, never a spinner.

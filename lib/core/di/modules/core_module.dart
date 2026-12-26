@@ -418,7 +418,10 @@ class CoreModule implements DIModule {
           ageVerification: () => container<AgeVerificationService>(),
           eraseGuest: () async {
             final result = await container<AccountDeletionService>()
-                .deleteUserAccount(reason: 'guest_start_failed');
+                .deleteUserAccount(
+                  reason: 'guest_start_failed',
+                  timeout: AccountDeletionService.stuckGuestTimeout,
+                );
             return result['cfCompleted'] == true;
           },
           seedStarterRecipes: (uid) => StarterRecipeSeeder(

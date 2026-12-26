@@ -15564,6 +15564,10 @@
   "@guestLogoutConfirm": {
     "description": "Guest sign-out: destructive button (BUT-920)"
   },
+  "guestLogoutAnywayBody": "Vi fick ingen bekräftelse från servern på att gästkontot är raderat. Raderingen kan gå igenom ändå. Sådant som inte hunnit sparas online kan redan vara borta. Loggar du ut ändå kommer du inte åt det du sparat igen, och allt raderas automatiskt när kontot inte har använts på 30 dagar.",
+  "@guestLogoutAnywayBody": {
+    "description": "Guest sign-out from an introduction step that is stuck, when the server did not confirm the erasure (no answer, or a refusal): body of the second question. The button is profileLogout (BUT-2727)"
+  },
   "guestErasing": "Raderar gästkontot",
   "@guestErasing": {
     "description": "Guest erasure: waiting text while the guest account is erased (BUT-920)"

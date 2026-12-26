@@ -19449,6 +19449,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get guestLogoutConfirm => 'Logga ut och radera';
 
   @override
+  String get guestLogoutAnywayBody =>
+      'Vi fick ingen bekräftelse från servern på att gästkontot är raderat. Raderingen kan gå igenom ändå. Sådant som inte hunnit sparas online kan redan vara borta. Loggar du ut ändå kommer du inte åt det du sparat igen, och allt raderas automatiskt när kontot inte har använts på 30 dagar.';
+
+  @override
   String get guestErasing => 'Raderar gästkontot';
 
   @override
