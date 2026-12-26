@@ -51,6 +51,7 @@ void main() {
           any(),
           onError: any(named: 'onError'),
           onSyncStatusChanged: any(named: 'onSyncStatusChanged'),
+          onWindow: any(named: 'onWindow'),
         ),
       ).thenReturn(controller.stream.listen((_) {}));
 
@@ -81,6 +82,7 @@ void main() {
           any(),
           onError: any(named: 'onError'),
           onSyncStatusChanged: any(named: 'onSyncStatusChanged'),
+          onWindow: any(named: 'onWindow'),
         ),
       ).thenAnswer((invocation) {
         final callback =
@@ -119,6 +121,7 @@ void main() {
           any(),
           onError: any(named: 'onError'),
           onSyncStatusChanged: any(named: 'onSyncStatusChanged'),
+          onWindow: any(named: 'onWindow'),
         ),
       ).thenAnswer((invocation) {
         final callback =
@@ -155,6 +158,7 @@ void main() {
           any(),
           onError: any(named: 'onError'),
           onSyncStatusChanged: any(named: 'onSyncStatusChanged'),
+          onWindow: any(named: 'onWindow'),
         ),
       ).thenReturn(controller.stream.listen((_) {}));
 
@@ -183,6 +187,7 @@ void main() {
           any(),
           onError: any(named: 'onError'),
           onSyncStatusChanged: any(named: 'onSyncStatusChanged'),
+          onWindow: any(named: 'onWindow'),
         ),
       ).thenReturn(controller.stream.listen((_) {}));
 
@@ -226,6 +231,7 @@ void main() {
           any(),
           onError: any(named: 'onError'),
           onSyncStatusChanged: any(named: 'onSyncStatusChanged'),
+          onWindow: any(named: 'onWindow'),
         ),
       ).thenReturn(controller.stream.listen((_) {}));
 
@@ -254,6 +260,7 @@ void main() {
           any(),
           onError: any(named: 'onError'),
           onSyncStatusChanged: any(named: 'onSyncStatusChanged'),
+          onWindow: any(named: 'onWindow'),
         ),
       ).thenReturn(controller.stream.listen((_) {}));
 

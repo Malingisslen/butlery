@@ -16,6 +16,12 @@ void main() {
     expect(module, contains('clearUserReadCaches('));
   });
 
+  test('the recipe download is stopped before the caches are emptied', () {
+    final stop = module.indexOf('.stopLibraryCompletion(container)');
+    expect(stop, isNonNegative);
+    expect(stop, lessThan(module.indexOf('clearUserReadCaches(')));
+  });
+
   test('the wipe waits for the user\'s unsent Firestore writes', () {
     expect(module, contains('firestoreWritesSettled:'));
     expect(module, contains('FirestoreCacheWipe.writesSettled('));

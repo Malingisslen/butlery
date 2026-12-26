@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // Core interfaces
 import 'package:butlery/core/di/interfaces/di_module.dart';
 import 'package:butlery/core/di/interfaces/service_health.dart';
+import 'package:butlery/core/di/modules/offline_registrations.dart';
 
 // Repositories and interfaces
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
@@ -324,6 +325,7 @@ class CoreModule implements DIModule {
             if (!container.isRegistered<OfflineService>()) return;
             final offline = container<OfflineService>();
             if (!offline.isInitialized) return;
+            OfflineRegistrations.stopLibraryCompletion(container);
             await offline.database.cacheDao.clearUserReadCaches(userId);
           },
         ),

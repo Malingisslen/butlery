@@ -5,6 +5,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/unified/modules/recipe_cache_module.dart';
+import 'package:butlery/services/unified/modules/recipe_library_completion.dart';
 import 'package:butlery/repositories/firebase/firebase_auth_repository.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 
@@ -97,8 +98,8 @@ class RecipeAuthStateHandler {
         if (kIsWeb && fetchRecipesFromFirebase != null) {
           final firebaseRecipes = await fetchRecipesFromFirebase!(userId);
           if (generation != _generation) return;
-          recipes.clear();
-          recipes.addAll(firebaseRecipes);
+          // Fewer than the list may already hold, so they are put into it.
+          takeRecipes(recipes, firebaseRecipes);
           AppLogger.info(
             '🔍 [UnifiedRecipeService] 📦 [Web] Loaded ${firebaseRecipes.length} recipes directly from Firebase',
           );

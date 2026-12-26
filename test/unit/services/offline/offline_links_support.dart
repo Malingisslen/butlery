@@ -24,6 +24,7 @@ OfflineServiceLinks testLinks({
   CookSnapService Function()? cookSnapService,
   TaggingService Function()? tagging,
   RealtimeSyncService? Function()? realtimeSync,
+  void Function()? stopLibraryCompletion,
 }) => OfflineServiceLinks(
   storage: storage ?? () => _unused('storage'),
   users: users ?? () => _unused('users'),
@@ -34,4 +35,5 @@ OfflineServiceLinks testLinks({
   cookSnapService: cookSnapService ?? () => _unused('cookSnapService'),
   tagging: tagging ?? () => _unused('tagging'),
   realtimeSync: realtimeSync ?? () => null,
+  stopLibraryCompletion: stopLibraryCompletion ?? () {},
 );

@@ -16,6 +16,12 @@ rule is internalised (roughly six weeks).
 
 ## Current
 
+### En Firestore-lyssnare utan metadata säger aldrig att servern bekräftat ett oförändrat svar (BUT-2707, 2026-12-26)
+Date: 2026-12-26
+Trigger: Hämtningen av hela receptlistan skulle starta när servern svarat. Mätt mot emulatorn med JS-SDK:n gav en oförändrad omstart bara bilden ur SDK:ns egen cache (`isFromCache: true`), och sedan ingenting. Efter ut- och inloggning utan omstart hade hämtningen aldrig startat, och ett test med `fake_cloud_firestore` hade varit grönt eftersom den aldrig svarar ur cache.
+Rule: Kod som väntar på `isFromCache == false` eller `hasPendingWrites == false` lyssnar med `includeMetadataChanges: true`. Det kostar inga läsningar, och `docChanges` är tom när bara metadata ändrats. Pröva det med egna ögonblicksbilder, inte med fejken.
+Example: `RecipeLiveWindow` lyssnar med metadata; `recipe_live_window_test.dart` skickar först en bild ur cachen och sedan samma från servern.
+
 ### Ett sparat samtycke får bara ändras av en fråga som ställdes, och bara i det den gällde (BUT-2650, 2026-12-23)
 Date: 2026-12-23
 Trigger: Ett ja till AI skrev om hela samtyckesdokumentet från standardvärden när läsningen misslyckats. Den första rättningen anropade sedan `grantPurpose` även när erbjudandet inte hade frågat, eftersom samtycket redan fanns i minnet, och hade gett tillbaka ett samtycke som tagits bort på en annan enhet.
