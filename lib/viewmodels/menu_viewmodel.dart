@@ -611,15 +611,27 @@ class MenuViewModel extends BaseViewModel {
     ).isEmpty;
   }
 
-  /// The choice that frees [recipe] for the household, when the suggestion on
-  /// screen took it because of one, for its row to write out. Judged on what
-  /// the household avoids now, not on what it avoided when the menu was made.
-  /// Null until that has been read.
+  /// The choice that frees [recipe] for the household and the week's wish
+  /// together, when the suggestion on screen took it because of one, for its
+  /// row to write out. Null when no choice does both, so the row then names
+  /// none that holds what a guest avoids. Judged on what the household avoids
+  /// now, not when the menu was made. Null until that has been read.
   ChoiceFilterMatch? choiceOn(Recipe recipe) {
     final prefs = _householdAllergens;
     if (isLiveMenu || prefs == null) return null;
-    final byChoice = _choiceAdmitted?.recipeIds.contains(recipe.id) ?? false;
-    return byChoice ? MenuPoolPrefs.choiceOn(recipe, prefs) : null;
+    final admitted = _choiceAdmitted;
+    if (admitted == null || !admitted.recipeIds.contains(recipe.id)) {
+      return null;
+    }
+    return MenuPoolPrefs.choiceOn(
+      recipe,
+      prefs.copyWith(
+        trackedAllergens: {
+          ...prefs.trackedAllergens,
+          ...admitted.wishAllergens,
+        },
+      ),
+    );
   }
 
   /// Whether [recipe] carries an allergen the household tracks that nobody has

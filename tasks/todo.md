@@ -2,6 +2,9 @@
 
 Se `tasks/but-2690-2691-plan.md`.
 
+# Aktiv plan (2026-12-26): valet som en gästs allergi kräver (BUT-2712)
+
+Se `tasks/but-2712-plan.md`.
 # Aktiv plan (2026-12-26): en ny telefon får bara de 100 senaste recepten (BUT-2707)
 
 Se `tasks/but-2707-plan.md`.
