@@ -367,6 +367,18 @@ void main() {
   });
 
   group('sheet', () {
+    testWidgets('names the item with a capital, as its row does', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        _item([_o('a', 'Tacos')]).copyWith(name: 'kycklingfilé'),
+      );
+      await tester.tap(find.byKey(ShoppingRow.detailsTapKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Kycklingfilé · 1 rätt'), findsOneWidget);
+    });
+
     testWidgets('lists entries, extras, more; a dish counts once', (
       tester,
     ) async {

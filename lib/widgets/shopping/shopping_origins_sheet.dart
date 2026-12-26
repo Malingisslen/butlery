@@ -72,7 +72,7 @@ class ShoppingOriginsSheet extends StatelessWidget {
           ButlerySheetHeader(
             title: l10n.shoppingOriginsSheetTitle,
             subtitle: l10n.shoppingOriginsSheetSubtitle(
-              name,
+              toBeginningOfSentenceCase(name),
               origins.dishCount,
             ),
           ),

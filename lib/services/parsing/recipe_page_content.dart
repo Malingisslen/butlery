@@ -9,6 +9,7 @@ import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
+import 'package:butlery/services/parsing/page_box_names.dart';
 import 'package:butlery/services/parsing/page_lines.dart';
 import 'package:butlery/services/parsing/page_part_headings.dart';
 import 'package:butlery/services/parsing/yield_portions.dart';
@@ -155,7 +156,7 @@ int _removeBelowMethod(Document document) {
     }
   }
   final page = below.where((e) => !_unseen.contains(e.localName)).toList();
-  bool apart(Element e) => _isCommentBox(e) || _unseen.contains(e.localName);
+  bool apart(Element e) => isCommentBox(e) || _unseen.contains(e.localName);
   if (page.any((e) => _holdsRowsFor(e, apart: apart))) return 0;
   for (final element in page) {
     element.remove();
@@ -170,20 +171,6 @@ final _advice = RegExp(
   caseSensitive: false,
   unicode: true,
 );
-
-/// The box of comments itself, not a post that "has-comments".
-bool _isCommentBox(Element element) => [
-  ...element.classes,
-  element.id,
-].any((name) => _commentBox.hasMatch(name));
-
-final _commentBox = RegExp(
-  r'^(?:(?:comments?|kommentarer)(?:-?(?:area|list|section|wrapper))?|'
-  r'wpdiscuz|wpdcom)$',
-  caseSensitive: false,
-);
-
-bool _isComments(Element element) => _namesOf(element).any(_comments.contains);
 
 /// Whether a row stands in [element] outside what [apart] names.
 bool _holdsRowsFor(Element element, {required bool Function(Element) apart}) {
@@ -302,7 +289,7 @@ Element? _postBody(Document document) {
   bool apart(Element e) =>
       identical(e, body) ||
       _unseen.contains(e.localName) ||
-      _isComments(e) && !_holds(e, body);
+      isComments(e) && !_holds(e, body);
   final page = document.documentElement!;
   return _holdsRowsFor(page, apart: apart) ? null : body;
 }
@@ -331,9 +318,6 @@ const _unseen = {
   // A blog's menu on a phone is a list to choose from: "Ost", "Frön".
   'select', 'datalist',
 };
-
-List<String> _namesOf(Element element) =>
-    '${element.className} ${element.id}'.toLowerCase().split(_nameParts);
 
 bool _isPostBody(Element box) {
   if (_pageTags.contains(box.localName) && box.localName != 'article') {
@@ -374,16 +358,7 @@ bool _isMethodHeading(String line) =>
       line.toLowerCase().replaceFirst(RegExp(r'\s*[:.]$'), ''),
     );
 
-const _comments = {
-  'comment', 'comments', 'kommentar', 'kommentarer', 'kommentarsruta', //
-  'wpdiscuz', 'trackbacks', 'pingbacks',
-};
-const _menus = {
-  'menu', 'meny', 'nav', 'navigation', 'breadcrumb', 'breadcrumbs', //
-  'related',
-};
 const _pageTags = {'html', 'head', 'body', 'main', 'article'};
-final _nameParts = RegExp(r'[\s_-]+');
 
 /// What stands above the dish's name is the site's. A row, a bare food, the
 /// list's heading or the portions anywhere there says it is not, and then
@@ -431,9 +406,12 @@ int _removeSurroundings(Element element, Element? heading) {
 
 bool _isSurrounding(Element element, Element? heading) {
   if (_pageTags.contains(element.localName)) return false;
-  final names = _namesOf(element);
-  final comments = names.any(_comments.contains);
-  final menu = element.localName == 'nav' || names.any(_menus.contains);
+  final names = namesOf(element);
+  final comments = names.any(commentNames.contains);
+  final menu =
+      element.localName == 'nav' ||
+      names.any(menuNames.contains) ||
+      element.classes.any(postLinkNames.contains);
   final beside =
       element.localName == 'aside' ||
       element.localName == 'footer' ||
