@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-26): matbloggar, foton och inklistrad text efter prov 6 (BUT-2609)
+
+Se `tasks/but-2609-bloggar-plan.md`.
+
 # Aktiv plan (2026-12-26): de sista falska varningarna på engelska namn (BUT-2722)
 
 Se `tasks/but-2722-plan.md`.

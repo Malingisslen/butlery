@@ -158,6 +158,10 @@ void main() {
       );
     });
 
+    test('"Fler recept" over the dish is never the title', () {
+      expect(titleOf('Fler recept\nLinssoppa\n'), 'Linssoppa');
+    });
+
     test('a block of related recipes is passed over', () {
       expect(
         titleOf(

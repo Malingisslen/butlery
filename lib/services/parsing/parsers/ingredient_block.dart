@@ -297,7 +297,7 @@ abstract final class IngredientBlock {
       _methodHeader.hasMatch(text);
 
   static final _methodHeader = RegExp(
-    r'^(?:(?:gör så ?här|så gör du|så ?här gör du|instruktion(?:er)?|'
+    r'^(?:(?:gör (?:\p{L}+ )?så ?här|så gör du|så ?här gör du|så (?:här )?gjorde (?:jag|vi)|instruktion(?:er)?|'
     r'instructions|method|directions)(?!\p{L})(?:[^.!]{0,30})$|'
     r'steg\s*\d+(?!\p{L}))',
     caseSensitive: false,

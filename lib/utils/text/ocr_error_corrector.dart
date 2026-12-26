@@ -79,6 +79,7 @@ class OcrErrorCorrector {
         .replaceFirst(_strayBeforeFraction, '')
         .replaceFirstMapped(_percentAsHalf, (m) => '${m[1]}½')
         .replaceFirst(_strayOne, '1')
+        .replaceFirst(_loneL, '1')
         .replaceFirst(_doubledLitre, '1 l ')
         .replaceFirstMapped(_gluedMixedFraction, (m) => '${m[1]} ${m[2]}')
         .split(RegExp(r'\s+'));
@@ -151,6 +152,10 @@ class OcrErrorCorrector {
   static final _strayOne = RegExp(
     r'^[ilI|](?=\s+(?:dl|msk|tsk|krm|kg|g|st|liter)(?:\s|$))',
   );
+
+  // "l gul lök": a lone small l opens no Swedish phrase, so what follows it
+  // need not be a unit.
+  static final _loneL = RegExp(r'^l(?=\s+[a-zåäö]{2,})');
 
   // "11 köttbuljong" is "1 l köttbuljong": the unit's l printed as a second 1.
   static final _doubledLitre = RegExp(

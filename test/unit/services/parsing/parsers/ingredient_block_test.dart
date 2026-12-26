@@ -699,4 +699,17 @@ void main() {
 
     expect(structure.ingredients, ['2 dl grädde', '1 dl dill']);
   });
+
+  test('a heading that tells how the writer did it is no row', () {
+    final structure = _parse([
+      'Provrätt',
+      'Ingredienser',
+      '2 dl grädde',
+      '1 dl dill',
+      'Så här gjorde jag',
+      ..._method.skip(1),
+    ]);
+
+    expect(structure.ingredients, ['2 dl grädde', '1 dl dill']);
+  });
 }

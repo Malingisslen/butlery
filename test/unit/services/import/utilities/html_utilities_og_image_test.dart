@@ -96,4 +96,94 @@ void main() {
       expect(HtmlUtilities.extractOgImage(html, page), isNull);
     });
   });
+
+  group('HtmlUtilities.extractPageImage', () {
+    String post(String images) =>
+        '<body><img src="/header.jpg">'
+        '<div class="entry-content">$images</div></body>';
+    String? read(String html) => HtmlUtilities.extractPageImage(html, page);
+
+    test('takes og:image before a picture in the post', () {
+      expect(
+        read(
+          '<meta property="og:image" content="https://x.se/og.jpg">'
+          '${post('<img src="https://x.se/post.jpg">')}',
+        ),
+        'https://x.se/og.jpg',
+      );
+    });
+
+    test('takes the first real photo in the post', () {
+      expect(
+        read(
+          post(
+            '<img src="https://x.se/logo.png">'
+            '<img src="data:image/png;base64,AAAA">'
+            '<img src="https://x.se/liten.jpg" width="40">'
+            '<img src="https://x.se/lag.jpg" height="100">'
+            '<img src="http://x.se/osaker.jpg">'
+            '<img src="https://x.se/gryta.jpg" width="600">'
+            '<img src="https://x.se/sist.jpg">',
+          ),
+        ),
+        'https://x.se/gryta.jpg',
+      );
+    });
+
+    test('reads the lazy address and not the stand-in', () {
+      expect(
+        read(
+          post(
+            '<img src="https://x.se/tom.jpg" data-src="https://x.se/sen.jpg">',
+          ),
+        ),
+        'https://x.se/sen.jpg',
+      );
+    });
+
+    test('resolves a relative address against the page', () {
+      expect(
+        read(post('<img src="bild.jpg">')),
+        'https://example.se/recept/bild.jpg',
+      );
+    });
+
+    test('is null when the post has no photo', () {
+      expect(read(post('<img src="http://x.se/a.jpg">')), isNull);
+    });
+
+    test('decodes &#038; in og:image', () {
+      expect(
+        read(
+          '<meta property="og:image" '
+          'content="https://x.se/i.jpg?a=1&#038;b=2">',
+        ),
+        'https://x.se/i.jpg?a=1&b=2',
+      );
+    });
+  });
+
+  test('the name of the site never makes a photo a logo', () {
+    const photo = 'https://foodblogofsara.se/gryta.jpg';
+    expect(
+      HtmlUtilities.extractPageImage(
+        '<div class="entry-content"><img src="$photo"></div>',
+        'https://foodblogofsara.se/',
+      ),
+      photo,
+    );
+  });
+
+  test('a drawing or an animation with no class is no photo', () {
+    for (final name in ['pil.svg', 'pil.gif', 'pil.svg?v=2']) {
+      expect(
+        HtmlUtilities.extractPageImage(
+          '<div class="entry-content"><img src="https://prov.se/$name"></div>',
+          'https://prov.se/',
+        ),
+        isNull,
+        reason: name,
+      );
+    }
+  });
 }
