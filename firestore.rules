@@ -945,17 +945,20 @@ service cloud.firestore {
       // User's personal tags for custom recipe categorization
       match /personal_tags/{tagId} {
         allow read: if isOwner(userId);
-        allow write: if isOwner(userId)
+        allow create, update: if isOwner(userId)
           // Structural validation: prevent oversized documents
           && request.resource.data.get('name', '').size() <= 50
           && request.resource.data.get('rules', []).size() <= 20;
+        // On its own: a delete carries no `request.resource`, so the checks above refuse it.
+        allow delete: if isOwner(userId);
       }
 
       // User's personal tag groups for organizing tags
       match /personal_tag_groups/{groupId} {
         allow read: if isOwner(userId);
-        allow write: if isOwner(userId)
+        allow create, update: if isOwner(userId)
           && request.resource.data.get('name', '').size() <= 50;
+        allow delete: if isOwner(userId);
       }
 
       // User's friends list

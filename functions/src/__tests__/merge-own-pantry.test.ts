@@ -212,10 +212,11 @@ async function main(): Promise<void> {
     const hid = `hh-basic-${RUN}`;
     await seedHousehold(hid, [uid, other]);
     await seedRows(hhPantry(hid), HOUSEHOLD_SEED);
-    await seedRows(ownCol(uid), [...OWN_SEED, { quantity: 3, unit: "st" }]);
+    const { addedAt: _, ...undated } = item("havregryn", 1, "kg");
+    await seedRows(ownCol(uid), [...OWN_SEED, undated, { quantity: 3, unit: "st" }]);
     const res = await mergeOwnPantryWithDeps(db, uid);
-    assert(res.moved === 2 && res.merged === 3 && res.skipped === 1 && res.remaining === 0,
-      `counts: moved 2, merged 3, skipped 1 (got ${JSON.stringify(res)})`);
+    assert(res.moved === 3 && res.merged === 3 && res.skipped === 1 && res.remaining === 0,
+      `counts: moved 3, merged 3, skipped 1 (got ${JSON.stringify(res)})`);
     const rows = await rowsOf(hhPantry(hid));
     const byName = (n: string) => rows.filter((r) => r.ingredientName === n);
     assert(byName("Mjölk").length === 1 && byName("Mjölk")[0].quantity === 3, "mjölk: 2 + 1 = 3");
@@ -227,10 +228,13 @@ async function main(): Promise<void> {
       "smör: a new row, note clipped to 1000");
     const flour = byName("vetemjöl")[0];
     assert(flour !== undefined && !("previous" in flour), "vetemjöl: previous not copied");
+    const oats = byName("havregryn")[0];
+    assert(oats !== undefined && !("addedAt" in oats), "havregryn: a row without a date gets none");
+    assert((flour?.addedAt as Timestamp).toMillis() === 1000, "vetemjöl: its date is carried over");
     assert(rows.every((r) => Object.keys(r).every((k) => k === "__id" || RULE_KEYS.has(k))),
       "every household row holds only rule keys");
     const written = rows.filter((r) => r.updatedBy === uid);
-    assert(written.length === 4, "the rows written are stamped by the caller");
+    assert(written.length === 5, "the rows written are stamped by the caller");
     assert(byName("salt")[0].updatedBy === undefined, "the kept row is not written");
     const left = await rowsOf(ownCol(uid));
     assert(left.length === 1 && left[0].ingredientName === undefined,

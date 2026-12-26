@@ -917,6 +917,57 @@ void _loadingAPage() {
       });
     });
 
+    test('a page still building itself gives its finished html', () {
+      fakeAsync((async) {
+        platform.pages = ['shell', 'finished'];
+        platform.scriptResult = 'the recipe';
+        final answer = <WebPage?>[];
+        fetch(async, answer);
+
+        platform.created.single.finishLoading();
+        async.elapse(const Duration(seconds: 2));
+
+        expect(answer, [(html: 'finished', text: 'the recipe')]);
+      });
+    });
+
+    test('another site after the text does not replace the html', () {
+      fakeAsync((async) {
+        platform.pages = ['the page', 'other site'];
+        platform.scriptResult = 'the recipe';
+        platform.onReadHtml = () {
+          if (platform.reads == 1) {
+            platform.pageAddress = 'https://recept.se/paj';
+          }
+        };
+        final answer = <WebPage?>[];
+        fetch(async, answer);
+
+        platform.created.single.finishLoading();
+        async.elapse(const Duration(seconds: 2));
+
+        expect(answer, [(html: 'the page', text: null)]);
+      });
+    });
+
+    test('a robot check or an empty page after the text keeps the html', () {
+      for (final later in ['', '<title>Just a moment...</title>']) {
+        platform = FakeWebViewPlatform();
+        InAppWebViewPlatform.instance = platform;
+        fakeAsync((async) {
+          platform.pages = ['the page', later];
+          platform.scriptResult = 'the recipe';
+          final answer = <WebPage?>[];
+          fetch(async, answer);
+
+          platform.created.single.finishLoading();
+          async.elapse(const Duration(seconds: 2));
+
+          expect(answer, [(html: 'the page', text: 'the recipe')]);
+        });
+      }
+    });
+
     test('fetchPage keeps the html when reading the text throws', () {
       fakeAsync((async) {
         platform.pages = ['shell'];
