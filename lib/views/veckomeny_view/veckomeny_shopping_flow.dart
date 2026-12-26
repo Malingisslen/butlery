@@ -65,10 +65,19 @@ mixin VeckomenyShoppingFlow<T extends StatefulWidget> on State<T> {
       );
       return;
     }
-    if (source.isEmpty) {
+    // Every dish is at a meal nobody is home for (BUT-2730). A list made
+    // before still goes through the sheet, which takes those rows off.
+    final nobodyHome =
+        source.isEmpty &&
+        source.scaledMeals > 0 &&
+        source.unresolvedRecipes == 0;
+    if (source.isEmpty &&
+        !(nobodyHome && planVm.shoppingListHasRowsFrom(source))) {
       SnackBarUtils.showWarning(
         context,
-        context.l10n.menuShoppingListGenerationEmpty,
+        nobodyHome
+            ? context.l10n.menuShoppingNobodyHome
+            : context.l10n.menuShoppingListGenerationEmpty,
       );
       return;
     }
