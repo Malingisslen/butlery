@@ -1,6 +1,6 @@
-# Aktiv plan (2026-12-26): felstavat nej före allergimat (BUT-2703)
+# Aktiv plan (2026-12-26): recept utanför de 100 senaste försvinner (BUT-2705)
 
-Se `tasks/but-2703-plan.md`.
+Se `tasks/but-2705-plan.md`.
 
 # Aktiv plan (2026-12-26): rubriker som "Fyllning" från foto och inklistrad text
 
