@@ -102,7 +102,8 @@ List<WeekReviewPantryTake> _takes(
   List<Recipe> recipes,
   List<PantryItem> pantry,
 ) => weekReviewTakes([
-  for (final recipe in recipes) (recipe: recipe, variants: const []),
+  for (final recipe in recipes)
+    (recipe: recipe, variants: const [], portions: null),
 ], pantry);
 
 void main() {
@@ -288,6 +289,20 @@ void main() {
   });
 
   group('weekReviewTakes', () {
+    test('a dish cooked for two evenings takes that many portions '
+        '(BUT-2540)', () {
+      final recipe = _recipe('a', [_ing(2, 'dl', 'grädde')]);
+      final pantry = [_item('cream', 'grädde', 50, 'dl')];
+      double taken(int? portions) => weekReviewTakes([
+        (recipe: recipe, variants: const [], portions: portions),
+      ], pantry).single.amount;
+
+      expect(
+        taken(recipe.portions! * 2),
+        closeTo(taken(null) * 2, 1e-9),
+      );
+    });
+
     test('a dinner cooked with a swap takes the substitute, not what the '
         'recipe says', () {
       final recipe = _recipe('a', [_ing(2, 'dl', 'grädde')]);
@@ -295,6 +310,7 @@ void main() {
       final takes = weekReviewTakes(
         [
           (
+            portions: null,
             recipe: recipe,
             variants: [
               EntryVariant(

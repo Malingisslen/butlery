@@ -3529,9 +3529,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get groupContentTypeRecipe => 'Recept';
 
   @override
-  String get groupContentTypeShoppingList => 'Inköpslista';
-
-  @override
   String get groupCouldNotFetchMenu => 'Kunde inte hämta meny från servern';
 
   @override
@@ -3586,13 +3583,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get groupNoRecipesSharedSubtitle =>
       'Dela recept med gruppen för att inspirera varandra';
-
-  @override
-  String get groupNoShoppingListsShared => 'Inga inköpslistor delade';
-
-  @override
-  String get groupNoShoppingListsSharedSubtitle =>
-      'Dela inköpslistor med gruppen för att samarbeta';
 
   @override
   String groupOnlyMember(String name) {
@@ -11618,9 +11608,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get labelUntitledMenu => 'Namnlös meny';
-
-  @override
-  String get labelUntitledList => 'Namnlös lista';
 
   @override
   String get labelUntitledRecipe => 'Namnlöst recept';
@@ -20456,17 +20443,6 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String groupSharedListsLabel(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'inköpslistor',
-      one: 'inköpslista',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get groupInvitedLabel => 'Inbjuden';
 
   @override
@@ -26858,4 +26834,95 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get adaptNothing => 'Det finns inget att byta i det här receptet.';
+
+  @override
+  String a11yLeftoverEveningOpen(String day) {
+    return 'Ändra resterna på $day';
+  }
+
+  @override
+  String leftoverEveningFrom(String day) {
+    return 'Rester från $day';
+  }
+
+  @override
+  String leftoverSheetTitle(String dish) {
+    return 'Rester: $dish';
+  }
+
+  @override
+  String leftoverSheetAsked(String day, String fromDay) {
+    return 'Du bad om rester på $day. Därför lagas en större sats på $fromDay.';
+  }
+
+  @override
+  String leftoverSheetSuggested(String day, String fromDay) {
+    return 'Receptet räcker till en kväll till, så det som lagas på $fromDay räcker till $day också.';
+  }
+
+  @override
+  String get leftoverSheetCookOther => 'Laga något annat';
+
+  @override
+  String leftoverReplaced(String day, String dish) {
+    return '$day: $dish.';
+  }
+
+  @override
+  String get leftoverDinnersSwitch => 'Rester som middag';
+
+  @override
+  String get leftoverDinnersOnHint =>
+      'När ett recept räcker till en kväll till';
+
+  @override
+  String get leftoverDinnersOffHint => 'Varje kväll får en egen rätt';
+
+  @override
+  String menuAutoPlacedLeftoversToast(int count, int evenings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter',
+      one: '1 rätt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      evenings,
+      locale: localeName,
+      other: '$evenings kvällar',
+      one: '1 kväll',
+    );
+    return '$_temp0 och $_temp1 med rester placerade i kalendern.';
+  }
+
+  @override
+  String menuAutoPlacedLeftoversExtra(int evenings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      evenings,
+      locale: localeName,
+      other: '$evenings kvällar',
+      one: '1 kväll',
+    );
+    return 'Plus $_temp0 med rester.';
+  }
+
+  @override
+  String menuAutoPlacedLeftoversAmong(int evenings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      evenings,
+      locale: localeName,
+      other: '$evenings kvällar',
+      one: '1 kväll',
+    );
+    return 'Varav $_temp0 med rester.';
+  }
+
+  @override
+  String menuLeftoversMissedDays(String days) {
+    return 'Det gick inte att lägga rester på $days.';
+  }
+
+  @override
+  String get menuLeftoversMissed =>
+      'Alla kvällar med rester gick inte att lägga in.';
 }

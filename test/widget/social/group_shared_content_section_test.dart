@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -48,11 +49,6 @@ class _Service extends Fake implements GroupSharedContentService {
   @override
   Stream<List<SharedContentItem>> streamSharedMenus(FriendCategory group) =>
       _stream();
-
-  @override
-  Stream<List<SharedContentItem>> streamSharedShoppingLists(
-    FriendCategory group,
-  ) => _stream();
 }
 
 void main() {
@@ -115,7 +111,7 @@ void main() {
     expect(find.text(sv.groupSharedContentLoadFailed), findsNothing);
   });
 
-  testWidgets('the shared content is counted in three tiles side by side', (
+  testWidgets('the shared content is counted in two tiles side by side', (
     tester,
   ) async {
     await pump(tester, _Service());
@@ -123,7 +119,6 @@ void main() {
     final labels = [
       sv.groupSharedRecipesLabel(0),
       sv.groupSharedMenusLabel(0),
-      sv.groupSharedListsLabel(0),
     ];
     final tops = <double>{};
     final lefts = <double>{};
@@ -133,7 +128,8 @@ void main() {
       lefts.add(tester.getTopLeft(found).dx);
     }
     expect(tops, hasLength(1));
-    expect(lefts, hasLength(3));
+    expect(lefts, hasLength(2));
+    expect(find.byType(ButleryCardSurface), findsNWidgets(2));
   });
 
   testWidgets('a rebuild does not subscribe again', (tester) async {

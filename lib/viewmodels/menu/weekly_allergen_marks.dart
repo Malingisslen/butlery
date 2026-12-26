@@ -90,7 +90,10 @@ class WeeklyAllergenMarks {
   MealAllergenScope? scopeFor(WeeklyMenuPlan plan) {
     final scope = _scope;
     if (scope == null || _resolvedKey == _keyFor(plan)) return scope;
-    return MealAllergenScope(household: scope.household);
+    return MealAllergenScope(
+      household: scope.household,
+      isComplete: scope.isComplete,
+    );
   }
 
   /// Re-reads the scope on the next [refresh] even if the week is unchanged,
@@ -123,7 +126,10 @@ class WeeklyAllergenMarks {
       _resolvedKey = null;
       final interim = _scope;
       if (interim != null && interim.isScoped) {
-        _scope = MealAllergenScope(household: interim.household);
+        _scope = MealAllergenScope(
+          household: interim.household,
+          isComplete: interim.isComplete,
+        );
       }
       unawaited(_load(plan, key, ++_loads));
     }

@@ -343,6 +343,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
             entryId: entry.id,
             household: household,
           ),
+          cookedPortions: planVm.cookedPortionsOf(entry, recipe),
         ),
         key: recipe.id,
       );

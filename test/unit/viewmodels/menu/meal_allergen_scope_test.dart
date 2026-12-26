@@ -83,6 +83,7 @@ class _FakeHousehold extends Fake implements HouseholdService {
   final UserAllergenPreferences everyone;
   bool inHousehold = true;
   bool wholeReadThrows = false;
+  bool wholeReadDegraded = false;
   int? mealReadThrowsOnCall;
   bool mealReadDegraded = false;
   int mealReads = 0;
@@ -111,6 +112,12 @@ class _FakeHousehold extends Fake implements HouseholdService {
   @override
   Future<HouseholdAllergenAggregate> aggregateAllergenPreferences() async {
     if (wholeReadThrows) throw StateError('household unreadable');
+    if (wholeReadDegraded) {
+      return HouseholdAllergenAggregate.degraded(
+        preferences: everyone,
+        missingMemberIds: const ['u2'],
+      );
+    }
     return HouseholdAllergenAggregate.complete(everyone);
   }
 
@@ -164,6 +171,19 @@ void main() {
     test('every other meal follows the whole household', () {
       expect(scope.safeAt(_nutDish, DayOfWeek.mon, MealSlot.middag), isFalse);
       expect(scope.safeAt(_nutDish, DayOfWeek.tue, MealSlot.lunch), isFalse);
+    });
+
+    test('knownPrefsAt answers for a meal that was read also when the '
+        'household was not', () {
+      final scope = MealAllergenScope(
+        household: _nuts,
+        byMeal: {(DayOfWeek.tue, MealSlot.middag): _nothing},
+        isComplete: false,
+      );
+
+      expect(scope.knownPrefsAt(DayOfWeek.tue, MealSlot.middag), _nothing);
+      expect(scope.knownPrefsAt(DayOfWeek.wed, MealSlot.middag), isNull);
+      expect(scope.knownPrefsAt(DayOfWeek.tue, MealSlot.ovrigt), isNull);
     });
 
     test('övrigt follows the whole household on every day', () {
@@ -1069,6 +1089,11 @@ void main() {
 
         expect(scope.isScoped, isFalse);
         expect(household.mealReads, 0);
+        expect(scope.isComplete, isTrue);
+        expect(
+          scope.knownPrefsAt(DayOfWeek.mon, MealSlot.middag),
+          same(scope.household),
+        );
         expect(
           scope.prefsAt(DayOfWeek.mon, MealSlot.lunch),
           same(scope.household),
@@ -1081,6 +1106,28 @@ void main() {
         });
       },
     );
+
+    test('a member or the own settings not read makes the scope incomplete, '
+        'so nothing is known for the household (BUT-2540)', () async {
+      household.wholeReadDegraded = true;
+      final missing = await resolve();
+      expect(missing.isComplete, isFalse);
+      expect(missing.knownPrefsAt(DayOfWeek.sun, MealSlot.middag), isNull);
+
+      household.wholeReadDegraded = false;
+      expect((await resolve()).isComplete, isTrue);
+
+      when(() => users.currentUserProfile).thenReturn(
+        UserProfile(
+          uid: 'u1',
+          displayName: 'Jag',
+          email: 'u1@example.com',
+          joinedAt: DateTime(2026),
+          lastActiveAt: DateTime(2026),
+        ),
+      );
+      expect((await resolve()).isComplete, isFalse);
+    });
 
     test('an unreadable household is the user\'s own allergens with the '
         'common-allergen floor', () async {
@@ -1097,6 +1144,9 @@ void main() {
       expect(scope.household.trackedAllergens, expected.trackedAllergens);
       expect(scope.household.trackedAllergens, contains('selleri'));
       expect(scope.household.includeUnknownInMenu, isFalse);
+      // A caller that adds a dish on its own must not act on the floor.
+      expect(scope.isComplete, isFalse);
+      expect(scope.knownPrefsAt(DayOfWeek.sun, MealSlot.middag), isNull);
     });
 
     group('lunchbox takers (BUT-2486)', () {

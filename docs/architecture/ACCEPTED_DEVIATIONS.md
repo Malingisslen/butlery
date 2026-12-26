@@ -9954,6 +9954,10 @@ Malin, 2026-12-25, decision card "Ta bort den gamla listdelningen under 'Delat m
 - **Kept.** The group page's count of shared lists (MS-15) still reads `shared_content`, so it counts old rows only.
 - **How a list is shared.** By invitation to the live list (BUT-2089, BUT-2399); unchanged.
 
+## The group page no longer counts shared lists (2026-12-26)
+
+SUPERSEDES the bullet "**Kept.** The group page's count of shared lists (MS-15) still reads `shared_content`". Malin chose "Ta bort rutan" on the card "Ta bort gruppsidans listruta, så att två rutor blir kvar?". The box and the service's list reads are removed. `firestore.rules` is unchanged, and no stored row is deleted.
+
 ## "Anpassa", the views (BUT-2488 part 2, 2026-12-26, default taken)
 
 - **What a card promises.** "Mjölkfri" on a card is the recipe read again with the swaps made (`DishAdaptations` through
@@ -10014,6 +10018,23 @@ the two sentences on swaps the app makes itself (card "Ja, lägg till dem"); it 
 meal-box row of `dpia-household-list-pantry.md` describe what is stored.
 On a household's week the app now also picks the substitute by the shared needs alone, as the policy says. A dish whose first
 substitute then breaks an unshared need is left out, rather than given another food that would hint at it. Tried in the running app on the web, not on a phone.
+
+## Headings without a colon group the rows on the text path too (FO-76, Malin 2026-12-25)
+
+- **SUPERSEDES D3 in the BUT-2242 section** ("a colon-less vocabulary heading ("Till servering") groups the rows below it on
+  the URL path only"). Malin chose "Ja, behåll rubrikerna": pasted text and the phone's own reading of a photo now stamp
+  "Deg", "Fyllning" and "Till servering" on the rows below as `section`. D4 and D5 stand.
+- **What is read as an ingredient is unchanged.** `_IngredientRow.shown` carries the heading to the recipe; `section` and
+  `part`, which decide what is a repeat, are untouched, so the flat list the allergen check reads is the same.
+- **A heading the path keeps as a row stays a row** ("Kolasås", "Till såsen" or "Kanelfyllning" under "Ingredienser"), as
+  the BUT-2242 capitalised-word decision has it. Over a measured row it is the heading of the rows below as well: the recipe form
+  has no way to end a group, so they would otherwise stand under the heading above. Foods bought ready-made ("Sojasås",
+  "Smördeg") are rows only.
+- **"Till ..." groups only when food stands right under it**, since page text and steps open the same way.
+- **What reads the heading afterwards treats it as from a link:** nutrition leaves out rows under "Till servering"
+  (`NutritionLineState.isServed`), and a page reference there counts as a side dish (`PageReferenceClassifier`), not
+  a missing part. A missing part withholds every FREE; a side dish does not, and its row is judged by its own words.
+- Pinned in `colonless_headings_test.dart` and `line_classification_conformance_test.dart`.
 
 ## The English "asparagus" is not the fish "asp" (BUT-2702, 2026-12-26)
 

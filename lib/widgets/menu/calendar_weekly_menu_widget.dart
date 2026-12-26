@@ -20,9 +20,9 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
-import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -31,6 +31,7 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rule_sheet.dart';
 import 'package:butlery/widgets/common/cards/empty_notice_card.dart';
 import 'package:butlery/widgets/common/loading_state_builder.dart';
+import 'package:butlery/widgets/menu/calendar/leftover_evening_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/box_actions.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
@@ -38,7 +39,6 @@ import 'package:butlery/widgets/menu/calendar/empty_cell_flow.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
 import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
 import 'package:butlery/widgets/menu/calendar/week_recipe_route.dart';
-import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
 import 'package:butlery/widgets/menu/calendar/week_range_label.dart';
 import 'package:butlery/widgets/menu/calendar/week_nav_title.dart';
@@ -337,7 +337,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
       vm: vm,
       day: day,
       slot: slot,
-      place: (picked) => _placePicked(context, vm, day, slot, picked),
+      place: (picked) => placePicked(context, vm, day, slot, picked),
       openLunchbox: () => _openLunchbox(context, vm, day, slot),
     );
   }
@@ -348,6 +348,23 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     DayOfWeek day,
     MealSlot slot,
   ) {
+    if (slot == MealSlot.middag && vm.leftoverEvening(day) != null) {
+      return showLeftoverEveningActions(
+        context,
+        vm: vm,
+        day: day,
+        household: _household,
+        // The middag the food is cooked on, so the page opens on the whole
+        // batch.
+        openRecipe: (recipe) => unawaited(
+          _navigateToRecipe(
+            context,
+            recipe.id,
+            entry: vm.plan?.leftoverEvenings[day]?.middagIn(vm.plan!),
+          ),
+        ),
+      );
+    }
     Future<void> editor() => openLunchboxFlow(
       context,
       vm: vm,
@@ -363,29 +380,6 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
       slot: slot,
       openEditor: editor,
     );
-  }
-
-  Future<void> _placePicked(
-    BuildContext context,
-    WeeklyMenuPlanViewModel vm,
-    DayOfWeek day,
-    MealSlot slot,
-    List<Recipe> picked,
-  ) async {
-    // Only the recipes that will actually be placed are checked, in one
-    // dialog, before the first assign.
-    final toAdd = slot.isMulti ? picked : [picked.first];
-    if (!await confirmManualAdd(context, toAdd) || !context.mounted) return;
-    // For lunch/middag take the first; for övrigt accept all and queue them.
-    if (slot.isMulti) {
-      for (final recipe in toAdd) {
-        // Stop at the first refusal: each further write clears the error the
-        // user needs to read.
-        if (!await vm.assignRecipe(day: day, slot: slot, recipe: recipe)) break;
-      }
-    } else {
-      await vm.assignRecipe(day: day, slot: slot, recipe: picked.first);
-    }
   }
 
   /// A tap on an Övrigt cell lists its dishes: the cell only has room for the
@@ -462,6 +456,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
         currentUserId: ServiceLocator.get<PermissionService>().currentUserId,
         roster: _roster,
         presentServings: presentServings,
+        cookedPortionsOf: vm.cookedPortionsOf,
         entryId: entry?.id,
         week: vm,
         household: _household,
@@ -485,6 +480,9 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
                   entryId: entry.id,
                   household: _household,
                 ),
+          cookedPortions: entry == null
+              ? null
+              : vm.cookedPortionsOf(entry, recipe),
         ),
       );
     }

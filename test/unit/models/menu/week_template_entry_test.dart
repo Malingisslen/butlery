@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/shared_menu.dart';
@@ -34,6 +35,67 @@ void main() {
 
       expect(entries.map((e) => e.recipeId), ['a', 'b', 'c']);
       expect(entries.first.recipeTitle, 'Titel a');
+    });
+  });
+
+  group('an evening of leftovers (BUT-2540)', () {
+    final plan = WeeklyMenuPlan.empty(userId: 'u', date: DateTime(2026, 4, 6))
+        .copyWith(
+          entries: [
+            _entry(DayOfWeek.mon, MealSlot.lunch, 'soppa'),
+            _entry(DayOfWeek.mon, MealSlot.middag, 'gryta'),
+          ],
+          lunchboxes: {
+            (day: DayOfWeek.wed, slot: MealSlot.middag): const Lunchbox(
+              source: LunchboxSource.leftovers,
+              fromDay: DayOfWeek.mon,
+              portions: 2,
+              dinner: LeftoverDinner.suggested,
+            ),
+          },
+        );
+
+    test('is kept on the middag it comes from and reads back', () {
+      final entries = WeekTemplateEntry.fromPlan(plan);
+
+      expect(entries.map((e) => e.leftoverDay), [null, DayOfWeek.wed]);
+      expect(
+        WeekTemplateEntry.listFrom([for (final e in entries) e.toMap()]),
+        entries,
+      );
+      expect(entries.first.toMap(), isNot(contains('leftoverDay')));
+    });
+
+    test('is not in what a shared week carries', () {
+      final shared = WeekTemplateEntry.placementsFor(plan, {'gryta'});
+
+      expect(shared.single.toMap(), isNot(contains('leftoverDay')));
+    });
+
+    test('a stored day that cannot be one is dropped, the dish kept', () {
+      Map<String, dynamic> stored(Object? to, {String slot = 'middag'}) => {
+        'day': 'wed',
+        'slot': slot,
+        'recipeId': 'gryta',
+        'recipeTitle': 'Gryta',
+        'leftoverDay': to,
+      };
+
+      for (final raw in [
+        stored('wed'),
+        stored('mon'),
+        stored('someday'),
+        stored(4),
+        stored('thu', slot: 'lunch'),
+      ]) {
+        final entry = WeekTemplateEntry.listFrom([raw]).single;
+        expect(entry.recipeId, 'gryta');
+        expect(entry.leftoverDay, isNull, reason: '$raw');
+      }
+      expect(
+        WeekTemplateEntry.listFrom([stored('sat')]).single.leftoverDay,
+        DayOfWeek.sat,
+      );
     });
   });
 

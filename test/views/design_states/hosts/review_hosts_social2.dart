@@ -276,9 +276,6 @@ final reviewSocial2Hosts = <String, StateHost>{
       when(
         () => content.streamSharedMenus(any()),
       ).thenAnswer((_) => Stream.value(<SharedContentItem>[]));
-      when(
-        () => content.streamSharedShoppingLists(any()),
-      ).thenAnswer((_) => Stream.value(<SharedContentItem>[]));
       TestServiceLocator.registerMock<GroupSharedContentService>(content);
       return const GroupDetailView(groupId: 'g1');
     },

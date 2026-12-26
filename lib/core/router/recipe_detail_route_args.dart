@@ -22,6 +22,7 @@ class RecipeDetailRouteArgs {
     this.publicCopy = false,
     this.shareRequest,
     this.presentServings,
+    this.cookedPortions,
     this.cookbookName,
     this.cookbookNote,
     this.householdRecipe = false,
@@ -42,6 +43,10 @@ class RecipeDetailRouteArgs {
   /// Present count from the weekly-menu calendar, forwarded to cooking mode so
   /// it opens pre-scaled to who's home (BUT-1613).
   final int? presentServings;
+
+  /// How many portions the week cooks of this dish when an evening of
+  /// leftovers comes from it (BUT-2540): the page and cooking mode start there.
+  final int? cookedPortions;
 
   /// BUT-1325: the cookbook the recipe was opened from, and its note.
   final String? cookbookName;
@@ -83,6 +88,7 @@ RecipeDetailRouteArgs decodeRecipeDetailRouteArgs(Object? arguments) {
       publicCopy: arguments['publicCopy'] as bool? ?? false,
       shareRequest: arguments['shareRequest'] as SocialRequest?,
       presentServings: arguments['presentServings'] as int?,
+      cookedPortions: arguments['cookedPortions'] as int?,
       cookbookName: arguments['cookbookName'] as String?,
       cookbookNote: arguments['cookbookNote'] as String?,
       householdRecipe: arguments['householdRecipe'] as bool? ?? false,

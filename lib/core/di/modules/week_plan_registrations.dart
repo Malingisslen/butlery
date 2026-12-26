@@ -6,6 +6,7 @@ library;
 import 'package:get_it/get_it.dart';
 
 import 'package:butlery/core/di/home_household_from_locator.dart';
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_dish_wish_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_trip_repository.dart';
@@ -163,6 +164,7 @@ abstract final class WeekPlanRegistrations {
             ? container<HouseholdPantryScope>().householdIdFor(userId)
             : null,
         readPantry: (userId) => container<PantryService>().getAll(userId),
+        householdSize: leftoverHouseholdSize,
         libraryRecipe: (recipeId) =>
             container<UnifiedRecipeService>().libraryRecipeById(recipeId),
         otherRecipe: (ownerId, recipeId) => container<UnifiedRecipeService>()

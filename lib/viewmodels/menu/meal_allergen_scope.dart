@@ -27,11 +27,16 @@ class MealAllergenScope {
     required this.household,
     Map<(DayOfWeek, MealSlot), UserAllergenPreferences> byMeal = const {},
     Map<BoxSlot, LunchboxTakerPrefs> byLunchbox = const {},
+    this.isComplete = true,
   }) : _byMeal = byMeal,
        _byLunchbox = byLunchbox;
 
   /// What the whole household avoids: the same set menu generation filters by.
   final UserAllergenPreferences household;
+
+  /// Whether what everyone in the household avoids was read. When false,
+  /// [household] holds the common-allergen floor for whoever was not.
+  final bool isComplete;
 
   final Map<(DayOfWeek, MealSlot), UserAllergenPreferences> _byMeal;
 
@@ -42,6 +47,12 @@ class MealAllergenScope {
 
   UserAllergenPreferences prefsAt(DayOfWeek day, MealSlot slot) =>
       slot.isMulti ? household : (_byMeal[(day, slot)] ?? household);
+
+  /// [prefsAt], or null when someone eating that meal could not be read, for
+  /// a caller that must not act on a guess.
+  UserAllergenPreferences? knownPrefsAt(DayOfWeek day, MealSlot slot) =>
+      (slot.isMulti ? null : _byMeal[(day, slot)]) ??
+      (isComplete ? household : null);
 
   /// Whether everyone eating [slot] on [day] can eat [recipe], judged by the
   /// filter menu generation uses, so an unknown allergen is handled the same.
@@ -166,6 +177,7 @@ class MealAllergenScope {
         LunchboxTakerPrefs(_lettingUnknown(v.prefs), alone: v.alone),
       ),
     ),
+    isComplete: isComplete,
   );
 
   static UserAllergenPreferences _lettingUnknown(UserAllergenPreferences p) =>
@@ -251,12 +263,18 @@ class MealAllergenScope {
     required OwnProfileReader userService,
     required WeeklyMenuPlan? plan,
   }) async {
-    final household = await _householdPrefs(userService);
-    if (plan == null) return MealAllergenScope(household: household);
+    final (household, isComplete) = await _householdPrefs(userService);
+    if (plan == null) {
+      return MealAllergenScope(household: household, isComplete: isComplete);
+    }
     final scoped = isOn(userService);
     final byLunchbox = await _lunchboxTakers(plan, scoped: scoped);
     if (!scoped) {
-      return MealAllergenScope(household: household, byLunchbox: byLunchbox);
+      return MealAllergenScope(
+        household: household,
+        byLunchbox: byLunchbox,
+        isComplete: isComplete,
+      );
     }
 
     final accounts =
@@ -283,6 +301,7 @@ class MealAllergenScope {
       household: household,
       byMeal: byMeal,
       byLunchbox: byLunchbox,
+      isComplete: isComplete,
     );
   }
 
@@ -334,17 +353,28 @@ class MealAllergenScope {
     }
   }
 
-  static Future<UserAllergenPreferences> _householdPrefs(
+  /// What the whole household avoids, and whether everyone in it was read.
+  static Future<(UserAllergenPreferences, bool)> _householdPrefs(
     OwnProfileReader userService,
   ) async {
     try {
-      return (await MenuGenerator.resolveHouseholdPrefs(userService)).$1;
+      final (prefs, source) = await MenuGenerator.resolveHouseholdPrefs(
+        userService,
+      );
+      final own = userService.currentUserProfile;
+      final ownRead =
+          own != null &&
+          (own.allergenPreferences != null || own.settingsMerged);
+      return (prefs, ownRead && !source.isRosterIncomplete);
     } catch (e) {
       AppLogger.warning(
         'Meal allergen household read failed (${e.runtimeType})',
       );
-      return HouseholdService.widenWithSafetyFloor(
-        HouseholdService.ownMenuPreferences(userService.currentUserProfile),
+      return (
+        HouseholdService.widenWithSafetyFloor(
+          HouseholdService.ownMenuPreferences(userService.currentUserProfile),
+        ),
+        false,
       );
     }
   }
@@ -372,16 +402,18 @@ class MealAllergenScope {
   static Future<MealAllergenScope> resolveFromLocator(WeeklyMenuPlan plan) {
     final users = ServiceLocator.tryGet<OwnProfileReader>();
     if (users == null) {
-      return Future.value(MealAllergenScope(household: _floorOnly));
+      return Future.value(
+        MealAllergenScope(household: _floorOnly, isComplete: false),
+      );
     }
     return resolve(userService: users, plan: plan);
   }
 
   /// What the whole household avoids, with the registered [UserService].
-  static Future<UserAllergenPreferences> householdFromLocator() {
+  static Future<UserAllergenPreferences> householdFromLocator() async {
     final users = ServiceLocator.tryGet<OwnProfileReader>();
-    if (users == null) return Future.value(_floorOnly);
-    return _householdPrefs(users);
+    if (users == null) return _floorOnly;
+    return (await _householdPrefs(users)).$1;
   }
 
   /// [isOn] with the registered [UserService]; off when there is none.

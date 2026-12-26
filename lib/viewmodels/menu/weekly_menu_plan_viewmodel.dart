@@ -30,6 +30,7 @@ import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu_service.dart' show ChoiceAdmitted;
+import 'package:butlery/services/shopping/cooked_portions.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -51,12 +52,16 @@ import 'package:butlery/viewmodels/menu/fixed_day_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_lunchboxes.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
+import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
 import 'package:butlery/viewmodels/menu/leftover_evenings.dart';
+import 'package:butlery/viewmodels/menu/leftover_judge.dart';
+import 'package:butlery/viewmodels/menu/leftover_outcome.dart';
 import 'package:butlery/viewmodels/menu/leftover_lunch_fill.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/menu/household_week_live_service.dart';
 import 'package:butlery/viewmodels/menu/household_put_back.dart';
 import 'package:butlery/viewmodels/menu/week_conflict_manager.dart';
+import 'package:butlery/services/menu/leftover_dinner_rules.dart';
 import 'package:butlery/services/menu/reheat_rule.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 export 'package:butlery/viewmodels/menu/week_conflict_manager.dart'
@@ -119,11 +124,13 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     HouseholdTripService? householdTrips,
     Future<List<String>?> Function()? tripRoster,
     bool Function() leftoverDinnersOn = leftoverDinnersEnabled,
+    Future<bool> Function() wantsLeftoverDinners = leftoverDinnersWanted,
     int? Function(WeeklyMenuPlan week) householdSize = leftoverHouseholdSize,
     Future<WeekWish> Function(DateTime weekStart)? weekWish,
     Random? random,
   }) : _service = service,
        _leftoverDinnersOn = leftoverDinnersOn,
+       _leftoverDinnersWanted = wantsLeftoverDinners,
        _householdChoices = householdChoices ?? HouseholdChoiceSources(),
        _stockLunchFill = stockLunchFill,
        _recipeService = recipeService,
@@ -136,7 +143,16 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
        _allergenScope = allergenScope,
        _allergenScopeOn = allergenScopeOn ?? _never {
     _evenings = LeftoverEvenings(
-      recipeFor: _recipeService.libraryRecipeById,
+      judge: LeftoverJudge(
+        recipeFor: _recipeService.libraryRecipeById,
+        prefsAt: (week, day) => _allergenMarks
+            ?.scopeFor(_trips.overlaid(week)!)
+            ?.knownPrefsAt(day, MealSlot.middag),
+        householdSize: householdSize,
+        dislikesFor: (week) =>
+            _dislikesFor(week, _dislikesByMember ?? const {}),
+        overlaid: (week) => _trips.overlaid(week)!,
+      ),
       library: _libraryFor,
       addMiddag: (week, day, recipe) => _service.addEntry(
         plan: week,
@@ -144,12 +160,6 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         slot: MealSlot.middag,
         recipe: recipe,
       ),
-      prefsAt: (week, day) => _allergenMarks
-          ?.scopeFor(_trips.overlaid(week)!)
-          ?.prefsAt(day, MealSlot.middag),
-      householdSize: householdSize,
-      dislikesFor: (week) => _dislikesFor(week, _dislikesByMember ?? const {}),
-      overlaid: (week) => _trips.overlaid(week)!,
       weekWish: weekWish,
       warmUp: () async {
         _dislikesByMember ??= await _readDislikesOrNone();
@@ -215,6 +225,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   static bool _never() => false;
 
   final bool Function() _leftoverDinnersOn;
+
+  /// Whether the usual week lets the app add evenings of leftovers on its
+  /// own. Asked only while [_leftoverDinnersOn].
+  final Future<bool> Function() _leftoverDinnersWanted;
 
   /// BUT-2540: the evenings that are leftovers from an earlier middag.
   late final LeftoverEvenings _evenings;
@@ -555,6 +569,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   Set<DayOfWeek> _recentlyPlacedLunchboxDays = const {};
   int _lastStockLunchCount = 0;
   bool _lastStockLunchReadFailed = false;
+  LeftoverOutcome _lastLeftovers = LeftoverOutcome.none;
 
   // Snapshot kept for the 7-second undo window after clearWeek. Both the
   // visible entries AND the overflow tray are captured so undo restores the
@@ -594,6 +609,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   /// How many fridge and freezer boxes the latest suggestion placed.
   int get lastStockLunchCount => _lastStockLunchCount;
+
+  /// What the latest suggestion did with the evenings of leftovers.
+  LeftoverOutcome get lastLeftovers => _lastLeftovers;
 
   /// Whether the latest suggestion asked for boxes and could not read them.
   bool get lastStockLunchReadFailed => _lastStockLunchReadFailed;
@@ -780,6 +798,29 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       return marks.boxVerdict(_plan, (day: day, slot: slot));
     }
     return boxAt(day, slot) == null ? null : LunchboxVerdict.unjudged;
+  }
+
+  /// BUT-2540: [day]'s evening of leftovers on the week on screen, or null.
+  LeftoverEveningView? leftoverEvening(DayOfWeek day) => LeftoverEveningView.of(
+    _plan,
+    day,
+    recipeFor: _recipeService.libraryRecipeById,
+    verdictAt: (at) => boxVerdict(at.day, at.slot),
+  );
+
+  /// How many portions [entry]'s dish is cooked in when an evening of
+  /// leftovers comes from it, as the shopping list buys it; null for every
+  /// other dish. [recipe] is [entry]'s.
+  int? cookedPortionsOf(WeeklyMenuPlanEntry entry, Recipe recipe) {
+    final plan = _trips.overlaid(_plan);
+    return plan == null
+        ? null
+        : leftoverBatchPortions(
+            plan,
+            entry,
+            recipe,
+            householdSize: _evenings.judge.householdSize(plan),
+          );
   }
 
   /// BUT-2486: the loaded recipes that suit a lunchbox. No read is made.
@@ -1001,11 +1042,13 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     }
     return _executeWrite(() async {
       if (isDisposed) return;
-      _setTray(_OverflowTray.empty);
-      _recentlyPlacedEntryIds = const {};
-      _dishWishesPlaced = 0;
-      _recentlyPlacedLunchboxDays = const {};
-      _evenings.forget();
+      if (!rewind.ofOneDish) {
+        _setTray(_OverflowTray.empty);
+        _recentlyPlacedEntryIds = const {};
+        _dishWishesPlaced = 0;
+        _recentlyPlacedLunchboxDays = const {};
+        _evenings.forget();
+      }
       await _publishThenSave(
         rewind.restoredOn(current),
         current,
@@ -1245,6 +1288,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     _lastApplyLeftWeekUnchanged = true;
     _lastStockLunchCount = 0;
     _lastStockLunchReadFailed = false;
+    _lastLeftovers = LeftoverOutcome.none;
+    final leftoverWish = parsedRequest?.leftovers ?? LeftoverWish.none;
+    final placesEvenings =
+        _leftoverDinnersOn() &&
+        (leftoverWish.asksForSome || await _leftoverDinnersWanted());
     // Read before anything is captured: the rollback state below must be the
     // state the distribution actually builds on.
     final dislikesByMember = await _readDislikesOrNone();
@@ -1387,12 +1435,12 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         final kept = held.removed.isEmpty && sure.removed.isEmpty
             ? chosen
             : _followed(chosen, sure.plan);
-        final withEvenings = _leftoverDinnersOn()
+        final (plan: withEvenings, outcome: evenings) = placesEvenings
             ? _evenings.place(
                 kept,
                 newIds: newIds,
                 request: parsedRequest,
-                wish: parsedRequest?.leftovers ?? LeftoverWish.none,
+                wish: leftoverWish,
                 wishedRecipeIds: {
                   for (final w in dishWishes?.placed ?? const []) w.recipeId,
                 },
@@ -1400,7 +1448,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
                 allowedAt: allowedAt,
                 dislikes: (week) => _dislikesFor(week, dislikesByMember),
               )
-            : kept;
+            : (plan: kept, outcome: LeftoverOutcome.none);
         final placedIds = newIds.intersection({
           for (final e in withEvenings.entries) e.id,
         });
@@ -1428,6 +1476,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           ...leftovers.days,
         });
         _lastStockLunchCount = stock.boxes.length;
+        _lastLeftovers = evenings;
         _placementOrder = List.unmodifiable(placedIds);
         placedCount = placedIds.length;
         notifyListeners();
@@ -1446,6 +1495,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           _dishWishesWeek = previousDishWishesWeek;
           _recentlyPlacedLunchboxDays = previousPlacedLunchboxDays;
           _lastStockLunchCount = 0;
+          _lastLeftovers = LeftoverOutcome.none;
           _placementOrder = previousOrder;
           _lastParsedRequest = previousParsedRequest;
           _lastLunchboxChange = null;
@@ -1614,6 +1664,55 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     ),
     errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
   );
+
+  /// "Laga något annat" on an evening of leftovers (BUT-2540): [recipe] is
+  /// cooked on [day] instead, in one save. Allergens are not checked here: a
+  /// hand pick is confirmed by the screen, as for [replaceEntryRecipe]. Gives
+  /// Ångra for [rewindWeek], or null when [day] is no such evening or the save
+  /// was refused.
+  Future<WeekRewind?> replaceLeftoverEvening(DayOfWeek day, Recipe recipe) =>
+      _changeEvening(
+        day,
+        (opened) => _service.addEntry(
+          plan: opened,
+          day: day,
+          slot: MealSlot.middag,
+          recipe: recipe,
+        ),
+      );
+
+  /// Takes [day]'s evening of leftovers out and leaves the evening open.
+  /// Answers as [replaceLeftoverEvening].
+  Future<WeekRewind?> removeLeftoverEvening(DayOfWeek day) =>
+      _changeEvening(day, (opened) => opened);
+
+  Future<WeekRewind?> _changeEvening(
+    DayOfWeek day,
+    WeeklyMenuPlan Function(WeeklyMenuPlan opened) edit,
+  ) async {
+    if (_readFailed) return null;
+    if (_warmEvenings() case final same? when !await same) return null;
+    final current = _plan;
+    if (current == null || !current.leftoverEvenings.containsKey(day)) {
+      return null;
+    }
+    final updated = edit(
+      current.withoutBox((day: day, slot: MealSlot.middag)),
+    );
+    WeekRewind? rewind;
+    final ok = await _executeWrite(() async {
+      if (isDisposed) return;
+      final saving = _publishThenSave(_followed(current, updated), current);
+      // Published before the save's first wait, so this is that revision.
+      rewind = WeekRewind(
+        before: current,
+        publishedRevId: _plan?.revId,
+        ofOneDish: true,
+      );
+      await saving;
+    }, errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed);
+    return ok ? rewind : null;
+  }
 
   /// Makes [swaps] (row index to the whole row as it will be cooked) on the
   /// dish [entryId] for this week only; the recipe is untouched. The flag stops
@@ -2467,9 +2566,17 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     int? copied;
     final ok = await _executeWrite(
       () async {
+        final scopeOf = _allergenScope;
+        final evenings =
+            scopeOf != null &&
+            _leftoverDinnersOn() &&
+            await _leftoverDinnersWanted();
         copied = await _service.copyWeek(
           fromWeekStart: from,
           toWeekStart: to,
+          leftoverRules: evenings
+              ? (week) => _leftoverRulesFor(week, scopeOf)
+              : null,
         );
       },
       errorPrefix: AppLocale.current.weeklyMenuCopyToNextFailed,
@@ -2477,6 +2584,18 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     );
     if (!ok) return null;
     return copied;
+  }
+
+  /// The rules for evenings of leftovers in [week], which is not the one on
+  /// screen: those who eat then, with their trips, and what they avoid.
+  Future<LeftoverDinnerRules> _leftoverRulesFor(
+    WeeklyMenuPlan week,
+    Future<MealAllergenScope> Function(WeeklyMenuPlan plan) scopeOf,
+  ) async {
+    final scope = await scopeOf(_trips.overlaid(week)!);
+    return _evenings.judge
+        .withPrefs((_, day) => scope.knownPrefsAt(day, MealSlot.middag))
+        .rules();
   }
 
   /// BUT-1043: enter multi-select mode with an empty selection (header

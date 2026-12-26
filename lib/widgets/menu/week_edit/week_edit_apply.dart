@@ -85,7 +85,7 @@ Future<void> _undo(
   }
 
   final old = applied.old;
-  if (old != null) {
+  if (old != null && applied.rewind == null) {
     await undoOrOffer(
       context,
       week,
@@ -95,15 +95,16 @@ Future<void> _undo(
     );
     return;
   }
-  // A count has no dish to lay back: on a household week a refused Ångra
-  // only says the week had changed.
+  // A count or an evening of leftovers has no dish to lay back: a refused
+  // Ångra only says the week had changed. A count on the person's own week is
+  // written whatever was changed since.
   final plan = week.plan;
-  final household = plan?.householdId != null;
-  if (household && (plan == null || !applied.leftAsIs(plan))) {
+  final guarded = applied.rewind != null || plan?.householdId != null;
+  if (guarded && (plan == null || !applied.leftAsIs(plan))) {
     _announceChanged(context);
     return;
   }
-  if (!await run() && household && week.error == null && context.mounted) {
+  if (!await run() && guarded && week.error == null && context.mounted) {
     _announceChanged(context);
   }
 }

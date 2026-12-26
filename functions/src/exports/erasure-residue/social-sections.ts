@@ -89,7 +89,7 @@ export const SHARE_SENT_KEYS: Allowlist = {
     "templateKind",
   ),
   categories: "strings",
-  templateEntries: { list: scalars("day", "slot", "recipeId", "recipeTitle") },
+  templateEntries: { list: scalars("day", "slot", "recipeId", "recipeTitle", "leftoverDay") },
   sharedToUserIds: "strings",
   groupIds: "strings",
 };

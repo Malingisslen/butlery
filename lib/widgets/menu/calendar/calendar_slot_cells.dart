@@ -149,6 +149,7 @@ class CalendarCellMarks {
     this.presentCount,
     this.placementOrder,
     this.lunchbox = false,
+    this.leftovers = false,
     this.unjudged = false,
     this.fixedDayBroken = false,
     this.swappedFrom,
@@ -179,6 +180,10 @@ class CalendarCellMarks {
 
   /// The lunch is a lunchbox (BUT-2486).
   final bool lunchbox;
+
+  /// The box is an evening of leftovers (BUT-2540): the mark is drawn, and a
+  /// screen reader is not told it is a lunchbox.
+  final bool leftovers;
 
   /// The dish could not be checked for allergens, so it is never drawn as
   /// safe (BUT-2486).
@@ -301,13 +306,32 @@ class CalendarDishCell extends StatelessWidget {
     final cornerWidth = marks.drawnWidth(context);
     // A long word beside a number, or beside a mark and a dot, would be drawn
     // too small to read, so the corner takes a line of its own over the name.
+    // Large text also moves a lone mark when a word of the second line would
+    // otherwise be broken between letters.
+    final largeText = isLargeText(context);
+    final metaStyle =
+        (metaBold ? AppTextStyles.labelSmallBold : AppTextStyles.labelSmall)
+            .copyWith(color: cs.onSurfaceVariant);
     final cornerOnOwnLine =
         !selectionMode &&
         cornerWidth > 0 &&
-        (marks.placementOrder != null || marks.isNew) &&
         fullWidth != null &&
-        widestWord(context, [shownTitle], style) > fullWidth - cornerWidth;
+        ((marks.placementOrder != null || marks.isNew || largeText) &&
+                widestWord(context, [shownTitle], style) >
+                    fullWidth - cornerWidth ||
+            largeText &&
+                meta != null &&
+                widestWord(context, [meta!], metaStyle) >
+                    fullWidth - cornerWidth);
     final cornerRoom = selectionMode || cornerOnOwnLine ? 0.0 : cornerWidth;
+    // The swap mark shares the second line.
+    final metaWidth = fullWidth == null
+        ? null
+        : fullWidth -
+              cornerRoom -
+              (marks.swappedFrom != null || marks.dishSwap && choiceNote == null
+                  ? AppDimensions.iconSize14 + AppDimensions.space4
+                  : 0);
     final name = WholeWordText(
       shownTitle,
       style: style,
@@ -317,7 +341,11 @@ class CalendarDishCell extends StatelessWidget {
     final corner = <Widget>[
       if (marks.placementOrder != null)
         PlacementOrderNumber(order: marks.placementOrder!),
-      if (marks.lunchbox) const CalendarLunchboxMark(),
+      if (marks.lunchbox)
+        ExcludeSemantics(
+          excluding: marks.leftovers,
+          child: const CalendarLunchboxMark(),
+        ),
       if (marks.allergenUnsafe) const CalendarAllergenMark(),
       if (marks.fixedDayBroken) const CalendarFixedDayMark(),
       if (marks.unjudged) const CalendarUnjudgedMark(),
@@ -397,18 +425,13 @@ class CalendarDishCell extends StatelessWidget {
                                 Expanded(
                                   child: meta == null
                                       ? const SizedBox.shrink()
-                                      : Text(
+                                      : largeText && metaWidth != null
+                                      ? WholeWordText(
                                           meta!,
-                                          style:
-                                              (metaBold
-                                                      ? AppTextStyles
-                                                            .labelSmallBold
-                                                      : AppTextStyles
-                                                            .labelSmall)
-                                                  .copyWith(
-                                                    color: cs.onSurfaceVariant,
-                                                  ),
-                                        ),
+                                          style: metaStyle,
+                                          width: metaWidth,
+                                        )
+                                      : Text(meta!, style: metaStyle),
                                 ),
                                 if (marks.swappedFrom != null ||
                                     marks.dishSwap && choiceNote == null)

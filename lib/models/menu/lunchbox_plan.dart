@@ -297,6 +297,31 @@ extension WeeklyMenuPlanLunchboxes on WeeklyMenuPlan {
         at.day: box,
   };
 
+  /// The dish [day]'s leftover evening holds, as a middag of that day; null
+  /// without an evening or without its middag. A stand-in for what reads a
+  /// day's dish: it is in no `entries`, so it must never be saved or edited.
+  WeeklyMenuPlanEntry? leftoverDishAt(DayOfWeek day) {
+    final source = leftoverEvenings[day]?.middagIn(this);
+    if (source == null) return null;
+    return WeeklyMenuPlanEntry(
+      id: 'leftovers-${day.name}',
+      day: day,
+      slot: MealSlot.middag,
+      recipeId: source.recipeId,
+      recipeTitle: source.recipeTitle,
+      recipeImageUrl: source.recipeImageUrl,
+      recipeOwnerId: source.recipeOwnerId,
+      variants: source.variants,
+    );
+  }
+
+  /// What stands on each day and meal: the week's own dishes and, for a
+  /// leftover evening, its [leftoverDishAt]. For reading only.
+  List<WeeklyMenuPlanEntry> get dishesWithEvenings => [
+    ...entries,
+    for (final day in leftoverEvenings.keys) ?leftoverDishAt(day),
+  ];
+
   /// This week without the leftover evenings whose middag is gone.
   WeeklyMenuPlan get withoutOrphanEvenings {
     final orphans = [

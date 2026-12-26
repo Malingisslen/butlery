@@ -4,7 +4,8 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 
 /// Which weekdays need a lunchbox when the week is suggested (BUT-2486
-/// part 6), and which get a middag (meny-inkop 3d): the usual week, kept on
+/// part 6), which get a middag (meny-inkop 3d), and whether an evening may be
+/// leftovers (BUT-2540): the usual week, kept on
 /// this device only so last week's choice is there next week without a
 /// cloud field or a policy line. Keyed by the account, so another account
 /// on the same phone reads nothing; cleared by `LocalUserDataRegistry` on
@@ -14,6 +15,7 @@ class LunchboxDaysStore {
 
   static const String keyPrefix = 'menu_lunchbox_days_v1_';
   static const String dinnerKeyPrefix = 'menu_dinner_days_v1_';
+  static const String leftoverKeyPrefix = 'menu_leftover_dinners_v1_';
 
   static String _key(String userId) => '$keyPrefix$userId';
 
@@ -46,6 +48,27 @@ class LunchboxDaysStore {
     }
   }
 
+  /// Whether the app may make an evening of leftovers; yes when nothing was
+  /// saved.
+  Future<bool> readLeftoverDinners(String userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool('$leftoverKeyPrefix$userId') ?? true;
+    } catch (e) {
+      AppLogger.warning('LunchboxDaysStore: leftover read failed ($e)');
+      return true;
+    }
+  }
+
+  Future<void> writeLeftoverDinners(String userId, bool wanted) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('$leftoverKeyPrefix$userId', wanted);
+    } catch (e) {
+      AppLogger.warning('LunchboxDaysStore: leftover write failed ($e)');
+    }
+  }
+
   Future<Set<DayOfWeek>> read(String userId) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -72,12 +95,15 @@ class LunchboxDaysStore {
     }
   }
 
-  /// Every account's choices on this device, lunchbox and middag days.
+  /// Every account's choices on this device.
   static Future<void> clearAll() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final keys = prefs.getKeys().where(
-        (k) => k.startsWith(keyPrefix) || k.startsWith(dinnerKeyPrefix),
+        (k) =>
+            k.startsWith(keyPrefix) ||
+            k.startsWith(dinnerKeyPrefix) ||
+            k.startsWith(leftoverKeyPrefix),
       );
       for (final key in keys.toList()) {
         await prefs.remove(key);

@@ -22,7 +22,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 
-/// Section widget displaying shared content (recipes, menus, shopping lists) for a group
+/// Section widget displaying shared content (recipes, menus) for a group
 class GroupSharedContentSection extends StatefulWidget {
   final FriendCategory group;
 
@@ -43,7 +43,6 @@ class _GroupSharedContentSectionState extends State<GroupSharedContentSection> {
   late GroupSharedContentService _contentService;
   late Stream<List<SharedContentItem>> _recipes;
   late Stream<List<SharedContentItem>> _menus;
-  late Stream<List<SharedContentItem>> _shoppingLists;
 
   @override
   void initState() {
@@ -58,7 +57,6 @@ class _GroupSharedContentSectionState extends State<GroupSharedContentSection> {
   void _subscribe() {
     _recipes = _contentService.streamSharedRecipes(widget.group);
     _menus = _contentService.streamSharedMenus(widget.group);
-    _shoppingLists = _contentService.streamSharedShoppingLists(widget.group);
   }
 
   @override
@@ -90,9 +88,7 @@ class _GroupSharedContentSectionState extends State<GroupSharedContentSection> {
         // button that answers "coming soon" (or worse, "done") is a lie.
         return SharedContentCard(
           item: item,
-          onView: item.type == 'shopping_list'
-              ? null
-              : () => _handleViewItem(item),
+          onView: () => _handleViewItem(item),
           onImport: item.type == 'recipe' ? () => _importRecipe(item) : null,
         );
       },
@@ -231,101 +227,82 @@ class _GroupSharedContentSectionState extends State<GroupSharedContentSection> {
         return StreamBuilder<List<SharedContentItem>>(
           stream: _menus,
           builder: (context, menusSnapshot) {
-            return StreamBuilder<List<SharedContentItem>>(
-              stream: _shoppingLists,
-              builder: (context, shoppingListsSnapshot) {
-                // Get data from snapshots or empty lists
-                final recipes = recipesSnapshot.data ?? [];
-                final menus = menusSnapshot.data ?? [];
-                final shoppingLists = shoppingListsSnapshot.data ?? [];
-                if (recipesSnapshot.hasError ||
-                    menusSnapshot.hasError ||
-                    shoppingListsSnapshot.hasError) {
-                  return StateWidget.error(
-                    message: context.l10n.groupSharedContentLoadFailed,
-                    onAction: () => setState(_subscribe),
-                  );
-                }
+            // Get data from snapshots or empty lists
+            final recipes = recipesSnapshot.data ?? [];
+            final menus = menusSnapshot.data ?? [];
+            if (recipesSnapshot.hasError || menusSnapshot.hasError) {
+              return StateWidget.error(
+                message: context.l10n.groupSharedContentLoadFailed,
+                onAction: () => setState(_subscribe),
+              );
+            }
 
-                // Show loading if any stream is still loading
-                final isLoading =
-                    !recipesSnapshot.hasData ||
-                    !menusSnapshot.hasData ||
-                    !shoppingListsSnapshot.hasData;
+            // Show loading if any stream is still loading
+            final isLoading =
+                !recipesSnapshot.hasData || !menusSnapshot.hasData;
 
-                if (isLoading) {
-                  // The plate line with what is fetched (B-18).
-                  return Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(
-                        AppDimensions.layoutMarginOf(context),
-                      ),
-                      child: PlateLineMessage(
-                        message: context.l10n.sharedLoadingContent,
-                      ),
-                    ),
-                  );
-                }
+            if (isLoading) {
+              // The plate line with what is fetched (B-18).
+              return Center(
+                child: Padding(
+                  padding: EdgeInsets.all(
+                    AppDimensions.layoutMarginOf(context),
+                  ),
+                  child: PlateLineMessage(
+                    message: context.l10n.sharedLoadingContent,
+                  ),
+                ),
+              );
+            }
 
-                final l10n = context.l10n;
-                final lists = [recipes, menus, shoppingLists];
-                final labels = [
-                  l10n.groupSharedRecipesLabel(recipes.length),
-                  l10n.groupSharedMenusLabel(menus.length),
-                  l10n.groupSharedListsLabel(shoppingLists.length),
-                ];
-                final open = _open;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            final l10n = context.l10n;
+            final lists = [recipes, menus];
+            final labels = [
+              l10n.groupSharedRecipesLabel(recipes.length),
+              l10n.groupSharedMenusLabel(menus.length),
+            ];
+            final open = _open;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionHeading(l10n.groupSharedContent),
+                const SizedBox(height: AppDimensions.space12),
+                Row(
                   children: [
-                    SectionHeading(l10n.groupSharedContent),
-                    const SizedBox(height: AppDimensions.space12),
-                    Row(
-                      children: [
-                        for (var i = 0; i < 3; i++) ...[
-                          if (i > 0)
-                            const SizedBox(width: AppDimensions.space8),
-                          Expanded(
-                            child: _CountTile(
-                              count: lists[i].length,
-                              label: labels[i],
-                              selected: open == i,
-                              onTap: () =>
-                                  setState(() => _open = open == i ? null : i),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    if (open != null) ...[
-                      const SizedBox(height: AppDimensions.space8),
-                      SizedBox(
-                        height: 400, // Fixed height for content area
-                        child: switch (open) {
-                          0 => _buildTabContent(
+                    for (var i = 0; i < lists.length; i++) ...[
+                      if (i > 0) const SizedBox(width: AppDimensions.space8),
+                      Expanded(
+                        child: _CountTile(
+                          count: lists[i].length,
+                          label: labels[i],
+                          selected: open == i,
+                          onTap: () =>
+                              setState(() => _open = open == i ? null : i),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (open != null) ...[
+                  const SizedBox(height: AppDimensions.space8),
+                  SizedBox(
+                    height: 400, // Fixed height for content area
+                    child: open == 0
+                        ? _buildTabContent(
                             recipes,
                             l10n.groupNoRecipesShared,
                             l10n.groupNoRecipesSharedSubtitle,
                             ButleryIcons.utensils,
-                          ),
-                          1 => _buildTabContent(
+                          )
+                        : _buildTabContent(
                             menus,
                             l10n.groupNoMenusShared,
                             l10n.groupNoMenusSharedSubtitle,
                             ButleryIcons.calendar,
                           ),
-                          _ => _buildTabContent(
-                            shoppingLists,
-                            l10n.groupNoShoppingListsShared,
-                            l10n.groupNoShoppingListsSharedSubtitle,
-                            ButleryIcons.shoppingCart,
-                          ),
-                        },
-                      ),
-                    ],
-                  ],
-                );
-              },
+                  ),
+                ],
+              ],
             );
           },
         );

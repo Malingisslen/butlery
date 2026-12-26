@@ -30,8 +30,6 @@ const _userServiceImporters = <String>{
   'lib/viewmodels/allergen_preferences_viewmodel.dart',
   'lib/viewmodels/auth/provider_terms_viewmodel.dart',
   'lib/viewmodels/friends_viewmodel.dart',
-  'lib/viewmodels/hem/hem_suggestion_pool.dart',
-  'lib/viewmodels/hem/hem_viewmodel.dart',
   'lib/viewmodels/onboarding_viewmodel.dart',
   'lib/viewmodels/profile/profile_viewmodel.dart',
   'lib/viewmodels/social_group_detail_viewmodel.dart',
