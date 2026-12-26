@@ -629,8 +629,8 @@ const cases: UnitCase[] = [
       assertEqual(json(stored.pantryMergedBy), json({ [A]: "a-stamp" }), "the remaining member's pantry stamp stays");
       assertEqual(json(stored.mealBoxesMergedBy), json({}), "the leaver's meal box stamp is gone");
       assertEqual(stored.updatedAt, "hh-stamp", "updatedAt untouched");
-      const writes = store.updates.filter((u) => u.path === hh);
-      assertEqual(writes.length, 1, "one write to the household");
+      const writes = store.updates.filter((u) => u.path === hh && !("usualWeeksEpoch" in u.data));
+      assertEqual(writes.length, 1, "one stamp write to the household");
       assertEqual(
         json(Object.keys(writes[0].data).sort()),
         json([`mealBoxesMergedBy.${B}`, `pantryMergedBy.${B}`]),
@@ -639,11 +639,11 @@ const cases: UnitCase[] = [
 
       await handleHouseholdWritten(store.db, HID, household([A, B]), after);
 
-      assertEqual(store.updates.filter((u) => u.path === hh).length, 1, "the retry writes nothing more");
+      assertEqual(store.updates.filter((u) => u.path === hh).length, 2, "stamps and epoch once each, the retry writes nothing more");
     },
   },
   {
-    name: "trigger: a leave whose after-state holds no merge stamp of theirs does not read the household",
+    name: "trigger: a leave with no merge stamp of theirs reads the household once and writes only the epoch",
     fn: async () => {
       const store = new WeeksStore();
       const stamps = { pantryMergedBy: { [A]: "a-stamp" } };
@@ -651,8 +651,54 @@ const cases: UnitCase[] = [
 
       await handleHouseholdWritten(store.db, HID, household([A, B]), household([A], stamps));
 
-      assertEqual(store.txReads.includes(`households/${HID}`), false, "no household read");
-      assertEqual(store.updates.length, 0, "no write");
+      assertEqual(store.txReads.filter((p) => p === `households/${HID}`).length, 1, "one household read");
+      assertEqual(json(store.updates), json([{ path: `households/${HID}`, data: { usualWeeksEpoch: 1 } }]), "the epoch only");
+    },
+  },
+  {
+    name: "plan: the departed leaves usualEaters, and a meal with nobody left falls back to everyone",
+    fn: () => {
+      const patch = planDepartedWeekScrub(
+        week({
+          presenceBySlot: {}, awayBySlot: {}, lunchboxes: {},
+          usualEaters: { mon: { middag: [A, B], lunch: [B] }, tue: { middag: 3 } },
+        }),
+        new Set([B]),
+        () => "rev-new",
+      );
+      assertEqual(json(patch?.usualEaters), json({ mon: { middag: [A] }, tue: { middag: 3 } }), "usualEaters");
+      assertEqual(json(Object.keys(patch ?? {}).sort()), json(["baseRevId", "revId", "usualEaters"]), "keys");
+    },
+  },
+  {
+    name: "trigger: a leaver is taken out of the usual weeks and the epoch raised, a retry and a rejoin change nothing",
+    fn: async () => {
+      const store = new WeeksStore();
+      const hh = `households/${HID}`;
+      const usual = {
+        weeks: [{ id: "w1", name: "Barnvecka", away: [] }, { id: "w2", name: "Egen vecka", away: [B, C] }],
+        people: [B, C], epoch: 4,
+      };
+      const left = household([A], { usualWeeks: usual, usualWeeksEpoch: 4, updatedAt: "hh-stamp" });
+      const before = household([A, B], { usualWeeks: usual, usualWeeksEpoch: 4 });
+      store.seed(hh, left);
+
+      await handleHouseholdWritten(store.db, HID, before, left);
+
+      const stored = store.docs.get(hh) as Doc;
+      assertEqual(json(stored.usualWeeks), json({
+        weeks: [{ id: "w1", name: "Barnvecka", away: [] }, { id: "w2", name: "Egen vecka", away: [C] }],
+        people: [C], epoch: 5,
+      }), "only the leaver is gone");
+      assertEqual(stored.usualWeeksEpoch, 5, "epoch raised");
+      assertEqual(stored.updatedAt, "hh-stamp", "updatedAt untouched");
+
+      await handleHouseholdWritten(store.db, HID, before, left);
+      assertEqual((store.docs.get(hh) as Doc).usualWeeksEpoch, 5, "the retry does not raise it again");
+
+      store.seed(hh, household([A, B], { usualWeeks: usual, usualWeeksEpoch: 4 }));
+      await handleHouseholdWritten(store.db, HID, before, left);
+      assertEqual(json((store.docs.get(hh) as Doc).usualWeeks), json(usual), "a member who is back is kept");
     },
   },
   {
@@ -671,7 +717,7 @@ const cases: UnitCase[] = [
       store.docs.delete(hh);
       await handleHouseholdWritten(store.db, HID, household([A, B]), stale);
 
-      assertEqual(store.txReads.filter((p) => p === hh).length, 2, "the household was re-read both times");
+      assertEqual(store.txReads.filter((p) => p === hh).length, 4, "each of the two scrubs re-read the household both times");
       assertEqual(store.updates.filter((u) => u.path === hh).length, 0, "a gone household is not written");
     },
   },

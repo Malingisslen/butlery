@@ -18,19 +18,23 @@ const WAVE = 10;
 
 /**
  * BUT-2527: every array on a person's own week that holds other people's ids:
- * who eats a meal, who is away from it, and who takes a lunchbox. The keys are
+ * who eats a meal, by hand or by the usual week, who is away from it, and who
+ * takes a lunchbox. The keys are
  * fixed, so each array is an `array-contains` query on its own path, served by
  * the automatic single-field index, and no week is read that does not name the
  * user. `DayOfWeek` × `MealSlot` in the app; a lunchbox keyed by the bare
  * weekday is lunch.
  */
-export const OTHERS_WEEK_UID_FIELDS: readonly string[] = DAYS.flatMap((day) =>
-  SLOTS.flatMap((slot) => [
+export const OTHERS_WEEK_UID_FIELDS: readonly string[] = DAYS.flatMap((day) => [
+  ...SLOTS.flatMap((slot) => [
     `presenceBySlot.${day}.${slot}`,
     `awayBySlot.${day}.${slot}`,
     `lunchboxes.${slot === "lunch" ? day : `${day}_${slot}`}.takerIds`,
   ]),
-);
+  // BUT-2539: a usual week says who eats at lunch and middag only.
+  `usualEaters.${day}.lunch`,
+  `usualEaters.${day}.middag`,
+]);
 
 function weeksNaming(db: Firestore, field: string, uid: string): Query {
   return db.collection(WEEKLY_MENU_PLANS).where(field, "array-contains", uid);

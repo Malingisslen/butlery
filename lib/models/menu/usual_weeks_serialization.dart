@@ -168,3 +168,25 @@ int usualWeeksEpochOf(Map<String, dynamic> document) =>
       final int epoch => epoch,
       _ => 0,
     };
+
+/// What a household or an account holds of usual weeks: [usual] is null when
+/// none are saved, and [epoch] is what the next save has to name either way.
+class SavedUsualWeeks {
+  const SavedUsualWeeks({this.usual, this.epoch = 0});
+
+  SavedUsualWeeks.of(Map<String, dynamic> document)
+    : usual = usualWeeksFromFirestore(document[UsualWeeks.field]),
+      epoch = usualWeeksEpochOf(document);
+
+  static const SavedUsualWeeks none = SavedUsualWeeks();
+
+  final UsualWeeks? usual;
+  final int epoch;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SavedUsualWeeks && other.usual == usual && other.epoch == epoch;
+
+  @override
+  int get hashCode => Object.hash(usual, epoch);
+}

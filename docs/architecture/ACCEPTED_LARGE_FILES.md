@@ -29,7 +29,7 @@ Domain models with serialization, factory methods, schema migration. Splitting f
 |------|-------|--------|
 | `recipe_unified.dart` | 2023 | Core recipe model — serialization, factories, copyWith, type variants. Cohesive growth from family-rating fields; future option is to extract `recipe_unified_serialization.dart` if drift exceeds +25%. |
 | `tag_result.dart` | 1009 | Auto-tagging result — serialization, schema migration, 20+ query helpers |
-| `household.dart` | 510 | Household model: members, roles, choices and their serialization. The meal choice (BUT-2488) took it over the limit |
+| `household.dart` | 519 | Household model: members, roles, choices and their serialization. The meal choice (BUT-2488) took it over the limit |
 | `unified_shopping_list.dart` | 906 | Shopping list model — serialization, member permissions, sync status |
 | `conversation.dart` | 510 | Conversation model — serialization, participant and read-status tracking, plus the BUT-1838 history cut-off the list row and search filter both go through. Sat at exactly 500 until BUT-1854 (2026-09-11) made the cut-off's comparison shared with the Art. 15 export; that comparison was moved OUT to `history_cutoff.dart` rather than kept here, so what remains over the limit is the delegation and its import. Splitting further would separate `canReadMessageAt`, `historyQueryStartFor` and `joinedLaterAt` — three questions about one stamp that are only correct read together. |
 | `recipe_form_state.dart` | 1333 | Recipe form state — validation, field tracking, error handler extracted. Row refreshed 2026-08-14: recorded 802, measured 935 before BUT-1845 touched it (+133 pre-existing drift, not this change) and 989 after it added `mealTypeOptions`. Refreshed 2026-10-08: measured 1011 before BUT-2158 and 1021 after it added `importReviewRows`. Refreshed 2026-12-05: 1170 before BUT-2518 del 4 and 1218 after it moved baked-in parts to `EmbeddedPartFormState`. Refreshed 2026-12-09: 1251 before the källtext follow-ups and 1264 after they added `storedSourceText` and `forgetSourceText`. Refreshed 2026-12-21: 1362 before the save-blocker change and 1312 after it moved the save check to `recipe_save_blockers.dart`. Refreshed 2026-12-21: 1332 measured with `wc -l` after the text check also covers a recipe shared with someone else. |
@@ -41,7 +41,7 @@ Domain models with serialization, factory methods, schema migration. Splitting f
 | `realtime_recipe.dart` | 591 | Realtime collaboration recipe model |
 | `ingredient_data.dart` | 530 | Ingredient data model — nutritional properties, Swedish/English names |
 | `shared_recipe.dart` | 592 | Shared recipe model with denormalized metadata and copy-on-write mixins |
-| `user_profile.dart` | 943 | Core user profile model — social fields, settings, notification prefs, serialization. Row refreshed 2026-12-20 (was recorded at 927). |
+| `user_profile.dart` | 955 | Core user profile model — social fields, settings, notification prefs, serialization. Row refreshed 2026-12-20 (was recorded at 927). |
 
 ## Infrastructure Mixins
 
@@ -66,7 +66,7 @@ Tightly coupled to base classes. Extraction yields only 15-25% reduction while a
 | `firebase_recipe_repository.dart` | 1131 | Recipe CRUD + sync/caching — module-extracted (tag/query/gdpr-export ops) per BUT-536 (was 931, drifted to 1104, now 998). Refreshed 2026-12-09: 978 before the källtext follow-ups and 983 after they added `deleteSourceText`. |
 | `base_shared_content_repository.dart` | 834 | Base class for shared content metadata |
 | `firebase_storage_repository.dart` | 682 | Storage operations — upload, resize, cache |
-| `firebase_user_repository.dart` | 1426 | User profile CRUD + settings + GDPR cascade methods (BUT-498). Row refreshed 2026-12-24 (was recorded at 1337). |
+| `firebase_user_repository.dart` | 1449 | User profile CRUD + settings + GDPR cascade methods (BUT-498). Row refreshed 2026-12-24 (was recorded at 1337). |
 | `firebase_household_allergen_share_repository.dart` | 518 | Allergen shares under consent, so the guards stay in one file (BUT-2569) |
 | `firebase_household_repository.dart` | 516 | One household document, each write with its own permission check and audit row; splitting would part the checks from the writes (BUT-2488) |
 | `firebase_ingredient_repository.dart` | 963 | Ingredient CRUD + batch operations + the in-memory name match, one index shared by every step. Refreshed 2026-12-26 (BUT-2709): what the registry was read at and who hears of a change; 892 before |
