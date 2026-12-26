@@ -5,6 +5,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/auth_service.dart';
+import 'package:butlery/services/tagging/retag_own_recipes.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/allergen_preferences_viewmodel.dart';
@@ -286,21 +287,24 @@ class _AllergenPreferencesContentState
       barrierDismissible: false,
       builder: (context) => RetagProgressDialog(
         retagFunction: (onProgress) async {
-          final taggingService = ServiceLocator.get<TaggingService>();
           final authService = ServiceLocator.get<AuthService>();
           final recipeService = ServiceLocator.get<UnifiedRecipeService>();
+          final userId = authService.currentUser!.uid;
+          // Memory may hold only the latest recipes, so one that is missing
+          // there was deleted only if it was there when the run began.
+          final heldAtStart = {for (final r in recipeService.recipes) r.id};
 
-          return await taggingService.retagUserRecipes(
-            userId: authService.currentUser!.uid,
-            getRecipes: () => recipeService.personal.fetchAllUserRecipes(
-              authService.currentUser!.uid,
-            ),
-            // Use raw save to avoid double-tagging via updatePersonalRecipe
-            saveRecipe: (recipe) =>
-                recipeService.personal.saveRecipeRaw(recipe),
+          return await retagOwnRecipes(
+            tagging: ServiceLocator.get<TaggingService>(),
+            userId: userId,
+            isSameAccount: () => authService.currentUser?.uid == userId,
+            getRecipes: () =>
+                recipeService.personal.fetchAllUserRecipes(userId),
+            now: (recipe) =>
+                recipeService.getRecipeById(recipe.id) ??
+                (heldAtStart.contains(recipe.id) ? null : recipe),
+            saveRecipe: recipeService.personal.saveRetagged,
             onProgress: onProgress,
-            // User explicitly requested retag — process all recipes
-            forceRetag: true,
           );
         },
       ),
