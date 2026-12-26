@@ -207,14 +207,13 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     ParsingContext context,
     Document page,
   ) async {
-    final rawIngredients = data['recipeIngredient'];
+    final rawIngredients = _rowTexts(data['recipeIngredient']).toList();
 
-    if (rawIngredients is! List || rawIngredients.isEmpty) {
+    if (rawIngredients.isEmpty) {
       return FieldResult.failed('No ingredients in schema.org data');
     }
 
     final rawLines = rawIngredients
-        .whereType<String>()
         .map((s) => _stripPriceAnnotation(decodeHtmlEntities(s).trim()))
         .where((s) => s.isNotEmpty)
         .toList();
@@ -233,6 +232,34 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
     );
     return _applySections(parsed, sections);
   }
+
+  /// The rows of a recipeIngredient value. Schema.org says a list of strings;
+  /// one string with a row per line, an object with the row as its name, and a
+  /// list inside the list are read too, since an entry left out here is gone
+  /// without a trace (BUT-2699).
+  static Iterable<String> _rowTexts(Object? value, {int depth = 0}) sync* {
+    if (depth > _maxRowDepth) return;
+    if (value is String) {
+      // Inside a list a line break is only how the page is laid out.
+      yield* depth == 0 ? value.split(_lineBreak) : [value];
+    } else if (value is List) {
+      for (final entry in value) {
+        yield* _rowTexts(entry, depth: depth + 1);
+      }
+    } else if (value is Map) {
+      final rows = value['itemListElement'];
+      final text = value['text'] ?? value['name'] ?? value['item'];
+      if (text is String || rows == null) {
+        yield* _rowTexts(text, depth: depth + 1);
+      }
+      if (rows != null) yield* _rowTexts(rows, depth: depth + 1);
+    }
+  }
+
+  static final _lineBreak = RegExp(r'[\r\n]+');
+
+  /// The page writes the data, so how deep it nests is not ours to trust.
+  static const _maxRowDepth = 6;
 
   /// Splits a flat recipeIngredient list into (ingredient lines, per-line
   /// section labels). Heading entries are set as the current group for

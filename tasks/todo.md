@@ -2,12 +2,15 @@
 
 Se `tasks/but-2690-2691-plan.md`.
 
+# Aktiv plan (2026-12-26): BUT-2696 surfplatta, se tasks/but-2696-plan.md
+
 # Aktiv plan (2026-12-26): valet som en gästs allergi kräver (BUT-2712)
 
 Se `tasks/but-2712-plan.md`.
 # Aktiv plan (2026-12-26): en ny telefon får bara de 100 senaste recepten (BUT-2707)
 
 Se `tasks/but-2707-plan.md`.
+
 
 # Aktiv plan (2026-12-26): recept utanför de 100 senaste försvinner (BUT-2705)
 
@@ -655,3 +658,7 @@ Router: nivå "single", inga högriskträffar; arkitekt- och produktvillkoren (s
 plottrigt) är punkt 1 och 3, ingen panel kallad.
 
 För Malin: du ser på Inköp vem som tar vad i en delad lista, och kan trycka "Tar jag" där.
+
+# Aktiv plan (2026-12-26): BUT-2699, ingredienser som försvinner vid import
+
+Se `tasks/but-2699-plan.md`.

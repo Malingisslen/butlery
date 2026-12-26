@@ -5,6 +5,7 @@ library;
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/never_food_rows.dart';
+import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/utils/text/swedish_word_boundary.dart';
 
 /// Provides section header detection, instruction scoring, and content
@@ -365,7 +366,10 @@ class RecipeSectionDetector {
   static bool isValidIngredient(String text) {
     // Must have reasonable length
     if (text.length < 3) return HeadingWordLists.isTwoLetterFood(text);
-    if (text.length > 100) return false;
+    // "1 paket färska jumboräkor från fiskdisken, skalade och …" is long, and
+    // is a row all the same.
+    final opensOnFood = PageTextRows.isLongRow(text);
+    if (text.length > 100 && !opensOnFood) return false;
 
     // Reject if it contains instruction phrases
     if (RegExp(
@@ -394,7 +398,9 @@ class RecipeSectionDetector {
     // Simple ingredients: short, no periods suggesting sentences. Long
     // enough for a row such as "Riven parmesan till servering.".
     final isSimpleIngredient =
-        text.length < 50 && !text.contains('. ') && !isSectionHeader(text);
+        text.length < 50 &&
+        !text.replaceAll(_abbreviation, '').contains('. ') &&
+        !isSectionHeader(text);
 
     // A bulleted row with no quantity ("- Smör och olivolja till stekning")
     // is a list item whatever its length; dropping it drops its allergen.
@@ -415,8 +421,18 @@ class RecipeSectionDetector {
           return p.trim().isNotEmpty && words.length <= 2;
         });
 
-    return hasMeasurement || isSimpleIngredient || isBulletedRow || isItemList;
+    return hasMeasurement ||
+        isSimpleIngredient ||
+        isBulletedRow ||
+        isItemList ||
+        opensOnFood;
   }
+
+  /// The full stop in "ev. räkor" ends no sentence.
+  static final _abbreviation = RegExp(
+    r'(?<![a-zåäö])(?:ev|ca|t\.ex|alt|inkl|bl\.a|resp)\.\s',
+    caseSensitive: false,
+  );
 
   static final _worksOnDough = RegExp(
     r'(degen|smeten|blandningen|efter\s+gräddning)',

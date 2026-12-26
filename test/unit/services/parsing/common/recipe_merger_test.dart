@@ -296,6 +296,135 @@ void main() {
     });
   });
 
+  // BUT-2699: a row that disappears here is never read for allergens.
+  group('a food in one list is in the merged list', () {
+    List<String> mergedNames(
+      List<ParsedIngredient> first,
+      List<ParsedIngredient> second,
+    ) => [
+      for (final row
+          in merger
+              .merge([
+                tierSuccess(makeRecipe(ingredients: first)),
+                tierSuccess(makeRecipe(ingredients: second), tierName: 'T2'),
+              ])!
+              .ingredients
+              .value!)
+        row.name,
+    ];
+
+    test('"olja" does not take the place of "jordnötter i olja"', () {
+      List<ParsedIngredient> rows(ParseConfidence olja, ParseConfidence nuts) =>
+          [
+            ingredient('olja', confidence: olja),
+            ingredient('jordnötter i olja', confidence: nuts),
+          ];
+      for (final (first, second) in [
+        (
+          rows(ParseConfidence.high, ParseConfidence.medium),
+          rows(ParseConfidence.high, ParseConfidence.medium),
+        ),
+        (
+          rows(ParseConfidence.high, ParseConfidence.medium),
+          [ingredient('olja'), ingredient('salt')],
+        ),
+        (
+          [ingredient('olja'), ingredient('salt')],
+          rows(ParseConfidence.high, ParseConfidence.medium),
+        ),
+      ]) {
+        expect(mergedNames(first, second), contains('jordnötter i olja'));
+      }
+    });
+
+    test('a surer but shorter list does not lose a measured food', () {
+      final long = [
+        for (final (name, unit) in [
+          ('mjöl', 'dl'),
+          ('socker', 'dl'),
+          ('grädde', 'dl'),
+          ('räkor', 'g'),
+        ])
+          ingredient(
+            name,
+            quantity: '2',
+            unit: unit,
+            confidence: ParseConfidence.low,
+          ),
+        ingredient('Logga in', confidence: ParseConfidence.low),
+      ];
+      final short = [
+        for (final name in ['mjöl', 'socker', 'grädde'])
+          ingredient(name, quantity: '2', unit: 'dl'),
+      ];
+      expect(mergedNames(long, short), ['mjöl', 'socker', 'grädde', 'räkor']);
+    });
+
+    group('a list that wins on its length', () {
+      final winner = [
+        for (final name in [
+          'mjöl',
+          'socker',
+          'grädde',
+          'salt',
+          'smör',
+          'vanilj',
+          'jäst',
+          'mjölk',
+          'olja',
+          'kanel',
+        ])
+          ingredient(name, quantity: '2', unit: 'dl'),
+      ];
+      ParsedIngredient bare(String name) => ingredient(name);
+
+      test('takes in a food of the short one, measured or not', () {
+        final shared = [bare('mjöl'), bare('socker'), bare('grädde')];
+        final measured = ingredient('räkor', quantity: '200', unit: 'g');
+        for (final food in [measured, bare('räkor')]) {
+          final names = mergedNames([...shared, food], winner);
+          expect(names, hasLength(11));
+          expect(names.last, 'räkor');
+        }
+      });
+
+      test('takes in no word that names no food', () {
+        final names = mergedNames([
+          bare('mjöl'),
+          bare('socker'),
+          bare('grädde'),
+          bare('Logga in'),
+        ], winner);
+        expect(names, hasLength(10));
+      });
+
+      test('takes in no menu that names one of its foods', () {
+        final names = mergedNames([
+          bare('mjölk'),
+          bare('fisk'),
+          bare('ost'),
+        ], winner);
+        expect(names, hasLength(10));
+      });
+    });
+
+    test('two lists with nothing in common are not laid together', () {
+      final menu = [
+        for (final name in ['ost', 'fisk', 'kött'])
+          ingredient(
+            name,
+            quantity: '3',
+            unit: 'st',
+            confidence: ParseConfidence.low,
+          ),
+      ];
+      final recipe = [
+        for (final name in ['mjöl', 'socker']) ingredient(name),
+      ];
+      expect(mergedNames(menu, recipe), ['mjöl', 'socker']);
+    });
+  });
+
   // ---------------------------------------------------------------------------
   // merge() basic behavior
   // ---------------------------------------------------------------------------
