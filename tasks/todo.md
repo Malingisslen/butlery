@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-26): en ny telefon får bara de 100 senaste recepten (BUT-2707)
+
+Se `tasks/but-2707-plan.md`.
+
 # Aktiv plan (2026-12-26): recept utanför de 100 senaste försvinner (BUT-2705)
 
 Se `tasks/but-2705-plan.md`.

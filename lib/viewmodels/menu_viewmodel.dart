@@ -47,6 +47,7 @@ import 'package:butlery/viewmodels/menu/menu_generator/own_week_library.dart';
 import 'package:butlery/viewmodels/menu/menu_state_manager.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart';
+import 'package:butlery/viewmodels/menu/menu_generator/menu_pool_prefs.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/shared_household_pool.dart';
 import 'package:butlery/viewmodels/menu/menu_storage.dart';
 import 'package:butlery/viewmodels/menu/menu_social_manager.dart';
@@ -54,6 +55,7 @@ import 'package:butlery/viewmodels/menu/menu_generation_run.dart';
 import 'package:butlery/viewmodels/menu/menu_draft_manager.dart';
 import 'package:butlery/viewmodels/menu/menu_live_session.dart';
 import 'package:butlery/viewmodels/menu_voting_viewmodel.dart';
+import 'package:butlery/viewmodels/recipe_list/recipe_choice_filter.dart';
 
 export 'package:butlery/viewmodels/menu/menu_generation_run.dart'
     show MenuGenerationEnd;
@@ -563,9 +565,19 @@ class MenuViewModel extends BaseViewModel {
 
   /// Recipes hidden from the last generated pool by the family/household
   /// allergen+dietary filter (BUT-1464, PM condition 1 — a smaller menu must
-  /// never look like a bug). 0 until a generation has run.
-  int get hiddenByFamilyCount =>
-      _generator.lastPoolStats?.hiddenByAllergenFilter ?? 0;
+  /// never look like a bug). 0 until a generation has run. A dish the menu
+  /// took with a swap is on screen, so it is not counted (BUT-2488).
+  int get hiddenByFamilyCount {
+    final stats = _generator.lastPoolStats;
+    if (stats == null) return 0;
+    final shown = {
+      for (final dishes in menu.values)
+        for (final r in dishes)
+          if (_dishSwaps.containsKey(r.id)) r.id,
+    };
+    return stats.hiddenByAllergenFilter -
+        stats.hiddenRecipes.where((r) => shown.contains(r.id)).length;
+  }
 
   /// BUT-1625: see [MenuGenerator.unplaceableIds].
   void setUnplaceableIdsSource(
@@ -589,7 +601,7 @@ class MenuViewModel extends BaseViewModel {
   /// BUT-2362: whether someone in the household cannot eat [recipe]. Marks
   /// any menu shown here, generated, restored from a draft or loaded, since
   /// a dish kept for a meal when someone is away must not read as safe for
-  /// everyone. False until the household's allergens have been read.
+  /// everyone. Not a dish [choiceOn] says the choice for. False until the household's allergens have been read.
   bool isHouseholdUnsafe(Recipe recipe) {
     if (isLiveMenu) return false;
     final prefs = _householdAllergens;
@@ -597,11 +609,23 @@ class MenuViewModel extends BaseViewModel {
       _loadHouseholdAllergens();
       return false;
     }
+    if (choiceOn(recipe) != null) return false;
     return MenuGenerator.filterByPrefs(
       [_asCooked(recipe)],
       prefs,
       allergens: true,
     ).isEmpty;
+  }
+
+  /// The choice that frees [recipe] for the household, when the suggestion on
+  /// screen took it because of one, for its row to write out. Judged on what
+  /// the household avoids now, not on what it avoided when the menu was made.
+  /// Null until that has been read.
+  ChoiceFilterMatch? choiceOn(Recipe recipe) {
+    final prefs = _householdAllergens;
+    if (isLiveMenu || prefs == null) return null;
+    final byChoice = _choiceAdmitted?.recipeIds.contains(recipe.id) ?? false;
+    return byChoice ? MenuPoolPrefs.choiceOn(recipe, prefs) : null;
   }
 
   /// Whether [recipe] carries an allergen the household tracks that nobody has

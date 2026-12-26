@@ -15,6 +15,7 @@ import 'package:get_it/get_it.dart';
 import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/models/recipe_change.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/recipe_window.dart';
 import 'package:butlery/models/trash_item.dart';
 import 'package:butlery/repositories/firebase/firebase_recipe_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_trash_repository.dart';
@@ -92,12 +93,35 @@ class _Query extends Fake implements Query<_Json> {
   final answers = StreamController<_Snapshot>(sync: true);
   int listens = 0;
   int? limitedTo;
+  final pages = <List<_Doc>>[];
+  final asked = <String>[];
+  Source? source;
   bool? withMetadata;
 
   @override
   Query<_Json> limit(int limit) {
     limitedTo = limit;
     return this;
+  }
+
+  @override
+  Query<_Json> startAfterDocument(DocumentSnapshot<Object?> snapshot) {
+    asked.add('after ${snapshot.id}');
+    return this;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.memberName != #where) return super.noSuchMethod(invocation);
+    final floor = invocation.namedArguments[#isGreaterThanOrEqualTo];
+    asked.add('from ${(floor as Timestamp).toDate().minute}');
+    return this;
+  }
+
+  @override
+  Future<QuerySnapshot<_Json>> get([GetOptions? options]) async {
+    source = options?.source;
+    return _Snapshot(pages.removeAt(0));
   }
 
   @override
@@ -255,6 +279,7 @@ void main() {
     late List<String> seen;
     late List<Object> errors;
     late List<(bool, bool)> statuses;
+    late List<RecipeWindow> windows;
     late List<List<String>> lookups;
     late Set<String> onServer;
     late bool serverAnswers;
@@ -270,6 +295,7 @@ void main() {
       seen = [];
       errors = [];
       statuses = [];
+      windows = [];
       lookups = [];
       onServer = {};
       serverAnswers = true;
@@ -278,7 +304,9 @@ void main() {
             newestFirst: recipes,
             trash: trash,
             size: 2,
-            parse: (doc) => RecipeSerialization.fromMap(doc.id, doc.data()!),
+            parse: (doc) => doc.id == 'broken'
+                ? throw const FormatException()
+                : RecipeSerialization.fromMap(doc.id, doc.data()!),
             readOnServer: (ids) async {
               lookups.add(ids);
               if (!serverAnswers) throw StateError('offline');
@@ -289,6 +317,7 @@ void main() {
             },
             onSyncStatusChanged: (pending, cached) =>
                 statuses.add((pending, cached)),
+            onWindow: windows.add,
           ).changes.listen((changes) {
             expect(changes, isNotEmpty);
             seen.addAll([
@@ -313,6 +342,51 @@ void main() {
     test('asks for the size it was given', () {
       expect(recipes.limitedTo, 2);
       expect(trash.limitedTo, isNull);
+    });
+
+    test('the window is told once the server has confirmed it, even if '
+        'nothing changed', () {
+      expect(recipes.withMetadata, isTrue);
+      recipes.answers.add(
+        _Snapshot(
+          [a, b],
+          docChanges: [_added(a), _added(b)],
+          isFromCache: true,
+        ),
+      );
+      expect(windows, isEmpty);
+      window([a, b]);
+      expect(windows.single.isFull, isTrue);
+      expect(windows.single.updatedAt.keys, ['a', 'b']);
+      window([a, _doc('x', 'no time')]);
+      expect(windows.last.updatedAt['x'], isNull);
+      window([a]);
+      expect(windows.last.isFull, isFalse);
+    });
+
+    test('what is older is read from the server, a page at a time', () async {
+      window([a, b]);
+      final full = [
+        for (var i = 0; i < RecipeLiveWindow.olderPageSize; i++) _at('r$i', 5),
+      ];
+      recipes.pages.addAll([
+        full,
+        [_doc('broken', null), c],
+      ]);
+      final got = await windows.single.older().toList();
+      expect([for (final page in got) page.length], [full.length, 1]);
+      expect(got.last.single.id, 'c');
+      expect(recipes.asked, ['after b', 'after ${full.last.id}']);
+      expect(recipes.source, Source.server);
+    });
+
+    test('only down to the time asked for', () async {
+      window([a, b]);
+      recipes.pages.add([]);
+      await windows.single
+          .older(downTo: DateTime(2026, 1, 1, 0, 7).microsecondsSinceEpoch)
+          .drain<void>();
+      expect(recipes.asked, ['from 7', 'after b']);
     });
 
     test('additions and edits are passed on', () {

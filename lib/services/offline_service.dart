@@ -391,6 +391,7 @@ class OfflineService extends ChangeNotifier with ErrorHandlingMixin {
       return;
     }
 
+    links?.stopLibraryCompletion();
     Future<void> clear() => _userStorage.clearUserData(userId);
     await (_isSyncManagerReady
         ? _syncManager.clearUserData(userId, clear)

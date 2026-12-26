@@ -11,6 +11,7 @@ import 'package:butlery/services/unified/modules/cache_operations.dart';
 import 'package:butlery/services/unified/modules/firebase_sync_manager.dart';
 import 'package:butlery/services/unified/modules/debounced_sync_operations.dart';
 import 'package:butlery/services/unified/modules/cache_optimization.dart';
+import 'package:butlery/services/unified/modules/recipe_library_completion.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 
 /// Comprehensive recipe cache management module providing unified caching functionality with real-time synchronization.
@@ -61,6 +62,9 @@ class RecipeCacheModule {
   /// BUG-003: Callback for direct recipe updates
   final void Function(Recipe recipe)? _onRecipeUpdated;
 
+  /// Many recipes at once, so the list on screen is rebuilt once for them all.
+  final void Function(List<Recipe> recipes)? _onRecipesLoaded;
+
   /// BUG-003: Callback for direct recipe removals
   final void Function(String recipeId)? _onRecipeRemoved;
 
@@ -77,6 +81,7 @@ class RecipeCacheModule {
 
   /// Sync subscriptions (delegated to FirebaseSyncManager)
   final Map<String, StreamSubscription> _syncSubscriptions = {};
+  RecipeLibraryCompletion? _completion;
 
   /// BUT-382: Track which user has active sync to prevent redundant restarts
   String? _activeSyncUserId;
@@ -98,6 +103,7 @@ class RecipeCacheModule {
     required void Function(String) setError,
     required void Function() notifyListeners,
     void Function(Recipe recipe)? onRecipeUpdated,
+    void Function(List<Recipe> recipes)? onRecipesLoaded,
     void Function(String recipeId)? onRecipeRemoved,
     Future<bool> Function(String recipeId)? hasUnsentWrite,
     Future<Recipe?> Function(String recipeId)? readRecipe,
@@ -108,6 +114,7 @@ class RecipeCacheModule {
        _setError = setError,
        _notifyListeners = notifyListeners,
        _onRecipeUpdated = onRecipeUpdated,
+       _onRecipesLoaded = onRecipesLoaded,
        _onRecipeRemoved = onRecipeRemoved {
     // Set current user for cache helper
     _cacheHelper.setCurrentUser(_getCurrentUserId());
@@ -127,7 +134,7 @@ class RecipeCacheModule {
 
   /// Save recipe to local cache
   Future<void> saveRecipeToCache(Recipe recipe) async {
-    return CacheOperations.saveRecipeToCache(
+    await CacheOperations.saveRecipeToCache(
       cacheHelper: _cacheHelper,
       recipe: recipe,
     );
@@ -187,12 +194,24 @@ class RecipeCacheModule {
       // Stop any existing sync
       await stopFirebaseSync();
 
+      final completion = RecipeLibraryCompletion(
+        userId: currentUserId,
+        getCurrentUserId: _getCurrentUserId,
+        cache: _cacheHelper,
+        hasUnsentWrite: _hasUnsentWrite,
+        onLoaded: (recipes) => _onRecipesLoaded == null
+            ? _notifyListeners()
+            : _onRecipesLoaded(recipes),
+      );
+      _completion?.cancel();
+      _completion = completion;
+
       // Start sync using FirebaseSyncManager
       final subscriptions = await FirebaseSyncManager.startFirebaseSync(
         currentUserId: currentUserId,
         onRecipeUpdated: (recipe, source) {
           // Call async method without awaiting (fire-and-forget)
-          _updateCachedRecipe(recipe, source);
+          completion.waitFor(_updateCachedRecipe(recipe, source));
         },
         onRecipeRemoved: (recipeId, source) {
           // Call async method without awaiting (fire-and-forget); the method
@@ -200,6 +219,7 @@ class RecipeCacheModule {
           _removeCachedRecipe(recipeId, source);
         },
         onSyncError: _handleSyncError,
+        onWindow: completion.onWindow,
         onSyncStatusChanged: (hasPendingWrites, isFromCache) {
           if (_hasPendingWrites != hasPendingWrites ||
               _isFromCache != isFromCache) {
@@ -220,8 +240,14 @@ class RecipeCacheModule {
     }
   }
 
+  /// For a caller about to empty the cache from outside: a download still
+  /// running would put recipes back and mark the emptied device as complete.
+  void stopLibraryCompletion() => _completion?.cancel();
+
   /// Stop all Firebase synchronization
   Future<void> stopFirebaseSync() async {
+    _completion?.cancel();
+    _completion = null;
     await FirebaseSyncManager.stopFirebaseSync(
       subscriptions: _syncSubscriptions,
     );
@@ -235,8 +261,10 @@ class RecipeCacheModule {
     DebouncedSyncOperations.clearPendingSync(_pendingSyncIds);
   }
 
-  /// Update cached recipe from Firebase change
-  Future<void> _updateCachedRecipe(Recipe recipe, String source) async {
+  /// Update cached recipe from Firebase change. False when the device does
+  /// not have the recipe as it should afterwards.
+  Future<bool> _updateCachedRecipe(Recipe recipe, String source) async {
+    _completion?.touch(recipe.id);
     // A delivery already past the listener when the account switches would
     // otherwise land in the next account's list and cache.
     final userId = _getCurrentUserId();
@@ -246,14 +274,17 @@ class RecipeCacheModule {
       // the user's change on screen until the queue sends it.
       if (await _hasUnsentWrite?.call(recipe.id) ?? false) {
         AppLogger.debug('Recipe from $source kept local (unsent write)');
-        return;
+        return true;
       }
 
-      if (_getCurrentUserId() != userId) return;
+      if (_getCurrentUserId() != userId) return false;
 
       // Save to cache using CacheOperations
-      await saveRecipeToCache(recipe);
-      if (_getCurrentUserId() != userId) return;
+      final saved = await CacheOperations.saveRecipeToCache(
+        cacheHelper: _cacheHelper,
+        recipe: recipe,
+      );
+      if (_getCurrentUserId() != userId) return false;
 
       // BUG-003: Call direct update callback
       _onRecipeUpdated?.call(recipe);
@@ -265,8 +296,10 @@ class RecipeCacheModule {
       }
 
       AppLogger.debug('Recipe updated from $source: ${recipe.title}');
+      return saved;
     } catch (e) {
       AppLogger.error('Error updating cached recipe: $e');
+      return false;
     }
   }
 
@@ -294,6 +327,7 @@ class RecipeCacheModule {
 
   /// Remove cached recipe from Firebase change
   Future<void> _removeCachedRecipe(String recipeId, String source) async {
+    _completion?.touch(recipeId);
     final userId = _getCurrentUserId();
     try {
       // Await the cache delete so a failure (CacheOperations rethrows) is

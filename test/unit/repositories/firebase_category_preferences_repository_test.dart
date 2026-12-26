@@ -8,6 +8,7 @@ library;
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -140,14 +141,21 @@ void main() {
       setUp(() async {
         phoneA = newPhone();
         await phoneA.load();
-        ica = (await phoneA.addStore('ICA', listId: 'list1'))!;
+        await withClock(Clock.fixed(DateTime(2029)), () async {
+          ica = (await phoneA.addStore('ICA', listId: 'list1'))!;
+        });
         phoneB = await restarted();
       });
 
       test('a store added on each phone: both are kept, in the order they '
           'were added', () async {
-        await phoneA.addStore('Willys');
-        await phoneB.addStore('Coop');
+        // Far apart: within one clock tick the order is not defined.
+        await withClock(Clock.fixed(DateTime(2030)), () async {
+          await phoneA.addStore('Willys');
+        });
+        await withClock(Clock.fixed(DateTime(2031)), () async {
+          await phoneB.addStore('Coop');
+        });
 
         expect((await restarted()).stores.map((s) => s.name), [
           'ICA',
@@ -174,6 +182,19 @@ void main() {
         final after = await restarted();
         expect(after.stores.map((s) => s.name), ['Willys']);
         expect(after.activeStoreFor('list1'), isNull);
+      });
+
+      test('two stores added in the same clock tick are both kept', () async {
+        await withClock(Clock.fixed(DateTime(2026, 6, 1)), () async {
+          await phoneA.addStore('Willys');
+          await phoneA.addStore('Coop');
+        });
+
+        expect((await restarted()).stores.map((s) => s.name).toSet(), {
+          'ICA',
+          'Willys',
+          'Coop',
+        });
       });
 
       test('a default order, an item category and a picked store survive a '

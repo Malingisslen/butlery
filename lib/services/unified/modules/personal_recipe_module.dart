@@ -601,8 +601,9 @@ class PersonalRecipeModule {
               recipes.add(recipe);
             }
           } catch (e) {
+            // Left as it is: the device may be marked as having every
+            // recipe, and then a removed one would not be read again.
             AppLogger.error('Error parsing cached recipe $recipeId: $e');
-            await _cacheHelper.delete(recipeId);
           }
         }
       }

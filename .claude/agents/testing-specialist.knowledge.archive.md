@@ -40452,6 +40452,12 @@ part blames no line" (red when written).
 ### 2026-12-26 — [widget, fake-async, harness] leftover_views_test
 `LeftoverVmHarness.open` awaited directly in a `testWidgets` body hung until the 500 s shell
 timeout; `await tester.runAsync(() => h.open(...))` plus `addTearDown(h.close)` ran 20 tests in 2 s.
+### 2026-12-26 — BUT-2707 module wiring of the library completion [services, async, cancel]
+`recipe_cache_module_test.dart`, group "a page of older recipes on its way": the older-page stream is held on a Completer and sign-out/in, a live change, a removal or a second start happens before it lands. Seven wiring mutants in `recipe_cache_module.dart` (both `cancel()` calls, both `touch`, `waitFor`, `hasUnsentWrite:`, the no-callback notify) each reddened a test.
+
+### 2026-12-26 - BUT-2707 re-check: a vacuous stop test
+`unified_recipe_service_test.dart`, "stopped for a clear": green with `stopLibraryCompletion` emptied, because the unstubbed `CacheDao.putJson` made the run give up before asking for older recipes. Red after stubbing it.
+
 ### 2026-12-26 — BUT-2488 part 3: restored draft brings a swapped dish back without its swap
 Trigger: draft restore, dishSwaps, "utan mjölk" wish, user tracking no allergen.
 `MenuViewModel.restoreDraft` sets `_dishSwaps = const {}` and the draft stores ids only, so a dish
@@ -40459,3 +40465,9 @@ taken only with a swap returned as written under the same prompt. Fixed by keepi
 `menu_viewmodel_dish_swaps_test.dart`, "a restored draft does not show one without its swap".
 Also learned: a pantry fixture for fresh food needs `addedAt: clock.now()`, else
 `RecipePantryCheck.allAtHome` says no and "at home goes first" fails for the wrong reason.
+
+### 2026-12-26 — clock-only store id (commit-gate review)
+Trigger: `addStore` minted `store_<microseconds>`; two adds in one clock tick shared the id and the
+map-shaped merge write kept one. Test "two stores added in the same clock tick are both kept"
+(`firebase_category_preferences_repository_test.dart`) pins the clock and reads both back; the lead
+reports it red before the random suffix was added.

@@ -513,6 +513,17 @@ void main() {
         expect(recipes, isEmpty);
       });
 
+      test('leaves a cached recipe it cannot read on the device', () async {
+        mockCacheHelper.setCacheState(
+          cache: {
+            'unreadable': {'core': 'not a map'},
+          },
+        );
+
+        expect(await module.loadCachedPersonalRecipes(), isEmpty);
+        expect(await mockCacheHelper.getAllKeys(), ['unreadable']);
+      });
+
       test('should return empty list when cache is empty', () async {
         final recipes = await module.loadCachedPersonalRecipes();
         expect(recipes, isEmpty);

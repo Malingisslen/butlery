@@ -78,6 +78,28 @@ void main() {
     expect(menuIds(rig.vm.menuWithoutChoiceAdmitted), ['soup']);
   });
 
+  test('are not counted among the dishes the allergies hid', () async {
+    final cheese = await swaps.dish('cheese', ['2 dl grädde', '400 g ris']);
+    rig.setLibrary([rig.soup, cream, cheese]);
+
+    await generateSwapped();
+
+    expect(rig.vm.dishSwaps.keys, ['cream'], reason: 'premise');
+    expect(rig.vm.hiddenByFamilyCount, 1, reason: 'cheese is not in the menu');
+  });
+
+  test('count as hidden again once they are swapped out', () async {
+    final rice = await swaps.dish('rice', ['400 g ris']);
+    rig.setLibrary([rig.soup, cream, rice]);
+    await generateSwapped();
+    expect(rig.vm.hiddenByFamilyCount, 0, reason: 'premise');
+
+    await rig.vm.swapRecipe(cream, 'Middag');
+
+    expect(menuIds(rig.vm.menu), ['soup', 'rice'], reason: 'premise');
+    expect(rig.vm.hiddenByFamilyCount, 1);
+  });
+
   test('are left out of the saved menu', () async {
     await generateSwapped();
 
