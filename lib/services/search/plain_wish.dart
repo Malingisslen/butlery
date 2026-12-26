@@ -108,17 +108,17 @@ class PlainWish {
   /// "laxpasta", "torskgratäng", "ostpaj".
   static bool _isDishOfRisk(String word, Map<String, String> nouns) {
     for (var cut = 3; cut <= word.length - 3; cut++) {
+      final end = word.substring(cut);
+      if (!_dishEnds.contains(end) && !SearchTerms.knows(end)) continue;
       final start = word.substring(0, cut);
       final food = start.length > 4 && start.endsWith('s')
           ? start.substring(0, start.length - 1)
           : start;
-      if (!_seafood.contains(start) &&
-          !_seafood.contains(food) &&
-          !SideFood.isRarelyWished(food, nouns)) {
-        continue;
+      if (_seafood.contains(start) ||
+          _seafood.contains(food) ||
+          SideFood.isRarelyWished(food, nouns)) {
+        return true;
       }
-      final end = word.substring(cut);
-      if (_dishEnds.contains(end) || SearchTerms.knows(end)) return true;
     }
     return false;
   }
@@ -179,8 +179,8 @@ class PlainWish {
     bool Function(int at) isDay,
   ) =>
       i + 1 < words.length &&
-          isRiskFood(words[i + 1], nouns) &&
-          _isMaybeNo(parts[i]) ||
+          _isMaybeNo(parts[i]) &&
+          isRiskFood(words[i + 1], nouns) ||
       parts[i].startsWith('låt') ||
       // "Räkor åt gästerna", but not "ägg som måste gå åt".
       parts[i] == 'åt' &&
