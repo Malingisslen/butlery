@@ -86,7 +86,7 @@ void main() {
         ]);
       });
 
-      test('a sauce kept as a row takes no rows from the part above', () async {
+      test('a sauce kept as a row is the heading of its rows too', () async {
         final recipe = await _read([
           'Tårta',
           'Ingredienser',
@@ -102,9 +102,9 @@ void main() {
         expect(_rows(recipe), [
           'Botten|3 dl vetemjöl',
           'Botten|2 ägg',
-          '-|kolasås',
-          '-|2 dl grädde',
-          '-|1 dl sirap',
+          'Kolasås|kolasås',
+          'Kolasås|2 dl grädde',
+          'Kolasås|1 dl sirap',
         ]);
       });
     });
@@ -222,6 +222,7 @@ void main() {
     'Till fyra personer',
     'Till fyra portioner',
     'Sojasås',
+    'Smördeg',
     'chokladsås',
   ]) {
     test('"$line" does not end the part it stands in', () async {

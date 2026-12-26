@@ -5661,7 +5661,7 @@
         {
           "from": "svc-text-import-strategy",
           "to": "svc-import-manager",
-          "payload": "Recipe (endast parsat, ej sparat). Tillagningstiden avgörs sedan 2026-08-05 av `RecipeTimeExtractor` (lib/services/import/parsers/recipe_time_extractor.dart); strategins egen `_extractTime` är kvar som fallback när extraktorn inte hittar något.",
+          "payload": "Recipe (endast parsat, ej sparat). Tillagningstiden avgörs sedan 2026-08-05 av `RecipeTimeExtractor` (lib/services/import/parsers/recipe_time_extractor.dart); strategins egen `_extractTime` är kvar som fallback när extraktorn inte hittar något. Sedan 2026-12-26 får raderna också rubriken de står under (\"Deg\", \"Fyllning\"), och \"Kolasås\" är både rad och rubrik; vilka rader som läses är oförändrat (FO-76).",
           "transport": "method-call",
           "verified": true
         },
@@ -5861,7 +5861,7 @@
         {
           "from": "svc-text-import-strategy",
           "to": "svc-import-manager",
-          "payload": "Recipe(s) med källartefakt (textPaste). Tillagningstiden kommer från `RecipeTimeExtractor` med strategins `_extractTime` som fallback (2026-08-05).",
+          "payload": "Recipe(s) med källartefakt (textPaste). Tillagningstiden kommer från `RecipeTimeExtractor` med strategins `_extractTime` som fallback (2026-08-05). Sedan 2026-12-26 får raderna också rubriken de står under (\"Deg\", \"Fyllning\"), och \"Kolasås\" är både rad och rubrik; vilka rader som läses är oförändrat (FO-76).",
           "transport": "method-call",
           "verified": true
         },

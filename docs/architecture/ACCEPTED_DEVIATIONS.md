@@ -10023,7 +10023,9 @@ substitute then breaks an unshared need is left out, rather than given another f
 - **What is read as an ingredient is unchanged.** `_IngredientRow.shown` carries the heading to the recipe; `section` and
   `part`, which decide what is a repeat, are untouched, so the flat list the allergen check reads is the same.
 - **A heading the path keeps as a row stays a row** ("Kolasås", "Till såsen" or "Kanelfyllning" under "Ingredienser"), as
-  the BUT-2242 capitalised-word decision has it. It is no heading as well, and a measured row under it is not put in the group above.
+  the BUT-2242 capitalised-word decision has it. Over a measured row it is the heading of the rows below as well: the recipe form
+  has no way to end a group, so they would otherwise stand under the heading above. Foods bought ready-made ("Sojasås",
+  "Smördeg") are rows only.
 - **"Till ..." groups only when food stands right under it**, since page text and steps open the same way.
 - **What reads the heading afterwards treats it as from a link:** nutrition leaves out rows under "Till servering"
   (`NutritionLineState.isServed`), and a page reference there counts as a side dish (`PageReferenceClassifier`), not

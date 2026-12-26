@@ -1262,7 +1262,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
       if (openHeading case final heading?) {
         openHeading = null;
-        // A line kept as a row is no heading as well.
+        // A line kept as a row has set its heading already, if it is one.
         if (!ingredients.any((r) => r.line == heading.line)) {
           shown = inInstructions || stepLines.contains(heading.text)
               ? null
@@ -1392,9 +1392,10 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         part = _withoutEndDot(lowerLine);
         if (_groupsRowsBelow(lines, i)) {
           openHeading = (line: i, text: line);
-          // "Kolasås" over "2 dl socker" stays a row (BUT-2242), and the rows
-          // below it do not belong under the heading above.
-          if (_startsNewPart(lines, i)) shown = null;
+          // "Kolasås" over "2 dl socker" stays a row (BUT-2242) and is the
+          // heading as well: the recipe form has no way to end a group, so the
+          // rows below would otherwise stand under the heading above.
+          if (_startsNewPart(lines, i)) shown = _withoutEndDot(line);
         }
       }
 
@@ -1926,26 +1927,34 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     final lower = _withoutEndDot(lines[i].trim().toLowerCase());
     if (!lower.startsWith('till ')) return true;
     if (_tillNotAPart.hasMatch(lower)) return false;
-    final below = lines.skip(i + 1).where((l) => l.trim().isNotEmpty);
-    return below.isNotEmpty &&
-        (_isQuantityRow(below.first) || _isFoodRow(below.first));
+    final below = _lineBelow(lines, i);
+    return below != null && (_isQuantityRow(below) || _isFoodRow(below));
   }
 
+  static String? _lineBelow(List<String> lines, int i) =>
+      lines.skip(i + 1).where((l) => l.trim().isNotEmpty).firstOrNull;
+
   static final _tillNotAPart = RegExp(
-    r'^till (?:sist|slut|exempel)(?![a-zåäö])|(?<![a-zåäö])(?:pers|person|personer|portion|portioner)$',
+    r'^till (?:sist|slut|exempel|startsidan|toppen|innehållet|varukorgen|kassan)(?![a-zåäö])|'
+    r'(?<![a-zåäö])(?:pers|person|personer|portion|portioner)$',
   );
 
-  /// Sauces that are bought: a row of the part it stands in, not a new part.
-  static final _boughtSauce = RegExp(
-    r'^(?:soja|fisk|ostron|hoisin|chili|teriyaki|worcester|bbq)sås$',
+  /// What is bought ready-made: a row of the part it stands in, not a new part.
+  static final _readyMade = RegExp(
+    r'^(?:(?:soja|fisk|ostron|hoisin|chili|teriyaki|worcester|bbq)sås|(?:smör|filo)deg)$',
     caseSensitive: false,
   );
 
-  bool _startsNewPart(List<String> lines, int i) =>
-      !_opensInLowerCase.hasMatch(lines[i].trim()) &&
-      !_boughtSauce.hasMatch(lines[i].trim()) &&
-      i + 1 < lines.length &&
-      _isQuantityRow(lines[i + 1]);
+  /// Whether the part heading at [i] heads the rows below it also where it is
+  /// kept as a row.
+  bool _startsNewPart(List<String> lines, int i) {
+    final line = _withoutEndDot(lines[i].trim());
+    final below = _lineBelow(lines, i);
+    return !_opensInLowerCase.hasMatch(line) &&
+        !_readyMade.hasMatch(line) &&
+        below != null &&
+        _isQuantityRow(below);
+  }
 
   static String _withoutEndDot(String line) =>
       line.endsWith('.') ? line.substring(0, line.length - 1).trim() : line;

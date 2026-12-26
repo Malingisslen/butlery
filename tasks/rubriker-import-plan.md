@@ -63,8 +63,8 @@ tomt. Villkoret "testmiljön före produktion" är alltså inte uppfyllt för 4.
      sätter `shown` till texten som den är skriven, när raden varken blev ingrediens eller steg.
    - Metodord ("servera", "tillagning", "woka ihop"), "Till sist" och "Till fyra personer"
      grupperar aldrig. "Till ..." grupperar bara när raden under är mat.
-   - En rubrik som står kvar som rad ("Kolasås", D2) blir ingen rubrik, men raderna under den
-     hamnar inte under rubriken ovanför. En köpt sås ("Sojasås") är en vanlig rad.
+   - En rubrik som står kvar som rad ("Kolasås", D2) är rubrik också när en rad med mängd står
+     under. Formuläret kan inte avsluta en grupp, så raderna hamnade annars under rubriken ovanför. En köpt sås ("Sojasås") är en vanlig rad.
    - D3 (rubrik utan kolon grupperar bara för länkar) ersätts i båda avvikelsefilerna.
    - Bevis: konformitetstestet, `short_ingredient_rows_test.dart`, nya fall för varje punkt ovan,
      `rows_never_disappear_test.dart` orört grönt, och testrecepten före och efter (de 35
