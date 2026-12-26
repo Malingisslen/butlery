@@ -203,11 +203,15 @@ class RecipeAdapt {
 
   void _showOwnVersion(BuildContext context, Recipe saved) {
     final dish = link!;
+    final entry = dish.entry;
     final arguments = WeekRecipeRoute.args(
       saved,
-      entry: dish.entry,
+      entry: entry,
       presentServings: presentServings,
       week: dish,
+      cookedPortions: entry == null
+          ? null
+          : dish.week.cookedPortionsOf(entry, saved),
     );
     final pane = DetailPaneScope.maybeOf(context);
     if (pane != null && DetailPane.isInside(context)) {
