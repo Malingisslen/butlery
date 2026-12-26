@@ -308,7 +308,10 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
             // reads only the rows, so "Räkor" would become free of shellfish.
             final group = _group(rawLines, i, onPage);
             final known = _knownIngredients?.call();
-            if (headingFoodIsInRows(line, group, known: known)) break;
+            if (headingFoodIsInRows(line, group, known: known) ||
+                headingNamesOnlyItsRows(line, group, known: known)) {
+              break;
+            }
           }
           lines.add(line);
           sections.add(current);
@@ -393,7 +396,7 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
           : const <int>{};
       instructions.addAll([
         for (final (i, step) in steps.indexed)
-          if (!headings.contains(i)) step,
+          if (!headings.contains(i) && !_portionCalculator.hasMatch(step)) step,
       ]);
     }
 
@@ -408,6 +411,12 @@ class SchemaOrgTier extends ParsingTier with QualityScoring {
 
     return FieldResult.success(cleaned);
   }
+
+  /// What a site tells the reader about its own portion buttons.
+  static final _portionCalculator = RegExp(
+    r'när du ändrar antalet portioner',
+    caseSensitive: false,
+  );
 
   FieldResult<Duration> _extractTotalTime(Map<String, dynamic> data) {
     // Check totalTime, then cookTime + prepTime

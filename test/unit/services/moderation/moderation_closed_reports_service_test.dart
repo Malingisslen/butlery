@@ -6,6 +6,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/social/closed_report.dart';
 import 'package:butlery/models/social/content_report.dart';
+import 'package:butlery/models/social/report_reason.dart';
 import 'package:butlery/services/moderation/moderation_appeals_service.dart';
 
 class _MockFunctions extends Mock implements FirebaseFunctions {}
@@ -156,6 +157,78 @@ void main() {
           service.reopenReport('r1'),
           throwsA(
             isA<ReopenReportException>().having((e) => e.block, 'block', null),
+          ),
+        );
+      });
+    }
+  });
+
+  group('closeReportedRecipeLink', () {
+    test('a look-up sends a null reason and parses the answer', () async {
+      stubData({'title': 'Lasagne', 'open': true, 'closed': false});
+
+      final link = await service.closeReportedRecipeLink('butlery.se/r/abc');
+
+      verify(
+        () => functions.httpsCallable(
+          'closeReportedRecipeLink',
+          options: any(named: 'options'),
+        ),
+      ).called(1);
+      verify(
+        () => callable.call<Map<dynamic, dynamic>>({
+          'link': 'butlery.se/r/abc',
+          'reason': null,
+        }),
+      ).called(1);
+      expect(link.title, 'Lasagne');
+      expect(link.open, isTrue);
+      expect(link.closed, isFalse);
+    });
+
+    test('a close sends the reason by its wire name', () async {
+      stubData({'title': '', 'open': false, 'closed': true});
+
+      await service.closeReportedRecipeLink(
+        'abc',
+        reason: ReportReason.copyright,
+      );
+
+      verify(
+        () => callable.call<Map<dynamic, dynamic>>({
+          'link': 'abc',
+          'reason': 'copyright',
+        }),
+      ).called(1);
+    });
+
+    test('a malformed answer is a failure', () async {
+      stubData({'title': 'x'});
+
+      await expectLater(
+        service.closeReportedRecipeLink('abc'),
+        throwsA(isA<RecipeLinkException>()),
+      );
+    });
+
+    for (final (code, message, failure) in [
+      ('invalid-argument', 'invalid_link', RecipeLinkFailure.invalidLink),
+      ('not-found', 'no_link', RecipeLinkFailure.notFound),
+      ('internal', 'boom', RecipeLinkFailure.other),
+    ]) {
+      test('$message maps to $failure', () async {
+        when(() => callable.call<Map<dynamic, dynamic>>(any())).thenThrow(
+          FirebaseFunctionsException(code: code, message: message),
+        );
+
+        await expectLater(
+          service.closeReportedRecipeLink('abc'),
+          throwsA(
+            isA<RecipeLinkException>().having(
+              (e) => e.failure,
+              'failure',
+              failure,
+            ),
           ),
         );
       });

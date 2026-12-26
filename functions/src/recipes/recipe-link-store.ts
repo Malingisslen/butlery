@@ -20,6 +20,7 @@ import {
   FieldValue,
   Firestore,
   Timestamp,
+  Transaction,
 } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
 import { hasCoarseWord } from "../moderation/coarse-words";
@@ -196,6 +197,32 @@ function refusalFor(
   if (isSharedWithOthers(data)) return "recipe-shared";
   if (linkTexts(uid, recipeId, data).some(hasCoarseWord)) return "coarse-words";
   return undefined;
+}
+
+/** The case that stopped a link, or null when no moderator has. */
+export function moderatorCaseOf(data: DocumentData | undefined): string | null {
+  if (!blocksOf(data).includes("moderator" satisfies LinkBlock)) return null;
+  return typeof data?.caseId === "string" ? data.caseId : null;
+}
+
+/** Stops a link for [caseId]. Takes both its documents, read in [tx]. */
+export function stageModeratorStop(tx: Transaction, docs: DocumentSnapshot[], caseId: string): void {
+  for (const doc of docs) {
+    if (!doc.exists) continue;
+    const blockedBy = [...new Set([...blocksOf(doc.data()), "moderator" satisfies LinkBlock])];
+    tx.update(doc.ref, { blockedBy, caseId });
+  }
+}
+
+/** Lifts a moderator's stop. */
+export function releaseModeratorStop(tx: Transaction, docs: DocumentSnapshot[]): void {
+  for (const doc of docs) {
+    if (!doc.exists) continue;
+    tx.update(doc.ref, {
+      blockedBy: blocksOf(doc.data()).filter((b) => b !== "moderator"),
+      caseId: FieldValue.delete(),
+    });
+  }
 }
 
 /** Closes the owner's link. True when there was one to close. Never refuses. */

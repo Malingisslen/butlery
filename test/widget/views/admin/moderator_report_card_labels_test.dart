@@ -55,6 +55,7 @@ void main() {
     ContentType.group => sv.moderatorContentTypeGroup,
     ContentType.menuDish => sv.moderatorContentTypeMenuDish,
     ContentType.recipeSuggestion => sv.moderatorContentTypeRecipeSuggestion,
+    ContentType.recipeLink => sv.moderatorContentTypeRecipeLink,
     ContentType.image => sv.moderatorContentTypeImage,
   };
 
@@ -173,6 +174,16 @@ void main() {
     expect(find.byTooltip(sv.moderatorCloseTooltip), findsOneWidget);
     expect(find.text(sv.moderatorActionDelete), findsNothing);
     expect(find.text(sv.moderatorActionHide), findsNothing);
+  });
+
+  testWidgets('a recipe link case can be closed, never deleted, and names '
+      'no reporter', (tester) async {
+    await pump(tester, report(ContentType.recipeLink));
+
+    expect(find.byTooltip(sv.moderatorCloseTooltip), findsOneWidget);
+    expect(find.text(sv.moderatorActionDelete), findsNothing);
+    expect(find.text(sv.moderatorActionHide), findsNothing);
+    expect(find.textContaining(sv.moderatorReporterLabel), findsNothing);
   });
 
   testWidgets('a profile report is hidden, never deleted', (tester) async {

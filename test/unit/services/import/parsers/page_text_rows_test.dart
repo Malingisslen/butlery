@@ -388,4 +388,10 @@ void main() {
       isEmpty,
     );
   });
+
+  test('how long a cookie lasts counts no food', () {
+    expect(PageTextRows.countsFood('2 years'), isFalse);
+    expect(PageTextRows.countsFood('30 minutes'), isFalse);
+    expect(PageTextRows.countsFood('2 pumpernickel'), isTrue);
+  });
 }

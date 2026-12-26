@@ -550,6 +550,34 @@ void main() {
       expect(sourceText, contains('3 dl vetemjöl'));
     });
 
+    group('recipe data without a single ingredient', () {
+      Future<ImportResult> import(String body) => _strategyWith(
+        (req) async => _htmlResponse(
+          _jsonLdRecipeHtml(
+            ingredients: const [],
+          ).replaceFirst('</body>', '$body</body>'),
+        ),
+      ).import('http://8.8.8.8/pannkakor', options: {'skipLlm': true});
+
+      test('gives way to the list the page shows', () async {
+        final result = await import(
+          '<p>Ingredienser</p><p>3 ägg</p><p>5 dl mjölk</p>'
+          '<p>3 dl vetemjöl</p><p>1 krm salt</p><p>Gör så här</p>'
+          '<p>Vispa ihop ägg och mjölk.</p><p>Stek pannkakorna i smör.</p>',
+        );
+
+        expect(result.recipe!.core.ingredients, contains('5 dl mjölk'));
+      });
+
+      test('is still kept when the page shows no list', () async {
+        final result = await import('<p>Välkommen hit.</p>');
+
+        expect(result.recipe!.core.title, 'Pannkakor');
+        expect(result.recipe!.core.instructions, hasLength(3));
+        expect(result.metadata?['successfulTier'], 'StructuredExtraction');
+      });
+    });
+
     test('BUT-2501: a text-tier recipe takes the page\'s og:image only when '
         'it is https', () async {
       String page(String image) =>

@@ -14,7 +14,7 @@
  * read of the close's transaction before its first write.
  */
 
-import { DocumentData, DocumentReference, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
+import { DocumentData, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
 import { applyReversal, readReversal, ReversalPlan } from "./appeal-reversal";
 import type { Decision } from "./report-decision";
 import { reportCountsAgainstOwner } from "./report-status";
@@ -59,13 +59,44 @@ export function strikes(decision: Decision): boolean {
   return decision !== "no_action";
 }
 
+interface StrikeRow {
+  reportId: string;
+  reporterId: string | null;
+  reason: string | null;
+  contentType: string | null;
+  contentId: string | null;
+}
+
+/** Puts a strike on [ownerId]. No `lastReportedAt`: nobody reported anything new. */
+function writeStrike(
+  db: Firestore,
+  tx: Transaction,
+  ownerId: string,
+  row: StrikeRow & { expireAt: Timestamp },
+): void {
+  const moderationRef = db.collection("user_moderation").doc(ownerId);
+  tx.set(moderationRef.collection("report_history").doc(row.reportId), row);
+  tx.set(moderationRef, { totalReports: FieldValue.increment(1) }, { merge: true });
+}
+
+/** The strike of a case that is filed already decided (BUT-681). */
+export function stageStrike(
+  db: Firestore,
+  tx: Transaction,
+  ownerId: string,
+  row: StrikeRow,
+  now: Date,
+): void {
+  const expireAt = Timestamp.fromMillis(now.getTime() + STRIKE_RETENTION_DAYS * DAY_MS);
+  writeStrike(db, tx, ownerId, { ...row, expireAt });
+}
+
 export type StrikePlan =
   | { kind: "remove"; reversal: ReversalPlan }
   | {
       kind: "add";
-      historyRef: DocumentReference;
-      moderationRef: DocumentReference;
-      row: Record<string, unknown>;
+      ownerId: string;
+      row: StrikeRow & { expireAt: Timestamp };
     };
 
 /**
@@ -110,8 +141,7 @@ export async function readStrikeFollowUp(
     if ((await tx.get(historyRef)).exists) return null;
     return {
       kind: "add",
-      historyRef,
-      moderationRef,
+      ownerId,
       row: {
         reportId,
         reporterId: stored?.reporterId ?? null,
@@ -129,25 +159,21 @@ export interface StrikeEffects {
   strikeRemoved: boolean;
   strikeAdded: boolean;
   profileUnhidden: boolean;
+  linkReleased: boolean;
 }
 
 export function applyStrikeFollowUp(
+  db: Firestore,
   tx: Transaction,
   plan: StrikePlan | null,
 ): StrikeEffects {
-  if (!plan) return { strikeRemoved: false, strikeAdded: false, profileUnhidden: false };
+  if (!plan) return { strikeRemoved: false, strikeAdded: false, profileUnhidden: false, linkReleased: false };
   if (plan.kind === "remove") {
     const effects = applyReversal(tx, plan.reversal);
     return { ...effects, strikeAdded: false };
   }
-  tx.set(plan.historyRef, plan.row);
-  // No `lastReportedAt`: nobody reported anything new.
-  tx.set(
-    plan.moderationRef,
-    { totalReports: FieldValue.increment(1) },
-    { merge: true },
-  );
-  return { strikeRemoved: false, strikeAdded: true, profileUnhidden: false };
+  writeStrike(db, tx, plan.ownerId, plan.row);
+  return { strikeRemoved: false, strikeAdded: true, profileUnhidden: false, linkReleased: false };
 }
 
 export type ModerationAuditOperation =

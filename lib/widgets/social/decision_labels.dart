@@ -16,6 +16,7 @@ String motivationText(AppLocalizations l10n, ModerationMotivation m) =>
       ModerationMotivation.removedOther => l10n.motivationRemovedOther,
       ModerationMotivation.hiddenRules => l10n.motivationHiddenRules,
       ModerationMotivation.hiddenSpam => l10n.motivationHiddenSpam,
+      ModerationMotivation.linkClosedRules => l10n.motivationLinkClosedRules,
       ModerationMotivation.keptNoBreach => l10n.motivationKeptNoBreach,
       ModerationMotivation.keptAlreadyGone => l10n.motivationKeptAlreadyGone,
       ModerationMotivation.keptUnclear => l10n.motivationKeptUnclear,
@@ -29,6 +30,7 @@ String decisionHeadline(AppLocalizations l10n, ModeratorDecision d) =>
     switch (d) {
       ModeratorDecision.contentRemoved => l10n.decisionHeadlineContentRemoved,
       ModeratorDecision.profileHidden => l10n.decisionHeadlineProfileHidden,
+      ModeratorDecision.linkClosed => l10n.decisionHeadlineLinkClosed,
       ModeratorDecision.noAction => l10n.decisionHeadlineNoAction,
     };
 
@@ -49,6 +51,7 @@ String decisionSubject(
     ContentType.menuDish => l10n.decisionSubjectMenuDish(who),
     ContentType.recipeSuggestion => l10n.decisionSubjectRecipeSuggestion(who),
     ContentType.image => l10n.decisionSubjectImage(who),
+    ContentType.recipeLink => l10n.decisionSubjectRecipeLink(who),
   };
 }
 

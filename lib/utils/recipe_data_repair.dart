@@ -5,6 +5,7 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/parsing/sanitizers/table_rows.dart';
+import 'package:butlery/utils/recipe_html_rows.dart';
 import 'package:butlery/utils/recipe_scraper.dart';
 
 /// [data] with what the site broke in its own structured data put right from
@@ -28,8 +29,15 @@ Map<String, dynamic> repairRecipeData(
           row is String ? page.respaced(_plainRow(row)) : row,
       ], document),
     if (whole != null) 'recipeInstructions': _respacedSteps(whole, page),
+    if (data['recipeYield'] == null)
+      'recipeYield': ?_servingsOver(data['recipeIngredient'], document),
   };
 }
+
+String? _servingsOver(Object? rows, Document document) =>
+    rows is List && rows.firstOrNull is String
+    ? servingsOverRow(document, _plainRow(rows.first as String))
+    : null;
 
 /// A method written with stars for bold and slant. A bold label alone
 /// ("**Såsen**") heads a part and is no step, nor is "Gör så här:".

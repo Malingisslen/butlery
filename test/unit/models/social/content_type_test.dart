@@ -27,6 +27,7 @@ void main() {
       expect(ContentType.group.wireName, equals('group'));
       expect(ContentType.menuDish.wireName, equals('menu_dish'));
       expect(ContentType.image.wireName, equals('image'));
+      expect(ContentType.recipeLink.wireName, equals('recipe_link'));
       expect(
         ContentType.recipeSuggestion.wireName,
         equals('recipe_suggestion'),

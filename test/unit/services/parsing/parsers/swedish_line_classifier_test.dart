@@ -992,6 +992,67 @@ Vispa och stek.
         expect(structure.ingredients, [...rows, row]);
       });
 
+      group('without a method heading', () {
+        ParsedRecipeStructure headless(List<String> below) =>
+            classifier.parseStructure(
+              ['Bullar', ...rows, ...below].join('\n\n'),
+            );
+
+        test('what to do between two steps is a step, with its time', () {
+          const method = [
+            'Koka upp mjölken i en kastrull.',
+            'Knåda degen i assistenten i 10 minuter.',
+            'Pensla med uppvispat ägg och strö sedan på pärlsocker.',
+            'Vispa ner mjölet och rör slätt.',
+          ];
+          final structure = headless(method);
+
+          expect(structure.instructions, method);
+          expect(structure.ingredients, rows);
+        });
+
+        test('talk between two steps is none', () {
+          const first = 'Koka upp mjölken i en kastrull.';
+          const last = 'Vispa ner mjölet och rör slätt.';
+
+          expect(
+            headless([
+              first,
+              'Mormor brukade alltid sjunga.',
+              last,
+            ]).instructions,
+            [first, last],
+          );
+        });
+
+        test('a sentence read as a row stays one', () {
+          const row = 'Skiva purjolöken, morötterna, selleri och paprika tunt.';
+          final structure = headless([
+            'Koka upp mjölken i en kastrull.',
+            row,
+            'Vispa ner mjölet och rör slätt.',
+          ]);
+
+          expect(structure.ingredients, [...rows, row]);
+        });
+
+        test('nor is a sentence above the rows', () {
+          final structure = classifier.parseStructure(
+            [
+              'Koka upp mjölken i en kastrull.',
+              'Pensla med uppvispat ägg och strö sedan på pärlsocker.',
+              'Vispa ner mjölet och rör slätt.',
+              ...rows,
+            ].join('\n\n'),
+          );
+
+          expect(
+            structure.instructions,
+            isNot(contains(startsWith('Pensla'))),
+          );
+        });
+      });
+
       test('a sentence after the last step is not added', () {
         const lines = [
           (LineType.sectionHeader, 'Gör så här'),
