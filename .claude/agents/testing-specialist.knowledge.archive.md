@@ -40456,3 +40456,16 @@ taken only with a swap returned as written under the same prompt. Fixed by keepi
 `menu_viewmodel_dish_swaps_test.dart`, "a restored draft does not show one without its swap".
 Also learned: a pantry fixture for fresh food needs `addedAt: clock.now()`, else
 `RecipePantryCheck.allAtHome` says no and "at home goes first" fails for the wrong reason.
+
+### 2026-12-26 — BUT-2696 [widgets-ui, focus]: the pane's typed-field guard never fired
+`DetailPaneHost` wraps its right-side `Navigator` in `Focus(onFocusChange:)` to call `keep()` when a
+field is focused. Test: offer a `TextField` page, `enterText` (primary focus goes from the route's
+`_ModalScopeState` scope to the field), then read `controller.offered`: still true, and the turn to
+portrait tore the field and its text down. The callback had already fired when the route took focus.
+
+### 2026-12-26 — retired from widgets-ui to make room (cap), verbatim
+- **A SNACKBAR SEVERITY swap owes no test AT THE CALL SITE** — every discriminator belongs to
+  `SnackBarUtils`, not the screen, and a call-site pin reddens on edits to a shared helper the screen
+  does not own. If severity is a contract it earns ONE test in `snackbar_utils_test.dart`. **The
+  narrower surviving rule (BUT-1971, same ticket): what is banned is pinning a THEME TOKEN a screen
+  does not own; an ICON IDENTITY is stable and does kill the swap, so that assertion stands.**

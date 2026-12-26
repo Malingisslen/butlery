@@ -1,3 +1,5 @@
+# Aktiv plan (2026-12-26): BUT-2696 surfplatta, se tasks/but-2696-plan.md
+
 # Aktiv plan (2026-12-26): recept utanför de 100 senaste försvinner (BUT-2705)
 
 Se `tasks/but-2705-plan.md`.
