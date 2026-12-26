@@ -16,16 +16,18 @@ library;
 import 'package:clock/clock.dart';
 
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/cook_quick_pool.dart';
 import 'package:butlery/services/menu/next_week_service.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/shopping/recipe_pantry_check.dart';
-import 'package:butlery/services/tagging/swapped_rows.dart';
+import 'package:butlery/viewmodels/hem/hem_dish_read.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/hem/hem_leftover_dinner.dart';
 import 'package:butlery/viewmodels/hem/hem_dinner_mover.dart';
@@ -60,11 +62,11 @@ class HemViewModel extends BaseViewModel {
     Future<WeekWish> Function(DateTime week)? weekWish,
     HemLeftoverDinner? leftoverDinner,
     NextWeekService? Function()? nextWeek,
+    Future<PortionHousehold?> Function(WeeklyMenuPlan week)? portionHousehold,
   }) : _readWeek = readWeek,
        _leftoverDinner =
            leftoverDinner ?? HemLeftoverDinner(recipeById: recipeById),
        _recipeById = recipeById,
-       _pantry = pantry,
        _isOnline = isOnline,
        _expiryRanking = HemExpiryRanking(pantry),
        _library = library,
@@ -73,6 +75,7 @@ class HemViewModel extends BaseViewModel {
        _replaceDish = replaceDish,
        _weekWish = weekWish,
        _cooks = HemCookRoster(householdRoster) {
+    _dish = HemDishRead(pantry, portionHousehold);
     dinnerMover = HemDinnerMover(
       write: moveDinner,
       strike: strikeDinner,
@@ -95,7 +98,6 @@ class HemViewModel extends BaseViewModel {
 
   final Future<WeeklyMenuPlanRead> Function(DateTime date) _readWeek;
   final Recipe? Function(String recipeId) _recipeById;
-  final Future<List<PantryItem>> Function() _pantry;
   final bool Function() _isOnline;
   final HemExpiryRanking _expiryRanking;
   final List<Recipe> Function()? _library;
@@ -105,6 +107,7 @@ class HemViewModel extends BaseViewModel {
   final HemLeftoverDinner _leftoverDinner;
   final HemCookRoster _cooks;
   final Future<WeekWish> Function(DateTime week)? _weekWish;
+  late final HemDishRead _dish;
   WeekWish _wish = WeekWish.none;
 
   /// "Inte i kväll".
@@ -194,9 +197,9 @@ class HemViewModel extends BaseViewModel {
     final recipe = picked == null || picked.isLeftovers
         ? null
         : _recipeById(picked.entry.recipeId);
-    final allInPantry = picked == null || recipe == null
-        ? false
-        : await _allInPantry(recipe, picked.entry);
+    final dish = picked == null || recipe == null
+        ? null
+        : await _dish.read(read.plan, picked.entry, recipe);
     final wish = await _weekWish?.call(read.plan.weekStartDate);
     if (isDisposed || generation != _generation) return;
     _wish = wish ?? WeekWish.none;
@@ -221,7 +224,8 @@ class HemViewModel extends BaseViewModel {
             entry: picked.entry,
             isTonight: picked.isTonight,
             recipe: recipe,
-            allInPantry: allInPantry,
+            variants: dish?.variants,
+            allInPantry: dish?.allInPantry ?? false,
           );
     if (online) _fetchedAt = now;
     _status = HemPlanStatus.ready;
@@ -269,12 +273,13 @@ class HemViewModel extends BaseViewModel {
   Future<void> _fillRecipe(HemHero hero, WeeklyMenuPlanEntry entry) async {
     if (_resolving || hero.recipe != null) return;
     final recipe = _recipeById(entry.recipeId);
-    if (recipe == null) return;
+    final plan = _plan;
+    if (recipe == null || plan == null) return;
     final generation = _generation;
     _resolving = true;
-    final bool allInPantry;
+    final ({bool allInPantry, List<EntryVariant> variants}) dish;
     try {
-      allInPantry = await _allInPantry(recipe, entry);
+      dish = await _dish.read(plan, entry, recipe);
     } finally {
       _resolving = false;
     }
@@ -285,7 +290,8 @@ class HemViewModel extends BaseViewModel {
       entry: hero.entry,
       isTonight: hero.isTonight,
       recipe: recipe,
-      allInPantry: allInPantry,
+      variants: dish.variants,
+      allInPantry: dish.allInPantry,
     );
     notifyListeners();
   }
@@ -458,7 +464,7 @@ class HemViewModel extends BaseViewModel {
     if (pool.isEmpty) return;
     final generation = _generation;
     // Started before the ranking so both share one pantry read.
-    final pantry = _pantryItems();
+    final pantry = _dish.pantryItems();
     final ranked = await _expiryRanking.rankedFor(pool);
     final (:recipe, :forTonight) = hemPickSuggestion(
       ranked ?? pool,
@@ -481,20 +487,5 @@ class HemViewModel extends BaseViewModel {
       forTonight: forTonight,
     );
     notifyListeners();
-  }
-
-  Future<bool> _allInPantry(Recipe recipe, WeeklyMenuPlanEntry entry) async =>
-      RecipePantryCheck.allAtHome(
-        SwappedRows.shown(recipe, entry.variants),
-        await _pantryItems(),
-      );
-
-  Future<List<PantryItem>> _pantryItems() async {
-    try {
-      return await _pantry();
-    } catch (_) {
-      // The pantry line is extra information; without it the card stands.
-      return const [];
-    }
   }
 }

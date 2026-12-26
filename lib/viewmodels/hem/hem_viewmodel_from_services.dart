@@ -12,6 +12,7 @@ import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
+import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
 import 'package:butlery/viewmodels/hem/hem_leftover_dinner.dart';
 import 'package:butlery/viewmodels/hem/hem_leftover_evenings.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
@@ -79,5 +80,7 @@ HemViewModel hemViewModelFromServices() {
     },
     isAdult: () => ownProfile()?.isAccountAdult ?? false,
     nextWeek: () => ServiceLocator.tryGet<NextWeekService>(),
+    portionHousehold: (week) async =>
+        ServiceLocator.tryGet<PortionHouseholdReader>()?.forPlan(week),
   );
 }

@@ -43,6 +43,12 @@ abstract final class SwappedRows {
         if (alreadyCooked) readable = false;
         continue;
       }
+      if (v.isPortionSwap) {
+        // Part of the food is another dish than the rest, and only the meal
+        // knows which part.
+        if (alreadyCooked || _stands(recipe, v)) readable = false;
+        continue;
+      }
       if (v.auto && !Substitutions.offers(foodNameOfLine(v.chosen).orEmpty())) {
         // A name that cannot be told from its amount may still be offered.
         if (alreadyCooked || foodNameOfLine(v.chosen) == null) readable = false;
@@ -57,6 +63,83 @@ abstract final class SwappedRows {
       rows.putIfAbsent(index, () => v.chosen);
     }
     return (rows: rows, readable: readable);
+  }
+
+  /// Whether [v] still changes [recipe] as it is written now: its row reads as
+  /// it did, and a swap the app made is still one the table offers. One whose
+  /// food cannot be told from its amount stands.
+  static bool _stands(Recipe recipe, EntryVariant v) {
+    final written = recipe.core.ingredients;
+    if (v.ingredientIndex >= written.length ||
+        LineChoices.hashOf(written[v.ingredientIndex]) != v.lineHash) {
+      return false;
+    }
+    final food = foodNameOfLine(v.chosen);
+    return !v.auto || food == null || Substitutions.offers(food);
+  }
+
+  /// The swaps on one person's portion that still stand, in row order.
+  static List<EntryVariant> portionsIn(
+    Recipe recipe,
+    List<EntryVariant> variants,
+  ) => [
+    for (final v in variants)
+      if (v.isPortionSwap && _stands(recipe, v)) v,
+  ]..sort((a, b) => a.ingredientIndex.compareTo(b.ingredientIndex));
+
+  /// [variants] for whoever eats the dish as the rest of the table does.
+  static List<EntryVariant> restOf(List<EntryVariant> variants) => [
+    for (final v in variants)
+      if (!v.isPortionSwap) v,
+  ];
+
+  /// [variants] for a portion cooked with [portion], some of [portionsIn]: on
+  /// their rows they take the place of what the rest of the dish has.
+  static List<EntryVariant> withPortion(
+    List<EntryVariant> variants,
+    List<EntryVariant> portion,
+  ) {
+    final rows = {for (final v in portion) v.ingredientIndex};
+    return [
+      for (final v in variants)
+        if (!v.isPortionSwap &&
+            (v.kind == EntryVariantKind.unreadable ||
+                !rows.contains(v.ingredientIndex)))
+          v,
+      for (final v in portion) v.onWholeDish,
+    ];
+  }
+
+  /// [variants] when the dish is cooked in [portions] instead: each person with
+  /// a swap still eats what they did, and the others get the rest. With fewer
+  /// portions than that the dish is only made smaller.
+  static List<EntryVariant> sharedAt(
+    List<EntryVariant> variants,
+    int portions,
+  ) {
+    final shares = {
+      for (final v in variants)
+        for (final share in [?v.share]) share.group: share,
+    }.values;
+    if (portions < 1 || shares.every((s) => s.total == portions)) {
+      return variants;
+    }
+    final swapped = shares.fold(0, (sum, s) => sum + s.portions);
+    return [
+      for (final v in variants)
+        if (v.share case final share?
+            when share.portions == share.total || swapped < portions)
+          v.sharedBy((
+            group: share.group,
+            self: share.self,
+            names: share.names,
+            unnamed: share.unnamed,
+            portions: share.portions == share.total ? portions : share.portions,
+            total: portions,
+          ))
+        else
+          v,
+    ];
   }
 
   /// What a box of [recipe], cooked now with [variants], keeps: the swaps that

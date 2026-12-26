@@ -375,11 +375,12 @@ test("update: an app-shaped `variants` list is allowed", async () => {
   await assertSucceeds(weekAs(ADULT).set(update(ADULT, { variants: APP_VARIANTS })));
 });
 
-test("create: a row without `personId` is allowed (control for the null case)", async () => {
+test("create: a row without `personId` is denied, since the app always writes the key (control: null)", async () => {
   await seed({ week: null });
   const { personId: _omit, ...noPerson } = APP_ROW;
   void _omit;
-  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { variants: [noPerson] })));
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: [noPerson] })));
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { variants: row({ personId: null }) })));
 });
 
 test("create: a row naming a person is denied", async () => {
@@ -440,25 +441,25 @@ test("create: a `variants` map instead of a list is denied", async () => {
   await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: {} })));
 });
 
-test("create: 9 rows are denied (control: 8 allowed)", async () => {
+test("create: 11 rows are denied (control: 10 allowed)", async () => {
   await seed({ week: null });
   const rows = (n: number) =>
     Array.from({ length: n }, (_, i) => ({ ...APP_ROW, entryId: `e${i}`, ingredientIndex: i }));
-  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: rows(9) })));
-  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { variants: rows(8) })));
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: rows(11) })));
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { variants: rows(10) })));
 });
 
-test("update: 9 rows are denied (control: 8 allowed, the update limb costs most)", async () => {
+test("update: 11 rows are denied (control: 10 allowed, the update limb costs most)", async () => {
   await seed();
   const rows = (n: number) =>
     Array.from({ length: n }, (_, i) => ({ ...APP_ROW, entryId: `e${i}`, ingredientIndex: i }));
-  await assertFails(weekAs(ADULT).set(update(ADULT, { variants: rows(9) })));
-  await assertSucceeds(weekAs(ADULT).set(update(ADULT, { variants: rows(8) })));
+  await assertFails(weekAs(ADULT).set(update(ADULT, { variants: rows(11) })));
+  await assertSucceeds(weekAs(ADULT).set(update(ADULT, { variants: rows(10) })));
 });
 
-test("update: dishes with `cookId` (a member and a child) and 8 variant rows save", async () => {
+test("update: dishes with `cookId` (a member and a child) and 10 variant rows save", async () => {
   await seed();
-  const rows = Array.from({ length: 8 }, (_, i) => ({ ...APP_ROW, entryId: `e${i}`, ingredientIndex: i }));
+  const rows = Array.from({ length: 10 }, (_, i) => ({ ...APP_ROW, entryId: `e${i}`, ingredientIndex: i }));
   const body = update(ADULT, { variants: rows });
   const dish = (body.entries as Record<string, unknown>[])[0];
   body.entries = [
@@ -481,13 +482,25 @@ const swap = (extra: Record<string, unknown> = {}) => [{ ...SWAP_ROW, ...extra }
 const without = (r: Record<string, unknown>, key: string) =>
   Object.fromEntries(Object.entries(r).filter(([k]) => k !== key));
 
-test("create + update: a swap row with a null `reasonKey` is allowed, and with the key absent", async () => {
-  for (const variants of [swap(), [without(SWAP_ROW, "reasonKey")]]) {
-    await seed({ week: null });
-    await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { variants })));
-    await seed();
-    await assertSucceeds(weekAs(ADULT).set(update(ADULT, { variants })));
-  }
+test("create + update: a swap row with a null `reasonKey` is allowed, and denied with the key absent", async () => {
+  await seed({ week: null });
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { variants: swap() })));
+  await seed();
+  await assertSucceeds(weekAs(ADULT).set(update(ADULT, { variants: swap() })));
+  await seed();
+  await assertFails(weekAs(ADULT).set(update(ADULT, { variants: [without(SWAP_ROW, "reasonKey")] })));
+});
+
+test("create + update: a portion swap needs a reason (BUT-2488)", async () => {
+  const portion = (extra: Record<string, unknown> = {}) =>
+    swap({ kind: "portionSwap", reasonKey: "vegetarisk", ...extra });
+  await seed({ week: null });
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: portion({ reasonKey: null }) })));
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { variants: portion() })));
+  await seed();
+  await assertFails(weekAs(ADULT).set(update(ADULT, { variants: portion({ reasonKey: null }) })));
+  await assertFails(weekAs(ADULT).set(update(ADULT, { variants: portion({ personId: "elsa" }) })));
+  await assertSucceeds(weekAs(ADULT).set(update(ADULT, { variants: portion() })));
 });
 
 test("create + update: a swap row with an allergen `reasonKey` is allowed", async () => {
@@ -522,10 +535,11 @@ test("create + update: a swap with a free-text or non-string `reasonKey` is deni
   }
 });
 
-test("create + update: a swap naming a person is denied (control: `personId` absent)", async () => {
+test("create + update: a swap naming a person is denied (control: `personId` null)", async () => {
   await seed({ week: null });
   await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: swap({ personId: ADULT }) })));
-  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { variants: [without(SWAP_ROW, "personId")] })));
+  await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants: [without(SWAP_ROW, "personId")] })));
+  await assertSucceeds(weekAs(ADULT).set(weekBody(ADULT, { variants: swap({ personId: null }) })));
   await seed();
   await assertFails(weekAs(ADULT).set(update(ADULT, { variants: swap({ personId: "elsa" }) })));
 });
@@ -575,10 +589,10 @@ test("create + update: `chosen` is a string of at most 60 characters, on a swap 
   }
 });
 
-test("create: a bad row beside a swap is denied at every index 0..7", async () => {
+test("create: a bad row beside a swap is denied at every index 0..9", async () => {
   await seed({ week: null });
-  for (let at = 0; at < 8; at++) {
-    const variants = Array.from({ length: 8 }, (_, i) =>
+  for (let at = 0; at < 10; at++) {
+    const variants = Array.from({ length: 10 }, (_, i) =>
       i === at ? { ...APP_ROW, reasonKey: null } : { ...SWAP_ROW, ingredientIndex: i });
     await assertFails(weekAs(ADULT).set(weekBody(ADULT, { variants })));
   }
@@ -601,15 +615,15 @@ test("create + update: a teen, a guest and an outsider cannot write a swap (cont
 // contributors, 20 stored cooked marks plus a new one, a review taken back in
 // the same save, a cook on every dish).
 const ROW_SETS: [string, (i: number) => Record<string, unknown>][] = [
-  ["8 swaps with a null reason", () => SWAP_ROW],
-  ["8 swaps with the reason absent", () => without(SWAP_ROW, "reasonKey")],
-  ["8 swaps with a reason", () => ({ ...SWAP_ROW, reasonKey: "aip-vänlig" })],
-  ["8 choices", () => ({ ...APP_ROW, reasonKey: "aip-vänlig" })],
-  ["4 swaps and 4 choices", (i) => (i % 2 === 0 ? SWAP_ROW : APP_ROW)],
+  ["10 swaps with a null reason", () => SWAP_ROW],
+  ["10 portion swaps", () => ({ ...SWAP_ROW, kind: "portionSwap", reasonKey: "aip-vänlig" })],
+  ["10 swaps with a reason", () => ({ ...SWAP_ROW, reasonKey: "aip-vänlig" })],
+  ["10 choices", () => ({ ...APP_ROW, reasonKey: "aip-vänlig" })],
+  ["5 swaps and 5 choices", (i) => (i % 2 === 0 ? SWAP_ROW : APP_ROW)],
 ];
 for (const [what, rowAt] of ROW_SETS) {
   test(`update: ${what} save on dishes with \`cookId\`, and on a full week`, async () => {
-    const variants = Array.from({ length: 8 }, (_, i) =>
+    const variants = Array.from({ length: 10 }, (_, i) =>
       ({ ...rowAt(i), entryId: `e${i}`, ingredientIndex: i }));
     await seed();
     const body = update(ADULT, { variants });

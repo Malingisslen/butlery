@@ -107,6 +107,7 @@ Future<void> showEntryActions(
           recipe: recipe,
           variants: entry.variants,
           avoided: () => vm.avoidedAt(entry),
+          meal: () => vm.portionMealAt(entry, recipe),
         )
       : null;
   final result = await showButlerySheet<DishSheetResult>(
@@ -126,8 +127,13 @@ Future<void> showEntryActions(
       unnamedSwaps: found == null
           ? [for (final v in entry.variants.where(isDishSwap)) v.chosen]
           : const [],
+      unnamedApart: found == null && entry.variants.any((v) => v.isPortionSwap),
       canChange: open,
-      offerSaveOwn: mayChange && dishSwapsOn && recipe != null,
+      offerSaveOwn:
+          mayChange &&
+          dishSwapsOn &&
+          recipe != null &&
+          (swaps.isEmpty || swaps.any((s) => !s.onPortion)),
       adapt: adapt,
       loadSuggestions: swapSuggestions == null
           ? () => _swapSuggestions(vm, day, slot, entry, household)
@@ -163,6 +169,7 @@ Future<void> showEntryActions(
         recipe!,
         swaps: result.swaps,
         back: result.back,
+        portionFor: result.portionFor,
       );
     case DishAction.removeSwaps:
       await removeDishSwaps(context, vm, entry);

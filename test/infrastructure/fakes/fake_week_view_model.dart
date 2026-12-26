@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 
 /// The week a recipe page was opened from, as `WeekDishLink` reads it: a
@@ -28,6 +30,12 @@ class FakeWeekViewModel extends ChangeNotifier
 
   @override
   bool get isDisposed => _disposed;
+
+  @override
+  List<EntryVariant> variantsToShow(
+    WeeklyMenuPlanEntry entry, {
+    Recipe? recipe,
+  }) => entry.variants;
 
   void change(List<WeeklyMenuPlanEntry> entries) {
     _plan = _planOf(entries);

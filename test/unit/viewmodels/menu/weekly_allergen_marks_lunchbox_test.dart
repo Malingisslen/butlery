@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -255,6 +256,29 @@ void main() {
         }),
       ];
       expect(variants.map(key).toSet(), hasLength(variants.length));
+    });
+
+    test('changes when a dish gets a swap on one person\'s portion', () {
+      WeeklyMenuPlan dish(List<EntryVariant> variants) => base.copyWith(
+        entries: [
+          WeeklyMenuPlanEntry(
+            id: 'e',
+            day: DayOfWeek.mon,
+            slot: MealSlot.middag,
+            recipeId: 'nuts',
+            recipeTitle: 'nuts',
+            variants: variants,
+          ),
+        ],
+      );
+      const swap = EntryVariant(
+        ingredientIndex: 0,
+        lineHash: 'aaaaaaaaaaaaaaaa',
+        chosen: 'solrosfrön',
+        kind: EntryVariantKind.portionSwap,
+        reasonKey: 'nötter',
+      );
+      expect(key(dish(const [swap])), isNot(key(dish(const []))));
     });
 
     test('does not change with the order takers were ticked in, or with the '

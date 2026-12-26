@@ -543,7 +543,7 @@ void main() {
     ], rev: 'rev-$id');
     final r = _merge(
       _base,
-      swapped('d-mon', swaps(0, 4)),
+      swapped('d-mon', swaps(0, 6)),
       swapped('d-tue', swaps(4, 5)),
     );
     final byId = {for (final e in r.plan.entries) e.id: e};
@@ -554,10 +554,13 @@ void main() {
 
     final fits = _merge(
       _base,
-      swapped('d-mon', swaps(0, 3)),
+      swapped('d-mon', swaps(0, 5)),
       swapped('d-tue', swaps(4, 5)),
     );
-    expect(fits.plan.entries.expand((e) => e.variants), hasLength(8));
+    expect(
+      fits.plan.entries.expand((e) => e.variants),
+      hasLength(kMaxHouseholdWeekVariants),
+    );
     expect(fits.lost, isEmpty);
   });
 
@@ -585,7 +588,7 @@ void main() {
           DayOfWeek.values.last,
           _middag,
           'paj',
-        ).copyWith(variants: swaps(0, 4)),
+        ).copyWith(variants: swaps(0, 6)),
       ]),
       theirs,
     );
@@ -603,7 +606,7 @@ void main() {
               _mon,
               _middag,
               'paj',
-            ).copyWith(variants: swaps(0, 4)),
+            ).copyWith(variants: swaps(0, 6)),
           },
         ),
       ),

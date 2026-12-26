@@ -4,6 +4,7 @@ import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/shopping/cooked_portions.dart';
 import 'package:butlery/services/shopping/lunchbox_shopping_portions.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
@@ -24,7 +25,9 @@ class MenuWeekPlacements {
   final List<ShoppingPlacementSlot> slots;
 
   /// BUT-2483: the dish's variants for the placement at the same index; a
-  /// box cooked as its own dish has none.
+  /// box cooked as its own dish has none. A swap on one person's portion
+  /// (BUT-2488) carries how much of the dish it is, and is left out when
+  /// nobody at the meal needs it.
   final List<List<EntryVariant>> choices;
 
   /// How many dishes are scaled away from their authored portions.
@@ -33,12 +36,14 @@ class MenuWeekPlacements {
   /// BUT-1613: each recipe resolved once, but scaled and aggregated PER
   /// PLACEMENT. The same recipe planned at two (day, slot) cells contributes
   /// its ingredients twice, each scaled to that meal's present count. A dish
-  /// whose recipe is not in [recipeById] is left out.
+  /// whose recipe is not in [recipeById] is left out. [household] says who
+  /// gets a swap on their own portion.
   static MenuWeekPlacements of(
     WeeklyMenuPlan plan,
     Map<String, Recipe> recipeById,
-    LunchboxShoppingPortions boxes,
-  ) {
+    LunchboxShoppingPortions boxes, {
+    PortionHousehold household = PortionHousehold.off,
+  }) {
     var scaledMeals = 0;
     final placements = <ScaledRecipe>[];
     final slots = <ShoppingPlacementSlot>[];
@@ -53,7 +58,9 @@ class MenuWeekPlacements {
         factor: cooked == null ? 1.0 : cooked / recipe.portions!,
       ));
       slots.add((day: entry.day, meal: _mealOf(entry.slot)));
-      choices.add(entry.variants);
+      choices.add(
+        household.portionsAt(plan, entry, recipe, total: cooked).shown,
+      );
     }
     placements.addAll(boxes.placements);
     slots.addAll([

@@ -4919,3 +4919,10 @@ ingen konflikt och lade tillbaka taggen. Kaskaden skriver nu också vad den tog 
 arbete visade att reglerna nekade varje borttagning av en tagg: `allow write` med `request.resource.data` nekar alltid
 `delete`, eftersom `request.resource` är null då. Dart-testerna såg det inte, eftersom `fake_cloud_firestore` inte kör
 reglerna. Dela upp regeln i `create, update` och `delete`, och pröva ägarens egen borttagning mot emulatorn.
+
+## [Testing] Ett jobb som dör utan fel kan ha tagit slut på minne (BUT-2488, 2026-12-26)
+
+Kontrollen "planted faults" bröts två gånger i CI: först med "shutdown signal", sedan av tidsgränsen utan sparad logg.
+Lokalt var den grön, så det såg ut som ett GitHub-fel. En körning med minnet loggat visade att ett inlagt fel fyllde en
+lista utan slut tills `flutter_tester` höll 12 GB. Här dödades processen och felet räknades som fångat, på GitHub följde
+hela maskinen med. `mutation_probe.sh` sätter nu ett minnestak på testkörningen.

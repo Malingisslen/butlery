@@ -298,6 +298,10 @@ class FeatureFlagService {
     // too. On, so it can be switched off remotely.
     'enable_dish_swaps': true,
 
+    // BUT-2488 del 5: the household's setting for swaps on one person's
+    // portion, and new such swaps. Off until the privacy policy names them.
+    'enable_portion_swaps': false,
+
     // "Inte i kväll" on Hem moves tonight's dinner to another day.
     'enable_not_tonight': true,
 
@@ -582,6 +586,7 @@ abstract final class FeatureFlags {
   // Local reminder to plan next week, and the offer shown after the first menu.
   static const enablePlanningReminder = 'enable_planning_reminder';
   static const enableDishSwaps = 'enable_dish_swaps';
+  static const enablePortionSwaps = 'enable_portion_swaps';
   static const enableThawReminder = 'enable_thaw_reminder';
   static const enableNotTonight = 'enable_not_tonight';
 

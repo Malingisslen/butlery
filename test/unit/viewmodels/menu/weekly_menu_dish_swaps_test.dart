@@ -54,7 +54,10 @@ class _Sources extends HouseholdChoiceSources {
   HouseholdChoiceSnapshot? latest(String householdId) => snapshot;
 
   @override
-  Future<HouseholdChoiceSnapshot?> ensure(String householdId) async => snapshot;
+  Future<HouseholdChoiceSnapshot?> ensure(
+    String householdId, {
+    bool fresh = false,
+  }) async => snapshot;
 }
 
 const _avoidsMilk = UserAllergenPreferences(

@@ -96,7 +96,7 @@ const allowlists = <Allowlist>[
   Allowlist(
     label: 'households/{hid}/weeks: variants row',
     mustContain: 'ingredientIndex',
-    anchor: 'function _householdVariantRowOk',
+    anchor: 'function householdWeekVariantsOk',
     writer: 'lib/models/menu/entry_variant.dart EntryVariant.toFirestore',
   ),
   Allowlist(

@@ -39,16 +39,17 @@ class AdaptOwnRows extends StatelessWidget with ButleryFullBleedRow {
 
   Widget _foodRow(BuildContext context, SwappableRow row) {
     final own = vm.ownOn(row.index);
-    final written = vm.recipe.core.ingredients[row.index];
+    final original = vm.recipe.core.ingredients[row.index];
+    final written = own == null ? original : vm.partAt(row.index, original);
+    final now = own == null ? written : vm.partAt(row.index, own.row);
     return ButleryItemRow(
       key: ValueKey('adapt-own-row-${row.index}'),
-      title: own?.row ?? written,
+      title: now,
       subtitle: own == null
           ? null
           : context.l10n.weeklyMenuChoiceNote('', lowered(written)).trim(),
       showChevron: true,
-      semanticLabel:
-          '${context.l10n.a11yAdaptSwapFood(row.food)}, ${own?.row ?? written}',
+      semanticLabel: '${context.l10n.a11yAdaptSwapFood(row.food)}, $now',
       excludeTitleSemantics: true,
       onTap: () => showByFoodSheet(context, vm: vm, row: row),
     );
@@ -57,10 +58,11 @@ class AdaptOwnRows extends StatelessWidget with ButleryFullBleedRow {
   Widget _amountRow(BuildContext context, SwappableRow row) {
     final l10n = context.l10n;
     final own = vm.ownOn(row.index)!;
-    final food = foodNameOfLine(own.row) ?? own.name;
+    final shown = vm.partAt(row.index, own.row);
+    final food = foodNameOfLine(shown) ?? own.name;
     // As the row writes it, so the two never differ ("2 ½ dl").
-    final at = own.row.indexOf(food);
-    final amount = at <= 0 ? '' : own.row.substring(0, at).trim();
+    final at = shown.indexOf(food);
+    final amount = at <= 0 ? '' : shown.substring(0, at).trim();
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppDimensions.space16,

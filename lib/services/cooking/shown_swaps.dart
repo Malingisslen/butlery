@@ -16,6 +16,8 @@ class ShownSwap {
     required this.row,
     required this.original,
     required this.originalRow,
+    this.onPortion = false,
+    this.share,
   });
 
   final int index;
@@ -27,33 +29,80 @@ class ShownSwap {
   /// The food the recipe names; the first one of a choice.
   final String original;
   final String originalRow;
+
+  /// Only on some portions; the others eat [original].
+  final bool onPortion;
+
+  /// Whose portion, when [onPortion] and the household has been read.
+  final PortionShare? share;
 }
 
 abstract final class ShownSwaps {
-  /// The swaps on [recipe]'s rows as it is written now, in row order.
+  /// The swaps of the whole dish on [recipe]'s rows as it is written now, in
+  /// row order.
   static List<ShownSwap> of(Recipe recipe, List<EntryVariant> variants) {
     final rows = SwappedRows.read(recipe, variants).rows;
-    final choices = recipe.tagResult?.lineChoices?.lines ?? const [];
     return [
       for (final index in rows.keys.toList()..sort())
-        () {
-          final written = recipe.core.ingredients[index];
-          return ShownSwap(
-            index: index,
-            name: foodNameOfLine(rows[index]!) ?? rows[index]!,
-            row: rows[index]!,
-            original:
-                choices
-                    .firstWhereOrNull((c) => c.index == index)
-                    ?.alternatives
-                    .firstOrNull
-                    ?.name ??
-                foodNameOfLine(written) ??
-                written,
-            originalRow: written,
-          );
-        }(),
+        _shown(recipe, index, rows[index]!, recipe.core.ingredients[index]),
     ];
+  }
+
+  /// The swaps on one person's portion, in row order. What each stands in for
+  /// is what the others have on that row. A swap two needs explain for the
+  /// same people is one.
+  static List<ShownSwap> onPortions(
+    Recipe recipe,
+    List<EntryVariant> variants,
+  ) {
+    final rows = SwappedRows.read(recipe, variants).rows;
+    final said = <String>{};
+    return [
+      for (final v in SwappedRows.portionsIn(recipe, variants))
+        if (said.add('${v.ingredientIndex} ${v.chosen} ${v.share}'))
+          _shown(
+            recipe,
+            v.ingredientIndex,
+            v.chosen,
+            rows[v.ingredientIndex] ??
+                recipe.core.ingredients[v.ingredientIndex],
+            onPortion: true,
+            share: v.share,
+          ),
+    ];
+  }
+
+  /// [of] and [onPortions] together, in row order.
+  static List<ShownSwap> all(Recipe recipe, List<EntryVariant> variants) => [
+    ...of(recipe, variants),
+    ...onPortions(recipe, variants),
+  ]..sort((a, b) => a.index.compareTo(b.index));
+
+  static ShownSwap _shown(
+    Recipe recipe,
+    int index,
+    String row,
+    String instead, {
+    bool onPortion = false,
+    PortionShare? share,
+  }) {
+    final written = recipe.core.ingredients[index];
+    final choice = instead != written
+        ? null
+        : recipe.tagResult?.lineChoices?.lines
+              .firstWhereOrNull((c) => c.index == index)
+              ?.alternatives
+              .firstOrNull
+              ?.name;
+    return ShownSwap(
+      index: index,
+      name: foodNameOfLine(row) ?? row,
+      row: row,
+      original: choice ?? foodNameOfLine(instead) ?? instead,
+      originalRow: instead,
+      onPortion: onPortion,
+      share: share,
+    );
   }
 
   /// Which of [swaps] each of [steps] names the original food of, so the
@@ -82,6 +131,11 @@ abstract final class ShownSwaps {
       ],
     );
   }
+
+  /// Whether [text] names [food], as a step does.
+  static bool names(String text, String food) => _names({
+    for (final m in _word.allMatches(text.toLowerCase())) m[0]!,
+  }, food);
 
   static final RegExp _word = RegExp('[a-zåäöéè]+');
 

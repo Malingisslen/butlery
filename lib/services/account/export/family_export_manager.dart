@@ -213,6 +213,8 @@ class FamilyExportManager {
       // BUT-2483: what the household says its unknown ingredients are, the
       // whole map for the same reason.
       'ingredient_meanings': household.ingredientMeanings,
+      // BUT-2488: whether one person may get a swap on their portion.
+      'meal_fit': household.mealFit.name,
       // Hushållet del 1: the household's shared weeks, every one. Other
       // members' names on dishes, who eats and who is away stay, as the
       // household sees them in the app; `contributorUserIds` is withheld as

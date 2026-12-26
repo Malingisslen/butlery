@@ -11,6 +11,7 @@ import 'package:butlery/core/di/interfaces/di_module.dart';
 
 // All ViewModels
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
+import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/import/document_scan_service.dart';
 import 'package:butlery/viewmodels/auth_viewmodel.dart';
@@ -285,8 +286,15 @@ class UIModule implements DIModule {
         ),
       );
 
+      container.registerLazySingleton<PortionHouseholdReader>(
+        () => PortionHouseholdReader(
+          ownProfile: () => container<UserService>().currentUserProfile,
+        ),
+      );
+
       container.registerFactory<WeeklyMenuPlanViewModel>(
         () => WeeklyMenuPlanViewModel(
+          portionHousehold: container<PortionHouseholdReader>(),
           service: container<WeeklyMenuPlanService>(),
           recipeService: container<UnifiedRecipeService>(),
           shoppingListGenerator: container<MenuShoppingListGenerator>(),

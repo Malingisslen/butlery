@@ -7,6 +7,7 @@ class SwapOption {
     required this.name,
     required this.row,
     this.atHome = false,
+    this.apart = false,
     this.note,
   });
 
@@ -15,6 +16,9 @@ class SwapOption {
   /// The whole new row, amount included.
   final String row;
   final bool atHome;
+
+  /// The table says it can be cooked for one portion beside the rest.
+  final bool apart;
 
   /// How it behaves in cooking.
   final String? note;

@@ -408,6 +408,25 @@ void main() {
     },
   );
 
+  test('a portion that reads as the rest does leaves the dish settled, one '
+      'that does not says so', () async {
+    final recipe = await tagged([_cream]);
+    for (final (food, settled) in [
+      ('2 dl vispgrädde', true),
+      ('2 dl havregrädde', false),
+    ]) {
+      final onPortion = EntryVariant(
+        ingredientIndex: 0,
+        lineHash: LineChoices.hashOf(_cream),
+        chosen: food,
+        kind: EntryVariantKind.portionSwap,
+        reasonKey: 'mjölk',
+      );
+      final dish = await SwappedDish.whenRead(recipe, [onPortion]);
+      expect(dish.settled, settled, reason: food);
+    }
+  });
+
   test('a correction to CONTAINS follows the dish, one to free does not, and '
       'one to unknown takes away a free', () async {
     final recipe = await tagged(
@@ -420,12 +439,33 @@ void main() {
         },
       ),
     );
-    final dish = await cooked(recipe, [_swap('havregrädde')]);
-    expect(dish.recipe.tagOverrides!.allergenOverrides, {
-      'sesam': TriState.contains,
-    });
-    expect(allergens(dish)['gluten'], TriState.contains);
-    expect(allergens(dish)['soja'], TriState.unknown);
+    final onPortion = EntryVariant(
+      ingredientIndex: 0,
+      lineHash: LineChoices.hashOf(_cream),
+      chosen: 'havregrädde',
+      kind: EntryVariantKind.portionSwap,
+      reasonKey: 'mjölk',
+    );
+    // The others eat the written dish then, and the correction is still not
+    // of the portion.
+    for (final variant in [_swap('havregrädde'), onPortion]) {
+      final dish = await cooked(recipe, [variant]);
+      expect(dish.recipe.tagOverrides!.allergenOverrides, {
+        'sesam': TriState.contains,
+      }, reason: '${variant.kind}');
+      expect(allergens(dish)['gluten'], TriState.contains);
+      expect(allergens(dish)['soja'], TriState.unknown);
+    }
+
+    signals = 0;
+    final untagged = await cooked(recipe.copyWith(tagResult: null), [
+      onPortion,
+    ]);
+    expect(untagged.settled, isFalse);
+    expect(
+      untagged.recipe.tagOverrides!.allergenOverrides.values,
+      isNot(contains(TriState.free)),
+    );
   });
 
   test('two dishes read at once give one signal, and the answers are kept '

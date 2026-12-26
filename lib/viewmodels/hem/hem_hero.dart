@@ -3,6 +3,7 @@
 // What the hero card on Hem shows and how the week decides it.
 library;
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -27,6 +28,7 @@ class HemHero {
     required this.entry,
     required this.isTonight,
     this.recipe,
+    this.variants,
     this.allInPantry = false,
   }) : forTonight = false,
        leftover = null;
@@ -39,6 +41,7 @@ class HemHero {
     required this.isTonight,
   }) : entry = null,
        recipe = leftover.recipe,
+       variants = null,
        allInPantry = false,
        forTonight = false;
 
@@ -49,6 +52,7 @@ class HemHero {
     this.forTonight = false,
   }) : entry = null,
        leftover = null,
+       variants = null,
        isTonight = false;
 
   /// A suggestion standing where tonight's dinner was, after "Inte i kväll"
@@ -60,6 +64,10 @@ class HemHero {
   final WeeklyMenuPlanEntry? entry;
 
   final LeftoverEveningView? leftover;
+
+  /// The dish's swaps with whose portion each is on; null until the recipe is
+  /// loaded.
+  final List<EntryVariant>? variants;
 
   /// The day the leftovers were cooked; null for any other dish.
   DayOfWeek? get leftoverFrom => leftover?.fromDay;

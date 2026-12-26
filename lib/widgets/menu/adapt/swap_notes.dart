@@ -33,7 +33,9 @@ class SwapNotes extends StatelessWidget {
         const SizedBox(width: AppDimensions.space8),
         Expanded(
           child: Text(
-            [for (final swap in swaps) swapText(context.l10n, swap)].join('. '),
+            [
+              for (final swap in swaps) swapStepText(context.l10n, swap),
+            ].join('. '),
             style: AppTextStyles.bodySmall.copyWith(color: ink),
           ),
         ),

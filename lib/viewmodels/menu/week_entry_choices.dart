@@ -1,8 +1,11 @@
 // lib/viewmodels/menu/week_entry_choices.dart
 
+import 'package:clock/clock.dart';
+
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/menu/entry_choice_writer.dart';
 import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
@@ -21,13 +24,27 @@ class WeekEntryChoices {
     required Recipe? Function(String recipeId) recipeFor,
     required MealAllergenScope? Function(WeeklyMenuPlan plan) scopeFor,
     HouseholdChoiceSnapshot? Function(WeeklyMenuPlan plan)? householdFor,
-  }) : _recipeFor = recipeFor,
+    PortionHousehold? Function(WeeklyMenuPlan plan)? portionsFor,
+  }) : _portionsFor = portionsFor,
+       _recipeFor = recipeFor,
        _scopeFor = scopeFor,
        _householdFor = householdFor;
 
   final Recipe? Function(String recipeId) _recipeFor;
   final MealAllergenScope? Function(WeeklyMenuPlan plan) _scopeFor;
   final HouseholdChoiceSnapshot? Function(WeeklyMenuPlan plan)? _householdFor;
+  final PortionHousehold? Function(WeeklyMenuPlan plan)? _portionsFor;
+
+  /// [plan] without the swaps on one person's portion for a need nobody has
+  /// any more, while that is freshly read.
+  WeeklyMenuPlan _withoutGonePortions(WeeklyMenuPlan plan) {
+    final portions = _portionsFor?.call(plan);
+    final readAt = portions?.readAt;
+    return readAt == null ||
+            clock.now().difference(readAt) > HouseholdChoiceSources.ttl
+        ? plan
+        : EntryChoiceWriter.withoutGonePortions(plan, portions!.explains);
+  }
 
   /// [next] as it is to be shown and saved, with choices on the dishes that
   /// are new since [previous] or have another recipe there, made against
@@ -38,6 +55,12 @@ class WeekEntryChoices {
     WeeklyMenuPlan next,
     WeeklyMenuPlan? previous, {
     Set<String> wish = const {},
+  }) => _withChoices(_withoutGonePortions(next), previous, wish: wish);
+
+  WeeklyMenuPlan _withChoices(
+    WeeklyMenuPlan next,
+    WeeklyMenuPlan? previous, {
+    required Set<String> wish,
   }) {
     if (next.householdId != null) {
       final household = _householdFor?.call(next);
@@ -103,7 +126,7 @@ class WeekEntryChoices {
       if (!judged ||
           (scope != null &&
               recipe != null &&
-              scope.entrySafeWith(recipe, entry, wish))) {
+              scope.entrySafeWith(recipe, entry, wish, plan: next))) {
         kept.add(entry);
       } else {
         removed.add(entry);

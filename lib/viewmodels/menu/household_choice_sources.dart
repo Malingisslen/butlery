@@ -25,7 +25,16 @@ class HouseholdChoiceSource {
     required this.diets,
     this.name,
     this.isSelf = false,
+    this.memberId,
+    this.unanswered = false,
   });
+
+  /// The diner profile's or account's id. In memory only.
+  final String? memberId;
+
+  /// A share without a single allergen and no word that there are none: the
+  /// household cannot say what this person is free to eat.
+  final bool unanswered;
 
   /// Shown by name: a diner profile, or an adult sharing under a consent
   /// that names them ([HouseholdAllergenShare.showsMemberName]) whose
@@ -70,6 +79,8 @@ class HouseholdChoiceSnapshot {
       for (final share in shares)
         if (share.isValidConsent)
           HouseholdChoiceSource(
+            memberId: share.userId,
+            unanswered: share.allergensUnanswered,
             isSelf: share.userId == userId,
             name: share.userId == userId ? null : nameOf(share),
             allergens: share.trackedAllergens,
@@ -78,6 +89,7 @@ class HouseholdChoiceSnapshot {
       for (final diner in diners)
         if (diner.allergenPreferences case final prefs?)
           HouseholdChoiceSource(
+            memberId: diner.id,
             name: diner.name.trim().isEmpty ? null : diner.name.trim(),
             allergens: prefs.trackedAllergens,
             diets: prefs.trackedDietary,
@@ -142,28 +154,43 @@ class HouseholdChoiceSources {
   final Map<String, ({DateTime at, HouseholdChoiceSnapshot snapshot})> _cache =
       {};
   final Map<String, Future<HouseholdChoiceSnapshot?>> _inFlight = {};
+  int _generation = 0;
 
   /// The last snapshot read for [householdId], however old, else null. A
   /// save never waits for a read: [ensure] keeps it fresh in the background.
   HouseholdChoiceSnapshot? latest(String householdId) =>
       _cache[householdId]?.snapshot;
 
+  /// Forgets what was read.
+  void invalidate() {
+    _generation++;
+    _cache.clear();
+    _inFlight.clear();
+  }
+
   /// The snapshot for [householdId], read again when it is missing or older
-  /// than [ttl]. Null when that read failed or a reader is not wired; the
-  /// last good snapshot then stays in [latest].
-  Future<HouseholdChoiceSnapshot?> ensure(String householdId) {
+  /// than [ttl], or when [fresh]. Null when that read failed or a reader is
+  /// not wired; the last good snapshot then stays in [latest].
+  Future<HouseholdChoiceSnapshot?> ensure(
+    String householdId, {
+    bool fresh = false,
+  }) {
     final hit = _cache[householdId];
-    if (hit != null && clock.now().difference(hit.at) <= ttl) {
+    if (!fresh && hit != null && clock.now().difference(hit.at) <= ttl) {
       return Future.value(hit.snapshot);
     }
-    return _inFlight[householdId] ??= _read(householdId).whenComplete(() {
+    final generation = _generation;
+    final flight = '$householdId $fresh';
+    return _inFlight[flight] ??= _read(householdId).whenComplete(() {
+      if (generation != _generation) return;
       // A block body: returning the removed future would make it wait on
       // itself.
-      _inFlight.remove(householdId);
+      _inFlight.remove(flight);
     });
   }
 
   Future<HouseholdChoiceSnapshot?> _read(String householdId) async {
+    final generation = _generation;
     final links = _links();
     final dinerRepo = links.dinerProfiles();
     final shareRepo = links.allergenShares();
@@ -190,7 +217,9 @@ class HouseholdChoiceSources {
         names: names,
         readAt: at,
       );
-      _cache[householdId] = (at: at, snapshot: snapshot);
+      if (generation == _generation) {
+        _cache[householdId] = (at: at, snapshot: snapshot);
+      }
       return snapshot;
     } catch (e) {
       debugPrint('HouseholdChoiceSources: read failed: $e');

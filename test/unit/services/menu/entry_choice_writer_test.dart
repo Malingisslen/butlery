@@ -407,7 +407,7 @@ void main() {
       _entry('a', 'kaka'),
     ], household: household);
 
-    test('a household week refuses a ninth row', () {
+    test('a household week refuses a row past its last', () {
       final week = full('h', kMaxHouseholdWeekVariants);
       expect(
         identical(EntryChoiceWriter.withChoice(week, 'a', _variant(0)), week),
@@ -415,13 +415,13 @@ void main() {
       );
     });
 
-    test('a household week takes the eighth row', () {
+    test('a household week takes its last row', () {
       final week = full('h', kMaxHouseholdWeekVariants - 1);
       final next = EntryChoiceWriter.withChoice(week, 'a', _variant(0));
       expect(next.entries.last.variants, [_variant(0)]);
     });
 
-    test('a person\'s own week takes a ninth row', () {
+    test('a person\'s own week takes a row more than that', () {
       final week = full(null, kMaxHouseholdWeekVariants);
       final next = EntryChoiceWriter.withChoice(week, 'a', _variant(0));
       expect(next.entries.last.variants, [_variant(0)]);
@@ -689,7 +689,7 @@ void main() {
       expect(EntryChoiceWriter.withSwaps(week, 'e9', kaka, {0: row}), isNull);
     });
 
-    test('an own week takes twelve and a household\'s eight', () {
+    test('an own week and a household\'s take each their own number', () {
       WeeklyMenuPlan? swap(WeeklyMenuPlan week) =>
           EntryChoiceWriter.withSwaps(week, 'e1', kaka, {0: row});
       expect(swap(full(kMaxWeekVariants - 1)), isNotNull);

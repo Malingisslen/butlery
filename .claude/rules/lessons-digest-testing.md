@@ -85,3 +85,4 @@ they simply do not load in sessions that never open a test file.
 - Kör `git ls-files <sökväg>` innan `Write` på en ny testfil: ett `Write` över en befintlig fil är tyst, och granskarna ser bara den nya filen; läs `git show --stat` efter commiten (BUT-2294, 2026-10-20)
 - En tolk av fri text mäts på en förseglad uppsättning skriven av någon som inte sett reglerna, en ny när den öppnats; prova stavningsrättning på riktiga ord biblioteket saknar (BUT-2628, 2026-12-23)
 - Ett emulatorprov där två transaktioner möts körs upprepat och under last innan det läggs in; emulatorn kan stänga den ena med "Transaction is invalid or closed", som SDK:n inte försöker om (BUT-2660, 2026-12-23)
+- Ett CI-jobb som dör med "shutdown signal" eller tidsgräns utan logg: kör samma steg lokalt med minnet loggat (och `dmesg`) innan det kallas ett GitHub-fel (BUT-2488, 2026-12-26)

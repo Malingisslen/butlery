@@ -6,6 +6,7 @@ import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/views/family/household_portions_sheet.dart';
 import 'package:butlery/widgets/common/list/butlery_disclosure_row.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/family/meal_fit_section.dart';
 
 /// "Menyn" on Mitt hushåll: the default portions behind a fold. The page owns
 /// whether it is open; the folded row still says the value, so closing it
@@ -14,8 +15,12 @@ class FamilyMealsSection extends StatefulWidget {
   const FamilyMealsSection({
     required this.expanded,
     required this.onToggle,
+    this.householdId,
     super.key,
   });
+
+  /// Null where the person has no household.
+  final String? householdId;
 
   final bool expanded;
   final VoidCallback onToggle;
@@ -59,7 +64,7 @@ class _FamilyMealsSectionState extends State<FamilyMealsSection> {
           identifier: 'family-meals',
           onTap: widget.onToggle,
         ),
-        if (widget.expanded)
+        if (widget.expanded) ...[
           ButleryListSection(
             rows: [
               ButleryListRow(
@@ -69,6 +74,9 @@ class _FamilyMealsSectionState extends State<FamilyMealsSection> {
               ),
             ],
           ),
+          if (widget.householdId case final id?)
+            MealFitSection(householdId: id),
+        ],
       ],
     );
   }

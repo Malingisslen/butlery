@@ -14,11 +14,11 @@ void main() {
     () {
       final rules = File('firestore.rules').readAsStringSync();
       final fn = RegExp(
-        r'function _householdVariantRowOk\(r\) \{([\s\S]*?)\n    \}',
+        r'function _householdVariantRowOk\(r, k\) \{([\s\S]*?)\n    \}',
       ).firstMatch(rules);
       expect(fn, isNotNull, reason: '_householdVariantRowOk is gone');
       final pattern = RegExp(
-        r"r\.get\('reasonKey', ''\)\.matches\('\^\(([^)]*)\)\$'\)",
+        r"r\.reasonKey\.matches\('\^\(([^)]*)\)\$'\)",
       ).firstMatch(fn!.group(1)!);
       expect(pattern, isNotNull, reason: 'the reasonKey pattern is gone');
 

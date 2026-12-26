@@ -39,6 +39,7 @@ import 'package:butlery/views/recipe_detail/recipe_detail_actions.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_shared_widgets.dart';
 import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
+import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
@@ -158,6 +159,12 @@ void main() {
     formSaves = null;
     shown = null;
     vm = _MockVm();
+    when(() => vm.portionMealAt(any(), any())).thenAnswer((_) async => null);
+    when(
+      () => vm.variantsToShow(any(), recipe: any(named: 'recipe')),
+    ).thenAnswer(
+      (i) => (i.positionalArguments.first as WeeklyMenuPlanEntry).variants,
+    );
     when(() => vm.isDisposed).thenReturn(false);
     when(() => vm.plan).thenAnswer(
       (_) => WeeklyMenuPlan(
@@ -390,6 +397,70 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('a swap on one portion is two rows with their own amounts, '
+      'the step says whose, and the reminder stands above the steps', (
+    tester,
+  ) async {
+    final variants = [
+      EntryVariant(
+        ingredientIndex: 0,
+        lineHash: _swap.lineHash,
+        chosen: '2 dl havregrädde',
+        kind: EntryVariantKind.portionSwap,
+        reasonKey: 'mjölk',
+      ).sharedBy((
+        group: 0,
+        self: false,
+        names: const ['Elsa'],
+        unnamed: 0,
+        portions: 1,
+        total: 4,
+      )),
+    ];
+    recipe.core.instructions = ['Häll i vispgrädden.'];
+    page = viewModel(variants);
+    await pump(
+      tester,
+      Provider<RecipeAdapt?>.value(
+        value: null,
+        child: RecipeDetailContent(
+          viewModel: page,
+          scaledIngredients: recipe.ingredients,
+          currentPortions: 4,
+          onPortionChanged: (_, _) {},
+          tabbed: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('1 ½ dl vispgrädde'), findsOneWidget);
+    expect(find.textContaining('½ dl havregrädde'), findsOneWidget);
+    expect(find.text('till tre'), findsOneWidget);
+    expect(find.text('till Elsa'), findsOneWidget);
+    expect(
+      find.text('Havregrädde i stället för vispgrädde åt Elsa'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Laga Elsas portion separat. Använd rena redskap.'),
+      findsOneWidget,
+    );
+
+    // Each line is ticked by itself.
+    await tester.tap(find.text('till Elsa'));
+    await tester.pumpAndSettle();
+    final ticks = [
+      for (final mark in tester.widgetList<ButleryCheckboxMark>(
+        find.byType(ButleryCheckboxMark),
+      ))
+        mark.checked,
+    ];
+    expect(ticks.where((t) => t), hasLength(1));
+    expect(ticks[0], isFalse);
+    expect(ticks[1], isTrue);
+  });
 
   testWidgets('the swapped row and the step naming its food say so', (
     tester,

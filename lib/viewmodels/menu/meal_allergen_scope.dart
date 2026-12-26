@@ -9,12 +9,16 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/household_service.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/menu/present_diner_prefs_resolver.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/household_choice_verdict.dart';
 import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
+import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
+
+part 'meal_portion_verdicts.dart';
 
 /// Which allergens a dish has to avoid at each meal of one week (BUT-2362).
 ///
@@ -28,6 +32,7 @@ class MealAllergenScope {
     Map<(DayOfWeek, MealSlot), UserAllergenPreferences> byMeal = const {},
     Map<BoxSlot, LunchboxTakerPrefs> byLunchbox = const {},
     this.isComplete = true,
+    this.portions,
   }) : _byMeal = byMeal,
        _byLunchbox = byLunchbox;
 
@@ -37,6 +42,11 @@ class MealAllergenScope {
   /// Whether what everyone in the household avoids was read. When false,
   /// [household] holds the common-allergen floor for whoever was not.
   final bool isComplete;
+
+  /// Who may get a swap on their own portion (BUT-2488 del 5). Null when that
+  /// is not known: a dish with such a swap is then free only of what every
+  /// portion of it is free of.
+  final PortionHousehold? portions;
 
   final Map<(DayOfWeek, MealSlot), UserAllergenPreferences> _byMeal;
 
@@ -91,9 +101,21 @@ class MealAllergenScope {
     for (final entry in plan.entries) {
       final written = recipeFor(entry.recipeId);
       if (written == null) continue;
+      final portions = _portionsOf(plan, entry, written);
+      if (portions != null && portions.groups.isNotEmpty) {
+        switch (_judgePortions(plan, entry, written, portions)) {
+          case _Judged.safe:
+            break;
+          case _Judged.unchecked:
+            unchecked.add(entry.id);
+          case _Judged.unsafe:
+            unsafe.add(entry.id);
+        }
+        continue;
+      }
       final CookedDish(:recipe, :settled) = SwappedDish.asCooked(
         written,
-        entry.variants,
+        portions?.rest ?? entry.variants,
       );
       final mustKnow =
           !settled &&
@@ -111,12 +133,19 @@ class MealAllergenScope {
   /// BUT-2483 D2: whether [entry]'s dish, as cooked, is safe at its own
   /// meal for what that meal avoids and for [wish], the allergens of a
   /// week's wish. A wish allergen is judged as the wish judges it: only
-  /// FREE or freed by a stored choice passes, never unknown.
+  /// FREE or freed by a stored choice passes, never unknown. [plan] is the
+  /// week it stands in.
   bool entrySafeWith(
     Recipe recipe,
     WeeklyMenuPlanEntry entry,
-    Set<String> wish,
-  ) {
+    Set<String> wish, {
+    WeeklyMenuPlan? plan,
+  }) {
+    final portions = plan == null ? null : _portionsOf(plan, entry, recipe);
+    if (portions != null && portions.groups.isNotEmpty) {
+      return _judgePortions(plan!, entry, recipe, portions, wish: wish) ==
+          _Judged.safe;
+    }
     final cooked = SwappedDish.asCooked(recipe, entry.variants);
     return cooked.settled && _entrySafe(this, cooked.recipe, entry, wish: wish);
   }
@@ -178,6 +207,7 @@ class MealAllergenScope {
       ),
     ),
     isComplete: isComplete,
+    portions: portions,
   );
 
   static UserAllergenPreferences _lettingUnknown(UserAllergenPreferences p) =>
@@ -267,6 +297,8 @@ class MealAllergenScope {
     if (plan == null) {
       return MealAllergenScope(household: household, isComplete: isComplete);
     }
+    final portions = await ServiceLocator.tryGet<PortionHouseholdReader>()
+        ?.forPlan(plan, fresh: true);
     final scoped = isOn(userService);
     final byLunchbox = await _lunchboxTakers(plan, scoped: scoped);
     if (!scoped) {
@@ -274,6 +306,7 @@ class MealAllergenScope {
         household: household,
         byLunchbox: byLunchbox,
         isComplete: isComplete,
+        portions: portions,
       );
     }
 
@@ -302,6 +335,7 @@ class MealAllergenScope {
       byMeal: byMeal,
       byLunchbox: byLunchbox,
       isComplete: isComplete,
+      portions: portions,
     );
   }
 

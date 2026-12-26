@@ -470,10 +470,10 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
         // pantry. Q6-09 = C: "Allt finns hemma" when it covers everything.
         final addToListLabel = _addToListLabel(
           context,
-          viewModel.recipeWithSwaps,
+          viewModel.recipeToBuy(_actions.currentPortions),
         );
         final allAtHome = _actions.pantryCoversAll(
-          viewModel.recipeWithSwaps,
+          viewModel.recipeToBuy(_actions.currentPortions),
           _pantry.pantry,
         );
         Future<void> startCooking() async {

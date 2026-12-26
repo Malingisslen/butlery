@@ -7,6 +7,7 @@ import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
+import 'package:butlery/widgets/menu/adapt/portion_labels.dart';
 
 /// The row under a dish that carries a choice: "havremjölk i stället för
 /// mjölk" on a person's own week, "havremjölk åt Elsa" on a household week
@@ -17,19 +18,10 @@ String calendarChoiceNote(AppLocalizations l10n, EntryChoiceNote note) {
   if (who == null) {
     return l10n.weeklyMenuChoiceNote(note.variant.chosen, note.original);
   }
-  final parts = [if (who.self) l10n.weeklyMenuChoiceWhoYou, ...who.names];
-  if (parts.isEmpty) {
-    parts.add(l10n.weeklyMenuChoiceWhoUnnamed(who.unnamed));
-  } else if (who.unnamed > 0) {
-    parts.add(l10n.weeklyMenuChoiceWhoMore(who.unnamed));
-  }
-  final text = parts.length == 1
-      ? parts.single
-      : l10n.weeklyMenuChoiceWhoAnd(
-          parts.sublist(0, parts.length - 1).join(', '),
-          parts.last,
-        );
-  return l10n.weeklyMenuChoiceFor(note.variant.chosen, text);
+  return l10n.weeklyMenuChoiceFor(
+    note.variant.chosen,
+    whoText(l10n, self: who.self, names: who.names, unnamed: who.unnamed),
+  );
 }
 
 /// What a tap on the row does, and that the dish has more choices.

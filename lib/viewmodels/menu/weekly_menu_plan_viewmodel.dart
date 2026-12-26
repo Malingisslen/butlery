@@ -25,6 +25,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/menu/entry_choice_writer.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
@@ -39,6 +40,7 @@ import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/own_week_library.dart';
 import 'package:butlery/viewmodels/menu/menu_generator/dish_wish_placement.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
+import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
 import 'package:butlery/viewmodels/menu/overflow_pool_sort.dart';
 import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
 import 'package:butlery/viewmodels/menu/suggested_swap_fill.dart';
@@ -121,6 +123,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     Future<Lexicon> Function()? fixedDayLexicon,
     HouseholdWeekLiveService? householdLive,
     HouseholdChoiceSources? householdChoices,
+    PortionHouseholdReader? portionHousehold,
     HouseholdTripService? householdTrips,
     Future<List<String>?> Function()? tripRoster,
     bool Function() leftoverDinnersOn = leftoverDinnersEnabled,
@@ -132,6 +135,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
        _leftoverDinnersOn = leftoverDinnersOn,
        _leftoverDinnersWanted = wantsLeftoverDinners,
        _householdChoices = householdChoices ?? HouseholdChoiceSources(),
+       _portionHousehold = portionHousehold,
        _stockLunchFill = stockLunchFill,
        _recipeService = recipeService,
        _shoppingListGenerator = shoppingListGenerator,
@@ -306,15 +310,20 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   final HouseholdChoiceSources _householdChoices;
 
+  /// Who may get a swap on their own portion (BUT-2488 del 5).
+  final PortionHouseholdReader? _portionHousehold;
+
   late final _choices = WeekEntryChoices(
     recipeFor: _recipeService.libraryRecipeById,
     scopeFor: (plan) => _allergenMarks?.scopeFor(plan),
     householdFor: (plan) => _householdChoices.latest(plan.householdId!),
+    portionsFor: _portionHousehold?.latest,
   );
 
   /// H-56/H-57: reads who a household week's choices are for in the
   /// background, so a save never waits for it, and redraws when it lands.
   void _refreshHouseholdChoices(WeeklyMenuPlan? plan) {
+    _refreshPortions(plan);
     final householdId = plan?.householdId;
     if (householdId == null || plan!.entries.isEmpty) return;
     final before = _householdChoices.latest(householdId);
@@ -325,6 +334,50 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         }
       }),
     );
+  }
+
+  void _refreshPortions(WeeklyMenuPlan? plan) {
+    final reader = _portionHousehold;
+    if (reader == null || plan == null || plan.entries.isEmpty) return;
+    final before = reader.latest(plan);
+    unawaited(
+      reader.forPlan(plan).then((now) {
+        if (isDisposed || now == null || identical(now, before)) return;
+        if (before == null && !now.on) return;
+        // Who eats what has changed under the marks.
+        _allergenMarks?.invalidate();
+        notifyListeners();
+      }),
+    );
+  }
+
+  /// [entry]'s dish as it is cooked at its meal, for a view of it: a swap on
+  /// one person's portion says who it is for and how much, and one that is not
+  /// made there is left out.
+  List<EntryVariant> variantsToShow(
+    WeeklyMenuPlanEntry entry, {
+    Recipe? recipe,
+  }) {
+    if (!entry.variants.any((v) => v.isPortionSwap)) return entry.variants;
+    final week = _trips.overlaid(_plan);
+    final dish = recipe ?? _recipeService.libraryRecipeById(entry.recipeId);
+    final household = week == null ? null : _portionHousehold?.latest(week);
+    if (week == null || dish == null || household == null) {
+      return entry.variants;
+    }
+    return household.portionsAt(week, entry, dish).shown;
+  }
+
+  /// Who eats [entry]'s [recipe], for a swap on one person's portion. Null when
+  /// the household keeps to dishes that fit everyone, or it cannot be read.
+  Future<PortionMeal?> portionMealAt(
+    WeeklyMenuPlanEntry entry,
+    Recipe recipe,
+  ) async {
+    final week = _trips.overlaid(_plan);
+    final reader = _portionHousehold;
+    if (week == null || reader == null || !reader.isOn) return null;
+    return (await reader.forPlan(week))?.mealAt(week, entry, recipe);
   }
 
   /// What a suggestion for the week on screen may take besides dishes that
@@ -341,7 +394,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         : await _householdChoices.ensure(householdId);
     if (householdId != null && sources == null) return null;
     final used = base.entries.fold(0, (sum, e) => sum + e.variants.length);
+    final reader = _portionHousehold;
     return WeekAdmission(
+      portions: reader != null && reader.isOn
+          ? await reader.read(householdId)
+          : null,
       householdId: householdId,
       shared: sources?.avoided,
       swapRoom: _dishSwapsOn ? EntryChoiceWriter.maxVariantsOn(base) - used : 0,
@@ -1316,6 +1373,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       dishSwaps,
       householdId: _plan?.householdId,
       on: _dishSwapsOn,
+      portions: _plan == null ? null : _portionHousehold?.latest(_plan!),
     );
     generated = swapFill.usable(generated);
     try {
@@ -1739,12 +1797,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// dish [entryId] for this week only; the recipe is untouched. The flag stops
   /// new swaps here and nothing else: a week, a box or Ångra that carries an
   /// existing one must never drop it (BUT-2488). Rows in [back] are the
-  /// recipe's again in the same save.
+  /// recipe's again in the same save. [portionFor] as in
+  /// [EntryChoiceWriter.variantsWith].
   Future<DishSwapOutcome> swapRows({
     required String entryId,
     required Recipe recipe,
     required Map<int, String> swaps,
     Set<int> back = const {},
+    Map<int, Set<String>>? portionFor,
   }) async {
     if (!_dishSwapsOn || swaps.isEmpty) return DishSwapOutcome.refused;
     var refused = false;
@@ -1757,6 +1817,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           entryId,
           recipe,
           swaps,
+          portionFor: portionFor,
         );
         refused = next == null;
         return next ?? current;

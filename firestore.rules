@@ -1800,35 +1800,32 @@ service cloud.firestore {
     // there names no person (`personId` absent or null; the app works the
     // name out on the phone) and its `reasonKey` is one of the allergen or
     // diet keys (`AllergenConfig`, `DietaryConfig`), never free text. Only a
-    // swap (BUT-2488), which is no choice, may name no reason. A test
-    // pins this list to the Dart configs. At most 8 rows
-    // (`kMaxHouseholdWeekVariants`), and no check on `entryId`, `lineHash`,
-    // `kind`, `ingredientIndex` or `auto`: the update limb of this block runs
-    // close to Firestore's 1000-expression cap. The model reader drops a
-    // malformed row. `matches` on `chosen` bounds its length and refuses
-    // anything that is no string.
+    // swap of the whole dish (BUT-2488) may name no reason: one for somebody's
+    // own portion (`portionSwap`) is found by it. A test pins this list to the
+    // Dart configs. At most 10 rows (`kMaxHouseholdWeekVariants`), and no
+    // check on `entryId`, `lineHash`, `ingredientIndex` or `auto`: 13 full
+    // rows on the update limb exceed Firestore's 1000-expression cap, and a
+    // failing save says nothing of why. For the same reason the rows are read
+    // in pairs, and last in `householdWeekWriteValid`, so a teen's review
+    // write, which that function refuses, never pays for them. The model
+    // reader drops a malformed row. `matches` on `chosen` bounds its length
+    // and refuses anything that is no string.
     function householdWeekVariantsOk() {
-      let d = request.resource.data;
-      return !('variants' in d)
-        || (d.variants is list
-            && d.variants.size() <= 8
-            && _householdVariantOk(d.variants, 0) && _householdVariantOk(d.variants, 1)
-            && _householdVariantOk(d.variants, 2) && _householdVariantOk(d.variants, 3)
-            && _householdVariantOk(d.variants, 4) && _householdVariantOk(d.variants, 5)
-            && _householdVariantOk(d.variants, 6) && _householdVariantOk(d.variants, 7));
+      let v = request.resource.data.get('variants', []);
+      let k = ['entryId', 'ingredientIndex', 'lineHash', 'chosen', 'kind', 'reasonKey', 'auto', 'personId'];
+      return v is list && v.size() <= 10
+        && (v.size() <= 0 || (_householdVariantRowOk(v[0], k) && (v.size() == 1 || _householdVariantRowOk(v[1], k))))
+        && (v.size() <= 2 || (_householdVariantRowOk(v[2], k) && (v.size() == 3 || _householdVariantRowOk(v[3], k))))
+        && (v.size() <= 4 || (_householdVariantRowOk(v[4], k) && (v.size() == 5 || _householdVariantRowOk(v[5], k))))
+        && (v.size() <= 6 || (_householdVariantRowOk(v[6], k) && (v.size() == 7 || _householdVariantRowOk(v[7], k))))
+        && (v.size() <= 8 || (_householdVariantRowOk(v[8], k) && (v.size() == 9 || _householdVariantRowOk(v[9], k))));
     }
 
-    function _householdVariantOk(rows, i) {
-      return rows.size() <= i || _householdVariantRowOk(rows[i]);
-    }
-
-    function _householdVariantRowOk(r) {
-      return r.keys().hasOnly(['entryId', 'ingredientIndex', 'lineHash',
-             'chosen', 'kind', 'reasonKey', 'auto', 'personId'])
-        && r.get('personId', null) == null
+    function _householdVariantRowOk(r, k) {
+      return r.keys().hasOnly(k)
+        && r.personId == null
         && r.chosen.matches('(?s)^.{0,60}$')
-        && ((r.get('reasonKey', null) == null && r.get('kind', 'choice') != 'choice')
-            || r.get('reasonKey', '').matches('^(gluten|mjölk|ägg|fisk|kräftdjur|blötdjur|trädnötter|jordnötter|soja|sesam|selleri|senap|lupin|sulfiter|laktos|alkohol|kött|fläsk|nötkött|skaldjur|nötter|vegetarisk|vegansk|pescetarian|graviditetssäker|barnvänlig|halalanpassad|kosheranpassad|nötkötsfri|aip-vänlig)$'))
+        && (r.reasonKey == null ? r.kind == 'swap' : r.reasonKey.matches('^(gluten|mjölk|ägg|fisk|kräftdjur|blötdjur|trädnötter|jordnötter|soja|sesam|selleri|senap|lupin|sulfiter|laktos|alkohol|kött|fläsk|nötkött|skaldjur|nötter|vegetarisk|vegansk|pescetarian|graviditetssäker|barnvänlig|halalanpassad|kosheranpassad|nötkötsfri|aip-vänlig)$'));
     }
 
     // Hushållet del 8 "Hur gick veckan": `review` records that last week's
@@ -2067,6 +2064,7 @@ service cloud.firestore {
         && !('nutritionAmountKey' in request.resource.data)
         && !('ingredientMeanings' in request.resource.data)
         && !('ingredientMeaningKey' in request.resource.data)
+        && !('mealFit' in request.resource.data)
         && !('recipeSharerIds' in request.resource.data)
         && !('pantryMergedBy' in request.resource.data)
         && !('mealBoxesMergedBy' in request.resource.data)
@@ -2083,7 +2081,7 @@ service cloud.firestore {
              'memberPermissions', 'sourceGroupId', 'sourceGroupOwnerId',
              'conversationId', 'householdWeekStartedAt', 'recipeSharerIds',
              'pantryMergedBy', 'mealBoxesMergedBy',
-             'ingredientMeanings', 'ingredientMeaningKey'])
+             'ingredientMeanings', 'ingredientMeaningKey', 'mealFit'])
         && (!nutritionChoicesTouched() || nutritionChoiceWriteValid())
         && (!nutritionAmountsTouched() || nutritionAmountWriteValid());
 
@@ -2113,6 +2111,18 @@ service cloud.firestore {
         && ingredientMeaningWriteValid()
         && isAccountAdult();
 
+      // BUT-2488: an adult member, `view` included, says whether someone may
+      // get a swap on their own portion. A missing `mealFit` means that every
+      // dish must fit everyone.
+      allow update: if isAgeCompliant() && !isGuest()
+        && request.auth.uid in resource.data.memberUserIds
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+             ['mealFit', 'updatedAt'])
+        && (!('mealFit' in request.resource.data)
+            || request.resource.data.mealFit == 'personSwap')
+        && request.resource.data.updatedAt == request.time
+        && isAccountAdult();
+
       // No client delete: the other members' allergen shares are deleted by
       // the server, which a client delete would skip.
 
@@ -2137,13 +2147,13 @@ service cloud.firestore {
             && d.get('householdId', null) == householdId
             && d.get('revId', null) is string
             && d.revId.size() > 0
-            && householdWeekVariantsOk()
             && d.get('contributorUserIds', null) is list
             && d.contributorUserIds.size() <= 200
             && request.auth.uid in d.contributorUserIds
             && weekLunchboxesBounded()
             && isHouseholdMember(householdId)
-            && isAccountAdult();
+            && isAccountAdult()
+            && householdWeekVariantsOk();
         }
 
         allow read: if isHouseholdMember(householdId);

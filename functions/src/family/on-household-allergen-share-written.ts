@@ -154,6 +154,9 @@ async function scrubChoices(
           // recipe is written, so only the reason goes. A row that says no
           // kind counts as a choice, as in `firestore.rules`.
           const { kind } = asRow(row);
+          // A swap on somebody's own portion is found by its reason: with
+          // nobody left who has the need there is nobody to cook it for.
+          if (kind === "portionSwap") return null;
           if (typeof kind === "string" && kind !== "choice") return { ...asRow(row), reasonKey: null };
           const dish = (Array.isArray(week?.entries) ? week.entries : [])
             .map(asRow).find((e) => e.id === asRow(row).entryId);

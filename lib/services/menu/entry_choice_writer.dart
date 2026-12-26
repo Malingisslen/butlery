@@ -8,6 +8,7 @@ library;
 
 import 'package:collection/collection.dart' show ListEquality;
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -203,7 +204,7 @@ abstract final class EntryChoiceWriter {
     return variants;
   }
 
-  /// [plan] with [swaps] made on the whole dish [entryId] (BUT-2488), each in
+  /// [plan] with [swaps] made on the dish [entryId] (BUT-2488), each in
   /// place of the swap or choice its row had. Null, and nothing changed, when
   /// a row cannot be swapped or the week has no room for them all: a dish must
   /// never be shown as swapped when only part of it is.
@@ -211,48 +212,92 @@ abstract final class EntryChoiceWriter {
     WeeklyMenuPlan plan,
     String entryId,
     Recipe recipe,
-    Map<int, String> swaps,
-  ) {
+    Map<int, String> swaps, {
+    Map<int, Set<String>>? portionFor,
+  }) {
     final at = plan.entries.indexWhere((e) => e.id == entryId);
     if (at < 0 || plan.entries[at].recipeId != recipe.id) return null;
-    final variants = variantsWith(plan.entries[at].variants, recipe, swaps);
+    final variants = variantsWith(
+      plan.entries[at].variants,
+      recipe,
+      swaps,
+      portionFor: portionFor,
+    );
     return variants == null ? null : _replaced(plan, at, variants);
   }
 
   /// [before] with [swaps] made on [recipe], each in place of what its row
   /// had; null when a row cannot be swapped. [auto] marks the ones the app
   /// makes by itself, which lapse when the table no longer offers the food.
+  /// A row in [portionFor] is swapped on the portion of whoever has one of the
+  /// needs there, and its own choice stays for the others.
   static List<EntryVariant>? variantsWith(
     List<EntryVariant> before,
     Recipe recipe,
     Map<int, String> swaps, {
     bool auto = false,
+    Map<int, Set<String>>? portionFor,
   }) {
     final rows = recipe.core.ingredients;
     final made = <EntryVariant>[];
     for (final MapEntry(key: index, value: row) in swaps.entries) {
       if (index < 0 || index >= rows.length) return null;
-      final swap = EntryVariant(
-        ingredientIndex: index,
-        lineHash: LineChoices.hashOf(rows[index]),
-        chosen: row.trim(),
-        kind: EntryVariantKind.swap,
-        auto: auto,
-      );
-      if (!swap.isWithinBounds) return null;
-      made.add(swap);
+      final needs = portionFor?[index];
+      if (needs != null && needs.isEmpty) return null;
+      for (final need in needs?.toList() ?? const [null]) {
+        final swap = EntryVariant(
+          ingredientIndex: index,
+          lineHash: LineChoices.hashOf(rows[index]),
+          chosen: row.trim(),
+          kind: need == null
+              ? EntryVariantKind.swap
+              : EntryVariantKind.portionSwap,
+          reasonKey: need,
+          auto: auto,
+        );
+        if (!swap.isWithinBounds) return null;
+        made.add(swap);
+      }
     }
     return [
       for (final v in before)
         if (v.kind == EntryVariantKind.unreadable ||
             v.personId != null ||
+            (v.isChoice &&
+                (portionFor?.containsKey(v.ingredientIndex) ?? false)) ||
             !swaps.containsKey(v.ingredientIndex))
           v,
       ...made,
     ];
   }
 
-  /// [plan] without the whole dish's swaps on [rows] of [entryId], or without
+  /// [plan] without each swap on one person's portion whose need nobody has
+  /// any more ([explains] says no). The dish is then cooked for that person as
+  /// for the others, and its row must not go on telling a need.
+  static WeeklyMenuPlan withoutGonePortions(
+    WeeklyMenuPlan plan,
+    bool Function(String need) explains,
+  ) {
+    bool gone(EntryVariant v) =>
+        v.isPortionSwap && !explains(v.reasonKey.orEmpty());
+    if (!plan.entries.any((e) => e.variants.any(gone))) return plan;
+    return plan.copyWith(
+      entries: [
+        for (final e in plan.entries)
+          if (e.variants.any(gone))
+            e.copyWith(
+              variants: List.unmodifiable([
+                for (final v in e.variants)
+                  if (!gone(v)) v,
+              ]),
+            )
+          else
+            e,
+      ],
+    );
+  }
+
+  /// [plan] without the dish's swaps on [rows] of [entryId], or without
   /// all of them when [rows] is null. [plan] itself when it had none there.
   static WeeklyMenuPlan withoutSwaps(
     WeeklyMenuPlan plan,
@@ -264,7 +309,8 @@ abstract final class EntryChoiceWriter {
     final before = plan.entries[at].variants;
     final kept = [
       for (final v in before)
-        if (v.kind != EntryVariantKind.swap ||
+        if (v.isChoice ||
+            v.kind == EntryVariantKind.unreadable ||
             v.personId != null ||
             !(rows?.contains(v.ingredientIndex) ?? true))
           v,
@@ -329,7 +375,11 @@ abstract final class EntryChoiceWriter {
     final entry = plan.entries[at];
     final kept = [
       for (final v in entry.variants)
-        if (!v.isChoice || v.ingredientIndex != variant.ingredientIndex) v,
+        // A swap on one person's portion leaves the others their choice.
+        if (!v.isChoice ||
+            variant.isPortionSwap ||
+            v.ingredientIndex != variant.ingredientIndex)
+          v,
       variant,
     ]..sort((a, b) => a.ingredientIndex.compareTo(b.ingredientIndex));
     final elsewhere = plan.entries
