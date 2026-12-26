@@ -12,6 +12,7 @@ import 'package:butlery/viewmodels/family/household_dish_wishes_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/menu/dish_wishes/dish_wish_row.dart';
 import 'package:butlery/widgets/menu/dish_wishes/dish_wish_sheet.dart';
@@ -151,19 +152,23 @@ class _Body extends StatelessWidget {
                   )
                 : ListView(
                     children: [
-                      for (final wish in vm.wishes)
-                        DishWishRow(
-                          key: ValueKey('dish-wish-${wish.id}'),
-                          title: wish.recipeTitle,
-                          wishedBy: vm.namesFor(
-                            wish,
-                            you: l10n.dishWishesYou,
-                            and: l10n.partialOutcomeListAnd,
-                          ),
-                          hearts: wish.heartCount,
-                          mine: vm.iHeart(wish),
-                          onToggle: () => onToggle(wish),
-                        ),
+                      ButleryListSection(
+                        rows: [
+                          for (final wish in vm.wishes)
+                            DishWishRow(
+                              key: ValueKey('dish-wish-${wish.id}'),
+                              title: wish.recipeTitle,
+                              wishedBy: vm.namesFor(
+                                wish,
+                                you: l10n.dishWishesYou,
+                                and: l10n.partialOutcomeListAnd,
+                              ),
+                              hearts: wish.heartCount,
+                              mine: vm.iHeart(wish),
+                              onToggle: () => onToggle(wish),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
           ),

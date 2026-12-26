@@ -17,6 +17,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/hem/hem_dinner_mover.dart';
 import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/layout/heading_actions_row.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
@@ -88,7 +89,7 @@ Future<void> _pickByHand(BuildContext context, HemDinnerMover mover) async {
                   for (final d in days)
                     ButleryItemRow(
                       key: ValueKey('hem-not-tonight-day-${d.name}'),
-                      title: hemDayName(sheet, d),
+                      title: toBeginningOfSentenceCase(hemDayName(sheet, d)),
                       onTap: () => Navigator.of(sheet).pop(d),
                     ),
                   ButleryItemRow(
@@ -169,23 +170,26 @@ class HemDinnerMovedBand extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    move != null
-                        ? l10n.hemNotTonightMoved(
-                            move.title,
-                            hemDayName(context, move.to),
-                          )
-                        : struck!.nextWeek != null
-                        ? l10n.nextWeekTaken(struck.entry.recipeTitle)
-                        : l10n.hemNotTonightStruck(struck.entry.recipeTitle),
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: cs.onSurface,
-                    ),
+            HeadingActionsRow(
+              heading: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: AppDimensions.space8,
+                ),
+                child: Text(
+                  move != null
+                      ? l10n.hemNotTonightMoved(
+                          move.title,
+                          hemDayName(context, move.to),
+                        )
+                      : struck!.nextWeek != null
+                      ? l10n.nextWeekTaken(struck.entry.recipeTitle)
+                      : l10n.hemNotTonightStruck(struck.entry.recipeTitle),
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: cs.onSurface,
                   ),
                 ),
+              ),
+              actions: [
                 if (move != null)
                   ButleryTextButton(
                     key: changeKey,
@@ -253,7 +257,7 @@ class HemDinnerMovedBand extends StatelessWidget {
                     for (final d in days)
                       ButleryItemRow(
                         key: ValueKey('hem-not-tonight-day-${d.name}'),
-                        title: hemDayName(sheet, d),
+                        title: toBeginningOfSentenceCase(hemDayName(sheet, d)),
                         onTap: () => Navigator.of(sheet).pop(d),
                       ),
                     if (nextWeek) _nextWeekRow(sheet),

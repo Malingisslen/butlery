@@ -70,7 +70,7 @@ class RecipeSectionHeading extends StatelessWidget {
   Widget _source(BuildContext context, String title) {
     final cs = Theme.of(context).colorScheme;
     final open = onOpenSource;
-    final color = open == null ? cs.onSurfaceVariant : cs.primary;
+    final color = open == null ? cs.onSurfaceVariant : cs.onSurface;
     final line = Padding(
       padding: const EdgeInsetsDirectional.only(top: AppDimensions.space4),
       child: Row(

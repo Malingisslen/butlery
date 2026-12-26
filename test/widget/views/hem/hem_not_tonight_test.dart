@@ -161,11 +161,30 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(find.text('Lördag'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('hem-not-tonight-day-sat')));
       await tester.pumpAndSettle();
 
       expect(world.writes.single.to, DayOfWeek.sat);
       expect(find.textContaining('flyttad till lördag'), findsOneWidget);
+    });
+  });
+
+  testWidgets('at large text the band puts its buttons under the words', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final vm = await _vm(_World());
+    await withClock(Clock.fixed(_now), () async {
+      await tester.pumpWidget(_app(vm));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(button));
+      await tester.pumpAndSettle();
+
+      final words = tester.getRect(find.textContaining('flyttad till fredag'));
+      final undo = tester.getRect(find.byKey(HemDinnerMovedBand.undoKey));
+      expect(undo.top, greaterThanOrEqualTo(words.bottom));
     });
   });
 
