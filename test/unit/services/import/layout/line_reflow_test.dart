@@ -392,4 +392,28 @@ void main() {
       '• testa topping som honungsrostade nötter eller riven choklad',
     );
   });
+
+  group('a wrapped ingredient row is put together', () {
+    for (final (a, b) in [
+      ('4 stora tortillas av vete eller', 'majs'),
+      ('2 msk ströbröd av', 'vete'),
+      ('1 dl fil med', 'hög fetthalt'),
+      ('2 dl bär samt', 'lite socker'),
+      ('1 msk olja från', 'rapsfrön'),
+      ('2 dl buljong utan', 'tillsatt salt'),
+      ('2 dl vegetabilisk olja', 'till fritering'),
+      ('1 msk hackad persilja', 'till servering'),
+      ('4 dl buljong (tärning', 'och vatten)'),
+      ('2 dl grädde', 'eller havregrädde'),
+    ]) {
+      test('"$a" takes "$b"', () {
+        expect(reflowWrappedLines('$a\n$b'), '$a $b');
+      });
+    }
+
+    test('a second choice with its own amount stays a row', () {
+      const rows = '2 dl grädde\neller 2 dl crème fraiche';
+      expect(reflowWrappedLines(rows), rows);
+    });
+  });
 }

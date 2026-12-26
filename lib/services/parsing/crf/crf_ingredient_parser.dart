@@ -96,6 +96,7 @@ class CrfIngredientParser {
     r'^(\d{1,2})\s+(\d{1,2})(?=\s+\p{L})',
     unicode: true,
   );
+  static final _trailingComma = RegExp(r'(?<=\S)[\s,;]+$');
   static final _strayBracket = RegExp(r'^(\d+)\s*[}\]|]+[,.]?(?=\s)');
   static const _unicodeFractions = {
     '½': '1/2',
@@ -245,7 +246,8 @@ class CrfIngredientParser {
     }
 
     return ParsedIngredient(
-      name: finalName,
+      // "Olja, till stekning" leaves its comma behind with the purpose gone.
+      name: finalName.replaceFirst(_trailingComma, ''),
       originalLine: originalLine,
       quantity: quantity,
       unit: unit,

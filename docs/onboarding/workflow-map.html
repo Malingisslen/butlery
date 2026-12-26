@@ -5830,7 +5830,7 @@
     {
       "id": "flow-imp-2",
       "label": "Text/klistra in-import",
-      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas. Hittar reglerna högst två ingredienser i texten läser AI den en gång, och svaret används bara om det har fler ingredienser och täcker varje mat reglerna hittade, om användaren har samtyckt till AI (BUT-2625); saknas samtycket frågar vyn (ai_not_read_dialog.dart) och läser om texten efter ett ja (BUT-2609). Innan ett importerat recept öppnas eller sparas frågar appen om det redan finns (ImportResultHandler, DuplicateRecipeFinder), även för flera ikryssade recept (BUT-2552).",
+      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas. En kopierad receptsida städas först (PastedPageText.clean): mängder på egna rader förs tillbaka till sin vara, och sajtens knappar, menyer och kommentarer följer inte med. Är det oklart vad som hör ihop lämnas texten orörd. Hittar reglerna högst två ingredienser i texten läser AI den en gång, och svaret används bara om det har fler ingredienser och täcker varje mat reglerna hittade, om användaren har samtyckt till AI (BUT-2625); saknas samtycket frågar vyn (ai_not_read_dialog.dart) och läser om texten efter ett ja (BUT-2609). Innan ett importerat recept öppnas eller sparas frågar appen om det redan finns (ImportResultHandler, DuplicateRecipeFinder), även för flera ikryssade recept (BUT-2552).",
       "features": [
         "IMP-05"
       ],
@@ -5852,7 +5852,7 @@
         {
           "from": "svc-import-manager",
           "to": "svc-multi-recipe-splitter",
-          "payload": "Dela text i receptblock (kokboks-separatorer)",
+          "payload": "Dela text i receptblock (kokboks-separatorer); en städad receptsida är ett block och delas inte",
           "transport": "method-call",
           "verified": true
         },
