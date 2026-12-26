@@ -177,6 +177,5 @@ UnifiedShoppingService memoryShoppingService({
     getOfflineService: () => offline,
     getLookupService: () => lookup,
     generateShortUrl: (url) async => url,
-    filterShareRecipients: (ids) async => ids,
   );
 }

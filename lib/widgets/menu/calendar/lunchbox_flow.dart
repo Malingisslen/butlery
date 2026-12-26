@@ -10,8 +10,11 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/box_swaps.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/viewmodels/menu/weekly_lunchboxes.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
@@ -58,11 +61,24 @@ Future<void> openLunchboxFlow(
   );
   if (!context.mounted) return;
   switch (result) {
-    case LunchboxSheetSave(:final box):
+    case LunchboxSheetSave(box: final chosen):
+      var box = chosen;
       if (!box.followsMiddag) {
         final recipe = vm.resolveForNavigation(box.recipeId.orEmpty());
-        if (recipe != null && !await confirmManualAdd(context, [recipe])) {
-          return;
+        if (recipe != null) {
+          if (_isNewPreviousWeekDish(box, previous)) {
+            box = box.withSwaps(await vm.swapsOfPreviousWeek(recipe));
+            if (!context.mounted) return;
+          }
+          final cooked = SwappedDish.asCooked(
+            recipe,
+            box.swaps,
+            alreadyCooked: true,
+          );
+          if (!await confirmManualAdd(context, [cooked.recipe])) return;
+        } else if (_isNewPreviousWeekDish(box, previous)) {
+          // How it was cooked cannot be read without its recipe.
+          box = box.withSwaps(const [BoxSwaps.unreadable]);
         }
       }
       await vm.setBox(at, box);
@@ -78,6 +94,15 @@ Future<void> openLunchboxFlow(
       break;
   }
 }
+
+/// Leftovers of last week's dish that [previous] did not already hold.
+bool _isNewPreviousWeekDish(Lunchbox box, Lunchbox? previous) =>
+    box.fromPreviousWeek &&
+    !box.isFromStock &&
+    !(previous != null &&
+        previous.fromPreviousWeek &&
+        !previous.isFromStock &&
+        previous.recipeId == box.recipeId);
 
 Future<Recipe?> _pickRecipe(BuildContext context, MealSlot slot) async {
   final picked = await RecipeSelectionDialogs.showMenuRecipeSelector(

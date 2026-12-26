@@ -6542,3 +6542,16 @@ Suite `shared-content-block-rules` 37/37. Mutants applied in memory (a `node -r`
 - drop the copy-row `hasOnly` arm: kills "the recipient changes nothing on it". Drop `copySenderId` or `recipeCopy` from the create deny-list, or `copySenderId` from `cannotModify`: each kills "a client cannot make one".
 - let `copySenderId` into `get` or `list`: 35/37 each.
 - drop `recipeCopy` from `cannotModify`: 37/37, survived. On a copy the `hasOnly` arm masks it, and no test has a sharer add it to an own row.
+
+## 2026-12-25 — BUT-2488 part 2, swap rows on household weeks and `swaps` on meal boxes
+
+Suites: household-weeks 66/66, week-review 35/35, household-week-dart-payload 5/5; earlier the same day, before the `chosen` change, weekly-menu-plans 95/95, meal-boxes 38/38, household-meal-boxes 32/32, app-writes 53/53.
+Method for the margin: a scratch copy of the rules and of `functions/`, `&& true ` times N spliced after `householdWeekVariantsOk()` in `householdWeekWriteValid`, only the "and on a full week" tests run (21 dishes, 21 lunchbox keys, 200 contributors, 21 cooked marks, a review being undone, 8 rows of five kinds). N at which all five still pass / first N at which one fails:
+- rules before the diff (choices only, since swaps were refused): 20 / 30, not bisected.
+- the reason relaxation, `chosen is string && chosen.size() <= 60`: 2 / 3.
+- `chosen.matches('(?s)^.{0,60}$')` instead: 21 / 22.
+- on top of that, one at a time: the eight-key list passed as a parameter 34 / 35; `revId` as one `matches` 24 / 25; `d.variants` in a `let` 22 / 23; the kind test before the reason test 2 / 3 (worse).
+Old and new spelling of `chosen` gave the same verdicts on the 16 cases of CHOSEN_CASES, create and update. Differs: 31 to 60 emoji, refused by `size()` (UTF-16 units), accepted by `matches` (code points); 61 refused by both.
+Mutants on the final rules: `{0,61}` 63/66; without `(?s)` 65/66. Before the `chosen` change: reason relaxation reverted 57/65; any kind may lack a reason 61/65; absent kind as no choice 64/65; `swaps` bound 13, 11 or without `is list`: killed on both box rules.
+Pre-existing: a teen whose uid is in `contributorUserIds` could not undo the review on a full week with 8 rows, since both update limbs are paid for (all five row sets, before and after the `chosen` change).
+`firebase-tools` latest needs Java 25; the CI-pinned 15.13.0 runs on Java 21.

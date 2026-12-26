@@ -9817,6 +9817,30 @@ security review.
   shown as a promise.
 - **Review.** The rows were written by Claude and read by a separate Claude run; only rows with a reviewer are built.
 
+## Swaps are carried everywhere before one is written (BUT-2488 part 2, 2026-12-25)
+
+- **SUPERSEDES** "written by no app yet" and "no swap is written until the lowest allowed app version reads them" in the
+  part 1 entry. There are no users before the test group, so no older version is waited for (Malin 2026-12-25). The flag
+  `enable_dish_swaps` holds back new swaps until the views, the rules and the functions are in. It gates `WeeklyMenuPlanViewModel.swapRows` and the views, not `firestore.rules`.
+- **Carrying ignores the flag.** Ångra, a box, a move, a merge and the server's copies keep an existing swap whatever the
+  flag says; dropping one would make the dish read as the recipe is written, and oat cream would pass as free of gluten.
+- **An app from part 1** keeps the row on the week, but its shopping list buys what the recipe says and its box saves drop
+  `swaps`. Accepted: nobody but Malin has such an app.
+- **Rows.** `SwappedRows` is the one reading of which rows are replaced; the shopping list, the pantry, "Hur gick veckan",
+  the thaw reminder, cooking mode and boxes all ask it. The recipe itself is never changed.
+- **Cooked food** (`alreadyCooked`): a swap that no longer fits the recipe lapses for a dish still to be cooked, but makes
+  a box "Ej kontrollerat", since the food was made with it. Same-week leftovers are read that way too.
+- **Boxes** store `ingredientIndex`, `lineHash` and `chosen` and nothing about who or why. The rules bound the list to 12
+  and check no element. When two boxes with the same id are merged and their swaps differ, the box is marked unreadable.
+- **SUPERSEDES** "and `reasonKey` one of the allergen and diet keys" in the household-week `variants` entry (H-56/H-57) for
+  a row that is no choice, "keeping only `id, day, slot, recipeId, recipeTitle, recipeImageUrl` per dish" in the del 5a
+  entry (the copy also carries those rows, reason and person removed), and H-84's removal for a swap: it stays and loses
+  its reason (`onHouseholdAllergenShareWritten`).
+- **The household week's cap** of eight is shared by two savers. The later one's swapped dishes go back (a new one goes out) and are named in
+  "Din ändring kom inte med", instead of being cut in silence when the week is written.
+- **The tray** for dishes without a place holds recipes only, so a swapped dish that lands there loses its swaps and is
+  placed, and judged, as the recipe is written.
+
 ## SUPERSEDES "nearest `meal-prep` middag" in the meny-inkop 3c entry: what makes lunchboxes and leftovers (BUT-2540, 2026-12-25)
 
 - **Decision.** Malin approved the plan 2026-12-25: the same rule decides leftovers for dinner and lunchboxes. `ReheatRule`
@@ -9839,3 +9863,59 @@ security review.
 - **Older app.** It drops `dinner` on save. The box is then an ordinary one: the calendar marks it, nothing re-judges it.
 - **Unknown eaters.** With neither "Vilka äter?" nor the household size filled in there are no leftovers.
 - **Rules.** `firestore.rules` bounds the box keys as before and does not check `dinner`, which the reader does.
+
+## SUPERSEDES "a matched bouillon, fond, sausage or sauce row never proves gluten, mjölk, laktos, soja or selleri FREE" (BUT-2572), the seasoning and margarine halves of BUT-2688, and "`kTagGeneratorVersion` is 2.4.22" (BUT-2695): usually free reads as free (Malin 2026-12-25)
+
+- **The rule.** Malin, 25 December: "Om varor "vanligen" är utan en viss sak så säger vi det också. Men med en info om
+  detta när man sätter upp allergier första gången." The line is hers too: "vi kör 1 av 5". A food where at most one
+  Swedish product in five has the substance reads FREE of it. One where more have it reads UNKNOWN, also where the
+  registry calls it free: hamburgerbröd (mjölk, ägg, sesam), knäckebröd (sesam), ketchup (selleri).
+- **The cost is known and accepted.** Up to one product in five has what the app says it is free of. The sheet at the
+  first stored allergy, the note on the allergy page and the disclaimer all say so, and tell the reader to read the package.
+- **Counted, not guessed.** `UsualMake` holds the count for each food: 7 690 Swedish products with an ingredient list in
+  Open Food Facts, sorted by hand, 2026-12-25. Traces do not count. Nuts and peanuts are never freed. A row without a count is as `UnknownMake` has it. The test lists every freed pair.
+- **Pooled counts.** Falukorv, varmkorv, prinskorv, kycklingkorv and ölkorv are one count (0 of 35), broth and fond one
+  except for sulfiter, and so are vegetarian mince, balls and schnitzel, and five ready-made soups.
+  Matfett follows the margarine count. Quorn, vegetarian burgers and sausages are not in it.
+- **Every older "never proves … free" line** for a food with a count gives way to the count, soups, patés, potato salad,
+  ice cream, breaded fish and chocolate (gluten) included. The exact list is in `usual_make_test.dart`.
+- **No least number of products.** Malin, 26 December: "vi får jobba med det vi har. Finns färre än 10 så är detför att de
+  inte finns fler och då kommer ju användarna inte möta andra. I alla fall inte troligen". A count may rest on one product.
+  So taco, fajita, tandoori, curry and garam masala, chilisås, söt chilisås, ströbröd and some forty more follow the same
+  line, and chorizo (mjölk), bratwurst (gluten, senap), inlagd gurka (senap), filodeg and glutenfri pasta (soja), aioli
+  (senap) and kex (sulfiter) are no longer free.
+- **Where her premise does not hold**, the food stays open. Mae Ploy's red curry paste, sold at ICA, has shrimp paste and
+  is not in the data, so currypasta is not free of kräftdjur. Vegansk yoghurt, grädde and fraiche stay open for soja:
+  the ones read are oat or coconut, and the soy ones go by another name. Default taken, reported to Malin.
+- **Seasonings not read** (cajun, jerk, kebab, shawarma, pizza, fish, chicken, steak) and falafelmix,
+  quornfärs and quornbitar have no count and stay as they were. The one miso read is white, and others have barley, so
+  miso is not counted.
+- **Meatballs are untouched**, although 23 of 27 bought kinds have no breadcrumbs: home-made ones do.
+- **Mörk choklad** is a food of its own, free of mjölk (3 of 25), gluten and soja: "håller mörk choklad som fri från
+  mjölk". The normalizer keeps "mörk choklad" as written; it used to fall to "choklad", which contains milk. Lines that
+  offer another chocolate beside it, "mörkchoklad" and "70% choklad" still read as chocolate with milk. Mörk choklad now
+  reads as vegan too, as margarine does.
+- **Advice is stricter than the label.** `SubstitutionSafetyFilter` and `FoodAllergens.readPackage` use
+  `UsualMake.mayHold`, so margarine is not suggested to someone who avoids mjölk, though a recipe with it is free. A
+  choice ("halloumi eller falukorv") says "läs förpackningen" when the picked food is only usually free of something.
+- **Margarine with less than 60 % fat** on the row is read as lättmargarin, which contains mjölk.
+- **A household's answer** ("it is margarine") follows the same rule as the row itself.
+- **Diets are not counted.** "Dressing" and "hamburgerbröd" still read as vegan while ägg is "Ej kontrollerat", as before.
+- **Version.** `kTagGeneratorVersion` is 2.4.23.
+
+## SUPERSEDES the writer half of the `listData` entries (BUT-1716, BUT-2093) and "and a one-off share" (BUT-2485): the one-off shopping-list share is removed (Malin 2026-12-25)
+
+Malin, 2026-12-25, decision card "Ta bort den gamla listdelningen under 'Delat med mig'?": "Ta bort den".
+
+- **What went.** `ShoppingSocialShareModule`, `ShoppingShareViewModel`, the "Listor" tab under Delat med mig and the read
+  chain only that tab used. No screen started such a share before the removal. Retires, as descriptions of current code:
+  "`ShoppingSocialShareModule.shareWithFriends` stores `listData` without any key of" (BUT-2093), "written by
+  `shopping_social_share_module.dart`, carrying the same four per-item name fields" (BUT-1716) and "and a one-off share
+  copies the list into `shared_content.listData`" (BUT-2485).
+- **What stands.** No app code writes a `shared_content` row with `contentType: shopping_list`. Rows already written stay
+  as they are: `firestore.rules`, the erasure cascade, the block hold and the Art. 15 export (its `listData` redaction
+  included) are unchanged, and none of them may be removed as dead code while such rows can exist.
+- **Accepted cost.** A list shared the old way can no longer be opened, hidden or unshared in the app. It goes with the
+  sharer's account.
+- **Kept.** The group page's count of shared lists (MS-15) still reads `shared_content`, so it counts old rows only.
+- **How a list is shared.** By invitation to the live list (BUT-2089, BUT-2399); unchanged.

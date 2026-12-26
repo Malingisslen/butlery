@@ -314,6 +314,7 @@ Future<void> _applyReplacement(
           recipeId: entry.recipeId,
           recipeTitle: entry.recipeTitle,
           recipeImageUrl: entry.recipeImageUrl,
+          variants: entry.variants,
         ),
       ),
     ),

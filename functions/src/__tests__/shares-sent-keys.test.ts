@@ -54,12 +54,6 @@ const WRITERS: ReadonlyArray<{ file: string; from: string; to: string; atLeast: 
     to: "};",
     atLeast: ["title", "originalMenuId"],
   },
-  {
-    file: lib("services/unified/operations/modules/shopping_social_share_module.dart"),
-    from: "final sharedListData = {",
-    to: "};",
-    atLeast: ["listData", "itemCount"],
-  },
 ];
 
 let total = 0;

@@ -92,13 +92,14 @@ void main() {
       );
     });
 
-    test('Delat med mig har flikarna Recept, Menyer och Listor', () {
+    // Malin 2026-12-25, beslutskortet "Ta bort den gamla listdelningen under
+    // 'Delat med mig'?": "Ta bort den". Ersätter B-57:s tredje flik, Listor.
+    test('Delat med mig har flikarna Recept och Menyer, inte Listor', () {
       _usesAll('B-57', {
         'lib/views/social/shared_with_me/shared_content_tabs.dart': [
           'UnderlineTabs',
           'sharedTabRecipes',
           'sharedTabMenus',
-          'sharedTabShoppingLists',
         ],
       });
       final arb =
@@ -106,7 +107,13 @@ void main() {
               as Map<String, dynamic>;
       expect(arb['sharedTabRecipes'], startsWith('Recept'));
       expect(arb['sharedTabMenus'], startsWith('Menyer'));
-      expect(arb['sharedTabShoppingLists'], startsWith('Listor'));
+      expect(
+        _source(
+          'lib/views/social/shared_with_me/shared_content_tabs.dart',
+        ).contains('shoppingLists'),
+        isFalse,
+        reason: 'MS-31: listor delas med inbjudan, inte under Delat med mig',
+      );
     });
 
     test('personer ritas som runda avatarer, inte som rutor', () {

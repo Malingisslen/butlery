@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:butlery/core/mixins/error_handling_mixin.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -259,16 +260,18 @@ class WeekReviewService with ErrorHandlingMixin {
               if (!d.alreadyCooked) d,
           ]
         : ticked;
-    final recipes = <Recipe>[];
+    final dishes = <({Recipe recipe, List<EntryVariant> variants})>[];
     for (final d in taking) {
       final recipe = await _recipeOf(uid, d.entry);
-      if (recipe != null) recipes.add(recipe);
+      if (recipe != null) {
+        dishes.add((recipe: recipe, variants: d.entry.variants));
+      }
     }
     final pantryHouseholdId = await _pantryHouseholdIdFor(uid);
-    final pantry = recipes.isEmpty
+    final pantry = dishes.isEmpty
         ? const <PantryItem>[]
         : await _readPantry(uid);
-    final takes = weekReviewTakes(recipes, pantry);
+    final takes = weekReviewTakes(dishes, pantry);
     final cooks = auto
         ? const <WeekReviewCook>[]
         : weekReviewCooks(

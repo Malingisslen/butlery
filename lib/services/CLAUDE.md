@@ -31,7 +31,7 @@ These services intentionally don't extend `BaseService` because they're pure-com
   registry food; no async, no Firebase)
 - `lib/services/tagging/unshown_food.dart` (stateless — whether a row names a misspelled or unread
   food; it asks the registry through functions it is handed, no Firebase handle)
-- `lib/services/tagging/unsaid_animal.dart` and `unknown_make.dart` (pure functions — whether a
+- `lib/services/tagging/unsaid_animal.dart` and `unknown_make.dart`, `usual_make.dart` (pure functions — whether a
   row names a cut of meat without its animal, and what makers add to a food that its registry
   row does not say; no async, no Firebase)
 - `lib/services/tagging/dried_fruit.dart` (pure functions — whether a row is dried fruit that may
@@ -44,6 +44,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   `correction_trust.dart`; no async, no Firebase)
 - `lib/services/tagging/swapped_dish.dart` (static reader every judge of a week's dish asks, as
   `household_answers.dart`; the readings come from `SwappedDishService`)
+- `lib/services/tagging/swapped_rows.dart` (pure functions — a recipe's rows as a week's dish is
+  cooked, for `SwappedDish`, the shopping list, the pantry and boxes; no async, no Firebase)
 - `lib/services/cooking/substitutions.dart` and `substitution_table.dart` beside it (pure lookup over
   generated data, made by `dart run tools/substitution_build.dart` from
   `docs/tagging/data/Butlery_Substitutions.csv`; no async, no Firebase)

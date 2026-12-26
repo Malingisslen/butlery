@@ -1,7 +1,7 @@
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/services/tagging/config/allergen_config.dart';
 import 'package:butlery/services/tagging/config/package_check_ingredients.dart';
-import 'package:butlery/services/tagging/unknown_make.dart';
+import 'package:butlery/services/tagging/usual_make.dart';
 
 /// What the registry says one food holds, for a person about to choose it as
 /// the answer to "what is this ingredient" (BUT-2483).
@@ -16,10 +16,10 @@ abstract final class FoodAllergens {
   ];
 
   /// The food may hold an allergen [of] does not name: some brands add one
-  /// ([UnknownMake]), or the registry says seafood without saying which.
+  /// ([UsualMake.mayHold]), or the registry says seafood without saying which.
   static bool readPackage(IngredientData food) =>
       kPackageCheckIngredients.containsKey(food.id) ||
-      !food.properties.containsAll(UnknownMake.of(food)) ||
+      !food.properties.containsAll(UsualMake.mayHold(food)) ||
       food.properties.contains('seafood') &&
           !const [
             'fish',

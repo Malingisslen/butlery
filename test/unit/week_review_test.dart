@@ -14,7 +14,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/week_review.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
@@ -309,6 +311,41 @@ void main() {
       });
 
       expect(h.takesOf(h.settles.single).single.amount, closeTo(3, 1e-9));
+    });
+
+    test('a dinner cooked with a swap takes the substitute from the '
+        'pantry', () async {
+      h.serverWeek = _week(
+        entries: [
+          _entry('e1', DayOfWeek.mon, 'r1').copyWith(
+            variants: [
+              EntryVariant(
+                kind: EntryVariantKind.swap,
+                ingredientIndex: 0,
+                lineHash: LineChoices.hashOf('2.0 dl mjöl'),
+                chosen: '2 dl havremjöl',
+              ),
+            ],
+          ),
+        ],
+      );
+      h.pantry = [
+        _flour(10),
+        PantryItem(
+          id: 'oat',
+          ingredientName: 'havremjöl',
+          quantity: 10,
+          unit: 'dl',
+          location: PantryLocation.pantry,
+          addedAt: DateTime.utc(2026, 1, 1),
+        ),
+      ];
+
+      await at(_thursday, () async {
+        await h.service.check(sundayDinnerCooked: false);
+      });
+
+      expect(h.takesOf(h.settles.single).map((t) => t.itemId), ['oat']);
     });
 
     test('every dinner already cooked: settles with nothing to take and '

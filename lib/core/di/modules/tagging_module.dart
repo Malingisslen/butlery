@@ -299,7 +299,7 @@ class TaggingModule implements DIModule {
               ServiceLocator.tryGet<UnifiedRecipeService>()?.personalRecipes ??
               const [],
           saveRecipe: (recipe) =>
-              container<UnifiedRecipeService>().personal.updateRecipe(recipe),
+              container<UnifiedRecipeService>().personal.saveRetagged(recipe),
           onAnswered: (name, ingredientId) =>
               container<FoodCorrectionSender>().ingredientSaid(
                 name,

@@ -4,13 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/models/shared_recipe.dart';
-import 'package:butlery/models/shared_shopping_list.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/shared_content/shared_content_coordinator_viewmodel.dart';
 import 'package:butlery/views/social/shared_with_me/shared_content_tabs.dart';
 import 'package:butlery/views/social/shared_with_me/shared_menu_card.dart';
 import 'package:butlery/views/social/shared_with_me/shared_recipe_card.dart';
-import 'package:butlery/views/social/shared_with_me/shared_shopping_list_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/stored_display_name.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -65,18 +63,6 @@ class SharedContentLists {
             ),
           );
         }
-      case SharedContentFilter.shoppingLists:
-        for (final SharedShoppingList s
-            in viewModel.shoppingViewModel.filteredContent) {
-          add(
-            s.sharedByUserId,
-            Builder(
-              key: ValueKey('list_${s.id}'),
-              builder: (context) =>
-                  SharedShoppingListCard.build(context, viewModel, s),
-            ),
-          );
-        }
     }
     return [
       for (final e in byId.entries) SharedGroup(senderId: e.key, rows: e.value),
@@ -99,10 +85,6 @@ class SharedContentLists {
         viewModel.menuViewModel.filteredContent
             .firstWhere((m) => m.sharedByUserId == senderId)
             .sharedByDisplayName,
-      SharedContentFilter.shoppingLists =>
-        viewModel.shoppingViewModel.filteredContent
-            .firstWhere((s) => s.sharedByUserId == senderId)
-            .sharedByDisplayName,
     };
     return storedNameOr(stored, context.l10n.displayUnknownUser);
   }
@@ -113,8 +95,6 @@ class SharedContentLists {
   ) => switch (filter) {
     SharedContentFilter.recipes => viewModel.recipeViewModel.hasMoreContent,
     SharedContentFilter.menus => viewModel.menuViewModel.hasMoreContent,
-    SharedContentFilter.shoppingLists =>
-      viewModel.shoppingViewModel.hasMoreContent,
   };
 
   static bool isLoadingMore(
@@ -123,8 +103,6 @@ class SharedContentLists {
   ) => switch (filter) {
     SharedContentFilter.recipes => viewModel.recipeViewModel.isLoadingMore,
     SharedContentFilter.menus => viewModel.menuViewModel.isLoadingMore,
-    SharedContentFilter.shoppingLists =>
-      viewModel.shoppingViewModel.isLoadingMore,
   };
 
   static void loadMore(
@@ -136,8 +114,6 @@ class SharedContentLists {
         viewModel.recipeViewModel.loadMoreContent();
       case SharedContentFilter.menus:
         viewModel.menuViewModel.loadMoreContent();
-      case SharedContentFilter.shoppingLists:
-        viewModel.shoppingViewModel.loadMoreContent();
     }
   }
 

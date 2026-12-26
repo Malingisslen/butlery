@@ -7,7 +7,6 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/viewmodels/shared_content/shared_content_coordinator_viewmodel.dart';
 import 'package:butlery/models/shared_recipe.dart';
 import 'package:butlery/models/shared_menu.dart';
-import 'package:butlery/models/shared_shopping_list.dart';
 import 'package:butlery/core/router/app_router.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -214,48 +213,6 @@ class SharedContentActions {
     }
   }
 
-  /// Dismiss a shared shopping list
-  static Future<void> dismissShoppingList(
-    BuildContext context,
-    SharedContentCoordinatorViewModel viewModel,
-    SharedShoppingList sharedShoppingList,
-  ) async {
-    final shouldDismiss = await CommonDialogActions.showActionConfirmation(
-      context: context,
-      title: context.l10n.sharedHideShoppingList,
-      message: context.l10n.sharedHideShoppingListConfirm(
-        sharedShoppingList.listName,
-        storedNameOr(
-          sharedShoppingList.sharedByDisplayName,
-          context.l10n.displayUnknownUser,
-        ),
-      ),
-      confirmText: context.l10n.commonHide,
-    );
-
-    if (shouldDismiss == true) {
-      final success = await viewModel.shoppingViewModel
-          .dismissSharedShoppingList(sharedShoppingList);
-
-      if (success && context.mounted) {
-        SnackBarUtils.showUndo(
-          context,
-          context.l10n.sharedContentHidden(sharedShoppingList.listName),
-          onUndo: () => viewModel.shoppingViewModel.undismissSharedShoppingList(
-            sharedShoppingList,
-          ),
-        );
-      } else if (context.mounted && viewModel.shoppingViewModel.hasError) {
-        SnackBarUtils.showFailure(
-          context,
-          what:
-              viewModel.shoppingViewModel.error ??
-              context.l10n.sharedCouldNotHideShoppingList,
-        );
-      }
-    }
-  }
-
   /// Unshare a recipe - removes it from all groups it was shared with
   static Future<void> unshareRecipe(
     BuildContext context,
@@ -319,40 +276,6 @@ class SharedContentActions {
       SnackBarUtils.showSuccess(
         context,
         context.l10n.unshareSuccess(sharedMenu.menuTitle),
-      );
-    } else {
-      SnackBarUtils.showFailure(context, what: context.l10n.unshareFailed);
-    }
-  }
-
-  /// Unshare a shopping list — routes the delete through the shopping
-  /// view-model (which owns the repository call) instead of the view.
-  static Future<void> unshareShoppingList(
-    BuildContext context,
-    SharedContentCoordinatorViewModel viewModel,
-    SharedShoppingList sharedShoppingList,
-  ) async {
-    final confirmed = await CommonDialogActions.showActionConfirmation(
-      context: context,
-      title: context.l10n.unshareShoppingListTitle,
-      message: context.l10n.unshareShoppingListConfirm(
-        sharedShoppingList.listName,
-      ),
-      confirmText: context.l10n.unshareButton,
-      isDangerous: true,
-    );
-
-    if (confirmed != true || !context.mounted) return;
-
-    final ok = await viewModel.shoppingViewModel.unshareSharedShoppingList(
-      sharedShoppingList,
-    );
-    if (!context.mounted) return;
-
-    if (ok) {
-      SnackBarUtils.showSuccess(
-        context,
-        context.l10n.unshareSuccess(sharedShoppingList.listName),
       );
     } else {
       SnackBarUtils.showFailure(context, what: context.l10n.unshareFailed);

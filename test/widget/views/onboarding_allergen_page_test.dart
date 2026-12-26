@@ -20,6 +20,9 @@ Future<void> agree(WidgetTester tester) async {
   final context = tester.element(find.byType(OnboardingAllergenPage));
   await tester.tap(find.text(context.l10n.ownAllergenConsentAgree));
   await tester.pumpAndSettle();
+  expect(find.text(context.l10n.allergenUsuallyRule), findsOneWidget);
+  await tester.tap(find.text(context.l10n.allergenUsuallyUnderstood));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -164,6 +167,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(viewModel.selectedAllergens, isEmpty);
       expect(viewModel.hasAllergenConsent, isFalse);
+      expect(find.text(context.l10n.allergenUsuallyRule), findsNothing);
 
       await tester.tap(gluten);
       await tester.pumpAndSettle();
@@ -175,6 +179,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text(title), findsNothing);
+      expect(find.text(context.l10n.allergenUsuallyRule), findsNothing);
       expect(viewModel.selectedAllergens, {'gluten', 'ägg'});
     });
   });

@@ -196,18 +196,29 @@ WeeklyMenuPlan weeklyMenuPlanFromMap(String id, Map<String, dynamic> data) {
 List<Map<String, dynamic>> _variantRows(
   WeeklyMenuPlan plan, {
   required bool household,
-}) => [
-  for (final entry in plan.entries)
-    for (final variant in entry.variants)
-      if (!variant.isChoice) variant.toFirestore(entry.id),
-  for (final entry in plan.entries)
-    for (final variant in entry.variants)
-      if (variant.isChoice &&
-          variant.isWithinBounds &&
-          entry.id.length <= kMaxVariantIdLength &&
-          (!household || variant.reasonKey != null))
-        (household ? _withoutPerson(variant) : variant).toFirestore(entry.id),
-].take(household ? kMaxHouseholdWeekVariants : kMaxWeekVariants).toList();
+}) {
+  final cap = household ? kMaxHouseholdWeekVariants : kMaxWeekVariants;
+  final changes = [
+    for (final entry in plan.entries)
+      for (final variant in entry.variants)
+        if (!variant.isChoice) variant.toFirestore(entry.id),
+  ];
+  // A dish put back by Ångra can find the room taken meanwhile. A refused save
+  // is shown; a swap left out would leave the dish judged as written.
+  if (changes.length > cap) {
+    throw StateError('The week holds ${changes.length} swaps, at most $cap');
+  }
+  return [
+    ...changes,
+    for (final entry in plan.entries)
+      for (final variant in entry.variants)
+        if (variant.isChoice &&
+            variant.isWithinBounds &&
+            entry.id.length <= kMaxVariantIdLength &&
+            (!household || variant.reasonKey != null))
+          (household ? _withoutPerson(variant) : variant).toFirestore(entry.id),
+  ].take(cap).toList();
+}
 
 EntryVariant _withoutPerson(EntryVariant v) => v.personId == null
     ? v

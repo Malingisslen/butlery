@@ -1,6 +1,6 @@
 /// Firebase repository for shared menu management with consistent invitation patterns.
 /// This repository implements unified menu sharing functionality following Single Responsibility Principle,
-/// matching the patterns established by SharedShoppingList and SharedRecipe repositories for consistent API design.
+/// matching the patterns established by the SharedRecipe repository for consistent API design.
 /// It provides complete shared menu operations while maintaining clean separation from
 /// business logic and ensuring consistent behavior across all shared content types.
 /// **Single Responsibility Focus:**
@@ -15,7 +15,7 @@
 /// - Menu creation and editing (handled by menu services)
 /// - User authentication (handled by auth services)
 /// **Shared Menu Repository Features:**
-/// - **Consistent API**: Unified operations matching SharedRecipe and SharedShoppingList patterns
+/// - **Consistent API**: Unified operations matching SharedRecipe patterns
 /// - **Status Tracking**: Read/unread, imported/dismissed status with efficient batch updates
 /// - **Permission Security**: Comprehensive access validation with audit logging
 /// - **Query Optimization**: Efficient Firestore queries with user-specific filtering

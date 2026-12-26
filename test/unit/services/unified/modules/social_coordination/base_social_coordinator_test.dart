@@ -1,8 +1,7 @@
 /// Intent-driven unit tests for [BaseSocialCoordinator] (Intent-Test Sprint
 /// batch 7, 2026-05-25). This is the abstract base that
-/// `SocialRecipeService`, `SocialMenuCoordinator`, and
-/// `SocialShoppingCoordinator` all extend — so a bug pinned here surfaces in
-/// three places simultaneously.
+/// `SocialRecipeCoordinator` and `SocialMenuCoordinator` extend — so a bug
+/// pinned here surfaces in both.
 ///
 /// Behaviours pinned:
 /// - **Auth gating**: every public method short-circuits when

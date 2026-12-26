@@ -15,14 +15,16 @@ import 'package:butlery/services/tagging/tagging_service.dart';
 /// final scheduler = RetaggingScheduler(
 ///   taggingService: taggingService,
 ///   getRecipes: () => recipeService.getPersonalRecipes(),
-///   saveRecipe: (recipe) => recipeService.updateRecipe(recipe),
+///   saveRecipe: (recipe) => recipeService.saveRetagged(recipe),
 /// );
 /// scheduler.scheduleRetaggingCheck();
 /// ```
 class RetaggingScheduler with StreamManagementMixin {
   final TaggingService _taggingService;
   final Future<List<Recipe>> Function() _getRecipes;
-  final Future<void> Function(Recipe) _saveRecipe;
+
+  /// Throws or answers false when the recipe was not saved.
+  final Future<Object?> Function(Recipe) _saveRecipe;
 
   /// Whether a recipe was tagged with other household answers than its lines
   /// have now (`HouseholdMeaningService.answerCheck`); null while there is
@@ -39,9 +41,6 @@ class RetaggingScheduler with StreamManagementMixin {
   /// Delay between batches (in seconds).
   static const _batchDelaySeconds = 5;
 
-  /// Maximum number of recipes to retag in a single session.
-  static const _maxRetagsPerSession = 100;
-
   /// Maximum consecutive failures before skipping a recipe.
   static const _maxFailuresBeforeSkip = 3;
 
@@ -56,7 +55,7 @@ class RetaggingScheduler with StreamManagementMixin {
   RetaggingScheduler({
     required TaggingService taggingService,
     required Future<List<Recipe>> Function() getRecipes,
-    required Future<void> Function(Recipe) saveRecipe,
+    required Future<Object?> Function(Recipe) saveRecipe,
     Future<Future<bool> Function(Recipe)?> Function()? answerCheck,
   }) : _answerCheck = answerCheck,
        _taggingService = taggingService,
@@ -128,21 +127,26 @@ class RetaggingScheduler with StreamManagementMixin {
         return 0;
       }
 
-      // Limit to prevent runaway retagging
-      final recipesToProcess = recipesNeedingRetag
-          .take(_maxRetagsPerSession)
-          .toList();
-      final totalToProcess = recipesToProcess.length;
+      // Every one, once: a run that stopped short would leave the rest
+      // unchecked until the next day.
+      final idsToProcess = [for (final r in recipesNeedingRetag) r.id];
 
       AppLogger.info(
-        '🔄 Found ${recipesNeedingRetag.length} recipes needing retagging, '
-        'processing $totalToProcess',
+        '🔄 Found ${idsToProcess.length} recipes needing retagging',
       );
 
       // Process in batches
-      for (var i = 0; i < recipesToProcess.length; i += _batchSize) {
-        final batchEnd = (i + _batchSize).clamp(0, recipesToProcess.length);
-        final batch = recipesToProcess.sublist(i, batchEnd);
+      for (var i = 0; i < idsToProcess.length; i += _batchSize) {
+        final batchEnd = (i + _batchSize).clamp(0, idsToProcess.length);
+        final batchIds = idsToProcess.sublist(i, batchEnd).toSet();
+        // The list again, from memory: a save replaces the whole recipe, so
+        // one edited since the run started must not go back to its old text.
+        final batch = [
+          for (final recipe in await _getRecipes())
+            if (batchIds.contains(recipe.id) &&
+                await _needsRetagging(recipe, answersDiffer))
+              recipe,
+        ];
 
         // Process batch in parallel
         final results = await Future.wait(
@@ -158,7 +162,7 @@ class RetaggingScheduler with StreamManagementMixin {
         );
 
         // Delay between batches to avoid overloading
-        if (batchEnd < recipesToProcess.length) {
+        if (batchEnd < idsToProcess.length) {
           await Future.delayed(const Duration(seconds: _batchDelaySeconds));
         }
       }
@@ -261,7 +265,7 @@ class RetaggingScheduler with StreamManagementMixin {
         rev: recipe.rev,
       );
 
-      await _saveRecipe(updatedRecipe);
+      if (!await _saved(updatedRecipe)) return false;
 
       AppLogger.debug(
         '✅ Retagged "${recipe.title}" with ${tagResult.tags.length} tags '
@@ -274,6 +278,18 @@ class RetaggingScheduler with StreamManagementMixin {
       AppLogger.warning('⚠️ Failed to retag "${recipe.id}": $e');
       return false;
     }
+  }
+
+  /// A save that failed is no failure to tag, so it is not counted toward
+  /// giving the recipe up: the next run takes it again.
+  Future<bool> _saved(Recipe recipe) async {
+    try {
+      if (await _saveRecipe(recipe) != false) return true;
+      AppLogger.warning('⚠️ Retagged recipe not saved: ${recipe.id}');
+    } catch (e) {
+      AppLogger.warning('⚠️ Retagged recipe not saved: ${recipe.id}: $e');
+    }
+    return false;
   }
 
   void _recordFailure(String recipeId) {

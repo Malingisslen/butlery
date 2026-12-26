@@ -454,8 +454,6 @@
     }
   },
   "nounSettings": "settings",
-  "nounFriends": "friends",
-  "nounFriendList": "friend list",
   "groupInvitationMessage": "An invitation to the group {groupName} has arrived.",
   "@groupInvitationMessage": {
     "placeholders": {
@@ -4443,13 +4441,11 @@
   "sharedContent": "Shared content",
   "sharedCouldNotHideMenu": "Could not hide menu",
   "sharedCouldNotHideRecipe": "Could not hide recipe",
-  "sharedCouldNotHideShoppingList": "Could not hide shopping list",
   "sharedCouldNotJoinList": "Could not join the list",
   "sharedCouldNotJoinListTryAgain": "Could not join the list. Try again.",
   "sharedHideImported": "Hide imported",
   "sharedHideMenu": "Hide menu",
   "sharedHideRecipe": "Hide recipe",
-  "sharedHideShoppingList": "Hide shopping list",
   "sharedReplyToSender": "Reply",
   "sharedImportFailed": "Import failed",
   "sharedJoin": "Join",
@@ -4469,8 +4465,6 @@
       }
     }
   },
-  "sharedNoShoppingLists": "No shared shopping lists",
-  "sharedNoShoppingListsDescription": "Shopping lists shared with you will appear here",
   "sharedSearchHint": "Search shared content …",
   "sharedTabRecipes": "Recipes · {count}",
   "@sharedTabRecipes": {
@@ -4482,14 +4476,6 @@
   },
   "sharedTabMenus": "Menus · {count}",
   "@sharedTabMenus": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "sharedTabShoppingLists": "Lists · {count}",
-  "@sharedTabShoppingLists": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -4537,17 +4523,6 @@
   "@sharedHideRecipeConfirm": {
     "placeholders": {
       "title": {
-        "type": "String"
-      },
-      "sharedBy": {
-        "type": "String"
-      }
-    }
-  },
-  "sharedHideShoppingListConfirm": "Do you want to hide the shopping list “{name}” shared by {sharedBy}?",
-  "@sharedHideShoppingListConfirm": {
-    "placeholders": {
-      "name": {
         "type": "String"
       },
       "sharedBy": {
@@ -4834,14 +4809,6 @@
     "placeholders": {
       "itemName": {
         "type": "String"
-      }
-    }
-  },
-  "shoppingItemCountText": "{count, plural, =1{1 item} other{{count} items}}",
-  "@shoppingItemCountText": {
-    "placeholders": {
-      "count": {
-        "type": "int"
       }
     }
   },
@@ -5436,15 +5403,6 @@
       }
     }
   },
-  "unshareShoppingListTitle": "Stop sharing shopping list?",
-  "unshareShoppingListConfirm": "The shopping list “{name}” will be removed from all groups it was shared with.",
-  "@unshareShoppingListConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "unshareButton": "Stop sharing",
   "unshareSuccess": "“{title}” is no longer shared",
   "@unshareSuccess": {
@@ -5576,8 +5534,8 @@
     }
   },
   "retagFetchingRecipes": "Fetching recipes …",
-  "retagRetaggingRecipes": "Retagging recipes …",
-  "retagRetaggingProgress": "Retagging {current} of {total, plural, =1{1 recipe} other{{total} recipes}} …",
+  "retagRetaggingRecipes": "Going through recipes …",
+  "retagRetaggingProgress": "Going through {current} of {total, plural, =1{1 recipe} other{{total} recipes}} …",
   "@retagRetaggingProgress": {
     "placeholders": {
       "current": {
@@ -5588,7 +5546,7 @@
       }
     }
   },
-  "retagRecipesRetagged": "{count, plural, =1{1 recipe retagged} other{{count} recipes retagged}}",
+  "retagRecipesRetagged": "{count, plural, =0{No recipes needed changing} =1{1 recipe updated} other{{count} recipes updated}}",
   "@retagRecipesRetagged": {
     "placeholders": {
       "count": {
@@ -6128,7 +6086,6 @@
   "errorDisplayNameCannotBeEmpty": "Display name cannot be empty",
   "errorDisplayNameMinLength": "Display name must be at least 2 characters",
   "errorSomeSharesFailed": "Some shares failed",
-  "errorNoFriendsToShareWith": "You have no friends to share with",
   "errorSelectAtLeastOneFriend": "Select at least one friend to share with",
   "errorFillRequiredFieldsCorrectly": "Fill in all required fields correctly",
   "errorNameAlreadyTaken": "This name is already taken",
@@ -7328,14 +7285,6 @@
       }
     }
   },
-  "shoppingSharingSummary": "Share with: {friendNames}",
-  "@shoppingSharingSummary": {
-    "placeholders": {
-      "friendNames": {
-        "type": "String"
-      }
-    }
-  },
   "imageUploadTooLarge": "Image is too large (max {maxSize}MB)",
   "@imageUploadTooLarge": {
     "placeholders": {
@@ -7362,15 +7311,6 @@
     }
   },
   "shareMessageMenuDefault": "Here's my weekly menu, perhaps for inspiration.",
-  "shareMessageShoppingListWithTitle": "Want to help me with the shopping list: “{title}”?",
-  "@shareMessageShoppingListWithTitle": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "shareMessageShoppingListDefault": "Want to help me with shopping this week?",
   "textImportSuggestionIngredients": "Include ingredient list for better interpretation",
   "textImportSuggestionInstructions": "Include cooking instructions or steps",
   "textImportSuggestionTime": "Include cooking time if available",
@@ -7465,22 +7405,6 @@
       }
     }
   },
-  "shoppingListSharedBy": "Shared by {displayName}",
-  "@shoppingListSharedBy": {
-    "placeholders": {
-      "displayName": {
-        "type": "String"
-      }
-    }
-  },
-  "shoppingListOriginallySharedBy": "Originally shared by {displayName}",
-  "@shoppingListOriginallySharedBy": {
-    "placeholders": {
-      "displayName": {
-        "type": "String"
-      }
-    }
-  },
   "collaborationNotAllowed": "No collaboration allowed",
   "collaborationReady": "Ready for collaboration",
   "collaborationVersionCreated": "Collaborative version created",
@@ -7522,39 +7446,6 @@
       }
     }
   },
-  "timeMinutesAgoLong": "{minutes} min ago",
-  "@timeMinutesAgoLong": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
-  "timeHoursAgoLong": "{hours} h ago",
-  "@timeHoursAgoLong": {
-    "placeholders": {
-      "hours": {
-        "type": "int"
-      }
-    }
-  },
-  "timeDaysAgoLong": "{days, plural, =1{1 day} other{{days} days}} ago",
-  "@timeDaysAgoLong": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "timeWeeksAgo": "{weeks, plural, =1{1 week} other{{weeks} weeks}} ago",
-  "@timeWeeksAgo": {
-    "placeholders": {
-      "weeks": {
-        "type": "int"
-      }
-    }
-  },
-  "timeNow": "Now",
   "dateTomorrow": "Tomorrow",
   "dateNoDate": "No date",
   "dateDaysAhead": "{days, plural, =1{1 day} other{{days} days}} ahead",
@@ -7576,7 +7467,6 @@
   "labelParticipantFallback": "Participant",
   "labelRecipes": "Recipes",
   "labelMenus": "Menus",
-  "labelShopping": "Shopping",
   "labelCollaborativeMenu": "Collaborative menu",
   "errorInvalidCategoryName": "Invalid category name: {name}",
   "@errorInvalidCategoryName": {
@@ -7633,22 +7523,6 @@
     }
   },
   "errorCouldNotSendInvitations": "Could not send invitations",
-  "shoppingListAllDone": "{count, plural, =1{1 item done} other{All {count} items done}}",
-  "@shoppingListAllDone": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingListItemsToBuy": "{count, plural, =1{1 item} other{{count} items}} to buy",
-  "@shoppingListItemsToBuy": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "errorGenericOccurred": "An error occurred",
   "fcmChannelGeneralTitle": "General notifications",
   "fcmChannelGeneralDescription": "General notifications from Butlery",
@@ -7902,34 +7776,6 @@
     }
   },
   "labelButleryUser": "Butlery user",
-  "shoppingListSummaryEmpty": "Empty shopping list",
-  "shoppingListSummaryAllDone": "{count, plural, =1{1 item done} other{All {count} items done}}",
-  "@shoppingListSummaryAllDone": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingListSummaryToBuy": "{count, plural, =1{1 item} other{{count} items}} to buy",
-  "@shoppingListSummaryToBuy": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingListSummaryRemaining": "{remaining} of {total, plural, =1{1 item remaining} other{{total} items remaining}}",
-  "@shoppingListSummaryRemaining": {
-    "placeholders": {
-      "remaining": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "notificationBatchComments": "{count, plural, =1{1 new comment} other{{count} new comments}} on your recipes",
   "@notificationBatchComments": {
     "placeholders": {
@@ -8812,7 +8658,7 @@
   "recipeStartCookingTooltip": "Start cooking",
   "taggingDegradedWarning": "Allergen and dietary data may be unreliable",
   "recipeEditTags": "Edit tags",
-  "allergenDisclaimer": "Allergen information is based on automated analysis and is for guidance only. Always check the original recipe and product packaging. Does not replace medical advice.",
+  "allergenDisclaimer": "The assessment is automatic and for guidance. Foods that are usually free of something are shown as free. Always read the original recipe and the packaging. Does not replace medical advice.",
   "emailVerificationTitle": "Confirm your email",
   "emailVerificationMessage": "We've sent a link to {email}. The screen moves on by itself once you've clicked it.",
   "@emailVerificationMessage": {
@@ -10297,6 +10143,7 @@
       }
     }
   },
+  "cookingModeSubstitutionWeekSwap": "This line is swapped in the week's dish. Change the swap there.",
   "cookingModeSubstitutionApplied": "Ingredient swapped",
   "@cookingModeSubstitutionApplied": {
     "description": "Snackbar confirming an ingredient substitution was saved to the recipe during cooking mode."
@@ -10328,10 +10175,6 @@
   "dialogUrlHint": "https://example.com",
   "@dialogUrlHint": {
     "description": "Default hint showing example URL format inside generic URL fields."
-  },
-  "unnamedSharedList": "(Unnamed list)",
-  "@unnamedSharedList": {
-    "description": "BUT-1109: localized fallback shown when a shared shopping list lacks a name (legacy/malformed data)."
   },
   "recipeRelatedSectionTitle": "Similar recipes",
   "@recipeRelatedSectionTitle": {
@@ -13005,7 +12848,7 @@
   "@groupRecipeOpenFailed": {
     "description": "P7-B2: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08)."
   },
-  "retagFailed": "Re-tagging could not be completed.",
+  "retagFailed": "Not all recipes could be updated.",
   "@retagFailed": {
     "description": "P7-B2: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08)."
   },
@@ -13938,7 +13781,27 @@
   "@allergenDisplayUnknownLabel": {
     "description": "Toggle label: include recipes with unknown allergen status in menu suggestions"
   },
-  "allergenLabelNote": "The labelling is based on the ingredient list. Always check the packaging if the allergy is serious.",
+  "allergenUsuallyTitle": "How Butlery assesses allergens",
+  "@allergenUsuallyTitle": {
+    "description": "Title of the sheet shown after the first yes to storing allergies, and the row that opens it again"
+  },
+  "allergenUsuallyRule": "When a food is usually free of something we show it as free, even if some brands contain it. Gingerbread biscuits, for example, are usually free of soy, and margarine is usually free of milk.",
+  "@allergenUsuallyRule": {
+    "description": "First paragraph: usually free is shown as free"
+  },
+  "allergenUsuallyPackage": "So always read the packaging, even when it says “Does not contain”.",
+  "@allergenUsuallyPackage": {
+    "description": "Second paragraph; quotes tagAllergenChoiceFree"
+  },
+  "allergenUsuallyUnchecked": "“Not checked” means that we cannot say, for example because the food often contains it or because we do not recognise it.",
+  "@allergenUsuallyUnchecked": {
+    "description": "Third paragraph; quotes allergenUncheckedLabel"
+  },
+  "allergenUsuallyUnderstood": "I understand",
+  "@allergenUsuallyUnderstood": {
+    "description": "Closes the sheet"
+  },
+  "allergenLabelNote": "The labelling is based on the ingredient list and on what foods usually contain. Always read the packaging.",
   "@allergenLabelNote": {
     "description": "Muted note under the display toggles on the allergens page"
   },

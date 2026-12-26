@@ -522,16 +522,6 @@ class AnalyticsService extends BaseService {
     itemCount: itemCount,
   );
 
-  Future<void> logShoppingListShared({
-    required String listId,
-    required int recipientCount,
-    String? shareMethod,
-  }) => _shoppingTracker.logShoppingListShared(
-    listId: listId,
-    recipientCount: recipientCount,
-    shareMethod: shareMethod,
-  );
-
   Future<void> logShoppingListCompleted({
     required String listId,
     required int itemCount,

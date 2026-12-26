@@ -226,6 +226,26 @@ Based on `recipe.core.timeMinutes`:
 | `skaldjur` | `crustacean OR mollusc` | `innehåller-skaldjur` | `skaldjursfri` |
 | `nötter` | `tree-nut OR peanut` | `innehåller-nötter` | `nötfri` |
 
+#### Usually free is free
+
+Malin 2026-12-25: a bought food that is usually without something reads FREE of it although some makers add it, and one
+that often has it reads UNKNOWN. `UsualMake` holds the counts, food by food:
+
+- The line is one product in five, counted on ingredients. Traces ("kan innehålla") do not count.
+- There is no least number of products (Malin 2026-12-26): one product read is counted as it stands. A food with none is
+  not counted. Nothing is borrowed from a food that only looks alike, and a kind that differs from the rest (fisknuggets
+  beside fiskpinnar) is not in the group.
+- When a brand known to be sold here is not in the data and has the substance, that substance is not freed (röd currypasta
+  and kräftdjur).
+- Nuts and peanuts are never freed by a count.
+- A food people also make at home (köttbullar) is judged by the home-made one too.
+- `UnknownMake` is what some makers add. A food with no count stays as it says.
+- Substitutes use `UsualMake.mayHold`, every addition found in even one product: the app never suggests margarine to someone who avoids
+  milk.
+
+To change a count: read the Swedish ingredient lists there are (Open Food Facts' data dump, then sorted by hand), change
+the number in `usual_make.dart`, raise `kTagGeneratorVersion`, and update the two lists in `usual_make_test.dart`.
+
 #### UI Grouping (for display)
 
 | Group | Allergens |

@@ -6,7 +6,7 @@
  * trigger also covers leaving. A week's choice (`variants[].reasonKey`)
  * names an allergen or diet key and no person, so a choice stays as long as
  * another member's share or a diner profile in the household holds a key it
- * serves.
+ * serves. A swap stays whatever happens and only loses its key.
  *
  * The key is health data: it is never logged.
  *
@@ -150,6 +150,11 @@ async function scrubChoices(
         const rows = week?.variants as unknown[];
         const kept = (await Promise.all(rows.map(async (row) => {
           if (!isOneOf(row, gone)) return row;
+          // Without its swap (BUT-2488) the dish would be judged as the
+          // recipe is written, so only the reason goes. A row that says no
+          // kind counts as a choice, as in `firestore.rules`.
+          const { kind } = asRow(row);
+          if (typeof kind === "string" && kind !== "choice") return { ...asRow(row), reasonKey: null };
           const dish = (Array.isArray(week?.entries) ? week.entries : [])
             .map(asRow).find((e) => e.id === asRow(row).entryId);
           const { recipeOwnerId, recipeId } = dish ?? {};

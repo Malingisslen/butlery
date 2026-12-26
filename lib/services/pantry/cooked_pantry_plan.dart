@@ -4,6 +4,7 @@
 
 import 'package:flutter/foundation.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
@@ -48,7 +49,7 @@ class CookedPantryTakeFailed implements Exception {
 class CookedPantryPlan {
   const CookedPantryPlan._();
 
-  /// What [recipe] at [portions], or at [batchFactor] when it names none,
+  /// What [recipe], cooked with [variants], at [portions], or at [batchFactor] when it names none,
   /// takes from [pantry], matched and counted as
   /// the shopping list's pantry deduction counts it
   /// ([MenuShoppingMergePlanner.againstPantry]). Only stock that can be
@@ -57,15 +58,17 @@ class CookedPantryPlan {
   /// item are taken from the one closest to its date first.
   static List<CookedPantryTake> of(
     Recipe recipe, {
+    List<EntryVariant> variants = const [],
     required int portions,
     double batchFactor = 1,
     required List<PantryItem> pantry,
   }) {
     final base = recipe.portions ?? 0;
     final factor = base > 0 ? portions / base : batchFactor;
-    final rows = MenuShoppingAggregator.aggregateForMerge([
-      (recipe: recipe, factor: factor),
-    ]).items;
+    final rows = MenuShoppingAggregator.aggregateForMerge(
+      [(recipe: recipe, factor: factor)],
+      choices: [variants],
+    ).items;
 
     final takes = <CookedPantryTake>[];
     final taken = <String>{};

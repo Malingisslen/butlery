@@ -22,7 +22,7 @@ import 'package:butlery/views/social/shared_with_me/shared_content_search_bar.da
 import 'package:butlery/views/social/shared_with_me/shared_content_tabs.dart';
 import 'package:butlery/views/social/shared_with_me/shared_content_lists.dart';
 
-/// Shared content view: tabs over recipes, menus and shopping lists.
+/// Shared content view: tabs over recipes and menus.
 class SharedWithMeView extends StatefulWidget {
   const SharedWithMeView({super.key});
 
@@ -171,13 +171,6 @@ class _SharedWithMeViewContentState extends State<_SharedWithMeViewContent> {
         title: l10n.sharedNoMenus,
         subtitle: l10n.sharedNoMenusDescription,
         icon: ButleryIcons.calendar,
-        actionLabel: context.l10n.socialFindFriends,
-        onAction: () => Navigator.pushNamed(context, Routes.friends),
-      ),
-      SharedContentFilter.shoppingLists => StateWidget.empty(
-        title: l10n.sharedNoShoppingLists,
-        subtitle: l10n.sharedNoShoppingListsDescription,
-        icon: ButleryIcons.shoppingCart,
         actionLabel: context.l10n.socialFindFriends,
         onAction: () => Navigator.pushNamed(context, Routes.friends),
       ),

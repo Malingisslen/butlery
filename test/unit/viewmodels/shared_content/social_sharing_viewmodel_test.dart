@@ -297,16 +297,6 @@ void main() {
 
         expect(message, contains('veckomeny'));
       });
-
-      test('should get suggested message for shopping list', () {
-        final message = viewModel.getSuggestedMessage(
-          ShareableContentType.shoppingList,
-          contentTitle: 'Veckohandling',
-        );
-
-        expect(message, contains('Veckohandling'));
-        expect(message, contains('inköpslistan'));
-      });
     });
 
     group('Content Sharing', () {
@@ -419,20 +409,6 @@ void main() {
 
         expect(result.success, isTrue);
         expect(result.invitationId, equals('invitation-456'));
-      });
-
-      test('does not share a shopping list through this path', () async {
-        viewModel.toggleFriendSelection('friend-3');
-
-        final result = await viewModel.shareContent(
-          contentId: 'list-123',
-          contentType: ShareableContentType.shoppingList,
-        );
-
-        // BUT-2399: a list is shared by live-list invitation only, so this
-        // path must never produce an invitation row of its own.
-        expect(result.success, isFalse);
-        expect(result.invitationId, isNull);
       });
 
       test('should use custom message when provided', () async {

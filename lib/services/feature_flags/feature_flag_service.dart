@@ -294,6 +294,12 @@ class FeatureFlagService {
     // code, but nobody gets one until they switch it on in Inställningar.
     'enable_thaw_reminder': true,
 
+    // BUT-2488: new swaps on a week's dish. Reading a swap has no flag, and
+    // whatever carries an existing one (a move, a box, a save) ignores this
+    // too. Off until the views that show a swap are built and the rules and
+    // functions that carry one are deployed.
+    'enable_dish_swaps': false,
+
     // "Inte i kväll" on Hem moves tonight's dinner to another day.
     'enable_not_tonight': true,
 
@@ -577,6 +583,7 @@ abstract final class FeatureFlags {
   static const enableDocumentScanner = 'enable_document_scanner';
   // Local reminder to plan next week, and the offer shown after the first menu.
   static const enablePlanningReminder = 'enable_planning_reminder';
+  static const enableDishSwaps = 'enable_dish_swaps';
   static const enableThawReminder = 'enable_thaw_reminder';
   static const enableNotTonight = 'enable_not_tonight';
 

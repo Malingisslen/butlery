@@ -1,6 +1,7 @@
 // lib/views/recipe_detail/handlers/recipe_management_handler.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/widgets/recipe/collaboration_enable_dialog.dart';
 import 'package:provider/provider.dart';
@@ -153,10 +154,16 @@ class RecipeManagementHandler {
   static Future<void> offerCookedPantry(
     BuildContext context,
     Recipe recipe,
-    CookedAmount amount,
-  ) async {
+    CookedAmount amount, {
+    List<EntryVariant> variants = const [],
+  }) async {
     try {
-      await CookedPantryFlow().offer(context, recipe, amount: amount);
+      await CookedPantryFlow().offer(
+        context,
+        recipe,
+        amount: amount,
+        variants: variants,
+      );
     } catch (e, st) {
       AppLogger.error('Cooked pantry offer failed: $e\n$st');
     }

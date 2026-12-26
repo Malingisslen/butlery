@@ -10,6 +10,7 @@ import 'package:butlery/services/pantry/pantry_unit_factor.dart';
 import 'package:butlery/services/shopping/ingredient_categorizer.dart';
 import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
 import 'package:butlery/services/shopping/shopping_origin_parts.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/utils/text/ingredient_processor.dart';
 import 'package:butlery/utils/text/ingredient_quantity.dart';
 import 'package:butlery/utils/text/quantity_parser.dart';
@@ -114,7 +115,8 @@ class MenuShoppingAggregator {
   /// is written as one alternative, at the line's amount and unit: the one
   /// [choices] holds for the placement at the same index, else the first
   /// ([EntryChoices.shoppingNames]). A [choices] of another length is
-  /// ignored, as [slots] is.
+  /// ignored, as [slots] is. A swapped row (BUT-2488) is written as it is
+  /// cooked, with the swap's own amount.
   static MenuShoppingAggregation aggregateForMerge(
     List<ScaledRecipe> placements, {
     bool mergeDuplicates = true,
@@ -135,15 +137,13 @@ class MenuShoppingAggregator {
 
     for (final (index, placement) in placements.indexed) {
       final factor = placement.factor;
-      final chosen = EntryChoices.shoppingNames(
-        placement.recipe,
-        choiceOf?[index] ?? const [],
-      );
+      final variants = choiceOf?[index] ?? const <EntryVariant>[];
+      final cooked = SwappedRows.shown(placement.recipe, variants);
+      final chosen = EntryChoices.shoppingNames(cooked, variants);
       // One entry per ingredient line, structured or raw-only — the facade
       // getter guarantees alignment and fallback, so a row's position is its
       // index in `core.ingredients`, the index a choice line names.
-      for (final (row, entry)
-          in placement.recipe.structuredIngredients.indexed) {
+      for (final (row, entry) in cooked.structuredIngredients.indexed) {
         final line = IngredientQuantity.shoppingLine(entry);
         final alternative = chosen[row];
         final amount = line.amount;
@@ -178,7 +178,13 @@ class MenuShoppingAggregator {
           index,
           hasAmount ? amount * factor : null,
           unit,
-          insteadOf: _swappedFrom(placement.recipe, row, alternative, nameKey),
+          insteadOf: _swappedFrom(
+            placement.recipe,
+            cooked,
+            row,
+            alternative,
+            nameKey,
+          ),
         );
         // The line's registry id names the line as written, which may be
         // another alternative than the one written here.
@@ -244,16 +250,25 @@ class MenuShoppingAggregator {
     );
   }
 
-  /// What the recipe names first on the choice line at [row] when the list
-  /// writes another alternative than that one, else null.
+  /// What [recipe] names first on [row] when the list writes something else:
+  /// another alternative of its choice line, or the row's swap in [cooked].
   static String? _swappedFrom(
     Recipe recipe,
+    Recipe cooked,
     int row,
     String? alternative,
     String nameKey,
   ) {
-    if (alternative == null) return null;
-    final first = EntryChoices.lineAt(recipe, row)?.alternatives.first.name;
+    final swapped =
+        cooked.core.ingredients[row] != recipe.core.ingredients[row];
+    if (alternative == null && !swapped) return null;
+    final first =
+        EntryChoices.lineAt(recipe, row)?.alternatives.first.name ??
+        (swapped
+            ? IngredientQuantity.shoppingLine(
+                recipe.structuredIngredients[row],
+              ).name
+            : null);
     if (first == null) return null;
     final cleaned = ShoppingLineCleaner.clean(first).name;
     return IngredientIdentity.nameKey(cleaned) == nameKey ? null : cleaned;

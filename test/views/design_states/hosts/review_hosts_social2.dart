@@ -21,16 +21,13 @@ import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/modules/social_menu/social_menu_coordinator.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
-import 'package:butlery/services/unified/modules/social_shopping/social_shopping_coordinator.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/services/unified/unified_menu_service.dart';
-import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/friends_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_content_coordinator_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_menu_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_recipe_viewmodel.dart';
-import 'package:butlery/viewmodels/shared_content/shared_shopping_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/social_sharing_viewmodel.dart';
 import 'package:butlery/viewmodels/user_profile_viewmodel.dart';
 import 'package:butlery/views/social/friend_profile_view.dart';
@@ -60,9 +57,6 @@ class _FakeSocialRecipeCoordinator extends Fake
 class _FakeSocialMenuCoordinator extends Fake
     implements SocialMenuCoordinator {}
 
-class _FakeSocialShoppingCoordinator extends Fake
-    implements SocialShoppingCoordinator {}
-
 class _FakeFriendsService extends Fake implements UnifiedFriendsService {
   @override
   bool get isInitialized => true;
@@ -75,8 +69,6 @@ class _FakeFriendsService extends Fake implements UnifiedFriendsService {
 }
 
 class _FakeMenuService extends Fake implements UnifiedMenuService {}
-
-class _FakeShoppingService extends Fake implements UnifiedShoppingService {}
 
 class _FakeMessaging extends Fake implements MessagingService {}
 
@@ -120,11 +112,6 @@ class _FakeCoordinator extends SharedContentCoordinatorViewModel {
         recipeViewModel: _recipeVm,
         menuViewModel: SharedMenuViewModel(
           socialMenuCoordinator: _FakeSocialMenuCoordinator(),
-          permissionService: _FakePermission(),
-        ),
-        shoppingViewModel: SharedShoppingViewModel(
-          socialShoppingCoordinator: _FakeSocialShoppingCoordinator(),
-          shoppingService: _FakeShoppingService(),
           permissionService: _FakePermission(),
         ),
         socialSharingViewModel: SocialSharingViewModel(

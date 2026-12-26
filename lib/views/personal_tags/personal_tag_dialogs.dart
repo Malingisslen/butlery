@@ -17,9 +17,6 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/models/tagging/personal_tag_group.dart';
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/services/auth_service.dart';
-import 'package:butlery/services/tagging/tagging_service.dart';
-import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
@@ -80,26 +77,17 @@ abstract final class PersonalTagDialogs {
     }
   }
 
-  /// Shows the retag-all-recipes progress dialog.
+  /// Runs every tag's rules on every recipe, behind a progress dialog.
   static void showRetagDialog(BuildContext context) {
+    final viewModel = context.read<PersonalTagViewModel>();
     showButleryDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (context) => RetagProgressDialog(
-        retagFunction: (onProgress) async {
-          final taggingService = ServiceLocator.get<TaggingService>();
-          final authService = ServiceLocator.get<AuthService>();
-          final recipeService = ServiceLocator.get<UnifiedRecipeService>();
-
-          return await taggingService.retagUserRecipes(
-            userId: authService.currentUser!.uid,
-            getRecipes: () => recipeService.personal.fetchAllUserRecipes(
-              authService.currentUser!.uid,
-            ),
-            saveRecipe: (recipe) => recipeService.personal.updateRecipe(recipe),
-            onProgress: onProgress,
-          );
-        },
+        retagFunction: (onProgress) async =>
+            (await viewModel.applyRulesToExistingRecipes(
+              onProgress: onProgress,
+            )).recipesModified,
       ),
     );
   }
