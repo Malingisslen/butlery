@@ -9,10 +9,10 @@
  * deleted here.
  *
  * Two-pass, so data is never purged the instant it becomes eligible:
- *   1. WARN — first time a household crosses the dormancy line: write an in-app
- *      notification to each member and stamp `familyDataPurgeScheduledAt` =
- *      now + grace. (In-app is the recorded warning; email is a stronger
- *      channel for truly-dormant users and is a sensible future enhancement.)
+ *   1. WARN — first time a household crosses the dormancy line: put a warning in
+ *      each member's notification list, stamp `familyDataPurgeScheduledAt` =
+ *      now + grace in the same batch, and push the warning
+ *      (`dormant-household-warning.ts`).
  *   2. PURGE — only once the grace window has elapsed AND the household is still
  *      dormant: delete the family data (strict batch — a failed chunk throws so
  *      the run is recorded as failed, never a silent partial purge).
@@ -20,7 +20,9 @@
  *
  * Dormancy signal: the newest of the household's `updatedAt`, its diner
  * profiles' `updatedAt`, its family ratings' `lastUpdatedAt`, its weeks'
- * `updatedAt` and its list rows', pantry rows' and meal boxes' `updatedAt`.
+ * `updatedAt`, its list rows', pantry rows' and meal boxes' `updatedAt`, and
+ * when a member last used the app (BUT-2721). A member who opens the app after
+ * the warning has therefore cancelled the purge.
  *
  * Hushållet del 4: a purge also deletes the household's list, pantry and
  * meal boxes (`household-shares-retention.ts`), and a household with only those to
@@ -47,6 +49,11 @@ import { logger } from "firebase-functions/logger";
 import { FieldPath, FieldValue, Firestore, QueryDocumentSnapshot, QuerySnapshot, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { commitInChunks } from "../shared/batch-update";
 import { Collections } from "../shared/collections";
+import {
+  DormancyDeps,
+  defaultDormancyDeps,
+  warnAndSchedulePurge,
+} from "./dormant-household-warning";
 import { recomputeDenormalisedAverages } from "./family-card-averages";
 import { runHouseholdRetention } from "./household-retention-pass";
 import {
@@ -196,32 +203,25 @@ function millisOf(v: unknown): number {
     : 0;
 }
 
-/** Best-effort in-app warning to each household member. */
-async function warnMembers(
-  db: Firestore,
+/**
+ * The accounts to ask about and warn. `memberUserIds` is a projection of
+ * `members` and can read empty; that means "unknown", not "no members".
+ */
+function accountsOf(
+  hid: string,
   memberUserIds: string[],
-  now: Date
-): Promise<void> {
-  await Promise.all(
-    memberUserIds.map(async (uid) => {
-      try {
-        await db.collection("user_notifications").add({
-          userId: uid,
-          senderId: uid, // system / self-notification
-          type: "family_data_retention",
-          title: "Hushållets sparade uppgifter raderas snart",
-          body:
-            "Hushållet har varit inaktivt länge. Om ingen använder " +
-            "hushållet snart raderas det som sparats där automatiskt.",
-          createdAt: Timestamp.fromDate(now),
-        });
-      } catch (err) {
-        logger.warn(`family-retention: warn notification failed for ${uid}`, {
-          err,
-        });
-      }
-    })
-  );
+  members: unknown
+): string[] {
+  if (memberUserIds.length > 0) return memberUserIds;
+  const listed = (Array.isArray(members) ? members : [])
+    .map((m) => (m as { userId?: unknown } | null)?.userId)
+    .filter((id): id is string => typeof id === "string" && id !== "");
+  if (listed.length === 0) {
+    logger.warn("family-retention: dormant household lists no members", {
+      householdId: hid,
+    });
+  }
+  return listed;
 }
 
 /** Warn / purge / reactivate one household. Mutates `result`. */
@@ -230,7 +230,8 @@ async function processHousehold(
   hh: QueryDocumentSnapshot,
   now: Date,
   dormancyCutoffMs: number,
-  result: PurgeRunResult
+  result: PurgeRunResult,
+  deps: DormancyDeps
 ): Promise<void> {
   result.scanned++;
   const data = hh.data();
@@ -296,6 +297,14 @@ async function processHousehold(
     shares ??= await householdShareActivity(hh.ref);
     lastActivityMs = Math.max(lastActivityMs, shares.newestMs);
   }
+  // Last, and only for a household all of whose data is old: someone who plans
+  // in their own week and never touches the household still relies on it.
+  let accounts: string[] = [];
+  if (lastActivityMs < dormancyCutoffMs) {
+    accounts = accountsOf(hid, memberUserIds, data.members);
+    lastActivityMs = Math.max(
+      lastActivityMs, await deps.newestMemberUse(accounts));
+  }
 
   // Active within the window → clear any pending purge.
   if (lastActivityMs >= dormancyCutoffMs) {
@@ -313,12 +322,14 @@ async function processHousehold(
     | Timestamp
     | undefined;
   if (!scheduledAt) {
-    await warnMembers(db, memberUserIds, now);
-    await hh.ref.update({
-      familyDataPurgeScheduledAt: Timestamp.fromDate(
-        new Date(now.getTime() + GRACE_DAYS * DAY_MS)
-      ),
-    });
+    await warnAndSchedulePurge(
+      db,
+      hh.ref,
+      accounts,
+      new Date(now.getTime() + GRACE_DAYS * DAY_MS),
+      now,
+      deps.push
+    );
     result.warned++;
     return;
   }
@@ -351,8 +362,9 @@ async function processHousehold(
 }
 
 /**
- * Core sweep — `db` and `now` injected for emulator tests, and the wall-clock
- * budget with its clock so the deferral branch is reachable from a test.
+ * Core sweep — `db` and `now` injected for emulator tests, the wall-clock
+ * budget with its clock so the deferral branch is reachable from a test, and
+ * `deps` because the emulator suite has neither Auth nor FCM.
  *
  * Resumes after the stored cursor and saves it after every page, so a run cut
  * off by the platform repeats at most one page. A household that throws is
@@ -363,7 +375,8 @@ export async function runDormantFamilyPurge(
   db: Firestore,
   now: Date,
   deadlineMs: number = SWEEP_DEADLINE_MS,
-  clock: () => number = Date.now
+  clock: () => number = Date.now,
+  deps: DormancyDeps = defaultDormancyDeps
 ): Promise<PurgeRunResult> {
   const result: PurgeRunResult = {
     scanned: 0,
@@ -418,7 +431,7 @@ export async function runDormantFamilyPurge(
         break;
       }
       try {
-        await processHousehold(db, hh, now, dormancyCutoffMs, result);
+        await processHousehold(db, hh, now, dormancyCutoffMs, result, deps);
       } catch (err) {
         result.failed++;
         logger.error("family-retention.household_failed", {
