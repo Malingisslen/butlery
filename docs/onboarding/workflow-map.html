@@ -4650,7 +4650,7 @@
         {
           "from": "svc-account-deletion",
           "to": "svc-waiting-links",
-          "payload": "Radera nu: listan ”Väntar” rensas så fort servern raderat, före utloggningen (WaitingLinksStore.clearAll och PendingImportStore.clearAll); AuthService.deleteAccount gör detsamma",
+          "payload": "Före serveranropet töms den lokala receptcachen (OfflineService.clearUserData) och en pågående hämtning av hela receptbiblioteket stoppas först (BUT-2707). Radera nu: listan ”Väntar” rensas så fort servern raderat, före utloggningen (WaitingLinksStore.clearAll och PendingImportStore.clearAll); AuthService.deleteAccount gör detsamma",
           "transport": "method call",
           "verified": true
         }
@@ -4812,7 +4812,7 @@
         {
           "from": "svc-auth",
           "to": "svc-waiting-links",
-          "payload": "Uttrycklig utloggning rensar listan ”Väntar” och den bakgrundsimport som ligger kvar på enheten (LocalUserDataRegistry.clearDrafts → WaitingLinksStore.clearAll, PendingImportStore.clearAll); en automatisk utloggning behåller båda för ägaren. Varje utloggning stoppar en pågående import (BackgroundImport ligger i användarscopet)",
+          "payload": "Uttrycklig utloggning rensar listan ”Väntar” och den bakgrundsimport som ligger kvar på enheten (LocalUserDataRegistry.clearDrafts → WaitingLinksStore.clearAll, PendingImportStore.clearAll); en automatisk utloggning behåller båda för ägaren. Varje utloggning stoppar en pågående import (BackgroundImport ligger i användarscopet) och en pågående hämtning av hela receptbiblioteket (RecipeLibraryCompletion, BUT-2707)",
           "transport": "method call",
           "verified": true
         },
