@@ -10,6 +10,7 @@ import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/cooked_amount.dart';
@@ -19,6 +20,7 @@ import 'package:butlery/services/menu/meal_box_service.dart';
 import 'package:butlery/services/pantry/cooked_pantry_plan.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/views/pantry/cooked_pantry_sheet.dart';
 import 'package:butlery/widgets/common/input/batch_stepper.dart';
@@ -94,13 +96,15 @@ class CookedPantryFlow {
     return left >= 1 ? left : null;
   }
 
-  /// Offers to take what [amount] of [recipe] used out of the pantry, and
+  /// Offers to take what [amount] of [recipe], cooked with the week dish's
+  /// [variants], used out of the pantry, and
   /// with meal boxes on, to keep what was left over. Shows nothing when
   /// signed out, or when neither half has anything to offer.
   Future<void> offer(
     BuildContext context,
     Recipe recipe, {
     required CookedAmount amount,
+    List<EntryVariant> variants = const [],
   }) async {
     final userId = _userId();
     if (userId == null || userId.isEmpty) return;
@@ -126,6 +130,7 @@ class CookedPantryFlow {
     }
     final plan = CookedPantryPlan.of(
       recipe,
+      variants: variants,
       portions: portions,
       batchFactor: amount.batch.factor,
       pantry: pantry,
@@ -177,6 +182,7 @@ class CookedPantryFlow {
             location: location,
             storedOn: clock.now(),
             count: boxCount,
+            swaps: SwappedRows.forBox(recipe, variants),
           ),
         );
         logMealBoxEvent(

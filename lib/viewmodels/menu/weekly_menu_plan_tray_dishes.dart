@@ -136,6 +136,7 @@ extension TrayDishActions on WeeklyMenuPlanViewModel {
       recipeId: entry.recipeId,
       recipeTitle: entry.recipeTitle,
       recipeImageUrl: entry.recipeImageUrl,
+      variants: entry.variants,
     );
     if (isDisposed) return false;
     if (!ok && _trayRevision == undoRevision) {
@@ -153,6 +154,7 @@ extension TrayDishActions on WeeklyMenuPlanViewModel {
     required String recipeId,
     required String recipeTitle,
     String? recipeImageUrl,
+    List<EntryVariant> variants = const [],
   }) => _writeEntries((current) {
     final replaced = _service.replaceEntryRecipe(
       plan: current,
@@ -162,6 +164,7 @@ extension TrayDishActions on WeeklyMenuPlanViewModel {
       recipeImageUrl:
           recipeImageUrl ??
           _recipeService.libraryRecipeById(recipeId)?.primaryImageUrl,
+      variants: variants,
     );
     if (identical(replaced, current)) return current;
     return replaced.copyWith(

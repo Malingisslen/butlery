@@ -64,7 +64,7 @@ class HouseholdMeaningService extends BaseService
     required IngredientLookupService? Function() lookup,
     required TaggingService? Function() tagging,
     required List<Recipe> Function() ownRecipes,
-    required Future<void> Function(Recipe recipe) saveRecipe,
+    required Future<Object?> Function(Recipe recipe) saveRecipe,
     Future<void> Function(String name, String ingredientId)? onAnswered,
   }) : _repository = repository,
        _ingredients = ingredients,
@@ -94,7 +94,7 @@ class HouseholdMeaningService extends BaseService
   final IngredientLookupService? Function() _lookup;
   final TaggingService? Function() _tagging;
   final List<Recipe> Function() _ownRecipes;
-  final Future<void> Function(Recipe recipe) _saveRecipe;
+  final Future<Object?> Function(Recipe recipe) _saveRecipe;
 
   /// Told of every stored answer; never waited for and never throws.
   final Future<void> Function(String name, String ingredientId)? _onAnswered;
@@ -463,9 +463,16 @@ class HouseholdMeaningService extends BaseService
         userId: account,
         getRecipes: () async => due,
         forceRetag: true,
+        current: (recipe) async {
+          final now = _ownRecipe(recipe.id);
+          if (now == null || identical(now, recipe)) return now;
+          // An edit has already been tagged with the answers.
+          return await answersDiffer(now) ? now : null;
+        },
         saveRecipe: (recipe) async {
           if (_account != account) throw StateError('The account changed');
-          await _saveRecipe(recipe);
+          if (_ownRecipe(recipe.id) == null) return false;
+          return _saveRecipe(recipe);
         },
       );
     });
@@ -476,6 +483,9 @@ class HouseholdMeaningService extends BaseService
     _retagQueue = counted;
     return counted;
   }
+
+  Recipe? _ownRecipe(String id) =>
+      _ownRecipes().where((r) => r.id == id).firstOrNull;
 
   @override
   Future<void> onDispose() async {

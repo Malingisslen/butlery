@@ -26,6 +26,7 @@ import {
   handOverHouseholdWeek,
   handoverCandidates,
   mayWriteOver,
+  personalWeekCopy,
 } from "../family/household-week-handover";
 import { handleHouseholdWritten } from "../family/on-household-written";
 
@@ -335,6 +336,51 @@ const cases: UnitCase[] = [
       await handleHouseholdWritten(fs.db, HID, BEFORE, after, NOW);
       assertEqual((own(fs, LEAVER, "2026-W51")!.entries as Doc[]).length, 2, "leaver copied");
       assertEqual((own(fs, OWNER, "2026-W52")!.entries as Doc[]).length, 1, "owner copied");
+    },
+  },
+  {
+    name: "swaps and rows of an unknown kind come along without reason or person; choices and rows of an uncopied dish do not",
+    fn: async () => {
+      const fs = store(AFTER);
+      const row = (entryId: string, over: Doc = {}): Doc => ({
+        entryId, ingredientIndex: 2, lineHash: "0123456789abcdef", chosen: "2 dl havregrädde",
+        kind: "swap", reasonKey: "mjölk", auto: false, personId: THIRD, ...over,
+      });
+      const { kind: _kind, ...noKind } = row("d1");
+      void _kind;
+      fs.seed(`households/${HID}/weeks/2026-W51`, {
+        ...hhWeek("2026-W51", [dish("d1"), dish("d2"), { id: "broken", day: "mon" }]),
+        variants: [
+          row("d1"),
+          row("d1", { kind: "choice", chosen: "margarin" }),
+          row("d2", { kind: "later-kind", extra: 1 }),
+          noKind,
+          row("broken"),
+          row("gone"),
+          null, "x", 7, ["d1"], {},
+        ],
+      });
+      await leave(fs);
+      const w51 = own(fs, LEAVER, "2026-W51")!;
+      const bare = { reasonKey: null, personId: null };
+      assertEqual(JSON.stringify(w51.variants), JSON.stringify([
+        row("d1", bare),
+        row("d2", { kind: "later-kind", ...bare, extra: 1 }),
+        { ...noKind, ...bare },
+      ]), "the copied rows");
+      assertEqual(JSON.stringify(w51).includes(THIRD), false, "no trace of the person");
+    },
+  },
+  {
+    name: "no swap to carry, or variants that are not a list, leaves no `variants` key",
+    fn: async () => {
+      const choice = { entryId: "d1", kind: "choice", chosen: "margarin" };
+      for (const variants of [undefined, null, "x", 7, { 0: { entryId: "d1", kind: "swap" } }, [], [choice], [null]]) {
+        const copy = personalWeekCopy(
+          LEAVER, { ...hhWeek("2026-W51", [dish("d1")]), variants }, NOW, "rev-1");
+        assertEqual(copy !== null, true, "copied");
+        assertEqual("variants" in copy!, false, `no key for ${JSON.stringify(variants)}`);
+      }
     },
   },
   {

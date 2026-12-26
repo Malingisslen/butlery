@@ -14,7 +14,7 @@ const _readers = <String, (int, String)>{
   // Copies and exports the user's own data.
   'lib/services/backup_service.dart': (2, 'a backup holds what the user owns'),
   'lib/core/bootstrap/stages/content_stage.dart': (
-    1,
+    2,
     'retagging writes the recipe',
   ),
   // Shows the user's recipes to others, or in a week or vote others see.

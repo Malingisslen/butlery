@@ -8,6 +8,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/repositories/firebase/firebase_meal_box_repository.dart';
 
@@ -428,6 +429,123 @@ void main() {
       final docs = (await _boxes(firestore).get()).docs;
       expect(docs.map((d) => d.id), [box.id]);
       expect(docs.single.data()['count'], 3);
+    });
+  });
+
+  // BUT-2488: a write that drops `swaps` makes the box read as the recipe is
+  // written, which can call food with gluten in it free of gluten.
+  group('every write path keeps the swaps the food was cooked with', () {
+    const swaps = [
+      EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 0,
+        lineHash: '0123456789abcdef',
+        chosen: '2 dl havregrädde',
+      ),
+    ];
+    const stored = [
+      {
+        'ingredientIndex': 0,
+        'lineHash': '0123456789abcdef',
+        'chosen': '2 dl havregrädde',
+      },
+    ];
+
+    Future<MealBox> added({Map<String, int> takes = const {}}) async {
+      final id = await repo.add(
+        MealBox(
+          id: '',
+          recipeId: 'r1',
+          recipeTitle: 'Sås',
+          location: MealBoxLocation.freezer,
+          storedOn: DateTime(2026, 1, 2),
+          count: 4,
+          swaps: swaps,
+        ),
+      );
+      if (takes.isNotEmpty) {
+        await _boxes(firestore).doc(id).update({'takes': takes});
+      }
+      return (await repo.list()).single;
+    }
+
+    Future<Object?> swapsAt(String id) async =>
+        (await _boxes(firestore).doc(id).get()).data()!['swaps'];
+
+    test('add, and the box read back', () async {
+      final box = await added();
+
+      expect(await swapsAt(box.id), stored);
+      expect(box.swaps, swaps);
+    });
+
+    test('the take of a lunch, when it writes the box', () async {
+      final box = await added();
+      final take = MealBoxTake(
+        boxId: 'taken',
+        recipeId: 'r1',
+        key: '2026-01-07',
+        portions: 1,
+        recipeTitle: 'Sås',
+        location: MealBoxLocation.fridge,
+        storedOn: DateTime(2026, 1, 2),
+        swaps: box.swaps,
+      );
+
+      await FirebaseMealBoxRepository.takeRef(
+        firestore,
+        _uid,
+        take,
+      ).set(
+        FirebaseMealBoxRepository.takeWriteMap(take),
+        SetOptions(merge: true),
+      );
+
+      expect(await swapsAt('taken'), stored);
+    });
+
+    test('a move, with the box emptied or kept, and its Ångra', () async {
+      for (final takes in [
+        <String, int>{},
+        {'2026-01-12': 2},
+      ]) {
+        final box = await added(takes: takes);
+
+        final movedId = await repo.move(
+          box,
+          MealBoxLocation.fridge,
+          DateTime(2026, 1, 9),
+        );
+        expect(await swapsAt(movedId), stored);
+        if (takes.isNotEmpty) expect(await swapsAt(box.id), stored);
+
+        await repo.undoMove(box, movedId);
+        expect(await swapsAt(box.id), stored);
+        await repo.delete(box.id);
+      }
+    });
+
+    test('Ångra of a removal', () async {
+      final box = await added();
+      await repo.delete(box.id);
+
+      await repo.restore(box);
+
+      expect(await swapsAt(box.id), stored);
+    });
+
+    test('tidy, in what it stores and what it hands back', () async {
+      final box = await added(takes: {'2026-01-05': 1});
+
+      final tidied = await repo.tidy(
+        box,
+        today: DateTime(2026, 1, 10),
+        emptyGrace: const Duration(days: 30),
+      );
+
+      expect(tidied!.count, 3, reason: 'premise: the lunch was folded');
+      expect(tidied.swaps, swaps);
+      expect(await swapsAt(box.id), stored);
     });
   });
 

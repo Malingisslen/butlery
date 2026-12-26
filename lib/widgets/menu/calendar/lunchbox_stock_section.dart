@@ -46,6 +46,7 @@ MealBox mealBoxOfLunch(Lunchbox lunch) => MealBox(
   recipeTitle: lunch.recipeTitle!,
   location: lunch.mealBoxLocation ?? MealBoxLocation.fridge,
   storedOn: lunch.mealBoxStoredOn!,
+  swaps: lunch.swaps,
 );
 
 class LunchboxStockSection extends StatelessWidget {

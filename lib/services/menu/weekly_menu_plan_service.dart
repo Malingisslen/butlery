@@ -11,6 +11,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/services/menu/leftover_dinner_follow.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
 import 'package:butlery/core/base/base_service.dart';
@@ -1392,7 +1393,8 @@ class WeeklyMenuPlanService extends BaseService {
   /// leftovers lunchbox) follows the new dish. The poll provenance names who
   /// voted the OLD dish in, so it is not carried over. The old recipe becomes
   /// the entry's previous one ("Bytt från"), and swapping to the previous one
-  /// clears it. Returns [plan] itself for an unknown id or the recipe the
+  /// clears it. The old dish's choices and swaps go with it; [variants] is
+  /// Ångra's way to put them back. Returns [plan] itself for an unknown id or the recipe the
   /// entry already has.
   WeeklyMenuPlan replaceEntryRecipe({
     required WeeklyMenuPlan plan,
@@ -1400,6 +1402,7 @@ class WeeklyMenuPlanService extends BaseService {
     required String recipeId,
     required String recipeTitle,
     String? recipeImageUrl,
+    List<EntryVariant> variants = const [],
   }) {
     final index = plan.entries.indexWhere((e) => e.id == entryId);
     if (index == -1) return plan;
@@ -1421,6 +1424,7 @@ class WeeklyMenuPlanService extends BaseService {
           : _recipeById?.call(recipeId)?.invitation?.ownerId ?? _currentUserId,
       // The cook cooks whatever the dish becomes (hushållet del 7).
       cookId: old.cookId,
+      variants: variants,
     );
     return plan.copyWith(entries: updated);
   }

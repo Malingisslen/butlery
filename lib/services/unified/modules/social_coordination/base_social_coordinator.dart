@@ -2,7 +2,6 @@
 /// This base class consolidates duplicate coordination patterns found across:
 /// - SocialRecipeCoordinator
 /// - SocialMenuCoordinator (to be implemented)
-/// - SocialShoppingCoordinator (to be implemented)
 /// **Architectural Benefits:**
 /// - **Unified Invitation System**: Standardized invitation creation, import, and dismissal
 /// - **Consistent API**: Common patterns for all social content types
@@ -89,7 +88,7 @@ abstract class BaseSocialCoordinator<TContent, TSharedContent>
     _rawSetError(message);
   }
 
-  /// Content type name for logging (e.g., 'recipe', 'menu', 'shopping_list')
+  /// Content type name for logging (e.g., 'recipe', 'menu')
   String get contentTypeName;
 
   /// Extract title from content for logging purposes

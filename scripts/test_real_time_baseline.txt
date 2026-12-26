@@ -46,7 +46,6 @@ test/unit/repositories/firebase_ratings_repository_test.dart
 test/unit/repositories/firebase_recipe_repository_test.dart
 test/unit/repositories/firebase_shared_menu_repository_test.dart
 test/unit/repositories/firebase_shared_recipe_repository_test.dart
-test/unit/repositories/firebase_shared_shopping_repository_test.dart
 test/unit/repositories/firebase_shopping_repository_mock_test.dart
 test/unit/repositories/firebase_user_repository_test.dart
 test/unit/repositories/friends/friend_relationship_repository_test.dart
@@ -115,7 +114,6 @@ test/unit/services/unified/operations/modules/recipe_social_stats_test.dart
 test/unit/services/unified/operations/modules/social_engagement_metrics_test.dart
 test/unit/services/unified/operations/personal_shopping_operations_test.dart
 test/unit/services/unified/operations/realtime_recipe/collaboration_management_module_test.dart
-test/unit/services/unified/operations/shopping_share_operations_test.dart
 test/unit/services/unified/operations/social_menu_operations_test.dart
 test/unit/services/unified/unified_friends_service_test.dart
 test/unit/services/user_service_test.dart
@@ -145,6 +143,5 @@ test/unit/viewmodels/recipe_detail_viewmodel_test.dart
 test/unit/viewmodels/recipe_form_state_test.dart
 test/unit/viewmodels/recipe_query_viewmodel_test.dart
 test/unit/viewmodels/recipe_selection_viewmodel_test.dart
-test/unit/viewmodels/shopping_share_viewmodel_test.dart
 test/unit/viewmodels/social_recipe_viewmodel_test.dart
 test/unit/viewmodels/user_profile_viewmodel_test.dart

@@ -15,9 +15,7 @@ import 'package:butlery/services/unified/operations/friends_invitations_operatio
 import 'package:butlery/services/unified/operations/collaborative_shopping_operations.dart';
 import 'package:butlery/services/unified/operations/list_invitation_operations.dart';
 import 'package:butlery/services/unified/unified_menu_service.dart';
-import 'package:butlery/models/shared_shopping_list.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
-import 'package:butlery/repositories/firebase/firebase_shared_shopping_repository.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 
@@ -41,9 +39,6 @@ class _Invitations extends Mock implements FriendsInvitationsOperations {}
 class _Collab extends Mock implements CollaborativeShoppingOperations {}
 
 class _ListInvitations extends Mock implements ListInvitationOperations {}
-
-class _SharedShopping extends Mock
-    implements FirebaseSharedShoppingRepository {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -470,18 +465,7 @@ void main() {
 
   group('UniversalShareDialogViewModel - Shopping list to a group '
       '(BUT-2271)', () {
-    late _SharedShopping repo;
-
     setUp(() {
-      registerFallbackValue(
-        SharedShoppingList.create(
-          sharedByUserId: 'fallback',
-          sharedByDisplayName: 'fallback',
-          sharedToUserIds: const [],
-          shareMessage: '',
-          listName: 'fallback',
-        ),
-      );
       final list = UnifiedShoppingList.personal(
         name: 'Veckohandling',
         ownerId: 'me',
@@ -515,16 +499,6 @@ void main() {
         () => users.currentUserProfile,
       ).thenReturn(testUserProfile(uid: 'me', displayName: 'Malin'));
       TestServiceLocator.registerMock<UserService>(users);
-
-      repo = _SharedShopping();
-      when(
-        () => repo.createSharedShoppingList(
-          any(),
-          recipientIds: any(named: 'recipientIds'),
-          groupIds: any(named: 'groupIds'),
-        ),
-      ).thenAnswer((_) async => 'shared-1');
-      TestServiceLocator.registerMock<FirebaseSharedShoppingRepository>(repo);
     });
 
     late _Collab collab;
@@ -548,9 +522,9 @@ void main() {
     });
 
     // BUT-2399: a personal list becomes a live list first and the members are
-    // invited by that conversion; no shared_content copy is written.
+    // invited by that conversion.
     test('a group-only share of a personal list converts it and invites the '
-        'group\'s members, not the sharer, and writes no shared row', () async {
+        'group\'s members, not the sharer', () async {
       final ok = await viewModel.shareShoppingList(
         shoppingList: shoppingList,
         friendUserIds: const [],
@@ -568,13 +542,6 @@ void main() {
               ).captured.single
               as List<String>;
       expect(members, unorderedEquals(['anna', 'bo']));
-      verifyNever(
-        () => repo.createSharedShoppingList(
-          any(),
-          recipientIds: any(named: 'recipientIds'),
-          groupIds: any(named: 'groupIds'),
-        ),
-      );
     });
 
     test('a conversion whose original was kept says so', () async {
@@ -660,24 +627,13 @@ void main() {
   });
 
   // BUT-2089: nobody is seated by someone else. A live share of a shared
-  // shopping list invites the chosen friends (and a group's members) and writes
-  // no shared_content row.
+  // shopping list invites the chosen friends (and a group's members).
   group('UniversalShareDialogViewModel - Live shopping list share '
       '(BUT-2089)', () {
-    late _SharedShopping repo;
     late _ListInvitations listInvitations;
     late _Friends friends;
 
     setUp(() {
-      registerFallbackValue(
-        SharedShoppingList.create(
-          sharedByUserId: 'fallback',
-          sharedByDisplayName: 'fallback',
-          sharedToUserIds: const [],
-          shareMessage: '',
-          listName: 'fallback',
-        ),
-      );
       shoppingList = UnifiedShoppingList.collaborative(
         name: 'Veckohandling',
         ownerId: 'me',
@@ -724,28 +680,9 @@ void main() {
         () => users.currentUserProfile,
       ).thenReturn(testUserProfile(uid: 'me', displayName: 'Malin'));
       TestServiceLocator.registerMock<UserService>(users);
-
-      repo = _SharedShopping();
-      when(
-        () => repo.createSharedShoppingList(
-          any(),
-          recipientIds: any(named: 'recipientIds'),
-          groupIds: any(named: 'groupIds'),
-        ),
-      ).thenAnswer((_) async => 'shared-1');
-      TestServiceLocator.registerMock<FirebaseSharedShoppingRepository>(repo);
     });
 
-    void verifyNoSharedRow() => verifyNever(
-      () => repo.createSharedShoppingList(
-        any(),
-        recipientIds: any(named: 'recipientIds'),
-        groupIds: any(named: 'groupIds'),
-      ),
-    );
-
-    test('invites the chosen friends and a group\'s members, and writes no '
-        'shared row', () async {
+    test('invites the chosen friends and a group\'s members', () async {
       final ok = await viewModel.shareShoppingList(
         shoppingList: shoppingList,
         friendUserIds: const ['anna'],
@@ -763,7 +700,6 @@ void main() {
               ).captured.single
               as List<String>;
       expect(invited, unorderedEquals(['anna', 'bo']));
-      verifyNoSharedRow();
       expect(viewModel.errorMessage, isNull);
     });
 
@@ -864,7 +800,6 @@ void main() {
 
         expect(ok, isFalse);
         expect(viewModel.errorMessage, isNotNull);
-        verifyNoSharedRow();
       },
     );
   });

@@ -108,7 +108,8 @@ void main() {
       // single-cap helper above cannot read them.
       String body(String function) {
         final match = RegExp(
-          r'function\s+' + function + r'\s*\([^)]*\)\s*\{([^}]*)\}',
+          r'function\s+' + function + r'\s*\([^)]*\)\s*\{(.*?)\n\s*\}\n',
+          dotAll: true,
         ).firstMatch(rules);
         expect(
           match,
@@ -209,9 +210,9 @@ void main() {
           reason: 'a row index the count cap admits is never checked',
         );
         final chosen = RegExp(
-          r'r\.chosen\.size\(\)\s*<=\s*(\d+)',
+          r"r\.chosen\.matches\('\(\?s\)\^\.\{0,(\d+)\}\$'\)",
         ).firstMatch(body('_householdVariantRowOk'));
-        expect(chosen, isNotNull, reason: 'no `<=` bound on chosen');
+        expect(chosen, isNotNull, reason: 'no length bound on chosen');
         expect(int.parse(chosen!.group(1)!), kMaxVariantChosenLength);
       });
 

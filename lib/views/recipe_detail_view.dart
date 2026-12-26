@@ -432,8 +432,14 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
         final ownsMenu = !widget.readOnly && menuRole == RecipeMenuRole.owner;
         // Q4-03: "Lägg {n} varor i inköpslistan", counted against the
         // pantry. Q6-09 = C: "Allt finns hemma" when it covers everything.
-        final addToListLabel = _addToListLabel(context, recipe);
-        final allAtHome = _actions.pantryCoversAll(recipe, _pantry.pantry);
+        final addToListLabel = _addToListLabel(
+          context,
+          viewModel.recipeWithSwaps,
+        );
+        final allAtHome = _actions.pantryCoversAll(
+          viewModel.recipeWithSwaps,
+          _pantry.pantry,
+        );
         Future<void> startCooking() async {
           // Cooking mode is always full screen, so inside the detail pane it
           // goes on the root navigator and returns to the same pane state.
@@ -451,6 +457,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                 // stegen".
                 arguments: {
                   'recipe': recipe,
+                  'weekVariants': ?viewModel.weekVariants,
                   'presentServings': ?widget.presentServings,
                   'chosenPortions': ?_actions.chosenPortions,
                   'batch': _actions.batch,

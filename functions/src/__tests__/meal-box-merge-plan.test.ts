@@ -8,6 +8,8 @@
  * - Two boxes with one id: counts summed up to 99, the larger take per date,
  *   the household's name, recipe, place and date kept, the later `updatedAt`.
  * - More than 60 takes keep the 60 latest dates.
+ * - Swaps move with the box; two boxes cooked with different swaps become one
+ *   whose food cannot be told.
  * - `updatedAt` is carried over, never the time of the move.
  * - Every `logger` call in `merge-own-meal-boxes.ts` names only count keys
  *   (and the error code), never a uid, household id, dish name or recipe id.
@@ -137,6 +139,51 @@ function scenario_join(): void {
       json(sameTwice.fields.takes) === json({ "2026-12-21": 1, "2026-12-22": 3 }));
 }
 
+function scenario_swaps(): void {
+  const a = { ingredientIndex: 0, lineHash: "0123456789abcdef", chosen: "2 dl havregrädde" };
+  const b = { ingredientIndex: 3, lineHash: "fedcba9876543210", chosen: "margarin" };
+  // The same row with its keys stored in another order.
+  const bTurned = { chosen: b.chosen, lineHash: b.lineHash, ingredientIndex: b.ingredientIndex };
+  const unreadable = json([{ unreadable: true }]);
+  const view = (swaps?: unknown) => mealBoxViewOf(box(swaps === undefined ? {} : { swaps }))!;
+  const swapsOf = (own: unknown, there?: unknown) =>
+    planHouseholdBox(view(own), view(there)).fields.swaps;
+
+  for (const [what, swaps] of [
+    ["a map", { 0: a }], ["a string", "x"], ["a null row", [a, null]], ["a string row", ["x"]],
+    ["a list row", [[a]]], ["13 rows", Array(13).fill(a)],
+  ] as [string, unknown][]) {
+    check(`swaps: ${what} is skipped`, mealBoxViewOf(box({ swaps })) === null);
+  }
+  check("swaps: 12 rows are accepted", view(Array(12).fill(a)).swaps.length === 12);
+  check("swaps: a box without them, or with null, reads as none",
+    json(view().swaps) === "[]" && json(mealBoxViewOf(box({ swaps: null }))?.swaps) === "[]");
+
+  const moved = planHouseholdBox(view([a, b]), null).fields;
+  check("swaps: carried as stored when the household has no such box",
+    json(moved.swaps) === json([a, b]), json(moved.swaps));
+  check("swaps: the unreadable marker is carried too",
+    json(planHouseholdBox(view([{ unreadable: true }]), null).fields.swaps) === unreadable);
+  check("swaps: a box without them gets no key, moved or joined",
+    !("swaps" in planHouseholdBox(view(), null).fields) &&
+      !("swaps" in planHouseholdBox(view([]), null).fields) &&
+      !("swaps" in planHouseholdBox(view(), view([])).fields));
+  check("swaps: the same rows in another row and key order stay as they are",
+    json(swapsOf([a, b], [bTurned, a])) === json([a, b]), json(swapsOf([a, b], [bTurned, a])));
+  for (const [what, own, there] of [
+    ["another replacement", [a], [{ ...a, chosen: "2 dl sojagrädde" }]],
+    ["another row", [a], [{ ...a, ingredientIndex: 1 }]],
+    ["one row more", [a], [a, b]],
+    ["the same row twice", [a], [a, a]],
+    ["only the own box", [a], undefined],
+    ["only the household's box", undefined, [a]],
+    ["the marker on one side", [{ unreadable: true }], [a]],
+  ] as [string, unknown, unknown][]) {
+    check(`swaps: ${what} makes the joined box's food unknown`,
+      json(swapsOf(own, there)) === unreadable, json(swapsOf(own, there)));
+  }
+}
+
 function scenario_takesBound(): void {
   const many = Object.fromEntries(
     Array.from({ length: 70 }, (_, i) => {
@@ -201,6 +248,7 @@ function main(): void {
   scenario_bounds();
   scenario_move();
   scenario_join();
+  scenario_swaps();
   scenario_takesBound();
   scenario_logsCarryCountsOnly();
   console.log(`\n${passed}/${passed + failed} passed`);

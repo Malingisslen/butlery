@@ -69,7 +69,7 @@ class MealBoxesViewModel extends BaseViewModel {
   Future<bool> setRemaining(MealBox box, int remaining) async {
     final target = remaining.clamp(0, MealBox.maxCount - box.taken);
     final before = _boxes;
-    _replace(box, _copy(box, count: target + box.taken));
+    _replace(box, box.copyWith(count: target + box.taken));
     notifyListeners();
     try {
       await _service().setRemaining(box, target);
@@ -153,7 +153,7 @@ class MealBoxesViewModel extends BaseViewModel {
 
   Future<bool> setStoredOn(MealBox box, DateTime date) async {
     final before = _boxes;
-    _replace(box, _copy(box, storedOn: date));
+    _replace(box, box.copyWith(storedOn: date));
     notifyListeners();
     try {
       await _service().setStoredOn(box.id, date);
@@ -180,15 +180,4 @@ class MealBoxesViewModel extends BaseViewModel {
   void _replace(MealBox box, MealBox next) {
     _boxes = [for (final b in _boxes) b.id == box.id ? next : b];
   }
-
-  MealBox _copy(MealBox box, {int? count, DateTime? storedOn}) => MealBox(
-    id: box.id,
-    recipeId: box.recipeId,
-    recipeTitle: box.recipeTitle,
-    location: box.location,
-    storedOn: storedOn ?? box.storedOn,
-    count: count ?? box.count,
-    takes: box.takes,
-    updatedAt: box.updatedAt,
-  );
 }

@@ -1,5 +1,5 @@
 /// Facade/Coordinator for specialized shared content ViewModels.
-/// Orchestrates SharedRecipeViewModel, SharedMenuViewModel, SharedShoppingViewModel,
+/// Orchestrates SharedRecipeViewModel, SharedMenuViewModel,
 /// SharedContentSearchViewModel, and SocialSharingViewModel providing unified interface.
 /// Transformed from 1,965-line monolithic ViewModel to clean coordinator pattern.
 
@@ -9,7 +9,6 @@ import 'package:flutter/foundation.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/viewmodels/shared_content/shared_recipe_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_menu_viewmodel.dart';
-import 'package:butlery/viewmodels/shared_content/shared_shopping_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_content_search_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/social_sharing_viewmodel.dart';
 // Removed unused model imports - content accessed through ViewModels
@@ -24,14 +23,12 @@ import 'package:butlery/core/utils/logger.dart';
 enum ContentTab {
   recipes,
   menus,
-  shoppingLists,
 }
 
 /// Orchestrator ViewModel that coordinates all shared content ViewModels
 class SharedContentCoordinatorViewModel extends ChangeNotifier {
   late final SharedRecipeViewModel _recipeViewModel;
   late final SharedMenuViewModel _menuViewModel;
-  late final SharedShoppingViewModel _shoppingViewModel;
   late final SharedContentSearchViewModel _searchViewModel;
   late final SocialSharingViewModel _socialSharingViewModel;
 
@@ -55,7 +52,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
   SharedContentCoordinatorViewModel({
     SharedRecipeViewModel? recipeViewModel,
     SharedMenuViewModel? menuViewModel,
-    SharedShoppingViewModel? shoppingViewModel,
     SharedContentSearchViewModel? searchViewModel,
     SocialSharingViewModel? socialSharingViewModel,
   }) {
@@ -65,7 +61,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
     _initializeViewModels(
       recipeViewModel: recipeViewModel,
       menuViewModel: menuViewModel,
-      shoppingViewModel: shoppingViewModel,
       searchViewModel: searchViewModel,
       socialSharingViewModel: socialSharingViewModel,
     );
@@ -79,9 +74,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
 
   /// Access to menu ViewModel
   SharedMenuViewModel get menuViewModel => _menuViewModel;
-
-  /// Access to shopping list ViewModel
-  SharedShoppingViewModel get shoppingViewModel => _shoppingViewModel;
 
   /// Access to search ViewModel
   SharedContentSearchViewModel get searchViewModel => _searchViewModel;
@@ -114,7 +106,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
   bool get isAnyViewModelLoading =>
       _recipeViewModel.isLoading ||
       _menuViewModel.isLoading ||
-      _shoppingViewModel.isLoading ||
       _searchViewModel.isSearching ||
       _socialSharingViewModel.isSharing;
 
@@ -122,58 +113,46 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
   bool get isAnyViewModelOperating =>
       _recipeViewModel.isOperating ||
       _menuViewModel.isOperating ||
-      _shoppingViewModel.isOperating ||
       _socialSharingViewModel.isBusy;
 
   /// All shared content across all types
   Map<String, dynamic> get allSharedContent => {
     'recipes': _recipeViewModel.filteredContent,
     'menus': _menuViewModel.filteredContent,
-    'shoppingLists': _shoppingViewModel.filteredContent,
   };
 
   /// Total unread count across all content types
   int get totalUnreadCount =>
-      _recipeViewModel.unreadCount +
-      _menuViewModel.unreadCount +
-      _shoppingViewModel.unreadCount;
+      _recipeViewModel.unreadCount + _menuViewModel.unreadCount;
 
   /// Total content count across all types
   int get totalContentCount =>
-      _recipeViewModel.totalCount +
-      _menuViewModel.totalCount +
-      _shoppingViewModel.totalCount;
+      _recipeViewModel.totalCount + _menuViewModel.totalCount;
 
   /// Has any content across all types
   bool get hasAnyContent =>
-      _recipeViewModel.hasContent ||
-      _menuViewModel.hasContent ||
-      _shoppingViewModel.hasContent;
+      _recipeViewModel.hasContent || _menuViewModel.hasContent;
 
   /// Content counts by type
   Map<ContentTab, int> get contentCounts => {
     ContentTab.recipes: _recipeViewModel.totalCount,
     ContentTab.menus: _menuViewModel.totalCount,
-    ContentTab.shoppingLists: _shoppingViewModel.totalCount,
   };
 
   /// Unread counts by type
   Map<ContentTab, int> get unreadCounts => {
     ContentTab.recipes: _recipeViewModel.unreadCount,
     ContentTab.menus: _menuViewModel.unreadCount,
-    ContentTab.shoppingLists: _shoppingViewModel.unreadCount,
   };
   void _initializeViewModels({
     SharedRecipeViewModel? recipeViewModel,
     SharedMenuViewModel? menuViewModel,
-    SharedShoppingViewModel? shoppingViewModel,
     SharedContentSearchViewModel? searchViewModel,
     SocialSharingViewModel? socialSharingViewModel,
   }) {
     // Initialize content ViewModels
     _recipeViewModel = recipeViewModel ?? SharedRecipeViewModel();
     _menuViewModel = menuViewModel ?? SharedMenuViewModel();
-    _shoppingViewModel = shoppingViewModel ?? SharedShoppingViewModel();
 
     // Initialize search ViewModel with content ViewModels
     _searchViewModel =
@@ -181,7 +160,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
         SharedContentSearchViewModel(
           recipeViewModel: _recipeViewModel,
           menuViewModel: _menuViewModel,
-          shoppingViewModel: _shoppingViewModel,
         );
 
     // Initialize social sharing ViewModel
@@ -197,7 +175,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
     // Add listeners to specialized ViewModels
     _recipeViewModel.addListener(_onViewModelChanged);
     _menuViewModel.addListener(_onViewModelChanged);
-    _shoppingViewModel.addListener(_onViewModelChanged);
     _searchViewModel.addListener(_onViewModelChanged);
     _socialSharingViewModel.addListener(_onViewModelChanged);
 
@@ -218,7 +195,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
       await Future.wait([
         _recipeViewModel.loadContent(),
         _menuViewModel.loadContent(),
-        _shoppingViewModel.loadContent(),
       ]);
 
       _isInitialized = true;
@@ -253,8 +229,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
         return AppLocale.current.labelRecipes;
       case ContentTab.menus:
         return AppLocale.current.labelMenus;
-      case ContentTab.shoppingLists:
-        return AppLocale.current.labelShopping;
     }
   }
 
@@ -279,7 +253,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
       await Future.wait([
         _recipeViewModel.refreshContent(),
         _menuViewModel.refreshContent(),
-        _shoppingViewModel.refreshContent(),
         _socialSharingViewModel.refreshFriends(),
       ]);
 
@@ -301,7 +274,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
       await Future.wait([
         _recipeViewModel.markAllAsViewed(),
         _menuViewModel.markAllAsViewed(),
-        _shoppingViewModel.markAllAsViewed(),
       ]);
 
       AppLogger.success('✅ All content marked as viewed');
@@ -317,11 +289,10 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
   Future<void> performUnifiedSearch(String query) async {
     AppLogger.info('🔍 Performing unified search: "$query"');
     _searchViewModel.updateSearchQuery(query);
-    // The page draws its rows from the three type view models, so each has to
+    // The page draws its rows from the two type view models, so each has to
     // hear the query too.
     _recipeViewModel.updateSearchQuery(query);
     _menuViewModel.updateSearchQuery(query);
-    _shoppingViewModel.updateSearchQuery(query);
 
     // The search ViewModel will handle the actual search automatically
     // through its debounced search mechanism
@@ -332,7 +303,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
     _searchViewModel.clearSearch();
     _recipeViewModel.clearSearch();
     _menuViewModel.clearSearch();
-    _shoppingViewModel.clearSearch();
     _searchViewModel.clearFilters();
     AppLogger.info('🧹 Cleared all search and filters');
   }
@@ -344,7 +314,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
     // Sync the flag to all content viewmodels
     _recipeViewModel.setShowImported(_showImported);
     _menuViewModel.setShowImported(_showImported);
-    _shoppingViewModel.setShowImported(_showImported);
     // Reload all content to apply the filter
     refreshAllContent();
   }
@@ -371,19 +340,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
     menuId,
     ShareableContentType.menu,
     _getMenuTitle(menuId),
-    friendIds,
-    message,
-  );
-
-  /// Share shopping list with friends
-  Future<bool> shareShoppingList(
-    String listId, {
-    List<String>? friendIds,
-    String? message,
-  }) async => _shareContent(
-    listId,
-    ShareableContentType.shoppingList,
-    _getShoppingListTitle(listId),
     friendIds,
     message,
   );
@@ -420,10 +376,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
       .firstWhere((m) => m.id == menuId, orElse: () => throw Exception())
       .menuTitle;
 
-  String? _getShoppingListTitle(String listId) => _shoppingViewModel.content
-      .firstWhere((l) => l.id == listId, orElse: () => throw Exception())
-      .listName;
-
   /// Get comprehensive analytics across all ViewModels
   Map<String, dynamic> getComprehensiveAnalytics() {
     return {
@@ -436,7 +388,6 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
       },
       'recipes': _recipeViewModel.getEngagementStats(),
       'menus': _menuViewModel.getEngagementStats(),
-      'shoppingLists': _shoppingViewModel.getEngagementStats(),
       'search': {
         'hasActiveQuery': _searchViewModel.hasSearchQuery,
         'resultCount': _searchViewModel.filteredResults.length,
@@ -480,14 +431,12 @@ class SharedContentCoordinatorViewModel extends ChangeNotifier {
     // Remove listeners from specialized ViewModels
     _recipeViewModel.removeListener(_onViewModelChanged);
     _menuViewModel.removeListener(_onViewModelChanged);
-    _shoppingViewModel.removeListener(_onViewModelChanged);
     _searchViewModel.removeListener(_onViewModelChanged);
     _socialSharingViewModel.removeListener(_onViewModelChanged);
 
     // Dispose specialized ViewModels
     _recipeViewModel.dispose();
     _menuViewModel.dispose();
-    _shoppingViewModel.dispose();
     _searchViewModel.dispose();
     _socialSharingViewModel.dispose();
 

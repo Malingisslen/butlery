@@ -2,6 +2,8 @@
 library;
 
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/models/menu/box_swaps.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 
@@ -98,6 +100,11 @@ class Lunchbox {
   final MealBoxLocation? mealBoxLocation;
   final DateTime? mealBoxStoredOn;
 
+  /// What [recipeId] was swapped for when the food was cooked (BUT-2488).
+  /// Empty for a box that follows a middag, whose own swaps count
+  /// ([variantsIn]).
+  final List<EntryVariant> swaps;
+
   /// Set on a leftover evening the app placed; see
   /// [WeeklyMenuPlanLunchboxes.leftoverEvenings]. A box put on a middag by
   /// hand has none and is never judged again or filled. An app from before
@@ -115,8 +122,24 @@ class Lunchbox {
     this.mealBoxId,
     this.mealBoxLocation,
     this.mealBoxStoredOn,
+    this.swaps = const [],
     this.dinner,
   });
+
+  Lunchbox withSwaps(List<EntryVariant> swaps) => Lunchbox(
+    source: source,
+    recipeId: recipeId,
+    recipeTitle: recipeTitle,
+    fromDay: fromDay,
+    fromPreviousWeek: fromPreviousWeek,
+    portions: portions,
+    takerIds: takerIds,
+    mealBoxId: mealBoxId,
+    mealBoxLocation: mealBoxLocation,
+    mealBoxStoredOn: mealBoxStoredOn,
+    swaps: swaps,
+    dinner: dinner,
+  );
 
   /// A lunch from a box in the fridge or freezer.
   factory Lunchbox.fromStock(
@@ -133,6 +156,7 @@ class Lunchbox {
     mealBoxId: box.id,
     mealBoxLocation: box.location,
     mealBoxStoredOn: box.storedOn,
+    swaps: box.swaps,
   );
 
   bool get isFromStock =>
@@ -163,6 +187,10 @@ class Lunchbox {
   WeeklyMenuPlanEntry? middagIn(WeeklyMenuPlan plan) =>
       followsMiddag ? plan.entryAt(fromDay!, MealSlot.middag) : null;
 
+  /// What the dish in this box was chosen or swapped to in [plan].
+  List<EntryVariant> variantsIn(WeeklyMenuPlan plan) =>
+      followsMiddag ? middagIn(plan)?.variants ?? const [] : swaps;
+
   /// These leftovers with another middag or another number of portions.
   Lunchbox withLeftovers({DayOfWeek? fromDay, int? portions}) => Lunchbox(
     source: source,
@@ -184,6 +212,7 @@ class Lunchbox {
     if (mealBoxLocation != null) 'mealBoxLocation': mealBoxLocation!.name,
     if (mealBoxStoredOn != null)
       'mealBoxStoredOn': MealBox.dateKey(mealBoxStoredOn!),
+    if (!followsMiddag && swaps.isNotEmpty) 'swaps': BoxSwaps.toList(swaps),
     if (dinner != null) 'dinner': dinner!.name,
   };
 
@@ -220,6 +249,7 @@ class Lunchbox {
         data,
         'mealBoxStoredOn',
       ),
+      swaps: BoxSwaps.fromList(data['swaps']),
       dinner: LeftoverDinner.values
           .where((d) => d.name == data['dinner'])
           .firstOrNull,

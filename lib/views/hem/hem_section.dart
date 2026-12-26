@@ -24,6 +24,7 @@ import 'package:intl/intl.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -91,7 +92,8 @@ class HemSection extends StatelessWidget {
   /// Whether the device is online; offline, the plan carries its fetch time.
   final bool isOnline;
 
-  final ValueChanged<Recipe> onStartCooking;
+  final void Function(Recipe recipe, List<EntryVariant> variants)
+  onStartCooking;
 
   /// Opens the week menu ("Byt rätt", "Visa sparad plan").
   final VoidCallback onOpenMenu;

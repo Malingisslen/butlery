@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
@@ -24,6 +25,13 @@ import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/viewmodels/cook_snap_viewmodel.dart';
 import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/models/recipe/cooked_amount.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
+import 'package:butlery/services/menu/meal_box_service.dart';
+import 'package:butlery/services/pantry/pantry_service.dart';
+import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/viewmodels/family/family_rating_entry_viewmodel.dart';
 import 'package:butlery/views/family/who_is_eating_sheet.dart';
 import 'package:butlery/views/recipe_detail/cook_details_sheet.dart';
@@ -33,12 +41,19 @@ import 'package:butlery/views/recipe_detail/handlers/cooked_finish_flow.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/helpers/widget_test_app.dart';
 
 class _MockVm extends Mock implements RecipeDetailViewModel {}
 
 class _FakeToken extends Fake implements CookUndoToken {}
 
 class _MockDiners extends Mock implements FamilyRatingEntryViewModel {}
+
+class _MockPantry extends Mock implements PantryService {}
+
+class _MockPermissions extends Mock implements PermissionService {}
+
+class _MockBoxes extends Mock implements MealBoxService {}
 
 void main() {
   final sv = AppLocalizationsSv();
@@ -430,5 +445,131 @@ void main() {
 
     expect(find.text(sv.pendingSyncOffline), findsOneWidget);
     expect(find.text(sv.commonUndo), findsNothing);
+  });
+  // BUT-2488: the pantry offer after "Klart" is for what was cooked.
+  testWidgets('a dish cooked from the week offers its substitute to the '
+      'pantry take', (tester) async {
+    when(() => vm.recipe).thenReturn(
+      RecipeFactory.build(
+        title: 'Sås',
+        portions: 4,
+        ingredients: const ['2 dl grädde'],
+      ),
+    );
+    when(() => vm.weekVariants).thenReturn([
+      EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 0,
+        lineHash: LineChoices.hashOf('2 dl grädde'),
+        chosen: '2 dl havredryck',
+      ),
+    ]);
+    final pantry = _MockPantry();
+    when(() => pantry.getAll(any())).thenAnswer(
+      (_) async => [
+        for (final name in ['grädde', 'havredryck'])
+          PantryItem(
+            id: name,
+            ingredientName: name,
+            quantity: 5,
+            unit: 'dl',
+            location: PantryLocation.pantry,
+            addedAt: DateTime.utc(2026, 1, 1),
+          ),
+      ],
+    );
+    final permissions = _MockPermissions();
+    when(() => permissions.currentUserId).thenReturn('u1');
+    TestServiceLocator.registerMock<PantryService>(pantry);
+    TestServiceLocator.registerMock<PermissionService>(permissions);
+    TestServiceLocator.registerMock<MealBoxService>(_MockBoxes());
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => CookedFinishFlow.run(
+              context,
+              vm,
+              const CookedAmount(portions: 4),
+              pickWho: (_, _) async => const WhoAteResult.skipped(),
+              showDetails: (_, _, _) async => null,
+            ),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('havredryck'), findsOneWidget);
+    expect(find.textContaining('grädde'), findsNothing);
+  });
+  // BUT-2488: "Skriv stegen" and the other ways out of cooking mode must not
+  // open the week's dish as the recipe is written.
+  group('leaving cooking mode for the recipe page', () {
+    Future<Object?> pageArguments(
+      WidgetTester tester, {
+      required List<EntryVariant> variants,
+      required Recipe recipe,
+    }) async {
+      Object? arguments;
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          onGenerateRoute: (settings) => MaterialPageRoute<Object?>(
+            settings: settings,
+            builder: (context) {
+              if (settings.name == Routes.cookingMode) {
+                WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => Navigator.of(context).pop('write-steps'),
+                );
+              } else {
+                arguments = settings.arguments;
+              }
+              return const Scaffold();
+            },
+          ),
+          child: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  CookedFinishFlow.cook(context, recipe, variants: variants),
+              child: const Text('go'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      return arguments;
+    }
+
+    testWidgets('keeps the week dish\'s swaps', (tester) async {
+      const variants = [
+        EntryVariant(
+          kind: EntryVariantKind.swap,
+          ingredientIndex: 0,
+          lineHash: '0123456789abcdef',
+          chosen: '2 dl havregrädde',
+        ),
+      ];
+      final recipe = RecipeFactory.build();
+
+      expect(
+        await pageArguments(tester, variants: variants, recipe: recipe),
+        {'recipe': recipe, 'weekVariants': variants},
+      );
+    });
+
+    testWidgets('opens the bare recipe when the dish has none', (
+      tester,
+    ) async {
+      final recipe = RecipeFactory.build();
+
+      expect(
+        await pageArguments(tester, variants: const [], recipe: recipe),
+        same(recipe),
+      );
+    });
   });
 }

@@ -12,6 +12,7 @@ import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
+import 'package:butlery/utils/text/ingredient_swap.dart';
 
 /// Works out what a week's dish contains with its swaps made (BUT-2488), with
 /// the registry and the tagger the recipe itself was read with, and keeps the
@@ -121,7 +122,10 @@ class SwappedDishService extends BaseService implements SwapReader {
       final before = await lookup.lookupFromRaw([rows[index]], userId: uid);
       final after = await lookup.lookupFromRaw([substitute], userId: uid);
       if (!_isOneFood(after) ||
-          !SubstitutionSafetyFilter.readsWholeName(after, substitute)) {
+          !SubstitutionSafetyFilter.readsWholeName(
+            after,
+            foodNameOfLine(substitute) ?? substitute,
+          )) {
         settled = false;
       }
       // "2 dl grädde och 50 g smör" does not say which food was swapped, so

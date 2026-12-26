@@ -125,7 +125,7 @@ Widget _hemScreen(
               firstName: 'Malin',
               libraryEmpty: libraryEmpty,
               isOnline: online,
-              onStartCooking: (_) {},
+              onStartCooking: (_, _) {},
               onOpenMenu: () {},
             ),
             pinned: _pinnedLibrary(libraryEmpty: libraryEmpty),

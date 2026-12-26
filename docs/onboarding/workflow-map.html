@@ -1447,9 +1447,9 @@
     },
     {
       "id": "svc-menu-shopping-aggregator",
-      "label": "Ingrediensaggregering (städar raden så samma vara slås ihop, valt alternativ ur veckans variants)",
+      "label": "Ingrediensaggregering (städar raden så samma vara slås ihop, valda alternativ och byten ur veckans variants)",
       "context": "service",
-      "path": "lib/services/shopping/menu_shopping_aggregator.dart, lib/services/shopping/shopping_line_cleaner.dart, lib/services/shopping/shopping_origin_parts.dart, lib/models/unified/shopping_item_origin.dart"
+      "path": "lib/services/shopping/menu_shopping_aggregator.dart, lib/services/shopping/shopping_line_cleaner.dart, lib/services/shopping/shopping_origin_parts.dart, lib/models/unified/shopping_item_origin.dart, lib/services/tagging/swapped_rows.dart"
     },
     {
       "id": "svc-unified-shopping",
@@ -1662,16 +1662,22 @@
       "path": "shoppingPresence"
     },
     {
-      "id": "vm-shopping-share",
-      "label": "Dela inköpslista-VM",
+      "id": "vm-universal-share",
+      "label": "Dela-dialogens VM (bjud in till inköpslista)",
       "context": "viewmodel",
-      "path": "lib/viewmodels/shopping_share_viewmodel.dart"
+      "path": "lib/viewmodels/universal_share_dialog_viewmodel.dart"
     },
     {
-      "id": "repo-shared-shopping",
-      "label": "Delad inköpslista-repository",
-      "context": "repository",
-      "path": "lib/repositories/firebase/firebase_shared_shopping_repository.dart"
+      "id": "svc-list-invitations",
+      "label": "ListInvitationOperations — bjud in, tacka ja, avböj, ta tillbaka",
+      "context": "service",
+      "path": "lib/services/unified/operations/list_invitation_operations.dart"
+    },
+    {
+      "id": "cf-send-list-invitations",
+      "label": "sendListInvitations — inbjudan till en delad lista (BUT-2089)",
+      "context": "cloud-function",
+      "path": "functions/src/social/send-list-invitations.ts"
     },
     {
       "id": "v-friends-list",
@@ -2131,7 +2137,7 @@
     },
     {
       "id": "ds-social-requests",
-      "label": "socialRequests (gruppinbjudningar)",
+      "label": "socialRequests (grupp- och listinbjudningar)",
       "context": "datastore",
       "path": "Firestore: socialRequests collection"
     },
@@ -7111,30 +7117,37 @@
         },
         {
           "from": "v-shopping-list",
-          "to": "vm-shopping-share",
-          "payload": "\"Dela med vänner\" på en redan befintlig lista",
+          "to": "vm-universal-share",
+          "payload": "dela en befintlig lista med valda vänner eller grupper",
           "transport": "method call",
           "verified": true
         },
         {
-          "from": "vm-shopping-share",
+          "from": "vm-universal-share",
           "to": "svc-unified-shopping",
-          "payload": "shareListWithFriend per vald vän",
+          "payload": "en egen lista görs först om till delad (convertPersonalToCollaborative), som sedan bjuder in",
           "transport": "method call",
           "verified": true
         },
         {
-          "from": "svc-unified-shopping",
-          "to": "repo-shared-shopping",
-          "payload": "registrera delningen",
+          "from": "vm-universal-share",
+          "to": "svc-list-invitations",
+          "payload": "en redan delad lista: bjud in de valda",
           "transport": "method call",
           "verified": true
         },
         {
-          "from": "repo-shared-shopping",
-          "to": "ds-shared-content",
-          "payload": "skriv delningsrelation",
-          "transport": "Firestore write",
+          "from": "svc-list-invitations",
+          "to": "cf-send-list-invitations",
+          "payload": "lista, mottagare och behörighet; servern kollar vänskap och blockering",
+          "transport": "callable",
+          "verified": true
+        },
+        {
+          "from": "cf-send-list-invitations",
+          "to": "ds-social-requests",
+          "payload": "en inbjudan per person; ingen kommer in på listan förrän hen tackar ja",
+          "transport": "Admin SDK",
           "verified": true
         },
         {
@@ -9642,7 +9655,7 @@
         {
           "from": "svc-retag-scheduler",
           "to": "svc-tagging",
-          "payload": "generateTags per recept, batchar 10 i taget med 5s fördröjning, tak 100/session",
+          "payload": "generateTags per recept, batchar 10 i taget med 5s fördröjning, alla recept som behöver det i samma körning; varje batch läser listan i minnet på nytt",
           "transport": "method call",
           "verified": true
         },

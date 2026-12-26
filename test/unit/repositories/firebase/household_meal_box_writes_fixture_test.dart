@@ -19,6 +19,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -172,6 +173,27 @@ void main() {
         'setStoredOn': await _case(
           (app) => app.boxes.setStoredOn('b1', DateTime.utc(2026, 1, 3)),
           seed: {'b1': _stored()},
+        ),
+        // BUT-2488: a box of swapped food, as `firestore.rules` must take it.
+        'addWithSwaps': await _case(
+          (app) => app.boxes.add(
+            MealBox(
+              id: '',
+              recipeId: 'r3',
+              recipeTitle: 'Sås',
+              location: MealBoxLocation.fridge,
+              storedOn: DateTime.utc(2026, 1, 9),
+              count: 2,
+              swaps: const [
+                EntryVariant(
+                  kind: EntryVariantKind.swap,
+                  ingredientIndex: 0,
+                  lineHash: '0123456789abcdef',
+                  chosen: '2 dl havregrädde',
+                ),
+              ],
+            ),
+          ),
         ),
         'delete': await _case(
           (app) => app.boxes.delete('b1'),

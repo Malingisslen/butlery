@@ -306,6 +306,49 @@ for (const [what, override] of refused) {
   });
 }
 
+/** `BoxSwaps.toList`: what the dish was cooked with (BUT-2488). */
+const swapRows = (n: number) => Array.from({ length: n }, (_, i) => ({
+  ingredientIndex: i, lineHash: "9f2c4e1a7b3d5c60", chosen: "2 dl havregrädde",
+}));
+
+test("swaps: 12 rows, none, or the unreadable marker are accepted on create and update", async () => {
+  for (const swaps of [swapRows(12), [], [{ unreadable: true }]]) {
+    await assertSucceeds(owner().doc(doc(OWNER, freshId())).set(added({ swaps })));
+    const id = freshId();
+    await seed(OWNER, id);
+    await assertSucceeds(
+      owner().doc(doc(OWNER, id)).update({ swaps, updatedAt: serverTimestamp() }),
+    );
+    // A lunch take carries the box's swaps, so a deleted box comes back with them.
+    await assertSucceeds(
+      owner().doc(doc(OWNER, freshId())).set({ ...take(1), swaps }, { merge: true }),
+    );
+  }
+});
+
+test("swaps: 13 rows, a map, a string or null is refused on create and update", async () => {
+  for (const swaps of [swapRows(13), {}, { 0: swapRows(1)[0] }, "abc", null]) {
+    await assertFails(owner().doc(doc(OWNER, freshId())).set(added({ swaps })));
+    const id = freshId();
+    await seed(OWNER, id);
+    await assertFails(
+      owner().doc(doc(OWNER, id)).update({ swaps, updatedAt: serverTimestamp() }),
+    );
+  }
+});
+
+test("swaps: a box stored with them is changed without sending them; another user cannot write them", async () => {
+  const id = freshId();
+  await assertSucceeds(owner().doc(doc(OWNER, id)).set(added({ swaps: swapRows(12) })));
+  await assertSucceeds(
+    owner().doc(doc(OWNER, id)).update({ count: 1, updatedAt: serverTimestamp() }),
+  );
+  const other = env.authenticatedContext(OTHER).firestore();
+  await assertFails(
+    other.doc(doc(OWNER, id)).update({ swaps: [], updatedAt: serverTimestamp() }),
+  );
+});
+
 test("the boundary values are accepted", async () => {
   await assertSucceeds(
     owner()

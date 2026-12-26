@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -418,5 +419,37 @@ void main() {
       expect(await started, isNull);
       verify(() => service.list()).called(1);
     });
+  });
+  // BUT-2488.
+  testWidgets('a box taken from stock keeps the swaps it was cooked with, '
+      'also when the lunch is saved again after the box ran out', (
+    tester,
+  ) async {
+    const swap = EntryVariant(
+      kind: EntryVariantKind.swap,
+      ingredientIndex: 0,
+      lineHash: '0123456789abcdef',
+      chosen: '2 dl havregrädde',
+    );
+    final box = _box('a', 'Sås', 2);
+    final cooked = MealBox(
+      id: box.id,
+      recipeId: box.recipeId,
+      recipeTitle: box.recipeTitle,
+      location: box.location,
+      storedOn: box.storedOn,
+      count: box.count,
+      swaps: const [swap],
+    );
+
+    final taken = await open(tester, stock: Future.value([cooked]));
+    await tester.tap(find.byKey(const ValueKey('lunchbox-stock-a')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('lunchbox-save')));
+    await tester.pumpAndSettle();
+    final lunch = (taken() as LunchboxSheetSave).box;
+    expect(lunch.swaps, const [swap]);
+
+    expect(mealBoxOfLunch(lunch).swaps, const [swap]);
   });
 }

@@ -492,4 +492,24 @@ void main() {
       );
     });
   });
+
+  test('a swapped row is bought as what it was swapped for, once', () {
+    final items = _aggregate(
+      [_p(kaka)],
+      choices: [
+        [
+          EntryVariant(
+            kind: EntryVariantKind.swap,
+            ingredientIndex: 0,
+            lineHash: LineChoices.hashOf(smorEllerMargarin),
+            chosen: '40 g kokosolja',
+          ),
+        ],
+      ],
+    );
+    final row = _row(items, 'kokosolja');
+    expect((row.amount, row.unit), (40.0, 'g'));
+    expect(items.map((i) => i.name), isNot(contains('smör')));
+    expect(items.map((i) => i.name), isNot(contains('margarin')));
+  });
 }

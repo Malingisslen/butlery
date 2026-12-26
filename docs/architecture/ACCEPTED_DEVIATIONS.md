@@ -9817,6 +9817,30 @@ security review.
   shown as a promise.
 - **Review.** The rows were written by Claude and read by a separate Claude run; only rows with a reviewer are built.
 
+## Swaps are carried everywhere before one is written (BUT-2488 part 2, 2026-12-25)
+
+- **SUPERSEDES** "written by no app yet" and "no swap is written until the lowest allowed app version reads them" in the
+  part 1 entry. There are no users before the test group, so no older version is waited for (Malin 2026-12-25). The flag
+  `enable_dish_swaps` holds back new swaps until the views, the rules and the functions are in. It gates `WeeklyMenuPlanViewModel.swapRows` and the views, not `firestore.rules`.
+- **Carrying ignores the flag.** Ångra, a box, a move, a merge and the server's copies keep an existing swap whatever the
+  flag says; dropping one would make the dish read as the recipe is written, and oat cream would pass as free of gluten.
+- **An app from part 1** keeps the row on the week, but its shopping list buys what the recipe says and its box saves drop
+  `swaps`. Accepted: nobody but Malin has such an app.
+- **Rows.** `SwappedRows` is the one reading of which rows are replaced; the shopping list, the pantry, "Hur gick veckan",
+  the thaw reminder, cooking mode and boxes all ask it. The recipe itself is never changed.
+- **Cooked food** (`alreadyCooked`): a swap that no longer fits the recipe lapses for a dish still to be cooked, but makes
+  a box "Ej kontrollerat", since the food was made with it. Same-week leftovers are read that way too.
+- **Boxes** store `ingredientIndex`, `lineHash` and `chosen` and nothing about who or why. The rules bound the list to 12
+  and check no element. When two boxes with the same id are merged and their swaps differ, the box is marked unreadable.
+- **SUPERSEDES** "and `reasonKey` one of the allergen and diet keys" in the household-week `variants` entry (H-56/H-57) for
+  a row that is no choice, "keeping only `id, day, slot, recipeId, recipeTitle, recipeImageUrl` per dish" in the del 5a
+  entry (the copy also carries those rows, reason and person removed), and H-84's removal for a swap: it stays and loses
+  its reason (`onHouseholdAllergenShareWritten`).
+- **The household week's cap** of eight is shared by two savers. The later one's swapped dishes go back (a new one goes out) and are named in
+  "Din ändring kom inte med", instead of being cut in silence when the week is written.
+- **The tray** for dishes without a place holds recipes only, so a swapped dish that lands there loses its swaps and is
+  placed, and judged, as the recipe is written.
+
 ## SUPERSEDES "nearest `meal-prep` middag" in the meny-inkop 3c entry: what makes lunchboxes and leftovers (BUT-2540, 2026-12-25)
 
 - **Decision.** Malin approved the plan 2026-12-25: the same rule decides leftovers for dinner and lunchboxes. `ReheatRule`
@@ -9893,3 +9917,20 @@ security review.
 - **Existing rows.** The CI sync refuses a new id, so malt is an alias of barley, rye grain, wheat berries and malt sugar.
 - **Not covered (BUT-2702).** "maltpulver" reads free of milk though some is malted milk powder. "asparagus" is still said to contain
   fish ("asp"): a false warning, not a false free.
+
+## SUPERSEDES the writer half of the `listData` entries (BUT-1716, BUT-2093) and "and a one-off share" (BUT-2485): the one-off shopping-list share is removed (Malin 2026-12-25)
+
+Malin, 2026-12-25, decision card "Ta bort den gamla listdelningen under 'Delat med mig'?": "Ta bort den".
+
+- **What went.** `ShoppingSocialShareModule`, `ShoppingShareViewModel`, the "Listor" tab under Delat med mig and the read
+  chain only that tab used. No screen started such a share before the removal. Retires, as descriptions of current code:
+  "`ShoppingSocialShareModule.shareWithFriends` stores `listData` without any key of" (BUT-2093), "written by
+  `shopping_social_share_module.dart`, carrying the same four per-item name fields" (BUT-1716) and "and a one-off share
+  copies the list into `shared_content.listData`" (BUT-2485).
+- **What stands.** No app code writes a `shared_content` row with `contentType: shopping_list`. Rows already written stay
+  as they are: `firestore.rules`, the erasure cascade, the block hold and the Art. 15 export (its `listData` redaction
+  included) are unchanged, and none of them may be removed as dead code while such rows can exist.
+- **Accepted cost.** A list shared the old way can no longer be opened, hidden or unshared in the app. It goes with the
+  sharer's account.
+- **Kept.** The group page's count of shared lists (MS-15) still reads `shared_content`, so it counts old rows only.
+- **How a list is shared.** By invitation to the live list (BUT-2089, BUT-2399); unchanged.

@@ -678,10 +678,10 @@ _Closed since the 2026-06-21 build (verified 2026-07-14):_
 
 #### MENU-15: Share an existing shopping list with friends
 - **Entry:** Shopping list share dialog.
-- **User story:** As a list owner, I want to pick friends and a message and share my existing list with them so that they gain access without me recreating it.
-- **Expected behavior:** Loads friends; multi-select + custom message; shares with each selected friend, logs analytics, reports partial failures. Provides a sharing summary.
-- **Edge cases:** Blocks with no selection; per-friend failures mark partial failure.
-- **Test coverage:** Verified — `shopping_share_viewmodel_test.dart`, `shopping_share_operations_test.dart`, `shopping_social_share_module_test.dart`.
+- **User story:** As a list owner, I want to pick friends or a group and invite them to my existing list so that we use the same list.
+- **Expected behavior:** Multi-select friends and groups. A shared list invites the chosen people; a personal list becomes a shared list first and then invites them. Nobody is on the list until they accept. No copy of the list is made.
+- **Edge cases:** A person the invitation did not reach is named; a conversion that produced no list fails the share.
+- **Test coverage:** Verified — `universal_share_dialog_viewmodel_test.dart`, `list_invitation_operations_test.dart`.
 
 #### MENU-16: Voice menu prompt ("Tala in veckomenyn")
 - **Entry:** Mic button in the Veckomeny prompt field (`VoicePromptButton`).

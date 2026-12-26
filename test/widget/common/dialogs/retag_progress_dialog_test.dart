@@ -138,7 +138,7 @@ void main() {
       expect(find.byType(AlertDialog), findsOneWidget);
       // What did not happen, never the exception's text (P7-B2,
       // content-style-guide.md:95).
-      expect(find.text('Omtaggningen kunde inte slutföras.'), findsOneWidget);
+      expect(find.text('Inte alla recept kunde uppdateras.'), findsOneWidget);
       expect(find.textContaining('retag failed'), findsNothing);
       expect(find.textContaining('Exception'), findsNothing);
       // No plate line (error path replaces it)

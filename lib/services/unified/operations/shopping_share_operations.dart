@@ -3,14 +3,9 @@
 import 'package:clock/clock.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/deep_link_service.dart';
-import 'package:butlery/services/social/blocking/blocked_user_filter.dart'
-    show ShareRecipientFilter;
-import 'package:butlery/services/unified/operations/modules/shopping_social_share_module.dart';
-import 'package:butlery/repositories/firestore_repository.dart';
-import 'package:butlery/services/user_service/user_service_roles.dart';
 
 /// Shopping share operations coordinator.
-/// Orchestrates shopping list sharing via export, import, external sharing, and social collaboration.
+/// Orchestrates shopping list sharing via export, import and external sharing.
 /// Delegates to specialized modules for each concern.
 
 /// Consolidated shopping export module (simplified)
@@ -77,25 +72,15 @@ class ShoppingShareOperations {
   late final ShoppingExportModule _exportModule;
   late final ShoppingExternalShareModule _externalShareModule;
   late final ShoppingImportModule _importModule;
-  late final ShoppingSocialShareModule _socialShareModule;
 
-  final FirestoreRepository _firestoreRepository;
   final PermissionService _permissionService;
-  final OwnProfileReader _userService;
   final ShortUrlGenerator _generateShortUrl;
-  final ShareRecipientFilter _filterShareRecipients;
 
   ShoppingShareOperations({
-    required FirestoreRepository firestoreRepository,
     required PermissionService permissionService,
-    required OwnProfileReader userService,
     required ShortUrlGenerator generateShortUrl,
-    required ShareRecipientFilter filterShareRecipients,
-  }) : _firestoreRepository = firestoreRepository,
-       _permissionService = permissionService,
-       _userService = userService,
-       _generateShortUrl = generateShortUrl,
-       _filterShareRecipients = filterShareRecipients {
+  }) : _permissionService = permissionService,
+       _generateShortUrl = generateShortUrl {
     _initializeModules();
   }
 
@@ -107,12 +92,6 @@ class ShoppingShareOperations {
       generateShortUrl: _generateShortUrl,
     );
     _importModule = ShoppingImportModule();
-    _socialShareModule = ShoppingSocialShareModule(
-      firestore: _firestoreRepository.firestore,
-      permissionService: _permissionService,
-      userService: _userService,
-      filterShareRecipients: _filterShareRecipients,
-    );
   }
 
   /// Export shopping list as formatted text
@@ -159,89 +138,6 @@ class ShoppingShareOperations {
   Future<String?> importFromJson(Map<String, dynamic> jsonData) =>
       _importModule.importFromJson(jsonData);
 
-  /// Share shopping list with specific friends
-  Future<bool> shareWithFriends({
-    required String listId,
-    required List<String> friendIds,
-    String? message,
-  }) => _socialShareModule.shareWithFriends(
-    listId: listId,
-    friendIds: friendIds,
-    message: message,
-  );
-
-  /// Share shopping list with single friend
-  Future<bool> shareListWithFriend(String listId, String friendId) =>
-      _socialShareModule.shareListWithFriend(listId, friendId);
-
-  /// Share shopping list with multiple friends
-  Future<bool> shareListWithMultipleFriends({
-    required String listId,
-    required List<String> friendIds,
-    String? message,
-  }) => _socialShareModule.shareListWithMultipleFriends(
-    listId: listId,
-    friendIds: friendIds,
-    message: message,
-  );
-
-  /// Share shopping list with specific groups
-  Future<bool> shareWithGroups({
-    required String listId,
-    required List<String> groupIds,
-    String? message,
-  }) => _socialShareModule.shareWithGroups(
-    listId: listId,
-    groupIds: groupIds,
-    message: message,
-  );
-
-  /// Share shopping list with single group
-  Future<bool> shareListWithGroup(String listId, String groupId) =>
-      _socialShareModule.shareListWithGroup(listId, groupId);
-
-  /// Share shopping list with multiple groups
-  Future<bool> shareListWithMultipleGroups({
-    required String listId,
-    required List<String> groupIds,
-    String? message,
-  }) => _socialShareModule.shareListWithMultipleGroups(
-    listId: listId,
-    groupIds: groupIds,
-    message: message,
-  );
-
-  /// Send shopping list collaboration invitation
-  Future<bool> sendCollaborationInvite({
-    required String listId,
-    required String recipientId,
-    String? message,
-  }) => _socialShareModule.sendCollaborationInvite(
-    listId: listId,
-    recipientId: recipientId,
-    message: message,
-  );
-
-  /// Get shopping lists shared with current user
-  Future<List<Map<String, dynamic>>> getShoppingListsSharedWithMe() =>
-      _socialShareModule.getShoppingListsSharedWithMe();
-
-  /// Get shopping lists shared by current user
-  Future<List<Map<String, dynamic>>> getShoppingListsSharedByMe() =>
-      _socialShareModule.getShoppingListsSharedByMe();
-
-  /// Import shared shopping list
-  Future<String?> importSharedShoppingList(String sharedListId) =>
-      _socialShareModule.importSharedShoppingList(sharedListId);
-
-  /// Mark shared shopping list as viewed
-  Future<void> markSharedShoppingListAsViewed(String sharedListId) =>
-      _socialShareModule.markSharedShoppingListAsViewed(sharedListId);
-
-  /// Get shopping list sharing statistics
-  Future<Map<String, dynamic>> getShoppingListSharingStats(String listId) =>
-      _socialShareModule.getShoppingListSharingStats(listId);
-
   /// Get export module for advanced export operations
   ShoppingExportModule get export => _exportModule;
 
@@ -250,7 +146,4 @@ class ShoppingShareOperations {
 
   /// Get import module for advanced import operations
   ShoppingImportModule get import => _importModule;
-
-  /// Get social share module for advanced social sharing
-  ShoppingSocialShareModule get socialShare => _socialShareModule;
 }
