@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
+import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe/batch_size.dart';
@@ -40,6 +41,10 @@ class CookingModeViewModel extends ChangeNotifier {
   Map<int, ShownSwap> get swapsByRow => {
     for (final swap in ShownSwaps.of(_recipe, _weekVariants)) swap.index: swap,
   };
+
+  /// The alternative the week chose on a line that offers one, by row.
+  Map<int, String> get weekPicks =>
+      EntryChoices.picksToCook(_cooked, _weekVariants);
 
   /// Which steps name a swapped food.
   ({List<List<ShownSwap>> bySteps, List<ShownSwap> unplaced}) get stepSwaps =>

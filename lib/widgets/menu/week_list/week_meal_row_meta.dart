@@ -12,7 +12,9 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/app_icon_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/menu/adapt/adapt_labels.dart';
 import 'package:butlery/widgets/menu/adapt/entry_swaps.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_choice_note.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
 
 /// The line under a dish in the list: what needs a second look first (an
@@ -32,10 +34,10 @@ Widget? weekMealRowMeta(
   final allergen = mealAllergenLine(context, vm, entry);
   final swappedFrom = previousTitleOf(vm, entry);
   // A warning that someone cannot eat the dish stands alone.
-  final swaps = vm.isAllergenUnsafe(entry.id)
-      ? const <ShownSwap>[]
-      : entrySwaps(vm, entry);
+  final unsafe = vm.isAllergenUnsafe(entry.id);
+  final swaps = unsafe ? const <ShownSwap>[] : entrySwaps(vm, entry);
   final swapLine = swapsLine(l10n, swaps);
+  final choice = unsafe ? null : vm.choiceNoteFor(entry);
   final facts = <String>[
     if (swappedFrom != null) l10n.weeklyMenuSwappedFrom(swappedFrom),
     if (vm.isRecentlyPlaced(entry.id)) l10n.weeklyMenuNewMark,
@@ -50,7 +52,11 @@ Widget? weekMealRowMeta(
     if (cook != null) l10n.weeklyMenuRowCook(cook),
     if (note != null) changedByText(l10n, note),
   ];
-  if (allergen == null && swapLine == null && facts.isEmpty && people.isEmpty) {
+  if (allergen == null &&
+      swapLine == null &&
+      choice == null &&
+      facts.isEmpty &&
+      people.isEmpty) {
     return null;
   }
   return Wrap(
@@ -59,6 +65,8 @@ Widget? weekMealRowMeta(
     children: [
       ?allergen,
       if (swapLine != null) Text(swapLine, style: quiet),
+      if (choice != null)
+        Text(capitalised(calendarChoiceNote(l10n, choice)), style: quiet),
       if (facts.isNotEmpty) Text('· ${facts.first}', style: quiet),
       if (facts.length > 1)
         Text(

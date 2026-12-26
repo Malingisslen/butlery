@@ -12,6 +12,8 @@ import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/week_trip_overlay_manager.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -322,6 +324,40 @@ void main() {
       find.text('Innehåller något som någon hemma undviker'),
       findsOneWidget,
     );
+  });
+
+  group('a dish whose recipe offers a choice', () {
+    EntryChoiceNote note() => const EntryChoiceNote(
+      variant: EntryVariant(
+        ingredientIndex: 0,
+        lineHash: '0123456789abcdef',
+        chosen: 'margarin',
+        reasonKey: 'mjölk',
+        auto: true,
+      ),
+      original: 'smör',
+    );
+
+    testWidgets('says what the week chose', (tester) async {
+      when(() => vm.choiceNoteFor(entries[0])).thenReturn(note());
+      await tester.pumpWidget(host());
+
+      expect(find.text('Margarin i stället för smör'), findsOneWidget);
+    });
+
+    testWidgets('says nothing of it on a dish someone cannot eat', (
+      tester,
+    ) async {
+      when(() => vm.choiceNoteFor(entries[0])).thenReturn(note());
+      when(() => vm.isAllergenUnsafe(entries[0].id)).thenReturn(true);
+      await tester.pumpWidget(host());
+
+      expect(
+        find.text('Innehåller något som någon hemma undviker'),
+        findsOneWidget,
+      );
+      expect(find.text('Margarin i stället för smör'), findsNothing);
+    });
   });
 
   group('a swapped dish', () {
