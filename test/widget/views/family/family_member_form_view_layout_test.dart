@@ -1,4 +1,4 @@
-import 'dart:ui' show Tristate;
+import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,11 +14,11 @@ import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/views/family/family_form_parts.dart';
 import 'package:butlery/views/family/family_member_form_view.dart';
 import 'package:butlery/views/family/profile_colors.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -33,6 +33,15 @@ class _MockHouseholdRosterService extends Mock
     implements HouseholdRosterService {}
 
 late _MockDinerProfileRepository _dinerRepo;
+
+/// Whether a screen reader is told that the row called [label] is ticked.
+bool ticked(WidgetTester tester, String label) =>
+    tester
+        .getSemantics(find.text(label))
+        .getSemanticsData()
+        .flagsCollection
+        .isChecked ==
+    CheckedState.isTrue;
 
 void main() {
   setUpAll(() {
@@ -365,10 +374,7 @@ void main() {
       await open(tester, diner('v2'));
 
       expect(
-        find.widgetWithText(
-          FormFieldLabel,
-          sv.allergenSectionDietary.toUpperCase(),
-        ),
+        find.text(sv.allergenSectionDietary.toUpperCase()),
         findsOneWidget,
       );
       await tester.ensureVisible(find.text('Vegetarisk'));
@@ -381,18 +387,35 @@ void main() {
       expect(saved.allergenPreferences?.trackedDietary, {'vegetarisk'});
     });
 
+    testWidgets('the choices lie in white cards, as in Allergener & kost', (
+      tester,
+    ) async {
+      await open(tester, diner('v2'));
+
+      for (final choice in ['Ägg', 'Vegetarisk']) {
+        expect(
+          find.ancestor(
+            of: find.text(choice),
+            matching: find.byType(ButleryCardSurface),
+          ),
+          findsOneWidget,
+          reason: choice,
+        );
+      }
+      final consent = tester.widget<Text>(
+        find.text(sv.familyAllergenConsentTextV2('Siri')),
+      );
+      expect(consent.style?.fontWeight, FontWeight.w400);
+    });
+
     testWidgets('a stored diet is ticked and survives another edit', (
       tester,
     ) async {
       await open(tester, diner('v2', diets: {'vegetarisk'}));
 
-      expect(
-        tester
-            .widgetList<FormCheckRow>(find.byType(FormCheckRow))
-            .where((r) => r.value)
-            .map((r) => r.label),
-        containsAll(['Ägg', 'Vegetarisk']),
-      );
+      expect(ticked(tester, 'Ägg'), isTrue);
+      expect(ticked(tester, 'Vegetarisk'), isTrue);
+      expect(ticked(tester, 'Vegansk'), isFalse);
       await tester.enterText(find.byType(TextField).first, 'Siri B');
       await tester.pump();
       final saved = await save(tester);
@@ -444,10 +467,7 @@ void main() {
 
       expect(find.text(sv.familyAllergenHealthNote), findsOneWidget);
       expect(
-        find.widgetWithText(
-          FormFieldLabel,
-          sv.allergenSectionDietary.toUpperCase(),
-        ),
+        find.text(sv.allergenSectionDietary.toUpperCase()),
         findsNothing,
       );
       expect(find.text('Vegetarisk'), findsNothing);
@@ -489,12 +509,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Vegetarisk'), findsOneWidget);
+      expect(ticked(tester, 'Vegetarisk'), isFalse);
+      expect(ticked(tester, 'Ägg'), isFalse);
       expect(
-        tester
-            .widgetList<FormCheckRow>(find.byType(FormCheckRow))
-            .where((r) => r.value)
-            .map((r) => r.label),
-        [sv.familyAllergenConsentTextV2('Siri')],
+        ticked(tester, sv.familyAllergenConsentTextV2('Siri')),
+        isTrue,
       );
 
       await tester.ensureVisible(find.text('Vegansk'));
@@ -623,48 +642,6 @@ void main() {
       await tester.tap(consent);
       await tester.pumpAndSettle();
       expect(consent, findsOneWidget);
-    });
-  });
-
-  group('FormCheckGrid', () {
-    Future<List<Offset>> corners(WidgetTester tester, double scale) async {
-      await tester.pumpWidget(
-        createLocalizedTestApp(
-          child: MediaQuery(
-            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-            child: Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: 500,
-                child: FormCheckGrid(
-                  items: [
-                    for (final label in ['Vegansk', 'Kosheranpassad'])
-                      (label: label, value: false, onChanged: (_) {}),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      return [
-        for (final row in find.byType(FormCheckRow).evaluate())
-          tester.getTopLeft(find.byWidget(row.widget)),
-      ];
-    }
-
-    testWidgets('lists two columns while the words fit', (tester) async {
-      final [first, second] = await corners(tester, 0.8);
-      expect(second.dy, first.dy);
-      expect(second.dx, greaterThan(first.dx));
-    });
-
-    testWidgets('lists one column when a word would break inside', (
-      tester,
-    ) async {
-      final [first, second] = await corners(tester, 2);
-      expect(second.dx, first.dx);
-      expect(second.dy, greaterThan(first.dy));
     });
   });
 }
