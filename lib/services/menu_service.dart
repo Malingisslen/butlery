@@ -8,6 +8,7 @@ library;
 import 'package:clock/clock.dart';
 import 'dart:math';
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:butlery/models/menu/menu_week_pass.dart';
 import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/novelty_wish.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
@@ -44,12 +45,14 @@ class MenuService extends BaseService {
     Set<int> Function()? usualDinnerDays,
     bool Function()? readsLeftovers,
     bool Function()? readsParties,
+    bool Function()? readsWeeks,
   }) : _lexiconProvider = lexiconProvider,
        _random = random ?? Random(),
        _recurringRules = recurringRules,
        _usualDinnerDays = usualDinnerDays,
        _readsLeftovers = readsLeftovers,
-       _readsParties = readsParties;
+       _readsParties = readsParties,
+       _readsWeeks = readsWeeks;
 
   final LexiconProvider? _lexiconProvider;
 
@@ -79,12 +82,16 @@ class MenuService extends BaseService {
   /// Whether a wish may ask for a party (BUT-2546).
   final bool Function()? _readsParties;
 
+  /// Whether a wish may ask for two weeks (BUT-2548).
+  final bool Function()? _readsWeeks;
+
   ParsedMenuRequest _parse(String input, Lexicon lexicon) =>
       MenuConstraintParser.parse(
         input,
         lexicon,
         readsLeftovers: _orElse(_readsLeftovers, false, 'Leftover words'),
         readsParties: _orElse(_readsParties, false, 'Party words'),
+        readsWeeks: _orElse(_readsWeeks, false, 'Week words'),
       );
 
   Set<int> _dinnerDaysNow() =>
@@ -274,7 +281,7 @@ class MenuService extends BaseService {
     required bool usualWeek,
     MenuWeekScope? scope,
   }) => UsualWeek.withDinnersIfNoneAsked(
-    parsed,
+    parsed.forPass(scope?.pass),
     scope?.dinnerDays ?? (usualWeek ? _dinnerDaysNow() : _everyDay),
     todayWeekday: scope?.fromWeekday ?? clock.now().weekday,
   );
