@@ -290,10 +290,7 @@ void main() {
           ..._steps,
           'Häll yoghurten över kakan och strö över nötterna.',
         ]);
-        // BUT-2242: on this path only a heading with a colon groups its rows.
-        final group = heading.endsWith(':')
-            ? heading.substring(0, heading.length - 1)
-            : null;
+        final group = heading.replaceFirst(':', '');
         expect(
           [for (final i in recipe.structuredIngredients) i.section],
           [null, null, group, group, group, group],
