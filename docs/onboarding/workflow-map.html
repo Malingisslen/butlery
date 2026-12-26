@@ -9204,7 +9204,7 @@
         {
           "from": "v-allergen-prefs",
           "to": "svc-tagging",
-          "payload": "'Uppdatera märkningen på alla recept'-knapp under fliken Visning → retagUserRecipes(forceRetag:true) — hela kedjan beskrivs under automatisk omtaggning",
+          "payload": "'Uppdatera märkningen på alla recept'-knapp under fliken Visning → retagOwnRecipes(forceRetag:true), sparar med saveRetagged — hela kedjan beskrivs under automatisk omtaggning",
           "transport": "method call",
           "verified": true
         },
@@ -9669,7 +9669,7 @@
         {
           "from": "v-allergen-prefs",
           "to": "svc-tagging",
-          "payload": "manuell 'Uppdatera alla recept' → retagUserRecipes(forceRetag:true), kringgår needsRetagging-filtret och kör om ALLA recept",
+          "payload": "manuell 'Uppdatera alla recept' → retagOwnRecipes(forceRetag:true), sparar med saveRetagged, kringgår needsRetagging-filtret och kör om ALLA recept",
           "transport": "method call",
           "verified": true
         },

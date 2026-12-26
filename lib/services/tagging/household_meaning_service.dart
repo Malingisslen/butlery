@@ -13,6 +13,7 @@ import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/services/tagging/household_answers.dart';
 import 'package:butlery/services/tagging/household_meaning_key.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
+import 'package:butlery/services/tagging/retag_own_recipes.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 
 export 'package:butlery/repositories/interfaces/household_meaning_repository.dart'
@@ -459,21 +460,15 @@ class HouseholdMeaningService extends BaseService
         }
       }
       if (_account != account || due.isEmpty) return 0;
-      return tagging.retagUserRecipes(
+      return retagOwnRecipes(
+        tagging: tagging,
         userId: account,
+        isSameAccount: () => _account == account,
         getRecipes: () async => due,
-        forceRetag: true,
-        current: (recipe) async {
-          final now = _ownRecipe(recipe.id);
-          if (now == null || identical(now, recipe)) return now;
-          // An edit has already been tagged with the answers.
-          return await answersDiffer(now) ? now : null;
-        },
-        saveRecipe: (recipe) async {
-          if (_account != account) throw StateError('The account changed');
-          if (_ownRecipe(recipe.id) == null) return false;
-          return _saveRecipe(recipe);
-        },
+        now: (recipe) => _ownRecipe(recipe.id),
+        // An edit has already been tagged with the answers.
+        editedIsDue: answersDiffer,
+        saveRecipe: _saveRecipe,
       );
     });
     final counted = done.catchError((Object e) {
