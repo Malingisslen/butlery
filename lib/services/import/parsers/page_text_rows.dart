@@ -324,6 +324,8 @@ abstract final class PageTextRows {
         _counter.hasMatch(lower) ||
         _price.hasMatch(line.trim()) ||
         _date.hasMatch(lower) ||
+        _age.hasMatch(lower) ||
+        _nothingHere.hasMatch(lower) ||
         _byline.hasMatch(line.trim()) ||
         HeadingWordLists.isPageFurniture(lower) ||
         HeadingWordLists.recipeTrailerKind(lower) == RecipeTrailerKind.end;
@@ -336,6 +338,9 @@ abstract final class PageTextRows {
     'navigation',
     'hem',
     'startsida',
+    'advertisement',
+    'tips',
+    'tips!',
     'publicerad',
     'uppdaterad',
     // The head of a recipe's table.
@@ -402,7 +407,10 @@ abstract final class PageTextRows {
     'twitter',
   };
 
-  static final _skipLink = RegExp(r'^skip to [a-z ]+$');
+  static final _skipLink = RegExp(
+    r'^skip to [a-z ]+$|^(?:gå|hoppa) (?:direkt )?till (?:text|huvud)?innehåll|'
+    r'^javascript (?:är|måste) ',
+  );
 
   /// A number or a sign alone. Not every line without letters: an emoji can
   /// stand for a food.
@@ -419,6 +427,18 @@ abstract final class PageTextRows {
   static final _date = RegExp(
     r'^\d{1,2}\s(?:januari|februari|mars|april|maj|juni|juli|augusti|'
     r'september|oktober|november|december)\s\d{4}$',
+  );
+
+  /// How old a comment is.
+  static final _age = RegExp(
+    r'^(?:\d{1,2}|an?|one)\s(?:year|month|week|day|hour|minute)s?\sago$|'
+    r'^för\s(?:\d{1,2}|en|ett)\s(?:år|månad(?:er)?|veck(?:a|or)|dag(?:ar)?|'
+    r'timm(?:e|ar)|minut(?:er)?)\ssedan$',
+  );
+
+  /// What a page writes in a box that has nothing in it.
+  static final _nothingHere = RegExp(
+    r'^just nu finns (?:det )?(?:inga|inget|ingen)\s(?:tips|kommentar)',
   );
 
   /// "Av Britta Ek": two capitals, which no row has.

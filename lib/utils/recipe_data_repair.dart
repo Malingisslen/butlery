@@ -3,31 +3,163 @@ import 'package:html/parser.dart' as html_parser;
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
+import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
+import 'package:butlery/services/parsing/sanitizers/table_rows.dart';
 import 'package:butlery/utils/recipe_scraper.dart';
 
 /// [data] with what the site broke in its own structured data put right from
-/// the page around it: markup inside the steps, words written together, and a
-/// method cut off with "...".
+/// the page around it: markup inside the steps, words written together, rows
+/// that lost their amounts, and a method cut off with "...".
 ///
-/// Only the page's own characters are used, and an ingredient row is never
-/// added or dropped.
+/// Only the page's own characters are used, and no ingredient is added or
+/// dropped.
 Map<String, dynamic> repairRecipeData(
   Map<String, dynamic> data,
   Document document,
 ) {
   final page = _PageText(document);
-  final steps = _withoutMarkup(data['recipeInstructions']);
+  final steps = _withoutMarkup(_withoutStars(data['recipeInstructions']));
   final whole = _wholeSteps(steps, document) ?? steps;
   return {
     ...data,
     if (data['recipeIngredient'] case final List<dynamic> rows)
-      'recipeIngredient': [
-        for (final row in rows)
+      'recipeIngredient': _withAmounts([
+        for (final row in _partsFromSuffix(rows))
           row is String ? page.respaced(_plainRow(row)) : row,
-      ],
+      ], document),
     if (whole != null) 'recipeInstructions': _respacedSteps(whole, page),
   };
 }
+
+/// A method written with stars for bold and slant. A bold label alone
+/// ("**Såsen**") heads a part and is no step, nor is "Gör så här:".
+dynamic _withoutStars(dynamic value) => switch (value) {
+  String() => value.replaceAllMapped(_starred, (m) => m[2]!),
+  List() => [
+    for (final entry in value)
+      if (!_isLabelAlone(entry)) _withoutStars(entry),
+  ],
+  Map() => {
+    ...value,
+    if (value['text'] case final String text) 'text': _withoutStars(text),
+    if (value['itemListElement'] != null)
+      'itemListElement': _withoutStars(value['itemListElement']),
+  },
+  _ => value,
+};
+
+bool _isLabelAlone(dynamic entry) {
+  final text = entry is Map ? entry['text'] : entry;
+  if (text is! String) return false;
+  final label = _starredLabel.firstMatch(text)?.group(1);
+  return label != null &&
+          _isLabel(label) &&
+          !IngredientRowJudge.opensOnVerb(label) ||
+      HeadingWordLists.instructionBlockMarkers.contains(
+        text.trim().toLowerCase().replaceFirst(_colon, ''),
+      );
+}
+
+final _colon = RegExp(r'\s*:$');
+final _starredLabel = RegExp(r'^\s*\*\*([^*]+)\*\*\s*$');
+final _starred = RegExp(
+  r'(?<![\p{L}\d*])(\*{1,2})(?=\S)([^*\n]*[^*\s])\1(?![\p{L}\d*])',
+  unicode: true,
+);
+
+/// [rows] whose every row ends on the part it belongs to ("2 ägg - (Vaniljsås)")
+/// with the part over its rows instead, and "deciliter (dl)" as "dl".
+List<dynamic> _partsFromSuffix(List<dynamic> rows) {
+  final short = [
+    for (final row in rows)
+      row is String
+          ? row.replaceFirstMapped(_unitTwice, (m) => '${m[1]}${m[2]}')
+          : row,
+  ];
+  final read = [
+    for (final row in short)
+      row is String ? _partSuffix.firstMatch(row.trim()) : null,
+  ];
+  if (read.length < 3 || read.contains(null)) return short;
+  final parts = [for (final match in read) match![2]!];
+  // Runs of rows, not a remark that happens to end each one.
+  final heads = [
+    for (final (i, part) in parts.indexed)
+      if (i == 0 || part != parts[i - 1]) part,
+  ];
+  // One for all says something of the food ("(Laktosfri)"), and is kept.
+  if (heads.length < 2 ||
+      heads.toSet().length != heads.length ||
+      heads.length * 2 > read.length) {
+    return short;
+  }
+  return [
+    for (final (i, match) in read.indexed) ...[
+      if (i == 0 || parts[i] != parts[i - 1]) '${parts[i]}:',
+      match![1]!,
+    ],
+  ];
+}
+
+final _partSuffix = RegExp(
+  r'^(.*?\S)\s*[-–,]\s*\((\p{Lu}[^()\d]{1,38})\)$',
+  unicode: true,
+);
+final _unitTwice = RegExp(
+  r'^(\s*[\d.,/½¼¾⅓⅔⅛\s–-]+)(?:gram|kilogram|deciliter|milliliter|centiliter|'
+  r'liter|matsked(?:ar)?|tesked(?:ar)?|kryddmått) '
+  r'\((g|kg|dl|ml|cl|l|msk|tsk|krm)\)(?=\s)',
+  caseSensitive: false,
+);
+
+/// [rows] with the amounts the page shows beside them, when the data names the
+/// ingredients alone.
+///
+/// All or nothing: unless every row is found, in order, in a box of its own
+/// after its amount, no row is touched. A guessed amount is worse than none.
+List<dynamic> _withAmounts(List<dynamic> rows, Document document) {
+  if (rows.length < 3 || rows.length > _PageText._maxRows) return rows;
+  if (rows.any((row) => row is! String || _opensOnNumber.hasMatch(row))) {
+    return rows;
+  }
+  final found = <String>[];
+  final amounts = <String>[];
+  Element? last;
+  for (final box in document.querySelectorAll('li, tr, div, p, dl')) {
+    if (found.length == rows.length) break;
+    if (last != null && _isInside(box, last)) continue;
+    final parts = [
+      for (final child in box.children) ?_nonEmpty(_collapsed(child.text)),
+    ];
+    if (parts.isEmpty || parts.length > 3) continue;
+    final row = rows[found.length] as String;
+    if (_squashed(parts.last) != _squashed(row)) continue;
+    final amount = parts.take(parts.length - 1).join(' ');
+    if (amount.isNotEmpty && !isAmountAlone(amount)) return rows;
+    last = box;
+    amounts.add(amount);
+    found.add(amount.isEmpty ? row : '$amount $row');
+  }
+  if (found.length != rows.length) return rows;
+  // "1", "2", "3" beside the rows is their order, not how much.
+  final numbered = [for (var i = 1; i <= amounts.length; i++) '$i'];
+  return amounts.indexed.every(
+        (a) => a.$2.replaceFirst('.', '') == numbered[a.$1],
+      )
+      ? rows
+      : found;
+}
+
+bool _isInside(Element box, Element outer) {
+  for (var at = box.parent; at != null; at = at.parent) {
+    if (identical(at, outer)) return true;
+  }
+  return false;
+}
+
+String? _nonEmpty(String text) => text.isEmpty ? null : text;
+
+final _opensOnNumber = RegExp(r'^\s*(?:ca\.?\s*)?[\d½¼¾⅓⅔⅛]');
 
 String _plainRow(String row) {
   if (!_tag.hasMatch(row)) return row;

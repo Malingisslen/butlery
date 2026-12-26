@@ -220,11 +220,39 @@ String withoutMakesLines(String text) {
     final makes = _saidMakes(line);
     if (makes != null) return (makes: makes, countLine: null);
   }
+  final note = _countNoteOver(lines);
+  if (note != null) return (makes: readYield(note).makes, countLine: null);
   final at = _countLineAt(lines);
   return at == null
       ? (makes: null, countLine: null)
       : (makes: readYield(lines[at]).makes, countLine: at);
 }
+
+/// "(ca 12 pannkakor)" right above an amount. Below one it may say how much
+/// that row is.
+String? _countNoteOver(List<String> lines) {
+  final filled = [
+    for (final line in lines)
+      if (line.isNotEmpty) line,
+  ];
+  for (var i = 1; i < filled.length - 1; i++) {
+    final note = _countNote.firstMatch(filled[i])?.group(1);
+    if (note != null &&
+        _countLine.hasMatch(note) &&
+        _opensWithAmount.hasMatch(filled[i + 1]) &&
+        !_amountOfSomething.hasMatch(filled[i - 1])) {
+      return note;
+    }
+  }
+  return null;
+}
+
+final _amountOfSomething = RegExp(
+  '^\\W*(?:$_about\\s*)?$_amount\\s*[a-zåäöéü]',
+  caseSensitive: false,
+);
+
+final _countNote = RegExp(r'^\(([^()]{4,60})\)$');
 
 /// The line above the ingredient heading that is only a count of baked goods.
 /// Beside other lines that open with an amount it may be an ingredient, and a
