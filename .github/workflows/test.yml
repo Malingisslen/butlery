@@ -593,7 +593,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Matrix split fixture
-        run: bash scripts/__tests__/cross_os_matrix_test.sh
+        run: |
+          bash scripts/__tests__/cross_os_matrix_test.sh
+          bash scripts/__tests__/cross_os_run_tests_test.sh
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
@@ -632,28 +634,9 @@ jobs:
       - shell: bash
         run: bash tools/ci_fetch_sqlite3.sh
 
-      # BUT-1192: a leg can exit before any test has reported (an infra hang)
-      # and clears on a re-run. Only that case is retried: re-running a shard
-      # whose tests failed can push it past the job limit, and the result then
-      # reads "cancelled" instead of naming the test.
       - name: Run ${{ matrix.suite }} tests
         shell: bash
-        env:
-          TOTAL_SHARDS: ${{ matrix.total }}
-        run: |
-          run() {
-            flutter test test/${{ matrix.suite }} \
-              --total-shards "${TOTAL_SHARDS}" --shard-index ${{ matrix.shard }} \
-              --reporter=expanded 2>&1 | tee test_output.log
-          }
-          if run; then exit 0; fi
-          if grep -qE '^[0-9]+:[0-9]{2} \+([1-9]|[0-9 ~]+ -[1-9])' test_output.log; then
-            echo "::error::test/${{ matrix.suite }} on ${{ matrix.os }} failed"
-            exit 1
-          fi
-          echo "::warning::no test reported on ${{ matrix.os }}; retrying once (BUT-1192)"
-          sleep 10
-          run
+        run: bash scripts/cross_os_run_tests.sh ${{ matrix.suite }} ${{ matrix.total }} ${{ matrix.shard }}
 
       - name: Upload test results
         if: failure()

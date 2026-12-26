@@ -40462,3 +40462,9 @@ taken only with a swap returned as written under the same prompt. Fixed by keepi
 `menu_viewmodel_dish_swaps_test.dart`, "a restored draft does not show one without its swap".
 Also learned: a pantry fixture for fresh food needs `addedAt: clock.now()`, else
 `RecipePantryCheck.allAtHome` says no and "at home goes first" fails for the wrong reason.
+
+### 2026-12-26 — clock-only store id (commit-gate review)
+Trigger: `addStore` minted `store_<microseconds>`; two adds in one clock tick shared the id and the
+map-shaped merge write kept one. Test "two stores added in the same clock tick are both kept"
+(`firebase_category_preferences_repository_test.dart`) pins the clock and reads both back; the lead
+reports it red before the random suffix was added.

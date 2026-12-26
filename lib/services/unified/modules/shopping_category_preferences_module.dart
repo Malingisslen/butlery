@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import 'dart:math' show Random;
 import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/interfaces/category_preferences_repository.dart';
 import 'package:butlery/models/category_preferences.dart';
@@ -13,6 +14,8 @@ import 'package:butlery/core/utils/logger.dart';
 
 /// Manages per-user category preferences: item→category overrides and category ordering.
 class ShoppingCategoryPreferencesModule {
+  static final Random _random = Random();
+
   final CategoryPreferencesRepository _repository;
 
   /// What is shown: [_saved] with every change in [_waiting] on top.
@@ -140,7 +143,10 @@ class ShoppingCategoryPreferencesModule {
       return null;
     }
     final store = ShoppingStore(
-      id: 'store_${clock.now().microsecondsSinceEpoch}',
+      // The clock alone is not unique: two adds can fall in one tick.
+      id:
+          'store_${clock.now().microsecondsSinceEpoch}_'
+          '${_random.nextInt(0x7fffffff)}',
       name: trimmed.length > ShoppingStore.maxNameLength
           ? trimmed.substring(0, ShoppingStore.maxNameLength)
           : trimmed,
