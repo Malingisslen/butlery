@@ -240,6 +240,19 @@ grädda sedan."]}
         expect(result['recipeInstructions'], hasLength(3));
       });
 
+      test('a recipe held by the article around it is found', () {
+        for (final holder in ['recipe', 'mainEntity']) {
+          final result = extractRecipeFromHtml(
+            '<html><script type="application/ld+json">'
+            '{"@type": "NewsArticle", "name": "Nyheter", "$holder": '
+            '{"@type": "Recipe", "name": "Linsgryta", '
+            '"recipeIngredient": ["2 dl linser"]}}</script></html>',
+          );
+
+          expect(result?['name'], 'Linsgryta', reason: holder);
+        }
+      });
+
       test('should return null for @graph without Recipe type', () {
         const html = '''
         <html>

@@ -508,8 +508,37 @@ class SwedishLineClassifier {
         found.add(i);
       }
     }
+    // "8. Avsluta med en skvätt grädde" right under "7." is the eighth step,
+    // whatever food it names.
+    ({int number, bool step})? above;
+    for (final (i, line) in lines.indexed) {
+      final text = line.text.trim();
+      if (text.isEmpty) continue;
+      final match = _numbered.firstMatch(text);
+      if (match == null) {
+        above = null;
+        continue;
+      }
+      final number = int.parse(match.group(1)!);
+      final next =
+          above != null &&
+          above.step &&
+          above.number > 1 &&
+          number == above.number + 1;
+      if (next && line.type == LineType.ingredient) found.add(i);
+      above = (
+        number: number,
+        step: next || line.type == LineType.instruction || found.contains(i),
+      );
+    }
     return found;
   }
+
+  /// "3. Rör om i grytan": a number and at least three words, no amount.
+  static final _numbered = RegExp(
+    r'^(\d{1,2})[.)]\s+(?=\p{Lu}\p{L}*(?:\s+\S+){2})',
+    unicode: true,
+  );
 
   static final _sentence = RegExp(r'^\p{Lu}.*\.$', unicode: true);
 
@@ -597,14 +626,35 @@ class SwedishLineClassifier {
       text.split(_whitespaceSplit).length <= 4 &&
       !IngredientRowJudge.opensOnVerb(text);
 
-  /// A page built for both phone and computer can hold its method twice.
+  /// A page built for both phone and computer, or with tabs, can hold its
+  /// method twice. Two steps alike are the cook's own ("Vispa väl.").
   static List<String> _once(List<String> steps) {
-    final half = steps.length ~/ 2;
-    if (half < 2 || steps.length.isOdd) return steps;
-    for (var i = 0; i < half; i++) {
-      if (steps[i] != steps[half + i]) return steps;
+    final kept = <String>[];
+    var i = 0;
+    while (i < steps.length) {
+      final again = _repeatedFrom(steps, i, kept);
+      if (again >= 3 || again >= 2 && again * 2 == steps.length) {
+        i += again;
+      } else {
+        kept.add(steps[i++]);
+      }
     }
-    return steps.sublist(0, half);
+    return kept;
+  }
+
+  /// How many steps from [i] on stand in the same order in [kept].
+  static int _repeatedFrom(List<String> steps, int i, List<String> kept) {
+    var longest = 0;
+    for (var start = 0; start < kept.length; start++) {
+      var n = 0;
+      while (start + n < kept.length &&
+          i + n < steps.length &&
+          kept[start + n] == steps[i + n]) {
+        n++;
+      }
+      if (n > longest) longest = n;
+    }
+    return longest;
   }
 
   static int? _portionsIn(String text) =>

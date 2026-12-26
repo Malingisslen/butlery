@@ -45,6 +45,18 @@ void main() {
         expect(result.hadBullet, isTrue);
       });
 
+      test('a decimal point is not the number of a row', () {
+        expect(
+          IngredientPreprocessor.preprocess('1.5 dl socker').cleaned,
+          '1.5 dl socker',
+        );
+        expect(
+          IngredientPreprocessor.preprocess('2. 3 dl mjölk').cleaned,
+          '3 dl mjölk',
+        );
+        expect(IngredientPreprocessor.preprocess('1.mjölk').cleaned, 'mjölk');
+      });
+
       test('should not set hadBullet when no bullet present', () {
         final result = IngredientPreprocessor.preprocess('2 dl mjölk');
         expect(result.cleaned, '2 dl mjölk');

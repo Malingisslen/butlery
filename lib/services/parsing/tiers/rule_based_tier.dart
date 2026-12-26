@@ -101,6 +101,10 @@ class RuleBasedTier extends ParsingTier with QualityScoring {
     );
   }
 
+  /// "Linsgryta" or, as the page's own name has it, "Linsgryta | Matbloggen".
+  static bool _saysOnly(String line, String title) =>
+      line == title || line.startsWith('$title | ');
+
   Future<ParsedRecipe?> _readText(
     String text,
     ParsingContext context, {
@@ -116,7 +120,7 @@ class RuleBasedTier extends ParsingTier with QualityScoring {
           if ((inList |=
                   RecipeSectionDetector.isIngredientHeader(line.trim()) ||
                   PageTextRows.opensWithAmountOfFood(line)) ||
-              line.trim().toLowerCase() != title)
+              !_saysOnly(line.trim().toLowerCase(), title))
             line,
       ].join('\n');
     }

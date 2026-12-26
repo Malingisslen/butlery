@@ -49,7 +49,105 @@ void main() {
     });
   });
 
+  test('the title is the dish before the site, when the page says it', () {
+    expect(
+      _read(
+        '<div class="top">Linsgryta</div><p>2 dl linser</p>',
+        name: 'Linsgryta | Matbloggen',
+      ).title,
+      'Linsgryta',
+    );
+    expect(
+      _read('<p>2 dl linser</p>', name: 'Linsgryta | Matbloggen').title,
+      isNull,
+    );
+  });
+
+  group('headings in the list', () {
+    const over = '<h1>Linsgryta</h1><h3>Ingredienser</h3><p>2 dl linser</p>';
+
+    test('a heading over rows is marked as a part', () {
+      for (final rows in [
+        '<p>1 dl socker</p><p>1 ägg</p>',
+        '<ul><li>1 dl socker</li></ul>',
+      ]) {
+        final html = _read('$over<h4>Glasyr</h4>$rows').html;
+        expect(html, contains('Glasyr:'));
+      }
+    });
+
+    test('one that names food no row under it has stays a row', () {
+      final html = _read(
+        '<nav>Meny</nav>$over<h4>Räkor</h4><p>1 dl olja</p>',
+      ).html;
+      expect(html, isNotNull);
+      expect(html, isNot(contains('Räkor:')));
+    });
+
+    test('the first one, before any row, is not marked', () {
+      final html = _read(
+        '<nav>Meny</nav><h1>Tårta</h1><h4>Glasyr</h4><p>1 dl socker</p>',
+      ).html;
+      expect(html, isNotNull);
+      expect(html, isNot(contains('Glasyr:')));
+    });
+
+    test('one over text or above the list is not marked', () {
+      final html = _read(
+        '<nav>Meny</nav><h4>Glasyr</h4>$over<h4>Fyllning</h4><p>Så god!</p>',
+      ).html;
+      expect(html, isNotNull);
+      expect(html, isNot(contains(RegExp('Glasyr:|Fyllning:'))));
+    });
+  });
+
   group('surroundings', () {
+    test('what stands above the dish name is removed', () {
+      final html = _read(
+        '<p>Sörmland</p><div><p>Läs mer om oss</p>'
+        '<h1>Linsgryta</h1><p>2 dl linser</p></div>',
+      ).html;
+
+      expect(html, isNotNull);
+      expect(html, isNot(contains('Sörmland')));
+      expect(html, isNot(contains('Läs mer')));
+      expect(html, contains('2 dl linser'));
+    });
+
+    test('but not when a row stands there', () {
+      final html = _read(
+        '<nav>Meny</nav><p>Läs detta</p><p>2 dl linser</p>'
+        '<h1>Linsgryta</h1><p>Koka.</p>',
+      ).html;
+
+      expect(html, contains('2 dl linser'));
+      expect(html, contains('Läs detta'));
+    });
+
+    test('nor when a food or the heading of the list stands there', () {
+      for (final row in ['Jordnötter', 'Råvaror', '4 portioner']) {
+        final html = _read(
+          '<nav>Meny</nav><p>Till servering</p><p>$row</p>'
+          '<h1>Linsgryta</h1><p>2 dl linser</p>',
+        ).html;
+
+        expect(html, contains('Till servering'), reason: row);
+        expect(html, contains(row));
+      }
+    });
+
+    test('a window that opens over the page is removed', () {
+      final html = _read(
+        '<h1>Linsgryta</h1><p>2 dl linser</p>'
+        '<div class="modal fade">Få nyhetsbrevet</div>'
+        '<div role="dialog">Logga in här</div>',
+      ).html;
+
+      expect(html, isNotNull);
+      expect(html, isNot(contains('nyhetsbrevet')));
+      expect(html, isNot(contains('Logga in')));
+    });
+
     test('menu, aside, footer, comments and sidebar are removed', () {
       final html = _read('''
         <nav>Startsidan</nav>

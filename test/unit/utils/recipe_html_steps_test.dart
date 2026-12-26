@@ -39,4 +39,30 @@ void main() {
 </body></html>''');
     expect(recipeStepsFromHtml(doc), ['Koka riset.', 'Servera.']);
   });
+
+  test(
+    'a box named for its path around the recipe does not hide the steps',
+    () {
+      final doc = html.parse('''
+<html><body><div class="with-breadcrumbs">
+  <div class="recipe"><ol class="recipe-steps"><li>Koka riset.</li></ol></div>
+</div></body></html>''');
+      expect(recipeStepsFromHtml(doc), ['Koka riset.']);
+    },
+  );
+
+  test('the path to the page is not the method, in a box named steps', () {
+    for (final path in [
+      '<nav><ol><li>Recept</li><li>Grytor</li></ol></nav>',
+      '<div class="BreadCrumbs"><ol><li>Recept</li><li>Grytor</li></ol></div>',
+    ]) {
+      final doc = html.parse('''
+<html><body>
+  <div class="recipe"><div class="recipe-steps">$path
+    <ol><li>Koka riset.</li><li>Servera.</li></ol>
+  </div></div>
+</body></html>''');
+      expect(recipeStepsFromHtml(doc), ['Koka riset.', 'Servera.']);
+    }
+  });
 }

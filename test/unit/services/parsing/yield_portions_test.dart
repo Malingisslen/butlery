@@ -299,4 +299,25 @@ void main() {
       expect(withoutMakesLines(text), text);
     });
   });
+
+  group('a count in brackets', () {
+    test('right above the first amount is what the recipe makes', () {
+      expect(
+        makesInText('Bullar\n9 maj 2020\n12\n(ca 12 bullar)\n2 dl mjöl\n1 ägg'),
+        '12 bullar',
+      );
+    });
+
+    test('below a row it describes the row', () {
+      expect(
+        makesInText('Gryta\n800 g färs\n(ca 12 bollar)\n2 dl grädde'),
+        isNull,
+      );
+    });
+
+    test('is not read when it names food or no amount follows', () {
+      expect(makesInText('Gryta\n(ca 12 köttbullar)\n2 dl grädde'), isNull);
+      expect(makesInText('Bullar\n(ca 12 bullar)\nSå gott!'), isNull);
+    });
+  });
 }
