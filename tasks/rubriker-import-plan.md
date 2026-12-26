@@ -41,6 +41,20 @@ Beslut: Malin 2026-12-25 23.05, kort "Ja, behåll rubrikerna". Samma väg och vy
 Kvar: en rätt eller sås som kan vara både rubrik och köpt vara ("Köttbullar", "Tzatziki") läses som
 rubrik när AI:n säger det, och en matvara utan allergen som registret men inte `namesFood` kan.
 
+## Del 1b (2026-12-26, efter första provet i testmiljön): fotosvaret måste ange grupp
+Provet med 4.5.0: portioner, Ger och alla rader rätt på tre påhittade foton, "Till servering" kvar,
+men "Deg", "Fyllning" och "Smet" borta. Ingen kod på vägen tar bort en grupp, så AI:n lämnade fältet
+tomt. Villkoret "testmiljön före produktion" är alltså inte uppfyllt för 4.5.0.
+- `functions/src/llm/gemini-client.ts`: i fotosvaret är `section` obligatoriskt (null tillåtet) och
+  frågas först, båda fotoinstruktionerna säger hur det fylls i, och ordet "null", "none" eller
+  "ingen" i stället för ett tomt värde blir ingen rubrik. `PROMPT_VERSION` 4.6.0 och en post i
+  ändringsloggen. Textens schema och svarstaket på 4000 tokens är oförändrade.
+- Nytt prov med samma tre foton, ett foto utan rubriker och ett med en rubrik som inte står i
+  instruktionen ("Kolasås"). Först därefter produktion.
+- Panelens villkor ovan gäller oförändrat: samma modell, region, data och antal anrop.
+- Inga öppna frågor som ändrar bygget. Antagande: modellen följer ett obligatoriskt fält bättre än
+  ett valfritt; provet avgör.
+
 ## Del 2 (efter BUT-2699): telefonens läsning och inklistrad text
 4. `lib/services/import/text_import_strategy.dart`: en rubrik utan kolon ur den kända ordlistan
    sätter `section`, med samma skydd som kolonrubriker. D3 ersätts i båda avvikelsefilerna.

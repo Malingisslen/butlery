@@ -1217,11 +1217,12 @@ service cloud.firestore {
       // BUT-2486 part 5: cooked food kept as boxes in the fridge or freezer.
       // Owner-only and, like the pantry, open to a guest's own uid. `count` is
       // absent on a box a lunch take recreated; `takes` maps a lunch date to
-      // the boxes it takes, its entries unchecked beyond the bound.
+      // the boxes it takes, and `swaps` holds what the dish was cooked with
+      // (`BoxSwaps`); neither's entries are checked beyond the bound.
       function mealBoxWriteValid() {
         let data = request.resource.data;
         return data.keys().hasOnly(['recipeId', 'recipeTitle', 'location',
-            'storedOn', 'count', 'takes', 'updatedAt'])
+            'storedOn', 'count', 'takes', 'swaps', 'updatedAt'])
           && (!('recipeId' in data)
               || (data.recipeId is string && data.recipeId.size() <= 128))
           && data.recipeTitle is string
@@ -1232,6 +1233,8 @@ service cloud.firestore {
               || (data.count is int && data.count >= 0 && data.count <= 99))
           && (!('takes' in data)
               || (data.takes is map && data.takes.size() <= 60))
+          && (!('swaps' in data)
+              || (data.swaps is list && data.swaps.size() <= 12))
           && data.updatedAt == request.time;
       }
 
@@ -1789,12 +1792,14 @@ service cloud.firestore {
     // H-56/H-57: a household week is read by every member, so a choice row
     // there names no person (`personId` absent or null; the app works the
     // name out on the phone) and its `reasonKey` is one of the allergen or
-    // diet keys (`AllergenConfig`, `DietaryConfig`), never free text. A test
+    // diet keys (`AllergenConfig`, `DietaryConfig`), never free text. Only a
+    // swap (BUT-2488), which is no choice, may name no reason. A test
     // pins this list to the Dart configs. At most 8 rows
     // (`kMaxHouseholdWeekVariants`), and no check on `entryId`, `lineHash`,
     // `kind`, `ingredientIndex` or `auto`: the update limb of this block runs
     // close to Firestore's 1000-expression cap. The model reader drops a
-    // malformed row.
+    // malformed row. `matches` on `chosen` bounds its length and refuses
+    // anything that is no string.
     function householdWeekVariantsOk() {
       let d = request.resource.data;
       return !('variants' in d)
@@ -1814,9 +1819,9 @@ service cloud.firestore {
       return r.keys().hasOnly(['entryId', 'ingredientIndex', 'lineHash',
              'chosen', 'kind', 'reasonKey', 'auto', 'personId'])
         && r.get('personId', null) == null
-        && r.chosen is string
-        && r.chosen.size() <= 60
-        && r.get('reasonKey', '').matches('^(gluten|mjölk|ägg|fisk|kräftdjur|blötdjur|trädnötter|jordnötter|soja|sesam|selleri|senap|lupin|sulfiter|laktos|alkohol|kött|fläsk|nötkött|skaldjur|nötter|vegetarisk|vegansk|pescetarian|graviditetssäker|barnvänlig|halalanpassad|kosheranpassad|nötkötsfri|aip-vänlig)$')
+        && r.chosen.matches('(?s)^.{0,60}$')
+        && ((r.get('reasonKey', null) == null && r.get('kind', 'choice') != 'choice')
+            || r.get('reasonKey', '').matches('^(gluten|mjölk|ägg|fisk|kräftdjur|blötdjur|trädnötter|jordnötter|soja|sesam|selleri|senap|lupin|sulfiter|laktos|alkohol|kött|fläsk|nötkött|skaldjur|nötter|vegetarisk|vegansk|pescetarian|graviditetssäker|barnvänlig|halalanpassad|kosheranpassad|nötkötsfri|aip-vänlig)$'))
     }
 
     // Hushållet del 8 "Hur gick veckan": `review` records that last week's
@@ -2332,7 +2337,8 @@ service cloud.firestore {
         function householdMealBoxValid() {
           let d = request.resource.data;
           return d.keys().hasOnly(['recipeId', 'recipeTitle', 'location',
-                'storedOn', 'count', 'takes', 'updatedAt', 'updatedBy'])
+                'storedOn', 'count', 'takes', 'swaps', 'updatedAt',
+                'updatedBy'])
             && (!('recipeId' in d)
                 || (d.recipeId is string && d.recipeId.size() <= 128))
             && d.recipeTitle is string
@@ -2342,6 +2348,8 @@ service cloud.firestore {
             && (!('count' in d)
                 || (d.count is int && d.count >= 0 && d.count <= 99))
             && (!('takes' in d) || (d.takes is map && d.takes.size() <= 60))
+            && (!('swaps' in d)
+                || (d.swaps is list && d.swaps.size() <= 12))
             && d.get('updatedBy', null) == request.auth.uid
             && (d.get('updatedAt', null) == request.time
                 || (resource != null

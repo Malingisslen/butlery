@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -43,7 +44,12 @@ class RecipeFormPage extends StatefulWidget {
     required this.recipe,
     required this.importedWithoutIngredients,
     required this.navigateToDetailOnSave,
+    this.adjustSteps = false,
+    this.stepSwaps = const [],
   });
+
+  final bool adjustSteps;
+  final List<ShownSwap> stepSwaps;
 
   final RecipeFormEntry entry;
   final Recipe? recipe;
@@ -105,6 +111,8 @@ class RecipeFormPageState extends State<RecipeFormPage> {
     if (isEdit) return;
     _setupUploadNotifications();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final steps = widget.adjustSteps ? stepsKey.currentContext : null;
+      if (steps != null) await Scrollable.ensureVisible(steps);
       if (mounted) {
         await RecipeDraftRecoveryHandler.checkAndShowDraftRecovery(context);
       }
@@ -330,7 +338,9 @@ extension RecipeFormLayout on RecipeFormPageState {
     final suggests = isEdit && viewModel.suggestsChange;
     // `isEditing` (a stored recipe is loaded), not `isEditMode`, which is the
     // edit permission and is true for a new recipe too.
-    final title = suggests
+    final title = widget.adjustSteps
+        ? l10n.adaptAdjustSteps
+        : suggests
         ? l10n.recipeSuggestChange
         : viewModel.isImportReview
         ? l10n.importReviewTitle
@@ -412,6 +422,10 @@ extension RecipeFormLayout on RecipeFormPageState {
                               sourceUrlController: sourceUrlController,
                               ingredientsKey: ingredientsKey,
                               stepsKey: stepsKey,
+                              stepsNote: widget.adjustSteps
+                                  ? l10n.adaptStepsNote
+                                  : null,
+                              stepSwaps: widget.stepSwaps,
                               moreDetailsKey: moreDetailsKey,
                               showOriginal: showOriginal,
                               onShowOriginalChanged: (v) =>

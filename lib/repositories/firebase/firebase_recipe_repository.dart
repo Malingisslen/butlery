@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
+import 'package:butlery/repositories/interfaces/trash_repository.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -11,6 +12,7 @@ import 'package:butlery/repositories/firebase/public_recipe_mapper.dart';
 import 'package:butlery/repositories/firebase/modules/member_recipe_reader.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_gdpr_export_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_legacy_validator.dart';
+import 'package:butlery/repositories/firebase/modules/recipe_live_window.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_member_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_query_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_revision_operations.dart';
@@ -862,28 +864,23 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
     void Function(bool hasPendingWrites, bool isFromCache)? onSyncStatusChanged,
     int pageSize = _defaultWatchPageSize,
   }) {
-    return getCollectionForUser(userId)
-        .orderBy('core.updatedAt', descending: true)
-        .limit(pageSize)
-        .snapshots()
-        .listen((snapshot) {
-          onSyncStatusChanged?.call(
-            snapshot.metadata.hasPendingWrites,
-            snapshot.metadata.isFromCache,
-          );
-
-          final changes = snapshot.docChanges.map((change) {
-            final recipe = fromFirestore(change.doc);
-            final type = switch (change.type) {
-              DocumentChangeType.added => RecipeChangeType.added,
-              DocumentChangeType.modified => RecipeChangeType.modified,
-              DocumentChangeType.removed => RecipeChangeType.removed,
-            };
-            return RecipeChange(type: type, recipe: recipe);
-          }).toList();
-
-          if (changes.isNotEmpty) onData(changes);
-        }, onError: onError);
+    return RecipeLiveWindow(
+      newestFirst: getCollectionForUser(
+        userId,
+      ).orderBy('core.updatedAt', descending: true),
+      trash: firestore
+          .collection(FirestoreCollections.users)
+          .doc(userId)
+          .collection(FirestoreCollections.userTrash)
+          .orderBy('deletedAt', descending: true)
+          .limit(TrashRepository.listLimit),
+      size: pageSize,
+      parse: fromFirestore,
+      readOnServer: (ids) => getCollectionForUser(userId)
+          .where(FieldPath.documentId, whereIn: ids)
+          .get(const GetOptions(source: Source.server)),
+      onSyncStatusChanged: onSyncStatusChanged,
+    ).changes.listen(onData, onError: onError);
   }
 
   @override

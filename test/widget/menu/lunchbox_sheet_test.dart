@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/household_roster_member.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -240,5 +241,103 @@ void main() {
     await open(tester);
 
     expect(find.byKey(const ValueKey('lunchbox-remove')), findsNothing);
+  });
+  group('the swaps the food was cooked with (BUT-2488)', () {
+    const swap = EntryVariant(
+      kind: EntryVariantKind.swap,
+      ingredientIndex: 0,
+      lineHash: '0123456789abcdef',
+      chosen: '2 dl havregrädde',
+    );
+    const lastWeek = Lunchbox(
+      source: LunchboxSource.leftovers,
+      fromPreviousWeek: true,
+      recipeId: 'chili',
+      recipeTitle: 'Chili',
+      swaps: [swap],
+    );
+
+    testWidgets('stay when the box is saved again with another count', (
+      tester,
+    ) async {
+      final result = await open(
+        tester,
+        day: DayOfWeek.mon,
+        leftoversTitle: null,
+        current: lastWeek,
+        roster: [_member('a', 'Malin'), _member('b', 'Sambon')],
+      );
+
+      await tester.tap(find.byKey(const ValueKey('lunchbox-taker-a')));
+      await tester.pump();
+      await save(tester);
+
+      expect(saved(result).swaps, [swap]);
+    });
+
+    /// Monday's "Rester" picks last week's dish by hand.
+    Future<void> pickLastWeek(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('lunchbox-source-leftovers')));
+      await tester.pumpAndSettle();
+      await save(tester);
+    }
+
+    testWidgets('come back when the saved dish is picked again after another '
+        'source', (tester) async {
+      final result = await open(
+        tester,
+        day: DayOfWeek.mon,
+        leftoversTitle: null,
+        current: lastWeek,
+        suggestions: [RecipeFactory.build(id: 'soup', title: 'Soppa')],
+        picked: RecipeFactory.build(id: 'chili', title: 'Chili'),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('lunchbox-suggestion-soup')));
+      await tester.pump();
+      await pickLastWeek(tester);
+
+      expect(saved(result).recipeId, 'chili');
+      expect(saved(result).swaps, [swap]);
+    });
+
+    testWidgets('of a box from stock do not follow to last week\'s pick of '
+        'the same recipe', (tester) async {
+      final result = await open(
+        tester,
+        day: DayOfWeek.mon,
+        leftoversTitle: null,
+        current: Lunchbox(
+          source: LunchboxSource.leftovers,
+          fromPreviousWeek: true,
+          recipeId: 'chili',
+          recipeTitle: 'Chili',
+          mealBoxId: 'b1',
+          mealBoxStoredOn: DateTime(2026, 11, 20),
+          swaps: const [swap],
+        ),
+        picked: RecipeFactory.build(id: 'chili', title: 'Chili'),
+      );
+
+      await pickLastWeek(tester);
+
+      expect(saved(result).isFromStock, isFalse, reason: 'premise: repicked');
+      expect(saved(result).swaps, isEmpty);
+    });
+
+    testWidgets('leave with the dish when another is chosen', (tester) async {
+      final result = await open(
+        tester,
+        current: lastWeek,
+        picked: RecipeFactory.build(id: 'soup', title: 'Soppa'),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('lunchbox-source-prepday')));
+      await tester.pumpAndSettle();
+      await save(tester);
+
+      expect(saved(result).recipeId, 'soup');
+      expect(saved(result).swaps, isEmpty);
+    });
   });
 }

@@ -152,18 +152,64 @@ abstract final class HouseholdWeekMerge {
         suitsLunchbox: suitsLunchbox,
       ).plan;
     }
+    final room = _withinSwapCap(merged, fromMine, theirsById);
     merged = LeftoverDinnerFollow.afterMerge(
-      merged,
+      room.plan,
       mine: mine,
       theirs: theirs,
     );
     return WeekMergeResult(
       plan: merged,
-      outcome: sameDish
+      outcome: room.lost.isNotEmpty
+          ? HouseholdMergeOutcome.lost
+          : sameDish
           ? HouseholdMergeOutcome.sameDish
           : HouseholdMergeOutcome.merged,
       overridden: List.unmodifiable(overridden),
+      lost: List.unmodifiable(room.lost),
     );
+  }
+
+  /// [week] with no more swaps than a household week stores (BUT-2488). Two
+  /// people can each fill the last room, and a swap left out when the week is
+  /// written would leave the dish shown as something it is not, so my latest
+  /// swapped dishes go back to how theirs stand and are reported as lost.
+  static ({WeeklyMenuPlan plan, List<WeeklyMenuPlanEntry> lost}) _withinSwapCap(
+    WeeklyMenuPlan week,
+    Set<String> fromMine,
+    Map<String, WeeklyMenuPlanEntry> theirs,
+  ) {
+    int swapsOn(WeeklyMenuPlanEntry e) =>
+        e.variants.where((v) => !v.isChoice).length;
+    var over =
+        week.entries.fold(0, (sum, e) => sum + swapsOn(e)) -
+        kMaxHouseholdWeekVariants;
+    if (over <= 0) return (plan: week, lost: const []);
+    final entries = [...week.entries];
+    final lost = <WeeklyMenuPlanEntry>[];
+    for (var i = entries.length - 1; i >= 0 && over > 0; i--) {
+      final mine = entries[i];
+      if (!fromMine.contains(mine.id)) continue;
+      final stored = theirs[mine.id];
+      // Never my dish without its swaps: it would be judged as written. A dish
+      // theirs does not hold goes out; another recipe of theirs comes back
+      // where mine stood.
+      final back = stored == null
+          ? null
+          : stored.recipeId == mine.recipeId
+          ? mine.copyWith(variants: stored.variants)
+          : stored.copyWith(day: mine.day, slot: mine.slot);
+      final kept = back == null ? 0 : swapsOn(back);
+      if (kept >= swapsOn(mine)) continue;
+      over -= swapsOn(mine) - kept;
+      if (back == null) {
+        entries.removeAt(i);
+      } else {
+        entries[i] = back;
+      }
+      lost.add(mine);
+    }
+    return (plan: week.copyWith(entries: entries), lost: lost);
   }
 
   /// Whether [a] and [b] hold the same week: dishes, boxes, who is home, who

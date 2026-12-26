@@ -460,8 +460,6 @@
     }
   },
   "nounSettings": "inställningar",
-  "nounFriends": "vänner",
-  "nounFriendList": "vänlista",
   "groupInvitationMessage": "En inbjudan till gruppen {groupName} har anlänt.",
   "@groupInvitationMessage": {
     "placeholders": {
@@ -4463,13 +4461,11 @@
   "sharedContent": "Delat innehåll",
   "sharedCouldNotHideMenu": "Kunde inte dölja meny",
   "sharedCouldNotHideRecipe": "Kunde inte dölja recept",
-  "sharedCouldNotHideShoppingList": "Kunde inte dölja inköpslista",
   "sharedCouldNotJoinList": "Kunde inte gå med i listan",
   "sharedCouldNotJoinListTryAgain": "Kunde inte gå med i listan. Försök igen.",
   "sharedHideImported": "Dölj importerade",
   "sharedHideMenu": "Dölj meny",
   "sharedHideRecipe": "Dölj recept",
-  "sharedHideShoppingList": "Dölj inköpslista",
   "sharedReplyToSender": "Svara",
   "sharedImportFailed": "Import misslyckades",
   "sharedJoin": "Gå med",
@@ -4489,8 +4485,6 @@
       }
     }
   },
-  "sharedNoShoppingLists": "Inga delade inköpslistor",
-  "sharedNoShoppingListsDescription": "Inköpslistor som delas med dig visas här",
   "sharedSearchHint": "Sök delat innehåll …",
   "sharedTabRecipes": "Recept · {count}",
   "@sharedTabRecipes": {
@@ -4502,14 +4496,6 @@
   },
   "sharedTabMenus": "Menyer · {count}",
   "@sharedTabMenus": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "sharedTabShoppingLists": "Listor · {count}",
-  "@sharedTabShoppingLists": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -4557,17 +4543,6 @@
   "@sharedHideRecipeConfirm": {
     "placeholders": {
       "title": {
-        "type": "String"
-      },
-      "sharedBy": {
-        "type": "String"
-      }
-    }
-  },
-  "sharedHideShoppingListConfirm": "Vill du dölja inköpslistan ”{name}” delad av {sharedBy}?",
-  "@sharedHideShoppingListConfirm": {
-    "placeholders": {
-      "name": {
         "type": "String"
       },
       "sharedBy": {
@@ -4854,14 +4829,6 @@
     "placeholders": {
       "itemName": {
         "type": "String"
-      }
-    }
-  },
-  "shoppingItemCountText": "{count, plural, =1{1 vara} other{{count} varor}}",
-  "@shoppingItemCountText": {
-    "placeholders": {
-      "count": {
-        "type": "int"
       }
     }
   },
@@ -5467,15 +5434,6 @@
       }
     }
   },
-  "unshareShoppingListTitle": "Sluta dela inköpslista?",
-  "unshareShoppingListConfirm": "Inköpslistan ”{name}” tas bort från alla grupper den delats med.",
-  "@unshareShoppingListConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "unshareButton": "Sluta dela",
   "unshareSuccess": "”{title}” delas inte längre",
   "@unshareSuccess": {
@@ -5607,8 +5565,8 @@
     }
   },
   "retagFetchingRecipes": "Hämtar recept …",
-  "retagRetaggingRecipes": "Omtaggar recept …",
-  "retagRetaggingProgress": "Omtaggar {current} av {total} recept …",
+  "retagRetaggingRecipes": "Går igenom recept …",
+  "retagRetaggingProgress": "Går igenom {current} av {total} recept …",
   "@retagRetaggingProgress": {
     "placeholders": {
       "current": {
@@ -5619,7 +5577,7 @@
       }
     }
   },
-  "retagRecipesRetagged": "{count, plural, =1{1 recept omtaggat} other{{count} recept omtaggade}}",
+  "retagRecipesRetagged": "{count, plural, =0{Inga recept behövde ändras} =1{1 recept uppdaterat} other{{count} recept uppdaterade}}",
   "@retagRecipesRetagged": {
     "placeholders": {
       "count": {
@@ -6159,7 +6117,6 @@
   "errorDisplayNameCannotBeEmpty": "Visningsnamn kan inte vara tomt",
   "errorDisplayNameMinLength": "Visningsnamn måste vara minst 2 tecken",
   "errorSomeSharesFailed": "Vissa delningar misslyckades",
-  "errorNoFriendsToShareWith": "Du har inga vänner att dela med",
   "errorSelectAtLeastOneFriend": "Välj minst en vän att dela med",
   "errorFillRequiredFieldsCorrectly": "Fyll i alla obligatoriska fält korrekt",
   "errorNameAlreadyTaken": "Detta namn är redan taget",
@@ -7380,14 +7337,6 @@
       }
     }
   },
-  "shoppingSharingSummary": "Dela med: {friendNames}",
-  "@shoppingSharingSummary": {
-    "placeholders": {
-      "friendNames": {
-        "type": "String"
-      }
-    }
-  },
   "imageUploadTooLarge": "Bilden är för stor (max {maxSize}MB)",
   "@imageUploadTooLarge": {
     "placeholders": {
@@ -7414,15 +7363,6 @@
     }
   },
   "shareMessageMenuDefault": "Här är min veckomeny, kanske till inspiration.",
-  "shareMessageShoppingListWithTitle": "Vill du hjälpa mig med inköpslistan: ”{title}”?",
-  "@shareMessageShoppingListWithTitle": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "shareMessageShoppingListDefault": "Vill du hjälpa mig med inköpen denna vecka?",
   "textImportSuggestionIngredients": "Inkludera ingredienslista för bättre tolkning",
   "textImportSuggestionInstructions": "Inkludera instruktioner eller steg",
   "textImportSuggestionTime": "Inkludera tid att laga om tillgänglig",
@@ -7517,22 +7457,6 @@
       }
     }
   },
-  "shoppingListSharedBy": "Delad av {displayName}",
-  "@shoppingListSharedBy": {
-    "placeholders": {
-      "displayName": {
-        "type": "String"
-      }
-    }
-  },
-  "shoppingListOriginallySharedBy": "Ursprungligen delad av {displayName}",
-  "@shoppingListOriginallySharedBy": {
-    "placeholders": {
-      "displayName": {
-        "type": "String"
-      }
-    }
-  },
   "collaborationNotAllowed": "Ingen kollaboration tillåten",
   "collaborationReady": "Redo för kollaboration",
   "collaborationVersionCreated": "Kollaborativ version skapad",
@@ -7574,39 +7498,6 @@
       }
     }
   },
-  "timeMinutesAgoLong": "{minutes} min sedan",
-  "@timeMinutesAgoLong": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
-  "timeHoursAgoLong": "{hours} tim sedan",
-  "@timeHoursAgoLong": {
-    "placeholders": {
-      "hours": {
-        "type": "int"
-      }
-    }
-  },
-  "timeDaysAgoLong": "{days, plural, =1{1 dag} other{{days} dagar}} sedan",
-  "@timeDaysAgoLong": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "timeWeeksAgo": "{weeks, plural, =1{1 vecka} other{{weeks} veckor}} sedan",
-  "@timeWeeksAgo": {
-    "placeholders": {
-      "weeks": {
-        "type": "int"
-      }
-    }
-  },
-  "timeNow": "Nu",
   "dateTomorrow": "I morgon",
   "dateNoDate": "Inget datum",
   "dateDaysAhead": "{days, plural, =1{1 dag} other{{days} dagar}} framåt",
@@ -7628,7 +7519,6 @@
   "labelParticipantFallback": "Deltagare",
   "labelRecipes": "Recept",
   "labelMenus": "Menyer",
-  "labelShopping": "Inköp",
   "labelCollaborativeMenu": "Kollaborativ meny",
   "errorInvalidCategoryName": "Ogiltigt kategorinamn: {name}",
   "@errorInvalidCategoryName": {
@@ -7685,22 +7575,6 @@
     }
   },
   "errorCouldNotSendInvitations": "Kunde inte skicka inbjudningar",
-  "shoppingListAllDone": "{count, plural, =1{1 vara klar} other{Alla {count} varor klara}}",
-  "@shoppingListAllDone": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingListItemsToBuy": "{count, plural, =1{1 vara att köpa} other{{count} varor att köpa}}",
-  "@shoppingListItemsToBuy": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "errorGenericOccurred": "Det gick inte att slutföra",
   "fcmChannelGeneralTitle": "Allmänna notiser",
   "fcmChannelGeneralDescription": "Generella notiser från Butlery",
@@ -7954,34 +7828,6 @@
     }
   },
   "labelButleryUser": "Butlery-användare",
-  "shoppingListSummaryEmpty": "Inköpslistan är tom",
-  "shoppingListSummaryAllDone": "{count, plural, =1{1 vara klar} other{Alla {count} varor klara}}",
-  "@shoppingListSummaryAllDone": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingListSummaryToBuy": "{count, plural, =1{1 vara att köpa} other{{count} varor att köpa}}",
-  "@shoppingListSummaryToBuy": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingListSummaryRemaining": "{total, plural, =1{{remaining} av 1 vara kvar} other{{remaining} av {total} varor kvar}}",
-  "@shoppingListSummaryRemaining": {
-    "placeholders": {
-      "remaining": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "notificationBatchComments": "{count, plural, =1{1 ny kommentar} other{{count} nya kommentarer}} på dina recept",
   "@notificationBatchComments": {
     "placeholders": {
@@ -10410,6 +10256,7 @@
       }
     }
   },
+  "cookingModeSubstitutionWeekSwap": "Raden är utbytt i veckans rätt. Ändra bytet där.",
   "cookingModeSubstitutionApplied": "Ingrediens utbytt",
   "@cookingModeSubstitutionApplied": {
     "description": "Snackbar confirming an ingredient substitution was saved to the recipe during cooking mode."
@@ -10441,10 +10288,6 @@
   "dialogUrlHint": "https://exempel.se",
   "@dialogUrlHint": {
     "description": "Default hint showing example URL format inside generic URL fields."
-  },
-  "unnamedSharedList": "(Namnlös lista)",
-  "@unnamedSharedList": {
-    "description": "BUT-1109: localized fallback shown when a shared shopping list lacks a name (legacy/malformed data). Replaces the literal '?' character."
   },
   "recipeRelatedSectionTitle": "Liknande recept",
   "@recipeRelatedSectionTitle": {
@@ -13313,7 +13156,7 @@
   "@groupRecipeOpenFailed": {
     "description": "P7-B2: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08)."
   },
-  "retagFailed": "Omtaggningen kunde inte slutföras.",
+  "retagFailed": "Inte alla recept kunde uppdateras.",
   "@retagFailed": {
     "description": "P7-B2: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08)."
   },
@@ -22764,5 +22607,162 @@
   "adminCorrectionsRemovesAllergen": "Tar bort en allergen: kräver källa och en andra granskare",
   "@adminCorrectionsRemovesAllergen": {
     "description": "BUT-2483: warning on a correction that would remove an allergen"
-  }
+  },
+  "adaptHeading": "Anpassa",
+  "@adaptHeading": {"description": "BUT-2488: heading over the ready-made swaps for a dish."},
+  "adaptUse": "Använd",
+  "@adaptUse": {"description": "BUT-2488: button that makes the swaps on a dish."},
+  "a11yAdaptUse": "Använd: {name}",
+  "@a11yAdaptUse": {"description": "BUT-2488: screen-reader name of one card's use button.", "placeholders": {"name": {"type": "String"}}},
+  "a11yAdaptUseOwn": "Använd dina val",
+  "@a11yAdaptUseOwn": {"description": "BUT-2488: screen-reader name of the use button for chosen foods."},
+  "adaptReading": "Läser bytet …",
+  "@adaptReading": {"description": "BUT-2488: line while a swapped dish is being judged."},
+  "adaptUnchecked": "Ej kontrollerat",
+  "@adaptUnchecked": {"description": "BUT-2488: the dish with these swaps could not be checked; never shown as free."},
+  "adaptNoSwapFor": "Inget bra byte för {food}",
+  "@adaptNoSwapFor": {"description": "BUT-2488: a food nothing can stand in for.", "placeholders": {"food": {"type": "String"}}},
+  "adaptNoSwap": "Inget bra byte",
+  "@adaptNoSwap": {"description": "BUT-2488: the picked foods do not make the dish fit."},
+  "adaptSwapOut": "Byt ut {foods}",
+  "@adaptSwapOut": {"description": "BUT-2488: neutral name of a swap card when the dish is not known to be free.", "placeholders": {"foods": {"type": "String"}}},
+  "adaptListAnd": "{first} och {last}",
+  "@adaptListAnd": {"description": "BUT-2488: joins the last two words of a list.", "placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
+  "adaptAtHome": "finns hemma",
+  "@adaptAtHome": {"description": "BUT-2488: the food is in the pantry."},
+  "adaptContains": "Innehåller {allergens}",
+  "@adaptContains": {"description": "BUT-2488: allergens a searched food holds.", "placeholders": {"allergens": {"type": "String"}}},
+  "adaptMore": "Fler",
+  "@adaptMore": {"description": "BUT-2488: row that shows the rest of the swaps."},
+  "adaptMoreAndOwn": "{names}, eller byt vilken vara du vill",
+  "@adaptMoreAndOwn": {"description": "BUT-2488: line under More.", "placeholders": {"names": {"type": "String"}}},
+  "adaptOwnAny": "Byt vilken vara du vill",
+  "@adaptOwnAny": {"description": "BUT-2488: line under Choose yourself."},
+  "adaptOwn": "Välj själv",
+  "@adaptOwn": {"description": "BUT-2488: row where any food of the dish can be swapped."},
+  "adaptNote": "Enligt ingredienslistan. Läs alltid förpackningen.",
+  "@adaptNote": {"description": "BUT-2488: line under the swaps."},
+  "adaptFailed": "Bytena kunde inte läsas.",
+  "@adaptFailed": {"description": "BUT-2488: the swaps could not be worked out."},
+  "adaptAmount": "Mängd",
+  "@adaptAmount": {"description": "BUT-2488: label of the amount stepper of a swapped food."},
+  "a11yAdaptFewer": "Minska mängden {food}",
+  "@a11yAdaptFewer": {"description": "BUT-2488: stepper button.", "placeholders": {"food": {"type": "String"}}},
+  "a11yAdaptMore": "Öka mängden {food}",
+  "@a11yAdaptMore": {"description": "BUT-2488: stepper button.", "placeholders": {"food": {"type": "String"}}},
+  "a11yAdaptChoose": "{name}, välj varor",
+  "@a11yAdaptChoose": {"description": "BUT-2488: screen-reader name of a swap card that opens its foods.", "placeholders": {"name": {"type": "String"}}},
+  "a11yAdaptSwapFood": "Byt {food} mot något annat",
+  "@a11yAdaptSwapFood": {"description": "BUT-2488: screen-reader name of a food row.", "placeholders": {"food": {"type": "String"}}},
+  "adaptByFoodTitle": "Byt {food} mot",
+  "@adaptByFoodTitle": {"description": "BUT-2488: title of the sheet that picks a food.", "placeholders": {"food": {"type": "String"}}},
+  "adaptSearchHint": "Sök vara",
+  "@adaptSearchHint": {"description": "BUT-2488: search field in the food sheet."},
+  "adaptSuggestions": "Förslag",
+  "@adaptSuggestions": {"description": "BUT-2488: heading over suggested foods."},
+  "adaptHits": "Träffar",
+  "@adaptHits": {"description": "BUT-2488: heading over search hits."},
+  "adaptNoHits": "Inga träffar",
+  "@adaptNoHits": {"description": "BUT-2488: the search found nothing."},
+  "adaptAsRecipe": "Som i receptet",
+  "@adaptAsRecipe": {"description": "BUT-2488: takes a swapped row back."},
+  "adaptAndMore": "{swap}, och {count} till",
+  "@adaptAndMore": {"description": "BUT-2488: the dish sheet's row for several swaps.", "placeholders": {"swap": {"type": "String"}, "count": {"type": "int"}}},
+  "adaptListMore": "{swap} · +{count}",
+  "@adaptListMore": {"description": "BUT-2488: the week list's line for several swaps.", "placeholders": {"swap": {"type": "String"}, "count": {"type": "int"}}},
+  "adaptRemove": "Ta bort bytet",
+  "@adaptRemove": {"description": "BUT-2488: row that takes the swaps off a dish."},
+  "adaptSaveOwn": "Spara som eget recept",
+  "@adaptSaveOwn": {"description": "BUT-2488: saves the swapped dish as a recipe."},
+  "adaptRemoved": "Bytet är borttaget",
+  "@adaptRemoved": {"description": "BUT-2488: snackbar with undo."},
+  "adaptSavedCount": "{count} byten i {day}ens rätt",
+  "@adaptSavedCount": {"description": "BUT-2488: snackbar after several swaps; day is a weekday name.", "placeholders": {"count": {"type": "int"}, "day": {"type": "String"}}},
+  "adaptRowTooLong": "Raden blir för lång för att byta till den här varan",
+  "@adaptRowTooLong": {"description": "BUT-2488: under a food in the search that cannot take the place of the row's food, whose line would pass the stored length."},
+  "adaptNotMade": "Bytet kunde inte göras.",
+  "@adaptNotMade": {"description": "BUT-2488: a swap for one cooking could not be made."},
+  "adaptSavedNotInWeek": "Receptet är sparat, men veckan har kvar den gamla rätten.",
+  "@adaptSavedNotInWeek": {"description": "BUT-2488: the own version from Justera stegen was saved but the week's dish could not be changed."},
+  "adaptNoRoom": "Bytet kunde inte göras. En vecka har plats för ett begränsat antal byten.",
+  "@adaptNoRoom": {"description": "BUT-2488: the week cannot hold more swaps."},
+  "adaptOwnTitle": "{title}, {suffix}",
+  "@adaptOwnTitle": {"description": "BUT-2488: title of the saved copy.", "placeholders": {"title": {"type": "String"}, "suffix": {"type": "String"}}},
+  "adaptOwnVersion": "min version",
+  "@adaptOwnVersion": {"description": "BUT-2488: title suffix when the copy is not known to be free of anything."},
+  "adaptSavedAs": "Sparat som ”{title}”",
+  "@adaptSavedAs": {"description": "BUT-2488: snackbar after saving the copy.", "placeholders": {"title": {"type": "String"}}},
+  "adaptSaveFailed": "Receptet kunde inte sparas.",
+  "@adaptSaveFailed": {"description": "BUT-2488: saving the copy failed."},
+  "calendarLegendDishSwap": "bytt i rätten",
+  "@calendarLegendDishSwap": {"description": "BUT-2488: calendar legend for a dish with swapped foods."},
+  "calendarLegendSwappedBoth": "bytt rätt eller bytt i rätten",
+  "@calendarLegendSwappedBoth": {"description": "BUT-2488: one legend when the week has both."},
+  "adaptFreeCrustacean": "Kräftdjursfri",
+  "@adaptFreeCrustacean": {"description": "BUT-2488: free-of name."},
+  "adaptFreeMollusc": "Blötdjursfri",
+  "@adaptFreeMollusc": {"description": "BUT-2488: free-of name."},
+  "adaptFreeMeat": "Köttfri",
+  "@adaptFreeMeat": {"description": "BUT-2488: free-of name."},
+  "adaptFreePork": "Fläskfri",
+  "@adaptFreePork": {"description": "BUT-2488: free-of name."},
+  "adaptFreeBeef": "Nötköttsfri",
+  "@adaptFreeBeef": {"description": "BUT-2488: free-of name."},
+  "adaptTheMilk": "mjölken",
+  "@adaptTheMilk": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheGluten": "glutenet",
+  "@adaptTheGluten": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheLactose": "laktosen",
+  "@adaptTheLactose": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheEgg": "äggen",
+  "@adaptTheEgg": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheFish": "fisken",
+  "@adaptTheFish": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheShellfish": "skaldjuren",
+  "@adaptTheShellfish": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheCrustacean": "kräftdjuren",
+  "@adaptTheCrustacean": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheMollusc": "blötdjuren",
+  "@adaptTheMollusc": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheNuts": "nötterna",
+  "@adaptTheNuts": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptThePeanut": "jordnötterna",
+  "@adaptThePeanut": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheTreeNut": "trädnötterna",
+  "@adaptTheTreeNut": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheSoy": "sojan",
+  "@adaptTheSoy": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheSesame": "sesamen",
+  "@adaptTheSesame": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheCelery": "sellerin",
+  "@adaptTheCelery": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheMustard": "senapen",
+  "@adaptTheMustard": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheLupin": "lupinen",
+  "@adaptTheLupin": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheSulfite": "sulfiterna",
+  "@adaptTheSulfite": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheAlcohol": "alkoholen",
+  "@adaptTheAlcohol": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheMeat": "köttet",
+  "@adaptTheMeat": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptThePork": "fläsket",
+  "@adaptThePork": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheBeef": "nötköttet",
+  "@adaptTheBeef": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheMeatFish": "kött och fisk",
+  "@adaptTheMeatFish": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheAnimal": "det animaliska",
+  "@adaptTheAnimal": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheOther": "det som inte passar",
+  "@adaptTheOther": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptRecipeMenu": "Anpassa receptet",
+  "adaptInsteadOf": "i stället för {original}",
+  "@adaptInsteadOf": {"placeholders": {"original": {"type": "String"}}},
+  "adaptAdjustSteps": "Justera stegen",
+  "adaptStepsNote": "Sparas som ett eget recept med dina byten. Originalet ändras inte.",
+  "adaptOnlyThisTime": "Gäller bara den här gången",
+  "adaptChangedTo": "Bytt till: {food}",
+  "@adaptChangedTo": {"placeholders": {"food": {"type": "String"}}},
+  "adaptNothing": "Det finns inget att byta i det här receptet."
 }

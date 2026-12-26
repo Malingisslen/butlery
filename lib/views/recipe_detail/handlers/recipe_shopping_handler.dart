@@ -128,7 +128,8 @@ class RecipeShoppingHandler {
     try {
       final shoppingService = ServiceLocator.get<UnifiedShoppingService>();
       final recipe =
-          recipeOverride ?? context.read<RecipeDetailViewModel>().recipe;
+          recipeOverride ??
+          context.read<RecipeDetailViewModel>().recipeWithSwaps;
 
       // The items the button counted (Q4-03), and what the pantry took.
       final check = pantryCheck(

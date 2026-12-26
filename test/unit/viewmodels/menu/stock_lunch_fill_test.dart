@@ -6,13 +6,17 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/box_swaps.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
@@ -66,6 +70,30 @@ Recipe _recipe(
       generatedAt: DateTime(2026),
       generatorVersion: kTagGeneratorVersion,
     ),
+  );
+}
+
+class _Reads implements SwapReader {
+  @override
+  Future<void> ready(Recipe recipe, Map<int, String> swaps) async {}
+
+  _Reads(this.result);
+  final TagResult result;
+
+  @override
+  SwapReading readingFor(Recipe recipe, Map<int, String> swaps) =>
+      SwapReading(rows: swaps.values.toList(), result: result, settled: true);
+}
+
+extension on MealBox {
+  MealBox copyWithSwaps(List<EntryVariant> swaps) => MealBox(
+    id: id,
+    recipeId: recipeId,
+    recipeTitle: recipeTitle,
+    location: location,
+    storedOn: storedOn,
+    count: count,
+    swaps: swaps,
   );
 }
 
@@ -337,6 +365,85 @@ void main() {
 
         expect(safeFor(dislikes), isTrue);
       });
+    });
+  });
+
+  group('a box cooked with a swap', () {
+    // The reading the swap service would have for the box's recipe.
+    tearDown(() => SwappedDish.readAs(null));
+
+    TagResult reading(TriState gluten) => TagResult(
+      tags: const {},
+      allergenStatus: {'gluten': gluten},
+      dietaryStatus: const {},
+      coverage: 1.0,
+      generatedAt: DateTime(2026),
+      generatorVersion: kTagGeneratorVersion,
+    );
+
+    Future<List<String?>> placed(
+      Recipe recipe,
+      List<EntryVariant> swaps, {
+      UserAllergenPreferences prefs = _gluten,
+    }) async {
+      recipes[recipe.id] = recipe;
+      final result = await run(
+        fill(
+          readBoxes: () async => [
+            _box('a', recipeId: recipe.id).copyWithSwaps(swaps),
+          ],
+          prefs: () async => prefs,
+        ),
+      );
+      return [for (final l in result.boxes.values) l.mealBoxId];
+    }
+
+    List<EntryVariant> swapOf(Recipe recipe) => [
+      EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 0,
+        lineHash: LineChoices.hashOf(recipe.core.ingredients.first),
+        chosen: '2 dl havregrädde',
+      ),
+    ];
+
+    Recipe dish(TriState gluten) => RecipeFactory.build(
+      id: 'sauce',
+      ingredients: const ['2 dl grädde'],
+    ).copyWith(tagResult: reading(gluten));
+
+    test('that brings in a tracked allergen is not placed', () async {
+      final recipe = dish(TriState.free);
+      expect(await placed(recipe, const []), ['a'], reason: 'premise');
+
+      SwappedDish.readAs(_Reads(reading(TriState.contains)));
+
+      expect(await placed(recipe, swapOf(recipe)), isEmpty);
+    });
+
+    test('that takes the allergen out is placed', () async {
+      final recipe = dish(TriState.contains);
+      expect(await placed(recipe, const []), isEmpty, reason: 'premise');
+
+      SwappedDish.readAs(_Reads(reading(TriState.free)));
+
+      expect(await placed(recipe, swapOf(recipe)), ['a']);
+    });
+
+    test('that cannot be read is not placed, also for a household that '
+        'tracks nothing', () async {
+      final recipe = dish(TriState.free);
+      const none = UserAllergenPreferences.none;
+      expect(
+        await placed(recipe, const [], prefs: none),
+        ['a'],
+        reason: 'premise',
+      );
+
+      expect(
+        await placed(recipe, const [BoxSwaps.unreadable], prefs: none),
+        isEmpty,
+      );
     });
   });
 

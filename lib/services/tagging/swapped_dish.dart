@@ -1,12 +1,11 @@
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
-import 'package:butlery/services/cooking/substitutions.dart';
 import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/services/tagging/missing_part_guard.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 
 /// A week's dish as it is cooked. [recipe] is for judging and never saved.
 class CookedDish {
@@ -39,6 +38,9 @@ abstract interface class SwapReader {
   /// The reading of [recipe] with [swaps] (row index to substitute), or null
   /// until there is one; `CorrectionTrust.changes` fires when it arrives.
   SwapReading? readingFor(Recipe recipe, Map<int, String> swaps);
+
+  /// Done when [readingFor] has its answer, a failed one included.
+  Future<void> ready(Recipe recipe, Map<int, String> swaps);
 }
 
 /// The one way to a verdict on a dish with swaps (BUT-2488): every judge of a
@@ -62,29 +64,18 @@ abstract final class SwappedDish {
       variants.any((v) => !v.isChoice);
 
   /// [recipe] itself when nothing in [variants] swaps a row of it as it is
-  /// written now.
-  static CookedDish asCooked(Recipe recipe, List<EntryVariant> variants) {
+  /// written now. [alreadyCooked] is for food in a box: see [SwappedRows.read].
+  static CookedDish asCooked(
+    Recipe recipe,
+    List<EntryVariant> variants, {
+    bool alreadyCooked = false,
+  }) {
     if (!hasSwap(variants)) return CookedDish(recipe, settled: true);
-    final rows = recipe.core.ingredients;
-    final swaps = <int, String>{};
-    var readable = true;
-    for (final v in variants) {
-      if (v.isChoice) continue;
-      if (v.kind == EntryVariantKind.unreadable) {
-        readable = false;
-        continue;
-      }
-      final index = v.ingredientIndex;
-      if (index >= rows.length ||
-          LineChoices.hashOf(rows[index]) != v.lineHash) {
-        continue;
-      }
-      if (v.auto && !Substitutions.offers(v.chosen)) continue;
-      // One person's portion says nothing the whole dish can be judged by.
-      if (v.personId != null) readable = false;
-      if ((swaps[index] ?? v.chosen) != v.chosen) readable = false;
-      swaps[index] = v.chosen;
-    }
+    final (rows: swaps, :readable) = SwappedRows.read(
+      recipe,
+      variants,
+      alreadyCooked: alreadyCooked,
+    );
     if (readable && swaps.isEmpty) return CookedDish(recipe, settled: true);
     final reading = readable ? _reader?.readingFor(recipe, swaps) : null;
     if (reading == null) {
@@ -106,16 +97,24 @@ abstract final class SwappedDish {
     );
   }
 
+  /// [asCooked] once the reading is there, for a dish somebody waits on.
+  static Future<CookedDish> whenRead(
+    Recipe recipe,
+    List<EntryVariant> variants,
+  ) async {
+    if (hasSwap(variants)) {
+      final (rows: swaps, :readable) = SwappedRows.read(recipe, variants);
+      if (readable && swaps.isNotEmpty) await _reader?.ready(recipe, swaps);
+    }
+    return asCooked(recipe, variants);
+  }
+
   /// [recipe] with [result], and of its corrections only those that make it
   /// less safe: a person corrected the recipe as written, not this dish. An
   /// UNKNOWN is made part of the result, where it can take away a FREE and
   /// never hide a CONTAINS the swap brought in.
   static Recipe _judgedBy(Recipe recipe, TagResult? result) {
     final overrides = recipe.tagOverrides;
-    Map<String, TriState> onlyContains(Map<String, TriState> from) => {
-      for (final e in from.entries)
-        if (e.value == TriState.contains) e.key: e.value,
-    };
     Map<String, TriState> doubted(
       Map<String, TriState> statuses,
       Map<String, TriState>? corrections,
@@ -142,17 +141,48 @@ abstract final class SwappedDish {
                 ),
               ),
             ),
-      tagOverrides: overrides == null
-          ? null
-          : TagOverrides(
-              allergenOverrides: onlyContains(overrides.allergenOverrides),
-              dietaryOverrides: onlyContains(overrides.dietaryOverrides),
-              addedTags: overrides.addedTags,
-              removedTags: overrides.removedTags,
-              allergenEditedAt: overrides.allergenEditedAt,
-              lastEditedAt: overrides.lastEditedAt,
-              lastEditedBy: overrides.lastEditedBy,
-            ),
+      tagOverrides: _onlyContains(overrides),
     );
   }
+
+  static TagOverrides? _onlyContains(TagOverrides? from) =>
+      _corrections(from, {TriState.contains});
+
+  /// [from] with only the corrections in [states]. An allergen's UNKNOWN goes
+  /// undated: it then takes away a FREE and hides no CONTAINS a swap brought
+  /// in ([CorrectionTrust]).
+  static TagOverrides? _corrections(TagOverrides? from, Set<TriState> states) {
+    if (from == null) return null;
+    Map<String, TriState> kept(Map<String, TriState> corrections) => {
+      for (final e in corrections.entries)
+        if (states.contains(e.value)) e.key: e.value,
+    };
+    final allergens = kept(from.allergenOverrides);
+    return TagOverrides(
+      allergenOverrides: allergens,
+      dietaryOverrides: kept(from.dietaryOverrides),
+      addedTags: from.addedTags,
+      removedTags: from.removedTags,
+      allergenEditedAt: {
+        for (final e in from.allergenEditedAt.entries)
+          if (allergens[e.key] == TriState.contains) e.key: e.value,
+      },
+      lastEditedAt: from.lastEditedAt,
+      lastEditedBy: from.lastEditedBy,
+    );
+  }
+
+  /// [recipe] with its swaps written in, to be saved as a recipe of its own
+  /// ("Spara som eget recept"): untagged, so it is read anew, with only the
+  /// corrections that make it less safe, and without the site's nutrition,
+  /// which was for the food swapped out.
+  static Recipe asOwnRecipe(Recipe recipe, List<EntryVariant> variants) =>
+      SwappedRows.shown(recipe, variants).copyWith(
+        tagResult: null,
+        nutritionInfo: null,
+        tagOverrides: _corrections(recipe.tagOverrides, {
+          TriState.contains,
+          TriState.unknown,
+        }),
+      );
 }

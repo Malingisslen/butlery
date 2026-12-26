@@ -171,6 +171,12 @@ class CompoundSplitter {
     Set<String>? knownIngredients,
     double penalty,
   ) {
+    // The fish "mal" opens no compound, only other words: "malt vinegar",
+    // "maltsirap", "maldkyckling" (BUT-2700). Before a food as a word of its
+    // own, "mald spiskummin", [IngredientLineParts] sees that the name was cut
+    // out of "mald" and reads the spice instead.
+    if (left == 'mal' && !right.startsWith('d ')) return 0;
+
     // Base score: length of left component (prefer longer, more specific bases)
     var score = left.length.toDouble() - penalty;
 

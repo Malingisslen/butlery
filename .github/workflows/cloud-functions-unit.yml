@@ -76,7 +76,6 @@ on:
       - "lib/models/shared_menu.dart"
       - "lib/models/menu/week_template_entry.dart"
       - "lib/services/unified/operations/menu_share_writes.dart"
-      - "lib/services/unified/operations/modules/shopping_social_share_module.dart"
       # BUT-2115: the reaction-key guard reads both of these.
       - "lib/widgets/common/emoji_reaction_picker.dart"
       - "firestore.rules"
@@ -137,7 +136,6 @@ on:
       - "lib/models/shared_menu.dart"
       - "lib/models/menu/week_template_entry.dart"
       - "lib/services/unified/operations/menu_share_writes.dart"
-      - "lib/services/unified/operations/modules/shopping_social_share_module.dart"
       - "lib/core/constants/firestore_collections.dart"
       # BUT-1875: the meal-type migration test compares its synonym table
       # with this file.

@@ -64,7 +64,6 @@
   {"a":"lib/viewmodels/group_invitations_viewmodel.dart","b":"lib/viewmodels/group_invitations_viewmodel.dart","lines":20,"decision":"lämna","reason":"Genomgången 2026-12-25: ser lika ut eller lär utvecklas åt olika håll"},
   {"a":"lib/viewmodels/recipe/recipe_query_viewmodel.dart","b":"lib/viewmodels/recipe/recipe_query_viewmodel.dart","lines":13,"decision":"lämna","reason":"Genomgången 2026-12-25: ser lika ut eller lär utvecklas åt olika håll"},
   {"a":"lib/views/legal/community_guidelines_view.dart","b":"lib/views/legal/terms_of_service_view.dart","lines":21,"decision":"slå ihop","reason":"Samma juridiska sida"},
-  {"a":"lib/views/personal_tags/personal_tag_dialogs.dart","b":"lib/views/settings/allergen_preferences_view.dart","lines":15,"decision":"slå ihop","reason":"Omtaggningen av alla recept har glidit isär i sparsättet; rör allergener"},
   {"a":"lib/views/recipe_detail/nutrition/nutrition_amount_sheet.dart","b":"lib/views/recipe_detail/nutrition/nutrition_food_picker.dart","lines":17,"decision":"lämna","reason":"Genomgången 2026-12-25: ser lika ut eller lär utvecklas åt olika håll"},
   {"a":"lib/views/social/friend_requests/friend_request_actions.dart","b":"lib/views/social/friend_requests/friend_request_actions.dart","lines":42,"decision":"slå ihop","reason":"Samma massåtgärd för vänförfrågningar"},
   {"a":"lib/views/social/friend_requests/friend_request_card.dart","b":"lib/views/social/friend_requests/friend_request_card.dart","lines":22,"decision":"lämna","reason":"Genomgången 2026-12-25: ser lika ut eller lär utvecklas åt olika håll"},
@@ -79,6 +78,7 @@
   {"a":"lib/widgets/common/state/message_states.dart","b":"lib/widgets/common/state/message_states.dart","lines":20,"decision":"lämna","reason":"Genomgången 2026-12-25: ser lika ut eller lär utvecklas åt olika håll"},
   {"a":"lib/widgets/image/image_gallery_widget.dart","b":"lib/widgets/image/image_gallery_widget.dart","lines":17,"decision":"lämna","reason":"Genomgången 2026-12-25: ser lika ut eller lär utvecklas åt olika håll"},
   {"a":"lib/widgets/image/recipe_image_widget.dart","b":"lib/widgets/image/recipe_image_widget.dart","lines":20,"decision":"lämna","reason":"Genomgången 2026-12-25: ser lika ut eller lär utvecklas åt olika håll"},
+  {"a":"lib/widgets/menu/adapt/adapt_recipe_sheet.dart","b":"lib/widgets/menu/calendar/dish_sheet.dart","lines":13,"decision":"lämna","reason":"Samma tre rader för att stänga och svara; arken visar olika saker"},
   {"a":"lib/widgets/menu/calendar/dish_sheet.dart","b":"lib/widgets/menu/calendar/free_place_sheet.dart","lines":21,"decision":"lämna","reason":"Genomgången 2026-12-25: ser lika ut eller lär utvecklas åt olika håll"},
   {"a":"lib/widgets/menu/menu_content_widgets.dart","b":"lib/widgets/menu/menu_content_widgets.dart","lines":16,"decision":"lämna","reason":"Genomgången 2026-12-25: ser lika ut eller lär utvecklas åt olika håll"},
   {"a":"lib/widgets/messaging/poll_message_widget.dart","b":"lib/widgets/messaging/poll_message_widget.dart","lines":19,"decision":"lämna","reason":"Genomgången 2026-12-25: ser lika ut eller lär utvecklas åt olika håll"}

@@ -454,8 +454,6 @@
     }
   },
   "nounSettings": "settings",
-  "nounFriends": "friends",
-  "nounFriendList": "friend list",
   "groupInvitationMessage": "An invitation to the group {groupName} has arrived.",
   "@groupInvitationMessage": {
     "placeholders": {
@@ -4443,13 +4441,11 @@
   "sharedContent": "Shared content",
   "sharedCouldNotHideMenu": "Could not hide menu",
   "sharedCouldNotHideRecipe": "Could not hide recipe",
-  "sharedCouldNotHideShoppingList": "Could not hide shopping list",
   "sharedCouldNotJoinList": "Could not join the list",
   "sharedCouldNotJoinListTryAgain": "Could not join the list. Try again.",
   "sharedHideImported": "Hide imported",
   "sharedHideMenu": "Hide menu",
   "sharedHideRecipe": "Hide recipe",
-  "sharedHideShoppingList": "Hide shopping list",
   "sharedReplyToSender": "Reply",
   "sharedImportFailed": "Import failed",
   "sharedJoin": "Join",
@@ -4469,8 +4465,6 @@
       }
     }
   },
-  "sharedNoShoppingLists": "No shared shopping lists",
-  "sharedNoShoppingListsDescription": "Shopping lists shared with you will appear here",
   "sharedSearchHint": "Search shared content …",
   "sharedTabRecipes": "Recipes · {count}",
   "@sharedTabRecipes": {
@@ -4482,14 +4476,6 @@
   },
   "sharedTabMenus": "Menus · {count}",
   "@sharedTabMenus": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "sharedTabShoppingLists": "Lists · {count}",
-  "@sharedTabShoppingLists": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -4537,17 +4523,6 @@
   "@sharedHideRecipeConfirm": {
     "placeholders": {
       "title": {
-        "type": "String"
-      },
-      "sharedBy": {
-        "type": "String"
-      }
-    }
-  },
-  "sharedHideShoppingListConfirm": "Do you want to hide the shopping list “{name}” shared by {sharedBy}?",
-  "@sharedHideShoppingListConfirm": {
-    "placeholders": {
-      "name": {
         "type": "String"
       },
       "sharedBy": {
@@ -4834,14 +4809,6 @@
     "placeholders": {
       "itemName": {
         "type": "String"
-      }
-    }
-  },
-  "shoppingItemCountText": "{count, plural, =1{1 item} other{{count} items}}",
-  "@shoppingItemCountText": {
-    "placeholders": {
-      "count": {
-        "type": "int"
       }
     }
   },
@@ -5436,15 +5403,6 @@
       }
     }
   },
-  "unshareShoppingListTitle": "Stop sharing shopping list?",
-  "unshareShoppingListConfirm": "The shopping list “{name}” will be removed from all groups it was shared with.",
-  "@unshareShoppingListConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "unshareButton": "Stop sharing",
   "unshareSuccess": "“{title}” is no longer shared",
   "@unshareSuccess": {
@@ -5576,8 +5534,8 @@
     }
   },
   "retagFetchingRecipes": "Fetching recipes …",
-  "retagRetaggingRecipes": "Retagging recipes …",
-  "retagRetaggingProgress": "Retagging {current} of {total, plural, =1{1 recipe} other{{total} recipes}} …",
+  "retagRetaggingRecipes": "Going through recipes …",
+  "retagRetaggingProgress": "Going through {current} of {total, plural, =1{1 recipe} other{{total} recipes}} …",
   "@retagRetaggingProgress": {
     "placeholders": {
       "current": {
@@ -5588,7 +5546,7 @@
       }
     }
   },
-  "retagRecipesRetagged": "{count, plural, =1{1 recipe retagged} other{{count} recipes retagged}}",
+  "retagRecipesRetagged": "{count, plural, =0{No recipes needed changing} =1{1 recipe updated} other{{count} recipes updated}}",
   "@retagRecipesRetagged": {
     "placeholders": {
       "count": {
@@ -6128,7 +6086,6 @@
   "errorDisplayNameCannotBeEmpty": "Display name cannot be empty",
   "errorDisplayNameMinLength": "Display name must be at least 2 characters",
   "errorSomeSharesFailed": "Some shares failed",
-  "errorNoFriendsToShareWith": "You have no friends to share with",
   "errorSelectAtLeastOneFriend": "Select at least one friend to share with",
   "errorFillRequiredFieldsCorrectly": "Fill in all required fields correctly",
   "errorNameAlreadyTaken": "This name is already taken",
@@ -7328,14 +7285,6 @@
       }
     }
   },
-  "shoppingSharingSummary": "Share with: {friendNames}",
-  "@shoppingSharingSummary": {
-    "placeholders": {
-      "friendNames": {
-        "type": "String"
-      }
-    }
-  },
   "imageUploadTooLarge": "Image is too large (max {maxSize}MB)",
   "@imageUploadTooLarge": {
     "placeholders": {
@@ -7362,15 +7311,6 @@
     }
   },
   "shareMessageMenuDefault": "Here's my weekly menu, perhaps for inspiration.",
-  "shareMessageShoppingListWithTitle": "Want to help me with the shopping list: “{title}”?",
-  "@shareMessageShoppingListWithTitle": {
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "shareMessageShoppingListDefault": "Want to help me with shopping this week?",
   "textImportSuggestionIngredients": "Include ingredient list for better interpretation",
   "textImportSuggestionInstructions": "Include cooking instructions or steps",
   "textImportSuggestionTime": "Include cooking time if available",
@@ -7465,22 +7405,6 @@
       }
     }
   },
-  "shoppingListSharedBy": "Shared by {displayName}",
-  "@shoppingListSharedBy": {
-    "placeholders": {
-      "displayName": {
-        "type": "String"
-      }
-    }
-  },
-  "shoppingListOriginallySharedBy": "Originally shared by {displayName}",
-  "@shoppingListOriginallySharedBy": {
-    "placeholders": {
-      "displayName": {
-        "type": "String"
-      }
-    }
-  },
   "collaborationNotAllowed": "No collaboration allowed",
   "collaborationReady": "Ready for collaboration",
   "collaborationVersionCreated": "Collaborative version created",
@@ -7522,39 +7446,6 @@
       }
     }
   },
-  "timeMinutesAgoLong": "{minutes} min ago",
-  "@timeMinutesAgoLong": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
-  "timeHoursAgoLong": "{hours} h ago",
-  "@timeHoursAgoLong": {
-    "placeholders": {
-      "hours": {
-        "type": "int"
-      }
-    }
-  },
-  "timeDaysAgoLong": "{days, plural, =1{1 day} other{{days} days}} ago",
-  "@timeDaysAgoLong": {
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "timeWeeksAgo": "{weeks, plural, =1{1 week} other{{weeks} weeks}} ago",
-  "@timeWeeksAgo": {
-    "placeholders": {
-      "weeks": {
-        "type": "int"
-      }
-    }
-  },
-  "timeNow": "Now",
   "dateTomorrow": "Tomorrow",
   "dateNoDate": "No date",
   "dateDaysAhead": "{days, plural, =1{1 day} other{{days} days}} ahead",
@@ -7576,7 +7467,6 @@
   "labelParticipantFallback": "Participant",
   "labelRecipes": "Recipes",
   "labelMenus": "Menus",
-  "labelShopping": "Shopping",
   "labelCollaborativeMenu": "Collaborative menu",
   "errorInvalidCategoryName": "Invalid category name: {name}",
   "@errorInvalidCategoryName": {
@@ -7633,22 +7523,6 @@
     }
   },
   "errorCouldNotSendInvitations": "Could not send invitations",
-  "shoppingListAllDone": "{count, plural, =1{1 item done} other{All {count} items done}}",
-  "@shoppingListAllDone": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingListItemsToBuy": "{count, plural, =1{1 item} other{{count} items}} to buy",
-  "@shoppingListItemsToBuy": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "errorGenericOccurred": "An error occurred",
   "fcmChannelGeneralTitle": "General notifications",
   "fcmChannelGeneralDescription": "General notifications from Butlery",
@@ -7902,34 +7776,6 @@
     }
   },
   "labelButleryUser": "Butlery user",
-  "shoppingListSummaryEmpty": "Empty shopping list",
-  "shoppingListSummaryAllDone": "{count, plural, =1{1 item done} other{All {count} items done}}",
-  "@shoppingListSummaryAllDone": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingListSummaryToBuy": "{count, plural, =1{1 item} other{{count} items}} to buy",
-  "@shoppingListSummaryToBuy": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "shoppingListSummaryRemaining": "{remaining} of {total, plural, =1{1 item remaining} other{{total} items remaining}}",
-  "@shoppingListSummaryRemaining": {
-    "placeholders": {
-      "remaining": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "notificationBatchComments": "{count, plural, =1{1 new comment} other{{count} new comments}} on your recipes",
   "@notificationBatchComments": {
     "placeholders": {
@@ -10297,6 +10143,7 @@
       }
     }
   },
+  "cookingModeSubstitutionWeekSwap": "This line is swapped in the week's dish. Change the swap there.",
   "cookingModeSubstitutionApplied": "Ingredient swapped",
   "@cookingModeSubstitutionApplied": {
     "description": "Snackbar confirming an ingredient substitution was saved to the recipe during cooking mode."
@@ -10328,10 +10175,6 @@
   "dialogUrlHint": "https://example.com",
   "@dialogUrlHint": {
     "description": "Default hint showing example URL format inside generic URL fields."
-  },
-  "unnamedSharedList": "(Unnamed list)",
-  "@unnamedSharedList": {
-    "description": "BUT-1109: localized fallback shown when a shared shopping list lacks a name (legacy/malformed data)."
   },
   "recipeRelatedSectionTitle": "Similar recipes",
   "@recipeRelatedSectionTitle": {
@@ -13005,7 +12848,7 @@
   "@groupRecipeOpenFailed": {
     "description": "P7-B2: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08)."
   },
-  "retagFailed": "Re-tagging could not be completed.",
+  "retagFailed": "Not all recipes could be updated.",
   "@retagFailed": {
     "description": "P7-B2: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08)."
   },
@@ -22752,5 +22595,162 @@
   "adminCorrectionsRemovesAllergen": "Removes an allergen: needs a source and a second reviewer",
   "@adminCorrectionsRemovesAllergen": {
     "description": "BUT-2483: warning on a correction that would remove an allergen"
-  }
+  },
+  "adaptHeading": "Adapt",
+  "@adaptHeading": {"description": "BUT-2488: heading over the ready-made swaps for a dish."},
+  "adaptUse": "Use",
+  "@adaptUse": {"description": "BUT-2488: button that makes the swaps on a dish."},
+  "a11yAdaptUse": "Use: {name}",
+  "@a11yAdaptUse": {"description": "BUT-2488: screen-reader name of one card's use button.", "placeholders": {"name": {"type": "String"}}},
+  "a11yAdaptUseOwn": "Use your choices",
+  "@a11yAdaptUseOwn": {"description": "BUT-2488: screen-reader name of the use button for chosen foods."},
+  "adaptReading": "Reading the swap …",
+  "@adaptReading": {"description": "BUT-2488: line while a swapped dish is being judged."},
+  "adaptUnchecked": "Not checked",
+  "@adaptUnchecked": {"description": "BUT-2488: the dish with these swaps could not be checked; never shown as free."},
+  "adaptNoSwapFor": "No good swap for {food}",
+  "@adaptNoSwapFor": {"description": "BUT-2488: a food nothing can stand in for.", "placeholders": {"food": {"type": "String"}}},
+  "adaptNoSwap": "No good swap",
+  "@adaptNoSwap": {"description": "BUT-2488: the picked foods do not make the dish fit."},
+  "adaptSwapOut": "Swap out {foods}",
+  "@adaptSwapOut": {"description": "BUT-2488: neutral name of a swap card when the dish is not known to be free.", "placeholders": {"foods": {"type": "String"}}},
+  "adaptListAnd": "{first} and {last}",
+  "@adaptListAnd": {"description": "BUT-2488: joins the last two words of a list.", "placeholders": {"first": {"type": "String"}, "last": {"type": "String"}}},
+  "adaptAtHome": "at home",
+  "@adaptAtHome": {"description": "BUT-2488: the food is in the pantry."},
+  "adaptContains": "Contains {allergens}",
+  "@adaptContains": {"description": "BUT-2488: allergens a searched food holds.", "placeholders": {"allergens": {"type": "String"}}},
+  "adaptMore": "More",
+  "@adaptMore": {"description": "BUT-2488: row that shows the rest of the swaps."},
+  "adaptMoreAndOwn": "{names}, or swap any food you like",
+  "@adaptMoreAndOwn": {"description": "BUT-2488: line under More.", "placeholders": {"names": {"type": "String"}}},
+  "adaptOwnAny": "Swap any food you like",
+  "@adaptOwnAny": {"description": "BUT-2488: line under Choose yourself."},
+  "adaptOwn": "Choose yourself",
+  "@adaptOwn": {"description": "BUT-2488: row where any food of the dish can be swapped."},
+  "adaptNote": "According to the ingredient list. Always read the packaging.",
+  "@adaptNote": {"description": "BUT-2488: line under the swaps."},
+  "adaptFailed": "The swaps could not be read.",
+  "@adaptFailed": {"description": "BUT-2488: the swaps could not be worked out."},
+  "adaptAmount": "Amount",
+  "@adaptAmount": {"description": "BUT-2488: label of the amount stepper of a swapped food."},
+  "a11yAdaptFewer": "Less {food}",
+  "@a11yAdaptFewer": {"description": "BUT-2488: stepper button.", "placeholders": {"food": {"type": "String"}}},
+  "a11yAdaptMore": "More {food}",
+  "@a11yAdaptMore": {"description": "BUT-2488: stepper button.", "placeholders": {"food": {"type": "String"}}},
+  "a11yAdaptChoose": "{name}, choose foods",
+  "@a11yAdaptChoose": {"description": "BUT-2488: screen-reader name of a swap card that opens its foods.", "placeholders": {"name": {"type": "String"}}},
+  "a11yAdaptSwapFood": "Swap {food} for something else",
+  "@a11yAdaptSwapFood": {"description": "BUT-2488: screen-reader name of a food row.", "placeholders": {"food": {"type": "String"}}},
+  "adaptByFoodTitle": "Swap {food} for",
+  "@adaptByFoodTitle": {"description": "BUT-2488: title of the sheet that picks a food.", "placeholders": {"food": {"type": "String"}}},
+  "adaptSearchHint": "Search food",
+  "@adaptSearchHint": {"description": "BUT-2488: search field in the food sheet."},
+  "adaptSuggestions": "Suggestions",
+  "@adaptSuggestions": {"description": "BUT-2488: heading over suggested foods."},
+  "adaptHits": "Matches",
+  "@adaptHits": {"description": "BUT-2488: heading over search hits."},
+  "adaptNoHits": "No matches",
+  "@adaptNoHits": {"description": "BUT-2488: the search found nothing."},
+  "adaptAsRecipe": "As in the recipe",
+  "@adaptAsRecipe": {"description": "BUT-2488: takes a swapped row back."},
+  "adaptAndMore": "{swap}, and {count} more",
+  "@adaptAndMore": {"description": "BUT-2488: the dish sheet's row for several swaps.", "placeholders": {"swap": {"type": "String"}, "count": {"type": "int"}}},
+  "adaptListMore": "{swap} · +{count}",
+  "@adaptListMore": {"description": "BUT-2488: the week list's line for several swaps.", "placeholders": {"swap": {"type": "String"}, "count": {"type": "int"}}},
+  "adaptRemove": "Remove the swap",
+  "@adaptRemove": {"description": "BUT-2488: row that takes the swaps off a dish."},
+  "adaptSaveOwn": "Save as your own recipe",
+  "@adaptSaveOwn": {"description": "BUT-2488: saves the swapped dish as a recipe."},
+  "adaptRemoved": "The swap is removed",
+  "@adaptRemoved": {"description": "BUT-2488: snackbar with undo."},
+  "adaptSavedCount": "{count} swaps in {day}'s dish",
+  "@adaptSavedCount": {"description": "BUT-2488: snackbar after several swaps; day is a weekday name.", "placeholders": {"count": {"type": "int"}, "day": {"type": "String"}}},
+  "adaptRowTooLong": "The line gets too long with this food",
+  "@adaptRowTooLong": {"description": "BUT-2488: under a food in the search that cannot take the place of the row's food, whose line would pass the stored length."},
+  "adaptNotMade": "The swap could not be made.",
+  "@adaptNotMade": {"description": "BUT-2488: a swap for one cooking could not be made."},
+  "adaptSavedNotInWeek": "The recipe is saved, but the week still has the old dish.",
+  "@adaptSavedNotInWeek": {"description": "BUT-2488: the own version from Justera stegen was saved but the week's dish could not be changed."},
+  "adaptNoRoom": "The swap could not be made. A week holds a limited number of swaps.",
+  "@adaptNoRoom": {"description": "BUT-2488: the week cannot hold more swaps."},
+  "adaptOwnTitle": "{title}, {suffix}",
+  "@adaptOwnTitle": {"description": "BUT-2488: title of the saved copy.", "placeholders": {"title": {"type": "String"}, "suffix": {"type": "String"}}},
+  "adaptOwnVersion": "my version",
+  "@adaptOwnVersion": {"description": "BUT-2488: title suffix when the copy is not known to be free of anything."},
+  "adaptSavedAs": "Saved as “{title}”",
+  "@adaptSavedAs": {"description": "BUT-2488: snackbar after saving the copy.", "placeholders": {"title": {"type": "String"}}},
+  "adaptSaveFailed": "The recipe could not be saved.",
+  "@adaptSaveFailed": {"description": "BUT-2488: saving the copy failed."},
+  "calendarLegendDishSwap": "swapped in the dish",
+  "@calendarLegendDishSwap": {"description": "BUT-2488: calendar legend for a dish with swapped foods."},
+  "calendarLegendSwappedBoth": "swapped dish or swapped food",
+  "@calendarLegendSwappedBoth": {"description": "BUT-2488: one legend when the week has both."},
+  "adaptFreeCrustacean": "Crustacean-free",
+  "@adaptFreeCrustacean": {"description": "BUT-2488: free-of name."},
+  "adaptFreeMollusc": "Mollusc-free",
+  "@adaptFreeMollusc": {"description": "BUT-2488: free-of name."},
+  "adaptFreeMeat": "Meat-free",
+  "@adaptFreeMeat": {"description": "BUT-2488: free-of name."},
+  "adaptFreePork": "Pork-free",
+  "@adaptFreePork": {"description": "BUT-2488: free-of name."},
+  "adaptFreeBeef": "Beef-free",
+  "@adaptFreeBeef": {"description": "BUT-2488: free-of name."},
+  "adaptTheMilk": "the milk",
+  "@adaptTheMilk": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheGluten": "the gluten",
+  "@adaptTheGluten": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheLactose": "the lactose",
+  "@adaptTheLactose": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheEgg": "the eggs",
+  "@adaptTheEgg": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheFish": "the fish",
+  "@adaptTheFish": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheShellfish": "the shellfish",
+  "@adaptTheShellfish": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheCrustacean": "the crustaceans",
+  "@adaptTheCrustacean": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheMollusc": "the molluscs",
+  "@adaptTheMollusc": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheNuts": "the nuts",
+  "@adaptTheNuts": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptThePeanut": "the peanuts",
+  "@adaptThePeanut": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheTreeNut": "the tree nuts",
+  "@adaptTheTreeNut": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheSoy": "the soy",
+  "@adaptTheSoy": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheSesame": "the sesame",
+  "@adaptTheSesame": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheCelery": "the celery",
+  "@adaptTheCelery": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheMustard": "the mustard",
+  "@adaptTheMustard": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheLupin": "the lupin",
+  "@adaptTheLupin": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheSulfite": "the sulphites",
+  "@adaptTheSulfite": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheAlcohol": "the alcohol",
+  "@adaptTheAlcohol": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheMeat": "the meat",
+  "@adaptTheMeat": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptThePork": "the pork",
+  "@adaptThePork": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheBeef": "the beef",
+  "@adaptTheBeef": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheMeatFish": "meat and fish",
+  "@adaptTheMeatFish": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheAnimal": "the animal products",
+  "@adaptTheAnimal": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptTheOther": "what does not fit",
+  "@adaptTheOther": {"description": "BUT-2488: what \"Swap out\" names."},
+  "adaptRecipeMenu": "Adapt recipe",
+  "adaptInsteadOf": "instead of {original}",
+  "@adaptInsteadOf": {"placeholders": {"original": {"type": "String"}}},
+  "adaptAdjustSteps": "Adjust the steps",
+  "adaptStepsNote": "Saved as your own recipe with your swaps. The original is not changed.",
+  "adaptOnlyThisTime": "Applies this time only",
+  "adaptChangedTo": "Changed to: {food}",
+  "@adaptChangedTo": {"placeholders": {"food": {"type": "String"}}},
+  "adaptNothing": "There is nothing to swap in this recipe."
 }

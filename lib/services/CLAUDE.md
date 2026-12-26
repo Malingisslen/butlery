@@ -44,9 +44,13 @@ These services intentionally don't extend `BaseService` because they're pure-com
   `correction_trust.dart`; no async, no Firebase)
 - `lib/services/tagging/swapped_dish.dart` (static reader every judge of a week's dish asks, as
   `household_answers.dart`; the readings come from `SwappedDishService`)
+- `lib/services/tagging/swapped_rows.dart` (pure functions — a recipe's rows as a week's dish is
+  cooked, for `SwappedDish`, the shopping list, the pantry and boxes; no async, no Firebase)
 - `lib/services/cooking/substitutions.dart` and `substitution_table.dart` beside it (pure lookup over
   generated data, made by `dart run tools/substitution_build.dart` from
   `docs/tagging/data/Butlery_Substitutions.csv`; no async, no Firebase)
+- `lib/services/cooking/shown_swaps.dart` (pure functions — a week's swaps as the cook reads them,
+  and which step names the food; no async, no Firebase)
 - `lib/services/tagging/tagging_phase_outcome.dart` (value types only)
 - `lib/services/menu/dish_shortfall.dart` (pure function — how many recipes each demand kept out
   of a suggestion; no async, no Firebase)

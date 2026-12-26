@@ -92,7 +92,7 @@ Widget _app(HemViewModel vm) => MaterialApp(
             firstName: 'Malin',
             libraryEmpty: false,
             isOnline: true,
-            onStartCooking: (_) {},
+            onStartCooking: (_, _) {},
             onOpenMenu: () {},
           ),
         ),

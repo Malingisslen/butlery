@@ -25,6 +25,25 @@ abstract final class CompoundHead {
     'na',
   };
 
+  /// "äpplet" and "spenatet" take their ending after a vowel or as "-et", so a
+  /// bare "t" after a consonant makes another word: "malt" is not the fish
+  /// "mal" (BUT-2700).
+  static final _endsInVowel = RegExp(r'[aeiouyåäöéü]$');
+
+  static bool _isInflection(String word, String rest) =>
+      _inflections.contains(rest) &&
+      (rest != 't' || _endsInVowel.hasMatch(word));
+
+  /// Whether [key] only happens to end the word it is found in: "gammal" and
+  /// "mellanmål" hold no catfish, "malna" is ground, "grovmalen" holds no ale,
+  /// and "räksmörgås" no goose (BUT-2700).
+  static bool _onlySharesLetters(String word, String key, int before) =>
+      switch (key) {
+        'mal' || 'ale' || 'rye' => word != key,
+        'gas' => word.substring(0, before).endsWith('smor'),
+        _ => false,
+      };
+
   /// Words naming a part or form of the food before them, so the food stays
   /// what the row is made of: "paprikapulver", "äggvita", "brödskivor".
   static const _partWords = {
@@ -99,8 +118,16 @@ abstract final class CompoundHead {
   static bool _isHeadAt(String haystack, int start, int end) {
     final before = _lettersBefore(haystack, start);
     if (before > 0 && _saysNoFood(haystack, start - before)) return false;
+    final found = haystack.substring(start, end);
+    if (_onlySharesLetters(
+      _lettersAfter(haystack, start - before),
+      found,
+      before,
+    )) {
+      return false;
+    }
     return (before == 0 || before >= 3) &&
-        _inflections.contains(_lettersAfter(haystack, end));
+        _isInflection(found, _lettersAfter(haystack, end));
   }
 
   /// Whether the word at [start] describes a food, so what it ends in is none:

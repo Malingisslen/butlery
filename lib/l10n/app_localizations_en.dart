@@ -546,12 +546,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nounSettings => 'settings';
 
   @override
-  String get nounFriends => 'friends';
-
-  @override
-  String get nounFriendList => 'friend list';
-
-  @override
   String groupInvitationMessage(String groupName) {
     return 'An invitation to the group $groupName has arrived.';
   }
@@ -6917,9 +6911,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sharedCouldNotHideRecipe => 'Could not hide recipe';
 
   @override
-  String get sharedCouldNotHideShoppingList => 'Could not hide shopping list';
-
-  @override
   String get sharedCouldNotJoinList => 'Could not join the list';
 
   @override
@@ -6934,9 +6925,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sharedHideRecipe => 'Hide recipe';
-
-  @override
-  String get sharedHideShoppingList => 'Hide shopping list';
 
   @override
   String get sharedReplyToSender => 'Reply';
@@ -6980,13 +6968,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get sharedNoShoppingLists => 'No shared shopping lists';
-
-  @override
-  String get sharedNoShoppingListsDescription =>
-      'Shopping lists shared with you will appear here';
-
-  @override
   String get sharedSearchHint => 'Search shared content …';
 
   @override
@@ -6997,11 +6978,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String sharedTabMenus(int count) {
     return 'Menus · $count';
-  }
-
-  @override
-  String sharedTabShoppingLists(int count) {
-    return 'Lists · $count';
   }
 
   @override
@@ -7033,11 +7009,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String sharedHideRecipeConfirm(String title, String sharedBy) {
     return 'Do you want to hide the recipe “$title” shared by $sharedBy?';
-  }
-
-  @override
-  String sharedHideShoppingListConfirm(String name, String sharedBy) {
-    return 'Do you want to hide the shopping list “$name” shared by $sharedBy?';
   }
 
   @override
@@ -7364,17 +7335,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String shoppingItemAdded(String itemName) {
     return 'Added “$itemName”';
-  }
-
-  @override
-  String shoppingItemCountText(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items',
-      one: '1 item',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -8146,14 +8106,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get unshareShoppingListTitle => 'Stop sharing shopping list?';
-
-  @override
-  String unshareShoppingListConfirm(String name) {
-    return 'The shopping list “$name” will be removed from all groups it was shared with.';
-  }
-
-  @override
   String get unshareButton => 'Stop sharing';
 
   @override
@@ -8425,7 +8377,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retagFetchingRecipes => 'Fetching recipes …';
 
   @override
-  String get retagRetaggingRecipes => 'Retagging recipes …';
+  String get retagRetaggingRecipes => 'Going through recipes …';
 
   @override
   String retagRetaggingProgress(int current, int total) {
@@ -8435,7 +8387,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$total recipes',
       one: '1 recipe',
     );
-    return 'Retagging $current of $_temp0 …';
+    return 'Going through $current of $_temp0 …';
   }
 
   @override
@@ -8443,8 +8395,9 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count recipes retagged',
-      one: '1 recipe retagged',
+      other: '$count recipes updated',
+      one: '1 recipe updated',
+      zero: 'No recipes needed changing',
     );
     return '$_temp0';
   }
@@ -9801,9 +9754,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorSomeSharesFailed => 'Some shares failed';
-
-  @override
-  String get errorNoFriendsToShareWith => 'You have no friends to share with';
 
   @override
   String get errorSelectAtLeastOneFriend =>
@@ -11424,11 +11374,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String shoppingSharingSummary(String friendNames) {
-    return 'Share with: $friendNames';
-  }
-
-  @override
   String imageUploadTooLarge(String maxSize) {
     return 'Image is too large (max ${maxSize}MB)';
   }
@@ -11450,15 +11395,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shareMessageMenuDefault =>
       'Here\'s my weekly menu, perhaps for inspiration.';
-
-  @override
-  String shareMessageShoppingListWithTitle(String title) {
-    return 'Want to help me with the shopping list: “$title”?';
-  }
-
-  @override
-  String get shareMessageShoppingListDefault =>
-      'Want to help me with shopping this week?';
 
   @override
   String get textImportSuggestionIngredients =>
@@ -11594,16 +11530,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String shoppingListSharedBy(String displayName) {
-    return 'Shared by $displayName';
-  }
-
-  @override
-  String shoppingListOriginallySharedBy(String displayName) {
-    return 'Originally shared by $displayName';
-  }
-
-  @override
   String get collaborationNotAllowed => 'No collaboration allowed';
 
   @override
@@ -11657,41 +11583,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String timeMinutesAgoLong(int minutes) {
-    return '$minutes min ago';
-  }
-
-  @override
-  String timeHoursAgoLong(int hours) {
-    return '$hours h ago';
-  }
-
-  @override
-  String timeDaysAgoLong(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: '$days days',
-      one: '1 day',
-    );
-    return '$_temp0 ago';
-  }
-
-  @override
-  String timeWeeksAgo(int weeks) {
-    String _temp0 = intl.Intl.pluralLogic(
-      weeks,
-      locale: localeName,
-      other: '$weeks weeks',
-      one: '1 week',
-    );
-    return '$_temp0 ago';
-  }
-
-  @override
-  String get timeNow => 'Now';
-
-  @override
   String get dateTomorrow => 'Tomorrow';
 
   @override
@@ -11727,9 +11618,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labelMenus => 'Menus';
-
-  @override
-  String get labelShopping => 'Shopping';
 
   @override
   String get labelCollaborativeMenu => 'Collaborative menu';
@@ -11834,28 +11722,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorCouldNotSendInvitations => 'Could not send invitations';
-
-  @override
-  String shoppingListAllDone(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'All $count items done',
-      one: '1 item done',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String shoppingListItemsToBuy(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items',
-      one: '1 item',
-    );
-    return '$_temp0 to buy';
-  }
 
   @override
   String get errorGenericOccurred => 'An error occurred';
@@ -12177,42 +12043,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labelButleryUser => 'Butlery user';
-
-  @override
-  String get shoppingListSummaryEmpty => 'Empty shopping list';
-
-  @override
-  String shoppingListSummaryAllDone(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'All $count items done',
-      one: '1 item done',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String shoppingListSummaryToBuy(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items',
-      one: '1 item',
-    );
-    return '$_temp0 to buy';
-  }
-
-  @override
-  String shoppingListSummaryRemaining(int remaining, int total) {
-    String _temp0 = intl.Intl.pluralLogic(
-      total,
-      locale: localeName,
-      other: '$total items remaining',
-      one: '1 item remaining',
-    );
-    return '$remaining of $_temp0';
-  }
 
   @override
   String notificationBatchComments(int count) {
@@ -14879,6 +14709,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get cookingModeSubstitutionWeekSwap =>
+      'This line is swapped in the week\'s dish. Change the swap there.';
+
+  @override
   String get cookingModeSubstitutionApplied => 'Ingredient swapped';
 
   @override
@@ -14902,9 +14736,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dialogUrlHint => 'https://example.com';
-
-  @override
-  String get unnamedSharedList => '(Unnamed list)';
 
   @override
   String get recipeRelatedSectionTitle => 'Similar recipes';
@@ -17857,7 +17688,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupRecipeOpenFailed => 'The recipe could not be opened.';
 
   @override
-  String get retagFailed => 'Re-tagging could not be completed.';
+  String get retagFailed => 'Not all recipes could be updated.';
 
   @override
   String get profileAccountDeleteFailed => 'The account could not be deleted.';
@@ -27003,4 +26834,287 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get adminCorrectionsRemovesAllergen =>
       'Removes an allergen: needs a source and a second reviewer';
+
+  @override
+  String get adaptHeading => 'Adapt';
+
+  @override
+  String get adaptUse => 'Use';
+
+  @override
+  String a11yAdaptUse(String name) {
+    return 'Use: $name';
+  }
+
+  @override
+  String get a11yAdaptUseOwn => 'Use your choices';
+
+  @override
+  String get adaptReading => 'Reading the swap …';
+
+  @override
+  String get adaptUnchecked => 'Not checked';
+
+  @override
+  String adaptNoSwapFor(String food) {
+    return 'No good swap for $food';
+  }
+
+  @override
+  String get adaptNoSwap => 'No good swap';
+
+  @override
+  String adaptSwapOut(String foods) {
+    return 'Swap out $foods';
+  }
+
+  @override
+  String adaptListAnd(String first, String last) {
+    return '$first and $last';
+  }
+
+  @override
+  String get adaptAtHome => 'at home';
+
+  @override
+  String adaptContains(String allergens) {
+    return 'Contains $allergens';
+  }
+
+  @override
+  String get adaptMore => 'More';
+
+  @override
+  String adaptMoreAndOwn(String names) {
+    return '$names, or swap any food you like';
+  }
+
+  @override
+  String get adaptOwnAny => 'Swap any food you like';
+
+  @override
+  String get adaptOwn => 'Choose yourself';
+
+  @override
+  String get adaptNote =>
+      'According to the ingredient list. Always read the packaging.';
+
+  @override
+  String get adaptFailed => 'The swaps could not be read.';
+
+  @override
+  String get adaptAmount => 'Amount';
+
+  @override
+  String a11yAdaptFewer(String food) {
+    return 'Less $food';
+  }
+
+  @override
+  String a11yAdaptMore(String food) {
+    return 'More $food';
+  }
+
+  @override
+  String a11yAdaptChoose(String name) {
+    return '$name, choose foods';
+  }
+
+  @override
+  String a11yAdaptSwapFood(String food) {
+    return 'Swap $food for something else';
+  }
+
+  @override
+  String adaptByFoodTitle(String food) {
+    return 'Swap $food for';
+  }
+
+  @override
+  String get adaptSearchHint => 'Search food';
+
+  @override
+  String get adaptSuggestions => 'Suggestions';
+
+  @override
+  String get adaptHits => 'Matches';
+
+  @override
+  String get adaptNoHits => 'No matches';
+
+  @override
+  String get adaptAsRecipe => 'As in the recipe';
+
+  @override
+  String adaptAndMore(String swap, int count) {
+    return '$swap, and $count more';
+  }
+
+  @override
+  String adaptListMore(String swap, int count) {
+    return '$swap · +$count';
+  }
+
+  @override
+  String get adaptRemove => 'Remove the swap';
+
+  @override
+  String get adaptSaveOwn => 'Save as your own recipe';
+
+  @override
+  String get adaptRemoved => 'The swap is removed';
+
+  @override
+  String adaptSavedCount(int count, String day) {
+    return '$count swaps in $day\'s dish';
+  }
+
+  @override
+  String get adaptRowTooLong => 'The line gets too long with this food';
+
+  @override
+  String get adaptNotMade => 'The swap could not be made.';
+
+  @override
+  String get adaptSavedNotInWeek =>
+      'The recipe is saved, but the week still has the old dish.';
+
+  @override
+  String get adaptNoRoom =>
+      'The swap could not be made. A week holds a limited number of swaps.';
+
+  @override
+  String adaptOwnTitle(String title, String suffix) {
+    return '$title, $suffix';
+  }
+
+  @override
+  String get adaptOwnVersion => 'my version';
+
+  @override
+  String adaptSavedAs(String title) {
+    return 'Saved as “$title”';
+  }
+
+  @override
+  String get adaptSaveFailed => 'The recipe could not be saved.';
+
+  @override
+  String get calendarLegendDishSwap => 'swapped in the dish';
+
+  @override
+  String get calendarLegendSwappedBoth => 'swapped dish or swapped food';
+
+  @override
+  String get adaptFreeCrustacean => 'Crustacean-free';
+
+  @override
+  String get adaptFreeMollusc => 'Mollusc-free';
+
+  @override
+  String get adaptFreeMeat => 'Meat-free';
+
+  @override
+  String get adaptFreePork => 'Pork-free';
+
+  @override
+  String get adaptFreeBeef => 'Beef-free';
+
+  @override
+  String get adaptTheMilk => 'the milk';
+
+  @override
+  String get adaptTheGluten => 'the gluten';
+
+  @override
+  String get adaptTheLactose => 'the lactose';
+
+  @override
+  String get adaptTheEgg => 'the eggs';
+
+  @override
+  String get adaptTheFish => 'the fish';
+
+  @override
+  String get adaptTheShellfish => 'the shellfish';
+
+  @override
+  String get adaptTheCrustacean => 'the crustaceans';
+
+  @override
+  String get adaptTheMollusc => 'the molluscs';
+
+  @override
+  String get adaptTheNuts => 'the nuts';
+
+  @override
+  String get adaptThePeanut => 'the peanuts';
+
+  @override
+  String get adaptTheTreeNut => 'the tree nuts';
+
+  @override
+  String get adaptTheSoy => 'the soy';
+
+  @override
+  String get adaptTheSesame => 'the sesame';
+
+  @override
+  String get adaptTheCelery => 'the celery';
+
+  @override
+  String get adaptTheMustard => 'the mustard';
+
+  @override
+  String get adaptTheLupin => 'the lupin';
+
+  @override
+  String get adaptTheSulfite => 'the sulphites';
+
+  @override
+  String get adaptTheAlcohol => 'the alcohol';
+
+  @override
+  String get adaptTheMeat => 'the meat';
+
+  @override
+  String get adaptThePork => 'the pork';
+
+  @override
+  String get adaptTheBeef => 'the beef';
+
+  @override
+  String get adaptTheMeatFish => 'meat and fish';
+
+  @override
+  String get adaptTheAnimal => 'the animal products';
+
+  @override
+  String get adaptTheOther => 'what does not fit';
+
+  @override
+  String get adaptRecipeMenu => 'Adapt recipe';
+
+  @override
+  String adaptInsteadOf(String original) {
+    return 'instead of $original';
+  }
+
+  @override
+  String get adaptAdjustSteps => 'Adjust the steps';
+
+  @override
+  String get adaptStepsNote =>
+      'Saved as your own recipe with your swaps. The original is not changed.';
+
+  @override
+  String get adaptOnlyThisTime => 'Applies this time only';
+
+  @override
+  String adaptChangedTo(String food) {
+    return 'Changed to: $food';
+  }
+
+  @override
+  String get adaptNothing => 'There is nothing to swap in this recipe.';
 }

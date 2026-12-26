@@ -3,7 +3,10 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/menu/adapt/adapt_labels.dart';
+import 'package:butlery/widgets/menu/adapt/swap_notes.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/recipe/ingredient_swap_action.dart';
 import 'package:butlery/utils/text/ingredient_swap.dart';
@@ -224,6 +227,9 @@ Future<void> _showTextSizeMenu(
 class CookingModeView extends StatefulWidget {
   final Recipe recipe;
 
+  /// The choices and swaps of the week's dish being cooked.
+  final List<EntryVariant> weekVariants;
+
   /// BUT-1613: members home for this meal when launched from a planned
   /// weekly-menu slot — opens cooking mode pre-scaled to who's home. Null for
   /// every other entry point (→ household default).
@@ -247,6 +253,7 @@ class CookingModeView extends StatefulWidget {
   const CookingModeView({
     super.key,
     required this.recipe,
+    this.weekVariants = const [],
     this.presentServings,
     this.chosenPortions,
     this.batch = BatchSize.one,
@@ -281,6 +288,7 @@ class _CookingModeViewState extends State<CookingModeView> {
     super.initState();
     _vm = CookingModeViewModel(
       recipe: widget.recipe,
+      weekVariants: widget.weekVariants,
       presentServings: widget.presentServings,
       chosenPortions: widget.chosenPortions,
       batch: widget.batch,
@@ -1052,13 +1060,18 @@ class _IngredientsPanel extends StatelessWidget {
   ) {
     final cs = Theme.of(context).colorScheme;
     final split = splitIngredientQuantity(line.text);
+    final replaced = vm.swapsByRow[line.ingredientIndex]?.original;
+    final insteadOf = replaced == null
+        ? null
+        : context.l10n.adaptInsteadOf(lowered(replaced));
     void swap() => _showSubstitutionSheet(context, vm, line.ingredientIndex);
     // One node with the whole line, as before the amount got its own column,
     // read as shown ("1,5 dl", not "1 1/2 dl").
     return Semantics(
-      label: split.quantity.isEmpty
-          ? line.text
-          : '${split.quantity} ${split.name}',
+      label: [
+        split.quantity.isEmpty ? line.text : '${split.quantity} ${split.name}',
+        ?insteadOf,
+      ].join(', '),
       excludeSemantics: true,
       onLongPress: swap,
       child: GestureDetector(
@@ -1097,7 +1110,20 @@ class _IngredientsPanel extends StatelessWidget {
                   color: cs.onPrimary,
                 ),
               );
-              final name = Text(split.name, style: nameStyle);
+              final name = insteadOf == null
+                  ? Text(split.name, style: nameStyle)
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(split.name, style: nameStyle),
+                        Text(
+                          insteadOf,
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: AppModeColors.textSecondaryOnInk(),
+                          ),
+                        ),
+                      ],
+                    );
               if (stacked) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1120,7 +1146,15 @@ class _IngredientsPanel extends StatelessWidget {
   }
 
   /// Why this line gets no "Byt i receptet", or null when it does.
-  String? _whyNotReplace(BuildContext context, Recipe recipe, int index) {
+  String? _whyNotReplace(
+    BuildContext context,
+    CookingModeViewModel vm,
+    int index,
+  ) {
+    final recipe = vm.recipe;
+    if (vm.isSwappedForWeek(index)) {
+      return context.l10n.cookingModeSubstitutionWeekSwap;
+    }
     final userId = ServiceLocator.tryGet<PermissionService>()?.currentUserId;
     if (!canSaveSwap(recipe, userId)) {
       return context.l10n.cookingModeSubstitutionNotYours;
@@ -1144,7 +1178,7 @@ class _IngredientsPanel extends StatelessWidget {
     final service = ServiceLocator.tryGet<SubstitutionSuggestionService>();
     final recipeService = ServiceLocator.tryGet<UnifiedRecipeService>();
     final ingredientLine = vm.scaledIngredients[index];
-    final cannotReplace = _whyNotReplace(context, vm.recipe, index);
+    final cannotReplace = _whyNotReplace(context, vm, index);
 
     // One that cannot stand in the line ("4 kycklingfiléer") is left out,
     // unless nothing here can be replaced and the list is for reading.
@@ -1305,6 +1339,7 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
     final cs = Theme.of(context).colorScheme;
     final index = vm.currentStepIndex;
     final timerService = ServiceLocator.get<StepTimerService>();
+    final stepSwaps = vm.stepSwaps;
 
     return ColoredBox(
       color: _cookingBase(cs),
@@ -1325,6 +1360,13 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
               message: context.l10n.cookingStepHintText,
               onInk: true,
             ),
+          if (stepSwaps.unplaced.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.space16,
+              ),
+              child: SwapNotes(stepSwaps.unplaced, color: cs.onPrimary),
+            ),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(AppDimensions.space16),
@@ -1332,6 +1374,9 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
                 service: timerService,
                 timerId: 'step-$index',
                 builder: (context, chip) => CookingStepCard(
+                  swaps: index < stepSwaps.bySteps.length
+                      ? stepSwaps.bySteps[index]
+                      : const [],
                   stepIndex: index,
                   totalSteps: vm.totalSteps,
                   instruction: vm.instructions[index],

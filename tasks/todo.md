@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-26): recept utanför de 100 senaste försvinner (BUT-2705)
+
+Se `tasks/but-2705-plan.md`.
+
 # Aktiv plan (2026-12-26): rubriker som "Fyllning" från foto och inklistrad text
 
 Se `tasks/rubriker-import-plan.md`.
@@ -5,6 +9,10 @@ Se `tasks/rubriker-import-plan.md`.
 # Aktiv plan (2026-12-25): rester i förslaget, del 1 (BUT-2540)
 
 Se `tasks/but-2540-plan.md`.
+
+# Aktiv plan (2026-12-25): ta bort den gamla listdelningen under "Delat med mig"
+
+Se `tasks/shared-list-removal-plan.md`.
 
 # Aktiv plan (2026-12-25): fel från provet av Sök recept på nätet (BUT-2484)
 

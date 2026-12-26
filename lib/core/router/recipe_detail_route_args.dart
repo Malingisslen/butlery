@@ -27,6 +27,7 @@ class RecipeDetailRouteArgs {
     this.householdRecipe = false,
     this.householdOwnerName,
     this.weekVariants,
+    this.weekDish,
     this.receivedCopy,
   });
 
@@ -58,6 +59,10 @@ class RecipeDetailRouteArgs {
   /// these choices.
   final List<EntryVariant>? weekVariants;
 
+  /// The `WeekDishLink` to the dish opened, where the page may change it. Typed
+  /// loosely: this file imports models only.
+  final Object? weekDish;
+
   /// The share [recipe] was read from, when it is a copy somebody sent that
   /// is not saved yet (BUT-2660). The view is then read-only.
   final SharedRecipe? receivedCopy;
@@ -85,6 +90,7 @@ RecipeDetailRouteArgs decodeRecipeDetailRouteArgs(Object? arguments) {
       weekVariants: (arguments['weekVariants'] as List?)
           ?.whereType<EntryVariant>()
           .toList(growable: false),
+      weekDish: arguments['weekDish'],
       receivedCopy: arguments['receivedCopy'] as SharedRecipe?,
     );
   }

@@ -8,7 +8,9 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/meal_box.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -146,6 +148,7 @@ void main() {
     CookedLeftoversResult? Function(CookedLeftoversOffer)? answer,
     bool useRealLeftoversSheet = false,
     Recipe? recipe,
+    List<EntryVariant> variants = const [],
   }) async {
     final flow = CookedPantryFlow(
       service: () => pantry,
@@ -176,6 +179,7 @@ void main() {
               context,
               recipe ?? _recipe,
               amount: CookedAmount(portions: portions),
+              variants: variants,
             ),
             child: const Text('go'),
           ),
@@ -313,6 +317,35 @@ void main() {
     expect(box.location, MealBoxLocation.freezer);
     expect(box.count, 3);
     expect(find.text('Sparade 3 matlådor i frysen'), findsOneWidget);
+  });
+
+  // BUT-2488: a box without its swap reads as the recipe is written.
+  testWidgets('a dish cooked with a swap is boxed with it, and the substitute '
+      'is what leaves the pantry', (tester) async {
+    final oatFlour = PantryItem(
+      id: 'oat',
+      ingredientName: 'havremjöl',
+      quantity: 5,
+      unit: 'dl',
+      location: PantryLocation.pantry,
+      addedAt: DateTime.utc(2026, 1, 1),
+    );
+    when(
+      () => pantry.getAll(any()),
+    ).thenAnswer((_) async => [_flour, oatFlour]);
+    final swap = EntryVariant(
+      kind: EntryVariantKind.swap,
+      ingredientIndex: 0,
+      lineHash: LineChoices.hashOf('2 dl mjöl'),
+      chosen: '2 dl havremjöl',
+    );
+
+    await run(tester, variants: [swap], answer: spara);
+
+    expect(seen!.pantryTakes.map((t) => t.item.id), ['oat']);
+    final box =
+        verify(() => boxes.add(captureAny())).captured.single as MealBox;
+    expect(box.swaps, [swap]);
   });
 
   testWidgets('one Ångra undoes both the box and the pantry take', (

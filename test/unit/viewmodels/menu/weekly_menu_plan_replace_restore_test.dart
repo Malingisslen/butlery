@@ -7,7 +7,13 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/menu/box_swaps.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
@@ -17,6 +23,7 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 
+import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../test_support/base_unit_test.dart';
 import '../../../test_support/own_recipes_only.dart';
@@ -32,6 +39,8 @@ class _MockShopping extends Mock implements MenuShoppingListGenerator {}
 class _MockRepo extends Mock implements WeeklyMenuPlanRepository {}
 
 class _MockUserService extends Mock implements UserService {}
+
+class _MockFlags extends Mock implements FeatureFlagService {}
 
 class _FakePlan extends Fake implements WeeklyMenuPlan {}
 
@@ -106,6 +115,7 @@ void main() {
         recipeId: any(named: 'recipeId'),
         recipeTitle: any(named: 'recipeTitle'),
         recipeImageUrl: any(named: 'recipeImageUrl'),
+        variants: any(named: 'variants'),
       ),
     ).thenAnswer(
       (inv) => real.replaceEntryRecipe(
@@ -114,6 +124,7 @@ void main() {
         recipeId: inv.namedArguments[#recipeId] as String,
         recipeTitle: inv.namedArguments[#recipeTitle] as String,
         recipeImageUrl: inv.namedArguments[#recipeImageUrl] as String?,
+        variants: inv.namedArguments[#variants] as List<EntryVariant>,
       ),
     );
     when(
@@ -486,6 +497,239 @@ void main() {
       );
       expect(await vm.removeEntry('e-middag'), isFalse);
       expect(saved, isEmpty);
+    });
+  });
+
+  // BUT-2488: a dish's swaps decide what it is judged as.
+  group('swaps on a dish', () {
+    final sauce = RecipeFactory.build(
+      id: 'r-old',
+      ingredients: const ['2 dl grädde', '1 msk maizena'],
+    );
+    final swap = EntryVariant(
+      kind: EntryVariantKind.swap,
+      ingredientIndex: 0,
+      lineHash: LineChoices.hashOf('2 dl grädde'),
+      chosen: '2 dl havregrädde',
+    );
+    WeeklyMenuPlan planned([List<EntryVariant> variants = const []]) => _week(
+      entries: [
+        _dish(
+          'e1',
+          DayOfWeek.tue,
+          MealSlot.middag,
+        ).copyWith(variants: variants),
+      ],
+    );
+
+    void flag(bool on) {
+      final flags = _MockFlags();
+      when(() => flags.isEnabled(FeatureFlags.enableDishSwaps)).thenReturn(on);
+      prod.ServiceLocator.initialize(DIContainer());
+      TestServiceLocator.registerSingleton<FeatureFlagService>(flags);
+    }
+
+    tearDown(() async {
+      await TestServiceLocator.reset();
+      prod.ServiceLocator.reset();
+    });
+
+    Future<DishSwapOutcome> swapRows(Map<int, String> swaps) =>
+        vm.swapRows(entryId: 'e1', recipe: sauce, swaps: swaps);
+
+    test('are refused and nothing saved while the flag is off', () async {
+      flag(false);
+      await load(planned());
+
+      expect(
+        await swapRows({0: '2 dl havregrädde'}),
+        DishSwapOutcome.refused,
+      );
+      expect(saved, isEmpty);
+      expect(vm.plan!.entries.single.variants, isEmpty);
+    });
+
+    test('are saved on the dish with the flag on', () async {
+      flag(true);
+      await load(planned());
+
+      expect(await swapRows({0: '2 dl havregrädde'}), DishSwapOutcome.saved);
+      expect(saved.single.entries.single.variants, [swap]);
+    });
+
+    test('give a row back in the same save, and that room counts', () async {
+      flag(true);
+      final starch = EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 1,
+        lineHash: LineChoices.hashOf('1 msk maizena'),
+        chosen: '1 msk potatismjöl',
+      );
+      await load(
+        planned([
+          starch,
+          for (var i = 2; i <= kMaxWeekVariants; i++)
+            EntryVariant(
+              ingredientIndex: i,
+              lineHash: 'h$i',
+              chosen: 'vara $i',
+            ),
+        ]),
+      );
+
+      expect(
+        await vm.swapRows(
+          entryId: 'e1',
+          recipe: sauce,
+          swaps: {0: '2 dl havregrädde'},
+          back: {1},
+        ),
+        DishSwapOutcome.saved,
+      );
+      final kept = saved.single.entries.single.variants;
+      expect(kept, contains(swap));
+      expect(kept, isNot(contains(starch)));
+      expect(kept, hasLength(kMaxWeekVariants));
+    });
+
+    test('report failed when the save fails', () async {
+      flag(true);
+      await load(planned());
+      when(
+        () => service.saveRevision(any(), previous: any(named: 'previous')),
+      ).thenThrow(Exception('offline'));
+
+      expect(await swapRows({0: '2 dl havregrädde'}), DishSwapOutcome.failed);
+    });
+
+    test('are refused and nothing saved when the week has no room', () async {
+      flag(true);
+      await load(
+        planned([
+          for (var i = 1; i <= kMaxWeekVariants; i++)
+            EntryVariant(
+              ingredientIndex: i,
+              lineHash: 'h$i',
+              chosen: 'vara $i',
+            ),
+        ]),
+      );
+
+      expect(
+        await swapRows({0: '2 dl havregrädde'}),
+        DishSwapOutcome.refused,
+      );
+      expect(saved, isEmpty);
+    });
+
+    test('can be taken away with the flag off', () async {
+      flag(false);
+      await load(planned([swap]));
+
+      expect(await vm.removeSwaps('e1'), isTrue);
+      expect(saved.single.entries.single.variants, isEmpty);
+    });
+
+    test('are put back by Ångra with the flag off', () async {
+      flag(false);
+      await load(planned([swap]));
+      await vm.removeSwaps('e1');
+
+      expect(
+        await vm.restoreSwaps('e1', rows: {0}, before: [swap]),
+        isTrue,
+      );
+      expect(saved.last.entries.single.variants, [swap]);
+    });
+
+    test('Ångra of a new swap leaves the other rows alone', () async {
+      const other = EntryVariant(
+        ingredientIndex: 3,
+        lineHash: 'h3',
+        chosen: 'vara 3',
+      );
+      await load(planned([other, swap]));
+
+      expect(
+        await vm.restoreSwaps('e1', rows: {0}, before: [other]),
+        isTrue,
+      );
+      expect(saved.last.entries.single.variants, [other]);
+    });
+
+    test('come back with Ångra after "Byt rätt"', () async {
+      await load(planned([swap]));
+      final before = vm.plan!.entries.single;
+
+      await vm.replaceEntryRecipe(
+        entryId: 'e1',
+        recipeId: 'r-new',
+        recipeTitle: 'Ny',
+      );
+      expect(saved.last.entries.single.variants, isEmpty, reason: 'premise');
+      await vm.replaceEntryRecipe(
+        entryId: 'e1',
+        recipeId: before.recipeId,
+        recipeTitle: before.recipeTitle,
+        variants: before.variants,
+      );
+
+      expect(saved.last.entries.single.variants, [swap]);
+    });
+
+    group('of the week before, for a box of its leftovers', () {
+      final lastMonday = DateTime(_monday.year, _monday.month, _monday.day - 7);
+
+      Future<List<EntryVariant>> previous(
+        List<List<EntryVariant>> ways, {
+        bool readFailed = false,
+      }) async {
+        await load(planned());
+        when(() => service.readWeek(lastMonday)).thenAnswer(
+          (_) async => WeeklyMenuPlanRead(
+            plan: _week(
+              entries: [
+                for (final (i, v) in ways.indexed)
+                  _dish(
+                    'p$i',
+                    DayOfWeek.values[i],
+                    MealSlot.middag,
+                  ).copyWith(variants: v),
+              ],
+            ),
+            readFailed: readFailed,
+          ),
+        );
+        return vm.swapsOfPreviousWeek(sauce);
+      }
+
+      test('are what it was cooked with', () async {
+        expect(
+          await previous([
+            [swap],
+          ]),
+          [swap],
+        );
+      });
+
+      test('are unreadable when it was cooked two ways', () async {
+        expect(
+          await previous([
+            [swap],
+            const [],
+          ]),
+          [BoxSwaps.unreadable],
+        );
+      });
+
+      test('are unreadable when that week cannot be read', () async {
+        expect(
+          await previous([
+            [swap],
+          ], readFailed: true),
+          [BoxSwaps.unreadable],
+        );
+      });
     });
   });
 }

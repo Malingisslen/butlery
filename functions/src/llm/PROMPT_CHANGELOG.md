@@ -36,7 +36,19 @@ Each entry leads with the version + ship date, then four sections:
 
 ---
 
-## v4.5.0 — 2026-12-26 (current)
+## v4.6.0 — 2026-12-26 (current)
+
+**What changed:** Photo calls only. `section` is required (and may be null) on every ingredient and comes first in the answer, and both image prompts say how to fill it in, with a short example. The text schema is unchanged. The parser reads the word "null", "none" or "ingen" in the field as no group.
+
+**Why:** In staging with v4.5.0, two of three invented photos came back without their headings ("Deg", "Fyllning", "Smet"), the first one twice.
+
+**Expected impact:** Photo recipes carry their groups. A few more answer tokens per ingredient row. MINOR bump: no field is new. A `system/prompts` doc below 4.6.0 is no longer served.
+
+**Linked metrics / tickets:** docs/loften/formularet.md FO-76.
+
+---
+
+## v4.5.0 — 2026-12-26
 
 **What changed:** The shared ingredient-group rule (text, photo, handwritten, spoken) now also goes to the prompt that completes a partly read recipe. It says that a group heading may stand without a colon or inline ("Fyllning", "Till servering"), and that a food with no amount on a line of its own ("Smör", "Salt") is an ingredient, never a group.
 

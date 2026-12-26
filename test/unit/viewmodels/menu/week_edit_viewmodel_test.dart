@@ -97,6 +97,9 @@ class _Reads implements SwapReader {
   final TagResult result;
 
   @override
+  Future<void> ready(Recipe recipe, Map<int, String> swaps) async {}
+
+  @override
   SwapReading? readingFor(Recipe recipe, Map<int, String> swaps) => SwapReading(
     rows: recipe.core.ingredients,
     result: result,
@@ -169,6 +172,7 @@ void main() {
         recipeId: any(named: 'recipeId'),
         recipeTitle: any(named: 'recipeTitle'),
         recipeImageUrl: any(named: 'recipeImageUrl'),
+        variants: any(named: 'variants'),
       ),
     ).thenAnswer(
       (inv) => real.replaceEntryRecipe(
@@ -177,6 +181,7 @@ void main() {
         recipeId: inv.namedArguments[#recipeId] as String,
         recipeTitle: inv.namedArguments[#recipeTitle] as String,
         recipeImageUrl: inv.namedArguments[#recipeImageUrl] as String?,
+        variants: inv.namedArguments[#variants] as List<EntryVariant>,
       ),
     );
     when(
@@ -257,6 +262,34 @@ void main() {
     expect(await field.undo(applied), isTrue);
     expect(saved.last.entries.first.recipeId, 'Lasagne');
   });
+
+  test(
+    'Ångra of a swap brings the old dish back with its swapped rows',
+    () async {
+      const swap = EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 0,
+        lineHash: 'h',
+        chosen: '2 dl havregrädde',
+      );
+      await load(
+        _week([
+          _dish(
+            'e-tue',
+            DayOfWeek.tue,
+            'Lasagne',
+          ).copyWith(variants: const [swap]),
+        ]),
+      );
+      await field.submit('byt tisdag till pasta');
+
+      final applied = await field.apply();
+      expect(saved.last.entries.single.variants, isEmpty, reason: 'premise');
+      await field.undo(applied!);
+
+      expect(saved.last.entries.single.variants, const [swap]);
+    },
+  );
 
   test(
     'without the allergen state a swap needs the manual-add check',

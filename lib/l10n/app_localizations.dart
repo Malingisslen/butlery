@@ -824,18 +824,6 @@ abstract class AppLocalizations {
   /// **'inställningar'**
   String get nounSettings;
 
-  /// No description provided for @nounFriends.
-  ///
-  /// In sv, this message translates to:
-  /// **'vänner'**
-  String get nounFriends;
-
-  /// No description provided for @nounFriendList.
-  ///
-  /// In sv, this message translates to:
-  /// **'vänlista'**
-  String get nounFriendList;
-
   /// No description provided for @groupInvitationMessage.
   ///
   /// In sv, this message translates to:
@@ -10622,12 +10610,6 @@ abstract class AppLocalizations {
   /// **'Kunde inte dölja recept'**
   String get sharedCouldNotHideRecipe;
 
-  /// No description provided for @sharedCouldNotHideShoppingList.
-  ///
-  /// In sv, this message translates to:
-  /// **'Kunde inte dölja inköpslista'**
-  String get sharedCouldNotHideShoppingList;
-
   /// No description provided for @sharedCouldNotJoinList.
   ///
   /// In sv, this message translates to:
@@ -10657,12 +10639,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dölj recept'**
   String get sharedHideRecipe;
-
-  /// No description provided for @sharedHideShoppingList.
-  ///
-  /// In sv, this message translates to:
-  /// **'Dölj inköpslista'**
-  String get sharedHideShoppingList;
 
   /// No description provided for @sharedReplyToSender.
   ///
@@ -10736,18 +10712,6 @@ abstract class AppLocalizations {
   /// **'{name} har inte delat några recept med dig än'**
   String sharedNoRecipesFromFriend(String name);
 
-  /// No description provided for @sharedNoShoppingLists.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inga delade inköpslistor'**
-  String get sharedNoShoppingLists;
-
-  /// No description provided for @sharedNoShoppingListsDescription.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inköpslistor som delas med dig visas här'**
-  String get sharedNoShoppingListsDescription;
-
   /// No description provided for @sharedSearchHint.
   ///
   /// In sv, this message translates to:
@@ -10765,12 +10729,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Menyer · {count}'**
   String sharedTabMenus(int count);
-
-  /// No description provided for @sharedTabShoppingLists.
-  ///
-  /// In sv, this message translates to:
-  /// **'Listor · {count}'**
-  String sharedTabShoppingLists(int count);
 
   /// No description provided for @sharedShowImported.
   ///
@@ -10813,12 +10771,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Vill du dölja receptet ”{title}” delat av {sharedBy}?'**
   String sharedHideRecipeConfirm(String title, String sharedBy);
-
-  /// No description provided for @sharedHideShoppingListConfirm.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vill du dölja inköpslistan ”{name}” delad av {sharedBy}?'**
-  String sharedHideShoppingListConfirm(String name, String sharedBy);
 
   /// No description provided for @sharedJoinedList.
   ///
@@ -11329,12 +11281,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'La till ”{itemName}”'**
   String shoppingItemAdded(String itemName);
-
-  /// No description provided for @shoppingItemCountText.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 vara} other{{count} varor}}'**
-  String shoppingItemCountText(int count);
 
   /// No description provided for @shoppingListDeleted.
   ///
@@ -12518,18 +12464,6 @@ abstract class AppLocalizations {
   /// **'Menyn ”{title}” tas bort från alla grupper den delats med.'**
   String unshareMenuConfirm(String title);
 
-  /// No description provided for @unshareShoppingListTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Sluta dela inköpslista?'**
-  String get unshareShoppingListTitle;
-
-  /// No description provided for @unshareShoppingListConfirm.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inköpslistan ”{name}” tas bort från alla grupper den delats med.'**
-  String unshareShoppingListConfirm(String name);
-
   /// No description provided for @unshareButton.
   ///
   /// In sv, this message translates to:
@@ -12983,19 +12917,19 @@ abstract class AppLocalizations {
   /// No description provided for @retagRetaggingRecipes.
   ///
   /// In sv, this message translates to:
-  /// **'Omtaggar recept …'**
+  /// **'Går igenom recept …'**
   String get retagRetaggingRecipes;
 
   /// No description provided for @retagRetaggingProgress.
   ///
   /// In sv, this message translates to:
-  /// **'Omtaggar {current} av {total} recept …'**
+  /// **'Går igenom {current} av {total} recept …'**
   String retagRetaggingProgress(int current, int total);
 
   /// No description provided for @retagRecipesRetagged.
   ///
   /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 recept omtaggat} other{{count} recept omtaggade}}'**
+  /// **'{count, plural, =0{Inga recept behövde ändras} =1{1 recept uppdaterat} other{{count} recept uppdaterade}}'**
   String retagRecipesRetagged(int count);
 
   /// No description provided for @filterFavorites.
@@ -15397,12 +15331,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Vissa delningar misslyckades'**
   String get errorSomeSharesFailed;
-
-  /// No description provided for @errorNoFriendsToShareWith.
-  ///
-  /// In sv, this message translates to:
-  /// **'Du har inga vänner att dela med'**
-  String get errorNoFriendsToShareWith;
 
   /// No description provided for @errorSelectAtLeastOneFriend.
   ///
@@ -17839,12 +17767,6 @@ abstract class AppLocalizations {
   /// **'{seconds}s'**
   String importElapsedSeconds(int seconds);
 
-  /// No description provided for @shoppingSharingSummary.
-  ///
-  /// In sv, this message translates to:
-  /// **'Dela med: {friendNames}'**
-  String shoppingSharingSummary(String friendNames);
-
   /// No description provided for @imageUploadTooLarge.
   ///
   /// In sv, this message translates to:
@@ -17874,18 +17796,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Här är min veckomeny, kanske till inspiration.'**
   String get shareMessageMenuDefault;
-
-  /// No description provided for @shareMessageShoppingListWithTitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vill du hjälpa mig med inköpslistan: ”{title}”?'**
-  String shareMessageShoppingListWithTitle(String title);
-
-  /// No description provided for @shareMessageShoppingListDefault.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vill du hjälpa mig med inköpen denna vecka?'**
-  String get shareMessageShoppingListDefault;
 
   /// No description provided for @textImportSuggestionIngredients.
   ///
@@ -18073,18 +17983,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 vän} other{{count} vänner}}'**
   String friendSummaryCount(int count);
 
-  /// No description provided for @shoppingListSharedBy.
-  ///
-  /// In sv, this message translates to:
-  /// **'Delad av {displayName}'**
-  String shoppingListSharedBy(String displayName);
-
-  /// No description provided for @shoppingListOriginallySharedBy.
-  ///
-  /// In sv, this message translates to:
-  /// **'Ursprungligen delad av {displayName}'**
-  String shoppingListOriginallySharedBy(String displayName);
-
   /// No description provided for @collaborationNotAllowed.
   ///
   /// In sv, this message translates to:
@@ -18163,36 +18061,6 @@ abstract class AppLocalizations {
   /// **'{hours} tim sedan'**
   String timeHoursAgo(int hours);
 
-  /// No description provided for @timeMinutesAgoLong.
-  ///
-  /// In sv, this message translates to:
-  /// **'{minutes} min sedan'**
-  String timeMinutesAgoLong(int minutes);
-
-  /// No description provided for @timeHoursAgoLong.
-  ///
-  /// In sv, this message translates to:
-  /// **'{hours} tim sedan'**
-  String timeHoursAgoLong(int hours);
-
-  /// No description provided for @timeDaysAgoLong.
-  ///
-  /// In sv, this message translates to:
-  /// **'{days, plural, =1{1 dag} other{{days} dagar}} sedan'**
-  String timeDaysAgoLong(int days);
-
-  /// No description provided for @timeWeeksAgo.
-  ///
-  /// In sv, this message translates to:
-  /// **'{weeks, plural, =1{1 vecka} other{{weeks} veckor}} sedan'**
-  String timeWeeksAgo(int weeks);
-
-  /// No description provided for @timeNow.
-  ///
-  /// In sv, this message translates to:
-  /// **'Nu'**
-  String get timeNow;
-
   /// No description provided for @dateTomorrow.
   ///
   /// In sv, this message translates to:
@@ -18234,12 +18102,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Menyer'**
   String get labelMenus;
-
-  /// No description provided for @labelShopping.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inköp'**
-  String get labelShopping;
 
   /// No description provided for @labelCollaborativeMenu.
   ///
@@ -18390,18 +18252,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kunde inte skicka inbjudningar'**
   String get errorCouldNotSendInvitations;
-
-  /// No description provided for @shoppingListAllDone.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 vara klar} other{Alla {count} varor klara}}'**
-  String shoppingListAllDone(int count);
-
-  /// No description provided for @shoppingListItemsToBuy.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 vara att köpa} other{{count} varor att köpa}}'**
-  String shoppingListItemsToBuy(int count);
 
   /// No description provided for @errorGenericOccurred.
   ///
@@ -18801,30 +18651,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Butlery-användare'**
   String get labelButleryUser;
-
-  /// No description provided for @shoppingListSummaryEmpty.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inköpslistan är tom'**
-  String get shoppingListSummaryEmpty;
-
-  /// No description provided for @shoppingListSummaryAllDone.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 vara klar} other{Alla {count} varor klara}}'**
-  String shoppingListSummaryAllDone(int count);
-
-  /// No description provided for @shoppingListSummaryToBuy.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{1 vara att köpa} other{{count} varor att köpa}}'**
-  String shoppingListSummaryToBuy(int count);
-
-  /// No description provided for @shoppingListSummaryRemaining.
-  ///
-  /// In sv, this message translates to:
-  /// **'{total, plural, =1{{remaining} av 1 vara kvar} other{{remaining} av {total} varor kvar}}'**
-  String shoppingListSummaryRemaining(int remaining, int total);
 
   /// No description provided for @notificationBatchComments.
   ///
@@ -22864,6 +22690,12 @@ abstract class AppLocalizations {
   /// **'Visa receptet {title}'**
   String a11yPollRecipeThumbnail(String title);
 
+  /// No description provided for @cookingModeSubstitutionWeekSwap.
+  ///
+  /// In sv, this message translates to:
+  /// **'Raden är utbytt i veckans rätt. Ändra bytet där.'**
+  String get cookingModeSubstitutionWeekSwap;
+
   /// Snackbar confirming an ingredient substitution was saved to the recipe during cooking mode.
   ///
   /// In sv, this message translates to:
@@ -22911,12 +22743,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'https://exempel.se'**
   String get dialogUrlHint;
-
-  /// BUT-1109: localized fallback shown when a shared shopping list lacks a name (legacy/malformed data). Replaces the literal '?' character.
-  ///
-  /// In sv, this message translates to:
-  /// **'(Namnlös lista)'**
-  String get unnamedSharedList;
 
   /// BUT-1057: heading for the related-recipes section in recipe detail and edit form.
   ///
@@ -27295,7 +27121,7 @@ abstract class AppLocalizations {
   /// P7-B2: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08).
   ///
   /// In sv, this message translates to:
-  /// **'Omtaggningen kunde inte slutföras.'**
+  /// **'Inte alla recept kunde uppdateras.'**
   String get retagFailed;
 
   /// P7-B2: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08).
@@ -40517,6 +40343,492 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Tar bort en allergen: kräver källa och en andra granskare'**
   String get adminCorrectionsRemovesAllergen;
+
+  /// BUT-2488: heading over the ready-made swaps for a dish.
+  ///
+  /// In sv, this message translates to:
+  /// **'Anpassa'**
+  String get adaptHeading;
+
+  /// BUT-2488: button that makes the swaps on a dish.
+  ///
+  /// In sv, this message translates to:
+  /// **'Använd'**
+  String get adaptUse;
+
+  /// BUT-2488: screen-reader name of one card's use button.
+  ///
+  /// In sv, this message translates to:
+  /// **'Använd: {name}'**
+  String a11yAdaptUse(String name);
+
+  /// BUT-2488: screen-reader name of the use button for chosen foods.
+  ///
+  /// In sv, this message translates to:
+  /// **'Använd dina val'**
+  String get a11yAdaptUseOwn;
+
+  /// BUT-2488: line while a swapped dish is being judged.
+  ///
+  /// In sv, this message translates to:
+  /// **'Läser bytet …'**
+  String get adaptReading;
+
+  /// BUT-2488: the dish with these swaps could not be checked; never shown as free.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ej kontrollerat'**
+  String get adaptUnchecked;
+
+  /// BUT-2488: a food nothing can stand in for.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget bra byte för {food}'**
+  String adaptNoSwapFor(String food);
+
+  /// BUT-2488: the picked foods do not make the dish fit.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget bra byte'**
+  String get adaptNoSwap;
+
+  /// BUT-2488: neutral name of a swap card when the dish is not known to be free.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt ut {foods}'**
+  String adaptSwapOut(String foods);
+
+  /// BUT-2488: joins the last two words of a list.
+  ///
+  /// In sv, this message translates to:
+  /// **'{first} och {last}'**
+  String adaptListAnd(String first, String last);
+
+  /// BUT-2488: the food is in the pantry.
+  ///
+  /// In sv, this message translates to:
+  /// **'finns hemma'**
+  String get adaptAtHome;
+
+  /// BUT-2488: allergens a searched food holds.
+  ///
+  /// In sv, this message translates to:
+  /// **'Innehåller {allergens}'**
+  String adaptContains(String allergens);
+
+  /// BUT-2488: row that shows the rest of the swaps.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler'**
+  String get adaptMore;
+
+  /// BUT-2488: line under More.
+  ///
+  /// In sv, this message translates to:
+  /// **'{names}, eller byt vilken vara du vill'**
+  String adaptMoreAndOwn(String names);
+
+  /// BUT-2488: line under Choose yourself.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt vilken vara du vill'**
+  String get adaptOwnAny;
+
+  /// BUT-2488: row where any food of the dish can be swapped.
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj själv'**
+  String get adaptOwn;
+
+  /// BUT-2488: line under the swaps.
+  ///
+  /// In sv, this message translates to:
+  /// **'Enligt ingredienslistan. Läs alltid förpackningen.'**
+  String get adaptNote;
+
+  /// BUT-2488: the swaps could not be worked out.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytena kunde inte läsas.'**
+  String get adaptFailed;
+
+  /// BUT-2488: label of the amount stepper of a swapped food.
+  ///
+  /// In sv, this message translates to:
+  /// **'Mängd'**
+  String get adaptAmount;
+
+  /// BUT-2488: stepper button.
+  ///
+  /// In sv, this message translates to:
+  /// **'Minska mängden {food}'**
+  String a11yAdaptFewer(String food);
+
+  /// BUT-2488: stepper button.
+  ///
+  /// In sv, this message translates to:
+  /// **'Öka mängden {food}'**
+  String a11yAdaptMore(String food);
+
+  /// BUT-2488: screen-reader name of a swap card that opens its foods.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name}, välj varor'**
+  String a11yAdaptChoose(String name);
+
+  /// BUT-2488: screen-reader name of a food row.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt {food} mot något annat'**
+  String a11yAdaptSwapFood(String food);
+
+  /// BUT-2488: title of the sheet that picks a food.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt {food} mot'**
+  String adaptByFoodTitle(String food);
+
+  /// BUT-2488: search field in the food sheet.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök vara'**
+  String get adaptSearchHint;
+
+  /// BUT-2488: heading over suggested foods.
+  ///
+  /// In sv, this message translates to:
+  /// **'Förslag'**
+  String get adaptSuggestions;
+
+  /// BUT-2488: heading over search hits.
+  ///
+  /// In sv, this message translates to:
+  /// **'Träffar'**
+  String get adaptHits;
+
+  /// BUT-2488: the search found nothing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inga träffar'**
+  String get adaptNoHits;
+
+  /// BUT-2488: takes a swapped row back.
+  ///
+  /// In sv, this message translates to:
+  /// **'Som i receptet'**
+  String get adaptAsRecipe;
+
+  /// BUT-2488: the dish sheet's row for several swaps.
+  ///
+  /// In sv, this message translates to:
+  /// **'{swap}, och {count} till'**
+  String adaptAndMore(String swap, int count);
+
+  /// BUT-2488: the week list's line for several swaps.
+  ///
+  /// In sv, this message translates to:
+  /// **'{swap} · +{count}'**
+  String adaptListMore(String swap, int count);
+
+  /// BUT-2488: row that takes the swaps off a dish.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort bytet'**
+  String get adaptRemove;
+
+  /// BUT-2488: saves the swapped dish as a recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara som eget recept'**
+  String get adaptSaveOwn;
+
+  /// BUT-2488: snackbar with undo.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytet är borttaget'**
+  String get adaptRemoved;
+
+  /// BUT-2488: snackbar after several swaps; day is a weekday name.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} byten i {day}ens rätt'**
+  String adaptSavedCount(int count, String day);
+
+  /// BUT-2488: under a food in the search that cannot take the place of the row's food, whose line would pass the stored length.
+  ///
+  /// In sv, this message translates to:
+  /// **'Raden blir för lång för att byta till den här varan'**
+  String get adaptRowTooLong;
+
+  /// BUT-2488: a swap for one cooking could not be made.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytet kunde inte göras.'**
+  String get adaptNotMade;
+
+  /// BUT-2488: the own version from Justera stegen was saved but the week's dish could not be changed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet är sparat, men veckan har kvar den gamla rätten.'**
+  String get adaptSavedNotInWeek;
+
+  /// BUT-2488: the week cannot hold more swaps.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytet kunde inte göras. En vecka har plats för ett begränsat antal byten.'**
+  String get adaptNoRoom;
+
+  /// BUT-2488: title of the saved copy.
+  ///
+  /// In sv, this message translates to:
+  /// **'{title}, {suffix}'**
+  String adaptOwnTitle(String title, String suffix);
+
+  /// BUT-2488: title suffix when the copy is not known to be free of anything.
+  ///
+  /// In sv, this message translates to:
+  /// **'min version'**
+  String get adaptOwnVersion;
+
+  /// BUT-2488: snackbar after saving the copy.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sparat som ”{title}”'**
+  String adaptSavedAs(String title);
+
+  /// BUT-2488: saving the copy failed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet kunde inte sparas.'**
+  String get adaptSaveFailed;
+
+  /// BUT-2488: calendar legend for a dish with swapped foods.
+  ///
+  /// In sv, this message translates to:
+  /// **'bytt i rätten'**
+  String get calendarLegendDishSwap;
+
+  /// BUT-2488: one legend when the week has both.
+  ///
+  /// In sv, this message translates to:
+  /// **'bytt rätt eller bytt i rätten'**
+  String get calendarLegendSwappedBoth;
+
+  /// BUT-2488: free-of name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kräftdjursfri'**
+  String get adaptFreeCrustacean;
+
+  /// BUT-2488: free-of name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Blötdjursfri'**
+  String get adaptFreeMollusc;
+
+  /// BUT-2488: free-of name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köttfri'**
+  String get adaptFreeMeat;
+
+  /// BUT-2488: free-of name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fläskfri'**
+  String get adaptFreePork;
+
+  /// BUT-2488: free-of name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nötköttsfri'**
+  String get adaptFreeBeef;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'mjölken'**
+  String get adaptTheMilk;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'glutenet'**
+  String get adaptTheGluten;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'laktosen'**
+  String get adaptTheLactose;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'äggen'**
+  String get adaptTheEgg;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'fisken'**
+  String get adaptTheFish;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'skaldjuren'**
+  String get adaptTheShellfish;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'kräftdjuren'**
+  String get adaptTheCrustacean;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'blötdjuren'**
+  String get adaptTheMollusc;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'nötterna'**
+  String get adaptTheNuts;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'jordnötterna'**
+  String get adaptThePeanut;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'trädnötterna'**
+  String get adaptTheTreeNut;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'sojan'**
+  String get adaptTheSoy;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'sesamen'**
+  String get adaptTheSesame;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'sellerin'**
+  String get adaptTheCelery;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'senapen'**
+  String get adaptTheMustard;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'lupinen'**
+  String get adaptTheLupin;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'sulfiterna'**
+  String get adaptTheSulfite;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'alkoholen'**
+  String get adaptTheAlcohol;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'köttet'**
+  String get adaptTheMeat;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'fläsket'**
+  String get adaptThePork;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'nötköttet'**
+  String get adaptTheBeef;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'kött och fisk'**
+  String get adaptTheMeatFish;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'det animaliska'**
+  String get adaptTheAnimal;
+
+  /// BUT-2488: what "Swap out" names.
+  ///
+  /// In sv, this message translates to:
+  /// **'det som inte passar'**
+  String get adaptTheOther;
+
+  /// No description provided for @adaptRecipeMenu.
+  ///
+  /// In sv, this message translates to:
+  /// **'Anpassa receptet'**
+  String get adaptRecipeMenu;
+
+  /// No description provided for @adaptInsteadOf.
+  ///
+  /// In sv, this message translates to:
+  /// **'i stället för {original}'**
+  String adaptInsteadOf(String original);
+
+  /// No description provided for @adaptAdjustSteps.
+  ///
+  /// In sv, this message translates to:
+  /// **'Justera stegen'**
+  String get adaptAdjustSteps;
+
+  /// No description provided for @adaptStepsNote.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sparas som ett eget recept med dina byten. Originalet ändras inte.'**
+  String get adaptStepsNote;
+
+  /// No description provided for @adaptOnlyThisTime.
+  ///
+  /// In sv, this message translates to:
+  /// **'Gäller bara den här gången'**
+  String get adaptOnlyThisTime;
+
+  /// No description provided for @adaptChangedTo.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytt till: {food}'**
+  String adaptChangedTo(String food);
+
+  /// No description provided for @adaptNothing.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det finns inget att byta i det här receptet.'**
+  String get adaptNothing;
 }
 
 class _AppLocalizationsDelegate

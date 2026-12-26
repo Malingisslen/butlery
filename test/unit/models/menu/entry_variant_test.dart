@@ -269,6 +269,65 @@ void main() {
       expect(read.entries.single.variants, [_margarin()]);
     });
 
+    const swap = EntryVariant(
+      kind: EntryVariantKind.swap,
+      ingredientIndex: 0,
+      lineHash: _hash,
+      chosen: '2 dl havregrädde',
+    );
+
+    test('keeps a swap made for no reason through a save and a read', () {
+      final plan = household([
+        _entry('e1', [swap]),
+      ]);
+      final read = weeklyMenuPlanFromMap(
+        plan.id,
+        weeklyMenuPlanToFirestore(plan),
+      );
+      expect(read.entries.single.variants, const [swap]);
+    });
+
+    test('writes a swap before the choices when the week is full', () {
+      final data = weeklyMenuPlanToFirestore(
+        household([
+          for (var i = 0; i < kMaxHouseholdWeekVariants; i++)
+            _entry('e$i', [_margarin()]),
+          _entry('last', [swap]),
+        ]),
+      );
+      final rows = data['variants'] as List;
+      expect(rows, hasLength(kMaxHouseholdWeekVariants));
+      expect(rows.first, swap.toFirestore('last'));
+    });
+
+    // BUT-2488: a swap left out would leave its dish judged as written.
+    test('refuses to write more swaps than the week stores, instead of '
+        'dropping one', () {
+      const swap = EntryVariant(
+        kind: EntryVariantKind.swap,
+        ingredientIndex: 0,
+        lineHash: _hash,
+        chosen: '2 dl havregrädde',
+      );
+      List<WeeklyMenuPlanEntry> swapped(int n) => [
+        for (var i = 0; i < n; i++) _entry('e$i', [swap]),
+      ];
+      for (final (build, cap) in [
+        (household, kMaxHouseholdWeekVariants),
+        (_own, kMaxWeekVariants),
+      ]) {
+        expect(
+          weeklyMenuPlanToFirestore(build(swapped(cap)))['variants'],
+          hasLength(cap),
+        );
+        expect(
+          () => weeklyMenuPlanToFirestore(build(swapped(cap + 1))),
+          throwsStateError,
+          reason: 'cap $cap',
+        );
+      }
+    });
+
     test('does not write a variant without a reasonKey', () {
       final data = weeklyMenuPlanToFirestore(
         household([

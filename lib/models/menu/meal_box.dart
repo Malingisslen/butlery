@@ -4,6 +4,8 @@ library;
 import 'dart:math' as math;
 
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/models/menu/box_swaps.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 
@@ -45,6 +47,9 @@ class MealBox {
   final DateTime storedOn;
   final int count;
   final Map<String, int> takes;
+
+  /// What the recipe was swapped for when this was cooked ([BoxSwaps]).
+  final List<EntryVariant> swaps;
   final DateTime? updatedAt;
 
   /// Who last wrote a household's box. Read only: the repository stamps it on
@@ -59,9 +64,32 @@ class MealBox {
     required this.storedOn,
     this.count = 0,
     this.takes = const {},
+    this.swaps = const [],
     this.updatedAt,
     this.updatedBy,
   });
+
+  /// This box with a new count, place or date. Everything else, its swaps
+  /// included, comes along, so a rebuilt box is still the same food.
+  MealBox copyWith({
+    String? id,
+    MealBoxLocation? location,
+    DateTime? storedOn,
+    int? count,
+    Map<String, int>? takes,
+    DateTime? Function()? updatedAt,
+  }) => MealBox(
+    id: id ?? this.id,
+    recipeId: recipeId,
+    recipeTitle: recipeTitle,
+    location: location ?? this.location,
+    storedOn: storedOn ?? this.storedOn,
+    count: count ?? this.count,
+    takes: takes ?? this.takes,
+    swaps: swaps,
+    updatedAt: updatedAt == null ? this.updatedAt : updatedAt(),
+    updatedBy: updatedBy,
+  );
 
   int get taken => takes.values.fold(0, (total, n) => total + n);
 
@@ -92,6 +120,7 @@ class MealBox {
             if (e.key is String && e.value is int && (e.value as int) > 0)
               e.key as String: e.value as int,
       },
+      swaps: BoxSwaps.fromList(data['swaps']),
       updatedAt: SerializationUtils.safeDateTime(data, 'updatedAt'),
       updatedBy: SerializationUtils.safeNullableString(data, 'updatedBy'),
     );
@@ -125,6 +154,7 @@ class MealBoxTake {
   final String recipeTitle;
   final MealBoxLocation location;
   final DateTime storedOn;
+  final List<EntryVariant> swaps;
 
   const MealBoxTake({
     required this.boxId,
@@ -134,6 +164,7 @@ class MealBoxTake {
     required this.recipeTitle,
     required this.location,
     required this.storedOn,
+    this.swaps = const [],
   });
 
   /// The box takes that turn [before]'s lunchboxes into [after]'s. Empty when
@@ -196,5 +227,6 @@ class MealBoxTake {
         recipeTitle: MealBox.clampTitle(box.recipeTitle!),
         location: box.mealBoxLocation ?? MealBoxLocation.fridge,
         storedOn: box.mealBoxStoredOn!,
+        swaps: box.swaps,
       );
 }

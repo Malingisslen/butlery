@@ -203,6 +203,95 @@ abstract final class EntryChoiceWriter {
     return variants;
   }
 
+  /// [plan] with [swaps] made on the whole dish [entryId] (BUT-2488), each in
+  /// place of the swap or choice its row had. Null, and nothing changed, when
+  /// a row cannot be swapped or the week has no room for them all: a dish must
+  /// never be shown as swapped when only part of it is.
+  static WeeklyMenuPlan? withSwaps(
+    WeeklyMenuPlan plan,
+    String entryId,
+    Recipe recipe,
+    Map<int, String> swaps,
+  ) {
+    final at = plan.entries.indexWhere((e) => e.id == entryId);
+    if (at < 0 || plan.entries[at].recipeId != recipe.id) return null;
+    final variants = variantsWith(plan.entries[at].variants, recipe, swaps);
+    return variants == null ? null : _replaced(plan, at, variants);
+  }
+
+  /// [before] with [swaps] made on [recipe], each in place of what its row
+  /// had; null when a row cannot be swapped.
+  static List<EntryVariant>? variantsWith(
+    List<EntryVariant> before,
+    Recipe recipe,
+    Map<int, String> swaps,
+  ) {
+    final rows = recipe.core.ingredients;
+    final made = <EntryVariant>[];
+    for (final MapEntry(key: index, value: row) in swaps.entries) {
+      if (index < 0 || index >= rows.length) return null;
+      final swap = EntryVariant(
+        ingredientIndex: index,
+        lineHash: LineChoices.hashOf(rows[index]),
+        chosen: row.trim(),
+        kind: EntryVariantKind.swap,
+      );
+      if (!swap.isWithinBounds) return null;
+      made.add(swap);
+    }
+    return [
+      for (final v in before)
+        if (v.kind == EntryVariantKind.unreadable ||
+            v.personId != null ||
+            !swaps.containsKey(v.ingredientIndex))
+          v,
+      ...made,
+    ];
+  }
+
+  /// [plan] without the whole dish's swaps on [rows] of [entryId], or without
+  /// all of them when [rows] is null. [plan] itself when it had none there.
+  static WeeklyMenuPlan withoutSwaps(
+    WeeklyMenuPlan plan,
+    String entryId, {
+    Set<int>? rows,
+  }) {
+    final at = plan.entries.indexWhere((e) => e.id == entryId);
+    if (at < 0) return plan;
+    final before = plan.entries[at].variants;
+    final kept = [
+      for (final v in before)
+        if (v.kind != EntryVariantKind.swap ||
+            v.personId != null ||
+            !(rows?.contains(v.ingredientIndex) ?? true))
+          v,
+    ];
+    if (kept.length == before.length) return plan;
+    return _replaced(plan, at, kept) ?? plan;
+  }
+
+  /// [plan] with [variants] on the dish at [at], in row order; null when the
+  /// week would hold more than its rules take.
+  static WeeklyMenuPlan? _replaced(
+    WeeklyMenuPlan plan,
+    int at,
+    List<EntryVariant> variants,
+  ) {
+    final id = plan.entries[at].id;
+    final elsewhere = plan.entries
+        .where((e) => e.id != id)
+        .fold<int>(0, (sum, e) => sum + e.variants.length);
+    if (elsewhere + variants.length > maxVariantsOn(plan) &&
+        variants.length > plan.entries[at].variants.length) {
+      return null;
+    }
+    final sorted = [...variants]
+      ..sort((a, b) => a.ingredientIndex.compareTo(b.ingredientIndex));
+    final entries = List<WeeklyMenuPlanEntry>.of(plan.entries);
+    entries[at] = entries[at].copyWith(variants: List.unmodifiable(sorted));
+    return plan.copyWith(entries: entries);
+  }
+
   /// [plan] with the choice on [entryId]'s line [ingredientIndex] taken
   /// away, so the dish reads as the recipe is written. Returns [plan] itself
   /// when that dish has no choice on that line.

@@ -2,6 +2,8 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
+import 'package:butlery/views/recipe_detail/handlers/recipe_adapt_handler.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
@@ -96,6 +98,7 @@ import 'package:butlery/services/shopping/recipe_pantry_check.dart';
 enum _MenuAction {
   edit,
   suggestChange,
+  adapt,
   fork,
   addToMenu,
   generateShoppingList,
@@ -161,6 +164,9 @@ class RecipeDetailView extends StatefulWidget {
   /// See [RecipeDetailRouteArgs.weekVariants].
   final List<EntryVariant>? weekVariants;
 
+  /// See [RecipeDetailRouteArgs.weekDish].
+  final WeekDishLink? weekDish;
+
   /// See [RecipeDetailRouteArgs.receivedCopy].
   final SharedRecipe? receivedCopy;
 
@@ -178,6 +184,7 @@ class RecipeDetailView extends StatefulWidget {
     this.householdRecipe = false,
     this.householdOwnerName,
     this.weekVariants,
+    this.weekDish,
     this.receivedCopy,
   });
 
@@ -196,6 +203,9 @@ class RecipeDetailView extends StatefulWidget {
         householdRecipe: args.householdRecipe,
         householdOwnerName: args.householdOwnerName,
         weekVariants: args.weekVariants,
+        weekDish: args.weekDish is WeekDishLink
+            ? args.weekDish! as WeekDishLink
+            : null,
         receivedCopy: args.receivedCopy,
       );
 
@@ -205,6 +215,11 @@ class RecipeDetailView extends StatefulWidget {
 
 class _RecipeDetailViewState extends State<RecipeDetailView> {
   late final SocialRecipeViewModel _socialRecipeViewModel;
+  late final RecipeAdapt _adapt = RecipeAdapt(
+    link: widget.weekDish,
+    fromWeek: widget.weekVariants != null,
+    presentServings: widget.presentServings,
+  );
 
   @override
   void initState() {
@@ -214,6 +229,7 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
 
   @override
   void dispose() {
+    _adapt.dispose();
     _socialRecipeViewModel.dispose();
     super.dispose();
   }
@@ -222,6 +238,7 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        Provider<RecipeAdapt?>.value(value: _adapt),
         ChangeNotifierProvider(
           create: (_) => RecipeDetailViewModel(
             recipe: widget.recipe,
@@ -432,8 +449,14 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
         final ownsMenu = !widget.readOnly && menuRole == RecipeMenuRole.owner;
         // Q4-03: "Lägg {n} varor i inköpslistan", counted against the
         // pantry. Q6-09 = C: "Allt finns hemma" when it covers everything.
-        final addToListLabel = _addToListLabel(context, recipe);
-        final allAtHome = _actions.pantryCoversAll(recipe, _pantry.pantry);
+        final addToListLabel = _addToListLabel(
+          context,
+          viewModel.recipeWithSwaps,
+        );
+        final allAtHome = _actions.pantryCoversAll(
+          viewModel.recipeWithSwaps,
+          _pantry.pantry,
+        );
         Future<void> startCooking() async {
           // Cooking mode is always full screen, so inside the detail pane it
           // goes on the root navigator and returns to the same pane state.
@@ -451,6 +474,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                 // stegen".
                 arguments: {
                   'recipe': recipe,
+                  'weekVariants': ?viewModel.weekVariants,
                   'presentServings': ?widget.presentServings,
                   'chosenPortions': ?_actions.chosenPortions,
                   'batch': _actions.batch,
@@ -499,6 +523,17 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
               );
             default:
               break;
+          }
+        }
+
+        // Outside a week the swaps are for this cooking only (BUT-2488).
+        Future<void> cookOnce(List<EntryVariant> variants) async {
+          final before = viewModel.weekVariants;
+          viewModel.showWeekVariants(variants);
+          try {
+            await startCooking();
+          } finally {
+            viewModel.showWeekVariants(before);
           }
         }
 
@@ -763,6 +798,17 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                                 icon: ButleryIcons.star,
                                 label: context.l10n.recipeSuggestChange,
                               ),
+                            // A received copy is saved first, as for the week.
+                            if (widget.receivedCopy == null &&
+                                (recipeAdaptOf(context)?.canAdapt ?? false))
+                              ButleryMenuChoice(
+                                itemKey: const ValueKey(
+                                  'test-recipe-detail-adapt',
+                                ),
+                                value: _MenuAction.adapt,
+                                icon: ButleryIcons.swapHorizontal,
+                                label: context.l10n.adaptRecipeMenu,
+                              ),
                             // Owned/local recipes keep "Create copy" here as a
                             // secondary action; shared recipes promote it to the
                             // app-bar instead (BUT-972).
@@ -913,6 +959,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                             action,
                             viewModel,
                             recipe,
+                            cookOnce: cookOnce,
                           ),
                         ),
                       ),
@@ -1237,9 +1284,14 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
     BuildContext context,
     _MenuAction action,
     RecipeDetailViewModel viewModel,
-    Recipe recipe,
-  ) async {
+    Recipe recipe, {
+    Future<void> Function(List<EntryVariant> variants)? cookOnce,
+  }) async {
     switch (action) {
+      case _MenuAction.adapt:
+        await recipeAdaptOf(
+          context,
+        )?.open(context, viewModel, cookOnce: cookOnce!);
       case _MenuAction.edit:
         assert(!widget.readOnly, 'edit must be unreachable in readOnly mode');
         _actions.editRecipe(context);

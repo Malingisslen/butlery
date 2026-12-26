@@ -30,6 +30,7 @@ import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/shopping/recipe_pantry_check.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
@@ -236,7 +237,9 @@ class HemViewModel extends BaseViewModel {
     }
     final picked = hemHeroEntry(read.plan, now);
     final recipe = picked == null ? null : _recipeById(picked.entry.recipeId);
-    final allInPantry = recipe == null ? false : await _allInPantry(recipe);
+    final allInPantry = picked == null || recipe == null
+        ? false
+        : await _allInPantry(recipe, picked.entry);
     final wish = await _weekWish?.call(read.plan.weekStartDate);
     if (isDisposed || generation != _generation) return;
     _wish = wish ?? WeekWish.none;
@@ -300,7 +303,7 @@ class HemViewModel extends BaseViewModel {
     _resolving = true;
     final bool allInPantry;
     try {
-      allInPantry = await _allInPantry(recipe);
+      allInPantry = await _allInPantry(recipe, entry);
     } finally {
       _resolving = false;
     }
@@ -485,8 +488,11 @@ class HemViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  Future<bool> _allInPantry(Recipe recipe) async =>
-      RecipePantryCheck.allAtHome(recipe, await _pantryItems());
+  Future<bool> _allInPantry(Recipe recipe, WeeklyMenuPlanEntry entry) async =>
+      RecipePantryCheck.allAtHome(
+        SwappedRows.shown(recipe, entry.variants),
+        await _pantryItems(),
+      );
 
   Future<List<PantryItem>> _pantryItems() async {
     try {

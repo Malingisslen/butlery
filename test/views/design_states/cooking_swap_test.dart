@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/cooking/ingredient_substitution.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/services/cooking/substitution_suggestion_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -14,6 +16,7 @@ import 'package:butlery/views/cooking_mode_view.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/mock_factory.dart';
+import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../test_support/ingredient_swap_service.dart';
 import 'state_harness.dart';
 import 'state_runner.dart';
@@ -104,6 +107,56 @@ void main() {
       find.text(
         'Den här raden kan inte bytas automatiskt. Ändra den i receptet.',
       ),
+      findsOneWidget,
+    );
+    await finishState(tester, run);
+  });
+  // BUT-2488: changing the recipe would not change what this week cooks.
+  testWidgets('a line swapped for the week has no replace button', (
+    tester,
+  ) async {
+    final run = await pumpState(tester, row, Brightness.light);
+    final recipe = tester
+        .widget<CookingModeView>(find.byType(CookingModeView))
+        .recipe;
+    TestServiceLocator.registerMock<UnifiedRecipeService>(
+      InMemorySwapRecipeService(recipe),
+    );
+    TestServiceLocator.registerMock<SubstitutionSuggestionService>(_OneSwap());
+    TestServiceLocator.registerMock<PermissionService>(
+      MockFactory.createPermissionService(currentUserId: 'test_user'),
+    );
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: CookingModeView(
+          key: const ValueKey('from-the-week'),
+          recipe: recipe,
+          weekVariants: [
+            EntryVariant(
+              kind: EntryVariantKind.swap,
+              ingredientIndex: 1,
+              lineHash: LineChoices.hashOf(recipe.ingredients[1]),
+              chosen: '3 dl havregrädde',
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The row and the step naming the food say what was swapped.
+    expect(find.text('i stället för grädde'), findsOneWidget);
+    expect(find.text('Havregrädde i stället för grädde'), findsNothing);
+    await tester.tap(find.text('Nästa steg'));
+    await tester.pumpAndSettle();
+    expect(find.text('Havregrädde i stället för grädde'), findsOneWidget);
+
+    await tester.longPress(find.text('havregrädde').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Byt i receptet'), findsNothing);
+    expect(
+      find.text('Raden är utbytt i veckans rätt. Ändra bytet där.'),
       findsOneWidget,
     );
     await finishState(tester, run);

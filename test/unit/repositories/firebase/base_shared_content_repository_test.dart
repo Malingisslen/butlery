@@ -1,10 +1,10 @@
 /// Unit tests for BaseSharedContentRepository contract.
 ///
-/// The class is abstract; we exercise it via FirebaseSharedShoppingRepository
-/// (a concrete subclass) so the base-class behaviours under test — member /
+/// The class is abstract; we exercise it via `_ShareRepository`, a minimal
+/// subclass declared here, so the base-class behaviours under test — member /
 /// collaborator subcollections, view/engagement/dismissal
 /// metadata delegation, content lookup via collection-group query — get real
-/// coverage without owning the concrete class's specifics.
+/// coverage without owning a concrete class's specifics.
 ///
 /// Pattern follows test/unit/repositories/firebase/modules/conversation_mutation_module_test.dart
 /// — FakeFirebaseFirestore directly, no global ServiceLocator wiring.
@@ -15,11 +15,13 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
-import 'package:butlery/models/shared_shopping_list.dart';
-import 'package:butlery/repositories/firebase/firebase_shared_shopping_repository.dart';
-import 'package:butlery/repositories/firebase/shared_content/shared_shopping_dismissal_repository.dart';
-import 'package:butlery/repositories/firebase/shared_content/shared_shopping_engagement_repository.dart';
-import 'package:butlery/repositories/firebase/shared_content/shared_shopping_view_repository.dart';
+import 'package:butlery/repositories/firebase/base_dismissal_repository.dart';
+import 'package:butlery/repositories/firebase/base_engagement_repository.dart';
+import 'package:butlery/repositories/firebase/base_shared_content_repository.dart';
+import 'package:butlery/repositories/firebase/base_view_repository.dart';
+import 'package:butlery/repositories/firebase/shared_content/shared_menu_dismissal_repository.dart';
+import 'package:butlery/repositories/firebase/shared_content/shared_menu_engagement_repository.dart';
+import 'package:butlery/repositories/firebase/shared_content/shared_menu_view_repository.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/failing_firestore.dart';
@@ -28,25 +30,108 @@ const _userId = 'user-alice';
 const _otherUserId = 'user-bob';
 const _listId = 'list-1';
 
-SharedShoppingList _list({
-  String id = _listId,
-  String sharedBy = _userId,
-  String listName = 'Veckohandling',
-  DateTime? sharedAt,
-}) {
-  return SharedShoppingList(
-    id: id,
-    sharedByUserId: sharedBy,
-    sharedByDisplayName: 'Alice',
-    sharedAt: sharedAt ?? DateTime.utc(2026, 1, 15),
-    listName: listName,
-    itemCount: 3,
-    originalOwnerId: sharedBy,
-    originalOwnerDisplayName: 'Alice',
-  );
+class _Share {
+  const _Share({
+    required this.id,
+    required this.sharedByUserId,
+    required this.title,
+    required this.sharedAt,
+  });
+
+  final String id;
+  final String sharedByUserId;
+  final String title;
+  final DateTime sharedAt;
 }
 
-FirebaseSharedShoppingRepository _repo(
+class _ShareRepository extends BaseSharedContentRepository<_Share> {
+  _ShareRepository({
+    super.firestore,
+    required super.authRepository,
+    required this.viewRepository,
+    required this.engagementRepository,
+    required this.dismissalRepository,
+  });
+
+  @override
+  final BaseViewRepository viewRepository;
+  @override
+  final BaseEngagementRepository engagementRepository;
+  @override
+  final BaseDismissalRepository dismissalRepository;
+
+  @override
+  String get collectionName => 'shared_content';
+  @override
+  String get contentType => 'test_share';
+  @override
+  String get contentTypeName => 'test_share';
+  @override
+  String get resourceType => 'shared_test_share';
+  @override
+  List<String> get createRequiredFields => ['title'];
+  @override
+  String get importAction => 'joined';
+  @override
+  String get importField => 'joinedByUserIds';
+  @override
+  bool get tracksCounts => false;
+
+  @override
+  CollectionReference<Map<String, dynamic>> getCollectionRef() =>
+      firestore.collection(collectionName);
+
+  @override
+  _Share fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data()!;
+    return _Share(
+      id: doc.id,
+      sharedByUserId: data['sharedByUserId'] as String,
+      title: data['title'] as String,
+      sharedAt: (data['sharedAt'] as Timestamp).toDate(),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toFirestore(_Share entity) => {
+    'sharedByUserId': entity.sharedByUserId,
+    'sharedByDisplayName': 'Alice',
+    'sharedAt': Timestamp.fromDate(entity.sharedAt),
+    'title': entity.title,
+  };
+
+  @override
+  String getId(_Share entity) => entity.id;
+  @override
+  String getContentTitle(_Share entity) => entity.title;
+  @override
+  DateTime getContentDate(_Share entity) => entity.sharedAt;
+  @override
+  bool shouldShowToUser(_Share content, String userId) => true;
+  @override
+  bool isViewedByUser(_Share content, String userId) => false;
+  @override
+  bool isCreatedBy(_Share content, String userId) =>
+      content.sharedByUserId == userId;
+
+  @override
+  Future<void> markAsViewed(String contentId, String userId) =>
+      addView(contentId, userId);
+}
+
+_Share _list({
+  String id = _listId,
+  String sharedBy = _userId,
+  String title = 'Veckohandling',
+  DateTime? sharedAt,
+}) => _Share(
+  id: id,
+  sharedByUserId: sharedBy,
+  title: title,
+  sharedAt: sharedAt ?? DateTime.utc(2026, 1, 15),
+);
+
+_ShareRepository _repo(
   FakeFirebaseFirestore firestore, {
   String authedUserId = _userId,
 }) {
@@ -57,18 +142,18 @@ FirebaseSharedShoppingRepository _repo(
     isAuthenticated: true,
   );
 
-  return FirebaseSharedShoppingRepository(
+  return _ShareRepository(
     firestore: firestore,
     authRepository: mockAuth,
-    viewRepository: SharedShoppingViewRepository(
+    viewRepository: SharedMenuViewRepository(
       firestore: firestore,
       authRepository: mockAuth,
     ),
-    engagementRepository: SharedShoppingEngagementRepository(
+    engagementRepository: SharedMenuEngagementRepository(
       firestore: firestore,
       authRepository: mockAuth,
     ),
-    dismissalRepository: SharedShoppingDismissalRepository(
+    dismissalRepository: SharedMenuDismissalRepository(
       firestore: firestore,
       authRepository: mockAuth,
     ),
@@ -77,12 +162,13 @@ FirebaseSharedShoppingRepository _repo(
 
 Future<void> _seedDoc(
   FakeFirebaseFirestore firestore,
-  SharedShoppingList list, {
+  _Share list, {
   List<String>? members,
 }) async {
-  final data = list.toFirestore();
-  data['contentType'] = 'shopping_list';
-  await firestore.collection('shared_content').doc(list.id).set(data);
+  await firestore.collection('shared_content').doc(list.id).set({
+    ..._repo(firestore).toFirestore(list),
+    'contentType': 'test_share',
+  });
   if (members != null) {
     for (final uid in members) {
       await firestore
@@ -111,8 +197,8 @@ void main() {
 
       final doc = await firestore.collection('shared_content').doc(id).get();
       expect(doc.exists, isTrue);
-      expect(doc.data()?['contentType'], 'shopping_list');
-      expect(doc.data()?['listName'], 'Veckohandling');
+      expect(doc.data()?['contentType'], 'test_share');
+      expect(doc.data()?['title'], 'Veckohandling');
     });
 
     test(
@@ -164,10 +250,10 @@ void main() {
 
     /// BUT-1812. `firestore.rules` requires `sharedToUserIds` on a
     /// `shared_content` create. No content model's `toFirestore` emits it, and
-    /// the menu repository, the shopping-list repository and the share-dialog
-    /// coordinator all call this method with no initial list — so while the
-    /// stamp was conditional, every menu and shopping-list share was denied
-    /// outright while recipe sharing (the one caller that passes a list) worked.
+    /// the menu repository and the share-dialog coordinator call this method
+    /// with no initial list — so while the stamp was conditional, every menu
+    /// share was denied outright while recipe sharing (the one caller that
+    /// passes a list) worked.
     ///
     /// No fake evaluates rules, so the assertion is on the FIELD, which is what
     /// the rule reads. If this reverts to `if (initialSharedToUserIds != null)`,
@@ -595,7 +681,7 @@ void main() {
       () async {
         final firestore = FakeFirebaseFirestore();
         final repo = _repo(firestore);
-        // Seed one matching shopping_list and one foreign-type doc.
+        // Seed one matching share and one foreign-type doc.
         await _seedDoc(firestore, _list(), members: [_userId]);
         await firestore.collection('shared_content').doc('foreign').set({
           'contentType': 'recipe',
@@ -659,7 +745,7 @@ void main() {
     test('validateReadPermission is true for any non-null entity', () async {
       final repo = _repo(FakeFirebaseFirestore());
 
-      // FirebaseSharedShoppingRepository.shouldShowToUser always returns true.
+      // _ShareRepository.shouldShowToUser always returns true.
       expect(
         await repo.validateReadPermission(_userId, _listId, _list()),
         isTrue,
@@ -713,18 +799,18 @@ void main() {
         isAuthenticated: true,
       );
     final firestore = FakeFirebaseFirestore();
-    final repo = FirebaseSharedShoppingRepository(
+    final repo = _ShareRepository(
       firestore: firestore,
       authRepository: auth,
-      viewRepository: SharedShoppingViewRepository(
+      viewRepository: SharedMenuViewRepository(
         firestore: firestore,
         authRepository: auth,
       ),
-      engagementRepository: SharedShoppingEngagementRepository(
+      engagementRepository: SharedMenuEngagementRepository(
         firestore: firestore,
         authRepository: auth,
       ),
-      dismissalRepository: SharedShoppingDismissalRepository(
+      dismissalRepository: SharedMenuDismissalRepository(
         firestore: FailingFirestore(),
         authRepository: auth,
       ),

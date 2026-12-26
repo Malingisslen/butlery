@@ -80,7 +80,7 @@ Widget _app(HemViewModel vm, {required bool grid, double textScale = 2}) {
               firstName: 'Malin',
               libraryEmpty: false,
               isOnline: true,
-              onStartCooking: (_) {},
+              onStartCooking: (_, _) {},
               onOpenMenu: () {},
             ),
             body: grid

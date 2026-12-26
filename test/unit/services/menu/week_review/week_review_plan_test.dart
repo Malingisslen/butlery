@@ -4,7 +4,9 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/week_review.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
@@ -95,6 +97,13 @@ WeekReviewDinner _dinner(
   date: DateTime(_monday.year, _monday.month, _monday.day + day.index),
   cookedOn: cookedOn,
 );
+
+List<WeekReviewPantryTake> _takes(
+  List<Recipe> recipes,
+  List<PantryItem> pantry,
+) => weekReviewTakes([
+  for (final recipe in recipes) (recipe: recipe, variants: const []),
+], pantry);
 
 void main() {
   group('weekReviewDinners', () {
@@ -279,6 +288,34 @@ void main() {
   });
 
   group('weekReviewTakes', () {
+    test('a dinner cooked with a swap takes the substitute, not what the '
+        'recipe says', () {
+      final recipe = _recipe('a', [_ing(2, 'dl', 'grädde')]);
+
+      final takes = weekReviewTakes(
+        [
+          (
+            recipe: recipe,
+            variants: [
+              EntryVariant(
+                kind: EntryVariantKind.swap,
+                ingredientIndex: 0,
+                lineHash: LineChoices.hashOf(recipe.core.ingredients.single),
+                chosen: '2 dl havregrädde',
+              ),
+            ],
+          ),
+        ],
+        [
+          _item('cream', 'grädde', 5, 'dl'),
+          _item('oat', 'havregrädde', 5, 'dl'),
+        ],
+      );
+
+      expect(takes.map((t) => t.itemId), ['oat']);
+      expect(takes.single.amount, closeTo(2, 1e-9));
+    });
+
     test('two dinners using one pantry row take it once with both amounts '
         'and empty it when nothing is left', () {
       final recipes = [
@@ -286,7 +323,7 @@ void main() {
         _recipe('b', [_ing(3, 'dl', 'mjöl')]),
       ];
 
-      final takes = weekReviewTakes(recipes, [_item('flour', 'Mjöl', 8, 'dl')]);
+      final takes = _takes(recipes, [_item('flour', 'Mjöl', 8, 'dl')]);
 
       expect(takes, hasLength(1));
       expect(takes.single.itemId, 'flour');
@@ -301,14 +338,14 @@ void main() {
         _recipe('b', [_ing(5, 'dl', 'mjöl')]),
       ];
 
-      final takes = weekReviewTakes(recipes, [_item('flour', 'Mjöl', 7, 'dl')]);
+      final takes = _takes(recipes, [_item('flour', 'Mjöl', 7, 'dl')]);
 
       expect(takes.single.amount, closeTo(7, 1e-9));
       expect(takes.single.emptiesRow, isTrue);
     });
 
     test('a row with something left is not emptied', () {
-      final takes = weekReviewTakes(
+      final takes = _takes(
         [
           _recipe('a', [_ing(2, 'dl', 'mjöl')]),
         ],
@@ -320,7 +357,7 @@ void main() {
     });
 
     test('the take carries what puts the row back if it is gone by Ångra', () {
-      final takes = weekReviewTakes(
+      final takes = _takes(
         [
           _recipe('a', [_ing(2, 'dl', 'mjöl')]),
         ],
@@ -349,8 +386,8 @@ void main() {
         _recipe('a', [_ing(2, 'dl', 'mjöl')]),
       ];
 
-      final emptied = weekReviewTakes(recipes, [flour(2)]).single.row;
-      final kept = weekReviewTakes(recipes, [flour(10)]).single.row;
+      final emptied = _takes(recipes, [flour(2)]).single.row;
+      final kept = _takes(recipes, [flour(10)]).single.row;
 
       expect(emptied['addedAtMs'], added.millisecondsSinceEpoch);
       expect(emptied['expiryDateMs'], expiry.millisecondsSinceEpoch);
@@ -359,7 +396,7 @@ void main() {
     });
 
     test('an emptied row with no stored date carries none', () {
-      final takes = weekReviewTakes(
+      final takes = _takes(
         [
           _recipe('a', [_ing(2, 'dl', 'mjöl')]),
         ],
@@ -377,9 +414,9 @@ void main() {
     });
 
     test('nothing in the pantry, or no recipes, takes nothing', () {
-      expect(weekReviewTakes(const [], [_item('f', 'Mjöl', 5, 'dl')]), isEmpty);
+      expect(_takes(const [], [_item('f', 'Mjöl', 5, 'dl')]), isEmpty);
       expect(
-        weekReviewTakes([
+        _takes([
           _recipe('a', [_ing(2, 'dl', 'mjöl')]),
         ], const []),
         isEmpty,

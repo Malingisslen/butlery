@@ -110,7 +110,7 @@ abstract class BaseSharedContentViewModel<TContent> extends ChangeNotifier
     // This prevents race condition where currentUserId is null at constructor time
   }
 
-  /// Content type name for logging (e.g., 'recipe', 'menu', 'shopping_list')
+  /// Content type name for logging (e.g., 'recipe', 'menu')
   String get contentTypeName;
 
   /// Whether this ViewModel supports cursor-based pagination.

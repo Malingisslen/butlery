@@ -88,7 +88,7 @@ void main() {
               firstName: null,
               libraryEmpty: true,
               isOnline: true,
-              onStartCooking: (_) {},
+              onStartCooking: (_, _) {},
               onOpenMenu: () {},
             ),
           ),

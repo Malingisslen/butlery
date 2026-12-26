@@ -4891,3 +4891,9 @@ Listan över styckdetaljer utan djur ("bog", "stek", "färs") skrevs för hand. 
 namn som delas av kött från olika djur, och det hittade två till. Skriv det testet först. Prova också regeln med maten efter
 "med" och "och", eftersom flera delar av raden då bär samma ord. Ett prov skrivet av någon som inte sett regeln hittar mer
 än egna testrader.
+
+## [Workflow] Ett fel som bara står i en kommentar försvinner när ärendet stängs (BUT-2700, 2026-12-25)
+
+Den 22 december skrevs "Fortfarande fel: 1 tbsp malt läses som fritt från gluten" i en kommentar på BUT-2608. Ärendet
+stängdes samma kväll och felet låg kvar i tre dagar, tills Malin hörde det i en sammanfattning och frågade. Ett känt fel som
+inte rättas i samma ändring får ett eget ärende innan det gamla stängs, särskilt när det gäller allergier.

@@ -22,8 +22,9 @@ class ThawReminderPlanner {
 
   final Future<WeeklyMenuPlanRead> Function(DateTime weekMonday) readWeek;
 
-  /// The ingredient names of a recipe held in memory, null when it is not.
-  final List<String>? Function(String recipeId) ingredientNames;
+  /// The ingredient names of a dish as it is cooked, swaps made; null when its
+  /// recipe is not held in memory.
+  final List<String>? Function(WeeklyMenuPlanEntry entry) ingredientNames;
 
   /// Null when nothing could be read, so the caller keeps what it has.
   /// [ThawPlan.complete] is false when a planned dinner's recipe was not in
@@ -60,7 +61,7 @@ class ThawReminderPlanner {
     for (final entry in plan.entries) {
       final day = dateOf(entry.day);
       if (entry.slot != MealSlot.middag || !day.isAfter(today)) continue;
-      final names = ingredientNames(entry.recipeId);
+      final names = ingredientNames(entry);
       if (names == null) {
         complete = false;
         continue;

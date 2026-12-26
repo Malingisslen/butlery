@@ -11,12 +11,12 @@ import 'package:butlery/services/search/recipe_search_matcher.dart';
 import 'package:butlery/services/search/typed_wish.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/recipe_thumb.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 
 enum EmptyCellAction { lunchbox, search }
 
@@ -149,26 +149,8 @@ class _FreePlaceSheetState extends State<FreePlaceSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.all(AppDimensions.space16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.title,
-                    style: AppTextStyles.titleSmall.copyWith(
-                      color: cs.onSurface,
-                    ),
-                  ),
-                  Text(
-                    widget.subtitle,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: cs.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            ButlerySheetHeader(title: widget.title, subtitle: widget.subtitle),
+            const SizedBox(height: AppDimensions.space8),
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppDimensions.space16,
@@ -214,20 +196,14 @@ class _FreePlaceSheetState extends State<FreePlaceSheet> {
                     ),
                 if (widget.showLunchbox)
                   ButleryItemRow(
-                    leading: ButleryIcon(
-                      ButleryIcons.utensils,
-                      color: cs.secondary,
-                    ),
+                    leadingIcon: ButleryIcons.utensils,
                     title: l10n.weeklyMealEmptyLunchbox,
                     onTap: () => _close(
                       const EmptyCellResult.action(EmptyCellAction.lunchbox),
                     ),
                   ),
                 ButleryItemRow(
-                  leading: ButleryIcon(
-                    ButleryIcons.search,
-                    color: cs.secondary,
-                  ),
+                  leadingIcon: ButleryIcons.search,
                   title: l10n.weeklyMealSheetSearchAll,
                   onTap: () => _close(
                     const EmptyCellResult.action(EmptyCellAction.search),

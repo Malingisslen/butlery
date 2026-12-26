@@ -4,16 +4,21 @@ library;
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 
+import '../../../infrastructure/di/test_service_locator.dart';
 import 'leftover_dinner_vm_harness.dart';
+
+class _MockFlags extends Mock implements FeatureFlagService {}
 
 const _mon = DayOfWeek.mon;
 const _wed = DayOfWeek.wed;
@@ -323,6 +328,59 @@ void main() {
 
       expect(h.wishReads, 4);
       expect(h.dislikeReads, 1);
+    });
+  });
+
+  group('swapping a row of a dish (BUT-2488)', () {
+    Recipe withCream(Recipe r) =>
+        dish(r.id, r.title, ingredients: const ['2 dl grädde']);
+
+    setUp(() {
+      final flags = _MockFlags();
+      when(() => flags.isEnabled(any())).thenReturn(false);
+      when(
+        () => flags.isEnabled(FeatureFlags.enableDishSwaps),
+      ).thenReturn(true);
+      TestServiceLocator.registerSingleton<FeatureFlagService>(flags);
+    });
+
+    Future<DishSwapOutcome> swapRow(DayOfWeek day, Recipe recipe) => h.at(
+      () => h.vm.swapRows(
+        entryId: h.entryOn(day).id,
+        recipe: recipe,
+        swaps: const {0: '2 dl havregrädde'},
+      ),
+    );
+
+    test('the evening comes from fills the evening, and taking the swap '
+        'away brings it back', () async {
+      final creamStew = withCream(stew);
+      await open(library: [creamStew, soup, fish, spare]);
+      final before = h.picture();
+
+      expect(await swapRow(_mon, creamStew), DishSwapOutcome.saved);
+
+      expect(h.vm.plan!.lunchboxes, isEmpty);
+      expect(h.recipeOn(_wed), isNotNull);
+
+      await h.at(() => h.vm.removeSwaps(h.entryOn(_mon).id));
+
+      expect(h.picture(), before);
+    });
+
+    test('put on the evening is not undone when the leftovers could '
+        'return', () async {
+      final creamSpare = withCream(spare);
+      await open(library: [stew, soup, creamSpare]);
+
+      await h.swap(_mon, fish);
+      expect(h.recipeOn(_wed), 'spare', reason: 'premise');
+      expect(await swapRow(_wed, creamSpare), DishSwapOutcome.saved);
+      await h.swap(_mon, stew);
+
+      expect(h.recipeOn(_wed), 'spare');
+      expect(h.entryOn(_wed).variants.single.chosen, '2 dl havregrädde');
+      expect(h.vm.plan!.lunchboxes, isEmpty);
     });
   });
 }

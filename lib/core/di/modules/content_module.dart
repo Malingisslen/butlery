@@ -16,6 +16,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Core interfaces
+import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
@@ -186,7 +187,10 @@ import 'package:butlery/services/notifications/thaw_reminder_sync.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/cooking/substitution_suggestion_service.dart';
+import 'package:butlery/services/cooking/dish_adaptations.dart';
 import 'package:butlery/services/cooking/substitution_safety_filter.dart';
+import 'package:butlery/services/nutrition/nutrition_key.dart';
+import 'package:butlery/services/nutrition/nutrition_service.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
 import 'package:butlery/services/ingredients/ingredient_id_resolver.dart';
 
@@ -271,6 +275,8 @@ class ContentModule implements DIModule {
     SubstitutionSuggestionService,
     // Allergen-safe substitutes for the recipe page's suggestion row
     SubstitutionSafetyFilter,
+    // Ready-made swaps for a dish ("Anpassa")
+    DishAdaptations,
     // Köksbutlern: OS TTS readouts
     TtsService,
     // Cooking-mode step timer (BUT-406) + backgrounded-expiry alert (BUT-1242)
@@ -516,6 +522,16 @@ class ContentModule implements DIModule {
       () => SubstitutionSafetyFilter(
         lookupService: app<IngredientLookupService>(),
         currentUserId: () => app<PermissionService>().currentUserId,
+      ),
+    );
+
+    container.registerLazySingleton<DishAdaptations>(
+      () => DishAdaptations(
+        filter: container<SubstitutionSafetyFilter>(),
+        gramsPerPiece: (food) async =>
+            (await ServiceLocator.tryGet<NutritionService>()?.table())
+                ?.curated(NutritionKey.lookupKey(food))
+                ?.gramsPerUnit['st'],
       ),
     );
 
@@ -852,11 +868,12 @@ class ContentModule implements DIModule {
             },
             readWeek: (monday) =>
                 container<WeeklyMenuPlanService>().readWeek(monday),
-            ingredientNames: (id) {
+            ingredientNames: (entry) {
               final recipe = container<UnifiedRecipeService>()
-                  .libraryRecipeById(id);
+                  .libraryRecipeById(entry.recipeId);
               if (recipe == null) return null;
-              return [for (final i in recipe.structuredIngredients) i.name];
+              final cooked = SwappedRows.shown(recipe, entry.variants);
+              return [for (final i in cooked.structuredIngredients) i.name];
             },
           ),
         ),

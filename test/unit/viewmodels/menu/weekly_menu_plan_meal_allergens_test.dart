@@ -170,6 +170,17 @@ void main() {
     });
   });
 
+  test('avoidedAt is what those eating that very meal avoid', () async {
+    final vm = viewModel(scopeOn: true);
+    await place(vm, [nutDish, soup]);
+    WeeklyMenuPlanEntry entry(String id) =>
+        vm.plan!.entries.firstWhere((e) => e.recipeId == id);
+
+    // The nut dish sits where the person who reacts is away.
+    expect((await vm.avoidedAt(entry('nutdish'))).trackedAllergens, isEmpty);
+    expect((await vm.avoidedAt(entry('soup'))).trackedAllergens, {'nötter'});
+  });
+
   group('applyGeneratedMenu with guests named in the wish', () {
     // Saturday middag: member A is ticked, B (who reacts to nuts) is away.
     final satPlan = WeeklyMenuPlan.empty(userId: 'u', date: mon).copyWith(

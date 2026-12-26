@@ -139,4 +139,44 @@ void main() {
       expect(canSaveSwap(RecipeFactory.build(createdBy: ''), 'me'), isTrue);
     });
   });
+
+  group('foodNameOfLine', () {
+    for (final (line, name) in [
+      ('2 dl havregrädde', 'havregrädde'),
+      ('havregrädde', 'havregrädde'),
+      ('4 kycklingfiléer', 'kycklingfiléer'),
+      ('50 g smör, rumsvarmt', 'smör'),
+      ('saften av 1 citron', null),
+      ('', null),
+    ]) {
+      test('"$line" names $name', () => expect(foodNameOfLine(line), name));
+    }
+  });
+
+  group('weighedIngredientLine', () {
+    for (final (line, grams, weighed) in [
+      ('4 kycklingfiléer', 125.0, '500 g kycklingfiléer'),
+      ('2-3 ägg, vispade', 55.0, '165 g ägg, vispade'),
+      ('2 dl grädde', 100.0, null),
+      ('salt', 100.0, null),
+      ('4 ägg', 0.0, null),
+    ]) {
+      test('"$line" at $grams g is $weighed', () {
+        expect(weighedIngredientLine(line, grams), weighed);
+      });
+    }
+  });
+
+  group('amountOfLine', () {
+    for (final (line, amount) in [
+      ('110 g banan', (amount: 110.0, unit: 'g')),
+      ('1,5 dl mjölk', (amount: 1.5, unit: 'dl')),
+      ('4 ägg', (amount: 4.0, unit: '')),
+      ('2-3 dl mjölk', null),
+      ('0 g smör', null),
+      ('salt', null),
+    ]) {
+      test('"$line" states $amount', () => expect(amountOfLine(line), amount));
+    }
+  });
 }

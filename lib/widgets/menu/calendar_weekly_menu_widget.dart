@@ -36,6 +36,7 @@ import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
 import 'package:butlery/widgets/menu/calendar/empty_cell_flow.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
+import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
 import 'package:butlery/widgets/menu/calendar/week_recipe_route.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
@@ -462,6 +463,8 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
         roster: _roster,
         presentServings: presentServings,
         entryId: entry?.id,
+        week: vm,
+        household: _household,
       );
     }
     if (context.mounted) {
@@ -475,6 +478,13 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
           recipe,
           entry: entry,
           presentServings: presentServings,
+          week: entry == null
+              ? null
+              : WeekDishLink(
+                  week: vm,
+                  entryId: entry.id,
+                  household: _household,
+                ),
         ),
       );
     }

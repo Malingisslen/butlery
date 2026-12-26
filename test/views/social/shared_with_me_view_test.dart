@@ -23,11 +23,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/models/shared_recipe.dart';
-import 'package:butlery/models/shared_shopping_list.dart';
 import 'package:butlery/viewmodels/shared_content/shared_content_search_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_menu_viewmodel.dart';
 import 'package:butlery/viewmodels/shared_content/shared_recipe_viewmodel.dart';
-import 'package:butlery/viewmodels/shared_content/shared_shopping_viewmodel.dart';
 import 'package:butlery/views/social/shared_with_me/shared_content_tabs.dart';
 import 'package:butlery/views/social/shared_with_me/shared_content_lists.dart';
 import 'package:butlery/views/social/shared_with_me_view.dart';
@@ -301,8 +299,8 @@ void main() {
   });
 
   group('SharedWithMeView — tabs', () {
-    testWidgets('Recept, Menyer and Listor are offered with their counts, '
-        'Recept first', (tester) async {
+    testWidgets('Recept and Menyer are offered with their counts, Recept '
+        'first, and shopping lists are not', (tester) async {
       stubGlobalState(
         loading: false,
         hasError: false,
@@ -311,11 +309,9 @@ void main() {
       );
       final recipes = MockSharedRecipeVm();
       final menus = MockSharedMenuVm();
-      final lists = MockSharedShoppingVm();
-      stubKinds(recipes, menus, lists);
+      stubKinds(recipes, menus);
       when(() => coordinator.recipeViewModel).thenReturn(recipes);
       when(() => coordinator.menuViewModel).thenReturn(menus);
-      when(() => coordinator.shoppingViewModel).thenReturn(lists);
       when(() => coordinator.showImported).thenReturn(false);
       final search = MockSearchVm();
       when(() => search.hasSearchQuery).thenReturn(false);
@@ -323,9 +319,11 @@ void main() {
 
       await pumpView(tester);
 
-      for (final label in ['Recept · 0', 'Menyer · 0', 'Listor · 0']) {
+      for (final label in ['Recept · 0', 'Menyer · 0']) {
         expect(find.text(label), findsOneWidget, reason: label);
       }
+      // Malin 2026-12-25: lists are shared by invitation, not here.
+      expect(find.textContaining('Listor'), findsNothing);
       // There is no "Allt": the first tab is the recipes.
       expect(find.text('Allt'), findsNothing);
       expect(find.text('Inga delade recept'), findsOneWidget);
@@ -335,7 +333,6 @@ void main() {
   group('SharedWithMeView — filtered lists', () {
     late MockSharedRecipeVm recipes;
     late MockSharedMenuVm menus;
-    late MockSharedShoppingVm lists;
     late MockSearchVm search;
 
     // Content exists overall (so the tabs render) but only [recipe] is listed.
@@ -351,16 +348,14 @@ void main() {
       );
       recipes = MockSharedRecipeVm();
       menus = MockSharedMenuVm();
-      lists = MockSharedShoppingVm();
       search = MockSearchVm();
-      stubKinds(recipes, menus, lists);
+      stubKinds(recipes, menus);
       when(() => recipes.filteredContent).thenReturn(recipeList);
       when(() => recipes.isRecipeViewed(any())).thenReturn(true);
       when(() => recipes.isRecipeImported(any())).thenReturn(false);
       when(() => recipes.isOperating).thenReturn(false);
       when(() => coordinator.recipeViewModel).thenReturn(recipes);
       when(() => coordinator.menuViewModel).thenReturn(menus);
-      when(() => coordinator.shoppingViewModel).thenReturn(lists);
       when(() => coordinator.showImported).thenReturn(false);
       when(() => search.hasSearchQuery).thenReturn(hasSearchQuery);
       when(() => coordinator.searchViewModel).thenReturn(search);
@@ -403,15 +398,10 @@ void main() {
 
       expect(find.text('Inga delade recept'), findsOneWidget);
 
-      await tester.tap(find.text('Listor · 0'));
-      await tester.pumpAndSettle();
-      expect(find.text('Inga delade inköpslistor'), findsOneWidget);
-      expect(find.text('Inga delade recept'), findsNothing);
-
       await tester.tap(find.text('Menyer · 0'));
       await tester.pumpAndSettle();
       expect(find.text('Inga delade menyer'), findsOneWidget);
-      expect(find.text('Inga delade inköpslistor'), findsNothing);
+      expect(find.text('Inga delade recept'), findsNothing);
     });
 
     testWidgets(
@@ -658,12 +648,10 @@ void main() {
   group('SharedContentLists.groupsFor', () {
     late MockSharedRecipeVm recipes;
     late MockSharedMenuVm menus;
-    late MockSharedShoppingVm lists;
 
     setUp(() {
       recipes = MockSharedRecipeVm();
       menus = MockSharedMenuVm();
-      lists = MockSharedShoppingVm();
       when(() => recipes.filteredContent).thenReturn([
         SharedRecipe(
           id: 'r1',
@@ -684,21 +672,8 @@ void main() {
           menuSnapshot: const {},
         ),
       ]);
-      when(() => lists.filteredContent).thenReturn([
-        SharedShoppingList(
-          id: 's1',
-          sharedByUserId: 'u',
-          sharedByDisplayName: 'LISA',
-          sharedAt: DateTime(2026, 2, 1),
-          listName: 'Lista',
-          itemCount: 1,
-          originalOwnerId: 'u',
-          originalOwnerDisplayName: 'U',
-        ),
-      ]);
       when(() => coordinator.recipeViewModel).thenReturn(recipes);
       when(() => coordinator.menuViewModel).thenReturn(menus);
-      when(() => coordinator.shoppingViewModel).thenReturn(lists);
     });
 
     Iterable<Object?> keysOf(SharedContentFilter filter) =>
@@ -730,12 +705,10 @@ void main() {
 
       expect(nameOn(SharedContentFilter.recipes), 'RUT');
       expect(nameOn(SharedContentFilter.menus), 'MIA');
-      expect(nameOn(SharedContentFilter.shoppingLists), 'LISA');
     });
 
-    test('Menyer and Listor each show only their own kind', () {
+    test('Menyer shows only menus', () {
       expect(keysOf(SharedContentFilter.menus), ['menu_m1']);
-      expect(keysOf(SharedContentFilter.shoppingLists), ['list_s1']);
     });
   });
 }
@@ -744,19 +717,14 @@ class MockSharedRecipeVm extends Mock implements SharedRecipeViewModel {}
 
 class MockSharedMenuVm extends Mock implements SharedMenuViewModel {}
 
-class MockSharedShoppingVm extends Mock implements SharedShoppingViewModel {}
-
 class MockSearchVm extends Mock implements SharedContentSearchViewModel {}
 
 void stubKinds(
   MockSharedRecipeVm recipes,
   MockSharedMenuVm menus,
-  MockSharedShoppingVm lists,
 ) {
   when(() => recipes.filteredContent).thenReturn(const []);
   when(() => menus.filteredContent).thenReturn(const []);
-  when(() => lists.filteredContent).thenReturn(const []);
   when(() => recipes.hasMoreContent).thenReturn(false);
   when(() => menus.hasMoreContent).thenReturn(false);
-  when(() => lists.hasMoreContent).thenReturn(false);
 }
