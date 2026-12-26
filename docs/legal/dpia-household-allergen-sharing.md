@@ -482,6 +482,17 @@ shares given under consent wording `v3` only:
   sources removes those, and a failed read removes nothing. The key is never logged. Choices never travel to the leaver's copy, a group or the
   week image.
 - **Residual:** Low. The leftover `reasonKey` names an allergen, not a person.
+- **Swaps (2026-12-26, BUT-2488):** a dish in the household's week can also carry a
+  swapped food ("Havregrädde i stället för grädde"), made by a member or by the
+  week's suggestion. Everyone in the household sees it, teenagers included. The
+  suggestion makes one only for what a diner profile or a valid share avoids, as for
+  a choice above, and picks the food by the same needs; a dish that then does not
+  suit an unshared need is left out. The row holds the food and whether the app made it, no allergen
+  key and no person, and the screen names nobody. It stays when a share is withdrawn,
+  since without it the dish would be cooked and judged with the original food, and it
+  follows into the copy for someone whose household week ends. A swap in a small
+  household can hint at an allergy that a member shared or a wish of the one who
+  swapped. **Residual:** Low.
 
 ### R14 — An empty list is read as "no allergies" (2026-12-22, BUT-2606)
 - **What happens:** a member who never chose any allergies, or unticked the last
