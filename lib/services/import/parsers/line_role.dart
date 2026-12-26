@@ -5,6 +5,7 @@
 /// returns [LineRoleKind.undecided] for.
 library;
 
+import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 
 enum LineRoleKind { blockMarker, heading, ingredient, undecided }
@@ -40,6 +41,17 @@ abstract final class LineRoles {
     final heading = RecipeSectionDetector.componentSubHeadingLabel(text);
     if (heading != null) return LineRole(LineRoleKind.heading, heading);
     return _undecided;
+  }
+
+  /// Whether [line] is a heading over part of the list ("Sås", "Deg:"), so
+  /// the rows over it belong to the same list as the rows under it
+  /// (BUT-2699). "Servera" opens steps and "Kommentarer:" ends the recipe.
+  static bool isPartHeading(String line) {
+    final label = of(line).label?.toLowerCase();
+    return of(line).kind == LineRoleKind.heading &&
+        (label == 'övrigt' ||
+            !RecipeSectionDetector.isInstructionSectionHeader(label!)) &&
+        HeadingWordLists.recipeTrailerKind(line) == null;
   }
 
   // Malin, 2026-10-06: "Mjölk:" or "Ägg:" alone on a line is an ingredient

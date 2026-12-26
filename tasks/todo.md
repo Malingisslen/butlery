@@ -636,3 +636,7 @@ Router: nivå "single", inga högriskträffar; arkitekt- och produktvillkoren (s
 plottrigt) är punkt 1 och 3, ingen panel kallad.
 
 För Malin: du ser på Inköp vem som tar vad i en delad lista, och kan trycka "Tar jag" där.
+
+# Aktiv plan (2026-12-26): BUT-2699, ingredienser som försvinner vid import
+
+Se `tasks/but-2699-plan.md`.

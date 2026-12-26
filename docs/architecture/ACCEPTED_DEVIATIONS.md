@@ -9878,3 +9878,22 @@ security review.
 - **A household's answer** ("it is margarine") follows the same rule as the row itself.
 - **Diets are not counted.** "Dressing" and "hamburgerbröd" still read as vegan while ägg is "Ej kontrollerat", as before.
 - **Version.** `kTagGeneratorVersion` is 2.4.23.
+
+## An import keeps a row it is unsure of, and what a merge can still lose (BUT-2699, 2026-12-26, default taken)
+
+- **Why.** A row left out at import is never read for allergens, so its food is neither "contains" nor "not checked".
+  A row too many is seen in the form and removed by the person.
+- **Unknown unit from the AI.** "2 kopp mjölk" keeps its text and its food and gets no amount. BUT-516 dropped such a row
+  to keep a misread amount out of the shopping list and the scaling; an empty amount keeps it out too. Between two rows
+  of one food, the one with a known amount is kept. Two known units ("3 dl", "2 msk") keep the first.
+- **Two readings of one page.** When one list wins whole, foods only the other has are added if the two share at least
+  half of the shorter list, and more than half for a food without an amount. Below that it is taken for another list: the
+  page's menu, or the recipe in another language. A food in such a list can still be lost.
+- **The AI's whole list** is still rejected when one name in it is unusable. The other readings of the page then stand.
+- **Left out on purpose.** Whole lines that are never food: "Glutenfri", "Laktosfri", "Vegetariskt", "Dessert"
+  (`NeverFoodRows.isLabel`). "Glutenfri pasta" is a row.
+- **A row too many, on purpose.** A pasted text whose first line is food in lower case, right over an amount
+  ("pannkakor", "senap"), gives the word as title and as a row, since it can be the first ingredient. A line between two
+  foods in a list ("visste du att") stays too.
+- **Still lost.** In a pasted text with no "Ingredienser" over the list, a long line that does not open on food ("En stor
+  klick smör eller en skvätt olja till stekning …") above the first amount, or a blank line below the last one.

@@ -1281,4 +1281,33 @@ void main() {
       );
     });
   });
+
+  // BUT-2699: "2 dlgrädde" is a row whose food nobody can read.
+  group('stripToPlainText keeps cells and terms apart', () {
+    test('a table with no white space between its cells', () {
+      expect(
+        HtmlSanitizer.stripToPlainText(
+          '<table><tr><td>2 dl</td><td>grädde</td></tr>'
+          '<tr><th>200 g</th><td>räkor</td></tr></table>',
+        ),
+        '2 dl grädde\n 200 g räkor',
+      );
+    });
+
+    test('a list of terms', () {
+      expect(
+        HtmlSanitizer.stripToPlainText(
+          '<dl><dt>grädde</dt><dd>2 dl</dd><dt>räkor</dt><dd>200 g</dd></dl>',
+        ),
+        'grädde 2 dl\nräkor 200 g',
+      );
+    });
+
+    test('a "<" that is no tag', () {
+      expect(
+        HtmlSanitizer.stripToPlainText('<p>räkor, vikt < 200 g</p><p>dill</p>'),
+        'räkor, vikt < 200 g\ndill',
+      );
+    });
+  });
 }

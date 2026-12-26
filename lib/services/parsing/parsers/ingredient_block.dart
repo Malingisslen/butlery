@@ -1,7 +1,7 @@
+import 'package:butlery/services/import/parsers/bare_food_row.dart';
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
-import 'package:butlery/services/import/parsers/never_food_rows.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/parsing/parsers/swedish_line_classifier.dart';
@@ -23,6 +23,9 @@ abstract final class IngredientBlock {
     var methodSeen = false;
     // The line above ends a step, or is a row right below one.
     var belowStep = false;
+    // Between a method heading and the first line that is no row: "Steg 1"
+    // can head a part of the list (BUT-2699).
+    var belowMethodHeader = false;
     for (var i = 0; i < lines.length; i++) {
       final text = lines[i].text.trim();
       if (text.isEmpty) continue;
@@ -30,6 +33,7 @@ abstract final class IngredientBlock {
         open = false;
         methodSeen = true;
         belowStep = false;
+        belowMethodHeader = true;
         continue;
       }
       if (_isIngredientHeader(text)) {
@@ -46,9 +50,9 @@ abstract final class IngredientBlock {
       if (LineRoles.of(text).kind == LineRoleKind.heading &&
           HeadingWordLists.recipeTrailerKind(text) == null &&
           _nextStatesAmountOfFood(lines, i)) {
-        // "Dekoration" over the first amount opens no list of its own: the
-        // rows over it are the recipe's (BUT-2697).
-        if (!methodSeen && !opened && NeverFoodRows.matches(text)) {
+        // A heading over the first amount can stand inside the list: the
+        // rows over it are the recipe's (BUT-2697, BUT-2699).
+        if (!methodSeen && !opened) {
           found.addAll(_aboveFirstAmount(lines, i, pageText));
         }
         open = true;
@@ -62,16 +66,26 @@ abstract final class IngredientBlock {
             !pageText.contains(i) &&
             PageTextRows.countsFood(text) &&
             !_goesOnInLowerCase(lines, i);
-        if (measured || counted || _isBetweenAmounts(lines, i, pageText)) {
+        final underHeader =
+            belowMethodHeader &&
+            !pageText.contains(i) &&
+            BareFoodRow.matches(text);
+        if (measured ||
+            counted ||
+            underHeader ||
+            _isBetweenAmounts(lines, i, pageText)) {
           found.add(i);
         } else {
+          belowMethodHeader = false;
           belowStep = _isFinishedStep(lines, i);
         }
         continue;
       }
-      if (_isStep(lines[i])) {
+      if (!pageText.contains(i) && _isStep(lines[i])) {
         final goesOn = _listGoesOnAfter(lines, i);
-        if (goesOn && _isShortFood(lines[i])) found.add(i);
+        if (_isShortFood(lines[i]) && (goesOn || _isUpToThreeWords(text))) {
+          found.add(i);
+        }
         open = goesOn;
         methodSeen |= !goesOn;
         belowStep = !goesOn && _isFinishedStep(lines, i);
@@ -96,12 +110,12 @@ abstract final class IngredientBlock {
     return PageTextRows.aboveFirstAmount(
       [for (final line in lines) line.text],
       first,
+      isTitle: (i) => i == title || lines[i].text.trim().toLowerCase() == dish,
       endsList: (i) =>
-          i == title ||
-          lines[i].text.trim().toLowerCase() == dish ||
           pageText.contains(i) ||
           _isStep(lines[i]) ||
-          !_couldBeRow(lines, i),
+          (!LineRoles.isPartHeading(lines[i].text) && !_couldBeRow(lines, i)),
+      isPartHeading: LineRoles.isPartHeading,
     );
   }
 
@@ -110,7 +124,7 @@ abstract final class IngredientBlock {
   /// A step that ends as a sentence or stands a blank line apart: what
   /// follows is not the rest of it.
   static bool _isFinishedStep(List<ClassifiedLine> lines, int i) =>
-      _isStep(lines[i]) &&
+      (_isStep(lines[i]) || _isRowAmongSteps(lines[i])) &&
       (_sentenceEnd.hasMatch(lines[i].text.trim()) ||
           (i + 1 < lines.length && lines[i + 1].text.trim().isEmpty));
 
@@ -186,10 +200,16 @@ abstract final class IngredientBlock {
 
   static final _bareNumber = RegExp(r'^[\d\s.,½–-]+$');
 
+  /// What the line is called with no neighbours to judge it by.
+  static LineType _ownType(ClassifiedLine line) =>
+      SwedishLineClassifier.instance.classifyLine(line.text).type;
+
   static bool _isTimeOrYield(ClassifiedLine line) {
     if (line.type != LineType.metadata) return false;
     final text = line.text.trim();
     final stated = SwedishLineClassifier.firstTimeOrYield(text);
+    // The lines around it alone made it a time or a yield (BUT-2699).
+    if (stated == null && _ownType(line) != LineType.metadata) return false;
     if (stated != null) {
       final before = text.substring(0, stated.start);
       // "2 portabellosvampar för 4 personer", not "8 - 10 portioner".
@@ -216,7 +236,7 @@ abstract final class IngredientBlock {
     if (line.type == LineType.metadata) return false;
     final verdict = IngredientRowJudge.judge(line.text);
     if (verdict == RowVerdict.ingredient) return false;
-    if (line.type == LineType.instruction) return true;
+    if (line.type == LineType.instruction) return !_isRowAmongSteps(line);
     if (verdict != RowVerdict.step) return false;
     // "Rapsolja och lite smör till stekning av fisken" is long, and "Smör,
     // gärna rumsvarmt till formen" has a word sentences use, but both are
@@ -227,7 +247,19 @@ abstract final class IngredientBlock {
         (ends && IngredientRowJudge.hasInnerVerb(line.text));
   }
 
+  /// "Räkor" and "3 ägg" a blank line below the other rows: with no heading
+  /// over the method, the steps right under them make the classifier call
+  /// them steps too (BUT-2699).
+  static bool _isRowAmongSteps(ClassifiedLine line) =>
+      _ownType(line) != LineType.instruction &&
+      (BareFoodRow.matches(line.text) || PageTextRows.countsFood(line.text));
+
   static final _sentenceEnd = RegExp(r'[.!?]$');
+
+  /// "Smält smör" can end the list with no method heading below it, and a row
+  /// too many costs less than a food nobody reads (BUT-2699).
+  static bool _isUpToThreeWords(String text) =>
+      text.split(' ').length <= 3 && !_sentenceEnd.hasMatch(text);
 
   /// "Smält smör": labelled a step for the word it opens on, but as short as
   /// a row.

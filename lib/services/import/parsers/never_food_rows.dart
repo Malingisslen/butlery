@@ -29,13 +29,47 @@ abstract final class NeverFoodRows {
     'tandpetare',
   };
 
+  /// What a page says of the recipe: the meal it is for, and what it is free
+  /// of. Such a line stands anywhere, also in the middle of the list. "Glutenfri
+  /// pasta" is food and no label.
+  static bool isLabel(String line) =>
+      meals.contains(_word(line)) || _freeOf.hasMatch(line.trim());
+
+  static const meals = {
+    'frukost',
+    'brunch',
+    'lunch',
+    'middag',
+    'mellanmål',
+    'förrätt',
+    'förrätter',
+    'varmrätt',
+    'varmrätter',
+    'huvudrätt',
+    'huvudrätter',
+    'efterrätt',
+    'efterrätter',
+    'dessert',
+    'desserter',
+  };
+
+  static const _mark =
+      r'(?:(?:gluten|laktos|mjölk|mjölkprotein|nöt|ägg|soja|fisk|skaldjurs|'
+      r'socker)fri(?:tt|a)?|vegetarisk[at]?|vegansk[at]?)';
+  static final _freeOf = RegExp(
+    '^$_mark(?:\\s*(?:[,/|·•&+]|och)\\s*$_mark)*\\s*[:.!]?\$',
+    caseSensitive: false,
+  );
+
   static bool matches(String line) =>
       isUtensil(line) || headings.contains(_word(line));
 
   static bool isUtensil(String line) => utensils.contains(_word(line));
 
-  static String _word(String line) =>
-      line.trim().toLowerCase().replaceFirst(_trailingColon, '');
-
-  static final _trailingColon = RegExp(r'\s*:$');
+  static String _word(String line) {
+    final word = line.trim().toLowerCase();
+    return word.endsWith(':')
+        ? word.substring(0, word.length - 1).trimRight()
+        : word;
+  }
 }

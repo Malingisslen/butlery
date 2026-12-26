@@ -23,6 +23,13 @@ const _runTogether =
     'bakpulver 1 uppvispat ägg 1 msk smält smör Vispa ihop alla ingredienser. '
     'Grädda mitt i ugnen i ca 10 min.';
 
+const _partlyRunTogether =
+    'Snabba donuts\n'
+    '3 dl mjöl 1 dl socker 1,5 dl mjölk 2 tsk bakpulver 1 uppvispat ägg\n'
+    '1 msk smält smör\n'
+    'Vispa ihop alla ingredienser.\n'
+    'Grädda mitt i ugnen i ca 10 min.';
+
 void main() {
   setUpAll(() async {
     await BaseUnitTest.setupUnit();
@@ -140,20 +147,21 @@ void main() {
     });
 
     test(
-      'is not read by the rules, which would have dropped the egg',
+      'is not read by the rules, which would have made one row of five',
       () async {
-        // The premise: the text parser alone accepts the line.
+        // The premise: the text parser alone accepts the text.
         final parsed = await TextImportStrategy().import(
-          _runTogether,
+          _partlyRunTogether,
           options: {TextImportStrategy.postTextOption: true},
         );
         expect(CaptionRulesReader.foundRecipe(parsed), isTrue);
-        expect(parsed.recipe!.ingredients.join(), isNot(contains('ägg')));
+        expect(parsed.recipe!.ingredients, hasLength(2));
+        expect(parsed.recipe!.ingredients.first, contains('ägg'));
 
-        expect(await read(_runTogether), isNull);
+        expect(await read(_partlyRunTogether), isNull);
         expect(
           await CaptionRulesReader().readUnstored(
-            _runTogether,
+            _partlyRunTogether,
             title: 'Donuts',
             sourceUrl: 'https://www.tiktok.com/@a/video/1',
           ),
@@ -518,17 +526,17 @@ Follow USER for a new recipe every day!''');
       );
     });
 
-    for (final lost in [
-      'Riven ost\nPinjenötter',
-      'Parmesan\nPinjenötter',
-      'Jordnötter till servering',
+    for (final (last, foods) in [
+      ('Riven ost\nPinjenötter', ['riven ost', 'pinjenötter']),
+      ('Parmesan\nPinjenötter', ['parmesan', 'pinjenötter']),
+      ('Jordnötter till servering', ['jordnötter']),
     ]) {
-      test('a list the rules lost a food of is left to the AI: '
-          '${lost.replaceAll('\n', ', ')}', () async {
+      test('foods without an amount after a blank line are rows: '
+          '${last.replaceAll('\n', ', ')}', () async {
         final recipe = await read(
-          'Krämig pasta\n\n200 g pasta\n2 dl grädde\n1 dl vatten\n\n$lost',
+          'Krämig pasta\n\n200 g pasta\n2 dl grädde\n1 dl vatten\n\n$last',
         );
-        expect(recipe, isNull);
+        expect(recipe?.ingredients.skip(3), foods);
       });
     }
 
