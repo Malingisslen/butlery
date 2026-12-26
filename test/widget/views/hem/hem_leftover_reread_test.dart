@@ -208,6 +208,13 @@ void main() {
     );
     run.capture.restore();
     expect(watched.hem, same(shown));
+    expect(
+      find.descendant(
+        of: find.byType(HemLeftoverReread),
+        matching: find.byType(HemSection),
+      ),
+      findsOneWidget,
+    );
     await finishState(tester, run);
   });
 }
