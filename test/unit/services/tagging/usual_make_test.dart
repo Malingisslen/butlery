@@ -444,6 +444,12 @@ void main() {
     );
   });
 
+  test('exactly one product in five is still usually free', () {
+    expect(UsualMake.isUsual(found: 1, of: 5), isTrue);
+    expect(UsualMake.isUsual(found: 2, of: 9), isFalse);
+    expect(UsualMake.isUsual(found: 0, of: 1), isTrue);
+  });
+
   test('a nut is never freed', () {
     for (final r in registry) {
       final nuts = UnknownMake.of(r).intersection({'peanut', 'tree-nut'});

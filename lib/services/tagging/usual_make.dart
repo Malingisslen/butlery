@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/services/tagging/unknown_make.dart';
 
@@ -27,6 +29,12 @@ abstract final class UsualMake {
   /// Never freed by a count, however low.
   static const neverFreed = {'peanut', 'tree-nut'};
 
+  /// Whether [found] products [of] the counted ones are few enough to call the
+  /// food usually free: exactly one in [oneIn] is.
+  @visibleForTesting
+  static bool isUsual({required int found, required int of}) =>
+      found * oneIn <= of;
+
   /// What no verdict may call [row] free of.
   static Set<String> openFor(IngredientData row) {
     final (:free, :often, some: _) = _counted(row.id.toLowerCase());
@@ -55,7 +63,7 @@ abstract final class UsualMake {
       for (final MapEntry(:key, :value) in count.found.entries) {
         final properties = key == 'dairy' ? _milk : {key};
         if (value > 0) some.addAll(properties);
-        if (value * oneIn > count.of) {
+        if (!isUsual(found: value, of: count.of)) {
           often.addAll(properties);
         } else if (!neverFreed.contains(key)) {
           free.addAll(properties);
