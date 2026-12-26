@@ -45,10 +45,18 @@ class PersonalMergeWrite {
 /// against the server and once against the copy in memory when the device
 /// turns out to be offline.
 class PersonalMergeRequest {
-  const PersonalMergeRequest({required this.sync, this.generatedForWeek});
+  const PersonalMergeRequest({
+    required this.sync,
+    this.generatedForWeek,
+    this.weeks,
+  });
 
   final PersonalMergeWrite Function(List<UnifiedShoppingItem> listRows) sync;
   final String? generatedForWeek;
+
+  /// The weeks whose rows a household's list hands to [sync], when they are
+  /// more than [generatedForWeek] (BUT-2548).
+  final List<String>? weeks;
 }
 
 /// BUT-2140: what a personal-list merge wrote, as the server holds it.

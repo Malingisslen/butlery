@@ -14,11 +14,15 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/models/household.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/shopping_weeks.dart';
+import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_data_export_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_diner_profile_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_family_rating_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_repository.dart';
+import 'package:butlery/repositories/firebase/modules/household_list_row_payload.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/account/export/export_pagination_helper.dart';
 import 'package:butlery/services/account/export/family_export_manager.dart';
@@ -190,6 +194,54 @@ void main() {
     expect(out['household_list_note'], FamilyExportManager.householdListNote);
     expect(out.containsKey('household_list_items_truncated'), isFalse);
     expect(out.containsKey('household_pantry_truncated'), isFalse);
+  });
+
+  test('a row sent for two weeks is exported with its weeks '
+      '(BUT-2548)', () async {
+    await listOf(_hh)
+        .doc('row-1')
+        .set(
+          HouseholdListRowPayload.row(
+            UnifiedShoppingItem(
+              id: 'row-1',
+              name: 'gul lök',
+              amount: 6,
+              unit: 'st',
+              origins:
+                  ShoppingItemOrigins.of(const [
+                    ShoppingItemOrigin(
+                      recipeId: 'gryta',
+                      recipeName: 'Gryta',
+                      week: '2026-W53',
+                    ),
+                    ShoppingItemOrigin(
+                      recipeId: 'soppa',
+                      recipeName: 'Soppa',
+                      week: '2027-W01',
+                    ),
+                  ]).withWeeks(
+                    week: '2026-W53',
+                    lastWeek: '2027-W01',
+                    sent: ShoppingWeeks.of('2026-W53', '2027-W01'),
+                  ),
+            ),
+            writer: _johan,
+            exists: false,
+          ),
+        );
+
+    final out = await manager.exportFamily(_malin);
+
+    final row = (out['household_list_items'] as List).single as Map;
+    final origins = row['origins'] as Map;
+    expect(origins['week'], '2026-W53');
+    expect(origins['lastWeek'], '2027-W01');
+    expect(origins['sent'], {'from': '2026-W53', 'to': '2027-W01'});
+    expect(
+      // The first dish is in the row's own week, which is not repeated.
+      [for (final e in origins['entries'] as List) (e as Map)['week']],
+      [null, '2027-W01'],
+    );
   });
 
   test('a household with no list or pantry exports empty sections', () async {

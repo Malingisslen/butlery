@@ -63,6 +63,37 @@ void main() {
       });
     });
 
+    test('two weeks sent together are one sync, and never two at once '
+        '(BUT-2548)', () {
+      fakeAsync((async) {
+        final saves = StreamController<DateTime>.broadcast();
+        var running = 0;
+        var most = 0;
+        final synced = <DateTime>[];
+        WeekListFollower(
+          savedWeeks: saves.stream,
+          groupOf: (_) => 'together',
+          sync: (week) async {
+            running++;
+            most = running > most ? running : most;
+            await Future<void>.delayed(const Duration(seconds: 5));
+            running--;
+            synced.add(week);
+          },
+        );
+
+        saves
+          ..add(_week24)
+          ..add(_week25);
+        async.elapse(const Duration(seconds: 3));
+        saves.add(_week24);
+        async.elapse(const Duration(seconds: 30));
+
+        expect(synced, [_week25, _week24]);
+        expect(most, 1);
+      });
+    });
+
     test('a failing sync is logged, not thrown, and the next save still '
         'syncs', () {
       fakeAsync((async) {

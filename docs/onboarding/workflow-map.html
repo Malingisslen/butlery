@@ -1461,13 +1461,13 @@
       "id": "svc-menu-shopping-generator",
       "label": "Inköpslista från veckomeny",
       "context": "service",
-      "path": "lib/services/shopping/menu_shopping_list_generator.dart, lib/services/shopping/menu_shopping_source_reader.dart, lib/services/shopping/menu_shopping_list_writer.dart, lib/services/shopping/shopping_origin_parts.dart"
+      "path": "lib/services/shopping/menu_shopping_list_generator.dart, lib/services/shopping/menu_shopping_source_reader.dart, lib/services/shopping/menu_shopping_list_writer.dart, lib/services/shopping/shopping_origin_parts.dart, lib/services/shopping/week_lists.dart, lib/services/shopping/week_list_sync.dart, lib/services/shopping/sent_weeks.dart, lib/services/shopping/two_week_source.dart"
     },
     {
       "id": "svc-menu-shopping-aggregator",
       "label": "Ingrediensaggregering (städar raden så samma vara slås ihop, valda alternativ och byten ur veckans variants)",
       "context": "service",
-      "path": "lib/services/shopping/menu_shopping_aggregator.dart, lib/services/shopping/fresh_row_split.dart, lib/services/shopping/buy_later.dart, lib/services/shopping/shopping_line_cleaner.dart, lib/services/shopping/shopping_origin_parts.dart, lib/models/unified/shopping_item_origin.dart, lib/services/tagging/swapped_rows.dart"
+      "path": "lib/services/shopping/menu_shopping_aggregator.dart, lib/services/shopping/fresh_row_split.dart, lib/services/shopping/week_buckets.dart, lib/services/shopping/buy_later.dart, lib/services/shopping/shopping_line_cleaner.dart, lib/services/shopping/shopping_origin_parts.dart, lib/models/unified/shopping_item_origin.dart, lib/services/tagging/swapped_rows.dart"
     },
     {
       "id": "svc-unified-shopping",
@@ -6876,7 +6876,7 @@
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-unified-shopping",
-          "payload": "skapa ny lista eller synka veckans redan genererade lista (markör generatedForWeek): orörda rader uppdateras, rader användaren ändrat eller bockat av och handskrivna rader lämnas (origins och pantryMark jämförs separat från anteckningen, så en ändrad ursprungsrad räknas inte som användarens ändring), en rätt som tagits bort ur menyn tar sina orörda rader med sig (WeekListReconciler), och Ångra lägger tillbaka överskrivna rader. Därefter följer listan varje sparning av veckan, 2 s efter den sista (WeekListFollower), men bara en lista som redan har rader från veckoplanen",
+          "payload": "skapa ny lista eller synka veckans redan genererade lista (markör generatedForWeek): orörda rader uppdateras, rader användaren ändrat eller bockat av och handskrivna rader lämnas (origins och pantryMark jämförs separat från anteckningen, så en ändrad ursprungsrad räknas inte som användarens ändring), en rätt som tagits bort ur menyn tar sina orörda rader med sig (WeekListReconciler), och Ångra lägger tillbaka överskrivna rader. BUT-2548: raderna som skrivs räknas om från listans rader vid skrivningen (WeekListSync), så en vara som bockats av under tiden räknas med. Därefter följer listan varje sparning av veckan, 2 s efter den sista (WeekListFollower), men bara en lista som redan har rader från veckoplanen",
           "transport": "method call",
           "verified": true
         },

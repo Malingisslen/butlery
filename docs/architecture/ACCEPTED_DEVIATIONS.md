@@ -10177,3 +10177,24 @@ Amendment (code review, same day): food at home without a countable amount cover
 - **How long.** The phone stops counting a need when its day is over. It is stored for two days more, so that a phone with the wrong date does not take tonight's needs from the whole household. `purgePassedPartyNeeds` deletes it on the first Monday after, with a new `revId` and `updatedAt` left as it was.
 - **How strict.** A guest's need holds for the whole dish, since the app does not know which portion is the guest's. The setting that lets unchecked recipes into the menu does not loosen it.
 - Plan approved by Malin 2026-12-26 ("Ja, bygg så"); the two days are a default taken.
+
+### 2026-12-26: weeks sent to the shopping list together (BUT-2548)
+
+Extends the BUT-2545 entry above. The rules and the storage are built; nothing in the app sends two weeks yet. The choices
+are defaults taken in the build plan, and the second one is the project coordinator's, not Malin's.
+
+- **The week fields.** `origins.week` and `origins.lastWeek` are the first and last week a row is for, `origins.sent`
+  (`from`, `to`) the weeks sent together, and a dish has its own `week` only where it differs from the row's. A row for one
+  week sent on its own is stored as before. At most 8 weeks; a range that is backwards, unreal or longer reads as none
+  (`ShoppingWeeks`). `firestore.rules` checks only that `origins` is a map, so a household member's hand-rolled client can
+  write a wider `sent`, and the next sync then reads up to 8 weeks.
+- **Sent together until they have passed.** A sync of one week takes along every week the list's rows say it was sent with
+  (`SentWeeks`). Otherwise sending one of them would take the other's food off the list. Ended weeks are left out, and their
+  rows are neither changed nor removed. The rule is in that one file.
+- **What a tick answers for.** A ticked row, or one changed by hand, answers only for the weeks it is for, the ticked one
+  first; the rest is bought beside it (`WeekBuckets`). Food at home without a countable amount covers every week of food that
+  keeps, so a jar ticked for one week is not bought again for the next.
+- **Computed from the rows the write reads.** What is left to buy is computed again from the list's rows at the write
+  (`WeekListSync`), for one week too, so a tick made while the sheet was open counts.
+- **Other lists.** Rows put on another own list, or on a list made shared, lose the week fields, since those lists follow no
+  week.

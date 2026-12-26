@@ -25,25 +25,30 @@ MenuShoppingMergeReceipt _receipt({
   List<String> added = const [],
   List<UnifiedShoppingItem> removed = const [],
   List<UnifiedShoppingItem> changed = const [],
+  String listId = _listId,
+  List<MenuShoppingMergeReceipt> others = const [],
 }) => MenuShoppingMergeReceipt(
-  listId: _listId,
+  listId: listId,
   listName: 'Inköpslista vecka 24',
   addedItemIds: added,
   removedItems: removed,
   changedItems: changed,
   previousMenuItemIds: const [],
   createdList: false,
+  others: others,
 );
 
-UnifiedShoppingList _list(List<UnifiedShoppingItem> items) =>
-    UnifiedShoppingList(
-      id: _listId,
-      name: 'Inköpslista vecka 24',
-      ownerId: 'u',
-      ownerDisplayName: 'U',
-      items: items,
-      menuItemIds: [for (final i in items) i.id],
-    );
+UnifiedShoppingList _list(
+  List<UnifiedShoppingItem> items, {
+  String id = _listId,
+}) => UnifiedShoppingList(
+  id: id,
+  name: 'Inköpslista vecka 24',
+  ownerId: 'u',
+  ownerDisplayName: 'U',
+  items: items,
+  menuItemIds: [for (final i in items) i.id],
+);
 
 void main() {
   group('merge', () {
@@ -190,6 +195,67 @@ void main() {
         expect(notice.undoAgainst(_list([_row('r')])).removedItems, isEmpty);
       },
     );
+  });
+
+  group('rows taken off another week list (BUT-2548)', () {
+    MenuShoppingMergeReceipt moved(String id) => _receipt(
+      added: ['a$id'],
+      others: [
+        _receipt(listId: 'other', removed: [_row(id)]),
+      ],
+    );
+
+    test('are put back by Ångra, over several follows and a restart', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      await WeekListFollowNoticeStore(prefs).record(moved('1'));
+      await WeekListFollowNoticeStore(prefs).record(moved('2'));
+      final notice = await WeekListFollowNoticeStore(prefs).take(_listId);
+
+      final undo = notice!.undoAgainst(
+        _list([_row('a1'), _row('a2')]),
+        lists: [
+          _list([_row('2')], id: 'other'),
+        ],
+      );
+
+      expect(notice.removedCount, 0, reason: 'nothing left this list');
+      expect(undo.others.single.listId, 'other');
+      expect(
+        undo.others.single.removedItems.map((r) => r.id),
+        ['1'],
+        reason: 'row 2 is already back',
+      );
+    });
+
+    test('are kept without a notice while this list is unchanged', () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = WeekListFollowNoticeStore(
+        await SharedPreferences.getInstance(),
+      );
+      await store.record(
+        _receipt(others: moved('1').others),
+      );
+      expect(await store.take(_listId), isNull);
+
+      await store.record(_receipt(added: ['a']));
+      final notice = await store.take(_listId);
+      expect(notice!.others.single.removed.single.id, '1');
+    });
+
+    test('survive a notice that was taken but not shown', () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = WeekListFollowNoticeStore(
+        await SharedPreferences.getInstance(),
+      );
+      await store.record(moved('1'));
+      final unseen = await store.take(_listId);
+      await store.record(moved('2'));
+      await store.putBack(unseen!);
+
+      final notice = await store.take(_listId);
+      expect(notice!.others.single.removed.map((r) => r.id), ['1', '2']);
+    });
   });
 
   group('store', () {
