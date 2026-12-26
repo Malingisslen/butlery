@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
-**Last updated:** December 25, 2026
-**Version:** 1.83
+**Last updated:** December 26, 2026
+**Version:** 1.84
 
 ---
 
@@ -42,6 +42,7 @@ We collect the following types of personal data when you use Butlery:
 - **Saved weekly-menu wishes:** If you save a wish for the weekly menu, for example “Child-friendly dinners, nothing spicy”, we store the name and the text you wrote. We also store your latest wish so that you can choose “Same as last week”. The text is free, so it can contain things you write yourself about diet or health, for example that someone eats gluten-free. The wishes are only used to fill in the weekly menu, only you see them, they are included in the data export and they are deleted when you remove them or delete the account. The latest wish is overwritten the next time you ask for a menu with a different wish.
 - **Meal boxes in the fridge and freezer:** If you save meal boxes, we store the dish's name and which recipe it comes from, whether the boxes are in the fridge or the freezer, when the food was cooked or frozen and how many boxes you have. When you choose a box as a lunch in the weekly menu, we store which day the box is taken, so that the count stays right. The meal boxes are only used to keep track of what you have at home and for the weekly menu's lunches. Only you see them, they are included in the data export and they are deleted when you remove them or delete the account. An empty box is deleted automatically after 30 days. If you are in a household with others, the meal boxes are shared with the household instead, see "The household's shopping list, pantry and meal boxes" in section 5.1.
 - **Choices in recipes with “or”:** If a recipe in your own weekly menu says, for example, “butter or margarine”, the app can choose the alternative that suits the allergies and dietary choices that apply to the meal. We then store on the dish which alternative the app chose and which allergy or diet steered the choice, but never who it is for. Only you see the choices in your own weekly menu. In the household's shared week the app chooses only by allergies and dietary choices shared with the household and by children's and guests' food profiles, and everyone in the household, including those under 18, sees the choice under the dish, for example “Oat milk for Elsa”. A child's or guest's name, and the name of someone who shared with the newer consent text, is shown; otherwise it says “for someone in the household”. The name is worked out on the phone and not stored, so it disappears when someone stops sharing or leaves the household. The shopping list follows the choice. Choices never go to a group or into the copy for someone leaving the household. They are included in the data export and deleted with the week or when you delete the account.
+- **Swaps in recipes:** If you swap a food in a dish in the weekly menu, for example oat cream instead of whipping cream, we store on the dish what you swapped to, but not why. The app can also make the swap itself when it suggests a weekly menu, so that the dish suits the allergies and dietary choices that apply to the meal. In the household's shared week it then goes only by allergies and dietary choices shared with the household and by children's and guests' food profiles. Only you see the swaps in your own week. In the household's shared week everyone in the household sees them, including those under 18. The shopping list follows the swap, and a meal box of the dish stores it so that the allergies stay right. If the household's week stops applying to you, the swaps are included in your copy. They are included in the data export and deleted with the week or the meal box. Those in your own week and your own meal boxes are also deleted when you delete the account.
 - **Communications:** Messages you send to us or other users
 - **Feedback:** When you send feedback in the app, we store what you write, the kind of feedback, your email address if you give it, and a screenshot if you attach one. We also store the last 20 screens and actions you used in the app before the feedback, with their times, and your platform, app version and time zone. Feedback is kept for about 12 months and is deleted earlier if you delete your account.
 
@@ -525,7 +526,7 @@ We may update this policy when:
 For significant changes:
 - We may request renewed consent (if applicable)
 
-**Last change:** December 25, 2026
+**Last change:** December 26, 2026
 **Version history:** Available upon request
 
 ---
