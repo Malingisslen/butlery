@@ -5,6 +5,7 @@
 library;
 
 import 'package:butlery/constants/known_ingredients.dart';
+import 'package:butlery/services/import/parsers/bare_food_row.dart';
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/never_food_rows.dart';
@@ -52,6 +53,24 @@ abstract final class PageTextRows {
         isMeasuredRow(text);
   }
 
+  /// "1 paket färska jumboräkor från fiskdisken, …": a row however long it is,
+  /// since it opens on an amount and a unit, names food and is no sentence. A
+  /// full stop is one's own when food is all it opens on: "2 dl blandade
+  /// nötter som du hackar."
+  static bool isLongRow(String line) {
+    final text = line.trim().replaceFirst(_bullet, '');
+    final lead = _leadingAmount.firstMatch(text);
+    final amount = _amountAndUnit.firstMatch(text);
+    return lead != null &&
+        amount != null &&
+        (amount.start < lead.end ||
+            !_letter.hasMatch(text.substring(lead.end, amount.start))) &&
+        namesFood(text) &&
+        (BareFoodRow.opensOnFood(text) ||
+            !text.endsWith('.') &&
+                IngredientRowJudge.judge(text) != RowVerdict.step);
+  }
+
   static final _letter = RegExp(r'\p{L}', unicode: true);
 
   static final _bullet = RegExp(r'^[•*–-]\s*');
@@ -90,10 +109,9 @@ abstract final class PageTextRows {
     if (!_wordsOnly.hasMatch(text) || IngredientRowJudge.opensOnVerb(text)) {
       return false;
     }
-    return text
-        .replaceFirst(_purpose, '')
-        .split(_listed)
-        .every((part) => _isFoodName(part.trim()));
+    return _withoutPurpose(
+      text,
+    ).split(_listed).every((part) => _isFoodName(part.trim()));
   }
 
   /// "Salta jordnötter" is a row although it opens on a cooking verb.
@@ -114,7 +132,19 @@ abstract final class PageTextRows {
   }
 
   static final _wordsOnly = RegExp(r'^[\p{L}\s,()/-]+$', unicode: true);
-  static final _purpose = RegExp(r'\s*\(.*\)$|,?\s(?:till|för)\s.*$');
+  static final _purpose = RegExp(r',?\s(?:till|för)\s');
+
+  /// Cut by position: a pattern for the parenthesis takes seconds on a line of
+  /// thousands of them.
+  static String _withoutPurpose(String text) {
+    var end = _purpose.firstMatch(text)?.start ?? text.length;
+    final parenthesis = text.indexOf('(');
+    if (text.endsWith(')') && parenthesis >= 0 && parenthesis < end) {
+      end = parenthesis;
+    }
+    return text.substring(0, end).trimRight();
+  }
+
   static final _listed = RegExp(r'\s*[,/]\s*|\s(?:och|eller|samt)\s');
 
   /// Whether [line] counts something to eat although no list may know it:
@@ -144,7 +174,7 @@ abstract final class PageTextRows {
   }
 
   static final _counted = RegExp(
-    r'^(?:ca\.?\s*)?(?:\d{1,3}(?:\s*[-–]\s*\d{1,3})?|[½¼¾⅓⅔⅛])\s+'
+    r'^(?:(?:ca\.?|cirka|c:a|à)\s*)?(?:\d{1,3}(?:\s*[-–]\s*\d{1,3})?|[½¼¾⅓⅔⅛])\s+'
     r'(\p{L}[\p{L}-]*(?:\s[\p{L}-]+){0,2})$',
     caseSensitive: false,
     unicode: true,
@@ -164,31 +194,58 @@ abstract final class PageTextRows {
   );
 
   /// The rows a list with no heading over it opens with: the lines right over
-  /// its first measured row at [first], up to and with the topmost that
-  /// [isOnlyFood]. "Nougat" between "Räkor" and "2 dl grädde" is one of them
+  /// its first measured row at [first], up to and with the topmost that is a
+  /// [BareFoodRow]. "Nougat" between "Räkor" and "2 dl grädde" is one of them
   /// although no list knows it. [endsList] says where the page above begins.
-  /// A [NeverFoodRows] line never does: "räkor" over "Garnering" is still a
-  /// row. Such a line is itself in the answer when food stands over it, and
-  /// the caller leaves it out or groups on it.
+  /// A line that [isPartHeading] or is a [NeverFoodRows] never does: "räkor"
+  /// over "Garnering" or "Sås:" is still a row. Such a line is itself in the
+  /// answer when food stands over it, and the caller leaves it out or groups on
+  /// it.
+  /// Right under the title at [isTitle] a food no list knows ("zhoug") is a row
+  /// when it opens in lower case, which a tagline does not.
   static Set<int> aboveFirstAmount(
     List<String> lines,
     int first, {
     required bool Function(int) endsList,
+    required bool Function(String) isPartHeading,
+    required bool Function(int) isTitle,
   }) {
     final rows = <int>{};
     final unknown = <int>[];
     for (var i = first - 1; i >= 0; i--) {
       final text = lines[i].trim();
-      if (text.isEmpty) continue;
+      // "***" stands between rows too.
+      if (!_letter.hasMatch(text) && !text.contains(_digit)) continue;
+      if (NeverFoodRows.isLabel(text)) continue;
       if (NeverFoodRows.matches(text)) {
         unknown.add(i);
         continue;
       }
+      if (isTitle(i)) {
+        rows.addAll(
+          unknown.where(
+            (u) =>
+                _opensInLowerCase(lines[u].trim()) &&
+                !NeverFoodRows.matches(lines[u]) &&
+                !isPartHeading(lines[u]),
+          ),
+        );
+        break;
+      }
       if (endsList(i)) break;
-      if (isOnlyFood(text)) {
+      if (isPartHeading(text)) {
+        rows.addAll(unknown);
+        unknown
+          ..clear()
+          ..add(i);
+        continue;
+      }
+      if (BareFoodRow.matches(text) ||
+          // "Räkor, grädde och dill, vad gott!" is said to the reader.
+          (BareFoodRow.opensOnFood(text) && !_sentenceMark.hasMatch(text))) {
         rows.addAll([...unknown, i]);
         unknown.clear();
-      } else if (_shortName.hasMatch(text)) {
+      } else if (_shortName.hasMatch(text) || _couldBeFoodRow(text)) {
         unknown.add(i);
       } else {
         break;
@@ -196,6 +253,20 @@ abstract final class PageTextRows {
     }
     return rows;
   }
+
+  /// "Vit choklad med nötter": a row under a row, and a dish under a title.
+  static bool _couldBeFoodRow(String text) =>
+      text.split(' ').length <= 5 &&
+      !_sentenceMark.hasMatch(text) &&
+      !IngredientRowJudge.opensOnVerb(text) &&
+      !IngredientRowJudge.hasInnerVerb(text) &&
+      namesFood(text);
+
+  static final _sentenceMark = RegExp(r'[.!?:]$');
+  static final _digit = RegExp(r'\d');
+
+  static bool _opensInLowerCase(String text) =>
+      text[0] == text[0].toLowerCase();
 
   static final _shortName = RegExp(
     r'^\p{L}[\p{L}-]*(?:\s[\p{L}-]+){0,2}$',
@@ -238,7 +309,7 @@ abstract final class PageTextRows {
   );
 
   static final _leadingAmount = RegExp(
-    r'^(?:ca\.?\s*)?(?:\d|[½¼¾⅓⅔⅛])',
+    r'^(?:(?:ca\.?|cirka|c:a|à)\s*)?(?:\d|[½¼¾⅓⅔⅛])',
     caseSensitive: false,
   );
 
@@ -246,6 +317,7 @@ abstract final class PageTextRows {
   static bool _isPageLine(String line) {
     final lower = line.trim().toLowerCase();
     return _pageWords.contains(lower) ||
+        NeverFoodRows.isLabel(lower) ||
         _skipLink.hasMatch(lower) ||
         _counter.hasMatch(lower) ||
         _price.hasMatch(line.trim()) ||
@@ -288,26 +360,13 @@ abstract final class PageTextRows {
     'nollställ alla filter',
     'alla',
     'gör som',
-    // A recipe card's difficulty and meal.
+    // A recipe card's difficulty.
     'enkel',
     'lätt',
     'medel',
     'medelsvår',
     'svår',
     'avancerad',
-    'frukost',
-    'brunch',
-    'lunch',
-    'middag',
-    'mellanmål',
-    'förrätt',
-    'förrätter',
-    'varmrätt',
-    'varmrätter',
-    'huvudrätt',
-    'huvudrätter',
-    'efterrätt',
-    'efterrätter',
     'minska',
     'öka',
     'portioner',

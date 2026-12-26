@@ -1,7 +1,11 @@
+import 'dart:math';
+
 import 'package:butlery/models/parsing/field_result.dart';
 import 'package:butlery/models/parsing/parsed_ingredient.dart';
 import 'package:butlery/models/parsing/parsed_recipe.dart';
 import 'package:butlery/models/parsing/tier_result.dart';
+import 'package:butlery/services/import/parsers/bare_food_row.dart';
+import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/parsing/yield_portions.dart';
 
 /// Merges results from multiple parsing tiers.
@@ -138,7 +142,7 @@ class RecipeMerger {
 
     // If secondary has significantly more ingredients, prefer it
     if (secondaryList.length > primaryList.length * 1.5) {
-      return secondary;
+      return _withMissingFoods(secondary, primaryList);
     }
 
     // If secondary has higher average confidence, prefer it
@@ -146,7 +150,7 @@ class RecipeMerger {
     final secondaryAvg = _averageConfidence(secondaryList);
 
     if (secondaryAvg > primaryAvg + 0.2) {
-      return secondary;
+      return _withMissingFoods(secondary, primaryList);
     }
 
     // Try to merge individual ingredients
@@ -164,6 +168,36 @@ class RecipeMerger {
       value: merged,
       confidence: confidence,
       failureReason: null,
+    );
+  }
+
+  /// [better] with the foods only [other] has: a list that wins whole takes no
+  /// row away without its food being looked at (BUT-2699). Not when less than
+  /// half of the shorter list is in the other, since that is another list: a
+  /// page's menu, or the same recipe in another language. A food with no
+  /// amount can stand in a menu too, so for it more than half has to be.
+  FieldResult<List<ParsedIngredient>> _withMissingFoods(
+    FieldResult<List<ParsedIngredient>> better,
+    List<ParsedIngredient> other,
+  ) {
+    final rows = better.value!;
+    final shared = rows
+        .where((row) => other.any((o) => _ingredientsSimilar(row, o)))
+        .length;
+    final shorter = min(rows.length, other.length);
+    if (shared * 2 < shorter) return better;
+    final missing = [
+      for (final o in other)
+        if ((PageTextRows.opensWithAmountOfFood(o.originalLine) ||
+                shared * 2 > shorter && BareFoodRow.matches(o.originalLine)) &&
+            !rows.any((row) => _ingredientsSimilar(row, o)))
+          o,
+    ];
+    if (missing.isEmpty) return better;
+    return FieldResult(
+      value: [...rows, ...missing],
+      confidence: better.confidence,
+      failureReason: better.failureReason,
     );
   }
 
@@ -242,7 +276,8 @@ class RecipeMerger {
     final shorter = aWords.length <= bWords.length ? aWords : bWords;
     final longer = aWords.length <= bWords.length ? bWords : aWords;
     if (shorter.isNotEmpty && longer.containsAll(shorter)) {
-      return true;
+      // "olja" is not "jordnötter i olja": the longer one names a food more.
+      return !longer.difference(shorter).any(PageTextRows.isOnlyFood);
     }
 
     return false;
