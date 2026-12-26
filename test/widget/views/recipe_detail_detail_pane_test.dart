@@ -370,6 +370,7 @@ void main() {
       final start = find.byKey(
         const ValueKey('test-recipe-detail-start-cooking'),
       );
+      // props-only: calls the callback, since a real tap would send the pointer
       tester.widget<HeroButton>(start).onPressed!();
       await settleRoute(tester);
 
