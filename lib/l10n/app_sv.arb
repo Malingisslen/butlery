@@ -9153,6 +9153,14 @@
   "@weeklyMenuBoxPlaceFreezer": {
     "description": "Where a lunchbox is kept."
   },
+  "weeklyMenuLegendLeftovers": "rester",
+  "@weeklyMenuLegendLeftovers": {
+    "description": "Calendar legend for the mark on an evening of leftovers."
+  },
+  "weeklyMenuLegendLeftoverEdge": "Rester har en kant i samma färg som middagen de kommer från.",
+  "@weeklyMenuLegendLeftoverEdge": {
+    "description": "Calendar legend for the edge on an evening of leftovers."
+  },
   "weeklyMenuLegendBoxEdge": "Kant till vänster betyder matlåda. Grå kant är ur kyl eller frys, färgad kant har samma färg som middagen den kommer från.",
   "@weeklyMenuLegendBoxEdge": {
     "description": "Calendar legend for the lunchbox edge."

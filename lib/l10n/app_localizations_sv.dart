@@ -13608,6 +13608,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get weeklyMenuBoxPlaceFreezer => 'frysen';
 
   @override
+  String get weeklyMenuLegendLeftovers => 'rester';
+
+  @override
+  String get weeklyMenuLegendLeftoverEdge =>
+      'Rester har en kant i samma färg som middagen de kommer från.';
+
+  @override
   String get weeklyMenuLegendBoxEdge =>
       'Kant till vänster betyder matlåda. Grå kant är ur kyl eller frys, färgad kant har samma färg som middagen den kommer från.';
 

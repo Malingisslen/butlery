@@ -10,6 +10,7 @@ import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
 import 'package:butlery/widgets/menu/calendar/leftover_evening_labels.dart';
 import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -286,9 +287,19 @@ class _LeftoverMeta extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          leftoverFromLabel(l10n, evening.fromDay),
-          style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
+        Row(
+          spacing: AppDimensions.space4,
+          children: [
+            const LeftoverMark(),
+            Flexible(
+              child: Text(
+                leftoverFromLabel(l10n, evening.fromDay),
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
         ),
         if (evening.verdict != LunchboxVerdict.safe)
           MealAllergenLine(

@@ -19,6 +19,8 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/usual_week_days.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
 import 'package:butlery/viewmodels/menu/leftover_outcome.dart';
@@ -29,6 +31,8 @@ import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/views/hem/hem_tonight_card.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/calendar/leftover_evening_sheet.dart';
 import 'package:butlery/widgets/menu/calendar_weekly_menu_widget.dart';
 import 'package:butlery/widgets/menu/placement_receipt_text.dart';
@@ -288,21 +292,66 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('at 1.5 times the text size the cell breaks no word in two', (
+  for (final (scale, unsafe) in [(1.0, false), (1.0, true), (1.5, false)]) {
+    testWidgets('the cell breaks no word in two at $scale times the text size'
+        '${unsafe ? ' beside an allergy mark' : ''}', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await open(tester, unsafe: unsafe);
+      await onMonday(() async {
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(scale)),
+                child: ChangeNotifierProvider<WeeklyMenuPlanViewModel>.value(
+                  value: h.vm,
+                  child: const SingleChildScrollView(
+                    child: CalendarWeeklyMenuWidget(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        const meta = 'Rester från måndag';
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text(meta),
+            matching: find.byType(RichText),
+          ),
+        );
+        for (final word in RegExp(r'\S+').allMatches(meta)) {
+          final lines = paragraph.getBoxesForSelection(
+            TextSelection(baseOffset: word.start, extentOffset: word.end),
+          );
+          expect(
+            {for (final box in lines) box.top.round()},
+            hasLength(1),
+            reason: word[0],
+          );
+        }
+      });
+    });
+  }
+
+  testWidgets('the edge can be told from the cell in light and dark', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(360, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
     await open(tester);
     await onMonday(() async {
-      await tester.pumpWidget(
-        createLocalizedTestApp(
-          child: Builder(
-            builder: (context) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: const TextScaler.linear(1.5)),
+      for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
+        await tester.pumpWidget(
+          createLocalizedTestApp(
+            child: Theme(
+              data: theme,
               child: ChangeNotifierProvider<WeeklyMenuPlanViewModel>.value(
                 value: h.vm,
                 child: const SingleChildScrollView(
@@ -311,27 +360,69 @@ void main() {
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      const meta = 'Rester från måndag';
-      final paragraph = tester.renderObject<RenderParagraph>(
-        find.descendant(
-          of: find.text(meta),
-          matching: find.byType(RichText),
-        ),
-      );
-      for (final word in RegExp(r'\S+').allMatches(meta)) {
-        final lines = paragraph.getBoxesForSelection(
-          TextSelection(baseOffset: word.start, extentOffset: word.end),
         );
+        await tester.pumpAndSettle();
+
+        final cell = find.byWidgetPredicate(
+          (w) => w is CalendarDishCell && w.marks.leftovers,
+        );
+        final drawn = find.descendant(
+          of: cell,
+          matching: find.byWidgetPredicate(
+            (w) => w is Positioned && w.width == 4,
+          ),
+        );
+        expect(drawn, findsOneWidget);
+        final edge = tester
+            .widget<ColoredBox>(
+              find.descendant(of: drawn, matching: find.byType(ColoredBox)),
+            )
+            .color;
+        final surface = tester.element(cell).modeColors.surfaceCard;
+        final lum = [edge.computeLuminance(), surface.computeLuminance()]
+          ..sort();
         expect(
-          {for (final box in lines) box.top.round()},
-          hasLength(1),
-          reason: word[0],
+          (lum[1] + 0.05) / (lum[0] + 0.05),
+          greaterThanOrEqualTo(3),
+          reason: '${theme.brightness}',
         );
       }
+    });
+  });
+
+  testWidgets('leftovers carry their own mark, never the lunchbox one', (
+    tester,
+  ) async {
+    await open(tester);
+    await onMonday(() async {
+      await tester.pumpWidget(week(asList: false));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(CalendarLunchboxMark.markKey), findsNothing);
+      final legend = find.byKey(CalendarLegend.legendKey);
+      Finder inLegend(String text) =>
+          find.descendant(of: legend, matching: find.text(text));
+      expect(inLegend('rester'), findsOneWidget);
+      expect(
+        inLegend(
+          'Rester har en kant i samma färg som middagen de kommer från.',
+        ),
+        findsOneWidget,
+      );
+      expect(inLegend(_sv.weeklyMenuLegendBoxEdge), findsNothing);
+      expect(inLegend(_sv.lunchboxMark), findsNothing);
+      // One in the cell and one in the legend.
+      expect(find.byKey(const ValueKey('leftover-mark')), findsNWidgets(2));
+
+      await tester.pumpWidget(week(asList: true));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('week-list-wed')),
+          matching: find.byKey(const ValueKey('leftover-mark')),
+        ),
+        findsOneWidget,
+      );
     });
   });
 
