@@ -1,5 +1,8 @@
 import 'package:html/dom.dart';
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
+
 /// Steps read from the page's own HTML, for a recipe whose structured data
 /// names no `recipeInstructions` (Zeta lists its steps only in the page).
 ///
@@ -17,8 +20,31 @@ List<String> recipeStepsFromHtml(Document document) {
     ];
     if (steps.isNotEmpty) return steps;
   }
+  return _numberedParagraphs(document);
+}
+
+/// Hemköp writes "1. Vispa ...", "2. Tillsätt ..." as paragraphs in a box no
+/// name tells apart. Three or more in order from 1 are a method.
+List<String> _numberedParagraphs(Document document) {
+  for (final first in document.querySelectorAll('p')) {
+    final steps = <String>[];
+    for (
+      Element? at = first;
+      at != null && at.localName == 'p';
+      at = at.nextElementSibling
+    ) {
+      final match = _numbered.firstMatch((_itemText(at)).orEmpty());
+      if (match?.group(1) != '${steps.length + 1}') break;
+      steps.add(match!.group(2)!);
+    }
+    if (steps.length >= 3 && IngredientRowJudge.opensOnVerb(steps.first)) {
+      return steps;
+    }
+  }
   return const [];
 }
+
+final _numbered = RegExp(r'^(\d{1,2})[.)]\s+(\S.*)$');
 
 final _stepsName = RegExp(
   'instruction|method|direction|step|preparation',
@@ -58,4 +84,25 @@ bool _isRecipeContainer(Element element) {
 String? _itemText(Element item) {
   final text = item.text.replaceAll(RegExp(r'\s+'), ' ').trim();
   return text.isEmpty ? null : text;
+}
+
+/// The li, p and span under [element] that each hold a step. A box around
+/// others is one step, unless the boxes inside it hold all it says: read both
+/// ways, `<li><span>Skala löken.</span></li>` would be the same step twice.
+List<Element> stepBoxes(Element element) => [
+  for (final child in element.children)
+    if (const {'li', 'p', 'span'}.contains(child.localName))
+      ..._stepsIn(child)
+    else
+      ...stepBoxes(child),
+];
+
+List<Element> _stepsIn(Element box) {
+  final inside = stepBoxes(box);
+  final blocks = inside.where((e) => e.localName != 'span').toList();
+  String solid(String text) => text.replaceAll(RegExp(r'\s+'), '');
+  return blocks.isNotEmpty &&
+          solid(blocks.map((e) => e.text).join()) == solid(box.text)
+      ? inside
+      : [box];
 }
