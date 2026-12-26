@@ -161,6 +161,10 @@ class _OnboardingContentState extends State<_OnboardingContent> {
           Expanded(
             child: PageView(
               controller: _pageController,
+              // The age gate is left only through Next, after the server's yes.
+              physics: viewModel.isAgeGatePage
+                  ? const NeverScrollableScrollPhysics()
+                  : null,
               onPageChanged: viewModel.setPage,
               children: const [
                 OnboardingAgeGatePage(),
