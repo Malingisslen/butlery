@@ -316,6 +316,8 @@ class _PhotoImportViewContent extends StatelessWidget {
           replace: false,
           relatedRecipeNames: viewModel.relatedRecipeNames,
           prepareUpdate: viewModel.withHeirloomScan,
+          // Otherwise the photo is offered again as unfinished.
+          onFinished: viewModel.clearPhoto,
           beforeOpen: () {
             _stashHeirloomDraftIfActive(viewModel);
             ServiceLocator.tryGet<HeirloomBridge>()?.bindToAll([

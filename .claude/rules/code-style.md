@@ -15,6 +15,13 @@ rationale worth reading before proposing a refactor.
 - Unified services use `.personal`, `.social`, `.realtime` modules (see `butlery-architecture` skill).
 - New code uses the project mixins and base classes (see `mixin-advisor` skill).
 
+## Reuse before writing
+
+- Before a new widget, helper, store or service: `node tools/similar_code.mjs <words>` lists what
+  `lib/` already has. Extend or call that; two callers of one block means the block moves out.
+- Copies already judged are rows in `tools/known_clones.json`. A row marked "lämna" is not a
+  finding; do not report it again.
+
 ## Syntax
 
 - Use proper models, not Map-based data access.

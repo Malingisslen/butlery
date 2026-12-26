@@ -2,6 +2,7 @@
 // is a lookup because the services are user-scoped and replaced at sign-in.
 library;
 
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
@@ -17,6 +18,7 @@ class MenuShoppingLinks {
     required this.pantry,
     required this.shopping,
     required this.analytics,
+    this.householdSize,
   });
 
   final WeeklyMenuPlanService Function() menuPlans;
@@ -27,4 +29,8 @@ class MenuShoppingLinks {
 
   /// Null when analytics is not available: the list is made all the same.
   final AnalyticsService? Function() analytics;
+
+  /// How many eat a week's middagar when no day says otherwise, from memory;
+  /// null when it is not filled in (BUT-2540).
+  final int? Function(WeeklyMenuPlan week)? householdSize;
 }

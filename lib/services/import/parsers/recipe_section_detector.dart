@@ -4,6 +4,7 @@ library;
 
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
+import 'package:butlery/services/import/parsers/never_food_rows.dart';
 import 'package:butlery/utils/text/swedish_word_boundary.dart';
 
 /// Provides section header detection, instruction scoring, and content
@@ -28,11 +29,8 @@ class RecipeSectionDetector {
     'fisken',
     'köttet',
     'gräddsåsen',
-    'till servering',
-    'servering',
-    'tillbehör',
+    ...NeverFoodRows.headings,
     'dressing',
-    'garnering',
     'fyllning',
     'deg',
     'topping',
@@ -230,12 +228,15 @@ class RecipeSectionDetector {
       return true;
     }
 
+    if (NeverFoodRows.isUtensil(clean)) return true;
+
     // Section headers that are too short (orphaned)
     if (isSectionHeader(clean) && clean.length < 20) return true;
 
-    // "X portioner" should not be an ingredient
+    // "X portioner" should not be an ingredient, nor with the buttons a page
+    // sets around it ("- 4 portioner +").
     if (RegExp(
-      r'^\d+\s*(?:portioner?|port\.?)$',
+      r'^(?:[-–−+]\s*)?\d+\s*(?:portioner?|port\.?)(?:\s*[-–−+]){0,2}$',
       caseSensitive: false,
     ).hasMatch(clean)) {
       return true;

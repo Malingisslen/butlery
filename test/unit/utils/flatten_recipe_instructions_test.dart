@@ -137,4 +137,49 @@ void main() {
       isNot(contains('Instructions')),
     );
   });
+
+  group('a whole method in one text (BUT-2697)', () {
+    List<String> steps(String text) => recipeInstructionTexts([text]);
+
+    test('is split at its own numbers, with or without a space before', () {
+      expect(
+        steps(
+          '(Ta fram smöret i tid.)1. Rör smör och socker.2. Tillsätt 2 dl '
+          'mjöl. Rör om.\n3. Grädda i 175 grader.',
+        ),
+        [
+          '(Ta fram smöret i tid.)',
+          'Rör smör och socker.',
+          'Tillsätt 2 dl mjöl. Rör om.',
+          'Grädda i 175 grader.',
+        ],
+      );
+    });
+
+    test('is split when a colon opens it', () {
+      expect(steps('Gör så här: 1. Rör. 2. Vispa. 3. Grädda.'), [
+        'Gör så här:',
+        'Rör.',
+        'Vispa.',
+        'Grädda.',
+      ]);
+    });
+
+    test('stays whole when the numbers are not three in a row', () {
+      for (final text in [
+        'Rör ihop allt. Grädda sedan.',
+        '1. Rör ihop. 2. Grädda.',
+        'Se steg 1. Rör. Vispa 3 dl grädde. Häll i 2 dl.',
+        '1. Rör. 3. Grädda. 4. Servera.',
+        '1. Häll i formen nr: 2. Grädda. 3. Servera.',
+      ]) {
+        expect(steps(text), [text], reason: text);
+      }
+    });
+
+    test('is not looked for when the page has its own steps', () {
+      const own = ['1. Rör. 2. Vispa. 3. Vänd.', 'Grädda.'];
+      expect(recipeInstructionTexts(own), own);
+    });
+  });
 }

@@ -281,9 +281,10 @@ class HeadingWordLists {
   );
 
   /// The frame a food shop's site or app puts around a recipe: the shop's own
-  /// name, the menu, its buttons and its app's advert. Whole lines only: "100 g
-  /// jordnötter (skriv upp på inköpslistan)" is a row. A reader spells a
-  /// button's icon as one stray character ("9 Spara", "L Handla online").
+  /// name, the menu, its buttons, its app's advert and the browser's address.
+  /// Whole lines only: "100 g jordnötter (skriv upp på inköpslistan)" is a row.
+  /// A reader spells a button's icon as one stray character ("9 Spara",
+  /// "L Handla online").
   static bool isShopChrome(String line) {
     final lower = line.trim().toLowerCase();
     final label = lower.replaceFirst(_strayIcon, '');
@@ -291,7 +292,8 @@ class HeadingWordLists {
         _shopButtons.contains(label) ||
         (label != lower && pageFurniture.contains(label)) ||
         _shoppingList.hasMatch(lower) ||
-        _shopApp.hasMatch(lower);
+        _shopApp.hasMatch(lower) ||
+        _pageAddress.hasMatch(lower);
   }
 
   static final _strayIcon = RegExp(r'^[^\s]\s+');
@@ -306,12 +308,24 @@ class HeadingWordLists {
     'logga in',
     'handla online',
     'börja handla',
+    'välj butik',
+    'välj din butik',
+    'byt butik',
+    'vilken är din butik?',
   };
 
   // "Lägg i inköpslista", "Ha med dig inköpslistan överallt med".
   static final _shoppingList = RegExp(
     r'^(?:(?:lägg (?:till )?i|spara (?:i|till)) (?:din )?inköpslistan?'
     r'|ha med dig inköpslistan överallt(?: med)?)$',
+  );
+
+  // "ica.se/recept/pannkakor", "t % ica.se/recept/…": the address bar, its
+  // icons read as stray characters. Known endings only, since "salt.peppar"
+  // has the shape of an address.
+  static final _pageAddress = RegExp(
+    r'^(?:[^\s\d]{1,2}\s+){0,2}(?:https?://)?(?:[a-z0-9-]+\.)+'
+    r'(?:se|nu|com|net|org|info|eu|dk|no|fi|co\.uk)(?:/\S*)?$',
   );
 
   // "ICA-appen", "Läs mer om ICA-appen".
@@ -442,8 +456,8 @@ class HeadingWordLists {
   // not OPEN a box — "Socker 100 g" can be an ingredient row written name
   // first — but they continue one, because a box runs until the method does.
   static const _nutrient =
-      r'(?:energi|kalorier|protein|kolhydrater|mättat fett|fett|kostfiber|'
-      r'fiber)';
+      r'(?:energi|kalorier|protein|kolhydrater|mättat fett|fett|'
+      r'(?:kost)?fibr?er)';
   static const _amount =
       r'\s*:?\s*(?:ca\s*)?\d+(?:[,.]\d+)?\s*(?:kcal|kj|g|mg)';
   static final _nutrientRow = RegExp(

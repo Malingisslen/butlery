@@ -122,12 +122,14 @@ class StockLunchFill {
   }
 
   /// [isSafe] for a dish the app makes a lunch of without asking: a box
-  /// from stock, or extra portions of the week's middag (step 3c).
+  /// from stock, or extra portions of the week's middag (step 3c), and at
+  /// middag for a leftover evening (BUT-2540).
   static bool isRecipeSafe(
     Recipe? recipe,
     DayOfWeek day, {
     required UserAllergenPreferences prefs,
     required MealDislikes dislikes,
+    MealSlot slot = MealSlot.lunch,
   }) {
     if (recipe == null) return false;
     if (MenuGenerator.filterByPrefs([recipe], prefs, allergens: true).isEmpty) {
@@ -145,7 +147,7 @@ class StockLunchFill {
       prefs: prefs,
       dislikes: dislikes,
       day: day,
-      slot: MealSlot.lunch,
+      slot: slot,
     ).isEmpty;
   }
 

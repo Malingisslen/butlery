@@ -68,6 +68,11 @@ void main() {
       },
     );
 
+    test('a block the strict parse refuses is read once more (BUT-2697)', () {
+      expect(source, contains('return JSON.parse(text);'));
+      expect(source, contains('return JSON.parse(text.replace('));
+    });
+
     test(
       "each script's WHOLE body runs inside its own try/catch",
       () {
@@ -75,7 +80,7 @@ void main() {
         expect(forLoopStart, greaterThan(-1));
 
         final parseCallIndex = source.indexOf(
-          'JSON.parse(script.textContent)',
+          'parseJsonLd(script.textContent)',
           forLoopStart,
         );
         expect(parseCallIndex, greaterThan(forLoopStart));

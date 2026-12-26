@@ -14,6 +14,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
+import 'package:butlery/services/menu/reheat_rule.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
@@ -86,7 +87,7 @@ Recipe _mealPrep(String id) {
   return Recipe(
     core: base.core.copyWith(
       tagResult: TagResult(
-        tags: const {LunchboxSuitability.tag},
+        tags: const {ReheatRule.tag},
         allergenStatus: const {'nötter': TriState.free},
         dietaryStatus: const {},
         coverage: 1.0,

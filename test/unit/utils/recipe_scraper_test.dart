@@ -155,6 +155,31 @@ void main() {
         expect(result, isNull);
       });
 
+      // BUT-2697: a site that writes its description straight into the JSON
+      // leaves raw line breaks inside the strings.
+      test('reads a block with raw control characters in its strings', () {
+        const html = '''
+<html><script type="application/ld+json">
+{"@type": "Recipe",
+ "name": "Kladdig\tkaka",
+ "recipeIngredient": ["2 dl mjöl", "1 msk \\"grov\\" senap"],
+ "recipeInstructions": ["Rör ihop,
+grädda sedan."]}
+</script></html>''';
+
+        final result = extractRecipeFromHtml(html);
+
+        expect(result!['name'], 'Kladdig\tkaka');
+        expect(result['recipeIngredient'], ['2 dl mjöl', '1 msk "grov" senap']);
+        expect(result['recipeInstructions'], ['Rör ihop,\ngrädda sedan.']);
+      });
+
+      test('decodeJsonLd leaves valid JSON alone and refuses broken', () {
+        expect(decodeJsonLd(r'{"a": "b\n\\"}'), {'a': 'b\n\\'});
+        expect(() => decodeJsonLd('{"a": "b\n"'), throwsFormatException);
+        expect(() => decodeJsonLd('<p>\n</p>'), throwsFormatException);
+      });
+
       test('should find Recipe in multiple JSON-LD scripts', () {
         const html = '''
         <html>

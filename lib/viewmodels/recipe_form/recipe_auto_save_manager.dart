@@ -582,6 +582,8 @@ class RecipeFormAutoSaveManager extends ChangeNotifier with DisposalGuardMixin {
     // The recipe itself is saved, so a failed draft no longer matters, even
     // when the broken storage makes the delete below throw too.
     _hasSaveFailed = false;
+    // A save still waiting would write the draft back.
+    _autoSaveTimer?.cancel();
     if (_currentDraftId != null) {
       final idToDelete = _currentDraftId!;
       await deleteDraft(idToDelete);
