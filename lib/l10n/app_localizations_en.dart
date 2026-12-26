@@ -8425,7 +8425,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retagFetchingRecipes => 'Fetching recipes …';
 
   @override
-  String get retagRetaggingRecipes => 'Retagging recipes …';
+  String get retagRetaggingRecipes => 'Going through recipes …';
 
   @override
   String retagRetaggingProgress(int current, int total) {
@@ -8435,7 +8435,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$total recipes',
       one: '1 recipe',
     );
-    return 'Retagging $current of $_temp0 …';
+    return 'Going through $current of $_temp0 …';
   }
 
   @override
@@ -8443,8 +8443,9 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count recipes retagged',
-      one: '1 recipe retagged',
+      other: '$count recipes updated',
+      one: '1 recipe updated',
+      zero: 'No recipes needed changing',
     );
     return '$_temp0';
   }
@@ -17857,7 +17858,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupRecipeOpenFailed => 'The recipe could not be opened.';
 
   @override
-  String get retagFailed => 'Re-tagging could not be completed.';
+  String get retagFailed => 'Not all recipes could be updated.';
 
   @override
   String get profileAccountDeleteFailed => 'The account could not be deleted.';

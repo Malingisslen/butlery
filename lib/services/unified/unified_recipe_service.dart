@@ -873,6 +873,14 @@ class UnifiedRecipeService
       _personalCrud.saveRecipeRaw(recipe);
 
   @override
+  Future<void> saveRetagged(Recipe recipe) async {
+    if (_isOnlyInvited(recipe.id)) {
+      throw StateError('An invited recipe is not saved as ${recipe.id}');
+    }
+    await _personalCrud.saveRetagged(recipe);
+  }
+
+  @override
   Future<bool> updateRecipe(Recipe updatedRecipe) async {
     // Also when the caller built the recipe anew and lost its invitation: it
     // would be saved as a recipe of the user's own, under the owner's id.

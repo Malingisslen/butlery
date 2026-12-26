@@ -5607,8 +5607,8 @@
     }
   },
   "retagFetchingRecipes": "Hämtar recept …",
-  "retagRetaggingRecipes": "Omtaggar recept …",
-  "retagRetaggingProgress": "Omtaggar {current} av {total} recept …",
+  "retagRetaggingRecipes": "Går igenom recept …",
+  "retagRetaggingProgress": "Går igenom {current} av {total} recept …",
   "@retagRetaggingProgress": {
     "placeholders": {
       "current": {
@@ -5619,7 +5619,7 @@
       }
     }
   },
-  "retagRecipesRetagged": "{count, plural, =1{1 recept omtaggat} other{{count} recept omtaggade}}",
+  "retagRecipesRetagged": "{count, plural, =0{Inga recept behövde ändras} =1{1 recept uppdaterat} other{{count} recept uppdaterade}}",
   "@retagRecipesRetagged": {
     "placeholders": {
       "count": {
@@ -13313,7 +13313,7 @@
   "@groupRecipeOpenFailed": {
     "description": "P7-B2: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08)."
   },
-  "retagFailed": "Omtaggningen kunde inte slutföras.",
+  "retagFailed": "Inte alla recept kunde uppdateras.",
   "@retagFailed": {
     "description": "P7-B2: part one of the error contract (content-style-guide.md:87-97), what did not happen, without the exception's text (:95; Q-P7-08)."
   },

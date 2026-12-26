@@ -4,10 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
+import 'package:butlery/services/tagging/tag_generator.dart'
+    show kTagGeneratorVersion;
 import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/models/tagging/personal_tag_group.dart';
 import 'package:butlery/models/tagging/personal_tag_rule.dart';
 import 'package:butlery/models/tagging/recipe_personal_tag.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/services/permission_service.dart';
@@ -973,6 +976,72 @@ void main() {
         expect(saved.personalTagIds, [testTag1.id]);
         expect(saved.personalTagIds, isNot(contains(testTag2.id)));
         expect(result.recipesModified, 1);
+      });
+
+      test('all tags: adds what the rules match, also on a recipe with '
+          'current tags, and takes nothing away', () async {
+        when(
+          () => mockService.getAllTags(),
+        ).thenAnswer((_) async => [testTag1, testTag2]);
+        when(() => mockService.getAllGroups()).thenAnswer((_) async => []);
+        await viewModel.initialize();
+
+        mockPermissionService.setPermissionState(currentUserId: 'user-1');
+        final current = TagResult(
+          tags: const {},
+          allergenStatus: const {},
+          dietaryStatus: const {},
+          coverage: 1.0,
+          generatedAt: DateTime.utc(2026),
+          generatorVersion: kTagGeneratorVersion,
+        );
+        final own = RecipePersonalTag(
+          tagId: 'own',
+          name: 'Egen',
+          sources: const ['manual'],
+        );
+        final tagged = _createMockRecipe(
+          'r1',
+          personalTagIds: ['own'],
+        ).copyWith(tagResult: current, personalTags: [own]);
+        // Already has what matches, so it is not written.
+        final done = _createMockRecipe('r2', personalTagIds: [testTag2.id]);
+        when(
+          () => mockRecipeRepo.fetchAllUserRecipes('user-1'),
+        ).thenAnswer((_) async => [tagged, done]);
+        when(
+          () => mockService.getCurrentTagVersion(),
+        ).thenAnswer((_) async => 100);
+        when(
+          () => mockService.evaluateRulesWithSourcesForRecipes(any()),
+        ).thenAnswer(
+          (_) async => {
+            'r1': {
+              testTag2.id: ['rule-b'],
+            },
+            'r2': {
+              testTag2.id: ['rule-b'],
+            },
+          },
+        );
+        when(() => mockRecipeRepo.update(any())).thenAnswer((_) async {});
+        final progress = <(int, int)>[];
+
+        final result = await viewModel.applyRulesToExistingRecipes(
+          onProgress: (done, total) => progress.add((done, total)),
+        );
+
+        final saved =
+            verify(() => mockRecipeRepo.update(captureAny())).captured.single
+                as Recipe;
+        expect(saved.id, 'r1');
+        expect(saved.personalTagIds, ['own', testTag2.id]);
+        expect(saved.core.personalTags!.first.tagId, 'own');
+        expect(saved.core.personalTags!.first.sources, ['manual']);
+        expect(saved.core.personalTags, hasLength(2));
+        expect(saved.tagResult, current);
+        expect(result.recipesModified, 1);
+        expect(progress, [(1, 2), (2, 2)]);
       });
 
       test('should return empty result when userId is null', () async {

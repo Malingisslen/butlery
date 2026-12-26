@@ -8330,11 +8330,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get retagFetchingRecipes => 'Hämtar recept …';
 
   @override
-  String get retagRetaggingRecipes => 'Omtaggar recept …';
+  String get retagRetaggingRecipes => 'Går igenom recept …';
 
   @override
   String retagRetaggingProgress(int current, int total) {
-    return 'Omtaggar $current av $total recept …';
+    return 'Går igenom $current av $total recept …';
   }
 
   @override
@@ -8342,8 +8342,9 @@ class AppLocalizationsSv extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count recept omtaggade',
-      one: '1 recept omtaggat',
+      other: '$count recept uppdaterade',
+      one: '1 recept uppdaterat',
+      zero: 'Inga recept behövde ändras',
     );
     return '$_temp0';
   }
@@ -17716,7 +17717,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get groupRecipeOpenFailed => 'Receptet kunde inte öppnas.';
 
   @override
-  String get retagFailed => 'Omtaggningen kunde inte slutföras.';
+  String get retagFailed => 'Inte alla recept kunde uppdateras.';
 
   @override
   String get profileAccountDeleteFailed => 'Kontot kunde inte raderas.';

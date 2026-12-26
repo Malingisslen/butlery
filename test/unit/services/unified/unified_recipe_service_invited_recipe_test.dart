@@ -331,6 +331,28 @@ void main() {
         expect(copies.writes, isEmpty);
         nothingOfTheirOwnWritten();
       });
+
+      test('a retag save under its id is refused when the caller lost the '
+          'invitation', () async {
+        // The write would go through, so only the refusal can stop it.
+        when(
+          () => offline.queueRecipeWrite(
+            any(),
+            any(),
+            operation: any(named: 'operation'),
+            queueTagging: any(named: 'queueTagging'),
+          ),
+        ).thenAnswer((_) async => 'op');
+        final rebuilt = Recipe(
+          core: invited('r1').core.copyWith(createdBy: _me),
+          type: RecipeType.personal,
+        );
+        expect(rebuilt.isReadOnlyCopy, isFalse);
+
+        await expectLater(service.saveRetagged(rebuilt), throwsStateError);
+
+        nothingOfTheirOwnWritten();
+      });
     });
 
     test('a sign-out stops listening and forgets them', () async {
