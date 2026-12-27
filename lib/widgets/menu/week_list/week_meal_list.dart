@@ -307,7 +307,8 @@ class _WeekMealListState extends State<WeekMealList> {
                           }
                         } else if (_slot == MealSlot.ovrigt) {
                           widget.onTapOvrigt(day);
-                        } else if (entry == null &&
+                        } else if (party &&
+                            entry == null &&
                             widget.vm.isPlaceSelfTarget(day, _slot)) {
                           // "Jag placerar själv", a party without a main
                           // dish included.
