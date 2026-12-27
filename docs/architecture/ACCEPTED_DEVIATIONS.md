@@ -10297,3 +10297,8 @@ in the owner's weeks" (BUT-2486, already narrowed for erasure by BUT-2514), "Lea
   offers the whole safe pool, not only quick dishes. It is about cooking time; the allergen filter is the same.
 - **Allergens.** No check starts from who is ticked: a meal is judged for the household minus those away, so an id nobody has
   any longer takes nobody's allergies away (`meal_allergen_scope_test.dart`).
+### 2026-12-27: the app's read of an open recipe link (BUT-681 part 3)
+
+Default taken, not Malin's decision.
+
+- `getLinkedRecipe` (the app's read of an open recipe link) asks for sign-in, App Check and a rate limit but neither age nor account age, and guests may call it: the public page shows the same fields to anyone (BUT-681 part 3, 2026-12-27, default taken)
