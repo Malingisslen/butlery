@@ -1,0 +1,280 @@
+import 'package:clock/clock.dart';
+
+import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/import/page_lines/measured_foods.dart';
+import 'package:butlery/services/import/page_lines/page_noise_lines.dart';
+import 'package:butlery/services/import/parsers/bare_food_row.dart';
+import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
+import 'package:butlery/services/import/parsers/page_text_rows.dart';
+import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
+import 'package:butlery/services/import/post_text/dish_name_allergens.dart';
+import 'package:butlery/services/import/post_text/post_food_words.dart';
+import 'package:butlery/services/import/post_text/reading_cover.dart';
+import 'package:butlery/services/tagging/allergen_verdict.dart';
+import 'package:butlery/services/tagging/composite_food.dart';
+import 'package:butlery/services/tagging/config/allergen_config.dart';
+
+/// What the app's tagger says of a recipe with these ingredient rows, by
+/// allergen key. Null when it could not say.
+typedef AllergenReader =
+    Future<Map<String, TriState>?> Function(List<String> rows);
+
+/// The verdicts a recipe with these rows would show, from [readTags].
+AllergenReader allergensThrough(
+  Future<TagResult?> Function(Recipe recipe) readTags,
+) => (rows) async {
+  final recipe = Recipe.personal(
+    title: '',
+    description: '',
+    mealType: 'Middag',
+    ingredients: rows,
+    instructions: const [],
+  );
+  final tags = await readTags(recipe);
+  // A lookup that ran out of time reads as unknown, and is no answer.
+  if (tags == null || tags.hasFailed || tags.isPartial) return null;
+  final tagged = recipe.copyWith(tagResult: tags);
+  return {
+    for (final AllergenEntry(:key) in AllergenConfig.all)
+      key: AllergenVerdict.forAllergen(tagged, key).effective,
+  };
+};
+
+/// Whether leaving a food out can let the recipe read as free from something
+/// it contains (BUT-2609). The tagger answers, since it is the tagger that
+/// later calls the recipe free: a food it does not read as free from an
+/// allergen is in doubt until a row has that allergen, and so is a food it
+/// does not know.
+class LeftOutFood {
+  LeftOutFood(this._read, {required this.title});
+
+  final AllergenReader _read;
+
+  /// The recipe's own name, which the page repeats around the recipe.
+  final String title;
+
+  /// Only while the tagger is asked: the AI's second answer comes in between.
+  final _spent = clock.stopwatch();
+  final _known = <String, Future<Map<String, TriState>?>>{};
+
+  /// The tagger reads from memory. Without an answer in this time every food
+  /// left out is in doubt.
+  static const _perReading = Duration(seconds: 2);
+  static const _inAll = Duration(seconds: 5);
+
+  Future<Map<String, TriState>?> _reading(List<String> rows) =>
+      _known[rows.join('\n')] ??= _ask(rows);
+
+  Future<Map<String, TriState>?> _ask(List<String> rows) async {
+    if (_spent.elapsed > _inAll) return null;
+    _spent.start();
+    try {
+      return await _read(rows).timeout(_perReading);
+    } on Object catch (e) {
+      AppLogger.debug('LeftOutFood: no answer: $e');
+      return null;
+    } finally {
+      _spent.stop();
+    }
+  }
+
+  /// The allergens [test] holds for, or null without an answer, which every
+  /// caller has to take as doubt.
+  Future<Set<String>?> _where(
+    List<String> rows,
+    bool Function(TriState? status) test,
+  ) async {
+    final said = await _reading(rows);
+    if (said == null) return null;
+    return {
+      for (final allergen in AllergenConfig.all)
+        if (test(said[allergen.key])) allergen.key,
+    };
+  }
+
+  static bool _contains(TriState? status) => status == TriState.contains;
+  static bool _notFree(TriState? status) => status != TriState.free;
+
+  /// Whether the tagger knows [food] and reads it as free from everything.
+  Future<bool> isFreeFromAll(String food) async =>
+      (await _where([food], _notFree))?.isEmpty ?? false;
+
+  /// Whether [name] has an allergen that none of [rows] has. A name the tagger
+  /// knows nothing of adds none, and without an answer it may.
+  Future<bool> addsKnownAllergen(String name, List<String> rows) async =>
+      _isNewTo(rows, await _where([name], _contains));
+
+  /// Whether [allergens] holds one that [rows] may lack.
+  Future<bool> _isNewTo(List<String> rows, Set<String>? allergens) async =>
+      allergens == null ||
+      allergens.isNotEmpty && !(await _inRows(rows)).containsAll(allergens);
+
+  /// Whether one of the texts in [leftOut] is a food that [rows] would read as
+  /// free without.
+  Future<bool> leavesDoubt(Iterable<String> leftOut, List<String> rows) async {
+    for (final text in leftOut) {
+      if (ReadingCover.foodsMissing(
+        text,
+        rows,
+      ).any((food) => DishNameAllergens.addsOne(food, rows))) {
+        return true;
+      }
+      for (final (:food, :reads) in _foodsOf(text, rows)) {
+        if (await _adds(food, rows, reads)) return true;
+      }
+    }
+    return false;
+  }
+
+  /// [leavesDoubt] for what the method measures. A phrase with a food the
+  /// lists know can go on with words that are none ("1 dl mjölk lite").
+  Future<bool> phrasesLeaveDoubt(
+    Iterable<({String text, bool isKnown})> phrases,
+    List<String> rows,
+  ) async {
+    for (final (:text, :isKnown) in phrases) {
+      if (ReadingCover.wordsMissing(text, rows).isNotEmpty &&
+          await _adds(text, rows, isKnown ? _Reads.phrase : _Reads.food)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Whether [food] may have an allergen that [rows] lack.
+  Future<bool> _adds(String food, List<String> rows, _Reads reads) async {
+    final isKnown = (await _reading([food]))?.containsValue(TriState.free);
+    final countsUnknown = switch (reads) {
+      _Reads.food => true,
+      _Reads.phrase => isKnown ?? true,
+      _Reads.dish => !(isKnown ?? false),
+    };
+    return _isNewTo(
+      rows,
+      await _where([food], countsUnknown ? _notFree : _contains),
+    );
+  }
+
+  /// The allergens [rows] contain whatever the user picks: "smör eller olja"
+  /// has no milk once the oil is picked. A row without an answer has none.
+  Future<Set<String>> _inRows(List<String> rows) async {
+    final found = {
+      ...?await _where([
+        for (final row in rows)
+          if (!_choice.hasMatch(row)) row,
+      ], _contains),
+    };
+    for (final row in rows.where(_choice.hasMatch)) {
+      var has = await _where([row], _contains) ?? const <String>{};
+      for (final pick in row.split(_choice)) {
+        final free = await _where([pick], (s) => s == TriState.free);
+        has = free == null ? const {} : has.difference(free);
+      }
+      found.addAll(has);
+    }
+    return found;
+  }
+
+  static final _choice = RegExp(
+    r'(?<!\p{L})(?:eller|or|alt|alternativt)(?!\p{L})|'
+    r'(?<=\p{L})\s?/\s?(?=\p{L})',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// What in [text] has to be judged: the whole of a row, the foods of a
+  /// sentence that no row in [rows] has, and nothing of what is no food.
+  List<({String food, _Reads reads})> _foodsOf(
+    String text,
+    List<String> rows,
+  ) {
+    if (ReadingCover.wordsMissing(text, rows).isEmpty ||
+        PageNoiseLines.isByForm(text) ||
+        PageNoiseLines.isDish(text, title)) {
+      return const [];
+    }
+    final missing = ReadingCover.foodsMissing(text, rows);
+    final isListed = PostFoodWords.namesFood(text);
+    final isMeasured = PageTextRows.opensWithAmountOfFood(text);
+    if (!_numbered.hasMatch(text) &&
+        (isMeasured || BareFoodRow.matches(text))) {
+      return [
+        (
+          food: text.replaceAll(_noWords, ' '),
+          reads:
+              CompositeFood.isNamedIn(text.toLowerCase()) &&
+                  (!isMeasured || MeasuredFoods.isCount(text))
+              ? _Reads.dish
+              : missing.isNotEmpty || !isListed || _joined.hasMatch(text)
+              ? _Reads.food
+              // "2 dl mjölk, fingervarm" is said by a row with milk.
+              : _Reads.phrase,
+        ),
+      ];
+    }
+    return [
+      for (final food in PostFoodWords.foodsIn(text))
+        if (PostFoodWords.wordsOf(food).any(missing.contains) &&
+            !PageNoiseLines.isDish(food, title))
+          (
+            food: food,
+            reads:
+                CompositeFood.isNamedIn(food) &&
+                    PostFoodWords.wordsOf(text).length >
+                        PostFoodWords.wordsOf(food).length
+                ? _Reads.dish
+                : _Reads.food,
+          ),
+      for (final (text: phrase, :isKnown) in MeasuredFoods.phrasesIn(text))
+        (food: phrase, reads: isKnown ? _Reads.phrase : _Reads.food),
+      if (!isListed && _mayBeName(text)) (food: text, reads: _Reads.food),
+    ];
+  }
+
+  /// "6. Servera soppan": a step with its number.
+  static final _numbered = RegExp(r'^\d+[.)]\s+\p{Lu}', unicode: true);
+
+  /// "2 g (8%) socker" is sugar.
+  static final _noWords = RegExp(r'\([^\p{L}]*\)|[|•*]', unicode: true);
+
+  /// "2 dl mjölk och zhoug": a food the lists know, and something beside it.
+  static final _joined = RegExp(
+    r'[,+&]|(?<!\p{L})(?:och|samt|med|and|with)(?!\p{L})',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// "Zhoug", "färsk zhoug": a food no list knows can stand like this, and a
+  /// sentence or a heading cannot.
+  static bool _mayBeName(String text) =>
+      isShort(text) &&
+      !IngredientRowJudge.opensOnVerb(text.toLowerCase()) &&
+      !IngredientRowJudge.hasInnerVerb(text.toLowerCase()) &&
+      !RecipeSectionDetector.isSectionHeader(text) &&
+      RecipeSectionDetector.componentSubHeadingLabel(text) == null;
+
+  static bool isShort(String text) => _fewWords.hasMatch(text.trim());
+
+  static final _fewWords = RegExp(
+    r"^[\p{L}'’-]{3,}(?:\s[\p{L}'’-]+){0,2}$",
+    unicode: true,
+  );
+}
+
+enum _Reads {
+  /// The whole text is a food, so one the tagger does not know may hold
+  /// anything.
+  food,
+
+  /// A food the lists know and words after it. One the tagger does not know
+  /// counts for what it does read there.
+  phrase,
+
+  /// A dish or a sauce that a longer line speaks of. What makers may add to it
+  /// ("gräddsås": soy) does not count, and one the tagger does not know may
+  /// hold anything.
+  dish,
+}

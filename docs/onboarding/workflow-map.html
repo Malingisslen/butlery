@@ -3449,14 +3449,14 @@
         {
           "from": "svc-import-manager",
           "to": "svc-recipe-parser",
-          "payload": "HTML/text → nivåer: SchemaOrg → SiteConfig → RuleBased → LLM, stopp vid kvalitet ≥ 0.65",
+          "payload": "HTML/text → nivåer: SchemaOrg → SiteConfig → RuleBased → LLM, stopp vid kvalitet ≥ 0.65. Med enable_ai_page_lines på (av från start): bara hel receptdata stannar direkt; annars hålls reglernas läsning som reserv och PageLinesReading ber structureRecipe peka ut receptets rader (läget pageLines, sedan skippedLines för överhoppade matrader), orden tas ur sidans egna rader; utan svar gäller reglernas läsning",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "svc-recipe-parser",
           "to": "cf-structure",
-          "payload": "skrubbad sidtext (endast LLM-nivån; ~500-token selektiv förbättring först)",
+          "payload": "skrubbad sidtext (endast LLM-nivån; ~500-token selektiv förbättring först), eller med enable_ai_page_lines sidans numrerade rader, högst två anrop per länk",
           "transport": "callable CF",
           "verified": true
         },
@@ -4735,7 +4735,7 @@
         {
           "from": "v-cook-history",
           "to": "v-cooking-mode",
-          "payload": "“Laga igen” på en rad öppnar matlagningsläget för receptet (receptet finns i den laddade samlingen; raden för ett borttaget recept saknar knappen). Klart → CookedFinishFlow.cook, samma avslut som från Hem, sedan refresh() av listan, även efter Ångra; Skriv stegen/Till inköpslistan (recept utan steg) öppnar receptsidan",
+          "payload": "“Laga igen” på en rad öppnar matlagningsläget för receptet (receptet finns i den laddade samlingen; raden för ett borttaget recept saknar knappen). Med enable_party_dinner på frågas servern först om veckan (guestNeedsFromWeek), så lagningsläget varnar för en bjudnings gäster (BUT-2761). Klart → CookedFinishFlow.cook, samma avslut som från Hem, sedan refresh() av listan, även efter Ångra; Skriv stegen/Till inköpslistan (recept utan steg) öppnar receptsidan",
           "transport": "Navigator push",
           "verified": true
         },
@@ -6732,7 +6732,7 @@
         {
           "from": "vm-weekly-plan-tray",
           "to": "svc-weekly-plan",
-          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring; flyttas en bjudnings huvudrätt till en annan middag följer bjudningen med, till lunch eller övrigt upphör den (BUT-2546, bakom enable_party_dinner); en flytt eller ett byte som skulle ta en bjudning med gästkrav till en passerad dag nekas, Ångra undantaget; läggs eller flyttas en rätt till en bjudning med gästkrav frågar appen först om gästerna (drag, listdrag, brickplacering, flytta och välj-och-flytta), och veckan kan fråga \"Blir det bjudning?\" i ett kort (PartyAskCard, minns svaret på enheten); Hem visar raden \"Bjudning\" på kvällens kort, och visar veckans plan även utan egna recept; gästernas behov gäller alla måltider på festdagen; ett recept öppnat från en bjudning (även Laga) varnar på receptsidan och i lagningsläget för gästernas allergier och kost, aldrig \"fritt\" när det är okänt; öppnat på annat håll än veckan (en delad länk undantagen) slår receptsidan själv upp veckan, servern först, och ett svar från telefonens kopia kan varna men säger aldrig att det inte finns någon bjudning; en sparning av den egna veckan från en annan skärm (bjudningssidan via Hem) syns direkt på Meny via WeeklyMenuPlanService.revisions och tas tillbaka där om den nekas",
+          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring; flyttas en bjudnings huvudrätt till en annan middag följer bjudningen med, till lunch eller övrigt upphör den (BUT-2546, bakom enable_party_dinner); en flytt eller ett byte som skulle ta en bjudning med gästkrav till en passerad dag nekas, Ångra undantaget; läggs eller flyttas en rätt till en bjudning med gästkrav frågar appen först om gästerna (drag, listdrag, brickplacering, flytta och välj-och-flytta), och veckan kan fråga \"Blir det bjudning?\" i ett kort (PartyAskCard, minns svaret på enheten); Hem visar raden \"Bjudning\" på kvällens kort, och visar veckans plan även utan egna recept; gästernas behov gäller alla måltider på festdagen, matlådor också (BUT-2761: byts eller flyttas en rätt så att en låda där blir en annan rätt frågar appen även då); ett recept öppnat från en bjudning (även Laga) varnar på receptsidan och i lagningsläget för gästernas allergier och kost, aldrig \"fritt\" när det är okänt; öppnat på annat håll än veckan (en delad länk undantagen) slår receptsidan själv upp veckan, servern först, och ett svar från telefonens kopia kan varna men säger aldrig att det inte finns någon bjudning; en sparning av den egna veckan från en annan skärm (bjudningssidan via Hem) syns direkt på Meny via WeeklyMenuPlanService.revisions och tas tillbaka där om den nekas",
           "transport": "method call",
           "verified": true
         },
@@ -6858,7 +6858,7 @@
         {
           "from": "v-lunchbox-sheet",
           "to": "vm-weekly-plan",
-          "payload": "setBox(plats, box) efter samma allergi-/ogillar-fråga som en handplacerad rätt (confirmManualAdd; rester från veckans egen middag frågades redan när middagen placerades) / clearBox(plats) = ”Ingen matlåda” med Ångra; plats = dag + måltid (BoxSlot). Avvisas vid läsfel eller oförändrad plan",
+          "payload": "setBox(plats, box) efter samma allergi-/ogillar-fråga som en handplacerad rätt (confirmManualAdd; rester från veckans egen middag frågades redan när middagen placerades, utom på en dag med gästkrav, där också de frågas om; BUT-2761) / clearBox(plats) = ”Ingen matlåda” med Ångra; plats = dag + måltid (BoxSlot). Avvisas vid läsfel eller oförändrad plan",
           "transport": "method call",
           "verified": true
         },
@@ -9118,7 +9118,7 @@
         {
           "from": "vm-chat",
           "to": "svc-messaging",
-          "payload": "closePoll — kräver blockeringslistan, räknar bort blockerade röster, beräknar vinnare, lägger till i grupp-/veckoplan",
+          "payload": "closePoll — kräver blockeringslistan, räknar bort blockerade röster, beräknar vinnare, lägger till i grupp-/veckoplan; i egen vecka och hushållets hoppar den över dagar vars bjudning rätten inte säkert passar (pollMealSlot, BUT-2761)",
           "transport": "call",
           "verified": true
         },
@@ -9146,14 +9146,14 @@
         {
           "from": "vm-chat",
           "to": "v-chat-view",
-          "payload": "svensk vägran-text vid PollCloseRefusedException (snackbar) — egen text när enheten är offline, eftersom \"Försök igen\" inte hjälper utan nät; egen text vid PollClosedWithoutPlanException, där omröstningen stängdes men rätten inte nådde menyn",
+          "payload": "svensk vägran-text vid PollCloseRefusedException (snackbar) — egen text när enheten är offline, eftersom \"Försök igen\" inte hjälper utan nät; egen text vid PollClosedWithoutPlanException och PollWinnerNoPlaceException (ingen dag i veckan passar rätten för gästerna), där omröstningen stängdes men rätten inte nådde menyn",
           "transport": "call",
           "verified": true
         },
         {
           "from": "vm-chat",
           "to": "v-chat-view",
-          "payload": "PollWinnerLeftForAdultException (H-23): omröstningen är stängd, ingen vecka skrevs; visas som information, inte som fel: \"Omröstningen är stängd. En vuxen lägger in vinnaren i veckan.\"",
+          "payload": "PollWinnerLeftForAdultException (H-23): omröstningen är stängd, ingen vecka skrevs; visas som information, inte som fel: \"Omröstningen är stängd. En vuxen lägger in vinnaren i veckan.\" På samma sätt visas PollWinnerMovedException (BUT-2761): rätten passar inte säkert bjudningen, så texten säger vilken dag den lades på i stället",
           "transport": "call",
           "verified": true
         }

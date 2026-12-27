@@ -20,7 +20,7 @@ const COMPONENT_MAP = {
   'b-checkbox': ['ButleryCheckbox', 'lib/widgets/common/input/butlery_checkbox.dart'],
   'b-switch': ['ButlerySwitch', 'lib/widgets/common/input/butlery_switch.dart'],
   'b-stepper': ['PortionScaler / BoxedStepper / BatchStepper / BatchScaler', 'lib/widgets/common/input/'],
-  'b-dialog': ['ButleryDialog', 'lib/widgets/common/dialogs/butlery_dialog.dart'],
+  'b-dialog': ['ButleryDialog / ButleryAlertDialog', 'lib/widgets/common/dialogs/'],
   'b-sheet': ['ButlerySheetHeader / ButleryAddSheet', 'lib/widgets/common/sheets/'],
   'b-topbar-root': ['ButleryTopBar / ButleryProgressRule', 'lib/widgets/common/butlery_top_bar.dart'],
   'b-topbar-sub': ['ButleryTopBar / ButleryBackButton', 'lib/widgets/common/butlery_top_bar.dart'],

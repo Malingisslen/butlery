@@ -202,7 +202,7 @@ class WeekTemplateViewModel extends BaseViewModel {
               dislikes: dislikes,
               day: dish.entry.day,
               slot: dish.entry.slot,
-              guestNeeds: PartyNeedsVerdict.needsAt(
+              guestNeeds: PartyNeedsVerdict.needsToPlace(
                 plan,
                 dish.entry.day,
                 dish.entry.slot,

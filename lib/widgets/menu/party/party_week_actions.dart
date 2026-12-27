@@ -2,7 +2,6 @@
 /// one by hand.
 library;
 
-import 'package:collection/collection.dart' show groupBy;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
@@ -55,40 +54,16 @@ Future<void> showMealOrParty(
 
 /// Asks before a dish the guests may not eat is put on [day]'s [slot] by hand.
 /// True to go ahead: no guest needs there, nothing conflicts, or the person
-/// chose to add it anyway. A recipe not read here cannot be asked about; the
-/// week marks it as not checked.
+/// chose to add it anyway.
 Future<bool> confirmForGuests(
   BuildContext context,
   WeeklyMenuPlanViewModel vm, {
   required DayOfWeek day,
   required MealSlot slot,
-  required Recipe? recipe,
+  required Recipe recipe,
 }) async {
   final needs = guestNeedsAt(vm, day, slot);
-  if (needs.isEmpty || recipe == null) return true;
+  if (needs.isEmpty) return true;
   final ok = await confirmManualAdd(context, [recipe], guestNeeds: needs);
   return ok && context.mounted;
-}
-
-/// [confirmForGuests] for several [dishes] at once, each with what the food
-/// where it lands must be: one question per set of needs.
-Future<bool> confirmDishesForGuests(
-  BuildContext context,
-  WeeklyMenuPlanViewModel vm,
-  Map<WeeklyMenuPlanEntry, Set<String>> dishes,
-) async {
-  final groups = groupBy(dishes.keys, (e) => ([...dishes[e]!]..sort()).join());
-  for (final entries in groups.values) {
-    final recipes = [
-      for (final e in entries) ?vm.resolveForNavigation(e.recipeId),
-    ];
-    if (recipes.isEmpty) continue;
-    final ok = await confirmManualAdd(
-      context,
-      recipes,
-      guestNeeds: dishes[entries.first]!,
-    );
-    if (!ok || !context.mounted) return false;
-  }
-  return true;
 }

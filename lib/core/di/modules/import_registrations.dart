@@ -8,6 +8,7 @@ import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:butlery/models/account/user_consent.dart';
+import 'package:butlery/services/account/ai_reading_no_store.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/auth_service.dart';
@@ -21,6 +22,8 @@ import 'package:butlery/services/import/import_links.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/import/page_lines/left_out_food.dart';
+import 'package:butlery/services/import/page_lines/page_lines_reading.dart';
 import 'package:butlery/services/import/pasted_text_ai_strategy.dart';
 import 'package:butlery/services/import/pipelines/instagram_pipeline.dart';
 import 'package:butlery/services/import/pipelines/instagram_post_page.dart';
@@ -47,7 +50,25 @@ abstract final class ImportRegistrations {
     llmEnhancement: () => container<LlmEnhancementService>(),
     ingredientStrategy: () =>
         _ifRegistered<IngredientParsingStrategy>(container),
+    pageLines: () => _pageLines(container),
   );
+
+  /// Null while `enable_ai_page_lines` is off, and then a link is read as it
+  /// was before the page-line question existed.
+  static PageLinesReading? _pageLines(GetIt container) {
+    final flags = _ifRegistered<FeatureFlagService>(container);
+    if (flags == null || !flags.isEnabled(FeatureFlags.enableAiPageLines)) {
+      return null;
+    }
+    return PageLinesReading(
+      llmEnhancement: () => container<LlmEnhancementService>(),
+      whyNoAi: () => _whyNoAi(container),
+      saidNo: () => container<AiReadingNoStore>().saidNo(),
+      allergensOf: allergensThrough(
+        (recipe) => container<TaggingService>().readTags(recipe),
+      ),
+    );
+  }
 
   /// The text read that YouTube, TikTok and Instagram try before any AI.
   static CaptionRulesReader captionRules(GetIt container) => CaptionRulesReader(
@@ -60,24 +81,27 @@ abstract final class ImportRegistrations {
     ),
   );
 
-  /// The AI read of pasted text the rules found few ingredients in. A guest
-  /// with no AI import left is not sent on to a refusal from the server, which
-  /// would open the account sheet over a paste that works without AI.
+  /// Null when the user has consented to AI and has AI imports left. A guest
+  /// with none left is not sent on to a refusal from the server, which would
+  /// open the account sheet over an import that works without AI.
+  static Future<AiNotRead?> _whyNoAi(GetIt container) async {
+    if (container<AuthService>().isGuest) {
+      final session = container<GuestImportSession>();
+      await session.load();
+      // Not asked for a consent that would buy nothing.
+      if (session.remaining <= 0) return AiNotRead.quotaUsed;
+    }
+    final consented = await container<ConsentService>().hasConsent(
+      ConsentPurpose.aiProcessing,
+    );
+    return consented ? null : AiNotRead.consentMissing;
+  }
+
+  /// The AI read of pasted text the rules found few ingredients in.
   static PastedTextAiStrategy pastedTextAi(GetIt container) =>
       PastedTextAiStrategy(
         llmEnhancement: links(container).llmEnhancement,
-        whyNoAi: () async {
-          if (container<AuthService>().isGuest) {
-            final session = container<GuestImportSession>();
-            await session.load();
-            // Not asked for a consent that would buy nothing.
-            if (session.remaining <= 0) return AiNotRead.quotaUsed;
-          }
-          final consented = await container<ConsentService>().hasConsent(
-            ConsentPurpose.aiProcessing,
-          );
-          return consented ? null : AiNotRead.consentMissing;
-        },
+        whyNoAi: () => _whyNoAi(container),
       );
 
   /// The recipe page a YouTube description links to, read like any other

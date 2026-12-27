@@ -102,7 +102,7 @@ void main() {
       _recipe('salad', gluten: TriState.free),
     ]);
 
-    expect(findings.map((f) => f.recipe.id), ['bread']);
+    expect(findings.map((f) => f.recipe?.id), ['bread']);
   });
 
   test('a disliked ingredient needs confirmation', () {

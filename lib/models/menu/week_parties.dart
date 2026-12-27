@@ -3,7 +3,10 @@
 library;
 
 import 'package:clock/clock.dart';
+import 'package:collection/collection.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/slot_count_map.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 
@@ -161,6 +164,52 @@ extension WeeklyMenuPlanParties on WeeklyMenuPlan {
     }
 
     return [...entries.where(isNew)];
+  }
+
+  /// The boxes to ask about because of the guests in this week, [before] being
+  /// the same week earlier: those that came to a day with needs, or whose dish
+  /// is another, where the needs were not theirs already. A box that stays as
+  /// it was when a party comes to its day is marked by the week and not asked
+  /// about.
+  List<BoxSlot> newGuestBoxesSince(WeeklyMenuPlan before) {
+    final left = {...before.lunchboxes};
+    bool sameDish(BoxSlot was, Lunchbox now) {
+      final old = left[was]!;
+      final id = now.recipeIdIn(this);
+      return id == old.recipeIdIn(before) &&
+          (id != null || now.recipeTitle == old.recipeTitle) &&
+          const ListEquality<EntryVariant>().equals(
+            now.variantsIn(this),
+            old.variantsIn(before),
+          );
+    }
+
+    bool isNew(BoxSlot at, Lunchbox box) {
+      final same = [
+        for (final was in left.keys)
+          if (sameDish(was, box)) was,
+      ];
+      final old =
+          same.firstWhereOrNull((was) => was == at) ??
+          same.firstWhereOrNull((was) => was.day == at.day) ??
+          same.firstOrNull;
+      if (old == null) return true;
+      left.remove(old);
+      return old.day != at.day &&
+          !before.storedNeedsOn(old.day).containsAll(needsOn(at.day));
+    }
+
+    // The boxes that stand still take their own first, so that none of them is
+    // read as where a box that moved came from.
+    final stood = <BoxSlot>[];
+    final others = <BoxSlot>[];
+    for (final MapEntry(key: at, value: box) in lunchboxes.entries) {
+      (left.containsKey(at) && sameDish(at, box) ? stood : others).add(at);
+    }
+    return [
+      for (final at in [...stood, ...others])
+        if (isNew(at, lunchboxes[at]!) && needsOn(at.day).isNotEmpty) at,
+    ];
   }
 
   /// The parties of the days [keep] accepts; null stays null.

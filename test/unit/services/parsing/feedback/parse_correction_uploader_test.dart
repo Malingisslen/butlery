@@ -337,6 +337,7 @@ void main() {
       'WebScraper': 'web_scraper',
       'HtmlTextParse': 'html_text_parse',
       'UserAssisted': 'user_assisted',
+      'PageLines': 'page_lines',
     };
 
     test('client map matches the canonical Dart→server contract exactly', () {

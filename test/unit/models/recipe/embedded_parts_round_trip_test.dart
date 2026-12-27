@@ -79,6 +79,24 @@ void _expectLinkStripped(RecipeCore core) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('the status is read back as written, and one this version does not '
+      'know still holds back "fri från"', () {
+    for (final status in EmbeddedPartStatus.values) {
+      final part = EmbeddedPart(
+        heading: 'x',
+        sourceTitle: 'x',
+        status: status,
+      );
+      expect(EmbeddedPart.fromRaw(part.toMap()).status, status);
+    }
+    final unknown = EmbeddedPart.fromRaw({
+      ...EmbeddedPart.unreadFood.toMap(),
+      'status': 'nytt',
+    });
+    expect(unknown.withholdsFree, isTrue);
+    expect(EmbeddedPart.unreadFood.isMissing, isFalse);
+  });
+
   group('both fields survive', () {
     test('a shared recipe V1 snapshot', () {
       final shared = SharedRecipe.fromMap('s1', {

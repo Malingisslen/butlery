@@ -60,29 +60,29 @@ citat som inte står på sidan släpps inte av servern utan lämnas utan rad, s�
 - [x] `docs/architecture/llm-versions.md`, och arbetsflödeskartan om dess `triggers` träffas.
 
 ### Del 2, app (Opus: varor och allergener)
-- [ ] Radläsaren: `lib/services/parsing/page_lines.dart` om den ger samma rader som mätningen, annars utökad.
-- [ ] `lib/services/import/page_lines/pointed_recipe.dart` (ny): nummer och citat till recept, delrubriker blir grupper.
-- [ ] `page_lines/skipped_food_lines.dart` (ny): steg 4–6 med appens egen matordlista.
-- [ ] `page_lines/page_lines_reading.dart` (ny): ordningen, de två anropen, sammanlagd kostnad (`usedLlm`, `llmCost`).
-- [ ] `url_import_strategy.dart`: reglernas läsning ur löptext (kvalitet från 0,65) och ofullständig receptdata
+- [x] Radläsaren: `lib/services/parsing/page_lines.dart` om den ger samma rader som mätningen, annars utökad.
+- [x] `lib/services/import/page_lines/pointed_recipe.dart` (ny): nummer och citat till recept, delrubriker blir grupper.
+- [x] `page_lines/skipped_food_lines.dart` (ny): steg 4–6 med appens egen matordlista.
+- [x] `page_lines/page_lines_reading.dart` (ny): ordningen, de två anropen, sammanlagd kostnad (`usedLlm`, `llmCost`).
+- [x] `url_import_strategy.dart`: reglernas läsning ur löptext (kvalitet från 0,65) och ofullständig receptdata
       returneras i dag direkt; de hålls i stället. Anropet ligger efter robotkontrollen och uträkningen av inlägget,
       före första `readHtmlText()`. Respekterar `skipLlm`, `plainHttpOnly` och `ImportCancel`. Flagga av ger exakt
       dagens ordning.
-- [ ] `llm_service.dart`, `llm_models.dart`, `llm_enhancement_service.dart`: nya svarstypen räknas som lyckad med
+- [x] `llm_service.dart`, `llm_models.dart`, `llm_enhancement_service.dart`: nya svarstypen räknas som lyckad med
       rätt kostnad. Andra frågan får en egen typ: kostnadstaket gäller, men den räknas varken mot de 30 läsningarna
       eller de 20 förbättringarna. Misslyckas första frågan skickas inte den andra. Svar utan nya formen avvisas.
-- [ ] Spärren mot "fri från" i steg 5: egen signal på receptet, på samma sätt som `missing_part_guard.dart`.
+- [x] Spärren mot "fri från" i steg 5: egen signal på receptet, på samma sätt som `missing_part_guard.dart`.
       Test hela vägen till allergiutslaget.
-- [ ] Samtycke: bara `consentMissing` följer med ett recept som reglerna läst, aldrig kvot eller avbrott. Ny text
+- [x] Samtycke: bara `consentMissing` följer med ett recept som reglerna läst, aldrig kvot eller avbrott. Ny text
       i dialogen (sv/en): "Appen hittade inget helt recept" är fel när reglerna läst något. Nej sparas.
-- [ ] `parser_shadow_sampler.dart` undantar det nya namnet, som `'LLM'`.
-- [ ] Remote Config `enable_ai_page_lines`, AV från start.
-- [ ] Tester med egenskrivna sidor (aldrig sajters text): deg med två bakverk, vara utan mängd, mängd och vara på
+- [x] `parser_shadow_sampler.dart` undantar det nya namnet, som `'LLM'`.
+- [x] Remote Config `enable_ai_page_lines`, AV från start.
+- [x] Tester med egenskrivna sidor (aldrig sajters text): deg med två bakverk, vara utan mängd, mängd och vara på
       skilda rader, två varor på en rad med bara den ena citerad, många receptkort, köplänkar, dubblettlista,
       kommentar med mängd, för lång sida, avbruten import, YouTube-länkad sida.
 
 ### Del 3, lära sig och på sikt slippa AI
-- [ ] Mått: andelen länkar som läses med AI, ur importloggen (vägens namn och `noRecipeData`). Ingen sidtext, ingen
+- [x] Mått: andelen länkar som läses med AI, ur importloggen (vägens namn och `noRecipeData`). Ingen sidtext, ingen
       ny personuppgift.
 - [ ] Varje prov: de låsta sidorna plus minst 15 nya osedda. Samma poängsättning. Resultatet som en rad
       i samma tabell: regler, AI, andel som behöver AI.
@@ -115,15 +115,19 @@ citat som inte står på sidan släpps inte av servern utan lämnas utan rad, s�
 - [x] Nya rader i `docs/loften/formularet.md` (FO-80 till FO-83): AI läser länkar utan receptdata; text ur sidan, aldrig AI:ns ord;
       överhoppad matrad tappas aldrig tyst; appen ska på sikt klara sig utan AI (mått och gräns). Raderna FO-35 och FO-77 ändras i del 2, när appens läsning ändras.
 
+Samtyckestexten i dialogen är INTE ändrad: den nya lydelsen ligger på ett kort till Malin och måste in (eller avslås)
+innan `enable_ai_page_lines` slås på.
+
 ## Klart när
 - [ ] `flutter analyze`, berörda tester och funktionstester gröna.
 - [ ] Hela kedjan i Dart mot riktig modell på de låsta sidorna: ingen tappad vara, ingen falskt fri, minst lika många rätt som i provet.
 - [x] Prov 14:s nya sidor: kört 2026-12-27. En sida utan ingredienslista tappade riset för att citatet var omböjt;
       därav regeln om böjd form i steg 3.
-- [ ] Samma sidor genom den byggda appvägen: ingen tappad vara, ingen falskt fri.
+- [ ] Samma sidor genom den byggda appvägen: ingen tappad vara, ingen falskt fri. Kört 2026-12-27 med modellens
+      inspelade svar på första frågan (den andra har inga inspelade svar): ingen vara tappad, ingen falskt fri. Kvar: riktig modell.
 - [ ] Från importtråden, prov 14: sidor med receptdata där sidans egen lista har fler varor än datan läses som ofullständiga
       (steg 1), och steg som bryts mitt i en mening mäts i varje prov.
-- [ ] Reglernas väg oförändrad utan samtycke: samma svar som före på de låsta sidorna.
+- [x] Reglernas väg oförändrad utan samtycke: samma svar som före på de låsta sidorna.
 - [ ] Prov på telefonen: en blogg utan receptdata, en receptsajt med data, nej till AI, flygplansläge.
 - [ ] Funktionen i staging grön, sedan prod med ifyllt `functions_only`. Policyn publicerad före påslag.
 

@@ -2,6 +2,8 @@
 /// recipe still exists, "Laga igen" starts cooking mode for that recipe.
 library;
 
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,21 +14,32 @@ import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/cook_event.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
 import 'package:butlery/services/analytics_service.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/views/cooking_mode_view.dart';
 import 'package:butlery/views/settings/cook_history_view.dart';
+import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/recipe_thumbnail.dart';
 
 import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
+import '../../../test_support/party_fixtures.dart';
 
 class _MockCookEvents extends Mock implements CookEventRepository {}
+
+class _MockFlags extends Mock implements FeatureFlagService {}
+
+class _MockWeeks extends Mock implements WeeklyMenuPlanService {}
 
 void main() {
   late _MockCookEvents events;
@@ -239,6 +252,204 @@ void main() {
           previousLastCookedAt: any(named: 'previousLastCookedAt'),
         ),
       );
+    });
+  });
+
+  // V-257: the recipe may stand on a party this week.
+  group('Laga igen with parties', () {
+    late _MockWeeks weeks;
+
+    /// Friday of the fixtures' week, the day before the party.
+    final friday = DateTime(2099, 1, 9, 17);
+    Finder rows() => find.byKey(const ValueKey('cookAgainButton'));
+
+    setUp(() {
+      registerFallbackValue(friday);
+      weeks = _MockWeeks();
+      GetIt.instance.registerSingleton<WeeklyMenuPlanService>(weeks);
+    });
+
+    void switchedTo(bool on) {
+      final flags = _MockFlags();
+      when(() => flags.isEnabled(any())).thenReturn(on);
+      GetIt.instance.registerSingleton<FeatureFlagService>(flags);
+    }
+
+    /// The history holds the party's main dish.
+    Future<List<RouteSettings>> openHistory(WidgetTester tester) => open(
+      tester,
+      held: [RecipeFactory.build(id: 'roast', title: 'Stek')],
+      cooks: [event('e1', 'roast'), event('e2', 'roast')],
+    );
+
+    testWidgets('a dish on a party goes to cooking mode with what its guests '
+        'need, after one read', (tester) async {
+      switchedTo(true);
+      when(() => weeks.readWeekFromServer(any())).thenAnswer(
+        (_) async => WeeklyMenuPlanRead(
+          plan: saturdayParty(needs: nutFree),
+          readFailed: false,
+        ),
+      );
+
+      await withClock(Clock.fixed(friday), () async {
+        final pushed = await openHistory(tester);
+        await tester.tap(rows().first);
+        await tester.pumpAndSettle();
+
+        final arguments = pushed.single.arguments as Map<String, dynamic>;
+        expect((arguments['guestNeeds'] as GuestNeeds).keys, nutFree);
+        expect(arguments.containsKey('weekVariants'), isFalse);
+        verify(() => weeks.readWeekFromServer(any())).called(1);
+
+        // The recipe page looks the guests up itself, and is not the week's.
+        await tester.tap(find.text('stub Skriv stegen'));
+        await tester.pumpAndSettle();
+        expect(pushed.last.arguments, isA<Recipe>());
+      });
+    });
+
+    for (final (day, needs) in [
+      (DayOfWeek.sat, nutFree),
+      (DayOfWeek.sun, null),
+    ]) {
+      testWidgets('a recipe only in a box on $day, the party being on '
+          'Saturday, goes to cooking mode with $needs', (tester) async {
+        switchedTo(true);
+        when(() => weeks.readWeekFromServer(any())).thenAnswer(
+          (_) async => WeeklyMenuPlanRead(
+            plan: saturdayParty(needs: nutFree, main: 'other').copyWith(
+              lunchboxes: {
+                BoxSlots.lunch(day): const Lunchbox(
+                  source: LunchboxSource.prepDay,
+                  recipeId: 'roast',
+                ),
+              },
+            ),
+            readFailed: false,
+          ),
+        );
+
+        await withClock(Clock.fixed(friday), () async {
+          final pushed = await openHistory(tester);
+          await tester.tap(rows().first);
+          await tester.pumpAndSettle();
+
+          final arguments = pushed.single.arguments as Map<String, dynamic>;
+          expect((arguments['guestNeeds'] as GuestNeeds?)?.keys, needs);
+        });
+      });
+    }
+
+    testWidgets('while the week is read the link says it works and a second '
+        'tap, there or on another row, does nothing', (tester) async {
+      switchedTo(true);
+      final answer = Completer<WeeklyMenuPlanRead>();
+      when(
+        () => weeks.readWeekFromServer(any()),
+      ).thenAnswer((_) => answer.future);
+      final handle = tester.ensureSemantics();
+
+      await withClock(Clock.fixed(friday), () async {
+        final pushed = await openHistory(tester);
+        expect(find.byType(ButtonPlateLine), findsNothing);
+        await tester.tap(rows().first);
+        await tester.pump();
+
+        expect(find.byType(ButtonPlateLine), findsOneWidget);
+        final busy = tester.getSemantics(
+          find.byWidgetPredicate((w) => w is BusyButtonSemantics && w.busy),
+        );
+        expect(busy.label, 'Laga Stek igen');
+        expect(busy.value, 'Laddar');
+
+        await tester.tap(rows().first, warnIfMissed: false);
+        await tester.tap(rows().last);
+        await tester.pump();
+        expect(pushed, isEmpty);
+
+        answer.complete(
+          WeeklyMenuPlanRead(
+            plan: saturdayParty(needs: nutFree),
+            readFailed: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(pushed, hasLength(1));
+        verify(() => weeks.readWeekFromServer(any())).called(1);
+
+        await tester.tap(find.text('stub Avsluta'));
+        await tester.pumpAndSettle();
+        expect(find.byType(ButtonPlateLine), findsNothing);
+      });
+      handle.dispose();
+    });
+
+    testWidgets('leaving the page before the week is read opens nothing', (
+      tester,
+    ) async {
+      switchedTo(true);
+      final answer = Completer<WeeklyMenuPlanRead>();
+      when(
+        () => weeks.readWeekFromServer(any()),
+      ).thenAnswer((_) => answer.future);
+
+      await withClock(Clock.fixed(friday), () async {
+        final pushed = await openHistory(tester);
+        await tester.tap(rows().first);
+        await tester.pump();
+        await tester.pumpWidget(const SizedBox());
+        answer.complete(
+          WeeklyMenuPlanRead(plan: saturdayParty(), readFailed: false),
+        );
+        await tester.pumpAndSettle();
+
+        expect(pushed, isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+    });
+
+    testWidgets('a week that cannot be read is not taken for no party', (
+      tester,
+    ) async {
+      switchedTo(true);
+      when(
+        () => weeks.readWeekFromServer(any()),
+      ).thenAnswer((_) async => throw StateError('offline'));
+      when(
+        () => weeks.readWeekCopy(any()),
+      ).thenAnswer((_) async => throw StateError('no copy'));
+
+      await withClock(Clock.fixed(friday), () async {
+        final pushed = await openHistory(tester);
+        await tester.tap(rows().first);
+        await tester.pumpAndSettle();
+
+        final arguments = pushed.single.arguments as Map<String, dynamic>;
+        expect((arguments['guestNeeds'] as GuestNeeds).isRead, isFalse);
+      });
+    });
+
+    testWidgets('switched off, no week is read and the link never waits', (
+      tester,
+    ) async {
+      switchedTo(false);
+
+      await withClock(Clock.fixed(friday), () async {
+        final pushed = await openHistory(tester);
+        await tester.tap(rows().first);
+        await tester.pump();
+
+        expect(pushed, hasLength(1));
+        expect(
+          (pushed.single.arguments as Map<String, dynamic>).containsKey(
+            'guestNeeds',
+          ),
+          isFalse,
+        );
+        verifyNever(() => weeks.readWeekFromServer(any()));
+        verifyNever(() => weeks.readWeekCopy(any()));
+      });
     });
   });
 

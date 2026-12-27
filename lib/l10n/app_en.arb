@@ -21304,6 +21304,15 @@
   "@pollWinnerLeftForAdult": {
     "description": "Shown when a teen closes a menu poll in the household chat: only adults change the household week."
   },
+  "pollWinnerMovedForParty": "The poll is closed. The dish may not suit the dinner party, so it is on {day}.",
+  "@pollWinnerMovedForParty": {
+    "description": "Shown to the one who closes a menu poll when the winning dish was put elsewhere because it is not surely what a dinner party's guests need. Never names an allergy or a person. day is a weekday name.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "shoppingAddedToPantry": "Added to the pantry",
   "@shoppingAddedToPantry": {
     "description": "Snackbar with Ångra after a check-off put the item in the own pantry."

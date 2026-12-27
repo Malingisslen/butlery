@@ -1,6 +1,7 @@
 // lib/services/menu/party_needs_verdict.dart
 
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -29,11 +30,56 @@ abstract final class PartyNeedsVerdict {
     variants: entry.variants,
   );
 
-  /// Every key of [needs] with what [recipe] is to it.
+  /// Every need of the box at [at] with what its dish is to it. A box without
+  /// a dish, or whose recipe [recipeFor] cannot find, is not checked.
+  static Map<String, PartyNeedState> ofBox(
+    WeeklyMenuPlan plan,
+    BoxSlot at,
+    Lunchbox box,
+    Recipe? Function(String recipeId) recipeFor,
+  ) {
+    final needs = needsAt(plan, at.day, at.slot);
+    if (needs.isEmpty) return const {};
+    final id = box.recipeIdIn(plan);
+    final recipe = id == null ? null : recipeFor(id);
+    if (recipe == null) {
+      return {for (final need in needs) need: PartyNeedState.unchecked};
+    }
+    return judge(
+      recipe,
+      needs: needs,
+      variants: box.variantsIn(plan),
+      alreadyCooked: true,
+    );
+  }
+
+  /// [marks] for the boxes standing on [plan]'s party days.
+  static ({Set<BoxSlot> unsafe, Set<BoxSlot> unchecked}) boxMarks(
+    WeeklyMenuPlan plan,
+    Recipe? Function(String recipeId) recipeFor,
+  ) {
+    final unsafe = <BoxSlot>{};
+    final unchecked = <BoxSlot>{};
+    for (final MapEntry(key: at, value: box) in plan.lunchboxes.entries) {
+      switch (worst(ofBox(plan, at, box, recipeFor))) {
+        case PartyNeedState.free:
+          break;
+        case PartyNeedState.unchecked:
+          unchecked.add(at);
+        case PartyNeedState.contains:
+          unsafe.add(at);
+      }
+    }
+    return (unsafe: unsafe, unchecked: unchecked);
+  }
+
+  /// Every key of [needs] with what [recipe] is to it. [alreadyCooked] is for
+  /// food in a box: see [SwappedRows.read].
   static Map<String, PartyNeedState> judge(
     Recipe recipe, {
     required Set<String> needs,
     List<EntryVariant> variants = const [],
+    bool alreadyCooked = false,
   }) {
     if (needs.isEmpty) return const {};
     // A swap on one person's portion makes two dishes, and which of them a
@@ -58,7 +104,11 @@ abstract final class PartyNeedsVerdict {
     }
 
     for (final rows in cooked) {
-      final dish = SwappedDish.asCooked(recipe, rows);
+      final dish = SwappedDish.asCooked(
+        recipe,
+        rows,
+        alreadyCooked: alreadyCooked,
+      );
       final verdict = AllergenVerdict.forEntry(
         dish.recipe,
         rows,
@@ -118,8 +168,23 @@ abstract final class PartyNeedsVerdict {
     MealSlot slot,
   ) =>
       plan == null ||
-      worst(judge(recipe, needs: needsAt(plan, day, slot))) ==
+      worst(judge(recipe, needs: needsToPlace(plan, day, slot))) ==
           PartyNeedState.free;
+
+  /// What a dish put at [meal] on [day] must be: [needsAt] and, for a middag,
+  /// what is needed where the boxes made from it are eaten, since they become
+  /// that dish.
+  static Set<String> needsToPlace(
+    WeeklyMenuPlan plan,
+    DayOfWeek day,
+    MealSlot meal,
+  ) => {
+    ...needsAt(plan, day, meal),
+    if (meal == MealSlot.middag)
+      for (final MapEntry(key: at, value: box) in plan.lunchboxes.entries)
+        if (box.followsMiddag && box.fromDay == day)
+          ...needsAt(plan, at.day, at.slot),
+  };
 
   /// What the food at [meal] on [day] must be for the guests: the same at
   /// every meal of a party day, as the sheet that sets it says (V-250).

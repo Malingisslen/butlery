@@ -11,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/household_week_live_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
@@ -124,6 +125,7 @@ class ConflictScreen {
         setError: errors.add,
         refresh: refreshed.add,
         suitsLunchbox: (_) => true,
+        recipeFor: (id) => recipes[id],
         readRosterIds: () {
           rosterReads++;
           return readRoster();
@@ -144,6 +146,9 @@ class ConflictScreen {
 
   WeeklyMenuPlan? plan;
   bool disposed = false;
+
+  /// The recipes read on this phone.
+  Map<String, Recipe> recipes = const {};
 
   /// Who lives in the household when a merge asks.
   Future<List<String>?> Function() readRoster = () async => null;

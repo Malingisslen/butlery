@@ -8,6 +8,7 @@ import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
+import 'package:butlery/services/shopping/recipe_pantry_check.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 RecipeIngredient _dl(double amount, String name, String id) => RecipeIngredient(
@@ -18,25 +19,33 @@ RecipeIngredient _dl(double amount, String name, String id) => RecipeIngredient(
   ingredientId: id,
 );
 
+Recipe _recipe(List<RecipeIngredient> lines) => Recipe(
+  core: RecipeCore(
+    id: 'r',
+    title: 'Test',
+    description: '',
+    ingredients: [for (final line in lines) line.raw],
+    structuredIngredients: lines,
+    instructions: const ['x'],
+    mealType: 'Middag',
+    portions: 4,
+  ),
+  type: RecipeType.personal,
+);
+
 List<AggregatedShoppingItem> _rows(List<RecipeIngredient> lines) =>
     MenuShoppingAggregator.aggregateForMerge([
-      (
-        recipe: Recipe(
-          core: RecipeCore(
-            id: 'r',
-            title: 'Test',
-            description: '',
-            ingredients: [for (final line in lines) line.raw],
-            structuredIngredients: lines,
-            instructions: const ['x'],
-            mealType: 'Middag',
-            portions: 4,
-          ),
-          type: RecipeType.personal,
-        ),
-        factor: 1,
-      ),
+      (recipe: _recipe(lines), factor: 1),
     ]).items;
+
+PantryItem _atHome(String name) => PantryItem(
+  id: 'p',
+  ingredientName: name,
+  quantity: 5000,
+  unit: 'dl',
+  location: PantryLocation.pantry,
+  addedAt: clock.now().subtract(const Duration(days: 1)),
+);
 
 void main() {
   // The ids are the ordinary product's on every line, as recipes saved
@@ -90,6 +99,59 @@ void main() {
       'sojasås (G)',
     ]);
     expect(pass.coveredAtHome, ['sojasås']);
+  });
+
+  // BUT-2760: the row as the recipe page has it, read by the parser and the
+  // line cleaner on its way to the list and the pantry.
+  group('a written row', () {
+    for (final (marked, plain, atHome) in [
+      ('2 dl grädde (L)', '1 dl grädde', 'grädde'),
+      ('2 dl grädde (l)', '1 dl grädde', 'grädde'),
+      ('2 dl sojasås (G)', '1 dl sojasås', 'sojasås'),
+      ('2 dl Lgrädde', '1 dl grädde', 'grädde'),
+      ('2 dl Lmjölk', '1 dl mjölk', 'mjölk'),
+      ('2 dl laktosfri mjölk', '1 dl lmjölk', 'lmjölk'),
+      ('2 dl Gpasta', '1 dl pasta', 'pasta'),
+      ('2 dl Gmajsmjöl', '1 dl majsmjöl', 'majsmjöl'),
+      ('2 dl glass M ekologisk', '1 dl glass', 'glass'),
+      ('2 dl pasta (MG)', '1 dl pasta', 'pasta'),
+      ('2 dl pasta (MG)', '1 dl pasta (G)', 'pasta (G)'),
+    ]) {
+      test('"$marked" is not covered by "$atHome"', () {
+        final lines = [
+          RecipeIngredient.rawOnly(marked),
+          RecipeIngredient.rawOnly(plain),
+        ];
+        final rows = _rows(lines);
+        expect(rows.map((r) => r.amount).toSet(), {1, 2});
+
+        final pass = MenuShoppingMergePlanner.againstPantry(rows, [
+          _atHome(atHome),
+        ]);
+        expect(pass.lines.map((l) => l.amount), [2]);
+
+        final toBuy = RecipePantryCheck.check(
+          _recipe(lines),
+          portions: 4,
+          pantry: [_atHome(atHome)],
+        ).toBuy;
+        expect(toBuy.map((r) => r.amount), [2]);
+      });
+    }
+
+    test('covers itself, however the letter is cased', () {
+      for (final (row, atHome) in [
+        ('2 dl grädde (L)', 'grädde (l)'),
+        ('2 dl Lgrädde', 'lgrädde'),
+        ('2 dl pasta (MG)', 'Pasta (GM)'),
+      ]) {
+        final pass = MenuShoppingMergePlanner.againstPantry(
+          _rows([RecipeIngredient.rawOnly(row)]),
+          [_atHome(atHome)],
+        );
+        expect(pass.lines, isEmpty, reason: row);
+      }
+    });
   });
 
   test('ordinary stock at home does not cover a free-from row', () {

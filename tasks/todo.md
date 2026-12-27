@@ -2,6 +2,10 @@
 
 Se `tasks/but-2764-plan.md`.
 
+# Aktiv plan (2026-12-27): matlådor, laghistoriken och omröstningen på en bjudningsdag (BUT-2546, BUT-2761)
+
+Se `tasks/but-2761b-plan.md`.
+
 # Aktiv plan (2026-12-27): en rad med en mängd tappar de andra varorna (BUT-2754)
 
 Se `tasks/but-2754-plan.md`.
