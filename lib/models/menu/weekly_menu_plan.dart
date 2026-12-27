@@ -6,6 +6,7 @@ import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/models/menu/change_stamp.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/usual_eaters.dart';
 import 'package:butlery/models/menu/week_parties.dart';
 import 'package:butlery/models/menu/week_review.dart';
 import 'package:butlery/models/menu/weekly_menu_plan_entry.dart';
@@ -13,6 +14,7 @@ import 'package:butlery/models/menu/weekly_menu_plan_serialization.dart';
 import 'package:uuid/uuid.dart';
 
 export 'package:butlery/models/menu/change_stamp.dart';
+export 'package:butlery/models/menu/usual_eaters.dart';
 export 'package:butlery/models/menu/week_parties.dart';
 export 'package:butlery/models/menu/weekly_menu_plan_entry.dart';
 
@@ -145,6 +147,11 @@ class WeeklyMenuPlan {
   /// differs from the ticked members. Docs without it parse to an empty map.
   final Map<DayOfWeek, Map<MealSlot, int>> eaterCounts;
 
+  /// BUT-2539: who eats by the usual week, set by the app where nobody was
+  /// chosen by hand. The allergen checks never read it: a usual week must not
+  /// narrow whose allergies count.
+  final UsualEaters usualEaters;
+
   /// BUT-2546: the party evenings. Null when the week never had one, empty
   /// when it had: from then on every save must say so, since `firestore.rules`
   /// refuses one that does not know of parties and would drop them.
@@ -186,6 +193,7 @@ class WeeklyMenuPlan {
     this.baseRevId,
     this.lunchboxes = const {},
     this.eaterCounts = const {},
+    this.usualEaters = const {},
     this.parties,
     this.householdId,
     this.contributorUserIds = const [],
@@ -372,6 +380,7 @@ class WeeklyMenuPlan {
     awayBySlot: other.awayBySlot,
     lunchboxes: other.lunchboxes,
     eaterCounts: other.eaterCounts,
+    usualEaters: other.usualEaters,
     parties: other.parties ?? (parties == null ? null : const {}),
   );
 
@@ -383,6 +392,7 @@ class WeeklyMenuPlan {
     Map<DayOfWeek, Map<MealSlot, List<String>>>? awayBySlot,
     Map<BoxSlot, Lunchbox>? lunchboxes,
     Map<DayOfWeek, Map<MealSlot, int>>? eaterCounts,
+    UsualEaters? usualEaters,
     WeekParties? parties,
     List<String>? contributorUserIds,
     ChangeStamp? lastChanged,
@@ -399,6 +409,7 @@ class WeeklyMenuPlan {
       awayBySlot: awayBySlot ?? this.awayBySlot,
       lunchboxes: lunchboxes ?? this.lunchboxes,
       eaterCounts: eaterCounts ?? this.eaterCounts,
+      usualEaters: usualEaters ?? this.usualEaters,
       parties: parties ?? this.parties,
       revId: revId,
       baseRevId: baseRevId,
@@ -424,6 +435,7 @@ class WeeklyMenuPlan {
     awayBySlot: awayBySlot,
     lunchboxes: lunchboxes,
     eaterCounts: eaterCounts,
+    usualEaters: usualEaters,
     parties: storableParties,
     revId: const Uuid().v4(),
     baseRevId: revId,

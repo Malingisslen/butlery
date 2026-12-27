@@ -485,6 +485,7 @@ class WeekConflictManager {
         awayBySlot: const {},
         lunchboxes: const {},
         eaterCounts: const {},
+        usualEaters: const {},
         parties: const {},
       );
     }

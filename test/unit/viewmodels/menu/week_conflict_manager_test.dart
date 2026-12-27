@@ -78,6 +78,38 @@ void main() {
       }),
     );
 
+    test('a week nobody had stored: who I set as eating by the usual week '
+        'meets theirs', () async {
+      final theirs = mergeWeek([tuesday], rev: 'rev-them');
+      screen.plan = WeeklyMenuPlan.emptyHousehold(
+        householdId: 'hh1',
+        date: theirs.weekStartDate,
+      );
+      screen.server.stored = WeeklyMenuPlan(
+        id: screen.plan!.id,
+        userId: 'hh1',
+        weekStartDate: theirs.weekStartDate,
+        entries: theirs.entries,
+        createdAt: theirs.createdAt,
+        updatedAt: theirs.updatedAt,
+        householdId: 'hh1',
+        revId: 'rev-them',
+      );
+      final usual = {
+        DayOfWeek.mon: {
+          MealSlot.middag: MealEaters.members(const [mergeMe]),
+        },
+      };
+
+      await screen.publishThenSave(
+        screen.plan!.copyWith(entries: [soup], usualEaters: usual),
+        screen.plan!,
+      );
+
+      expect(screen.server.stored!.usualEaters, usual);
+      expect(dishesOf(screen.server.stored), hasLength(2));
+    });
+
     test('the same dish changed by both: the later saver\'s stands', () async {
       screen.theyStore([
         mergeDish('a', DayOfWeek.mon, MealSlot.middag, 'r-them'),
