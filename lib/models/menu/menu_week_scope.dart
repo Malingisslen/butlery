@@ -4,6 +4,7 @@
 library;
 
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/menu_week_pass.dart';
 import 'package:butlery/models/recipe_unified.dart';
 
 class MenuWeekScope {
@@ -15,6 +16,7 @@ class MenuWeekScope {
     this.choiceAllergens,
     this.admits,
     this.takesWishes = true,
+    this.pass,
   });
 
   /// ISO weekdays that get a middag. Empty means none, not every day: a week
@@ -46,6 +48,9 @@ class MenuWeekScope {
   /// nästa vecka" and the household's wishes, BUT-2541).
   final bool takesWishes;
 
+  /// Which week of a wish for two this is; null when one week is filled.
+  final MenuWeekPass? pass;
+
   MenuWeekScope admitting(bool Function(Recipe recipe) admits) => MenuWeekScope(
     dinnerDays: dinnerDays,
     fromWeekday: fromWeekday,
@@ -54,6 +59,7 @@ class MenuWeekScope {
     choiceAllergens: choiceAllergens,
     admits: admits,
     takesWishes: takesWishes,
+    pass: pass,
   );
 
   MenuWeekScope withChoiceAllergens(Set<String> allergens) => MenuWeekScope(
@@ -64,6 +70,7 @@ class MenuWeekScope {
     choiceAllergens: allergens,
     admits: admits,
     takesWishes: takesWishes,
+    pass: pass,
   );
 
   List<Recipe> poolOf(List<Recipe> recipes) => [

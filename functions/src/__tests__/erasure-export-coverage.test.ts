@@ -179,6 +179,9 @@ const COVERAGE: Record<string, Coverage[]> = {
   others_weekly_menu_plans: [
     { decided: "does not show where the requester's uid sits on other people's documents" },
   ],
+  usual_weeks: [
+    { decided: "does not show where the requester's uid sits on other people's documents" },
+  ],
   conversation_identity: [
     { client: "messages" },
     { decided: "does not show where the requester's uid sits on other people's documents" },

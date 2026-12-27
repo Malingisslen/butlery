@@ -322,7 +322,7 @@ function setPath(target: Doc, dotted: string, value: unknown): void {
 }
 
 async function scenario_othersWeeklyMenus(): Promise<void> {
-  check("63 places in a week can name the user", new Set(OTHERS_WEEK_UID_FIELDS).size === 63);
+  check("77 places in a week can name the user", new Set(OTHERS_WEEK_UID_FIELDS).size === 77);
   const db = new FakeFirestore();
   // One week per place, so each query has to find its own.
   OTHERS_WEEK_UID_FIELDS.forEach((field, i) => {
@@ -331,7 +331,7 @@ async function scenario_othersWeeklyMenus(): Promise<void> {
     db.set(`weekly_menu_plans/w${i}`, week);
   });
   db.set("weekly_menu_plans/untouched", { userId: OTHER, revId: "keep" });
-  check("the probe sees every place", (await probeOthersWeeklyMenus(asDb(db), UID)) === 63);
+  check("the probe sees every place", (await probeOthersWeeklyMenus(asDb(db), UID)) === 77);
   check("the step succeeds", (await eraseUidFromOthersWeeklyMenus(asDb(db), UID)) === true);
   const left = OTHERS_WEEK_UID_FIELDS.filter((_, i) => names(db, `weekly_menu_plans/w${i}`));
   check("no week names the user", left.length === 0, left.join(", "));

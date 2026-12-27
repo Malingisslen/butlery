@@ -30,6 +30,7 @@ import {
 import { probeUserSubcollections } from "./residual-probe-user-subcollections";
 import { probeHouseholdWeeks } from "./household-weeks";
 import { probeOthersWeeklyMenus } from "./others-weekly-menu-plans";
+import { probeUsualWeeks } from "./usual-weeks";
 import { probeHouseholdRows } from "./household-shared-rows";
 import { probeHouseholdDishWishes } from "./household-dish-wishes";
 import { probeHouseholdAway } from "./household-away";
@@ -115,6 +116,7 @@ export async function probeResidualData(
   residual += await probeRetentionAnalytics(db, uid);
   residual += await probeHouseholdWeeks(db, uid);
   residual += await probeOthersWeeklyMenus(db, uid);
+  residual += await probeUsualWeeks(db, uid);
   residual += await probeHouseholdRows(db, uid);
   residual += await probeHouseholdDishWishes(db, uid);
   residual += await probeHouseholdAway(db, uid);

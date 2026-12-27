@@ -120,6 +120,20 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-72 | Fast dag på dag utan middag lagas inte den veckan; regeln finns kvar | S3D beslut 5 | BYGGT | Malin 20 dec: behåll den fasta dagen och hoppa över (recurring_rule_pins.dart:68-70); test recurring_day_rules_test.dart "a fixed day on a day without middag this week is skipped" | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-73 | Gruppens Fasta dagar får inga dagknappar | S3D beslut 7 | BYGGT | recurring_day_rules_view.dart döljer UsualWeekSection för gruppscope; test/widget/views/recurring_day_rules/recurring_day_rules_views_test.dart V-73 (admin och medlem) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | V-74 | Sammanfattning på raden Fasta dagar på startskärmen | S3D, S5 | BYGGT | raden Fasta dagar på tom vecka: recurring_rules_entry_band.dart usualWeekSummary; test recurring_rules_summary_test.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
+| V-274 | Flera vanliga veckor med egna namn, högst fyra | but-2539/plan.md, Malin 2026-12-26 "Ja, bygg så" | DELVIS | `usual_weeks.dart`; test `usual_weeks_test.dart`. Arken är del 3 |
+| V-259 | Varje vanlig vecka minns middagsdagar, matlådedagar och vilka som äter (eller antalet, utan inlagd familj) | but-2539/plan.md, Malin 2026-12-26 "Ja, bygg så" | DELVIS | `usual_weeks.dart`; test `usual_weeks_test.dart`. Förslaget läser dem i del 2, arken är del 3 |
+| V-260 | Två vanliga veckor turas om varannan vecka från ett datum, aldrig efter veckonummer | but-2539/plan.md, Malin 2026-12-26 "Ja, bygg så" | DELVIS | `usual_week_pattern.dart`; test `usual_weeks_pattern_test.dart`. Förslaget är del 2 |
+| V-261 | Bytesdagen kan ligga mitt i veckan och gäller från middagen; lunchen hör till veckan före | but-2539/plan.md, Malin 2026-12-26 "Ja, bygg så" | DELVIS | `usual_week_pattern.dart`; test `usual_weeks_pattern_test.dart`. Förslaget är del 2 |
+| V-272 | Byt vänder bara den kalenderveckan | but-2539/plan.md, Malin 2026-12-26 "Ja, bygg så" | DELVIS | `usual_weeks.dart`; test `usual_weeks_test.dart`. Raden i Meny är del 3 |
+| V-273 | Byter man själv gäller den senast valda veckan tills man byter | but-2539/plan.md, Malin 2026-12-26 "Ja, bygg så" | DELVIS | `usual_weeks.dart`; test `usual_weeks_test.dart`. Arken är del 3 |
+| V-264 | Förslaget fyller varje dag efter rätt vanlig vecka och lägger in vilka som äter | but-2539/plan.md, Malin 2026-12-26 "Ja, bygg så" | EJ BYGGT | Del 2 |
+| V-265 | Det man satt för hand eller skrivit i önskemålet gäller över den vanliga veckan | but-2539/plan.md, Malin 2026-12-26 "Ja, bygg så" | EJ BYGGT | Del 2 |
+| V-266 | Blir ingen kvar som äter köper inköpslistan ingenting till rätten, och rätten står kvar | Malin 2026-12-26 21:43 | EJ BYGGT | Del 2 använder regeln från BUT-2730. En vanlig vecka där alla är avbockade läses som alla (förval, inte Malins beslut); del 3 ska stoppa det i arket |
+| V-267 | Alla i hushållet räknas i allergikontrollen, även i en vecka då barnen är borta | but-2539/plan.md, Malin 2026-12-26 "Ja, bygg så" | EJ BYGGT | Förslaget kopplas in i del 2; testet ska finnas då |
+| V-268 | Tom vecka i Meny visar veckans namn och Byt på raden Fasta dagar | but-2539/plan.md, Malin 2026-12-26 "Ja, bygg så" | EJ BYGGT | Del 3 |
+| V-269 | Den som har en vanlig vecka ser allt som i dag, utom en ny rad i Fasta dagar | but-2539/plan.md, Malin 2026-12-26 "Ja, bygg så" | EJ BYGGT | Del 3 |
+| V-270 | Arket säger före första sparningen att alla i hushållet ser de vanliga veckorna | integritetsgranskningen av BUT-2539, 2026-12-26 | EJ BYGGT | Del 3 |
+| V-271 | Veckans namn skickas aldrig till AI, statistik, loggar, delad bild eller aviseringar | but-2539/plan.md, Malin 2026-12-26 "Ja, bygg så" | EJ BYGGT | Inget skickar det i dag; testet hör till del 2 och 3 |
 
 ## 9. Önskemål, färdiga önskemål, sparade veckor (B25, B98)
 
@@ -180,6 +194,8 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-245 | Märket syns på hushållets lista och på veckans egen lista, inte på listor delade med vänner och inte när veckans varor skickas till en annan egen lista | Förval 2026-12-26 (plan BUT-2545, avgörande 1), inte Malins eget val. Hon kan ändra det | BYGGT | buy_later.dart (weekOfRow); buy_later_test.dart, fresh_row_split_test.dart "rows going to another list are not split" <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras --> |
 | V-262 | Två veckor blir en inköpslista, skafferiet räknas av en gång, och listan följer båda veckorna. Det bockade räknas bara för de veckor det köptes till | Plan BUT-2545, godkänd av Malin 2026-12-26; bockregeln är ett förval i plan BUT-2548 | DELVIS | Räkningen finns: two_week_source.dart, week_buckets.dart, week_list_sync.dart, week_lists.dart; two_week_list_test.dart, menu_shopping_list_writer_two_weeks_test.dart, household_list_merge_test.dart, week_list_follower_test.dart. Saknas: ingen knapp eller meny i appen skickar två veckor än (BUT-2548 steg B3b), och det är inte provat i körande app <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras --> |
 | V-263 | Veckor som skickats ihop skickas ihop tills de har passerat | Förval 2026-12-26, projektkoordinatorn, inte Malins val. Lätt att ändra | DELVIS | Regeln finns i sent_weeks.dart; sent_weeks_test.dart, two_week_list_test.dart "the weeks sent together". Saknas: går inte att nå i appen förrän två veckor kan skickas (BUT-2548 steg B3b) <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras --> |
+| V-265 | Ber man om två veckor fylls två. "Varannan vecka", "räcker i två veckor" och "för två veckor sedan" ger en vecka. "Tre veckor" fyller två och säger det | Plan BUT-2548, efter plan BUT-2545 godkänd av Malin 2026-12-26 | DELVIS | Orden läses: two_week_reader.dart, week_mention_judge.dart; two_week_reader_test.dart, two_week_wish_facit_test.dart. Saknas: läsningen är avstängd i appen, och ingen andra vecka fylls än (BUT-2548 steg B2) <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras --> |
+| V-264 | "Vi blir 8 på lördag" i en önskan om två veckor gäller bara den närmaste lördagen | Förval 2026-12-26, projektkoordinatorn, inte Malins val. Lätt att ändra | DELVIS | Regeln finns i menu_week_pass.dart (`forPass`); parsed_request_for_pass_test.dart "guests come once, on the nearest day". Saknas: går inte att nå i appen förrän två veckor kan fyllas (BUT-2548 steg B2) <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras --> |
 
 ## 12. Dela som bild (2543)
 
@@ -338,9 +354,9 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 
 ## Summering
 
-- Antal rader: 253 <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras -->
+- Antal rader: 255 <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras -->
 - BYGGT: 234 <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras -->
-- DELVIS: 6 <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras -->
+- DELVIS: 8 <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras -->
 - EJ BYGGT: 5 <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-23, raden skrivs om när koden ändras -->
 - SKIPPAD: 8 (V-16, V-17, V-35, V-83, V-95, V-106, V-119, V-242, Malins beslut i raderna) <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras -->

@@ -21,6 +21,7 @@ import 'package:butlery/services/menu/parser/parser_utils.dart';
 import 'package:butlery/services/menu/parser/party_reader.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
 import 'package:butlery/services/menu/parser/thrift_reader.dart';
+import 'package:butlery/services/menu/parser/two_week_reader.dart';
 import 'package:butlery/services/menu/parser/unread_refusal.dart';
 import 'package:butlery/services/search/wish_text.dart';
 import 'package:butlery/services/menu/parser/usual_week_extractor.dart';
@@ -41,35 +42,68 @@ class MenuConstraintParser {
   /// asks about a misspelled diet. The recipe search has a rule of its own.
   /// [readsLeftovers] reads what the wish says about leftovers as middag; off,
   /// the words are left where they stand. [readsParties] reads "bjudning på
-  /// lördag för 10" as a party that evening (BUT-2546).
+  /// lördag för 10" as a party that evening (BUT-2546). [readsWeeks] reads
+  /// "två veckor" as weeks to fill rather than two dishes (BUT-2548).
   static ParsedMenuRequest parse(
     String prompt,
     Lexicon lexicon, {
     bool readsSlips = true,
     bool readsLeftovers = false,
     bool readsParties = false,
+    bool readsWeeks = false,
   }) {
-    ParsedMenuRequest read(String text, Lexicon words) =>
-        _readWish(text, words, readsLeftovers, readsParties);
+    ParsedMenuRequest read(String text, Lexicon words) => readsWeeks
+        ? _readWeeksWish(text, words, readsLeftovers, readsParties)
+        : _readWish(text, words, readsLeftovers, readsParties);
     return readsSlips
         ? WishSlips(lexicon, read).read(prompt)
         : read(prompt, lexicon);
+  }
+
+  static ParsedMenuRequest _readWeeksWish(
+    String prompt,
+    Lexicon lexicon,
+    bool readsLeftovers,
+    bool readsParties,
+  ) {
+    final (:text, :weeks, :asked, :said) = readWeeks(prompt, lexicon);
+    final wish = _readWish(
+      text,
+      lexicon,
+      readsLeftovers,
+      readsParties,
+      weeks: weeks,
+    );
+    if (said == null) return wish.copyWith(rawPrompt: prompt);
+    final trace = wish.trace;
+    return wish.copyWith(
+      rawPrompt: prompt,
+      weeks: weeks,
+      weeksAsked: asked,
+      trace: ExtractionTrace(
+        understood: [
+          TraceEntry(label: said, category: TraceCategory.day),
+          ...trace.understood,
+        ],
+        notUnderstood: trace.notUnderstood,
+        warnings: trace.warnings,
+        allergyDoubts: trace.allergyDoubts,
+      ),
+    );
   }
 
   static ParsedMenuRequest _readWish(
     String prompt,
     Lexicon lexicon,
     bool readsLeftovers,
-    bool readsParties,
-  ) {
-    final strict = _read(prompt, lexicon, readsLeftovers, readsParties);
+    bool readsParties, {
+    int weeks = 1,
+  }) {
+    ParsedMenuRequest read(Lexicon words) =>
+        _read(prompt, words, readsLeftovers, readsParties, weeks);
+    final strict = read(lexicon);
     if (!mayWishForFish(prompt, strict, lexicon)) return strict;
-    final withFish = _read(
-      prompt,
-      withFishAsDish(lexicon),
-      readsLeftovers,
-      readsParties,
-    );
+    final withFish = read(withFishAsDish(lexicon));
     return readsFishSafely(withFish) ? withFish : strict;
   }
 
@@ -78,6 +112,7 @@ class MenuConstraintParser {
     Lexicon lexicon,
     bool readsLeftovers,
     bool readsParties,
+    int weeks,
   ) {
     if (prompt.trim().isEmpty) return ParsedMenuRequest.empty(prompt);
 
@@ -311,6 +346,7 @@ class MenuConstraintParser {
           (weekWide.hasLook ||
               !novelty.isNone ||
               isCheapWeek ||
+              weeks > 1 ||
               !leftovers.isNone) &&
           !weekWide.countsDishes &&
           (safeSlots.isNotEmpty || safePins.isNotEmpty),
