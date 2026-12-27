@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
 **Last updated:** December 27, 2026
-**Version:** 1.95
+**Version:** 1.96
 
 ---
 
@@ -144,6 +144,14 @@ You can see how many people have saved your recipe from your profile, but not wh
 **Wishes and who cooks in the household:** Everyone in the household with their own account, including those under 18, can wish for dishes for the next weekly menu and give other people's wishes a heart. An adult can make a wish for a child in the household. We store which dish it is, who wished for it and who has given it a heart, including the child, and everyone in the household can see this. A wish is deleted when the dish has been included in a weekly menu that is saved. A wish that has not been included is not shown after four weeks and is deleted at the weekly clean-up. If you wish for one of your own recipes, everyone in the household can open and read it for 14 days, and, if the dish is included in the weekly menu, for as long as that week lasts, in the same way as recipes in the weekly menu. An adult can also set who cooks a dish in the household's weekly menu, a person with an account or a child. It is stored with the week and visible to the household. A child set as the cook stays on the dish for as long as the week exists. If you leave the household, we remove you as the cook and your user ID from the household's wishes. If you delete your account, we remove it from wishes and weeks in every household. The wishes in the households you are a member of now are included in the data export, but not from a household you have left. The legal basis is **performance of a contract (Art. 6(1)(b))**: you are a member of the household.
 
 **Away from the household:** If you mark yourself as away, we store the first and last day of the trip in the household. Everyone in the household, teens included, can see them, and the household's weekly menu counts you as away on those days. The trip is deleted when you remove it, when you leave the household or delete your account, and otherwise at the weekly clean-up after the trip has ended. The legal basis is **performance of a contract (Art. 6(1)(b))**: you are a member of the household.
+
+**Dinner parties in the weekly menu:** If you make a dinner a dinner party, we store that in the weekly menu, with the dishes and how many are eating. You can also choose what the food must be, for example nut-free or vegetarian. We store the choice on the day, but there is no field for who it is for. If you have only one guest, the others in the household may still be able to work out who it is.
+
+**Who sees it:** In your own week, only you see the dinner party. In the household's week, everyone in the household sees it, including those under 18 and those who join later. The choice is not included when you share the menu.
+
+**How long:** The choice stops being used when the day is over and is deleted on the server within a week. If a food was swapped for the guests' sake, the reason is removed at the same time, unless someone at home has the same need. The dishes and the number of people remain for as long as the week exists: two years in the household's week, and in your own week until you delete your account.
+
+**Last time you had guests:** The app can show the dishes and the number of people from your latest dinner party, but never what the food had to be then.
 
 **Inviting someone to a recipe:** You can invite friends and groups to one of your recipes. The invitation carries your name, the recipe's title, photo, time and servings, the group's name if you invited a group and, if you are friends, what you wrote. An invitation to a group goes to those who have agreed to be in the group and to your friends in it. If either of you is under 18, it only goes between friends. Someone who is blocked gets no invitation. For a group you see how many have been asked and the names of those who have accepted, not who was not reached.
 

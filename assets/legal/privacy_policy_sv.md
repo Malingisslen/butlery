@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 27 december 2026
-**Version:** 1.95
+**Version:** 1.96
 
 ---
 
@@ -144,6 +144,14 @@ Du ser hur många som har sparat ditt recept från profilen, men inte vilka.
 **Önskningar och vem som lagar i hushållet:** Alla i hushållet med eget konto, även de under 18 år, kan önska rätter till nästa veckomeny och ge andras önskningar ett hjärta. En vuxen kan önska åt ett barn i hushållet. Vi sparar vilken rätt det gäller, vem som önskade den och vilka som har gett den ett hjärta, även barnet, och alla i hushållet ser det. En önskan raderas när rätten har kommit med i en veckomeny som sparas. En önskan som inte har kommit med visas inte efter fyra veckor och raderas vid den veckovisa städningen. Önskar du ett av dina egna recept kan alla i hushållet öppna och läsa det i 14 dagar, och kommer rätten med i veckomenyn så länge den veckan pågår, på samma sätt som recept i veckomenyn. En vuxen kan också ange vem som lagar en rätt i hushållets veckomeny, en person med konto eller ett barn. Det sparas med veckan och syns för hushållet. Ett barn som anges som den som lagar står kvar på rätten så länge veckan finns. Lämnar du hushållet tar vi bort dig som den som lagar och ditt användar-id från hushållets önskningar. Raderar du kontot tar vi bort det från önskningar och veckor i alla hushåll. Önskningarna i de hushåll du är med i nu ingår i dataexporten, men inte från ett hushåll du har lämnat. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**: du är med i hushållet.
 
 **Bortrest från hushållet:** Om du lägger in att du är bortrest sparar vi resans första och sista dag i hushållet. Alla i hushållet, även tonåringar, kan se dem, och hushållets veckomeny räknar dig som borta de dagarna. Resan raderas när du tar bort den, när du lämnar hushållet eller raderar ditt konto, och annars vid den veckovisa rensningen efter att resan är slut. Behandlingen bygger på **fullgörande av avtal (art. 6.1 b)**: du är med i hushållet.
+
+**Bjudningar i veckomenyn:** Gör du en middag till en bjudning sparar vi det i veckomenyn, med rätterna och hur många som äter. Du kan också välja vad maten ska vara, till exempel nötfri eller vegetarisk. Vi sparar valet på dagen, men det finns inget fält för vem det gäller. Har ni bara en gäst kan de andra i hushållet ändå förstå vem det är.
+
+**Vem ser det:** I din egen vecka ser bara du bjudningen. I hushållets vecka ser alla i hushållet den, även de under 18 år och de som går med senare. Valet följer inte med när du delar menyn.
+
+**Hur länge:** Valet slutar användas när dagen är över och raderas på servern inom en vecka. Har en vara bytts för gästernas skull tas skälet bort samtidigt, om ingen hemma har samma behov. Rätterna och antalet finns kvar så länge veckan finns: två år i hushållets vecka, och i din egen vecka tills du raderar kontot.
+
+**Senast ni bjöd:** Appen kan visa rätterna och antalet från er senaste bjudning, men aldrig vad maten skulle vara då.
 
 **Bjuda in till ett recept:** Du kan bjuda in vänner och grupper till ett av dina recept. I inbjudan står ditt namn, receptets titel, bild, tid och portioner, gruppens namn om du bjöd in en grupp och, om ni är vänner, det du skrev. En inbjudan till en grupp går till dem som har tackat ja till att vara med i gruppen och till dina vänner i den. Är någon av er under 18 år går den bara mellan vänner. Den som är blockerad får ingen inbjudan. För en grupp ser du hur många som har fått frågan och namnen på dem som har tackat ja, inte vilka som inte nåddes.
 
