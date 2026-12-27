@@ -112,7 +112,7 @@
     },
     {
       "kitClass": "b-card-surface",
-      "widget": "ButleryCardSurface / ButlerySheetCard / ButlerySheetListCard",
+      "widget": "ButleryCardSurface / ButlerySheetCard / ButlerySheetListCard / ButleryPickListCard",
       "path": "lib/widgets/common/"
     },
     {

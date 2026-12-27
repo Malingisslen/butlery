@@ -18,7 +18,6 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
-import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// The list of blocked people with unblock actions, as rows on the Blockerade
 /// personer page.
@@ -93,17 +92,16 @@ class _BlockedUsersSectionState extends State<BlockedUsersSection> {
   }) {
     return showButleryDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: stackedDialogActions([
+      builder: (ctx) => ButleryDialog(
+        title: title,
+        message: message,
+        actions: [
           DialogCancelButton(onPressed: () => Navigator.pop(ctx, false)),
-          ButleryTextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            tone: ButleryTextButtonTone.neutral,
+          ButleryDialogPrimary(
             label: context.l10n.blockedUsersUnblock,
+            onPressed: () => Navigator.pop(ctx, true),
           ),
-        ]),
+        ],
       ),
     );
   }

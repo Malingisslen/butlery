@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/recipe/recipe_row_facts.dart';
+import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -29,11 +31,17 @@ class RecipeShareListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
+      // The card under the rows is the surface.
+      tileColor: Colors.transparent,
       contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space16,
+        horizontal: AppDimensions.space12,
         vertical: AppDimensions.space12,
       ),
-      leading: recipe.imageUrls.isNotEmpty
+      horizontalTitleGap: AppDimensions.space12,
+      // The words come before the thumbnail where the row is tight.
+      leading: dropsRowThumbnail(context)
+          ? null
+          : recipe.imageUrls.isNotEmpty
           ? NetworkImageWidget(
               imageUrl: recipe.imageUrls.first,
               width: AppDimensions.iconSizeXl,
@@ -43,36 +51,10 @@ class RecipeShareListItem extends StatelessWidget {
               errorWidget: _buildPlaceholder(context),
             )
           : _buildPlaceholder(context),
-      title: Row(
-        children: [
-          Expanded(
-            child: Text(
-              recipe.title,
-              style: isAlreadyShared
-                  ? AppTextStyles.titleMedium
-                  : AppTextStyles.titleMedium,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          if (isAlreadyShared)
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppDimensions.space4,
-                vertical: AppDimensions.space4,
-              ),
-              decoration: BoxDecoration(
-                color: context.modeColors.surfaceTintSuccess,
-                borderRadius: BorderRadius.zero,
-              ),
-              child: Text(
-                context.l10n.dialogAlreadyShared,
-                style: AppTextStyles.labelSmallSuccess.copyWith(
-                  color: context.modeColors.onSuccessContainer,
-                ),
-              ),
-            ),
-        ],
+      title: WholeWordText(
+        recipe.title,
+        style: AppTextStyles.titleMedium,
+        maxLines: 2,
       ),
       subtitle: _buildSubtitle(context),
       trailing: ButleryCheckbox(
@@ -83,12 +65,33 @@ class RecipeShareListItem extends StatelessWidget {
     );
   }
 
+  Widget _buildBadge(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.space4,
+        vertical: AppDimensions.space4,
+      ),
+      decoration: BoxDecoration(
+        color: context.modeColors.surfaceTintSuccess,
+        borderRadius: BorderRadius.zero,
+      ),
+      child: Text(
+        context.l10n.dialogAlreadyShared,
+        style: AppTextStyles.labelSmallSuccess.copyWith(
+          color: context.modeColors.onSuccessContainer,
+        ),
+      ),
+    );
+  }
+
   Widget _buildSubtitle(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final successColor = context.modeColors.success;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Beside the title it would leave the title no width.
+        if (isAlreadyShared) _buildBadge(context),
         Text(
           recipe.mealType,
           style: isAlreadyShared
@@ -109,52 +112,15 @@ class RecipeShareListItem extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         const SizedBox(height: AppDimensions.space4),
-        Row(
-          children: [
-            if (recipe.timeMinutes != null) ...[
-              ButleryIcon(
-                ButleryIcons.clock,
-                size: AppDimensions.iconSizeM,
-                color: isAlreadyShared ? successColor : cs.onSurfaceVariant,
-              ),
-              const SizedBox(width: AppDimensions.space4),
-              Text(
-                context.l10n.recipeRowMinutes(recipe.timeMinutes!),
-                style: isAlreadyShared
-                    ? AppTextStyles.bodySmall.copyWith(
-                        color: successColor,
-                        fontSize: AppTextStyles.labelSmall.fontSize,
-                      )
-                    : AppTextStyles.bodySmall.copyWith(
-                        fontSize: AppTextStyles.labelSmall.fontSize,
-                      ),
-              ),
-            ],
-            if (recipe.portions != null) ...[
-              if (recipe.timeMinutes != null) ...[
-                const SizedBox(width: AppDimensions.space8),
-                Text('·', style: AppTextStyles.bodySmall),
-                const SizedBox(width: AppDimensions.space8),
-              ],
-              ButleryIcon(
-                ButleryIcons.users,
-                size: AppDimensions.iconSizeM,
-                color: isAlreadyShared ? successColor : cs.onSurfaceVariant,
-              ),
-              const SizedBox(width: AppDimensions.space4),
-              Text(
-                context.l10n.hemMetaPortions(recipe.portions!),
-                style: isAlreadyShared
-                    ? AppTextStyles.bodySmall.copyWith(
-                        color: successColor,
-                        fontSize: AppTextStyles.labelSmall.fontSize,
-                      )
-                    : AppTextStyles.bodySmall.copyWith(
-                        fontSize: AppTextStyles.labelSmall.fontSize,
-                      ),
-              ),
-            ],
-          ],
+        RecipeRowFacts(
+          minutes: recipe.timeMinutes,
+          portions: recipe.portions,
+          dotGap: AppDimensions.space8,
+          style: AppTextStyles.bodySmall.copyWith(
+            color: isAlreadyShared ? successColor : null,
+            fontSize: AppTextStyles.labelSmall.fontSize,
+          ),
+          iconColor: isAlreadyShared ? successColor : cs.onSurfaceVariant,
         ),
       ],
     );

@@ -21,6 +21,7 @@ import 'package:butlery/widgets/common/dialogs/recipe_selection/group_recipe_sha
 import 'package:butlery/widgets/common/dialogs/recipe_selection/recipe_share_list_item.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection/menu_recipe_selection_dialog.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/theme/app_colors.dart';
 import 'package:butlery/theme/app_colors_dark.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -346,6 +347,33 @@ void main() {
 
         expect(find.byIcon(ButleryIcons.utensils), findsOneWidget);
       },
+    );
+  });
+
+  testWidgets('a long name takes two lines at normal text size', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        Center(
+          child: SizedBox(
+            width: 280,
+            child: RecipeShareListItem(
+              recipe: _recipe(title: 'Köttbullar med potatis och lingon'),
+              isSelected: false,
+              isAlreadyShared: false,
+              onSelectionChanged: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final title = tester.widget<Text>(find.textContaining('Köttbullar'));
+    expect(title.maxLines, 2);
+    final height = tester.getSize(find.textContaining('Köttbullar')).height;
+    expect(
+      height,
+      greaterThan(tester.getSize(find.text('Middag')).height * 1.5),
     );
   });
 
@@ -866,6 +894,39 @@ void main() {
 
         expect(find.byType(ButleryAddSheet), findsOneWidget);
         expect(find.byType(FriendRecipeSharingDialog), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'at 200 % the search scrolls away and the rows stay whole',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        TestServiceLocator.registerMock<RecipeListViewModel>(
+          _FixedRecipeList([
+            for (var i = 0; i < 6; i++)
+              _recipe(id: 'r$i', title: 'Ärtsoppa $i'),
+          ]),
+        );
+
+        await openDialog(
+          tester,
+          const MenuRecipeSelectionDialog(categoryName: 'Lunch'),
+        );
+        final search = find.byType(TextField);
+        final before = tester.getTopLeft(search).dy;
+        await tester.drag(find.byType(NestedScrollView), const Offset(0, -300));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(
+          search.evaluate().isEmpty || tester.getTopLeft(search).dy < before,
+          isTrue,
+        );
+        expect(find.byType(ButleryCheckbox), findsWidgets);
       },
     );
   });

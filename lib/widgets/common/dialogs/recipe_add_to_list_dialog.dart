@@ -1,6 +1,7 @@
 // lib/widgets/common/dialogs/recipe_add_to_list_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
@@ -16,10 +17,8 @@ import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
-import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// What the user picked: an existing list ([listId], [listName]) or a new
 /// one ([newListName]).
@@ -167,52 +166,46 @@ class _RecipeAddToListDialogState extends State<RecipeAddToListDialog> {
         widget.recipeTitle,
       );
     }
-    return AlertDialog(
-      title: Text(
-        l10n.shoppingAddToShoppingList,
-        style: AppTextStyles.titleLarge,
-      ),
+    return ButleryDialog(
+      title: l10n.shoppingAddToShoppingList,
       content: SizedBox(
         width: double.maxFinite,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.shoppingIngredientsFromRecipe(
-                  widget.items.length,
-                  widget.recipeTitle,
-                ),
-                style: AppTextStyles.bodyBold,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.shoppingIngredientsFromRecipe(
+                widget.items.length,
+                widget.recipeTitle,
               ),
-              const SizedBox(height: AppDimensions.space8),
-              ..._buildIngredientRows(context),
-              ..._buildPantryNotes(context),
-              const SizedBox(height: AppDimensions.space12),
-              Text(
-                l10n.shoppingAddToListHeading,
-                style: AppTextStyles.titleMedium,
-              ),
-              const SizedBox(height: AppDimensions.space4),
-              if (_isLoading)
-                Center(
-                  child: PlateLineMessage(message: l10n.loadingShoppingLists),
-                )
-              else
-                ..._buildListChoices(context),
-            ],
-          ),
+              style: AppTextStyles.bodyBold,
+            ),
+            const SizedBox(height: AppDimensions.space8),
+            ..._buildIngredientRows(context),
+            ..._buildPantryNotes(context),
+            const SizedBox(height: AppDimensions.space12),
+            Text(
+              l10n.shoppingAddToListHeading,
+              style: AppTextStyles.titleMedium,
+            ),
+            const SizedBox(height: AppDimensions.space4),
+            if (_isLoading)
+              Center(
+                child: PlateLineMessage(message: l10n.loadingShoppingLists),
+              )
+            else
+              ..._buildListChoices(context),
+          ],
         ),
       ),
-      actions: stackedDialogActions([
+      actions: [
         const DialogCancelButton(),
-        ActionButtons.primaryButton(
-          context,
+        ButleryDialogPrimary(
           label: l10n.commonAdd,
           onPressed: _canConfirm ? _confirm : null,
         ),
-      ]),
+      ],
     );
   }
 
@@ -225,43 +218,49 @@ class _RecipeAddToListDialogState extends State<RecipeAddToListDialog> {
         ),
         child: ButlerySheetListCard(
           margin: false,
-          child: ListView.separated(
-            shrinkWrap: true,
-            itemCount: widget.items.length,
-            separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
-            itemBuilder: (context, index) {
-              final item = widget.items[index];
-              final note = item.note.orEmpty();
-              return Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppDimensions.space16,
-                  vertical: AppDimensions.space4,
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(color: onSurface),
-                    ),
-                    const SizedBox(width: AppDimensions.space12),
-                    // The amount to buy, and the pantry's mark (Q4-03).
-                    Expanded(
-                      child: Text(
-                        note.isEmpty
-                            ? item.displayText
-                            : '${item.displayText} · $note',
-                        style: AppTextStyles.bodyMedium,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
+          // Not a ListView: on a wide screen the dialog's IntrinsicWidth makes
+          // the shell's column measure its children's heights, which a
+          // shrink-wrapping list cannot answer.
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                for (final (index, item) in widget.items.indexed) ...[
+                  if (index > 0) const ButleryDivider(spacing: 1),
+                  _buildIngredient(item, onSurface),
+                ],
+              ],
+            ),
           ),
         ),
       ),
     ];
+  }
+
+  Widget _buildIngredient(UnifiedShoppingItem item, Color onSurface) {
+    final note = item.note.orEmpty();
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.space16,
+        vertical: AppDimensions.space4,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: onSurface),
+          ),
+          const SizedBox(width: AppDimensions.space12),
+          // The amount to buy, and the pantry's mark (Q4-03).
+          Expanded(
+            child: Text(
+              note.isEmpty ? item.displayText : '${item.displayText} · $note',
+              style: AppTextStyles.bodyMedium,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   List<Widget> _buildPantryNotes(BuildContext context) {

@@ -1,7 +1,9 @@
 // lib/widgets/common/dialogs/menu_selection_dialog.dart
 
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
+import 'package:butlery/widgets/common/layout/word_fit.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -17,7 +19,6 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
-import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// Simple dialog for selecting a menu to share with a group
 class MenuSelectionDialog extends StatefulWidget {
@@ -108,18 +109,15 @@ class _MenuSelectionDialogState extends State<MenuSelectionDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(
-        context.l10n.dialogShareMenuWith(widget.groupName),
-        style: AppTextStyles.headlineSmall,
-      ),
-      contentPadding: EdgeInsets.zero,
+    return ButleryDialog(
+      title: context.l10n.dialogShareMenuWith(widget.groupName),
+      scrollable: false,
       content: SizedBox(
         width: double.maxFinite,
         height: MediaQuery.of(context).size.height * 0.5,
         child: _buildContent(),
       ),
-      actions: stackedDialogActions(const [DialogCancelButton()]),
+      actions: const [DialogCancelButton()],
     );
   }
 
@@ -159,10 +157,8 @@ class _MenuSelectionDialogState extends State<MenuSelectionDialog> {
       );
     }
 
-    // Menu list
-    return ListView.separated(
+    return ButleryPickListCard(
       itemCount: menus.length,
-      separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
       itemBuilder: (context, index) {
         final menu = menus[index];
         return _MenuListItem(
@@ -187,34 +183,40 @@ class _MenuListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
+      // The card under the rows is the surface.
+      tileColor: Colors.transparent,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppDimensions.space16,
         vertical: AppDimensions.space12,
       ),
-      leading: Builder(
-        builder: (context) {
-          final cs = Theme.of(context).colorScheme;
-          return Container(
-            width: AppDimensions.iconSizeXl,
-            height: AppDimensions.iconSizeXl,
-            decoration: BoxDecoration(
-              // surface.raised, never a tint (tokens.json:40-53).
-              color: cs.primaryContainer,
-              borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+      // The words come before the thumbnail where the row is tight.
+      leading: dropsRowThumbnail(context)
+          ? null
+          : Builder(
+              builder: (context) {
+                final cs = Theme.of(context).colorScheme;
+                return Container(
+                  width: AppDimensions.iconSizeXl,
+                  height: AppDimensions.iconSizeXl,
+                  decoration: BoxDecoration(
+                    // surface.raised, never a tint.
+                    color: cs.primaryContainer,
+                    borderRadius: BorderRadius.circular(
+                      AppDimensions.radiusControl,
+                    ),
+                  ),
+                  child: ButleryIcon(
+                    ButleryIcons.calendar,
+                    color: cs.onPrimaryContainer,
+                    size: AppDimensions.iconSizeM,
+                  ),
+                );
+              },
             ),
-            child: ButleryIcon(
-              ButleryIcons.calendar,
-              color: cs.onPrimaryContainer,
-              size: AppDimensions.iconSizeM,
-            ),
-          );
-        },
-      ),
-      title: Text(
+      title: WholeWordText(
         menu.menuTitle,
         style: AppTextStyles.titleMedium,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+        maxLines: isLargeText(context) ? 2 : 1,
       ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

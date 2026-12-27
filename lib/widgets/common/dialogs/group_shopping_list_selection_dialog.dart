@@ -1,7 +1,9 @@
 // lib/widgets/common/dialogs/group_shopping_list_selection_dialog.dart
 
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
+import 'package:butlery/widgets/common/layout/word_fit.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -15,7 +17,6 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
-import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// Dialog for selecting a shopping list to share with a group.
 /// Initializes the shopping service and handles loading/error/empty states.
@@ -79,18 +80,15 @@ class _GroupShoppingListSelectionDialogState
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(
-        context.l10n.dialogShareShoppingListWith(widget.groupName),
-        style: AppTextStyles.headlineSmall,
-      ),
-      contentPadding: EdgeInsets.zero,
+    return ButleryDialog(
+      title: context.l10n.dialogShareShoppingListWith(widget.groupName),
+      scrollable: false,
       content: SizedBox(
         width: double.maxFinite,
         height: MediaQuery.of(context).size.height * 0.5,
         child: _buildContent(),
       ),
-      actions: stackedDialogActions(const [DialogCancelButton()]),
+      actions: const [DialogCancelButton()],
     );
   }
 
@@ -126,9 +124,8 @@ class _GroupShoppingListSelectionDialogState
       );
     }
 
-    return ListView.separated(
+    return ButleryPickListCard(
       itemCount: lists.length,
-      separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
       itemBuilder: (context, index) {
         final list = lists[index];
         return _ShoppingListItem(
@@ -156,33 +153,39 @@ class _ShoppingListItem extends StatelessWidget {
     final totalCount = list.items.length;
 
     return ListTile(
+      // The card under the rows is the surface.
+      tileColor: Colors.transparent,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppDimensions.space16,
         vertical: AppDimensions.space12,
       ),
-      leading: Builder(
-        builder: (context) {
-          final cs = Theme.of(context).colorScheme;
-          return Container(
-            width: AppDimensions.iconSizeXl,
-            height: AppDimensions.iconSizeXl,
-            decoration: BoxDecoration(
-              color: cs.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
+      // The words come before the thumbnail where the row is tight.
+      leading: dropsRowThumbnail(context)
+          ? null
+          : Builder(
+              builder: (context) {
+                final cs = Theme.of(context).colorScheme;
+                return Container(
+                  width: AppDimensions.iconSizeXl,
+                  height: AppDimensions.iconSizeXl,
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(
+                      AppDimensions.radiusControl,
+                    ),
+                  ),
+                  child: ButleryIcon(
+                    ButleryIcons.shoppingCart,
+                    color: cs.onSurface,
+                    size: AppDimensions.iconSizeM,
+                  ),
+                );
+              },
             ),
-            child: ButleryIcon(
-              ButleryIcons.shoppingCart,
-              color: cs.onSurface,
-              size: AppDimensions.iconSizeM,
-            ),
-          );
-        },
-      ),
-      title: Text(
+      title: WholeWordText(
         list.name,
         style: AppTextStyles.titleMedium,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+        maxLines: isLargeText(context) ? 2 : 1,
       ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

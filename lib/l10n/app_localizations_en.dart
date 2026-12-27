@@ -1050,9 +1050,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatYourRecipes => 'Your recipes';
 
   @override
-  String get chatSharedRecipe => 'Shared recipe';
-
-  @override
   String get chatCheckOutRecipe => 'Do take a look at this recipe.';
 
   @override

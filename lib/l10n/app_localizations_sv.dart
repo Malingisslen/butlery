@@ -1018,9 +1018,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get chatYourRecipes => 'Dina recept';
 
   @override
-  String get chatSharedRecipe => 'Delat recept';
-
-  @override
   String get chatCheckOutRecipe => 'Ta gärna en titt på det här receptet.';
 
   @override

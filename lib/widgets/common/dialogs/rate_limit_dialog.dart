@@ -10,7 +10,6 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// Dialog shown when user hits a rate limit during import.
 ///
@@ -55,14 +54,8 @@ class RateLimitDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      scrollable: true,
-      icon: ButleryIcon(
-        _getIconForLimitType(rateLimitResult.limitType),
-        color: context.modeColors.warning,
-        size: AppDimensions.iconSizeXxl,
-      ),
-      title: Text(_getTitleForLimitType(context, rateLimitResult.limitType)),
+    return ButleryDialog(
+      title: _getTitleForLimitType(context, rateLimitResult.limitType),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,7 +72,7 @@ class RateLimitDialog extends StatelessWidget {
           _buildAlternativeActions(context),
         ],
       ),
-      actions: stackedDialogActions([
+      actions: [
         const DialogCancelButton(),
         if (rateLimitResult.suggestedAction == FallbackAction.retryLater)
           ButleryDialogPrimary(
@@ -87,7 +80,7 @@ class RateLimitDialog extends StatelessWidget {
             onPressed: () =>
                 Navigator.of(context).pop(FallbackAction.retryLater),
           ),
-      ]),
+      ],
     );
   }
 
@@ -193,22 +186,6 @@ class RateLimitDialog extends StatelessWidget {
         type == LimitType.llmMonthly ||
         type == LimitType.costDaily ||
         type == LimitType.costMonthly;
-  }
-
-  IconData _getIconForLimitType(LimitType type) {
-    switch (type) {
-      case LimitType.perMinute:
-      case LimitType.perHour:
-        return ButleryIcons.zap;
-      case LimitType.perDay:
-        return ButleryIcons.calendar;
-      case LimitType.llmDaily:
-      case LimitType.llmMonthly:
-        return ButleryIcons.sparkles;
-      case LimitType.costDaily:
-      case LimitType.costMonthly:
-        return ButleryIcons.barChart;
-    }
   }
 
   String _getTitleForLimitType(BuildContext context, LimitType type) {

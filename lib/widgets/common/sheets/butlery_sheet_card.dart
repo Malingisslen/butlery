@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
@@ -46,6 +47,36 @@ class ButlerySheetListCard extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: ButleryRowInset(inset: AppDimensions.space16, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// The rows one picks from in a dialog: a card that hugs a short list and
+/// scrolls a long one, with a thin line between the rows. It needs a bounded
+/// height: a shrink-wrapping list has no intrinsic one to give a dialog.
+class ButleryPickListCard extends StatelessWidget {
+  const ButleryPickListCard({
+    required this.itemCount,
+    required this.itemBuilder,
+    super.key,
+  });
+
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ButlerySheetListCard(
+        margin: false,
+        child: ListView.separated(
+          shrinkWrap: true,
+          itemCount: itemCount,
+          separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
+          itemBuilder: itemBuilder,
         ),
       ),
     );

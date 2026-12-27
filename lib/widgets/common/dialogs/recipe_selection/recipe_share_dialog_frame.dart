@@ -1,13 +1,13 @@
 // lib/widgets/common/dialogs/recipe_selection/recipe_share_dialog_frame.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/recipe/recipe_picker_body.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// The friend and group recipe-sharing dialogs' shared frame: title, content
 /// and the cancel and share actions. Takes plain values because the two
@@ -32,18 +32,15 @@ class RecipeShareDialogFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(
-        context.l10n.dialogShareRecipesWith(recipientName),
-        style: AppTextStyles.headlineSmall,
-      ),
-      contentPadding: EdgeInsets.zero,
+    return ButleryDialog(
+      title: context.l10n.dialogShareRecipesWith(recipientName),
+      scrollable: isPickerScreenLow(context),
       content: SizedBox(
         width: double.maxFinite,
         height: MediaQuery.of(context).size.height * 0.6,
         child: content,
       ),
-      actions: stackedDialogActions([
+      actions: [
         const DialogCancelButton(),
         if (hasSelectedRecipes)
           // The theme's ink filled button (onPrimary on primary in both
@@ -69,7 +66,7 @@ class RecipeShareDialogFrame extends StatelessWidget {
               ),
             ),
           ),
-      ]),
+      ],
     );
   }
 }
