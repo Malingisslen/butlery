@@ -2,7 +2,7 @@
 //
 // BUT-1057: "Relaterade recept" section for the recipe edit form.
 // Shows existing relatedRecipeIds as removable square chips, with a
-// "+ Länka relaterat recept" button that opens the picker dialog.
+// "Länka relaterat recept" button that opens the picker dialog.
 
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -82,6 +82,8 @@ class RelatedRecipesEditor extends StatelessWidget {
           context,
           label: context.l10n.recipeRelatedLinkButton,
           icon: ButleryIcons.link,
+          // A hugging button is capped too narrow for the name on one line.
+          isExpanded: true,
           onPressed: () => _openPicker(context),
         ),
       ],

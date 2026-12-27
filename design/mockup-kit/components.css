@@ -354,6 +354,13 @@
 .b-hairline-tile .subtitle { font-size: 12px; line-height: 1.45; color: var(--cs-on-surface-variant); }
 .b-hairline-tile > .i { color: var(--cs-on-surface-variant); }
 
+/* The button box on the ink ground (cooking mode). */
+.b-inkbox {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 48px; min-height: 48px; padding: 0 8px; box-sizing: border-box;
+  border: 1px solid var(--butlery-border-on-ink); border-radius: var(--butlery-radius-control);
+}
+
 /* ButleryCardSurface: the white card on paper, card shadow, optional 1.5 edge (.edge). */
 .b-card-surface {
   --card-shadow-ink: var(--cs-ink);
