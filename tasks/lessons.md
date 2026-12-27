@@ -16,6 +16,12 @@ rule is internalised (roughly six weeks).
 
 ## Current
 
+### Hosting sätter inte sina egna headers på en 404 från en funktion (BUT-681, 2026-12-27)
+Date: 2026-12-27
+Trigger: `/r/**` på butlery.se fick säkerhetsheaders i `firebase.json`. Hosting-emulatorn visade dem på alla svar. På riktiga sajten saknades de på funktionens 404, men fanns på dess 302.
+Rule: En funktion bakom en Hosting-omskrivning sätter själv de headers svaret måste ha, och ett test håller dem lika med `firebase.json`. Varje hosting-driftsättning avslutas med en kontroll av headers på den publicerade adressen, felsvaren inräknade.
+Example: `PAGE_HEADERS` i `recipe-page.ts`; steget "Check the published pages" i `deploy-hosting-web.yml` hittade felet.
+
 ### En Firestore-lyssnare utan metadata säger aldrig att servern bekräftat ett oförändrat svar (BUT-2707, 2026-12-26)
 Date: 2026-12-26
 Trigger: Hämtningen av hela receptlistan skulle starta när servern svarat. Mätt mot emulatorn med JS-SDK:n gav en oförändrad omstart bara bilden ur SDK:ns egen cache (`isFromCache: true`), och sedan ingenting. Efter ut- och inloggning utan omstart hade hämtningen aldrig startat, och ett test med `fake_cloud_firestore` hade varit grönt eftersom den aldrig svarar ur cache.

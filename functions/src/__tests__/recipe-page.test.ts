@@ -10,6 +10,7 @@ import { join } from "path";
 import sharp from "sharp";
 import { recipeLinkHtml } from "../recipes/recipe-link-html";
 import { PHOTO_HEIGHT, PHOTO_WIDTH, shrinkPhoto } from "../recipes/recipe-link-photo";
+import { recipePage } from "../recipes/recipe-page";
 import { buildLinkView, ingredientRow, linkPhoto, sourceOf } from "../recipes/recipe-link-view";
 import { assertEqual, runTests, UnitCase } from "./_unit-runner";
 
@@ -263,6 +264,37 @@ const cases: UnitCase[] = [
       assertEqual(await shrinkPhoto(await wide(90, 90).gif().toBuffer()), null, "gif");
       if (!(await shrinkPhoto(await wide(90, 90).webp().toBuffer()))) throw new Error("webp is refused");
       if (!(await shrinkPhoto(await wide(4000, 3000).png().toBuffer()))) throw new Error("a phone photo is refused");
+    },
+  },
+  {
+    name: "every answer carries the site's headers itself, the ones without a recipe too",
+    fn: async () => {
+      type Block = { source: string; headers: { key: string; value: string }[] };
+      const web = JSON.parse(readFileSync(join(ROOT, "firebase.json"), "utf8"))
+        .hosting.find((h: { target: string }) => h.target === "web");
+      const site = Object.fromEntries((web.headers as Block[]).filter((b) => ["**", "/r/**"].includes(b.source))
+        .flatMap((b) => b.headers.map((h) => [h.key, h.value])));
+      assertEqual(Object.keys(site).length, 7, "headers in firebase.json");
+      const ask = (method: string) => new Promise<{ status: number; sent: Record<string, string> }>((done) => {
+        const sent: Record<string, string> = {};
+        let status = 0;
+        const response = {
+          set: (name: string | Record<string, string>, value?: string) => {
+            Object.assign(sent, typeof name === "string" ? { [name]: value } : name);
+            return response;
+          },
+          status: (code: number) => { status = code; return response; },
+          send: () => done({ status, sent }),
+          on: () => response,
+        };
+        void recipePage({ method, url: "/r/x", headers: {} } as never, response as never);
+      });
+      // No Firebase app is started here, so the GET is the page's own failure.
+      for (const [method, status] of [["PUT", 405], ["GET", 503]] as const) {
+        const answer = await ask(method);
+        assertEqual(answer.status, status, method);
+        for (const [name, value] of Object.entries(site)) assertEqual(answer.sent[name], value, `${method} ${name}`);
+      }
     },
   },
   {
