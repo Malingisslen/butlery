@@ -359,6 +359,7 @@ class _BakeInSheetState extends State<BakeInSheet> {
                 const SizedBox(height: AppDimensions.space8),
                 Wrap(
                   spacing: AppDimensions.space8,
+                  runSpacing: AppDimensions.space8,
                   children: [
                     for (final s in EmbeddedPartBaker.scales)
                       ButleryChoiceChip(

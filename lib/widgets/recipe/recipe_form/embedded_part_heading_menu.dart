@@ -163,6 +163,7 @@ class _ScaleSheet extends StatelessWidget {
           const SizedBox(height: AppDimensions.space16),
           Wrap(
             spacing: AppDimensions.space8,
+            runSpacing: AppDimensions.space8,
             children: [
               for (final s in EmbeddedPartBaker.scales)
                 ButleryChoiceChip(
