@@ -44,6 +44,7 @@ import '../../../helpers/user_profile_factory.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/mocks/fake_own_profile.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/home_household_fixtures.dart';
 import '../state_host.dart';
@@ -311,6 +312,28 @@ final reviewBHosts = <String, StateHost>{
   'MinFamiljView': StateHost(
     build: (ctx) async {
       await _household(shared: true);
+      return const MinFamiljView(backTo: 'Mer');
+    },
+    reach: (tester, ctx) async {
+      await tester.pump(const Duration(milliseconds: 100));
+    },
+  ),
+  // A teenager sees the children but does not manage them (BUT-2751).
+  'FamilyMemberFormViewTeen': StateHost(
+    build: (ctx) async {
+      await _household();
+      TestServiceLocator.registerSingleton<OwnProfileReader>(
+        FakeOwnProfile.teen(),
+      );
+      return const FamilyMemberFormView();
+    },
+  ),
+  'MinFamiljViewTeen': StateHost(
+    build: (ctx) async {
+      await _household(shared: true);
+      TestServiceLocator.registerSingleton<OwnProfileReader>(
+        FakeOwnProfile.teen(),
+      );
       return const MinFamiljView(backTo: 'Mer');
     },
     reach: (tester, ctx) async {

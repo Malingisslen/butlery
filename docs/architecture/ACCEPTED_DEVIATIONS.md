@@ -10486,3 +10486,19 @@ SUPERSEDES, in the BUT-2729 entry, ""Behåll min" on a person's own week, which 
   the tag documents loses the tags on its recipes; the file carries the recipes only. A rename whose update of the recipes
   failed keeps the old name there until the next rename.
 - Own weeks, BUT-2738: the silent merge is by whole dish, so an unsent edit of a dish can write back without a notice an allergy reason the server took off it, as household weeks already do; placing the overflow tray passes no earlier week, so after a server clean-up it can show the "Behåll min" notice instead of merging (BUT-2738, 2026-12-27, default taken)
+### 2026-12-27: only an adult manages a child's diner profile (BUT-2751)
+
+SUPERSEDES, in "an adult's diner profile holds no allergies or diets" (BUT-2724), "a minor account holder ticking as the
+guardian (BUT-2751)" under "Not caught". Malin 2026-12-27, card "Vem ska få godkänna ett barns allergier i matprofil?":
+"Bara vuxna i hushållet".
+
+- **What.** Create, update and delete of a profile whose stored or new `ageBand` is not `adult` needs `isAccountAdult()`.
+  Every member reads. One extra read per such write.
+- **Delete is included**, as Malin was told: a deleted profile silently ends the allergy filter for that child.
+- **An adult guest without allergies stays open to teenagers.** Malin 2026-12-21: they are limited only where the law asks.
+- **The repository checks membership only.** The rule is the authority; the viewmodel explains it.
+- **The giver is the writer (BUT-2765).** `createdBy` and a new or widened consent must name the signed-in person. Another
+  adult's edit keeps the stored giver and may withdraw, not widen.
+- **Not caught:** an adult who is not the guardian, a self-declared birth year, someone who turns 18 later
+  this year (only the year is stored), a child entered as an adult guest, and a
+  household where only minors remain (BUT-2764).

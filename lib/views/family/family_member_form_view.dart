@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -8,7 +9,6 @@ import 'package:butlery/models/diner_profile.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/viewmodels/family/min_familj_viewmodel.dart';
 import 'package:butlery/views/family/family_form_parts.dart';
 import 'package:butlery/views/family/family_widgets.dart';
@@ -16,10 +16,7 @@ import 'package:butlery/views/family/profile_colors.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
-import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/list/butlery_checkbox_grid.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
@@ -122,7 +119,8 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
     _name = TextEditingController(text: (e?.name).orEmpty())
       ..addListener(() => setState(() {}));
     _color = canonicalProfileColor(e?.avatarColor ?? kProfileColors.first);
-    _band = e?.ageBand ?? DinerAgeBand.child;
+    _band =
+        e?.ageBand ?? (_vm.isTeen ? DinerAgeBand.adult : DinerAgeBand.child);
     _allergens = {...?e?.allergenPreferences?.trackedAllergens};
     _diets = {...?e?.allergenPreferences?.trackedDietary};
     _dislikes = {...?e?.dislikedIngredients};
@@ -240,7 +238,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
           cancelText: l10n.commonCancel,
         );
     if (!confirmed || !mounted) return;
-    final ok = await _vm.deleteFamilyMember(e.id);
+    final ok = await _vm.deleteFamilyMember(e);
     if (ok && mounted) Navigator.of(context).pop(true);
   }
 
@@ -275,8 +273,8 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  StyledInput(
-                    label: l10n.familyNameLabel.toUpperCase(),
+                  FormTextField(
+                    label: l10n.familyNameLabel,
                     hint: l10n.familyNameHint,
                     controller: _name,
                   ),
@@ -291,7 +289,9 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
                   ],
                   _dislikesSection(context),
                   if (_isMinor && _existing?.guardianConsent != null)
-                    _consentGivenInfo(context),
+                    FormConsentNote(
+                      givenAt: _existing!.guardianConsent!.at,
+                    ),
                   if (_vm.hasError) _errorBox(context),
                 ],
               ),
@@ -387,16 +387,23 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FormFieldLabel(l10n.familyAgeBandLabel),
-        UnderlineTabs<DinerAgeBand>(
-          values: DinerAgeBand.values.reversed.toList(),
-          selected: _band,
-          labelOf: (band) => ageBandLabel(l10n, band),
-          onChanged: _changeBand,
-        ),
+        // A teenager can only enter an adult guest (BUT-2751).
+        if (_vm.isTeen && !_isMinor)
+          Text(
+            toBeginningOfSentenceCase(ageBandLabel(l10n, _band)),
+            style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
+          )
+        else
+          UnderlineTabs<DinerAgeBand>(
+            values: DinerAgeBand.values.reversed.toList(),
+            selected: _band,
+            labelOf: (band) => ageBandLabel(l10n, band),
+            onChanged: _changeBand,
+          ),
         Padding(
           padding: const EdgeInsets.only(top: AppDimensions.space8),
           child: Text(
-            l10n.familyAgeBandHint,
+            _vm.isTeen ? l10n.familyChildrenAdultsOnly : l10n.familyAgeBandHint,
             style: AppTextStyles.captionText.copyWith(
               color: cs.onSurfaceVariant,
             ),
@@ -596,42 +603,6 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
                 }),
               ),
           ],
-        ),
-      ],
-    );
-  }
-
-  Widget _consentGivenInfo(BuildContext context) {
-    final l10n = context.l10n;
-    final cs = Theme.of(context).colorScheme;
-    final consent = _existing!.guardianConsent!;
-    final d = consent.at;
-    final date =
-        '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(AppDimensions.space8),
-          color: context.modeColors.heroPaleGreen,
-          child: Row(
-            children: [
-              ButleryIcon(
-                ButleryIcons.shieldCheck,
-                size: AppDimensions.iconSize18,
-                color: cs.onSurface,
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              Expanded(
-                child: Text(
-                  '${l10n.familyConsentGivenPrefix} $date · ${consent.consentVersion}',
-                  style: AppTextStyles.captionText.copyWith(
-                    color: cs.onSurface,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ],
     );

@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
@@ -297,5 +298,38 @@ void main() {
       expect(h.result, isTrue);
       expect(find.byType(DestructiveConfirmationDialog), findsNothing);
     });
+  });
+
+  testWidgets('a button name on two lines is centred', (tester) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const name = 'Byt och ta bort allt';
+    await _open(tester, confirmText: name);
+
+    final paragraph = tester.renderObject<RenderParagraph>(find.text(name));
+    // Word by word: a box for the whole name includes the space a line
+    // breaks at, which is not drawn.
+    final lines = <double, Rect>{};
+    for (final word in RegExp(r'\S+').allMatches(name)) {
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: word.start, extentOffset: word.end),
+      );
+      for (final box in boxes) {
+        final rect = box.toRect();
+        lines.update(
+          rect.top,
+          (r) => r.expandToInclude(rect),
+          ifAbsent: () => rect,
+        );
+      }
+    }
+    expect(lines.length, greaterThan(1));
+    // The last line is the short one, so it shows where the lines sit.
+    for (final line in lines.values) {
+      expect(line.center.dx, closeTo(paragraph.size.width / 2, 1));
+    }
   });
 }

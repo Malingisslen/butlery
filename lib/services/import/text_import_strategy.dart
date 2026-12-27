@@ -35,6 +35,7 @@ import 'package:butlery/services/import/post_text/run_on_listed_rows.dart';
 import 'package:butlery/services/import/post_text/run_on_recipe_text.dart';
 import 'package:butlery/services/import/post_text/run_on_sentence.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
+import 'package:butlery/services/parsing/parsers/ingredient_block.dart';
 import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
 import 'package:butlery/utils/text/ingredient_processor.dart';
@@ -938,6 +939,45 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         (rowBelow || _rowRemark.hasMatch(line) || PageTextRows.namesFood(line));
   }
 
+  /// "grovt hackade valnötter" under "1 päron", and "Mandelmassa, vispgrädde"
+  /// under "Fyllning till semlorna", in a list that stands below the method.
+  /// Read as a step it is never read for allergens.
+  bool _isFoodBelowMethod(List<String> lines, int i, int? lastRow) {
+    final line = lines[i].trim();
+    var above = i - 1;
+    while (above >= 0 && lines[above].trim().isEmpty) {
+      above--;
+    }
+    if (IngredientBlock.isFoodsAfterPart(
+      line,
+      above: above < 0 ? null : lines[above],
+    )) {
+      return true;
+    }
+    final below = lines.skip(i + 1).where((l) => l.trim().isNotEmpty);
+    return (lastRow != null && lastRow == above ||
+            PageTextRows.opensWithAmountOfFood(line) &&
+                below.isNotEmpty &&
+                PageTextRows.namesFood(below.first) &&
+                !_isMethodLine(below.first) ||
+            below.isNotEmpty &&
+                PageTextRows.opensWithAmountOfFood(below.first) &&
+                !_isMethodLine(below.first)) &&
+        PageTextRows.namesFood(line) &&
+        !_sentenceMark.hasMatch(line) &&
+        !_isTillHeading(line) &&
+        !_yieldLabel.hasMatch(line) &&
+        !_isMethodLine(line) &&
+        !_englishStep.hasMatch(line.replaceFirst(_itemMark, '')) &&
+        !IngredientRowJudge.opensOnVerb(line) &&
+        // "1 päron, gärna conference" has a word that sentences use.
+        !IngredientRowJudge.hasInnerVerb(
+          PageTextRows.opensWithAmountOfFood(line)
+              ? line.split(',').first
+              : line,
+        );
+  }
+
   static final _itemMark = RegExp(r'^(?:[•\-*]+|\d{1,2}[.)])\s*');
 
   static final _opensOnTime = RegExp(
@@ -1643,6 +1683,16 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
       var verdict = IngredientRowJudge.judge(line);
       if (verdict == RowVerdict.noise) continue;
+      if (inInstructions &&
+          !photoPage &&
+          _isFoodBelowMethod(lines, i, rowBelowMethod)) {
+        final ingredient = _parseIngredientLine(line);
+        if (ingredient != null && _isValidRow(line)) {
+          takeIngredient(i, ingredient, vouched: true);
+          rowBelowMethod = i;
+          continue;
+        }
+      }
       // "Zhoug (koriander, chili, vitlök, olivolja, citron)" is no sentence for
       // what the parenthesis lists.
       final rowBelow = i + 1 < lines.length && _isQuantityRow(lines[i + 1]);

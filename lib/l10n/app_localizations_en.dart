@@ -14939,8 +14939,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familyNameLabel => 'name';
 
   @override
-  String get familyNameHint =>
-      'A nickname or initial is enough – we don\'t need a full name.';
+  String get familyNameHint => 'A nickname or initial is enough';
 
   @override
   String get familyColorLabel => 'colour';
@@ -14953,11 +14952,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Coarse age group only – no birth date is stored.';
 
   @override
+  String get familyChildrenAdultsOnly =>
+      'Only an adult in the household can add, change or remove a child.';
+
+  @override
+  String familyDislikesLine(String items) {
+    return 'Does not like $items';
+  }
+
+  @override
   String get familyAdultAllergenNote =>
       'An adult shares their allergies from their own account. Having a guest? Put the need in the week’s wish, for example “utan nötter”.';
 
   @override
-  String get familyAdultSwitchTitle => 'Change to Adult?';
+  String get familyAdultSwitchTitle => 'Change to adult?';
 
   @override
   String get familyAdultSwitchBody =>

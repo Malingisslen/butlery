@@ -4,8 +4,10 @@
  *
  * Paths:
  *   - households/{householdId}    — shared identity; member-read, admin-write.
- *   - diner_profiles/{profileId}  — household-scoped; any member CRUD, with a
- *                                    server-side consent invariant + immutable
+ *   - diner_profiles/{profileId}  — household-scoped; any member reads, and
+ *                                    writes an adult's; only an adult member
+ *                                    writes a child's (BUT-2751). Server-side
+ *                                    consent invariant + immutable
  *                                    householdId/createdBy/createdAt.
  *   - family_ratings/{ratingId}   — household-scoped; any member CRUD, stars
  *                                    1..5 enforced, enteredByUid pinned to the
@@ -51,6 +53,12 @@ const VIEWER = "fr-viewer-uid";
 const STRANGER = "fr-stranger-uid";
 
 const HOUSEHOLD_ID = "household-1";
+
+// BUT-2751: a household with one adult who may only view, a teenager who is
+// its admin, and an account whose age nobody knows.
+const TEEN_HOUSEHOLD_ID = "household-with-teen";
+const TEEN_ADMIN = "fr-teen-admin-uid";
+const AGELESS = "fr-ageless-uid";
 
 // Per-run token: the emulator persists docs across npm-run invocations, so a
 // fixed-id create-allow test becomes an UPDATE on the 2nd run. Suffix every
@@ -171,6 +179,18 @@ async function seedHousehold(): Promise<void> {
       .firestore()
       .doc(`households/${HOUSEHOLD_ID}`)
       .set(validHouseholdBody());
+    // The three members are adults, so a refusal in their tests is never
+    // about age. AGELESS has no user document.
+    for (const uid of [ADMIN_MEMBER, EDITOR, VIEWER]) {
+      await admin.firestore().doc(`users/${uid}`).set({ birthYear: 1985, isMinor: false });
+    }
+    await admin.firestore().doc(`users/${TEEN_ADMIN}`)
+      .set({ birthYear: new Date().getUTCFullYear() - 16, isMinor: true });
+    await admin.firestore().doc(`households/${TEEN_HOUSEHOLD_ID}`).set(
+      validHouseholdBody({
+        memberUserIds: [TEEN_ADMIN, VIEWER, AGELESS],
+        memberPermissions: { [TEEN_ADMIN]: "admin", [VIEWER]: "view", [AGELESS]: "edit" },
+      }));
   });
 }
 
@@ -779,6 +799,89 @@ test("diner_profiles: a child cannot become an adult and keep the allergies", as
   delete stored.allergenPreferences;
   delete stored.guardianConsent;
   await assertSucceeds(doc.set({ ...stored, ageBand: "adult" }));
+});
+
+// D7e (BUT-2751): a child's profile rests on a guardian's consent, so only an
+// adult writes or deletes it. An adult guest without allergies stays open.
+const teenHome = (extra: Record<string, unknown> = {}) =>
+  validDinerBody({ householdId: TEEN_HOUSEHOLD_ID, ...extra });
+const childBody = () => teenHome({ ageBand: "child", guardianConsent: fullConsent });
+const ownBody = (uid: string, extra: Record<string, unknown> = {}) => teenHome({
+  createdBy: uid, ageBand: "child", guardianConsent: { ...fullConsent, byUid: uid }, ...extra,
+});
+const asMember = (uid: string, id: string) =>
+  env.authenticatedContext(uid).firestore().doc(`diner_profiles/${id}`);
+
+for (const [who, uid] of [["a teenager", TEEN_ADMIN], ["an account of unknown age", AGELESS]]) {
+  const slug = uid === TEEN_ADMIN ? "teen" : "ageless";
+  for (const ageBand of ["toddler", "child", "teen"]) {
+    test(`diner_profiles: ${who} cannot add a ${ageBand}`, async () => {
+      await assertFails(
+        asMember(uid, `d-by-${slug}-${ageBand}-${RUN}`).set(ownBody(uid, { ageBand })));
+    });
+  }
+  test(`diner_profiles: ${who} reads a child but cannot change or delete it`, async () => {
+    const id = `d-child-${slug}`;
+    await seedDiner(id, childBody());
+    const doc = asMember(uid, id);
+    await assertSucceeds(doc.get());
+    await assertFails(doc.update({ name: "Olle" }));
+    // No allergies are stored, so only the age check can refuse this.
+    await assertFails(doc.update({ ageBand: "adult" }));
+    await assertFails(doc.delete());
+  });
+  test(`diner_profiles: ${who} adds, renames and deletes an adult guest`, async () => {
+    const doc = asMember(uid, `d-guest-by-${slug}-${RUN}`);
+    await assertSucceeds(doc.set(teenHome({ createdBy: uid })));
+    await assertSucceeds(doc.update({ name: "Farmor" }));
+    await assertSucceeds(doc.delete());
+  });
+  test(`diner_profiles: ${who} cannot turn an adult guest into a child`, async () => {
+    const id = `d-shrunk-${slug}`;
+    await seedDiner(id, teenHome());
+    await assertFails(
+      asMember(uid, id).update({
+        ageBand: "child", guardianConsent: { ...fullConsent, byUid: uid },
+      }));
+  });
+}
+test("diner_profiles: an adult who may only view manages a child", async () => {
+  const doc = asMember(VIEWER, `d-child-by-viewer-${RUN}`);
+  await assertSucceeds(doc.set(ownBody(VIEWER)));
+  await assertSucceeds(doc.update({ name: "Olle" }));
+  await assertSucceeds(doc.delete());
+});
+
+test("diner_profiles: an adult turns a guest into a child and back", async () => {
+  const id = "d-band-by-adult";
+  await seedDiner(id, teenHome());
+  const doc = asMember(VIEWER, id);
+  await assertSucceeds(
+    doc.update({ ageBand: "child", guardianConsent: { ...fullConsent, byUid: VIEWER } }));
+  await assertSucceeds(doc.update({ ageBand: "adult" }));
+});
+
+// D7f (BUT-2765): a consent is recorded in the writer's own name.
+test("diner_profiles: a new profile cannot name another giver or creator", async () => {
+  const doc = asMember(VIEWER, `d-forged-${RUN}`);
+  await assertFails(doc.set(ownBody(VIEWER, { guardianConsent: fullConsent })));
+  await assertFails(doc.set(ownBody(VIEWER, { createdBy: ADMIN_MEMBER })));
+});
+test("diner_profiles: another adult's edit keeps the giver but cannot widen the consent", async () => {
+  const id = "d-coedited";
+  await seedDiner(id, childBody());
+  const doc = asMember(VIEWER, id);
+  await assertSucceeds(doc.update({ name: "Olle", allergenPreferences: gluten }));
+  await assertFails(doc.update({ "guardianConsent.consentVersion": "v3" }));
+  await assertFails(doc.update({ "guardianConsent.byUid": EDITOR }));
+  await assertFails(doc.update({ "guardianConsent.at": new Date("1970-01-01") }));
+  // Withdrawing on the giver's behalf is allowed, giving again is not.
+  await assertSucceeds(doc.update({
+    allergenPreferences: { trackedAllergens: [], trackedDietary: [] },
+    "guardianConsent.includesAllergenConsent": false,
+  }));
+  await assertFails(doc.update({ "guardianConsent.includesAllergenConsent": true }));
+  await assertSucceeds(doc.update({ guardianConsent: { ...fullConsent, byUid: VIEWER } }));
 });
 
 // D8: non-member cannot create a profile in this household.

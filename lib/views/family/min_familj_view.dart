@@ -170,11 +170,23 @@ class _MinFamiljContentState extends State<_MinFamiljContent> {
             for (var i = 0; i < vm.familyMembers.length; i++)
               FamilyMemberRow(
                 profile: vm.familyMembers[i],
-                onTap: () => _openForm(context, existing: vm.familyMembers[i]),
+                onTap: vm.isTeen && vm.familyMembers[i].isMinor
+                    ? null
+                    : () => _openForm(context, existing: vm.familyMembers[i]),
                 initials: initials[vm.accounts.length + i],
               ),
           ],
         ),
+        if (vm.isTeen && vm.familyMembers.any((p) => p.isMinor))
+          Padding(
+            padding: const EdgeInsets.only(top: AppDimensions.space8),
+            child: Text(
+              l10n.familyChildrenAdultsOnly,
+              style: AppTextStyles.captionText.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.only(top: AppDimensions.space16),
           child: ActionButtons.outlinedButton(
