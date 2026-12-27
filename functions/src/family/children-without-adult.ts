@@ -25,6 +25,7 @@ import { hashUid } from "../shared/hash-uid";
 import { isValidDocId } from "../shared/valid-doc-id";
 import { memberIdsOf, membersOf } from "./group-household";
 import {
+  scrubAccountsCookEvents,
   scrubAccountsOwnWeeks,
   scrubAccountsUsualWeeks,
 } from "./own-weeks-people-scrub";
@@ -102,7 +103,7 @@ export async function deleteChildProfilesWithoutAdult(
 /**
  * The step of `onHouseholdWritten` after somebody left. [before] and [after]
  * name the people of the event: of those, whoever is no longer a member loses
- * the deleted children from their own weeks. `scrubOwnWeeksAfterLeave` has
+ * the deleted children from their own weeks and cooked dishes. `scrubOwnWeeksAfterLeave` has
  * normally done it, but it finds no profiles when another leaver's event
  * deleted them first, and `onDinerProfileDeleted` reaches members only.
  */
@@ -123,5 +124,6 @@ export async function followLastAdult(
     .filter((uid) => !members.has(uid))
     .map((uid) => ({ uid, gone }));
   await scrubAccountsUsualWeeks(db, left, budget);
+  await scrubAccountsCookEvents(db, left, budget);
   await scrubAccountsOwnWeeks(db, left, budget);
 }

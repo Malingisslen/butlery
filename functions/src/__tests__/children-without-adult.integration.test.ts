@@ -70,7 +70,7 @@ const people = (ids: string[], by = ids[0]): Doc => ({
 async function seed(ids: string[], users: Record<string, Doc> = {}): Promise<void> {
   for (const c of [
     "households", "household_allergen_shares", "diner_profiles", "weekly_menu_plans",
-    "users", "family_ratings", "group_moves", "_internal",
+    "users", "family_ratings", "group_moves", "_internal", "recipe_cook_events",
   ]) await db.recursiveDelete(db.collection(c));
   const ages: Record<string, Doc> = {
     [ANNA]: { birthYear: 1980, isMinor: false }, [BO]: { birthYear: 1982, isMinor: false },
@@ -95,6 +95,7 @@ async function seed(ids: string[], users: Record<string, Doc> = {}): Promise<voi
   await db.doc(`diner_profiles/${GUEST}`).set(profile({ ageBand: "adult" }));
   await db.doc(`diner_profiles/${OTHER_KID}`).set(profile({ householdId: "cwa-other", ageBand: "child" }));
   for (const uid of ids) {
+    await db.doc(`recipe_cook_events/${uid}/events/e1`).set({ attendeeMemberIds: [uid, KID], cookedAt: NOW });
     await db.doc(`weekly_menu_plans/${uid}_2090-W03`).set({
       userId: uid, weekStartDate: Timestamp.fromMillis(Date.UTC(2090, 0, 16)), entries: [],
       presenceBySlot: { mon: { middag: [uid, KID] } }, createdAt: NOW, updatedAt: NOW, revId: "old",
@@ -170,6 +171,9 @@ async function deletes(): Promise<void> {
   for (const uid of [ANNA, BO]) {
     const week = (await db.doc(`weekly_menu_plans/${uid}_2090-W03`).get()).data();
     check(`${uid}'s own week no longer names the child`, !JSON.stringify(week).includes(KID), JSON.stringify(week));
+    const cooked = (await db.doc(`recipe_cook_events/${uid}/events/e1`).get()).data();
+    check(`${uid}'s cooked dish no longer names the child`,
+      cooked?.attendeeMemberIds.join() === uid, JSON.stringify(cooked));
   }
 
   await seed([TEEN, ANNA]);

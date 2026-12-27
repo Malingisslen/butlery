@@ -10627,6 +10627,6 @@ Malin 2026-12-27: "Ja" to "ska barnens matprofiler raderas när sista vuxna läm
 - **Somebody who turns 18 later this year counts as an adult**, as in the rules, so the profiles stay.
 - **Adult guests' profiles stay.** They hold no allergies or diets.
 - **What outlives the profile:** the child's ratings until the next sweep (at most 28 days), the child as cook on a week
-  (H-86) and on a dish wish for 28 days, all by id only. Also the child's id in a departed adult's own private weeks, when
+  (H-86) and on a dish wish for 28 days, all by id only. Also the child's id in a departed adult's own private weeks and cooked dishes, when
   two adults leave in separate writes and the later event runs first, or the run that deleted fails after the delete.
 - **An erasure can report done before the profiles are gone**, since the trigger runs after it.
