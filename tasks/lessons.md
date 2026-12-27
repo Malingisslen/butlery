@@ -4963,3 +4963,10 @@ Regeln: en rad som en larmregel ska hitta skrivs med `logger.write({ severity: "
 faktiskt skrivs ut, inte argumenten till loggfunktionen. `logger.error` lägger ett stackspår i meddelandet på vägen ut, så
 `jsonPayload.message="…"` träffar inte. `info` och `warn` gör det inte. Det syntes bara för att ett integrationstest råkade skriva
 ut en felrad. Testet för larmet om ofullständig kontoradering (BUT-2512) läste argumenten och var grönt hela tiden, fast larmet inte kunde gå iväg.
+
+## 2026-12-27 — En mening med en mängd tappade de andra varorna (BUT-2754)
+
+Regeln: den som klipper ut "1 msk senap" ur en mening ska alltid fråga vilken mat i samma mening som inte står i någon rad.
+Spärren som fanns krävde två mängder och hoppade över rader som blivit steg, så selleri och grädde försvann och receptet lästes
+som fritt. Samma mening provas därför på varje plats: över, under och inne i listan, bland stegen och i ett recept utan lista.
+Att läsa alla steg på samma sätt gav skräprader ("1 dl pastavatten"), så under en lista läses bara det som listan inte täcker.

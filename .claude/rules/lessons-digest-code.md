@@ -61,3 +61,4 @@ same drift tripwire as the core digest (`knowledge.digestFiles`).
 - En uppdelning av fri text får aldrig visa mindre än den ouppdelade läsningen: läs texten båda vägarna och lägg till det som bara den gamla gav, i stället för att laga en textform i taget (inklistrad text, 2026-12-27)
 - En oklippt mening som behålls som rad får inte ersätta de mätta rader en senare spärr räknar; prova uppdelningen genom hela länkimporten (BUT-2749, 2026-12-27)
 - Ett larm som matchar loggtexten exakt hittar aldrig en `logger.error`-rad, för den får ett stackspår i meddelandet: skriv raden med `logger.write` och låt testet läsa det som skrivs ut (BUT-2753, 2026-12-27)
+- En läsning som klipper ut en del av en mening måste få frågan "vilken mat i meningen står inte i någon rad?", oavsett hur många mängder den har; prova varje form på varje plats i receptet, också utan lista (BUT-2754, 2026-12-27)
