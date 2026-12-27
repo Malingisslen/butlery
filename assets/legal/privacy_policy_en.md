@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
 **Last updated:** December 27, 2026
-**Version:** 1.93
+**Version:** 1.94
 
 ---
 
@@ -179,6 +179,7 @@ If you save a recipe from someone's profile, you are included in the number that
 - Improve user experience
 - Measure app performance
 - Count which channel (for example Instagram or the newsletter) new users came from. If you open the app through a campaign link, the app reads the channel from the link. On Android the app also reads, from Google Play, which link the app was installed from. This happens only after you have consented, and only the channel is read. The channel is saved on your account, is included in your data export and is deleted with the account. It is also counted in a summary per day that holds no user ID, cannot be linked to you and remains even if you delete your account.
+- Count how often the app asks whether it understood an allergy or diet in your wish for the week correctly, and how often the answer is yes or no. We store only daily totals, without a user ID. The count never includes what you wrote, which allergy or diet it was about, or which week. The totals cannot be linked to you and remain even if you delete your account.
 
 **Marketing (if you have consented):**
 - Send newsletters about new features

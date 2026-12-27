@@ -3981,6 +3981,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentLogCategoryMenuShopping => 'Menu & shopping';
 
   @override
+  String get consentLogAllergyQuestionCount =>
+      'daily totals: when the app asks whether it understood an allergy or diet, and the yes and no answers';
+
+  @override
   String get consentLogCategoryImport => 'Import';
 
   @override
@@ -22812,6 +22816,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminAcquisitionLoading => 'Loading the channel count …';
+
+  @override
+  String get adminAllergyQuestionsTitle =>
+      'The question about an allergy or diet in the wish';
+
+  @override
+  String get adminAllergyQuestionsColWhat => 'Event';
+
+  @override
+  String get adminAllergyQuestionsColCount => 'Number';
+
+  @override
+  String get adminAllergyQuestionsAsked => 'Question asked';
+
+  @override
+  String get adminAllergyQuestionsYes => 'Answer: yes';
+
+  @override
+  String get adminAllergyQuestionsNo => 'Answer: no';
+
+  @override
+  String get adminAllergyQuestionsNote =>
+      'The last 30 days, only from users who agreed to statistics. The question is asked when the app is unsure about an allergy or diet in the wish for the week. The other times the user edited the wish or closed the question. Numbers under 5 show as <5.';
+
+  @override
+  String get adminAllergyQuestionsLoadFailed =>
+      'Could not load the numbers. Press refresh to try again.';
 
   @override
   String get moderatorKeepLonger => 'Keep longer';

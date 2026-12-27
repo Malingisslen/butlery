@@ -2589,6 +2589,7 @@
   "consentLogCategoryUsage": "Appanvändning",
   "consentLogCategoryRecipes": "Recept",
   "consentLogCategoryMenuShopping": "Veckomeny & inköp",
+  "consentLogAllergyQuestionCount": "antal per dag: när appen frågar om den förstått en allergi eller kost rätt, och svaren ja och nej",
   "consentLogCategoryImport": "Import",
   "consentLogCategorySocial": "Socialt",
   "consentLogCategoryOnboarding": "Introduktion",
@@ -18699,6 +18700,14 @@
   "adminAcquisitionNote": "Räknar nya konton med samtycke till statistik, för de senaste 30 dagarna. Det är inte alla nya användare: de som inte sagt ja eller inte kommit via en länk syns inte. Tal under 5 visas som <5 så att ingen enskild person kan pekas ut.",
   "adminAcquisitionOther": "Övrigt",
   "adminAcquisitionLoading": "Laddar kanalräkningen …",
+  "adminAllergyQuestionsTitle": "Frågan om allergi eller kost i önskemålet",
+  "adminAllergyQuestionsColWhat": "Händelse",
+  "adminAllergyQuestionsColCount": "Antal",
+  "adminAllergyQuestionsAsked": "Frågan ställdes",
+  "adminAllergyQuestionsYes": "Svar: ja",
+  "adminAllergyQuestionsNo": "Svar: nej",
+  "adminAllergyQuestionsNote": "De senaste 30 dagarna, bara från användare som sagt ja till statistik. Frågan ställs när appen är osäker på en allergi eller kost i veckans önskemål. Resten av gångerna ändrade användaren önskemålet eller stängde frågan. Tal under 5 visas som <5.",
+  "adminAllergyQuestionsLoadFailed": "Kunde inte ladda antalen. Tryck på uppdatera för att försöka igen.",
   "moderatorKeepLonger": "Spara längre",
   "@moderatorKeepLonger": {
     "description": "Button on a saved copy: keep it past the case (BUT-2329)."

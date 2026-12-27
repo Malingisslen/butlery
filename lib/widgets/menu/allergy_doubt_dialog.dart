@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/services/analytics/usage_tally_service.dart';
 import 'package:butlery/services/menu/parser/agreed_wish.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/wish_slips.dart';
@@ -26,11 +30,23 @@ Future<AllergyDoubtAnswer> askAboutAllergyDoubt(
   BuildContext context,
   AllergyDoubt doubt,
 ) async {
-  final answer = await showButleryDialog<AllergyDoubtAnswer>(
+  final given = await showButleryDialog<AllergyDoubtAnswer>(
     context: context,
     builder: (context) => AllergyDoubtDialog(doubt: doubt),
   );
-  return answer ?? AllergyDoubtAnswer.editWish;
+  final answer = given ?? AllergyDoubtAnswer.editWish;
+  final tally = ServiceLocator.tryGet<UsageTallyService>();
+  if (tally != null) {
+    // Not awaited: the menu never waits for a count.
+    unawaited(
+      tally.countAllergyQuestion(switch (answer) {
+        AllergyDoubtAnswer.useSuggestion => AllergyQuestionAnswer.yes,
+        AllergyDoubtAnswer.notAnAllergy => AllergyQuestionAnswer.no,
+        AllergyDoubtAnswer.editWish => AllergyQuestionAnswer.none,
+      }),
+    );
+  }
+  return answer;
 }
 
 /// The wish after a yes to [doubt]. What was agreed to goes in the wish's
