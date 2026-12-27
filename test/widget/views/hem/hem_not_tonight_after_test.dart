@@ -210,7 +210,7 @@ void main() {
   final notTonight = find.byKey(HemTonightCard.notTonightKey);
   final undo = find.byKey(HemDinnerMovedBand.undoKey);
   final quickEyebrow = find.textContaining(
-    _sv.hemQuickTonight.toUpperCase(),
+    _sv.hemQuickTonight.toUpperCase().replaceAll(' ', '\u00A0'),
   );
   final lunchLine = find.text(_sv.hemNotTonightLunchTomorrow);
 

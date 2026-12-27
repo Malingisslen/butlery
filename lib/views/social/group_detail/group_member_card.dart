@@ -81,7 +81,11 @@ class GroupMemberCard {
       subtitleWidget: removalFailure == null
           ? null
           : Text(
-              removalFailureText(context, removalFailure),
+              removalFailureText(
+                context,
+                removalFailure,
+                name: member.displayName,
+              ),
               style: AppTextStyles.bodySmall.copyWith(color: cs.error),
             ),
       trailing: isSelectionMode || !(showMenu || ownerBadge)
@@ -148,8 +152,9 @@ class GroupMemberCard {
 
   static String removalFailureText(
     BuildContext context,
-    MemberRemovalFailure failure,
-  ) {
+    MemberRemovalFailure failure, {
+    required String name,
+  }) {
     final l = context.l10n;
     return switch (failure) {
       MemberRemovalFailure.groupMissing =>
@@ -157,6 +162,9 @@ class GroupMemberCard {
       MemberRemovalFailure.noPermission =>
         l.groupMemberRemoveFailedNoPermission,
       MemberRemovalFailure.notSaved => l.groupMemberRemoveFailedNotSaved,
+      MemberRemovalFailure.onlyAdult => l.groupMemberRemoveFailedOnlyAdult(
+        name,
+      ),
     };
   }
 

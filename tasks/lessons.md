@@ -16,6 +16,12 @@ rule is internalised (roughly six weeks).
 
 ## Current
 
+### Ordlistan i en säkerhetsläsning räknar upp det ofarliga, ord för ord (BUT-2771, 2026-12-27)
+Date: 2026-12-27
+Trigger: En okänd vara efter "och" skulle göra receptet osäkert. Läsningen hade spärrar som såg ofarliga ut (högst fyra ord, bara bokstäver, "ord på -era är verb", "pasta water är ingen mat"), och granskarna hittade falskt fritt bakom var och en.
+Rule: Allt som inte står i en uppräknad lista över steg, redskap och beskrivningar är mat. Ingen ändelse och inget ordantal i listan. En vara som inte ska bli rad får ändå inte stoppa läsningen av det som står bredvid; ett steg får det.
+Example: "giardiniera" slutar som "flambera", och "1 cup pasta water, zhoug and cream" tappade zhoug när vattnet blev ingenting.
+
 ### Hosting sätter inte sina egna headers på en 404 från en funktion (BUT-681, 2026-12-27)
 Date: 2026-12-27
 Trigger: `/r/**` på butlery.se fick säkerhetsheaders i `firebase.json`. Hosting-emulatorn visade dem på alla svar. På riktiga sajten saknades de på funktionens 404, men fanns på dess 302.
@@ -4963,6 +4969,13 @@ Regeln: en rad som en larmregel ska hitta skrivs med `logger.write({ severity: "
 faktiskt skrivs ut, inte argumenten till loggfunktionen. `logger.error` lägger ett stackspår i meddelandet på vägen ut, så
 `jsonPayload.message="…"` träffar inte. `info` och `warn` gör det inte. Det syntes bara för att ett integrationstest råkade skriva
 ut en felrad. Testet för larmet om ofullständig kontoradering (BUT-2512) läste argumenten och var grönt hela tiden, fast larmet inte kunde gå iväg.
+
+## 2026-12-27 — En mening med en mängd tappade de andra varorna (BUT-2754)
+
+Regeln: den som klipper ut "1 msk senap" ur en mening ska alltid fråga vilken mat i samma mening som inte står i någon rad.
+Spärren som fanns krävde två mängder och hoppade över rader som blivit steg, så selleri och grädde försvann och receptet lästes
+som fritt. Samma mening provas därför på varje plats: över, under och inne i listan, bland stegen och i ett recept utan lista.
+Att läsa alla steg på samma sätt gav skräprader ("1 dl pastavatten"), så under en lista läses bara det som listan inte täcker.
 
 ## 2026-12-27 — Jämför före en skrivning mot den kopia ändringen byggde på, aldrig mot delat minne
 

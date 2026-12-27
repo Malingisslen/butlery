@@ -31,9 +31,13 @@ class RecipeShareInfoBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space12),
-      child: Row(
+    return SizedBox(
+      width: double.infinity,
+      // Wraps when the counts and the button do not share a line.
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppDimensions.space8,
         children: [
           if (searchQuery.isNotEmpty)
             Text(
@@ -44,7 +48,6 @@ class RecipeShareInfoBar extends StatelessWidget {
               style: AppTextStyles.bodySmall,
             ),
           if (hasSelectedRecipes) ...[
-            if (searchQuery.isNotEmpty) const Spacer(),
             Container(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppDimensions.space4,
@@ -62,7 +65,6 @@ class RecipeShareInfoBar extends StatelessWidget {
               ),
             ),
           ],
-          const Spacer(),
           if (hasSelectedRecipes)
             ButleryTextButton(
               label: context.l10n.dialogClearSelection,

@@ -8,6 +8,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/account/consent_service.dart';
 import 'package:butlery/services/import/import_event.dart';
 import 'package:butlery/services/import/import_manager_result.dart';
+import 'package:butlery/services/import/page_lines/page_lines_reading.dart';
 import 'package:butlery/services/llm/llm_service.dart';
 
 /// Offers a finished import to the server's parser shadow comparison
@@ -110,7 +111,13 @@ class ParserShadowSampler extends BaseService {
       // A link import's artefact is the URL; the page text it read rides in
       // the metadata. A recipe the AI answered has no parse to compare.
       final pageText = meta['pageText'];
-      if (pageText is! String || meta['successfulTier'] == 'LLM') return null;
+      if (pageText is! String ||
+          const {
+            'LLM',
+            PageLinesReading.tierName,
+          }.contains(meta['successfulTier'])) {
+        return null;
+      }
       text = pageText;
     } else {
       return null;

@@ -349,15 +349,13 @@ class _ChatMessageStreamState extends State<ChatMessageStream> {
     }
     final confirmed = await confirmPollClose(context, poll);
     if (!confirmed || !mounted) return;
-    final problem = await viewModel.closePoll(messageId);
-    if (!mounted || problem == null) return;
-    // A teen's close did what it should (H-23): the poll ended and an adult
-    // adds the winner, so it is told as information, not as a failure.
-    if (problem == context.l10n.pollWinnerLeftForAdult) {
-      SnackBarUtils.showInfo(context, problem);
+    final told = await viewModel.closePoll(messageId);
+    if (!mounted || told == null) return;
+    if (told.isNotice) {
+      SnackBarUtils.showInfo(context, told.text);
       return;
     }
-    SnackBarUtils.showFailure(context, what: problem);
+    SnackBarUtils.showFailure(context, what: told.text);
   }
 
   /// BUT-1904: clears the duplicate-guard notice the sender is looking at.

@@ -3,6 +3,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
+import 'package:butlery/services/ingredients/free_from_marks.dart';
 import 'package:butlery/services/ingredients/product_marks.dart';
 import 'package:butlery/services/menu/shared_fresh_foods.dart';
 import 'package:butlery/services/tagging/ingredient_lookup_service.dart';
@@ -48,6 +49,9 @@ class IngredientMatchService extends BaseService {
 
   /// The match keys that are text, not registry ids ([_keyOf]).
   final Set<String> _textKeys = {};
+
+  /// Those of [_textKeys] some row writes with a small letter: "mjöl (g)".
+  final Set<String> _smallLetterKeys = {};
 
   IngredientMatchService({
     required IngredientLookupService lookupService,
@@ -158,7 +162,9 @@ class IngredientMatchService extends BaseService {
   }
 
   Future<Set<String>> _markedKeys(String row, Set<String> marks) async {
-    final result = await _lookupService.lookupFromRaw([row]);
+    final result = await _lookupService.lookupFromRaw([
+      FreeFromMarks.withoutJoinedLetter(row),
+    ]);
     final entries = {for (final entry in result.matched) entry.id: entry};
     final rowWords = ProductMarks.of(row).words;
     final keys = <String>{};
@@ -178,7 +184,9 @@ class IngredientMatchService extends BaseService {
       }
     }
     // A row must never vanish: the recipe would look covered without it.
-    return keys.isNotEmpty ? keys : {await _keyOf(marks, rowWords.join(' '))};
+    if (keys.isEmpty) keys.add(await _keyOf(marks, rowWords.join(' ')));
+    if (!FreeFromMarks.hasCapitalLetter(row)) _smallLetterKeys.addAll(keys);
+    return keys;
   }
 
   /// The parser reads "äggfri majonnäs" as egg and mayonnaise, and "risgrädde"
@@ -286,7 +294,10 @@ class IngredientMatchService extends BaseService {
       }
       // The name search would show "laktosfri smör" as the ordinary butter.
       if (_textKeys.contains(id)) {
-        names[id] = id;
+        names[id] = FreeFromMarks.shown(
+          id,
+          capital: !_smallLetterKeys.contains(id),
+        );
         continue;
       }
       // ID might be an English name (from legacy normalization) — try lookup
@@ -376,5 +387,6 @@ class IngredientMatchService extends BaseService {
     _normalizationCache.clear();
     _freshFoodsCache.clear();
     _textKeys.clear();
+    _smallLetterKeys.clear();
   }
 }

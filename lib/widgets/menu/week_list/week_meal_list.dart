@@ -13,6 +13,7 @@ import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
 import 'package:butlery/viewmodels/menu/party_week_view.dart';
+import 'package:butlery/widgets/menu/party/party_dish_status.dart';
 import 'package:butlery/widgets/menu/party/party_row_meta.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
@@ -254,7 +255,13 @@ class _WeekMealListState extends State<WeekMealList> {
                 ),
                 subtitleWidget: evening != null
                     ? _LeftoverMeta(evening: evening)
-                    : _meta(context, day, entry, party: party),
+                    : (box == null
+                              ? null
+                              : partyBoxLine(context, widget.vm, (
+                                  day: day,
+                                  slot: _slot,
+                                ))) ??
+                          _meta(context, day, entry, party: party),
                 title:
                     title ??
                     (widget.readOnly

@@ -69,6 +69,7 @@ class LeftoverLunchFill {
       days: lunchboxDays,
       today: now,
       suitsLunchbox: suitsLunchbox,
+      recipeFor: recipeFor,
       isSafe: (middag, day) => StockLunchFill.isRecipeSafe(
         _asCooked(middag, recipeFor),
         day,

@@ -136,6 +136,10 @@
   cannot be swallowed unsafely at all (no row ⇒ rethrow; the caller's own row ⇒ genuinely
   idempotent). Do not offer a replacement clause as a reviewer: recommend the DELETION, and
   say only what the code does.
+- An (owner uid, recipe id) pair stored on a shared document must come from ONE source. A
+  library lookup that also answers by ALIAS (`libraryRecipeById` returns the kept copy of an
+  ended invitation, whose own id differs), paired with the OLD row's `recipeOwnerId`, names a
+  document no owner has. Keep the old owner only when the id found is the id asked for.
 - `documentId()` prefix-range erasure needs the upper bound at `p` + U+F8FF (invisible in
   every editor/diff) — byte-check with `grep -P "\x{F8FF}"` before filing a "degenerate
   range" as a bug.

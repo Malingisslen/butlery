@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/theme/app_colors.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -19,6 +20,7 @@ import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../test_support/base_unit_test.dart';
 import '../../test_support/semantics_announcement.dart';
+import '../../views/design_states/state_harness.dart' show loadButlerySans;
 
 /// The one metadata line is a rich Text, so it is found by its plain text.
 Finder _meta(String text) => find.byWidgetPredicate(
@@ -934,5 +936,74 @@ void main() {
         expect(find.text('Ej kontrollerat'), findsNothing, reason: style.name);
       }
     });
+
+    for (final selected in [false, true]) {
+      testWidgets(
+        'a grid tile does not break a long word at 200 % '
+        '(selected: $selected)',
+        (tester) async {
+          await loadButlerySans();
+          tester.view.physicalSize = const Size(320, 800);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final recipe = RecipeFactory.build(
+            title: 'Svamppasta med timjan',
+            imageUrls: [],
+          );
+
+          // A range of widths: whole-pixel rounding leaves slack at some of
+          // them that hides an edge left out of the title's width.
+          for (var width = 320; width <= 336; width++) {
+            tester.view.physicalSize = Size(width.toDouble(), 800);
+            await tester.pumpWidget(
+              createLocalizedTestApp(
+                wrapInScaffold: false,
+                child: Builder(
+                  builder: (context) => MediaQuery(
+                    data: MediaQuery.of(
+                      context,
+                    ).copyWith(textScaler: const TextScaler.linear(2)),
+                    child: Scaffold(
+                      body: ContentSizedGrid(
+                        itemCount: 2,
+                        columns: 2,
+                        spacing: AppDimensions.space12,
+                        padding: const EdgeInsets.all(AppDimensions.space16),
+                        itemBuilder: (_, _) => RecipeCard(
+                          recipe: recipe,
+                          style: RecipeCardStyle.grid,
+                          onHome: true,
+                          isSelected: selected,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+
+            final title = tester.renderObject<RenderParagraph>(
+              find
+                  .descendant(
+                    of: find.textContaining('Svamppasta'),
+                    matching: find.byType(RichText),
+                  )
+                  .first,
+            );
+            final start = title.text.toPlainText().indexOf('Svamppasta');
+            final lines = title
+                .getBoxesForSelection(
+                  TextSelection(
+                    baseOffset: start,
+                    extentOffset: start + 'Svamppasta'.length,
+                  ),
+                )
+                .map((box) => box.top)
+                .toSet();
+            expect(lines, hasLength(1), reason: 'at $width');
+          }
+        },
+      );
+    }
   });
 }

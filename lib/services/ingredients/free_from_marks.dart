@@ -66,6 +66,10 @@ class FreeFromMarks {
     }
     // The brand says nothing the name does not already say.
     if (marks.contains('laktosfri')) marks.remove('valio');
+    // Nor does the letter: "laktosfri mjölk (L)".
+    for (final MapEntry(key: letter, value: free) in _letterFreeFrom.entries) {
+      if (marks.contains(free)) marks.remove('${letter}bokstav');
+    }
     if (words.any(_plant.hasMatch)) marks.removeAll(_plantBrands);
     return FreeFromMarks._(words, marks.toList()..sort());
   }
@@ -87,24 +91,41 @@ class FreeFromMarks {
       FreeFromMarks.of(a).marks.join(' ') ==
       FreeFromMarks.of(b).marks.join(' ');
 
-  /// BUT-2760: "grädde (L)" and "pasta, G" with the letter written out. A
-  /// letter that states an amount, a size or what the food contains stays.
+  /// BUT-2760: "grädde (L)" and "pasta, G" with the letter as a mark of its
+  /// own, neither the ordinary product nor the free one: "(l)" and "(g)" can
+  /// be litres and grams, "(L)" and "(M)" sizes, and the row parser writes
+  /// names in lower case. "L-fri" is no such letter. A letter that states an
+  /// amount, a size or what the food contains stays.
   static String _lettersSpelled(String text) => text
-      .replaceAllMapped(_letterFree, (m) => _letterMarks[m[1]]!)
+      .replaceAllMapped(_letterJoined, (m) => '${m[1]}märkt ')
+      .replaceAllMapped(_letterFree, (m) => _letterFreeFrom[m[1]]!)
       .replaceAllMapped(
         _letterCode,
         (m) => _isLetterMark(m[1]!, m.input, m.start, m.end)
-            ? [for (final c in m[1]!.split('')) _letterMarks[c]].join(' ')
+            ? m[1] == 'm'
+                  ? _loneM(
+                      m.input.substring(0, m.start),
+                      m.input.substring(m.end),
+                    )
+                  : [
+                      for (final c in m[1]!.split(''))
+                        c == 'v' ? c : '${c}bokstav',
+                    ].join(' ')
             : m[1]!,
       );
 
   static bool _isLetterMark(String code, String text, int start, int end) {
-    if (_notLetterCodes.contains(code) ||
+    final before = text.substring(0, start);
+    final after = text.substring(end);
+    // "pasta (MG)" is no milligram.
+    final isLoneMg =
+        code == 'mg' &&
+        _opensPart.hasMatch(before) &&
+        _closesPart.hasMatch(after);
+    if (_notLetterCodes.contains(code) && !isLoneMg ||
         code.split('').toSet().length < code.length) {
       return false;
     }
-    final before = text.substring(0, start);
-    final after = text.substring(end);
     // Only the tail: the pattern is slow on a long name.
     if (_saysAmount.hasMatch(before.substring(math.max(0, start - 24))) ||
         _contains.hasMatch(before) ||
@@ -116,14 +137,50 @@ class FreeFromMarks {
             _onlyAmount.hasMatch(before) && _eggAhead.hasMatch(after))) {
       return false;
     }
-    if (code != 'm') return true;
-    // "m.m." is "med mera", "lax m skinn" is "med", "ost M riven" is a mark.
-    if (_afterM.hasMatch(before)) return false;
-    if (before.trim().isEmpty || _endsPart.hasMatch(after)) {
-      return true;
+    return true;
+  }
+
+  /// "m.m." is "med mera", "lax m skinn" is "med", "ost M riven" is a mark.
+  /// "glass m mörk choklad" can be either, so it gets a mark of its own.
+  static String _loneM(String before, String after) {
+    if (_afterM.hasMatch(before)) return 'm';
+    if (before.trim().isEmpty || _endsPart.hasMatch(after)) return 'mbokstav';
+    final said = after.split(_partEnd).first.trim().split(' ');
+    if (said.every(
+      (w) => _saidAfterM.contains(w) || PreparationWords.shouldRemove(w),
+    )) {
+      return 'mbokstav';
     }
     final next = _nextWord.firstMatch(after)?[1];
-    return next != null && PreparationWords.shouldRemove(next);
+    return next != null && PreparationWords.shouldRemove(next) ? 'mmärkt' : 'm';
+  }
+
+  /// [text] without a letter written together with its food, for a lookup
+  /// that reads "Lsmör" as almond butter.
+  static String withoutJoinedLetter(String text) =>
+      text.replaceAll(_letterJoined, '');
+
+  /// Whether [text] writes such a letter as a capital: "mjöl (G)", "Lgrädde".
+  static bool hasCapitalLetter(String text) => _capital.hasMatch(text);
+
+  /// A key made of marks and a product, as a person reads it: "lbokstav
+  /// grädde" is "grädde (L)". Without [capital] it is "grädde (l)", since "(G)"
+  /// for a "(g)" would claim more than the row does. "ejlbokstav grädde" is
+  /// "grädde (ej L)".
+  static String shown(String key, {bool capital = true}) {
+    final letters = <String>[];
+    final rest = <String>[];
+    for (final word in key.split(' ')) {
+      final mark = _letterMark.firstMatch(word);
+      if (mark == null) {
+        rest.add(word.replaceFirst(_notFree, 'ej '));
+        continue;
+      }
+      final letter = capital ? mark[2]!.toUpperCase() : mark[2]!;
+      letters.add(mark[1] == null ? letter : 'ej $letter');
+    }
+    if (letters.isEmpty) return rest.join(' ');
+    return '${rest.join(' ')} (${letters.join(', ')})'.trim();
   }
 
   static String? _markOf(String word) {
@@ -174,14 +231,91 @@ class FreeFromMarks {
     'laktosbefriad': 'laktosfri',
     'laktosbefriat': 'laktosfri',
     'laktosbefriade': 'laktosfri',
+    // A letter written together with its food, or an M that can be "med".
+    // "1 lmjölk" can be a litre of ordinary milk, so neither the ordinary
+    // product nor the free one is assumed.
+    'lmärkt': 'lmärkt',
+    'gmärkt': 'gmärkt',
+    'mmärkt': 'mmärkt',
+    // A letter by itself ([_lettersSpelled]), kept apart from the ones above,
+    // and "grädde (ej L)" from "grädde (L)".
+    'lbokstav': 'lbokstav',
+    'gbokstav': 'gbokstav',
+    'mbokstav': 'mbokstav',
+    'ejlbokstav': 'ejlbokstav',
+    'ejgbokstav': 'ejgbokstav',
+    'ejmbokstav': 'ejmbokstav',
   };
 
-  // As Finland-Swedish recipes mark a food.
-  static const _letterMarks = {
+  // "L-fri" and "G-fri", as Finland-Swedish recipes mark a food.
+  static const _letterFreeFrom = {
     'l': 'laktosfri',
     'g': 'glutenfri',
     'm': 'mjölkfri',
-    'v': 'v',
+  };
+
+  // The starts of foods a letter is written together with ("Lgrädde"). A food
+  // that makes another word with the letter ("gris", "lost") is left out.
+  static const _joinedFoods = {
+    'mjölk',
+    'mellanmjölk',
+    'lättmjölk',
+    'standardmjölk',
+    'filmjölk',
+    'grädd',
+    'vispgrädd',
+    'matlagningsgrädd',
+    'kefir',
+    'kvarg',
+    'keso',
+    'yoghurt',
+    'smör',
+    'margarin',
+    'glass',
+    'creme',
+    'crème',
+    'créme',
+    'pasta',
+    'spaghetti',
+    'makaron',
+    'nudl',
+    'mjöl',
+    'vetemjöl',
+    'majsmjöl',
+    'rismjöl',
+    'bröd',
+    'knäckebröd',
+    'ströbröd',
+    'kex',
+    'müsli',
+    'pizza',
+    'tortilla',
+    'soja',
+    'havre',
+    'buljong',
+    'korv',
+    'ketchup',
+    'senap',
+    'majonnäs',
+    'choklad',
+    'sås',
+  };
+
+  // Words that end a name marked M: "glass M ekologisk".
+  static const _saidAfterM = {
+    'ekologisk',
+    'ekologiskt',
+    'ekologiska',
+    'eko',
+    'krav',
+    'kravmärkt',
+    'kravmärkta',
+    'svensk',
+    'svenskt',
+    'svenska',
+    'naturell',
+    'naturellt',
+    'naturella',
   };
 
   static const _plantBrands = {
@@ -291,7 +425,7 @@ class FreeFromMarks {
   );
   static final _minusL = RegExp('(?<![a-zåäöéü])minus l(?![a-zåäöéü])');
   static final _negated = RegExp(
-    '(?<![a-zåäöéü])(?:ej|inte|icke) ([a-zåäöéü]+(?:fritt|fria|fri))'
+    '(?<![a-zåäöéü])(?:ej|inte|icke) ([a-zåäöéü]+(?:fritt|fria|fri)|[lgm]bokstav)'
     '(?![a-zåäöéü])',
   );
   static final _plantBased = RegExp('(?<![a-zåäöéü])plant[ -]?based-?');
@@ -299,7 +433,7 @@ class FreeFromMarks {
   // "glutenfri-pasta", "vegan,riven", "df-pasta" and "dfpasta": the mark is a
   // word of its own.
   static final _markAhead = RegExp(
-    '(?<![a-zåäöéü0-9])(?:([a-zåäöéü]{2,}(?:fritt|fria|fri))-(?=[a-zåäöéü]{2})|'
+    '(?<![a-zåäöéü0-9])(?:([a-zåäöéü]{2,}(?:fritt|fria|fri)|(?:ej)?[lgm]bokstav)-(?=[a-zåäöéü]{2})|'
     '([a-zåäöéü]{2,}(?:fritt|fria|fri|baserade|baserad|baserat)|'
     '${_markWords.keys.join('|')})[,;/&+.](?=[a-zåäöéü])|'
     '(lf|gf|df|mf|nf|vgn)-?(?=[a-zåäöéü]{3})|'
@@ -312,6 +446,19 @@ class FreeFromMarks {
     '${_markWords.keys.join('|')})(?![a-zà-öø-ÿ0-9_]))',
   );
 
+  static final _letterJoined = RegExp(
+    "(?<![a-zà-öø-ÿ0-9_'’-])([lgm])(?=(?:${_joinedFoods.join('|')}))",
+    caseSensitive: false,
+  );
+  static final _letterMark = RegExp(r'^(ej)?([lgm])(?:märkt|bokstav)$');
+  static final _notFree = RegExp(r'^ej(?=[a-zåäöéü]+fri$)');
+  static final _capital = RegExp(
+    '(?<![A-Za-zÀ-ÖØ-öø-ÿ0-9])(?:[LGMV]{1,4}(?![A-Za-zÀ-ÖØ-öø-ÿ0-9])|'
+    '[LGM](?=${_joinedFoods.join('|')}))',
+  );
+  static final _opensPart = RegExp(r'[(\[] *$');
+  static final _closesPart = RegExp(r'^\.? *(?:$|[)\],;])');
+  static final _partEnd = RegExp(r'[;)\]]');
   static final _letterFree = RegExp(
     '(?<![a-zåäöéü0-9])([lgm])[ -](?:fritt|fria|fri|free)(?![a-zåäöéü])',
   );

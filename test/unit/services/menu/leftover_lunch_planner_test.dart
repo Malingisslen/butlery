@@ -7,7 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/leftover_lunch_planner.dart';
+
+import '../../../test_support/party_fixtures.dart';
 
 const _mon = DayOfWeek.mon;
 const _tue = DayOfWeek.tue;
@@ -226,5 +229,25 @@ void main() {
 
       expect(kept.entryAt(_tue, MealSlot.middag)?.recipeId, 'gryta');
     });
+  });
+
+  test('a chosen lunch on a party\'s day gets leftovers only from a middag '
+      'known to be what the guests need', () {
+    Map<DayOfWeek, Lunchbox> plan(Recipe friday) => LeftoverLunchPlanner.plan(
+      week: partyWeek(
+        entries: [_middag(_fri, friday.id)],
+        parties: {_sat: nutFree},
+      ),
+      days: {_sat},
+      today: DateTime(2099, 1, 4, 18),
+      suitsLunchbox: _suitsLunchbox,
+      isSafe: (_, _) => true,
+      portionsFor: (_) => 1,
+      recipeFor: (_) => friday,
+    );
+
+    expect(plan(safeDish)[_sat]?.fromDay, _fri);
+    expect(plan(nutDish), isEmpty);
+    expect(plan(unknownDish), isEmpty);
   });
 }

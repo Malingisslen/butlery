@@ -1,21 +1,16 @@
 // lib/widgets/common/dialogs/group_shopping_list_selection_dialog.dart
 
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/common/layout/butlery_divider.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
-import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
-import 'package:butlery/theme/app_dimensions.dart';
-import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
-import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// Dialog for selecting a shopping list to share with a group.
 /// Initializes the shopping service and handles loading/error/empty states.
@@ -79,18 +74,15 @@ class _GroupShoppingListSelectionDialogState
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(
-        context.l10n.dialogShareShoppingListWith(widget.groupName),
-        style: AppTextStyles.headlineSmall,
-      ),
-      contentPadding: EdgeInsets.zero,
+    return ButleryDialog(
+      title: context.l10n.dialogShareShoppingListWith(widget.groupName),
+      scrollable: false,
       content: SizedBox(
         width: double.maxFinite,
         height: MediaQuery.of(context).size.height * 0.5,
         child: _buildContent(),
       ),
-      actions: stackedDialogActions(const [DialogCancelButton()]),
+      actions: const [DialogCancelButton()],
     );
   }
 
@@ -126,85 +118,21 @@ class _GroupShoppingListSelectionDialogState
       );
     }
 
-    return ListView.separated(
+    return ButleryPickListCard(
       itemCount: lists.length,
-      separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
       itemBuilder: (context, index) {
         final list = lists[index];
-        return _ShoppingListItem(
-          list: list,
+        return ButleryPickRow(
+          icon: ButleryIcons.shoppingCart,
+          title: list.name,
+          note: list.description,
+          facts: context.l10n.dialogItemsProgress(
+            list.items.where((item) => item.bought).length,
+            list.items.length,
+          ),
           onTap: () => Navigator.pop(context, list),
         );
       },
-    );
-  }
-}
-
-/// Shopping list item widget
-class _ShoppingListItem extends StatelessWidget {
-  final UnifiedShoppingList list;
-  final VoidCallback onTap;
-
-  const _ShoppingListItem({
-    required this.list,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final completedCount = list.items.where((item) => item.bought).length;
-    final totalCount = list.items.length;
-
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space16,
-        vertical: AppDimensions.space12,
-      ),
-      leading: Builder(
-        builder: (context) {
-          final cs = Theme.of(context).colorScheme;
-          return Container(
-            width: AppDimensions.iconSizeXl,
-            height: AppDimensions.iconSizeXl,
-            decoration: BoxDecoration(
-              color: cs.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-            ),
-            child: ButleryIcon(
-              ButleryIcons.shoppingCart,
-              color: cs.onSurface,
-              size: AppDimensions.iconSizeM,
-            ),
-          );
-        },
-      ),
-      title: Text(
-        list.name,
-        style: AppTextStyles.titleMedium,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (list.description != null && list.description!.isNotEmpty)
-            Text(
-              list.description!,
-              style: AppTextStyles.bodySmall,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          const SizedBox(height: AppDimensions.space4),
-          Text(
-            context.l10n.dialogItemsProgress(completedCount, totalCount),
-            style: AppTextStyles.labelMedium.copyWith(
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-        ],
-      ),
-      trailing: const ButleryChevron(),
-      onTap: onTap,
     );
   }
 }

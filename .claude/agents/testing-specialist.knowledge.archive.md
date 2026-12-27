@@ -40579,3 +40579,16 @@ mark into "," beside taken words, so "bjudning på lördag för 8 vi tål inte\n
 `globalAllergenAvoid` (left only as an allergy doubt). The existing allergy group only put the break
 right after the guest count, never between the negator and the food, so all of it was green.
 Found by running HEAD and the working tree over generated wishes and diffing the allergen sets.
+
+### 2026-12-27 [review, page lines, BUT-2609] noise rules dropped measured foods
+Trigger: `PageNoiseLines` (`_saysServings`, `_opensOnTitle`, `_isQuestion`) over a staged page-line reading.
+"Till 4 portioner behöver du även 1 dl jordnötter", "Servera till 4 personer med 1 dl jordnötter",
+"Kaka med sylt toppas med 1 dl jordnötter" (title "Kaka med sylt") and "Vill du ha mer crunch? Ta 1 dl jordnötter"
+were neither rows nor asked about, and `hasMissingParts` stayed false. Pinned by the group
+"a measured food is never dropped as page noise" in `page_lines_reading_test.dart` (4 red, 1 control green
+against the reviewed bytes).
+
+### 2026-12-27 — harness answered fetchFreshWeek like fetchForWeek (BUT-2546 del 3)
+Trigger: review of 'Senast ni bjöd'. `party_week_harness.dart` returned `emptyHousehold` for a missing household week from `fetchFreshWeek`; production returns null, `WeeklyMenuPlanService._read` makes a personal empty week, `LastPartyReader` sees another household and gives up. All 25 tests green.
+
+- Follow-up: `WeekPlanRouter.fetchFreshWeek` now fills a missing household week as `fetchForWeek` does; the router difference in the entry above was the production defect.

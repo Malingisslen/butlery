@@ -5,11 +5,13 @@
 // Excludes the current recipe from the selectable list (no self-link).
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/recipe/recipe_picker_body.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
+import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:provider/provider.dart';
@@ -87,7 +89,7 @@ class _RelatedRecipesPickerDialogState
       child: Consumer<RecipeListViewModel>(
         builder: (context, vm, _) => ButleryDialog(
           title: context.l10n.recipeRelatedPickerTitle,
-          scrollable: false,
+          scrollable: isPickerScreenLow(context),
           content: SizedBox(
             width: double.maxFinite,
             height: MediaQuery.of(context).size.height * 0.6,
@@ -130,8 +132,8 @@ class _RelatedRecipesPickerDialogState
 
     final filtered = RecipeSearchMatcher.filter(selectable, _searchQuery);
 
-    return Column(
-      children: [
+    return RecipePickerBody(
+      header: [
         SearchFilterWidget.searchOnly(
           searchQuery: _searchQuery,
           onSearchChanged: (q) => setState(() => _searchQuery = q),
@@ -143,43 +145,31 @@ class _RelatedRecipesPickerDialogState
         ),
         const ButleryDivider(spacing: 1),
         SearchNoteRow(_searchQuery),
-        Expanded(
-          child: filtered.isEmpty
-              ? StateWidget.noSearchResults(
-                  subtitle: searchUnclearText(context, _searchQuery),
-                  onAction: () => setState(() => _searchQuery = ''),
-                )
-              // The card hugs a short list instead of filling the height.
-              : Align(
-                  alignment: Alignment.topCenter,
-                  child: ButlerySheetListCard(
-                    margin: false,
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, _) =>
-                          const ButleryDivider(spacing: 1),
-                      itemBuilder: (context, i) {
-                        final recipe = filtered[i];
-                        final selected = _selectedIds.contains(recipe.id);
-                        return _RecipePickerItem(
-                          key: ValueKey(recipe.id),
-                          recipe: recipe,
-                          isSelected: selected,
-                          onSelectionChanged: (v) => setState(() {
-                            if (v) {
-                              _selectedIds.add(recipe.id);
-                            } else {
-                              _selectedIds.remove(recipe.id);
-                            }
-                          }),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-        ),
       ],
+      list: filtered.isEmpty
+          ? StateWidget.noSearchResults(
+              subtitle: searchUnclearText(context, _searchQuery),
+              onAction: () => setState(() => _searchQuery = ''),
+            )
+          : ButleryPickListCard(
+              itemCount: filtered.length,
+              itemBuilder: (context, i) {
+                final recipe = filtered[i];
+                final selected = _selectedIds.contains(recipe.id);
+                return _RecipePickerItem(
+                  key: ValueKey(recipe.id),
+                  recipe: recipe,
+                  isSelected: selected,
+                  onSelectionChanged: (v) => setState(() {
+                    if (v) {
+                      _selectedIds.add(recipe.id);
+                    } else {
+                      _selectedIds.remove(recipe.id);
+                    }
+                  }),
+                );
+              },
+            ),
     );
   }
 
@@ -207,9 +197,9 @@ class _RecipePickerItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return ButleryItemRow(
       padded: false,
-      leading: _buildThumbnail(context),
+      leading: dropsRowThumbnail(context) ? null : _buildThumbnail(context),
       title: recipe.title,
-      titleMaxLines: 1,
+      titleMaxLines: 2,
       subtitle: recipe.mealType,
       trailing: ButleryCheckbox(
         value: isSelected,

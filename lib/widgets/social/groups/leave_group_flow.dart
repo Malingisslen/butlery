@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/core/di/child_profile_warning_from_locator.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
@@ -18,6 +19,9 @@ import 'package:butlery/widgets/social/groups/ownership_transfer_dialog.dart';
 /// own page and from "Lämna hushållet" in Mitt hushåll, where the household
 /// is left by leaving its group.
 abstract final class LeaveGroupFlow {
+  /// Set while a tap is being prepared, so a second one stacks no dialogs.
+  static final _preparing = Expando<bool>();
+
   /// Asks and leaves. [onLeft] gets the words that say it is done and takes
   /// the person on from there; a refusal is shown here. [asHousehold] words
   /// the question for the household instead of the group.
@@ -29,10 +33,24 @@ abstract final class LeaveGroupFlow {
     required void Function(String message) onLeft,
     bool asHousehold = false,
   }) async {
+    if (_preparing[viewModel] ?? false) return;
     if (!context.mounted || viewModel.isResolvingLeave) return;
 
-    // A refusal is re-read once inside the call before it comes back as one.
-    final decision = await viewModel.resolveLeaveGroupRequirements();
+    final LeaveGroupDecision decision;
+    final bool warnsChildProfiles;
+    _preparing[viewModel] = true;
+    try {
+      // Read beside the requirements, so it rarely adds a wait of its own.
+      final childWarning = childProfileWarningFromLocator().forAdultLeaving(
+        group,
+      );
+
+      // A refusal is re-read once inside the call before it comes back as one.
+      decision = await viewModel.resolveLeaveGroupRequirements();
+      warnsChildProfiles = await childWarning;
+    } finally {
+      _preparing[viewModel] = false;
+    }
     if (!context.mounted) return;
 
     // A subset cannot be told apart from a whole group, so neither owner
@@ -61,9 +79,18 @@ abstract final class LeaveGroupFlow {
         context: context,
         group: group,
         availableMembers: decision.availableNewOwners,
+        warnsChildProfiles: warnsChildProfiles,
       );
       if (newOwner == null || !context.mounted) return;
-      if (!await _confirm(context, viewModel, group, asHousehold)) return;
+      if (!await _confirm(
+        context,
+        viewModel,
+        group,
+        asHousehold,
+        warnsChildProfiles,
+      )) {
+        return;
+      }
 
       final outcome = await viewModel.handOverGroup(newOwner);
       if (!context.mounted) return;
@@ -94,7 +121,15 @@ abstract final class LeaveGroupFlow {
       return;
     }
 
-    if (!await _confirm(context, viewModel, group, asHousehold)) return;
+    if (!await _confirm(
+      context,
+      viewModel,
+      group,
+      asHousehold,
+      warnsChildProfiles,
+    )) {
+      return;
+    }
 
     var success = false;
     try {
@@ -120,8 +155,13 @@ abstract final class LeaveGroupFlow {
     SocialGroupDetailViewModel viewModel,
     FriendCategory group,
     bool asHousehold,
+    bool warnsChildProfiles,
   ) async {
-    final extra = _weekCopyNote(context, viewModel);
+    final notes = [
+      ?_weekCopyNote(context, viewModel),
+      if (warnsChildProfiles) context.l10n.childProfilesDeletedIfLastAdult,
+    ];
+    final extra = notes.isEmpty ? null : notes.join('\n\n');
     final yes = asHousehold
         ? await CommonDialogActions.showLeaveHouseholdConfirmation(
             context: context,

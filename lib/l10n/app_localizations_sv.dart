@@ -1018,9 +1018,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get chatYourRecipes => 'Dina recept';
 
   @override
-  String get chatSharedRecipe => 'Delat recept';
-
-  @override
   String get chatCheckOutRecipe => 'Ta gärna en titt på det här receptet.';
 
   @override
@@ -12693,6 +12690,39 @@ class AppLocalizationsSv extends AppLocalizations {
   String get householdLeaveFailed => 'Det gick inte att lämna hushållet.';
 
   @override
+  String get childProfilesDeletedIfLastAdult =>
+      'Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.';
+
+  @override
+  String get childProfilesDeletedWithAccount =>
+      'Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna, när kontot raderas.';
+
+  @override
+  String groupMemberRemoveFailedOnlyAdult(String name) {
+    return 'Bara en vuxen kan ta bort $name ur hushållet. $name kan lämna gruppen själv.';
+  }
+
+  @override
+  String get householdCannotEndTitle => 'Du kan inte avsluta hushållet än';
+
+  @override
+  String get householdCannotEndMessage =>
+      'Den som är under 18 kan avsluta hushållet först när ingen annan är kvar i gruppen. De andra kan lämna själva. Du kan också lämna över gruppen till någon annan och lämna den.';
+
+  @override
+  String get householdMarkTitle => 'Göra gruppen till ert hushåll?';
+
+  @override
+  String get householdMarkMessage =>
+      'Så länge du är under 18 kan du inte ta bort vuxna ur hushållet, och du kan avsluta det först när ingen annan är kvar.';
+
+  @override
+  String get householdMarkConfirm => 'Gör till hushåll';
+
+  @override
+  String get householdChangeFailed => 'Det gick inte att ändra hushållet.';
+
+  @override
   String get householdLeaveWeekCopyNote =>
       'Har ni en gemensam vecka får du en kopia av veckans och kommande veckors rätter som din egen vecka. Listan, skafferiet och matlådorna stannar i hushållet. Recept från andra kan du inte öppna längre.';
 
@@ -21743,6 +21773,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Appen hittade inget helt recept på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.';
 
   @override
+  String get textAiConsentBodyAiLinks =>
+      'Appen kunde inte läsa hela receptet säkert på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.';
+
+  @override
   String get textAiConsentAccept => 'Ja, läs texten';
 
   @override
@@ -25246,6 +25280,11 @@ class AppLocalizationsSv extends AppLocalizations {
       'Omröstningen är stängd. En vuxen lägger in vinnaren i veckan.';
 
   @override
+  String pollWinnerMovedForParty(String day) {
+    return 'Omröstningen är avslutad. Rätten passar inte säkert bjudningen, så den ligger på $day.';
+  }
+
+  @override
   String get shoppingAddedToPantry => 'Lagt i skafferiet';
 
   @override
@@ -27722,6 +27761,30 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String partyAlreadyThere(String title) {
     return '$title är redan med på bjudningen';
+  }
+
+  @override
+  String get partyLastTitle => 'Senast ni bjöd';
+
+  @override
+  String partyLastAte(int count) {
+    return '$count åt';
+  }
+
+  @override
+  String get partyLastUse => 'Använd igen';
+
+  @override
+  String get partyLastUsed => 'Rätterna från förra gången är inlagda';
+
+  @override
+  String partyLastUsedWithout(String names) {
+    return 'Rätterna från förra gången är inlagda, utom $names som inte gick att hämta';
+  }
+
+  @override
+  String partyLastMissing(String names) {
+    return 'Gick inte att hämta: $names';
   }
 
   @override

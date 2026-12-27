@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/services/import/post_text/dish_name_allergens.dart';
 import 'package:butlery/services/import/post_text/reading_cover.dart';
 
 import '../../../../infrastructure/factories/recipe_factory.dart';
@@ -161,5 +162,37 @@ void main() {
       isFalse,
     );
     expect(_improves(['3 ägg', 'salt'], ['3 ägg'], steps: const []), isTrue);
+  });
+
+  group('foodsMissing', () {
+    for (final (line, rows, missing) in [
+      ('2 dl grädde', ['3 dl mjölk'], {'grädde'}),
+      ('Smält smöret', ['50 g smör'], <String>{}),
+      ('3 eggs', ['1 egg'], <String>{}),
+      ('saften av en citron', ['1 citron'], <String>{}),
+    ]) {
+      test('"$line" beside $rows: $missing', () {
+        expect(ReadingCover.foodsMissing(line, rows), missing);
+      });
+    }
+  });
+
+  test('mjöl is not mjölk, and an egg is the same egg in the plural', () {
+    expect(ReadingCover.isSameWord('mjöl', 'mjölk'), isFalse);
+    expect(ReadingCover.isSameWord('eggs', 'egg'), isTrue);
+    expect(ReadingCover.isSameWord('ris', 'riset'), isTrue);
+  });
+
+  test('a food left out takes away a "fri från" only when no row has its '
+      'allergen', () {
+    expect(DishNameAllergens.addsOne('gräddsås', ['2 dl grädde']), isFalse);
+    expect(DishNameAllergens.addsOne('gräddsås', ['1 dl vatten']), isTrue);
+    expect(
+      DishNameAllergens.addsOne('gräddsås', ['2 dl vegansk grädde']),
+      isTrue,
+    );
+    // Aged cheese has the milk, and next to no lactose.
+    expect(DishNameAllergens.addsOne('grädde', ['50 g parmesan']), isTrue);
+    expect(DishNameAllergens.addsOne('morötter', const []), isFalse);
   });
 }

@@ -2,6 +2,7 @@
 
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/messaging/conversation.dart';
 import 'package:butlery/models/messaging/message.dart';
@@ -508,14 +509,14 @@ class ChatViewModel extends ChangeNotifier
   }
 
   /// Closes a poll. Returns null on success, or the Swedish sentence to show
-  /// the user.
+  /// the user, a notice when nothing failed.
   ///
   /// BUT-1908: this used to swallow every exception into a log line. That made
   /// the refusals `MessagingService.closePoll` now raises invisible — the user
   /// would tap "avsluta", see nothing happen, and have no way to tell a refusal
   /// from a slow network. A guard built without changing this method would be
   /// exactly the silent failure it was meant to replace.
-  Future<String?> closePoll(String messageId) async {
+  Future<({String text, bool isNotice})?> closePoll(String messageId) async {
     if (_isDisposed) return null;
 
     final l = AppLocale.current;
@@ -532,7 +533,7 @@ class ChatViewModel extends ChangeNotifier
     if (onScreen != null &&
         PollVoteHydration.fromMetadata(onScreen.metadata).isUnread) {
       AppLogger.debug('Poll close refused locally: votes were never read');
-      return l.pollCloseRefusedVotesUnread;
+      return (text: l.pollCloseRefusedVotesUnread, isNotice: false);
     }
 
     try {
@@ -543,20 +544,39 @@ class ChatViewModel extends ChangeNotifier
       // this branch the failure falls into the generic catch below, which says
       // the close failed — a sentence the user can check and find false.
       AppLogger.error('Poll closed but the winner never reached the plan', e);
-      return l.pollClosedWithoutPlan;
-    } on PollWinnerLeftForAdultException {
-      return l.pollWinnerLeftForAdult;
+      return (text: l.pollClosedWithoutPlan, isNotice: false);
+    } on PollWinnerOutcome catch (outcome) {
+      return switch (outcome) {
+        PollWinnerNoPlaceException() => (
+          text: l.pollClosedWithoutPlan,
+          isNotice: false,
+        ),
+        PollWinnerLeftForAdultException() => (
+          text: l.pollWinnerLeftForAdult,
+          isNotice: true,
+        ),
+        PollWinnerMovedException(:final day) => (
+          text: l.pollWinnerMovedForParty(
+            // 1 January 2024 was a Monday.
+            DateFormat.EEEE(
+              l.localeName,
+            ).format(DateTime(2024, 1, 1 + day.index)),
+          ),
+          isNotice: true,
+        ),
+      };
     } on PollCloseRefusedException catch (e) {
       // Deliberately not logged as an error: a refusal is the guard working.
       AppLogger.debug('Poll close refused (${e.reason.name})');
-      return switch (e.reason) {
+      final text = switch (e.reason) {
         PollCloseRefusal.votesUnread => l.pollCloseRefusedVotesUnread,
         PollCloseRefusal.blockListUnknown => l.pollCloseRefusedBlockList,
         PollCloseRefusal.blockListOffline => l.pollCloseRefusedBlockListOffline,
       };
+      return (text: text, isNotice: false);
     } catch (e) {
       AppLogger.error('Failed to close poll', e);
-      return l.pollCloseFailed;
+      return (text: l.pollCloseFailed, isNotice: false);
     }
   }
 

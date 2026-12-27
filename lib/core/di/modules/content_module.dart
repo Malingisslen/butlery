@@ -51,6 +51,7 @@ import 'package:butlery/repositories/firebase/firebase_auth_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_signup_allowlist_repository.dart';
 import 'package:butlery/repositories/interfaces/signup_allowlist_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
+import 'package:butlery/services/account/ai_reading_no_store.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/realtime_sync_service.dart';
 import 'package:butlery/repositories/firestore_repository.dart';
@@ -450,6 +451,11 @@ class ContentModule implements DIModule {
     OfflineRegistrations.wireSyncQueueSource(container);
 
     // LLM service for recipe extraction (depends on ConsentService — user-scoped)
+    container.registerLazySingleton<AiReadingNoStore>(
+      () => AiReadingNoStore(
+        currentUserId: () => app<PermissionService>().currentUserId,
+      ),
+    );
     container.registerLazySingleton<GuestImportSession>(
       () => GuestImportSession(
         uid: () => container<AuthService>().currentUser?.uid,

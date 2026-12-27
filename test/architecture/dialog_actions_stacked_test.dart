@@ -5,13 +5,35 @@ import 'package:flutter_test/flutter_test.dart';
 /// Files that own the stacked layout itself and so may mention raw actions.
 const _allowlist = <String>{
   'lib/widgets/common/dialogs/dialog_actions_stack.dart',
+  // Passes on the actions it is given; its callers are read as AlertDialogs.
+  'lib/widgets/common/dialogs/butlery_alert_dialog.dart',
 };
+
+/// The shared shells, which may build Flutter's dialog.
+const _shells = <String>{
+  'lib/widgets/common/dialogs/butlery_alert_dialog.dart',
+  // ButleryProgressDialog.
+  'lib/widgets/common/dialogs/butlery_dialog.dart',
+  // LoadingDialog.
+  'lib/widgets/common/dialogs/base_dialog.dart',
+};
+
+/// Returns one message per direct `AlertDialog(`, comment lines aside.
+List<String> findDirectAlertDialogs(String source, String label) {
+  final direct = RegExp(r'\b(?:Cupertino)?AlertDialog(?:\.adaptive)?\(');
+  final lines = source.split('\n');
+  return [
+    for (var i = 0; i < lines.length; i++)
+      if (!lines[i].trimLeft().startsWith('//') && direct.hasMatch(lines[i]))
+        '$label:${i + 1}',
+  ];
+}
 
 /// Returns one message per `AlertDialog(` whose `actions:` argument is not
 /// wrapped in `stackedDialogActions(`.
 List<String> findUnstackedAlertDialogs(String source, String label) {
   final problems = <String>[];
-  for (final m in RegExp(r'\bAlertDialog\(').allMatches(source)) {
+  for (final m in RegExp(r'\b(?:Butlery)?AlertDialog\(').allMatches(source)) {
     var depth = 1;
     var i = m.end;
     while (depth > 0 && i < source.length) {
@@ -64,7 +86,37 @@ void main() {
     },
   );
 
+  test('only the shared shells build an AlertDialog', () {
+    final problems = <String>[];
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final path = entity.path.replaceAll(r'\', '/');
+      if (_shells.contains(path)) continue;
+      problems.addAll(
+        findDirectAlertDialogs(entity.readAsStringSync(), path),
+      );
+    }
+    expect(
+      problems,
+      isEmpty,
+      reason: 'Use ButleryDialog from butlery_dialog.dart.',
+    );
+  });
+
   group('scan self-test', () {
+    test('refuses a direct AlertDialog and accepts the shell', () {
+      const source = '''
+Widget a() => AlertDialog(title: Text('x'));
+Widget b() => AlertDialog.adaptive();
+Widget c() => ButleryAlertDialog(title: Text('x'));
+Widget d() => ButleryDialog(title: 'x', actions: const []);
+// AlertDialog( in a comment''';
+      expect(findDirectAlertDialogs(source, 'fixture'), [
+        'fixture:1',
+        'fixture:2',
+      ]);
+    });
+
     test('catches unwrapped actions', () {
       const bad = '''
 Widget a() => AlertDialog(

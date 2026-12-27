@@ -2,6 +2,7 @@
 
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
 import 'package:butlery/services/menu/stock_lunch_planner.dart';
 
@@ -22,6 +23,7 @@ class LeftoverLunchPlanner {
     required bool Function(String recipeId) suitsLunchbox,
     required bool Function(WeeklyMenuPlanEntry middag, DayOfWeek day) isSafe,
     required int Function(DayOfWeek day) portionsFor,
+    Recipe? Function(String recipeId)? recipeFor,
   }) {
     final earliest = _firstDayFrom(week, today);
     if (earliest == null) return const {};
@@ -35,6 +37,7 @@ class LeftoverLunchPlanner {
         week,
         day,
         suitsLunchbox: suitsLunchbox,
+        recipeFor: recipeFor,
         earliest: earliest,
       );
       if (from == null) continue;

@@ -32,10 +32,11 @@ final _notALetter = RegExp('[^a-zåäöéèü]+');
 /// A row with no amount ("Smör") can be read as a heading, and allergens are
 /// read from the rows, never the headings. A heading that names a food none
 /// of the rows is becomes a row, and its group is dissolved. Doubt gives a row
-/// too many.
+/// too many. [isNeeded] can say that a heading adds nothing to the rows.
 List<ExtractedIngredient> withFoodHeadingsAsRows(
-  List<ExtractedIngredient> extracted,
-) {
+  List<ExtractedIngredient> extracted, {
+  bool Function(String heading)? isNeeded,
+}) {
   final words = {
     for (final i in extracted) ...i.name.toLowerCase().split(_notALetter),
   };
@@ -53,7 +54,10 @@ List<ExtractedIngredient> withFoodHeadingsAsRows(
   final lost = {
     for (final i in extracted)
       if (RecipeIngredient.normalizeSection(i.section) case final heading?)
-        if (_isFood(heading) && !hasRow(heading)) heading,
+        if (_isFood(heading) &&
+            !hasRow(heading) &&
+            (isNeeded?.call(heading) ?? true))
+          heading,
   };
   if (lost.isEmpty) return extracted;
   final added = <String>{};

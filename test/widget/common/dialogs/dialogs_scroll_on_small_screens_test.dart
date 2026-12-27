@@ -1,5 +1,5 @@
 // A dialog taller than a small phone at large text must scroll rather than
-// overflow, so these raw AlertDialogs are scrollable.
+// overflow.
 
 import 'dart:async';
 
@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/viewmodels/recipe_form/recipe_auto_save_manager.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_alert_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 import 'package:butlery/widgets/common/dialogs/draft_recovery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/rate_limit_dialog.dart';
@@ -72,8 +73,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
-      expect(dialog.scrollable, isTrue);
+      expect(
+        find.descendant(
+          of: find.byType(ButleryAlertDialog),
+          matching: find.byType(SingleChildScrollView),
+        ),
+        findsWidgets,
+      );
     });
   }
 }

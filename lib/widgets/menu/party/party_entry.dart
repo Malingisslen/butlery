@@ -26,14 +26,17 @@ import 'package:butlery/widgets/menu/party/party_day_sheet.dart';
 bool isDessert(Recipe recipe) =>
     menuMealKey(recipe.mealType) == menuMealKey(MealTypes.dessert);
 
-/// What the food at [meal] on [day] of the week on screen must be.
+/// What a dish put at [meal] on [day] of the week on screen must be, the boxes
+/// made from it included.
 Set<String> guestNeedsAt(
   WeeklyMenuPlanViewModel vm,
   DayOfWeek day,
   MealSlot meal,
 ) {
   final plan = vm.plan;
-  return plan == null ? const {} : PartyNeedsVerdict.needsAt(plan, day, meal);
+  return plan == null
+      ? const {}
+      : PartyNeedsVerdict.needsToPlace(plan, day, meal);
 }
 
 bool dayHasPassed(WeeklyMenuPlan plan, DayOfWeek day) {
@@ -116,7 +119,7 @@ Future<void> planParty(
   await makeAndOpenParty(context, vm: vm, day: day, household: household);
 }
 
-/// The needs of every party middag among [targets] in [weekStart]'s week, for
+/// What a dish put at each of [targets] in [weekStart]'s week must be, for
 /// a recipe added from outside the week. Read only while parties are on.
 Future<Set<String>?> guestNeedsInWeek(
   DateTime weekStart,
@@ -132,7 +135,7 @@ Future<Set<String>?> guestNeedsInWeek(
     final plan = read.plan;
     return {
       for (final (:day, :slot) in targets)
-        ...PartyNeedsVerdict.needsAt(plan, day, slot),
+        ...PartyNeedsVerdict.needsToPlace(plan, day, slot),
     };
   } catch (e) {
     AppLogger.warning('Party needs unreadable (${e.runtimeType})');

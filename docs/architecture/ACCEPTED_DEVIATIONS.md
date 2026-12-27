@@ -10561,6 +10561,29 @@ Malin's decision. There is no Linear issue.
   since the list is not on screen there.
 - **Not compared.** The display switches and "visa okända i menyn": the later save wins, as before.
 
+### 2026-12-27: boxes, the cooking history and the chat poll follow a party's needs (BUT-2546, BUT-2761)
+
+SUPERSEDES "Boxes are not judged against the guests" and "Not caught: "Laga" straight from the cooking history, and a chat
+poll that places a dish on the day" in "a party's needs hold for the whole day". The project coordinator's decisions, not
+Malin's. Behind `enable_party_dinner`, which is off.
+
+- **Boxes are judged as the day's dishes are**, whoever takes them (`PartyNeedsVerdict.ofBox`, `boxMarks`). A box without a
+  readable recipe is not checked, never free. The price is a warning for a box only the household eats.
+- **What the app chooses must be known to be free.** That holds for boxes from the fridge and freezer, new leftovers, and the
+  middag a box is made from after an edit (`LunchboxFollow.sourceFor`). With no such middag the box is removed, as a box
+  without a source already was.
+- **What a person chooses is asked about.** A box moved or put on the day, and a middag changed so that a box eaten on the
+  day becomes another dish. A dish or box whose recipe is not loaded is asked about by its stored title, only where the
+  guests need something.
+- **Marked and not asked about:** a box that was there when the party came to its day, a dish swapped inside the recipe a box
+  is made from, and what Ångra puts back.
+- **The cooking history asks the server for the week** before "Laga igen" opens cooking mode, at the recipe page's cost: one
+  read, two on a Sunday, none with the flag off.
+- **A poll's winner** goes to the first empty middag from today whose guests it is known to suit, then to övrigt on such a
+  day, else nowhere, with the existing text about adding it by hand. BUT-1925's order (close first, write after) and H-23 (a
+  teenager's close writes no week) stand. Only the one who closes is told which day it became: no client writes a message in
+  the chat about it.
+- **Not caught:** a party made on another phone while the poll closes. The week marks the dish.
 ### The answers to the allergy question are counted (2026-12-27)
 
 SUPERSEDES "no analytics event carries an allergen count" in the BUT-2569 entry, for this tally only. Malin's decision
@@ -10582,3 +10605,71 @@ Linear issue.
   nothing links them to a person. The policy says so from 1.94.
 - **Residuals.** On a day with one question, someone with access to the whole project could put the request log's IP address
   beside the day's totals. A consenting hand-rolled client can inflate the counts within the cap. An offline answer is not counted.
+
+### "White" and "unsweetened" as descriptions (BUT-2758, 2026-12-27)
+
+Malin's decision, card "Får jag ta bort felvarningen för ägg och mjölk i engelska recept?", answer "Ja, ta bort den". Her
+yes covers the words "white" and "unsweetened" alone as descriptions. Egg whites and evaporated milk warn as before.
+
+- **What.** `kTagGeneratorVersion` is 2.4.34. "1 Medium Onion (White, Yellow or Brown, Chopped)" no longer warns for egg, and
+  "14 ounces Canned Coconut Milk ((1 can, 400ml) Full Fat, Unsweetened)" no longer for milk and lactose.
+- **Why they warned.** "White" is a registry name of egg white. "Unsweetened" was already left out of the lookup (BUT-2608),
+  but the parenthesis it stands in was kept, and the search then found "milk" in the whole text.
+- **When.** Everything after the first comma or parenthesis is in the closed list in `LoneDescription`, the food before it is
+  a name of the registry's own, and that food holds no egg, or no milk or lactose. A number beside "white", or "beaten",
+  leaves the warning: "sugar, 1 white" is an egg white.
+- **Narrows the BUT-2483 entry of 2026-12-22 (2.4.10).** There, a word in the description that is no known describing word
+  leaves the row as written, since it may be a food. For the rows above, "white", "unsweetened" and the rest of the closed
+  list no longer do.
+- **Unknown, never free.** A default taken, not part of the card: a mistake here can cost a warning but never call a row safe.
+  "Sugar, white", if it means an egg white, now reads as unknown instead of egg.
+- **The other "free" verdicts go too.** The whole row is unknown, so "coconut milk (unsweetened)" is no longer free of gluten
+  either, and a recipe can lose its gluten-free mark. That is the safe direction.
+- **Only egg, or only milk and lactose, is lost.** With them goes what they alone decide, such as "not vegan". A row that
+  would lose any other warning a user can see reads as before, every warning kept: "vegetarian meatballs, white" (gluten,
+  meat), "instant noodles (unsweetened)" (sulfites) and "pizza seasoning, white" (milk).
+- **The registry is unchanged,** so "3 whites" is still found, and the rule works with the registry already in Firestore.
+- **Not covered, since the yes does not reach them:** "coconut milk (400ml)" and "soy milk, plain" still warn for milk, and "1
+  white or yellow onion" for egg.
+
+### No adult left: the children's diner profiles are deleted (BUT-2764, 2026-12-27)
+
+SUPERSEDES, for a household with no adult member left, "the child's allergens stay" in the villkor 13 entry
+(2026-12-07) and "a household where only minors remain (BUT-2764)" as not caught in the BUT-2751 entry.
+Malin 2026-12-27: "Ja" to "ska barnens matprofiler raderas när sista vuxna lämnar hushållet?". The rest is default taken.
+
+- **What.** When somebody has left a household, `onHouseholdWritten` deletes every diner profile whose band is not
+  `adult`, if every member's stored `birthYear` says minor by the year count the rules use
+  (`children-without-adult.ts`). The weekly family sweep does the same, for an event that was lost.
+- **At once, with no days to regret it.** The app says so before the adult leaves. It cannot see whether another member
+  is an adult, and telling members would disclose who is a minor, so the sentence is conditional ("Är du den sista vuxna").
+- **A member of unknown age keeps the profiles**, `isMinor` without a birth year included, since nothing clears that flag
+  without one. So does a household that lists no members. The log warns. The profiles then stay until the age is known.
+- **A minor who owns the group cannot cause it**: see the next entry.
+- **Somebody who turns 18 later this year counts as an adult**, as in the rules, so the profiles stay.
+- **Adult guests' profiles stay.** They hold no allergies or diets.
+- **What outlives the profile:** the child's ratings until the next sweep (at most 28 days), the child as cook on a week
+  (H-86) and on a dish wish for 28 days, all by id only. Also the child's id in a departed adult's own private weeks and cooked dishes, when
+  two adults leave in separate writes and the later event runs first, or the run that deleted fails after the delete.
+- **An erasure can report done before the profiles are gone**, since the trigger runs after it.
+
+### A teenager never takes an adult out of the household (BUT-2764, 2026-12-27)
+
+Malin 2026-12-27, decision card "Får en tonåring ta bort den sista vuxna om barns matprofiler då raderas?": "Nej,
+tonåringar tar aldrig bort vuxna", with or without children's profiles. The rest is default taken.
+
+- **What.** In a group marked as the household, an owner who is not an adult by the rules' year count takes out one person
+  at a time, and only a known minor who has them as a friend, or an account that no longer exists. They unmark or delete
+  the group only when nobody else is in it. Ordinary groups are as before, and a member always leaves by themself.
+- **The refusal tells something:** the member is an adult, of unknown age, or a minor without the friendship. The app says
+  only "Bara en vuxen kan ta bort ...". The friend row is required because an owner may add any account id: without it, adding a
+  stranger and taking them out again would tell whether the account belongs to a child.
+- **Who is in the group counts, not who joined the household.** An adult who was added but never pressed "Gå med" stops the
+  teenager from ending it, and cannot receive the group either (`new-owner-not-in-household`). That adult leaves the group
+  or joins.
+- **Blocking an adult does not take them out.** The teenager leaves by handing the group over, if need be to that adult,
+  or erases the account.
+- **An open report on the group stops a handover,** so until a moderator has handled it the teenager cannot leave.
+- **An owner whose account has neither a birth year nor `isMinor`** counts as an adult in the app and not in the rules
+  (`UserProfile.isAccountAdult`), and learns of the limit from the refusal.
+- **An app from before this change** shows the refusal without a reason.

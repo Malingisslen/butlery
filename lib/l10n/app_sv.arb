@@ -747,7 +747,6 @@
   "chatMessageCopied": "Meddelande kopierat",
   "chatCouldNotCopyMessage": "Kunde inte kopiera meddelandet",
   "chatYourRecipes": "Dina recept",
-  "chatSharedRecipe": "Delat recept",
   "chatCheckOutRecipe": "Ta gärna en titt på det här receptet.",
   "chatCouldNotShareRecipe": "Kunde inte dela recept",
   "chatCouldNotShareMenu": "Kunde inte dela meny",
@@ -8462,6 +8461,47 @@
   },
   "householdYouLeft": "Du har lämnat hushållet",
   "householdLeaveFailed": "Det gick inte att lämna hushållet.",
+  "childProfilesDeletedIfLastAdult": "Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.",
+  "@childProfilesDeletedIfLastAdult": {
+    "description": "Extra line in a confirmation an adult sees before leaving the household or deleting the account"
+  },
+  "childProfilesDeletedWithAccount": "Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna, när kontot raderas.",
+  "@childProfilesDeletedWithAccount": {
+    "description": "Extra line in the account deletion confirmation; the deletion can be undone for seven days, so it says nothing about undo"
+  },
+  "groupMemberRemoveFailedOnlyAdult": "Bara en vuxen kan ta bort {name} ur hushållet. {name} kan lämna gruppen själv.",
+  "@groupMemberRemoveFailedOnlyAdult": {
+    "description": "Why a member could not be removed from a household group whose owner is under 18",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "householdCannotEndTitle": "Du kan inte avsluta hushållet än",
+  "@householdCannotEndTitle": {
+    "description": "Title of the notice an owner under 18 gets when they try to end a household others are in"
+  },
+  "householdCannotEndMessage": "Den som är under 18 kan avsluta hushållet först när ingen annan är kvar i gruppen. De andra kan lämna själva. Du kan också lämna över gruppen till någon annan och lämna den.",
+  "@householdCannotEndMessage": {
+    "description": "Body of that notice"
+  },
+  "householdMarkTitle": "Göra gruppen till ert hushåll?",
+  "@householdMarkTitle": {
+    "description": "Title of the question an owner under 18 gets before marking a group with others in it as the household"
+  },
+  "householdMarkMessage": "Så länge du är under 18 kan du inte ta bort vuxna ur hushållet, och du kan avsluta det först när ingen annan är kvar.",
+  "@householdMarkMessage": {
+    "description": "Body of that question"
+  },
+  "householdMarkConfirm": "Gör till hushåll",
+  "@householdMarkConfirm": {
+    "description": "Button that marks the group as the household"
+  },
+  "householdChangeFailed": "Det gick inte att ändra hushållet.",
+  "@householdChangeFailed": {
+    "description": "Snackbar when the household switch could not be saved"
+  },
   "householdLeaveWeekCopyNote": "Har ni en gemensam vecka får du en kopia av veckans och kommande veckors rätter som din egen vecka. Listan, skafferiet och matlådorna stannar i hushållet. Recept från andra kan du inte öppna längre.",
   "@householdLeaveWeekCopyNote": {
     "description": "Extra paragraph in the leave-group confirmation for a household group: the household week is copied to the leaver as their own weeks."
@@ -18267,6 +18307,10 @@
   "@textAiConsentBody": {
     "description": "BUT-2609: an import whose text AI did not read."
   },
+  "textAiConsentBodyAiLinks": "Appen kunde inte läsa hela receptet säkert på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.",
+  "@textAiConsentBodyAiLinks": {
+    "description": "BUT-2609: textAiConsentBody while AI reads recipe links (enable_ai_page_lines). The rules may then have read some of the recipe."
+  },
   "textAiConsentAccept": "Ja, läs texten",
   "@textAiConsentAccept": {
     "description": "BUT-2609: an import whose text AI did not read."
@@ -21283,6 +21327,15 @@
   "@pollWinnerLeftForAdult": {
     "description": "Shown when a teen closes a menu poll in the household chat: only adults change the household week."
   },
+  "pollWinnerMovedForParty": "Omröstningen är avslutad. Rätten passar inte säkert bjudningen, så den ligger på {day}.",
+  "@pollWinnerMovedForParty": {
+    "description": "Shown to the one who closes a menu poll when the winning dish was put elsewhere because it is not surely what a dinner party's guests need. Never names an allergy or a person. day is a weekday name.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "shoppingAddedToPantry": "Lagt i skafferiet",
   "@shoppingAddedToPantry": {
     "description": "Snackbar with Ångra after a check-off put the item in the own pantry."
@@ -23200,6 +23253,18 @@
   "@partyAddedMany": {"description": "notice after adding several sides", "placeholders": {"count": {"type": "int"}, "day": {"type": "String"}}},
   "partyAlreadyThere": "{title} är redan med på bjudningen",
   "@partyAlreadyThere": {"description": "notice", "placeholders": {"title": {"type": "String"}}},
+  "partyLastTitle": "Senast ni bjöd",
+  "@partyLastTitle": {"description": "section heading over the dishes of the latest dinner party"},
+  "partyLastAte": "{count} åt",
+  "@partyLastAte": {"description": "how many the latest dinner party was for", "placeholders": {"count": {"type": "int"}}},
+  "partyLastUse": "Använd igen",
+  "@partyLastUse": {"description": "button that puts the latest dinner party's dishes on this one"},
+  "partyLastUsed": "Rätterna från förra gången är inlagda",
+  "@partyLastUsed": {"description": "notice with undo"},
+  "partyLastUsedWithout": "Rätterna från förra gången är inlagda, utom {names} som inte gick att hämta",
+  "@partyLastUsedWithout": {"description": "notice with undo; names is one or more dishes", "placeholders": {"names": {"type": "String"}}},
+  "partyLastMissing": "Gick inte att hämta: {names}",
+  "@partyLastMissing": {"description": "notice when no dish of the latest dinner party could be used", "placeholders": {"names": {"type": "String"}}},
   "partyNoSafeSuggestions": "Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.",
   "@partyNoSafeSuggestions": {"description": "no suggestion for a party dish"},
   "partySafeAllInWeek": "Det som passar säkert finns redan i veckan. Sök själv, eller ändra vad maten ska vara.",

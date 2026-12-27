@@ -20,7 +20,7 @@ och "för 3.5 personer" ger 5.
 4. `eater_count_extractor.dart`, `eater_words.dart`: "Lördag. 8 personer" läses som förut; ett decimaltal
    är inget antal.
 5. `count_reader.dart`: "20 min" är en tid, inte 20 rätter. Syntes först när antalet lästes i "för 8. 20 min".
-6. Test i `party_wish_reader_test.dart` och `sentence_ends_test.dart`; rad V-297 i löftesboken.
+6. Test i `party_wish_reader_test.dart` och `sentence_ends_test.dart`; rad V-298 i löftesboken.
 
 7. Efter granskning (tre High): `parser/eaters_reader.dart` (ny). Den gamla läsningen av hela önskemålet
    gäller alltid för rätter, antal rätter, kost, allergier och allt som inte förstods. Från läsningen med

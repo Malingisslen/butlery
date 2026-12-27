@@ -51,6 +51,17 @@ void main() {
       );
     });
 
+    test('FREE becomes UNKNOWN when the import may have left a food '
+        'unread', () {
+      expect(
+        MissingPartGuard.cap(
+          _recipe([_ready, EmbeddedPart.unreadFood]),
+          TriState.free,
+        ),
+        TriState.unknown,
+      );
+    });
+
     test('CONTAINS and UNKNOWN stand while a part is missing', () {
       final recipe = _recipe([_missing]);
       expect(

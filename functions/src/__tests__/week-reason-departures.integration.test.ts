@@ -230,6 +230,20 @@ const CASES: Case[] = [
     household: [ANNA],
   },
   {
+    name: "both adults leave, and the child's profile goes with them",
+    event: async () => {
+      await db.doc(`users/${TEEN}`).update({ birthYear: new Date().getUTCFullYear() - 16 });
+      await happens(groupBecomes([TEEN]));
+      await happens(async () => {
+        await handOverGroupWithDeps(
+          db, ANNA, { groupId: GROUP, newOwnerId: TEEN }, { isAgeCompliant: async () => true });
+      });
+      check("the child's profile is deleted", await read(`diner_profiles/${KID}`) === undefined);
+    },
+    own: { [TEEN]: [ANNA, BO, KID], [ANNA]: everyoneBut(ANNA), [BO]: everyoneBut(BO) },
+    household: [ANNA, BO, KID],
+  },
+  {
     name: "Bo stops sharing and still lives there",
     event: stopSharing(BO),
     own: { [ANNA]: [BO], [TEEN]: [BO], [BO]: [] },

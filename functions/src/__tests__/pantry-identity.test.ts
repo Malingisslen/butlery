@@ -69,6 +69,9 @@ const DIFFERENT: [string, string][] = [
   ["laktosreducerad mjölk", "laktosfri mjölk"], ["låglaktos mjölk", "mjölk"],
   ["grädde laktosbefriad", "grädde"],
   ["grädde (L)", "grädde"], ["sojasås (G)", "sojasås"], ["pasta, L", "pasta"],
+  ["mjölk (l)", "laktosfri mjölk"], ["mjölk (L)", "laktosfri mjölk"], ["mjöl (g)", "glutenfritt mjöl"],
+  ["sojasås g", "glutenfri sojasås"], ["glass (m)", "mjölkfri glass"], ["glass M", "mjölkfri glass"],
+  ["pasta (mg)", "glutenfri mjölkfri pasta"], ["mjölk (L)", "lmjölk"], ["grädde (L)", "grädde (ej L)"],
   ["korv (V)", "vegansk korv"], ["korv (V)", "vegetarisk korv"], ["glass (DF)", "glass"],
 ];
 
@@ -151,8 +154,10 @@ const cases: UnitCase[] = [
         ["_sameProduct", dartStrings(DART.identity, "_sameProduct"), flat(LISTS.SAME_PRODUCT)],
         ["_notJoined", dartStrings(DART.identity, "_notJoined"), [...LISTS.NOT_JOINED]],
         ["_markWords", dartStrings(DART.marks, "_markWords"), flat(LISTS.MARK_WORDS)],
-        ["_letterMarks", dartStrings(DART.marks, "_letterMarks"), flat(LISTS.LETTER_MARKS)],
+        ["_letterFreeFrom", dartStrings(DART.marks, "_letterFreeFrom"), flat(LISTS.LETTER_FREE_FROM)],
         ["_notLetterCodes", dartStrings(DART.marks, "_notLetterCodes"), [...LISTS.NOT_LETTER_CODES]],
+        ["_joinedFoods", dartStrings(DART.marks, "_joinedFoods"), [...LISTS.JOINED_FOODS]],
+        ["_saidAfterM", dartStrings(DART.marks, "_saidAfterM"), [...LISTS.SAID_AFTER_M]],
         ["_plantBrands", dartStrings(DART.marks, "_plantBrands"), [...LISTS.PLANT_BRANDS]],
         ["_anySort", dartStrings(DART.marks, "_anySort"), [...LISTS.ANY_SORT]],
         ["_purpose", dartStrings(DART.marks, "_purpose"), [...LISTS.PURPOSE]],
@@ -221,10 +226,20 @@ const cases: UnitCase[] = [
         ["pasta L, G", "pasta G"], ["pasta L/G", "pasta G"], ["pasta L och G", "pasta (G)"],
         ["pasta M.G.", "pasta G"], ["ost L riven", "ost"], ["ost M riven", "ost"],
         ["grädde laktosfri,vispad", "grädde"], ["ost GF,riven", "ost"], ["ägg L, G", "ägg"],
+        ["Lgrädde", "grädde"], ["Lgrädde", "laktosfri grädde"], ["lmjölk", "laktosfri mjölk"],
+        ["Gmajsmjöl", "majsmjöl"], ["glass M ekologisk", "glass"], ["pasta (MG)", "pasta"],
+        ["pasta (MG)", "pasta (G)"], ["glass m ekologisk, mörk choklad", "mjölkfri glass"],
+        ["glass m ekologisk och mörk choklad", "mjölkfri glass"],
+        ["yoghurt m svensk, flytande honung", "mjölkfri yoghurt"],
+        ["yoghurt m naturell, rostad müsli", "mjölkfri yoghurt"],
+        ["glass m mörk choklad", "mjölkfri glass"],
+        ["mjölk (l)", "laktosfri mjölk"], ["mjölk (l)", "mjölk"], ["mjöl (g)", "glutenfritt mjöl"],
+        ["L-grädde", "grädde"], ["L-grädde", "laktosfri grädde"], ["pasta (mg)", "glutenfri mjölkfri pasta"],
       ]) assertEqual(sameItem(marked, "x", other, "x"), false, `same id: ${marked} / ${other}`);
       for (const [name, plain] of [
         ["mjölk 1 l, kall", "mjölk"], ["räkor strl L, skalade", "räkor"], ["räkor strl M/L", "räkor"],
         ["ägg L, kokta", "ägg"], ["L-ägg, kokta", "ägg"], ["lax m skinn", "lax"],
+        ["glass m ekologisk, mörk choklad", "glass"], ["salt (200 mg)", "salt"],
       ]) assertEqual(sameItem(name, "x", plain, "x"), true, `same id: ${name} / ${plain}`);
       assertEqual(sameItem("benfri kyckling", "chicken", "benfri kycklingfilé", "chicken"), true,
         "same id, same cut");

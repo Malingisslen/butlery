@@ -410,10 +410,44 @@ void main() {
         plan: partyWeek(parties: {_sat: const {}}),
         today: _fri,
         fixedDays: const {},
+        recipeFor: (_) => null,
       );
 
       expect(picked?.day, _sun);
     });
+
+    for (final (tonight, needs, day) in [
+      ('nut', nutFree, _sun),
+      ('unknown', nutFree, _sun),
+      ('unread', nutFree, _sun),
+      ('safe', nutFree, _fri),
+      ('nut', const <String>{}, _fri),
+    ]) {
+      test('$tonight moved away lands on $day when an empty Friday\'s box is '
+          'eaten at a party that needs $needs', () {
+        final picked = pickNewDinnerDay(
+          plan:
+              partyWeek(
+                entries: [partyDish('e', DayOfWeek.thu, recipeId: tonight)],
+                parties: {_sat: needs},
+              ).copyWith(
+                lunchboxes: {
+                  (day: _sat, slot: _lunch): const Lunchbox(
+                    source: LunchboxSource.leftovers,
+                    fromDay: _fri,
+                  ),
+                },
+              ),
+          today: DayOfWeek.thu,
+          fixedDays: const {},
+          recipeFor: (id) => {
+            for (final r in [nutDish, unknownDish, safeDish]) r.id: r,
+          }[id],
+        );
+
+        expect(picked?.day, day);
+      });
+    }
   });
 
   test('removing a party keeps the main dish and the count', () {

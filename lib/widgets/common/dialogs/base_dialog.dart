@@ -6,6 +6,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/error_sanitizer.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_alert_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
@@ -53,36 +54,30 @@ class _BaseDialogState<T> extends State<BaseDialog<T>> {
     // does not.
     return PopScope(
       canPop: !_isLoading,
-      child: AlertDialog(
+      child: ButleryAlertDialog(
         title: Text(widget.title),
-        // Scrollable because the content is caller-supplied and some of it is
-        // long by law rather than by choice: BUT-1693's Art. 9 consent copy has
-        // to state what is shared, who sees it, what it costs and how to undo it,
-        // and a bare Column silently overflowed it by 198px on a phone. Short
-        // dialogs are unaffected — AlertDialog still sizes to its content. Note
-        // it makes the incoming height constraint UNBOUNDED, so a future
+        // The body scrolls: the content is caller-supplied and some of it is
+        // long by law (the Art. 9 consent copy). Its height is unbounded, so a
         // `customContent` must not hand it an Expanded, a SizedBox.expand or a
         // non-shrinkWrap ListView.
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (widget.subtitle != null) ...[
-                Text(widget.subtitle!, style: AppTextStyles.bodyMedium),
-                const SizedBox(height: AppDimensions.space8),
-              ],
-              widget.buildContent(context),
-              if (widget.buildAdditionalContent(context) != null) ...[
-                const SizedBox(height: AppDimensions.space8),
-                widget.buildAdditionalContent(context)!,
-              ],
-              if (_error != null) ...[
-                const SizedBox(height: AppDimensions.space8),
-                _buildErrorDisplay(),
-              ],
+        body: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (widget.subtitle != null) ...[
+              Text(widget.subtitle!, style: AppTextStyles.bodyMedium),
+              const SizedBox(height: AppDimensions.space8),
             ],
-          ),
+            widget.buildContent(context),
+            if (widget.buildAdditionalContent(context) != null) ...[
+              const SizedBox(height: AppDimensions.space8),
+              widget.buildAdditionalContent(context)!,
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: AppDimensions.space8),
+              _buildErrorDisplay(),
+            ],
+          ],
         ),
         actions: stackedDialogActions([
           DialogCancelButton(
@@ -272,25 +267,20 @@ class BaseActionDialogState<W extends BaseActionDialog<T>, T> extends State<W> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return ButleryAlertDialog(
       title: Text(widget.dialogTitleText(context)),
-      // Scrollable for the same reason as the sibling above: caller-supplied
-      // content, and content that is long by law does not get to overflow in
-      // silence. Note this makes the incoming height constraint UNBOUNDED, so
-      // a future `buildContent` must not hand it an Expanded, a SizedBox
-      // .expand or a non-shrinkWrap ListView.
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            widget.buildContent(context),
-            if (error != null) ...[
-              const SizedBox(height: AppDimensions.space8),
-              _buildErrorDisplay(),
-            ],
+      // Scrolls for the same reason as the sibling above, with the same limits
+      // on what `buildContent` may hand it.
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          widget.buildContent(context),
+          if (error != null) ...[
+            const SizedBox(height: AppDimensions.space8),
+            _buildErrorDisplay(),
           ],
-        ),
+        ],
       ),
       actions: stackedDialogActions([
         DialogCancelButton(

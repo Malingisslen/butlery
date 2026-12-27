@@ -327,6 +327,7 @@ class _GroupMembersListViewState extends State<_GroupMembersListView> {
               final reason => GroupMemberCard.removalFailureText(
                 context,
                 reason,
+                name: member.displayName,
               ),
             },
           ),

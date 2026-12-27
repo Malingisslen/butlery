@@ -86,7 +86,7 @@ function makeSessions({ revokeWorks = true } = {}) {
   return { fetchFn, revokeNow, isRevoked: (idToken) => issued.get(`r${idToken.slice(1)}`) <= revokedAt };
 }
 const sessionsFor = (env, w, over = {}) => ({
-  pauseMs: 0, apiKey: "k", fetchFn: w.fetchFn,
+  pauseMs: 0, pollMs: 0, apiKey: "k", fetchFn: w.fetchFn,
   revoke: async (deps, caller) => { await deps.revokeRefreshTokens(caller.uid); await deps.markRevoked(caller.uid); return { customToken: "ct" }; },
   ...over,
 });
@@ -485,6 +485,48 @@ const withAuth = (env, w) => Object.assign(env.auth, {
       assert.strictEqual(r.ok, false);
       assert.match(r.detail, says);
       assert.strictEqual(config.foodCorrectionsEnabled, false);
+      assert.deepStrictEqual(left, []);
+    });
+  }
+
+  // [fault] is what the stand-in for `onHouseholdWritten` leaves undone.
+  const runLastAdult = async (fault) => {
+    const env = makeEnv();
+    const { docs } = env;
+    const set = docs.set.bind(docs);
+    const hid = "households/e2e-la-r1";
+    docs.set = (key, value) => {
+      set(key, value);
+      if (key !== hid || value.memberUserIds.length !== 1) return docs;
+      for (const [k, week] of docs) {
+        if (!k.startsWith(`${hid}/weeks/`) || fault === "weeks") continue;
+        const kept = fault === "teen" ? [] : value.memberUserIds;
+        set(k, { ...week, presenceBySlot: { wed: { middag: kept } } });
+      }
+      if (fault !== "profile") docs.delete("diner_profiles/e2e-child-r1");
+      return docs;
+    };
+    const r = await journeys.journeyLastAdultLeaves({ db: env.db, runId: "r1", pollMs: 0, maxPolls: 2,
+      adult: { uid: "adult1" }, teen: { uid: "teen1" }, readLogs: async () => "log-text" });
+    return { r, left: [...docs.keys()].filter((k) => !k.startsWith("users/")) };
+  };
+
+  await test("last-adult-leaves: green when the weeks and the profile follow, nothing left", async () => {
+    const { r, left } = await runLastAdult(null);
+    assert.ok(r.ok, r.detail);
+    assert.deepStrictEqual(left, []);
+  });
+
+  for (const [fault, says] of [
+    ["profile", /profile is still there.*log-text/],
+    ["weeks", /adult is still in a household week/],
+    ["teen", /teen was taken out/],
+  ]) {
+    await test(`last-adult-leaves: red on "${fault}", without a uid, nothing left`, async () => {
+      const { r, left } = await runLastAdult(fault);
+      assert.strictEqual(r.ok, false);
+      assert.match(r.detail, says);
+      assert.ok(!/adult1|teen1/.test(r.detail));
       assert.deepStrictEqual(left, []);
     });
   }

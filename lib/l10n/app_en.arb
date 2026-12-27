@@ -741,7 +741,6 @@
   "chatMessageCopied": "Message copied",
   "chatCouldNotCopyMessage": "Couldn't copy the message",
   "chatYourRecipes": "Your recipes",
-  "chatSharedRecipe": "Shared recipe",
   "chatCheckOutRecipe": "Do take a look at this recipe.",
   "chatCouldNotShareRecipe": "Couldn't share recipe",
   "chatCouldNotShareMenu": "Couldn't share menu",
@@ -8410,6 +8409,47 @@
   },
   "householdYouLeft": "You have left the household",
   "householdLeaveFailed": "Couldn't leave the household.",
+  "childProfilesDeletedIfLastAdult": "If you are the last adult in the household, the children's food profiles are also deleted, allergies included. This cannot be undone.",
+  "@childProfilesDeletedIfLastAdult": {
+    "description": "Extra line in a confirmation an adult sees before leaving the household or deleting the account"
+  },
+  "childProfilesDeletedWithAccount": "If you are the last adult in the household, the children's food profiles are also deleted, allergies included, when the account is deleted.",
+  "@childProfilesDeletedWithAccount": {
+    "description": "Extra line in the account deletion confirmation; the deletion can be undone for seven days, so it says nothing about undo"
+  },
+  "groupMemberRemoveFailedOnlyAdult": "Only an adult can remove {name} from the household. {name} can leave the group themselves.",
+  "@groupMemberRemoveFailedOnlyAdult": {
+    "description": "Why a member could not be removed from a household group whose owner is under 18",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "householdCannotEndTitle": "You can't end the household yet",
+  "@householdCannotEndTitle": {
+    "description": "Title of the notice an owner under 18 gets when they try to end a household others are in"
+  },
+  "householdCannotEndMessage": "If you are under 18, you can end the household only when nobody else is left in the group. The others can leave on their own. You can also hand the group over to someone else and leave it.",
+  "@householdCannotEndMessage": {
+    "description": "Body of that notice"
+  },
+  "householdMarkTitle": "Make this group your household?",
+  "@householdMarkTitle": {
+    "description": "Title of the question an owner under 18 gets before marking a group with others in it as the household"
+  },
+  "householdMarkMessage": "While you are under 18, you can't remove adults from the household, and you can end it only when nobody else is left.",
+  "@householdMarkMessage": {
+    "description": "Body of that question"
+  },
+  "householdMarkConfirm": "Make it the household",
+  "@householdMarkConfirm": {
+    "description": "Button that marks the group as the household"
+  },
+  "householdChangeFailed": "Couldn't change the household.",
+  "@householdChangeFailed": {
+    "description": "Snackbar when the household switch could not be saved"
+  },
   "householdLeaveWeekCopyNote": "If you share a week, you get a copy of this week's and coming weeks' dishes as your own week. The list, the pantry and the meal boxes stay with the household. You can no longer open recipes from others.",
   "@householdLeaveWeekCopyNote": {
     "description": "Extra paragraph in the leave-group confirmation for a household group: the household week is copied to the leaver as their own weeks."
@@ -18253,6 +18293,10 @@
   "@textAiConsentBody": {
     "description": "BUT-2609: an import whose text AI did not read."
   },
+  "textAiConsentBodyAiLinks": "The app could not read the whole recipe reliably on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.",
+  "@textAiConsentBodyAiLinks": {
+    "description": "BUT-2609: textAiConsentBody while AI reads recipe links (enable_ai_page_lines). The rules may then have read some of the recipe."
+  },
   "textAiConsentAccept": "Yes, read the text",
   "@textAiConsentAccept": {
     "description": "BUT-2609: an import whose text AI did not read."
@@ -21271,6 +21315,15 @@
   "@pollWinnerLeftForAdult": {
     "description": "Shown when a teen closes a menu poll in the household chat: only adults change the household week."
   },
+  "pollWinnerMovedForParty": "The poll is closed. The dish may not suit the dinner party, so it is on {day}.",
+  "@pollWinnerMovedForParty": {
+    "description": "Shown to the one who closes a menu poll when the winning dish was put elsewhere because it is not surely what a dinner party's guests need. Never names an allergy or a person. day is a weekday name.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "shoppingAddedToPantry": "Added to the pantry",
   "@shoppingAddedToPantry": {
     "description": "Snackbar with Ångra after a check-off put the item in the own pantry."
@@ -23188,6 +23241,18 @@
   "@partyAddedMany": {"description": "notice after adding several sides", "placeholders": {"count": {"type": "int"}, "day": {"type": "String"}}},
   "partyAlreadyThere": "{title} is already part of the dinner party",
   "@partyAlreadyThere": {"description": "notice", "placeholders": {"title": {"type": "String"}}},
+  "partyLastTitle": "Last time you had guests",
+  "@partyLastTitle": {"description": "section heading over the dishes of the latest dinner party"},
+  "partyLastAte": "{count} ate",
+  "@partyLastAte": {"description": "how many the latest dinner party was for", "placeholders": {"count": {"type": "int"}}},
+  "partyLastUse": "Use again",
+  "@partyLastUse": {"description": "button that puts the latest dinner party's dishes on this one"},
+  "partyLastUsed": "The dishes from last time are in",
+  "@partyLastUsed": {"description": "notice with undo"},
+  "partyLastUsedWithout": "The dishes from last time are in, except {names}, which could not be fetched",
+  "@partyLastUsedWithout": {"description": "notice with undo; names is one or more dishes", "placeholders": {"names": {"type": "String"}}},
+  "partyLastMissing": "Could not be fetched: {names}",
+  "@partyLastMissing": {"description": "notice when no dish of the latest dinner party could be used", "placeholders": {"names": {"type": "String"}}},
   "partyNoSafeSuggestions": "None of your recipes is safe to suggest. Search yourself, or change what the food must be.",
   "@partyNoSafeSuggestions": {"description": "no suggestion for a party dish"},
   "partySafeAllInWeek": "What is safe is already in the week. Search yourself, or change what the food must be.",

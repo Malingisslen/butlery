@@ -19,10 +19,14 @@ class OwnershipTransferDialog extends StatelessWidget {
   final FriendCategory group;
   final List<UserProfile> availableMembers;
 
+  /// Leaving may delete the children's diner profiles (BUT-2764).
+  final bool warnsChildProfiles;
+
   const OwnershipTransferDialog({
     super.key,
     required this.group,
     required this.availableMembers,
+    this.warnsChildProfiles = false,
   });
 
   /// Show the dialog and return selected member
@@ -30,6 +34,7 @@ class OwnershipTransferDialog extends StatelessWidget {
     required BuildContext context,
     required FriendCategory group,
     required List<UserProfile> availableMembers,
+    bool warnsChildProfiles = false,
   }) async {
     return await showButleryDialog<UserProfile>(
       context: context,
@@ -37,6 +42,7 @@ class OwnershipTransferDialog extends StatelessWidget {
       builder: (context) => OwnershipTransferDialog(
         group: group,
         availableMembers: availableMembers,
+        warnsChildProfiles: warnsChildProfiles,
       ),
     );
   }
@@ -45,7 +51,8 @@ class OwnershipTransferDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return ButleryDialog(
       title: context.l10n.groupTransferOwnership,
-      scrollable: false,
+      // The extra sentence may not fit a small screen.
+      scrollable: warnsChildProfiles,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,6 +60,10 @@ class OwnershipTransferDialog extends StatelessWidget {
           Text(
             context.l10n.groupTransferOwnershipMessage(group.name),
           ),
+          if (warnsChildProfiles) ...[
+            const SizedBox(height: AppDimensions.space8),
+            Text(context.l10n.childProfilesDeletedIfLastAdult),
+          ],
           const SizedBox(height: AppDimensions.space12),
           Text(
             context.l10n.groupSelectNewOwner,

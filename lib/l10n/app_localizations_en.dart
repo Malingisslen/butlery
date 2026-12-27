@@ -1050,9 +1050,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatYourRecipes => 'Your recipes';
 
   @override
-  String get chatSharedRecipe => 'Shared recipe';
-
-  @override
   String get chatCheckOutRecipe => 'Do take a look at this recipe.';
 
   @override
@@ -12786,6 +12783,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get householdLeaveFailed => 'Couldn\'t leave the household.';
 
   @override
+  String get childProfilesDeletedIfLastAdult =>
+      'If you are the last adult in the household, the children\'s food profiles are also deleted, allergies included. This cannot be undone.';
+
+  @override
+  String get childProfilesDeletedWithAccount =>
+      'If you are the last adult in the household, the children\'s food profiles are also deleted, allergies included, when the account is deleted.';
+
+  @override
+  String groupMemberRemoveFailedOnlyAdult(String name) {
+    return 'Only an adult can remove $name from the household. $name can leave the group themselves.';
+  }
+
+  @override
+  String get householdCannotEndTitle => 'You can\'t end the household yet';
+
+  @override
+  String get householdCannotEndMessage =>
+      'If you are under 18, you can end the household only when nobody else is left in the group. The others can leave on their own. You can also hand the group over to someone else and leave it.';
+
+  @override
+  String get householdMarkTitle => 'Make this group your household?';
+
+  @override
+  String get householdMarkMessage =>
+      'While you are under 18, you can\'t remove adults from the household, and you can end it only when nobody else is left.';
+
+  @override
+  String get householdMarkConfirm => 'Make it the household';
+
+  @override
+  String get householdChangeFailed => 'Couldn\'t change the household.';
+
+  @override
   String get householdLeaveWeekCopyNote =>
       'If you share a week, you get a copy of this week\'s and coming weeks\' dishes as your own week. The list, the pantry and the meal boxes stay with the household. You can no longer open recipes from others.';
 
@@ -21928,6 +21958,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app found no complete recipe on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.';
 
   @override
+  String get textAiConsentBodyAiLinks =>
+      'The app could not read the whole recipe reliably on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.';
+
+  @override
   String get textAiConsentAccept => 'Yes, read the text';
 
   @override
@@ -25474,6 +25508,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'The poll is closed. An adult adds the winner to the week.';
 
   @override
+  String pollWinnerMovedForParty(String day) {
+    return 'The poll is closed. The dish may not suit the dinner party, so it is on $day.';
+  }
+
+  @override
   String get shoppingAddedToPantry => 'Added to the pantry';
 
   @override
@@ -27991,6 +28030,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String partyAlreadyThere(String title) {
     return '$title is already part of the dinner party';
+  }
+
+  @override
+  String get partyLastTitle => 'Last time you had guests';
+
+  @override
+  String partyLastAte(int count) {
+    return '$count ate';
+  }
+
+  @override
+  String get partyLastUse => 'Use again';
+
+  @override
+  String get partyLastUsed => 'The dishes from last time are in';
+
+  @override
+  String partyLastUsedWithout(String names) {
+    return 'The dishes from last time are in, except $names, which could not be fetched';
+  }
+
+  @override
+  String partyLastMissing(String names) {
+    return 'Could not be fetched: $names';
   }
 
   @override

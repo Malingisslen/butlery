@@ -9,6 +9,12 @@ enum EmbeddedPartStatus {
   /// While any part is missing, no allergen or diet check may read the dish
   /// as safe.
   missing,
+
+  /// No part of the dish at all: the import may have left a food on the page
+  /// unread (BUT-2609). Holds back "fri från" exactly as [missing] does, with
+  /// nothing for the user to add. The server's copies and older apps read it
+  /// as [missing], which is just as safe.
+  unread,
 }
 
 /// A recipe baked into a dish as its own section (BUT-2518/2519), such as
@@ -54,7 +60,18 @@ class EmbeddedPart {
     this.sourceFingerprint,
   });
 
+  /// The signal that an import may have left a food unread.
+  static const unreadFood = EmbeddedPart(
+    heading: '',
+    sourceTitle: '',
+    status: EmbeddedPartStatus.unread,
+  );
+
   bool get isMissing => status == EmbeddedPartStatus.missing;
+
+  /// Whether the dish may hold food nobody has seen, so nothing may read it
+  /// as free from anything.
+  bool get withholdsFree => status != EmbeddedPartStatus.ready;
 
   EmbeddedPart copyWith({
     String? heading,
@@ -106,9 +123,11 @@ class EmbeddedPart {
     return EmbeddedPart(
       heading: heading is String ? heading : '',
       sourceTitle: title is String ? title : '',
-      status: raw['status'] == EmbeddedPartStatus.ready.name
-          ? EmbeddedPartStatus.ready
-          : EmbeddedPartStatus.missing,
+      status: switch (raw['status']) {
+        'ready' => EmbeddedPartStatus.ready,
+        'unread' => EmbeddedPartStatus.unread,
+        _ => EmbeddedPartStatus.missing,
+      },
       scale: scale is num && scale > 0 ? scale.toDouble() : 1,
       sourceRecipeId: id is String && id.isNotEmpty ? id : null,
       sourceIngredients: _strings(raw['sourceIngredients']),

@@ -3,8 +3,13 @@
 // answers null rather than guess.
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/services/menu/pick_new_dinner_day.dart';
+
+import '../test_support/party_fixtures.dart';
 
 WeeklyMenuPlanEntry _dinner(DayOfWeek day, {String title = 'Rätt'}) =>
     WeeklyMenuPlanEntry.create(
@@ -26,6 +31,7 @@ void main() {
       plan: plan,
       today: DayOfWeek.thu,
       fixedDays: const {},
+      recipeFor: (_) => null,
     );
     expect(pick?.day, DayOfWeek.sat);
     expect(pick?.swapWithEntryId, isNull);
@@ -37,6 +43,7 @@ void main() {
       plan: plan,
       today: DayOfWeek.thu,
       fixedDays: const {DayOfWeek.fri},
+      recipeFor: (_) => null,
     );
     expect(pick?.day, DayOfWeek.sat);
   });
@@ -52,6 +59,7 @@ void main() {
         plan: plan,
         today: DayOfWeek.thu,
         fixedDays: const {DayOfWeek.fri},
+        recipeFor: (_) => null,
       );
       expect(pick?.day, DayOfWeek.sat);
       expect(pick?.swapWithEntryId, sat.id);
@@ -66,6 +74,7 @@ void main() {
       plan: plan,
       today: DayOfWeek.thu,
       fixedDays: const {DayOfWeek.sun},
+      recipeFor: (_) => null,
       fitsTonight: (dish) => dish.id == sat.id,
     );
     expect(pick?.day, DayOfWeek.sat);
@@ -75,6 +84,7 @@ void main() {
         plan: plan,
         today: DayOfWeek.thu,
         fixedDays: const {DayOfWeek.sun},
+        recipeFor: (_) => null,
         fitsTonight: (_) => false,
       ),
       isNull,
@@ -98,6 +108,7 @@ void main() {
         plan: plan,
         today: DayOfWeek.sun,
         fixedDays: const {},
+        recipeFor: (_) => null,
       ),
       isNull,
     );
@@ -106,8 +117,49 @@ void main() {
         plan: _plan([_dinner(DayOfWeek.sat)]),
         today: DayOfWeek.sat,
         fixedDays: const {DayOfWeek.sun},
+        recipeFor: (_) => null,
       ),
       isNull,
+    );
+  });
+
+  test('a party box is judged by tonight\'s dish with its swaps, not as the '
+      'recipe is written', () {
+    DayOfWeek? picked(List<EntryVariant> variants) => pickNewDinnerDay(
+      plan:
+          partyWeek(
+            entries: [
+              partyDish(
+                'e',
+                DayOfWeek.thu,
+                recipeId: 'safe',
+              ).copyWith(variants: variants),
+            ],
+            parties: {DayOfWeek.sat: nutFree},
+          ).copyWith(
+            lunchboxes: {
+              BoxSlots.lunch(DayOfWeek.sat): const Lunchbox(
+                source: LunchboxSource.leftovers,
+                fromDay: DayOfWeek.fri,
+              ),
+            },
+          ),
+      today: DayOfWeek.thu,
+      fixedDays: const {},
+      recipeFor: (_) => safeDish,
+    )?.day;
+
+    expect(picked(const []), DayOfWeek.fri);
+    expect(
+      picked([
+        EntryVariant(
+          ingredientIndex: 0,
+          lineHash: LineChoices.hashOf('1 paprika'),
+          chosen: '1 dl jordnötter',
+          kind: EntryVariantKind.swap,
+        ),
+      ]),
+      DayOfWeek.sun,
     );
   });
 }

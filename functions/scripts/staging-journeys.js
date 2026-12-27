@@ -591,6 +591,66 @@ async function journeyMenuForgedCreator({ db, auth, sharer, named, fetchFn, apiK
 }
 
 /**
+ * BUT-2764: an adult leaves and only a teen is left, so the deployed
+ * `onHouseholdWritten` takes the adult out of the weeks and deletes the child's
+ * diner profile. The weeks are read newest first by document id, a query the
+ * emulator refuses, and the deletion comes after it in the same run.
+ */
+async function journeyLastAdultLeaves({ db, adult, teen, runId, pollMs, maxPolls, readLogs }) {
+  const name = "last-adult-leaves";
+  const hid = `e2e-la-${runId}`;
+  const household = db.collection("households").doc(hid);
+  const profile = db.collection("diner_profiles").doc(`e2e-child-${runId}`);
+  const weeks = ["2026-W01", "2026-W02"].map((k) => household.collection("weeks").doc(k));
+  const year = new Date().getUTCFullYear();
+  const now = new Date();
+  const roster = (uids) => ({
+    members: uids.map((userId) => ({ userId, permission: "view", addedAt: now })),
+    memberUserIds: uids,
+    memberPermissions: Object.fromEntries(uids.map((u) => [u, "view"])),
+    updatedAt: now,
+  });
+  try {
+    await db.collection("users").doc(adult.uid).set({ e2e: true, birthYear: year - 35, isMinor: false, createdAt: now });
+    await db.collection("users").doc(teen.uid).set({ e2e: true, birthYear: year - 15, isMinor: true, createdAt: now });
+    await household.set({
+      name: "E2E-hushållet", ...roster([adult.uid, teen.uid]),
+      createdBy: teen.uid, createdAt: now, schemaVersion: 1, e2e: true,
+    });
+    await profile.set({
+      householdId: hid, name: "E2E", ageBand: "child", createdBy: adult.uid,
+      createdAt: now, updatedAt: now, schemaVersion: 1, e2e: true,
+    });
+    for (const week of weeks) {
+      await week.set({
+        householdId: hid, userId: hid, entries: [], schemaVersion: 1, updatedAt: now,
+        presenceBySlot: { wed: { middag: [adult.uid, teen.uid] } }, e2e: true,
+      });
+    }
+
+    const left = new Date();
+    await household.update(roster([teen.uid]));
+    let gone = false;
+    for (let i = 0; i < maxPolls && !gone; i++) {
+      await sleep(pollMs);
+      gone = !(await exists(profile));
+    }
+    const problems = [];
+    if (!gone) problems.push(`the child's profile is still there ${maxPolls * pollMs / 1000} s after the last adult left`);
+    for (const week of weeks) {
+      const ids = (((await week.get()).data() || {}).presenceBySlot || {}).wed?.middag || [];
+      if (ids.includes(adult.uid)) problems.push("the adult is still in a household week");
+      if (!ids.includes(teen.uid)) problems.push("the teen was taken out of a household week");
+    }
+    if (problems.length > 0 && readLogs) problems.push(`trigger log: ${await readLogs("onhouseholdwritten", left)}`);
+    return { name, ok: problems.length === 0, detail: problems.join("; ") || "the adult left the weeks and the child's profile was deleted" };
+  } finally {
+    await profile.delete().catch(() => {});
+    await db.recursiveDelete(household).catch(() => {});
+  }
+}
+
+/**
  * BUT-2600: a teen who states their age leaves people-search, and stops being a
  * minor in the weekly pass once the year they turn 18 is over. The pass runs its
  * real query, so it also shows that staging has the indexes it needs.
@@ -924,7 +984,7 @@ async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, 
         results.push({ name, ok: false, detail: `threw: ${err.message}` });
       }
     };
-    const common = { db, auth, runId, fetchFn: sessions.fetchFn, apiKey: sessions.apiKey, pollMs: 2000, maxPolls: 45, readLogs: sessions.readLogs };
+    const common = { db, auth, runId, fetchFn: sessions.fetchFn, apiKey: sessions.apiKey, pollMs: sessions.pollMs ?? 2000, maxPolls: 45, readLogs: sessions.readLogs };
     await pair("report-close-moderator", "mod", "mod-reporter", (moderator, reporter) =>
       journeyReportCloseModerator({ ...common, moderator, reporter }));
     if (sessions.reopen) {
@@ -933,6 +993,8 @@ async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, 
     }
     await pair("menu-forged-creator", "menu-sharer", "menu-named", (sharer, named) =>
       journeyMenuForgedCreator({ ...common, sharer, named }));
+    await pair("last-adult-leaves", "la-adult", "la-teen", (adult, teen) =>
+      journeyLastAdultLeaves({ ...common, adult, teen }));
     await pair("published-recipe", "pub-owner", "pub-saver", (owner, saver) =>
       journeyPublishedRecipe({ ...common, owner, saver }));
     if (sessions.food) {
@@ -1025,4 +1087,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyUnverifiedReauth, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyClosedReportExpiry, journeyMenuForgedCreator, journeyPublishedRecipe, journeyRecipeLinkPage, journeyFoodCounting, journeyTeenProfile, isoWeekKey, restValue, syntheticEmail, parseArgs };
+module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyUnverifiedReauth, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyClosedReportExpiry, journeyMenuForgedCreator, journeyLastAdultLeaves, journeyPublishedRecipe, journeyRecipeLinkPage, journeyFoodCounting, journeyTeenProfile, isoWeekKey, restValue, syntheticEmail, parseArgs };

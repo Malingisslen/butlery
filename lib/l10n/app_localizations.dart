@@ -1592,12 +1592,6 @@ abstract class AppLocalizations {
   /// **'Dina recept'**
   String get chatYourRecipes;
 
-  /// No description provided for @chatSharedRecipe.
-  ///
-  /// In sv, this message translates to:
-  /// **'Delat recept'**
-  String get chatSharedRecipe;
-
   /// No description provided for @chatCheckOutRecipe.
   ///
   /// In sv, this message translates to:
@@ -19667,6 +19661,60 @@ abstract class AppLocalizations {
   /// **'Det gick inte att lämna hushållet.'**
   String get householdLeaveFailed;
 
+  /// Extra line in a confirmation an adult sees before leaving the household or deleting the account
+  ///
+  /// In sv, this message translates to:
+  /// **'Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.'**
+  String get childProfilesDeletedIfLastAdult;
+
+  /// Extra line in the account deletion confirmation; the deletion can be undone for seven days, so it says nothing about undo
+  ///
+  /// In sv, this message translates to:
+  /// **'Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna, när kontot raderas.'**
+  String get childProfilesDeletedWithAccount;
+
+  /// Why a member could not be removed from a household group whose owner is under 18
+  ///
+  /// In sv, this message translates to:
+  /// **'Bara en vuxen kan ta bort {name} ur hushållet. {name} kan lämna gruppen själv.'**
+  String groupMemberRemoveFailedOnlyAdult(String name);
+
+  /// Title of the notice an owner under 18 gets when they try to end a household others are in
+  ///
+  /// In sv, this message translates to:
+  /// **'Du kan inte avsluta hushållet än'**
+  String get householdCannotEndTitle;
+
+  /// Body of that notice
+  ///
+  /// In sv, this message translates to:
+  /// **'Den som är under 18 kan avsluta hushållet först när ingen annan är kvar i gruppen. De andra kan lämna själva. Du kan också lämna över gruppen till någon annan och lämna den.'**
+  String get householdCannotEndMessage;
+
+  /// Title of the question an owner under 18 gets before marking a group with others in it as the household
+  ///
+  /// In sv, this message translates to:
+  /// **'Göra gruppen till ert hushåll?'**
+  String get householdMarkTitle;
+
+  /// Body of that question
+  ///
+  /// In sv, this message translates to:
+  /// **'Så länge du är under 18 kan du inte ta bort vuxna ur hushållet, och du kan avsluta det först när ingen annan är kvar.'**
+  String get householdMarkMessage;
+
+  /// Button that marks the group as the household
+  ///
+  /// In sv, this message translates to:
+  /// **'Gör till hushåll'**
+  String get householdMarkConfirm;
+
+  /// Snackbar when the household switch could not be saved
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att ändra hushållet.'**
+  String get householdChangeFailed;
+
   /// Extra paragraph in the leave-group confirmation for a household group: the household week is copied to the leaver as their own weeks.
   ///
   /// In sv, this message translates to:
@@ -33520,6 +33568,12 @@ abstract class AppLocalizations {
   /// **'Appen hittade inget helt recept på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.'**
   String get textAiConsentBody;
 
+  /// BUT-2609: textAiConsentBody while AI reads recipe links (enable_ai_page_lines). The rules may then have read some of the recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen kunde inte läsa hela receptet säkert på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.'**
+  String get textAiConsentBodyAiLinks;
+
   /// BUT-2609: an import whose text AI did not read.
   ///
   /// In sv, this message translates to:
@@ -38334,6 +38388,12 @@ abstract class AppLocalizations {
   /// **'Omröstningen är stängd. En vuxen lägger in vinnaren i veckan.'**
   String get pollWinnerLeftForAdult;
 
+  /// Shown to the one who closes a menu poll when the winning dish was put elsewhere because it is not surely what a dinner party's guests need. Never names an allergy or a person. day is a weekday name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Omröstningen är avslutad. Rätten passar inte säkert bjudningen, så den ligger på {day}.'**
+  String pollWinnerMovedForParty(String day);
+
   /// Snackbar with Ångra after a check-off put the item in the own pantry.
   ///
   /// In sv, this message translates to:
@@ -41963,6 +42023,42 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{title} är redan med på bjudningen'**
   String partyAlreadyThere(String title);
+
+  /// section heading over the dishes of the latest dinner party
+  ///
+  /// In sv, this message translates to:
+  /// **'Senast ni bjöd'**
+  String get partyLastTitle;
+
+  /// how many the latest dinner party was for
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} åt'**
+  String partyLastAte(int count);
+
+  /// button that puts the latest dinner party's dishes on this one
+  ///
+  /// In sv, this message translates to:
+  /// **'Använd igen'**
+  String get partyLastUse;
+
+  /// notice with undo
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätterna från förra gången är inlagda'**
+  String get partyLastUsed;
+
+  /// notice with undo; names is one or more dishes
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätterna från förra gången är inlagda, utom {names} som inte gick att hämta'**
+  String partyLastUsedWithout(String names);
+
+  /// notice when no dish of the latest dinner party could be used
+  ///
+  /// In sv, this message translates to:
+  /// **'Gick inte att hämta: {names}'**
+  String partyLastMissing(String names);
 
   /// no suggestion for a party dish
   ///

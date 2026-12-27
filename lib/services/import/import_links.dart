@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/import/import_rate_limiter.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/import/page_lines/page_lines_reading.dart';
 import 'package:butlery/services/import/pipelines/instagram_pipeline.dart';
 import 'package:butlery/services/import/pipelines/tiktok_pipeline.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
@@ -31,6 +32,7 @@ class ImportLinks {
     this.parsedRecipeCache = _absent,
     this.llmEnhancement = _absent,
     this.ingredientStrategy = _absent,
+    this.pageLines = _absent,
   });
 
   /// Nothing available: every step that needs a service is skipped.
@@ -47,4 +49,5 @@ class ImportLinks {
   final ParsedRecipeCache? Function() parsedRecipeCache;
   final LlmEnhancementService? Function() llmEnhancement;
   final IngredientParsingStrategy? Function() ingredientStrategy;
+  final PageLinesReading? Function() pageLines;
 }
