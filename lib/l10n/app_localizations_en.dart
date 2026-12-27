@@ -6227,6 +6227,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeFormMoreDetails => 'More details';
 
   @override
+  String recipeFormMoreDetailsRating(String rating) {
+    return 'Rating $rating';
+  }
+
+  @override
+  String get recipeFormMoreDetailsSource => 'Source';
+
+  @override
+  String recipeFormMoreDetailsTags(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tags',
+      one: '1 tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String searchFiltersActive(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

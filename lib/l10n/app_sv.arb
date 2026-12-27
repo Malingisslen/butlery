@@ -4037,6 +4037,17 @@
   "recipeSave": "Spara recept",
   "recipeSaving": "Sparar recept …",
   "recipeFormMoreDetails": "Fler uppgifter",
+  "recipeFormMoreDetailsRating": "Betyg {rating}",
+  "@recipeFormMoreDetailsRating": {
+    "description": "Summary on the Fler uppgifter row: the recipe's rating",
+    "placeholders": {"rating": {"type": "String"}}
+  },
+  "recipeFormMoreDetailsSource": "Källa",
+  "recipeFormMoreDetailsTags": "{count, plural, =1{1 tagg} other{{count} taggar}}",
+  "@recipeFormMoreDetailsTags": {
+    "description": "Summary on the Fler uppgifter row: number of tags",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "searchFiltersActive": "{count, plural, =1{1 filter aktivt} other{{count} filter aktiva}}",
   "@searchFiltersActive": {
     "placeholders": {
