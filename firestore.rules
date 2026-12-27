@@ -1022,11 +1022,59 @@ service cloud.firestore {
           // A group `handOverGroup` moved away cannot be recreated here by an
           // older app's `set()` or a write it queued offline.
           && !exists(/databases/$(database)/documents/group_moves/$(categoryId));
-        allow delete: if isOwner(userId);
+        allow delete: if isOwner(userId)
+          && (resource == null || mayEndHousehold(userId));
+
+        // BUT-2764 (Malin 2026-12-27): a teenager who owns the household's
+        // group takes no adult out of it, and ends it (unmarks or deletes the
+        // group) only when nobody else is left. The adult can always leave by
+        // the member limb below. Ordinary groups are not affected.
+        function isHouseholdGroup() {
+          return resource.data.get('isHousehold', false) == true;
+        }
+        function mayEndHousehold(ownerUid) {
+          return !isHouseholdGroup()
+            || resource.data.get('friendUserIds', []).hasOnly([ownerUid])
+            || isAccountAdult();
+        }
+        // Whether [uid] is certain not to be an adult: a known minor by the
+        // year count, or an account that no longer exists. A minor counts only
+        // while they have the owner as a friend, a row only they can create:
+        // otherwise an owner could add any account and learn from the answer
+        // that it belongs to a child.
+        function isNoAdult(uid, ownerUid) {
+          let path = /databases/$(database)/documents/users/$(uid);
+          let born = exists(path) ? get(path).data.get('birthYear', null) : null;
+          return !exists(path)
+            || (born is int
+              && request.time.year() - born >= 0
+              && request.time.year() - born < 18
+              && exists(/databases/$(database)/documents/users/$(uid)/friends/$(ownerUid)));
+        }
+        // One person per write, since a rule cannot loop over the removed.
+        function membersTakenOut() {
+          return resource.data.get('friendUserIds', [])
+            .removeAll(request.resource.data.get('friendUserIds', []));
+        }
+        function takesOutOneNonAdult(ownerUid) {
+          let gone = membersTakenOut();
+          return gone.size() == 1 && isNoAdult(gone[0], ownerUid);
+        }
+        // The free checks come first: a rename or an added member reads no
+        // other document.
+        function keepsAdultsInHousehold(ownerUid) {
+          let staysHousehold =
+            request.resource.data.get('isHousehold', false) == true;
+          return !isHouseholdGroup()
+            || (staysHousehold && membersTakenOut().size() == 0)
+            || mayEndHousehold(ownerUid)
+            || (staysHousehold && takesOutOneNonAdult(ownerUid));
+        }
 
         // Owner: standard updates — protect immutable fields (ownerId, createdAt)
         allow update: if isOwner(userId)
-          && cannotModify(['ownerId', 'createdAt']);
+          && cannotModify(['ownerId', 'createdAt'])
+          && keepsAdultsInHousehold(userId);
 
         // Group members can read the group they're in
         allow read: if isInList('friendUserIds');

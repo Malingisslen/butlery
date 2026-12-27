@@ -130,11 +130,16 @@ class SocialGroupDetailViewModel extends ChangeNotifier
   bool get isHousehold => _group?.isHousehold ?? false;
 
   /// Toggle household status. Only one group can be household at a time.
-  Future<void> toggleHousehold(bool value) async {
-    if (_group == null) return;
-    await executeAsync(() async {
-      await _friendsService.categories.toggleHousehold(_group!.id, value);
+  /// False when the change was not saved.
+  Future<bool> toggleHousehold(bool value) async {
+    if (_group == null) return false;
+    return executeAsync(() async {
+      final saved = await _friendsService.categories.toggleHousehold(
+        _group!.id,
+        value,
+      );
       await loadGroupData();
+      return saved;
     });
   }
 

@@ -286,6 +286,7 @@ class ProfileDialogs {
   static Future<String?> showDeleteAccountDialog(
     BuildContext context, {
     bool mayHaveOpenReview = false,
+    bool warnsChildProfiles = false,
   }) async {
     final l10n = context.l10n;
     final controller = TextEditingController();
@@ -313,6 +314,10 @@ class ProfileDialogs {
           ),
           const SizedBox(height: AppDimensions.space4),
           Text(l10n.profileDeleteNoRecallWindow),
+          if (warnsChildProfiles) ...[
+            const SizedBox(height: AppDimensions.space16),
+            Text(l10n.childProfilesDeletedWithAccount),
+          ],
           if (mayHaveOpenReview) ...[
             const SizedBox(height: AppDimensions.space16),
             Text(l10n.profileDeleteAccountMayHaveReview),

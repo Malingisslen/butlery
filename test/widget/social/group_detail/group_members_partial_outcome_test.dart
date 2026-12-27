@@ -458,6 +458,32 @@ void main() {
     expect(find.textContaining('ändringen sparades inte'), findsNothing);
   });
 
+  testWidgets('a refusal only an adult gets past names her in the row and in '
+      'the outcome', (tester) async {
+    when(
+      () => categories.removeFriendFromCategoryWithReason('johan', 'g1'),
+    ).thenAnswer((_) async => null);
+    when(
+      () => categories.removeFriendFromCategoryWithReason('sara', 'g1'),
+    ).thenAnswer((_) async => MemberRemovalFailure.onlyAdult);
+
+    await pumpList(tester);
+    await selectBothAndRemove(tester);
+
+    for (final place in [
+      saraRowFinder,
+      find.byKey(PartialOutcome.itemKey('sara')),
+    ]) {
+      expect(
+        find.descendant(
+          of: place,
+          matching: find.textContaining('Bara en vuxen kan ta bort Sara'),
+        ),
+        findsOneWidget,
+      );
+    }
+  });
+
   testWidgets('a thrown error counts as notSaved', (tester) async {
     when(
       () => categories.removeFriendFromCategoryWithReason('johan', 'g1'),
