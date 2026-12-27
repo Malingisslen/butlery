@@ -390,7 +390,7 @@ void main() {
     ) async {
       await pumpWithDiner(tester, FakeOwnProfile.teen());
 
-      expect(find.text(sv.familyChildrenAdultsOnly), findsOneWidget);
+      expect(find.textContaining('Bara en vuxen'), findsOneWidget);
       await tester.tap(find.text('Liam'));
       await tester.pumpAndSettle();
       expect(find.byType(FamilyMemberFormView), findsNothing);
@@ -405,7 +405,7 @@ void main() {
         band: DinerAgeBand.adult,
       );
 
-      expect(find.text(sv.familyChildrenAdultsOnly), findsNothing);
+      expect(find.textContaining('Bara en vuxen'), findsNothing);
       await tester.tap(find.text('Liam'));
       await tester.pumpAndSettle();
       expect(find.byType(FamilyMemberFormView), findsOneWidget);
@@ -414,7 +414,7 @@ void main() {
     testWidgets('opens for an adult, with no such line', (tester) async {
       await pumpWithDiner(tester, FakeOwnProfile.adult());
 
-      expect(find.text(sv.familyChildrenAdultsOnly), findsNothing);
+      expect(find.textContaining('Bara en vuxen'), findsNothing);
       await tester.tap(find.text('Liam'));
       await tester.pumpAndSettle();
       expect(find.byType(FamilyMemberFormView), findsOneWidget);
