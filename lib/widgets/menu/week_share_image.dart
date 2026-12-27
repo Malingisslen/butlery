@@ -9,6 +9,8 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/viewmodels/menu/party_week_view.dart';
+import 'package:butlery/widgets/menu/party/party_labels.dart';
 import 'package:butlery/widgets/menu/calendar/week_range_label.dart';
 
 /// A4 is 1:1.414; 400 logical points is about as wide as the phone the sheet
@@ -31,6 +33,7 @@ class WeekShareImageDay {
     this.dinnerFromBox = false,
     this.lunch,
     this.other = const [],
+    this.courses = const [],
   });
 
   final DayOfWeek day;
@@ -40,7 +43,11 @@ class WeekShareImageDay {
   final String? lunch;
   final List<String> other;
 
-  bool get isEmpty => dinner == null && lunch == null && other.isEmpty;
+  /// A party's dishes beside the dinner (BUT-2546), in the order served.
+  final List<({PartyCourse course, String title})> courses;
+
+  bool get isEmpty =>
+      dinner == null && lunch == null && other.isEmpty && courses.isEmpty;
 }
 
 class WeekShareImageData {
@@ -53,6 +60,7 @@ class WeekShareImageData {
     DateTime weekStart, {
     required String Function(WeeklyMenuPlanEntry) entryTitle,
     required String? Function(DayOfWeek, MealSlot) boxTitle,
+    bool showParty = false,
   }) {
     String? single(DayOfWeek day, MealSlot slot) {
       if (plan.hasBoxAt(day, slot)) return boxTitle(day, slot);
@@ -77,8 +85,13 @@ class WeekShareImageData {
               dinner: single(day, MealSlot.middag),
               dinnerFromBox: plan.hasBoxAt(day, MealSlot.middag),
               lunch: single(day, MealSlot.lunch),
+              courses: [
+                if (partyShownOn(plan, day, on: showParty))
+                  for (final e in plan.partyExtrasOn(day))
+                    (course: e.course!, title: entryTitle(e)),
+              ],
               other: [
-                for (final e in plan.entriesAt(day, MealSlot.ovrigt))
+                for (final e in ovrigtShownOn(plan, day, on: showParty))
                   entryTitle(e),
                 ?boxTitleOvrigt,
               ],
@@ -227,6 +240,16 @@ class WeekShareImage extends StatelessWidget {
                           ],
                         ),
                         maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    for (final c in d.courses)
+                      Text(
+                        l10n.partyCourseLine(
+                          courseLabel(l10n, c.course),
+                          c.title,
+                        ),
+                        style: meta,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     if (d.lunch != null)

@@ -141,6 +141,22 @@ extension WeeklyMenuPlanParties on WeeklyMenuPlan {
         if (e.day == day && e.course == course) e,
   ];
 
+  /// The dishes guests with needs get to eat in this week that were not on
+  /// the table of guests with those needs in [before], the same week earlier.
+  List<WeeklyMenuPlanEntry> newGuestDishesSince(WeeklyMenuPlan before) {
+    bool atParty(WeeklyMenuPlanEntry e) =>
+        e.slot == MealSlot.middag || e.course != null;
+    final had = {
+      for (final e in before.entries)
+        if (atParty(e)) e.id: before.needsOn(e.day),
+    };
+    return [
+      for (final e in entries)
+        if (atParty(e) && !(had[e.id] ?? const {}).containsAll(needsOn(e.day)))
+          e,
+    ];
+  }
+
   /// The parties of the days [keep] accepts; null stays null.
   WeekParties? partiesWhere(bool Function(DayOfWeek day) keep) {
     final stored = parties;
@@ -163,10 +179,36 @@ extension WeeklyMenuPlanParties on WeeklyMenuPlan {
           parties: partiesWhere((d) => d != day),
         );
 
-  /// This week after the middagar of [a] and [b] traded places: a party goes
-  /// with its main dish, whole, and so does how many eat it. Who is home that
-  /// evening belongs to the evening and stays. Nothing without a party.
+  /// This week, whose middagar of [a] and [b] have traded places: a party goes
+  /// with its main dish, whole, and so does how many eat it. A party without a
+  /// main dish has none to follow and stays with its guests' needs, unless the
+  /// other evening's party comes to its day; the two then trade.
   WeeklyMenuPlan withPartiesTraded(DayOfWeek a, DayOfWeek b) {
+    bool follows(DayOfWeek from, DayOfWeek to) =>
+        isPartyOn(from) && entryAt(to, MealSlot.middag) != null;
+    if (a == b || (!follows(a, b) && !follows(b, a))) return this;
+    return withPartiesSwapped(a, b);
+  }
+
+  /// Whether [entry], moved to [day]'s [slot], becomes the main dish of a
+  /// party that stands there, so that its guests are the ones to eat it. Not
+  /// between two middagar where the party goes with its own dish.
+  bool makesPartyMain(
+    WeeklyMenuPlanEntry entry,
+    DayOfWeek day,
+    MealSlot slot,
+  ) =>
+      slot == MealSlot.middag &&
+      isPartyOn(day) &&
+      (entry.slot != MealSlot.middag ||
+          (entry.day != day &&
+              !isPartyOn(entry.day) &&
+              entryAt(day, MealSlot.middag) == null));
+
+  /// The parties of [a] and [b] on each other's day, with their other dishes
+  /// and how many eat. Who is home that evening belongs to the evening and
+  /// stays. Nothing without a party.
+  WeeklyMenuPlan withPartiesSwapped(DayOfWeek a, DayOfWeek b) {
     if (a == b || (!isPartyOn(a) && !isPartyOn(b))) return this;
     DayOfWeek other(DayOfWeek day) => switch (day) {
       _ when day == a => b,

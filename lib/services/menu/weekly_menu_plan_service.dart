@@ -899,28 +899,43 @@ class WeeklyMenuPlanService extends BaseService {
       userId: userId,
       weekStart: weekStart,
     );
-    var plan = loaded;
-
-    var moved = 0;
-    for (final entryId in entryIds) {
-      if (!plan.entries.any((e) => e.id == entryId)) continue;
-      // A box swap stays a single move: this save passes no `previous`, so a
-      // fridge or freezer box moved here would keep its take on the old day.
-      if (plan.hasBoxAt(toDay, toSlot)) continue;
-      final updated = moveEntry(
-        plan: plan,
-        entryId: entryId,
-        toDay: toDay,
-        toSlot: toSlot,
-      );
-      if (identical(updated, plan)) continue; // self-drop no-op
-      plan = updated;
-      moved++;
-    }
+    final (:plan, :moved) = movedTogether(
+      plan: loaded,
+      entryIds: entryIds,
+      toDay: toDay,
+      toSlot: toSlot,
+    );
     // [adjust] sees the whole move at once, so the step 3c lunchbox follow
     // judges where every middag ended up, not each step of the loop.
     if (moved > 0) await save(adjust?.call(loaded, plan) ?? plan);
     return moved;
+  }
+
+  /// [plan] after [bulkMoveEntries], with nothing saved, and how many moved.
+  ({WeeklyMenuPlan plan, int moved}) movedTogether({
+    required WeeklyMenuPlan plan,
+    required List<String> entryIds,
+    required DayOfWeek toDay,
+    required MealSlot toSlot,
+  }) {
+    var week = plan;
+    var moved = 0;
+    for (final entryId in entryIds) {
+      if (!week.entries.any((e) => e.id == entryId)) continue;
+      // A box swap stays a single move: this save passes no `previous`, so a
+      // fridge or freezer box moved here would keep its take on the old day.
+      if (week.hasBoxAt(toDay, toSlot)) continue;
+      final updated = moveEntry(
+        plan: week,
+        entryId: entryId,
+        toDay: toDay,
+        toSlot: toSlot,
+      );
+      if (identical(updated, week)) continue; // self-drop no-op
+      week = updated;
+      moved++;
+    }
+    return (plan: week, moved: moved);
   }
 
   /// BUT-893: scrub [recipeId] from every weekly plan owned by the current
@@ -1495,8 +1510,12 @@ class WeeklyMenuPlanService extends BaseService {
         final occupant = updated[occupantIndex];
         final traded = occupant.copyWith(day: source.day, slot: source.slot);
         // A party dish made the main one leaves its part to the dish it took
-        // the place of.
-        updated[occupantIndex] = source.course != null && source.day == toDay
+        // the place of. A dish at any other meal is not the party's.
+        final staysAtParty =
+            source.course != null &&
+            source.day == toDay &&
+            toSlot == MealSlot.middag;
+        updated[occupantIndex] = staysAtParty
             ? traded.withCourse(source.course)
             : traded;
       }

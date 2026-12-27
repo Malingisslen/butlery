@@ -98,6 +98,7 @@ class _NeedsSheetState extends State<_NeedsSheet> {
                       alignment: AlignmentDirectional.centerStart,
                       child: ButleryTextButton(
                         label: l10n.partyNeedsShowMore,
+                        atMargin: true,
                         onPressed: () => setState(() => _more = true),
                       ),
                     ),

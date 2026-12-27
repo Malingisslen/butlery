@@ -1,3 +1,4 @@
+import 'package:butlery/widgets/menu/party/party_labels.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
@@ -362,11 +363,26 @@ class TemplatePreviewRowView extends StatelessWidget {
     final finding = row.finding;
     final pills = <String>[
       if (row.isMissing) l.weekTemplateMissing,
-      if (finding != null && finding.containsAllergens.isNotEmpty) ...[
-        l.weekTemplateContains(finding.containsAllergens.join(', ')),
+      if (finding != null &&
+          (finding.containsAllergens.isNotEmpty ||
+              finding.brokenDiets.isNotEmpty)) ...[
+        l.weekTemplateContains(
+          [
+            ...finding.containsAllergens,
+            for (final diet in finding.brokenDiets) brokenDietPhrase(l, diet),
+          ].join(', '),
+        ),
         l.weekTemplateNotForEveryone,
       ],
-      if (!row.isMissing && row.isUnchecked) l.weekTemplateUnchecked,
+      if (finding?.uncheckedDiets.isNotEmpty ?? false)
+        l.weekTemplateDietUnchecked,
+      // The diet pill has said it when nothing else is unsettled.
+      if (!row.isMissing &&
+          row.isUnchecked &&
+          ((finding?.uncheckedDiets.isEmpty ?? true) ||
+              finding!.uncheckedAllergens.isNotEmpty ||
+              row.dish.state == TemplateDishState.unverified))
+        l.weekTemplateUnchecked,
       if (finding?.disliked ?? false) l.weekTemplateDisliked,
     ];
     return Padding(

@@ -247,6 +247,7 @@ class CalendarDishCell extends StatelessWidget {
     this.maxTitleLines,
     this.meta,
     this.metaBold = false,
+    this.metaIcon,
     this.choiceNote,
     this.moreChoices = 0,
     this.onChoiceTap,
@@ -268,6 +269,9 @@ class CalendarDishCell extends StatelessWidget {
   /// differs from the household.
   final String? meta;
   final bool metaBold;
+
+  /// Drawn before [meta]: a party's middag (BUT-2546).
+  final IconData? metaIcon;
 
   /// BUT-2483: "Margarin i stället för smör" under the name. One tap takes the
   /// choice back ([onChoiceTap]); the dish itself still opens on its own tap.
@@ -317,7 +321,8 @@ class CalendarDishCell extends StatelessWidget {
         marks.swappedFrom != null || marks.dishSwap && choiceNote == null;
     final secondLineMarks =
         (swapOnSecondLine ? _kSecondLineMarkRoom : 0.0) +
-        (marks.leftovers ? _kSecondLineMarkRoom : 0.0);
+        (marks.leftovers ? _kSecondLineMarkRoom : 0.0) +
+        (metaIcon == null ? 0.0 : _kSecondLineMarkRoom);
     final cornerOnOwnLine =
         !selectionMode &&
         cornerWidth > 0 &&
@@ -418,6 +423,14 @@ class CalendarDishCell extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.end,
                               spacing: AppDimensions.space4,
                               children: [
+                                if (metaIcon case final icon?)
+                                  ExcludeSemantics(
+                                    child: ButleryIcon(
+                                      icon,
+                                      size: AppDimensions.iconSize14,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  ),
                                 Expanded(
                                   child: meta == null
                                       ? const SizedBox.shrink()

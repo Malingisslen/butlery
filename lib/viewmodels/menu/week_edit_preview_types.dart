@@ -17,6 +17,8 @@ class SwapCandidate {
     required this.judged,
     this.containsAllergens = const [],
     this.brokenDiets = const [],
+    this.uncheckedDiets = const [],
+    this.uncheckedAllergens = const [],
   });
 
   final Recipe recipe;
@@ -33,6 +35,13 @@ class SwapCandidate {
 
   /// Diets a party's guests keep to that the dish breaks (BUT-2546).
   final List<String> brokenDiets;
+
+  /// Diets of theirs nobody has settled for the dish.
+  final List<String> uncheckedDiets;
+
+  /// Allergens nobody has settled for the dish, the household's and the
+  /// guests', at a party with needs. Empty at any other meal.
+  final List<String> uncheckedAllergens;
 
   bool get warns => containsAllergens.isNotEmpty || brokenDiets.isNotEmpty;
 }

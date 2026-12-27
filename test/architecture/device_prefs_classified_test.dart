@@ -48,6 +48,7 @@ const Map<String, (_Scope, String)> _classified = {
   'has_friend_v1_': (_Scope.perAccount, 'uid in the key'),
   'has_group_v1_': (_Scope.perAccount, 'uid in the key'),
   'social_onboarding_started_v1_': (_Scope.perAccount, 'uid in the key'),
+  'menu_party_ask_v1_': (_Scope.perAccount, 'uid in the key'),
   'guest_allergy_card_done_': (_Scope.perAccount, 'uid in the key'),
   'guest_imports_used_': (_Scope.perAccount, 'uid in the key'),
   'guest_upgrade_retried_': (_Scope.perAccount, 'uid in the key'),

@@ -40530,6 +40530,14 @@ would have passed.
 unanswered save "Gör till bjudning" after raising the count opens nothing. Party writes themselves answer when
 shown. Test: `test/widget/views/party/party_offline_test.dart`; the same test passes with the save answered.
 
+### 2026-12-27 — BUT-2546 part 2: two defects found by move tests [menu, offline, allergen]
+`withPartiesTraded` trades parties by day, so a non-party middag dish dropped on a party with no main dish
+moves the whole party (needs included) to the source evening, and nothing asks about guests. `moveDishWithUndo`
+awaits `vm.moveEntry` (save not answered offline), so no Ångra shows. Tests:
+`test/widget/views/party/party_week_moves_test.dart` (both red at the time of writing).
+
+- 2026-12-27 (BUT-2546 part 2, re-check): both defects in the entry above are fixed in the staged diff; `party_week_moves_test.dart` is green, together with the move, merge, trade and swap-preview suites (172 tests).
+
 ### 2026-12-27 — BUT-2539 del 3: usual weeks views, bugs the new tests caught [widgets, async]
 (1) `retryIfUnreadable` from `initState` reached `OwnHouseholds.retry` synchronously, which notified the
 mounted week-menu row: "setState() or markNeedsBuild() called during build". (2) A new pair took the

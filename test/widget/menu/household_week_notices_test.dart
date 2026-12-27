@@ -125,6 +125,24 @@ void main() {
       expect(find.text('Din ändring kom inte med'), findsNothing);
     });
 
+    testWidgets('that lost only my party says so', (tester) async {
+      await pumpNotices(tester);
+
+      merges.add(
+        HouseholdMerge(
+          outcome: HouseholdMergeOutcome.lost,
+          before: hhWeek(const []).copyWith(
+            parties: {DayOfWeek.sat: const <String>{}},
+          ),
+          after: hhWeek(const []),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Din ändring kom inte med'), findsOneWidget);
+      expect(find.textContaining('Bjudningen på lör'), findsOneWidget);
+    });
+
     testWidgets('that replaced the same dish, the later save winning, says '
         'nothing to the winner', (tester) async {
       await pumpNotices(tester);

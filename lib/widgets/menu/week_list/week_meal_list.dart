@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -9,6 +12,8 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
+import 'package:butlery/viewmodels/menu/party_week_view.dart';
+import 'package:butlery/widgets/menu/party/party_row_meta.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
 import 'package:butlery/widgets/menu/calendar/leftover_evening_labels.dart';
@@ -19,6 +24,7 @@ import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
+import 'package:butlery/widgets/menu/calendar/move_with_undo.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_row_meta.dart';
 
 /// "En måltid i taget": one meal type at a time, always seven day rows. A row
@@ -36,7 +42,10 @@ class WeekMealList extends StatefulWidget {
     this.readOnly = false,
     this.onTapRecipe,
     this.household,
+    this.partyEnabled = partyDinnerEnabled,
   });
+
+  final bool Function() partyEnabled;
 
   final WeeklyMenuPlanViewModel vm;
   final WeeklyMenuPlan plan;
@@ -77,15 +86,25 @@ class _WeekMealListState extends State<WeekMealList> {
       if (widget.vm.shownDays?.contains(day) ?? true) day,
   ];
 
+  bool get _partyOn => widget.partyEnabled();
+
   int _count(MealSlot slot) {
     final days = _days;
     return widget.plan.entries
-        .where((e) => e.slot == slot && days.contains(e.day))
+        .where(
+          (e) =>
+              e.slot == slot &&
+              days.contains(e.day) &&
+              !shownAsCourse(widget.plan, e, on: _partyOn),
+        )
         .length;
   }
 
   WeeklyMenuPlanEntry? _entryAt(DayOfWeek day) {
-    final at = widget.vm.entriesAt(day, _slot);
+    final at = [
+      for (final e in widget.vm.entriesAt(day, _slot))
+        if (!shownAsCourse(widget.plan, e, on: _partyOn)) e,
+    ];
     return at.isEmpty ? null : at.first;
   }
 
@@ -93,11 +112,47 @@ class _WeekMealListState extends State<WeekMealList> {
     final days = _days;
     final entry = _entryAt(days[from]);
     if (widget.readOnly || entry == null || to == from) return;
+    // The party's guests are asked about first, as for a drag in the calendar.
+    if (widget.plan.makesPartyMain(entry, days[to], _slot)) {
+      unawaited(
+        moveDishWithUndo(
+          context,
+          widget.vm,
+          entry: entry,
+          title: widget.vm.entryTitle(entry),
+          toDay: days[to],
+          toSlot: _slot,
+        ),
+      );
+      return;
+    }
     widget.vm.moveEntry(
       entryId: entry.id,
       toDay: days[to],
       toSlot: _slot,
     );
+  }
+
+  Widget? _meta(
+    BuildContext context,
+    DayOfWeek day,
+    WeeklyMenuPlanEntry? entry, {
+    required bool party,
+  }) {
+    final line = entry == null
+        ? null
+        : weekMealRowMeta(
+            context,
+            vm: widget.vm,
+            plan: widget.plan,
+            entry: entry,
+            roster: widget.roster,
+            household: widget.household,
+            party: party,
+          );
+    return party
+        ? PartyRowMeta(vm: widget.vm, plan: widget.plan, day: day, rest: line)
+        : line;
   }
 
   static String _cap(String s) =>
@@ -142,10 +197,16 @@ class _WeekMealListState extends State<WeekMealList> {
             final evening = box != null && _slot == MealSlot.middag
                 ? widget.vm.leftoverEvening(day)
                 : null;
+            // A party stands without a main dish too, while one is chosen.
+            final party =
+                _slot == MealSlot.middag &&
+                partyShownOn(widget.plan, day, on: _partyOn);
             final title = entry != null
                 ? widget.vm.entryTitle(entry)
                 : box != null
                 ? widget.vm.boxTitle(day, _slot)
+                : party
+                ? context.l10n.partyRow
                 : null;
             final date = widget.plan.weekStartDate.add(
               Duration(days: day.index),
@@ -188,22 +249,13 @@ class _WeekMealListState extends State<WeekMealList> {
                 ),
                 subtitleWidget: evening != null
                     ? _LeftoverMeta(evening: evening)
-                    : entry == null
-                    ? null
-                    : weekMealRowMeta(
-                        context,
-                        vm: widget.vm,
-                        plan: widget.plan,
-                        entry: entry,
-                        roster: widget.roster,
-                        household: widget.household,
-                      ),
+                    : _meta(context, day, entry, party: party),
                 title:
                     title ??
                     (widget.readOnly
                         ? context.l10n.weeklyMenuTeenEmptySlot
                         : _addLabel(context, _slot)),
-                emphasised: entry != null || evening != null,
+                emphasised: entry != null || evening != null || party,
                 hairline: true,
                 trailing: entry == null || widget.readOnly
                     ? null
@@ -255,7 +307,13 @@ class _WeekMealListState extends State<WeekMealList> {
                           }
                         } else if (_slot == MealSlot.ovrigt) {
                           widget.onTapOvrigt(day);
-                        } else if (entry != null) {
+                        } else if (party &&
+                            entry == null &&
+                            widget.vm.isPlaceSelfTarget(day, _slot)) {
+                          // "Jag placerar själv", a party without a main
+                          // dish included.
+                          widget.onTapEmptySlot(day, _slot);
+                        } else if (entry != null || party) {
                           widget.onTapMeal(day, _slot);
                         } else if (box != null) {
                           widget.onTapBox?.call(day, _slot);

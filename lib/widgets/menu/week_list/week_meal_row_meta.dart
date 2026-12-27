@@ -28,11 +28,15 @@ Widget? weekMealRowMeta(
   required WeeklyMenuPlanEntry entry,
   required List<HouseholdRosterMember> roster,
   HouseholdWeekViewModel? household,
+
+  /// The dish is a party's main one (BUT-2546): the party's own lines say how
+  /// many eat and whether a dish does not fit.
+  bool party = false,
 }) {
   final l10n = context.l10n;
   final cs = Theme.of(context).colorScheme;
   final quiet = AppTextStyles.labelSmall.copyWith(color: cs.onSurfaceVariant);
-  final allergen = mealAllergenLine(context, vm, entry);
+  final allergen = party ? null : mealAllergenLine(context, vm, entry);
   final swappedFrom = previousTitleOf(vm, entry);
   // A warning that someone cannot eat the dish stands alone.
   final unsafe = vm.isAllergenUnsafe(entry.id);
@@ -45,7 +49,7 @@ Widget? weekMealRowMeta(
   final facts = <String>[
     if (swappedFrom != null) l10n.weeklyMenuSwappedFrom(swappedFrom),
     if (vm.isRecentlyPlaced(entry.id)) l10n.weeklyMenuNewMark,
-    ?_eatersAndBoxes(l10n, vm, plan, entry, roster),
+    ?_eatersAndBoxes(l10n, vm, plan, entry, roster, party: party),
   ];
   // Who cooks and who changed it, always in words (V-162).
   final cook = household?.active == true
@@ -142,8 +146,9 @@ String? _eatersAndBoxes(
   WeeklyMenuPlanViewModel vm,
   WeeklyMenuPlan plan,
   WeeklyMenuPlanEntry entry,
-  List<HouseholdRosterMember> roster,
-) {
+  List<HouseholdRosterMember> roster, {
+  required bool party,
+}) {
   int? eaters;
   int? whileAway;
   if (roster.length > 1) {
@@ -152,10 +157,10 @@ String? _eatersAndBoxes(
     eaters = trips.eatersWithoutOtherTravellers(
       plan,
       entry.day,
-      entry.slot,
-      plan.eaterCountFor(entry.day, entry.slot) ??
+      entry.meal,
+      plan.eaterCountFor(entry.day, entry.meal) ??
           plan
-              .presentMemberIdsFor(entry.day, entry.slot)
+              .presentMemberIdsFor(entry.day, entry.meal)
               ?.where(ids.contains)
               .length ??
           ids.length,
@@ -163,9 +168,9 @@ String? _eatersAndBoxes(
     );
     whileAway = plan.householdId == null
         ? null
-        : trips.eatersWithoutOwnTrip(plan, entry.day, entry.slot, eaters, ids);
+        : trips.eatersWithoutOwnTrip(plan, entry.day, entry.meal, eaters, ids);
   }
-  final boxes = entry.slot == MealSlot.middag
+  final boxes = entry.meal == MealSlot.middag
       ? plan.lunchboxes.values
             .where(
               (b) =>
@@ -173,6 +178,7 @@ String? _eatersAndBoxes(
             )
             .fold(0, (sum, b) => sum + b.portions)
       : 0;
+  if (party && boxes == 0) return null;
   if (boxes > 0) {
     return eaters == null
         ? l10n.weeklyMenuCellBoxesOnly(boxes)

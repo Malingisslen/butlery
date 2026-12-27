@@ -58,7 +58,9 @@ const partyHousehold = UserAllergenPreferences(
 );
 
 class PartyWeek {
-  PartyWeek(WeeklyMenuPlan first) : stored = first {
+  /// [safePool] is what "Jag placerar själv" may put in the tray.
+  PartyWeek(WeeklyMenuPlan first, {Future<List<Recipe>> Function()? safePool})
+    : stored = first {
     final userService = _MockUserService();
     when(() => userService.currentUserProfile).thenReturn(
       UserProfile(
@@ -99,6 +101,7 @@ class PartyWeek {
         household: partyHousehold,
       ),
       allergenScopeOn: () => false,
+      safePool: safePool,
     );
   }
 

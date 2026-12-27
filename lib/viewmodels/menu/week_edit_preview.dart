@@ -331,6 +331,10 @@ abstract final class WeekEditPreviewer {
       judged: true,
       containsAllergens: finding.containsAllergens,
       brokenDiets: finding.brokenDiets,
+      uncheckedDiets: finding.uncheckedDiets,
+      uncheckedAllergens: PartyNeedsVerdict.needsAt(plan, day, slot).isEmpty
+          ? const []
+          : finding.uncheckedAllergens,
     );
   }
 

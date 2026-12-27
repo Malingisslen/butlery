@@ -27520,6 +27520,79 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String partyCellLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bjudning · $count rätter',
+      one: 'Bjudning · 1 rätt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String partyDishCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter',
+      one: '1 rätt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partyLegend => 'bjudning';
+
+  @override
+  String partyListLine(int count) {
+    return 'Bjudning · $count äter';
+  }
+
+  @override
+  String partyCourseLine(String course, String title) {
+    return '$course: $title';
+  }
+
+  @override
+  String get partyListUnsafe => 'En rätt passar inte alla';
+
+  @override
+  String get partyListUnchecked => 'En rätt är inte kontrollerad';
+
+  @override
+  String partyAskTitle(String day) {
+    return 'Blir det bjudning på $day?';
+  }
+
+  @override
+  String partyAskBody(int count) {
+    return '$count äter. Lägg till förrätt och efterrätt, så räknas allt för $count.';
+  }
+
+  @override
+  String get partyAskYes => 'Ja, planera';
+
+  @override
+  String partyAskKept(String day, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count portioner',
+      one: '1 portion',
+    );
+    return '$day har $_temp0';
+  }
+
+  @override
+  String partyLostInMerge(String day) {
+    return 'Bjudningen på $day kom inte med, eftersom veckan ändrades samtidigt.';
+  }
+
+  @override
+  String get weekTemplateDietUnchecked => 'Kosten ej kontrollerad';
+
+  @override
   String get usualWeeksMore => 'Fler vanliga veckor';
 
   @override
