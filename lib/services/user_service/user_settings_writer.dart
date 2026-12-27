@@ -5,6 +5,7 @@ import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/menu/usual_weeks_serialization.dart';
 import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart';
 import 'package:butlery/services/social/profile_searchability_service.dart';
@@ -312,6 +313,17 @@ class UserSettingsWriter {
     }
     _port.notifyListeners();
     return true;
+  }
+
+  /// BUT-2539: `UsualWeeksRepository` stored them; the profile in memory
+  /// follows.
+  void usualWeeksSaved(String userId, SavedUsualWeeks saved) {
+    final current = _port.profile;
+    if (current == null || current.uid != userId) return;
+    final updated = current.copyWith(usualWeeks: saved);
+    _port.profile = updated;
+    _port.cacheProfile(userId, updated);
+    _port.notifyListeners();
   }
 
   /// BUT-2490: persist the saved weekly rules, then update the in-memory

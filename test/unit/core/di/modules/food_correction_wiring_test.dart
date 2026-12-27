@@ -35,7 +35,8 @@ class _Meanings extends Fake implements HouseholdMeaningRepository {
   final households = StreamController<List<Household>>();
 
   @override
-  Stream<List<Household>> watchForUser(String userId) => households.stream;
+  Stream<HouseholdsSnapshot> watchForUser(String userId) =>
+      households.stream.map((h) => (households: h, fromCache: false));
 
   @override
   Future<void> setMeaning({

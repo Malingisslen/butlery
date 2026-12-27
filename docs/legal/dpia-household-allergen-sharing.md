@@ -563,6 +563,23 @@ shares given under consent wording `v3` only:
   guest, decided by Malin with a lawyer, and the privacy-policy sentence, approved by Malin.
 - **Residual:** not yet put to the controller.
 
+### R17 — A usual week shows where a child lives, and when (2026-12-26, BUT-2539)
+- **What happens:** a household can save up to four usual weeks, each with a name, the days that
+  get a dinner or a lunchbox and who is away, and say that two of them take turns. With a child
+  away every other week, that is the child's living arrangement.
+- **Basis:** Art. 6(1)(b), a menu function the person sets up. It is no health data, and no
+  allergen check reads it: a child who is away still counts there.
+- **Mitigation:** adult members write, and no author is stored. The rules bound the name to 24
+  characters and the weeks to four. The week's name is not logged. Leaving and erasure take the
+  person out, and a phone's older copy is refused afterwards. A dormant household's go with its
+  other data.
+- **Who reads it:** every member of the household, teens and later members included.
+- **Open before a screen uses it:** the sheet says before the first save that everyone in the
+  household sees the weeks, and Malin approves the privacy-policy sentence.
+- **Residual:** the name is free text, so a household can write something personal in it. Who
+  eats is also stored in each week (`usualEaters`), where the erasure check cannot search. Not
+  yet put to the controller.
+
 ---
 
 ## 4. Relationship to the parent DPIA's premise

@@ -126,6 +126,12 @@ void main() {
     test('a week that differs in it alone is not the same week', () {
       expect(HouseholdWeekMerge.sameContent(base, edit(_usual)), isTrue);
       expect(HouseholdWeekMerge.sameContent(base, edit(const {})), isFalse);
+      WeeklyMenuPlan eats(String who) => edit({
+        _mon: {
+          _middag: _ids([who]),
+        },
+      });
+      expect(HouseholdWeekMerge.sameContent(eats('a'), eats('b')), isFalse);
       expect(
         HouseholdWeekMerge.sameContent(
           base,

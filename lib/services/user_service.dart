@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import 'package:butlery/models/avatar_write_outcome.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/menu/usual_weeks_serialization.dart';
 import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/profile_lookup.dart';
@@ -422,6 +423,10 @@ class UserService extends ChangeNotifier
   @override
   Future<bool> setRecurringDayRules(List<RecurringDayRule> rules) =>
       _settings.setRecurringDayRules(rules);
+
+  @override
+  void usualWeeksSaved(String userId, SavedUsualWeeks saved) =>
+      _settings.usualWeeksSaved(userId, saved);
 
   @override
   Future<bool> setSavedMenuWishes(List<MenuWish> wishes) =>
