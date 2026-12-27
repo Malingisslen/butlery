@@ -1,5 +1,7 @@
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/services/menu/parser/agreed_wish.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/wish_slips.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
@@ -31,27 +33,24 @@ Future<AllergyDoubtAnswer> askAboutAllergyDoubt(
   return answer ?? AllergyDoubtAnswer.editWish;
 }
 
-/// The wish with [doubt] replaced by "utan" and its allergen, the user having
-/// said that is what it meant. Appended when the phrase cannot be found as
-/// written, so the answer is never lost.
+/// The wish after a yes to [doubt]. What was agreed to goes in the wish's
+/// last line and what the user typed is left as it is. Only a misspelled diet
+/// with no "utan" before it is put right where it stands, since it may be
+/// about one dish: "3 vegna middagar".
 String rewriteWishForAllergen(String wish, AllergyDoubt doubt) {
-  if (doubt.suggestedDiet case final diet?) {
-    return WishSlips.asDemand(wish, WishSlip(typed: doubt.phrase, read: diet));
-  }
-  final allergen = doubt.suggestedAllergen;
-  if (allergen == null) return wish;
-  // "utan mjökl" becomes "utan mjölk", not "utan utan mjölk".
-  // "nä. nötter" is asked about as "nä nötter".
-  final pattern = RegExp(
-    '(?:(?<![a-zåäö])(?:utan|tan|inga|ingen|inget|ing|inte|ite|ej|unga) +)?'
-    '${doubt.phrase.split(' ').map(RegExp.escape).join(r'[\s.,;:!?…&–-]+')}',
-    caseSensitive: false,
-  );
-  if (pattern.hasMatch(wish)) {
-    return wish.replaceFirst(pattern, 'utan $allergen');
-  }
-  final trimmed = wish.trimRight();
-  return trimmed.isEmpty ? 'utan $allergen' : '$trimmed, utan $allergen';
+  final agreed = AgreedWish.of(wish, CodeLexiconProvider.lexicon);
+  final diet = doubt.suggestedDiet;
+  if (diet == null) return agreed.and(allergen: doubt.suggestedAllergen).text;
+  final typed = agreed.typed;
+  return WishSlips.isRefused(doubt.phrase, typed)
+      ? agreed.and(diet: diet).text
+      : agreed
+            .withTyped(
+              WishSlips.applyTo(typed, [
+                WishSlip(typed: doubt.phrase, read: diet),
+              ]),
+            )
+            .text;
 }
 
 class AllergyDoubtDialog extends StatelessWidget {

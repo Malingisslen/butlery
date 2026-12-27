@@ -11,6 +11,14 @@ class WishText {
   static final _splitEnding = RegExp(
     '-(?=(?:fri|fritt|frit|fria|allerg[a-z]*|intoleran[a-z]*)$_r)',
   );
+  static final _looseEnding = RegExp(
+    '(?:-|(?<=[a-zåäö])[-–] ?)'
+    '(?=(?:fri|fritt|frit|fria|free|allerg[a-z]*|intoleran[a-z]*)$_r)',
+  );
+
+  /// [text], a week's wish, with "ägg-fritt" and "nut- free" as one word. Cut
+  /// at the hyphen the ending says nothing and the food reads as a wish.
+  static String joinEndings(String text) => text.replaceAll(_looseEnding, '');
   static final _cutShort = RegExp('$_l([a-zåäö]+)-(?=[\\s,]|\$)');
 
   /// The folded words of [text] that end in a hyphen: "ägg- och nötallergi".

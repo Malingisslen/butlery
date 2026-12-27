@@ -88,6 +88,54 @@ void main() {
       }
     });
 
+    // BUT-2750: the text is read in parts, and a no reaches past an "och".
+    test('a food in a list with an allergy word is refused, not dropped', () {
+      for (final (text, food) in [
+        ('ägg och nötfritt', 'ägg'),
+        ('ägg- och nötallergi', 'ägg'),
+        ('ägg, nötfritt', 'ägg'),
+        ('räkor och glutenfritt', 'räkor'),
+        ('nötfritt och ägg', 'ägg'),
+      ]) {
+        final r = read(text);
+        expect(r.outcome, FixedDayOutcome.allergenUnclear, reason: text);
+        expect(r.unclearWord, food, reason: text);
+      }
+    });
+
+    test('a no holds for every food after it', () {
+      final r = read('pasta utan nötter och ägg');
+      expect(r.isOk, isTrue);
+      expect(r.constraint.allergenFree, {'nötter', 'ägg'});
+      expect(r.constraint.requiredTags, {'pasta-dish'});
+    });
+
+    test('a dish that a no in the same list refuses is asked about', () {
+      final r = read('utan lök och fisk');
+      expect(r.outcome, FixedDayOutcome.allergenUnclear);
+      expect(r.unclearWord, 'fisk');
+    });
+
+    test('a food a no reaches past an "och" is left out', () {
+      final r = read('pasta utan lök och koriander');
+      expect(r.constraint.excludedTags, containsAll(['lök', 'koriander']));
+      expect(r.constraint.requiredTags, {'pasta-dish'});
+    });
+
+    test('a dish with a demand is still one dish', () {
+      for (final (text, tag, free) in [
+        ('fisk, glutenfritt', 'fisk', 'gluten'),
+        ('fisk och glutenfritt', 'fisk', 'gluten'),
+        ('soppa, utan nötter', 'soppa', 'nötter'),
+        ('pasta med ägg och nötfritt', 'pasta-dish', 'nötter'),
+      ]) {
+        final r = read(text);
+        expect(r.isOk, isTrue, reason: text);
+        expect(r.constraint.requiredTags, {tag}, reason: text);
+        expect(r.constraint.allergenFree, {free}, reason: text);
+      }
+    });
+
     test('a key outside the tracked allergens is refused', () {
       final r = FixedDayReader.read(
         'soppa',

@@ -473,28 +473,21 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
   /// user answered for. Null means no menu is made.
   Future<Set<String>?> answerAllergyDoubts(MenuViewModel menuVm) async {
     final answered = <String>{};
-    // Each answer can rewrite the wish, which is then read again. The cap
-    // keeps a wish that never settles from asking forever; it makes no menu.
-    for (var round = 0; round < 10; round++) {
+    // A yes is added to the wish, which is then read again. No phrase is
+    // asked about twice, so the questions come to an end.
+    while (true) {
       final doubts = await menuVm.allergyDoubtsFor(promptController.text);
       if (!mounted) return null;
       final open = doubts.where((d) => !answered.contains(d.phrase));
       if (open.isEmpty) return answered;
       final doubt = open.first;
-      switch (await askAboutAllergyDoubt(context, doubt)) {
-        case AllergyDoubtAnswer.useSuggestion:
-          promptController.text = rewriteWishForAllergen(
-            promptController.text,
-            doubt,
-          );
-          answered.add(doubt.phrase);
-        case AllergyDoubtAnswer.notAnAllergy:
-          answered.add(doubt.phrase);
-        case AllergyDoubtAnswer.editWish:
-          return null;
+      final answer = await askAboutAllergyDoubt(context, doubt);
+      if (!mounted || answer == AllergyDoubtAnswer.editWish) return null;
+      answered.add(doubt.phrase);
+      if (answer == AllergyDoubtAnswer.useSuggestion) {
+        final wish = promptController.text;
+        promptController.text = rewriteWishForAllergen(wish, doubt);
       }
-      if (!mounted) return null;
     }
-    return null;
   }
 }

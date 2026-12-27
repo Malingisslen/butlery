@@ -127,7 +127,10 @@ class FreeWords {
     bool has(String pattern) =>
         RegExp(pattern, caseSensitive: false).hasMatch(text);
     return _dish.hasMatch(food) && has('$name +(?:och|samt|&|[+]) ') ||
-        has('fri(?:tt|a)? +(?:och|samt|&|[+]) +$name');
+        has('fri(?:tt|a)? +(?:och|samt|&|[+]) +$name') ||
+        // "egg free and soy", whose "egg free" is "äggfri" here.
+        RegExp(r'^soya?$', caseSensitive: false).hasMatch(food) &&
+            has('fri +and +$name');
   }
 
   /// The first word of a [join]ed text that may be one of the foods to do
