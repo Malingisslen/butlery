@@ -50,6 +50,7 @@ import 'package:butlery/widgets/image/simple_image_widget.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
 import '../../../test_support/pantry_rows.dart';
+import 'hem_photo_contrast.dart';
 
 // Thursday 9 July 2026 at 18:00: "God kväll".
 final _now = DateTime(2026, 7, 9, 18);
@@ -244,6 +245,58 @@ void main() {
     vm.dispose();
   });
 
+  for (final (name, cooked, scale) in [
+    ('planned', false, 1.0),
+    ('cooked', true, 1.0),
+    ('planned at 200 % text', false, 2.0),
+    ('cooked at 200 % text', true, 2.0),
+  ]) {
+    for (final (mode, brightness) in modes) {
+      testWidgets('the eyebrow of a $name card reads over a white photo '
+          '($mode), in parts that do not break', (tester) async {
+        tester.view.physicalSize = const Size(360, 1600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final handle = tester.ensureSemantics();
+        final recipe = _recipe().copyWith(
+          imageUrls: ['https://example.com/pasta.jpg'],
+        );
+        if (cooked) recipe.core.lastCookedAt = _now;
+        final vm = HemViewModel(
+          readWeek: (_) async => WeeklyMenuPlanRead(
+            plan: _plan([_dinner(DayOfWeek.thu)]),
+            readFailed: false,
+          ),
+          recipeById: (_) => recipe,
+          pantry: () async => const [],
+          isOnline: () => true,
+          library: () => [recipe],
+          householdPrefs: () async => UserAllergenPreferences.none,
+        );
+        await withClock(Clock.fixed(_now), vm.load);
+        await withClock(Clock.fixed(_now), () async {
+          await tester.pumpWidget(
+            _app(
+              _section(vm, _Calls()),
+              theme: themeOf(brightness),
+              textScale: scale,
+            ),
+          );
+          await tester.pump();
+        });
+
+        expect(metaContrastOverWhite(tester), greaterThanOrEqualTo(4.5));
+        expect(find.textContaining('45\u00A0MIN · 4\u00A0PORT.'), findsOne);
+        expect(
+          find.bySemanticsLabel(RegExp('45 min · 4 port')),
+          findsOneWidget,
+        );
+        handle.dispose();
+        vm.dispose();
+      });
+    }
+  }
+
   group('after tonight\'s dish is cooked', () {
     final thursday = _dinner(DayOfWeek.thu);
 
@@ -288,7 +341,7 @@ void main() {
         });
 
     void expectCooked() {
-      expect(find.textContaining('LAGAD I DAG'), findsOneWidget);
+      expect(find.textContaining('LAGAD\u00A0I\u00A0DAG'), findsOneWidget);
       expect(find.byKey(HemTonightCard.startCookingKey), findsNothing);
       expect(find.byKey(HemTonightCard.swapKey), findsNothing);
       expect(find.byKey(HemTonightCard.notTonightKey), findsNothing);
@@ -321,7 +374,7 @@ void main() {
       expect(find.byKey(HemTonightCard.startCookingKey), findsOneWidget);
       expect(find.byKey(HemTonightCard.swapKey), findsOneWidget);
       expect(find.byKey(HemTonightCard.notTonightKey), findsOneWidget);
-      expect(find.textContaining('LAGAD I DAG'), findsNothing);
+      expect(find.textContaining('LAGAD\u00A0I\u00A0DAG'), findsNothing);
       vm.dispose();
     });
 
@@ -350,7 +403,7 @@ void main() {
       });
 
       expect(vm.hero, same(shown));
-      expect(find.textContaining('LAGAD I DAG'), findsOneWidget);
+      expect(find.textContaining('LAGAD\u00A0I\u00A0DAG'), findsOneWidget);
       expect(find.byKey(HemTonightCard.startCookingKey), findsNothing);
       expect(find.byKey(HemTonightCard.swapKey), findsOneWidget);
       vm.dispose();
@@ -435,7 +488,7 @@ void main() {
         expect(title.data, 'Krämig svamppasta med timjan');
         expect(title.style?.color, _paper);
         final eyebrow = tester.widget<Text>(
-          find.text('IKVÄLL · 45 MIN · 4 PORT.'),
+          find.text('IKVÄLL · 45\u00A0MIN · 4\u00A0PORT.'),
         );
         // #e09d50 light, #dca968
         // dark, which is text.accent (produktbeslut R6-01 = A, BUT-2197).
@@ -530,7 +583,7 @@ void main() {
       await tester.pumpWidget(_app(_section(vm, calls)));
       await tester.pumpAndSettle();
 
-      expect(find.text('FÖRSLAG · 30 MIN · 4 PORT.'), findsOneWidget);
+      expect(find.text('FÖRSLAG · 30\u00A0MIN · 4\u00A0PORT.'), findsOneWidget);
       expect(find.textContaining('IKVÄLL'), findsNothing);
       final first = vm.hero?.recipe?.id;
       expect(
@@ -658,7 +711,7 @@ void main() {
         await tester.pumpWidget(_app(_section(vm, _Calls()), width: 360));
         await tester.pump();
 
-        final eyebrow = find.text('IKVÄLL · 45 MIN · 4 PORT.');
+        final eyebrow = find.text('IKVÄLL · 45\u00A0MIN · 4\u00A0PORT.');
         expect(eyebrow, findsOneWidget);
         expect(find.byKey(HemTonightCard.swapKey), findsOneWidget);
         // One line is the height the same paragraph takes with unlimited
@@ -755,7 +808,7 @@ void main() {
       await tester.pumpWidget(_app(_section(vm, _Calls())));
       await tester.pumpAndSettle();
 
-      expect(find.text('LÖRDAG · 45 MIN · 4 PORT.'), findsOneWidget);
+      expect(find.text('LÖRDAG · 45\u00A0MIN · 4\u00A0PORT.'), findsOneWidget);
       expect(find.textContaining('IKVÄLL'), findsNothing);
       vm.dispose();
     });
@@ -1052,7 +1105,10 @@ void main() {
       tester,
     ) async {
       await pump(tester, await cookVm(cookId: 'me', me: 'me'));
-      expect(find.textContaining('DU LAGAR I KVÄLL'), findsOneWidget);
+      expect(
+        find.textContaining('DU\u00A0LAGAR\u00A0I\u00A0KVÄLL'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('is not said once the dish is cooked', (tester) async {
@@ -1068,8 +1124,8 @@ void main() {
       );
       await withClock(Clock.fixed(_now), vm.load);
       await withClock(Clock.fixed(_now), () => pump(tester, vm));
-      expect(find.textContaining('LAGAD I DAG'), findsOneWidget);
-      expect(find.textContaining('DU LAGAR'), findsNothing);
+      expect(find.textContaining('LAGAD\u00A0I\u00A0DAG'), findsOneWidget);
+      expect(find.textContaining('DU\u00A0LAGAR'), findsNothing);
       vm.dispose();
     });
 

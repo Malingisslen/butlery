@@ -8,6 +8,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_alert_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/input/labeled_field.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
@@ -63,10 +64,10 @@ class ConfirmationDialogs {
   }) async {
     return await showButleryDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
-            scrollable: true,
+          builder: (context) => ButleryAlertDialog(
+            titleScrolls: true,
             title: Text(title, style: AppTextStyles.headlineSmall),
-            content: Column(
+            body: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -116,10 +117,10 @@ class ConfirmationDialogs {
 
     return await showButleryDialog<String?>(
       context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
+      builder: (context) => ButleryAlertDialog(
+        titleScrolls: true,
         title: Text(title, style: AppTextStyles.titleLarge),
-        content: Column(
+        body: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
