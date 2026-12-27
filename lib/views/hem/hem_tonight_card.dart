@@ -41,6 +41,7 @@ class HemTonightCard extends StatelessWidget {
     required this.onSwap,
     this.canSwap = true,
     this.cooksTonight = false,
+    this.cooked = false,
     this.onNotTonight,
     this.party,
     this.onOpenParty,
@@ -63,6 +64,10 @@ class HemTonightCard extends StatelessWidget {
 
   /// The signed-in person is the cook of tonight's dish.
   final bool cooksTonight;
+
+  /// The dish has been cooked today: the card says so in place of "Börja
+  /// laga", and a planned dish can no longer be swapped.
+  final bool cooked;
 
   /// "Inte i kväll"; null hides the button.
   final VoidCallback? onNotTonight;
@@ -103,12 +108,14 @@ class HemTonightCard extends StatelessWidget {
       // A party has its own count of eaters in its row.
       if (recipe?.portions != null && party == null)
         l10n.hemMetaPortions(recipe!.portions!),
-      if (cooksTonight) l10n.hemCookingTonight,
+      if (cooked) l10n.recipeLastCookedToday,
+      if (cooksTonight && !cooked) l10n.hemCookingTonight,
     ].join(' · ');
 
     final photo = recipe == null ? null : CookbookViewModel.recipePhoto(recipe);
     // After "Inte i kväll" the swap is a named button beside "Laga den".
-    final swap = canSwap && !hero.forTonight
+    final swappable = canSwap && (!cooked || hero.isSuggestion);
+    final swap = swappable && !hero.forTonight
         ? AppIconButton(
             key: swapKey,
             onPhoto: true,
@@ -128,7 +135,7 @@ class HemTonightCard extends StatelessWidget {
           style: ActionButtonStyle.onPhoto,
           onPressed: onNotTonight,
         ),
-      if (hero.forTonight && canSwap)
+      if (hero.forTonight && swappable)
         ActionButtons.actionButton(
           context,
           key: swapKey,
@@ -203,7 +210,7 @@ class HemTonightCard extends StatelessWidget {
       ],
     );
     // Leftovers are already cooked.
-    final start = recipe == null || leftoverFrom != null
+    final start = recipe == null || leftoverFrom != null || cooked
         ? null
         : HeroButton(
             key: startCookingKey,

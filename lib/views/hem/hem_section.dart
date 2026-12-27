@@ -204,7 +204,9 @@ class _HemSectionState extends State<HemSection> {
                   ? viewModel.canSwapSuggestion
                   : viewModel.canSwapDish,
               cooksTonight: viewModel.cooksTonight,
-              onNotTonight: viewModel.dinnerMover.canMove
+              cooked: viewModel.cookedTonight,
+              onNotTonight:
+                  viewModel.dinnerMover.canMove && !viewModel.cookedTonight
                   ? () => unawaited(
                       moveTonightDinner(context, viewModel.dinnerMover),
                     )

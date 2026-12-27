@@ -446,16 +446,17 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
                       firstName: firstName,
                       libraryEmpty: libraryEmpty,
                       isOnline: isOnline,
-                      onStartCooking: (recipe, variants) =>
-                          CookedFinishFlow.cook(
-                            context,
-                            recipe,
-                            variants: variants,
-                            portions: context
-                                .read<HemViewModel>()
-                                .cookedPortionsOf(recipe),
-                            guestNeeds: context.read<HemViewModel>().guestNeeds,
-                          ),
+                      onStartCooking: (recipe, variants) {
+                        final hem = context.read<HemViewModel>();
+                        CookedFinishFlow.cook(
+                          context,
+                          recipe,
+                          variants: variants,
+                          portions: hem.cookedPortionsOf(recipe),
+                          guestNeeds: hem.guestNeeds,
+                          onCooksChanged: () => unawaited(hem.cooksChanged()),
+                        );
+                      },
                       onOpenMenu: () =>
                           mainTabSwitchRequest.value = LayoutScaffolds.menuTab,
                     ),
