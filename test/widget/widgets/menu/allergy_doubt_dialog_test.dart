@@ -101,30 +101,32 @@ void main() {
   });
 
   group('rewriteWishForAllergen', () {
-    test('puts "utan nötter" where the phrase stood', () {
-      expect(
-        rewriteWishForAllergen('5 middagar, Nöttfri', suggested),
-        '5 middagar, utan nötter',
-      );
-    });
-
-    test('takes the no before the phrase with it', () {
-      const doubt = AllergyDoubt(phrase: 'mjökl', suggestedAllergen: 'mjölk');
-      for (final (wish, meant) in const [
-        ('5 middagar utan mjökl', '5 middagar utan mjölk'),
-        ('5 middagar, inga mjökl', '5 middagar, utan mjölk'),
-        ('vi tål inte mjökl', 'vi tål utan mjölk'),
-        ('5 middagar unga mjökl', '5 middagar utan mjölk'),
-        ('5 middagar tan mjökl', '5 middagar utan mjölk'),
+    test('leaves what was typed and adds a line of its own', () {
+      for (final wish in [
+        '5 middagar, Nöttfri',
+        'vi tål inte nöttfri mat, tacos på tisdag. ',
+        '5 middagar\nnöttfri\n',
       ]) {
-        expect(rewriteWishForAllergen(wish, doubt), meant);
+        expect(
+          rewriteWishForAllergen(wish, suggested),
+          '$wish\nTillägg: utan nötter',
+        );
       }
     });
 
-    test('appends it when the phrase is not found as written', () {
+    test('puts the next allergen in the same line, once', () {
+      const eggs = AllergyDoubt(phrase: 'ägg', suggestedAllergen: 'ägg');
+      final one = rewriteWishForAllergen('5 middagar, nöttfri, ägg', suggested);
+      final two = rewriteWishForAllergen(one, eggs);
+      expect(two, '5 middagar, nöttfri, ägg\nTillägg: utan nötter, ägg');
+      expect(rewriteWishForAllergen(two, suggested), two);
+    });
+
+    test('a diet is put right above the line', () {
+      const diet = AllergyDoubt(phrase: 'vegna', suggestedDiet: 'veganskt');
       expect(
-        rewriteWishForAllergen('5 middagar', suggested),
-        '5 middagar, utan nötter',
+        rewriteWishForAllergen('5 vegna\nTillägg: utan ägg', diet),
+        '5 veganskt\nTillägg: utan ägg',
       );
     });
 
@@ -166,12 +168,13 @@ void main() {
 
     for (final MapEntry(key: wish, value: read) in {
       'Vegna, 5 middagar': 'Veganskt, 5 middagar',
-      'utan nötter, vegna': 'utan nötter, veganskt',
+      'utan nötter, vegna': 'utan nötter, vegna\nTillägg: veganskt',
       // The person said yes to the diet, so no "utan" may take it back.
-      '5 middagar utan vegna': '5 middagar, veganskt',
-      '5 middagar, inte vegna': '5 middagar, veganskt',
-      'inte vegna': 'veganskt',
-      'inte kött utan vegna': 'inte kött, veganskt',
+      '5 middagar utan vegna': '5 middagar utan vegna\nTillägg: veganskt',
+      'inte vegna': 'inte vegna\nTillägg: veganskt',
+      'inte kött utan vegna': 'inte kött utan vegna\nTillägg: veganskt',
+      // The word does not stand as asked about, so the line carries the yes.
+      'Végna, 5 middagar': 'Végna, 5 middagar\nTillägg: veganskt',
     }.entries) {
       test('a yes makes "$wish" ask for it', () {
         expect(rewriteWishForAllergen(wish, diet), read);

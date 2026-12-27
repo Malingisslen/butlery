@@ -142,6 +142,20 @@ abstract final class FixedDayReader {
       named = {...named, ..._mealWords(asSaved, lexicon)};
     }
 
+    // A no and an allergy reach past the "och" the text was parted at: "ägg
+    // och nötfritt", "utan nötter och ägg".
+    final whole = MenuConstraintParser.parse(cleaned, lexicon);
+    allergenFree.addAll(whole.globalAllergenAvoid);
+    excluded.addAll(whole.globalExcludedTags.difference(tags));
+    for (final d in whole.trace.allergyDoubts) {
+      // "Fisk, glutenfritt": the fish is the day's dish, and shown as that.
+      final isDish = tags.contains(d.phrase);
+      if (isDish || d.suggestedDiet != null) continue;
+      if (!allergenFree.contains(d.suggestedAllergen)) unclear ??= d.phrase;
+    }
+    // "Utan lök och fisk" both asks for the fish and refuses it.
+    unclear ??= tags.intersection(whole.globalAllergenAvoid).firstOrNull;
+
     final unknown = allergenFree.where(
       (a) => !AllergenPreferenceOptions.allergens.containsKey(a),
     );

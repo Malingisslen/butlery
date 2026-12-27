@@ -904,6 +904,11 @@ void main() {
         'utan trädnöt': 'trädnötter',
         'utan glutin': 'gluten',
         'utan mjölkk': 'mjölk',
+        'soyfritt': 'soja',
+        'soyallergi': 'soja',
+        'utan soya': 'soja',
+        'coeliaki': 'gluten',
+        'svaveldioxidfritt': 'sulfiter',
       };
       names.forEach((text, allergen) {
         final wish = _read(text);
