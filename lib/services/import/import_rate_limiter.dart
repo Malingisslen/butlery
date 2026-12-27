@@ -110,7 +110,9 @@ class ImportRateLimiter extends BaseService {
   /// Call this after an import to update usage counters.
   Future<void> recordUsage(ImportOperation operation) async {
     final userId = _authRepo.currentUserId;
-    if (userId == null) return;
+    if (userId == null || operation.llmType == LlmOperationType.skippedLines) {
+      return;
+    }
 
     try {
       final now = clock.now();
@@ -328,6 +330,7 @@ class ImportRateLimiter extends BaseService {
             return _createLlmDenied(usage.dayWindowStart!, now);
           }
           break;
+        case LlmOperationType.skippedLines:
         case null:
           break;
       }
@@ -479,6 +482,7 @@ class ImportRateLimiter extends BaseService {
         case LlmOperationType.vision:
           newVision++;
           break;
+        case LlmOperationType.skippedLines:
         case null:
           break;
       }

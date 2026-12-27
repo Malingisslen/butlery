@@ -18248,7 +18248,7 @@
   "@textAiConsentTitle": {
     "description": "BUT-2609: an import whose text AI did not read."
   },
-  "textAiConsentBody": "The app found no complete recipe on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.",
+  "textAiConsentBody": "The app could not read the whole recipe reliably on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.",
   "@textAiConsentBody": {
     "description": "BUT-2609: an import whose text AI did not read."
   },

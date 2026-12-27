@@ -3431,14 +3431,14 @@
         {
           "from": "svc-import-manager",
           "to": "svc-recipe-parser",
-          "payload": "HTML/text → nivåer: SchemaOrg → SiteConfig → RuleBased → LLM, stopp vid kvalitet ≥ 0.65",
+          "payload": "HTML/text → nivåer: SchemaOrg → SiteConfig → RuleBased → LLM, stopp vid kvalitet ≥ 0.65. Med enable_ai_page_lines på (av från start): bara hel receptdata stannar direkt; annars hålls reglernas läsning som reserv och PageLinesReading ber structureRecipe peka ut receptets rader (läget pageLines, sedan skippedLines för överhoppade matrader), orden tas ur sidans egna rader; utan svar gäller reglernas läsning",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "svc-recipe-parser",
           "to": "cf-structure",
-          "payload": "skrubbad sidtext (endast LLM-nivån; ~500-token selektiv förbättring först)",
+          "payload": "skrubbad sidtext (endast LLM-nivån; ~500-token selektiv förbättring först), eller med enable_ai_page_lines sidans numrerade rader, högst två anrop per länk",
           "transport": "callable CF",
           "verified": true
         },

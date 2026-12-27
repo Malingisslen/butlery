@@ -33511,7 +33511,7 @@ abstract class AppLocalizations {
   /// BUT-2609: an import whose text AI did not read.
   ///
   /// In sv, this message translates to:
-  /// **'Appen hittade inget helt recept på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.'**
+  /// **'Appen kunde inte läsa hela receptet säkert på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.'**
   String get textAiConsentBody;
 
   /// BUT-2609: an import whose text AI did not read.

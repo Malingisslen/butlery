@@ -21736,7 +21736,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get textAiConsentBody =>
-      'Appen hittade inget helt recept på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.';
+      'Appen kunde inte läsa hela receptet säkert på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.';
 
   @override
   String get textAiConsentAccept => 'Ja, läs texten';

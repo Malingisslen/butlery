@@ -823,6 +823,40 @@ void main() {
       expect(consent, isEmpty);
     });
 
+    for (final (page, kept) in [(true, 1), (false, 0)]) {
+      test(
+        'a no is ${kept == 1 ? '' : 'not '}kept when the question came '
+        '${page ? 'with a page read by the rules' : 'another way'}',
+        () async {
+          var no = 0;
+          viewModel.keepAiNoOverride = () async => no++;
+          when(
+            () => mockImportManager.autoImport(
+              any(),
+              onProgress: any(named: 'onProgress'),
+              aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
+            ),
+          ).thenAnswer(
+            (_) async => ImportManagerResult.success(
+              RecipeFactory.build(title: 'Soppa'),
+              metadata: {
+                if (page) 'noRecipeData': true,
+                ...AiNotRead.consentMissing.asMetadata,
+              },
+            ).withAiNotRead(AiNotRead.consentMissing),
+          );
+          viewModel.updateInput('https://blogg.example/soppa');
+
+          expect(await viewModel.startImport(), isA<ImportAiNotRead>());
+          expect(no, 0);
+          final read = await viewModel.goOnWithoutAi();
+
+          expect((read as ImportSucceeded).recipe.title, 'Soppa');
+          expect(no, kept);
+        },
+      );
+    }
+
     test('a new try after an AI that was away asks for no consent', () async {
       reason = AiNotRead.unavailable;
       await viewModel.startImport();

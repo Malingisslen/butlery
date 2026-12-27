@@ -6,6 +6,7 @@ import 'package:butlery/models/parsing/field_result.dart';
 import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/parsing/parsed_ingredient.dart';
 import 'package:butlery/models/parsing/parsed_recipe.dart';
+import 'package:butlery/models/parsing/tier_result.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/parsers/unread_line_detector.dart';
 import 'package:butlery/services/parsing/cache/parsed_recipe_cache.dart';
@@ -52,10 +53,14 @@ class ImportCorrectionSnapshot {
   /// confidences: photo re-tags the text strategy's snapshot, and
   /// the re-tag must not erase what the text strategy measured. Failing that,
   /// a line [UnreadLineDetector] calls unread is still marked.
+  ///
+  /// [tier] names what read the recipe, for the correction log. A correction
+  /// without one is not sent.
   static void capture(
     Recipe recipe, {
     required ImportSource source,
     String? domain,
+    String? tier,
     required ParsedRecipeCache? cache,
     List<ParseConfidence>? confidences,
   }) {
@@ -70,6 +75,7 @@ class ImportCorrectionSnapshot {
           recipe,
           source: source,
           domain: domain,
+          tier: tier,
           confidences:
               confidences ??
               _keptConfidences(previous, recipe) ??
@@ -87,6 +93,7 @@ class ImportCorrectionSnapshot {
     Recipe recipe, {
     required ImportSource source,
     String? domain,
+    String? tier,
     List<ParseConfidence>? confidences,
   }) {
     final lines = recipe.ingredients;
@@ -123,7 +130,15 @@ class ImportCorrectionSnapshot {
       metadata: ParseMetadata(
         source: source,
         domain: domain,
-        tierResults: const [],
+        tierResults: [
+          if (tier != null)
+            TierResult(
+              tierName: tier,
+              success: true,
+              quality: 0,
+              duration: Duration.zero,
+            ),
+        ],
         totalParseTime: Duration.zero,
         parserVersion: reviewed ? reviewParserVersion : snapshotParserVersion,
         timestamp: clock.now(),

@@ -831,6 +831,32 @@ void main() {
       });
     });
 
+    test('says whether the page had recipe data of its own, when it was '
+        'looked at', () {
+      Map<String, dynamic> payload(Map<String, dynamic> metadata) =>
+          ImportEvent.fromResult(
+            ImportManagerResult.success(
+              RecipeFactory.build(),
+              strategy: 'URL Import',
+              metadata: metadata,
+            ),
+            channel: ImportChannel.link,
+            input: 'https://a.example/r',
+            elapsed: Duration.zero,
+          ).toPayload();
+
+      final read = payload({
+        'noRecipeData': true,
+        'successfulTier': 'PageLines',
+        'pageText': 'Sidans text',
+      });
+      expect(read['noRecipeData'], isTrue);
+      expect(read['successfulTier'], 'PageLines');
+      expect(read.values, isNot(contains('Sidans text')));
+      expect(payload({'noRecipeData': false})['noRecipeData'], isFalse);
+      expect(payload({}).containsKey('noRecipeData'), isFalse);
+    });
+
     test('a recipe with no ingredients is not counted as read', () {
       ImportEvent eventFor(List<String> ingredients) => ImportEvent.fromResult(
         ImportManagerResult.success(

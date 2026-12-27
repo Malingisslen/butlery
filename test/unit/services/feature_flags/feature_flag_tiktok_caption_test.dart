@@ -40,4 +40,20 @@ void main() {
       expect(defaults[flag.value], isTrue);
     });
   }
+
+  test('enable_ai_page_lines is off in code, until Remote Config turns it '
+      'on (BUT-2609)', () async {
+    final remote = _MockRemoteConfig();
+    when(() => remote.setDefaults(any())).thenAnswer((_) async {});
+    when(() => remote.setConfigSettings(any())).thenAnswer((_) async {});
+    when(() => remote.fetchAndActivate()).thenAnswer((_) async => true);
+
+    await FeatureFlagService(remoteConfig: remote).initialize();
+
+    final defaults =
+        verify(() => remote.setDefaults(captureAny())).captured.single
+            as Map<String, dynamic>;
+    expect(FeatureFlags.enableAiPageLines, 'enable_ai_page_lines');
+    expect(defaults['enable_ai_page_lines'], isFalse);
+  });
 }

@@ -264,15 +264,17 @@ void main() {
     });
 
     test('for a link import the AI answered', () async {
-      await expectNothingSent(
-        sampler().sample(
-          ImportChannel.link,
-          _ok(_recipe(SourceArtefactType.url, payload: _url), {
-            'pageText': _text,
-            'successfulTier': 'LLM',
-          }),
-        ),
-      );
+      for (final tier in ['LLM', 'PageLines']) {
+        await expectNothingSent(
+          sampler().sample(
+            ImportChannel.link,
+            _ok(_recipe(SourceArtefactType.url, payload: _url), {
+              'pageText': _text,
+              'successfulTier': tier,
+            }),
+          ),
+        );
+      }
     });
 
     test('for text longer than the server takes, on any channel', () async {

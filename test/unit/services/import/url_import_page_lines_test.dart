@@ -1,0 +1,333 @@
+/// The link import with the page-line question (BUT-2609): only a page without
+/// a whole recipe in its data is asked about, at most the page-line questions
+/// are paid for, and with the flag off nothing changes.
+library;
+
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import 'package:butlery/repositories/site_config_repository.dart';
+import 'package:butlery/services/import/import_strategy.dart';
+import 'package:butlery/services/import/import_cancel.dart';
+import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
+import 'package:butlery/services/import/page_lines/left_out_food.dart';
+import 'package:butlery/services/import/page_lines/page_lines_reading.dart';
+import 'package:butlery/services/import/url_import_strategy.dart';
+import 'package:butlery/services/llm/llm_models.dart';
+import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
+import 'package:butlery/services/parsing/recipe_parser_service.dart';
+
+import '../../../infrastructure/di/test_service_locator.dart';
+import '../parsing/_fake_local_recipe_cache.dart';
+import 'page_lines/registry_allergens.dart';
+
+class _Llm extends Mock implements LlmEnhancementService {
+  PageLinesResponse Function(PageLinesRequest)? answer;
+  final asked = <PageLinesRequest>[];
+
+  /// Calls to the older AI reading of the whole text.
+  int older = 0;
+
+  @override
+  bool get isSwitchedOff => false;
+
+  @override
+  Future<bool> isAvailable() async => true;
+
+  @override
+  Future<PageLinesResponse> askAboutPageLines(PageLinesRequest request) async {
+    asked.add(request);
+    return answer?.call(request) ??
+        (throw const LlmException('nere', code: 'unavailable'));
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.isMethod) older++;
+    return super.noSuchMethod(invocation);
+  }
+}
+
+/// Points at the lines by their words, as the AI does by their numbers.
+PageLinesResponse Function(PageLinesRequest) _pointing(
+  List<String> rows,
+  List<String> steps,
+) => (request) {
+  if (request.isSecondQuestion) {
+    return PageLinesResponse(
+      success: true,
+      estimatedCost: 0.001,
+      skipped: {for (final i in request.asked!) i: SkippedKind.other},
+    );
+  }
+  PointedRow at(String text) => PointedRow([request.lines.indexOf(text)]);
+  return PageLinesResponse(
+    success: true,
+    estimatedCost: 0.002,
+    recipe: PointedRecipe(
+      title: [request.lines.indexOf('Mormors plättar')],
+      groups: [PointedGroup(null, rows.map(at).toList())],
+      steps: steps.map(at).toList(),
+    ),
+  );
+};
+
+const _rows = ['3 ägg', '6 dl mjölk', '3 dl vetemjöl', '1 krm salt'];
+const _steps = ['Vispa ihop smeten.', 'Stek plättarna i smör.'];
+
+String _page({List<String>? data}) =>
+    '''
+<html><head><title>Mormors plättar</title>
+${data == null ? '' : '''<script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Mormors plättar","recipeIngredient":[${data.map((r) => '"$r"').join(',')}],"recipeInstructions":[${_steps.map((s) => '{"@type":"HowToStep","text":"$s"}').join(',')}]}</script>'''}
+</head><body><h1>Mormors plättar</h1>
+<p>Vi åt plättar hos mormor varje sommar, och nu lagar jag dem själv.</p>
+<h2>Ingredienser</h2><ul>${_rows.map((r) => '<li>$r</li>').join()}</ul>
+<h2>Gör så här</h2>${_steps.map((s) => '<p>$s</p>').join()}
+<footer>Om bloggen</footer></body></html>''';
+
+/// A page the rules make nothing of.
+const _noRecipe =
+    '<html><head><title>Resor</title></head><body><p>Vi skriver om resor och '
+    'böcker och allt vi ser på vägen när vi är ute och far.</p></body></html>';
+
+void main() {
+  late RecipeParserService parser;
+  late AllergenReader allergensOf;
+  late _Llm llm;
+  AiNotRead? whyNoAi;
+  var saidNo = false;
+
+  setUpAll(() async {
+    await TestServiceLocator.initialize();
+    parser = RecipeParserService(
+      getCurrentUserId: () => 'u1',
+      siteConfigRepository: SiteConfigRepository(
+        firestore: FakeFirebaseFirestore(),
+      ),
+      ingredientStrategy: IngredientParsingStrategy(),
+      cache: FakeLocalRecipeCache(),
+    );
+    await parser.init();
+    allergensOf = (await registryAllergens()).allergensOf;
+  });
+  tearDownAll(TestServiceLocator.reset);
+
+  setUp(() {
+    llm = _Llm()..answer = _pointing(_rows, _steps);
+    whyNoAi = null;
+    saidNo = false;
+  });
+
+  Future<ImportResult> import(
+    String html, {
+    bool flag = true,
+    Map<String, dynamic> options = const {},
+  }) =>
+      UrlImportStrategy(
+        recipeParser: () => parser,
+        llmEnhancement: () => llm,
+        pageLines: () => flag
+            ? PageLinesReading(
+                llmEnhancement: () => llm,
+                whyNoAi: () async => whyNoAi,
+                saidNo: () async => saidNo,
+                allergensOf: allergensOf,
+              )
+            : null,
+      ).import(
+        'https://plattar.example/recept',
+        options: {
+          ImportStrategy.pageHtmlOption: html,
+          UrlImportStrategy.plainHttpOnlyOption: true,
+          ...options,
+        },
+      );
+
+  /// What an import hands on, without the clock readings.
+  Object seen(ImportResult r) => [
+    r.recipe?.title,
+    r.recipe?.ingredients,
+    r.recipe?.instructions,
+    r.recipe?.portions,
+    r.recipe?.sourceText,
+    r.errorCode,
+    r.metadata?['successfulTier'],
+    r.metadata?['extraction_method'],
+    r.metadata?[AiNotRead.metadataKey],
+    r.metadata?['usedLlm'],
+  ];
+
+  test('a page with a whole recipe in its data is read without AI', () async {
+    final result = await import(_page(data: _rows));
+
+    expect(llm.asked, isEmpty);
+    expect(result.recipe!.ingredients, hasLength(4));
+    expect(result.metadata!['noRecipeData'], isFalse);
+    expect(seen(result), seen(await import(_page(data: _rows), flag: false)));
+  });
+
+  test(
+    'data that leaves out a food of the page\'s list is not enough',
+    () async {
+      final result = await import(_page(data: ['3 ägg', '3 dl vetemjöl']));
+
+      expect(llm.asked, hasLength(1));
+      expect(result.recipe!.ingredients, _rows);
+      expect(result.metadata!['noRecipeData'], isTrue);
+    },
+  );
+
+  test('a page without data is pointed at, kept for review and named in the '
+      'log', () async {
+    final result = await import(_page());
+
+    expect(result.recipe!.ingredients, _rows);
+    expect(result.recipe!.instructions, _steps);
+    expect(result.recipe!.title, 'Mormors plättar');
+    expect(result.recipe!.sourceText, contains('Vispa ihop smeten.'));
+    expect(result.metadata!['successfulTier'], 'PageLines');
+    expect(result.metadata!['noRecipeData'], isTrue);
+    expect(result.metadata!['usedLlm'], isTrue);
+    expect(result.metadata!['llmCost'], 0.002);
+    expect(result.metadata!['requiresReview'], isTrue);
+    expect(llm.older, 0);
+  });
+
+  group('with the flag off', () {
+    test('no page is asked about, and nothing new is said of it', () async {
+      for (final html in [
+        _page(),
+        _page(data: _rows),
+        _page(data: ['3 ägg', '3 dl vetemjöl']),
+        _noRecipe,
+      ]) {
+        final result = await import(html, flag: false);
+        expect(result.metadata?.containsKey('noRecipeData') ?? false, isFalse);
+      }
+      expect(llm.asked, isEmpty);
+    });
+  });
+
+  group('without an answer', () {
+    test('the rules\' reading is what it is with the flag off', () async {
+      llm.answer = null;
+      final off = seen(await import(_page(), flag: false));
+      final on = await import(_page());
+
+      expect(llm.asked, hasLength(1));
+      // It may have been paid for, so the older reading is not tried as well.
+      expect(on.metadata!['usedLlm'], isTrue);
+      expect(on.recipe!.ingredients, (off as List)[1]);
+      expect(on.metadata!['successfulTier'], off[6]);
+      expect(on.metadata![AiNotRead.metadataKey], isNull);
+    });
+
+    test('a page the rules cannot read costs no second reading', () async {
+      llm.answer = null;
+      final result = await import(_noRecipe);
+
+      expect(result.recipe, isNull);
+      expect(llm.older, 0);
+    });
+
+    test('a page too long for the question goes the older way', () async {
+      final long = '<p>${'Mycket text om en lång resa. ' * 200}</p>' * 9;
+      final result = await import(
+        _page().replaceFirst('<footer>', '$long<footer>'),
+      );
+
+      expect(llm.asked, isEmpty);
+      expect(result.recipe!.ingredients, isNotEmpty);
+      expect(result.metadata!['successfulTier'], isNot('PageLines'));
+      expect(result.metadata!.containsKey('usedLlm'), isFalse);
+    });
+  });
+
+  group('without consent', () {
+    setUp(() => whyNoAi = AiNotRead.consentMissing);
+
+    test('the rules\' recipe comes with the question', () async {
+      final result = await import(_page());
+
+      expect(result.recipe!.ingredients, isNotEmpty);
+      expect(
+        AiNotRead.of(result.metadata),
+        AiNotRead.consentMissing,
+      );
+      expect(llm.asked, isEmpty);
+      expect(llm.older, 0);
+    });
+
+    test('and without it once the user has said no', () async {
+      saidNo = true;
+      final result = await import(_page());
+
+      expect(result.recipe!.ingredients, isNotEmpty);
+      expect(AiNotRead.of(result.metadata), isNull);
+    });
+
+    test('a page with whole data asks nothing', () async {
+      final result = await import(_page(data: _rows));
+      expect(AiNotRead.of(result.metadata), isNull);
+    });
+  });
+
+  group('a page in another language', () {
+    const german =
+        '<p>Diese Pfannkuchen haben wir jeden Sommer bei der Großmutter '
+        'gegessen, und nun koche ich sie selbst für meine Kinder. Zuerst die '
+        'Eier mit der Milch verrühren, dann das Mehl dazugeben und alles glatt '
+        'rühren. Den Teig eine halbe Stunde ruhen lassen und danach in Butter '
+        'ausbacken. Sie schmecken am besten mit Zucker und Zitrone, aber auch '
+        'Marmelade passt sehr gut dazu. Wer mag, kann die Hälfte der Milch '
+        'durch Wasser ersetzen, dann werden sie noch dünner und leichter.</p>';
+
+    test('is read as it is with the flag off', () async {
+      final html = _page()
+          .replaceFirst('<html>', '<html lang="de">')
+          .replaceFirst(RegExp('<p>Vi åt.*</p>'), german);
+      final on = await import(html);
+
+      expect(llm.asked, isEmpty);
+      expect(seen(on), seen(await import(html, flag: false)));
+    });
+  });
+
+  test('no other reason than consent travels with a recipe', () async {
+    whyNoAi = AiNotRead.quotaUsed;
+    final result = await import(_page());
+
+    expect(result.recipe, isNotNull);
+    expect(AiNotRead.of(result.metadata), isNull);
+  });
+
+  test('going on without AI asks no question', () async {
+    final result = await import(_page(), options: {'skipLlm': true});
+
+    expect(llm.asked, isEmpty);
+    expect(result.recipe, isNotNull);
+  });
+
+  test('a cancelled import ends there', () async {
+    final cancel = ImportCancel();
+    llm.answer = (_) {
+      cancel.cancel();
+      throw const LlmException('avbruten', code: 'unavailable');
+    };
+
+    final result = await cancel.run(() => import(_page()));
+
+    expect(result.recipe, isNull);
+    expect(llm.older, 0);
+  });
+
+  test('a YouTube address is never fetched or asked about', () async {
+    final result = await UrlImportStrategy(
+      pageLines: () => fail('ska inte frågas'),
+    ).import('https://www.youtube.com/watch?v=abcdefghijk');
+
+    expect(result.recipe, isNull);
+  });
+}
