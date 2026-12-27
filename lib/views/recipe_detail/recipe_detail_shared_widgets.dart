@@ -8,6 +8,7 @@ import 'package:butlery/widgets/common/butlery_expanded_hit_area.dart';
 import 'package:butlery/core/utils/external_link.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/menu/party/guest_needs_notice.dart';
 import 'package:butlery/widgets/recipe/missing_part_view_band.dart';
 import 'package:butlery/widgets/recipe/recipe_about_section.dart';
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
@@ -173,6 +174,13 @@ abstract final class RecipeDetailSharedWidgets {
           ),
           SizedBox(height: RecipeFactRow.factReach.bottom),
           _allergenTags(recipe, viewModel),
+          GuestNeedsNotice(
+            viewModel.guestVerdict,
+            padding: const EdgeInsets.only(
+              top: AppDimensions.space4,
+              bottom: AppDimensions.space8,
+            ),
+          ),
           if (hasSource && !videoCard)
             buildSourceRow(context, recipe, onCompare: onCompare),
           if (recipe.isOwnerCopy)

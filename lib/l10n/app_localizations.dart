@@ -41712,6 +41712,24 @@ abstract class AppLocalizations {
   /// **'Bjudningen på {day} kom inte med, eftersom veckan ändrades samtidigt.'**
   String partyLostInMerge(String day);
 
+  /// recipe page and cooking mode, a dish on a dinner party that holds what a guest cannot eat; contains is partyContains
+  ///
+  /// In sv, this message translates to:
+  /// **'Passar inte bjudningen. {contains}'**
+  String guestNeedsBroken(String contains);
+
+  /// recipe page and cooking mode; names the foods nobody could rule out, never a claim of free from
+  ///
+  /// In sv, this message translates to:
+  /// **'Ej kontrollerat för bjudningen: {foods}'**
+  String guestNeedsUnchecked(String foods);
+
+  /// recipe page and cooking mode, when the week the dish was opened from could not be read
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.'**
+  String get guestNeedsUnread;
+
   /// No description provided for @weekTemplateDietUnchecked.
   ///
   /// In sv, this message translates to:

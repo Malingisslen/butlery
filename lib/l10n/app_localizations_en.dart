@@ -27862,6 +27862,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String guestNeedsBroken(String contains) {
+    return 'Not right for the dinner party. $contains';
+  }
+
+  @override
+  String guestNeedsUnchecked(String foods) {
+    return 'Not checked for the dinner party: $foods';
+  }
+
+  @override
+  String get guestNeedsUnread =>
+      'The week could not be read. If this is for a dinner party, the dish is not checked for the guests.';
+
+  @override
   String get weekTemplateDietUnchecked => 'Diet not checked';
 
   @override

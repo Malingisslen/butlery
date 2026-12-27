@@ -34,7 +34,8 @@ Future<void> showMealOrParty(
   if (slot == MealSlot.middag &&
       plan != null &&
       partyShownOn(plan, day, on: partyEnabled()) &&
-      partyAllowed(vm, household)) {
+      // A teen reads the page and changes nothing on it.
+      (partyAllowed(vm, household) || (household?.isTeen ?? false))) {
     for (final e in partyDishesOn(plan, day)) {
       household?.markEntrySeen(e);
     }

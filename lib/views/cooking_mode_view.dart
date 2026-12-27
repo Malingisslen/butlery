@@ -7,6 +7,7 @@ import 'package:butlery/widgets/menu/adapt/adapt_labels.dart';
 import 'package:butlery/widgets/menu/adapt/swap_notes.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/recipe/ingredient_swap_action.dart';
 import 'package:butlery/utils/text/ingredient_swap.dart';
@@ -30,6 +31,7 @@ import 'package:butlery/models/recipe/ingredient_display_row.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/connectivity_monitoring_service.dart';
 import 'package:butlery/services/cooking/step_timer_service.dart';
+import 'package:butlery/services/menu/guest_dish_verdict.dart';
 import 'package:butlery/services/notifications/local_timer_notification_service.dart';
 import 'package:butlery/services/notifications/notification_permission_service.dart';
 import 'package:butlery/services/cooking/substitution_suggestion_service.dart';
@@ -43,6 +45,7 @@ import 'package:butlery/viewmodels/cooking_mode_viewmodel.dart';
 import 'package:butlery/views/cooking_mode/cooking_step_card.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/views/cooking_mode/ingredient_quantity_split.dart';
+import 'package:butlery/views/cooking_mode/cooking_guest_needs.dart';
 import 'package:butlery/views/cooking_mode/cooking_portion_apart.dart';
 import 'package:butlery/viewmodels/cooking/portion_lines.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
@@ -234,6 +237,9 @@ class CookingModeView extends StatefulWidget {
   /// The choices and swaps of the week's dish being cooked.
   final List<EntryVariant> weekVariants;
 
+  /// What the guests need when the dish is cooked for a party (BUT-2546).
+  final GuestNeeds? guestNeeds;
+
   /// BUT-1613: members home for this meal when launched from a planned
   /// weekly-menu slot — opens cooking mode pre-scaled to who's home. Null for
   /// every other entry point (→ household default).
@@ -258,6 +264,7 @@ class CookingModeView extends StatefulWidget {
     super.key,
     required this.recipe,
     this.weekVariants = const [],
+    this.guestNeeds,
     this.presentServings,
     this.chosenPortions,
     this.batch = BatchSize.one,
@@ -293,6 +300,7 @@ class _CookingModeViewState extends State<CookingModeView> {
     _vm = CookingModeViewModel(
       recipe: widget.recipe,
       weekVariants: widget.weekVariants,
+      guestNeeds: widget.guestNeeds,
       presentServings: widget.presentServings,
       chosenPortions: widget.chosenPortions,
       batch: widget.batch,
@@ -401,6 +409,7 @@ class _CookingModeViewState extends State<CookingModeView> {
     if (!_vm.hasSteps || voiceController == null) {
       return CookingNoStepsState(
         swaps: _vm.allSwaps,
+        guestVerdict: _vm.guestVerdict,
         hasIngredients: widget.recipe.ingredients.any(
           (line) => line.trim().isNotEmpty,
         ),
@@ -464,12 +473,16 @@ class CookingNoStepsState extends StatelessWidget {
     required this.onToShoppingList,
     required this.onClose,
     this.swaps = const [],
+    this.guestVerdict,
   });
 
   final bool hasIngredients;
 
   /// The dish's swaps: one on a person's portion is said here too.
   final List<ShownSwap> swaps;
+
+  /// What the dish is to a party's guests.
+  final GuestDishVerdict? guestVerdict;
 
   /// Q6-05 = C: "Spara min kopia" in place of "Skriv stegen".
   final bool copyInsteadOfEdit;
@@ -517,6 +530,7 @@ class CookingNoStepsState extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          CookingGuestNeeds(guestVerdict),
                           CookingPortionApart(swaps),
                           ExcludeSemantics(
                             child: ButleryIcon(
@@ -623,6 +637,7 @@ class _CookingModeContent extends StatelessWidget {
               // Self-hides (SizedBox.shrink) when online, so the split layout is
               // untouched with a connection.
               LayoutComponents.offlineIndicator(),
+              CookingGuestNeeds(vm.guestVerdict),
               CookingPortionApart(vm.allSwaps),
               _buildTopBar(context, vm, voiceController),
               Expanded(

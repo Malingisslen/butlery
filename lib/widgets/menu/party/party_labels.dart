@@ -46,12 +46,16 @@ String brokenDietPhrase(AppLocalizations l10n, String diet) => switch (diet) {
 
 /// "Innehåller mjölk och kött eller fisk" for the broken needs [broken].
 String containsLine(AppLocalizations l10n, Set<String> broken) =>
-    l10n.partyContains(
-      choiceList(l10n, [
-        for (final key in PartyNeeds.keys)
-          if (broken.contains(key))
-            PartyNeeds.diets.contains(key)
-                ? brokenDietPhrase(l10n, key)
-                : allergenLabel(l10n, key).toLowerCase(),
-      ]),
-    );
+    l10n.partyContains(foodsOf(l10n, broken));
+
+/// The foods [needs] rule out, as in "mjölk och kött eller fisk". A key this
+/// app does not know is shown as stored.
+String foodsOf(AppLocalizations l10n, Set<String> needs) => choiceList(l10n, [
+  for (final key in PartyNeeds.keys)
+    if (needs.contains(key))
+      PartyNeeds.diets.contains(key)
+          ? brokenDietPhrase(l10n, key)
+          : allergenLabel(l10n, key).toLowerCase(),
+  for (final key in needs)
+    if (!PartyNeeds.keys.contains(key)) key,
+]);

@@ -16,6 +16,7 @@ import 'package:butlery/theme/app_shadows.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/cookbook_viewmodel.dart';
 import 'package:butlery/viewmodels/hem/hem_hero.dart';
+import 'package:butlery/viewmodels/hem/hem_party.dart';
 import 'package:butlery/viewmodels/hem/hem_suggestion_pool.dart';
 import 'package:butlery/widgets/menu/calendar/leftover_evening_labels.dart';
 import 'package:butlery/widgets/common/butlery_focus_ring.dart';
@@ -23,6 +24,8 @@ import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
+import 'package:butlery/widgets/common/list/butlery_item_row.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/widgets/image/simple_image_widget.dart';
 
@@ -37,8 +40,14 @@ class HemTonightCard extends StatelessWidget {
     this.canSwap = true,
     this.cooksTonight = false,
     this.onNotTonight,
+    this.party,
+    this.onOpenParty,
     super.key,
   });
+
+  /// Tonight's party, whose main dish the card shows (BUT-2546).
+  final HemParty? party;
+  final VoidCallback? onOpenParty;
 
   final HemHero hero;
 
@@ -56,6 +65,7 @@ class HemTonightCard extends StatelessWidget {
   /// "Inte i kväll"; null hides the button.
   final VoidCallback? onNotTonight;
 
+  static const Key partyKey = ValueKey('hem-tonight-party');
   static const Key notTonightKey = ValueKey('hem-not-tonight');
   static const Key startCookingKey = ValueKey('hem-start-cooking');
   static const Key swapKey = ValueKey('hem-swap-dish');
@@ -87,7 +97,9 @@ class HemTonightCard extends StatelessWidget {
       label,
       if (recipe?.timeMinutes != null)
         l10n.hemMetaMinutes(recipe!.timeMinutes!),
-      if (recipe?.portions != null) l10n.hemMetaPortions(recipe!.portions!),
+      // A party has its own count of eaters in its row.
+      if (recipe?.portions != null && party == null)
+        l10n.hemMetaPortions(recipe!.portions!),
       if (cooksTonight) l10n.hemCookingTonight,
     ].join(' · ');
 
@@ -262,6 +274,10 @@ class HemTonightCard extends StatelessWidget {
                               ],
                             ],
                           ),
+                        if (party != null) ...[
+                          const SizedBox(height: AppDimensions.space8),
+                          _partyRow(context, party!),
+                        ],
                       ],
                     ),
                   ),
@@ -269,6 +285,27 @@ class HemTonightCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _partyRow(BuildContext context, HemParty party) {
+    final l10n = context.l10n;
+    final eaters = party.eaters;
+    return FocusRingSurface(
+      brightness: Theme.of(context).brightness,
+      child: ButleryCardSurface(
+        child: ButleryItemRow(
+          key: partyKey,
+          leadingIcon: ButleryIcons.users,
+          title: l10n.partyRow,
+          subtitle: [
+            l10n.partyDishCount(party.dishes),
+            if (eaters != null) l10n.weeklyMenuCellEaters(eaters),
+          ].join(' · '),
+          showChevron: true,
+          onTap: onOpenParty,
         ),
       ),
     );

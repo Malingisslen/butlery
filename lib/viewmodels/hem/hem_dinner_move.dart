@@ -27,7 +27,16 @@ class HemDinnerMove {
     required this.from,
     required this.to,
     this.restore = const {},
+    this.joinsParty = false,
+    this.leavesParty = false,
   });
+
+  /// The dish becomes the main one of a party standing on [to] without one.
+  final bool joinsParty;
+
+  /// The dish was made the main one of the party on [from], so that party
+  /// stays there instead of following it.
+  final bool leavesParty;
 
   final DateTime weekOf;
   final String entryId;
@@ -43,6 +52,7 @@ class HemDinnerMove {
   HemDinnerMove movedTo(
     DayOfWeek newTo, {
     Map<BoxSlot, Lunchbox> restore = const {},
+    bool joins = false,
   }) => HemDinnerMove(
     weekOf: weekOf,
     entryId: entryId,
@@ -50,6 +60,8 @@ class HemDinnerMove {
     from: to,
     to: newTo,
     restore: restore,
+    joinsParty: joins,
+    leavesParty: joinsParty,
   );
 
   HemDinnerMove get reversed => movedTo(from);
@@ -104,13 +116,17 @@ Future<HemDishWrite> hemMoveDinner(
       entry.slot != MealSlot.middag) {
     return HemDishWrite.changed;
   }
-  final moved = service.moveEntry(
+  var moved = service.moveEntry(
     plan: before,
     entryId: move.entryId,
     toDay: move.to,
     toSlot: MealSlot.middag,
   );
   if (identical(moved, before)) return HemDishWrite.changed;
+  // A move takes a party along with its main dish; this one was there first.
+  if (move.leavesParty && before.isPartyOn(move.from)) {
+    moved = moved.withPartiesSwapped(move.from, move.to);
+  }
   final followed = LunchboxFollow.apply(
     before: before,
     after: moved,

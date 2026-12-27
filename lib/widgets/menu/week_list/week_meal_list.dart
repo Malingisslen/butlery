@@ -290,13 +290,15 @@ class _WeekMealListState extends State<WeekMealList> {
                         ],
                       ),
                 // A read-only empty meal is no button.
-                onTap: widget.readOnly && entry == null
+                onTap: widget.readOnly && entry == null && !party
                     ? null
                     : () {
                         if (entry != null) {
                           widget.household?.markEntrySeen(entry);
                         }
-                        if (widget.readOnly) {
+                        if (widget.readOnly && party) {
+                          widget.onTapMeal(day, _slot);
+                        } else if (widget.readOnly) {
                           // As the read-only calendar: a recipe this device
                           // can read, or one whose owner shared it, and
                           // nothing else.
