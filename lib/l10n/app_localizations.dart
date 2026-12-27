@@ -33520,6 +33520,12 @@ abstract class AppLocalizations {
   /// **'Appen hittade inget helt recept på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.'**
   String get textAiConsentBody;
 
+  /// BUT-2609: textAiConsentBody while AI reads recipe links (enable_ai_page_lines). The rules may then have read some of the recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen kunde inte läsa hela receptet säkert på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.'**
+  String get textAiConsentBodyAiLinks;
+
   /// BUT-2609: an import whose text AI did not read.
   ///
   /// In sv, this message translates to:

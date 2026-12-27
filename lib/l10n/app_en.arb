@@ -18253,6 +18253,10 @@
   "@textAiConsentBody": {
     "description": "BUT-2609: an import whose text AI did not read."
   },
+  "textAiConsentBodyAiLinks": "The app could not read the whole recipe reliably on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.",
+  "@textAiConsentBodyAiLinks": {
+    "description": "BUT-2609: textAiConsentBody while AI reads recipe links (enable_ai_page_lines). The rules may then have read some of the recipe."
+  },
   "textAiConsentAccept": "Yes, read the text",
   "@textAiConsentAccept": {
     "description": "BUT-2609: an import whose text AI did not read."

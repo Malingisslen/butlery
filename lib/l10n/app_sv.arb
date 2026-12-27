@@ -18267,6 +18267,10 @@
   "@textAiConsentBody": {
     "description": "BUT-2609: an import whose text AI did not read."
   },
+  "textAiConsentBodyAiLinks": "Appen kunde inte läsa hela receptet säkert på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.",
+  "@textAiConsentBodyAiLinks": {
+    "description": "BUT-2609: textAiConsentBody while AI reads recipe links (enable_ai_page_lines). The rules may then have read some of the recipe."
+  },
   "textAiConsentAccept": "Ja, läs texten",
   "@textAiConsentAccept": {
     "description": "BUT-2609: an import whose text AI did not read."
