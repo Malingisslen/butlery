@@ -6068,6 +6068,12 @@ abstract class AppLocalizations {
   /// **'Veckomeny & inköp'**
   String get consentLogCategoryMenuShopping;
 
+  /// No description provided for @consentLogAllergyQuestionCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'antal per dag: när appen frågar om den förstått en allergi eller kost rätt, och svaren ja och nej'**
+  String get consentLogAllergyQuestionCount;
+
   /// No description provided for @consentLogCategoryImport.
   ///
   /// In sv, this message translates to:
@@ -34781,6 +34787,54 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Laddar kanalräkningen …'**
   String get adminAcquisitionLoading;
+
+  /// No description provided for @adminAllergyQuestionsTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Frågan om allergi eller kost i önskemålet'**
+  String get adminAllergyQuestionsTitle;
+
+  /// No description provided for @adminAllergyQuestionsColWhat.
+  ///
+  /// In sv, this message translates to:
+  /// **'Händelse'**
+  String get adminAllergyQuestionsColWhat;
+
+  /// No description provided for @adminAllergyQuestionsColCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'Antal'**
+  String get adminAllergyQuestionsColCount;
+
+  /// No description provided for @adminAllergyQuestionsAsked.
+  ///
+  /// In sv, this message translates to:
+  /// **'Frågan ställdes'**
+  String get adminAllergyQuestionsAsked;
+
+  /// No description provided for @adminAllergyQuestionsYes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Svar: ja'**
+  String get adminAllergyQuestionsYes;
+
+  /// No description provided for @adminAllergyQuestionsNo.
+  ///
+  /// In sv, this message translates to:
+  /// **'Svar: nej'**
+  String get adminAllergyQuestionsNo;
+
+  /// No description provided for @adminAllergyQuestionsNote.
+  ///
+  /// In sv, this message translates to:
+  /// **'De senaste 30 dagarna, bara från användare som sagt ja till statistik. Frågan ställs när appen är osäker på en allergi eller kost i veckans önskemål. Resten av gångerna ändrade användaren önskemålet eller stängde frågan. Tal under 5 visas som <5.'**
+  String get adminAllergyQuestionsNote;
+
+  /// No description provided for @adminAllergyQuestionsLoadFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte ladda antalen. Tryck på uppdatera för att försöka igen.'**
+  String get adminAllergyQuestionsLoadFailed;
 
   /// Button on a saved copy: keep it past the case (BUT-2329).
   ///

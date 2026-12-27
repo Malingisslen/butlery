@@ -295,6 +295,8 @@ export { setHouseholdRecipeShare } from "./family/set-household-recipe-share";
 // minor; this Admin-SDK callable is the audited server-side exception.
 export { setProfileSearchability } from "./social/set-profile-searchability";
 
+export { countUsage } from "./analytics/usage-counter";
+
 // BUT-1917: the server-written mirror of "who has blocked me". `blocks` is
 // client-written, so a client-written mirror would be forgeable by exactly the
 // person it constrains. Every writer is the Admin SDK; the rules deny every

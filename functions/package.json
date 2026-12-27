@@ -317,6 +317,7 @@
     "test:sign-in-pass": "ts-node src/__tests__/sign-in-pass.test.ts",
     "test:revoke-other-sessions": "ts-node src/__tests__/revoke-other-sessions.test.ts",
     "test:set-profile-searchability": "ts-node src/__tests__/set-profile-searchability.test.ts",
+    "test:usage-counter": "ts-node src/__tests__/usage-counter.test.ts",
     "test:feedback-email-failure": "ts-node src/__tests__/feedback-email-failure.test.ts",
     "test:structure-recipe-empty": "ts-node src/__tests__/structure-recipe-empty.test.ts",
     "test:post-answer-guard": "ts-node src/__tests__/post-answer-guard.test.ts",
