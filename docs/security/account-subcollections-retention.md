@@ -89,6 +89,9 @@ Account deletion does not touch it and it has no TTL, so an
 erased user's count stays; it is not in the Art. 15 export. The decision and its residuals are the
 BUT-1997 entry in `docs/architecture/ACCEPTED_DEVIATIONS.md`.
 
+`countUsage` keeps the same kind of tally in `analytics/allergyQuestions/daily/{date}`, with no row per
+account behind it. The decision is the "answers to the allergy question" entry in the same file.
+
 `block_mirror` takes TWO legs, because the uid appears in two places. Its own row is in
 `deleteUserSubcollections`' list, which erases the leaving user's mirror — the list of who
 blocked THEM. Their uid inside OTHER people's mirrors is a cross-user sweep,

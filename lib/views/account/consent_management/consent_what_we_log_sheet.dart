@@ -9,6 +9,7 @@ import 'package:butlery/widgets/common/list/butlery_list_sheet.dart';
 /// BUT-918: GDPR transparency, so users see exactly what telemetry the
 /// analytics consent covers. Categories carry [AnalyticsEvents] constants
 /// directly, so a renamed event breaks compilation here rather than drifting.
+/// The count that is no event (`countUsage`) is said in words.
 Future<void> showConsentWhatWeLogSheet(BuildContext context) {
   final l10n = context.l10n;
   final categories = <(String, List<String>)>[
@@ -34,6 +35,7 @@ Future<void> showConsentWhatWeLogSheet(BuildContext context) {
       [
         AnalyticsEvents.menuGenerated,
         AnalyticsEvents.shoppingListItemChecked,
+        l10n.consentLogAllergyQuestionCount,
       ],
     ),
     (

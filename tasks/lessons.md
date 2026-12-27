@@ -4963,3 +4963,9 @@ Regeln: en rad som en larmregel ska hitta skrivs med `logger.write({ severity: "
 faktiskt skrivs ut, inte argumenten till loggfunktionen. `logger.error` lägger ett stackspår i meddelandet på vägen ut, så
 `jsonPayload.message="…"` träffar inte. `info` och `warn` gör det inte. Det syntes bara för att ett integrationstest råkade skriva
 ut en felrad. Testet för larmet om ofullständig kontoradering (BUT-2512) läste argumenten och var grönt hela tiden, fast larmet inte kunde gå iväg.
+
+## 2026-12-27 — Jämför före en skrivning mot den kopia ändringen byggde på, aldrig mot delat minne
+
+Regeln: när en sparning ska nekas om någon annan hunnit ändra, följer utgångsläget med från skärmen där ändringen gjordes. Läses
+det ur en delad profil i skrivögonblicket är det redan uppdaterat, och kontrollen godkänner just den gamla kopia den skulle
+stoppa. Säkerhetsgranskningen av PR 2163 hittade det: en öppen sida Allergener & kost kunde skriva över en nyss sparad allergi.
