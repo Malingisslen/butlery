@@ -10,6 +10,7 @@ import { join } from "path";
 import sharp from "sharp";
 import { recipeLinkHtml } from "../recipes/recipe-link-html";
 import { PHOTO_HEIGHT, PHOTO_WIDTH, shrinkPhoto } from "../recipes/recipe-link-photo";
+import { PAGE_HEADERS, recipePage } from "../recipes/recipe-page";
 import { buildLinkView, ingredientRow, linkPhoto, sourceOf } from "../recipes/recipe-link-view";
 import { assertEqual, runTests, UnitCase } from "./_unit-runner";
 
@@ -266,6 +267,27 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "every answer carries the headers itself",
+    fn: async () => {
+      const sent: Record<string, string> = {};
+      let status = 0;
+      await new Promise<void>((done) => {
+        const response = {
+          set: (name: string | Record<string, string>, value?: string) => {
+            Object.assign(sent, typeof name === "string" ? { [name]: value } : name);
+            return response;
+          },
+          status: (code: number) => { status = code; return response; },
+          send: () => done(),
+          on: () => response,
+        };
+        void recipePage({ method: "PUT", url: "/r/x", headers: {} } as never, response as never);
+      });
+      assertEqual(status, 405, "status");
+      for (const [name, value] of Object.entries(PAGE_HEADERS)) assertEqual(sent[name], value, name);
+    },
+  },
+  {
     name: "the site sends /r/ here, out of search engines, with one policy",
     fn: () => {
       const config = JSON.parse(readFileSync(join(ROOT, "firebase.json"), "utf8"));
@@ -280,6 +302,10 @@ const cases: UnitCase[] = [
       assertEqual(value("/r/**", "Content-Security-Policy"), undefined, "a second policy");
       const csp = value("**", "Content-Security-Policy") ?? "";
       for (const rule of ["script-src 'none'", "img-src 'self'", "style-src 'self'", "font-src 'self'"]) has(csp, rule, "csp");
+      const site = Object.fromEntries((web.headers as Block[]).filter((b) => ["**", "/r/**"].includes(b.source))
+        .flatMap((b) => b.headers.map((h) => [h.key, h.value])));
+      assertEqual(JSON.stringify(Object.entries(PAGE_HEADERS).sort()), JSON.stringify(Object.entries(site).sort()),
+        "the function's own headers");
       const page = html({ title: "A", imageUrls: [OWN] });
       lacks(page, "<style", "inline style, which the policy stops");
       lacks(page, "style=", "inline style");
