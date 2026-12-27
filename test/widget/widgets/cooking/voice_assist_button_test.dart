@@ -206,7 +206,7 @@ void main() {
           matching: find.byType(ButleryOutlinedBox),
         ),
       );
-      // The page's own colour, so nothing shows as a darker square.
+      expect(find.bySemanticsLabel('Tala med köksbutlern'), findsOneWidget);
       expect(box.color, cookingBase(theme.colorScheme));
       expect(box.borderColor, AppModeColors.borderOnInk());
       expect(box.radius, AppDimensions.radiusControl);
