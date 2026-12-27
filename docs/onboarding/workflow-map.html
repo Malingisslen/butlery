@@ -3099,7 +3099,7 @@
       "id": "cf-household-allergen-share-written",
       "label": "onHouseholdAllergenShareWritten: byten i hushållets vecka när en delning tas bort eller krymper",
       "context": "cloud-function",
-      "path": "functions/src/family/on-household-allergen-share-written.ts"
+      "path": "functions/src/family/on-household-allergen-share-written.ts, functions/src/family/week-reason-scrub.ts"
     },
     {
       "id": "cf-household-away",
@@ -5362,7 +5362,7 @@
         {
           "from": "cf-household-allergen-share-written",
           "to": "ds-household-weeks",
-          "payload": "byten för en allergi eller kost som ingen kvar har tas bort ur hushållets veckor; ett byte som någon annan också behöver står kvar under den personens nyckel",
+          "payload": "byten för en allergi eller kost som ingen kvar har tas bort ur hushållets veckor; ett byte som någon annan, eller gästerna på en kommande bjudning den dagen, också behöver står kvar under den nyckeln",
           "transport": "Firestore transaction",
           "verified": true
         },
