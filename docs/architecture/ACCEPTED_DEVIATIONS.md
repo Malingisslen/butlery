@@ -10335,3 +10335,44 @@ after a privacy review, not Malin's decisions.
   members' own weeks when a dormant household is purged: both to be solved before public launch. Rows stored before this
   for a diner already gone: not counted, no cleanup. A phone that writes back: "Behåll min" on an own week (BUT-2738), a queued
   save, or a dish added on household data some minutes old; the household's week loses it at a later save, an own week does not.
+
+### An adult who leaves, stops sharing or erases their account is no dish's reason in anyone's own weeks (BUT-2748, 2026-12-27)
+
+SUPERSEDES, in the BUT-2740 entry, "Own weeks, the others' and the leaver's, when an adult leaves, stops sharing or erases
+their account, and members' own weeks when a dormant household is purged: both to be solved before public launch", and its
+guest rule for own weeks; and, in the BUT-2483 week-choices entry (2026-12-09), that `reasonKey` stays in the owner's weeks
+after a member's erasure. `personId` is unchanged: no app code sets it. Defaults taken by the project coordinator after a
+privacy review, not Malin's decisions.
+
+- **A premise that was wrong.** A dormant purge deletes the diner profiles but never the household document, so
+  `onDinerProfileDeleted` finds the members and takes a diner's need out of their weeks. Measured in the emulator before and
+  after this change; a test holds it. The purge leaves the adults' own shares, and so their reasons.
+- **The others' weeks.** Every way out deletes or shrinks the share, and the event still holds its keys, so
+  `onHouseholdAllergenShareWritten` cleans the other current members' own weeks after the household's. It never touches the
+  sharer's own weeks (BUT-2569).
+- **The leaver's weeks.** Every reason in them is judged by the leaver's own list, all their current households and, for a
+  portion swap, a coming party. When two leave together the other one's share is gone before its keys could be read, so the
+  keys an event names are not enough. Ten seconds are waited first for a consent being renewed.
+- **Someone who stops sharing but still lives there** is treated as one who has left: swaps made for their portion go at once
+  from the others' own weeks, as H-118 and the published policy say. Keeping them until the week was over was built first
+  and dropped the same day: on the others' phones such a swap reads "används inte" (V-280), as nobody the phone knows of has
+  the need, so keeping it changed no food and only kept the health data.
+- **A party's guests.** In an own week a choice or a whole swap loses its reason at once and keeps its food. A portion swap,
+  and a choice in the household's week, keeps it while the day is not over. `purgePassedPartyNeeds` takes the needs and those
+  reasons in one revision on Monday; when who has the need cannot be read it leaves both. The phone keeps a passed day's need
+  as long as a dish at that party names it (`storableParties`), so the server finds it.
+- **Which need names a choice.** The household's before the guests', on the server (`keyStillServed`) and the phone. One
+  household week that always fails no longer stops the older ones.
+- **LAUNCH BLOCKER, BUT-2753.** The own-weeks step gives up after an hour of retries and logs `cascade.abandoned`. Nothing
+  alerts on that and nothing runs it again, so the reasons stay: a portion swap until the phone saves the week again, the
+  rest until the week is deleted.
+- **The erasure receipt** does not wait for the others' weeks. Neither the app's texts nor the server's answer mentions
+  them, so it claims nothing wrong; it does not tell of them either.
+- **What is left.** A consent renewal slower than ten seconds looks like someone who stopped sharing. It can cost a portion
+  swap in the household's weeks (H-84, as before), in the others' own weeks, and in a leaver's own weeks when the renewal is
+  in another household of theirs; choices and whole swaps keep their food in an own week. A phone that writes an older week
+  back, as BUT-2740. A person in more than 50 households keeps every reason. Rows from people already gone: not counted, no
+  cleanup.
+- **The guard.** `week-reason-wiring.test.ts` fails on new server code that touches a household's people and writes, on a
+  source of needs without triggers, and on a week field nobody has classified. A new way out inside a file already listed is
+  not noticed.

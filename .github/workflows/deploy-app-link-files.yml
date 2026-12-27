@@ -5,11 +5,21 @@
 # BUT-1522) rides along: it tells security researchers where to report a
 # vulnerability. Rollback = re-release the previous version in the Firebase
 # console (Hosting → release history).
+#
+# `part: redirects` replaces only the site's redirects with the `app` target's in
+# firebase.json (BUT-681). Run it with dry_run first and read the printed change.
 name: Deploy app link files
 
 on:
   workflow_dispatch:
     inputs:
+      part:
+        description: "What to replace on the live site"
+        type: choice
+        options:
+          - files-and-headers
+          - redirects
+        default: files-and-headers
       dry_run:
         description: "Only show what would change"
         type: boolean
@@ -56,6 +66,9 @@ jobs:
           assert expires <= now + datetime.timedelta(days=366), f"security.txt Expires {m.group(1)} is more than a year out"
           PY
 
+      - name: Test the script
+        run: python3 tools/hosting/patch_live_files_test.py
+
       # Short-lived token from Workload Identity Federation, no stored key.
       # patch_live_files.py takes its access token from gcloud.
       - name: Authenticate to Google Cloud (WIF)
@@ -68,6 +81,8 @@ jobs:
       - name: Patch the live site
         env:
           WIF_PROJECT_ID: ${{ steps.wif.outputs.project_id }}
+          PART: ${{ inputs.part }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           # The environment's variable, the `.firebaserc` production alias and
           # the WIF token must all name the same project before anything runs.
@@ -78,7 +93,23 @@ jobs:
           SITE=$(jq -r --arg p "$FIREBASE_PROJECT_ID" '.targets[$p].hosting.app[0] // empty' .firebaserc)
           [ -n "$SITE" ] || { echo "::error::no app hosting target for $FIREBASE_PROJECT_ID in .firebaserc" >&2; exit 1; }
           echo "SITE=$SITE" >> "$GITHUB_ENV"
-          python3 tools/hosting/patch_live_files.py             --site "$SITE"             ${{ inputs.dry_run && '--dry-run' || '' }}             --headers-from-target app             /.well-known/assetlinks.json=web/.well-known/assetlinks.json             /.well-known/apple-app-site-association=web/.well-known/apple-app-site-association             /.well-known/security.txt=web/.well-known/security.txt
+          args=(--site "$SITE")
+          [ "$DRY_RUN" = false ] || args+=(--dry-run)
+          case "$PART" in
+            redirects)
+              args+=(--redirects-from-target app)
+              ;;
+            files-and-headers)
+              args+=(
+                --headers-from-target app
+                /.well-known/assetlinks.json=web/.well-known/assetlinks.json
+                /.well-known/apple-app-site-association=web/.well-known/apple-app-site-association
+                /.well-known/security.txt=web/.well-known/security.txt
+              )
+              ;;
+            *) echo "::error::unknown part '$PART'" >&2; exit 1 ;;
+          esac
+          python3 tools/hosting/patch_live_files.py "${args[@]}"
 
       - name: Check what the site serves
         if: ${{ !inputs.dry_run }}
@@ -99,4 +130,24 @@ jobs:
               sleep 10
             done
             echo "$host serves the new files"
+          done
+
+      - name: Check what the site redirects
+        if: ${{ !inputs.dry_run && inputs.part == 'redirects' }}
+        run: |
+          answer() { curl -sS -o /dev/null -w "%{http_code} %{redirect_url}" "https://$1$2"; }
+          redirects_only_long_codes() {
+            [ "$(answer "$1" /s/AAAAAAAAAAAAAAAAAAAAAA)" = "302 https://butlery.se/" ] &&
+            [ "$(answer "$1" /s/AAAAAAAA)" = "200 " ] &&
+            [ "$(answer "$1" /)" = "200 " ] &&
+            [ "$(answer "$1" /invite)" = "200 " ] &&
+            [ "$(answer "$1" /.well-known/assetlinks.json)" = "200 " ]
+          }
+          for host in "$SITE.firebaseapp.com" "$SITE.web.app" app.butlery.se; do
+            for attempt in 1 2 3 4 5 6; do
+              redirects_only_long_codes "$host" && break
+              [ "$attempt" = 6 ] && { echo "::error::$host does not redirect as expected after 60 s" >&2; exit 1; }
+              sleep 10
+            done
+            echo "$host redirects only the long link codes"
           done

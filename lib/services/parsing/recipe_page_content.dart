@@ -9,6 +9,7 @@ import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
+import 'package:butlery/services/parsing/page_advice.dart';
 import 'package:butlery/services/parsing/page_box_names.dart';
 import 'package:butlery/services/parsing/page_lines.dart';
 import 'package:butlery/services/parsing/page_part_headings.dart';
@@ -31,7 +32,7 @@ RecipePage readRecipePage(String source) {
           '',
         );
   final cut =
-      _removeBelowMethod(document) +
+      removeAdvice(document, holdsRows: _holdsRowsFor) +
       removeTeasers(document, heading, isRow: _isRow) +
       markPartHeadings(document);
   // The page's name goes along: the first line is read as the dish, and must
@@ -138,67 +139,28 @@ String? _sharedStart(Document document, Element heading) {
 
 final _dash = RegExp(r'\s[–—-]\s');
 
-/// A page can go on for long under the method with advice and questions, which
-/// read as steps. The first heading of a higher rank that says so ends the
-/// recipe; one that does not ("Glasyr") may head a part of it.
-///
-/// Only when no row stands below it: a lost row can hide an allergen.
-int _removeBelowMethod(Document document) {
-  final headings = document.querySelectorAll('h1, h2, h3, h4');
-  final method = headings.lastIndexWhere(
-    (e) => _isMethodHeading(collapsed(e.text)),
-  );
-  if (method < 0) return 0;
-  final rank = headings[method].localName!;
-  final next = headings
-      .skip(method + 1)
-      .where(
-        (e) =>
-            e.localName!.compareTo(rank) < 0 &&
-            _advice.hasMatch(collapsed(e.text)),
-      )
-      .firstOrNull;
-  if (next == null) return 0;
-
-  final below = <Element>[];
-  for (Element? at = next; at != null; at = at.parent) {
-    final siblings = at.parent?.nodes ?? const <Node>[];
-    for (final node in siblings.skip(
-      siblings.indexOf(at) + (at == next ? 0 : 1),
-    )) {
-      if (node is Element) below.add(node);
-      // Bare text between line breaks cannot be judged line by line here.
-      if (node is Text && node.text.trim().isNotEmpty) return 0;
-    }
-  }
-  final page = below.where((e) => !_unseen.contains(e.localName)).toList();
-  bool apart(Element e) => isCommentBox(e) || _unseen.contains(e.localName);
-  if (page.any((e) => _holdsRowsFor(e, apart: apart))) return 0;
-  for (final element in page) {
-    element.remove();
-  }
-  return page.length;
-}
-
-final _advice = RegExp(
-  r'^(?:så (?:får|lyckas|blir|undviker|förvarar)|tips|information|frågor|'
-  r'vanliga (?:frågor|misstag|fel)|varför|hur länge|förvaring|hållbarhet|'
-  r'näringsvärden?|variationer|läs mer)(?!\p{L})|\?$',
-  caseSensitive: false,
-  unicode: true,
-);
-
 /// Whether a row stands in [element] outside what [apart] names.
 bool _holdsRowsFor(Element element, {required bool Function(Element) apart}) {
   if (apart(element) || _namesAnotherPage(element)) return false;
-  return pageLines(element, skip: (e) => apart(e) || _namesAnotherPage(e)).any(
+  final lines = pageLines(
+    element,
+    skip: (e) => apart(e) || _namesAnotherPage(e),
+  );
+  return lines.any(
         (line) =>
-            _isRow(line) || RecipeSectionDetector.isIngredientHeader(line),
+            !_labelsAlone.hasMatch(line) &&
+            (_isRow(line) ||
+                RecipeSectionDetector.isIngredientHeader(line) ||
+                // "Lite jordnötssmör" is a row, linked or not. Alone in a link food
+                // is one of the blog's labels, and left out above.
+                BareFoodRow.matches(line)),
       ) ||
-      // Food with no amount is a row, but in a link it is one of the blog's
-      // labels.
+      // "Jordnötter" with a link "Köp här" beside it.
       pageLines(element, links: false, skip: apart).any(BareFoodRow.matches);
 }
+
+/// "Ingredienser: • •": a blog's labels, once the links between are left out.
+final _labelsAlone = RegExp(r'^[^:]{1,30}:\s*[•·,|/][\s•·,|/]*$');
 
 Element? _headingOverFirstAmount(Document document) {
   Element? heading;
@@ -257,7 +219,10 @@ int _removeOtherPosts(Element? heading) {
           other,
     ];
     if (others.length < 2) continue;
-    if (!_holdsRows(box) || !pageLines(box).any(_isMethodHeading)) return 0;
+    if (!_holdsRows(box) ||
+        !pageLines(box).any(HeadingWordLists.isMethodHeading)) {
+      return 0;
+    }
     for (final other in others) {
       other.remove();
     }
@@ -271,7 +236,7 @@ int _removeOtherPosts(Element? heading) {
 String? recipePostHtml(String source) {
   final document = html_parser.parse(source);
   final heading = _recipeHeading(document);
-  _removeBelowMethod(document);
+  removeAdvice(document, holdsRows: _holdsRowsFor);
   removeTeasers(document, heading, isRow: _isRow);
   tidyPost(document);
   final body = heading == null ? null : _postBody(document);
@@ -307,7 +272,7 @@ Element? _postBody(Document document) {
   final body = outermost.single;
   bool apart(Element e) =>
       identical(e, body) ||
-      _unseen.contains(e.localName) ||
+      unseenTags.contains(e.localName) ||
       isComments(e) && !_holds(e, body);
   final page = document.documentElement!;
   return _holdsRowsFor(page, apart: apart) ? null : body;
@@ -318,10 +283,26 @@ Element? _postBody(Document document) {
 bool _namesAnotherPage(Element element) {
   if (element.localName != 'a') return false;
   final line = collapsed(element.text);
-  return line == collapsed((element.parent?.text).orEmpty()) &&
+  final alone =
+      line == collapsed((element.parent?.text).orEmpty()) ||
+      _isTag(element) && _holdsTagsAlone(element.parent);
+  return alone &&
       !_measured.hasMatch(line) &&
       !(_digit.hasMatch(line) && BareFoodRow.matches(line));
 }
+
+bool _isTag(Node node) => node is Element && node.attributes['rel'] == 'tag';
+
+/// "Ingredienser: Smör • Lök" with each food a link. "Lite" or "½ dl" beside
+/// one makes it a row.
+bool _holdsTagsAlone(Element? box) => _tagLabel.hasMatch(
+  [
+    for (final node in box?.nodes ?? const <Node>[])
+      if (!_isTag(node)) node.text.orEmpty(),
+  ].join(),
+);
+
+final _tagLabel = RegExp(r'^\s*(?:[^:\d½¼¾⅓⅔⅛]{1,30}:)?[\s•·,|/]*$');
 
 final _digit = RegExp(r'\d');
 
@@ -331,12 +312,6 @@ final _measured = RegExp(
   caseSensitive: false,
   unicode: true,
 );
-
-const _unseen = {
-  'head', 'script', 'style', 'noscript', 'template', //
-  // A blog's menu on a phone is a list to choose from: "Ost", "Frön".
-  'select', 'datalist',
-};
 
 bool _isPostBody(Element box) {
   if (_pageTags.contains(box.localName) && box.localName != 'article') {
@@ -359,9 +334,11 @@ bool _holdsRecipe(Element box) {
   final lines = pageLines(box).toList();
   return (lines.where(PageTextRows.opensWithAmountOfFood).length >= 3 ||
           lines.any(_ingredientsHeading.hasMatch)) &&
-      (lines.any(_isMethodHeading) ||
+      (lines.any(HeadingWordLists.isMethodHeading) ||
           // "Gör så här: Blanda ihop ..." on one line.
-          lines.any((line) => _isMethodHeading(line.split(':').first)) ||
+          lines.any(
+            (line) => HeadingWordLists.isMethodHeading(line.split(':').first),
+          ) ||
           lines.where(IngredientRowJudge.opensOnVerb).length >= 2);
 }
 
@@ -371,11 +348,6 @@ bool _headingLeadsAway(Element box) {
   return links.isNotEmpty &&
       links.every((a) => !a.attributes['href']!.contains('#'));
 }
-
-bool _isMethodHeading(String line) =>
-    HeadingWordLists.instructionBlockMarkers.contains(
-      line.toLowerCase().replaceFirst(RegExp(r'\s*[:.]$'), ''),
-    );
 
 const _pageTags = {'html', 'head', 'body', 'main', 'article'};
 
@@ -395,11 +367,12 @@ int _removeAbove(Element? heading) {
     }
   }
   for (final box in above) {
-    final lines = pageLines(box).toList();
+    // A menu's "Ingredienser" and "Fisk" are links.
+    final lines = pageLines(box, skip: _namesAnotherPage).toList();
     if (lines.any(_isRow) ||
         lines.any(RecipeSectionDetector.isIngredientHeader) ||
         portionsOnOwnLine(lines) != null ||
-        // A menu's "Fisk" is a link.
+        lines.any(BareFoodRow.matches) ||
         pageLines(box, links: false).any(BareFoodRow.matches)) {
       return 0;
     }

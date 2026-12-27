@@ -36,3 +36,10 @@ const postLinkNames = {
   'cat-links', 'tags-links', 'tag-links',
 };
 final _nameParts = RegExp(r'[\s_-]+');
+
+/// What holds nothing a reader of the page sees.
+const unseenTags = {
+  'head', 'script', 'style', 'noscript', 'template', //
+  // A blog's menu on a phone is a list to choose from: "Ost", "Frön".
+  'select', 'datalist',
+};

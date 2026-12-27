@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/cook_snap.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/models/realtime/overwritten_version.dart';
 import 'package:butlery/models/realtime/realtime_resource.dart';
@@ -174,6 +175,30 @@ Future<void> _growToWholePage(WidgetTester tester, HostContext ctx) async {
 double _scrollExtent(WidgetTester tester, Finder scrollable) =>
     tester.state<ScrollableState>(scrollable).position.maxScrollExtent;
 
+/// The recipe page of a dish with nuts that nobody has checked for lactose,
+/// opened from a party whose guests avoid both (V-257).
+final StateHost guestRecipeDetailHost = StateHost(
+  build: (ctx) async {
+    final recipe = _recipe();
+    recipe.core.tagResult = TagResult(
+      tags: const {},
+      allergenStatus: const {
+        'nötter': TriState.contains,
+        'trädnötter': TriState.contains,
+      },
+      dietaryStatus: const {},
+      coverage: 1,
+      generatedAt: DateTime(2026, 9, 1),
+      generatorVersion: kTagGeneratorVersion,
+    );
+    return _detail(
+      ctx,
+      shown: recipe,
+      guestNeeds: const GuestNeeds({'nötter', 'laktos'}),
+    );
+  },
+);
+
 /// The recipe editor open on [recipe].
 StateHost editRecipeHostFor(Recipe recipe) =>
     StateHost(build: (ctx) async => _editor(ctx, shown: recipe));
@@ -275,6 +300,7 @@ Widget _detail(
   Recipe? shown,
   UserAllergenPreferences prefs = UserAllergenPreferences.defaults,
   List<Recipe> library = const [],
+  GuestNeeds? guestNeeds,
 }) {
   final recipe = shown ?? _recipe();
   final recipes = MockUnifiedRecipeService()
@@ -300,7 +326,7 @@ Widget _detail(
   TestServiceLocator.registerMock<SocialRecipeViewModel>(social);
   TestServiceLocator.registerMock<CookSnapService>(_FakeCookSnaps());
   _realtime(ctx);
-  return RecipeDetailView(recipe: recipe);
+  return RecipeDetailView(recipe: recipe, guestNeeds: guestNeeds);
 }
 
 Widget _editor(HostContext ctx, {Recipe? shown}) {

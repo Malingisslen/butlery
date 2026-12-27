@@ -396,6 +396,52 @@ const cases: UnitCase[] = [
     },
   },
   {
+    // `EntryChoiceWriter` on the phone tries them in the same order.
+    name: "a need at home names the choice before a guest's, whose is over with the day",
+    fn: async () => {
+      const friday = new Date("2026-12-24T12:00:00Z");
+      for (const [reason, home, guests, want] of [
+        // The guests' key sorts first, but only they have it.
+        ["notter", [["mjolk"], []], "laktos", "mjolk"],
+        ["notter", [[], ["vegansk"]], "mjolk", "vegansk"],
+        ["laktos", [["mjolk"], []], "laktos", "mjolk"],
+        // The margarine does nothing for soy.
+        ["laktos", [["soja"], []], "laktos", "laktos"],
+      ] as [string, [string[], string[]], string, string][]) {
+        const s = new Store();
+        const w = week(reason);
+        w.entries = (w.entries as Doc[]).map((e) => ({ ...e, day: "fri", slot: "middag" }));
+        w.partyNeeds = `fri:${guests};`;
+        s.docs.set(WEEK, w);
+        s.docs.set(RECIPE, cake());
+        s.docs.set(`household_allergen_shares/${HID}_b`, share(...home, { userId: "b" }));
+        await run(s, share([reason]), undefined, undefined, friday);
+        assertEqual(s.keys(), want, `${reason}, home ${home}, guests ${guests}`);
+        const { writes } = s;
+        await run(s, share([reason]), undefined, undefined, friday);
+        assertEqual(s.writes, writes, "a second delivery writes nothing");
+      }
+    },
+  },
+  {
+    name: "a week that always fails does not stop the older ones, and the run still fails",
+    fn: async () => {
+      const s = new Store();
+      const older = `households/${HID}/weeks/2026-W40`;
+      s.docs.set(WEEK, week("mjolk"));
+      s.docs.set(older, week("mjolk"));
+      let attempts = 0;
+      s.beforeTx = () => {
+        // The newest week comes first.
+        if (attempts++ === 0) throw Object.assign(new Error(`refused at ${WEEK}`), { code: 9 });
+      };
+      const failure = await run(s, share(["mjolk"]), undefined).then(() => "", (err: Error) => err.message);
+      assertEqual(s.keys(older), "(no field)", "the older week");
+      assertEqual(s.keys(), "mjolk", "the one that failed");
+      assertEqual(failure, "reasons in household weeks did not finish (code 9)", "the error");
+    },
+  },
+  {
     name: "no log row and no error holds the key, an id or a path",
     fn: async () => {
       let out = "";

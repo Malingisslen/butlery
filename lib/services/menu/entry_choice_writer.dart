@@ -80,8 +80,10 @@ abstract final class EntryChoiceWriter {
   /// of a party at that dish hold (the server's own rule, `guestNeeds` in
   /// `week-reason-scrub.ts`). A choice stores only the first key it was made
   /// for, so one that also serves a key still held stays, under that key
-  /// instead; that takes the recipe in memory ([recipeFor]). Returns [plan]
-  /// itself when every choice is explained.
+  /// instead; that takes the recipe in memory ([recipeFor]). One only the
+  /// guests explain goes under a key of the household's when it serves one, as
+  /// the guests' needs are over with the day. Returns [plan] itself when nothing
+  /// changes.
   ///
   /// Only choices are taken away: without its swap a dish would be judged as
   /// the recipe is written (BUT-2488). A choice on a dish whose swap cannot
@@ -92,13 +94,11 @@ abstract final class EntryChoiceWriter {
     required Recipe? Function(String recipeId) recipeFor,
   }) {
     final held = {...avoided.trackedAllergens, ...avoided.trackedDietary};
-    bool explained(WeeklyMenuPlanEntry entry, EntryVariant v) =>
-        held.contains(v.reasonKey) || _guestsNeed(plan, entry, v);
     var changed = false;
     final entries = [
       for (final entry in plan.entries)
         if (entry.variants.every(
-          (v) => !v.isChoice || explained(entry, v),
+          (v) => !v.isChoice || held.contains(v.reasonKey),
         ))
           entry
         else
@@ -110,15 +110,22 @@ abstract final class EntryChoiceWriter {
             final kept = [
               for (final v in entry.variants)
                 if (!v.isChoice ||
-                    explained(entry, v) ||
+                    held.contains(v.reasonKey) ||
                     cooked?.settled == false)
                   v
                 else if (_keyStillServed(
-                      cooked?.recipe,
-                      entry,
-                      v,
-                      PartyNeedsVerdict.withGuests(avoided, plan, entry),
-                    )
+                          cooked?.recipe,
+                          entry,
+                          v,
+                          household: avoided,
+                          all: PartyNeedsVerdict.withGuests(
+                            avoided,
+                            plan,
+                            entry,
+                          ),
+                          orGuests: !_guestsNeed(plan, entry, v),
+                        ) ??
+                        (_guestsNeed(plan, entry, v) ? v.reasonKey : null)
                     case final key?)
                   EntryVariant(
                     ingredientIndex: v.ingredientIndex,
@@ -154,24 +161,34 @@ abstract final class EntryChoiceWriter {
     entry.meal,
   ).contains(variant.reasonKey);
 
-  /// The first key in [avoided], allergens before diets, that [variant] helps
-  /// make [entry] free of; null when there is none or the recipe is unknown.
+  /// The first key that [variant] helps make [entry] free of: one of
+  /// [household]'s, allergens before diets, and with [orGuests] then one of the
+  /// guests'. [all] is what both avoid. Null when there is none or the recipe is
+  /// unknown. The server's `keyStillServed` tries them in the same order.
   static String? _keyStillServed(
     Recipe? recipe,
     WeeklyMenuPlanEntry entry,
-    EntryVariant variant,
-    UserAllergenPreferences avoided,
-  ) {
+    EntryVariant variant, {
+    required UserAllergenPreferences household,
+    required UserAllergenPreferences all,
+    required bool orGuests,
+  }) {
     if (recipe == null || variant.reasonKey == null) return null;
     final verdict = AllergenVerdict.forEntry(
       recipe,
       entry.variants,
-      allergens: avoided.trackedAllergens,
-      diets: avoided.trackedDietary,
+      allergens: all.trackedAllergens,
+      diets: all.trackedDietary,
     );
-    for (final byKey in [verdict.allergens, verdict.diets]) {
-      for (final key in byKey.keys.toList()..sort()) {
-        if (byKey[key]!.picks.containsKey(variant.ingredientIndex)) return key;
+    final home = {...household.trackedAllergens, ...household.trackedDietary};
+    for (final atHome in [true, if (orGuests) false]) {
+      for (final byKey in [verdict.allergens, verdict.diets]) {
+        for (final key in byKey.keys.toList()..sort()) {
+          if (home.contains(key) == atHome &&
+              byKey[key]!.picks.containsKey(variant.ingredientIndex)) {
+            return key;
+          }
+        }
       }
     }
     return null;

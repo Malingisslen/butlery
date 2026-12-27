@@ -122,16 +122,21 @@ What can remain after that:
 **The allergy or diet a dish was chosen for** (`variants[].reasonKey`, Art. 9 data that names
 nobody) is taken off when a diner profile is deleted (`onDinerProfileDeleted`) or loses it, as when
 the consent is withdrawn (`onDinerProfileUpdated`), in the household's weeks and the members' own
-(BUT-2740). It stays while anyone else has the need: a share, another diner, and for an own week the
+(BUT-2740). An adult who leaves, stops sharing or erases their account has the same effect
+(BUT-2748): `onHouseholdAllergenShareWritten` for the household's weeks and the others' own,
+`onHouseholdWritten` for the leaver's own. The own weeks of someone who only stops sharing are left
+alone. It stays while anyone else has the need: a share, another diner, and for an own week the
 owner's own list and the other households they are in; a coming party whose guests need it keeps it
-that day. When any of that cannot be read nothing is taken, and the run is tried again for an hour.
+that day where the food would otherwise change, and it goes with their needs the Monday after
+(`purgePassedPartyNeeds`). When any of that cannot be read nothing is taken, and the run is tried again for an hour.
 In an own week the food stays as it was chosen, without the reason. What can remain:
 
-- **Own weeks when an adult leaves, stops sharing or erases their account:** the reason stays in the
-  others' own weeks, and the household's in the leaver's, until the week or its owner's account is
-  deleted. The household's weeks are cleaned (`onHouseholdAllergenShareWritten`).
-- **A dormant household that is purged:** its weeks go with it, but its members' own weeks can keep
-  the reason, since the household can be gone when the trigger for the profile runs.
+- **A run on own weeks that fails for an hour** gives up with `cascade.abandoned` in the log and no
+  alert. BUT-2753, to be solved before public launch.
+- **A consent renewed more slowly than ten seconds** can cost a swap on a portion in the household's
+  weeks, in the others' own weeks, and in a leaver's own weeks for another household.
+- **A dormant household that is purged:** the diners' needs leave the members' own weeks, as the
+  household document stays. The adults' own shares are not purged, so their needs stay too.
 - **Rows stored before this change** for a diner who was already gone: in the household's week until
   its next save, in an own week until the week is deleted. Not counted and not cleaned.
 - **A phone writing back:** "Behåll min" on an own week (BUT-2738), a week save queued before the

@@ -3115,9 +3115,9 @@
     },
     {
       "id": "cf-household-allergen-share-written",
-      "label": "onHouseholdAllergenShareWritten: byten i hushållets vecka när en delning tas bort eller krymper",
+      "label": "onHouseholdAllergenShareWritten: allergin som skäl i hushållets och de andras egna veckor när en delning tas bort eller krymper",
       "context": "cloud-function",
-      "path": "functions/src/family/on-household-allergen-share-written.ts, functions/src/family/week-reason-scrub.ts"
+      "path": "functions/src/family/on-household-allergen-share-written.ts, functions/src/family/week-reason-scrub.ts, functions/src/family/own-weeks-people-scrub.ts"
     },
     {
       "id": "cf-household-away",
@@ -5471,6 +5471,13 @@
           "from": "cf-household-allergen-share-written",
           "to": "ds-household-weeks",
           "payload": "byten för en allergi eller kost som ingen kvar har tas bort ur hushållets veckor; ett byte som någon annan, eller gästerna på en kommande bjudning den dagen, också behöver står kvar under den nyckeln",
+          "transport": "Firestore transaction",
+          "verified": true
+        },
+        {
+          "from": "cf-household-allergen-share-written",
+          "to": "ds-weekly-plans",
+          "payload": "de andra medlemmarnas egna veckor glömmer skälet, maten står kvar; aldrig den delandes egna (BUT-2569). Ett byte på den personens portion försvinner direkt, också när hen bor kvar (BUT-2748)",
           "transport": "Firestore transaction",
           "verified": true
         },
@@ -8518,7 +8525,7 @@
         {
           "from": "vm-social-group-detail",
           "to": "svc-unified-friends",
-          "payload": "removeFriendFromCategory (lämna grupp), från gruppsidan eller raden Lämna hushållet i Mitt hushåll (LeaveGroupFlow); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar; samma trigger tar den som lämnat ur hushållets veckor och ur de kvarvarandes egna och vanliga veckor, och tvärtom, utom dem man fortfarande delar ett hushåll med (BUT-2729)",
+          "payload": "removeFriendFromCategory (lämna grupp), från gruppsidan eller raden Lämna hushållet i Mitt hushåll (LeaveGroupFlow); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar; samma trigger tar den som lämnat ur hushållets veckor och ur de kvarvarandes egna och vanliga veckor, och tvärtom, utom dem man fortfarande delar ett hushåll med (BUT-2729); skälen på rätterna i de egna veckorna följer med ut åt båda håll (BUT-2748)",
           "transport": "call",
           "verified": true
         },

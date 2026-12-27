@@ -24,6 +24,13 @@
         "**/.*",
         "**/node_modules/**"
       ],
+      "redirects": [
+        {
+          "regex": "^/s/[A-Za-z0-9]{22}$",
+          "destination": "https://butlery.se/",
+          "type": 302
+        }
+      ],
       "headers": [
         {
           "source": "**",
