@@ -120,11 +120,11 @@ innan `enable_ai_page_lines` slås på.
 
 ## Klart när
 - [ ] `flutter analyze`, berörda tester och funktionstester gröna.
-- [ ] Hela kedjan i Dart mot riktig modell på de låsta sidorna: ingen tappad vara, ingen falskt fri, minst lika många rätt som i provet.
+- [x] Hela kedjan i Dart mot riktig modell på de låsta sidorna: ingen tappad vara, ingen falskt fri, minst lika många rätt som i provet.
 - [x] Prov 14:s nya sidor: kört 2026-12-27. En sida utan ingredienslista tappade riset för att citatet var omböjt;
       därav regeln om böjd form i steg 3.
-- [ ] Samma sidor genom den byggda appvägen: ingen tappad vara, ingen falskt fri. Kört 2026-12-27 med modellens
-      inspelade svar på första frågan (den andra har inga inspelade svar): ingen vara tappad, ingen falskt fri. Kvar: riktig modell.
+- [x] Samma sidor genom den byggda appvägen: ingen tappad vara, ingen falskt fri. Kört 2026-12-27 med modellens
+      inspelade svar på första frågan (den andra har inga inspelade svar): ingen vara tappad, ingen falskt fri. Samma dag med riktiga svar på båda frågorna, se `tasks/skipped-lines-plan.md`.
 - [ ] Från importtråden, prov 14: sidor med receptdata där sidans egen lista har fler varor än datan läses som ofullständiga
       (steg 1), och steg som bryts mitt i en mening mäts i varje prov.
 - [x] Reglernas väg oförändrad utan samtycke: samma svar som före på de låsta sidorna.

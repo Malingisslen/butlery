@@ -17,6 +17,7 @@ import {
   preparePageLines,
   type PageLinesInput,
   type PointedRecipe,
+  SKIPPED_LINES_SYSTEM_PROMPT,
 } from "../llm/page-lines";
 
 const PAGE = [
@@ -378,6 +379,33 @@ const cases: UnitCase[] = [
       );
       same(parseSkippedLinesAnswer("", [3]), null, "empty");
       same(parseSkippedLinesAnswer("{}", [3]), null, "no rows");
+    },
+  },
+  {
+    name: "each kind the second question offers is read as it is written there",
+    fn: () => {
+      const offered = [
+        ...SKIPPED_LINES_SYSTEM_PROMPT.matchAll(/^"([^"]+)" = /gm),
+      ].map((m) => m[1]);
+      const kinds = {
+        recept: "recipe",
+        dubblett: "duplicate",
+        tips: "other",
+        kommentar: "other",
+        "annat recept": "other",
+        annat: "other",
+      };
+      same(offered, Object.keys(kinds), "offered");
+      same(
+        parseSkippedLinesAnswer(
+          JSON.stringify({
+            rows: offered.map((k, l) => ({ l, vara: "smör", k })),
+          }),
+          offered.map((_, l) => l),
+        ),
+        Object.values(kinds).map((kind, line) => ({ line, kind })),
+        "verdicts",
+      );
     },
   },
 ];
