@@ -9674,6 +9674,24 @@ abstract class AppLocalizations {
   /// **'Fler uppgifter'**
   String get recipeFormMoreDetails;
 
+  /// Summary on the Fler uppgifter row: the recipe's rating
+  ///
+  /// In sv, this message translates to:
+  /// **'Betyg {rating}'**
+  String recipeFormMoreDetailsRating(String rating);
+
+  /// No description provided for @recipeFormMoreDetailsSource.
+  ///
+  /// In sv, this message translates to:
+  /// **'Källa'**
+  String get recipeFormMoreDetailsSource;
+
+  /// Summary on the Fler uppgifter row: number of tags
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 tagg} other{{count} taggar}}'**
+  String recipeFormMoreDetailsTags(int count);
+
   /// No description provided for @searchFiltersActive.
   ///
   /// In sv, this message translates to:
@@ -13307,7 +13325,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingAllergenTitle.
   ///
   /// In sv, this message translates to:
-  /// **'Något ni undviker?'**
+  /// **'Något du undviker?'**
   String get onboardingAllergenTitle;
 
   /// No description provided for @onboardingAllergenDescription.
@@ -13451,7 +13469,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingWelcomeQuestionAllergens.
   ///
   /// In sv, this message translates to:
-  /// **'Vad hushållet inte tål'**
+  /// **'Vad du inte tål'**
   String get onboardingWelcomeQuestionAllergens;
 
   /// No description provided for @onboardingWelcomeQuestionRecipe.
@@ -13463,7 +13481,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingAllergenNote.
   ///
   /// In sv, this message translates to:
-  /// **'Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.'**
+  /// **'Det här gäller dig. Barns allergier lägger du in senare under Mitt hushåll. Andra vuxna delar sina från sitt eget konto. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.'**
   String get onboardingAllergenNote;
 
   /// No description provided for @onboardingImportLinkHeld.
@@ -17760,6 +17778,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Importerat från text'**
   String get textImportSourceUrl;
+
+  /// No description provided for @signOutNotificationsMayContinue.
+  ///
+  /// In sv, this message translates to:
+  /// **'Notiser kan fortsätta komma tills du öppnar appen med nät.'**
+  String get signOutNotificationsMayContinue;
+
+  /// No description provided for @taggingTagsKept.
+  ///
+  /// In sv, this message translates to:
+  /// **'De tidigare taggarna behölls.'**
+  String get taggingTagsKept;
+
+  /// No description provided for @photoImportSourceUrl.
+  ///
+  /// In sv, this message translates to:
+  /// **'Importerat från foto'**
+  String get photoImportSourceUrl;
 
   /// No description provided for @assistedImportSelectInstructionsError.
   ///
@@ -27253,7 +27289,7 @@ abstract class AppLocalizations {
   /// HEM-HERO: Hem. Empty state allergy reminder.
   ///
   /// In sv, this message translates to:
-  /// **'Har hushållet allergier? Ställ in dem först, så filtrerar Butlery bort dem ur veckomenyn. Kontrollera ändå alltid förpackningen.'**
+  /// **'Har du allergier? Ställ in dem först, så filtrerar Butlery bort dem ur veckomenyn. Barns allergier lägger du in under Mitt hushåll. Kontrollera ändå alltid förpackningen.'**
   String get hemEmptyAllergyNote;
 
   /// HEM-HERO: Hem. Empty state allergy link.
@@ -30163,13 +30199,13 @@ abstract class AppLocalizations {
   /// Guest mode: allergy card title on Hem (BUT-920)
   ///
   /// In sv, this message translates to:
-  /// **'Har någon i hushållet allergier?'**
+  /// **'Har du allergier?'**
   String get guestAllergyTitle;
 
   /// Guest mode: allergy card body on Hem (BUT-920)
   ///
   /// In sv, this message translates to:
-  /// **'Ställ in dem så filtrerar Butlery bort dem ur recept och veckomeny. Kontrollera ändå alltid förpackningen.'**
+  /// **'Ställ in dem så filtrerar Butlery bort dem ur recept och veckomeny. Barns allergier kan du lägga in när du har ett konto. Kontrollera ändå alltid förpackningen.'**
   String get guestAllergyBody;
 
   /// Guest mode: allergy card button that opens the allergen settings (BUT-920)
@@ -41813,6 +41849,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.'**
   String get partyNoSafeSuggestions;
+
+  /// no suggestion for a party dish: every safe one is planned already
+  ///
+  /// In sv, this message translates to:
+  /// **'Det som passar säkert finns redan i veckan. Sök själv, eller ändra vad maten ska vara.'**
+  String get partySafeAllInWeek;
+
+  /// no suggestion for a party dish: the safe ones are planned already or do not follow the week's wish
+  ///
+  /// In sv, this message translates to:
+  /// **'Det som passar säkert finns redan i veckan eller följer inte önskemålet för veckan. Sök själv.'**
+  String get partySafeOffWish;
+
+  /// notice when a party with chosen needs is moved to a day that is over; quotes partyNeedsRow
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjudningen kan inte flyttas till en dag som har varit, för då slutar ”Maten ska vara” att gälla.'**
+  String get partyMovePassedDay;
 
   /// row with retry
   ///

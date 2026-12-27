@@ -1515,7 +1515,7 @@
       "id": "svc-menu-shopping-aggregator",
       "label": "Ingrediensaggregering (städar raden så samma vara slås ihop, valda alternativ och byten ur veckans variants)",
       "context": "service",
-      "path": "lib/services/shopping/menu_shopping_aggregator.dart, lib/services/shopping/fresh_row_split.dart, lib/services/shopping/week_buckets.dart, lib/services/shopping/buy_later.dart, lib/services/shopping/shopping_line_cleaner.dart, lib/services/shopping/shopping_origin_parts.dart, lib/models/unified/shopping_item_origin.dart, lib/services/tagging/swapped_rows.dart"
+      "path": "lib/services/shopping/menu_shopping_aggregator.dart, lib/services/shopping/shopping_aisle.dart, lib/services/shopping/fresh_row_split.dart, lib/services/shopping/week_buckets.dart, lib/services/shopping/buy_later.dart, lib/services/shopping/shopping_line_cleaner.dart, lib/services/shopping/shopping_origin_parts.dart, lib/models/unified/shopping_item_origin.dart, lib/services/tagging/swapped_rows.dart"
     },
     {
       "id": "svc-unified-shopping",
@@ -6693,7 +6693,7 @@
         {
           "from": "vm-weekly-plan-tray",
           "to": "svc-weekly-plan",
-          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring; flyttas en bjudnings huvudrätt till en annan middag följer bjudningen med, till lunch eller övrigt upphör den (BUT-2546, bakom enable_party_dinner); läggs eller flyttas en rätt till en bjudning med gästkrav frågar appen först om gästerna (drag, listdrag, brickplacering, flytta och välj-och-flytta), och veckan kan fråga \"Blir det bjudning?\" i ett kort (PartyAskCard, minns svaret på enheten); Hem visar raden \"Bjudning\" på kvällens kort, och ett recept öppnat från en bjudning (även Laga) varnar på receptsidan och i lagningsläget för gästernas allergier och kost, aldrig \"fritt\" när det är okänt; samma varning när receptet öppnas för \"Fortsätt laga\" eller från \"Hushållet just nu\", och då läser sidan veckan själv",
+          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring; flyttas en bjudnings huvudrätt till en annan middag följer bjudningen med, till lunch eller övrigt upphör den (BUT-2546, bakom enable_party_dinner); en flytt eller ett byte som skulle ta en bjudning med gästkrav till en passerad dag nekas, Ångra undantaget; läggs eller flyttas en rätt till en bjudning med gästkrav frågar appen först om gästerna (drag, listdrag, brickplacering, flytta och välj-och-flytta), och veckan kan fråga \"Blir det bjudning?\" i ett kort (PartyAskCard, minns svaret på enheten); Hem visar raden \"Bjudning\" på kvällens kort, och ett recept öppnat från en bjudning (även Laga) varnar på receptsidan och i lagningsläget för gästernas allergier och kost, aldrig \"fritt\" när det är okänt; samma varning när receptet öppnas för \"Fortsätt laga\" eller från \"Hushållet just nu\", och då läser sidan veckan själv",
           "transport": "method call",
           "verified": true
         },
@@ -10009,7 +10009,7 @@
         {
           "from": "svc-bootstrap-content-stage",
           "to": "svc-retag-scheduler",
-          "payload": "appstart → scheduleRetaggingCheck efter 5s, sedan startPeriodicChecks var 24:e timme (endast om användarsession finns)",
+          "payload": "startRetagging() (retagging_start.dart) vid appstart och efter ny inloggning (ContentModule) → scheduleRetaggingCheck efter 5s, sedan startPeriodicChecks var 24:e timme (endast om användarsession finns). Schemaläggaren ligger i användarens GetIt-scope: utloggning stoppar den, och inget sparas under ett annat konto",
           "transport": "method call",
           "verified": true
         },

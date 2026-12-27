@@ -91,6 +91,18 @@ class HemHero {
   final bool allInPantry;
 }
 
+/// The day of [now] in [plan]'s week, or null when it is outside it.
+DayOfWeek? hemTodayIn(WeeklyMenuPlan plan, DateTime now) {
+  final weekStart = DateTime(
+    plan.weekStartDate.year,
+    plan.weekStartDate.month,
+    plan.weekStartDate.day,
+  );
+  final day = DateTime(now.year, now.month, now.day);
+  final offset = day.difference(weekStart).inDays;
+  return offset < 0 || offset > 6 ? null : DayOfWeek.values[now.weekday - 1];
+}
+
 /// Rows 1 and 2 for [plan] on the day of [now]:
 /// today's dinner, else the first dinner planned later in the week, else
 /// null. Never an earlier day, and never a day outside [plan]'s week.
@@ -100,15 +112,8 @@ class HemHero {
   WeeklyMenuPlan plan,
   DateTime now,
 ) {
-  final today = DayOfWeek.values[now.weekday - 1];
-  final weekStart = DateTime(
-    plan.weekStartDate.year,
-    plan.weekStartDate.month,
-    plan.weekStartDate.day,
-  );
-  final day = DateTime(now.year, now.month, now.day);
-  final offset = day.difference(weekStart).inDays;
-  if (offset < 0 || offset > 6) return null;
+  final today = hemTodayIn(plan, now);
+  if (today == null) return null;
 
   for (final d in DayOfWeek.values.skip(today.index)) {
     final planned = plan.entries

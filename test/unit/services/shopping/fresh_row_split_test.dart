@@ -3,6 +3,7 @@
 /// pantry, the split and the sync into the list.
 library;
 
+import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -12,6 +13,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
+import 'package:butlery/models/recipe/recipe_origin.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
@@ -21,6 +23,7 @@ import 'package:butlery/repositories/interfaces/shopping_repository.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/shopping/fresh_row_split.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
+import 'package:butlery/services/shopping/sent_weeks.dart';
 import 'package:butlery/services/shopping/shopping_checkoff_pantry_service.dart';
 import 'package:butlery/services/shopping/week_list_reconciler.dart';
 import 'package:butlery/services/user_service.dart';
@@ -117,6 +120,59 @@ UnifiedShoppingList _list(List<UnifiedShoppingItem> items) =>
 List<(int, double?, String)> _lines(MenuShoppingMergePreview merge) => [
   for (final line in merge.lines) (line.part, line.amount, line.unit),
 ];
+
+/// What is left to buy for an unsaved dish, by its title, when the 600 g row
+/// of the unsaved dish [bought] is ticked on another week list.
+List<(int, double?, String)> Function(String title) _afterBuying(
+  String bought,
+) {
+  final mondays = [kPantryNow, kPantryNow.add(const Duration(days: 7))];
+  final sent = SentWeeks.of(mondays, const [], now: kPantryNow)!;
+
+  // A linked recipe that is not saved: its rows carry no recipe id.
+  MenuShoppingSource source(String title) => MenuShoppingSource(
+    week: kPantryNow,
+    placements: [
+      (
+        recipe: _dish(DayOfWeek.tue, 600).recipe.copyWith(
+          title: title,
+          createdBy: RecipeOrigin.linkCreator,
+        ),
+        factor: 1,
+      ),
+    ],
+    slots: const [(day: DayOfWeek.tue, meal: ShoppingOriginMeal.middag)],
+    choices: const [[]],
+    weeks: [sent.weeks.first],
+    sent: sent,
+    recipeCount: 1,
+  );
+
+  MenuShoppingMergePreview preview(MenuShoppingSource source) => withClock(
+    Clock.fixed(kPantryNow),
+    () => MenuShoppingMergePlanner.preview(
+      source,
+      const MenuShoppingPantry.read([]),
+      const MenuShoppingMergeOptions(mergeDuplicates: false),
+      splitFresh: true,
+    ),
+  );
+
+  final row = WeekListReconciler.stamp([
+    preview(source(bought)).lines.single.toWeekItem(),
+  ], ShoppingRowOrigin.plan).single.copyWith(bought: true);
+  expect(row.origins!.entries.single.recipeId, isEmpty);
+
+  return (title) => _lines(
+    preview(
+      source(title).withRowsOnList(
+        const [],
+        listWeek: IsoWeekUtils.weekKeyOf(kPantryNow),
+        otherRows: [row],
+      ),
+    ),
+  );
+}
 
 PersonalMergeWrite _sync(
   List<UnifiedShoppingItem> onList,
@@ -611,6 +667,28 @@ void main() {
       expect(gone.usedUp, hasLength(1));
     });
   });
+
+  group(
+    'with "Slå samman dubbletter" off, a ticked row for an unsaved dish',
+    () {
+      test('does not answer for another', () {
+        final toBuy = _afterBuying('Soppa');
+
+        expect(toBuy('Soppa'), isEmpty);
+        expect(toBuy('Gryta'), [(1, 600, 'g')]);
+      });
+
+      test('answers for its own when the stored name was trimmed and cut', () {
+        for (final title in [
+          '  ${'Grönsakssoppa-' * 8}  ',
+          // The cut at 80 lands just after a space.
+          '${'a' * 79} soppa',
+        ]) {
+          expect(_afterBuying(title)(title), isEmpty, reason: title);
+        }
+      });
+    },
+  );
 
   group('the list when the week changes', () {
     const noPantry = MenuShoppingMergeOptions(subtractPantry: false);

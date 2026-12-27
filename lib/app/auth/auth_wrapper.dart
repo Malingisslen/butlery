@@ -147,6 +147,9 @@ class _AuthWrapperState extends State<AuthWrapper> {
         AppLogger.debug('AuthWrapper: User signed out');
         // A channel learned for one person must not follow the next one.
         if (_wasAuthenticated) PendingAcquisition.clear();
+        // The next sign-in answers the terms and the introduction again
+        // before a linked recipe may open (BUT-681).
+        RecipeLinkReadiness.reset();
       }
       _wasAuthenticated = user != null;
     }

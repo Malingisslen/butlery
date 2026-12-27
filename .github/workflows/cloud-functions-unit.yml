@@ -79,6 +79,8 @@ on:
       - "lib/models/shared_recipe.dart"
       - "lib/models/shared_menu.dart"
       - "lib/models/menu/week_template_entry.dart"
+      # BUT-2512, BUT-2753: the alert guards read the policies.
+      - "infrastructure/alerting/**"
       # BUT-2748: week-reason-wiring reads what the app stores on a week.
       - "lib/models/menu/weekly_menu_plan_serialization.dart"
       - "lib/models/menu/entry_variant.dart"
@@ -149,6 +151,8 @@ on:
       - "lib/models/shared_recipe.dart"
       - "lib/models/shared_menu.dart"
       - "lib/models/menu/week_template_entry.dart"
+      # BUT-2512, BUT-2753: the alert guards read the policies.
+      - "infrastructure/alerting/**"
       # BUT-2748: week-reason-wiring reads what the app stores on a week.
       - "lib/models/menu/weekly_menu_plan_serialization.dart"
       - "lib/models/menu/entry_variant.dart"

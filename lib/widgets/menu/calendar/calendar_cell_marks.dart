@@ -16,6 +16,7 @@ class CalendarCellMarks {
   const CalendarCellMarks({
     this.isNew = false,
     this.allergenUnsafe = false,
+    this.party = false,
     this.presentCount,
     this.placementOrder,
     this.lunchbox = false,
@@ -30,6 +31,9 @@ class CalendarCellMarks {
 
   final bool isNew;
   final bool allergenUnsafe;
+
+  /// The cell stands for a party, so its warning may be about a guest.
+  final bool party;
 
   /// The cook's name on a household week, drawn as a letter box; null when
   /// nobody cooks or the name cannot be told.

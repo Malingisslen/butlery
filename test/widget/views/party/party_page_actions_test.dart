@@ -6,10 +6,13 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
@@ -219,6 +222,81 @@ void main() {
         expect(pick('safe'), findsNothing, reason: 'it is not a dessert');
       });
     }
+
+    const noneSafe = 'Inget av dina recept passar säkert.';
+    const allInWeek = 'Det som passar säkert finns redan i veckan.';
+
+    for (final (name, inWeek, said, unsaid) in [
+      ('is already in the week', true, allInWeek, noneSafe),
+      ('does not exist', false, noneSafe, allInWeek),
+    ]) {
+      testWidgets('an empty list says so when the safe dessert $name', (
+        tester,
+      ) async {
+        library([
+          _dessert('d-nut', TriState.contains),
+          if (inWeek) _dessert('d-safe', TriState.free),
+          // Safe too, but no dessert.
+          safeDish,
+        ]);
+        await open(
+          tester,
+          partyWeek(
+            entries: [
+              if (inWeek) partyDish('e', DayOfWeek.mon, recipeId: 'd-safe'),
+            ],
+            parties: {_sat: nutFree},
+            counts: {_sat: 8},
+          ),
+        );
+
+        await tap(tester, find.byKey(const ValueKey('party-add-dessert')));
+
+        expect(find.textContaining(said), findsOneWidget);
+        expect(find.textContaining(unsaid), findsNothing);
+      });
+    }
+
+    testWidgets('a safe dessert the week\'s wish leaves out is not called '
+        'unsafe or already planned', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final wishes = WeekWishes(
+        currentUserId: () => 'me',
+        loadLexicon: () => const CodeLexiconProvider().load(),
+      );
+      TestServiceLocator.registerSingleton<WeekWishes>(wishes);
+      addTearDown(TestServiceLocator.unregister<WeekWishes>);
+      await wishes.record(partyMonday, 'vegetariskt', adds: false);
+      library([
+        wishRecipe(
+          'd-meat',
+          mealType: 'Dessert',
+          vegetarian: TriState.contains,
+        ),
+      ]);
+      // A week with no dishes follows no wish.
+      await open(
+        tester,
+        partyWeek(
+          entries: [partyDish('e', DayOfWeek.mon, recipeId: 'roast')],
+          parties: {_sat: nutFree},
+          counts: {_sat: 8},
+        ),
+      );
+
+      await tap(tester, find.byKey(const ValueKey('party-add-dessert')));
+
+      expect(
+        find.byKey(const ValueKey('empty-cell-pick-d-meat')),
+        findsNothing,
+      );
+      expect(
+        find.textContaining('eller följer inte önskemålet för veckan'),
+        findsOneWidget,
+      );
+      expect(find.textContaining(noneSafe), findsNothing);
+      expect(find.textContaining(allInWeek), findsNothing);
+    });
 
     testWidgets('a picked dessert lands as the dessert', (tester) async {
       library([_dessert('d-safe', TriState.free)]);

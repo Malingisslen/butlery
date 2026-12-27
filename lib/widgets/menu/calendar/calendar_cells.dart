@@ -403,6 +403,7 @@ class _DayCells {
           allergenUnsafe: state == null
               ? vm.isAllergenUnsafe(entry.id)
               : state == PartyDishState.unsafe,
+          party: party,
           fixedDayBroken: dishes.any((e) => vm.isFixedDayBroken(e.id)),
           unjudged: state == null
               ? vm.isAllergenUnchecked(entry.id)
@@ -475,6 +476,7 @@ class _DayCells {
       metaIcon: ButleryIcons.users,
       marks: CalendarCellMarks(
         allergenUnsafe: state == PartyDishState.unsafe,
+        party: true,
         unjudged: state == PartyDishState.unchecked,
       ),
       semanticsLabel: lit

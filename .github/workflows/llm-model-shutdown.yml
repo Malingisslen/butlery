@@ -54,7 +54,7 @@ jobs:
           set -euo pipefail
           # Model ids only; these log rows carry no user id and no recipe text.
           gcloud logging read \
-            'jsonPayload.event=("structure_recipe.text_model_not_found" OR "ocr_recipe_image.vision_model_not_found")' \
+            'jsonPayload.event=("structure_recipe.text_model_not_found" OR "structure_recipe.page_lines_model_not_found" OR "ocr_recipe_image.vision_model_not_found")' \
             --project "$FIREBASE_PROJECT_ID" --freshness=8d --limit=1000 \
             --format='value(jsonPayload.failedModelId)' > "$RUNNER_TEMP/models.txt"
           # A model already replaced has no row in the dates file any more.

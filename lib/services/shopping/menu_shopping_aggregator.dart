@@ -5,15 +5,13 @@ import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
-import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/services/pantry/pantry_unit_factor.dart';
-import 'package:butlery/services/shopping/ingredient_categorizer.dart';
+import 'package:butlery/services/shopping/shopping_aisle.dart';
 import 'package:butlery/services/shopping/shopping_line_cleaner.dart';
 import 'package:butlery/services/shopping/shopping_origin_parts.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
-import 'package:butlery/utils/text/ingredient_processor.dart';
 import 'package:butlery/utils/text/ingredient_quantity.dart';
 import 'package:butlery/utils/text/quantity_parser.dart';
 import 'package:butlery/utils/text/unit_converter.dart';
@@ -32,7 +30,7 @@ class AggregatedShoppingItem {
   /// Empty for unit-less lines.
   final String unit;
 
-  /// ShoppingCategory constant from [IngredientCategorizer].
+  /// ShoppingCategory constant from [ShoppingAisle].
   final String category;
 
   /// How many ingredient lines went into this line.
@@ -235,7 +233,7 @@ class MenuShoppingAggregator {
                 name: acc.displayName,
                 amount: acc.hasAmount ? acc.sum : null,
                 unit: acc.unit,
-                category: _categoryOf(acc.displayName),
+                category: ShoppingAisle.of(acc.displayName),
                 sourceCount: acc.sourceCount,
                 recipeCount: acc.placements.length,
                 extraAmounts: acc.extraAmounts,
@@ -323,18 +321,6 @@ class MenuShoppingAggregator {
     if (first == null) return null;
     final cleaned = ShoppingLineCleaner.clean(first).name;
     return IngredientIdentity.nameKey(cleaned) == nameKey ? null : cleaned;
-  }
-
-  /// The aisle of [name], read from its base form first, so a plural or a
-  /// prepared form ("morötter", "hackad paprika") lands where the plain
-  /// ingredient does. Its own form decides when the base form is not
-  /// recognised.
-  static String _categoryOf(String name) {
-    final base = IngredientProcessor.normalizeIngredientName(name).normalized;
-    final category = IngredientCategorizer.categorize(base);
-    return category == ShoppingCategory.other
-        ? IngredientCategorizer.categorize(name)
-        : category;
   }
 
   /// BUT-2304: third pass. Rows left sharing a name key (their units are not

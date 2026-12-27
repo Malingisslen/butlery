@@ -56,6 +56,7 @@ void main() {
         toDay: any(named: 'toDay'),
         toSlot: any(named: 'toSlot'),
         whenShown: any(named: 'whenShown'),
+        takingBack: any(named: 'takingBack'),
       ),
     ).thenAnswer((_) async => true);
   });
@@ -113,6 +114,7 @@ void main() {
         entryId: soup.id,
         toDay: DayOfWeek.mon,
         toSlot: MealSlot.middag,
+        takingBack: true,
       ),
     ).called(1);
   });
@@ -148,6 +150,7 @@ void main() {
         toDay: any(named: 'toDay'),
         toSlot: any(named: 'toSlot'),
         whenShown: any(named: 'whenShown'),
+        takingBack: any(named: 'takingBack'),
       ),
     ).thenAnswer((_) async => false);
 

@@ -387,14 +387,23 @@ extension WeeklyMenuPlanLunchboxes on WeeklyMenuPlan {
   /// at a lunch or middag a dish there takes [from]'s place; at övrigt the
   /// dishes stay and the box joins them. The week itself when there is no
   /// box, or when a box made from a middag would land on or before that
-  /// middag's day, where it is not cooked yet.
-  WeeklyMenuPlan withBoxMoved(BoxSlot from, BoxSlot to) {
+  /// middag's day, where it is not cooked yet. Nor is a party sent to a day
+  /// that is over ([WeeklyMenuPlanParties.tradeEndsNeeds]), except by Ångra
+  /// ([takingBack]).
+  WeeklyMenuPlan withBoxMoved(
+    BoxSlot from,
+    BoxSlot to, {
+    bool takingBack = false,
+  }) {
     final box = lunchboxes[from];
     if (box == null || from == to) return this;
     final betweenMiddagar =
         from.slot == MealSlot.middag && to.slot == MealSlot.middag;
     if (_isPartyMiddag(to) &&
         (!betweenMiddagar || entryAt(to.day, MealSlot.middag) == null)) {
+      return this;
+    }
+    if (!takingBack && betweenMiddagar && tradeEndsNeeds(from.day, to.day)) {
       return this;
     }
     final other = lunchboxes[to];

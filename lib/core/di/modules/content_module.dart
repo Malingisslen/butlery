@@ -16,6 +16,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Core interfaces
+import 'package:butlery/core/bootstrap/retagging_start.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
@@ -461,6 +462,7 @@ class ContentModule implements DIModule {
         consentService: container<ConsentService>(),
         guestSession: container<GuestImportSession>(),
         isGuest: () => container<AuthService>().isGuest,
+        isSignedIn: () => app<PermissionService>().currentUserId != null,
       ),
     );
 
@@ -1092,6 +1094,9 @@ class ContentModule implements DIModule {
           if (container.isRegistered<RecipeParserService>())
             container<RecipeParserService>().init(),
         ]);
+
+        // Here and not only at app start: this also runs after a new sign-in.
+        startRetagging();
       }
 
       // Validate app-scoped services are accessible

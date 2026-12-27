@@ -6141,6 +6141,25 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeFormMoreDetails => 'Fler uppgifter';
 
   @override
+  String recipeFormMoreDetailsRating(String rating) {
+    return 'Betyg $rating';
+  }
+
+  @override
+  String get recipeFormMoreDetailsSource => 'Källa';
+
+  @override
+  String recipeFormMoreDetailsTags(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count taggar',
+      one: '1 tagg',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String searchFiltersActive(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -8523,7 +8542,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get onboardingWelcomeNote => 'Två frågor kvar. Sedan är du inne.';
 
   @override
-  String get onboardingAllergenTitle => 'Något ni undviker?';
+  String get onboardingAllergenTitle => 'Något du undviker?';
 
   @override
   String get onboardingAllergenDescription =>
@@ -8602,14 +8621,14 @@ class AppLocalizationsSv extends AppLocalizations {
       'Kontot du började skapa tas bort. Inget sparas.';
 
   @override
-  String get onboardingWelcomeQuestionAllergens => 'Vad hushållet inte tål';
+  String get onboardingWelcomeQuestionAllergens => 'Vad du inte tål';
 
   @override
   String get onboardingWelcomeQuestionRecipe => 'Ett recept du redan lagar';
 
   @override
   String get onboardingAllergenNote =>
-      'Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.';
+      'Det här gäller dig. Barns allergier lägger du in senare under Mitt hushåll. Andra vuxna delar sina från sitt eget konto. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.';
 
   @override
   String get onboardingImportLinkHeld =>
@@ -11311,6 +11330,16 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get textImportSourceUrl => 'Importerat från text';
+
+  @override
+  String get signOutNotificationsMayContinue =>
+      'Notiser kan fortsätta komma tills du öppnar appen med nät.';
+
+  @override
+  String get taggingTagsKept => 'De tidigare taggarna behölls.';
+
+  @override
+  String get photoImportSourceUrl => 'Importerat från foto';
 
   @override
   String get assistedImportSelectInstructionsError =>
@@ -17634,7 +17663,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get hemEmptyAllergyNote =>
-      'Har hushållet allergier? Ställ in dem först, så filtrerar Butlery bort dem ur veckomenyn. Kontrollera ändå alltid förpackningen.';
+      'Har du allergier? Ställ in dem först, så filtrerar Butlery bort dem ur veckomenyn. Barns allergier lägger du in under Mitt hushåll. Kontrollera ändå alltid förpackningen.';
 
   @override
   String get hemEmptyAllergyLink => 'Ställ in allergener';
@@ -19480,11 +19509,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get guestNotNow => 'Inte nu';
 
   @override
-  String get guestAllergyTitle => 'Har någon i hushållet allergier?';
+  String get guestAllergyTitle => 'Har du allergier?';
 
   @override
   String get guestAllergyBody =>
-      'Ställ in dem så filtrerar Butlery bort dem ur recept och veckomeny. Kontrollera ändå alltid förpackningen.';
+      'Ställ in dem så filtrerar Butlery bort dem ur recept och veckomeny. Barns allergier kan du lägga in när du har ett konto. Kontrollera ändå alltid förpackningen.';
 
   @override
   String get guestAllergyAction => 'Ställ in';
@@ -27619,6 +27648,18 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get partyNoSafeSuggestions =>
       'Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.';
+
+  @override
+  String get partySafeAllInWeek =>
+      'Det som passar säkert finns redan i veckan. Sök själv, eller ändra vad maten ska vara.';
+
+  @override
+  String get partySafeOffWish =>
+      'Det som passar säkert finns redan i veckan eller följer inte önskemålet för veckan. Sök själv.';
+
+  @override
+  String get partyMovePassedDay =>
+      'Bjudningen kan inte flyttas till en dag som har varit, för då slutar ”Maten ska vara” att gälla.';
 
   @override
   String get partySuggestionsFailed => 'Förslagen gick inte att läsa';

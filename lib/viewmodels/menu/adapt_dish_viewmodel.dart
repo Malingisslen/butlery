@@ -12,6 +12,20 @@ import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/utils/text/ingredient_swap.dart';
 
+/// Which of the nameless people [offer] is among [offers], counted from 1:
+/// two of them must not both read "en i hushållet". 1 for anyone named.
+int nthNameless(PortionOffer offer, Iterable<PortionOffer?> offers) {
+  String? nameless(PortionOffer? o) =>
+      o == null || o.who.any((e) => e.isSelf || e.name != null)
+      ? null
+      : (o.who.map((e) => e.memberId).toList()..sort()).join(',');
+  final wanted = nameless(offer);
+  if (wanted == null) return 1;
+  final seen = <String>{for (final o in offers) ?nameless(o)};
+  final at = seen.toList().indexOf(wanted);
+  return at < 0 ? 1 : at + 1;
+}
+
 /// A ready-made adaptation with the options picked on it.
 class AdaptationCard {
   AdaptationCard._(this.adaptation, this._offer)
@@ -141,6 +155,11 @@ class AdaptDishViewModel extends ChangeNotifier {
   /// Null while it is being worked out.
   List<AdaptationCard>? get first => _first;
   List<AdaptationCard> get more => _more;
+
+  /// [nthNameless] of [offer] over every card.
+  int nthOf(PortionOffer offer) => nthNameless(offer, [
+    for (final card in [...?_first, ..._more]) card._offer,
+  ]);
 
   /// The swaps could not be worked out; the sheet says so.
   bool get failed => _failed;

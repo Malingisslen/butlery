@@ -165,6 +165,9 @@ class TaggingModule implements DIModule {
                 ?.meaningsForTagging() ??
             const {},
       ),
+      // Disposes the ingredient lookup with it, which drops its listener on
+      // the app-wide ingredient list.
+      dispose: (s) => s.dispose(),
     );
 
     // PersonalTagRuleEvaluator depends on IngredientLookupService (user-scoped)

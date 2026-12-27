@@ -14,9 +14,15 @@ import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_radio_group.dart';
 import 'package:butlery/widgets/menu/adapt/portion_labels.dart';
 
-/// The people [offer] swaps for, in words.
-String offerWho(AppLocalizations l10n, PortionOffer offer) => whoText(
+/// The people [offer] swaps for, in words. [nth] tells apart offers on people
+/// none of whom has a name.
+String offerWho(
+  AppLocalizations l10n,
+  PortionOffer offer, {
+  int nth = 1,
+}) => whoText(
   l10n,
+  nth: nth,
   self: offer.who.any((e) => e.isSelf),
   names: [
     for (final e in offer.who)
@@ -66,7 +72,9 @@ class AdaptPortionChoice extends StatelessWidget {
             child: Column(
               children: [
                 ButleryRadioRow<bool>(
-                  title: l10n.adaptToOnly(offerWho(l10n, offer)),
+                  title: l10n.adaptToOnly(
+                    offerWho(l10n, offer, nth: vm.nthOf(offer)),
+                  ),
                   value: false,
                 ),
                 ButleryRadioRow<bool>(title: l10n.adaptToAll, value: true),

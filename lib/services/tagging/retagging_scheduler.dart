@@ -68,6 +68,9 @@ class RetaggingScheduler with StreamManagementMixin {
   /// The ingredients changed while a run was going on.
   bool _changedDuringRun = false;
 
+  /// Signed out: a run still going stops, and nothing new is scheduled.
+  bool _disposed = false;
+
   /// Tracks consecutive failure counts per recipe ID.
   /// Recipes that fail [_maxFailuresBeforeSkip]+ times are skipped
   /// until ingredient data changes.
@@ -107,6 +110,7 @@ class RetaggingScheduler with StreamManagementMixin {
   }
 
   void _onIngredientsChanged() {
+    if (_disposed) return;
     _failureCounts.clear();
     if (_isRetagging) {
       _changedDuringRun = true;
@@ -182,7 +186,7 @@ class RetaggingScheduler with StreamManagementMixin {
       );
 
       // Process in batches
-      for (var i = 0; i < idsToProcess.length; i += _batchSize) {
+      for (var i = 0; i < idsToProcess.length && !_disposed; i += _batchSize) {
         final batchEnd = (i + _batchSize).clamp(0, idsToProcess.length);
         final batchIds = idsToProcess.sublist(i, batchEnd).toSet();
         // The list again, from memory: a save replaces the whole recipe, so
@@ -474,6 +478,7 @@ class RetaggingScheduler with StreamManagementMixin {
 
   /// Disposes of resources.
   void dispose() {
+    _disposed = true;
     _taggingService.removeIngredientsListener(_onIngredientsChanged);
     disposeStreamResources();
   }

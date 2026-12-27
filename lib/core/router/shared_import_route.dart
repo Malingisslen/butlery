@@ -31,7 +31,10 @@ class SmartImportRouteArgs {
 /// Where a shared text lands, and with what.
 typedef SharedImportRoute = ({String route, Object arguments});
 
-final _link = RegExp(r'https?://[^\s<>"{}|\\^`\[\]]+');
+final _link = RegExp(
+  r'https?://[^\s<>"{}|\\^`\[\]]+',
+  caseSensitive: false,
+);
 
 // Sentence punctuation around a link in a caption ("(https://…).") is not
 // part of it.
@@ -48,7 +51,11 @@ String? firstLinkIn(String text) => _link
 final _markedText = RegExp(r'#?:~:text=.*$');
 
 // Chrome puts marked text in quotes, with the page's link on the next line.
-final _markedShare = RegExp(r'^"(.*)"\s*https?://\S+$', dotAll: true);
+final _markedShare = RegExp(
+  r'^"(.*)"\s*https?://\S+$',
+  dotAll: true,
+  caseSensitive: false,
+);
 
 String _withoutQuotes(String text) =>
     _markedShare.firstMatch(text)?.group(1)?.trim() ?? text;

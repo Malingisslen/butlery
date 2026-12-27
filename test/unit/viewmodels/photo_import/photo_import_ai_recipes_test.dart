@@ -635,4 +635,59 @@ void main() {
       expect(facts(vm), expected);
     });
   });
+
+  // BUT-2706: the text box beside the photo lost the sub-headings the recipe
+  // itself has.
+  test('the read text keeps the sub-headings of rows and steps', () async {
+    final base = recipe('Bullar');
+    visionAnswers([
+      answer([
+        base.copyWith(
+          structuredIngredients: const [
+            RecipeIngredient(
+              raw: '1 msk jäst',
+              amount: 1,
+              unit: 'msk',
+              name: 'jäst',
+              section: 'Deg',
+            ),
+            RecipeIngredient(
+              raw: '2 msk kanel',
+              amount: 2,
+              unit: 'msk',
+              name: 'kanel',
+              section: 'Fyllning',
+            ),
+          ],
+          ingredients: const ['1 msk jäst', '2 msk kanel'],
+          instructions: const ['Knåda.', 'Bred på.'],
+          instructionSections: const ['Deg', 'Fyllning:'],
+        ),
+      ]),
+    ]);
+
+    await readThroughOffer(1);
+
+    expect(
+      vm.ocrText,
+      contains('Deg:\n1 msk jäst\nFyllning:\n2 msk kanel'),
+    );
+    expect(vm.ocrText, contains('Deg:\nKnåda.\nFyllning:\nBred på.'));
+  });
+
+  test('a row with no sub-heading is set apart from the group above', () async {
+    final base = recipe('Bullar');
+    visionAnswers([
+      answer([
+        base.copyWith(
+          instructions: const ['Knåda.', 'Grädda.'],
+          instructionSections: const ['Deg', ''],
+        ),
+      ]),
+    ]);
+
+    await readThroughOffer(1);
+
+    expect(vm.ocrText, contains('Deg:\nKnåda.\n\nGrädda.'));
+  });
 }

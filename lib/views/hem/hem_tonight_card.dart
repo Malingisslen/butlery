@@ -28,6 +28,8 @@ import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/widgets/image/simple_image_widget.dart';
+import 'package:butlery/viewmodels/menu/party_dish_verdict.dart';
+import 'package:butlery/widgets/menu/party/party_row_meta.dart';
 
 /// The "Ikväll" card at the top of Hem (HM-15–HM-19): the dish's photo, or
 /// surface.ink without one, with paper text on a dark fade and the saffron
@@ -283,7 +285,7 @@ class HemTonightCard extends StatelessWidget {
                           ),
                         if (party != null) ...[
                           const SizedBox(height: AppDimensions.space8),
-                          _partyRow(context, party!),
+                          HemPartyRow(party: party!, onOpen: onOpenParty),
                         ],
                       ],
                     ),
@@ -297,27 +299,6 @@ class HemTonightCard extends StatelessWidget {
     );
   }
 
-  Widget _partyRow(BuildContext context, HemParty party) {
-    final l10n = context.l10n;
-    final eaters = party.eaters;
-    return FocusRingSurface(
-      brightness: Theme.of(context).brightness,
-      child: ButleryCardSurface(
-        child: ButleryItemRow(
-          key: partyKey,
-          leadingIcon: ButleryIcons.users,
-          title: l10n.partyRow,
-          subtitle: [
-            l10n.partyDishCount(party.dishes),
-            if (eaters != null) l10n.weeklyMenuCellEaters(eaters),
-          ].join(' · '),
-          showChevron: true,
-          onTap: onOpenParty,
-        ),
-      ),
-    );
-  }
-
   static const double _cardHeight = 156;
 
   static String _weekday(BuildContext context, int isoWeekday) {
@@ -326,5 +307,58 @@ class HemTonightCard extends StatelessWidget {
     final day = DateTime(2024, 1, isoWeekday);
     final text = DateFormat('EEEE', locale).format(day);
     return text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+  }
+}
+
+/// Tonight's party (BUT-2546): how many dishes and eaters, whether one of the
+/// dishes does not fit the guests, and the way to its page.
+class HemPartyRow extends StatelessWidget {
+  const HemPartyRow({
+    required this.party,
+    required this.onOpen,
+    this.saysTonight = false,
+    super.key,
+  });
+
+  final HemParty party;
+  final VoidCallback? onOpen;
+
+  /// For the row on its own, where no card says that it is tonight.
+  final bool saysTonight;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final eaters = party.eaters;
+    return FocusRingSurface(
+      brightness: Theme.of(context).brightness,
+      child: ButleryCardSurface(
+        child: ButleryItemRow(
+          key: HemTonightCard.partyKey,
+          leadingIcon: ButleryIcons.users,
+          title: l10n.partyRow,
+          subtitleWidget: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                [
+                  if (saysTonight) l10n.hemTonight,
+                  l10n.partyDishCount(party.dishes),
+                  if (eaters != null) l10n.weeklyMenuCellEaters(eaters),
+                ].join(' · '),
+                style: AppTextStyles.captionBase.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (party.guests != PartyDishState.fine)
+                PartyStateLine(party.guests),
+            ],
+          ),
+          showChevron: true,
+          onTap: onOpen,
+        ),
+      ),
+    );
   }
 }

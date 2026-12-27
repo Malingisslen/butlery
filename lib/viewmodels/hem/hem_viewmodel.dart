@@ -157,8 +157,16 @@ class HemViewModel extends BaseViewModel {
 
   final bool Function() _partyEnabled;
 
-  /// Set when the shown dish is the main one of tonight's party.
-  HemParty? get party => hemPartyTonight(_plan, _hero, on: _partyEnabled());
+  /// Tonight's party, also when no main dish is planned for it.
+  HemParty? get party => hemPartyTonight(
+    _plan,
+    _hero,
+    on: _partyEnabled(),
+    recipeById: _recipeById,
+  );
+
+  /// [party] as the card last heard of it.
+  HemParty? _toldParty;
 
   /// What the guests need when the shown dish stands on a party, for "Börja
   /// laga" (V-257).
@@ -267,6 +275,7 @@ class HemViewModel extends BaseViewModel {
     // Before the notify, so the next later dinner is not drawn in between.
     if (_leftTonight != null) await _showSuggestion();
     if (isDisposed || generation != _generation) return;
+    _toldParty = party;
     notifyListeners();
     await _cooks.ensureFor(picked?.entry.cookId, onRead: notifyListeners);
     if (isDisposed || generation != _generation) return;
@@ -284,9 +293,14 @@ class HemViewModel extends BaseViewModel {
   /// Without this the card would keep the planned title only, with no
   /// "Börja laga" and no pantry line, until the next pull-to-refresh. Cheap
   /// when there is nothing to fill in, so the view calls it on every change
-  /// of the library.
+  /// of the library. The party's other dishes are judged by the library too,
+  /// and one of them can change what the card warns of.
   Future<void> resolveRecipe() async {
     final hero = _hero;
+    if (party case final now when now != _toldParty) {
+      _toldParty = now;
+      notifyListeners();
+    }
     if (hero == null) {
       await _suggest();
       return;

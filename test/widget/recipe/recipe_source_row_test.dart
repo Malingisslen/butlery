@@ -92,6 +92,15 @@ void main() {
       );
     });
 
+    testWidgets('a site name alone reads "Från", and is not a link', (
+      tester,
+    ) async {
+      await pumpSource(tester, 'recept.example');
+
+      expect(find.text('Från recept.example'), findsOneWidget);
+      expect(renderedAsLink(tester), isFalse);
+    });
+
     testWidgets('a javascript: source is NOT a link', (tester) async {
       // The security assertion. Before this change it rendered as a tappable
       // link, and the launcher did not check the scheme either.

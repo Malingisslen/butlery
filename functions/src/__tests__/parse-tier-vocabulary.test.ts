@@ -34,6 +34,7 @@ const CANONICAL: Record<string, string> = {
   WebScraper: "web_scraper",
   HtmlTextParse: "html_text_parse",
   UserAssisted: "user_assisted",
+  PageLines: "page_lines",
 };
 
 (async () => {

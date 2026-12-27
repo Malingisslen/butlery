@@ -3,17 +3,13 @@
 /// management, menu planning, import functionality, and search services.
 library;
 
+import 'package:butlery/core/bootstrap/retagging_start.dart';
 import 'package:butlery/core/bootstrap/stages/bootstrap_stage.dart';
 import 'package:butlery/core/di/modules/core_module.dart';
 import 'package:butlery/core/di/modules/content_module.dart';
-import 'package:butlery/core/di/modules/tagging_module.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
-import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/parsing/ingredient_registry_service.dart';
-import 'package:butlery/services/tagging/household_meaning_service.dart';
-import 'package:butlery/services/tagging/tagging_service.dart';
-import 'package:butlery/services/unified/unified_recipe_service.dart';
 
 /// Content stage for recipe and menu service initialization.
 /// This stage ensures that all content-related services are properly
@@ -32,9 +28,6 @@ class ContentStage implements BootstrapStage {
   /// only delays enrichment — it never throws. Defaults to false so the admin
   /// entry point keeps the original eager behavior.
   static bool deferIngredientEnrich = false;
-
-  /// Retagging scheduler instance - kept alive for periodic checks.
-  RetaggingScheduler? _retaggingScheduler;
 
   @override
   String get name => 'Content';
@@ -66,8 +59,8 @@ class ContentStage implements BootstrapStage {
         await enrichIngredientRegistry();
       }
 
-      // CRIT-5 FIX: Initialize RetaggingScheduler for automatic retry of failed tagging
-      await _initializeRetaggingScheduler();
+      // CRIT-5 FIX: automatic retry of failed tagging
+      startRetagging();
     } catch (e) {
       throw BootstrapException(
         name,
@@ -92,53 +85,6 @@ class ContentStage implements BootstrapStage {
     } catch (e) {
       // Non-critical: falls back to static KnownIngredients
       AppLogger.warning('Failed to enrich ingredient registry: $e');
-    }
-  }
-
-  /// Initializes the RetaggingScheduler to automatically retry failed recipe tagging.
-  ///
-  /// The scheduler runs shortly after startup and then every 24 hours.
-  Future<void> _initializeRetaggingScheduler() async {
-    try {
-      // TaggingService and UnifiedRecipeService are user-scoped.
-      // On cold start (no persisted session) they won't be available yet.
-      final taggingService = ServiceLocator.tryGet<TaggingService>();
-      final recipeService = ServiceLocator.tryGet<UnifiedRecipeService>();
-      if (taggingService == null || recipeService == null) {
-        AppLogger.info('📅 RetaggingScheduler skipped (no user session yet)');
-        return;
-      }
-
-      _retaggingScheduler = RetaggingScheduler(
-        taggingService: taggingService,
-        getRecipes: () async {
-          // From memory. Shared ones too: nobody else tags them again.
-          return recipeService.ownRecipes;
-        },
-        saveRecipe: (recipe) async {
-          // Deleted, or the account changed, while it was being tagged.
-          if (recipeService.getRecipeById(recipe.id) == null) return false;
-          // Not updateRecipe: that one tags the recipe again and is refused
-          // past the client's write limit for edits.
-          await recipeService.personal.saveRetagged(recipe);
-          return true;
-        },
-        answerCheck:
-            ServiceLocator.tryGet<HouseholdMeaningService>()?.answerCheck,
-        userId: () => ServiceLocator.tryGet<PermissionService>()?.currentUserId,
-      );
-
-      // Schedule initial retagging check (runs after 30 second delay)
-      // Fire-and-forget - don't await to avoid blocking startup
-      _retaggingScheduler!.scheduleRetaggingCheck();
-
-      // Start periodic checks every 24 hours
-      _retaggingScheduler!.startPeriodicChecks(intervalHours: 24);
-
-      AppLogger.info('📅 RetaggingScheduler initialized and scheduled');
-    } catch (e) {
-      // Log but don't fail startup - retagging is not critical
-      AppLogger.warning('⚠️ Failed to initialize RetaggingScheduler: $e');
     }
   }
 

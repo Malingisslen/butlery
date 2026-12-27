@@ -1994,10 +1994,10 @@ void main() {
 
           expect(doc.exists, isTrue);
           final data = doc.data()!;
-          expect(data['termsVersion'], '1.6');
+          expect(data['termsVersion'], '1.7');
           expect(
             UserService.currentTermsVersion,
-            '1.6',
+            '1.7',
             reason:
                 'the test asserts the literal version it writes — keep them '
                 'in lockstep so a version bump is a deliberate, visible edit',
@@ -2037,7 +2037,7 @@ void main() {
             'Existing Name',
             reason: 'merge-write must preserve pre-existing fields',
           );
-          expect(data['termsVersion'], '1.6');
+          expect(data['termsVersion'], '1.7');
         },
       );
 

@@ -6227,6 +6227,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeFormMoreDetails => 'More details';
 
   @override
+  String recipeFormMoreDetailsRating(String rating) {
+    return 'Rating $rating';
+  }
+
+  @override
+  String get recipeFormMoreDetailsSource => 'Source';
+
+  @override
+  String recipeFormMoreDetailsTags(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tags',
+      one: '1 tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String searchFiltersActive(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -8701,15 +8720,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'The account you started creating is deleted. Nothing is saved.';
 
   @override
-  String get onboardingWelcomeQuestionAllergens =>
-      'What the household can\'t eat';
+  String get onboardingWelcomeQuestionAllergens => 'What you can\'t eat';
 
   @override
   String get onboardingWelcomeQuestionRecipe => 'A recipe you already cook';
 
   @override
   String get onboardingAllergenNote =>
-      'This applies to you. You can add allergies for others in the household later. If you choose any, recipes with unknown allergen content are never planned automatically.';
+      'This applies to you. You add children\'s allergies later under My household. Other adults share theirs from their own account. If you choose any, recipes with unknown allergen content are never planned automatically.';
 
   @override
   String get onboardingImportLinkHeld =>
@@ -11377,6 +11395,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textImportSourceUrl => 'Imported from text';
+
+  @override
+  String get signOutNotificationsMayContinue =>
+      'Notifications may keep arriving until you open the app with a connection.';
+
+  @override
+  String get taggingTagsKept => 'The earlier tags were kept.';
+
+  @override
+  String get photoImportSourceUrl => 'Imported from photo';
 
   @override
   String get assistedImportSelectInstructionsError =>
@@ -17774,7 +17802,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hemEmptyAllergyNote =>
-      'Does the household have allergies? Set them first, and Butlery will filter them out of the weekly menu. Always check the packaging as well.';
+      'Do you have allergies? Set them first, and Butlery will filter them out of the weekly menu. You add children\'s allergies under My household. Always check the packaging as well.';
 
   @override
   String get hemEmptyAllergyLink => 'Set allergens';
@@ -19651,12 +19679,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guestNotNow => 'Not now';
 
   @override
-  String get guestAllergyTitle =>
-      'Does anyone in the household have allergies?';
+  String get guestAllergyTitle => 'Do you have allergies?';
 
   @override
   String get guestAllergyBody =>
-      'Set them up and Butlery will filter them out of recipes and the weekly menu. Always check the packaging as well.';
+      'Set them up and Butlery will filter them out of recipes and the weekly menu. You can add children\'s allergies once you have an account. Always check the packaging as well.';
 
   @override
   String get guestAllergyAction => 'Set up';
@@ -27890,6 +27917,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get partyNoSafeSuggestions =>
       'None of your recipes is safe to suggest. Search yourself, or change what the food must be.';
+
+  @override
+  String get partySafeAllInWeek =>
+      'What is safe is already in the week. Search yourself, or change what the food must be.';
+
+  @override
+  String get partySafeOffWish =>
+      'What is safe is already in the week or does not follow the week\'s wish. Search yourself.';
+
+  @override
+  String get partyMovePassedDay =>
+      'The dinner party can\'t be moved to a day that is over, because “The food must be” would stop applying.';
 
   @override
   String get partySuggestionsFailed => 'The suggestions could not be loaded';

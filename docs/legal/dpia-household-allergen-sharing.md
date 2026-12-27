@@ -536,8 +536,9 @@ shares given under consent wording `v3` only:
   Swaps on the portion of someone who stops sharing go at once, also when they still live
   there, as the published policy says.
   **What a party's guests needed** goes with their needs the Monday after.
-  **What remains:** the run on own weeks gives up after an hour with a line in the log and
-  no alert, a launch blocker (BUT-2753); a consent renewed more slowly than
+  **What remains:** the run on own weeks gives up after an hour; the operator is then mailed
+  and runs the clean-up by hand, counting first (BUT-2753), once the alert policy has been
+  created in the project, which is still to be done before launch; a consent renewed more slowly than
   ten seconds can cost a swap on a portion; a phone that writes an older week back; rows already stored. **Residual:**
   Low, once the alert exists.
 

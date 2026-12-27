@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,6 +52,9 @@ final _glutenStew = dish('stew', 'Linsgryta', gluten: TriState.contains);
 
 void main() {
   setUpAll(LeftoverVmHarness.setUpAll);
+  // The receipt tests format weekday names without pumping a widget, and a
+  // shard can start on them.
+  setUpAll(() => initializeDateFormatting('sv'));
   tearDownAll(LeftoverVmHarness.tearDownAll);
 
   late LeftoverVmHarness h;

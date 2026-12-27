@@ -193,6 +193,110 @@ void main() {
     });
   });
 
+  group('what an amount left in the name (BUT-2744)', () {
+    for (final (name, expected) in [
+      ('(g) shredded mozzarella', 'shredded mozzarella'),
+      ('(ml) heavy cream', 'vispgrädde'),
+      ('chicken breasts () sliced', 'chicken breasts sliced'),
+      ('mozzarella italiensk (ca g)', 'mozzarella italiensk'),
+      ('of Butter', 'smör'),
+      ('of Baking Soda', 'bikarbonat'),
+      ('med stora räkor', 'stora räkor'),
+      ('frp saffran', 'saffran'),
+      ('förp. bacon', 'bacon'),
+      // How it is sold, or half a phrase, stays.
+      ('tomater (burk)', 'tomater (burk)'),
+      ('med eller utan skal', 'med eller utan skal'),
+      ('()', '()'),
+      ('medwurst', 'medwurst'),
+      ('ofiltrerad äppelmust', 'ofiltrerad äppelmust'),
+      // What names another product survives.
+      ('(ml) laktosfri mjölk', 'laktosfri mjölk'),
+      ('grädde (L)', 'grädde (L)'),
+      ('sojasås (G)', 'sojasås (G)'),
+      ('() grädde (L)', 'grädde (L)'),
+      ('grädde (l)', 'grädde'),
+      ('mjöl (g)', 'mjöl'),
+      ('grädde (ML)', 'grädde'),
+      ('mjölk () (laktosfri)', 'mjölk (laktosfri)'),
+      ('med laktosfri grädde', 'laktosfri grädde'),
+      ('of almond flour', 'almond flour'),
+      ('frp havregrädde', 'havregrädde'),
+      ('(g) glutenfri pasta', 'glutenfri pasta'),
+      ('frp yoghurt från Alpro', 'yoghurt från Alpro'),
+    ]) {
+      test('"$name" reads "$expected"', () => expect(_clean(name), expected));
+    }
+
+    test('a cleaned name joins the plain row', () {
+      final row = _rows(['1 cup of butter', '50 g smör']).single;
+      expect((row.name, row.amount, row.unit), ('smör', 1, 'cup'));
+      expect(row.extraAmounts, [(amount: 50.0, unit: 'g')]);
+    });
+
+    test('a pack is counted as a pack, also at home', () {
+      final row = _rows(['1 frp tomater', '3 tomater']).single;
+      expect((row.name, row.amount, row.unit), ('tomater', 1, 'förp'));
+      expect(row.extraAmounts, [(amount: 3.0, unit: '')]);
+      final toBuy = RecipePantryCheck.check(
+        _recipe(['1 frp saffran']),
+        portions: 4,
+        pantry: [_pantry('frp saffran', 1, 'st')],
+      ).toBuy;
+      expect(toBuy, isEmpty);
+    });
+
+    test('sweet chili is sweet chilisås, and not another chilisås', () {
+      final rows = _rows([
+        '1 dl sweet chili',
+        '1 dl sweet chilisås',
+        '1 dl het chilisås',
+        '1 dl chilisås',
+      ]);
+      expect(rows.map((r) => (r.name, r.amount)), [
+        ('chilisås', 1),
+        ('het chilisås', 1),
+        ('sweet chilisås', 2),
+      ]);
+    });
+  });
+
+  group('aisles on the list (BUT-2744)', () {
+    for (final (line, aisle) in [
+      // Were "Övrigt".
+      ('500 g blandfärs', ShoppingCategory.meat),
+      ('600 g oxfilé', ShoppingCategory.meat),
+      ('500 g strömming', ShoppingCategory.fish),
+      ('200 g halloumi', ShoppingCategory.dairy),
+      ('1 kruka persilja', ShoppingCategory.veg),
+      ('1 röd chili', ShoppingCategory.veg),
+      ('300 g tofu', ShoppingCategory.veg),
+      ('2 tsk bakpulver', ShoppingCategory.dryGoods),
+      ('1 dl kakao', ShoppingCategory.dryGoods),
+      ('400 g tagliatelle', ShoppingCategory.dryGoods),
+      // Were in the wrong aisle.
+      ('2 msk jordnötssmör', ShoppingCategory.pantry),
+      ('4 dl kokosgrädde', ShoppingCategory.canned),
+      ('250 g äggnudlar', ShoppingCategory.dryGoods),
+      ('2 köttbuljongtärningar', ShoppingCategory.pantry),
+      ('200 g gröna vindruvor', ShoppingCategory.fruit),
+      ('1 dl hackade nötter', ShoppingCategory.snacks),
+      ('3 morötter', ShoppingCategory.veg),
+    ]) {
+      test(
+        '"$line" is $aisle',
+        () => expect(_rows([line]).single.category, aisle),
+      );
+    }
+
+    test('a page row that is no food stays in other', () {
+      expect(
+        _rows(['besvarade frågor']).single.category,
+        ShoppingCategory.other,
+      );
+    });
+  });
+
   group('English names', () {
     test('only a whole name is translated', () {
       expect(_clean('Olive Oil'), 'olivolja');
@@ -292,6 +396,14 @@ void main() {
       ['2 dl mjölk', '2 dl mjölk (laktosfri), kall'],
       ['2 dl mjölk', '2 dl mjölk® (laktosfri)'],
       ['2 dl vetemjöl', '2 dl glutenfritt vetemjöl', '2 dl almond flour'],
+      // BUT-2744
+      [
+        '1 cup of butter',
+        '1 cup of vegan butter',
+        '1 cup of lactose-free butter',
+        '1 cup of peanut butter',
+      ],
+      ['1 frp grädde', '1 frp laktosfri grädde', '1 frp havregrädde'],
     ]) {
       test(lines.join(' / '), () {
         final rows = _rows(lines);

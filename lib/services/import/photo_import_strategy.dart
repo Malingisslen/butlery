@@ -35,6 +35,8 @@ import 'package:butlery/models/parsing/parse_metadata.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/core/utils/image_format_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/core/l10n/app_locale.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/heic_converter.dart';
 import 'package:butlery/services/import/import_strategy.dart';
@@ -250,7 +252,7 @@ class PhotoImportStrategy extends ImportStrategy with ImportValidationMixin {
       // photoOcr artefact so re-extract knows to feed the OCR output
       // (re-OCR'ing the original image would need raw bytes which we
       // don't store — see source_artefact.dart docstring).
-      final recipeWithArtefact = textResult.recipe!.copyWith(
+      final recipeWithArtefact = labelledAsPhoto(textResult.recipe!).copyWith(
         sourceArtefact: SourceArtefact(
           type: SourceArtefactType.photoOcr,
           payload: ocrResult.text,
@@ -285,6 +287,13 @@ class PhotoImportStrategy extends ImportStrategy with ImportValidationMixin {
       );
     }
   }
+
+  /// The text reading labels its recipe as pasted text; one read off a photo
+  /// says photo instead. A real address is left as it is.
+  static Recipe labelledAsPhoto(Recipe recipe) =>
+      recipe.sourceUrl == AppLocale.current.textImportSourceUrl
+      ? recipe.copyWith(sourceUrl: AppLocale.current.photoImportSourceUrl)
+      : recipe;
 
   /// BUT-1469: capture a pre-edit correction snapshot for a successful photo
   /// import (OCR→text and every LLM-vision route), then pass the result

@@ -1,7 +1,7 @@
 # GEMENSKAPSRIKTLINJER FÖR BUTLERY
 
-Senast uppdaterade: 2026-10-10
-Version: 2026-10-10
+Senast uppdaterade: 2026-12-27
+Version: 2026-12-27
 
 ---
 
@@ -78,7 +78,7 @@ Om vi tar bort något du har publicerat eller döljer din profil och du anser at
 
 ## 9. Rapportering
 
-Om du ser innehåll eller beteende som bryter mot dessa riktlinjer, rapportera det genom rapportfunktionen i appen. Alla rapporter behandlas konfidentiellt.
+Om du ser innehåll eller beteende som bryter mot dessa riktlinjer, rapportera det genom rapportfunktionen i appen. Ett recept bakom en öppen länk anmäler du med ”Anmäl”, som skapar ett mejl till oss. Det fungerar även utan konto. Alla rapporter behandlas konfidentiellt.
 
 Står ditt namn på en rätt i en delad meny som du inte har gjort kan du trycka på ”Det här är inte min rätt”. Då tas ditt namn bort från rätten, och en moderator tittar på anmälan. Den som delade menyn får ingen varning för det, eftersom vem som helst som är med i menyn kan ha lagt till rätten.
 

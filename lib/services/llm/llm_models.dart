@@ -387,13 +387,16 @@ class LlmException implements Exception {
   String toString() => 'LlmException: $message';
 
   /// Create from Firebase Functions error.
-  factory LlmException.fromFirebase(Object error) {
+  ///
+  /// [signedIn] tells an 'unauthenticated' answer apart: with someone signed
+  /// in it is a refused App Check token, not a missing login.
+  factory LlmException.fromFirebase(Object error, {bool signedIn = false}) {
     final errorStr = error.toString();
     final l = AppLocale.current;
 
     if (errorStr.contains('unauthenticated')) {
       return LlmException(
-        l.llmMustBeLoggedIn,
+        signedIn ? l.llmTemporarilyUnavailable : l.llmMustBeLoggedIn,
         code: 'unauthenticated',
       );
     }

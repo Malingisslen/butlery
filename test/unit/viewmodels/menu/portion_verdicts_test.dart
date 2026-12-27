@@ -17,6 +17,7 @@ import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/suggested_swap_fill.dart';
 
+import '../../../test_support/party_fixtures.dart';
 import 'dish_swap_fixtures.dart';
 
 const _cream = '2 dl grädde';
@@ -46,10 +47,16 @@ PortionHousehold _home(
   people: {'malin': _avoids(malin), 'elsa': _avoids(elsa)},
 );
 
-WeeklyMenuPlan _week(Recipe recipe, EntryVariant swap) => WeeklyMenuPlan(
+WeeklyMenuPlan _week(
+  Recipe recipe,
+  EntryVariant swap, {
+  DateTime? monday,
+  WeekParties? parties,
+}) => WeeklyMenuPlan(
   id: 'w',
   userId: 'malin',
-  weekStartDate: DateTime(2026, 12, 21),
+  weekStartDate: monday ?? DateTime(2026, 12, 21),
+  parties: parties,
   entries: [
     WeeklyMenuPlanEntry(
       id: 'e1',
@@ -126,6 +133,47 @@ void main() {
         (unsafe: true, unchecked: false),
       );
     });
+  });
+
+  test('a party still marks the guests\' "innehåller" when the household '
+      'member who avoids it too has a swap on their portion', () async {
+    const flour = '1 dl vetemjöl';
+    final recipe = await rig.dish('d2', [flour, '4 dl ris']);
+    final swap = EntryVariant(
+      ingredientIndex: 0,
+      lineHash: LineChoices.hashOf(flour),
+      chosen: '1 dl majsmjöl',
+      kind: EntryVariantKind.portionSwap,
+      reasonKey: 'gluten',
+    );
+    await SwappedDish.whenRead(recipe, [swap]);
+    await SwappedDish.whenRead(
+      recipe,
+      SwappedRows.withPortion([swap], [swap]),
+    );
+    final week = _week(recipe, swap);
+    final scope = MealAllergenScope(
+      household: _avoids({'gluten'}),
+      portions: _home({'gluten'}),
+    );
+
+    final without = scope.entryVerdicts(week, (_) => recipe);
+    // Far ahead: a need ends when its day has passed.
+    final party = scope.entryVerdicts(
+      _week(
+        recipe,
+        swap,
+        monday: partyMonday,
+        parties: {
+          DayOfWeek.mon: {'gluten'},
+        },
+      ),
+      (_) => recipe,
+    );
+
+    // Premise: at home only the one portion holds gluten back.
+    expect(without.unsafe, isEmpty);
+    expect(party.unsafe, {'e1'});
   });
 
   group('the suggested week', () {
