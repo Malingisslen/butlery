@@ -28,11 +28,15 @@ import {
   mayWriteOver,
   personalWeekCopy,
 } from "../family/household-week-handover";
-import { handleHouseholdWritten } from "../family/on-household-written";
+import { handleHouseholdWritten as handleWritten } from "../family/on-household-written";
 
 if (!getApps().length) {
   initializeApp({ projectId: "butlery-test-household-week-handover" });
 }
+
+/** The real handler without the seconds it gives a consent being renewed. */
+const handleHouseholdWritten = (...[db, id, before, after, now, run]: Parameters<typeof handleWritten>) =>
+  handleWritten(db, id, before, after, now, { wait: async () => undefined, ...run });
 
 type Doc = Record<string, unknown>;
 
