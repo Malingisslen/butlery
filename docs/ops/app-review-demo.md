@@ -136,7 +136,8 @@ DEMO FLOW (5–10 MINUTES)
 2. Tap "Mina recept" to view 5 pre-loaded recipes.
 3. Tap "Importera recept": paste any recipe URL (e.g. ICA, Coop,
    Köket.se) to test our recipe-parsing flow. Parsing runs on
-   Vertex AI in europe-west1 (data residency: EU).
+   Vertex AI in europe-west4 or Google's EU multi-region
+   (data residency: EU).
 4. Open any imported recipe → tap "Dela" → choose the "Demo Family"
    group. The recipe appears in the group's shared menu.
 5. Open "Vänner" → tap "Anna Demo" → tap a recipe in her profile
@@ -206,8 +207,9 @@ flows behave identically in both locales.
 DATA RESIDENCY
 ----------------------------------------------------------------
 
-  - Firestore + Cloud Storage: EU multi-region (eur3).
-  - Vertex AI (recipe parsing + OCR): europe-west1.
+  - Firestore: europe-west3. Cloud Storage: europe-west1.
+  - Vertex AI (recipe parsing + OCR): europe-west4 or Google's
+    EU multi-region.
   - Cloud Functions: europe-west1.
 
 No data leaves the EU. Firebase Authentication is globally
