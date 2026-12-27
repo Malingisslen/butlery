@@ -2,6 +2,7 @@ import 'package:butlery/services/parsing/crf/crf_ingredient_parser.dart';
 import 'package:butlery/services/parsing/crf/crf_viterbi_decoder.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -171,4 +172,85 @@ void main() {
     );
     expect(parsed.name, 'neutral olja');
   });
+
+  group('the whole food is the name', () {
+    for (final (row, name, unit) in [
+      (
+        '1,2 dl torkade vita bönor som du själv blötlägger och kokar i förväg',
+        'torkade vita bönor',
+        'dl',
+      ),
+      ('200 g röda paprikor som du skär i bitar', 'röda paprikor', 'g'),
+      ('4 medelstora morötter, skalade och skurna i skivor', 'morötter', null),
+      (
+        '3 medelstora gula lökar, skalade och skurna i klyftor',
+        'gula lökar',
+        null,
+      ),
+      ('2 medelstora gula bröd, skuret i bitar', 'gula bröd', null),
+      ('2 medelstora gula purjolök, skuren i ringar', 'gula purjolök', null),
+      ('2 stora gula bröd, skuret i bitar', 'gula bröd', null),
+      ('500 milliliters vegetable stock', 'vegetable stock', 'milliliter'),
+      ('2 medelstor gul lök', 'gul lök', null),
+      ('2 medelstort ägg', 'ägg', null),
+    ]) {
+      test(row, () async {
+        final parsed = await IngredientParsingStrategy().parseLine(row);
+        expect((parsed.name, parsed.unit), (name, unit));
+        expect(parsed.originalLine, row);
+      });
+    }
+
+    test('a colour takes no function word after it', () async {
+      final parsed = await IngredientParsingStrategy().parseLine(
+        '2 dl vita utan salt som du sköljer',
+      );
+      expect(parsed.name, 'vita');
+    });
+
+    test('ham sold sliced keeps the word', () async {
+      final parsed = await IngredientParsingStrategy().parseLine(
+        '8 skivor tunt skuren skinka',
+      );
+      expect(parsed.name, 'skuren skinka');
+    });
+
+    test('the size is kept as it was written', () async {
+      final parsed = await IngredientParsingStrategy().parseLine(
+        '4 medelstora morötter, skalade och skurna i skivor',
+      );
+      expect(parsed.size, 'medelstora');
+    });
+  });
+
+  // The labels are given, so each row reaches exactly one of the conditions.
+  group('a name that is only a colour', () {
+    const b = BioLabel.bName;
+    const o = BioLabel.other;
+
+    for (final (why, row, labels, name) in [
+      ('takes the word after it', 'vita bönor', [b, o], 'vita bönor'),
+      ('is left when it is no colour', 'goda bönor', [b, o], 'goda'),
+      (
+        'is left when the name goes on further along',
+        'vita lök med salt',
+        [b, o, o, b],
+        'vita salt',
+      ),
+      (
+        'takes no word the model read as preparation',
+        'vita skalade',
+        [b, BioLabel.bPrep],
+        'vita',
+      ),
+    ]) {
+      test(why, () {
+        final decoder = _Decoder();
+        when(() => decoder.decode(any())).thenReturn(List.of(labels));
+        expect(CrfIngredientParser(decoder).parseLine(row).name, name);
+      });
+    }
+  });
 }
+
+class _Decoder extends Mock implements CrfViterbiDecoder {}

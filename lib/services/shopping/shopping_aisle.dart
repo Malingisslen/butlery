@@ -24,7 +24,8 @@ abstract final class ShoppingAisle {
 
   /// [ShoppingCategory.other] when nothing is recognised.
   static String of(String name) {
-    final lower = name.toLowerCase().trim();
+    name = name.replaceAll(_instruction, ' ').trim();
+    final lower = name.toLowerCase();
     final exception = _match(_first, lower);
     if (exception != null) return exception;
     // The base form finds a plural like "morötter". It can keep the wrong
@@ -36,6 +37,12 @@ abstract final class ShoppingAisle {
     }
     return _match(_rest, lower) ?? ShoppingCategory.other;
   }
+
+  /// What to do with the food: "bönor som du själv blötlägger" holds "ägg".
+  static final _instruction = RegExp(
+    r'\s+som\s+(?:du|ni|man|jag|vi)\s.*$|blötlägg\S*',
+    caseSensitive: false,
+  );
 
   static String? _match(List<(String, RegExp)> rules, String name) {
     for (final (aisle, pattern) in rules) {
@@ -78,6 +85,15 @@ abstract final class ShoppingAisle {
       ),
     ),
     (ShoppingCategory.veg, _part('färska? (?:$_herbs)')),
+    (ShoppingCategory.meat, _end('(?:fläsk|gris|kalv|ox|lamm)lägg')),
+    (
+      ShoppingCategory.dryGoods,
+      _start(r'torkade (?:\S+ ){0,2}\S*bön'),
+    ),
+    (
+      ShoppingCategory.spices,
+      _word('(?:ground|dried) coriander|coriander (?:seeds?|powder)'),
+    ),
     // Seasoned with the animal, sold with the sauces.
     (
       ShoppingCategory.pantry,
@@ -191,7 +207,7 @@ abstract final class ShoppingAisle {
         'sweet chili|chili ?sås|sriracha|sambal|gochujang|ketjap|pesto|tahini|'
         'dijon|aioli|tabasco|worcester|hoisin|teriyaki|(?<!r)ättik|sirap|syrup|'
         'liquid smoke|kapris|cornichon|pickles|kimchi|ajvar|guacamole|'
-        'wasabi|remoulad|b[eé]arnaise|balsamico|tapenad|tamari|mirin',
+        r'soya(?=\s*(?:[,(]|$))|wasabi|remoulad|b[eé]arnaise|balsamico|tapenad|tamari|mirin',
       ),
     ),
     (
@@ -293,7 +309,7 @@ abstract final class ShoppingAisle {
         '(?:silkes)?tofu|temp(?:eh|é)|krasse|dragon|salvia|körvel|okra|'
         '(?:färska |blandade )?örter|libbsticka|'
         'chili(?:n|er|es|frukt(?:er)?)?(?! con carne)|chilli(?:es)?(?! con carne)|squash|rovor|rova|'
-        'garlic|onions?|parsley|cilantro|mint|ginger|carrots?|potato(?:es)?|'
+        'garlic|onions?|parsley|cilantro|coriander|cauliflower|mint|ginger|carrots?|potato(?:es)?|'
         'mushrooms?|spinach|lettuce|cabbage|celery|cucumber|bell peppers?|'
         'eggplants?|butternut',
       ),

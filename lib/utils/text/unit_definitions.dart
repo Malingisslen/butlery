@@ -98,6 +98,33 @@ class UnitDefinitions {
     'gallons': 'gallon',
   };
 
+  static const Map<String, String> _englishMetric = {
+    'milliliters': 'milliliter',
+    'millilitre': 'milliliter',
+    'millilitres': 'milliliter',
+    'deciliters': 'deciliter',
+    'liters': 'liter',
+    'litre': 'liter',
+    'litres': 'liter',
+    'grams': 'gram',
+    'kilogram': 'kg',
+    'kilograms': 'kg',
+  };
+  static final RegExp _englishMetricRe = RegExp(
+    r'(?<=[\d½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗]\s*)'
+    '(?:${_englishMetric.keys.join('|')})'
+    r'(?![\p{L}\p{N}-])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// [line] with "500 milliliters" as "500 milliliter". Rewritten in the line
+  /// because the server mirrors [_shortForms].
+  static String withMetric(String line) => line.replaceAllMapped(
+    _englishMetricRe,
+    (m) => _englishMetric[m[0]!.toLowerCase()]!,
+  );
+
   /// The one spelling a unit is stored, summed and shown under: "Matsked"
   /// and "msk" are the same unit. An unknown unit comes back lowercased.
   static String canonical(String unit) {
