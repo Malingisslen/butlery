@@ -13,6 +13,7 @@
 library;
 
 import 'package:butlery/core/di/attribution_from_locator.dart';
+import 'package:clock/clock.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -39,6 +40,8 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/repositories/firebase/firebase_block_repository.dart';
 import 'package:butlery/repositories/interfaces/chat_group_repository.dart';
+
+import '../../../test_support/party_fixtures.dart';
 
 class _MockNotificationService extends Mock implements NotificationService {}
 
@@ -1606,5 +1609,72 @@ void main() {
         ),
       ).called(1);
     });
+
+    // V-296: 1:1, so the personal week. The winner is not checked for nuts.
+    for (final (parties, outcome, day) in [
+      (
+        {DayOfWeek.thu},
+        isA<PollWinnerMovedException>(),
+        DayOfWeek.fri,
+      ),
+      (
+        {DayOfWeek.thu, DayOfWeek.fri, DayOfWeek.sat, DayOfWeek.sun},
+        isA<PollWinnerNoPlaceException>(),
+        null,
+      ),
+      ({DayOfWeek.sun}, null, DayOfWeek.thu),
+    ]) {
+      test('1:1: a nut-free party on ${[for (final d in parties) d.name]} puts '
+          'the winner on ${day?.name ?? 'no day'}', () async {
+        when(() => planService.readWeek(any())).thenAnswer(
+          (_) async => WeeklyMenuPlanRead(
+            plan: partyWeek(parties: {for (final d in parties) d: nutFree}),
+            readFailed: false,
+          ),
+        );
+        when(
+          () => messagingRepo.getConversation(directConversationId),
+        ).thenAnswer(
+          (_) async =>
+              _directConversation(directConversationId, [creatorId, 'user-2']),
+        );
+        when(() => messagingRepo.getMessage(messageId)).thenAnswer(
+          (_) async => _pollMessage(
+            messageId: messageId,
+            conversationId: directConversationId,
+            poll: winningPoll('poll-party'),
+          ),
+        );
+
+        await withClock(
+          Clock.fixed(DateTime(2099, 1, 8, 18)),
+          () => expectLater(
+            service.closePoll(messageId: messageId),
+            outcome == null ? completes : throwsA(outcome),
+          ),
+        );
+
+        verify(
+          () => messagingRepo.closePoll(
+            messageId: messageId,
+            closerId: creatorId,
+          ),
+        ).called(1);
+        if (day == null) {
+          verifyNever(() => planService.save(any()));
+          return;
+        }
+        final placed = verify(
+          () => planService.addEntry(
+            plan: any(named: 'plan'),
+            day: captureAny(named: 'day'),
+            slot: captureAny(named: 'slot'),
+            recipe: any(named: 'recipe'),
+          ),
+        ).captured;
+        expect(placed, [day, MealSlot.middag]);
+        verify(() => planService.save(any())).called(1);
+      });
+    }
   });
 }

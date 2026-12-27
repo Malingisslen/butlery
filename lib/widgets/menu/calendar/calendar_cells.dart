@@ -528,6 +528,7 @@ class _DayCells {
         lunchbox: !leftovers,
         leftovers: leftovers,
         allergenUnsafe: verdict == LunchboxVerdict.unsafe,
+        party: _guestsNeed,
         unjudged: verdict == LunchboxVerdict.unjudged,
       ),
       semanticsLabel: leftovers

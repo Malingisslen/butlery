@@ -270,6 +270,7 @@ void main() {
     );
 
     await move(tester, week, 'gone', _sat, _middag);
+    await tapText(tester, 'Lägg till ändå');
 
     expect(dinnerOn(week, _sat), 'gone');
     expect(find.text('En rätt är inte kontrollerad'), findsOneWidget);

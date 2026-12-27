@@ -10,11 +10,15 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/lunchbox_shopping_portions.dart';
 import 'package:butlery/services/user_service.dart';
+
+import '../../../test_support/party_fixtures.dart';
+import '../../../test_support/week_wish_fixtures.dart';
 
 class _MockRepo extends Mock implements WeeklyMenuPlanRepository {}
 
@@ -515,6 +519,67 @@ void main() {
       );
 
       expect(identical(moved, week), isTrue);
+    });
+  });
+
+  // BUT-2546: the app picks the new middag itself, so it is one known to be
+  // what the guests on the box's day need.
+  group('a box eaten on a party\'s day', () {
+    final recipes = {
+      for (final r in [
+        wishRecipe('gryta', nuts: TriState.contains),
+        wishRecipe('soppa', nuts: TriState.unknown),
+        safeDish,
+        nutDish,
+      ])
+        r.id: r,
+    };
+
+    WeeklyMenuPlan party(
+      List<WeeklyMenuPlanEntry> dinners, {
+      Set<String> needs = nutFree,
+      Map<BoxSlot, Lunchbox> boxes = const {},
+    }) => partyWeek(
+      entries: dinners,
+      parties: {_sat: needs},
+    ).copyWith(lunchboxes: boxes);
+
+    DayOfWeek? source(WeeklyMenuPlan plan, {bool read = true}) =>
+        LunchboxFollow.sourceFor(
+          plan,
+          _sat,
+          suitsLunchbox: _suitsLunchbox,
+          recipeFor: read ? (id) => recipes[id] : null,
+        );
+
+    test('passes over dishes with nuts or nobody has checked, for one known '
+        'to be free', () {
+      final dinners = [
+        _middag(_wed, 'gryta'),
+        _middag(_thu, 'soppa'),
+        _middag(_fri, 'safe'),
+      ];
+
+      expect(source(party(dinners)), _fri);
+      expect(source(party(dinners), read: false), isNull);
+      expect(source(party(dinners, needs: const {})), _thu);
+    });
+
+    test('is removed when no middag before it is known to be free', () {
+      final before = party(
+        [_middag(_fri, 'safe'), _middag(_thu, 'gryta')],
+        boxes: {BoxSlots.lunch(_sat): _leftovers(_fri)},
+      );
+      final after = before.copyWith(entries: [_middag(_thu, 'gryta')]);
+
+      final result = LunchboxFollow.apply(
+        before: before,
+        after: after,
+        suitsLunchbox: _suitsLunchbox,
+        recipeFor: (id) => recipes[id],
+      );
+
+      expect(result.plan.lunchboxes, isEmpty);
     });
   });
 }

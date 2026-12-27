@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:butlery/l10n/app_localizations_en.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/viewmodels/chat_viewmodel.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/messaging/poll.dart';
 import 'package:butlery/models/messaging/conversation.dart';
 import 'package:butlery/models/messaging/message.dart';
@@ -949,7 +951,7 @@ void main() {
           ]);
           await Future.delayed(const Duration(milliseconds: 50));
 
-          final message = await viewModel.closePoll('p_capped');
+          final message = (await viewModel.closePoll('p_capped'))?.text;
 
           expect(message, contains('rösterna har inte hämtats'));
           verifyNever(
@@ -969,7 +971,7 @@ void main() {
           const PollCloseRefusedException(PollCloseRefusal.votesUnread),
         );
 
-        final message = await viewModel.closePoll('p1');
+        final message = (await viewModel.closePoll('p1'))?.text;
 
         expect(message, isNotNull);
         expect(message, contains('rösterna har inte hämtats'));
@@ -990,7 +992,7 @@ void main() {
             PollClosedWithoutPlanException(Exception('save refused')),
           );
 
-          final message = await viewModel.closePoll('p1');
+          final message = (await viewModel.closePoll('p1'))?.text;
 
           // The literal, not the symbol — the sibling tests type their Swedish
           // out for the same reason.
@@ -1008,9 +1010,43 @@ void main() {
           ),
         ).thenThrow(const PollWinnerLeftForAdultException());
 
-        final message = await viewModel.closePoll('p1');
+        final message = (await viewModel.closePoll('p1'))?.text;
 
         expect(message, AppLocale.current.pollWinnerLeftForAdult);
+      });
+
+      // V-296: the winner landed, on another day than the next empty one.
+      test('closePoll names the day the winner went to because of a party, '
+          'as news and not as a failure', () async {
+        await initializeDateFormatting('sv');
+        when(
+          () => mockMessagingService.closePoll(
+            messageId: any(named: 'messageId'),
+          ),
+        ).thenThrow(const PollWinnerMovedException(DayOfWeek.fri));
+
+        final told = await viewModel.closePoll('p1');
+
+        expect(
+          told?.text,
+          'Omröstningen är avslutad. Rätten passar inte säkert bjudningen, '
+          'så den ligger på fredag.',
+        );
+        expect(told?.isNotice, isTrue);
+      });
+
+      test('closePoll asks for the winner to be added by hand when no day '
+          'suits the party', () async {
+        when(
+          () => mockMessagingService.closePoll(
+            messageId: any(named: 'messageId'),
+          ),
+        ).thenThrow(const PollWinnerNoPlaceException());
+
+        final told = await viewModel.closePoll('p1');
+
+        expect(told?.text, contains('Lägg in den själv'));
+        expect(told?.isNotice, isFalse);
       });
 
       test('a plain failure still says the CLOSE failed', () async {
@@ -1022,7 +1058,7 @@ void main() {
           ),
         ).thenThrow(Exception('network'));
 
-        final message = await viewModel.closePoll('p1');
+        final message = (await viewModel.closePoll('p1'))?.text;
 
         expect(
           message,
@@ -1049,7 +1085,7 @@ void main() {
           const PollCloseRefusedException(PollCloseRefusal.blockListUnknown),
         );
 
-        final message = await viewModel.closePoll('p1');
+        final message = (await viewModel.closePoll('p1'))?.text;
 
         expect(message, contains('kunde inte läsas'));
         expect(message, isNot(contains('rösterna har inte hämtats')));
@@ -1071,7 +1107,7 @@ void main() {
             const PollCloseRefusedException(PollCloseRefusal.blockListOffline),
           );
 
-          final message = await viewModel.closePoll('p1');
+          final message = (await viewModel.closePoll('p1'))?.text;
 
           expect(message, contains('offline'));
           expect(

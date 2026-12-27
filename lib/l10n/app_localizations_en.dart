@@ -25434,6 +25434,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'The poll is closed. An adult adds the winner to the week.';
 
   @override
+  String pollWinnerMovedForParty(String day) {
+    return 'The poll is closed. The dish may not suit the dinner party, so it is on $day.';
+  }
+
+  @override
   String get shoppingAddedToPantry => 'Added to the pantry';
 
   @override

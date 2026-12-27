@@ -139,6 +139,7 @@ Future<HemDishWrite> hemMoveDinner(
       final recipe = recipeById(id);
       return recipe != null && ReheatRule.suits(recipe);
     },
+    recipeFor: recipeById,
   );
   await service.save(
     await hemSettled(
@@ -213,6 +214,7 @@ Future<HemDishWrite> hemStrikeDinner(
       final recipe = recipeById(rid);
       return recipe != null && ReheatRule.suits(recipe);
     },
+    recipeFor: recipeById,
   );
   await service.save(
     await hemSettled(

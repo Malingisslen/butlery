@@ -2,6 +2,7 @@
 
 import 'package:clock/clock.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:uuid/uuid.dart';
 
 /// A poll option that users can vote on.
@@ -355,11 +356,31 @@ class PollClosedWithoutPlanException implements Exception {
   String toString() => 'PollClosedWithoutPlanException($cause)';
 }
 
+/// Thrown by `MessagingService.closePoll` when the poll IS closed and its
+/// winner, as it should, did not go to the next empty middag.
+sealed class PollWinnerOutcome implements Exception {
+  const PollWinnerOutcome();
+}
+
 /// A teen closed a menu poll in their household's chat: the vote ended and
 /// nothing was written, because only adults change the household's week
 /// (H-23, Malin 2026-12-21 "Nej, en vuxen lägger in den").
-class PollWinnerLeftForAdultException implements Exception {
+class PollWinnerLeftForAdultException extends PollWinnerOutcome {
   const PollWinnerLeftForAdultException();
+}
+
+/// The winner is on [day], since it is not surely what a party's guests need
+/// where it would otherwise have been (V-296).
+class PollWinnerMovedException extends PollWinnerOutcome {
+  const PollWinnerMovedException(this.day);
+
+  final DayOfWeek day;
+}
+
+/// Every day left of the week is a party the winner is not surely right for,
+/// so it was put nowhere (V-296).
+class PollWinnerNoPlaceException extends PollWinnerOutcome {
+  const PollWinnerNoPlaceException();
 }
 
 /// [metadata] with every id in [blockedIds] removed from each poll option's

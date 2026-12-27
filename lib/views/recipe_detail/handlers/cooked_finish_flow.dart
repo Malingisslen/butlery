@@ -54,7 +54,8 @@ enum _AfterCookProblem { details, photo }
 class CookedFinishFlow {
   CookedFinishFlow._();
 
-  /// Cooks [recipe], as the week's dish with [variants] when it is one, from a
+  /// Cooks [recipe], as the week's dish with [variants] when it is one (null
+  /// when the week did not open it), from a
   /// list that has no recipe page behind it, in [portions] when the week
   /// cooks it for more than one evening: opens
   /// cooking mode and, after "Klart", runs [run]. [onCooksChanged] is called
@@ -64,7 +65,7 @@ class CookedFinishFlow {
   static Future<void> cook(
     BuildContext context,
     Recipe recipe, {
-    List<EntryVariant> variants = const [],
+    List<EntryVariant>? variants = const [],
     int? portions,
     GuestNeeds? guestNeeds,
     VoidCallback? onCooksChanged,
@@ -77,16 +78,20 @@ class CookedFinishFlow {
       Routes.cookingMode,
       arguments: {
         'recipe': recipe,
-        'weekVariants': variants,
+        'weekVariants': ?variants,
         'presentServings': ?portions,
         'guestNeeds': ?guestNeeds,
       },
     );
     if (exit == null || !context.mounted) return;
     if (exit is! CookedAmount) {
+      // A page opened without the week finds the guests' needs itself.
+      final plain =
+          variants == null ||
+          (variants.isEmpty && portions == null && guestNeeds == null);
       await navigator.pushNamed<Object?>(
         Routes.recipeDetail,
-        arguments: variants.isEmpty && portions == null && guestNeeds == null
+        arguments: plain
             ? recipe
             : {
                 'recipe': recipe,

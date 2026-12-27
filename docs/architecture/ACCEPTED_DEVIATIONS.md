@@ -10513,3 +10513,27 @@ Malin's decision. There is no Linear issue.
   another device, in the household shares too. Keeping an allergy from the week's wish made that easier to hit,
   since the list is not on screen there.
 - **Not compared.** The display switches and "visa okända i menyn": the later save wins, as before.
+
+### 2026-12-27: boxes, the cooking history and the chat poll follow a party's needs (BUT-2546, BUT-2761)
+
+SUPERSEDES "Boxes are not judged against the guests" and "Not caught: "Laga" straight from the cooking history, and a chat
+poll that places a dish on the day" in "a party's needs hold for the whole day". The project coordinator's decisions, not
+Malin's. Behind `enable_party_dinner`, which is off.
+
+- **Boxes are judged as the day's dishes are**, whoever takes them (`PartyNeedsVerdict.ofBox`, `boxMarks`). A box without a
+  readable recipe is not checked, never free. The price is a warning for a box only the household eats.
+- **What the app chooses must be known to be free.** That holds for boxes from the fridge and freezer, new leftovers, and the
+  middag a box is made from after an edit (`LunchboxFollow.sourceFor`). With no such middag the box is removed, as a box
+  without a source already was.
+- **What a person chooses is asked about.** A box moved or put on the day, and a middag changed so that a box eaten on the
+  day becomes another dish. A dish or box whose recipe is not loaded is asked about by its stored title, only where the
+  guests need something.
+- **Marked and not asked about:** a box that was there when the party came to its day, a dish swapped inside the recipe a box
+  is made from, and what Ångra puts back.
+- **The cooking history asks the server for the week** before "Laga igen" opens cooking mode, at the recipe page's cost: one
+  read, two on a Sunday, none with the flag off.
+- **A poll's winner** goes to the first empty middag from today whose guests it is known to suit, then to övrigt on such a
+  day, else nowhere, with the existing text about adding it by hand. BUT-1925's order (close first, write after) and H-23 (a
+  teenager's close writes no week) stand. Only the one who closes is told which day it became: no client writes a message in
+  the chat about it.
+- **Not caught:** a party made on another phone while the poll closes. The week marks the dish.

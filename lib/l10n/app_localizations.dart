@@ -38268,6 +38268,12 @@ abstract class AppLocalizations {
   /// **'Omröstningen är stängd. En vuxen lägger in vinnaren i veckan.'**
   String get pollWinnerLeftForAdult;
 
+  /// Shown to the one who closes a menu poll when the winning dish was put elsewhere because it is not surely what a dinner party's guests need. Never names an allergy or a person. day is a weekday name.
+  ///
+  /// In sv, this message translates to:
+  /// **'Omröstningen är avslutad. Rätten passar inte säkert bjudningen, så den ligger på {day}.'**
+  String pollWinnerMovedForParty(String day);
+
   /// Snackbar with Ångra after a check-off put the item in the own pantry.
   ///
   /// In sv, this message translates to:

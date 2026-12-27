@@ -103,6 +103,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   whether a dish is what its food must be; no async, no Firebase)
 - `lib/services/menu/guest_dish_verdict.dart` (pure function — the guests' verdict on a recipe
   opened from a party; no async, no Firebase)
+- `lib/services/messaging/poll_meal_slot.dart` (pure functions for where a menu poll's winner goes
+  in the week and what closing says of it; no async I/O of its own, no Firebase)
 - `lib/services/menu/recipe_guest_needs.dart` (top-level lookup of the week's guest needs,
   server first with the device copy as a warning-only fallback, for a recipe opened outside the week)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for

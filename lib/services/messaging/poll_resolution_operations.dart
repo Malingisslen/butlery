@@ -6,14 +6,15 @@ import 'package:butlery/models/messaging/message.dart';
 import 'package:butlery/models/messaging/conversation.dart';
 import 'package:butlery/models/messaging/poll.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/menu/group_weekly_menu_plan.dart'
     show GroupMenuParticipant, GroupWeeklyMenuPlan;
 import 'package:butlery/models/unified/unified_shopping_list.dart'
     show SharedListPermission;
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/group_weekly_menu_plan_service.dart';
 import 'package:butlery/services/messaging/household_poll_resolution.dart';
+import 'package:butlery/services/messaging/poll_meal_slot.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -253,6 +254,10 @@ class PollResolutionOperations {
       if (commitPlan != null) {
         try {
           await commitPlan();
+        } on PollWinnerOutcome catch (outcome) {
+          // Expected, and logged without the recipe or what the guests need.
+          AppLogger.info('Poll $messageId closed: ${outcome.runtimeType}');
+          rethrow;
         } catch (e) {
           AppLogger.error(
             'Poll $messageId closed but the winner never reached the plan',
@@ -267,7 +272,7 @@ class PollResolutionOperations {
       // Re-logging it as an error made every deliberate guard look like a
       // crash in the log, twice over.
       rethrow;
-    } on PollWinnerLeftForAdultException {
+    } on PollWinnerOutcome {
       rethrow;
     } on PollClosedWithoutPlanException {
       // Logged where it was raised, with the underlying cause. The generic
@@ -304,22 +309,6 @@ class PollResolutionOperations {
       if (r.id == winnerRecipeId) return r;
     }
     return null;
-  }
-
-  /// Today-anchored next empty middag slot. Walks today → Sunday; if the
-  /// rest of the week is full, falls back to `(today, ovrigt)` (multi-slot).
-  ({DayOfWeek day, MealSlot slot}) _nextAvailableMiddagSlot(
-    DateTime anchor,
-    bool Function(DayOfWeek day, MealSlot slot) isOccupied,
-  ) {
-    final anchorIndex = DayOfWeek.fromDateTime(anchor).index;
-    for (var i = anchorIndex; i <= DayOfWeek.sun.index; i++) {
-      final candidate = DayOfWeek.values[i];
-      if (!isOccupied(candidate, MealSlot.middag)) {
-        return (day: candidate, slot: MealSlot.middag);
-      }
-    }
-    return (day: DayOfWeek.values[anchorIndex], slot: MealSlot.ovrigt);
   }
 
   /// Reads what the personal-plan append needs and returns the WRITE as a
@@ -362,7 +351,13 @@ class PollResolutionOperations {
       );
     }
     final plan = read.plan;
-    final target = _nextAvailableMiddagSlot(now, plan.isOccupied);
+    final target = pollMealSlot(
+      now,
+      plan.isOccupied,
+      allows: (day, slot) =>
+          PartyNeedsVerdict.allows(plan, winnerRecipe, day, slot),
+    );
+    if (target == null) return pollWinnerHasNoPlace;
 
     final updatedPlan = planService.addEntry(
       plan: plan,
@@ -370,7 +365,7 @@ class PollResolutionOperations {
       slot: target.slot,
       recipe: winnerRecipe,
     );
-    return () => planService.save(updatedPlan);
+    return pollWinnerSave(target, () => planService.save(updatedPlan));
   }
 
   /// The household-week path (BUT-2561), for a group chat that is a
@@ -401,7 +396,6 @@ class PollResolutionOperations {
       winnerRecipe: winnerRecipe,
       proposedBy: proposedBy,
       votedInBy: votedInBy,
-      pickSlot: _nextAvailableMiddagSlot,
     );
   }
 
@@ -473,7 +467,8 @@ class PollResolutionOperations {
       );
     }
 
-    final target = _nextAvailableMiddagSlot(now, plan.isOccupied);
+    // A group's week holds no parties, so every place is allowed.
+    final target = pollMealSlot(now, plan.isOccupied)!;
 
     final updatedPlan = groupService.addEntry(
       plan: plan,

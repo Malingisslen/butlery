@@ -2,6 +2,7 @@ import 'dart:collection';
 
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/menu/household_week_merge.dart';
 import 'package:butlery/services/menu/household_week_removed_people.dart';
@@ -88,6 +89,7 @@ class WeekConflictHost {
     required this.refresh,
     required this.suitsLunchbox,
     required this.readRosterIds,
+    this.recipeFor,
   });
 
   final WeeklyMenuPlan? Function() shown;
@@ -103,6 +105,7 @@ class WeekConflictHost {
   /// Reads the week on screen again, quietly, when [weekId] is it or null.
   final void Function(String? weekId) refresh;
   final bool Function(String recipeId) suitsLunchbox;
+  final Recipe? Function(String recipeId)? recipeFor;
 
   /// Everyone in the household, read now; null when it cannot be read.
   final Future<List<String>?> Function() readRosterIds;

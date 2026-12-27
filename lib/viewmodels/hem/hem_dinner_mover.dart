@@ -11,16 +11,16 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/next_week_service.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/services/menu/pick_new_dinner_day.dart';
 import 'package:butlery/viewmodels/hem/hem_dinner_move.dart';
 import 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
 import 'package:butlery/viewmodels/hem/hem_hero.dart';
 import 'package:butlery/viewmodels/hem/hem_lunch_leftovers.dart';
+import 'package:butlery/viewmodels/menu/guest_questions.dart';
+import 'package:butlery/viewmodels/menu/manual_add_check.dart';
 
 export 'package:butlery/viewmodels/hem/hem_dinner_move.dart';
-
-/// A dish on its way to a party, and what the food there must be.
-typedef HemGuestQuestion = ({Recipe recipe, Set<String> needs});
 
 class HemDinnerMover extends ChangeNotifier {
   HemDinnerMover({
@@ -204,42 +204,42 @@ class HemDinnerMover extends ChangeNotifier {
   }
 
   /// What to ask before tonight's dinner is picked by hand for [day]: every
-  /// dish that becomes the main one of a party with guest needs. A recipe not
-  /// read here cannot be asked about; the week marks it as not checked.
-  List<HemGuestQuestion> guestQuestions(DayOfWeek day) =>
+  /// dish that comes before guests with needs, at their party or in a box.
+  List<GuestDish> guestQuestions(DayOfWeek day) =>
       _guestQuestions(_hero()?.entry, day);
 
   /// [guestQuestions] for Ändra, about the dinner already moved.
-  List<HemGuestQuestion> movedGuestQuestions(DayOfWeek day) =>
+  List<GuestDish> movedGuestQuestions(DayOfWeek day) =>
       _guestQuestions(_movedEntry, day);
 
   /// [guestQuestions] for Ångra: a dish planned tonight since the move takes
   /// the moved dinner's place, which can be a party's.
-  List<HemGuestQuestion> undoGuestQuestions() {
+  List<GuestDish> undoGuestQuestions() {
     final origin = _origin;
     return origin == null ? const [] : movedGuestQuestions(origin);
   }
 
-  List<HemGuestQuestion> _guestQuestions(
+  List<GuestDish> _guestQuestions(
     WeeklyMenuPlanEntry? entry,
     DayOfWeek day,
   ) {
     final plan = _plan();
     if (plan == null || entry == null || entry.day == day) return const [];
-    HemGuestQuestion? ask(WeeklyMenuPlanEntry dish, DayOfWeek at) {
-      final needs = plan.needsOn(at);
-      final recipe = _recipeById(dish.recipeId);
-      return needs.isEmpty || recipe == null
-          ? null
-          : (recipe: recipe, needs: needs);
-    }
+    GuestDish? ask(WeeklyMenuPlanEntry dish, Set<String> needs) => needs.isEmpty
+        ? null
+        : (dish: PlacedDish.ofEntry(dish, _recipeById), needs: needs);
 
-    final traded = _leavesParty(plan, entry)
-        ? plan.entryAt(day, MealSlot.middag)
-        : null;
+    final there = plan.entryAt(day, MealSlot.middag);
+    final own = plan.needsOn(day);
+    final placed = PartyNeedsVerdict.needsToPlace(plan, day, MealSlot.middag);
     return [
-      if (_joinsParty(plan, entry, day)) ?ask(entry, day),
-      if (traded != null) ?ask(traded, entry.day),
+      ?ask(entry, {
+        if (_joinsParty(plan, entry, day)) ...own,
+        // A box made from an empty evening gets the dish that comes there.
+        if (there == null) ...placed.difference(own),
+      }),
+      if (there != null && _leavesParty(plan, entry))
+        ?ask(there, plan.needsOn(entry.day)),
     ];
   }
 
@@ -281,6 +281,7 @@ class HemDinnerMover extends ChangeNotifier {
           plan: plan,
           today: DayOfWeek.values[_now().weekday - 1],
           fixedDays: _fixedDays(),
+          recipeFor: _recipeById,
           fitsTonight: _fitsTonight,
         )?.day;
     if (target == null) return const HemMoveResult(HemMoveStatus.noDay);

@@ -158,19 +158,29 @@ void main() {
     String starter = 'soup',
     String main = 'roast',
     Set<String> needs = nutFree,
-  }) => partyWeek(
-    entries: [
-      partyDish('e-main', _thu, recipeId: main),
-      partyDish(
-        'e-start',
-        _thu,
-        recipeId: starter,
-        course: PartyCourse.starter,
-      ),
-    ],
-    parties: {_thu: needs},
-    counts: {_thu: 8},
-  );
+    String? lunchbox,
+  }) =>
+      partyWeek(
+        entries: [
+          partyDish('e-main', _thu, recipeId: main),
+          partyDish(
+            'e-start',
+            _thu,
+            recipeId: starter,
+            course: PartyCourse.starter,
+          ),
+        ],
+        parties: {_thu: needs},
+        counts: {_thu: 8},
+      ).copyWith(
+        lunchboxes: {
+          if (lunchbox != null)
+            BoxSlots.lunch(_thu): Lunchbox(
+              source: LunchboxSource.prepDay,
+              recipeId: lunchbox,
+            ),
+        },
+      );
 
   for (final (name, plan, line) in [
     (
@@ -189,6 +199,13 @@ void main() {
       nutFreeTonight(starter: 'gone'),
       uncheckedLine,
     ),
+    ('the lunchbox has nuts', nutFreeTonight(lunchbox: 'nut'), unsafeLine),
+    (
+      'the lunchbox\'s recipe is not on this phone',
+      nutFreeTonight(lunchbox: 'gone'),
+      uncheckedLine,
+    ),
+    ('the lunchbox is free too', nutFreeTonight(lunchbox: 'safe'), null),
     ('every dish is free', nutFreeTonight(), null),
     (
       'the guests avoid nothing',
@@ -999,6 +1016,53 @@ void main() {
       });
     });
   }
+
+  testWidgets('the app\'s own pick passes by an emptied evening whose box is '
+      'eaten at a party the dish does not suit', (tester) async {
+    await atNow(tester, () async {
+      const box = Lunchbox(
+        source: LunchboxSource.leftovers,
+        fromDay: DayOfWeek.fri,
+      );
+      final week = PartyWeek(
+        partyWeek(
+          entries: [partyDish('e-tonight', _thu, recipeId: 'nut')],
+          parties: {_sat: nutFree},
+        ).copyWith(lunchboxes: {BoxSlots.lunch(_sat): box}),
+      );
+      addTearDown(week.dispose);
+      final vm = HemViewModel(
+        readWeek: week.service.readWeek,
+        recipeById: (id) => partyRecipes[id],
+        pantry: () async => const [],
+        isOnline: () => true,
+        householdPrefs: () async => UserAllergenPreferences.none,
+        moveDinner: (move) => hemMoveDinner(
+          week.service,
+          move,
+          recipeById: (id) => partyRecipes[id],
+          profile: () => null,
+        ),
+        moveEnabled: () => true,
+        isAdult: () => true,
+        partyEnabled: () => true,
+      );
+      await vm.load();
+      await tester.pumpWidget(_section(vm));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(HemTonightCard.notTonightKey));
+      await tester.pumpAndSettle();
+
+      expect(
+        week.stored.entryAt(DayOfWeek.sun, MealSlot.middag)?.id,
+        'e-tonight',
+      );
+      expect(
+        week.stored.lunchboxes[BoxSlots.lunch(_sat)]?.recipeIdIn(week.stored),
+        isNull,
+      );
+    });
+  });
 
   group('Ändra and Ångra once the dinner is a party\'s main dish', () {
     /// Hem over [week], with tonight's dinner put on Saturday's party by hand.

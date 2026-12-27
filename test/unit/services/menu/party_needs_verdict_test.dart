@@ -5,6 +5,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
@@ -289,6 +290,99 @@ void main() {
         expect(allows(nutDish, DayOfWeek.sat, slot), isFalse);
         expect(allows(unknownDish, DayOfWeek.sat, slot), isFalse);
       }
+    });
+  });
+
+  group('a box on the party\'s day', () {
+    final recipes = {
+      for (final r in [nutDish, unknownDish, safeDish]) r.id: r,
+    };
+    const satLunch = (day: DayOfWeek.sat, slot: MealSlot.lunch);
+
+    Lunchbox boxOf(String? id) =>
+        Lunchbox(source: LunchboxSource.prepDay, recipeId: id);
+
+    test('is what its dish is, and never free without a dish or a recipe', () {
+      final week = saturdayParty(needs: nutFree);
+      PartyNeedState? state(String? id) => PartyNeedsVerdict.ofBox(
+        week,
+        satLunch,
+        boxOf(id),
+        (id) => recipes[id],
+      )['nötter'];
+
+      expect(state('safe'), PartyNeedState.free);
+      expect(state('nut'), PartyNeedState.contains);
+      expect(state('unknown'), PartyNeedState.unchecked);
+      expect(state('gone'), PartyNeedState.unchecked);
+      expect(state(null), PartyNeedState.unchecked);
+    });
+
+    test('is marked at every meal of that day, and on no other day', () {
+      final week = saturdayParty(needs: nutFree).copyWith(
+        lunchboxes: {
+          for (final day in [DayOfWeek.fri, DayOfWeek.sat, DayOfWeek.sun])
+            (day: day, slot: MealSlot.lunch): boxOf('nut'),
+          (day: DayOfWeek.sat, slot: MealSlot.ovrigt): boxOf('unknown'),
+        },
+      );
+
+      final marks = PartyNeedsVerdict.boxMarks(week, (id) => recipes[id]);
+
+      expect(marks.unsafe, {satLunch});
+      expect(marks.unchecked, {(day: DayOfWeek.sat, slot: MealSlot.ovrigt)});
+    });
+
+    test('of leftovers is judged with the swaps its middag was cooked with, '
+        'and an unread swap is not checked', () {
+      final swap = EntryVariant(
+        ingredientIndex: 0,
+        lineHash: LineChoices.hashOf('1 paprika'),
+        chosen: '1 dl jordnötter',
+        kind: EntryVariantKind.swap,
+      );
+      final week = saturdayParty(needs: nutFree);
+      PartyNeedState? state(List<EntryVariant> variants) =>
+          PartyNeedsVerdict.ofBox(
+            week.copyWith(
+              entries: [
+                ...week.entries,
+                partyDish(
+                  'e-fri',
+                  DayOfWeek.fri,
+                  recipeId: 'safe',
+                ).copyWith(variants: variants),
+              ],
+            ),
+            satLunch,
+            const Lunchbox(
+              source: LunchboxSource.leftovers,
+              fromDay: DayOfWeek.fri,
+            ),
+            (id) => recipes[id],
+          )['nötter'];
+
+      expect(state(const []), PartyNeedState.free);
+      expect(state([swap]), PartyNeedState.unchecked);
+    });
+
+    test('made from another evening gives that evening\'s dish the same '
+        'needs', () {
+      final week = saturdayParty(needs: nutFree).copyWith(
+        lunchboxes: {
+          satLunch: const Lunchbox(
+            source: LunchboxSource.leftovers,
+            fromDay: DayOfWeek.fri,
+          ),
+        },
+      );
+
+      bool allows(Recipe r, DayOfWeek day) =>
+          PartyNeedsVerdict.allows(week, r, day, MealSlot.middag);
+      expect(allows(nutDish, DayOfWeek.fri), isFalse);
+      expect(allows(unknownDish, DayOfWeek.fri), isFalse);
+      expect(allows(safeDish, DayOfWeek.fri), isTrue);
+      expect(allows(nutDish, DayOfWeek.thu), isTrue);
     });
   });
 

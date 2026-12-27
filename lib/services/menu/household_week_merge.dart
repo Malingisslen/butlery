@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/household_week_removed_people.dart';
 import 'package:butlery/services/menu/leftover_dinner_follow.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
@@ -69,6 +70,7 @@ abstract final class HouseholdWeekMerge {
     required WeeklyMenuPlan mine,
     required WeeklyMenuPlan theirs,
     bool Function(String recipeId)? suitsLunchbox,
+    Recipe? Function(String recipeId)? recipeFor,
     Set<String> gone = const {},
   }) {
     if (base == null) return _withoutBase(mine, theirs);
@@ -183,6 +185,7 @@ abstract final class HouseholdWeekMerge {
         before: theirs,
         after: merged,
         suitsLunchbox: suitsLunchbox,
+        recipeFor: recipeFor,
       ).plan;
     }
     final room = _withinSwapCap(merged, fromMine, theirsById);

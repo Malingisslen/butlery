@@ -21,6 +21,7 @@ import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../test_support/party_fixtures.dart';
 
 const _nuts = UserAllergenPreferences(
   trackedAllergens: {'nötter'},
@@ -391,5 +392,42 @@ void main() {
         expect(marks.boxVerdict(week, monOvrigt), LunchboxVerdict.unsafe);
       },
     );
+  });
+
+  test('a guest\'s need marks the box before the household is read and when '
+      'who takes it eats anything; an unknown one is never safe', () async {
+    dishes['unread'] = _dish('unread', TriState.unknown);
+    addTearDown(() => dishes.remove('unread'));
+    const unreadBox = Lunchbox(
+      source: LunchboxSource.prepDay,
+      recipeId: 'unread',
+    );
+    LunchboxVerdict? on(WeeklyMenuPlan week, DayOfWeek day) =>
+        marks.lunchboxVerdict(week, day);
+    // A need ends with its day, so the week lies ahead.
+    final week =
+        partyWeek(
+          parties: {DayOfWeek.tue: nutFree, DayOfWeek.wed: nutFree},
+        ).copyWith(
+          lunchboxes: {
+            BoxSlots.lunch(DayOfWeek.mon): _nutBox,
+            BoxSlots.lunch(DayOfWeek.tue): _nutBox,
+            BoxSlots.lunch(DayOfWeek.wed): unreadBox,
+          },
+        );
+
+    marks.refresh(week);
+    expect(on(week, DayOfWeek.tue), LunchboxVerdict.unsafe);
+    expect(on(week, DayOfWeek.wed), LunchboxVerdict.unjudged);
+    expect(on(week, DayOfWeek.mon), LunchboxVerdict.unjudged);
+
+    reads.single.complete(
+      MealAllergenScope(household: UserAllergenPreferences.none),
+    );
+    await pumpEventQueue();
+    marks.refresh(week);
+    expect(on(week, DayOfWeek.tue), LunchboxVerdict.unsafe);
+    expect(on(week, DayOfWeek.wed), LunchboxVerdict.unjudged);
+    expect(on(week, DayOfWeek.mon), LunchboxVerdict.safe);
   });
 }

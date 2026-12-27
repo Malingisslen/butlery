@@ -25206,6 +25206,11 @@ class AppLocalizationsSv extends AppLocalizations {
       'Omröstningen är stängd. En vuxen lägger in vinnaren i veckan.';
 
   @override
+  String pollWinnerMovedForParty(String day) {
+    return 'Omröstningen är avslutad. Rätten passar inte säkert bjudningen, så den ligger på $day.';
+  }
+
+  @override
   String get shoppingAddedToPantry => 'Lagt i skafferiet';
 
   @override
