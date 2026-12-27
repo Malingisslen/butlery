@@ -12,7 +12,6 @@ import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
-import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 
 /// Single-select dialog to choose one of the user's shopping lists to share in
 /// a chat. Returns the chosen [UnifiedShoppingList] via `Navigator.pop`, or
@@ -57,18 +56,17 @@ class _ShoppingListSelectionDialogState
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      scrollable: true,
-      title: Text(context.l10n.chatSelectShoppingList),
+    return ButleryDialog(
+      title: context.l10n.chatSelectShoppingList,
       content: SizedBox(width: double.maxFinite, child: _buildContent(context)),
-      actions: stackedDialogActions([
+      actions: [
         const DialogCancelButton(),
         if (_selected != null)
           ButleryDialogPrimary(
             label: context.l10n.commonShare,
             onPressed: () => Navigator.pop(context, _selected),
           ),
-      ]),
+      ],
     );
   }
 

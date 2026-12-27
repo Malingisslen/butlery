@@ -73,18 +73,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      if (find.byType(ButleryAlertDialog).evaluate().isEmpty) {
-        final dialog = tester.widget<AlertDialog>(find.byType(AlertDialog));
-        expect(dialog.scrollable, isTrue);
-      } else {
-        expect(
-          find.descendant(
-            of: find.byType(AlertDialog),
-            matching: find.byType(SingleChildScrollView),
-          ),
-          findsWidgets,
-        );
-      }
+      expect(
+        find.descendant(
+          of: find.byType(ButleryAlertDialog),
+          matching: find.byType(SingleChildScrollView),
+        ),
+        findsWidgets,
+      );
     });
   }
 }

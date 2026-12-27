@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/messaging/message.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/services/messaging_service.dart';
@@ -12,7 +13,6 @@ import 'package:butlery/services/messaging_media_service.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/storage_service.dart';
 import 'package:butlery/services/upload/image_upload_service.dart';
-import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
@@ -629,25 +629,19 @@ class ChatActionHandler {
 
     try {
       final l10n = context.l10n;
-      final selectedRecipes = await showButleryDialog<List<String>>(
+      final selectedRecipes = await showButleryDialog<List<Recipe>>(
         context: context,
         builder: (dialogContext) => MenuRecipeSelectionDialog(
           categoryName: l10n.chatYourRecipes,
         ),
       );
 
-      if (selectedRecipes != null && selectedRecipes.isNotEmpty) {
-        final recipeId = selectedRecipes.first;
-        // Look up the real title so the share card shows the recipe name
-        // (read() is user-scoped; falls back to a generic label if null).
-        final recipe = await ServiceLocator.get<RecipeRepository>().read(
-          recipeId,
-        );
-        if (!context.mounted) return;
+      // One message each; a failure stops at that recipe.
+      for (final recipe in selectedRecipes ?? const <Recipe>[]) {
         await _messagingService.sendRecipeShare(
           conversationId: conversationId,
-          recipeId: recipeId,
-          recipeTitle: recipe?.title ?? l10n.chatSharedRecipe,
+          recipeId: recipe.id,
+          recipeTitle: recipe.title,
           message: l10n.chatCheckOutRecipe,
         );
       }

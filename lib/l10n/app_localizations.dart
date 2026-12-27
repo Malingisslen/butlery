@@ -1592,12 +1592,6 @@ abstract class AppLocalizations {
   /// **'Dina recept'**
   String get chatYourRecipes;
 
-  /// No description provided for @chatSharedRecipe.
-  ///
-  /// In sv, this message translates to:
-  /// **'Delat recept'**
-  String get chatSharedRecipe;
-
   /// No description provided for @chatCheckOutRecipe.
   ///
   /// In sv, this message translates to:

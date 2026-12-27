@@ -29,7 +29,7 @@ const COMPONENT_MAP = {
   'b-pill': ['UnifiedBadge / ButleryBetygPill', 'lib/widgets/common/badges/unified_badge.dart'],
   'b-hairline-tile': ['HairlineTile', 'lib/widgets/common/list/hairline_tile.dart'],
   'b-chip-choice': ['ChoiceOption', 'lib/widgets/common/buttons/choice_option.dart'],
-  'b-card-surface': ['ButleryCardSurface / ButlerySheetCard / ButlerySheetListCard', 'lib/widgets/common/'],
+  'b-card-surface': ['ButleryCardSurface / ButlerySheetCard / ButlerySheetListCard / ButleryPickListCard / ButleryPickRow', 'lib/widgets/common/'],
   'b-inkbox': ['ButleryInkBox', 'lib/widgets/common/surfaces/butlery_ink_box.dart'],
   'b-btn-provider': ['ProviderButton', 'lib/widgets/common/brand/provider_button.dart'],
   'b-snackbar-action': ['InkSnackBarAction', 'lib/widgets/common/feedback/ink_snack_bar_action.dart'],

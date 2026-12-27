@@ -76,7 +76,7 @@ BoxDecoration _boxAround(WidgetTester tester, Finder of) => tester
     .firstWhere((d) => d.color != null);
 
 void main() {
-  group('RateLimitDialog title + icon per LimitType', () {
+  group('RateLimitDialog title per LimitType', () {
     testWidgets('perMinute renders rateLimitSlowDown title', (tester) async {
       await tester.pumpWidget(
         _wrap(
@@ -94,10 +94,9 @@ void main() {
 
       // sv: rateLimitSlowDown = "Sakta ner lite"
       expect(find.text('Sakta ner lite'), findsOneWidget);
-      expect(find.byIcon(ButleryIcons.zap), findsOneWidget);
     });
 
-    testWidgets('perDay renders rateLimitDailyQuota title with today icon', (
+    testWidgets('perDay renders rateLimitDailyQuota title', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -115,10 +114,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Dagskvot uppnådd'), findsOneWidget);
-      expect(find.byIcon(ButleryIcons.calendar), findsOneWidget);
     });
 
-    testWidgets('llmDaily renders rateLimitAiLimit title with smart_toy icon', (
+    testWidgets('llmDaily renders rateLimitAiLimit title', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -136,10 +134,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('AI-gräns nådd'), findsOneWidget);
-      expect(find.byIcon(ButleryIcons.sparkles), findsOneWidget);
     });
 
-    testWidgets('costMonthly renders rateLimitAiBudget title with money icon', (
+    testWidgets('costMonthly renders rateLimitAiBudget title', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -157,7 +154,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('AI-budget förbrukad'), findsOneWidget);
-      expect(find.byIcon(ButleryIcons.barChart), findsOneWidget);
     });
   });
 

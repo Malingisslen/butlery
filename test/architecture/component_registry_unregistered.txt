@@ -110,7 +110,6 @@ LoadingSemantics
 MatchPercentPill
 MediaPermissionNoticeCard
 MenuCard
-MenuRecipeListItem
 MenuRecipeSelectionDialog
 MenuSelectionDialog
 MenuSharedWithLine

@@ -7,6 +7,7 @@
 // instead.
 library;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 final _whitespace = RegExp(r'\s+');
@@ -89,6 +90,10 @@ const double largeTextFrom = 1.3;
 bool isLargeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) >= largeTextFrom - 0.001;
 
+/// Whether a row in a dialog is too tight for a thumbnail beside its words.
+bool dropsRowThumbnail(BuildContext context) =>
+    isLargeText(context) || MediaQuery.sizeOf(context).width < 360;
+
 /// The text engine lays glyphs out on whole pixels, so a word scaled to the
 /// exact width can still come out a pixel wider and break.
 const double _fitSlack = 1;
@@ -166,6 +171,116 @@ class WholeWordText extends StatelessWidget {
       textScaler: scaler,
       maxLines: maxLines,
       overflow: overflow,
+    );
+  }
+}
+
+/// [WholeWordText] for a parent that may ask its children for intrinsic sizes
+/// (a list tile inside a dialog), where a [LayoutBuilder] cannot stand: a
+/// child whose longest word is wider than the room is laid out at that word's
+/// width and drawn smaller.
+class ShrinkToWholeWords extends SingleChildRenderObjectWidget {
+  const ShrinkToWholeWords({required Widget super.child, super.key});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderWholeWords();
+}
+
+class _RenderWholeWords extends RenderProxyBox {
+  double _scale = 1;
+
+  /// The width the child is laid out at when given [available].
+  double _childWidth(double available) {
+    if (!available.isFinite || available <= 0) return available;
+    final word = child!.getMinIntrinsicWidth(double.infinity);
+    // The engine lays glyphs out on whole pixels.
+    return word > available ? word + _fitSlack : available;
+  }
+
+  BoxConstraints _forChild(BoxConstraints constraints, double width) =>
+      width == constraints.maxWidth
+      ? constraints
+      : BoxConstraints(minWidth: width, maxWidth: width);
+
+  @override
+  void performLayout() {
+    final width = _childWidth(constraints.maxWidth);
+    final forChild = _forChild(constraints, width);
+    child!.layout(forChild, parentUsesSize: true);
+    _scale = forChild == constraints ? 1 : constraints.maxWidth / width;
+    size = constraints.constrain(child!.size * _scale);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final width = _childWidth(constraints.maxWidth);
+    final forChild = _forChild(constraints, width);
+    final scale = forChild == constraints ? 1.0 : constraints.maxWidth / width;
+    return constraints.constrain(child!.getDryLayout(forChild) * scale);
+  }
+
+  double _height(double width, double Function(double) of) {
+    final childWidth = _childWidth(width);
+    return childWidth == width
+        ? of(width)
+        : of(childWidth) * width / childWidth;
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _height(width, child!.getMinIntrinsicHeight);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _height(width, child!.getMaxIntrinsicHeight);
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    final width = _childWidth(constraints.maxWidth);
+    final forChild = _forChild(constraints, width);
+    final distance = child!.getDryBaseline(forChild, baseline);
+    if (distance == null || forChild == constraints) return distance;
+    return distance * constraints.maxWidth / width;
+  }
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) {
+    final distance = child!.getDistanceToActualBaseline(baseline);
+    return distance == null ? null : distance * _scale;
+  }
+
+  Matrix4 get _transform => Matrix4.diagonal3Values(_scale, _scale, 1);
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_scale == 1) {
+      layer = null;
+      context.paintChild(child!, offset);
+      return;
+    }
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      _transform,
+      super.paint,
+      oldLayer: layer as TransformLayer?,
+    );
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    transform.multiply(_transform);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    return result.addWithPaintTransform(
+      transform: _transform,
+      position: position,
+      hitTest: (result, position) => child!.hitTest(result, position: position),
     );
   }
 }

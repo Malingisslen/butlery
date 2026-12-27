@@ -1,6 +1,8 @@
 // lib/widgets/common/dialogs/recipe_selection/group_recipe_sharing_dialog.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/recipe/recipe_picker_body.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -76,14 +78,14 @@ class GroupRecipeSharingDialog extends StatelessWidget {
       );
     }
 
-    return Column(
-      children: [
+    return RecipePickerBody(
+      header: [
         // Search and filter
         SearchFilterWidget.searchOnly(
           searchQuery: viewModel.searchQuery,
           onSearchChanged: viewModel.setSearchQuery,
           searchHint: context.l10n.dialogSearchRecipes,
-          padding: const EdgeInsets.all(AppDimensions.space12),
+          padding: const EdgeInsets.symmetric(vertical: AppDimensions.space12),
           showStats: true,
           resultCount: viewModel.filteredRecipes.isNotEmpty
               ? viewModel.filteredRecipes.length
@@ -109,32 +111,30 @@ class GroupRecipeSharingDialog extends StatelessWidget {
         ),
 
         SearchNoteRow(viewModel.searchQuery),
-
-        // Recipe list
-        Expanded(
-          child: viewModel.filteredRecipes.isNotEmpty
-              ? ListView.builder(
-                  itemCount: viewModel.filteredCount,
-                  itemBuilder: (context, index) {
-                    final unifiedRecipe = viewModel.filteredRecipes[index];
-                    return RecipeShareListItem(
-                      recipe: unifiedRecipe,
-                      isSelected: viewModel.isRecipeSelected(unifiedRecipe.id),
-                      isAlreadyShared: viewModel.isRecipeAlreadyShared(
-                        unifiedRecipe.id,
-                      ),
-                      onSelectionChanged: (selected) {
-                        viewModel.toggleRecipeSelection(unifiedRecipe.id);
-                      },
-                    );
-                  },
-                )
-              : StateWidget.noSearchResults(
-                  subtitle: searchUnclearText(context, viewModel.searchQuery),
-                  onAction: viewModel.clearSearch,
-                ),
-        ),
       ],
+      list: viewModel.filteredRecipes.isNotEmpty
+          ? ButleryPickListCard(
+              itemCount: viewModel.filteredCount,
+              itemBuilder: (context, index) {
+                final unifiedRecipe = viewModel.filteredRecipes[index];
+                return RecipeShareListItem(
+                  recipe: unifiedRecipe,
+                  isSelected: viewModel.isRecipeSelected(
+                    unifiedRecipe.id,
+                  ),
+                  isAlreadyShared: viewModel.isRecipeAlreadyShared(
+                    unifiedRecipe.id,
+                  ),
+                  onSelectionChanged: (selected) {
+                    viewModel.toggleRecipeSelection(unifiedRecipe.id);
+                  },
+                );
+              },
+            )
+          : StateWidget.noSearchResults(
+              subtitle: searchUnclearText(context, viewModel.searchQuery),
+              onAction: viewModel.clearSearch,
+            ),
     );
   }
 
