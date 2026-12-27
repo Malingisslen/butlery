@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show setEquals;
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
@@ -46,7 +47,10 @@ class FreshRowSplit {
   _parts = [];
 
   /// The dishes on a row of another list that no line was answered by yet.
-  final Map<SettledRow, List<String>> _unanswered = {};
+  final Map<SettledRow, List<ShoppingItemOrigin>> _unanswered = {};
+
+  /// The dishes the menu asks each food for, by name key.
+  final Map<String, List<ShoppingItemOrigin>> _asked = {};
 
   /// Which purchase a dish on [day] belongs to, for food that keeps [days].
   /// The windows are fixed, so a dish moved within its window never changes
@@ -57,21 +61,29 @@ class FreshRowSplit {
     return n <= days ? 1 : 2 + (n - days - 1) ~/ (days + 1);
   }
 
-  /// [rows] with the purchases of one food in the order they are bought. The
-  /// household's list comes in the order of its hashed row ids, so the later
-  /// purchase could stand first. Every other row keeps its place.
+  /// [rows] with the purchases of one food in the order they are bought, by
+  /// week and then part. The household's list comes in the order of its hashed
+  /// row ids, so the later purchase could stand first. Every other row keeps
+  /// its place. [listWeek] is the week of a row that names none.
   static List<UnifiedShoppingItem> earliestFirst(
-    List<UnifiedShoppingItem> rows,
-  ) {
-    final places = <(String, String?), List<int>>{};
+    List<UnifiedShoppingItem> rows, {
+    String? listWeek,
+  }) {
+    String? weekOf(UnifiedShoppingItem row) => row.origins?.week ?? listWeek;
+    // A row whose week nobody knows cannot be placed among those of a week.
+    final places = <(String, bool), List<int>>{};
     for (final (i, row) in rows.indexed) {
-      final key = (IngredientIdentity.nameKey(row.name), row.origins?.week);
+      final key = (IngredientIdentity.nameKey(row.name), weekOf(row) != null);
       (places[key] ??= []).add(i);
     }
     final ordered = [...rows];
     for (final at in places.values.where((at) => at.length > 1)) {
       final bought = [for (final i in at) (place: i, row: rows[i])]
         ..sort((a, b) {
+          final byWeek = weekOf(
+            a.row,
+          ).orEmpty().compareTo(weekOf(b.row).orEmpty());
+          if (byWeek != 0) return byWeek;
           final byPart = (a.row.origins?.part ?? 1).compareTo(
             b.row.origins?.part ?? 1,
           );
@@ -95,6 +107,9 @@ class FreshRowSplit {
     final boughtAfterAll = <String>{};
     final neededParts = <String, Set<int>>{};
     var extraLines = 0;
+    for (final (:row, line: _, taken: _, staple: _, atHome: _) in pass.rows) {
+      (_asked[IngredientIdentity.nameKey(row.name)] ??= []).addAll(row.origins);
+    }
     for (final passed in pass.rows) {
       final row = passed.row;
       final line = passed.line;
@@ -200,7 +215,9 @@ class FreshRowSplit {
   ///
   /// With "Slå samman dubbletter" off a row is one dish, and the untouched
   /// rows are taken off the other list, so a row there answers only for its
-  /// own dishes and once for each.
+  /// own dishes and once for each. One that is no longer on the menu, moved or
+  /// changed, answers for the same recipe when it was bought for at least as
+  /// much: buying too much is the lesser error.
   bool _answeredElsewhere(
     String key,
     List<ShoppingItemOrigin> dishes,
@@ -210,14 +227,49 @@ class FreshRowSplit {
       (row) => row.elsewhere && fits(row),
     );
     if (_options.mergeDuplicates) return rows.isNotEmpty;
-    for (final row in rows) {
-      final left = [...(_unanswered[row] ?? row.recipeIds)];
-      if (dishes.every((dish) => left.remove(dish.recipeId))) {
-        _unanswered[row] = left;
-        return true;
+    if (dishes.isEmpty) return false;
+    final asked = _asked[key] ?? const <ShoppingItemOrigin>[];
+    for (final answers in [
+      _isSameDish,
+      (ShoppingItemOrigin bought, ShoppingItemOrigin dish) =>
+          _isEnoughFor(bought, dish) &&
+          !asked.any((other) => _isSameDish(bought, other)),
+    ]) {
+      for (final row in rows) {
+        final left = [...(_unanswered[row] ?? row.dishes)];
+        final isAnswered = dishes.every((dish) {
+          final at = left.indexWhere((bought) => answers(bought, dish));
+          if (at >= 0) left.removeAt(at);
+          return at >= 0;
+        });
+        if (isAnswered) {
+          _unanswered[row] = left;
+          return true;
+        }
       }
     }
     return false;
+  }
+
+  static bool _isSameDish(ShoppingItemOrigin a, ShoppingItemOrigin b) =>
+      a.week == b.week &&
+      a.day == b.day &&
+      a.meal == b.meal &&
+      _isEnoughFor(a, b) &&
+      _isEnoughFor(b, a);
+
+  /// Whether food [bought] for one dish is enough for [dish] of the same
+  /// recipe.
+  static bool _isEnoughFor(
+    ShoppingItemOrigin bought,
+    ShoppingItemOrigin dish,
+  ) {
+    if (bought.recipeId != dish.recipeId || bought.unit != dish.unit) {
+      return false;
+    }
+    final need = dish.amount;
+    if (need == null) return bought.amount == null;
+    return (bought.amount ?? 0) >= need - _nothing;
   }
 
   /// The rows of a food that keeps, over weeks sent together. Nothing is

@@ -565,41 +565,163 @@ void main() {
       }
     });
 
-    test('food ticked on the other list while the weeks are being sent is on '
-        'both lists until the next sync, and never on neither', () {
-      return at(_now, () async {
-        seed([_list('created', _w53), _list('own01', _w01)]);
-        await generator.apply(await preview(from: _monday01, also: const []));
-        // The tick lands after the first list is written, before this one is.
+    group('the list for week 1 changes after the first list is written, '
+        'before its own write', () {
+      /// Lets [bought] or [amount] land on the rows [which] names just before
+      /// own01 is written, as a tick or an edit on another phone does.
+      void landing(
+        bool Function(UnifiedShoppingItem row) which, {
+        bool? bought,
+        double? amount,
+      }) {
         when(() => shopping.applyPersonalMerge('own01', any())).thenAnswer((
           invocation,
         ) async {
-          replaceRow('own01', (r) => true, (r) => r.copyWith(bought: true));
+          replaceRow(
+            'own01',
+            which,
+            (r) => r.copyWith(bought: bought, amount: amount),
+          );
+          final list = stored('own01');
           final write =
               (invocation.positionalArguments[1] as PersonalMergeRequest).sync(
-                stored('own01').items,
+                list.items,
               );
+          final gone = {for (final row in write.remove) row.id};
+          final next = list.copyWith(
+            items: [
+              for (final row in list.items)
+                if (!gone.contains(row.id)) row,
+            ],
+          );
+          seed([
+            for (final l in shopping.lists) l.id == next.id ? next : l,
+          ]);
           return PersonalMergeResult(
-            list: stored('own01'),
+            list: next,
             added: write.add,
-            updated: write.update,
-            changedFrom: const [],
             removed: write.remove,
             concurrentChange: true,
           );
         });
+      }
 
-        final receipt = await sendBoth();
-        expect(receipt.others.single.removedItems, isEmpty);
-        expect(
-          show(stored('created')),
-          contains(('kycklingfilé', _w01, 500.0, false)),
-        );
+      int syncsOf(String listId) => verify(
+        () => shopping.applyPersonalMerge(listId, any()),
+      ).callCount;
 
-        await generator.syncFollowedWeek(_monday53);
-        expect(show(stored('created')), {
-          ('gul lök', _w53, 3.0, false),
-          ('kycklingfilé', _w53, 500.0, false),
+      setUp(
+        () => at(_now, () async {
+          seed([_list('created', _w53), _list('own01', _w01)]);
+          await generator.apply(await preview(from: _monday01, also: const []));
+        }),
+      );
+
+      test('a tick there is counted at once, and Ångra takes back both '
+          'writes', () {
+        return at(_now, () async {
+          landing((r) => true, bought: true);
+          clearInteractions(shopping);
+
+          final receipt = await sendBoth();
+
+          expect(show(stored('created')), {
+            ('gul lök', _w53, 3.0, false),
+            ('kycklingfilé', _w53, 500.0, false),
+          });
+          expect(syncsOf('created'), 2);
+          expect(show(stored('own01')), {
+            ('gul lök', '', 3.0, true),
+            ('kycklingfilé', '', 500.0, true),
+          });
+          expect(
+            {for (final row in stored('created').items) row.id},
+            receipt.addedItemIds.toSet(),
+          );
+          expect(receipt.removedItems, isEmpty);
+          expect(receipt.changedItems, isEmpty);
+
+          expect(await generator.undo(receipt), isTrue);
+          expect(show(stored('created')), isEmpty);
+        });
+      });
+
+      test('a row changed by hand there, not ticked, is counted too, and Ångra '
+          'keeps the change', () {
+        return at(_now, () async {
+          landing((r) => r.name == 'kycklingfilé', amount: 200);
+          clearInteractions(shopping);
+
+          final receipt = await sendBoth();
+
+          expect(syncsOf('created'), 2);
+          expect(show(stored('created')), {
+            ('gul lök', '$_w53..$_w01', 6.0, false),
+            ('kycklingfilé', _w53, 500.0, false),
+          });
+          expect(show(stored('own01')), {('kycklingfilé', '', 200.0, false)});
+
+          expect(await generator.undo(receipt), isTrue);
+          expect(show(stored('created')), isEmpty);
+          expect(show(stored('own01')), {
+            ('gul lök', '', 3.0, false),
+            ('kycklingfilé', '', 200.0, false),
+          });
+        });
+      });
+
+      test('nothing ticked is one write to the first list', () {
+        return at(_now, () async {
+          landing((r) => false, bought: true);
+          clearInteractions(shopping);
+
+          await sendBoth();
+
+          expect(syncsOf('created'), 1);
+        });
+      });
+
+      test('when the second try fails the food is on both lists, and the '
+          'receipt is kept', () {
+        return at(_now, () async {
+          landing((r) {
+            when(
+              () => shopping.applyPersonalMerge('created', any()),
+            ).thenThrow(StateError('offline'));
+            return true;
+          }, bought: true);
+
+          final receipt = await sendBoth();
+
+          expect(receipt.listId, 'created');
+          expect(
+            show(stored('created')),
+            contains(('kycklingfilé', _w01, 500.0, false)),
+          );
+        });
+      });
+
+      test('food whose tick is taken back there is never on neither list', () {
+        return at(_now, () async {
+          bool isChicken(UnifiedShoppingItem r) => r.name == 'kycklingfilé';
+          replaceRow('own01', isChicken, (r) => r.copyWith(bought: true));
+          landing(isChicken, bought: false);
+
+          await sendBoth();
+
+          expect(
+            show(stored('own01')),
+            {('kycklingfilé', '', 500.0, false)},
+            reason: 'the first list was written as if it was bought',
+          );
+
+          stubPersonalMerge(shopping, writes);
+          await generator.syncFollowedWeek(_monday53);
+          expect(
+            show(stored('created')),
+            contains(('kycklingfilé', _w01, 500.0, false)),
+          );
+          expect(show(stored('own01')), isEmpty);
         });
       });
     });

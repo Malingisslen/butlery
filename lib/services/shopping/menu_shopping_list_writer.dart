@@ -9,12 +9,12 @@ import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/interfaces/shopping_repository.dart'
-    show PersonalMergeRequest, PersonalMergeWrite;
+    show PersonalMergeRequest, PersonalMergeResult, PersonalMergeWrite;
 import 'package:butlery/services/shopping/menu_shopping_links.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
+import 'package:butlery/services/shopping/other_week_lists.dart';
 import 'package:butlery/services/shopping/week_list_follower.dart'
     show MenuShoppingOptionsMemory;
-import 'package:butlery/services/shopping/week_list_reconciler.dart';
 import 'package:butlery/services/shopping/week_list_sync.dart';
 import 'package:butlery/services/shopping/week_lists.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
@@ -187,26 +187,45 @@ class MenuShoppingListWriter {
 
     // A list keeps the mark it had: its rows without a week count by it.
     final marker = list.generatedForWeek ?? weeks.first;
-    final others = lists.othersThan(list, merge.source);
-    final result = await shoppingService.applyPersonalMerge(
+    final others = OtherWeekLists(
+      shoppingService,
+      lists.othersThan(list, merge.source),
+      merge.source.origin,
+    );
+    Future<PersonalMergeResult> syncBeside(
+      List<UnifiedShoppingItem> otherRows,
+    ) => shoppingService.applyPersonalMerge(
       listId,
       PersonalMergeRequest(
         sync: WeekListSync(
           merge,
           listWeek: marker,
           rowWeek: marker == weeks.first ? null : weeks.first,
-          otherRows: WeekLists.rowsOn(others),
+          otherRows: otherRows,
           prepare: shoppingService.categoryPreferences.withUserCategory,
         ).writeFor,
         generatedForWeek: marker,
       ),
     );
-    final emptied = [
-      for (final other in others)
-        ?await _emptied(shoppingService, other, merge.source.origin),
-    ];
+    final result = await syncBeside(others.counted);
+    final receipt = await others.empty(
+      MenuShoppingMergeReceipt(
+        listId: listId,
+        // The server's name: a reused list may have been renamed, here or on
+        // another device.
+        listName: result.list.name,
+        addedItemIds: List.unmodifiable([
+          for (final item in result.added) item.id,
+        ]),
+        removedItems: List.unmodifiable(result.removed),
+        changedItems: List.unmodifiable(result.changedFrom),
+        previousMenuItemIds: previousMenuIds,
+        createdList: createdList,
+        concurrentChange: result.concurrentChange,
+      ),
+      syncAgain: syncBeside,
+    );
     if (activate) await shoppingService.setActiveList(listId);
-    final addedIds = [for (final item in result.added) item.id];
 
     // BUT-1681: EXACTLY ONE analytics event per merge, and only for a
     // genuine creation. `initial_item_count` carries the volume.
@@ -214,63 +233,12 @@ class MenuShoppingListWriter {
       _links.analytics()?.shopping.logShoppingListCreated(
         listId: listId,
         listType: 'personal',
-        initialItemCount: addedIds.length,
+        initialItemCount: receipt.itemCount,
         source: 'menu_generated',
       );
     }
 
-    return MenuShoppingMergeReceipt(
-      listId: listId,
-      // The server's name: a reused list may have been renamed, here or on
-      // another device.
-      listName: result.list.name,
-      addedItemIds: List.unmodifiable(addedIds),
-      removedItems: List.unmodifiable(result.removed),
-      changedItems: List.unmodifiable(result.changedFrom),
-      previousMenuItemIds: previousMenuIds,
-      createdList: createdList,
-      concurrentChange: result.concurrentChange,
-      others: List.unmodifiable(emptied),
-    );
-  }
-
-  /// Takes the menu's untouched rows off [list], whose week is now on a list
-  /// with another week. The person's own rows and the ticked ones stay. Null
-  /// when nothing was taken off: a failure is tried again at the next sync,
-  /// and must not lose the receipt of the write already made.
-  Future<MenuShoppingMergeReceipt?> _emptied(
-    UnifiedShoppingService shoppingService,
-    UnifiedShoppingList list,
-    ShoppingRowOrigin origin,
-  ) async {
-    PersonalMergeWrite taken(List<UnifiedShoppingItem> rows) =>
-        WeekListReconciler.reconcile(
-          listRows: rows,
-          fresh: const [],
-          origin: origin,
-        );
-    if (taken(WeekListReconciler.menuRows(list)).isEmpty) return null;
-    try {
-      final result = await shoppingService.applyPersonalMerge(
-        list.id,
-        PersonalMergeRequest(
-          sync: taken,
-          generatedForWeek: list.generatedForWeek,
-        ),
-      );
-      return MenuShoppingMergeReceipt(
-        listId: list.id,
-        listName: result.list.name,
-        addedItemIds: const [],
-        removedItems: List.unmodifiable(result.removed),
-        previousMenuItemIds: list.menuItemIds,
-        createdList: false,
-        concurrentChange: result.concurrentChange,
-      );
-    } catch (e, st) {
-      AppLogger.error('A week list was not emptied', e, null, st);
-      return null;
-    }
+    return receipt;
   }
 
   /// The sync into the household's list, whose rows each name their week.

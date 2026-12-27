@@ -208,8 +208,10 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
         pendingMap.putIfAbsent(category, () => []).add(item);
       }
     }
+    final listWeek = viewModel.activeList?.generatedForWeek;
     _pendingByCategory = pendingMap.map(
-      (category, rows) => MapEntry(category, FreshRowSplit.earliestFirst(rows)),
+      (key, rows) =>
+          MapEntry(key, FreshRowSplit.earliestFirst(rows, listWeek: listWeek)),
     );
     final compare = ShoppingCategory.orderComparator(categoryOrder);
     _pendingSortedKeys = pendingMap.keys.toList()..sort(compare);

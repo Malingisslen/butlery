@@ -31,12 +31,27 @@ final _mondays = {
 /// Wednesday of week 53.
 final _now = DateTime(2026, 12, 30, 12);
 
-typedef _Dish = ({DayOfWeek day, double? amount, String unit, String name});
+typedef _Dish = ({
+  DayOfWeek day,
+  double? amount,
+  String unit,
+  String name,
+  String? recipe,
+});
 
-_Dish _onion(DayOfWeek day, double amount) =>
-    (day: day, amount: amount, unit: 'st', name: 'gul lök');
-_Dish _chicken(DayOfWeek day, double amount) =>
-    (day: day, amount: amount, unit: 'g', name: 'kycklingfilé');
+/// Dishes with the same [recipe] are one recipe, cooked for more or fewer.
+_Dish _food(
+  String name,
+  DayOfWeek day,
+  double? amount,
+  String unit, {
+  String? recipe,
+}) => (day: day, amount: amount, unit: unit, name: name, recipe: recipe);
+
+_Dish _onion(DayOfWeek day, double amount, {String? recipe}) =>
+    _food('gul lök', day, amount, 'st', recipe: recipe);
+_Dish _chicken(DayOfWeek day, double amount, {String? recipe}) =>
+    _food('kycklingfilé', day, amount, 'g', recipe: recipe);
 
 MenuShoppingSource _source(String week, List<_Dish> dishes) =>
     MenuShoppingSource(
@@ -46,7 +61,7 @@ MenuShoppingSource _source(String week, List<_Dish> dishes) =>
           (
             recipe: Recipe(
               core: RecipeCore(
-                id: '${d.name}-$week-${d.day.name}-${d.amount}',
+                id: d.recipe ?? '${d.name}-$week-${d.day.name}-${d.amount}',
                 title: 'Rätt',
                 description: '',
                 ingredients: ['${d.amount} ${d.unit} ${d.name}'],
@@ -265,8 +280,8 @@ void main() {
       'week 1', () {
     const cumin = 'spiskummin';
     final menu = {
-      _w53: [(day: DayOfWeek.mon, amount: 2.0, unit: 'tsk', name: cumin)],
-      _w01: [(day: DayOfWeek.mon, amount: 1.0, unit: 'tsk', name: cumin)],
+      _w53: [_food(cumin, DayOfWeek.mon, 2, 'tsk')],
+      _w01: [_food(cumin, DayOfWeek.mon, 1, 'tsk')],
     };
     final first = _send(const [], _only(menu, _w53)).after;
     final next = _send(
@@ -295,8 +310,7 @@ void main() {
   });
 
   test('rice at home is taken off once over both weeks', () {
-    _Dish rice(double g) =>
-        (day: DayOfWeek.mon, amount: g, unit: 'g', name: 'ris');
+    _Dish rice(double g) => _food('ris', DayOfWeek.mon, g, 'g');
     final sent = _send(
       const [],
       {
@@ -440,6 +454,102 @@ void main() {
       options: _pantryOff,
     );
     expect(_show(sent.after), [(_w53, 3, false)]);
+  });
+
+  group('one recipe more than once, a row for each dish, one row ticked on the '
+      'other week list', () {
+    const apart = MenuShoppingMergeOptions(
+      mergeDuplicates: false,
+      subtractPantry: false,
+    );
+    for (final (food, dish) in [('gul lök', _onion), ('kyckling', _chicken)]) {
+      _Dish of(DayOfWeek day, double amount) =>
+          dish(day, amount, recipe: 'grytan');
+
+      /// What is left to buy when the row for [bought] was ticked on the list
+      /// week 1 had, made from [planned], and the menu is now [now].
+      List<(DayOfWeek?, double)> left({
+        required List<_Dish> planned,
+        required _Dish bought,
+        List<_Dish>? now,
+      }) {
+        final other = _send(
+          const [],
+          {_w01: planned},
+          asked: [_w01, _w02],
+          options: apart,
+        ).after;
+        final ticked = [
+          for (final row in other)
+            if (row.origins!.entries.single case final entry)
+              entry.day == bought.day && entry.amount == bought.amount
+                  ? _tick(row)
+                  : row,
+        ];
+        expect(ticked.where((row) => row.bought), hasLength(1));
+        final sent = _send(
+          const [],
+          {_w01: now ?? planned},
+          otherRows: ticked,
+          options: apart,
+        ).after;
+        return [
+          for (final row in sent) (row.origins!.entries.single.day, row.amount),
+        ];
+      }
+
+      test('$food: the tick answers for its own day, not the earlier one', () {
+        final planned = [of(DayOfWeek.mon, 300), of(DayOfWeek.tue, 100)];
+        expect(left(planned: planned, bought: planned.last), [
+          (DayOfWeek.mon, 300.0),
+        ]);
+      });
+
+      test('$food: named twice in one dish, the tick answers for its own '
+          'line', () {
+        final planned = [of(DayOfWeek.mon, 300), of(DayOfWeek.mon, 100)];
+        expect(left(planned: planned, bought: planned.last), [
+          (DayOfWeek.mon, 300.0),
+        ]);
+      });
+
+      test('$food: a dish moved to another day is not bought again', () {
+        final planned = [of(DayOfWeek.mon, 300)];
+        expect(
+          left(
+            planned: planned,
+            bought: planned.single,
+            now: [of(DayOfWeek.wed, 300)],
+          ),
+          isEmpty,
+        );
+      });
+
+      test('$food: a moved dish that now needs more is bought', () {
+        final planned = [of(DayOfWeek.mon, 100)];
+        expect(
+          left(
+            planned: planned,
+            bought: planned.single,
+            now: [of(DayOfWeek.wed, 300)],
+          ),
+          [(DayOfWeek.wed, 300.0)],
+        );
+      });
+
+      test('$food: a dish taken off the menu answers for one other, and the '
+          'dish that is left keeps its own', () {
+        final planned = [of(DayOfWeek.mon, 300), of(DayOfWeek.tue, 300)];
+        expect(
+          left(
+            planned: planned,
+            bought: planned.first,
+            now: [of(DayOfWeek.tue, 300), of(DayOfWeek.wed, 300)],
+          ),
+          [(DayOfWeek.wed, 300.0)],
+        );
+      });
+    }
   });
 
   test('the same new row has one id however often the sync is computed', () {

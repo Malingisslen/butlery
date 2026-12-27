@@ -1,3 +1,4 @@
+import 'package:butlery/models/unified/shopping_dish_origin.dart';
 import 'package:butlery/models/unified/shopping_weeks.dart';
 
 /// A row on the list that no sync changes: ticked, or changed by hand. It
@@ -8,7 +9,7 @@ class SettledRow {
     required this.part,
     required this.ticked,
     required this.at,
-    required this.recipeIds,
+    required this.dishes,
     this.elsewhere = false,
   });
 
@@ -21,8 +22,8 @@ class SettledRow {
   /// When it was ticked, null when the row does not say.
   final DateTime? at;
 
-  /// One for each dish on the row, so a recipe on two days is here twice.
-  final List<String> recipeIds;
+  /// The dishes on the row, each naming its week.
+  final List<ShoppingItemOrigin> dishes;
 
   /// On another of the person's own lists than the one written to.
   final bool elsewhere;
