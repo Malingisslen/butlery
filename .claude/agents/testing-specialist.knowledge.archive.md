@@ -40529,3 +40529,11 @@ would have passed.
 `openEatersForMeal` awaits `setSlotPresence` (answers on server ack) before `makeAndOpenParty`, so with an
 unanswered save "Gör till bjudning" after raising the count opens nothing. Party writes themselves answer when
 shown. Test: `test/widget/views/party/party_offline_test.dart`; the same test passes with the save answered.
+
+### 2026-12-27 — BUT-2539 del 3: usual weeks views, bugs the new tests caught [widgets, async]
+(1) `retryIfUnreadable` from `initState` reached `OwnHouseholds.retry` synchronously, which notified the
+mounted week-menu row: "setState() or markNeedsBuild() called during build". (2) A new pair took the
+current week's days from an older saved week, not from the phone's days that "Fasta dagar" shows.
+(3) Ångra after removing a week failed silently. Tests: `test/widget/widgets/menu/usual_weeks_test.dart`,
+harness `usual_weeks_harness.dart`. The goldens showed two more: a `ButleryItemRow` indented against the
+rows above it (needs `padded: false` on a bare page), and a switch not gated by its feature flag.

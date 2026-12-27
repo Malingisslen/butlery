@@ -1,0 +1,668 @@
+/// BUT-2548 B2: a wish for two weeks through the real week menu view, with
+/// the real MenuService reading and drawing it. Monday of week 39, so the
+/// weeks are 39 and 40.
+library;
+
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/menu/meal_box.dart';
+import 'package:butlery/models/menu/menu_week_scope.dart';
+import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
+import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
+import 'package:butlery/services/menu/menu_scoring.dart';
+import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
+import 'package:butlery/services/menu_service.dart';
+import 'package:butlery/services/persistence_service.dart';
+import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/viewmodels/menu_viewmodel.dart';
+
+import '../../infrastructure/di/test_service_locator.dart';
+import '../../test_support/week_wish_fixtures.dart';
+import 'veckomeny_flow_harness.dart';
+
+const _wish = '14 middagar på två veckor';
+final _first = IsoWeekUtils.weekStartOf(flowMonday);
+final _second = DateTime(_first.year, _first.month, _first.day + 7);
+
+/// Records what each generation was asked for. [before] runs first in each,
+/// with its number.
+class _Menus extends MenuService {
+  _Menus({required bool readsWeeks, List<RecurringDayRule> rules = const []})
+    : super(
+        lexiconProvider: const CodeLexiconProvider(),
+        random: Random(3),
+        recurringRules: () => rules,
+        readsWeeks: () => readsWeeks,
+      );
+
+  final List<MenuWeekScope?> scopes = [];
+  final List<MenuScoringContext> contexts = [];
+  Future<void> Function(int generation)? before;
+
+  @override
+  Future<Map<String, List<Recipe>>> generateMenuFromPrompt(
+    String input,
+    List<Recipe> allRecipes, {
+    Set<String> recentlyUsedRecipeIds = const {},
+    MenuScoringContext scoringContext = MenuScoringContext.empty,
+    MenuWeekScope? scope,
+    String? onlyMeal,
+  }) async {
+    scopes.add(scope);
+    contexts.add(scoringContext);
+    await before?.call(scopes.length);
+    return super.generateMenuFromPrompt(
+      input,
+      allRecipes,
+      recentlyUsedRecipeIds: recentlyUsedRecipeIds,
+      scoringContext: scoringContext,
+      scope: scope,
+      onlyMeal: onlyMeal,
+    );
+  }
+}
+
+/// The harness's store with a save that waits for the test, as offline.
+class _HeldSaves extends Fake implements WeeklyMenuPlanRepository {
+  _HeldSaves(this._own);
+
+  final MemoryPlanRepository _own;
+  Completer<void>? hold;
+
+  @override
+  Future<WeeklyMenuPlan?> fetchForWeek({
+    required String userId,
+    required DateTime weekStart,
+  }) => _own.fetchForWeek(userId: userId, weekStart: weekStart);
+
+  @override
+  Future<void> save(WeeklyMenuPlan plan) async {
+    await hold?.future;
+    await _own.save(plan);
+  }
+
+  @override
+  Future<void> saveWithMealBoxTakes(
+    WeeklyMenuPlan plan,
+    List<MealBoxTake> takes,
+  ) => save(plan);
+}
+
+void main() {
+  late VeckomenyFlowHarness h;
+  late _Menus menus;
+  late _HeldSaves saves;
+
+  Future<void> setUpWith({
+    List<Recipe>? library,
+    bool readsWeeks = true,
+    List<RecurringDayRule> rules = const [],
+    Future<Map<String, Set<String>>> Function()? readDislikes,
+  }) async {
+    h = VeckomenyFlowHarness();
+    await h.setUp(
+      library: library ?? [for (var i = 1; i <= 20; i++) flowDinner(i)],
+      readDislikes: readDislikes,
+      weekRepository: (own) => saves = _HeldSaves(own),
+    );
+    menus = _Menus(readsWeeks: readsWeeks, rules: rules);
+    TestServiceLocator.registerMock<MenuService>(menus);
+  }
+
+  tearDown(() => h.tearDown());
+
+  WeeklyMenuPlan? stored(DateTime week) =>
+      h.repository.plans[IsoWeekUtils.weekIdFor(flowUserId, week)];
+
+  List<String> dishesIn(DateTime week) => [
+    for (final e in stored(week)?.entries ?? const <WeeklyMenuPlanEntry>[])
+      e.recipeId,
+  ];
+
+  void seed(
+    DateTime week,
+    int dinners, {
+    Map<DayOfWeek, Map<MealSlot, List<String>>> presence = const {},
+    WeekParties? parties,
+  }) {
+    final plan = WeeklyMenuPlan(
+      id: IsoWeekUtils.weekIdFor(flowUserId, week),
+      userId: flowUserId,
+      weekStartDate: week,
+      entries: [
+        for (var i = 0; i < dinners; i++)
+          WeeklyMenuPlanEntry(
+            id: 'saved-${week.day}-$i',
+            day: DayOfWeek.values[i],
+            slot: MealSlot.middag,
+            recipeId: 'saved-${week.day}-$i',
+            recipeTitle: 'Sparad $i',
+          ),
+      ],
+      presenceBySlot: presence,
+      parties: parties,
+      createdAt: flowMonday,
+      updatedAt: flowMonday,
+    );
+    h.repository.plans[plan.id] = plan;
+  }
+
+  WeeklyMenuPlanViewModel calendar(WidgetTester tester) =>
+      Provider.of<WeeklyMenuPlanViewModel>(
+        tester.element(find.byType(TextField).first),
+        listen: false,
+      );
+
+  MenuViewModel menuVm(WidgetTester tester) => Provider.of<MenuViewModel>(
+    tester.element(find.byType(TextField).first),
+    listen: false,
+  );
+
+  Future<void> ask(WidgetTester tester, [String wish = _wish]) async {
+    await h.pump(tester);
+    await tester.pumpAndSettle();
+    await h.generate(tester, wish);
+    await tester.pumpAndSettle();
+  }
+
+  group('both weeks', () {
+    testWidgetsOnMonday('are filled with one receipt, back on the week it '
+        'began with, and Ångra takes both back', (tester) async {
+      await setUpWith();
+      await h.pump(tester);
+      await tester.pumpAndSettle();
+      final readsBefore = h.repository.fetches;
+      await h.generate(tester, _wish);
+      await tester.pumpAndSettle();
+
+      expect(dishesIn(_first), hasLength(7));
+      expect(dishesIn(_second), hasLength(7));
+      expect(
+        {...dishesIn(_first), ...dishesIn(_second)},
+        hasLength(14),
+        reason: 'no dish twice',
+      );
+      expect(menus.scopes, hasLength(2));
+      expect(h.repository.saves, hasLength(2), reason: 'one save per week');
+      expect(
+        h.repository.fetches - readsBefore,
+        7,
+        reason:
+            'two before each generation, as for one week, and three for '
+            'the second week beside the first, its turn and the way back',
+      );
+      expect(
+        find.text('14 rätter på två veckor placerade i kalendern.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('recept placerade'), findsNothing);
+      final vm = calendar(tester);
+      expect(vm.currentWeekStart, _first);
+      expect(vm.isRecentlyPlaced(vm.plan!.entries.first.id), isTrue);
+      expect(menuVm(tester).isGenerating, isFalse);
+
+      await tester.tap(find.text('Ångra'));
+      await tester.pumpAndSettle();
+
+      expect(dishesIn(_first), isEmpty);
+      expect(dishesIn(_second), isEmpty);
+      expect(vm.plan!.entries, isEmpty);
+    });
+
+    testWidgetsOnMonday('keep what is planned, and the rest is filled', (
+      tester,
+    ) async {
+      await setUpWith();
+      seed(_first, 3);
+      seed(
+        _second,
+        2,
+        parties: {
+          DayOfWeek.mon: {'gluten'},
+        },
+      );
+      await ask(tester, 'två veckor');
+
+      expect(dishesIn(_first), hasLength(7));
+      expect(dishesIn(_second), hasLength(7));
+      expect(dishesIn(_first), containsAll(['saved-21-0', 'saved-21-2']));
+      expect(dishesIn(_second), containsAll(['saved-28-0', 'saved-28-1']));
+      expect(stored(_second)!.parties, {
+        DayOfWeek.mon: {'gluten'},
+      });
+      expect(menus.scopes.first!.dinnerDays, {4, 5, 6, 7});
+      expect(menus.scopes.last!.dinnerDays, {3, 4, 5, 6, 7});
+
+      await tester.tap(find.text('Ångra'));
+      await tester.pumpAndSettle();
+      expect(dishesIn(_first), hasLength(3));
+      expect(dishesIn(_second), ['saved-28-0', 'saved-28-1']);
+      expect(stored(_second)!.parties, {
+        DayOfWeek.mon: {'gluten'},
+      });
+    });
+
+    testWidgetsOnMonday('full: nothing is made and the wish is not a replan', (
+      tester,
+    ) async {
+      await setUpWith();
+      seed(_first, 7);
+      seed(_second, 7);
+      await ask(tester);
+
+      expect(menus.scopes, isEmpty);
+      expect(h.repository.saves, isEmpty);
+      expect(find.text('Båda veckorna är redan fyllda.'), findsOneWidget);
+    });
+
+    testWidgetsOnMonday('a full first week is left and the second filled, '
+        'told by number', (tester) async {
+      await setUpWith();
+      seed(_first, 7);
+      await h.pump(tester);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'två veckor');
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: h.generateButton,
+          matching: find.text('Föreslå veckomeny'),
+        ),
+        findsOneWidget,
+        reason: 'neither a change nor a replan of the full week',
+      );
+      await tester.tap(h.generateButton);
+      await tester.pumpAndSettle();
+
+      expect(dishesIn(_first), everyElement(startsWith('saved-')));
+      expect(dishesIn(_second), hasLength(7));
+      expect(
+        find.text('Vecka 39 var redan fylld. 7 rätter placerade i vecka 40.'),
+        findsOneWidget,
+      );
+      expect(calendar(tester).currentWeekStart, _first);
+    });
+  });
+
+  group('each week has its own', () {
+    testWidgetsOnMonday('fixed days', (tester) async {
+      await setUpWith(
+        library: [
+          for (var i = 1; i <= 16; i++) wishRecipe('d$i'),
+          for (var i = 1; i <= 2; i++)
+            wishRecipe('taco$i', title: 'Tacos $i', tags: {'taco'}),
+        ],
+        rules: const [
+          RecurringDayRule(
+            day: DayOfWeek.fri,
+            meal: MealSlot.middag,
+            text: 'tacos',
+          ),
+        ],
+      );
+      await ask(tester);
+
+      for (final week in [_first, _second]) {
+        final friday = stored(
+          week,
+        )!.entries.singleWhere((e) => e.day == DayOfWeek.fri);
+        expect(friday.recipeId, startsWith('taco'), reason: '$week');
+      }
+    });
+
+    testWidgetsOnMonday('eaters: who is home that week weighs its dishes', (
+      tester,
+    ) async {
+      await setUpWith(
+        library: [
+          for (var i = 1; i <= 16; i++)
+            wishRecipe('d$i', ingredients: ['1 paprika']),
+          wishRecipe('onion', ingredients: ['2 gul lök']),
+        ],
+        readDislikes: () async => {
+          'kid': {'lök'},
+        },
+      );
+      seed(
+        _first,
+        0,
+        presence: {
+          for (final d in DayOfWeek.values)
+            d: {
+              MealSlot.middag: ['adult'],
+            },
+        },
+      );
+      await ask(tester);
+
+      expect(menus.contexts, hasLength(2));
+      expect(menus.contexts.first.dislikedRecipeIds, isEmpty);
+      expect(menus.contexts.last.dislikedRecipeIds, {'onion'});
+    });
+
+    testWidgetsOnMonday('guests once, on the nearest day of that name', (
+      tester,
+    ) async {
+      await setUpWith();
+      await ask(tester, 'två veckor, vi blir 8 på lördag');
+
+      int? guests(DateTime week) =>
+          stored(week)!.eaterCountFor(DayOfWeek.sat, MealSlot.middag);
+      expect(guests(_first), 8);
+      expect(guests(_second), isNull);
+    });
+
+    testWidgetsOnMonday('and the wish’s allergy holds in both, though it '
+        'leaves too few dishes', (tester) async {
+      await setUpWith(
+        library: [
+          for (var i = 1; i <= 9; i++) wishRecipe('safe$i'),
+          for (var i = 1; i <= 20; i++)
+            wishRecipe('nuts$i', nuts: TriState.contains),
+        ],
+      );
+      await ask(tester, 'två veckor utan nötter');
+
+      expect(dishesIn(_first), hasLength(7));
+      expect(dishesIn(_second), hasLength(7), reason: 'dishes come again');
+      expect(
+        [...dishesIn(_first), ...dishesIn(_second)],
+        everyElement(startsWith('safe')),
+      );
+      expect(
+        dishesIn(_second),
+        containsAll([
+          for (var i = 1; i <= 9; i++)
+            if (!dishesIn(_first).contains('safe$i')) 'safe$i',
+        ]),
+        reason: 'the ones not in the first week go first',
+      );
+    });
+  });
+
+  group('when the second week does not come', () {
+    testWidgetsOnMonday('its refused save leaves the first, and says so', (
+      tester,
+    ) async {
+      await setUpWith();
+      menus.before = (n) async {
+        if (n == 2) h.repository.saveError = StateError('denied');
+      };
+      await ask(tester);
+
+      expect(dishesIn(_first), hasLength(7));
+      expect(dishesIn(_second), isEmpty);
+      expect(
+        find.text('7 rätter placerade. Nästa vecka gick inte att fylla.'),
+        findsOneWidget,
+      );
+      expect(calendar(tester).currentWeekStart, _first);
+      expect(calendar(tester).error, isNull);
+
+      h.repository.saveError = null;
+      await tester.tap(find.text('Ångra'));
+      await tester.pumpAndSettle();
+      expect(dishesIn(_first), isEmpty);
+    });
+
+    testWidgetsOnMonday('a generation that throws puts no dish in it', (
+      tester,
+    ) async {
+      await setUpWith();
+      menus.before = (n) async {
+        if (n == 2) throw StateError('generation');
+      };
+      await ask(tester);
+
+      expect(menus.scopes, hasLength(2), reason: 'premise');
+      expect(dishesIn(_first), hasLength(7));
+      expect(dishesIn(_second), isEmpty);
+      expect(h.repository.saves, hasLength(1));
+      expect(
+        find.text('7 rätter placerade. Nästa vecka gick inte att fylla.'),
+        findsOneWidget,
+      );
+      expect(menuVm(tester).hasError, isFalse);
+      expect(calendar(tester).currentWeekStart, _first);
+    });
+
+    testWidgetsOnMonday('one that throws for the first week places no '
+        'earlier suggestion', (tester) async {
+      await setUpWith();
+      await ask(tester, '5 middagar');
+      final before = dishesIn(_first);
+      expect(before, hasLength(5), reason: 'premise');
+      menus.before = (_) async => throw StateError('generation');
+      await h.generate(tester, _wish);
+      await tester.pumpAndSettle();
+
+      expect(menus.scopes, hasLength(2), reason: 'premise');
+      expect(dishesIn(_first), before);
+      expect(dishesIn(_second), isEmpty);
+      expect(menuVm(tester).hasError, isTrue);
+      expect(find.textContaining('två veckor placerade'), findsNothing);
+    });
+
+    testWidgetsOnMonday('alone beside a full first: the start week is back '
+        'and it is told', (tester) async {
+      await setUpWith();
+      seed(_first, 7);
+      menus.before = (_) async => throw StateError('generation');
+      await ask(tester);
+
+      expect(menus.scopes, hasLength(1), reason: 'premise');
+      expect(dishesIn(_second), isEmpty);
+      expect(calendar(tester).currentWeekStart, _first);
+      expect(find.text('Nästa vecka gick inte att fylla.'), findsOneWidget);
+      expect(find.text('Ångra'), findsNothing);
+    });
+
+    testWidgetsOnMonday('nor the first, when its save is refused long after', (
+      tester,
+    ) async {
+      await setUpWith();
+      menus.before = (n) async {
+        saves.hold = Completer<void>();
+      };
+      await h.pump(tester);
+      await tester.pumpAndSettle();
+      await h.generate(tester, _wish);
+      final one = find.text(
+        '7 rätter placerade. Nästa vecka gick inte att fylla.',
+      );
+      for (var i = 0; i < 40 && one.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      expect(one, findsOneWidget, reason: 'the wait for the save ended');
+      expect(menus.scopes, hasLength(1));
+
+      h.repository.saveError = StateError('denied');
+      saves.hold!.complete();
+      await tester.pumpAndSettle();
+
+      expect(dishesIn(_first), isEmpty);
+      expect(one, findsNothing);
+      expect(find.text('Vecka 39 gick inte att fylla.'), findsOneWidget);
+      expect(find.text('Ångra'), findsNothing);
+    });
+
+    testWidgetsOnMonday('nor when the network goes', (tester) async {
+      await setUpWith();
+      menus.before = (n) async {
+        if (n == 2) h.connectivity.set(online: false);
+      };
+      await ask(tester);
+
+      expect(dishesIn(_first), hasLength(7));
+      expect(dishesIn(_second), isEmpty);
+      expect(
+        find.textContaining('Nästa vecka gick inte att fylla.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgetsOnMonday('Avbryt during it keeps the first with an ordinary '
+        'receipt', (tester) async {
+      await setUpWith();
+      final hold = Completer<void>();
+      menus.before = (n) async {
+        if (n == 2) await hold.future;
+      };
+      await h.pump(tester);
+      await tester.pumpAndSettle();
+      await h.generate(tester, _wish);
+      for (var i = 0; i < 20 && menus.scopes.length < 2; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(menus.scopes, hasLength(2), reason: 'premise');
+      expect(menuVm(tester).isGenerating, isTrue);
+
+      await tester.tap(find.text('Avbryt planeringen'));
+      await tester.pump();
+      hold.complete();
+      await tester.pumpAndSettle();
+
+      expect(menuVm(tester).isGenerating, isFalse);
+      expect(dishesIn(_first), hasLength(7));
+      expect(dishesIn(_second), isEmpty);
+      expect(find.textContaining('gick inte att fylla'), findsNothing);
+      expect(find.text('Ångra'), findsOneWidget);
+      expect(calendar(tester).currentWeekStart, _first);
+    });
+
+    testWidgetsOnMonday('a save refused long after puts the receipt right', (
+      tester,
+    ) async {
+      await setUpWith();
+      menus.before = (n) async {
+        if (n == 2) saves.hold = Completer<void>();
+      };
+      await h.pump(tester);
+      await tester.pumpAndSettle();
+      await h.generate(tester, _wish);
+      final both = find.text('14 rätter på två veckor placerade i kalendern.');
+      for (var i = 0; i < 40 && both.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      expect(both, findsOneWidget, reason: 'the wait for the save ended');
+      expect(menuVm(tester).isGenerating, isFalse);
+
+      h.repository.saveError = StateError('denied');
+      saves.hold!.complete();
+      saves.hold = null;
+      await tester.pumpAndSettle();
+      expect(
+        find.text('7 rätter placerade. Nästa vecka gick inte att fylla.'),
+        findsOneWidget,
+      );
+
+      h.repository.saveError = null;
+      await tester.tap(find.text('Ångra'));
+      await tester.pumpAndSettle();
+      expect(dishesIn(_first), isEmpty);
+      expect(dishesIn(_second), isEmpty);
+    });
+
+    testWidgetsOnMonday('a first week whose save is refused stops it all', (
+      tester,
+    ) async {
+      await setUpWith();
+      h.repository.saveError = StateError('denied');
+      await ask(tester);
+
+      expect(menus.scopes, hasLength(1));
+      expect(h.repository.saves, isEmpty);
+      expect(find.text('Ångra'), findsNothing);
+    });
+  });
+
+  testWidgetsOnMonday('Ångra leaves a week changed since, and says which', (
+    tester,
+  ) async {
+    await setUpWith();
+    await ask(tester);
+    final week = stored(_second)!;
+    final edited = week
+        .copyWith(entries: week.entries.sublist(1))
+        .nextRevision();
+    h.repository.plans[edited.id] = edited;
+
+    await tester.tap(find.text('Ångra'));
+    await tester.pumpAndSettle();
+
+    expect(dishesIn(_first), isEmpty);
+    expect(dishesIn(_second), hasLength(6));
+    final told = find.text(
+      'Vecka 39 är som förut. Vecka 40 har ändrats sedan dess och ligger '
+      'kvar.',
+    );
+    // Behind the offer to keep the wish, as after an ordinary suggestion.
+    for (var i = 0; i < 20 && told.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(told, findsOneWidget);
+  });
+
+  testWidgetsOnMonday('the same wish on the full week replans that week only, '
+      'with its own part of it', (tester) async {
+    await setUpWith(
+      library: [for (var i = 1; i <= 30; i++) flowDinner(i)],
+    );
+    await ask(tester);
+    final second = dishesIn(_second);
+
+    await h.openWish(tester);
+    expect(find.text('Börja planera om'), findsWidgets);
+    await tester.tap(h.generateButton);
+    await tester.pumpAndSettle();
+
+    expect(menus.scopes, hasLength(3));
+    expect(menus.scopes.last!.pass!.isFirst, isTrue);
+    expect(menus.scopes.last!.repeatRecipeIds, second.toSet());
+    expect(dishesIn(_first), hasLength(7));
+    expect(dishesIn(_second), second);
+    expect(
+      dishesIn(_first).toSet().intersection(second.toSet()),
+      isEmpty,
+    );
+  });
+
+  group('one week is filled, as before,', () {
+    testWidgetsOnMonday('while the words are switched off', (tester) async {
+      await setUpWith(readsWeeks: false);
+      await ask(tester);
+
+      expect(menus.scopes, hasLength(1));
+      expect(menus.scopes.single!.pass, isNull);
+      expect(menus.scopes.single!.repeatRecipeIds, isEmpty);
+      expect(dishesIn(_first), hasLength(7));
+      expect(dishesIn(_second), isEmpty);
+      expect(calendar(tester).currentWeekStart, _first);
+      expect(find.textContaining('två veckor placerade'), findsNothing);
+    });
+
+    testWidgetsOnMonday('for a wish that names no weeks', (tester) async {
+      await setUpWith();
+      await ask(tester, '7 middagar');
+
+      expect(menus.scopes.single!.pass, isNull);
+      expect(dishesIn(_second), isEmpty);
+    });
+  });
+
+  testWidgetsOnMonday('the week menu opens as it did last', (tester) async {
+    await setUpWith();
+    await PersistenceService().setVeckomenyViewMode('lista');
+    await ask(tester);
+    expect(await PersistenceService().getVeckomenyViewMode(), 'lista');
+  });
+}

@@ -23883,6 +23883,93 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String menuTwoWeeksPlaced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter på två veckor placerade',
+      one: '1 rätt på två veckor placerad',
+    );
+    return '$_temp0 i kalendern.';
+  }
+
+  @override
+  String menuTwoWeeksPlacedWithBoxes(int count, int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter',
+      one: '1 rätt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes matlådor',
+      one: '1 matlåda',
+    );
+    return '$_temp0 och $_temp1 på två veckor placerade i kalendern.';
+  }
+
+  @override
+  String menuTwoWeeksPartial(int found, int requested) {
+    return 'Hittade $found av $requested middagar på två veckor. Det som hittades är inlagt i kalendern.';
+  }
+
+  @override
+  String get menuTwoWeeksAtMost => 'Jag kan fylla två veckor åt gången.';
+
+  @override
+  String menuTwoWeeksPlacedOne(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter placerade.',
+      one: '1 rätt placerad.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuTwoWeeksNotFilled => 'Nästa vecka gick inte att fylla.';
+
+  @override
+  String menuTwoWeeksNotFilledWeek(int week) {
+    return 'Vecka $week gick inte att fylla.';
+  }
+
+  @override
+  String menuTwoWeeksOneWasFull(int full, int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter placerade',
+      one: '1 rätt placerad',
+    );
+    return 'Vecka $full var redan fylld. $_temp0 i vecka $week.';
+  }
+
+  @override
+  String get menuTwoWeeksBothFull => 'Båda veckorna är redan fyllda.';
+
+  @override
+  String menuTwoWeeksGuestsKept(String day) {
+    return '$day är redan planerad, så antalet ändrades inte där.';
+  }
+
+  @override
+  String get menuTwoWeeksOnTrip => 'En resa fylls en vecka åt gången.';
+
+  @override
+  String menuTwoWeeksUndoneOneChanged(int undone, int kept) {
+    return 'Vecka $undone är som förut. Vecka $kept har ändrats sedan dess och ligger kvar.';
+  }
+
+  @override
+  String menuTwoWeeksUndoneOneFailed(int undone, int kept) {
+    return 'Vecka $undone är som förut. Vecka $kept kunde inte sparas och ligger kvar.';
+  }
+
+  @override
   String get menuUndoWeekChanged => 'Veckan hade ändrats, så Ångra gick inte.';
 
   @override
@@ -27431,4 +27518,138 @@ class AppLocalizationsSv extends AppLocalizations {
   String partyUncheckedDiet(String recipe) {
     return 'Kosten är inte kontrollerad för $recipe.';
   }
+
+  @override
+  String get usualWeeksMore => 'Fler vanliga veckor';
+
+  @override
+  String get usualWeeksMoreSubtitle => 'Till exempel barn varannan vecka';
+
+  @override
+  String get usualWeeksTitle => 'Vanliga veckor';
+
+  @override
+  String get usualWeeksSwitches => 'Byter';
+
+  @override
+  String usualWeeksEveryOtherOn(String day) {
+    return 'Varannan vecka, på ${day}ar';
+  }
+
+  @override
+  String get usualWeeksByHand => 'Du byter själv';
+
+  @override
+  String get usualWeeksNewWeek => 'Ny vecka';
+
+  @override
+  String get usualWeeksTwoTitle => 'Två vanliga veckor';
+
+  @override
+  String get usualWeeksCurrentLabel => 'Veckan du har nu';
+
+  @override
+  String get usualWeeksOtherLabel => 'Den andra veckan';
+
+  @override
+  String get usualWeeksDefaultFirst => 'Barnvecka';
+
+  @override
+  String get usualWeeksDefaultSecond => 'Egen vecka';
+
+  @override
+  String get usualWeeksNext => 'Fortsätt';
+
+  @override
+  String get usualWeeksSharedNotice =>
+      'Alla i hushållet ser de vanliga veckorna.';
+
+  @override
+  String get usualWeeksNameHint => 'Till exempel Semestervecka';
+
+  @override
+  String get usualWeeksNameLabel => 'Namn';
+
+  @override
+  String get usualWeeksWhoEats => 'Vilka äter';
+
+  @override
+  String get usualWeeksCountRow => 'Antal som äter';
+
+  @override
+  String get usualWeeksDone => 'Klar';
+
+  @override
+  String get usualWeeksSaveName => 'Spara';
+
+  @override
+  String get usualWeeksRename => 'Byt namn';
+
+  @override
+  String get usualWeeksRemove => 'Ta bort veckan';
+
+  @override
+  String usualWeeksRemoved(String name) {
+    return '$name är borttagen';
+  }
+
+  @override
+  String get usualWeeksWhenTitle => 'När byter ni vecka?';
+
+  @override
+  String get usualWeeksEveryOther => 'Varannan vecka';
+
+  @override
+  String get usualWeeksISwitch => 'Jag byter själv';
+
+  @override
+  String get usualWeeksChangeDay => 'Bytesdag';
+
+  @override
+  String usualWeeksStarts(String date) {
+    return 'Börjar $date';
+  }
+
+  @override
+  String get usualWeeksFromDinner => 'Bytet gäller från middagen.';
+
+  @override
+  String get usualWeeksPickTitle => 'Vilken vecka är det?';
+
+  @override
+  String get usualWeeksEveryoneEats => 'Alla äter';
+
+  @override
+  String usualWeeksNamesEat(String names) {
+    return '$names äter';
+  }
+
+  @override
+  String usualWeeksCountEats(int count) {
+    return '$count äter';
+  }
+
+  @override
+  String usualWeeksDinnerOn(String days) {
+    return 'middag $days';
+  }
+
+  @override
+  String usualWeeksFrom(String name, String day) {
+    return '$name från $day';
+  }
+
+  @override
+  String get usualWeeksSwap => 'Byt';
+
+  @override
+  String get usualWeeksChangedMeanwhile =>
+      'Någon annan hann ändra de vanliga veckorna. Spara igen för att behålla din ändring.';
+
+  @override
+  String get usualWeeksSaveFailed => 'Det gick inte att spara. Försök igen.';
+
+  @override
+  String get usualWeeksOwnReturn =>
+      'Tar du bort en vecka slutar hushållet dela, och dina egna sparade veckor gäller igen.';
 }

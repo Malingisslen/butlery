@@ -155,6 +155,13 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
   String? _placedSignature;
 
   @override
+  bool get suggestionIsPlaced =>
+      _placedSignature == menuSignature(context.read<MenuViewModel>().menu);
+
+  @override
+  bool isFilledTwoWeekWish(String text) => twoWeekPair?.text == text;
+
+  @override
   void markSuggestionPlaced(bool placed) {
     if (!mounted) return;
     final menu = context.read<MenuViewModel>().menu;

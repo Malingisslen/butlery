@@ -1077,6 +1077,36 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       },
     );
 
+    test('a recipe from the page\'s own data is kept for the review', () async {
+      final result = await _strategyWith(
+        (req) async =>
+            _htmlResponse(_jsonLdRecipeHtml(title: 'Pannkakor &amp; sylt')),
+      ).import(' http://8.8.8.8/recipe');
+
+      expect(result.metadata?['successfulTier'], 'StructuredExtraction');
+      final snapshot = cache.retrieve(result.recipe!.id);
+      expect(snapshot!.metadata.source, ImportSource.url);
+      expect(snapshot.metadata.domain, '8.8.8.8');
+      expect(
+        snapshot.ingredients.value,
+        hasLength(result.recipe!.core.ingredients.length),
+      );
+      expect(snapshot.title.value, result.recipe!.core.title);
+      expect(snapshot.instructions.value, result.recipe!.core.instructions);
+    });
+
+    test('a recipe the AI read is kept for the review', () async {
+      _linkedLlm = _AnsweringLlm();
+      addTearDown(() => _linkedLlm = null);
+
+      final result = await _strategyWith(
+        (req) async => _htmlResponse(_unstructuredHtml()),
+      ).import('http://8.8.8.8/blog');
+
+      expect(result.metadata?['successfulTier'], 'LLM');
+      expect(cache.retrieve(result.recipe!.id), isNotNull);
+    });
+
     /// Positive/negative pairing: a prose page produces no recipe, so there
     /// is no `url`-tagged anchor to retrieve. Pins that the capture rides on
     /// a produced recipe, not on every import attempt.
@@ -1745,7 +1775,11 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
         (req) async => _htmlResponse(_jsonLdRecipeHtml()),
       ).import('http://8.8.8.8/recipe');
 
-      expect(linked.retrieve(result.recipe!.id), isNotNull);
+      // Its own parse, not the lighter snapshot of the other tiers.
+      expect(
+        linked.retrieve(result.recipe!.id)!.metadata.parserVersion,
+        'test',
+      );
       expect(decoy.retrieve(result.recipe!.id), isNull);
     });
 

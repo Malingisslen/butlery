@@ -7,6 +7,7 @@ import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu/week_wish_store.dart';
+import 'package:butlery/services/menu_service.dart';
 
 /// Which wishes the signed-in account's weeks were built from, and which foods
 /// were taken away from them, read back as a [WeekWish] over [WeekWishStore].
@@ -14,13 +15,19 @@ class WeekWishes {
   WeekWishes({
     required String? Function() currentUserId,
     required Future<Lexicon?> Function() loadLexicon,
+    bool Function()? readsWeeks,
     WeekWishStore store = const WeekWishStore(),
   }) : _currentUserId = currentUserId,
        _loadLexicon = loadLexicon,
+       _readsWeeks = readsWeeks,
        _store = store;
 
   final String? Function() _currentUserId;
   final Future<Lexicon?> Function() _loadLexicon;
+
+  /// Whether the menu reads a wish for two weeks (BUT-2548), so its words are
+  /// read back as they were there.
+  final bool Function()? _readsWeeks;
   final WeekWishStore _store;
 
   // Every filling of the same week adds one; the oldest go first.
@@ -56,7 +63,12 @@ class WeekWishes {
       foods = (await _store.readFoods(uid, week)).toSet();
       final texts = await _store.read(uid, week);
       if (texts.isEmpty && foods.isEmpty) return WeekWish.none;
-      return await read(texts, _loadLexicon, foods: foods);
+      return await read(
+        texts,
+        _loadLexicon,
+        foods: foods,
+        readsWeeks: _readsWeeks?.call() ?? false,
+      );
     } catch (e) {
       AppLogger.warning('Week wish unreadable (${e.runtimeType})');
       return WeekWish(const [], foods: foods);
@@ -120,12 +132,21 @@ class WeekWishes {
     List<String> texts,
     Future<Lexicon?> Function() loadLexicon, {
     Set<String> foods = const {},
+    bool readsWeeks = false,
   }) async {
     final lexicon = await _lexicon(loadLexicon);
     return WeekWish([
-      for (final text in texts) MenuConstraintParser.parse(text, lexicon),
+      for (final text in texts)
+        MenuConstraintParser.parse(text, lexicon, readsWeeks: readsWeeks),
     ], foods: foods);
   }
+
+  /// [prompt] with the words and switches [menu] reads it with.
+  static Future<WeekWish> ofPrompt(String prompt, MenuService menu) => read(
+    [prompt],
+    menu.loadLexicon,
+    readsWeeks: menu.readsWeeks ?? false,
+  );
 
   // Without the Firestore overlay the code lexicon reads the wish.
   static Future<Lexicon> _lexicon(

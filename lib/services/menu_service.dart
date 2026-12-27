@@ -85,13 +85,16 @@ class MenuService extends BaseService {
   /// Whether a wish may ask for two weeks (BUT-2548).
   final bool Function()? _readsWeeks;
 
+  /// Null in a test double that does not say.
+  bool? get readsWeeks => _orElse(_readsWeeks, false, 'Week words');
+
   ParsedMenuRequest _parse(String input, Lexicon lexicon) =>
       MenuConstraintParser.parse(
         input,
         lexicon,
         readsLeftovers: _orElse(_readsLeftovers, false, 'Leftover words'),
         readsParties: _orElse(_readsParties, false, 'Party words'),
-        readsWeeks: _orElse(_readsWeeks, false, 'Week words'),
+        readsWeeks: readsWeeks ?? false,
       );
 
   Set<int> _dinnerDaysNow() =>
@@ -242,7 +245,7 @@ class MenuService extends BaseService {
       onlyMeal == null ? request : request.onlyMeal(onlyMeal),
       allRecipes,
       recentlyUsedRecipeIds,
-      scoringContext,
+      scoringContext.within(scope),
       unmatched,
       choiceAllergens: scope?.choiceAllergens,
     );
@@ -428,9 +431,14 @@ class MenuService extends BaseService {
       }
       if (pin.fromRule) {
         // A rule asks for the same kind of dish every week, so a dish from
-        // this or last week's plan is left out while another one fits.
+        // this or last week's plan, or the other week of a wish for two, is
+        // left out while another one fits.
         final fresh = pool
-            .where((r) => !recentlyUsedRecipeIds.contains(r.id))
+            .where(
+              (r) =>
+                  !recentlyUsedRecipeIds.contains(r.id) &&
+                  !scoringContext.repeatRecipeIds.contains(r.id),
+            )
             .toList();
         if (fresh.isNotEmpty) pool = fresh;
       }

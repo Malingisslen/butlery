@@ -43,3 +43,46 @@ bockas av medan listorna skrivs hamnar inte på båda, och en bockad rätt räkn
 ska köpas först står först, även över två veckor.
 
 Ärenden för de två äldre felen: BUT-2734 och BUT-2735.
+
+---
+
+# BUT-2548 steg B2: fyll två veckor och en Ångra
+
+Bygger på den godkända planen (BUT-2545, "Del 2") och byggplanen A2, A3. B1 (orden), B3a (listan) och
+BUT-2546 (bjudning) ligger i main. **Läsningen av "två veckor" förblir avstängd**: `MenuService` får inget
+`readsWeeks` i `content_module.dart`, så inget här når appen.
+
+## Ändringar
+
+1. **Flytt utan ändrat beteende.** `veckomeny_placement_flow.dart` → `veckomeny_week_pass.dart` (`runPass`,
+   `applyGeneratedToCalendar`, kvittot vid publicering). Befintliga prov rörs inte.
+2. **Körningen.** Nya `lib/viewmodels/menu/week_pass.dart` (värdetyper), `two_week_run.dart` (ordning, andelar,
+   utfall, inga widgets) och frågor, kvitto och Ångra i `veckomeny_placement_flow.dart` (inte en egen fil, så att ingen ny
+   vyfil kommer till utan förhandsvisning).
+   - Vecka 1, sedan vecka 2, var och en laddad i kalendern med sina egna fasta dagar, resor, ätare och allergier.
+     Allergikollen körs per vecka som i dag och rörs inte.
+   - Bara tomma platser. Full vecka hoppas över. Går vecka 2 inte att fylla står vecka 1 kvar och kvittot säger det.
+   - Skärmen visar "planerar" över båda (`MenuViewModel.whilePlanning`), och vecka 1:s förslag läggs tillbaka efteråt.
+3. **Inga upprepningar.** `MenuWeekScope.repeatRecipeIds` → `MenuScoringContext` → tre grupper i `MenuDraw`: ny, finns i
+   andra veckan, ogillad. Tom mängd ger samma dragning som i dag. Önskade rätter i någon av veckorna hoppas över.
+4. **Ångra.** `two_week_rewind.dart`: en `WeekRewind` per vecka. Veckan på skärmen går genom `rewindWeek`, den andra läses,
+   kontrolleras och sparas med `saveRevision(previous:)`. `withContentOf` tar med `parties` och bjudningens rätter.
+5. **Samma läsning överallt.** `WeekWishes` läser veckor med samma brytare som `MenuService`.
+6. **Andelar.** `MenuWeekPass.firstShareOf`: ber man om fler än som får plats fylls en vecka med plats helt.
+
+Rörs inte: `weekly_menu_plan_viewmodel.dart`, `calendar_weekly_menu_widget.dart`, `meal_actions`, `dish_sheet`,
+`veckomeny_root_actions.dart`, `weekly_menu_plan_service.dart`, `firestore.rules`, `functions/`.
+
+## Prov
+
+- [x] `two_week_run_test`, `two_week_rewind_test`, `menu_draw_test` (upprepning), `parsed_request_for_pass_test`,
+  `week_wishes_test`, `dish_wish_placement_test`, `menu_viewmodel_two_weeks_test`
+- [x] `veckomeny_two_weeks_flow_test` genom den riktiga vyn: ätare, allergier och fasta dagar per vecka, läsningar räknade
+- [x] Befintliga prov för veckomenyn oförändrade, `flutter analyze`, `node tools/check_loften.mjs`
+- [x] Löftesrader V-275, V-276 uppdaterade, V-283 till V-287 nya
+
+## För Malin
+
+Inget syns i appen än. När det slås på: skriver du "meny för två veckor" fylls de tomma dagarna i veckan du tittar på
+och i veckan efter, utan att rätterna upprepas i onödan, och en Ångra tar tillbaka båda. Störst risk är att den andra
+veckan får fel ätare eller allergier; därför görs varje vecka för sig med samma kontroll som i dag.

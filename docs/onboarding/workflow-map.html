@@ -237,7 +237,7 @@
       "id": "v-recurring-day-rules",
       "label": "Fasta dagar (fält + tabell + cellark)",
       "context": "view",
-      "path": "lib/views/recurring_day_rules/recurring_day_rules_view.dart, lib/views/recurring_day_rules/recurring_day_rule_sheet.dart, lib/widgets/menu/fixed_days/fixed_day_field.dart, lib/widgets/menu/fixed_days/fixed_day_grid.dart, lib/widgets/menu/fixed_days/fixed_day_cell_sheet.dart, lib/widgets/menu/fixed_days/fixed_day_label.dart, lib/widgets/menu/recurring_rules_entry_band.dart, lib/widgets/menu/usual_week_section.dart"
+      "path": "lib/views/recurring_day_rules/recurring_day_rules_view.dart, lib/views/recurring_day_rules/recurring_day_rule_sheet.dart, lib/widgets/menu/fixed_days/fixed_day_field.dart, lib/widgets/menu/fixed_days/fixed_day_grid.dart, lib/widgets/menu/fixed_days/fixed_day_cell_sheet.dart, lib/widgets/menu/fixed_days/fixed_day_label.dart, lib/widgets/menu/recurring_rules_entry_band.dart, lib/widgets/menu/usual_week_section.dart, lib/widgets/menu/usual_weeks/usual_weeks_section.dart"
     },
     {
       "id": "v-lunchbox-sheet",
@@ -766,6 +766,12 @@
       "label": "DishWishPlacement — önskade och ”nästa vecka”-märkta rätter på lediga middagsplatser",
       "context": "viewmodel",
       "path": "lib/viewmodels/menu/menu_generator/dish_wish_placement.dart"
+    },
+    {
+      "id": "vm-two-week-run",
+      "label": "TwoWeekRun och TwoWeekRewind — ett önskemål över två veckor",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/two_week_run.dart, lib/viewmodels/menu/two_week_rewind.dart, lib/viewmodels/menu/week_pass.dart, lib/views/veckomeny_view/veckomeny_week_pass.dart, lib/widgets/menu/two_week_receipt_text.dart"
     },
     {
       "id": "svc-household-dish-wish",
@@ -3543,7 +3549,7 @@
     {
       "id": "flow2",
       "label": "generera veckomeny",
-      "description": "Svensk prompt → deterministisk parser → viktad slumpdragning. Sedan BUT-1464 (2026-07-02) är poolen allergensäker på riktigt: hushållsunionen filtrerar som STANDARD när ett hushåll finns, manuella taggkorrigeringar respekteras via MenuAllergenTrust (stale FREE nedgraderas till UNKNOWN; samma sak när ett inbakat delrecept saknas, och för ett veckoomfattande ”utan X” vägrar MenuService en sådan rätt även utan tagResult), och UI:t förklarar en krympt pool med hint-rad + ”allergener okända”-chips. Omslag (swap) och sektions-omgenerering drar från samma säkra pool. BUT-1465 (2026-07-11): hushållsunionen går nu att stänga av per användare (Inställningar > household_allergen_filter_tile.dart), med ett child-safety-bekräftelsesteg som namnger allergenerna som slutar filtreras — av faller tillbaka till den egna användarens preferenser, aldrig ofiltrerat. BUT-1594 (samma sprint) tog bort kök/skicklighet som viktningssignaler i poängsättningen — se flow-menu-1 för den nuvarande formeln. Röstinmatning (MENU-16, kb-whisper-planen 2026-07-12): en mikrofonknapp i promptfältet (VoicePromptButton → VoiceCaptureService, lib/services/voice/) spelar in push-to-talk, transkriberar PÅ ENHETEN med KB-Whisper (GGML via whisper.cpp, modellen OTA-levererad + SHA-256-fail-closed av WhisperModelManager) och lägger texten REDIGERBAR i samma fält — därefter identisk väg som skriven text. Ljudet raderas efter transkribering och laddas aldrig upp; nekad mikrofon lämnar skrivvägen orörd. Talspråksstöd i parsern: utfyllnadsord strippas och självrättelser (”tre, nej fyra middagar”) löses sist-vinner i text_normalizer.dart, pinnat av spoken_prompt_golden_test.dart. BUT-1668 (2026-07-25): en fastnålad rätt placeras aldrig på en veckodag som redan passerat — i innevarande vecka hoppas dagar före dagens ankardag över och receptet faller igenom till den kronologiska fyllningen i stället för att tappas. BUT-1663 (2026-07-25): hushållsunionen skiljer nu på fyra fall i stället för två — deklarerade allergener, ett medvetet tomt allergiformulär (räknas som INGA allergener, bara för den inloggade själv), en medlem vars allergener inte FÅR läsas (annan kontoinnehavare — privat settings-dokument, owner-read-only; behåller vanlig-allergen-golvet) och en LÄSNING SOM MISSLYCKADES (försiktigt läge: golvet plus includeUnknownInMenu=false plus ofullständig roster). En medlem vars profil inte finns kvar (raderat konto) degraderar inte längre för alltid. BUT-2523: varje genererad rätt får ett ”Varför?” (MenuPickReasons, bara skäl som signalerna belägger; ”Billig” i en billig vecka och ”Delar X med Y” räknat på menyn som den är nu; inte för bytta rätter), och en mjuk önskan som saknar träff och tyst föll tillbaka räknas och visas som en rad överst. BUT-2529: på en tom vecka fyller chip-raden ”Färdiga önskemål” promptfältet, och efter en lyckad generering kan önskemålet sparas — se flow2-menu-wishes. BUT-2532: en ny meny i innevarande vecka ersätter bara dagar från i dag (WeeklyMenuPlan.withoutEntriesFromToday), dagar som varit står kvar; kommande veckor ersätts hela. BUT-2530: ”Föreslå veckomeny” fyller veckan på skärmen direkt, utan bekräftelsedialog, och bara på en tom vecka; på en delvis fylld vecka heter huvudknappen i bottenraden (VeckomenyFooterRow, bredvid den runda varukorgen) ”Fyll i resten av veckan” och fyller bara tomma platser från i dag (WeekFillRest.scopeFor), och ”Börja planera om” (ersätter ”Generera ny meny” och dess dialog) tar bort rätterna från i dag och föreslår nya. Båda ger ett kvitto med Ångra som lämnar veckan som den var (WeeklyMenuPlanViewModel.rewindWeek; gör inget om veckan hunnit ändras). BUT-2628: ett bart ”vegetariskt” eller ”snabbt” gäller hela veckan (parser/week_wide.dart), ”något vegetariskt” eller ett antal bara så många rätter, och veckans önskemål sparas på telefonen (svc-week-wishes) så att senare bytesförslag följer det. BUT-2540 (2026-12-25, påslaget med enable_leftover_dinners): när förslaget läggs i veckan kan en kväll bli rester av en tidigare middag (ReheatRule och LeftoverDinnerPlanner), om den är säker för dem som äter då och strömbrytaren ”Rester som middag” i Vanlig vecka är på eller önskemålet ber om rester. Kvittot räknar restkvällarna, och de rätter en restkväll ersatte räknas inte mot önskemålet. BUT-2488 del 3 (2026-12-26, flaggan enable_dish_swaps): förslaget kan ta med rätter som passar först efter ett byte (SwapPool), och bytet skrivs på rätten i veckan (SuggestedSwapFill). En rätt som passar som den är går före vid samma vikt.",
+      "description": "Svensk prompt → deterministisk parser → viktad slumpdragning. Sedan BUT-1464 (2026-07-02) är poolen allergensäker på riktigt: hushållsunionen filtrerar som STANDARD när ett hushåll finns, manuella taggkorrigeringar respekteras via MenuAllergenTrust (stale FREE nedgraderas till UNKNOWN; samma sak när ett inbakat delrecept saknas, och för ett veckoomfattande ”utan X” vägrar MenuService en sådan rätt även utan tagResult), och UI:t förklarar en krympt pool med hint-rad + ”allergener okända”-chips. Omslag (swap) och sektions-omgenerering drar från samma säkra pool. BUT-1465 (2026-07-11): hushållsunionen går nu att stänga av per användare (Inställningar > household_allergen_filter_tile.dart), med ett child-safety-bekräftelsesteg som namnger allergenerna som slutar filtreras — av faller tillbaka till den egna användarens preferenser, aldrig ofiltrerat. BUT-1594 (samma sprint) tog bort kök/skicklighet som viktningssignaler i poängsättningen — se flow-menu-1 för den nuvarande formeln. Röstinmatning (MENU-16, kb-whisper-planen 2026-07-12): en mikrofonknapp i promptfältet (VoicePromptButton → VoiceCaptureService, lib/services/voice/) spelar in push-to-talk, transkriberar PÅ ENHETEN med KB-Whisper (GGML via whisper.cpp, modellen OTA-levererad + SHA-256-fail-closed av WhisperModelManager) och lägger texten REDIGERBAR i samma fält — därefter identisk väg som skriven text. Ljudet raderas efter transkribering och laddas aldrig upp; nekad mikrofon lämnar skrivvägen orörd. Talspråksstöd i parsern: utfyllnadsord strippas och självrättelser (”tre, nej fyra middagar”) löses sist-vinner i text_normalizer.dart, pinnat av spoken_prompt_golden_test.dart. BUT-1668 (2026-07-25): en fastnålad rätt placeras aldrig på en veckodag som redan passerat — i innevarande vecka hoppas dagar före dagens ankardag över och receptet faller igenom till den kronologiska fyllningen i stället för att tappas. BUT-1663 (2026-07-25): hushållsunionen skiljer nu på fyra fall i stället för två — deklarerade allergener, ett medvetet tomt allergiformulär (räknas som INGA allergener, bara för den inloggade själv), en medlem vars allergener inte FÅR läsas (annan kontoinnehavare — privat settings-dokument, owner-read-only; behåller vanlig-allergen-golvet) och en LÄSNING SOM MISSLYCKADES (försiktigt läge: golvet plus includeUnknownInMenu=false plus ofullständig roster). En medlem vars profil inte finns kvar (raderat konto) degraderar inte längre för alltid. BUT-2523: varje genererad rätt får ett ”Varför?” (MenuPickReasons, bara skäl som signalerna belägger; ”Billig” i en billig vecka och ”Delar X med Y” räknat på menyn som den är nu; inte för bytta rätter), och en mjuk önskan som saknar träff och tyst föll tillbaka räknas och visas som en rad överst. BUT-2529: på en tom vecka fyller chip-raden ”Färdiga önskemål” promptfältet, och efter en lyckad generering kan önskemålet sparas — se flow2-menu-wishes. BUT-2532: en ny meny i innevarande vecka ersätter bara dagar från i dag (WeeklyMenuPlan.withoutEntriesFromToday), dagar som varit står kvar; kommande veckor ersätts hela. BUT-2530: ”Föreslå veckomeny” fyller veckan på skärmen direkt, utan bekräftelsedialog, och bara på en tom vecka; på en delvis fylld vecka heter huvudknappen i bottenraden (VeckomenyFooterRow, bredvid den runda varukorgen) ”Fyll i resten av veckan” och fyller bara tomma platser från i dag (WeekFillRest.scopeFor), och ”Börja planera om” (ersätter ”Generera ny meny” och dess dialog) tar bort rätterna från i dag och föreslår nya. Båda ger ett kvitto med Ångra som lämnar veckan som den var (WeeklyMenuPlanViewModel.rewindWeek; gör inget om veckan hunnit ändras). BUT-2628: ett bart ”vegetariskt” eller ”snabbt” gäller hela veckan (parser/week_wide.dart), ”något vegetariskt” eller ett antal bara så många rätter, och veckans önskemål sparas på telefonen (svc-week-wishes) så att senare bytesförslag följer det. BUT-2540 (2026-12-25, påslaget med enable_leftover_dinners): när förslaget läggs i veckan kan en kväll bli rester av en tidigare middag (ReheatRule och LeftoverDinnerPlanner), om den är säker för dem som äter då och strömbrytaren ”Rester som middag” i Vanlig vecka är på eller önskemålet ber om rester. Kvittot räknar restkvällarna, och de rätter en restkväll ersatte räknas inte mot önskemålet. BUT-2488 del 3 (2026-12-26, flaggan enable_dish_swaps): förslaget kan ta med rätter som passar först efter ett byte (SwapPool), och bytet skrivs på rätten i veckan (SuggestedSwapFill). En rätt som passar som den är går före vid samma vikt. BUT-2548 B2 (bakom flagga, avstängd): ett önskemål som parsern läser som två veckor fyller veckan på skärmen och veckan efter med samma genereringsväg, en vecka i taget och var och en med sina egna fasta dagar, resor, ätande och allergier. Bara lediga platser fylls, kvittot gäller båda veckorna och Ångra lägger tillbaka varje vecka för sig. ”Börja planera om” och en resa fyller bara en vecka.",
       "steps": [
         {
           "from": "v-veckomeny",
@@ -3758,7 +3764,7 @@
         {
           "from": "v-veckomeny",
           "to": "vm-weekly-plan",
-          "payload": "hushållets vecka (del 5b): veckomeny_placement_flow.dart läser resorna efter loadWeek och före förslaget (refreshTrips, kort A1); ingen läsning när veckan öppnas",
+          "payload": "hushållets vecka (del 5b): veckomeny_week_pass.dart läser resorna efter loadWeek och före förslaget (refreshTrips, kort A1); ingen läsning när veckan öppnas",
           "transport": "method call (refreshTrips)",
           "verified": true
         },
@@ -3822,6 +3828,62 @@
           "from": "v-veckomeny",
           "to": "vm-menu",
           "payload": "Slumpa om en sektion (regenerateSection): hittas inget nytt recept står de rätter kvar som klarar allergi- och kostfiltret och de andra tas bort, och antalet visas. På en levande meny avgör inte det egna önskemålet vad som tas bort (BUT-2553)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-menu",
+          "payload": "readTwoWeekWish(text) när readsWeeks är på: parsedRequest.weeks ≥ 2 ger tvåveckorsvägen och knappen ”Föreslå veckomeny” i stället för ”Se ändringen”",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-two-week-run",
+          "payload": "TwoWeekRun.fill(första veckan, önskemålet, ev. tidigare delning) inne i MenuViewModel.whilePlanning, så att väntan syns som en och kan avbrytas",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-two-week-run",
+          "to": "svc-weekly-plan",
+          "payload": "readWeek(andra veckan) före förslaget; är båda veckorna fulla genereras inget",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-two-week-run",
+          "to": "vm-menu",
+          "payload": "per vecka med lediga platser: samma runPass som för en vecka, med veckans del av önskemålet (MenuWeekPass) och den andra veckans rätter som upprepningar att undvika; förslaget på skärmen hålls kvar (keepScreen) medan vecka två görs",
+          "transport": "method call (runPass)",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-two-week-run",
+          "payload": "Ångra på kvittot: TwoWeekRewind.undo() över båda veckorna; en vecka som ändrats efter förslaget lämnas orörd och det sägs",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-two-week-run",
+          "to": "vm-weekly-plan",
+          "payload": "Ångra för veckan på skärmen: rewindWeek",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-two-week-run",
+          "to": "svc-weekly-plan",
+          "payload": "Ångra för veckan utanför skärmen: readWeek och saveRevision, så att uttagna lådor ges tillbaka i samma sparning",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-two-week-run",
+          "to": "svc-week-wishes",
+          "payload": "undo(vecka) först när återställningen är sparad",
           "transport": "method call",
           "verified": true
         }
@@ -10690,7 +10752,7 @@
         {
           "from": "v-veckomeny",
           "to": "vm-weekly-plan",
-          "payload": "Få förslag: veckomeny_placement_flow.dart kör refreshTrips före genereringen (se generera veckomeny)",
+          "payload": "Få förslag: veckomeny_week_pass.dart kör refreshTrips före genereringen (se generera veckomeny)",
           "transport": "method call (refreshTrips)",
           "verified": true
         },
