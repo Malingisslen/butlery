@@ -4037,6 +4037,17 @@
   "recipeSave": "Spara recept",
   "recipeSaving": "Sparar recept …",
   "recipeFormMoreDetails": "Fler uppgifter",
+  "recipeFormMoreDetailsRating": "Betyg {rating}",
+  "@recipeFormMoreDetailsRating": {
+    "description": "Summary on the Fler uppgifter row: the recipe's rating",
+    "placeholders": {"rating": {"type": "String"}}
+  },
+  "recipeFormMoreDetailsSource": "Källa",
+  "recipeFormMoreDetailsTags": "{count, plural, =1{1 tagg} other{{count} taggar}}",
+  "@recipeFormMoreDetailsTags": {
+    "description": "Summary on the Fler uppgifter row: number of tags",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "searchFiltersActive": "{count, plural, =1{1 filter aktivt} other{{count} filter aktiva}}",
   "@searchFiltersActive": {
     "placeholders": {
@@ -10405,6 +10416,10 @@
   "familyColorLabel": "Färg",
   "familyAgeBandLabel": "Åldersband",
   "familyAgeBandHint": "Vi lagrar aldrig födelsedatum – bara ett ungefärligt band.",
+  "familyAdultAllergenNote": "En vuxen delar sina allergier från sitt eget konto. Kommer en gäst? Skriv behovet i veckans önskemål, till exempel ”utan nötter”.",
+  "familyAdultSwitchTitle": "Byta till Vuxen?",
+  "familyAdultSwitchBody": "Allergier och specialkost tas bort när du sparar, för en vuxen måste själv godkänna att de sparas. Veckomenyn slutar ta hänsyn till dem, och rätter som redan ligger i veckan kan ändras.",
+  "familyAdultSwitchConfirm": "Byt och ta bort",
   "familyConsentSectionTitle": "Vårdnadshavarsamtycke",
   "familyConsentRequiredBadge": "Krävs",
   "familyGuardianConsentText": "Jag är vårdnadshavare och samtycker till att {name}s namn och åldersgrupp sparas för att planera måltider åt hushållet. Betyg som sätts på måltider bidrar anonymt till receptens allmänna snittbetyg.",
@@ -10445,7 +10460,6 @@
     }
   },
   "familyConsentChildWord": "barnet",
-  "familyConsentPersonWord": "personen",
   "a11yColorSwatch": "Avatarfärg {index}",
   "@a11yColorSwatch": {
     "placeholders": {
@@ -23146,6 +23160,12 @@
   "@partyAlreadyThere": {"description": "notice", "placeholders": {"title": {"type": "String"}}},
   "partyNoSafeSuggestions": "Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.",
   "@partyNoSafeSuggestions": {"description": "no suggestion for a party dish"},
+  "partySafeAllInWeek": "Det som passar säkert finns redan i veckan. Sök själv, eller ändra vad maten ska vara.",
+  "@partySafeAllInWeek": {"description": "no suggestion for a party dish: every safe one is planned already"},
+  "partySafeOffWish": "Det som passar säkert finns redan i veckan eller följer inte önskemålet för veckan. Sök själv.",
+  "@partySafeOffWish": {"description": "no suggestion for a party dish: the safe ones are planned already or do not follow the week's wish"},
+  "partyMovePassedDay": "Bjudningen kan inte flyttas till en dag som har varit, för då slutar ”Maten ska vara” att gälla.",
+  "@partyMovePassedDay": {"description": "notice when a party with chosen needs is moved to a day that is over; quotes partyNeedsRow"},
   "partySuggestionsFailed": "Förslagen gick inte att läsa",
   "@partySuggestionsFailed": {"description": "row with retry"},
   "partyUncheckedDiet": "Kosten är inte kontrollerad för {recipe}.",

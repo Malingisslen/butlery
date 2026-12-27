@@ -118,6 +118,28 @@ void main() {
     await pump(tester, saturdayParty(needs: nutFree, starter: 'nut'), table);
 
     expect(find.byKey(CalendarAllergenMark.markKey), findsOneWidget);
+    // The guests avoid it, and nobody at home does.
+    expect(find.bySemanticsLabel(RegExp('någon hemma')), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('En rätt passar inte alla')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('without a main dish the mark does not blame someone at home '
+      'either', (tester) async {
+    final full = saturdayParty(needs: nutFree, starter: 'nut');
+    await pump(
+      tester,
+      full.copyWith(entries: [...full.entries.where((e) => e.course != null)]),
+      table,
+    );
+
+    expect(find.bySemanticsLabel(RegExp('någon hemma')), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('En rätt passar inte alla')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a starter nobody checked is marked as unchecked', (

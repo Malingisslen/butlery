@@ -59,3 +59,4 @@ same drift tripwire as the core digest (`knowledge.digestFiles`).
 - När veckan får ett nytt slags innehåll: följ det genom sammanslagningens utgångsläge, en nekad Ångra och "gick något förlorat", inte bara huvudvägen; och läs en rätts måltid med `entry.meal`, aldrig `entry.slot`, för förrätt och efterrätt ligger på `ovrigt` (BUT-2546, 2026-12-26)
 - Hosting lämnar bort sina headers på en 404 som kommer från en funktion, och emulatorn visar det inte: funktionen sätter dem själv, och felsvaren kontrolleras på den publicerade adressen (BUT-681, 2026-12-27)
 - En uppdelning av fri text får aldrig visa mindre än den ouppdelade läsningen: läs texten båda vägarna och lägg till det som bara den gamla gav, i stället för att laga en textform i taget (inklistrad text, 2026-12-27)
+- En oklippt mening som behålls som rad får inte ersätta de mätta rader en senare spärr räknar; prova uppdelningen genom hela länkimporten (BUT-2749, 2026-12-27)

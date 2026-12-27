@@ -6141,6 +6141,25 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeFormMoreDetails => 'Fler uppgifter';
 
   @override
+  String recipeFormMoreDetailsRating(String rating) {
+    return 'Betyg $rating';
+  }
+
+  @override
+  String get recipeFormMoreDetailsSource => 'Källa';
+
+  @override
+  String recipeFormMoreDetailsTags(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count taggar',
+      one: '1 tagg',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String searchFiltersActive(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -14814,6 +14833,20 @@ class AppLocalizationsSv extends AppLocalizations {
       'Vi lagrar aldrig födelsedatum – bara ett ungefärligt band.';
 
   @override
+  String get familyAdultAllergenNote =>
+      'En vuxen delar sina allergier från sitt eget konto. Kommer en gäst? Skriv behovet i veckans önskemål, till exempel ”utan nötter”.';
+
+  @override
+  String get familyAdultSwitchTitle => 'Byta till Vuxen?';
+
+  @override
+  String get familyAdultSwitchBody =>
+      'Allergier och specialkost tas bort när du sparar, för en vuxen måste själv godkänna att de sparas. Veckomenyn slutar ta hänsyn till dem, och rätter som redan ligger i veckan kan ändras.';
+
+  @override
+  String get familyAdultSwitchConfirm => 'Byt och ta bort';
+
+  @override
   String get familyConsentSectionTitle => 'Vårdnadshavarsamtycke';
 
   @override
@@ -14873,9 +14906,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get familyConsentChildWord => 'barnet';
-
-  @override
-  String get familyConsentPersonWord => 'personen';
 
   @override
   String a11yColorSwatch(int index) {
@@ -27619,6 +27649,18 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get partyNoSafeSuggestions =>
       'Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.';
+
+  @override
+  String get partySafeAllInWeek =>
+      'Det som passar säkert finns redan i veckan. Sök själv, eller ändra vad maten ska vara.';
+
+  @override
+  String get partySafeOffWish =>
+      'Det som passar säkert finns redan i veckan eller följer inte önskemålet för veckan. Sök själv.';
+
+  @override
+  String get partyMovePassedDay =>
+      'Bjudningen kan inte flyttas till en dag som har varit, för då slutar ”Maten ska vara” att gälla.';
 
   @override
   String get partySuggestionsFailed => 'Förslagen gick inte att läsa';

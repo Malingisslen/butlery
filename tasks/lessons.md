@@ -4950,3 +4950,9 @@ kontrollerade inte gästernas allergier. Ett test i `test/architecture` listar n
 ## 2026-12-27 — Uppdelning av inklistrad text tappade mat i nya former varje granskningsrunda
 
 Regeln: en ny uppdelning av fri text jämförs av koden själv med den gamla läsningen, och mat som bara den gamla visade läggs till. Fyra granskningsrundor hittade var sin ny textform där en vara föll bort (och lästes som fri); lagningar per form tog aldrig slut. Att köra båda läsningarna gör egenskapen sann av konstruktionen, och ett slumptest med fast frö vaktar den.
+
+## 2026-12-27 — En hel mening som behålls som rad får inte ersätta de mätta raderna (BUT-2749)
+
+Regeln: när en senare spärr räknar mätta rader får en försiktighetsregel inte byta ut dem mot en enda oklippt mening, för då
+förkastas hela receptet. PR 2106 gjorde så med ett recept i löpande text. Prova ändringar i textuppdelningen genom hela
+länkimporten på sparade sidor, inte bara i tolken.

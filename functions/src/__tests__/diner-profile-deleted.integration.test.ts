@@ -38,6 +38,9 @@ const { handleDinerProfileDeleted } = require("../family/on-diner-profile-delete
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { handleDinerProfileUpdated } = require("../family/on-diner-profile-updated");
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { stripAdultDinerHealthData } = require("../family/strip-adult-diner-health-data");
+
 const RULES_PATH = process.env.RULES_PATH ??
   path.resolve(__dirname, "../../../firestore.rules");
 
@@ -213,6 +216,52 @@ async function reasonsLeaveTheWeeks(
   }
 }
 
+/** BUT-2724: the one-time clean-up touches adults alone, and only with `apply`. */
+async function adultsLoseHealthData(): Promise<void> {
+  const profiles = db.collection("diner_profiles");
+  for (const doc of (await profiles.get()).docs) await doc.ref.delete();
+  const allergenPreferences = { trackedAllergens: ["gluten"], trackedDietary: [] };
+  const guardianConsent = { byUid: ANNA, at: CREATED, includesAllergenConsent: true };
+  const held: Record<string, Doc> = {
+    farmor: { ageBand: "adult", allergenPreferences, guardianConsent },
+    farfar: { ageBand: "adult", guardianConsent },
+    moster: { ageBand: "adult" },
+    kim: { ageBand: "child", allergenPreferences, guardianConsent },
+    lo: { ageBand: "teen", allergenPreferences, guardianConsent },
+  };
+  for (const [id, data] of Object.entries(held)) {
+    await profiles.doc(id).set({ householdId: HID, name: id, ...data });
+  }
+  const keysOf = async (id: string) =>
+    Object.keys((await profiles.doc(id).get()).data() as Doc)
+      .filter((k) => k === "allergenPreferences" || k === "guardianConsent").length;
+
+  const dry = await stripAdultDinerHealthData(db, { apply: false });
+  assert(json(dry) === json({ adults: 3, withAllergenField: 1, found: 2, stripped: 0 }), `dry run counts: ${json(dry)}`);
+  assert((await keysOf("farmor")) === 2, "a dry run writes nothing");
+  // The household makes the profile a child's after the query, before the delete.
+  const racing = {
+    collection: (name: string) => db.collection(name),
+    runTransaction: async (body: (tx: FirebaseFirestore.Transaction) => Promise<boolean>) => {
+      await profiles.doc("farmor").update({ ageBand: "child" });
+      return db.runTransaction(body);
+    },
+  };
+  await profiles.doc("farfar").update({ ageBand: "teen" });
+  const raced = await stripAdultDinerHealthData(racing, { apply: true });
+  assert(raced.found === 1 && raced.stripped === 0, `a profile just made a child's is skipped: ${json(raced)}`);
+  assert((await keysOf("farmor")) === 2, "a profile just made a child's keeps its allergies");
+  for (const id of ["farmor", "farfar"]) await profiles.doc(id).update({ ageBand: "adult" });
+
+  const done = await stripAdultDinerHealthData(db, { apply: true });
+  assert(done.stripped === 2, `two adults are stripped: ${json(done)}`);
+  assert((await keysOf("farmor")) + (await keysOf("farfar")) === 0, "the adults hold neither field");
+  assert((await keysOf("kim")) === 2 && (await keysOf("lo")) === 2, "the children keep theirs");
+  assert((await profiles.doc("farmor").get()).get("name") === "farmor", "the rest of the profile stays");
+  const again = await stripAdultDinerHealthData(db, { apply: true });
+  assert(again.found === 0 && again.stripped === 0, "a second run finds nothing");
+}
+
 async function main(): Promise<void> {
   console.log("diner-profile-deleted");
   const env: RulesTestEnvironment = await initializeTestEnvironment({
@@ -313,6 +362,7 @@ async function main(): Promise<void> {
   }
 
   await reasonsLeaveTheWeeks(phone);
+  await adultsLoseHealthData();
 
   await env.cleanup();
   console.log(failed === 0 ? "\nall passed" : `\n${failed} failed`);

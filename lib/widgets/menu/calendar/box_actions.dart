@@ -88,6 +88,8 @@ Future<void> _moveBox(
       target.day.displayLabel,
       mealName(context, target.slot),
     ),
-    onUndo: () => unawaited(vm.moveBox(from: target, to: from)),
+    onUndo: () => unawaited(
+      vm.moveBox(from: target, to: from, takingBack: true),
+    ),
   );
 }

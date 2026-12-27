@@ -6227,6 +6227,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeFormMoreDetails => 'More details';
 
   @override
+  String recipeFormMoreDetailsRating(String rating) {
+    return 'Rating $rating';
+  }
+
+  @override
+  String get recipeFormMoreDetailsSource => 'Source';
+
+  @override
+  String recipeFormMoreDetailsTags(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tags',
+      one: '1 tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String searchFiltersActive(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -14935,6 +14954,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Coarse age group only – no birth date is stored.';
 
   @override
+  String get familyAdultAllergenNote =>
+      'An adult shares their allergies from their own account. Having a guest? Put the need in the week’s wish, for example “utan nötter”.';
+
+  @override
+  String get familyAdultSwitchTitle => 'Change to Adult?';
+
+  @override
+  String get familyAdultSwitchBody =>
+      'Allergies and special diets are deleted when you save, since an adult has to agree to storing them in person. The weekly menu stops taking them into account, and dishes already in the week can change.';
+
+  @override
+  String get familyAdultSwitchConfirm => 'Change and delete';
+
+  @override
   String get familyConsentSectionTitle => 'consent';
 
   @override
@@ -14994,9 +15027,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyConsentChildWord => 'the child';
-
-  @override
-  String get familyConsentPersonWord => 'the person';
 
   @override
   String a11yColorSwatch(int index) {
@@ -27890,6 +27920,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get partyNoSafeSuggestions =>
       'None of your recipes is safe to suggest. Search yourself, or change what the food must be.';
+
+  @override
+  String get partySafeAllInWeek =>
+      'What is safe is already in the week. Search yourself, or change what the food must be.';
+
+  @override
+  String get partySafeOffWish =>
+      'What is safe is already in the week or does not follow the week\'s wish. Search yourself.';
+
+  @override
+  String get partyMovePassedDay =>
+      'The dinner party can\'t be moved to a day that is over, because “The food must be” would stop applying.';
 
   @override
   String get partySuggestionsFailed => 'The suggestions could not be loaded';

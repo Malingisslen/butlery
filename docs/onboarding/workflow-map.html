@@ -1663,7 +1663,7 @@
     },
     {
       "id": "v-min-familj",
-      "label": "Min familj (hushållsdelning av allergier, barn-/gästprofiler)",
+      "label": "Min familj (hushållsdelning av allergier, barnprofiler)",
       "context": "view",
       "path": "lib/views/family/min_familj_view.dart, lib/views/settings/widgets/household_allergen_sharing_tile.dart"
     },
@@ -3115,9 +3115,9 @@
     },
     {
       "id": "cf-household-allergen-share-written",
-      "label": "onHouseholdAllergenShareWritten: byten i hushållets vecka när en delning tas bort eller krymper",
+      "label": "onHouseholdAllergenShareWritten: allergin som skäl i hushållets och de andras egna veckor när en delning tas bort eller krymper",
       "context": "cloud-function",
-      "path": "functions/src/family/on-household-allergen-share-written.ts, functions/src/family/week-reason-scrub.ts"
+      "path": "functions/src/family/on-household-allergen-share-written.ts, functions/src/family/week-reason-scrub.ts, functions/src/family/own-weeks-people-scrub.ts"
     },
     {
       "id": "cf-household-away",
@@ -5475,6 +5475,13 @@
           "verified": true
         },
         {
+          "from": "cf-household-allergen-share-written",
+          "to": "ds-weekly-plans",
+          "payload": "de andra medlemmarnas egna veckor glömmer skälet, maten står kvar; aldrig den delandes egna (BUT-2569). Ett byte på den personens portion försvinner direkt, också när hen bor kvar (BUT-2748)",
+          "transport": "Firestore transaction",
+          "verified": true
+        },
+        {
           "from": "svc-user",
           "to": "repo-user",
           "payload": "därefter updateAllergenPreferences med tomma listor, replaces: null (skriver över vad som än är lagrat); consent_revoked auditloggas om ett samtycke fanns",
@@ -6686,7 +6693,7 @@
         {
           "from": "vm-weekly-plan-tray",
           "to": "svc-weekly-plan",
-          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring; flyttas en bjudnings huvudrätt till en annan middag följer bjudningen med, till lunch eller övrigt upphör den (BUT-2546, bakom enable_party_dinner); läggs eller flyttas en rätt till en bjudning med gästkrav frågar appen först om gästerna (drag, listdrag, brickplacering, flytta och välj-och-flytta), och veckan kan fråga \"Blir det bjudning?\" i ett kort (PartyAskCard, minns svaret på enheten); Hem visar raden \"Bjudning\" på kvällens kort, och ett recept öppnat från en bjudning (även Laga) varnar på receptsidan och i lagningsläget för gästernas allergier och kost, aldrig \"fritt\" när det är okänt; samma varning när receptet öppnas för \"Fortsätt laga\" eller från \"Hushållet just nu\", och då läser sidan veckan själv",
+          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring; flyttas en bjudnings huvudrätt till en annan middag följer bjudningen med, till lunch eller övrigt upphör den (BUT-2546, bakom enable_party_dinner); en flytt eller ett byte som skulle ta en bjudning med gästkrav till en passerad dag nekas, Ångra undantaget; läggs eller flyttas en rätt till en bjudning med gästkrav frågar appen först om gästerna (drag, listdrag, brickplacering, flytta och välj-och-flytta), och veckan kan fråga \"Blir det bjudning?\" i ett kort (PartyAskCard, minns svaret på enheten); Hem visar raden \"Bjudning\" på kvällens kort, och ett recept öppnat från en bjudning (även Laga) varnar på receptsidan och i lagningsläget för gästernas allergier och kost, aldrig \"fritt\" när det är okänt; samma varning när receptet öppnas för \"Fortsätt laga\" eller från \"Hushållet just nu\", och då läser sidan veckan själv",
           "transport": "method call",
           "verified": true
         },
@@ -7524,7 +7531,7 @@
     {
       "id": "flow-menu-shopping-allergy-reminders",
       "label": "Allergipåminnelser i inköpslistan",
-      "description": "BUT-2494 (2026-11-24): under en öppen rad i den egna och den delade inköpslistan visas en ruta, t.ex. \"Laktos i hushållet, välj laktosfri\" eller \"Innehåller ofta X, kolla innehållet\", när varans ingrediensdata kan innehålla något hushållet undviker. Allt räknas ut på telefonen och sparas aldrig på listan. Hushållets val är användarens egna inställningar, andras delade allergier under samtycke v2 (utan namn) eller v3 (med medlemmens namn) och barn-/gästprofiler under vårdnadshavarsamtycke v2; ingen golvnivå och en källa som inte kan läsas lägger inte till något. Rutan avfärdas med bock och Ångra; avfärdade påminnelser sparas per konto på enheten och rensas vid utloggning. När en ruta syns står \"Påminnelser kan saknas. Läs alltid innehållet.\" överst.",
+      "description": "BUT-2494 (2026-11-24): under en öppen rad i den egna och den delade inköpslistan visas en ruta, t.ex. \"Laktos i hushållet, välj laktosfri\" eller \"Innehåller ofta X, kolla innehållet\", när varans ingrediensdata kan innehålla något hushållet undviker. Allt räknas ut på telefonen och sparas aldrig på listan. Hushållets val är användarens egna inställningar, andras delade allergier under samtycke v2 (utan namn) eller v3 (med medlemmens namn) och barnprofiler under vårdnadshavarsamtycke v2; ingen golvnivå och en källa som inte kan läsas lägger inte till något. Rutan avfärdas med bock och Ångra; avfärdade påminnelser sparas per konto på enheten och rensas vid utloggning. När en ruta syns står \"Påminnelser kan saknas. Läs alltid innehållet.\" överst.",
       "features": [
         "MENU-11",
         "MENU-13"
@@ -7569,7 +7576,7 @@
         {
           "from": "vm-household-shopping-choices",
           "to": "svc-household",
-          "payload": "delade allergier (v2 utan namn, v3 med showsMemberName) och barn-/gästprofiler (vårdnadshavarsamtycke v2) via HouseholdLinks",
+          "payload": "delade allergier (v2 utan namn, v3 med showsMemberName) och barnprofiler (vårdnadshavarsamtycke v2) via HouseholdLinks",
           "transport": "method call",
           "verified": true
         },
@@ -8518,7 +8525,7 @@
         {
           "from": "vm-social-group-detail",
           "to": "svc-unified-friends",
-          "payload": "removeFriendFromCategory (lämna grupp), från gruppsidan eller raden Lämna hushållet i Mitt hushåll (LeaveGroupFlow); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar; samma trigger tar den som lämnat ur hushållets veckor och ur de kvarvarandes egna och vanliga veckor, och tvärtom, utom dem man fortfarande delar ett hushåll med (BUT-2729)",
+          "payload": "removeFriendFromCategory (lämna grupp), från gruppsidan eller raden Lämna hushållet i Mitt hushåll (LeaveGroupFlow); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar; samma trigger tar den som lämnat ur hushållets veckor och ur de kvarvarandes egna och vanliga veckor, och tvärtom, utom dem man fortfarande delar ett hushåll med (BUT-2729); skälen på rätterna i de egna veckorna följer med ut åt båda håll (BUT-2748)",
           "transport": "call",
           "verified": true
         },

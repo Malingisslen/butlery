@@ -244,6 +244,7 @@ void stubWeekEdits(HouseholdWeekService service) {
       entryId: any(named: 'entryId'),
       toDay: any(named: 'toDay'),
       toSlot: any(named: 'toSlot'),
+      takingBack: any(named: 'takingBack'),
     ),
   ).thenAnswer((i) {
     final plan = i.namedArguments[#plan] as WeeklyMenuPlan;

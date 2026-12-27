@@ -42,6 +42,25 @@ class HeadingWordLists {
     'framställning',
     'steg',
     'metod',
+    ...nordicMethodHeadings,
+  };
+
+  /// Whether [line] is one of the [instructionBlockMarkers] and nothing more.
+  static bool isMethodHeading(String line) => instructionBlockMarkers.contains(
+    line.trim().toLowerCase().replaceFirst(_headingEnd, ''),
+  );
+
+  static final _headingEnd = RegExp(r'\s*[:.]$');
+
+  /// The [instructionBlockMarkers] in Norwegian and Danish.
+  static const nordicMethodHeadings = {
+    'fremgangsmåte',
+    'framgangsmåte',
+    'slik gjør du',
+    'slik gjør du det',
+    'fremgangsmåde',
+    'sådan gør du',
+    'tilberedning',
   };
 
   /// Bare Swedish words that ARE the gluten source, in the exact form a lone

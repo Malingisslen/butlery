@@ -21,9 +21,14 @@ List<String> ingredientRowsFromHtml(Document document) {
   ];
   if (at.length != 1) return const [];
   final next = headings.elementAtOrNull(at.single + 1);
-  if (next == null || !_isMethodHeading(collapsed(next.text))) return const [];
+  if (next == null || !HeadingWordLists.isMethodHeading(collapsed(next.text))) {
+    return const [];
+  }
 
-  final lines = _linesBetween(document.body!, headings[at.single], next);
+  final box = _boxBetween(document.body!, headings[at.single], next);
+  final table = _amountTable(box);
+  if (table.isNotEmpty) return table;
+  final lines = pageLines(box).toList();
   if (lines.length > _maxLines) return const [];
   final rows = lines.skipWhile(_besideList.hasMatch).toList();
   final page = PageTextRows.find(rows);
@@ -41,12 +46,37 @@ List<String> ingredientRowsFromHtml(Document document) {
   return isList ? kept : const [];
 }
 
-const _maxLines = 300;
+/// The rows of a table with the amount in a cell of its own beside the food
+/// ("5", "kyllingfileter"). None when a row stands outside it as well.
+List<String> _amountTable(Element box) {
+  final rows = [
+    for (final row in box.querySelectorAll('tr'))
+      [
+        for (final cell in row.children)
+          if (pageLines(cell).join(' ') case final text when text.isNotEmpty)
+            text,
+      ],
+  ].where((cells) => cells.isNotEmpty).toList();
+  final amounts = rows.where(
+    (cells) =>
+        cells.length == 2 &&
+        _opensOnNumber.hasMatch(cells[0]) &&
+        !_opensOnNumber.hasMatch(cells[1]),
+  );
+  if (amounts.length < 3 || amounts.length * 2 < rows.length) return const [];
+  final beside = pageLines(box, skip: (e) => e.localName == 'table');
+  return beside.any(
+        (line) =>
+            PageTextRows.opensWithAmountOfFood(line) ||
+            BareFoodRow.matches(line),
+      )
+      ? const []
+      : [for (final cells in rows) cells.join(' ')];
+}
 
-bool _isMethodHeading(String heading) =>
-    HeadingWordLists.instructionBlockMarkers.contains(
-      heading.toLowerCase().replaceFirst(RegExp(r'\s*[:.]$'), ''),
-    );
+final _opensOnNumber = RegExp(r'^(?:ca\.?\s*)?[\d½¼¾⅓⅔]');
+
+const _maxLines = 300;
 
 final _digit = RegExp(r'\d');
 
@@ -57,7 +87,7 @@ final _besideList = RegExp(
   caseSensitive: false,
 );
 
-List<String> _linesBetween(Element body, Element from, Element to) {
+Element _boxBetween(Element body, Element from, Element to) {
   final box = body.clone(false);
   final around = {..._boxesOf(from), ..._boxesOf(to)};
   var inside = false;
@@ -78,7 +108,7 @@ List<String> _linesBetween(Element body, Element from, Element to) {
   }
 
   walk(body);
-  return pageLines(box).toList();
+  return box;
 }
 
 Iterable<Element> _boxesOf(Element element) sync* {
@@ -90,6 +120,32 @@ Iterable<Element> _boxesOf(Element element) sync* {
 String _tagOf(Node node) => node is Element ? node.localName.orEmpty() : '';
 
 const _unseen = {'script', 'style', 'noscript', 'template'};
+
+/// "gresk yoghurt, hvitløk, salt og pepper, vann": the foods by name, where a
+/// site writes them as one text without a single amount.
+List<String> foodNamesInOneText(Object? own) {
+  final text = own is List && own.length == 1 ? own.single : own;
+  if (text is! String || text.contains(_amountOrBreak)) return const [];
+  final names = [
+    for (final name in text.split(','))
+      if (name.trim().isNotEmpty) name.trim(),
+  ];
+  return names.length > 3 ? names : const [];
+}
+
+/// The [names] whose words stand together in none of [rows]: a food only the
+/// data names is still a row.
+Iterable<String> namesNotIn(List<String> rows, List<String> names) {
+  Set<String> words(String text) => {
+    for (final word in text.toLowerCase().split(_notALetter))
+      if (word.isNotEmpty) word,
+  };
+  final read = [for (final row in rows) words(row)];
+  return names.where((name) => !read.any((r) => r.containsAll(words(name))));
+}
+
+final _notALetter = RegExp(r'[^\p{L}]+', unicode: true);
+final _amountOrBreak = RegExp(r'[\d½¼¾⅓⅔\r\n(]');
 
 /// The servings the page shows alone right over [row], its first ("4
 /// portioner"). Anywhere else they may belong to another recipe.
@@ -105,6 +161,7 @@ String? servingsOverRow(Document document, String row) {
 }
 
 final _servingsAlone = RegExp(
-  r'^(?:för )?\d{1,2}(?:\s*[-–]\s*\d{1,2})? (?:portioner|personer)$',
+  r'^(?:för |[^\d]+ [–-] )?\d{1,2}(?:\s*[-–]\s*\d{1,2})? '
+  r'(?:portioner|personer|porsjoner)$',
   caseSensitive: false,
 );

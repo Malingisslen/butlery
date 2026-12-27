@@ -5,10 +5,12 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/utils/swedish_decimal_input.dart';
 import 'package:butlery/core/validators/form_validators.dart';
+import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/recipe_form_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
@@ -32,6 +34,42 @@ bool moreDetailsOpens({
     (sourceUrl?.trim().isNotEmpty ?? false) ||
     tags.any((t) => t.trim().isNotEmpty) ||
     hasStoredSourceText;
+
+/// `Uri` percent-encodes å, ä and ö in a host; the raw form is kept when the
+/// encoding is not valid UTF-8.
+String _readableHost(String source) {
+  final host = (Uri.tryParse(source)?.host).orEmpty();
+  try {
+    return Uri.decodeComponent(host);
+  } on ArgumentError {
+    return host;
+  } on FormatException {
+    return host;
+  }
+}
+
+/// What the row says it holds, e.g. "Betyg 4,5 · ica.se · 2 taggar". A source
+/// that is not a web address is named only as "Källa". Null when empty.
+String? moreDetailsSummary(
+  AppLocalizations l10n, {
+  required double? rating,
+  required String? sourceUrl,
+  required Iterable<String> tags,
+}) {
+  final source = (sourceUrl?.trim()).orEmpty();
+  final host = _readableHost(source);
+  final tagCount = tags.where((t) => t.trim().isNotEmpty).length;
+  final parts = [
+    if (rating != null)
+      l10n.recipeFormMoreDetailsRating(formatSwedishDecimal(rating)),
+    if (source.isNotEmpty)
+      host.isEmpty
+          ? l10n.recipeFormMoreDetailsSource
+          : host.replaceFirst(RegExp(r'^www\.'), ''),
+    if (tagCount > 0) l10n.recipeFormMoreDetailsTags(tagCount),
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
 
 /// True when a field inside the section would fail its validator. Runs on the
 /// controllers' text because a folded section builds no fields, so the form
@@ -72,6 +110,12 @@ class RecipeMoreDetailsSection extends StatelessWidget {
         ButleryDisclosureRow(
           key: const ValueKey('recipe-form-more-details'),
           title: l10n.recipeFormMoreDetails,
+          summary: moreDetailsSummary(
+            l10n,
+            rating: viewModel.rating,
+            sourceUrl: viewModel.sourceUrl,
+            tags: viewModel.tags,
+          ),
           expanded: expanded,
           onTap: onToggle,
         ),

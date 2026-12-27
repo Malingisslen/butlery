@@ -9674,6 +9674,24 @@ abstract class AppLocalizations {
   /// **'Fler uppgifter'**
   String get recipeFormMoreDetails;
 
+  /// Summary on the Fler uppgifter row: the recipe's rating
+  ///
+  /// In sv, this message translates to:
+  /// **'Betyg {rating}'**
+  String recipeFormMoreDetailsRating(String rating);
+
+  /// No description provided for @recipeFormMoreDetailsSource.
+  ///
+  /// In sv, this message translates to:
+  /// **'Källa'**
+  String get recipeFormMoreDetailsSource;
+
+  /// Summary on the Fler uppgifter row: number of tags
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 tagg} other{{count} taggar}}'**
+  String recipeFormMoreDetailsTags(int count);
+
   /// No description provided for @searchFiltersActive.
   ///
   /// In sv, this message translates to:
@@ -23080,6 +23098,30 @@ abstract class AppLocalizations {
   /// **'Vi lagrar aldrig födelsedatum – bara ett ungefärligt band.'**
   String get familyAgeBandHint;
 
+  /// No description provided for @familyAdultAllergenNote.
+  ///
+  /// In sv, this message translates to:
+  /// **'En vuxen delar sina allergier från sitt eget konto. Kommer en gäst? Skriv behovet i veckans önskemål, till exempel ”utan nötter”.'**
+  String get familyAdultAllergenNote;
+
+  /// No description provided for @familyAdultSwitchTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byta till Vuxen?'**
+  String get familyAdultSwitchTitle;
+
+  /// No description provided for @familyAdultSwitchBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Allergier och specialkost tas bort när du sparar, för en vuxen måste själv godkänna att de sparas. Veckomenyn slutar ta hänsyn till dem, och rätter som redan ligger i veckan kan ändras.'**
+  String get familyAdultSwitchBody;
+
+  /// No description provided for @familyAdultSwitchConfirm.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt och ta bort'**
+  String get familyAdultSwitchConfirm;
+
   /// No description provided for @familyConsentSectionTitle.
   ///
   /// In sv, this message translates to:
@@ -23169,12 +23211,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'barnet'**
   String get familyConsentChildWord;
-
-  /// No description provided for @familyConsentPersonWord.
-  ///
-  /// In sv, this message translates to:
-  /// **'personen'**
-  String get familyConsentPersonWord;
 
   /// No description provided for @a11yColorSwatch.
   ///
@@ -41813,6 +41849,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.'**
   String get partyNoSafeSuggestions;
+
+  /// no suggestion for a party dish: every safe one is planned already
+  ///
+  /// In sv, this message translates to:
+  /// **'Det som passar säkert finns redan i veckan. Sök själv, eller ändra vad maten ska vara.'**
+  String get partySafeAllInWeek;
+
+  /// no suggestion for a party dish: the safe ones are planned already or do not follow the week's wish
+  ///
+  /// In sv, this message translates to:
+  /// **'Det som passar säkert finns redan i veckan eller följer inte önskemålet för veckan. Sök själv.'**
+  String get partySafeOffWish;
+
+  /// notice when a party with chosen needs is moved to a day that is over; quotes partyNeedsRow
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjudningen kan inte flyttas till en dag som har varit, för då slutar ”Maten ska vara” att gälla.'**
+  String get partyMovePassedDay;
 
   /// row with retry
   ///

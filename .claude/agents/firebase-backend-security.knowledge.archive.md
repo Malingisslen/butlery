@@ -12120,3 +12120,10 @@ owner has no control to close.
 token. `kStaleTagMarkers` leaves `_needsRetagging`'s marker set as it was. Filed as Medium: the batch in flight when
 `RetaggingScheduler` is disposed still saves. `UnifiedRecipeService.dispose` leaves its recipe list filled, so
 `getRecipeById` does not notice the account change, and `saveRecipeRaw` reads the current uid at save time.
+
+## 2026-12-27 - BUT-2752, follow-ups to the open recipe link (gate review, clean)
+
+A linked recipe that is not saved gives `origins.entries[].recipeId: ''` instead of a random id. No rule reads
+inside `origins`, `exportOrigins` passes scalars as stored, and erasure never looks at the entry's recipe id.
+`ShoppingItemOrigin.dishKey` tells such dishes apart by name. The catch in `processDeepLink` logs the runtime
+type only, since a `FormatException` quotes the link and the link's code opens the recipe.

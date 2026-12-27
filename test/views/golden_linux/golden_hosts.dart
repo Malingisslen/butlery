@@ -116,6 +116,7 @@ StateHost minaReceptHostWith({
   bool grid = true,
   bool photos = true,
   bool selecting = false,
+  bool party = false,
 }) => StateHost(
   build: (ctx) async {
     if (photos) {
@@ -194,12 +195,18 @@ StateHost minaReceptHostWith({
     when(
       () => flags.isEnabled(FeatureFlags.enableNotTonight),
     ).thenReturn(true);
+    when(
+      () => flags.isEnabled(FeatureFlags.enablePartyDinner),
+    ).thenReturn(party);
     TestServiceLocator.registerMock<FeatureFlagService>(flags);
 
     // HemViewModel.fromServices reads these for tonight's dish.
     final plan = _MockWeeklyMenuPlanService();
     when(() => plan.readWeek(any())).thenAnswer(
-      (_) async => WeeklyMenuPlanRead(plan: _tonight(), readFailed: false),
+      (_) async => WeeklyMenuPlanRead(
+        plan: party ? _partyTonight() : _tonight(),
+        readFailed: false,
+      ),
     );
     TestServiceLocator.registerMock<WeeklyMenuPlanService>(plan);
     final pantry = _MockPantryService();
@@ -344,6 +351,32 @@ class _MockWeeklyMenuPlanService extends Mock implements WeeklyMenuPlanService {
 
   @override
   Stream<LateWeekConflict> get lateConflicts => const Stream.empty();
+}
+
+/// [_tonight] as a party for eight with a starter and a dessert (BUT-2546).
+WeeklyMenuPlan _partyTonight() {
+  final plan = _tonight();
+  return plan.copyWith(
+    entries: [
+      ...plan.entries,
+      for (final (course, title) in [
+        (PartyCourse.starter, 'Gazpacho'),
+        (PartyCourse.dessert, 'Chokladmousse'),
+      ])
+        WeeklyMenuPlanEntry(
+          id: course.name,
+          day: DayOfWeek.thu,
+          slot: MealSlot.ovrigt,
+          recipeId: course.name,
+          recipeTitle: title,
+          course: course,
+        ),
+    ],
+    parties: const {DayOfWeek.thu: <String>{}},
+    eaterCounts: const {
+      DayOfWeek.thu: {MealSlot.middag: 8},
+    },
+  );
 }
 
 class _MockPantryService extends Mock implements PantryService {}

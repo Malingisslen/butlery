@@ -22,6 +22,10 @@ Future<void> moveDishWithUndo(
   required DayOfWeek toDay,
   required MealSlot toSlot,
 }) async {
+  if (vm.plan?.moveEndsNeeds(entry, toDay, toSlot) ?? false) {
+    SnackBarUtils.showInfo(context, context.l10n.partyMovePassedDay);
+    return;
+  }
   // Only a single-dish place swaps; "övrigt" takes the dish beside the others.
   final occupant = toSlot.isMulti ? null : vm.plan?.entryAt(toDay, toSlot);
   final other = occupant == null || occupant.id == entry.id
@@ -91,6 +95,7 @@ Future<void> moveDishWithUndo(
                 entryId: entry.id,
                 toDay: entry.day,
                 toSlot: entry.slot,
+                takingBack: true,
               ),
       ),
     ),

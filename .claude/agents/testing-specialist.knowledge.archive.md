@@ -40545,3 +40545,7 @@ current week's days from an older saved week, not from the phone's days that "Fa
 (3) Ångra after removing a week failed silently. Tests: `test/widget/widgets/menu/usual_weeks_test.dart`,
 harness `usual_weeks_harness.dart`. The goldens showed two more: a `ButleryItemRow` indented against the
 rows above it (needs `padded: false` on a bare page), and a switch not gated by its feature flag.
+
+### 2026-12-27 — BUT-2749 review: prose paragraph turns FREE [trigger: import run-on split, allergen]
+
+Staged `run_on_sentence.dart` moved an uncut prose line out of the rows and added back only foods `PostFoodWords.foodsIn` knows. Stew fixture with a clean list and the paragraph "... Koka dem sedan i 4 dl vatten i cirka 1 timme. Till sist vänder du ner lite pralinén.": trädnötter read FREE although the row "pralinén" alone reads CONTAINS. The same shape with "zhoug" read FREE on the staged tree and UNKNOWN at HEAD. 36/36 tests were green over it.

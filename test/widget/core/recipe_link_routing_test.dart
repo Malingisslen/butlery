@@ -39,6 +39,8 @@ void main() {
         'https://www.butlery.se/r/$_code',
         '$_web?utm_source=x',
         '$_app/',
+        '$_web/bild',
+        'https://www.butlery.se/r/$_code/bild?x=1',
       ]) {
         expect(recipeLinkCodeOf(Uri.parse(link)), _code, reason: link);
       }
@@ -50,7 +52,9 @@ void main() {
         'https://butlery.se/s/$_code',
         'https://app.butlery.se/r/$_code',
         'https://butlery.se/invite?id=abc',
-        'https://butlery.se/r/$_code/bild',
+        'https://butlery.se/r/$_code/annat',
+        'https://butlery.se/r/$_code/bild/mer',
+        'https://app.butlery.se/s/$_code/bild',
         'https://evil.example/r/$_code',
         'http://butlery.se/r/$_code',
       ]) {
@@ -61,6 +65,19 @@ void main() {
         shortCodeOf(Uri.parse('https://app.butlery.se/s/Ab3dE5gH')),
         'Ab3dE5gH',
       );
+    });
+
+    test('a scheme typed with capitals is the same link', () {
+      for (final text in [
+        'HTTPS://butlery.se/r/$_code',
+        'Http://butlery.se/r/$_code',
+        'Kolla HTTPS://butlery.se/r/$_code',
+        '$_web/bild',
+      ]) {
+        final route = routeForSharedText(text)!;
+        expect(route.route, Routes.linkedRecipe, reason: text);
+        expect(route.arguments, _code, reason: text);
+      }
     });
 
     test('every form of the link is taken out of text kept on the device', () {
@@ -161,6 +178,20 @@ void main() {
       RecipeLinkReadiness.markReady(_uid);
 
       await tester.runAsync(() => handler.processDeepLink(_app, context));
+      await tester.pump();
+
+      expect(opened(), [_code]);
+    });
+
+    testWidgets('a broken query does not stop the recipe link', (
+      tester,
+    ) async {
+      final context = await pumpApp(tester);
+      RecipeLinkReadiness.markReady(_uid);
+
+      await tester.runAsync(
+        () => handler.processDeepLink('$_web?a=%FF', context),
+      );
       await tester.pump();
 
       expect(opened(), [_code]);

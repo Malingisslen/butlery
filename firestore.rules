@@ -648,11 +648,15 @@ service cloud.firestore {
     // Server-side replication of the repository consent guard (the one layer the
     // inherited createBatch path cannot bypass): a minor must carry guardian
     // consent; allergen (Art. 9) data requires explicit includesAllergenConsent.
+    // Nobody can consent for another adult (BUT-2724), so an adult carries no
+    // allergen field at all: the app reads an empty one as its default allergens.
     function dinerConsentValid(data) {
-      return (data.ageBand == 'adult'
-              || ('guardianConsent' in data && data.guardianConsent != null))
-        && (!dinerHasAllergenData(data)
-            || (data.get('guardianConsent', {}).get('includesAllergenConsent', false) == true));
+      return data.ageBand == 'adult'
+        ? !('allergenPreferences' in data)
+        : data.ageBand in ['toddler', 'child', 'teen']
+          && 'guardianConsent' in data && data.guardianConsent != null
+          && (!dinerHasAllergenData(data)
+              || data.guardianConsent.get('includesAllergenConsent', false) == true);
     }
 
     // USER DATA - Private to each user

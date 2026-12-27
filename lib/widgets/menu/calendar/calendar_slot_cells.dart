@@ -283,7 +283,7 @@ class CalendarDishCell extends StatelessWidget {
       if (marks.placementOrder != null)
         PlacementOrderNumber(order: marks.placementOrder!),
       if (marks.lunchbox) const CalendarLunchboxMark(),
-      if (marks.allergenUnsafe) const CalendarAllergenMark(),
+      if (marks.allergenUnsafe) CalendarAllergenMark(party: marks.party),
       if (marks.fixedDayBroken) const CalendarFixedDayMark(),
       if (marks.unjudged) const CalendarUnjudgedMark(),
       if (marks.presentCount != null)

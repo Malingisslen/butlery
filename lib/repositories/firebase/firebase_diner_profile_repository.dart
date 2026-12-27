@@ -52,6 +52,14 @@ class FirebaseDinerProfileRepository
         details: 'ageBand=${profile.ageBand.name}',
       );
     }
+    // Nobody can consent for another adult (BUT-2724). Null, not merely empty:
+    // an empty map reads back as the default allergens.
+    if (!profile.isMinor && profile.allergenPreferences != null) {
+      throw SecurityViolationException(
+        'An adult diner profile cannot hold allergen data (GDPR Art. 9)',
+        details: 'profile=${profile.id}',
+      );
+    }
     final hasAllergenData =
         profile.allergenPreferences?.hasAnyPreferences ?? false;
     if (hasAllergenData && !profile.hasAllergenConsent) {
