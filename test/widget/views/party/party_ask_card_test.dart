@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/party_ask_store.dart';
+import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -91,6 +92,10 @@ void main() {
 
     expect(find.text(_title), findsOneWidget);
     expect(find.textContaining('8 äter.'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.textContaining('8 äter.')).style?.fontWeight,
+      AppTextStyles.captionBase.fontWeight,
+    );
     expect(find.text('Ja, planera'), findsOneWidget);
   });
 

@@ -22,6 +22,8 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_cell_marks.dart';
+export 'package:butlery/widgets/menu/calendar/calendar_cell_marks.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_choice_note.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cell_frame.dart';
 export 'package:butlery/widgets/menu/calendar/calendar_cell_frame.dart';
@@ -141,92 +143,7 @@ class CalendarEmptyCell extends StatelessWidget {
   }
 }
 
-/// What the corner of a dish cell says.
-class CalendarCellMarks {
-  const CalendarCellMarks({
-    this.isNew = false,
-    this.allergenUnsafe = false,
-    this.presentCount,
-    this.placementOrder,
-    this.lunchbox = false,
-    this.leftovers = false,
-    this.unjudged = false,
-    this.fixedDayBroken = false,
-    this.swappedFrom,
-    this.dishSwap = false,
-    this.cookName,
-    this.changeNote,
-  });
-
-  final bool isNew;
-  final bool allergenUnsafe;
-
-  /// The cook's name on a household week, drawn as a letter box; null when
-  /// nobody cooks or the name cannot be told.
-  final String? cookName;
-
-  /// "Ändrad av Erik i dag" on a household week, drawn as a dot (V-162).
-  final String? changeNote;
-
-  /// Name of the dish "Byt rätt" replaced; null when none was.
-  final String? swappedFrom;
-
-  /// The dish is cooked with a swapped food.
-  final bool dishSwap;
-
-  /// The dish does not clear the allergen demand of the fixed day on its
-  /// place (BUT-2490).
-  final bool fixedDayBroken;
-
-  /// The lunch is a lunchbox (BUT-2486).
-  final bool lunchbox;
-
-  /// An evening of leftovers (BUT-2540). Its mark shares the second line.
-  final bool leftovers;
-
-  /// The dish could not be checked for allergens, so it is never drawn as
-  /// safe (BUT-2486).
-  final bool unjudged;
-
-  /// How many are home; null when it is everyone.
-  final int? presentCount;
-
-  /// 1-based order of the automatic placement, or null.
-  final int? placementOrder;
-
-  /// Room the corner takes from the first line of the name. The dot overlays
-  /// the line instead: it does not push the name aside. The swap mark has a
-  /// line of its own under the name, where no word of the name can reach it,
-  /// so the name keeps its type size in a narrow column.
-  /// The widths are approximations of each mark's painted width, not derived
-  /// from the text scale.
-  double get reservedWidth =>
-      (allergenUnsafe ? 18.0 : 0) +
-      (unjudged ? 18.0 : 0) +
-      (fixedDayBroken ? 18.0 : 0) +
-      (lunchbox ? 18.0 : 0) +
-      (presentCount != null ? 28.0 : 0) +
-      (cookName != null ? AvatarCircleSize.inline.pixels : 0) +
-      (changeNote != null ? 14.0 : 0) +
-      (placementOrder != null ? _kOrderRoom : 0);
-
-  /// The room the corner really takes. A number grows with the text, and the
-  /// dot pushes the mark beside it toward the name; [reservedWidth] knows
-  /// neither.
-  double drawnWidth(BuildContext context) {
-    final reserved = reservedWidth;
-    if (reserved == 0) return 0;
-    final number = placementOrder == null
-        ? 0.0
-        : singleLineWidth(context, '$placementOrder', AppTextStyles.labelSmall);
-    return reserved +
-        math.max(0, number + AppDimensions.space4 - _kOrderRoom) +
-        (isNew ? CalendarNewDot.size + AppDimensions.space4 : 0);
-  }
-}
-
 const double _kEdgeWidth = 4;
-const double _kOrderRoom = 14;
 const double _kSecondLineMarkRoom =
     AppDimensions.iconSize14 + AppDimensions.space4;
 const double _kEdgeRoom = _kEdgeWidth + AppDimensions.space8;
@@ -248,6 +165,7 @@ class CalendarDishCell extends StatelessWidget {
     this.meta,
     this.metaBold = false,
     this.metaIcon,
+    this.metaSemanticsLabel,
     this.choiceNote,
     this.moreChoices = 0,
     this.onChoiceTap,
@@ -273,6 +191,9 @@ class CalendarDishCell extends StatelessWidget {
   /// Drawn before [meta]: a party's middag (BUT-2546).
   final IconData? metaIcon;
 
+  /// What a screen reader hears in place of [meta].
+  final String? metaSemanticsLabel;
+
   /// BUT-2483: "Margarin i stället för smör" under the name. One tap takes the
   /// choice back ([onChoiceTap]); the dish itself still opens on its own tap.
   final String? choiceNote;
@@ -293,6 +214,16 @@ class CalendarDishCell extends StatelessWidget {
   /// Drag is suppressed in selection mode so the two gestures do not fight
   /// over one cell, and for a place that holds more than one dish.
   final CalendarDragPayload? dragPayload;
+
+  /// A count beside [metaIcon] stays on one line; other meta may wrap between
+  /// words.
+  double _metaNeeds(BuildContext context, TextStyle style) {
+    final word = widestWord(context, [meta!], style);
+    if (metaIcon == null) return word;
+    final drawn = DefaultTextStyle.of(context).style.merge(style);
+    final line = singleLineWidth(context, meta!.split('\n').first, drawn);
+    return math.max(word, line);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -331,7 +262,7 @@ class CalendarDishCell extends StatelessWidget {
                 widestWord(context, [shownTitle], style) >
                     fullWidth - cornerWidth ||
             meta != null &&
-                widestWord(context, [meta!], metaStyle) >
+                _metaNeeds(context, metaStyle) >
                     fullWidth - cornerWidth - secondLineMarks);
     final cornerRoom = selectionMode || cornerOnOwnLine ? 0.0 : cornerWidth;
     final metaWidth = fullWidth == null
@@ -343,6 +274,11 @@ class CalendarDishCell extends StatelessWidget {
       maxLines: maxTitleLines,
       width: fullWidth == null ? null : fullWidth - cornerRoom,
     );
+    final metaText = meta == null
+        ? null
+        : metaWidth != null
+        ? WholeWordText(meta!, style: metaStyle, width: metaWidth)
+        : Text(meta!, style: metaStyle);
     final corner = <Widget>[
       if (marks.placementOrder != null)
         PlacementOrderNumber(order: marks.placementOrder!),
@@ -432,15 +368,15 @@ class CalendarDishCell extends StatelessWidget {
                                     ),
                                   ),
                                 Expanded(
-                                  child: meta == null
-                                      ? const SizedBox.shrink()
-                                      : metaWidth != null
-                                      ? WholeWordText(
-                                          meta!,
-                                          style: metaStyle,
-                                          width: metaWidth,
-                                        )
-                                      : Text(meta!, style: metaStyle),
+                                  child: switch (metaSemanticsLabel) {
+                                    final label? when metaText != null =>
+                                      Semantics(
+                                        label: label,
+                                        excludeSemantics: true,
+                                        child: metaText,
+                                      ),
+                                    _ => metaText ?? const SizedBox.shrink(),
+                                  },
                                 ),
                                 if (marks.leftovers) const LeftoverMark(),
                                 if (swapOnSecondLine)

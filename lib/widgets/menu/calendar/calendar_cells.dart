@@ -369,6 +369,9 @@ class _DayCells {
     final selecting = vm.selectionMode;
     final l10n = context.l10n;
     final choice = vm.choiceNoteFor(entry);
+    final eatersMeta = _eatersMeta(l10n, slot);
+    String partyMeta(String first) =>
+        [first, if (_boxesMadeHere() > 0) ?eatersMeta].join('\n');
     return wrapAsDropTarget(
       context: context,
       vm: vm,
@@ -377,11 +380,11 @@ class _DayCells {
       child: CalendarDishCell(
         title: vm.entryTitle(entry),
         meta: party
-            ? [
-                l10n.partyCellLine(dishes.length),
-                if (_boxesMadeHere() > 0) ?_eatersMeta(l10n, slot),
-              ].join('\n')
-            : _eatersMeta(l10n, slot),
+            ? partyMeta(l10n.partyDishCount(dishes.length))
+            : eatersMeta,
+        metaSemanticsLabel: party
+            ? partyMeta(l10n.partyCellLine(dishes.length))
+            : null,
         metaIcon: party ? ButleryIcons.users : null,
         metaBold: !party && family && _eatersDeviate(slot),
         choiceNote: choice == null ? null : calendarChoiceNote(l10n, choice),
