@@ -170,7 +170,7 @@ class _PartyAskCardState extends State<PartyAskCard> {
                   ),
                   Text(
                     l10n.partyAskBody(count),
-                    style: AppTextStyles.bodySmall.copyWith(
+                    style: AppTextStyles.captionBase.copyWith(
                       color: cs.onSurfaceVariant,
                     ),
                   ),
