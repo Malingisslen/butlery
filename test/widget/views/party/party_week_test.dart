@@ -94,7 +94,12 @@ void main() {
     await pump(tester, saturdayParty(), table);
 
     expect(find.text('Stek'), findsOneWidget);
-    expect(find.text('Bjudning · 3 rätter'), findsOneWidget);
+    expect(find.text('3 rätter'), findsOneWidget);
+    expect(find.text('Bjudning · 3 rätter'), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('Bjudning · 3 rätter')),
+      findsOneWidget,
+    );
     expect(find.text('bjudning'), findsOneWidget);
     expect(find.textContaining('Soppa'), findsNothing);
     expect(find.byKey(CalendarAllergenMark.markKey), findsNothing);
@@ -154,6 +159,23 @@ void main() {
     expect(find.text('Efterrätt: Kaka'), findsOneWidget);
     expect(find.text('En rätt passar inte alla'), findsNothing);
     expect(find.text('En rätt är inte kontrollerad'), findsNothing);
+  });
+
+  testWidgets('the list says Bjudning once when no main dish is chosen', (
+    tester,
+  ) async {
+    final full = saturdayParty();
+    await pump(
+      tester,
+      full.copyWith(
+        entries: [...full.entries.where((e) => e.course != null)],
+      ),
+      list,
+    );
+
+    expect(find.text('Bjudning'), findsOneWidget);
+    expect(find.text('8 äter'), findsOneWidget);
+    expect(find.text('Bjudning · 8 äter'), findsNothing);
   });
 
   testWidgets('the list says when a dish does not fit', (tester) async {
