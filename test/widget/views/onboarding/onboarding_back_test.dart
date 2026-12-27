@@ -1,6 +1,7 @@
 // Megagenomgång B (09): Android's back used to be swallowed on every
 // onboarding step (PopScope with no handler). It now goes one step back, like
 // the Tillbaka button, and stays put on the first step.
+import '../../../views/design_states/state_harness.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -116,5 +117,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(vmOf(tester).currentPage, 0);
     expect(find.byKey(const ValueKey('onboarding.back')), findsNothing);
+  });
+
+  testWidgets('at 200 % Tillbaka and Hoppa över are both whole on screen', (
+    tester,
+  ) async {
+    await loadButlerySans();
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        wrapInScaffold: false,
+        child: const OnboardingView(initialPage: 2),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final back = tester.getRect(find.byKey(const ValueKey('onboarding.back')));
+    final skip = tester.getRect(
+      find.ancestor(
+        of: find.text('Hoppa över'),
+        matching: find.byType(TextButton),
+      ),
+    );
+    for (final button in [back, skip]) {
+      expect(button.left, greaterThanOrEqualTo(0));
+      expect(button.right, lessThanOrEqualTo(360));
+      expect(button.height, greaterThanOrEqualTo(48));
+    }
+    expect(back.right, lessThanOrEqualTo(skip.left));
+    final words = tester.getRect(find.text('Hoppa över'));
+    expect(words.right, lessThanOrEqualTo(skip.right));
+    expect(words.bottom, lessThanOrEqualTo(skip.bottom));
   });
 }

@@ -166,9 +166,11 @@ class ActionButtons {
         ? SizedBox(width: double.infinity, child: button)
         : ConstrainedBox(
             // The cap grows with the text, or a scaled label would wrap
-            // inside it and break its words.
+            // inside it and break its words. Read at a small size, since
+            // Android 14 leaves sizes from 100 up unscaled.
             constraints: BoxConstraints(
-              maxWidth: MediaQuery.textScalerOf(context).scale(_maxButtonWidth),
+              maxWidth:
+                  _maxButtonWidth * MediaQuery.textScalerOf(context).scale(1),
             ),
             child: button,
           );

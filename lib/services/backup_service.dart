@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:butlery/repositories/firebase/firebase_auth_repository.dart';
+import 'package:butlery/repositories/firebase/modules/removed_recipe_tags.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -17,12 +18,29 @@ import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 
 class BackupService extends BaseService {
-  BackupService({required UnifiedRecipeService Function() recipeService})
-    : _recipeService = recipeService;
+  BackupService({
+    required UnifiedRecipeService Function() recipeService,
+    required Future<Map<String, String>?> Function() tagNames,
+  }) : _recipeService = recipeService,
+       _tagNames = tagNames;
 
   // A closure: the recipe service is user-scoped and may not exist yet when
   // this service is registered.
   final UnifiedRecipeService Function() _recipeService;
+
+  /// The user's personal tags by id, as the server has them; null when it did
+  /// not answer.
+  final Future<Map<String, String>?> Function() _tagNames;
+
+  /// A tag list that cannot be read must not cost the recipes of the file.
+  Future<Map<String, String>?> _tagNamesOrNull() async {
+    try {
+      return await _tagNames();
+    } catch (e) {
+      AppLogger.warning('Tags not read for the import: ${e.runtimeType}');
+      return null;
+    }
+  }
 
   @override
   String get serviceName => 'BackupService';
@@ -205,6 +223,8 @@ class BackupService extends BaseService {
       int skipCount = 0;
       final errors = <String>[];
       final skippedTitles = <String>[];
+      Map<String, String>? tagNames;
+      var askedForTags = false;
 
       for (final recipeJson in recipesJson) {
         try {
@@ -223,9 +243,19 @@ class BackupService extends BaseService {
             continue;
           }
 
-          final added = await recipeService.personal.addUnifiedRecipe(
-            _restoredDraft(recipe, exporterId: exporterId),
-          );
+          var draft = _restoredDraft(recipe, exporterId: exporterId);
+          if (draft.core.personalTagIds?.isNotEmpty ?? false) {
+            if (!askedForTags) {
+              askedForTags = true;
+              tagNames = await _tagNamesOrNull();
+            }
+            // A tag deleted or renamed since the backup was made (BUT-2715).
+            // With no answer the tags stay as the file has them.
+            if (tagNames != null) {
+              draft = RemovedRecipeTags.onlyExisting(draft, tagNames);
+            }
+          }
+          final added = await recipeService.personal.addUnifiedRecipe(draft);
           // addUnifiedRecipe reports a refusal instead of throwing.
           if (!added.isSuccess) {
             throw StateError('addUnifiedRecipe refused the recipe');

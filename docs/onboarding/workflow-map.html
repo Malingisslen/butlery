@@ -3282,6 +3282,12 @@
       "path": "lib/services/recipe/own_recipe_link_service.dart, lib/services/feature_flags/recipe_links_gate.dart"
     },
     {
+      "id": "svc-usage-tally",
+      "label": "UsageTallyService (räknar svaren på allergifrågan)",
+      "context": "service",
+      "path": "lib/services/analytics/usage_tally_service.dart"
+    },
+    {
       "id": "repo-recipe-link",
       "label": "FirebaseRecipeLinkRepository",
       "context": "repository",
@@ -3294,8 +3300,20 @@
       "path": "functions/src/social/recipe-link.ts, functions/src/recipes/recipe-link-store.ts"
     },
     {
+      "id": "cf-count-usage",
+      "label": "countUsage",
+      "context": "cloud-function",
+      "path": "functions/src/analytics/usage-counter.ts"
+    },
+    {
       "id": "ds-own-recipe-links",
       "label": "users/{uid}/recipe_links/{receptId}",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "ds-allergy-question-daily",
+      "label": "analytics/allergyQuestions/daily",
       "context": "datastore",
       "path": "Firestore"
     }
@@ -3701,6 +3719,27 @@
           "verified": true
         },
         {
+          "from": "v-allergy-doubt-dialog",
+          "to": "svc-usage-tally",
+          "payload": "Ja, nej eller inget svar när rutan stängs. Menyn väntar inte på räkningen",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-usage-tally",
+          "to": "cf-count-usage",
+          "payload": "Bara fråga och svar ur fasta värden, aldrig ordet eller allergin. Skickas bara med ja till analys",
+          "transport": "Cloud Function call",
+          "verified": true
+        },
+        {
+          "from": "cf-count-usage",
+          "to": "ds-allergy-question-daily",
+          "payload": "Läser samtycket till analys igen, lägger till på dagens summor asked, yes och no. Inget konto sparas",
+          "transport": "Firestore set/merge",
+          "verified": true
+        },
+        {
           "from": "v-veckomeny",
           "to": "vm-menu",
           "payload": "generateMenu(prompt, answeredDoubts): är något tvivelsord fortfarande obesvarat avslutas anropet med needsAllergyAnswer och inget genereras",
@@ -3766,7 +3805,7 @@
         {
           "from": "vm-swap-pool",
           "to": "vm-menu-generator",
-          "payload": "poolen med rätterna som de lagas; efter dragningen byts de tillbaka till recepten, och bytena lämnas som lastDishSwaps",
+          "payload": "poolen med rätterna som de lagas; efter dragningen byts de tillbaka till recepten, och bytena lämnas som lastDishSwaps; återbytet görs efter att önskerätterna lagts in, så att en fast dags bytta rätt räknas mot kosten",
           "transport": "return",
           "verified": true
         },
@@ -3780,7 +3819,7 @@
         {
           "from": "svc-menu",
           "to": "svc-recurring-rule-pins",
-          "payload": "MenuConstraintParser (lexikon, ej LLM) tolkar prompten (bjudningar som \"bjudning på lördag för 10\" bara med enable_party_dinner på, BUT-2546), sedan slår _withRules ihop regelpinnarna med den tolkade förfrågan (BUT-2490): varje aktiv regel (veckodag + måltid + slag och värde, t.ex. en matkategori) blir en fastnålad dag för en måltid som prompten ber om, och en dag + måltid som prompten själv fastnålat vinner över regeln. Pinnarna placeras av day_pin_placement; en regel vars recept-pool är tom hoppas över och dess id returneras som omatchad. Ett önskemål utan antal (t.ex. ”utan nötter”) får en middag per vanlig middagsdag kvar via UsualWeek.withDinnersIfNoneAsked, en delad levande meny använder alla dagar kvar. Meny-inkop 3d: sedan lägger UsualWeek.apply den vanliga veckan över förfrågan (middagsdagar minus dagar önskemålet tar bort, t.ex. ”ingen middag på fredag”; antalet middagar kapas till middagsdagarna kvar från i dag) och en middagsregel på en dag utan middag ger ingen pinne",
+          "payload": "MenuConstraintParser (lexikon, ej LLM) tolkar prompten (bjudningar som \"bjudning på lördag för 10\" bara med enable_party_dinner på, BUT-2546), sedan slår _withRules ihop regelpinnarna med den tolkade förfrågan (BUT-2490): varje aktiv regel (veckodag + måltid + slag och värde, t.ex. en matkategori) blir en fastnålad dag för en måltid som prompten ber om, och en dag + måltid som prompten själv fastnålat vinner över regeln. Pinnarna placeras av day_pin_placement; en regel vars recept-pool är tom hoppas över och dess id returneras som omatchad. Ett önskemål utan antal (t.ex. ”utan nötter”) får en middag per vanlig middagsdag kvar via UsualWeek.withDinnersIfNoneAsked, en delad levande meny använder alla dagar kvar. Meny-inkop 3d: sedan lägger UsualWeek.apply den vanliga veckan över förfrågan (middagsdagar minus dagar önskemålet tar bort, t.ex. ”ingen middag på fredag”; antalet middagar kapas till middagsdagarna kvar från i dag) och en middagsregel på en dag utan middag ger ingen pinne; en kost för hela veckan krävs även av den fasta dagens rätt (BUT-2768)",
           "transport": "method call",
           "verified": true
         },
@@ -3794,7 +3833,7 @@
         {
           "from": "svc-recurring-rule-pins",
           "to": "svc-menu",
-          "payload": "ParsedMenuRequest med regelpinnar + lista med omatchade regel-id:n (lastUnmatchedRuleIds)",
+          "payload": "ParsedMenuRequest med regelpinnar + lista med omatchade regel-id:n (lastUnmatchedRuleIds); och vilka av dem veckans kost är skälet till (lostToDiet → rulesLostToDiet), så att notisen om den överhoppade dagen säger varför",
           "transport": "in-memory return",
           "verified": true
         },
@@ -6693,7 +6732,7 @@
         {
           "from": "vm-weekly-plan-tray",
           "to": "svc-weekly-plan",
-          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring; flyttas en bjudnings huvudrätt till en annan middag följer bjudningen med, till lunch eller övrigt upphör den (BUT-2546, bakom enable_party_dinner); en flytt eller ett byte som skulle ta en bjudning med gästkrav till en passerad dag nekas, Ångra undantaget; läggs eller flyttas en rätt till en bjudning med gästkrav frågar appen först om gästerna (drag, listdrag, brickplacering, flytta och välj-och-flytta), och veckan kan fråga \"Blir det bjudning?\" i ett kort (PartyAskCard, minns svaret på enheten); Hem visar raden \"Bjudning\" på kvällens kort, och ett recept öppnat från en bjudning (även Laga) varnar på receptsidan och i lagningsläget för gästernas allergier och kost, aldrig \"fritt\" när det är okänt; samma varning när receptet öppnas för \"Fortsätt laga\" eller från \"Hushållet just nu\", och då läser sidan veckan själv; en sparning av den egna veckan från en annan skärm (bjudningssidan via Hem) syns direkt på Meny via WeeklyMenuPlanService.revisions och tas tillbaka där om den nekas",
+          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring; flyttas en bjudnings huvudrätt till en annan middag följer bjudningen med, till lunch eller övrigt upphör den (BUT-2546, bakom enable_party_dinner); en flytt eller ett byte som skulle ta en bjudning med gästkrav till en passerad dag nekas, Ångra undantaget; läggs eller flyttas en rätt till en bjudning med gästkrav frågar appen först om gästerna (drag, listdrag, brickplacering, flytta och välj-och-flytta), och veckan kan fråga \"Blir det bjudning?\" i ett kort (PartyAskCard, minns svaret på enheten); Hem visar raden \"Bjudning\" på kvällens kort, och visar veckans plan även utan egna recept; gästernas behov gäller alla måltider på festdagen; ett recept öppnat från en bjudning (även Laga) varnar på receptsidan och i lagningsläget för gästernas allergier och kost, aldrig \"fritt\" när det är okänt; öppnat på annat håll än veckan (en delad länk undantagen) slår receptsidan själv upp veckan, servern först, och ett svar från telefonens kopia kan varna men säger aldrig att det inte finns någon bjudning; en sparning av den egna veckan från en annan skärm (bjudningssidan via Hem) syns direkt på Meny via WeeklyMenuPlanService.revisions och tas tillbaka där om den nekas",
           "transport": "method call",
           "verified": true
         },
@@ -6728,7 +6767,7 @@
         {
           "from": "vm-weekly-plan",
           "to": "vm-week-conflicts",
-          "payload": "BUT-2561 del 2b: varje sparning går via WeekConflictManager.save, en nekad (WeekPlanConflictException) till onConflict. Egen vecka: serverns vecka visas med ”Behåll min” (BUT-2215). Hushållets vecka: min ändring läggs på deras (HouseholdWeekMerge, trevägs mot revisionen jag byggde på) och sparas på den; nämns någon i den revisionen men ingenstans i deras läses familjelistan (readRosterIds, högst en gång per sammanslagning), och den som inte heller finns där tas ur båda sidorna så att en borttagen person inte skrivs tillbaka (BUT-2729), högst maxAttempts gånger inom retryBudget, sedan ”Veckan kunde inte sparas”. Ångra efter Rensa veckan nekas när en sparning som hann före lagt något på en rensad måltid; då erbjuds ”Lägg tillbaka” (HouseholdPutBack.onTop: en ledig måltid får tillbaka sin rätt, en upptagen lägger den i brickan, ingen rätt två gånger); Rensa veckan tar bort veckans bjudningar och Ångra lägger tillbaka dem, och två ändringar av samma bjudning slås ihop av PartyMerge (BUT-2546)",
+          "payload": "BUT-2561 del 2b: varje sparning går via WeekConflictManager.save, en nekad (WeekPlanConflictException) till onConflict. Egen vecka: har bara serverns städning skrivit veckan (updatedAt oförändrad) läggs min ändring ovanpå och sparas utan besked (OwnWeekSaves, BUT-2738), annars visas serverns vecka med ”Behåll min” (BUT-2215), som inte skriver tillbaka någon som tagits ur hushållet. Hushållets vecka: min ändring läggs på deras (HouseholdWeekMerge, trevägs mot revisionen jag byggde på) och sparas på den; nämns någon i den revisionen men ingenstans i deras läses familjelistan (readRosterIds, högst en gång per sammanslagning), och den som inte heller finns där tas ur båda sidorna så att en borttagen person inte skrivs tillbaka (BUT-2729), högst maxAttempts gånger inom retryBudget, sedan ”Veckan kunde inte sparas”. Ångra efter Rensa veckan nekas när en sparning som hann före lagt något på en rensad måltid; då erbjuds ”Lägg tillbaka” (HouseholdPutBack.onTop: en ledig måltid får tillbaka sin rätt, en upptagen lägger den i brickan, ingen rätt två gånger); Rensa veckan tar bort veckans bjudningar och Ångra lägger tillbaka dem, och två ändringar av samma bjudning slås ihop av PartyMerge (BUT-2546)",
           "transport": "method call",
           "verified": true
         },
@@ -8362,7 +8401,7 @@
     {
       "id": "flow-soc-6",
       "label": "rapportera & moderering",
-      "description": "Rapportera innehåll (kommentar/recept/meddelande/cook-snap/grupp/profil/rätt i delad meny/receptförslag) från flera ytor via samma dialog, plus ”Det här är inte min rätt” på raden ”Recept av …” (BUT-2339), se sina egna rapporters status, och en admin-granskningskö som kan eskalera status eller ta bort/dölja innehåll. Modereringströskeln (5 rapporter) larmar automatiskt. BUT-1609: granskningskön märker nu innehåll vars ägare är ett minderårigt konto med en ”Minderårigt konto”-badge så moderatorn tar extra hänsyn (GDPR/barnsäkerhet) innan åtgärd — ReportService.isMinorAccount läses serverauktoritativt (isMinor skrivs bara av verifySignupAge), admin-gated i firestore.rules, cachas 30 min och fail-closar (null vid misslyckad slagning döljer aldrig ett verkligt minderårigt konto). ViewModel:en löser ägarna parallellt, memoiserar bara lösta träffar och ritar bara om när en minderårig faller ut. Samma ticket fixade en bugg där moderatorskärmen fastnade i en spinner för varje icke-admin (watchIsAdmin emittar nu false, fail-closed). BUT-681: menyn ⋮ → ”Stäng en receptlänk” tar en inklistrad länk som någon mejlat om, visar receptets titel och stänger den via callable closeReportedRecipeLink, som skapar ett redan stängt ärende utan anmälare (onReportCreated hoppar över det), ger en varning och meddelar ägaren.",
+      "description": "Rapportera innehåll (kommentar/recept/meddelande/cook-snap/grupp/profil/rätt i delad meny/receptförslag) från flera ytor via samma dialog, plus ”Det här är inte min rätt” på raden ”Recept av …” (BUT-2339), se sina egna rapporters status, och en admin-granskningskö som kan eskalera status eller ta bort/dölja innehåll. Modereringströskeln (5 rapporter) larmar automatiskt. BUT-1609: granskningskön märker nu innehåll vars ägare är ett minderårigt konto med en ”Minderårigt konto”-badge så moderatorn tar extra hänsyn (GDPR/barnsäkerhet) innan åtgärd — ReportService.isMinorAccount läses serverauktoritativt (isMinor skrivs bara av verifySignupAge), admin-gated i firestore.rules, cachas 30 min och fail-closar (null vid misslyckad slagning döljer aldrig ett verkligt minderårigt konto). ViewModel:en löser ägarna parallellt, memoiserar bara lösta träffar och ritar bara om när en minderårig faller ut. Samma ticket fixade en bugg där moderatorskärmen fastnade i en spinner för varje icke-admin (watchIsAdmin emittar nu false, fail-closed). BUT-681: menyn ⋮ → ”Stäng en receptlänk” tar en inklistrad länk som någon mejlat om, visar receptets titel och stänger den via callable closeReportedRecipeLink, som skapar ett redan stängt ärende utan anmälare (onReportCreated hoppar över det), ger en varning (vid tröskel 5 samma larm som för anmälningar, BUT-2731) och meddelar ägaren.",
       "features": [
         "SOC-18",
         "SET-13",
@@ -8525,7 +8564,7 @@
         {
           "from": "vm-social-group-detail",
           "to": "svc-unified-friends",
-          "payload": "removeFriendFromCategory (lämna grupp), från gruppsidan eller raden Lämna hushållet i Mitt hushåll (LeaveGroupFlow); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar; samma trigger tar den som lämnat ur hushållets veckor och ur de kvarvarandes egna och vanliga veckor, och tvärtom, utom dem man fortfarande delar ett hushåll med (BUT-2729); skälen på rätterna i de egna veckorna följer med ut åt båda håll (BUT-2748)",
+          "payload": "removeFriendFromCategory (lämna grupp), från gruppsidan eller raden Lämna hushållet i Mitt hushåll (LeaveGroupFlow); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar; samma trigger tar den som lämnat ur hushållets veckor och ur de kvarvarandes egna och vanliga veckor och ur vilka som ätit det de lagat (BUT-2739), och tvärtom, utom dem man fortfarande delar ett hushåll med (BUT-2729); skälen på rätterna i de egna veckorna följer med ut åt båda håll (BUT-2748)",
           "transport": "call",
           "verified": true
         },
@@ -9551,7 +9590,7 @@
         {
           "from": "repo-user",
           "to": "ds-users",
-          "payload": "transaktion på users/{uid}/settings/preferences: allergenPreferences med consentVersion och consentGrantedAt. Har samtycket ändrats på en annan enhet nekas skrivningen (AllergenConsentChangedException) och sidan visar den lagrade listan",
+          "payload": "transaktion på users/{uid}/settings/preferences: allergenPreferences med consentVersion och consentGrantedAt. Har listan eller samtycket ändrats sedan sidan läste dem nekas skrivningen (AllergenListChangedException) och sidan visar den lagrade listan",
           "transport": "Firestore transaction",
           "verified": true
         },

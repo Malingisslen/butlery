@@ -26,7 +26,9 @@ import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
+import 'package:butlery/widgets/menu/adapt/adapt_labels.dart';
 import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
+import 'package:butlery/widgets/menu/calendar/move_picker.dart';
 import 'package:butlery/widgets/menu/calendar/move_with_undo.dart';
 import 'package:butlery/widgets/menu/party/party_day_sheet.dart';
 import 'package:butlery/widgets/menu/party/party_dish_adding.dart';
@@ -430,6 +432,13 @@ class _PartyDinnerViewState extends State<PartyDinnerView> {
             () => addPartyCourseDish(context, _vm, day, course),
           ),
         );
+      }
+    }
+    if (plan.needsOn(day).isNotEmpty) {
+      // A lunch that suits the guests is no part of the party.
+      for (final e in otherDishesOn(plan, day)) {
+        if (partyDishVerdict(_vm, e).state == PartyDishState.fine) continue;
+        rows.add(dish(capitalised(mealName(context, e.meal)), e));
       }
     }
     return rows;

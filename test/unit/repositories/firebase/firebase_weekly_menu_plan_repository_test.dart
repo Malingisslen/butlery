@@ -23,6 +23,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_weekly_menu_plan_repository.dart';
+import 'package:butlery/viewmodels/menu/own_week_saves.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';
 
@@ -89,6 +90,13 @@ Future<void> _seed(FakeFirebaseFirestore firestore, WeeklyMenuPlan plan) async {
       .set(plan.toFirestore());
 }
 
+class _Metadata extends Fake implements SnapshotMetadata {
+  _Metadata(this.isFromCache);
+
+  @override
+  final bool isFromCache;
+}
+
 void main() {
   setUpAll(() {
     registerFallbackValue(const GetOptions());
@@ -132,6 +140,50 @@ void main() {
         final plan = WeeklyMenuPlan.fromMap(doc.id, doc.data()!);
         expect(plan.entries.where((e) => e.recipeId == _sharedRecipe), isEmpty);
       }
+    });
+
+    test('moves the time of the week by a step only, so an unsent edit does '
+        'not take it for the server\'s own clean-up (BUT-2738)', () async {
+      final firestore = FakeFirebaseFirestore();
+      // Long ago, so that today's time cannot pass for the step.
+      final read = _plan(
+        userId: _alice,
+        date: week1,
+        withSharedRecipe: true,
+      ).copyWith(updatedAt: DateTime(2026, 1, 1)).nextRevision();
+      await _seed(firestore, read);
+
+      await _repo(
+        firestore,
+      ).removeRecipeFromAllPlans(userId: _alice, recipeId: _sharedRecipe);
+
+      final doc = await firestore
+          .collection(FirestoreCollections.weeklyMenuPlans)
+          .doc(read.id)
+          .get();
+      final scrubbed = WeeklyMenuPlan.fromMap(doc.id, doc.data()!);
+      final sent = read
+          .copyWith(
+            entries: [
+              ...read.entries,
+              WeeklyMenuPlanEntry.create(
+                day: DayOfWeek.tue,
+                slot: MealSlot.middag,
+                recipeId: 'other',
+                recipeTitle: 'Annan',
+              ),
+            ],
+          )
+          .nextRevision();
+      final bases = OwnWeekBases()..sending(sent, read);
+      expect(
+        bases.onTopOf(scrubbed, sent, suitsLunchbox: (_) => true),
+        isNull,
+      );
+      expect(
+        scrubbed.updatedAt.difference(read.updatedAt),
+        const Duration(milliseconds: 1),
+      );
     });
 
     test('does not touch another user\'s plans', () async {
@@ -316,6 +368,109 @@ void main() {
       );
 
       expect(fetched, isNull);
+    });
+  });
+
+  group('fetchFreshWeek (BUT-2761)', () {
+    FirebaseWeeklyMenuPlanRepository over(
+      DocumentReference<Map<String, dynamic>> ref,
+    ) {
+      final col = _MockCollectionRef();
+      when(() => col.doc(any())).thenReturn(ref);
+      final firestore = _MockFirestore();
+      when(
+        () => firestore.collection(FirestoreCollections.weeklyMenuPlans),
+      ).thenReturn(col);
+      final auth = FakeAuthRepository()
+        ..setAuthState(
+          user: FakeUser(uid: _alice),
+          userId: _alice,
+          isAuthenticated: true,
+        );
+      return FirebaseWeeklyMenuPlanRepository(
+        firestore: firestore,
+        authRepository: auth,
+      );
+    }
+
+    List<Source> sourcesAsked(_MockDocRef ref) => [
+      for (final o in verify(() => ref.get(captureAny())).captured)
+        (o as GetOptions).source,
+    ];
+
+    for (final fromCache in [true, false]) {
+      test('one read, the server first; an absence from the '
+          '${fromCache ? 'cache' : 'server'} says where it is from', () async {
+        final absent = _MockSnapshot();
+        when(() => absent.exists).thenReturn(false);
+        when(() => absent.metadata).thenReturn(_Metadata(fromCache));
+        final ref = _MockDocRef();
+        when(() => ref.get(any())).thenAnswer((_) async => absent);
+
+        final read = await over(ref).fetchFreshWeek(
+          userId: _alice,
+          weekStart: IsoWeekUtils.weekStartOf(week1),
+        );
+
+        expect(read.week, isNull);
+        expect(read.fromServer, !fromCache);
+        expect(sourcesAsked(ref), [Source.serverAndCache]);
+      });
+    }
+
+    test('gives back the stored week', () async {
+      final firestore = FakeFirebaseFirestore();
+      await _seed(
+        firestore,
+        _plan(userId: _alice, date: week1, withSharedRecipe: true),
+      );
+
+      final read = await _repo(firestore).fetchFreshWeek(
+        userId: _alice,
+        weekStart: IsoWeekUtils.weekStartOf(week1),
+      );
+
+      expect(read.week!.entries.single.recipeId, _sharedRecipe);
+      expect(read.fromServer, isTrue);
+    });
+
+    test('the copy is asked of the cache alone and is never the server\'s '
+        'answer', () async {
+      final absent = _MockSnapshot();
+      when(() => absent.exists).thenReturn(false);
+      when(() => absent.metadata).thenReturn(_Metadata(false));
+      final ref = _MockDocRef();
+      when(() => ref.get(any())).thenAnswer((_) async => absent);
+
+      final read = await over(ref).fetchFreshWeek(
+        userId: _alice,
+        weekStart: IsoWeekUtils.weekStartOf(week1),
+        copyOnly: true,
+      );
+
+      expect(read.fromServer, isFalse);
+      expect(sourcesAsked(ref), [Source.cache]);
+    });
+
+    test('another person\'s week is refused, with one audit row naming who '
+        'asked', () async {
+      final firestore = FakeFirebaseFirestore();
+      await expectLater(
+        _repo(firestore, withAudit: true).fetchFreshWeek(
+          userId: _bob,
+          weekStart: IsoWeekUtils.weekStartOf(week1),
+        ),
+        throwsA(isA<PermissionDeniedException>()),
+      );
+      await pumpEventQueue();
+
+      final rows = await firestore
+          .collection(FirestoreCollections.auditLogs)
+          .get();
+      final row = rows.docs.single.data();
+      expect(row['granted'], isFalse);
+      expect(row['operation'], 'fetchFreshWeek');
+      expect(row['userId'], _alice);
     });
   });
 

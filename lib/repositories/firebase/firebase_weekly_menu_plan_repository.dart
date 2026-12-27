@@ -11,6 +11,7 @@ import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/repositories/firebase/week_meal_box_takes.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/next_week_mark_write.dart';
+import 'package:butlery/repositories/interfaces/fresh_week_reader.dart';
 import 'package:butlery/repositories/interfaces/next_week_mark_store.dart';
 import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
@@ -27,7 +28,10 @@ import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 class FirebaseWeeklyMenuPlanRepository
     extends BaseFirebaseRepository<WeeklyMenuPlan>
     with SavesWithNextWeekMarks
-    implements WeeklyMenuPlanRepository, OwnUpcomingWeeksReader {
+    implements
+        WeeklyMenuPlanRepository,
+        FreshWeekReader,
+        OwnUpcomingWeeksReader {
   FirebaseWeeklyMenuPlanRepository({
     super.firestore,
     required super.authRepository,
@@ -115,6 +119,40 @@ class FirebaseWeeklyMenuPlanRepository
     );
     if (!snapshot.exists) return null;
     return fromFirestore(snapshot);
+  }
+
+  @override
+  Future<FreshWeek> fetchFreshWeek({
+    required String userId,
+    required DateTime weekStart,
+    bool copyOnly = false,
+  }) async {
+    final actorId = requireCurrentUserId();
+    final docId = IsoWeekUtils.weekIdFor(userId, weekStart);
+    if (!await validateReadPermission(actorId, docId, null)) {
+      logPermissionCheck(
+        userId: actorId,
+        resource: '$collectionName/user:$userId',
+        operation: 'fetchFreshWeek',
+        granted: false,
+        details: 'week ${IsoWeekUtils.weekKeyOf(weekStart)}',
+        auditRepository: auditRepository,
+      );
+      throw PermissionDeniedException(
+        'Week read denied',
+        resource: collectionName,
+        operation: 'read',
+      );
+    }
+    final snapshot = await collection
+        .doc(docId)
+        .get(
+          GetOptions(source: copyOnly ? Source.cache : Source.serverAndCache),
+        );
+    return (
+      week: snapshot.exists ? fromFirestore(snapshot) : null,
+      fromServer: !copyOnly && !snapshot.metadata.isFromCache,
+    );
   }
 
   @override
@@ -282,8 +320,8 @@ class FirebaseWeeklyMenuPlanRepository
   /// that was read (`firestore.rules` refuses any other). Returns whether the
   /// week held the recipe.
   ///
-  /// A partial update (only `entries`, `lunchboxes`, `variants` and the
-  /// lineage fields), so a field another writer added outside them is kept.
+  /// A partial update (only `entries`, `lunchboxes`, `variants`, `updatedAt`
+  /// and the lineage fields), so a field another writer added outside them is kept.
   /// A lunchbox whose stored dish is [recipeId] goes too (BUT-2486), and so
   /// do the chosen alternatives of each removed dish (BUT-2483), which would
   /// otherwise hold rows of the week's variant cap. When the week changed
@@ -315,6 +353,13 @@ class FirebaseWeeklyMenuPlanRepository
           'entries': asMap['entries'],
           'lunchboxes': asMap['lunchboxes'] ?? FieldValue.delete(),
           'variants': asMap['variants'] ?? FieldValue.delete(),
+          // A step only: an unchanged time would say the server alone wrote
+          // the week (`OwnWeekBases.onTopOf`), and today's would make an old
+          // week the later one when a household's weeks are handed over
+          // (`mayWriteOver`).
+          'updatedAt': Timestamp.fromDate(
+            plan.updatedAt.add(const Duration(milliseconds: 1)),
+          ),
           'revId': next.revId,
           'baseRevId': next.baseRevId,
         });

@@ -103,8 +103,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   whether a dish is what its food must be; no async, no Firebase)
 - `lib/services/menu/guest_dish_verdict.dart` (pure function — the guests' verdict on a recipe
   opened from a party; no async, no Firebase)
-- `lib/services/menu/recipe_guest_needs.dart` (top-level lookup that reads the week through the
-  `readWeek` function it is given, for a recipe opened outside the week)
+- `lib/services/menu/recipe_guest_needs.dart` (top-level lookup of the week's guest needs,
+  server first with the device copy as a warning-only fallback, for a recipe opened outside the week)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for
   the weekdays that need a lunchbox or a middag; no Firebase, never throws)
 - `lib/services/menu/dish_familiarity.dart`, `menu_draw.dart` and `wish_tally.dart` beside it, and
@@ -170,6 +170,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   suggestions to quick recipes when a child cooks; no async, no Firebase)
 - `lib/services/import/gap_text_reader.dart` (pure functions — what an import left out of a
   recipe and what a pasted text gives for that one gap; no async, no Firebase)
+- `lib/services/import/parsers/foods_beside_amount.dart` (pure function — which foods a sentence
+  lists beside an amount; no async, no Firebase)
 - `lib/services/import/page_reference_cleaner.dart` (pure function — takes cookbook page
   references such as "se sidan 87" out of an imported recipe's rows and steps; no async,
   no Firebase)

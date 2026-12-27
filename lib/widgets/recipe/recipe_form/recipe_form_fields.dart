@@ -325,13 +325,15 @@ class RecipeFormFields extends StatelessWidget {
               sourceUrlController: sourceUrlController,
             ),
           // BUT-1057: link/unlink other recipes; a stored recipe only.
-          if (!suggests && viewModel.originalRecipe != null)
+          if (!suggests && viewModel.originalRecipe != null) ...[
             RelatedRecipesEditor(
               currentRecipeId: viewModel.originalRecipe!.id,
               relatedRecipes: viewModel.relatedRecipes,
               onLink: viewModel.linkRelatedRecipe,
               onUnlink: viewModel.unlinkRelatedRecipe,
             ),
+            const SizedBox(height: AppDimensions.formBlockGap),
+          ],
           if (!suggests)
             KeyedSubtree(
               key: moreDetailsKey,

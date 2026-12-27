@@ -295,8 +295,8 @@ void main() {
       );
       expect(
         stored(withReason('mjölk', slot: MealSlot.lunch)),
-        isEmpty,
-        reason: 'a lunch that day is not',
+        {'mjölk'},
+        reason: 'the needs hold for that day\'s lunch too',
       );
     });
   });

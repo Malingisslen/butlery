@@ -23,10 +23,14 @@ mixin RecipeGuestLookup<T extends StatefulWidget> on State<T> {
   }
 
   Future<void> _find(RecipeDetailViewModel page) async {
+    final recipe = page.recipe;
     final needs = await guestNeedsOfRecipe(
-      page.recipe.id,
-      readWeek: (date) =>
-          ServiceLocator.get<WeeklyMenuPlanService>().readWeek(date),
+      // The week still names a kept recipe as it was in the invitation.
+      {recipe.id, ?recipe.core.origin?.invitedFromId},
+      readServer: (date) =>
+          ServiceLocator.get<WeeklyMenuPlanService>().readWeekFromServer(date),
+      readCopy: (date) =>
+          ServiceLocator.get<WeeklyMenuPlanService>().readWeekCopy(date),
     );
     if (!mounted) return;
     // What the page already knows is not lost to a week that stops answering.

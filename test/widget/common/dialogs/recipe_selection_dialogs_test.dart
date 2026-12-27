@@ -6,6 +6,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
@@ -631,6 +632,54 @@ void main() {
     });
 
     tearDown(TestServiceLocator.reset);
+
+    testWidgets('MenuRecipeSelectionDialog: no row is painted below the list, '
+        'over the buttons', (tester) async {
+      tester.view.physicalSize = const Size(420, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      TestServiceLocator.registerMock<RecipeListViewModel>(
+        _FixedRecipeList([
+          for (var i = 0; i < 30; i++)
+            _recipe(id: 'r$i', title: 'Rätt $i', timeMinutes: null),
+        ]),
+      );
+      final painted = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: painted,
+          child: _wrap(const MenuRecipeSelectionDialog(categoryName: 'Lunch')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final list = tester.getRect(find.byType(ListView));
+      late int below;
+      late int row;
+      await tester.runAsync(() async {
+        final image =
+            await (painted.currentContext!.findRenderObject()!
+                    as RenderRepaintBoundary)
+                .toImage();
+        final bytes = (await image.toByteData())!;
+        int at(double x, double y) =>
+            bytes.getUint32((y.floor() * image.width + x.floor()) * 4);
+        // Left of the text and the buttons.
+        below = at(list.left + 3, list.bottom + 4);
+        row = at(list.left + 3, list.top + 30);
+        image.dispose();
+      });
+      final surface = AppTheme.lightTheme.dialogTheme.backgroundColor!;
+      int channel(double value) => (value * 255).round();
+      final dialog =
+          channel(surface.r) << 24 |
+          channel(surface.g) << 16 |
+          channel(surface.b) << 8 |
+          channel(surface.a);
+
+      expect(row, isNot(dialog), reason: 'a row has a colour of its own');
+      expect(below, dialog);
+    });
 
     final addRecipes = AppLocalizationsSv().stateAddRecipes;
 

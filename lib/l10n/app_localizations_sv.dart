@@ -3925,6 +3925,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get consentLogCategoryMenuShopping => 'Veckomeny & inköp';
 
   @override
+  String get consentLogAllergyQuestionCount =>
+      'antal per dag: när appen frågar om den förstått en allergi eller kost rätt, och svaren ja och nej';
+
+  @override
   String get consentLogCategoryImport => 'Import';
 
   @override
@@ -14764,7 +14768,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get recipeRelatedLinkButton => '+ Länka relaterat recept';
+  String get recipeRelatedLinkButton => 'Länka relaterat recept';
 
   @override
   String get recipeRelatedPickerTitle => 'Välj liknande recept';
@@ -21736,7 +21740,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get textAiConsentBody =>
-      'Appen kunde inte läsa hela receptet säkert på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.';
+      'Appen hittade inget helt recept på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.';
 
   @override
   String get textAiConsentAccept => 'Ja, läs texten';
@@ -22619,6 +22623,33 @@ class AppLocalizationsSv extends AppLocalizations {
   String get adminAcquisitionLoading => 'Laddar kanalräkningen …';
 
   @override
+  String get adminAllergyQuestionsTitle =>
+      'Frågan om allergi eller kost i önskemålet';
+
+  @override
+  String get adminAllergyQuestionsColWhat => 'Händelse';
+
+  @override
+  String get adminAllergyQuestionsColCount => 'Antal';
+
+  @override
+  String get adminAllergyQuestionsAsked => 'Frågan ställdes';
+
+  @override
+  String get adminAllergyQuestionsYes => 'Svar: ja';
+
+  @override
+  String get adminAllergyQuestionsNo => 'Svar: nej';
+
+  @override
+  String get adminAllergyQuestionsNote =>
+      'De senaste 30 dagarna, bara från användare som sagt ja till statistik. Frågan ställs när appen är osäker på en allergi eller kost i veckans önskemål. Resten av gångerna ändrade användaren önskemålet eller stängde frågan. Tal under 5 visas som <5.';
+
+  @override
+  String get adminAllergyQuestionsLoadFailed =>
+      'Kunde inte ladda antalen. Tryck på uppdatera för att försöka igen.';
+
+  @override
   String get moderatorKeepLonger => 'Spara längre';
 
   @override
@@ -23267,6 +23298,16 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get recurringRuleUnmatchedSeveral =>
       'Några fasta dagar fick inget recept den här veckan';
+
+  @override
+  String recurringRuleUnmatchedDiet(String diet) {
+    return 'Vi hittade inget $diet recept som passar.';
+  }
+
+  @override
+  String recurringRuleUnmatchedDietDays(String diet, String days) {
+    return 'Vi hittade inget $diet recept till $days.';
+  }
 
   @override
   String get recurringRulesTitle => 'Fasta dagar';
@@ -24299,6 +24340,36 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String menuAllergyKeepTitle(String allergen) {
+    return 'Lägg till $allergen i dina allergier?';
+  }
+
+  @override
+  String menuAllergyKeepBody(String allergen) {
+    return 'Säg bara ja om du själv inte tål $allergen. Då gäller det varje vecka.\n\nÄr det någon annan, till exempel ett barn eller en gäst, svarar du nej. Den här veckan planeras utan $allergen ändå. Ett barns allergier kan en vuxen lägga till under Mitt hushåll.';
+  }
+
+  @override
+  String get menuAllergyKeepYes => 'Ja, lägg till';
+
+  @override
+  String get menuAllergyKeepNo => 'Nej, bara den här veckan';
+
+  @override
+  String get menuAllergyKept =>
+      'Tillagt. Du ändrar dina allergier under Allergener & kost.';
+
+  @override
+  String menuAllergyKeepFailedTitle(String allergen) {
+    return 'Det gick inte att lägga till $allergen';
+  }
+
+  @override
+  String menuAllergyKeepFailedBody(String allergen) {
+    return 'Dina allergier är inte ändrade. Den här veckan planeras utan $allergen ändå. Du kan lägga till det under Allergener & kost.';
+  }
+
+  @override
   String get menuAllergyDoubtEdit => 'Ändra önskemålet';
 
   @override
@@ -24695,8 +24766,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get weeklyMealEmptyWish =>
-      'Vad vill du ha? Till exempel något snabbt med fisk';
+  String get weeklyMealEmptyWish => 'Vad vill du ha? Till exempel fisk';
 
   @override
   String get weeklyMealEmptyWishMissed =>

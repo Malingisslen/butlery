@@ -1,11 +1,28 @@
 // Den smarta rutan del 1 (Malin 2026-12-04, stanna och fråga): the question
 // the app asks before making a menu from a wish with an unread allergy word.
+import 'dart:async';
+
+import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/services/analytics/usage_tally_service.dart';
 import 'package:butlery/widgets/menu/allergy_doubt_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
+
+/// Records what is counted; the count itself never finishes.
+class _Tally extends Fake implements UsageTallyService {
+  final counted = <AllergyQuestionAnswer>[];
+
+  @override
+  Future<void> countAllergyQuestion(AllergyQuestionAnswer answer) {
+    counted.add(answer);
+    return Completer<void>().future;
+  }
+}
 
 void main() {
   Future<AllergyDoubtAnswer?> ask(
@@ -180,5 +197,65 @@ void main() {
         expect(rewriteWishForAllergen(wish, diet), read);
       });
     }
+  });
+
+  group('the count of answers', () {
+    late _Tally tally;
+
+    setUp(() async {
+      await TestServiceLocator.initialize();
+      prod.ServiceLocator.initialize(DIContainer());
+      tally = _Tally();
+      TestServiceLocator.registerMock<UsageTallyService>(tally);
+    });
+
+    tearDown(() async {
+      await TestServiceLocator.reset();
+      prod.ServiceLocator.reset();
+    });
+
+    // `ask` returns the answer although the count hangs, so the menu does not
+    // wait for it.
+    testWidgets('a yes, a no and an edit are each counted once', (
+      tester,
+    ) async {
+      expect(
+        await ask(tester, suggested, 'Ja, utan nötter'),
+        AllergyDoubtAnswer.useSuggestion,
+      );
+      expect(tally.counted, [AllergyQuestionAnswer.yes]);
+
+      await ask(tester, suggested, 'Det är ingen allergi');
+      await ask(tester, suggested, 'Ändra önskemålet');
+      expect(tally.counted, [
+        AllergyQuestionAnswer.yes,
+        AllergyQuestionAnswer.no,
+        AllergyQuestionAnswer.none,
+      ]);
+    });
+
+    testWidgets('a dismissed question is counted as unanswered', (
+      tester,
+    ) async {
+      AllergyDoubtAnswer? answer;
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async =>
+                  answer = await askAboutAllergyDoubt(context, suggested),
+              child: const Text('öppna'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('öppna'));
+      await tester.pumpAndSettle();
+      expect(tally.counted, isEmpty);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(answer, AllergyDoubtAnswer.editWish);
+      expect(tally.counted, [AllergyQuestionAnswer.none]);
+    });
   });
 }

@@ -1,6 +1,8 @@
 // BUT-920: the guest band and the allergy card show for an anonymous user
 // only, follow the auth state, and the card stays gone once dealt with.
 
+import '../../views/design_states/state_harness.dart';
+import 'package:flutter/rendering.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/widgets/guest/guest_allergy_card.dart';
@@ -36,6 +38,76 @@ void main() {
   tearDown(resetLocator);
 
   group('guest band', () {
+    Future<void> pumpPhone(
+      WidgetTester tester,
+      Widget child, {
+      required double textScale,
+    }) async {
+      // The test font is wider than the app's.
+      await loadButlerySans();
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      registerAuth(FakeAuthService(FakeUser(isAnonymous: true)));
+      await tester.pumpWidget(guestApp(child));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('at 200 % the action goes under the words, which stay whole', (
+      tester,
+    ) async {
+      await pumpPhone(tester, const GuestBand(), textScale: 2);
+
+      expect(tester.takeException(), isNull);
+      final label = find.text(_sv.guestBandLabel);
+      final start = _sv.guestBandLabel.indexOf('provar');
+      expect(
+        tester
+            .renderObject<RenderParagraph>(label)
+            .getBoxesForSelection(
+              TextSelection(baseOffset: start, extentOffset: start + 6),
+            ),
+        hasLength(1),
+      );
+      final action = find.byKey(GuestBand.actionKey);
+      expect(
+        tester.getRect(action).top,
+        greaterThanOrEqualTo(tester.getRect(label).bottom),
+      );
+      expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
+      expect(tester.getRect(action).left, tester.getRect(label).left);
+      expect(find.text('·'), findsNothing);
+    });
+
+    testWidgets('at 100 % the words, the dot and the action share a line', (
+      tester,
+    ) async {
+      await pumpPhone(tester, const GuestBand(), textScale: 1);
+
+      final label = tester.getRect(find.text(_sv.guestBandLabel));
+      final action = tester.getRect(find.byKey(GuestBand.actionKey));
+      expect(find.text('·'), findsOneWidget);
+      expect(action.left, greaterThan(label.right));
+      expect(action.center.dy, label.center.dy);
+    });
+
+    testWidgets('on Hem it stands 16 in from the sides', (tester) async {
+      await pumpPhone(tester, const GuestHemIntro(), textScale: 1);
+
+      final band = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(GuestBand),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(band.left, 16);
+      expect(band.right, 360 - 16);
+    });
+
     testWidgets('is drawn for an anonymous user', (tester) async {
       registerAuth(FakeAuthService(FakeUser(isAnonymous: true)));
       await tester.pumpWidget(guestApp(const GuestBand()));

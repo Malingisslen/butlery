@@ -14,6 +14,7 @@ import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart'
     show HomeHouseholdChange;
+import 'package:butlery/services/user_service/own_allergen_list_base.dart';
 
 export 'package:butlery/repositories/interfaces/user_repository.dart'
     show HomeHouseholdChange;
@@ -134,8 +135,12 @@ abstract interface class OwnProfileEditor {
   /// Update user's notification preferences
   Future<void> updateNotificationSettings(bool enabled);
 
-  /// Update user's allergen preferences.
-  Future<bool> updateAllergenPreferences(UserAllergenPreferences preferences);
+  /// Update user's allergen preferences. False when refused because the stored
+  /// list is no longer [builtOn]'s; the profile then holds the stored one.
+  Future<bool> updateAllergenPreferences(
+    UserAllergenPreferences preferences, {
+    required OwnAllergenListBase builtOn,
+  });
 
   /// Removes the user's own allergen and diet list, the consent behind it and
   /// every household share of it (BUT-2569). False when nothing or only the

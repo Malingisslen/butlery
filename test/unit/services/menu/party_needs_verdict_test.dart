@@ -161,11 +161,16 @@ void main() {
       for (final r in [nutDish, wishRecipe('cake'), unknownDish]) r.id: r,
     };
 
-    test('every dish of the party, and no other meal or day', () {
+    test('every dish of the day, lunch and övrigt too, and no other day', () {
       final week = party.copyWith(
         entries: [
           ...party.entries,
-          partyDish('other-day', DayOfWeek.mon, recipeId: 'nut'),
+          for (final (id, day) in [
+            ('before', DayOfWeek.fri),
+            ('after', DayOfWeek.sun),
+          ])
+            for (final slot in MealSlot.values)
+              partyDish('$id-${slot.name}', day, slot: slot, recipeId: 'nut'),
           partyDish(
             'lunch',
             DayOfWeek.sat,
@@ -183,8 +188,75 @@ void main() {
 
       final marks = PartyNeedsVerdict.marks(week, (id) => recipes[id]);
 
-      expect(marks.unsafe, {'e-main', 'e-starter'});
+      expect(marks.unsafe, {'e-main', 'e-starter', 'lunch', 'snack'});
       expect(marks.unchecked, isEmpty);
+    });
+
+    test('a lunch and an övrigt dish nobody has checked are said to be so', () {
+      final week = partyWeek(
+        entries: [
+          for (final slot in [MealSlot.lunch, MealSlot.ovrigt])
+            for (final id in ['unknown', 'gone', 'safe'])
+              partyDish(
+                '${slot.name}-$id',
+                DayOfWeek.sat,
+                slot: slot,
+                recipeId: id,
+              ),
+        ],
+        parties: {DayOfWeek.sat: nutFree},
+      );
+
+      final marks = PartyNeedsVerdict.marks(
+        week,
+        (id) => {'unknown': unknownDish, 'safe': safeDish}[id],
+      );
+
+      expect(marks.unsafe, isEmpty);
+      expect(marks.unchecked, {
+        'lunch-unknown',
+        'lunch-gone',
+        'ovrigt-unknown',
+        'ovrigt-gone',
+      });
+    });
+
+    test('a swap on one person\'s portion does not make the lunch right for '
+        'the guests', () async {
+      final rig = await SwapRig.create();
+      addTearDown(rig.dispose);
+      const cream = '2 dl grädde';
+      final recipe = await rig.dish('r', [cream, '4 dl ris']);
+      final swap = EntryVariant(
+        ingredientIndex: 0,
+        lineHash: LineChoices.hashOf(cream),
+        chosen: '2 dl havregrädde',
+        kind: EntryVariantKind.portionSwap,
+        reasonKey: 'mjölk',
+      );
+      await SwappedDish.whenRead(recipe, [swap]);
+      await SwappedDish.whenRead(
+        recipe,
+        SwappedRows.withPortion([swap], [swap]),
+      );
+      final lunch = partyDish(
+        'lunch',
+        DayOfWeek.sat,
+        slot: MealSlot.lunch,
+        recipeId: 'r',
+      ).copyWith(variants: [swap]);
+
+      final marks = PartyNeedsVerdict.marks(
+        partyWeek(
+          entries: [lunch],
+          parties: {
+            DayOfWeek.sat: {'mjölk'},
+          },
+        ),
+        (_) => recipe,
+      );
+
+      expect(marks.unsafe, {'lunch'});
     });
 
     test('a dish whose recipe cannot be found is not checked', () {
@@ -203,7 +275,7 @@ void main() {
   });
 
   group('allows', () {
-    test('only a dish known to be free goes on a party middag by itself', () {
+    test('only a dish known to be free goes on a party\'s day by itself', () {
       final week = saturdayParty(needs: nutFree);
       bool allows(Recipe r, DayOfWeek day, MealSlot slot) =>
           PartyNeedsVerdict.allows(week, r, day, slot);
@@ -212,7 +284,11 @@ void main() {
       expect(allows(nutDish, DayOfWeek.sat, MealSlot.middag), isFalse);
       expect(allows(unknownDish, DayOfWeek.sat, MealSlot.middag), isFalse);
       expect(allows(nutDish, DayOfWeek.mon, MealSlot.middag), isTrue);
-      expect(allows(nutDish, DayOfWeek.sat, MealSlot.lunch), isTrue);
+      for (final slot in [MealSlot.lunch, MealSlot.ovrigt]) {
+        expect(allows(safeDish, DayOfWeek.sat, slot), isTrue);
+        expect(allows(nutDish, DayOfWeek.sat, slot), isFalse);
+        expect(allows(unknownDish, DayOfWeek.sat, slot), isFalse);
+      }
     });
   });
 

@@ -11,7 +11,7 @@
 /// The pinned slot is the real MinaReceptLibraryHeader over a stubbed
 /// RecipeListViewModel where the library has recipes, and a Column with no
 /// children where it is empty (#hemtom draws no library header, search or
-/// filters). The library body is the empty state in a boxBody where the
+/// filters). The library body is the empty state in an ownHeightBody where the
 /// library is empty, and a sliverBody with no slivers otherwise: the
 /// library's rows are not part of Hem's state.
 library;
@@ -90,12 +90,18 @@ Future<HemViewModel> _vm(
   HostContext ctx, {
   required bool online,
   bool loading = false,
+  bool nothingPlanned = false,
 }) async {
   final pending = Completer<WeeklyMenuPlanRead>();
   final vm = HemViewModel(
     readWeek: (_) async => loading
         ? pending.future
-        : WeeklyMenuPlanRead(plan: _plan(), readFailed: false),
+        : WeeklyMenuPlanRead(
+            plan: nothingPlanned
+                ? _plan().copyWith(entries: const [])
+                : _plan(),
+            readFailed: false,
+          ),
     recipeById: (id) => id == 'r1' ? _recipe() : null,
     pantry: () async => [
       for (final name in ['svamp', 'pasta', 'salt']) pantryRow(name),
@@ -130,7 +136,7 @@ Widget _hemScreen(
             ),
             pinned: _pinnedLibrary(libraryEmpty: libraryEmpty),
             body: libraryEmpty
-                ? HemLibraryScroll.boxBody(const HemEmptyState())
+                ? HemLibraryScroll.ownHeightBody(const HemEmptyState())
                 : HemLibraryScroll.sliverBody(slivers: const []),
           ),
         ),
@@ -147,9 +153,10 @@ final hemHosts = <String, StateHost>{
       libraryEmpty: false,
     ),
   ),
+  // A new account: no recipes and nothing planned.
   'hem::EMPTY': StateHost(
     build: (ctx) async => _hemScreen(
-      await _vm(ctx, online: true),
+      await _vm(ctx, online: true, nothingPlanned: true),
       online: true,
       libraryEmpty: true,
     ),

@@ -6068,6 +6068,12 @@ abstract class AppLocalizations {
   /// **'Veckomeny & inköp'**
   String get consentLogCategoryMenuShopping;
 
+  /// No description provided for @consentLogAllergyQuestionCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'antal per dag: när appen frågar om den förstått en allergi eller kost rätt, och svaren ja och nej'**
+  String get consentLogAllergyQuestionCount;
+
   /// No description provided for @consentLogCategoryImport.
   ///
   /// In sv, this message translates to:
@@ -22969,7 +22975,7 @@ abstract class AppLocalizations {
   /// BUT-1057: button label that opens the related-recipe picker in the edit form.
   ///
   /// In sv, this message translates to:
-  /// **'+ Länka relaterat recept'**
+  /// **'Länka relaterat recept'**
   String get recipeRelatedLinkButton;
 
   /// BUT-1057: title of the dialog for selecting recipes to link.
@@ -33511,7 +33517,7 @@ abstract class AppLocalizations {
   /// BUT-2609: an import whose text AI did not read.
   ///
   /// In sv, this message translates to:
-  /// **'Appen kunde inte läsa hela receptet säkert på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.'**
+  /// **'Appen hittade inget helt recept på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.'**
   String get textAiConsentBody;
 
   /// BUT-2609: an import whose text AI did not read.
@@ -34782,6 +34788,54 @@ abstract class AppLocalizations {
   /// **'Laddar kanalräkningen …'**
   String get adminAcquisitionLoading;
 
+  /// No description provided for @adminAllergyQuestionsTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Frågan om allergi eller kost i önskemålet'**
+  String get adminAllergyQuestionsTitle;
+
+  /// No description provided for @adminAllergyQuestionsColWhat.
+  ///
+  /// In sv, this message translates to:
+  /// **'Händelse'**
+  String get adminAllergyQuestionsColWhat;
+
+  /// No description provided for @adminAllergyQuestionsColCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'Antal'**
+  String get adminAllergyQuestionsColCount;
+
+  /// No description provided for @adminAllergyQuestionsAsked.
+  ///
+  /// In sv, this message translates to:
+  /// **'Frågan ställdes'**
+  String get adminAllergyQuestionsAsked;
+
+  /// No description provided for @adminAllergyQuestionsYes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Svar: ja'**
+  String get adminAllergyQuestionsYes;
+
+  /// No description provided for @adminAllergyQuestionsNo.
+  ///
+  /// In sv, this message translates to:
+  /// **'Svar: nej'**
+  String get adminAllergyQuestionsNo;
+
+  /// No description provided for @adminAllergyQuestionsNote.
+  ///
+  /// In sv, this message translates to:
+  /// **'De senaste 30 dagarna, bara från användare som sagt ja till statistik. Frågan ställs när appen är osäker på en allergi eller kost i veckans önskemål. Resten av gångerna ändrade användaren önskemålet eller stängde frågan. Tal under 5 visas som <5.'**
+  String get adminAllergyQuestionsNote;
+
+  /// No description provided for @adminAllergyQuestionsLoadFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte ladda antalen. Tryck på uppdatera för att försöka igen.'**
+  String get adminAllergyQuestionsLoadFailed;
+
   /// Button on a saved copy: keep it past the case (BUT-2329).
   ///
   /// In sv, this message translates to:
@@ -35741,6 +35795,18 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Några fasta dagar fick inget recept den här veckan'**
   String get recurringRuleUnmatchedSeveral;
+
+  /// BUT-2768: follows recurringRuleUnmatched when the week's diet is why the fixed day got no dish. diet is the neuter form from choiceAdjective.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade inget {diet} recept som passar.'**
+  String recurringRuleUnmatchedDiet(String diet);
+
+  /// BUT-2768: follows recurringRuleUnmatchedSeveral. days is one weekday or a list from choiceListAnd.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade inget {diet} recept till {days}.'**
+  String recurringRuleUnmatchedDietDays(String diet, String days);
 
   /// No description provided for @recurringRulesTitle.
   ///
@@ -37038,6 +37104,48 @@ abstract class AppLocalizations {
   /// **'Ja, utan {allergen}'**
   String menuAllergyDoubtUseSuggestion(String allergen);
 
+  /// After a yes to the allergy question in the week's wish: offer to keep the allergen in the user's own list.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till {allergen} i dina allergier?'**
+  String menuAllergyKeepTitle(String allergen);
+
+  /// Says the offer is about the user's own allergy only, and where a child's belongs.
+  ///
+  /// In sv, this message translates to:
+  /// **'Säg bara ja om du själv inte tål {allergen}. Då gäller det varje vecka.\n\nÄr det någon annan, till exempel ett barn eller en gäst, svarar du nej. Den här veckan planeras utan {allergen} ändå. Ett barns allergier kan en vuxen lägga till under Mitt hushåll.'**
+  String menuAllergyKeepBody(String allergen);
+
+  /// Accepts the offer to keep the allergen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, lägg till'**
+  String get menuAllergyKeepYes;
+
+  /// Declines the offer; the wish still leaves the allergen out.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nej, bara den här veckan'**
+  String get menuAllergyKeepNo;
+
+  /// Confirmation after the allergen was added to the user's own list.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tillagt. Du ändrar dina allergier under Allergener & kost.'**
+  String get menuAllergyKept;
+
+  /// The save failed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att lägga till {allergen}'**
+  String menuAllergyKeepFailedTitle(String allergen);
+
+  /// The save failed: the list is unchanged, the wish still applies.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina allergier är inte ändrade. Den här veckan planeras utan {allergen} ändå. Du kan lägga till det under Allergener & kost.'**
+  String menuAllergyKeepFailedBody(String allergen);
+
   /// Meny-rutan del 1: close and go back to the wish field; no menu is made.
   ///
   /// In sv, this message translates to:
@@ -37611,7 +37719,7 @@ abstract class AppLocalizations {
   /// Empty place sheet: wish field hint
   ///
   /// In sv, this message translates to:
-  /// **'Vad vill du ha? Till exempel något snabbt med fisk'**
+  /// **'Vad vill du ha? Till exempel fisk'**
   String get weeklyMealEmptyWish;
 
   /// Empty place sheet: shown when the wish matched no recipe

@@ -3981,6 +3981,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get consentLogCategoryMenuShopping => 'Menu & shopping';
 
   @override
+  String get consentLogAllergyQuestionCount =>
+      'daily totals: when the app asks whether it understood an allergy or diet, and the yes and no answers';
+
+  @override
   String get consentLogCategoryImport => 'Import';
 
   @override
@@ -14884,7 +14888,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recipeRelatedLinkButton => '+ Link related recipe';
+  String get recipeRelatedLinkButton => 'Link related recipe';
 
   @override
   String get recipeRelatedPickerTitle => 'Select similar recipes';
@@ -21921,7 +21925,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textAiConsentBody =>
-      'The app could not read the whole recipe reliably on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.';
+      'The app found no complete recipe on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.';
 
   @override
   String get textAiConsentAccept => 'Yes, read the text';
@@ -22814,6 +22818,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminAcquisitionLoading => 'Loading the channel count …';
 
   @override
+  String get adminAllergyQuestionsTitle =>
+      'The question about an allergy or diet in the wish';
+
+  @override
+  String get adminAllergyQuestionsColWhat => 'Event';
+
+  @override
+  String get adminAllergyQuestionsColCount => 'Number';
+
+  @override
+  String get adminAllergyQuestionsAsked => 'Question asked';
+
+  @override
+  String get adminAllergyQuestionsYes => 'Answer: yes';
+
+  @override
+  String get adminAllergyQuestionsNo => 'Answer: no';
+
+  @override
+  String get adminAllergyQuestionsNote =>
+      'The last 30 days, only from users who agreed to statistics. The question is asked when the app is unsure about an allergy or diet in the wish for the week. The other times the user edited the wish or closed the question. Numbers under 5 show as <5.';
+
+  @override
+  String get adminAllergyQuestionsLoadFailed =>
+      'Could not load the numbers. Press refresh to try again.';
+
+  @override
   String get moderatorKeepLonger => 'Keep longer';
 
   @override
@@ -23472,6 +23503,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recurringRuleUnmatchedSeveral =>
       'Some fixed days got no recipe this week';
+
+  @override
+  String recurringRuleUnmatchedDiet(String diet) {
+    return 'We found no $diet recipe that fits.';
+  }
+
+  @override
+  String recurringRuleUnmatchedDietDays(String diet, String days) {
+    return 'We found no $diet recipe for $days.';
+  }
 
   @override
   String get recurringRulesTitle => 'Fixed days';
@@ -24507,6 +24548,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String menuAllergyKeepTitle(String allergen) {
+    return 'Add $allergen to your allergies?';
+  }
+
+  @override
+  String menuAllergyKeepBody(String allergen) {
+    return 'Say yes only if you yourself cannot have $allergen. It then applies every week.\n\nIf it is someone else, such as a child or a guest, answer no. This week is planned without $allergen anyway. An adult can add a child’s allergies under My household.';
+  }
+
+  @override
+  String get menuAllergyKeepYes => 'Yes, add';
+
+  @override
+  String get menuAllergyKeepNo => 'No, only this week';
+
+  @override
+  String get menuAllergyKept =>
+      'Added. You change your allergies under Allergens & diet.';
+
+  @override
+  String menuAllergyKeepFailedTitle(String allergen) {
+    return 'Could not add $allergen';
+  }
+
+  @override
+  String menuAllergyKeepFailedBody(String allergen) {
+    return 'Your allergies are unchanged. This week is planned without $allergen anyway. You can add it under Allergens & diet.';
+  }
+
+  @override
   String get menuAllergyDoubtEdit => 'Change the wish';
 
   @override
@@ -24921,8 +24992,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get weeklyMealEmptyWish =>
-      'What do you fancy? For example something quick with fish';
+  String get weeklyMealEmptyWish => 'What do you fancy? For example fish';
 
   @override
   String get weeklyMealEmptyWishMissed =>

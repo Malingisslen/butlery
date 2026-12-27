@@ -350,7 +350,14 @@ class MenuConstraintParser {
     ];
     final safePins = [
       for (final pin in dayPins)
-        ?guard.stripPin(_withinTime(pin, weekMaxTime))?.cheapAsWish(cheapTag),
+        // After the guard, which drops a pin with nothing left to ask for: the
+        // week's diet alone would keep it.
+        if (guard.stripPin(pin) case final kept?)
+          _ofWeek(
+            kept,
+            globalDietaryRequire,
+            weekMaxTime,
+          ).cheapAsWish(cheapTag),
     ];
     guard.askAbout(globalAllergenAvoid, allergyDoubts);
     addFoodsInDoubt(
@@ -392,11 +399,15 @@ class MenuConstraintParser {
     );
   }
 
-  // "max 20 min" is about the day's dish too, unless the day has its own time.
-  static DayPin _withinTime(DayPin pin, int? minutes) =>
-      minutes == null || pin.constraint.maxTimeMinutes != null
-      ? pin
-      : pin.withConstraint(pin.constraint.withWeek(const {}, minutes));
+  // "veganskt" and "max 20 min" are about the day's dish too, unless the day
+  // has its own time.
+  static DayPin _ofWeek(DayPin pin, Set<String> diets, int? minutes) =>
+      pin.withConstraint(
+        pin.constraint.withWeek(
+          diets,
+          pin.constraint.maxTimeMinutes == null ? minutes : null,
+        ),
+      );
 
   // "nötallergi", "laktosintolerant" anywhere in the wish keep that
   // allergen out of the whole week, like "utan nötter".

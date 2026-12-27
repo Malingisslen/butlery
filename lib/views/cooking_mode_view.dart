@@ -1,5 +1,6 @@
 // lib/views/cooking_mode_view.dart
 
+import 'package:butlery/widgets/common/surfaces/butlery_ink_box.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -65,13 +66,13 @@ import 'package:butlery/widgets/cooking/active_timers_strip.dart';
 import 'package:butlery/widgets/cooking/step_countdown_line.dart';
 import 'package:butlery/widgets/recipe/recipe_step_timer.dart';
 import 'package:butlery/widgets/cooking/step_timer_widget.dart';
+import 'package:butlery/widgets/cooking/cooking_base.dart';
 import 'package:butlery/widgets/cooking/voice_assist_button.dart';
 import 'package:butlery/widgets/cooking/voice_heard_chip.dart';
 import 'package:butlery/widgets/common/swipe_hint_banner.dart';
 import 'package:butlery/widgets/cooking/substitution_bottom_sheet.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
-import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/input/boxed_stepper.dart';
 
@@ -497,7 +498,7 @@ class CookingNoStepsState extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final l10n = context.l10n;
     return Scaffold(
-      backgroundColor: _cookingBase(cs),
+      backgroundColor: cookingBase(cs),
       body: FocusRingSurface(
         brightness: Brightness.dark,
         child: SafeArea(
@@ -610,6 +611,15 @@ class CookingNoStepsState extends StatelessWidget {
   }
 }
 
+/// The window is low for the text size: a small phone on its side with large
+/// text. What stands around the step text then gives it its height.
+///
+/// The factor is read at a small size: Android 14 leaves sizes from 100 up
+/// unscaled, so `scale(300)` would be 300 at every text size.
+bool _lowForText(BuildContext context) =>
+    MediaQuery.sizeOf(context).height <
+    300 * MediaQuery.textScalerOf(context).scale(1);
+
 class _CookingModeContent extends StatelessWidget {
   const _CookingModeContent({this.onRotate});
 
@@ -623,10 +633,10 @@ class _CookingModeContent extends StatelessWidget {
     final voiceController = context.watch<CookingVoiceController>();
 
     // Cooking mode stands on surface.ink in light mode and on dark-bg
-    // in dark mode (_cookingBase), so every focus ring in it is paper
+    // in dark mode (cookingBase), so every focus ring in it is paper
     // (tokens.json:155-160).
     return Scaffold(
-      backgroundColor: _cookingBase(cs),
+      backgroundColor: cookingBase(cs),
       body: FocusRingSurface(
         brightness: Brightness.dark,
         child: SafeArea(
@@ -753,7 +763,7 @@ class _CookingModeContent extends StatelessWidget {
         vertical: AppDimensions.space8,
       ),
       decoration: BoxDecoration(
-        color: _cookingBase(cs),
+        color: cookingBase(cs),
         border: Border(
           bottom: BorderSide(color: cs.onPrimary.withValues(alpha: _onInkLine)),
         ),
@@ -771,7 +781,7 @@ class _CookingModeContent extends StatelessWidget {
                 // (lines 560 + 586). WCAG 1.4.4 (Resize Text).
                 fontSize: AppTextStyles.headerTitle.fontSize! * vm.fontScale,
               ),
-              maxLines: 2,
+              maxLines: _lowForText(context) ? 1 : 2,
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -859,15 +869,12 @@ class _OutlinedBarButton extends StatelessWidget {
     return TappableWrapper(
       onTap: onTap,
       semanticLabel: semanticLabel,
-      child: ButleryOutlinedBox(
+      child: ButleryInkBox(
         constraints: const BoxConstraints(
           minWidth: AppDimensions.minTouchTarget,
           minHeight: AppDimensions.minTouchTarget,
         ),
-        alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: AppDimensions.space8),
-        borderColor: AppModeColors.borderOnInk(),
-        radius: AppDimensions.radiusControl,
         child: child,
       ),
     );
@@ -925,7 +932,7 @@ class _IngredientsPanel extends StatelessWidget {
     final l10n = context.l10n;
 
     return ColoredBox(
-      color: _cookingBase(cs),
+      color: cookingBase(cs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1154,7 +1161,8 @@ class _IngredientsPanel extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final quantityWidth = math.min(
-                MediaQuery.textScalerOf(context).scale(_quantityColumnWidth),
+                _quantityColumnWidth *
+                    MediaQuery.textScalerOf(context).scale(1),
                 constraints.maxWidth * 0.4,
               );
               final nameStyle = AppTextStyles.bodyLarge.copyWith(
@@ -1405,7 +1413,7 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
     final stepSwaps = vm.stepSwaps;
 
     return ColoredBox(
-      color: _cookingBase(cs),
+      color: cookingBase(cs),
       child: Column(
         children: [
           // BUT-1242: overview of all concurrently-running step timers.
@@ -1415,10 +1423,9 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
                 _openStepTimer(context, index, vm.instructions[index]),
           ),
           // BUT-1199: first-use hint for the long-press-step → timer gesture.
-          // The step text keeps the height on a low window (split screen) and
-          // under a guest warning. Unmounted, the hint is not counted as seen.
-          if (MediaQuery.sizeOf(context).height >= 300 &&
-              vm.guestVerdict == null)
+          // The step text keeps the height on a low window and under a guest
+          // warning. Unmounted, the hint is not counted as seen.
+          if (!_lowForText(context) && vm.guestVerdict == null)
             SwipeHintBanner(
               seenKey: SwipeHintBanner.cookingStepSeenKey,
               icon: ButleryIcons.hand,
@@ -1434,7 +1441,12 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
             ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppDimensions.space16),
+              // Room at the end, so the last line can be scrolled clear of
+              // the microphone that lies over this area.
+              padding: const EdgeInsets.all(AppDimensions.space16).copyWith(
+                top: _lowForText(context) ? AppDimensions.space4 : null,
+                bottom: VoiceAssistButton.edge + AppDimensions.space16,
+              ),
               child: RecipeStepTimerBuilder(
                 service: timerService,
                 timerId: 'step-$index',
@@ -1451,6 +1463,7 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
                       : null,
                   quantityMarks: vm.stepQuantities[index],
                   fontScale: vm.fontScale,
+                  tightTop: _lowForText(context),
                   timerChip: chip,
                   // The chip carries the clock when the step has a phrase.
                   countdown:
@@ -1515,7 +1528,7 @@ class CookingStepNavigation extends StatelessWidget {
         horizontal: AppDimensions.space16,
         vertical: AppDimensions.space8,
       ),
-      color: _cookingBase(cs),
+      color: cookingBase(cs),
       child: Row(
         children: [
           _NavButton(
@@ -1587,12 +1600,9 @@ class _NavButton extends StatelessWidget {
           : null,
       enabled: enabled,
       semanticLabel: label,
-      child: ButleryOutlinedBox(
+      child: ButleryInkBox(
         width: AppDimensions.minTouchTarget,
         height: AppDimensions.minTouchTarget,
-        alignment: Alignment.center,
-        borderColor: AppModeColors.borderOnInk(),
-        radius: AppDimensions.radiusControl,
         child: ButleryIcon(
           icon,
           color: enabled ? cs.onPrimary : _disabledOnInk,
@@ -1609,13 +1619,6 @@ class _NavButton extends StatelessWidget {
 const double _onInkLine = 0.18;
 
 const double _quantityColumnWidth = 84;
-
-/// The cooking-mode base. Light mode: surface.ink #24382C (cs.primary).
-/// Dark mode: dark-bg (cs.surface), "så skärmen inte lyser i ett
-/// släckt kök". Paper (cs.onPrimary) reads
-/// on both.
-Color _cookingBase(ColorScheme cs) =>
-    cs.brightness == Brightness.dark ? cs.surface : cs.primary;
 
 /// A disabled control on the cooking-mode base, in both modes:
 /// text.disabled.onInk #93A48D, never paper at an opacity. It measures 4.73:1

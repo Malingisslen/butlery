@@ -60,6 +60,7 @@ import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_recipe_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_personal_tag_repository.dart';
 
 // Cook-event log (BUT-838)
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
@@ -1051,6 +1052,8 @@ class ContentModule implements DIModule {
       container.registerLazySingleton<BackupService>(
         () => BackupService(
           recipeService: ServiceLocator.get<UnifiedRecipeService>,
+          tagNames: () => ServiceLocator.get<FirebasePersonalTagRepository>()
+              .namesOnServer(),
         ),
       );
 

@@ -2583,6 +2583,7 @@
   "consentLogCategoryUsage": "App usage",
   "consentLogCategoryRecipes": "Recipes",
   "consentLogCategoryMenuShopping": "Menu & shopping",
+  "consentLogAllergyQuestionCount": "daily totals: when the app asks whether it understood an allergy or diet, and the yes and no answers",
   "consentLogCategoryImport": "Import",
   "consentLogCategorySocial": "Social",
   "consentLogCategoryOnboarding": "Onboarding",
@@ -10257,7 +10258,7 @@
   "@recipeUsedInSectionTitle": {
     "description": "BUT-1057: heading for the reverse-link section showing recipes that link to this one."
   },
-  "recipeRelatedLinkButton": "+ Link related recipe",
+  "recipeRelatedLinkButton": "Link related recipe",
   "@recipeRelatedLinkButton": {
     "description": "BUT-1057: button label that opens the related-recipe picker in the edit form."
   },
@@ -18248,7 +18249,7 @@
   "@textAiConsentTitle": {
     "description": "BUT-2609: an import whose text AI did not read."
   },
-  "textAiConsentBody": "The app could not read the whole recipe reliably on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.",
+  "textAiConsentBody": "The app found no complete recipe on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.",
   "@textAiConsentBody": {
     "description": "BUT-2609: an import whose text AI did not read."
   },
@@ -18685,6 +18686,14 @@
   "adminAcquisitionNote": "Counts new accounts that agreed to statistics, for the last 30 days. It is not every new user: those who did not agree or did not arrive through a link are missing. Numbers below 5 are shown as <5 so that no single person can be picked out.",
   "adminAcquisitionOther": "Other",
   "adminAcquisitionLoading": "Loading the channel count …",
+  "adminAllergyQuestionsTitle": "The question about an allergy or diet in the wish",
+  "adminAllergyQuestionsColWhat": "Event",
+  "adminAllergyQuestionsColCount": "Number",
+  "adminAllergyQuestionsAsked": "Question asked",
+  "adminAllergyQuestionsYes": "Answer: yes",
+  "adminAllergyQuestionsNo": "Answer: no",
+  "adminAllergyQuestionsNote": "The last 30 days, only from users who agreed to statistics. The question is asked when the app is unsure about an allergy or diet in the wish for the week. The other times the user edited the wish or closed the question. Numbers under 5 show as <5.",
+  "adminAllergyQuestionsLoadFailed": "Could not load the numbers. Press refresh to try again.",
   "moderatorKeepLonger": "Keep longer",
   "@moderatorKeepLonger": {
     "description": "Button on a saved copy: keep it past the case (BUT-2329)."
@@ -19183,6 +19192,16 @@
     "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}, "label": {"type": "String"}}
   },
   "recurringRuleUnmatchedSeveral": "Some fixed days got no recipe this week",
+  "recurringRuleUnmatchedDiet": "We found no {diet} recipe that fits.",
+  "@recurringRuleUnmatchedDiet": {
+    "description": "BUT-2768: follows recurringRuleUnmatched when the week's diet is why the fixed day got no dish. diet is the form from choiceAdjective.",
+    "placeholders": {"diet": {"type": "String"}}
+  },
+  "recurringRuleUnmatchedDietDays": "We found no {diet} recipe for {days}.",
+  "@recurringRuleUnmatchedDietDays": {
+    "description": "BUT-2768: follows recurringRuleUnmatchedSeveral. days is one weekday or a list from choiceListAnd.",
+    "placeholders": {"diet": {"type": "String"}, "days": {"type": "String"}}
+  },
   "recurringRulesTitle": "Fixed days",
   "recurringRulesBandCount": "{count, plural, =1{1 fixed day} other{{count} fixed days}}",
   "@recurringRulesBandCount": {"placeholders": {"count": {"type": "int"}}},
@@ -20229,6 +20248,20 @@
       }
     }
   },
+  "menuAllergyKeepTitle": "Add {allergen} to your allergies?",
+  "@menuAllergyKeepTitle": {"description": "After a yes to the allergy question in the week's wish: offer to keep the allergen in the user's own list.", "placeholders": {"allergen": {"type": "String"}}},
+  "menuAllergyKeepBody": "Say yes only if you yourself cannot have {allergen}. It then applies every week.\n\nIf it is someone else, such as a child or a guest, answer no. This week is planned without {allergen} anyway. An adult can add a child’s allergies under My household.",
+  "@menuAllergyKeepBody": {"description": "Says the offer is about the user's own allergy only, and where a child's belongs.", "placeholders": {"allergen": {"type": "String"}}},
+  "menuAllergyKeepYes": "Yes, add",
+  "@menuAllergyKeepYes": {"description": "Accepts the offer to keep the allergen."},
+  "menuAllergyKeepNo": "No, only this week",
+  "@menuAllergyKeepNo": {"description": "Declines the offer; the wish still leaves the allergen out."},
+  "menuAllergyKept": "Added. You change your allergies under Allergens & diet.",
+  "@menuAllergyKept": {"description": "Confirmation after the allergen was added to the user's own list."},
+  "menuAllergyKeepFailedTitle": "Could not add {allergen}",
+  "@menuAllergyKeepFailedTitle": {"description": "The save failed.", "placeholders": {"allergen": {"type": "String"}}},
+  "menuAllergyKeepFailedBody": "Your allergies are unchanged. This week is planned without {allergen} anyway. You can add it under Allergens & diet.",
+  "@menuAllergyKeepFailedBody": {"description": "The save failed: the list is unchanged, the wish still applies.", "placeholders": {"allergen": {"type": "String"}}},
   "menuAllergyDoubtEdit": "Change the wish",
   "@menuAllergyDoubtEdit": {
     "description": "Meny-rutan del 1: close and go back to the wish field; no menu is made."
@@ -20765,7 +20798,7 @@
   "@weeklyMealSheetSuggestionsUnreadable": {"description": "Dish sheet: the swap suggestions could not be loaded"},
   "weeklyMealEmptyTitle": "Add to {meal}",
   "@weeklyMealEmptyTitle": {"description": "Empty place sheet title", "placeholders": {"meal": {"type": "String"}}},
-  "weeklyMealEmptyWish": "What do you fancy? For example something quick with fish",
+  "weeklyMealEmptyWish": "What do you fancy? For example fish",
   "@weeklyMealEmptyWish": {"description": "Empty place sheet: wish field hint"},
   "weeklyMealEmptyWishMissed": "Nothing in your recipes matched. Here are other suggestions.",
   "@weeklyMealEmptyWishMissed": {"description": "Empty place sheet: shown when the wish matched no recipe"},
