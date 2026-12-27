@@ -1011,6 +1011,18 @@ Vispa och stek.
           expect(structure.ingredients, rows);
         });
 
+        test('"1." over "2." is the first step', () {
+          final structure = headless([
+            '1. Steka halloumin i tärningar.',
+            '2. Bryn löken och vitlöken, sen i med tomatpuré.',
+            '3. Häll i mjölken och låt koka i några minuter.',
+          ]);
+
+          expect(structure.instructions, hasLength(3));
+          expect(structure.instructions.first, contains('Steka halloumin'));
+          expect(structure.ingredients, rows);
+        });
+
         test('talk between two steps is none', () {
           const first = 'Koka upp mjölken i en kastrull.';
           const last = 'Vispa ner mjölet och rör slätt.';
@@ -1145,6 +1157,28 @@ Vispa och stek.
           final result = under(LineType.ingredient);
           expect(result.ingredients, contains(contains('skvätt grädde')));
           expect(result.instructions, isEmpty);
+        });
+
+        test('a numbered row over a numbered step stays a row', () {
+          final result = SwedishLineClassifier.extractStructureFromSections([
+            const RecipeSection(
+              type: LineSectionType.instructions,
+              lines: [
+                ClassifiedLine(
+                  text: '1. Jordnötter till själva servering',
+                  type: LineType.ingredient,
+                  confidence: 0.9,
+                ),
+                ClassifiedLine(
+                  text: '2. Koka upp en gryta vatten.',
+                  type: LineType.instruction,
+                  confidence: 0.9,
+                ),
+              ],
+            ),
+          ]);
+          expect(result.ingredients, contains(contains('Jordnötter')));
+          expect(result.instructions, hasLength(1));
         });
       });
 

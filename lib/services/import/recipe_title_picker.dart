@@ -46,6 +46,27 @@ class RecipeTitlePicker {
     return t;
   }
 
+  /// "Kanelbullar - NEFF" from neff.example is "Kanelbullar": what stands
+  /// after the dash goes when the address opens on the same name.
+  static String withoutSiteName(String title, String url) {
+    final at = title.lastIndexOf(_dash);
+    final host = Uri.tryParse(url.trim())?.host.replaceFirst('www.', '');
+    if (at < 1 || host == null) return title;
+    final site = _asInAddress(title.substring(at + 3));
+    return site.length > 2 && _asInAddress(host).startsWith(site)
+        ? title.substring(0, at).trim()
+        : title;
+  }
+
+  static final _dash = RegExp(r'\s[–—|-]\s');
+
+  static String _asInAddress(String name) => name
+      .toLowerCase()
+      .replaceAll(RegExp('[åä]'), 'a')
+      .replaceAll('ö', 'o')
+      .replaceAll('é', 'e')
+      .replaceAll(RegExp('[^a-z0-9]'), '');
+
   /// How far down a page the first method heading may sit when the page
   /// opens on ingredient rows.
   static const int _maxListLines = 45;

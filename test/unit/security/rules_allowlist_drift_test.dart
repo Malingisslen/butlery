@@ -759,9 +759,12 @@ void main() {
     // write may change), both diff restrictions.
     // BUT-2488 del 5 added one: the affectedKeys().hasOnly(['mealFit',
     // 'updatedAt']) of the household's setting, a diff restriction.
+    // BUT-2539 added three: the keys().hasOnly over `usualWeeks` and over one of
+    // its weeks, guarded in allowlists, and the household's
+    // affectedKeys().hasOnly(['usualWeeks', 'updatedAt']), a diff restriction.
     expect(
       'hasOnly('.allMatches(rules).length,
-      97,
+      100,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

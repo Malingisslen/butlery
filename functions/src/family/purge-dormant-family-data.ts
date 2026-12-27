@@ -348,7 +348,13 @@ async function processHousehold(
       db, hh.ref, HOUSEHOLD_SHARED_SUBCOLLECTIONS);
   }
   await hh.ref.update({
-    ...(usualWeeks ? { usualWeeks: FieldValue.delete() } : {}),
+    // The epoch too: a phone still holding the weeks could save them back.
+    ...(usualWeeks
+      ? {
+        usualWeeks: FieldValue.delete(),
+        usualWeeksEpoch: FieldValue.increment(1),
+      }
+      : {}),
     familyDataPurgeScheduledAt: FieldValue.delete(),
     familyDataPurgedAt: Timestamp.fromDate(now),
   });

@@ -37,6 +37,7 @@ WeeklyMenuPlan mergeWeek(
   Map<DayOfWeek, Map<MealSlot, List<String>>> away = const {},
   Map<DayOfWeek, Map<MealSlot, int>> counts = const {},
   Map<BoxSlot, Lunchbox> boxes = const {},
+  UsualEaters usual = const {},
   List<String> contributors = const [mergeMe, mergeThem],
 }) => WeeklyMenuPlan(
   id: 'hh1_2026-W50',
@@ -51,6 +52,7 @@ WeeklyMenuPlan mergeWeek(
   awayBySlot: away,
   eaterCounts: counts,
   lunchboxes: boxes,
+  usualEaters: usual,
   householdId: 'hh1',
   contributorUserIds: contributors,
 );

@@ -525,16 +525,23 @@ class SwedishLineClassifier {
     }
     // "8. Avsluta med en skvätt grädde" right under "7." is the eighth step,
     // whatever food it names.
+    // "1." right over a step that says "2." is the first one.
     ({int number, bool step})? above;
+    int? first;
     for (final (i, line) in lines.indexed) {
       final text = line.text.trim();
       if (text.isEmpty) continue;
       final match = _numbered.firstMatch(text);
       if (match == null) {
         above = null;
+        first = null;
         continue;
       }
       final number = int.parse(match.group(1)!);
+      if (first != null && number == 2 && line.type == LineType.instruction) {
+        found.add(first);
+      }
+      first = number == 1 && line.type != LineType.ingredient ? i : null;
       final next =
           above != null &&
           above.step &&

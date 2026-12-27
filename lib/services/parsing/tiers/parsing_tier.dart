@@ -237,7 +237,8 @@ mixin QualityScoring {
 
     final cleaned = lines
         .map((l) => l.trim())
-        .where((l) => l.isNotEmpty)
+        // A step's number can stand in a box of its own.
+        .where((l) => l.isNotEmpty && !RegExp(r'^\d{1,2}[.)]?$').hasMatch(l))
         .map((l) => l.replaceFirst(RegExp(r'^\d+[\.\)]\s*'), ''))
         .toList();
 
