@@ -14,6 +14,7 @@ import '../mocks/fallback_values.dart';
 import '../mocks/firestore_singleton.dart';
 import 'generated/production_mock_fallbacks.dart';
 import 'package:butlery/services/feature_flags/recipe_invitations_gate.dart';
+import 'package:butlery/services/feature_flags/recipe_links_gate.dart';
 
 // Repository interfaces
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
@@ -374,6 +375,9 @@ class TestServiceLocator {
     // Off, as the app ships: a generated mock would answer `isOn` with null.
     getIt.registerSingleton<RecipeInvitationsGate>(
       RecipeInvitationsGate(featureFlags: () => null),
+    );
+    getIt.registerSingleton<RecipeLinksGate>(
+      RecipeLinksGate(featureFlags: () => null),
     );
 
     // Auth Service

@@ -18,12 +18,15 @@ import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/recipe/own_recipe_link.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/cooking/dish_adaptations.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/moderation/moderation_appeals_service.dart';
+import 'package:butlery/services/recipe/own_recipe_link_service.dart';
+import 'package:butlery/services/share_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -58,6 +61,8 @@ import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/party/party_day_sheet.dart';
 import 'package:butlery/widgets/menu/party/party_needs_sheet.dart';
 import 'package:butlery/widgets/menu/shopping_merge_sheet.dart';
+import 'package:butlery/widgets/recipe/recipe_link_sheet.dart';
+import 'package:butlery/widgets/recipe/recipe_share_sheet.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
@@ -81,6 +86,10 @@ final _sauce = RecipeFactory.build(
 );
 
 class _MockWeekViewModel extends Mock implements WeeklyMenuPlanViewModel {}
+
+class _MockLinks extends Mock implements OwnRecipeLinkService {}
+
+class _MockShare extends Mock implements ShareService {}
 
 class _MockShareViewModel extends Mock
     implements UniversalShareDialogViewModel {}
@@ -504,6 +513,40 @@ final _shots = <_Shot>[
               UserProfileFactory.build(uid: uid, displayName: name),
           ],
         ),
+      );
+    },
+  ),
+  _Shot(
+    'ark_dela_recept',
+    open: (context) => showRecipeShareSheet(
+      context,
+      onFriends: () {},
+      onExternal: () {},
+      onCopyLink: () {},
+    ),
+  ),
+  _Shot(
+    'ark_dela_lank',
+    open: (context) {
+      final links = _MockLinks();
+      when(() => links.read(any())).thenAnswer(
+        (_) async => const OwnRecipeLink(
+          code: 'AbCdEfGhIjKlMnOpQrStUv',
+          isOpen: true,
+          isBlocked: false,
+        ),
+      );
+      TestServiceLocator.registerMock<OwnRecipeLinkService>(links);
+      TestServiceLocator.registerMock<ShareService>(_MockShare());
+      return showRecipeLinkSheet(
+        context,
+        recipe: RecipeFactory.build(id: 'r1', title: 'Mormors köttbullar'),
+        canHaveLink: true,
+        isGuest: false,
+        onFriends: () {},
+        onText: () {},
+        onTodayExternal: () {},
+        onTodayCopy: () {},
       );
     },
   ),

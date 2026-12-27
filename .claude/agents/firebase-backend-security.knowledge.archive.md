@@ -12105,3 +12105,11 @@ The timeout sits on the callable, so `deleteUserAccount` returns without signing
 server is already running goes on. `assertRecentSignIn` exempts guests, and `isAbandonedGuest` counts from
 `lastRefreshTime`, so a guest who signs out unconfirmed is found after 30 days. The unconfirmed way out calls
 `AuthService.signOut` without `resetNotificationsForLogout`, as the e-mail confirmation's sign-out does.
+
+## 2026-12-27: BUT-681 PR C, the share sheet for open recipe links (pass)
+
+Client callers of `createRecipeLink`/`closeRecipeLink` and a server-source read of the own `recipe_links` row. Code and
+url reach only the share sheet, the clipboard and the Ångra closure; logs carry `e.code`, the failure name or
+`runtimeType`, and analytics the recipe id and method. Filed as Medium: "Stäng av länken" lives only in the sheet
+behind `RecipeLinksGate`, so Remote Config off with `system/config.recipeLinksEnabled` on leaves open links that the
+owner has no control to close.

@@ -83,6 +83,7 @@
     "lib/widgets/menu/menu_wishes_sheet.dart": 1,
     "lib/widgets/menu/shopping_merge_target_row.dart": 1,
     "lib/widgets/recipe/recipe_form/embedded_part_sheets.dart": 1,
+    "lib/widgets/recipe/recipe_link_sheet.dart": 1,
     "lib/widgets/recipe/recipe_share_sheet.dart": 1,
     "lib/widgets/recipe/related_recipes_picker_dialog.dart": 1,
     "lib/widgets/shopping/shopping_member_permission_sheet.dart": 1,
@@ -94,6 +95,8 @@
     "lib/widgets/cooking/substitution_bottom_sheet.dart": 1
   },
   "pictures": {
+    "lib/widgets/recipe/recipe_link_sheet.dart": ["ark_dela_lank"],
+    "lib/widgets/recipe/recipe_share_sheet.dart": ["ark_dela_recept"],
     "lib/widgets/menu/usual_weeks/usual_weeks_sheets.dart": ["usual_ark_vecka", "usual_ark_vilken_vecka"],
     "lib/views/admin/moderator_link_close_sheet.dart": ["ark_receptlank"],
     "lib/widgets/menu/next_week/next_week_page.dart": ["ark_onska_nasta_vecka"],

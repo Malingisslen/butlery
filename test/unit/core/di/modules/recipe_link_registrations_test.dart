@@ -13,7 +13,9 @@ import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_link_repository.dart';
+import 'package:butlery/services/feature_flags/recipe_links_gate.dart';
 import 'package:butlery/services/recipe/linked_recipe_service.dart';
+import 'package:butlery/services/recipe/own_recipe_link_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 
 import '../../../../infrastructure/di/test_service_locator.dart';
@@ -70,13 +72,23 @@ void main() {
 
     expect(opened.isOwn, isTrue);
     expect(opened.recipe, same(mine));
+
+    // No feature flags here, so the sheet is off, but the row is still read.
+    expect(container<RecipeLinksGate>().isOn, isFalse);
+    final link = await container<OwnRecipeLinkService>().read('my-stew');
+    expect(link!.code, linkedRecipeCode);
   });
 
   test('the content module says it provides them', () {
     container = GetIt.asNewInstance();
     expect(
       ContentModule().provides,
-      containsAll([RecipeLinkRepository, LinkedRecipeService]),
+      containsAll([
+        RecipeLinkRepository,
+        LinkedRecipeService,
+        RecipeLinksGate,
+        OwnRecipeLinkService,
+      ]),
     );
   });
 }

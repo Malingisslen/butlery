@@ -3262,6 +3262,42 @@
       "label": "Färdiga förslag på byten för en rätt",
       "context": "service",
       "path": "lib/services/cooking/dish_adaptations.dart, lib/services/cooking/substitution_safety_filter.dart"
+    },
+    {
+      "id": "v-recipe-link-sheet",
+      "label": "Delningsrutan med receptlänk (AV bakom RecipeLinksGate)",
+      "context": "view",
+      "path": "lib/views/recipe_detail/recipe_share_flow.dart, lib/widgets/recipe/recipe_link_sheet.dart"
+    },
+    {
+      "id": "vm-recipe-link-sheet",
+      "label": "RecipeLinkSheetViewModel",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/recipe_link_sheet_viewmodel.dart"
+    },
+    {
+      "id": "svc-own-recipe-link",
+      "label": "OwnRecipeLinkService — eget recepts länk (+ RecipeLinksGate)",
+      "context": "service",
+      "path": "lib/services/recipe/own_recipe_link_service.dart, lib/services/feature_flags/recipe_links_gate.dart"
+    },
+    {
+      "id": "repo-recipe-link",
+      "label": "FirebaseRecipeLinkRepository",
+      "context": "repository",
+      "path": "lib/repositories/firebase/firebase_recipe_link_repository.dart"
+    },
+    {
+      "id": "cf-recipe-link",
+      "label": "createRecipeLink · closeRecipeLink",
+      "context": "cloud-function",
+      "path": "functions/src/social/recipe-link.ts, functions/src/recipes/recipe-link-store.ts"
+    },
+    {
+      "id": "ds-own-recipe-links",
+      "label": "users/{uid}/recipe_links/{receptId}",
+      "context": "datastore",
+      "path": "Firestore"
     }
   ],
   "actions": [
@@ -11104,6 +11140,95 @@
         }
       ],
       "area": "meny & inköp"
+    },
+    {
+      "id": "flow-soc-recipe-link-share",
+      "label": "skicka, kopiera och stäng av en receptlänk",
+      "description": "”Dela” i receptmenyn. Länkraderna finns bara när RecipeLinksGate är på (byggkonstant och Remote Config enable_recipe_links, av från start); är den av visas samma delningsruta som förut. Servern har en egen spak, system/config.recipeLinksEnabled, för att öppna en länk; att stänga går alltid. Länk erbjuds bara för ett eget personligt recept utan medlemmar.",
+      "features": [
+        "SOC-06",
+        "SOC-21"
+      ],
+      "steps": [
+        {
+          "from": "v-recipe-detail",
+          "to": "v-recipe-link-sheet",
+          "payload": "Dela → openRecipeShare(recept, publicCopy), när grinden är på",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-link-sheet",
+          "to": "vm-recipe-link-sheet",
+          "payload": "load() när arket öppnas; ”Skicka länk”/”Kopiera länk” → open(), ”Stäng av länken” → close(), Ångra → reopen(kod). Gästen får kontoarket i stället",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-recipe-link-sheet",
+          "to": "svc-own-recipe-link",
+          "payload": "read(recipeId), open(recipeId, reopenCode?), close(recipeId); open nekas när grinden är av, close frågar aldrig grinden",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-own-recipe-link",
+          "to": "repo-recipe-link",
+          "payload": "readOwnLink (från servern, högst 5 s), createRecipeLink, closeRecipeLink",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-recipe-link",
+          "to": "ds-own-recipe-links",
+          "payload": "finns det en öppen länk?",
+          "transport": "Firestore read",
+          "verified": true
+        },
+        {
+          "from": "repo-recipe-link",
+          "to": "cf-recipe-link",
+          "payload": "{recipeId, reopenCode?}",
+          "transport": "callable (App Check)",
+          "verified": true
+        },
+        {
+          "from": "cf-recipe-link",
+          "to": "ds-recipes",
+          "payload": "vid öppning: receptet finns, är inte delat och har inga grova ord",
+          "transport": "Admin SDK read",
+          "verified": true
+        },
+        {
+          "from": "cf-recipe-link",
+          "to": "ds-public-profiles",
+          "payload": "vid öppning: profilen finns och är inte dold",
+          "transport": "Admin SDK read",
+          "verified": true
+        },
+        {
+          "from": "cf-recipe-link",
+          "to": "ds-own-recipe-links",
+          "payload": "kod och open; stängning sätter open=false",
+          "transport": "Admin SDK transaction",
+          "verified": true
+        },
+        {
+          "from": "cf-recipe-link",
+          "to": "ds-recipe-links",
+          "payload": "den publika raden {ownerId, recipeId, open}",
+          "transport": "Admin SDK transaction",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-link-sheet",
+          "to": "ext-os-share-sheet",
+          "payload": "”Skicka länk”: ShareService.shareOpenLink med titel och adress (”Kopiera länk” lägger adressen i urklipp)",
+          "transport": "method call",
+          "verified": true
+        }
+      ],
+      "area": "socialt"
     }
   ]
 }</script>

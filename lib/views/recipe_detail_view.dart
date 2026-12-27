@@ -56,7 +56,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
-import 'package:butlery/widgets/recipe/recipe_share_sheet.dart';
+import 'package:butlery/views/recipe_detail/recipe_share_flow.dart';
 import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/recipe/recipe_waiting_row_host.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
@@ -1447,13 +1447,11 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
       case _MenuAction.generateShoppingList:
         await _actions.generateShoppingListFromRecipe(context);
       case _MenuAction.share:
-        await showRecipeShareSheet(
+        await openRecipeShare(
           context,
-          onFriends: widget.publicCopy
-              ? null
-              : () => _actions.showSocialShareDialog(context),
-          onExternal: () => _actions.shareRecipe(context),
-          onCopyLink: () => _actions.copyRecipeLink(context),
+          recipe: viewModel.recipe,
+          actions: _actions,
+          publicCopy: widget.publicCopy,
         );
       case _MenuAction.reTag:
         assert(!widget.readOnly, 'reTag must be unreachable in readOnly mode');

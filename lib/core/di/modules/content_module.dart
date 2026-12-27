@@ -38,7 +38,9 @@ import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/repositories/interfaces/notifications_repository.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
+import 'package:butlery/services/feature_flags/recipe_links_gate.dart';
 import 'package:butlery/services/recipe/linked_recipe_service.dart';
+import 'package:butlery/services/recipe/own_recipe_link_service.dart';
 import 'package:butlery/services/trash/trash_service.dart';
 import 'package:butlery/core/di/interfaces/service_health.dart';
 
@@ -304,6 +306,8 @@ class ContentModule implements DIModule {
     // BUT-681: recipes behind an open link
     RecipeLinkRepository,
     LinkedRecipeService,
+    RecipeLinksGate,
+    OwnRecipeLinkService,
   ];
 
   @override
