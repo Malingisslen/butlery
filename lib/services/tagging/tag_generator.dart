@@ -116,7 +116,10 @@ typedef ConfigBackedPhases = ({
 /// and gluten (BUT-2702).
 /// 2.4.34: "white" and "unsweetened" after another food warn for no egg and
 /// no milk (BUT-2758).
-const String kTagGeneratorVersion = '2.4.34';
+/// 2.4.36: a food is not read from its packing or shape alone ("zhoug ur
+/// burken" as beans, "till servering" as a sausage ring), and the food after
+/// "plus" is read (BUT-2773).
+const String kTagGeneratorVersion = '2.4.36';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

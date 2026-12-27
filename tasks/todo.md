@@ -1,3 +1,21 @@
+# Aktiv plan (2026-12-27): "zhoug ur burken" och "senap plus zhoug" ska vara osäkra (BUT-2773)
+
+Router: single, Data / ML Engineer (parsing & tagging). Villkor: versionen höjs, mätning före och efter.
+
+- [x] `match_certainty.dart`: en träff räknas bara om raden har ett ord som säger vilken vara det är,
+  inte bara dess förpackning eller form ("burk", "ring", "tub")
+- [x] `plus_food.dart`, `ingredient_line_parts.dart`: "plus" före en vara läses som "och"; "plus lite till
+  formen" lämnas som det är
+- [x] `compound_head.dart`: "servering" och "garnering" är ingen falukorvsring
+- [x] `words_beside.dart`: "cut into 4 slices" och "skivor / bitar" är ingen egen vara
+- [x] Mätt före och efter på recepttexternas rader och hela recept
+- [x] Taggversionen höjd, tester
+- [ ] Granskning, PR, koordinatorns klartecken
+
+För Malin: appen trodde att den kände igen en okänd vara när raden innehöll "burken", "till servering"
+eller "plus", och kunde då visa receptet som fritt. Nu visas det som ej kontrollerat. Den varnar inte
+längre för falukorv på rader som bara säger "till servering".
+
 # Aktiv plan (2026-12-27): barnens matprofiler raderas när sista vuxna lämnar (BUT-2764)
 
 Se `tasks/but-2764-plan.md`.
@@ -12,7 +30,7 @@ Se `tasks/skipped-lines-plan.md`.
   med egen mängd; steg, redskap och beskrivningar (`words_beside_amount.dart`) blir ingen rad
 - [x] Mätt på 121 recepttexter och deras steg utan lista: ingen ny varning
 - [x] Tester genom import och taggning, FO-84 uppdaterad
-- [ ] Granskning, PR, koordinatorns klartecken
+- [x] Granskning, PR 2174, mergad 2026-12-27
 
 För Malin: i "1 msk senap och zhoug" lästes zhoug inte, så receptet kunde visas som fritt. Nu visas
 det som ej kontrollerat.

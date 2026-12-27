@@ -299,4 +299,13 @@ void main() {
     expect(unexplained('breaded fish', 'fish', fish), isNull);
     expect(unexplained('fisk', 'fisk', fish), isNull);
   });
+
+  test('the shape in a food name does not say which food it is', () {
+    final sausage = food('falukorv ring', group: 'protein/sausage');
+    expect(
+      unexplained('zhoug ring', 'falukorv ring', sausage),
+      'falukorv ring',
+    );
+    expect(unexplained('falukorv', 'falukorv ring', sausage), isNull);
+  });
 }

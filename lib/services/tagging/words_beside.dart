@@ -15,6 +15,28 @@ abstract final class WordsBeside {
   static bool leavesOpen(String word) =>
       _pieces.contains(word) || _piece.hasMatch(word);
 
+  /// Whether [word] is a shape any food can be cut to, and never one of its
+  /// own, as "spray", "mix" and "kulor" are.
+  static bool isShape(String word) =>
+      _shape.hasMatch(word.trim().toLowerCase());
+
+  static final _shape = RegExp(
+    '^(?:små|tunna |grova )?(?:bitar|skivor|tärningar|kuber|klyftor|stavar|'
+    r'strimlor|slantar|halvor)$',
+  );
+
+  /// Whether all of [part] is the shape a food is cut to: "cut into 4 slices".
+  static bool isCutInto(String part) =>
+      _cutInto.hasMatch(part.trim().toLowerCase());
+
+  static final _cutInto = RegExp(
+    r'^(?:cut|sliced|chopped|torn|broken|diced)\s+(?:in|into)\s+'
+    r'(?:(?:\d+|[-–/]|inch|cm|thick|thin|small|large|big|bite|sized?|even|'
+    r'equal|long|rough|medium)\s*)*'
+    r'(?:slices|pieces|strips|cubes|chunks|wedges|rounds|halves|quarters|half|'
+    r'matchsticks|coins|rings|sticks|bits)$',
+  );
+
   /// "Småbitar", "tunna skivor", "kokpåse". Only with these first parts: in
   /// "ostskivor" and "lökringar" the first part is a food.
   static final _piece = RegExp(
