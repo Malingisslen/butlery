@@ -167,6 +167,152 @@ void main() {
     }
   });
 
+  group(
+    'one unknown food beside one amount is unknown, not free (BUT-2771)',
+    () {
+      for (final sentence in [
+        'Jag tar alltid 1 msk senap och zhoug.',
+        'Jag tar alltid 1 msk senap och lite zhoug i min gryta.',
+        'Jag tar alltid 1 msk senap och min gröna zhoug som jag gjort själv.',
+        'Jag tar alltid 1 msk senap, zhoug.',
+        'Jag tar alltid 1 msk senap (och zhoug).',
+        'Jag tar alltid 1 msk senap samt zhoug.',
+        'Jag tar alltid 1 msk senap plus zhoug.',
+        'Jag tar alltid 1 msk senap och sen zhoug.',
+        'Jag tar alltid 1 msk senap och zhoug, det blir gott.',
+        'Jag tar alltid 1 msk senap, zhoug, ajvarella.',
+        'Jag tar alltid 1 msk senap och 1 tsk zhoug.',
+        'Jag tar alltid 1 msk senap och två skedar zhoug.',
+        'Jag tar alltid 1 msk senap, 1 tsk zhoug och 2 dl ris.',
+        'Jag tar 1 tsk zhoug och 1 msk senap.',
+        'Jag tar zhoug och 1 msk senap.',
+        'Jag tar alltid 2 ägg och zhoug.',
+        'Blanda 1 msk senap och zhoug i en skål.',
+        'I always use 1 tbsp mustard and zhoug.',
+        'Mix 1 tbsp mustard and some zhoug in a bowl.',
+        'I always use 1 tbsp mustard and a spoonful of zhoug.',
+        'I always use 1 tbsp mustard and two spoons of zhoug.',
+        'I always use 1 tbsp mustard and a few spoonfuls of zhoug.',
+        'I always use 1 tbsp mustard and some of my zhoug.',
+        'I always use 1 tbsp mustard and my own green zhoug.',
+        'I always use 1 tbsp mustard and also a little of my zhoug.',
+        'Jag tar alltid 1 msk senap och också lite av min egen zhoug.',
+        'Jag tar alltid 1 msk senap och zhoug/chermoula.',
+        'Jag tar alltid 1 msk senap och zhoug/chermoula/amba.',
+        'Jag tar alltid 1 msk senap och min mormors berömda gröna zhoug.',
+        'I always use 1 tbsp mustard and store-bought zhoug.',
+        "I always use 1 tbsp mustard and my grandmother's zhoug.",
+        'I always use 1 tbsp mustard and a drizzle of zhoug.',
+        'I always use 1 tbsp mustard and a generous amount of zhoug.',
+        'I always use 1 tbsp mustard and a tin of the best zhoug.',
+        'I always use 1 tbsp mustard and a dash zhoug.',
+        'I always use 1 tbsp mustard and my zhoug mixture.',
+        'Jag tar alltid 1 msk senap och en skål zhoug.',
+        'Jag tar alltid 1 msk senap och min zhougröra.',
+        'Jag tar alltid 1 msk senap och zhoug med en sked.',
+        'Jag tar alltid 1 msk senap och zhoug på en plåt.',
+        'Jag tar alltid 1 msk senap och en skål med zhoug.',
+        'Jag tar alltid 1 msk senap och zhoug direkt ur burken.',
+        'Jag tar alltid 1 msk senap och zhoug från burken.',
+        'Jag tar alltid 1 msk senap och chermoula direkt ur burken.',
+        'I always use 1 tbsp mustard and zhoug straight from the jar.',
+        'I always use 1 tbsp mustard and zhoug if you like.',
+        'I always use 1 tbsp mustard and that green zhoug.',
+        'I always use 1 tbsp mustard and a zhoug of my own.',
+        'I always use 1 cup coconut water and zhoug.',
+        'I always use 1 cup pasta water and zhoug.',
+        'I always use 1 cup pasta water, zhoug and cream.',
+        'I always use 1 tbsp mustard and my scramble.',
+        'I always use 1 tbsp rose water and zhoug.',
+        'Jag tar alltid 1 msk chermoula och zhoug.',
+        'Jag tar alltid 1 msk chermoula och lite ajvarella.',
+        'Jag tar alltid 1 msk senap och zhougsåsen.',
+      ]) {
+        test(sentence, () async {
+          for (final text in [
+            _places['under the list']!(sentence),
+            _places['over the list']!(sentence),
+            'Vardagsgryta\n\n$sentence\nKoka i 20 minuter.\nServera genast.',
+          ]) {
+            final recipe = await import(text);
+            expect(
+              verdict(recipe, 'sesam'),
+              TriState.unknown,
+              reason: '${recipe.ingredients}',
+            );
+          }
+        });
+      }
+    },
+  );
+
+  test('a food that ends as a verb does is a food', () async {
+    for (final sentence in [
+      'Jag tar alltid 1 msk senap och giardiniera.',
+      'Jag tar alltid 1 msk senap, giardiniera och zhoug.',
+    ]) {
+      final recipe = await import(_places['under the list']!(sentence));
+      expect(
+        verdict(recipe, 'selleri'),
+        TriState.unknown,
+        reason: '${recipe.ingredients}',
+      );
+    }
+  });
+
+  group('a step, a tool or a description beside an amount is no food', () {
+    for (final sentence in [
+      'Smält 1 msk smör och flambera.',
+      'Smält 1 msk smör och emulsionera.',
+      'Smält 1 msk smör och låt svalna lite.',
+      'Smält 1 msk smör och strö över.',
+      'Smält 1 msk smör och bryn köttet.',
+      'Smält 1 msk smör och njut!',
+      'Ta fram 1 msk smör och en visp.',
+      'Ta fram 1 msk smör och en stor skål.',
+      'Häll i 1 dl vatten och blandningen.',
+      'Ta 1 msk smör, rumsvarmt.',
+      'Ta 1 msk smör, gärna osaltat.',
+      'Ta 1 msk smör, typ.',
+      'Ta 1 msk smör och klart!',
+      'Ta 1 msk smör och allt annat.',
+      'Ta 1 msk smör, knaprigt.',
+      'Koka 1 msk smör tills det är gyllene och skummar.',
+      'Melt 1 tbsp butter until foaming and golden.',
+      'Melt 1 tbsp butter and gently fold.',
+      'Melt 1 tbsp butter and whisk.',
+      'Melt 1 tbsp butter and caramelize.',
+      'Use 1 tbsp butter, chilled.',
+      'Use 1 tbsp butter and a wooden spatula.',
+      'Melt 1 tbsp butter and let simmer.',
+      'Use 1 tbsp butter and a large pan.',
+      'Use 1 tbsp butter, softened.',
+    ]) {
+      test(sentence, () async {
+        final recipe = await import(
+          'Vardagsgryta\n\n$sentence\nKoka i 20 minuter.\nServera genast.',
+        );
+        expect(recipe.ingredients, hasLength(1));
+      });
+    }
+  });
+
+  test('a step after the amount is no unknown food', () async {
+    for (final sentence in [
+      'Reserve 1 cup pasta water and drain the pasta.',
+      'Save 1 cup pasta water and return the pasta to the pot.',
+      'Save 1 cup pasta water and tip the pasta into the pan.',
+      'Melt 1 tbsp butter and flip the fish.',
+    ]) {
+      final recipe = await import(_places['under the list']!(sentence));
+      expect(
+        verdict(recipe, 'sesam'),
+        TriState.free,
+        reason: '${recipe.ingredients}',
+      );
+    }
+  });
+
   test('a recipe with no list is read from its steps', () async {
     const add = 'Tillsätt 1 msk senap, selleri och grädde.';
     for (final steps in [
