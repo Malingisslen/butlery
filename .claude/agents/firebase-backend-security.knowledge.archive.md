@@ -12113,3 +12113,10 @@ url reach only the share sheet, the clipboard and the Ångra closure; logs carry
 `runtimeType`, and analytics the recipe id and method. Filed as Medium: "Stäng av länken" lives only in the sheet
 behind `RecipeLinksGate`, so Remote Config off with `system/config.recipeLinksEnabled` on leaves open links that the
 owner has no control to close.
+
+## 2026-12-27 - BUT-2752, follow-ups to the open recipe link (gate review, clean)
+
+A linked recipe that is not saved gives `origins.entries[].recipeId: ''` instead of a random id. No rule reads
+inside `origins`, `exportOrigins` passes scalars as stored, and erasure never looks at the entry's recipe id.
+`ShoppingItemOrigin.dishKey` tells such dishes apart by name. The catch in `processDeepLink` logs the runtime
+type only, since a `FormatException` quotes the link and the link's code opens the recipe.

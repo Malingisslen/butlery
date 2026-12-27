@@ -239,6 +239,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
               },
               selected: _tab,
               onChanged: (tab) => setState(() => _tab = tab),
+              fitAll: true,
             ),
           ),
           const SizedBox(height: AppDimensions.space16),

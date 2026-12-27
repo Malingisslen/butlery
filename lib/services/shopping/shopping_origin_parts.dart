@@ -1,6 +1,7 @@
 // lib/services/shopping/shopping_origin_parts.dart
 
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
+import 'package:butlery/models/recipe/recipe_origin.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/services/pantry/pantry_unit_factor.dart';
@@ -63,7 +64,7 @@ class ShoppingOriginParts {
   ]) => [
     for (final part in _parts)
       ShoppingItemOrigin(
-        recipeId: recipeAt(part.placement).id,
+        recipeId: _idOf(recipeAt(part.placement)),
         recipeName: nameOf(recipeAt(part.placement)),
         day: slots?[part.placement].day,
         meal: slots?[part.placement].meal,
@@ -73,6 +74,11 @@ class ShoppingOriginParts {
         week: weeks?[part.placement],
       ),
   ];
+
+  /// Empty for a linked recipe that is not saved: its id exists nowhere
+  /// (BUT-681).
+  static String _idOf(Recipe recipe) =>
+      recipe.createdBy == RecipeOrigin.linkCreator ? '' : recipe.id;
 
   /// The one place a row's dish name is chosen. Malin decided (2026-12-06)
   /// that every member of a shared list sees the name, a private recipe's

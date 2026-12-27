@@ -18,6 +18,7 @@ import 'package:butlery/widgets/recipe/recipe_head_card.dart';
 import 'package:butlery/widgets/recipe/recipe_fact_row.dart';
 import 'package:butlery/services/import/youtube/youtube_link.dart';
 import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/recipe/copied_from_line.dart';
 import 'package:butlery/widgets/recipe/invited_owner_line.dart';
 import 'package:provider/provider.dart';
@@ -35,7 +36,6 @@ import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/views/recipe_detail/recipe_tag_editing.dart';
 import 'package:butlery/views/family/family_rating_breakdown.dart';
 import 'package:butlery/views/recipe_detail/fullscreen_image_viewer.dart';
-import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -53,6 +53,10 @@ import 'package:butlery/core/constants/routes.dart';
 
 /// Shared widget builders for recipe detail layouts (mobile + tablet).
 abstract final class RecipeDetailSharedWidgets {
+  static final _bareHost = RegExp(
+    r'^([a-z0-9-]+\.)+([a-z]{2,}|xn--[a-z0-9-]+)$',
+  );
+
   /// The provenance row under the title. Extracted from [buildTitleSection] so
   /// the link-vs-text decision is testable on its own: the parent composes
   /// `RecipeDetailMetadata`, which resolves services, and proving one branch
@@ -83,8 +87,10 @@ abstract final class RecipeDetailSharedWidgets {
     final url = recipe.sourceUrl;
     if (url == null || url.isEmpty) return const SizedBox.shrink();
 
-    // A link's answer may name the site without an address to open.
-    final siteOnly = recipe.createdBy == RecipeOrigin.linkCreator;
+    // A link's answer may name the site without an address to open, and a
+    // saved copy of it keeps that name.
+    final siteOnly =
+        recipe.createdBy == RecipeOrigin.linkCreator || _bareHost.hasMatch(url);
     if (!isSafeExternalUrl(url)) {
       // Plain text: no link semantics, no tap target, no icon, and NOT wrapped
       // in `recipeSourceFrom` — the raw value already reads as a sentence, and
@@ -383,58 +389,62 @@ abstract final class RecipeDetailSharedWidgets {
         RecipeField.image => context.l10n.recipeImproveMissingImage,
       },
     );
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppDimensions.space16),
-      padding: const EdgeInsets.all(AppDimensions.space12),
-      decoration: BoxDecoration(
-        color: cs.primaryContainer,
-        border: Border.all(
-          color: cs.onSurface.withValues(alpha: AppOpacity.onPaper40),
-        ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppDimensions.space16,
+        0,
+        AppDimensions.space16,
+        AppDimensions.space16,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              ButleryIcon(
-                ButleryIcons.info,
-                size: AppDimensions.iconSize18,
-                color: cs.onSurface,
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              // Flexible: the title must wrap at narrow widths (BUT-1230 —
-              // an unbounded Text here overflowed the Row at <=420px).
-              Flexible(
-                child: Text(
-                  context.l10n.recipeImproveTitle,
-                  style: AppTextStyles.titleSmall.copyWith(
-                    color: cs.onPrimaryContainer,
+      child: ButleryCardSurface(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.space16,
+          vertical: AppDimensions.space12,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                ButleryIcon(
+                  ButleryIcons.info,
+                  size: AppDimensions.iconSize18,
+                  color: cs.onSurface,
+                ),
+                const SizedBox(width: AppDimensions.space8),
+                // Flexible: the title must wrap at narrow widths (BUT-1230 —
+                // an unbounded Text here overflowed the Row at <=420px).
+                Flexible(
+                  child: Text(
+                    context.l10n.recipeImproveTitle,
+                    style: AppTextStyles.titleBold.copyWith(
+                      color: cs.onSurface,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppDimensions.space8),
-          Text(
-            missingLabels.join(', '),
-            style: AppTextStyles.bodySmall.copyWith(
-              color: cs.onPrimaryContainer,
+              ],
             ),
-          ),
-          const SizedBox(height: AppDimensions.space8),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: ButleryTextButton(
-              onPressed: () => Navigator.pushNamed(
-                context,
-                Routes.editRecipe,
-                arguments: recipe,
+            const SizedBox(height: AppDimensions.space8),
+            Text(
+              missingLabels.join(', '),
+              style: AppTextStyles.bodySmall.copyWith(
+                color: cs.onSurfaceVariant,
               ),
-              label: context.l10n.commonEdit,
             ),
-          ),
-        ],
+            const SizedBox(height: AppDimensions.space8),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: ButleryTextButton(
+                onPressed: () => Navigator.pushNamed(
+                  context,
+                  Routes.editRecipe,
+                  arguments: recipe,
+                ),
+                label: context.l10n.commonEdit,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
