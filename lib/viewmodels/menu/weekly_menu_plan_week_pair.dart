@@ -26,6 +26,19 @@ extension FilledWeekPairs on WeeklyMenuPlanViewModel {
     }());
   }
 
+  /// The week filled together with the one on screen, for the line that leads
+  /// there; null when there is none. Costs no read: before the send this
+  /// device knows the pair, after it the rows on the list do.
+  DateTime? get pairedWeek {
+    final plan = _plan;
+    if (plan == null || plan.entries.isEmpty || _tripView.onTrip) return null;
+    return _weekPairs?.weekBeside(
+          currentWeekStart,
+          householdId: plan.householdId,
+        ) ??
+        _shoppingListGenerator.weekSentWith(currentWeekStart);
+  }
+
   /// Ångra for the suggestion that filled [week].
   void forgetWeekPair(WeeklyMenuPlan week) =>
       _weekPairs?.forget(week.weekStartDate, householdId: week.householdId);

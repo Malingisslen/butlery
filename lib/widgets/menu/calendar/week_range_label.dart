@@ -20,13 +20,15 @@ const List<String> _months = [
   'dec',
 ];
 
-String _dayMonth(DateTime date) => '${date.day} ${_months[date.month - 1]}';
+/// "28 dec".
+String formatDayMonth(DateTime date) =>
+    '${date.day} ${_months[date.month - 1]}';
 
 String formatWeekRange(BuildContext context, DateTime weekStart) {
   final weekEnd = weekStart.add(const Duration(days: 6));
   return context.l10n.weeklyMenuWeekRange(
-    _dayMonth(weekStart),
-    _dayMonth(weekEnd),
+    formatDayMonth(weekStart),
+    formatDayMonth(weekEnd),
   );
 }
 
@@ -39,6 +41,6 @@ String formatWeekRangeCompact(BuildContext context, DateTime weekStart) {
   );
   final start = weekStart.month == weekEnd.month
       ? '${weekStart.day}'
-      : _dayMonth(weekStart);
-  return context.l10n.weeklyMenuWeekRange(start, _dayMonth(weekEnd));
+      : formatDayMonth(weekStart);
+  return context.l10n.weeklyMenuWeekRange(start, formatDayMonth(weekEnd));
 }

@@ -228,6 +228,10 @@ class MenuShoppingListGenerator extends BaseService {
   bool weekHasList(DateTime week, {bool ownWeek = false}) =>
       _writer.weekList(week, ownWeek: ownWeek) != null;
 
+  /// The week sent to the list together with [week] ([WeekLists.sentBeside]),
+  /// from the lists in memory.
+  DateTime? weekSentWith(DateTime week) => _writer.lists.sentBeside(week);
+
   /// The lists the merge sheet offers for [week]'s rows, sent together with
   /// [alsoWeeks]. [nothingToBuy] as in [weekListHasRowsFrom].
   MenuShoppingListTargets listTargets(

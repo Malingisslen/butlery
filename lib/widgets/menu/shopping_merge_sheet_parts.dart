@@ -15,11 +15,16 @@ class _Summary extends StatelessWidget {
     final l = context.l10n;
     final cs = Theme.of(context).colorScheme;
     final items = l.shoppingMergeItemCount(merge.itemCount);
-    final text = l.shoppingMergeSummary(
-      merge.recipeCount,
-      merge.rawRowCount,
-      items,
-    );
+    // Weeks sent together are named by their dates (BUT-2548).
+    final sent = merge.source.sent;
+    final text = sent == null || sent.weeks.length < 2
+        ? l.shoppingMergeSummary(merge.recipeCount, merge.rawRowCount, items)
+        : l.shoppingMergeSummaryWeeks(
+            merge.recipeCount,
+            formatDayMonth(sent.mondays.first),
+            formatDayMonth(DateUtils.addDaysToDate(sent.mondays.last, 6)),
+            items,
+          );
     final style = AppTextStyles.bodyMedium.copyWith(color: cs.onSurfaceVariant);
     final at = text.indexOf(items);
     return Text.rich(
