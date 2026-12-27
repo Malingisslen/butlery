@@ -20239,6 +20239,20 @@
       }
     }
   },
+  "menuAllergyKeepTitle": "Add {allergen} to your allergies?",
+  "@menuAllergyKeepTitle": {"description": "After a yes to the allergy question in the week's wish: offer to keep the allergen in the user's own list.", "placeholders": {"allergen": {"type": "String"}}},
+  "menuAllergyKeepBody": "Say yes only if you yourself cannot have {allergen}. It then applies every week.\n\nIf it is someone else, such as a child or a guest, answer no. This week is planned without {allergen} anyway. An adult can add a child’s allergies under My household.",
+  "@menuAllergyKeepBody": {"description": "Says the offer is about the user's own allergy only, and where a child's belongs.", "placeholders": {"allergen": {"type": "String"}}},
+  "menuAllergyKeepYes": "Yes, add",
+  "@menuAllergyKeepYes": {"description": "Accepts the offer to keep the allergen."},
+  "menuAllergyKeepNo": "No, only this week",
+  "@menuAllergyKeepNo": {"description": "Declines the offer; the wish still leaves the allergen out."},
+  "menuAllergyKept": "Added. You change your allergies under Allergens & diet.",
+  "@menuAllergyKept": {"description": "Confirmation after the allergen was added to the user's own list."},
+  "menuAllergyKeepFailedTitle": "Could not add {allergen}",
+  "@menuAllergyKeepFailedTitle": {"description": "The save failed.", "placeholders": {"allergen": {"type": "String"}}},
+  "menuAllergyKeepFailedBody": "Your allergies are unchanged. This week is planned without {allergen} anyway. You can add it under Allergens & diet.",
+  "@menuAllergyKeepFailedBody": {"description": "The save failed: the list is unchanged, the wish still applies.", "placeholders": {"allergen": {"type": "String"}}},
   "menuAllergyDoubtEdit": "Change the wish",
   "@menuAllergyDoubtEdit": {
     "description": "Meny-rutan del 1: close and go back to the wish field; no menu is made."

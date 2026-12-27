@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:collection/collection.dart';
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/extensions/iterable_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/tagging/personal_tag.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/firebase/queued_write.dart';
 
 /// Firebase repository for user-defined personal tags.
 ///
@@ -91,6 +95,27 @@ class FirebasePersonalTagRepository extends BaseFirebaseRepository<PersonalTag>
     final snapshot = await getCollectionRef().orderBy('sortOrder').get();
 
     return snapshot.docs.map(fromFirestore).toList();
+  }
+
+  /// Every tag's name by id; null when the server did not answer, since a
+  /// cached list says nothing of which tags are gone.
+  Future<Map<String, String>?> namesOnServer() async {
+    requireCurrentUserId();
+    try {
+      final snapshot = await getCollectionRef()
+          .get(const GetOptions(source: Source.server))
+          .timeout(queuedWritePatience);
+      return {
+        for (final doc in snapshot.docs)
+          doc.id: (doc.data()['name'] as String?).orEmpty(),
+      };
+    } on FirebaseException catch (e) {
+      AppLogger.warning('Personal tags not read from the server: ${e.code}');
+      return null;
+    } on TimeoutException {
+      AppLogger.warning('Personal tags not read from the server in time');
+      return null;
+    }
   }
 
   /// Watches all tags with real-time updates, sorted by sortOrder.

@@ -24309,6 +24309,36 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String menuAllergyKeepTitle(String allergen) {
+    return 'Lägg till $allergen i dina allergier?';
+  }
+
+  @override
+  String menuAllergyKeepBody(String allergen) {
+    return 'Säg bara ja om du själv inte tål $allergen. Då gäller det varje vecka.\n\nÄr det någon annan, till exempel ett barn eller en gäst, svarar du nej. Den här veckan planeras utan $allergen ändå. Ett barns allergier kan en vuxen lägga till under Mitt hushåll.';
+  }
+
+  @override
+  String get menuAllergyKeepYes => 'Ja, lägg till';
+
+  @override
+  String get menuAllergyKeepNo => 'Nej, bara den här veckan';
+
+  @override
+  String get menuAllergyKept =>
+      'Tillagt. Du ändrar dina allergier under Allergener & kost.';
+
+  @override
+  String menuAllergyKeepFailedTitle(String allergen) {
+    return 'Det gick inte att lägga till $allergen';
+  }
+
+  @override
+  String menuAllergyKeepFailedBody(String allergen) {
+    return 'Dina allergier är inte ändrade. Den här veckan planeras utan $allergen ändå. Du kan lägga till det under Allergener & kost.';
+  }
+
+  @override
   String get menuAllergyDoubtEdit => 'Ändra önskemålet';
 
   @override

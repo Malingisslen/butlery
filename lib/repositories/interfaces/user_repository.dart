@@ -14,16 +14,16 @@ export 'package:butlery/models/profile_field.dart';
 /// how many of the old household's weeks were copied to the person's own.
 typedef HomeHouseholdChange = ({bool changed, int weeksCopied});
 
-/// The consent behind the stored allergen list was given or withdrawn on
-/// another device since the edit's list was read; nothing was written.
-class AllergenConsentChangedException implements Exception {
-  const AllergenConsentChangedException(this.stored);
+/// The stored allergen list, or the consent behind it, was changed on another
+/// device since the edit's list was read; nothing was written.
+class AllergenListChangedException implements Exception {
+  const AllergenListChangedException(this.stored);
 
   /// What the server holds.
   final UserAllergenPreferences stored;
 
   @override
-  String toString() => 'AllergenConsentChangedException';
+  String toString() => 'AllergenListChangedException';
 }
 
 /// Repository interface for user profile data operations and management.
@@ -161,9 +161,9 @@ abstract class UserRepository extends Repository<UserProfile> {
   /// owner has already changed.
   ///
   /// [replaces] is the list the edit was built on. Throws
-  /// [AllergenConsentChangedException] when the stored consent is neither that
-  /// list's nor [preferences]' own, so an old copy on another device cannot
-  /// undo a withdrawal or empty a list. Null, for a withdrawal, overwrites
+  /// [AllergenListChangedException] when the stored list is neither that
+  /// one nor [preferences] itself, so an old copy on another device cannot
+  /// undo a withdrawal or drop an allergy. Null, for a withdrawal, overwrites
   /// whatever is stored.
   Future<void> updateAllergenPreferences(
     String userId,

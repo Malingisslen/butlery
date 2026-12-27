@@ -24517,6 +24517,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String menuAllergyKeepTitle(String allergen) {
+    return 'Add $allergen to your allergies?';
+  }
+
+  @override
+  String menuAllergyKeepBody(String allergen) {
+    return 'Say yes only if you yourself cannot have $allergen. It then applies every week.\n\nIf it is someone else, such as a child or a guest, answer no. This week is planned without $allergen anyway. An adult can add a child’s allergies under My household.';
+  }
+
+  @override
+  String get menuAllergyKeepYes => 'Yes, add';
+
+  @override
+  String get menuAllergyKeepNo => 'No, only this week';
+
+  @override
+  String get menuAllergyKept =>
+      'Added. You change your allergies under Allergens & diet.';
+
+  @override
+  String menuAllergyKeepFailedTitle(String allergen) {
+    return 'Could not add $allergen';
+  }
+
+  @override
+  String menuAllergyKeepFailedBody(String allergen) {
+    return 'Your allergies are unchanged. This week is planned without $allergen anyway. You can add it under Allergens & diet.';
+  }
+
+  @override
   String get menuAllergyDoubtEdit => 'Change the wish';
 
   @override

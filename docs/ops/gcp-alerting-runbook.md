@@ -241,7 +241,9 @@ to finish it.
 
 `gdprCompliant: true` does not cover what `notCovered` lists. The allergy a dish in
 somebody else's week was chosen for is taken off after the erasure, by the household
-triggers; when that fails, "Cleanup gave up" below fires.
+triggers; when that fails, "Cleanup gave up" below fires. The same goes for the person's id
+among who ate what somebody else has cooked (`attendeeMemberIds`, BUT-2739); the clean-up
+below does not take that one, as only the event says whose id is gone.
 
 An erasure started in the app that throws or times out before it returns writes
 neither line, so this alert does not fire for it.

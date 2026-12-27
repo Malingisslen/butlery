@@ -14,6 +14,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:butlery/core/localization/butlery_material_localizations.dart';
 import 'package:butlery/app/auth/auth_wrapper.dart';
 import 'package:butlery/app/local_reminder_bootstrap.dart';
 import 'package:butlery/app/auth/terms_gate.dart';
@@ -653,6 +654,7 @@ class _ButleryAppState extends State<ButleryApp> with WidgetsBindingObserver {
       // Localization configuration
       localizationsDelegates: const [
         AppLocalizations.delegate,
+        ButleryMaterialLocalizationsSv.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,

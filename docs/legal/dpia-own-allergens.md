@@ -17,8 +17,10 @@ some diets can reveal health or belief (Art. 9(1)).
 
 ## 2. Legal basis and necessity
 
-- **Art. 6(1)(a) and explicit consent, Art. 9(2)(a).** Asked before the first choice, in onboarding
-  and on the settings page. "Inte nu" stores nothing and the app works without the list.
+- **Art. 6(1)(a) and explicit consent, Art. 9(2)(a).** Asked before the first choice, in onboarding,
+  on the settings page, and when the user says yes to keeping an allergy named in the week's wish.
+  That question says it is about the user's own allergies, not a child's or a guest's (Malin
+  2026-12-27). "Inte nu" stores nothing and the app works without the list.
 - The question names what is stored, why, who sees it, that a no costs nothing and where the yes
   is taken back.
 - No allergen or diet, and no count of them, goes to analytics. The event that counted recipes
