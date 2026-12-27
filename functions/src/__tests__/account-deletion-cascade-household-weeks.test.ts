@@ -73,6 +73,7 @@ function week(hid: string, over: Doc = {}): Doc {
     presenceBySlot: { mon: { middag: [UID, OTHER] } },
     awayBySlot: { tue: { middag: [UID] } },
     lunchboxes: { mon: { source: "leftover", portions: 2, takerIds: [UID, OTHER] } },
+    eaterCounts: { mon: { middag: 5 } },
     contributorUserIds: [UID, OTHER],
     ...over,
   };
@@ -99,11 +100,12 @@ function scenario_plannerErasesEveryPersonField(): void {
   check("planner: a week naming the uid gets a patch", patch !== null);
   if (patch === null) return;
   check(
-    "planner: presence, away and takers lose only the uid",
+    "planner: presence, away and takers lose only the uid, and the numbers follow",
     json(patch.presenceBySlot) === json({ mon: { middag: [OTHER] } }) &&
       json(patch.awayBySlot) === json({ tue: { middag: [] } }) &&
       json(patch.lunchboxes) ===
-        json({ mon: { source: "leftover", portions: 2, takerIds: [OTHER] } }),
+        json({ mon: { source: "leftover", portions: 1, takerIds: [OTHER] } }) &&
+      json(patch.eaterCounts) === json({ mon: { middag: 4 } }),
     json(patch),
   );
   check(

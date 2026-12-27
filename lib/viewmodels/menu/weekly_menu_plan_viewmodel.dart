@@ -35,6 +35,7 @@ import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu_service.dart' show ChoiceAdmitted;
 import 'package:butlery/services/shopping/cooked_portions.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/shopping/two_week_pair_store.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
@@ -49,6 +50,8 @@ import 'package:butlery/viewmodels/menu/suggested_swap_fill.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/viewmodels/menu/two_week_run.dart';
+import 'package:butlery/viewmodels/menu/week_pass.dart';
 import 'package:butlery/viewmodels/menu/week_trip_overlay_manager.dart';
 import 'package:butlery/viewmodels/menu/week_trip_view.dart';
 import 'package:butlery/services/tagging/correction_trust.dart';
@@ -75,6 +78,7 @@ export 'package:butlery/viewmodels/menu/week_trip_view.dart' show WeekPlanView;
 part 'weekly_menu_plan_tray_dishes.dart';
 part 'weekly_menu_plan_place_self.dart';
 part 'weekly_menu_plan_week_edit.dart';
+part 'weekly_menu_plan_week_pair.dart';
 
 /// P6-U02: the re-entrancy sentinel of [WeeklyMenuPlanViewModel
 /// .applyShoppingMerge]. Compare with [identical].
@@ -115,6 +119,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     required WeeklyMenuPlanService service,
     required UnifiedRecipeService recipeService,
     required MenuShoppingListGenerator shoppingListGenerator,
+    TwoWeekPairStore? weekPairs,
     WeeklyMenuOverflowTrayStore? overflowTrayStore,
     Future<List<Recipe>> Function()? safePool,
     Future<Map<String, Set<String>>> Function()? readDislikes,
@@ -141,6 +146,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
        _stockLunchFill = stockLunchFill,
        _recipeService = recipeService,
        _shoppingListGenerator = shoppingListGenerator,
+       _weekPairs = weekPairs,
        _trayStore = overflowTrayStore ?? WeeklyMenuOverflowTrayStore(),
        _safePool = safePool,
        _readDislikes =
@@ -200,6 +206,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         setError: setError,
         refresh: _onWeekWritten,
         suitsLunchbox: _suitsLunchbox,
+        readRosterIds: _trips.readRosterIds,
       ),
     );
     if (allergenScope != null) {
@@ -229,6 +236,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   }
 
   static bool _never() => false;
+
+  /// The two weeks a wish filled that are not sent yet; null (tests that
+  /// wire none) keeps none.
+  final TwoWeekPairStore? _weekPairs;
+  ({MenuShoppingMergeReceipt receipt, FilledWeekPair pair})? _sentPair;
+
+  /// The pair the last [clearWeek] ended, for its Ångra.
+  FilledWeekPair? _clearedPair;
 
   final bool Function() _leftoverDinnersOn;
 
@@ -1230,6 +1245,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         (identical(settled, chosen) ? chosen : _choices.apply(settled, chosen))
             .nextRevision();
     _plan = next;
+    final endedPair = _endPairIfEmptied(next);
     notifyListeners();
     _refreshHouseholdChoices(next);
     // Released HERE, not when the save acks. A guard held across the save
@@ -1241,8 +1257,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     } on WeekPlanConflictException catch (e) {
       _lastLunchboxChange = null;
       if (await _conflicts.onConflict(next, e)) return;
+      _putPairBack(endedPair);
       rethrow;
     } catch (_) {
+      _putPairBack(endedPair);
       // Roll back only what is still on screen. The user may have navigated to
       // another week, or a later edit may have superseded this one, while the
       // refusal was in flight — restoring unconditionally would drag the
@@ -2200,6 +2218,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
               e.key: e.value,
         };
         _plan = cleared;
+        final endedPair = _clearedPair = _endPairIfEmptied(cleared);
         _setTray(_OverflowTray.empty);
         notifyListeners();
         _publishInFlight = false;
@@ -2215,8 +2234,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
             _preClearOverflow = null;
           }
           if (await _conflicts.onConflict(cleared, e)) return;
+          _putPairBack(endedPair);
           rethrow;
         } catch (_) {
+          _putPairBack(endedPair);
           // The clear was shown before it was persisted, so a refusal puts
           // back all four pieces — plan, tray, and both halves of the undo
           // window it armed. Leaving the snapshot would offer "Ångra" for a
@@ -2267,6 +2288,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
             .nextRevision();
         if (isDisposed) return;
         _plan = restored;
+        final clearedPair = _clearedPair;
+        _clearedPair = null;
+        _putPairBack(clearedPair);
         // Restore the tray too — clearWeek wiped it, so undo must bring it back
         // or the overflow recipes vanish even though the user tapped "Ångra".
         _setTray(overflowSnapshot ?? _OverflowTray.empty);
@@ -2292,6 +2316,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
             _setTray(previousOverflow);
             _preClearEntries = snapshot;
             _preClearOverflow = overflowSnapshot;
+            _clearedPair = _endPairIfEmptied(current);
             notifyListeners();
           }
           rethrow;
@@ -2372,14 +2397,19 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// when the week could not be read (a failure, never "nothing to
   /// generate").
   ///
+  /// Two weeks one wish filled are read together until they are sent
+  /// (BUT-2548).
+  ///
   /// On the household week the trips are read once more here (hushållet del
-  /// 5b), so the amounts leave out a traveller's lunch and middag.
+  /// 5b), so the amounts leave out a traveller's lunch and middag. One read
+  /// is for both weeks.
   Future<MenuShoppingSource?> shoppingSource() async {
     if (_readFailed) return null;
     final ownWeek = _tripView.onTrip;
     if (!ownWeek) await _trips.refresh(_plan);
     return _shoppingListGenerator.sourceForWeek(
       currentWeekStart,
+      alsoWeeks: _weeksToSendToo,
       ownWeek: ownWeek,
       overlay: ownWeek ? null : (plan) => _trips.overlaid(plan) ?? plan,
     );
@@ -2396,11 +2426,25 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         source.week,
         source.origin,
         ownWeek: source.ownWeek,
+        alsoWeeks: _besideFirst(source),
+        nothingToBuy: _bothEmpty(source),
       );
 
   /// Meny till lista B: the lists the sheet offers for [source]'s rows.
   MenuShoppingListTargets shoppingListTargets(MenuShoppingSource source) =>
-      _shoppingListGenerator.listTargets(source.week, ownWeek: source.ownWeek);
+      _shoppingListGenerator.listTargets(
+        source.week,
+        ownWeek: source.ownWeek,
+        alsoWeeks: _besideFirst(source),
+        nothingToBuy: _bothEmpty(source),
+      );
+
+  static bool _bothEmpty(MenuShoppingSource source) =>
+      source.sent != null && source.isEmpty;
+
+  static List<DateTime> _besideFirst(MenuShoppingSource source) => [
+    ...?source.sent?.mondays.skip(1),
+  ];
 
   /// Whether the visible week has been sent to a shopping list.
   bool get weekIsOnShoppingList => _shoppingListGenerator.weekHasList(
@@ -2449,10 +2493,12 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     _mergeInFlight = true;
     notifyListeners();
     try {
-      return await _shoppingListGenerator.apply(
+      final receipt = await _shoppingListGenerator.apply(
         merge,
         targetListId: targetListId,
       );
+      if (receipt != null) _pairSent(merge.source, receipt);
+      return receipt;
     } catch (e) {
       AppLogger.error('Could not write the week to the shopping list', e);
       return null;
@@ -2463,8 +2509,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   }
 
   /// P6-U02: Ångra for a merge.
-  Future<bool> undoShoppingMerge(MenuShoppingMergeReceipt receipt) =>
-      _shoppingListGenerator.undo(receipt);
+  Future<bool> undoShoppingMerge(MenuShoppingMergeReceipt receipt) async {
+    final undone = await _shoppingListGenerator.undo(receipt);
+    if (undone) _pairBackAfterSend(receipt);
+    return undone;
+  }
 
   /// Drop a recipe from the overflow tray into a slot.
   Future<void> assignFromOverflow({

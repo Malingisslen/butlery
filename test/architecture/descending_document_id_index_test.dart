@@ -13,7 +13,7 @@ const _sites = <String, List<String>>{
   'functions/src/analytics/detect-anomalies.ts': ['daily'],
   'functions/src/analytics/detect-pool-velocity.ts': ['pool_velocity_days'],
   'functions/src/family/on-household-allergen-share-written.ts': ['weeks'],
-  'functions/src/family/on-household-written.ts': ['weeks'],
+  'functions/src/family/week-people-scrub.ts': ['weeks'],
   'lib/repositories/anomaly_repository.dart': ['daily'],
   'lib/repositories/daily_snapshot_repository.dart': ['daily', 'daily'],
   'lib/repositories/engagement_repository.dart': ['daily'],

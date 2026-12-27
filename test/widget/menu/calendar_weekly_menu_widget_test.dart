@@ -1030,7 +1030,10 @@ void main() {
         );
 
         final rosterService = _MockHouseholdRosterService();
-        when(() => rosterService.getRoster(any())).thenAnswer(
+        when(
+          () => rosterService.dinersChanged,
+        ).thenAnswer((_) => const Stream<void>.empty());
+        when(() => rosterService.tryGetRoster(any())).thenAnswer(
           (_) async => const [
             HouseholdRosterMember(
               memberId: 'test-user-123',

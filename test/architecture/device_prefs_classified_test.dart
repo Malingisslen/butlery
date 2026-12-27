@@ -27,6 +27,7 @@ const Map<String, (_Scope, String)> _classified = {
   'butlery_recipe_favorites_only': (_Scope.perAccount, 'about one account'),
   'butlery_recipe_list_scroll_offset': (_Scope.perAccount, 'about one account'),
   'menu_shopping_last_options': (_Scope.perAccount, 'about one account'),
+  'menu_two_week_pair': (_Scope.perAccount, 'about one account'),
   'butlery_onboarding_banner_dismissed': (
     _Scope.perAccount,
     'about one account',

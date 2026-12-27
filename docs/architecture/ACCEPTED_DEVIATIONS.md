@@ -10268,6 +10268,35 @@ Extends the BUT-2488 del 5 entries. Defaults taken by the project coordinator, n
   nameless one is "en annan i hushållet" (`PortionShare.nth`, worked out on the phone, never stored or logged). The cost:
   two rows of one dish can be seen to belong to the same nameless person.
 
+### People removed from a household leave its weeks (BUT-2729, 2026-12-27)
+
+SUPERSEDES, for a person who leaves or a diner profile that is deleted: "another household member's id in `takerIds` stays
+in the owner's weeks" (BUT-2486, already narrowed for erasure by BUT-2514), "Leaving a household does not run it"
+(BUT-2514), and "A deleted diner profile's id stays until the next whole save" (BUT-2539).
+
+- **What runs.** `onHouseholdWritten` on a leave and `onDinerProfileDeleted` take the ids out of `presenceBySlot`,
+  `awayBySlot`, `usualEaters` and `takerIds` in the household's weeks and in members' own weeks, and out of the usual weeks
+  on the household and on the accounts, where the epoch is raised. A leave runs both ways: the leaver out of the others',
+  the others and the diners out of the leaver's. People who still share a household are left alone. Only ids the event
+  names are removed, never "everyone not on the list". `updatedAt` is not touched. A deleted diner stays as cook (H-86).
+- **Two defaults, the project coordinator's choice 2026-12-27, not Malin's approval.** A count falls by one for each removed
+  person who was ticked at that meal; a number typed without names stays. A lunchbox only the removed person would have
+  taken goes; one from the fridge or freezer (`mealBoxId`) and a leftover evening (`dinner`) stay with their number, so
+  the shopping list can buy one portion too much on a leftover evening.
+- **The merge on the phone.** A name in the week my edit was built on and nowhere in the server's is only maybe removed:
+  "alla äter" empties a meal's list too. It counts as removed when a roster read then lacks it as well. Unread, empty or
+  not answering within two seconds removes nobody, so an id may come back but nobody who lives there disappears.
+- **What can still write an id back into a week.** "Behåll min" on a person's own week, which has no stored base to compare
+  with (BUT-2738); a week save queued before the removal; a merge whose roster could not be read, or whose base did not
+  name the person (only my own unsent edit did). For usual weeks the epoch refuses it.
+- **What is left behind.** A diner deleted at the same moment as a member leaves can stay in the leaver's own weeks: the leave
+  reads the household's diners after the diner is gone, and the diner's trigger reads the members after the member is
+  gone. The new steps give up after an hour of retries, with an error in the log. Ids stay in old cookings
+  (`attendeeMemberIds`, BUT-2739), and a deleted diner's allergy as the reason in `variants` until the next save (BUT-2740).
+- **Hem.** `readHouseholdRoster` answers null as soon as one of two households is unread. "Byt rätt" for a child cook then
+  offers the whole safe pool, not only quick dishes. It is about cooking time; the allergen filter is the same.
+- **Allergens.** No check starts from who is ticked: a meal is judged for the household minus those away, so an id nobody has
+  any longer takes nobody's allergies away (`meal_allergen_scope_test.dart`).
 ### 2026-12-27: the app's read of an open recipe link (BUT-681 part 3)
 
 Default taken, not Malin's decision.

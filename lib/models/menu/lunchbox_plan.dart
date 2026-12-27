@@ -141,6 +141,22 @@ class Lunchbox {
     dinner: dinner,
   );
 
+  Lunchbox withTakers(List<String> takerIds, {required int portions}) =>
+      Lunchbox(
+        source: source,
+        recipeId: recipeId,
+        recipeTitle: recipeTitle,
+        fromDay: fromDay,
+        fromPreviousWeek: fromPreviousWeek,
+        portions: portions,
+        takerIds: takerIds,
+        mealBoxId: mealBoxId,
+        mealBoxLocation: mealBoxLocation,
+        mealBoxStoredOn: mealBoxStoredOn,
+        swaps: swaps,
+        dinner: dinner,
+      );
+
   /// A lunch from a box in the fridge or freezer.
   factory Lunchbox.fromStock(
     MealBox box, {

@@ -70,6 +70,7 @@ import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/shopping/two_week_pair_store.dart';
 import 'package:butlery/services/messaging_service.dart';
 import 'package:butlery/repositories/interfaces/chat_group_repository.dart';
 import 'package:butlery/services/image_picker_service.dart';
@@ -298,6 +299,7 @@ class UIModule implements DIModule {
           service: container<WeeklyMenuPlanService>(),
           recipeService: container<UnifiedRecipeService>(),
           shoppingListGenerator: container<MenuShoppingListGenerator>(),
+          weekPairs: container<TwoWeekPairStore>(),
           // BUT-2345: the overflow tray is restored through the
           // allergen-safe household pool, like the weekly-menu draft.
           safePool: () => MenuGenerator.readHouseholdSafePool(

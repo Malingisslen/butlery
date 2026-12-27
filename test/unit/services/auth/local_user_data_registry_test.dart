@@ -97,6 +97,7 @@ void main() {
       'butlery_recipe_favorites_only',
       'butlery_recipe_list_scroll_offset',
       'menu_shopping_last_options',
+      'menu_two_week_pair',
       'butlery_onboarding_banner_dismissed',
       'butlery_onboarding_welcome_dismissed',
       'sessions_revoked_checked_signin_ms_v1',

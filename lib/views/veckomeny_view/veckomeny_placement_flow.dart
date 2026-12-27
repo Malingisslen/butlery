@@ -161,6 +161,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     _twoWeeksUnderWay = filling.then<void>((_) {}, onError: (Object _) {});
     try {
       final outcome = await filling;
+      planVm.rememberFilledWeeks(outcome);
       if (mounted) await _tellOfTwoWeeks(outcome, request, wish.weeksAsked);
     } finally {
       _twoWeekRun = null;

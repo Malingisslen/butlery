@@ -47,14 +47,22 @@ class WeekLists {
     return view.menuItemIds!.isEmpty ? null : view;
   }
 
-  UnifiedShoppingList? ownListOf(List<String> weeks) {
+  /// The list [weeks] were sent to together, else the first week's own. A list
+  /// made for a later week alone is not it: it is named after that week, and
+  /// its food moves to the list for them all ([othersThan]). With
+  /// [nothingToBuy] there is no food to move, so that list is the one: its
+  /// rows are to come off, and no empty list is made beside it.
+  UnifiedShoppingList? ownListOf(
+    List<String> weeks, {
+    bool nothingToBuy = false,
+  }) {
     for (final list in _ownWeekLists) {
       for (final row in WeekListReconciler.menuRows(list)) {
         final sent = row.origins?.sent;
         if (sent != null && weeks.any(sent.contains)) return list;
       }
     }
-    for (final week in weeks) {
+    for (final week in nothingToBuy ? weeks : [weeks.first]) {
       for (final list in _ownWeekLists) {
         if (list.generatedForWeek == week) return list;
       }
@@ -88,16 +96,19 @@ class WeekLists {
   }
 
   /// The person's other week lists for the weeks of [source], besides
-  /// [written]: each was made when its week was sent on its own.
+  /// [written], null while it is still to be made: each was made when its week
+  /// was sent on its own.
   List<UnifiedShoppingList> othersThan(
-    UnifiedShoppingList written,
+    UnifiedShoppingList? written,
     MenuShoppingSource source,
   ) {
-    if (source.sent == null || written.isHousehold) return const [];
+    final onHousehold =
+        written?.isHousehold ?? household(ownWeek: source.ownWeek) != null;
+    if (source.sent == null || onHousehold) return const [];
     final weeks = weeksOf(source);
     return [
       for (final list in _ownWeekLists)
-        if (list.id != written.id && weeks.contains(list.generatedForWeek))
+        if (list.id != written?.id && weeks.contains(list.generatedForWeek))
           list,
     ];
   }
@@ -117,12 +128,13 @@ class WeekLists {
   /// [source] knowing what the list it goes to already holds.
   MenuShoppingSource withRowsOnList(MenuShoppingSource source) {
     final list = listOf(weeksOf(source), ownWeek: source.ownWeek);
-    return list == null
+    final others = othersThan(list, source);
+    return list == null && others.isEmpty
         ? source
         : source.withRowsOnList(
-            WeekListReconciler.menuRows(list),
-            listWeek: list.generatedForWeek,
-            otherRows: rowsOn(othersThan(list, source)),
+            list == null ? const [] : WeekListReconciler.menuRows(list),
+            listWeek: list?.generatedForWeek,
+            otherRows: rowsOn(others),
           );
   }
 }

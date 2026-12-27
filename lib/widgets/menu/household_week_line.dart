@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/menu/seen_changes_store.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -23,6 +24,8 @@ HouseholdWeekViewModel createHouseholdWeekViewModel() {
     // edit: `firestore.rules` refuse that write anyway.
     isAdult: () => profiles()?.currentUserProfile?.isAccountAdult ?? false,
     seen: SeenChangesStore(),
+    dinersChanged:
+        ServiceLocator.tryGet<HouseholdRosterService>()?.dinersChanged,
   );
 }
 

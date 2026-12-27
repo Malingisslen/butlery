@@ -3,6 +3,7 @@ import 'package:collection/collection.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/menu/household_week_removed_people.dart';
 import 'package:butlery/services/menu/leftover_dinner_follow.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
 import 'package:butlery/services/menu/party_merge.dart';
@@ -59,13 +60,22 @@ abstract final class HouseholdWeekMerge {
   /// [base] is the revision [mine] was built on, or null when it is not known
   /// here. [suitsLunchbox] runs the boxes' follow of their middag again on
   /// the merged week; left out, the boxes are merged as they stand.
+  ///
+  /// [gone] are people no longer in the household. They come out of [base]
+  /// too: out of [mine] alone, meals I never touched would look changed by me
+  /// and replace theirs.
   static WeekMergeResult merge({
     required WeeklyMenuPlan? base,
     required WeeklyMenuPlan mine,
     required WeeklyMenuPlan theirs,
     bool Function(String recipeId)? suitsLunchbox,
+    Set<String> gone = const {},
   }) {
     if (base == null) return _withoutBase(mine, theirs);
+    if (gone.isNotEmpty) {
+      base = HouseholdWeekRemovedPeople.without(base, gone);
+      mine = HouseholdWeekRemovedPeople.without(mine, gone);
+    }
     var sameDish = false;
     void bothChanged() => sameDish = true;
 
