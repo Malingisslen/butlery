@@ -14,6 +14,7 @@ import 'package:butlery/core/responsive/breakpoints.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/theme/app_text_styles.dart';
+import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/navigation/adaptive_navigation.dart';
 
 /// Paper and ink are the same in both modes (see [RecipeHeroButton]), because
@@ -50,21 +51,27 @@ double recipeHeroHeight(
         2 * AppDimensions.space16 -
         (hasCamera ? _cameraSpace : 0),
   );
-  double measure(String text, TextStyle style) {
+  double measure(String text, TextStyle style, {TextScaler? scaler}) {
     if (text.isEmpty) return 0;
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: Directionality.of(context),
-      textScaler: media.textScaler,
+      textScaler: scaler ?? media.textScaler,
     )..layout(maxWidth: width);
     final height = painter.height;
     painter.dispose();
     return height;
   }
 
+  // As WholeWordText draws it.
+  final fitted = wordFitScale(context, title, _titleStyle(cs), width);
   final words =
       measure(category.toUpperCase(), _categoryStyle(cs)) +
-      measure(title, _titleStyle(cs));
+      measure(
+        title,
+        _titleStyle(cs),
+        scaler: fitted == null ? null : TextScaler.linear(fitted),
+      );
   return math.max(
     base,
     kToolbarHeight + words + AppDimensions.space32 + AppDimensions.space8,
@@ -154,7 +161,7 @@ class RecipeHeroHeader extends StatelessWidget {
                       Semantics(
                         header: true,
                         headingLevel: 1,
-                        child: Text(title, style: _titleStyle(cs)),
+                        child: WholeWordText(title, style: _titleStyle(cs)),
                       ),
                     ],
                   ),

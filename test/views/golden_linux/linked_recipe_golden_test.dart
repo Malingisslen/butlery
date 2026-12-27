@@ -1,5 +1,5 @@
 /// BUT-681: the recipe behind an open link, and the page a dead link gets, on
-/// a 360 dp phone.
+/// a 360 dp phone. One's own recipe too: the "Förbättra" card and large text.
 ///
 /// Made and compared on Linux only (linux_golden_helper.dart).
 library;
@@ -114,8 +114,9 @@ void main() {
     String file,
     Brightness mode, {
     double textScale = 1,
+    double height = 800,
   }) async {
-    setStateSurface(tester);
+    setStateSurface(tester, size: Size(360, height));
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       stateApp(
@@ -161,6 +162,36 @@ void main() {
       await shoot(tester, 'lank_borta_${mode.name}', mode);
     }, skip: skip);
   }
+
+  void opensOwn(Recipe recipe) => when(
+    () => linked.open(linkedRecipeCode),
+  ).thenAnswer((_) async => LinkedRecipe.own(recipe));
+
+  for (final mode in Brightness.values) {
+    testWidgets('recept_forbattra_${mode.name}', (tester) async {
+      opensOwn(ownedRecipe);
+      await shoot(tester, 'recept_forbattra_${mode.name}', mode);
+      expect(find.text('Förbättra detta recept'), findsOneWidget);
+    }, skip: skip);
+  }
+
+  testWidgets('recept_200_light', (tester) async {
+    opensOwn(
+      RecipeFactory.build(
+        id: 'recipe-owned-2',
+        title: 'Janssonsfrestelse',
+        createdBy: _testUserId,
+      ),
+    );
+    // Taller than a phone, so the tabs are in the picture.
+    await shoot(
+      tester,
+      'recept_200_light',
+      Brightness.light,
+      textScale: 2,
+      height: 1500,
+    );
+  }, skip: skip);
 
   testWidgets('lank_recept_200_light', (tester) async {
     opens();
