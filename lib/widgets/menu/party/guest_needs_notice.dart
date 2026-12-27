@@ -23,6 +23,7 @@ class GuestNeedsNotice extends StatelessWidget {
 
   static const brokenKey = ValueKey('guest-needs-broken');
   static const uncheckedKey = ValueKey('guest-needs-unchecked');
+  static const unreadKey = ValueKey('guest-needs-unread');
 
   final GuestDishVerdict? verdict;
 
@@ -52,13 +53,18 @@ class GuestNeedsNotice extends StatelessWidget {
               l10n.guestNeedsBroken(containsLine(l10n, verdict.broken)),
               ink ?? cs.error,
             ),
-          if (!verdict.isRead || verdict.unchecked.isNotEmpty)
+          if (verdict.unchecked.isNotEmpty)
             _line(
               uncheckedKey,
               ButleryIcons.circleHelp,
-              verdict.isRead
-                  ? l10n.guestNeedsUnchecked(foodsOf(l10n, verdict.unchecked))
-                  : l10n.guestNeedsUnread,
+              l10n.guestNeedsUnchecked(foodsOf(l10n, verdict.unchecked)),
+              ink ?? cs.onSurfaceVariant,
+            ),
+          if (!verdict.isRead)
+            _line(
+              unreadKey,
+              ButleryIcons.circleHelp,
+              l10n.guestNeedsUnread,
               ink ?? cs.onSurfaceVariant,
             ),
         ],
