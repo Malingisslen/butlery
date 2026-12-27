@@ -12,6 +12,7 @@ import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/parsing/page_box_names.dart';
 import 'package:butlery/services/parsing/page_lines.dart';
 import 'package:butlery/services/parsing/page_part_headings.dart';
+import 'package:butlery/services/parsing/page_teasers.dart';
 import 'package:butlery/services/parsing/yield_portions.dart';
 
 /// A page without recipe data, read the way a person does: the article without
@@ -29,7 +30,10 @@ RecipePage readRecipePage(String source) {
           _label,
           '',
         );
-  final cut = _removeBelowMethod(document) + markPartHeadings(document);
+  final cut =
+      _removeBelowMethod(document) +
+      removeTeasers(document, heading, isRow: _isRow) +
+      markPartHeadings(document);
   // The page's name goes along: the first line is read as the dish, and must
   // never be a row ("Jordnötter").
   // A dish that no heading names could stand outside the box.
@@ -74,6 +78,17 @@ Element? _recipeHeading(Document document) {
       length = text.length;
     }
   }
+  // Themes hide a heading for screen readers, with the site's name in it.
+  if (best != null && best.localName != 'h1' && length == name.length) {
+    final shown = document.querySelectorAll('h1').where((h1) {
+      final text = headingText(h1).toLowerCase();
+      return text.length > 2 &&
+          name.startsWith(text) &&
+          _siteAfter.hasMatch(name.substring(text.length)) &&
+          !_leadsHome(h1);
+    }).firstOrNull;
+    if (shown != null) return shown;
+  }
   if (best != null) return best;
 
   for (final heading in document.querySelectorAll('h1, h2, h3')) {
@@ -102,6 +117,7 @@ Element? _recipeHeading(Document document) {
 }
 
 final _letter = RegExp(r'^\p{L}', unicode: true);
+final _siteAfter = RegExp(r'^\s*[–—|-]\s');
 
 /// "Linsgryta – så gör du den bäst" in a page named "Linsgryta – så lyckas du":
 /// the dish is what both say before the dash. A heading that stands whole in
@@ -256,8 +272,11 @@ String? recipePostHtml(String source) {
   final document = html_parser.parse(source);
   final heading = _recipeHeading(document);
   _removeBelowMethod(document);
+  removeTeasers(document, heading, isRow: _isRow);
+  tidyPost(document);
   final body = heading == null ? null : _postBody(document);
   if (body == null) return null;
+  _removeSurroundings(body, heading);
   return _holds(body, heading!)
       ? body.outerHtml
       : '${heading.outerHtml}${body.outerHtml}';
@@ -411,7 +430,9 @@ bool _isSurrounding(Element element, Element? heading) {
   final menu =
       element.localName == 'nav' ||
       names.any(menuNames.contains) ||
-      element.classes.any(postLinkNames.contains);
+      element.classes.any(postLinkNames.contains) ||
+      element.localName == 'figcaption' ||
+      element.classes.contains('wp-caption-text');
   final beside =
       element.localName == 'aside' ||
       element.localName == 'footer' ||

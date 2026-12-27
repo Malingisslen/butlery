@@ -26,6 +26,8 @@ import '../test/integration/firebase/repositories/shopping_collaborative_mutatio
     as shopping_transactions;
 import '../test/integration/firebase/repositories/shopping_repository_integration_test.dart'
     as shopping;
+import '../test/integration/firebase/repositories/usual_weeks_integration_test.dart'
+    as usual_weeks;
 import '../test/integration/firebase/repositories/user_repository_integration_test.dart'
     as users;
 import '../test/integration/firebase/services/notification_analytics_integration_test.dart'
@@ -46,4 +48,5 @@ void main() {
   public_recipes.main();
   offline_writes.main();
   user_settings.main();
+  usual_weeks.main();
 }
