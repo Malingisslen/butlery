@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/user_service/own_allergen_list_base.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -13,13 +14,34 @@ class AllergenPreferencesViewModel extends BaseViewModel {
   final UserService _userService;
 
   late UserAllergenPreferences _preferences;
+  late OwnAllergenListBase _builtOn;
   bool _hasChanges = false;
   bool _readWhenTaken = false;
 
   AllergenPreferencesViewModel({UserService? userService})
     : _userService = userService ?? ServiceLocator.get<UserService>() {
+    _takeStored();
+    _userService.addListener(_followProfile);
+  }
+
+  void _takeStored() {
     _preferences = stored;
+    _builtOn = OwnAllergenListBase(stored);
     _readWhenTaken = _settingsRead;
+    _hasChanges = false;
+  }
+
+  /// The menu can add an allergy, and another page withdraw the consent, while
+  /// this one lies open underneath. An unsaved edit stays; its save is refused.
+  void _followProfile() {
+    if (isDisposed || _hasChanges || stored.isSameListAs(_builtOn.list)) return;
+    discardChanges();
+  }
+
+  @override
+  void dispose() {
+    _userService.removeListener(_followProfile);
+    super.dispose();
   }
 
   /// What the user has chosen, or nothing. Not `UserService.allergenPreferences`:
@@ -118,18 +140,17 @@ class AllergenPreferencesViewModel extends BaseViewModel {
   Future<bool> save() async {
     return executeAsyncVoid(
       () async {
-        final before = stored;
         final success = await _userService.updateAllergenPreferences(
           _preferences,
+          builtOn: _builtOn,
         );
         if (success) {
           _hasChanges = false;
         } else {
-          // Refused because another device changed the consent: show what is
-          // stored, or the next tap would write the old list again.
-          if (!isDisposed && !stored.hasSameConsentAs(before)) {
-            _preferences = stored;
-            _hasChanges = false;
+          // Refused because the list was changed elsewhere: show what is
+          // stored. An ordinary failure keeps the edit for another try.
+          if (!isDisposed && !stored.isSameListAs(_builtOn.list)) {
+            _takeStored();
           }
           throw Exception(
             AppLocale.current.errorCouldNotUpdate(
@@ -151,9 +172,7 @@ class AllergenPreferencesViewModel extends BaseViewModel {
 
   /// Discards changes and reloads from service.
   void discardChanges() {
-    _preferences = stored;
-    _readWhenTaken = _settingsRead;
-    _hasChanges = false;
+    _takeStored();
     notifyListeners();
   }
 }

@@ -6,8 +6,8 @@ import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 
 /// The questions behind the user's own allergy and diet list (GDPR
-/// Art. 9(2)(a), BUT-2569). Onboarding, the settings page and Samtycken
-/// ask through here, so one wording holds everywhere. A new
+/// Art. 9(2)(a), BUT-2569). Every place that adds to the list asks
+/// through here, so one wording holds everywhere. A new
 /// wording that asks for more raises
 /// [UserAllergenPreferences.currentConsentVersion].
 abstract final class OwnAllergenConsent {
