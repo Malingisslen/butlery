@@ -320,8 +320,8 @@ class FirebaseWeeklyMenuPlanRepository
   /// that was read (`firestore.rules` refuses any other). Returns whether the
   /// week held the recipe.
   ///
-  /// A partial update (only `entries`, `lunchboxes`, `variants` and the
-  /// lineage fields), so a field another writer added outside them is kept.
+  /// A partial update (only `entries`, `lunchboxes`, `variants`, `updatedAt`
+  /// and the lineage fields), so a field another writer added outside them is kept.
   /// A lunchbox whose stored dish is [recipeId] goes too (BUT-2486), and so
   /// do the chosen alternatives of each removed dish (BUT-2483), which would
   /// otherwise hold rows of the week's variant cap. When the week changed
@@ -353,6 +353,13 @@ class FirebaseWeeklyMenuPlanRepository
           'entries': asMap['entries'],
           'lunchboxes': asMap['lunchboxes'] ?? FieldValue.delete(),
           'variants': asMap['variants'] ?? FieldValue.delete(),
+          // A step only: an unchanged time would say the server alone wrote
+          // the week (`OwnWeekBases.onTopOf`), and today's would make an old
+          // week the later one when a household's weeks are handed over
+          // (`mayWriteOver`).
+          'updatedAt': Timestamp.fromDate(
+            plan.updatedAt.add(const Duration(milliseconds: 1)),
+          ),
           'revId': next.revId,
           'baseRevId': next.baseRevId,
         });

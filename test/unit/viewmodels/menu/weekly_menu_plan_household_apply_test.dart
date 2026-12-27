@@ -144,4 +144,218 @@ void main() {
       expect(vm.placementOrderOf('e-1'), isNull);
     }),
   );
+
+  test(
+    'on a person\'s own week only the server wrote, the placement and its '
+    'tray stay (BUT-2738)',
+    () => withClock(Clock.fixed(_wednesday), () async {
+      WeeklyMenuPlan own(String rev, List<String> eats) => WeeklyMenuPlan(
+        id: 'own_2026-W50',
+        userId: mergeMe,
+        weekStartDate: _monday,
+        entries: const [],
+        createdAt: DateTime(2026, 12),
+        updatedAt: DateTime(2026, 12),
+        presenceBySlot: {
+          DayOfWeek.fri: {MealSlot.middag: eats},
+        },
+        revId: rev,
+      );
+      final read = own('rev-read', ['anna', 'child']);
+      when(() => service.overflowTrayOwnerId).thenReturn(mergeMe);
+      when(() => service.readWeek(any())).thenAnswer(
+        (_) async => WeeklyMenuPlanRead(plan: read, readFailed: false),
+      );
+      when(
+        () => service.distributeFromGeneratedMenu(
+          generated: any(named: 'generated'),
+          weekStart: _monday,
+          existing: any(named: 'existing'),
+          now: any(named: 'now'),
+          dayPins: any(named: 'dayPins'),
+        ),
+      ).thenReturn(
+        WeeklyMenuDistributionResult(
+          plan: read.copyWith(entries: [placed]),
+          overflow: [pannkaka],
+          overflowMealTypes: const {'o1': 'middag'},
+          overflowReason: WeeklyMenuOverflowReason(
+            weekStart: _monday,
+            pastDaysSkipped: true,
+          ),
+        ),
+      );
+      final scrubbed = own('rev-scrubbed', ['anna']);
+      when(
+        () => service.saveRevision(any(), previous: any(named: 'previous')),
+      ).thenAnswer((inv) async {
+        final sent = inv.positionalArguments.first as WeeklyMenuPlan;
+        if (sent.baseRevId != scrubbed.revId) {
+          throw WeekPlanConflictException(scrubbed);
+        }
+      });
+      final vm = WeeklyMenuPlanViewModel(
+        service: service,
+        recipeService: recipes,
+        shoppingListGenerator: _MockShopping(),
+      );
+      vms.add(vm);
+      final conflicts = <Object>[];
+      final sub = vm.weekConflicts.listen(conflicts.add);
+      addTearDown(sub.cancel);
+      await vm.loadWeek(_monday);
+
+      await vm.applyGeneratedMenu({
+        'middag': [pannkaka],
+      });
+      await pumpEventQueue();
+
+      expect(vm.plan!.entries.map((e) => e.id), ['e-1']);
+      expect(vm.plan!.presenceBySlot[DayOfWeek.fri]![MealSlot.middag], [
+        'anna',
+      ]);
+      expect(vm.hasOverflow, isTrue);
+      expect(vm.isRecentlyPlaced('e-1'), isTrue);
+      expect(conflicts, isEmpty);
+    }),
+  );
+
+  // The clear and its Ångra build on an edit not yet sent, so the server's
+  // clean-up is merged with them as the placement above is.
+  for (final undo in [false, true]) {
+    test(
+      'on a person\'s own week only the server wrote, '
+      '${undo ? 'Ångra of a clear keeps its tray' : 'a clear keeps its Ångra'} '
+      '(BUT-2738)',
+      () => withClock(Clock.fixed(_wednesday), () async {
+        WeeklyMenuPlan own(String rev, List<String> eats) => WeeklyMenuPlan(
+          id: 'own_2026-W50',
+          userId: mergeMe,
+          weekStartDate: _monday,
+          entries: const [],
+          createdAt: DateTime(2026, 12),
+          updatedAt: DateTime(2026, 12),
+          presenceBySlot: {
+            DayOfWeek.fri: {MealSlot.middag: eats},
+          },
+          revId: rev,
+        );
+        final read = own('rev-read', ['anna', 'child']);
+        var stored = read;
+        Completer<void>? offline;
+        when(() => service.overflowTrayOwnerId).thenReturn(mergeMe);
+        when(() => service.readWeek(any())).thenAnswer(
+          (_) async => WeeklyMenuPlanRead(plan: read, readFailed: false),
+        );
+        when(
+          () => service.saveRevision(any(), previous: any(named: 'previous')),
+        ).thenAnswer((inv) async {
+          final sent = inv.positionalArguments.first as WeeklyMenuPlan;
+          await offline?.future;
+          if (sent.baseRevId != stored.revId) {
+            throw WeekPlanConflictException(stored);
+          }
+          stored = sent;
+        });
+        when(
+          () => service.distributeFromGeneratedMenu(
+            generated: any(named: 'generated'),
+            weekStart: _monday,
+            existing: any(named: 'existing'),
+            now: any(named: 'now'),
+            dayPins: any(named: 'dayPins'),
+          ),
+        ).thenReturn(
+          WeeklyMenuDistributionResult(
+            plan: read.copyWith(entries: [placed]),
+            overflow: [pannkaka],
+            overflowMealTypes: const {'o1': 'middag'},
+            overflowReason: WeeklyMenuOverflowReason(
+              weekStart: _monday,
+              pastDaysSkipped: true,
+            ),
+          ),
+        );
+        final mine = mergeDish('mine', DayOfWeek.fri, MealSlot.lunch, 'o1');
+        when(
+          () => service.addEntry(
+            plan: any(named: 'plan'),
+            day: any(named: 'day'),
+            slot: any(named: 'slot'),
+            recipe: any(named: 'recipe'),
+          ),
+        ).thenAnswer((inv) {
+          final plan = inv.namedArguments[#plan] as WeeklyMenuPlan;
+          return plan.copyWith(entries: [...plan.entries, mine]);
+        });
+        when(() => service.clearWeek(any())).thenAnswer(
+          (inv) => (inv.positionalArguments.first as WeeklyMenuPlan).copyWith(
+            entries: const [],
+          ),
+        );
+        when(
+          () =>
+              service.restoreWeek(any(), any(), parties: any(named: 'parties')),
+        ).thenAnswer(
+          (inv) => (inv.positionalArguments[0] as WeeklyMenuPlan).copyWith(
+            entries: inv.positionalArguments[1] as List<WeeklyMenuPlanEntry>,
+          ),
+        );
+        final vm = WeeklyMenuPlanViewModel(
+          service: service,
+          recipeService: recipes,
+          shoppingListGenerator: _MockShopping(),
+        );
+        vms.add(vm);
+        final conflicts = <Object>[];
+        final sub = vm.weekConflicts.listen(conflicts.add);
+        addTearDown(sub.cancel);
+        await vm.loadWeek(_monday);
+        await vm.applyGeneratedMenu({
+          'middag': [pannkaka],
+        });
+        expect(vm.hasOverflow, isTrue, reason: 'premise');
+
+        final gate = offline = Completer<void>();
+        final edit = vm.assignRecipe(
+          day: DayOfWeek.fri,
+          slot: MealSlot.lunch,
+          recipe: pannkaka,
+        );
+        await pumpEventQueue();
+        // The server takes "child" out while my saves are on their way.
+        stored = stored
+            .copyWith(
+              presenceBySlot: {
+                DayOfWeek.fri: {
+                  MealSlot.middag: ['anna'],
+                },
+              },
+              updatedAt: stored.updatedAt,
+            )
+            .nextRevision();
+        final clear = vm.clearWeek();
+        await pumpEventQueue();
+        final back = undo ? vm.undoClearWeek() : null;
+        await pumpEventQueue();
+        gate.complete();
+        await Future.wait([edit, clear, ?back]);
+        await pumpEventQueue();
+
+        expect(vm.plan, same(stored));
+        expect(stored.presenceBySlot[DayOfWeek.fri]![MealSlot.middag], [
+          'anna',
+        ]);
+        expect(conflicts, isEmpty);
+        if (undo) {
+          expect(vm.plan!.entries.map((e) => e.id), ['e-1', 'mine']);
+          expect(vm.overflow.map((r) => r.id), ['o1']);
+        } else {
+          expect(vm.plan!.entries, isEmpty);
+          expect(vm.overflow, isEmpty);
+          expect(await vm.undoClearWeek(), isTrue);
+        }
+      }),
+    );
+  }
 }

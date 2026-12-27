@@ -26,6 +26,10 @@ abstract final class UnsaidAnimal {
   /// ones of fish.
   static const meatProperty = 'unsaid-meat';
 
+  /// Laid on malt powder, read as the grain: some of what is sold under the
+  /// name is malted milk, made with milk powder.
+  static const maltProperty = 'unsaid-malted-milk';
+
   static const reason = 'Food with no animal named';
 
   /// What no verdict may call [row] free of because of how it was written.
@@ -39,6 +43,11 @@ abstract final class UnsaidAnimal {
     },
     if (row.hasProperty(roeProperty)) ...{'fish', 'animal-product'},
     if (row.hasProperty(eggProperty)) ...{'egg', 'animal-product'},
+    if (row.hasProperty(maltProperty)) ...{
+      'dairy',
+      'contains-lactose',
+      'animal-product',
+    },
   };
 
   /// The names of the marked rows of [matched].
@@ -91,6 +100,30 @@ abstract final class UnsaidAnimal {
     r'\b(?:fish|fisk)\w*\s+patt',
     caseSensitive: false,
   );
+
+  /// "Kornmaltpulver" and "vetemaltpulver" name the grain, and diastatic malt
+  /// is the baker's flour.
+  static final _maltPowder = RegExp(
+    r'(?<![a-zåäöéü])m[aä]lt[\s-]*(?:pulv(?:er|ret)|powder)(?![a-zåäöéü])',
+    caseSensitive: false,
+  );
+  static final _diastatic = RegExp(
+    r'(?<![a-zåäöéü])diastati',
+    caseSensitive: false,
+  );
+
+  /// Any of these anywhere in the row: "ej diastatiskt", "diastatic-free".
+  static final _notBakers = RegExp(
+    r'(?<![a-zåäöéü])(?:icke|ej|inte|utan|fri\w*|inaktiv\w*|non|not|no|'
+    r'without|free|inactive)(?![a-zåäöéü])',
+    caseSensitive: false,
+  );
+
+  /// Whether [row]'s one malt powder is said to be the baker's.
+  static bool _isBakersMalt(String row) =>
+      _diastatic.hasMatch(row) &&
+      !_notBakers.hasMatch(row) &&
+      _maltPowder.allMatches(row).length == 1;
 
   static final _roe = RegExp(
     r'(?<![a-zåäöéü])rom(?![a-zåäöéü])',
@@ -172,6 +205,11 @@ abstract final class UnsaidAnimal {
     }
     if (hit.id == 'rom' && _roe.hasMatch(row) && !_drink.hasMatch(row)) {
       return hit.copyWith(properties: {...hit.properties, roeProperty});
+    }
+    if (hit.id == 'barley' &&
+        _maltPowder.hasMatch(row) &&
+        !_isBakersMalt(row)) {
+      return hit.copyWith(properties: {...hit.properties, maltProperty});
     }
     if (_driedPasta.contains(hit.id) && _saysFresh(row, hit)) {
       return hit.copyWith(properties: {...hit.properties, eggProperty});

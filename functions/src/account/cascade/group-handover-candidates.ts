@@ -13,6 +13,7 @@ import {
 import { Collections } from "../../shared/collections";
 import { isValidDocId } from "../../shared/valid-doc-id";
 import { OPEN_REPORT_STATUSES, REPORTS } from "../../moderation/report-status";
+import { MODERATION_THRESHOLD } from "../../moderation/threshold-alert";
 import { groupDocRef, memberIdsOf } from "../../family/group-household";
 import { USER_MODERATION } from "./moderation";
 import {
@@ -27,10 +28,9 @@ import {
 export const MAX_HANDOVER_CANDIDATES = 5;
 
 /**
- * `MODERATION_THRESHOLD` in `feedback/on-report-created.ts`, where it is not
- * exported: the report count at which a person is flagged for review.
+ * The report count at which a person is flagged for review.
  */
-export const HANDOVER_MODERATION_THRESHOLD = 5;
+export const HANDOVER_MODERATION_THRESHOLD = MODERATION_THRESHOLD;
 
 /**
  * Open message reports against the erased owner read to tell whether one is

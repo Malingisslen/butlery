@@ -27,6 +27,7 @@ import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_legacy_validator.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_sharing_state_operations.dart';
+import 'package:butlery/repositories/firebase/modules/removed_recipe_tags.dart';
 import 'package:butlery/repositories/interfaces/trash_repository.dart';
 import 'package:butlery/services/parsing/sanitizers/recipe_sanitizer.dart';
 
@@ -277,7 +278,11 @@ class FirebaseTrashRepository extends BaseFirebaseRepository<TrashItem>
         stored.sourceId,
       );
       final kept = RecipeSharingStateOperations.keptIn(await tx.get(keptRef));
-      final restored = restoredRecipe(stored, kept: kept, tagResult: tagResult);
+      final restored = await _withTagsLeft(
+        tx,
+        uid,
+        restoredRecipe(stored, kept: kept, tagResult: tagResult),
+      );
       tx
         ..set(recipeRef, {
           ...RecipeSerialization.toFirestore(restored),
@@ -289,6 +294,26 @@ class FirebaseTrashRepository extends BaseFirebaseRepository<TrashItem>
       if (kept.isNotEmpty) tx.delete(keptRef);
       return restored;
     });
+  }
+
+  /// A tag deleted or renamed while the recipe lay in the trash never reached
+  /// the copy (BUT-2715).
+  Future<Recipe> _withTagsLeft(
+    Transaction tx,
+    String uid,
+    Recipe recipe,
+  ) async {
+    final tags = firestore
+        .collection(FirestoreCollections.users)
+        .doc(uid)
+        .collection(FirestoreCollections.userPersonalTags);
+    final names = <String, String>{};
+    for (final id in {...?recipe.core.personalTagIds}) {
+      if (id.isEmpty) continue;
+      final tag = await tx.get(tags.doc(id));
+      if (tag.exists) names[id] = (tag.data()?['name'] as String?).orEmpty();
+    }
+    return RemovedRecipeTags.onlyExisting(recipe, names);
   }
 
   /// [item]'s recipe as a restore writes it: with [kept] (see

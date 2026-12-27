@@ -38,6 +38,7 @@ import {
   RECIPE_LINK_SOURCE,
   REPORTS,
 } from "./report-status";
+import { alertAtThreshold } from "./threshold-alert";
 
 export const RATE_LIMIT_KEY = "closeReportedRecipeLink";
 
@@ -184,6 +185,13 @@ export async function runCloseReportedLinkWithDb(
   if (!isClosedReportStatus(report?.status)) return { ...answer, closed: true, notices: [] };
   // A look-up that finds the decision missing says so, or the app would offer no way to finish.
   if (!reason) return { ...answer, closed: decision.exists, notices: [] };
+  // The case is not seen by `on-report-created.ts` as a report, so its strike
+  // passes no threshold there. A close already decided has been alerted for.
+  const ownerId = report?.contentOwnerId;
+  if (!decision.exists && typeof ownerId === "string") {
+    const moderated = await db.collection("user_moderation").doc(ownerId).get();
+    await alertAtThreshold(db, ownerId, (moderated.get("totalReports") as number | undefined) ?? 0);
+  }
   const { notices } = await recordDecision(db, {
     reportId: caseId,
     report: report!,

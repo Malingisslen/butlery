@@ -4,6 +4,9 @@
  * with a phone saving a week in the middle, and a phone holding the usual
  * weeks from before the deletion, which the rules refuse.
  *
+ * Also BUT-2739: they leave who ate what a member has cooked, which no phone
+ * may change.
+ *
  * Also BUT-2740: a consent withdrawn from a phone, as the app writes it, and a
  * deletion, take the allergy out of the weeks as a reason, and the rules then
  * take the phone's next save of both weeks.
@@ -309,6 +312,14 @@ async function main(): Promise<void> {
     createdAt: CREATED, updatedAt: new Date(), revId, baseRevId: "old",
   }));
 
+  const annasCooked = db.collection(`recipe_cook_events/${ANNA}/events`);
+  const cookedAt = new Date(Date.now() - 86_400_000);
+  for (let i = 0; i < 60; i++) {
+    await annasCooked.doc(`e${100 + i}`).set({
+      recipeId: "r1", cookedAt, attendeeMemberIds: i === 0 ? [ANNA] : EVERYONE, rating: 4,
+    });
+  }
+
   for (const id of CHILDREN) await db.doc(`diner_profiles/${id}`).delete();
   const [phoneRefused] = await Promise.all([
     saveFromPhone("phone-1"),
@@ -326,6 +337,13 @@ async function main(): Promise<void> {
       `${p}: the three are gone and each number is lowered once: ${json(stored)}`,
     );
   }
+  const dishes = (await annasCooked.get()).docs.map((d) => d.data());
+  assert(dishes.length === 60 && dishes.every((d, i) => d.rating === 4 &&
+    json(d.attendeeMemberIds) === json(i === 0 ? [ANNA] : [ANNA, BO])),
+  "the three are gone from who ate in every cooked dish, the rest of it stays");
+  const annasDish = phone(ANNA).doc(`recipe_cook_events/${ANNA}/events/e101`);
+  assert(await refused(annasDish.update({ attendeeMemberIds: EVERYONE })), "a phone cannot put them back");
+  assert(!(await refused(annasDish.update({ note: "Mer salt" }))), "but still adds a note");
   const annas = (await db.doc(annasWeek).get()).data() as Doc;
   assert(((annas.entries as unknown[]).length === 0) === phoneRefused, "the phone's dish is kept when its save was taken");
   assert(await saveFromPhone("phone-2"), "a save built on the week from before is refused afterwards");
