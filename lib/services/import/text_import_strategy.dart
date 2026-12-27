@@ -911,6 +911,58 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   bool _isFoodRowAfterPart(String line) =>
       _isOnlyFoodRow(line) || (!line.trim().endsWith('.') && _isFoodRow(line));
 
+  /// A row over the method that no shorter rule knows, in a list with no
+  /// heading over it: "1 Tbsp red wine vinegar", "Bread for dunking". Not taken
+  /// here it becomes the description, and its allergens go unread. The word
+  /// lists know little English, so the form of the line is enough too.
+  bool _isRowOverMethod(
+    String line, {
+    required bool afterRow,
+    required bool rowBelow,
+  }) {
+    if (_sentenceMark.hasMatch(line) ||
+        _saidToReader.hasMatch(line) ||
+        _isTillHeading(line) ||
+        _englishStep.hasMatch(line.replaceFirst(_itemMark, '')) ||
+        IngredientRowJudge.opensOnVerb(line) ||
+        IngredientRowJudge.hasInnerVerb(line)) {
+      return false;
+    }
+    final counts =
+        _leadingQuantity.hasMatch(line.replaceFirst(_bulletPrefix, '')) &&
+        (!_opensOnTime.hasMatch(line) || PageTextRows.namesFood(line)) &&
+        // "4 portionsbitar lax" counts portions of food.
+        (!_yieldLabel.hasMatch(line) || PageTextRows.namesFood(line));
+    if (counts) return afterRow || rowBelow;
+    return afterRow &&
+        (rowBelow || _rowRemark.hasMatch(line) || PageTextRows.namesFood(line));
+  }
+
+  static final _itemMark = RegExp(r'^(?:[•\-*]+|\d{1,2}[.)])\s*');
+
+  static final _opensOnTime = RegExp(
+    r'^(?:ca\.?\s+)?\d+(?:\s*[-–]\s*\d+)?\s*'
+    r'(?:min|minut|minuter|minutes?|mins|timm(?:e|ar)|tim|hours?|hrs?)\b',
+    caseSensitive: false,
+  );
+
+  static final _englishStep = RegExp(
+    // Not "brown", "toast" or "top": "Brown sugar, for sprinkling" is a row.
+    r'^(?:add|bake|beat|boil|bring|chop|combine|cook|cover|cut|drain|fold|fry|'
+    r'heat|in (?:a|the)|knead|let|mash|melt|mix|peel|place|pour|preheat|put|'
+    r'remove|saute|sauté|serve|simmer|slice|spread|sprinkle|stir|toss|'
+    r'transfer|turn|whisk|once|when|while|meanwhile,?|'
+    // "Roast beef" is a row.
+    r'(?:grill|rinse|roast|season)\s+(?:both|for|in|on|the|until|with))\s',
+    caseSensitive: false,
+  );
+
+  static final _rowRemark = RegExp(
+    r'\b(?:to taste|as needed|optional|for (?:\w+ing|garnish)|'
+    r'efter smak|valfritt)\b|\((?:see )?notes?\b',
+    caseSensitive: false,
+  );
+
   /// A step, the rest of a sentence, or a wish to the reader.
   bool _isMethodLine(String line) {
     final text = line.trim();
@@ -1625,6 +1677,34 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         final ingredient = _parseIngredientLine(line);
         if (ingredient != null) {
           takeIngredient(i, ingredient, rescued: true);
+          afterIngredientRow = true;
+          continue;
+        }
+      }
+      if (!inIngredients &&
+          !inInstructions &&
+          instructions.isEmpty &&
+          // A photo leaves loose words and halves of steps among the rows.
+          !(photoPage &&
+              (verdict == RowVerdict.step || !PageTextRows.namesFood(line))) &&
+          // The first line of a step the page broke in two.
+          !(i + 1 < lines.length &&
+              !startsBlock[i + 1] &&
+              _opensInLowerCase.hasMatch(lines[i + 1].trim()) &&
+              !_isFoodRow(lines[i + 1])) &&
+          _isValidRow(line) &&
+          _isRowOverMethod(
+            line,
+            afterRow: afterIngredientRow,
+            rowBelow:
+                rowBelow ||
+                i + 1 < lines.length &&
+                    (_isFoodRow(lines[i + 1]) ||
+                        PageTextRows.opensWithAmountOfFood(lines[i + 1])),
+          )) {
+        final ingredient = _parseIngredientLine(line);
+        if (ingredient != null) {
+          takeIngredient(i, ingredient, vouched: true);
           afterIngredientRow = true;
           continue;
         }

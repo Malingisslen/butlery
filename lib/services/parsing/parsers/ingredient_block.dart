@@ -73,7 +73,9 @@ abstract final class IngredientBlock {
         if (measured ||
             counted ||
             underHeader ||
-            _isBetweenAmounts(lines, i, pageText)) {
+            !pageText.contains(i) && _isFoodsAfterPart(lines, i) ||
+            _isBetweenAmounts(lines, i, pageText) ||
+            methodSeen && _isFoodBesideAmount(lines, i, pageText)) {
           found.add(i);
         } else {
           belowMethodHeader = false;
@@ -155,6 +157,66 @@ abstract final class IngredientBlock {
         !pageText.contains(i) &&
         _couldBeRow(lines, i);
   }
+
+  /// "grovt hackade valnötter" two lines under "1 päron", in the list of a
+  /// variant that stands below the method. A sentence or a line that
+  /// cannot be a row ends the list.
+  static bool _isFoodBesideAmount(
+    List<ClassifiedLine> lines,
+    int i,
+    Set<int> pageText,
+  ) {
+    bool isRow(int at) =>
+        !pageText.contains(at) &&
+        !_isStep(lines[at]) &&
+        !_sentenceEnd.hasMatch(lines[at].text.trim()) &&
+        _couldBeRow(lines, at);
+    if (!isRow(i) ||
+        !PageTextRows.namesFood(lines[i].text) ||
+        SwedishLineClassifier.firstTimeOrYield(lines[i].text) != null) {
+      return false;
+    }
+    for (final step in const [-1, 1]) {
+      final end = (i + step * _longestVariant).clamp(-1, lines.length);
+      for (var at = i + step; at != end; at += step) {
+        if (lines[at].text.trim().isEmpty) continue;
+        if (_statesAmountOfFood(lines[at])) return true;
+        if (!isRow(at)) break;
+      }
+    }
+    return false;
+  }
+
+  /// "Fyllning 1: 150 g mandelmassa", or "Mandelmassa, vispgrädde" under
+  /// "Fyllning till semlorna". Below a line that closed the list the part's
+  /// name is all that says these are rows.
+  static bool _isFoodsAfterPart(List<ClassifiedLine> lines, int i) {
+    final text = lines[i].text.trim();
+    if (_sentenceEnd.hasMatch(text)) return false;
+    final label = _partLabel.firstMatch(text)?.group(0);
+    if (label != null) {
+      return LineRoles.isPartHeading(label.replaceFirst(_partNumber, ':')) &&
+          PageTextRows.opensWithAmountOfFood(text.substring(label.length));
+    }
+    final above = _neighbour(lines, i, -1);
+    final parts = text.split(RegExp(r',\s+'));
+    return above != null &&
+        LineRoles.isPartHeading(above.text.trim().replaceFirst(_ofWhat, '')) &&
+        parts.where(PageTextRows.namesFood).length >= 2 &&
+        parts.every((part) => part.split(' ').length <= 4) &&
+        !IngredientRowJudge.opensOnVerb(text) &&
+        !IngredientRowJudge.hasInnerVerb(text);
+  }
+
+  static final _partLabel = RegExp(r'^\p{L}[^:.!?,]{2,40}:\s*', unicode: true);
+  static final _ofWhat = RegExp(
+    r'(?<=^\p{L}+)\s+(?:till|för|for)(?:\s+\p{L}+){1,3}$',
+    unicode: true,
+  );
+  static final _partNumber = RegExp(r'\s*\d*\s*:\s*$');
+
+  /// In lines, blank ones too.
+  static const _longestVariant = 40;
 
   static ClassifiedLine? _neighbour(
     List<ClassifiedLine> lines,
