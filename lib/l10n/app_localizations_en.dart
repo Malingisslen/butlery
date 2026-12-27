@@ -11397,6 +11397,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textImportSourceUrl => 'Imported from text';
 
   @override
+  String get signOutNotificationsMayContinue =>
+      'Notifications may keep arriving until you open the app with a connection.';
+
+  @override
+  String get taggingTagsKept => 'The earlier tags were kept.';
+
+  @override
+  String get photoImportSourceUrl => 'Imported from photo';
+
+  @override
   String get assistedImportSelectInstructionsError =>
       'Select at least one instruction';
 

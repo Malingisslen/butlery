@@ -12,6 +12,8 @@ import 'package:butlery/models/tagging/tag_result.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/party_needs_verdict.dart';
+import 'package:butlery/services/tagging/swapped_dish.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
@@ -19,6 +21,7 @@ import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../test_support/party_fixtures.dart';
 import '../../../test_support/week_wish_fixtures.dart';
+import '../../viewmodels/menu/dish_swap_fixtures.dart';
 
 /// A recipe the tagger read as [state] for [key] and nothing else.
 Recipe _read(
@@ -122,6 +125,34 @@ void main() {
     );
 
     expect(states['nötter'], PartyNeedState.unchecked);
+  });
+
+  test('a food the guests avoid that a swap takes off one portion only is '
+      'still served to the others', () async {
+    final rig = await SwapRig.create();
+    addTearDown(rig.dispose);
+    const cream = '2 dl grädde';
+    final recipe = await rig.dish('r', [cream, '4 dl ris']);
+    final swap = EntryVariant(
+      ingredientIndex: 0,
+      lineHash: LineChoices.hashOf(cream),
+      chosen: '2 dl havregrädde',
+      kind: EntryVariantKind.portionSwap,
+      reasonKey: 'mjölk',
+    );
+    await SwappedDish.whenRead(recipe, [swap]);
+    await SwappedDish.whenRead(
+      recipe,
+      SwappedRows.withPortion([swap], [swap]),
+    );
+
+    final states = PartyNeedsVerdict.judge(
+      recipe,
+      needs: {'mjölk'},
+      variants: [swap],
+    );
+
+    expect(states['mjölk'], PartyNeedState.contains);
   });
 
   group('which dishes are asked about', () {

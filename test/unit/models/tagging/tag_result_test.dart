@@ -627,6 +627,43 @@ void main() {
       });
     });
 
+    // BUT-2718: what both readers of a saved result share.
+    group('reading a saved result', () {
+      for (final coverage in [1.5, -0.1]) {
+        test('coverage $coverage outside 0..1 needs retagging', () {
+          final data = {'coverage': coverage};
+
+          expect(TagResult.fromFirestore(data).needsRetagging, isTrue);
+          expect(TagResult.fromJson(data).needsRetagging, isTrue);
+        });
+      }
+
+      test('decisions and the draft ingredient mark survive', () {
+        final read = TagResult.fromJson({
+          'coverage': 1.0,
+          'hasDraftIngredients': true,
+          'decisions': [
+            {
+              'type': 'allergen',
+              'key': 'gluten',
+              'result': 'contains',
+              'reason': 'vetemjöl',
+            },
+          ],
+        });
+
+        expect(read.hasDraftIngredients, isTrue);
+        expect(read.getAllergenDecision('gluten')?.reason, 'vetemjöl');
+        expect(
+          TagResult.fromFirestore({
+            'coverage': 1.0,
+            'hasDraftIngredients': true,
+          }).hasDraftIngredients,
+          isTrue,
+        );
+      });
+    });
+
     group('malformed data handling', () {
       test('handles corrupted coverage value (string instead of number)', () {
         final map = {

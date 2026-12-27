@@ -16,6 +16,7 @@ import 'package:butlery/services/import/import_manager_result.dart';
 import 'package:butlery/services/import/missed_recipe_check.dart';
 import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:butlery/services/import/multi_recipe_splitter.dart';
+import 'package:butlery/services/import/photo_import_strategy.dart';
 import 'package:butlery/services/import/layout/line_reflow.dart';
 import 'package:butlery/services/import/layout/page_reflow.dart';
 import 'package:butlery/services/ocr_extraction_service.dart';
@@ -450,7 +451,9 @@ mixin PhotoImportReadMixin
         channel: channel,
         reflow: reflow,
       );
-      final recipes = result.successfulRecipes;
+      final recipes = result.successfulRecipes
+          .map(PhotoImportStrategy.labelledAsPhoto)
+          .toList();
       forgetAiFoundRecipes();
       parsedRecipeList
         ..clear()
