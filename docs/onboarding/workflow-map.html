@@ -3766,7 +3766,7 @@
         {
           "from": "vm-swap-pool",
           "to": "vm-menu-generator",
-          "payload": "poolen med rätterna som de lagas; efter dragningen byts de tillbaka till recepten, och bytena lämnas som lastDishSwaps",
+          "payload": "poolen med rätterna som de lagas; efter dragningen byts de tillbaka till recepten, och bytena lämnas som lastDishSwaps; återbytet görs efter att önskerätterna lagts in, så att en fast dags bytta rätt räknas mot kosten",
           "transport": "return",
           "verified": true
         },
@@ -3780,7 +3780,7 @@
         {
           "from": "svc-menu",
           "to": "svc-recurring-rule-pins",
-          "payload": "MenuConstraintParser (lexikon, ej LLM) tolkar prompten (bjudningar som \"bjudning på lördag för 10\" bara med enable_party_dinner på, BUT-2546), sedan slår _withRules ihop regelpinnarna med den tolkade förfrågan (BUT-2490): varje aktiv regel (veckodag + måltid + slag och värde, t.ex. en matkategori) blir en fastnålad dag för en måltid som prompten ber om, och en dag + måltid som prompten själv fastnålat vinner över regeln. Pinnarna placeras av day_pin_placement; en regel vars recept-pool är tom hoppas över och dess id returneras som omatchad. Ett önskemål utan antal (t.ex. ”utan nötter”) får en middag per vanlig middagsdag kvar via UsualWeek.withDinnersIfNoneAsked, en delad levande meny använder alla dagar kvar. Meny-inkop 3d: sedan lägger UsualWeek.apply den vanliga veckan över förfrågan (middagsdagar minus dagar önskemålet tar bort, t.ex. ”ingen middag på fredag”; antalet middagar kapas till middagsdagarna kvar från i dag) och en middagsregel på en dag utan middag ger ingen pinne",
+          "payload": "MenuConstraintParser (lexikon, ej LLM) tolkar prompten (bjudningar som \"bjudning på lördag för 10\" bara med enable_party_dinner på, BUT-2546), sedan slår _withRules ihop regelpinnarna med den tolkade förfrågan (BUT-2490): varje aktiv regel (veckodag + måltid + slag och värde, t.ex. en matkategori) blir en fastnålad dag för en måltid som prompten ber om, och en dag + måltid som prompten själv fastnålat vinner över regeln. Pinnarna placeras av day_pin_placement; en regel vars recept-pool är tom hoppas över och dess id returneras som omatchad. Ett önskemål utan antal (t.ex. ”utan nötter”) får en middag per vanlig middagsdag kvar via UsualWeek.withDinnersIfNoneAsked, en delad levande meny använder alla dagar kvar. Meny-inkop 3d: sedan lägger UsualWeek.apply den vanliga veckan över förfrågan (middagsdagar minus dagar önskemålet tar bort, t.ex. ”ingen middag på fredag”; antalet middagar kapas till middagsdagarna kvar från i dag) och en middagsregel på en dag utan middag ger ingen pinne; en kost för hela veckan krävs även av den fasta dagens rätt (BUT-2768)",
           "transport": "method call",
           "verified": true
         },
@@ -3794,7 +3794,7 @@
         {
           "from": "svc-recurring-rule-pins",
           "to": "svc-menu",
-          "payload": "ParsedMenuRequest med regelpinnar + lista med omatchade regel-id:n (lastUnmatchedRuleIds)",
+          "payload": "ParsedMenuRequest med regelpinnar + lista med omatchade regel-id:n (lastUnmatchedRuleIds); och vilka av dem veckans kost är skälet till (lostToDiet → rulesLostToDiet), så att notisen om den överhoppade dagen säger varför",
           "transport": "in-memory return",
           "verified": true
         },
