@@ -20,6 +20,7 @@ import {
   isLinkCode,
   linkUrl,
   openRecipeLink,
+  recipeLinksOn,
 } from "../recipes/recipe-link-store";
 import { assertAccountMatured, assertAgeCompliant } from "../shared/caller-eligibility";
 import { hashUid } from "../shared/hash-uid";
@@ -38,12 +39,6 @@ export interface CreateRecipeLinkResponse {
 
 export interface CloseRecipeLinkResponse {
   closed: boolean;
-}
-
-/** The server's own switch, so nothing opens before the page exists. Missing is off. */
-async function recipeLinksOn(db: Firestore): Promise<boolean> {
-  const config = await db.collection("system").doc("config").get();
-  return config.data()?.recipeLinksEnabled === true;
 }
 
 function recipeIdOf(data: unknown): string {

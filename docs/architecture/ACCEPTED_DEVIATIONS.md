@@ -10224,3 +10224,22 @@ is off; the policy sentence goes to Malin on a card before it is turned on.
 - **Art. 15.** The whole field, other members' ids included, for every household the requester is a member of; none for a
   household they left, as for the weeks (default taken). The account's own comes with its settings.
 - Malin 2026-12-26: "Ja, bygg så" and "Ja, hushållet delar".
+
+### The page behind an open recipe link (BUT-681 part 2, 2026-12-26)
+
+Plan approved by Malin 2026-12-26 ("Ja, bygg så"); the read count is a default taken.
+
+- **Public by design.** `recipePage` answers a plain browser and a chat's preview robot, so it has no App Check, no sign-in
+  and no rate limit. A code is 22 random characters, a wrong form costs no read and an unknown code one. The instance
+  ceiling is the shared one. "Anmäl" is a mail to support, so a stranger can write nothing to the database.
+- **Five reads, not two.** The plan said two per visit outside the cache. The review of part 1 asked for the page to check a
+  hidden profile and a waiting or running erasure itself, since the link's own `blockedBy` depends on triggers that can be
+  late. The switch is read besides, at most once a minute per instance.
+- **A few minutes after closing.** Page and photo are cached for five minutes in Google's network and for five in the
+  browser, so at worst about ten for someone who already had the page open. Nothing empties the cache early.
+- **Photos an instance cannot unpack safely** (over 25 million pixels or 150 MB unpacked), and any
+  file that is not JPEG, PNG or WebP (HEIC and SVG included), are left out; the app scales photos down before upload.
+- **One answer for every closed door.** Closed, stopped, deleted, made up and mistyped give the same status, headers and
+  page, so the page never says that a recipe once existed.
+- **Photos.** Only a file directly in the owner's `users/{uid}/recipes/`, never `shared_*`, a scanned page or an heirloom,
+  written anew without what the camera stored. A site's photo that the owner saved and uploaded cannot be recognised.
