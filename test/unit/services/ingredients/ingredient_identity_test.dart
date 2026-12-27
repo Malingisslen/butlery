@@ -1,3 +1,4 @@
+import 'package:butlery/services/ingredients/free_from_marks.dart';
 import 'package:butlery/services/ingredients/ingredient_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -248,6 +249,91 @@ void main() {
             reason: name,
           );
         }
+      }
+    });
+
+    test('a letter written together with its food is a product apart', () {
+      for (final (name, others) in [
+        ('Lgrädde', ['grädde', 'laktosfri grädde', 'Ggrädde']),
+        ('lmjölk', ['mjölk', 'laktosfri mjölk']),
+        ('Lfilmjölk', ['filmjölk', 'laktosfri filmjölk']),
+        ('Gpasta', ['pasta', 'glutenfri pasta']),
+        ('Gmajsmjöl', ['majsmjöl', 'glutenfritt majsmjöl']),
+        ('Grismjöl', ['rismjöl', 'glutenfritt rismjöl']),
+        ('Mglass', ['glass', 'mjölkfri glass']),
+        ('pasta (Lgrädde)', ['pasta']),
+      ]) {
+        for (final other in others) {
+          expect(
+            IngredientIdentity.sameItem(name, 'x', other, 'x'),
+            isFalse,
+            reason: '$name / $other',
+          );
+        }
+      }
+      expect(IngredientIdentity.same('Lgrädde', 'lgrädde'), isTrue);
+    });
+
+    test('ordinary words that begin with the letters carry no mark', () {
+      for (final name in [
+        ...['glass', 'gris', 'grädde', 'lättgrädde', 'margarin', 'makaroner'],
+        ...['lost', 'most', 'lägg', 'lchf bröd', 'mlgrädde', 'mskgrädde'],
+        ...['dlgrädde', 'lasagne', 'grahamsmjöl', 'mjölk', '1 M ägg'],
+        ...['salt (200 mg)', 'koffein 200 (mg)', 'salt (mg/100 g)'],
+        ...['salt (mg per dag)', 'pasta (innehåller mg)', 'lax m skinn'],
+      ]) {
+        expect(FreeFromMarks.of(name).marks, isEmpty, reason: name);
+      }
+    });
+
+    test('M before words about the food is milk-free, before a food "med"', () {
+      for (final name in [
+        'glass M ekologisk',
+        'glass M eko krav',
+        'glass (M ekologisk)',
+        'glass M ekologisk; fryst',
+        'glass M ekologisk riven',
+      ]) {
+        expect(FreeFromMarks.of(name).marks, ['mjölkfri'], reason: name);
+      }
+      for (final (name, free) in [
+        ('glass m ekologisk, mörk choklad', 'mjölkfri glass'),
+        ('glass m ekologisk och mörk choklad', 'mjölkfri glass'),
+        ('yoghurt m svensk, flytande honung', 'mjölkfri yoghurt'),
+        ('yoghurt m naturell, rostad müsli', 'mjölkfri yoghurt'),
+      ]) {
+        expect(FreeFromMarks.of(name).marks, isEmpty, reason: name);
+        expect(
+          IngredientIdentity.sameItem(name, 'x', free, 'x'),
+          isFalse,
+          reason: name,
+        );
+      }
+      // Either reading is possible, so it is neither product.
+      for (final (name, plain) in [
+        ('glass m mörk choklad', 'glass'),
+        ('ost M riven, lagrad', 'ost'),
+      ]) {
+        for (final other in [plain, 'mjölkfri $plain']) {
+          expect(
+            IngredientIdentity.sameItem(name, 'x', other, 'x'),
+            isFalse,
+            reason: '$name / $other',
+          );
+        }
+      }
+    });
+
+    test('a lone (MG) is milk-free and gluten-free', () {
+      for (final name in [
+        ...['pasta (MG)', 'pasta (mg)', 'pasta [MG]', 'pasta (MG.)'],
+        ...['pasta (MG, eko)', 'pasta (GM)', '(MG) pasta', 'pasta (MG'],
+      ]) {
+        expect(
+          FreeFromMarks.of(name).marks,
+          ['glutenfri', 'mjölkfri'],
+          reason: name,
+        );
       }
     });
 
