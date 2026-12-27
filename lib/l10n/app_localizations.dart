@@ -41832,6 +41832,24 @@ abstract class AppLocalizations {
   /// **'Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.'**
   String get partyNoSafeSuggestions;
 
+  /// no suggestion for a party dish: every safe one is planned already
+  ///
+  /// In sv, this message translates to:
+  /// **'Det som passar säkert finns redan i veckan. Sök själv, eller ändra vad maten ska vara.'**
+  String get partySafeAllInWeek;
+
+  /// no suggestion for a party dish: the safe ones are planned already or do not follow the week's wish
+  ///
+  /// In sv, this message translates to:
+  /// **'Det som passar säkert finns redan i veckan eller följer inte önskemålet för veckan. Sök själv.'**
+  String get partySafeOffWish;
+
+  /// notice when a party with chosen needs is moved to a day that is over; quotes partyNeedsRow
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjudningen kan inte flyttas till en dag som har varit, för då slutar ”Maten ska vara” att gälla.'**
+  String get partyMovePassedDay;
+
   /// row with retry
   ///
   /// In sv, this message translates to:

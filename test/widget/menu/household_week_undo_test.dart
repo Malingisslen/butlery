@@ -202,6 +202,7 @@ void main() {
         entryId: 'a',
         toDay: DayOfWeek.mon,
         toSlot: MealSlot.middag,
+        takingBack: true,
       );
       if (times == 0) {
         verifyNever(call);

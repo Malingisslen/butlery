@@ -205,6 +205,26 @@ extension WeeklyMenuPlanParties on WeeklyMenuPlan {
               !isPartyOn(entry.day) &&
               entryAt(day, MealSlot.middag) == null));
 
+  /// Whether [entry], moved to [day]'s [slot], would take a party whose guests
+  /// need something to a day that is over, where [needsOn] says nothing and
+  /// the next save drops it.
+  bool moveEndsNeeds(
+    WeeklyMenuPlanEntry entry,
+    DayOfWeek day,
+    MealSlot slot,
+  ) =>
+      entry.slot == MealSlot.middag &&
+      slot == MealSlot.middag &&
+      !makesPartyMain(entry, day, slot) &&
+      tradeEndsNeeds(entry.day, day);
+
+  /// [moveEndsNeeds] for the parties of [a] and [b] trading days.
+  bool tradeEndsNeeds(DayOfWeek a, DayOfWeek b) {
+    bool ends(DayOfWeek from, DayOfWeek to) =>
+        needsOn(from).isNotEmpty && _isBefore(to, clock.now());
+    return ends(a, b) || ends(b, a);
+  }
+
   /// The parties of [a] and [b] on each other's day, with their other dishes
   /// and how many eat. Who is home that evening belongs to the evening and
   /// stays. Nothing without a party.

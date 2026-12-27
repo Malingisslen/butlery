@@ -56,15 +56,34 @@ class PartyRowMeta extends StatelessWidget {
             ),
             style: quiet,
           ),
-        if (state == PartyDishState.unsafe)
-          Text(
-            l10n.partyListUnsafe,
-            style: AppTextStyles.labelSmallBold.copyWith(color: cs.error),
-          ),
-        if (state == PartyDishState.unchecked)
-          Text(l10n.partyListUnchecked, style: quiet),
+        if (state != PartyDishState.fine) PartyStateLine(state),
         ?rest,
       ],
     );
+  }
+}
+
+/// That one of a party's dishes does not fit or is not checked; nothing for
+/// [PartyDishState.fine].
+class PartyStateLine extends StatelessWidget {
+  const PartyStateLine(this.state, {super.key});
+
+  final PartyDishState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final cs = Theme.of(context).colorScheme;
+    return switch (state) {
+      PartyDishState.fine => const SizedBox.shrink(),
+      PartyDishState.unchecked => Text(
+        l10n.partyListUnchecked,
+        style: AppTextStyles.labelSmall.copyWith(color: cs.onSurfaceVariant),
+      ),
+      PartyDishState.unsafe => Text(
+        l10n.partyListUnsafe,
+        style: AppTextStyles.labelSmallBold.copyWith(color: cs.error),
+      ),
+    };
   }
 }

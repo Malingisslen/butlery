@@ -4,6 +4,7 @@ library;
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,6 +25,7 @@ import '../../../test_support/party_fixtures.dart';
 import '../../../test_support/party_week_harness.dart';
 
 const _mon = DayOfWeek.mon;
+const _fri = DayOfWeek.fri;
 const _sat = DayOfWeek.sat;
 const _sun = DayOfWeek.sun;
 const _middag = MealSlot.middag;
@@ -515,5 +517,158 @@ void main() {
     await tapText(tester, 'Avbryt');
     expect(dinnerOn(week, _mon), 'nut');
     expect(week.saves, 0);
+  });
+
+  group('on Saturday, with Friday over', () {
+    // Saturday of the fixtures' week.
+    final now = DateTime(2099, 1, 10, 12);
+    const refused = 'Bjudningen kan inte flyttas till en dag som har varit';
+
+    /// The nut-free party today, and a dinner on Friday.
+    WeeklyMenuPlan week({
+      Set<String> needs = nutFree,
+      DayOfWeek partyDay = _sat,
+      bool withFriday = true,
+    }) => partyWeek(
+      entries: [
+        partyDish('e-main', partyDay, recipeId: 'roast'),
+        partyDish(
+          'e-dessert',
+          partyDay,
+          recipeId: 'nut',
+          course: PartyCourse.dessert,
+        ),
+        if (withFriday && partyDay != _fri)
+          partyDish('e-fri', _fri, recipeId: 'soup'),
+      ],
+      parties: {partyDay: needs},
+      counts: {partyDay: 8},
+    );
+
+    void expectUntouched(PartyWeek week) {
+      expect(week.saves, 0);
+      expect(dinnerOn(week, _sat), 'roast');
+      expect(coursesOn(week, _sat), ['nut']);
+      expect(week.vm.plan!.needsOn(_sat), nutFree);
+      expect(find.textContaining(refused), findsOneWidget);
+      expect(find.text('Ångra'), findsNothing);
+    }
+
+    void at(String name, Future<void> Function(WidgetTester tester) body) =>
+        testWidgets(
+          name,
+          (tester) => withClock(Clock.fixed(now), () => body(tester)),
+        );
+
+    for (final withFriday in [true, false]) {
+      at('the party is not moved to Friday, dinner there $withFriday', (
+        tester,
+      ) async {
+        final w = await pump(tester, week(withFriday: withFriday));
+        await move(tester, w, 'e-main', _fri, _middag);
+        expectUntouched(w);
+      });
+    }
+
+    at('Friday\'s dinner does not trade places with the party', (
+      tester,
+    ) async {
+      final w = await pump(tester, week());
+      await move(tester, w, 'e-fri', _sat, _middag);
+      expectUntouched(w);
+    });
+
+    at('dragged in the list it says why too', (tester) async {
+      final w = await pump(
+        tester,
+        week(),
+        child: (c, w) => SingleChildScrollView(
+          child: WeekMealList(
+            vm: w.vm,
+            plan: w.vm.plan!,
+            partyEnabled: () => true,
+            onTapEmptySlot: (_, _) {},
+            onTapMeal: (_, _) {},
+            onTapOvrigt: (_) {},
+          ),
+        ),
+      );
+      tester
+          .widget<ReorderableListView>(find.byType(ReorderableListView))
+          .onReorderItem!(_sat.index, _fri.index);
+      await tester.pumpAndSettle();
+      expectUntouched(w);
+    });
+
+    at('"Flytta" of several dishes moves none and keeps the selection', (
+      tester,
+    ) async {
+      final plan = week();
+      final w = await pump(
+        tester,
+        plan.copyWith(
+          entries: [
+            ...plan.entries,
+            partyDish('safe', _mon, slot: _lunch),
+          ],
+        ),
+      );
+      await moveSelected(tester, w, ['safe', 'e-main'], 'Fre · middag');
+      expectUntouched(w);
+      expect(w.vm.selectedEntryIds, {'safe', 'e-main'});
+    });
+
+    at('a party whose food may be anything can still be moved there', (
+      tester,
+    ) async {
+      final w = await pump(tester, week(needs: const {}));
+      await move(tester, w, 'e-main', _fri, _middag);
+      expect(w.vm.plan!.isPartyOn(_fri), isTrue);
+      expect(dinnerOn(w, _sat), 'soup');
+    });
+
+    at('Friday\'s party moved on to Sunday can be taken back', (
+      tester,
+    ) async {
+      final w = await pump(tester, week(partyDay: _fri));
+      await move(tester, w, 'e-main', _sun, _middag);
+      expect(w.vm.plan!.needsOn(_sun), nutFree);
+
+      await tapText(tester, 'Ångra');
+
+      expect(w.vm.plan!.isPartyOn(_sun), isFalse);
+      expect(w.vm.plan!.storedNeedsOn(_fri), nutFree);
+      expect(dinnerOn(w, _fri), 'roast');
+    });
+
+    at('Friday\'s dinner made the main dish of Sunday\'s party can be taken '
+        'back to Friday', (tester) async {
+      final w = await pump(
+        tester,
+        partyWeek(
+          entries: [
+            partyDish(
+              'e-dessert',
+              _sun,
+              recipeId: 'cake',
+              course: PartyCourse.dessert,
+            ),
+            partyDish('e-fri', _fri, recipeId: 'soup'),
+          ],
+          parties: {_sun: nutFree},
+          counts: {_sun: 8},
+        ),
+      );
+      await move(tester, w, 'e-fri', _sun, _middag);
+      expect(dinnerOn(w, _sun), 'soup');
+
+      await tapText(tester, 'Ångra');
+
+      expect(dinnerOn(w, _fri), 'soup');
+      expect(dinnerOn(w, _sun), isNull);
+      expect(w.vm.plan!.needsOn(_sun), nutFree);
+      expect(w.vm.plan!.isPartyOn(_fri), isFalse);
+      expect(coursesOn(w, _sun), ['cake']);
+    });
   });
 }
