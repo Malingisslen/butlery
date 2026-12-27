@@ -34,6 +34,7 @@ import 'package:butlery/repositories/interfaces/own_week_reader.dart';
 import 'package:butlery/repositories/interfaces/week_plan_watcher.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/day_pin_placement.dart';
+import 'package:butlery/services/menu/last_party.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/services/menu/next_week_takes.dart';
@@ -503,6 +504,11 @@ class WeeklyMenuPlanService extends BaseService {
   /// when only a copy answered. The plan is then that copy. Never for a write.
   Future<WeeklyMenuPlanRead> readWeekFromServer(DateTime date) =>
       _read(date, fresh: true);
+
+  /// "Senast ni bjöd" (BUT-2546), kept here so that every screen shares the
+  /// one search. It asks the server: a cached "nothing that week" would make an
+  /// older party look like the latest.
+  late final LastPartyReader lastParties = LastPartyReader(readWeekFromServer);
 
   /// This phone's copy at once, for a caller [readWeekFromServer] did not
   /// answer in time. `readFailed` is true: a copy never says how the week is.
@@ -1634,14 +1640,17 @@ class WeeklyMenuPlanService extends BaseService {
   /// voted the OLD dish in, so it is not carried over. The old recipe becomes
   /// the entry's previous one ("Bytt från"), and swapping to the previous one
   /// clears it. The old dish's choices and swaps go with it; [variants] is
-  /// Ångra's way to put them back. Returns [plan] itself for an unknown id or the recipe the
-  /// entry already has.
+  /// Ångra's way to put them back. [recipeOwnerId] names whose recipe it is
+  /// when it is not in the user's own cache; only a household week keeps it.
+  /// Returns [plan] itself for an unknown id or the recipe the entry already
+  /// has.
   WeeklyMenuPlan replaceEntryRecipe({
     required WeeklyMenuPlan plan,
     required String entryId,
     required String recipeId,
     required String recipeTitle,
     String? recipeImageUrl,
+    String? recipeOwnerId,
     List<EntryVariant> variants = const [],
   }) {
     final index = plan.entries.indexWhere((e) => e.id == entryId);
@@ -1661,7 +1670,9 @@ class WeeklyMenuPlanService extends BaseService {
       previousRecipeTitle: back ? null : old.recipeTitle,
       recipeOwnerId: plan.householdId == null
           ? null
-          : _recipeById?.call(recipeId)?.invitation?.ownerId ?? _currentUserId,
+          : recipeOwnerId ??
+                _recipeById?.call(recipeId)?.invitation?.ownerId ??
+                _currentUserId,
       // The cook cooks whatever the dish becomes (hushållet del 7).
       cookId: old.cookId,
       course: old.course,

@@ -1,15 +1,18 @@
 /// BUT-2546: the party's own page on a 360 dp phone, with a dish the guests
-/// cannot eat and one nobody has checked, and with every dish known free.
+/// cannot eat and one nobody has checked, with every dish known free, and with
+/// only a main dish and "Senast ni bjöd" under it.
 ///
 /// Made and compared on Linux only (linux_golden_helper.dart).
 library;
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/views/party/party_dinner_view.dart';
@@ -20,6 +23,26 @@ import '../../test_support/party_fixtures.dart';
 import '../../test_support/party_week_harness.dart';
 import '../design_states/state_harness.dart';
 import 'linux_golden_helper.dart';
+
+WeeklyMenuPlan _onlyMain() => partyWeek(
+  entries: [partyDish('e-main', DayOfWeek.sat, recipeId: 'safe')],
+  parties: {DayOfWeek.sat: const {}},
+  counts: {DayOfWeek.sat: 8},
+);
+
+/// [saturdayParty] in the week that has just ended.
+WeeklyMenuPlan _lastWeek() {
+  final now = clock.now();
+  final party = saturdayParty();
+  return partyWeek(
+    monday: IsoWeekUtils.weekStartOf(
+      DateTime(now.year, now.month, now.day - 7),
+    ),
+    entries: party.entries,
+    parties: party.parties,
+    counts: {DayOfWeek.sat: 6},
+  );
+}
 
 const _scale = int.fromEnvironment('GSCALE', defaultValue: 1);
 
@@ -38,9 +61,13 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  for (final (name, starter, dessert) in [
-    ('party_sida_varning', 'nut', 'unknown'),
-    ('party_sida_fri', 'soup', 'cake'),
+  for (final (name, plan) in [
+    (
+      'party_sida_varning',
+      saturdayParty(needs: nutFree, starter: 'nut', dessert: 'unknown'),
+    ),
+    ('party_sida_fri', saturdayParty(needs: nutFree)),
+    ('party_sida_senast', _onlyMain()),
   ]) {
     for (final mode in Brightness.values) {
       final file = '${name}_${mode.name}';
@@ -48,9 +75,9 @@ void main() {
         file,
         (tester) async {
           setStateSurface(tester, size: const Size(360, 800));
-          final week = PartyWeek(
-            saturdayParty(needs: nutFree, starter: starter, dessert: dessert),
-          );
+          final week = PartyWeek(plan);
+          final before = _lastWeek();
+          week.earlier[before.weekStartDate] = before;
           addTearDown(week.dispose);
           await week.load();
           final navigator = GlobalKey<NavigatorState>();

@@ -28003,6 +28003,30 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get partyLastTitle => 'Last time you had guests';
+
+  @override
+  String partyLastAte(int count) {
+    return '$count ate';
+  }
+
+  @override
+  String get partyLastUse => 'Use again';
+
+  @override
+  String get partyLastUsed => 'The dishes from last time are in';
+
+  @override
+  String partyLastUsedWithout(String names) {
+    return 'The dishes from last time are in, except $names, which could not be fetched';
+  }
+
+  @override
+  String partyLastMissing(String names) {
+    return 'Could not be fetched: $names';
+  }
+
+  @override
   String get partyNoSafeSuggestions =>
       'None of your recipes is safe to suggest. Search yourself, or change what the food must be.';
 

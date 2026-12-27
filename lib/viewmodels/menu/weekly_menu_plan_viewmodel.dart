@@ -28,6 +28,7 @@ import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/menu/entry_choice_writer.dart';
+import 'package:butlery/services/menu/last_party.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/party_edits.dart';
@@ -47,6 +48,7 @@ import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
 import 'package:butlery/viewmodels/menu/overflow_pool_sort.dart';
 import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
+import 'package:butlery/viewmodels/menu/household_recipe_opener.dart';
 import 'package:butlery/viewmodels/menu/suggested_swap_fill.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
@@ -79,6 +81,7 @@ export 'package:butlery/viewmodels/menu/week_trip_view.dart' show WeekPlanView;
 
 part 'weekly_menu_plan_tray_dishes.dart';
 part 'weekly_menu_plan_place_self.dart';
+part 'weekly_menu_plan_party_again.dart';
 part 'weekly_menu_plan_week_edit.dart';
 part 'weekly_menu_plan_week_pair.dart';
 
