@@ -241,6 +241,7 @@ export { acceptRecipeInvitation } from "./social/accept-recipe-invitation";
 export { endRecipeInvitation } from "./social/end-recipe-invitation";
 // BUT-681: a link anyone can open a recipe with, and turning it off.
 export { createRecipeLink, closeRecipeLink } from "./social/recipe-link";
+export { recipePage } from "./recipes/recipe-page";
 export {
   onProfileHiddenStopLinks,
   onAccountClosingStopLinks,

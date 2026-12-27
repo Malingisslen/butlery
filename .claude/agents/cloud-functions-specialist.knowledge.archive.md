@@ -21756,3 +21756,17 @@ branched on `if (silent)` and the title check on `!silent`. Run against the real
 `dispatchSilent` with the caller's own data keys and zero gate calls. Normalise a client flag once at the
 callable boundary (or refuse a non-boolean), then pass only the boolean on. The refusal tests sent only
 real booleans, so they could not see it.
+
+### 2026-12-26 — public recipe page: two one-visit stalls [recipes, onRequest] (BUT-681 part 2)
+Run against the compiled code. `sourceOf` with distinct `utm_*` names: 2 000 names (15 KB) 0.13 s, 20 000 (159 KB)
+16-18 s, 60 000 did not finish in the rest of a 100 s run; `sourceUrl` has no length bound in `firestore.rules` or in the function.
+`shrinkPhoto` peak RSS in a bare node process (53 MiB before): 49.7 MP 16-bit interlaced RGBA PNG with orientation 6
+(2.1 MB file) 526 MiB alone, 978 for two; 8-bit interlaced RGBA 294/520; progressive JPEG 222/377; baseline JPEG 84/94.
+`lib/index.js` alone loads at 129 MiB, and the function has 512. Clean: refusals byte-identical over HTTP for GET, HEAD,
+/bild and a query; amount regex under 1 ms on 2000-character strings; sharp not loaded by index. Verdict: fail (2 blocking).
+
+### 2026-12-26 — re-check of the photo bound: an SVG passes on its declared size [recipes, sharp] (BUT-681 part 2)
+With `metadata()` bounds of 25 MP / 150 MB and `pLimit(1)`, jpeg/png/webp peaked at 90-295 MiB, but an 8.5 MB SVG
+declaring 100x100 with four embedded 81 MP PNGs peaked at 1990 MiB (its `metadata()` alone: 87), and AVIF at 520-581.
+Upload declares the type itself; `moderateUpload` removes the file only afterwards and fails open on a head-read error.
+A `metadata().format` list of jpeg/png/webp stopped it in a scratch copy. Verdict: fail (1 blocking).

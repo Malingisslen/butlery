@@ -324,6 +324,54 @@ const withAuth = (env, w) => Object.assign(env.auth, {
       left: [...docs.keys()].filter((k) => !k.startsWith("users/") && k !== "system/config") };
   };
 
+  // The deployed page as `recipe-link-page` asks for it; [fault] breaks one part.
+  const runLinkPage = async (fault) => {
+    const env = makeEnv();
+    const { docs } = env;
+    env.db.projectId = "butlery-app-staging";
+    docs.set("system/config", { aiEnabled: true });
+    const config = env.db.collection("system").doc("config");
+    env.db.doc = () => ({ ...config, update: async (v) => {
+      const next = { ...docs.get("system/config"), ...v };
+      if (FieldValue.delete().isEqual(v.recipeLinksEnabled)) delete next.recipeLinksEnabled;
+      docs.set("system/config", next);
+    } });
+    const files = new Set();
+    const storage = { bucket: () => ({ file: (name) => ({
+      name, save: async () => { files.add(name); }, delete: async () => { files.delete(name); },
+    }) }) };
+    const code = "c".repeat(22);
+    const links = {
+      open: async (db) => { await db.collection("recipe_links").doc(code).set({ open: true }); return { code }; },
+      close: async (db) => {
+        if (fault === "close throws") throw new Error("close refused");
+        if (fault !== "stays open") await db.collection("recipe_links").doc(code).set({ open: false });
+      },
+    };
+    const fetchFn = async (url) => {
+      const answer = (status, text, headers = {}) => ({ status, text: async () => text, headers: new Map(Object.entries(headers)) });
+      const path = url.split("recipePage")[1];
+      if (path.includes("?")) return answer(302, "", { location: `/r/${code}` });
+      if (!path.includes(code) || !docs.get(`recipe_links/${code}`).open) return answer(404, "gone");
+      if (path.endsWith("/bild")) return fault === "no photo" ? answer(404, "gone") : answer(200, "", { "content-type": "image/jpeg" });
+      return answer(200, `E2E &lt;b&gt;bullar&lt;/b&gt;${fault === "names owner" ? "e2e-secret-name" : ""}`);
+    };
+    const r = await journeys.journeyRecipeLinkPage({ db: env.db, storage, uid: "o1", fetchFn, links, pollMs: 0, maxPolls: 1 })
+      .catch((err) => ({ ok: false, detail: `threw: ${err.message}` }));
+    return { r, config: docs.get("system/config"), files: files.size,
+      left: [...docs.keys()].filter((k) => !k.startsWith("users/") && k !== "system/config") };
+  };
+
+  for (const [fault, says] of [[null, "shown"], ["no photo", "photo answered 404"], ["names owner", "names the owner"],
+    ["stays open", "closed answered 200"], ["close throws", "threw: close refused"]]) {
+    await test(`recipe-link-page: ${fault || "green"}, and nothing is left behind`, async () => {
+      const out = await runLinkPage(fault);
+      assert.strictEqual(out.r.ok, fault === null, out.r.detail);
+      assert.ok(out.r.detail.includes(says), out.r.detail);
+      assert.deepStrictEqual([out.config, out.files, out.left], [{ aiEnabled: true }, 0, []]);
+    });
+  }
+
   await test("published-recipe: green with the switch turned on, and put back as it was", async () => {
     for (const [config, was] of [
       [{ aiEnabled: true }, "missing"],
