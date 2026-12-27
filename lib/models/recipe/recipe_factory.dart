@@ -286,6 +286,9 @@ class RecipeFactory {
     final core = draft.core;
     final heirloom = core.heirloom;
     final foreign = !{null, '', ownerId}.contains(core.createdBy);
+    // A link's photo address holds the owner's code and goes when they turn
+    // the link off (BUT-681).
+    final fromLink = core.createdBy == RecipeOrigin.linkCreator;
     return Recipe(
       core: RecipeCore(
         id: id ?? (core.id.isEmpty ? null : core.id),
@@ -324,8 +327,8 @@ class RecipeFactory {
         embeddedParts: foreign
             ? core.embeddedParts?.map((p) => p.withoutSourceLink()).toList()
             : core.embeddedParts,
-        imageUrls: core.imageUrls,
-        thumbnailUrl: core.thumbnailUrl,
+        imageUrls: fromLink ? <String>[] : core.imageUrls,
+        thumbnailUrl: fromLink ? null : core.thumbnailUrl,
         createdBy: ownerId,
         ingredientsNormalized: core.ingredientsNormalized,
         tagResult: foreign

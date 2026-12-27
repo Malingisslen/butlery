@@ -28,14 +28,17 @@ import 'package:butlery/core/di/share_links_from_locator.dart';
 import 'package:butlery/repositories/firebase/firebase_shared_recipe_repository.dart';
 import 'package:butlery/core/di/modules/import_registrations.dart';
 import 'package:butlery/core/di/modules/offline_registrations.dart';
+import 'package:butlery/core/di/modules/recipe_link_registrations.dart';
 import 'package:butlery/core/di/modules/trash_registrations.dart';
 import 'package:butlery/core/di/modules/week_plan_registrations.dart';
+import 'package:butlery/repositories/interfaces/recipe_link_repository.dart';
 import 'package:butlery/repositories/interfaces/trash_repository.dart';
 import 'package:butlery/repositories/interfaces/comments_repository.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/repositories/interfaces/notifications_repository.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
+import 'package:butlery/services/recipe/linked_recipe_service.dart';
 import 'package:butlery/services/trash/trash_service.dart';
 import 'package:butlery/core/di/interfaces/service_health.dart';
 
@@ -298,6 +301,9 @@ class ContentModule implements DIModule {
     // BUT-907: deleted own recipes, kept 30 days
     TrashRepository,
     TrashService,
+    // BUT-681: recipes behind an open link
+    RecipeLinkRepository,
+    LinkedRecipeService,
   ];
 
   @override
@@ -603,6 +609,7 @@ class ContentModule implements DIModule {
       );
 
       TrashRegistrations.register(container);
+      RecipeLinkRegistrations.register(container);
 
       // PermissionService - comprehensive authorization system
       // Moved from CollaborationModule to ContentModule to ensure availability in SocialModule

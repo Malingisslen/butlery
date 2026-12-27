@@ -8517,6 +8517,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.';
 
   @override
+  String get onboardingImportLinkHeld =>
+      'Receptet öppnas när introduktionen är klar.';
+
+  @override
   String get onboardingImportFromClipboard =>
       'Hämtad ur ditt urklipp. Byt om det var fel länk.';
 
@@ -27739,6 +27743,54 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get usualWeeksOwnReturn =>
       'Tar du bort en vecka slutar hushållet dela, och dina egna sparade veckor gäller igen.';
+
+  @override
+  String get linkedRecipePageTitle => 'Recept';
+
+  @override
+  String get linkedRecipeLoading => 'Hämtar receptet …';
+
+  @override
+  String get linkedRecipeGoneTitle => 'Här finns inget recept';
+
+  @override
+  String get linkedRecipeGoneBody => 'Länken kan ha stängts av.';
+
+  @override
+  String get linkedRecipeOfflineTitle => 'Du är offline';
+
+  @override
+  String get linkedRecipeOfflineBody => 'Anslut till internet och försök igen.';
+
+  @override
+  String get linkedRecipeRateTitle => 'Vänta en stund';
+
+  @override
+  String get linkedRecipeRateBody =>
+      'Du har öppnat många länkar på kort tid. Försök igen senare.';
+
+  @override
+  String get linkedRecipeErrorTitle => 'Receptet kunde inte öppnas';
+
+  @override
+  String get linkedRecipeErrorBody => 'Försök igen om en stund.';
+
+  @override
+  String get linkedRecipeReport => 'Anmäl';
+
+  @override
+  String get linkedRecipeReportSubject => 'Anmälan av ett recept';
+
+  @override
+  String get linkedRecipeReportBody => 'Beskriv vad som är fel med receptet:';
+
+  @override
+  String get linkedRecipeMailFailed => 'Kunde inte öppna e-postklienten';
+
+  @override
+  String linkedRecipeMissingPart(String name) {
+    return 'Receptet på ”$name” saknas här.';
+  }
 
   @override
   String get weeklyMenuPairedNextWeek => 'Nästa vecka är också fylld';

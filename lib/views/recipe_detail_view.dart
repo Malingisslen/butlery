@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/menu/calendar/week_dish_follower.dart';
 import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
+import 'package:butlery/views/recipe_detail/linked_recipe_parts.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_adapt_handler.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
@@ -182,6 +183,10 @@ class RecipeDetailView extends StatefulWidget {
   /// See [RecipeDetailRouteArgs.receivedCopy].
   final SharedRecipe? receivedCopy;
 
+  /// Non-null for someone else's recipe behind an open link (BUT-681). It is
+  /// read, cooked, shopped for and saved; nothing else.
+  final OpenRecipeLink? link;
+
   const RecipeDetailView({
     super.key,
     required this.recipe,
@@ -201,6 +206,7 @@ class RecipeDetailView extends StatefulWidget {
     this.guestNeeds,
     this.findGuestNeeds = false,
     this.receivedCopy,
+    this.link,
   });
 
   /// The page `Routes.recipeDetail` opens for [args], which must carry a
@@ -246,7 +252,8 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
   bool get _publicCopy =>
       widget.publicCopy ||
       widget.householdRecipe ||
-      widget.receivedCopy != null;
+      widget.receivedCopy != null ||
+      widget.link != null;
 
   @override
   void initState() {
@@ -265,7 +272,9 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        Provider<RecipeAdapt?>.value(value: _adapt),
+        Provider<RecipeAdapt?>.value(
+          value: widget.link == null ? _adapt : null,
+        ),
         ChangeNotifierProvider(
           create: (_) => RecipeDetailViewModel(
             recipe: widget.recipe,
@@ -288,10 +297,12 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
           readOnly:
               widget.readOnly ||
               widget.publicCopy ||
-              widget.receivedCopy != null,
+              widget.receivedCopy != null ||
+              widget.link != null,
           publicCopy: _publicCopy,
           fromProfile: widget.publicCopy,
           receivedCopy: widget.receivedCopy,
+          link: widget.link,
           shareRequest: widget.shareRequest,
           presentServings: widget.presentServings,
           cookedPortions: widget.cookedPortions,
@@ -329,6 +340,7 @@ class _RecipeDetailViewContent extends StatefulWidget {
   final String? householdOwnerName;
   final SharedRecipe? receivedCopy;
   final bool findGuestNeeds;
+  final OpenRecipeLink? link;
 
   const _RecipeDetailViewContent({
     required this.recipe,
@@ -346,6 +358,7 @@ class _RecipeDetailViewContent extends StatefulWidget {
     this.householdOwnerName,
     this.receivedCopy,
     this.findGuestNeeds = false,
+    this.link,
   });
 
   @override
@@ -369,6 +382,18 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
 
   bool _savingCopy = false;
   bool _waitingToCook = false;
+  bool _linkPhotoFailed = false;
+
+  /// The link's photo while it can be shown.
+  String? get _linkPhoto => _linkPhotoFailed ? null : widget.link?.photoUrl;
+
+  /// Someone else's recipe the user holds no copy of: nothing about their own
+  /// food or the recipe's completeness is asked.
+  bool get _unsaved => widget.receivedCopy != null || widget.link != null;
+
+  // A dish's category is the app's default where a link names none.
+  String _category(Recipe recipe) =>
+      widget.link == null ? recipe.mealType.trim() : '';
 
   // Where the waiting sheet scrolls to for the comments.
   final _commentsKey = GlobalKey();
@@ -576,7 +601,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
             // A recipe without steps: "Skriv stegen" opens the editor, on an
             // unsaved copy when the recipe is not the user's to edit.
             case CookingModeExit.editRecipe:
-              if (widget.receivedCopy != null) {
+              if (_unsaved) {
                 await _handleMenuAction(
                   context,
                   _MenuAction.fork,
@@ -689,8 +714,9 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
                     expandedHeight: recipeHeroHeight(
                       context,
                       title: recipe.title,
-                      category: recipe.mealType.trim(),
-                      hasPhoto: recipe.imageUrls.isNotEmpty,
+                      category: _category(recipe),
+                      hasPhoto:
+                          recipe.imageUrls.isNotEmpty || _linkPhoto != null,
                       hasCamera: _canAddPhoto(recipe),
                     ),
                     floating: false,
@@ -718,8 +744,17 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
                     title: RecipeCollapsedTitle(title: recipe.title),
                     flexibleSpace: RecipeHeroHeader(
                       title: recipe.title,
-                      category: recipe.mealType.trim(),
-                      photo: recipe.imageUrls.isEmpty
+                      category: _category(recipe),
+                      photo: _linkPhoto != null
+                          ? LinkedRecipePhoto(
+                              url: _linkPhoto!,
+                              onFailed: () {
+                                if (mounted) {
+                                  setState(() => _linkPhotoFailed = true);
+                                }
+                              },
+                            )
+                          : recipe.imageUrls.isEmpty
                           ? null
                           : Hero(
                               tag: ImageConfig.recipeHeroTag(recipe.id),
@@ -873,7 +908,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
                                 label: context.l10n.recipeSuggestChange,
                               ),
                             // A received copy is saved first, as for the week.
-                            if (widget.receivedCopy == null &&
+                            if (!_unsaved &&
                                 (recipeAdaptOf(context)?.canAdapt ?? false))
                               ButleryMenuChoice(
                                 itemKey: const ValueKey(
@@ -902,7 +937,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
                             // multi-select day/slot picker.
                             // A received copy must be saved first: a week
                             // would point at a recipe the user cannot open.
-                            if (widget.receivedCopy == null)
+                            if (!_unsaved)
                               ButleryMenuChoice(
                                 itemKey: const ValueKey(
                                   'test-recipe-detail-add-to-menu',
@@ -921,7 +956,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
                                   context.l10n.recipeMenuShoppingList,
                               label: context.l10n.recipeCreateShoppingList,
                             ),
-                            if (!invited)
+                            if (!invited && widget.link == null)
                               ButleryMenuChoice(
                                 itemKey: const ValueKey(
                                   'test-recipe-detail-share-recipe',
@@ -1005,7 +1040,9 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
                               value: _MenuAction.report,
                               icon: ButleryIcons.flag,
                               iconColor: Theme.of(context).colorScheme.error,
-                              label: context.l10n.reportContent,
+                              label: widget.link == null
+                                  ? context.l10n.reportContent
+                                  : context.l10n.linkedRecipeReport,
                             ),
                             if (invited)
                               ButleryMenuChoice(
@@ -1087,7 +1124,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
                               waitingRow: _buildWaitingRow(recipe),
                               cookSnaps: _buildCookSnapGallery(recipe),
                               publicCopy: widget.publicCopy,
-                              receivedCopy: widget.receivedCopy != null,
+                              receivedCopy: _unsaved,
                               canManageTags: ownsMenu,
                             ),
                           ),
@@ -1165,7 +1202,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
               onCompare: () => _compareWithOriginal(recipe),
               canAddPhoto: _canAddPhoto(recipe),
               publicCopy: widget.publicCopy,
-              receivedCopy: widget.receivedCopy != null,
+              receivedCopy: _unsaved,
               waitingRow: _buildWaitingRow(recipe),
             ),
             // The tabs carry air of their own above their words, so they sit
@@ -1175,7 +1212,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
                   recipe.heirloom == null &&
                       !RecipeDetailSharedWidgets.showsCompletenessBanner(
                         recipe,
-                        receivedCopy: widget.receivedCopy != null,
+                        receivedCopy: _unsaved,
                       )
                   ? AppDimensions.space4
                   : AppDimensions.space16,
@@ -1189,7 +1226,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
             ...RecipeDetailSharedWidgets.buildBodyBlock(
               context: context,
               publicCopy: widget.publicCopy,
-              receivedCopy: widget.receivedCopy != null,
+              receivedCopy: _unsaved,
               canManageTags: canManageTags,
               recipe: recipe,
               viewModel: viewModel,
@@ -1448,6 +1485,8 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
           context,
           _restorable?.versions ?? const [],
         );
+      case _MenuAction.report when widget.link != null:
+        await reportLinkedRecipe(context, widget.link!.code);
       case _MenuAction.report:
         ReportContentDialog.show(
           context: context,

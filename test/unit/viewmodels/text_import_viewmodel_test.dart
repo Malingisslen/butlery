@@ -1115,6 +1115,14 @@ Grädda i våffeljärn tills gyllene.''';
     });
 
     group('Text and Source Management', () {
+      test('should never keep a recipe link in the text', () {
+        viewModel.updateTextAndSource(
+          'Pasta\nhttps://butlery.se/r/abcdefghijklmnopqrstuv',
+        );
+        expect(viewModel.inputText, contains('Pasta'));
+        expect(viewModel.inputText, isNot(contains('abcdefghij')));
+      });
+
       test('should update text and source URL together', () {
         // Arrange
         var notificationCount = 0;

@@ -5651,6 +5651,7 @@
   "onboardingWelcomeQuestionAllergens": "What the household can't eat",
   "onboardingWelcomeQuestionRecipe": "A recipe you already cook",
   "onboardingAllergenNote": "This applies to you. You can add allergies for others in the household later. If you choose any, recipes with unknown allergen content are never planned automatically.",
+  "onboardingImportLinkHeld": "The recipe opens when the introduction is done.",
   "onboardingImportFromClipboard": "Taken from your clipboard. Change it if it was the wrong link.",
   "onboardingImportSkipNote": "{kind, select, one{If you skip, you get one starter recipe and a ready-made example week. You never start in an empty app.} other{If you skip, you get {count} starter recipes and a ready-made example week. You never start in an empty app.}}",
   "@onboardingImportSkipNote": {
@@ -23214,6 +23215,28 @@
   "@usualWeeksSaveFailed": {"description": "BUT-2539: several usual weeks."},
   "usualWeeksOwnReturn": "If you remove a week the household stops sharing, and your own saved weeks apply again.",
   "@usualWeeksOwnReturn": {"description": "BUT-2539: several usual weeks."},
+  "linkedRecipePageTitle": "Recipe",
+  "linkedRecipeLoading": "Fetching the recipe …",
+  "linkedRecipeGoneTitle": "There is no recipe here",
+  "linkedRecipeGoneBody": "The link may have been turned off.",
+  "linkedRecipeOfflineTitle": "You are offline",
+  "linkedRecipeOfflineBody": "Connect to the internet and try again.",
+  "linkedRecipeRateTitle": "Wait a moment",
+  "linkedRecipeRateBody": "You have opened many links in a short time. Try again later.",
+  "linkedRecipeErrorTitle": "The recipe could not be opened",
+  "linkedRecipeErrorBody": "Try again in a little while.",
+  "linkedRecipeReport": "Report",
+  "linkedRecipeReportSubject": "Report of a recipe",
+  "linkedRecipeReportBody": "Describe what is wrong with the recipe:",
+  "linkedRecipeMailFailed": "Could not open the email client",
+  "linkedRecipeMissingPart": "The recipe for “{name}” is missing here.",
+  "@linkedRecipeMissingPart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "weeklyMenuPairedNextWeek": "Next week is filled too",
   "@weeklyMenuPairedNextWeek": {
     "description": "BUT-2548: line under the week header when next week was filled by the same wish."

@@ -8618,6 +8618,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This applies to you. You can add allergies for others in the household later. If you choose any, recipes with unknown allergen content are never planned automatically.';
 
   @override
+  String get onboardingImportLinkHeld =>
+      'The recipe opens when the introduction is done.';
+
+  @override
   String get onboardingImportFromClipboard =>
       'Taken from your clipboard. Change it if it was the wrong link.';
 
@@ -28011,6 +28015,56 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get usualWeeksOwnReturn =>
       'If you remove a week the household stops sharing, and your own saved weeks apply again.';
+
+  @override
+  String get linkedRecipePageTitle => 'Recipe';
+
+  @override
+  String get linkedRecipeLoading => 'Fetching the recipe …';
+
+  @override
+  String get linkedRecipeGoneTitle => 'There is no recipe here';
+
+  @override
+  String get linkedRecipeGoneBody => 'The link may have been turned off.';
+
+  @override
+  String get linkedRecipeOfflineTitle => 'You are offline';
+
+  @override
+  String get linkedRecipeOfflineBody =>
+      'Connect to the internet and try again.';
+
+  @override
+  String get linkedRecipeRateTitle => 'Wait a moment';
+
+  @override
+  String get linkedRecipeRateBody =>
+      'You have opened many links in a short time. Try again later.';
+
+  @override
+  String get linkedRecipeErrorTitle => 'The recipe could not be opened';
+
+  @override
+  String get linkedRecipeErrorBody => 'Try again in a little while.';
+
+  @override
+  String get linkedRecipeReport => 'Report';
+
+  @override
+  String get linkedRecipeReportSubject => 'Report of a recipe';
+
+  @override
+  String get linkedRecipeReportBody =>
+      'Describe what is wrong with the recipe:';
+
+  @override
+  String get linkedRecipeMailFailed => 'Could not open the email client';
+
+  @override
+  String linkedRecipeMissingPart(String name) {
+    return 'The recipe for “$name” is missing here.';
+  }
 
   @override
   String get weeklyMenuPairedNextWeek => 'Next week is filled too';

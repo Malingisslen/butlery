@@ -7,6 +7,7 @@ library;
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
+import 'package:butlery/core/bootstrap/handlers/recipe_link_handler.dart';
 import 'package:butlery/core/bootstrap/handlers/short_link.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
@@ -110,6 +111,9 @@ class DeepLinkHandler {
       _isInitialized = true;
     }
   }
+
+  /// Keeps [link] until [processPendingDeepLink].
+  void holdLink(String link) => _pendingDeepLink = link;
 
   /// Process any pending deep link with the provided context.
   /// This should be called once the app is fully initialized and has
@@ -294,6 +298,26 @@ class DeepLinkHandler {
 
       final path = uri.path;
       final params = uri.queryParameters;
+
+      // Ahead of everything that reads the query, which a recipe link has no
+      // use for.
+      final recipeCode =
+          recipeLinkCodeOf(uri) ??
+          (path.startsWith('/import') || uri.host == 'import'
+              ? recipeLinkCodeIn(
+                  importLinkIn((params['url'] ?? params['text']).orEmpty()),
+                )
+              : null);
+      if (recipeCode != null) {
+        if (!RecipeLinkReadiness.isReady(authRepo.currentUser?.uid)) {
+          _pendingDeepLink = deepLinkUrl;
+          return;
+        }
+        final navigator =
+            appNavigatorKey.currentState ?? Navigator.maybeOf(context);
+        if (navigator != null) openLinkedRecipe(navigator, recipeCode);
+        return;
+      }
 
       // P8-21: Campaign attribution from UTM parameters
       _trackCampaignAttribution(params);
@@ -582,6 +606,7 @@ class DeepLinkHandler {
   void reset() {
     _isInitialized = false;
     _pendingDeepLink = null;
+    RecipeLinkReadiness.reset();
     _lastResetCode = null;
     _lastResetAt = null;
     _startLink = null;
@@ -595,7 +620,6 @@ class DeepLinkHandler {
       ? {
           'initialized': _isInitialized,
           'has_pending_link': _pendingDeepLink != null,
-          'pending_link': _pendingDeepLink,
         }
       : {};
 }

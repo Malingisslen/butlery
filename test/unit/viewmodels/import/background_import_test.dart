@@ -21,9 +21,12 @@ import 'package:butlery/viewmodels/import/background_import.dart';
 import 'package:butlery/viewmodels/smart_import_viewmodel.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
+import '../../../infrastructure/factories/linked_recipe_answer.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 
 class _MockImportManager extends Mock implements ImportManager {}
+
+class _MockStore extends Mock implements PendingImportStore {}
 
 class _FakeConnectivity extends ChangeNotifier
     implements ConnectivityMonitoringService {
@@ -121,6 +124,32 @@ void main() {
   }
 
   group('one import', () {
+    for (final online in [true, false]) {
+      test('a recipe link is answered with its code, and is neither read nor '
+          'kept on the device (online: $online)', () async {
+        connectivity.online = online;
+        final store = _MockStore();
+        when(store.clear).thenAnswer((_) async {});
+        final job = BackgroundImport(
+          store: store,
+          createViewModel: () => SmartImportViewModel(importManager: manager),
+        );
+        opened.add(job);
+
+        await startLink(job, 'butlery.se/r/$linkedRecipeCode');
+
+        expect(
+          (job.outcome! as ImportRecipeLink).code,
+          linkedRecipeCode,
+        );
+        verifyZeroInteractions(manager);
+        verifyNever(
+          () => store.saveRunning(any(), restarts: any(named: 'restarts')),
+        );
+        expect(await WaitingLinksStore().load(), isEmpty);
+      });
+    }
+
     test('a running link is kept on the device, and its recipe stays there '
         'until it is taken, once', () async {
       final held = holdFetches();

@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:butlery/core/bootstrap/handlers/recipe_link_handler.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/shared_import_route.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -213,7 +214,7 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
         _job,
         result,
         onRead: _draft.clear,
-        onSavedForLater: _forgetInput,
+        forgetInput: _forgetInput,
       );
     } finally {
       _showing = false;
@@ -458,6 +459,7 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
 
     // A photo's text is the recipe, whatever links it happens to hold.
     final link = _fromPhoto ? null : importLinkIn(input);
+    if (openPastedRecipeLink(context, link)) return _forgetInput();
     if (link != null && link != input) _setInput(link);
     // A recipe that opens with its link parses as an address too.
     final addressOnly =
@@ -469,7 +471,7 @@ class _SmartImportViewContentState extends State<_SmartImportViewContent> {
       return;
     }
 
-    final source = _sharedSource ?? firstLinkIn(input);
+    final source = _sharedSource ?? sourceLinkIn(input);
     _text.textIsFromPhoto = _fromPhoto;
     _text.updateTextAndSource(input, sourceUrl: source);
     // The view model outlives a text, so an earlier source must not stay.
