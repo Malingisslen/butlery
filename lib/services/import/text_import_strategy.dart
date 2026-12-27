@@ -20,6 +20,7 @@ import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
 import 'package:butlery/services/parsing/feedback/import_correction_snapshot.dart';
 import 'package:butlery/services/import/parsers/bare_food_row.dart';
+import 'package:butlery/services/import/parsers/foods_beside_amount.dart';
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
 import 'package:butlery/services/import/parsers/text_import_normalizer.dart';
@@ -2027,6 +2028,12 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         ]);
     }
     if (isRescued) keptRows = inOrder();
+    // Against every row read: a line that is no row of the list still lists
+    // food beside its amount (BUT-2754). It can only add.
+    if (breaksLines &&
+        _takeFoodsBesideAmounts(lines, ingredients, stepLines, titleKey)) {
+      keptRows = inOrder();
+    }
     keptRows = [
       ...keptRows,
       for (final row in RunOnListedRows.lostFrom(
@@ -2123,6 +2130,71 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       type: RecipeType.personal,
     );
     return (recipe: recipe, confidences: structured.confidences);
+  }
+
+  /// Adds to [ingredients] what [FoodsBesideAmount] finds in the [lines] that
+  /// are no row, and says whether it found any.
+  bool _takeFoodsBesideAmounts(
+    List<String> lines,
+    List<_IngredientRow> ingredients,
+    Set<String> stepLines,
+    String titleKey,
+  ) {
+    final listedAt = {
+      for (final r in ingredients)
+        if (r.listed) r.line,
+    };
+    bool isStep(int at) =>
+        RecipeSectionDetector.instructionScore(lines[at].trim()) >= 2;
+    final hasList = listedAt.any(
+      (at) => !isStep(at) && !IngredientRowJudge.opensOnVerb(lines[at]),
+    );
+    var isFound = false;
+    for (var at = 0; at < lines.length; at++) {
+      final line = lines[at].trim();
+      // Food in the recipe's name is no row (Malin 2026-12-27, BUT-2742).
+      if (_titleKey(line) == titleKey ||
+          hasList && (listedAt.contains(at) || isStep(at))) {
+        continue;
+      }
+      final besideList = listedAt.contains(at - 1) || listedAt.contains(at + 1);
+      final cut = [
+        for (final r in ingredients)
+          if (r.line == at) r.text,
+      ];
+      // Among the steps an amount is of what the rows already say, so only a
+      // line something was read from is read to its end.
+      if (hasList && stepLines.contains(line) && !besideList && cut.isEmpty) {
+        continue;
+      }
+      final found = besideList && FoodsBesideAmount.isAddedLast(line)
+          ? (rows: [line], replaced: cut)
+          : FoodsBesideAmount.of(
+              FoodsBesideAmount.endsOnMeasure(line) && at + 1 < lines.length
+                  ? '$line ${lines[at + 1].trim()}'
+                  : line,
+              cut: cut,
+              read: [
+                for (final r in ingredients)
+                  if (r.line != at) r.text,
+              ],
+            );
+      if (found.rows.isEmpty) continue;
+      isFound = true;
+      ingredients
+        ..removeWhere((r) => r.line == at && found.replaced.contains(r.text))
+        ..addAll([
+          for (final row in found.rows)
+            _IngredientRow(
+              at,
+              _parseIngredientLine(row) ?? row,
+              part: RunOnSentence.partIn(line),
+              listed: true,
+              rescued: true,
+            ),
+        ]);
+    }
+    return isFound;
   }
 
   /// [RunOnSentence.rowsIn] as rows read, each as it was written when the

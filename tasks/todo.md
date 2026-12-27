@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-27): en rad med en mängd tappar de andra varorna (BUT-2754)
+
+Se `tasks/but-2754-plan.md`.
+
 # Aktiv plan (2026-12-27): räkna svaren på allergifrågan
 
 Se `tasks/rakna-allergisvar-plan.md`.
