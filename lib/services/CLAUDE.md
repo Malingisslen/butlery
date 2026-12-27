@@ -79,6 +79,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   hemma" writes, how many days a food lasts in the fridge, and what the pantry takes off a list; no async, no Firebase). The table is made by
   `dart run tools/food_keeping_build.dart` from the ingredient registry
 - `lib/services/shopping/ingredient_categorizer.dart` (pure-compute rule engine — no async, no Firebase)
+- `lib/services/shopping/shopping_aisle.dart` (pure function — which aisle a shopping row goes
+  under, around `ingredient_categorizer.dart`; no async, no Firebase)
 - `lib/services/shopping/shopping_dietary_hints.dart` (pure function — which allergy reminder
   a shopping row gets from its ingredient properties; no async, no Firebase)
 - `lib/services/shopping/shopping_item_suggester.dart` (pure function — which items "Lägg till vara" offers while the name is typed, from names it is handed; no async, no Firebase, no AI)

@@ -2,7 +2,7 @@
 ///
 /// Looked up on the whole name only, so "almond milk" can never be read as
 /// milk. An entry must name the same product, allergens included, and land in
-/// the right aisle in `IngredientCategorizer`. A word that is also Swedish
+/// the right aisle in `ShoppingAisle`. A word that is also Swedish
 /// for something else ("paprika") does not belong here.
 const Map<String, String> englishIngredientNames = {
   // Oil, vinegar and condiments
@@ -25,6 +25,8 @@ const Map<String, String> englishIngredientNames = {
   'mustard': 'senap',
   'dijon mustard': 'dijonsenap',
   'mayonnaise': 'majonnäs',
+  'sweet chili': 'sweet chilisås',
+  'sweet chili sauce': 'sweet chilisås',
   'vegetable broth': 'grönsaksbuljong',
   'vegetable stock': 'grönsaksbuljong',
   // Dry goods and tins
@@ -35,9 +37,13 @@ const Map<String, String> englishIngredientNames = {
   'plain flour': 'vetemjöl',
   'sugar': 'socker',
   'granulated sugar': 'strösocker',
+  'white sugar': 'strösocker',
   'powdered sugar': 'florsocker',
   'icing sugar': 'florsocker',
   'brown sugar': 'farinsocker',
+  'baking soda': 'bikarbonat',
+  'baking powder': 'bakpulver',
+  'vanilla extract': 'vaniljextrakt',
   'sea salt': 'havssalt',
   'rice': 'ris',
   'rolled oats': 'havregryn',
@@ -96,6 +102,8 @@ const Map<String, String> englishIngredientNames = {
   'cloves garlic': 'vitlöksklyfta',
   'clove of garlic': 'vitlöksklyfta',
   'cloves of garlic': 'vitlöksklyfta',
+  'parsley': 'persilja',
+  'fresh parsley': 'färsk persilja',
   'onion': 'lök',
   'onions': 'lök',
   'yellow onion': 'gul lök',
