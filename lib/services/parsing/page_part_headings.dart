@@ -2,6 +2,7 @@ import 'package:html/dom.dart';
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
+import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
@@ -46,7 +47,58 @@ int markPartHeadings(Document document) {
 /// Makes the headings say what stands below them, and returns how many
 /// changed.
 int tidyHeadings(Document document) =>
-    _plainHeadings(document) + _removeEquipment(document);
+    _plainHeadings(document) +
+    _removeEquipment(document) +
+    _markBoldParts(document);
+
+/// Writes "Kall sås" as "Kall sås:" where the page has it in bold on a line of
+/// its own both over rows and over steps.
+///
+/// Food in it that the rows under it do not hold leaves it as it is: tagging
+/// reads the rows.
+int _markBoldParts(Document document) {
+  final body = document.body;
+  if (body == null) return 0;
+  final lines = pageLines(body).toList();
+  final bold = <String, List<Element>>{};
+  for (final element in document.querySelectorAll('strong, b')) {
+    final text = collapsed(element.text);
+    if (text.isEmpty) continue;
+    if (element.querySelector('strong, b') == null) {
+      bold.putIfAbsent(text, () => []).add(element);
+    }
+  }
+  var marked = 0;
+  for (final MapEntry(key: text, value: elements) in bold.entries) {
+    final at = [
+      for (final (i, line) in lines.indexed)
+        if (line == text) i,
+    ];
+    if (text.endsWith(':') || at.length != 2 || elements.length != 2) continue;
+    final rows = lines
+        .skip(at.first + 1)
+        .takeWhile((line) => !bold.containsKey(line))
+        .toList();
+    if (rows.isEmpty ||
+        !PageTextRows.opensWithAmountOfFood(rows.first) ||
+        !_saysHow((lines.elementAtOrNull(at.last + 1)).orEmpty()) ||
+        LineRoles.of('$text:').kind != LineRoleKind.heading ||
+        PageTextRows.namesFood(text) &&
+            !headingFoodIsInRows(text, rows, known: null) &&
+            !headingNamesOnlyItsRows(text, rows, known: null)) {
+      continue;
+    }
+    for (final element in elements) {
+      element.text = '$text:';
+      element.append(Element.tag('br'));
+      marked++;
+    }
+  }
+  return marked;
+}
+
+bool _saysHow(String line) =>
+    line.endsWith('.') || IngredientRowJudge.opensOnVerb(line);
 
 /// Readies a post that is read as bare text, where headings no longer show.
 void tidyPost(Document document) {
@@ -154,14 +206,7 @@ int _removeEquipment(Document document) {
   var removed = 0;
   for (final heading in document.querySelectorAll('h2, h3, h4, h5, h6')) {
     if (!_equipment.hasMatch(collapsed(heading.text))) continue;
-    final tools = <Element>[];
-    for (
-      var next = heading.nextElementSibling;
-      next != null && !_heading.hasMatch(next.localName.orEmpty());
-      next = next.nextElementSibling
-    ) {
-      tools.add(next);
-    }
+    final tools = siblingsUnder(heading);
     if (tools.any((e) => pageLines(e).any(_isFood))) continue;
     for (final element in [heading, ...tools]) {
       element.remove();
@@ -182,11 +227,7 @@ final _equipment = RegExp(
 /// What stands beside [heading], up to the next heading.
 List<String> _rowsUnder(Element heading) {
   final rows = <String>[];
-  for (
-    var next = heading.nextElementSibling;
-    next != null && !_heading.hasMatch(next.localName.orEmpty());
-    next = next.nextElementSibling
-  ) {
+  for (final next in siblingsUnder(heading)) {
     final items = next.querySelectorAll('li, tr');
     rows.addAll(
       [
@@ -195,6 +236,19 @@ List<String> _rowsUnder(Element heading) {
     );
   }
   return rows;
+}
+
+/// The boxes beside [heading], up to the next heading.
+List<Element> siblingsUnder(Element heading) {
+  final under = <Element>[];
+  for (
+    var next = heading.nextElementSibling;
+    next != null && !_heading.hasMatch(next.localName.orEmpty());
+    next = next.nextElementSibling
+  ) {
+    under.add(next);
+  }
+  return under;
 }
 
 final _heading = RegExp(r'^h[1-6]$');

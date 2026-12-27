@@ -121,4 +121,84 @@ void main() {
       );
     });
   });
+
+  group('a bold line of its own', () {
+    String post(String part, {String rows = '450 g laxfilé<br>8 potatisar'}) =>
+        '<p><strong>Ingredienser</strong> för 4<br><strong>Dressing</strong><br>'
+        '2 dl yoghurt<br><b>$part<br></b>$rows</p>'
+        '<p><strong>$part</strong><br>Varva allt i en form.</p>';
+
+    test('over rows and over steps is a part heading in both places', () {
+      final text = _tidied(post('Lax och potatis'));
+
+      expect('Lax och potatis:'.allMatches(text), hasLength(2));
+    });
+
+    test('that names food its rows lack stays a line', () {
+      expect(
+        _tidied(post('Räkor', rows: '450 g laxfilé<br>8 potatisar')),
+        isNot(contains('Räkor:')),
+      );
+    });
+
+    test('that stands only once stays a line', () {
+      expect(_tidied(post('Lax och potatis')), isNot(contains('Dressing:')));
+    });
+
+    test('over no steps stays a line', () {
+      final text = _tidied(
+        post('Lax och potatis').replaceFirst('Varva allt i en form.', 'Gott'),
+      );
+      expect(text, isNot(contains('Lax och potatis:')));
+    });
+
+    test('is no part when a step follows its single place', () {
+      final text = _tidied(
+        '<p><strong>Fyllning</strong><br>2 dl yoghurt.<br>1 dl grädde</p>',
+      );
+      expect(text, isNot(contains('Fyllning:')));
+    });
+
+    test('that is bold in one place only stays a line', () {
+      final text = _tidied(
+        post(
+          'Fyllning',
+        ).replaceFirst('<p><strong>Fyllning</strong>', '<p>Fyllning'),
+      );
+      expect(text, isNot(contains('Fyllning:')));
+    });
+
+    test('has no rows below a bold name that ends in a colon', () {
+      final text = _tidied(
+        post(
+          'Räkor',
+          rows: '450 g laxfilé<br><b>Gör så här:</b><br>Skala och rensa räkor.',
+        ),
+      );
+      expect(text, isNot(contains('Räkor:')));
+    });
+
+    test('is not marked twice', () {
+      expect(_tidied(post('Lax och potatis:')), isNot(contains('::')));
+    });
+
+    test('that is a food of its own stays a line', () {
+      expect(
+        _tidied(post('Mjöl', rows: '2 dl mjöl<br>1 dl vatten')),
+        isNot(contains('Mjöl:')),
+      );
+    });
+
+    test('over a sentence and not a row stays a line', () {
+      expect(
+        _tidied(post('Fyllning', rows: 'Så gott')),
+        isNot(contains('Fyllning:')),
+      );
+    });
+
+    test('over no row stays a line', () {
+      final text = _tidied(post('Lax och potatis', rows: 'Så gott'));
+      expect(text, isNot(contains('Lax och potatis:')));
+    });
+  });
 }

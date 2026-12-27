@@ -414,7 +414,7 @@ final _servingsHeading = RegExp(
   '^(?:(?:(?:det\\s+här|detta)\\s+behövs|till\\s+[a-zåäö]+|[a-zåäö]+)\\s+'
   '(?=för))?(?:för|till)\\s+(\\d{1,2})(?:\\s*[-–]\\s*\\d{1,2})?'
   '(?:\\s+(?:hungriga|personer|portioner|pers))?'
-  '(?:\\s*$_needs\\s*:?|\\s*:|(?<=behövs\\s+för\\s+[\\d\\s–-]+))\$',
+  '(?:\\s*$_needs\\s*:?|\\s*:|(?<=(?:behövs|ingredienser)\\s+för\\s+[\\d\\s–-]+))\$',
 );
 
 final _makesHeading = RegExp(
