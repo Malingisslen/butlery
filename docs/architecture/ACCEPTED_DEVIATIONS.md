@@ -10484,3 +10484,29 @@ Defaults taken while mending small faults from a chain test, not Malin's decisio
 - **English metric units read as the Swedish ones.** "500 milliliters vegetable stock" gets the verdict of "500 ml vegetable
   stock". That can be FREE where the row was unknown, because the unit was read as part of the food's name. The line is
   rewritten before it is read (`UnitDefinitions.withMetric`), since the server mirrors the table of short forms.
+
+### "White" and "unsweetened" as descriptions (BUT-2758, 2026-12-27)
+
+Malin's decision, card "Får jag ta bort felvarningen för ägg och mjölk i engelska recept?", answer "Ja, ta bort den". Her
+yes covers the words "white" and "unsweetened" alone as descriptions. Egg whites and evaporated milk warn as before.
+
+- **What.** `kTagGeneratorVersion` is 2.4.33. "1 Medium Onion (White, Yellow or Brown, Chopped)" no longer warns for egg, and
+  "14 ounces Canned Coconut Milk ((1 can, 400ml) Full Fat, Unsweetened)" no longer for milk and lactose.
+- **Why they warned.** "White" is a registry name of egg white. "Unsweetened" was already left out of the lookup (BUT-2608),
+  but the parenthesis it stands in was kept, and the search then found "milk" in the whole text.
+- **When.** Everything after the first comma or parenthesis is in the closed list in `LoneDescription`, the food before it is
+  a name of the registry's own, and that food holds no egg, or no milk or lactose. A number beside "white", or "beaten",
+  leaves the warning: "sugar, 1 white" is an egg white.
+- **Narrows the BUT-2483 entry of 2026-12-22 (2.4.10).** There, a word in the description that is no known describing word
+  leaves the row as written, since it may be a food. For the rows above, "white", "unsweetened" and the rest of the closed
+  list no longer do.
+- **Unknown, never free.** A default taken, not part of the card: a mistake here can cost a warning but never call a row safe.
+  "Sugar, white", if it means an egg white, now reads as unknown instead of egg.
+- **The other "free" verdicts go too.** The whole row is unknown, so "coconut milk (unsweetened)" is no longer free of gluten
+  either, and a recipe can lose its gluten-free mark. That is the safe direction.
+- **Only egg, or only milk and lactose, is lost.** With them goes what they alone decide, such as "not vegan". A row that
+  would lose any other warning a user can see reads as before, every warning kept: "vegetarian meatballs, white" (gluten,
+  meat), "instant noodles (unsweetened)" (sulfites) and "pizza seasoning, white" (milk).
+- **The registry is unchanged,** so "3 whites" is still found, and the rule works with the registry already in Firestore.
+- **Not covered, since the yes does not reach them:** "coconut milk (400ml)" and "soy milk, plain" still warn for milk, and "1
+  white or yellow onion" for egg.

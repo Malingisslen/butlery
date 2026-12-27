@@ -90,7 +90,7 @@ Already modular services or well-organized modules within service facades. Furth
 
 | File | Lines | Reason |
 |------|-------|--------|
-| `ingredient_lookup_service.dart` (`lib/services/tagging/`) | 618 | One lookup pipeline over one LRU cache; the judging of a match is already split out (`certified_lookup.dart`, `match_certainty.dart`, `rival_name.dart`, `free_of_claim.dart`). 493 before BUT-2608. 2026-12-22 |
+| `ingredient_lookup_service.dart` (`lib/services/tagging/`) | 706 | One lookup pipeline over one LRU cache; the judging of a match is already split out (`certified_lookup.dart`, `match_certainty.dart`, `rival_name.dart`, `free_of_claim.dart`), and which words are a lone description is in `lone_description.dart`. 493 before BUT-2608, 618 before BUT-2758. 2026-12-27 |
 | `personal_recipe_module.dart` | 1,063 | Recipe CRUD + tagging + sync — methods deeply coupled via shared state |
 | `unified_recipe_service.dart` | 1462 | Service facade coordinating 4 modules. Refreshed 2026-12-09: 1194 before the källtext follow-ups and 1212 after they added `deleteSourceText` and the read event. |
 | `import_manager.dart` | 1287 | Import pipeline orchestrator — multi-format, multi-tier |
