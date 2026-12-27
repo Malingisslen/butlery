@@ -9,6 +9,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/services/pantry/food_keeping.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
+import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';

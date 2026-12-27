@@ -58,8 +58,18 @@ class _Figures extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final cs = Theme.of(context).colorScheme;
-    Widget cell(String id, int value, String label) => Expanded(
-      child: ColoredBox(
+    // text.secondary (--r04slot-702), as the summary line.
+    final labelStyle = AppTextStyles.captionBase.copyWith(
+      color: cs.onSurfaceVariant,
+    );
+    final figures = [
+      ('merged', merge.mergedCount, l.shoppingMergeStatMerged),
+      ('converted', merge.convertedCount, l.shoppingMergeStatConverted),
+      ('atHome', merge.atHomeCount, l.shoppingMergeStatAtHome),
+    ];
+    Widget cell((String, int, String) figure) {
+      final (id, value, label) = figure;
+      return ColoredBox(
         // The sheet's own paper, so only the hairlines set the cells apart,
         // as drawn.
         color: Theme.of(context).bottomSheetTheme.backgroundColor ?? cs.surface,
@@ -80,20 +90,13 @@ class _Figures extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppDimensions.space4),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  // text.secondary (--r04slot-702), as the summary line.
-                  style: AppTextStyles.captionBase.copyWith(
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
+                Text(label, textAlign: TextAlign.center, style: labelStyle),
               ],
             ),
           ),
         ),
-      ),
-    );
+      );
+    }
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppDimensions.radiusCard),
@@ -102,20 +105,34 @@ class _Figures extends StatelessWidget {
         // border.subtle shows through the 1 px gaps and around the cells.
         color: cs.outlineVariant,
         borderColor: cs.outlineVariant,
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 1,
-            children: [
-              cell('merged', merge.mergedCount, l.shoppingMergeStatMerged),
-              cell(
-                'converted',
-                merge.convertedCount,
-                l.shoppingMergeStatConverted,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final beside =
+                (constraints.maxWidth - 2) / 3 - 2 * AppDimensions.space8;
+            // A label word wider than a third of the sheet would be cut
+            // between letters, so the figures stack instead.
+            final stacked =
+                widestWord(context, [
+                  for (final (_, _, label) in figures) label,
+                ], labelStyle) >
+                beside;
+            if (stacked) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 1,
+                children: [for (final figure in figures) cell(figure)],
+              );
+            }
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 1,
+                children: [
+                  for (final figure in figures) Expanded(child: cell(figure)),
+                ],
               ),
-              cell('atHome', merge.atHomeCount, l.shoppingMergeStatAtHome),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
