@@ -92,8 +92,9 @@ class PartyWeek {
     when(() => recipes.getRecipeById(any())).thenAnswer(
       (inv) => partyRecipes[inv.positionalArguments.single],
     );
-    vm = WeeklyMenuPlanViewModel(
+    _newViewModel = () => WeeklyMenuPlanViewModel(
       service: service,
+      revisions: service.revisions,
       recipeService: recipes,
       shoppingListGenerator: _MockShopping(),
       readDislikes: () async => const {},
@@ -103,7 +104,14 @@ class PartyWeek {
       allergenScopeOn: () => false,
       safePool: safePool,
     );
+    vm = _newViewModel();
   }
+
+  late final WeeklyMenuPlanViewModel Function() _newViewModel;
+
+  /// Another screen's view model on the same service, as the DI factory gives
+  /// each screen its own. The caller disposes it.
+  WeeklyMenuPlanViewModel anotherScreen() => _newViewModel();
 
   WeeklyMenuPlan stored;
   int saves = 0;

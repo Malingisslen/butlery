@@ -130,6 +130,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     List<RecurringDayRule> Function()? fixedDayRules,
     Future<Lexicon> Function()? fixedDayLexicon,
     HouseholdWeekLiveService? householdLive,
+    Stream<WeekRevision>? revisions,
     HouseholdChoiceSources? householdChoices,
     PortionHouseholdReader? portionHousehold,
     HouseholdTripService? householdTrips,
@@ -192,6 +193,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       },
     );
     _weekWritesSub = _service.weekWrites.listen(_onWeekWritten);
+    _revisionsSub = revisions?.listen(_onRevision);
     _conflicts = WeekConflictManager(
       service: service,
       live: householdLive ?? ServiceLocator.tryGet<HouseholdWeekLiveService>(),
@@ -578,6 +580,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// rules refuse it, and the user is told the week was saved on another
   /// device.
   late final StreamSubscription<String?> _weekWritesSub;
+  StreamSubscription<WeekRevision>? _revisionsSub;
 
   WeeklyMenuPlan? _plan;
 
@@ -1333,6 +1336,21 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (weekId != null && weekId != shown.id) return;
     unawaited(_refreshShown(shown));
   }
+
+  /// Another screen's save of the own week shown here. The household week
+  /// has its own listener. A save of this view model's is already on screen,
+  /// so only a copy taken from here is ever taken back.
+  void _onRevision(WeekRevision r) {
+    final shown = _plan;
+    if (isDisposed || shown == null || shown.householdId != null) return;
+    if (r.takenBack && !identical(shown, _fromElsewhere)) return;
+    if (shown.id != r.to.id || shown.revId != r.from.revId) return;
+    _plan = _fromElsewhere = r.to;
+    notifyListeners();
+    _refreshHouseholdChoices(r.to);
+  }
+
+  WeeklyMenuPlan? _fromElsewhere;
 
   /// Quiet: no spinner and no error. A failed read leaves [shown] as it was,
   /// and an edit made meanwhile is newer than this read, so it wins.
@@ -2857,6 +2875,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     CorrectionTrust.changes.removeListener(notifyListeners);
     _stopPendingTray();
     unawaited(_weekWritesSub.cancel());
+    unawaited(_revisionsSub?.cancel());
     _conflicts.dispose();
     unawaited(_trayDropped.close());
     super.dispose();
