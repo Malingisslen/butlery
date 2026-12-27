@@ -68,6 +68,8 @@ const DIFFERENT: [string, string][] = [
   ["Oatly grädde", "grädde"], ["laktosreducerad mjölk", "mjölk"],
   ["laktosreducerad mjölk", "laktosfri mjölk"], ["låglaktos mjölk", "mjölk"],
   ["grädde laktosbefriad", "grädde"],
+  ["grädde (L)", "grädde"], ["sojasås (G)", "sojasås"], ["pasta, L", "pasta"],
+  ["korv (V)", "vegansk korv"], ["korv (V)", "vegetarisk korv"], ["glass (DF)", "glass"],
 ];
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
@@ -149,6 +151,8 @@ const cases: UnitCase[] = [
         ["_sameProduct", dartStrings(DART.identity, "_sameProduct"), flat(LISTS.SAME_PRODUCT)],
         ["_notJoined", dartStrings(DART.identity, "_notJoined"), [...LISTS.NOT_JOINED]],
         ["_markWords", dartStrings(DART.marks, "_markWords"), flat(LISTS.MARK_WORDS)],
+        ["_letterMarks", dartStrings(DART.marks, "_letterMarks"), flat(LISTS.LETTER_MARKS)],
+        ["_notLetterCodes", dartStrings(DART.marks, "_notLetterCodes"), [...LISTS.NOT_LETTER_CODES]],
         ["_plantBrands", dartStrings(DART.marks, "_plantBrands"), [...LISTS.PLANT_BRANDS]],
         ["_anySort", dartStrings(DART.marks, "_anySort"), [...LISTS.ANY_SORT]],
         ["_purpose", dartStrings(DART.marks, "_purpose"), [...LISTS.PURPOSE]],
@@ -211,6 +215,17 @@ const cases: UnitCase[] = [
         "same id, but one is vegan in a joined word");
       assertEqual(sameItem("Alpro yoghurt med mandel", "yoghurt", "yoghurt", "yoghurt"), false,
         "same id, but one is a plant brand");
+      for (const [marked, other] of [
+        ["grädde L, vispad", "grädde"], ["sojasås G, mörk", "sojasås"],
+        ["grädde L; ekologisk", "grädde"], ["pasta L G", "pasta G"], ["pasta L & G", "pasta G"],
+        ["pasta L, G", "pasta G"], ["pasta L/G", "pasta G"], ["pasta L och G", "pasta (G)"],
+        ["pasta M.G.", "pasta G"], ["ost L riven", "ost"], ["ost M riven", "ost"],
+        ["grädde laktosfri,vispad", "grädde"], ["ost GF,riven", "ost"], ["ägg L, G", "ägg"],
+      ]) assertEqual(sameItem(marked, "x", other, "x"), false, `same id: ${marked} / ${other}`);
+      for (const [name, plain] of [
+        ["mjölk 1 l, kall", "mjölk"], ["räkor strl L, skalade", "räkor"], ["räkor strl M/L", "räkor"],
+        ["ägg L, kokta", "ägg"], ["L-ägg, kokta", "ägg"], ["lax m skinn", "lax"],
+      ]) assertEqual(sameItem(name, "x", plain, "x"), true, `same id: ${name} / ${plain}`);
       assertEqual(sameItem("benfri kyckling", "chicken", "benfri kycklingfilé", "chicken"), true,
         "same id, same cut");
     },
