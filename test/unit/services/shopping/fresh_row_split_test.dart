@@ -298,6 +298,52 @@ void main() {
     });
   });
 
+  group('earliestFirst', () {
+    UnifiedShoppingItem row(String id, String? week, int part, {String? to}) =>
+        UnifiedShoppingItem(
+          id: id,
+          name: 'kycklingfilé',
+          amount: 1,
+          origins: ShoppingItemOrigins.of(
+            const [],
+          ).withPart(part).withWeeks(week: week, lastWeek: to),
+        );
+    List<String> order(List<UnifiedShoppingItem> rows, {String? listWeek}) => [
+      for (final r in FreshRowSplit.earliestFirst(rows, listWeek: listWeek))
+        r.id,
+    ];
+
+    test('the purchases of one food stand in order over the weeks too', () {
+      expect(
+        order([
+          row('d', '2027-W01', 2),
+          row('b', '2026-W53', 2),
+          UnifiedShoppingItem(id: 'smör', name: 'smör', amount: 1),
+          row('c', '2027-W01', 1),
+          row('a', '2026-W53', 1),
+        ]),
+        ['a', 'b', 'smör', 'c', 'd'],
+      );
+    });
+
+    test('a row that names no week counts by the list\'s', () {
+      final rows = [row('b', '2027-W01', 1), row('a', null, 2)];
+      expect(order(rows, listWeek: '2026-W53'), ['a', 'b']);
+      expect(order(rows, listWeek: '2027-W02'), ['b', 'a']);
+    });
+
+    test('a row whose week nobody knows keeps its place', () {
+      expect(
+        order([
+          row('typed', null, 1),
+          row('b', '2027-W01', 1),
+          row('a', '2026-W53', 1),
+        ]),
+        ['typed', 'a', 'b'],
+      );
+    });
+  });
+
   group('the rows', () {
     test('chicken on Tuesday and Sunday is two rows, each with its dish', () {
       final merge = _preview([tue, sun]);

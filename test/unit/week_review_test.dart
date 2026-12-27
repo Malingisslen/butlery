@@ -684,6 +684,39 @@ void main() {
       );
     });
 
+    test('a dinner nobody was home for takes only what its lunchboxes took, '
+        'silently and ticked (BUT-2733)', () async {
+      final boxesOnly = _week().copyWith(
+        presenceBySlot: {
+          DayOfWeek.mon: {MealSlot.middag: const []},
+        },
+        lunchboxes: {
+          (day: DayOfWeek.wed, slot: MealSlot.lunch): const Lunchbox(
+            source: LunchboxSource.leftovers,
+            fromDay: DayOfWeek.mon,
+            portions: 2,
+          ),
+        },
+      );
+      // Half of Monday's four portions, so 1 dl, and Tuesday's 3 dl.
+      h.serverWeek = boxesOnly;
+      await at(_thursday, () async {
+        await h.service.check(sundayDinnerCooked: false);
+      });
+      expect(h.takesOf(h.settles.single).single.amount, closeTo(4, 1e-9));
+
+      SharedPreferences.setMockInitialValues({});
+      final ticked = _Harness()..serverWeek = boxesOnly;
+      addTearDown(ticked.service.dispose);
+      await at(_monday, () async {
+        await ticked.service.answer(await ticked.card(), ticked.allIds);
+      });
+      expect(
+        ticked.takesOf(ticked.settles.single).single.amount,
+        closeTo(4, 1e-9),
+      );
+    });
+
     test('nothing is settled on a week with no dinners: it is marked done '
         'and the next check reads nothing', () async {
       h.serverWeek = _week(entries: const []);
