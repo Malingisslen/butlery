@@ -21,7 +21,7 @@ abstract final class SectionReroll {
     // Built from scratch, against the live pantry and pooled stats (founder
     // decision 2026-07-12, reverting the BUT-1455 within-session cache): if
     // the cook marked ingredients used since generating, the re-roll shows it.
-    final scoringContext = await contextFor(pool);
+    final scoringContext = (await contextFor(pool)).within(scope);
     stopIfCancelled?.call();
 
     final menu = withRules
@@ -31,6 +31,8 @@ abstract final class SectionReroll {
             recentlyUsedRecipeIds: recentIds,
             scoringContext: scoringContext,
             onlyMeal: section,
+            // One week of a wish for two keeps its own part of the dishes.
+            scope: scope?.pass == null ? null : scope,
           )
         : await menuService.generateMenuFromPromptWithoutRules(
             prompt,

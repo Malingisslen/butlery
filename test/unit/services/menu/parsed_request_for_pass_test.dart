@@ -79,6 +79,13 @@ void main() {
       expect(count(a) + count(b), 20);
     });
 
+    test('and fills the week that has room when the other has none', () {
+      final (a, b) = split('10 middagar på två veckor', openInFirst: 0);
+      expect((count(a), count(b)), (3, 7));
+      final (c, d) = split('10 middagar på två veckor', openInSecond: 0);
+      expect((count(c), count(d)), (7, 3));
+    });
+
     test('the dishes counted inside the total are shared out too', () {
       final (a, b) = split('10 middagar på två veckor varav 4 vegetariska');
       expect((count(a), count(b)), (5, 5));

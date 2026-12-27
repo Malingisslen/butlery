@@ -23,11 +23,18 @@ class MenuWeekPass {
   final int openInFirst;
   final int openInSecond;
 
+  /// Whether guests on [weekday] come in the first week: they come once, on
+  /// the nearest day of that name.
+  bool takesGuestsOn(int weekday) => weekday >= firstWeekFrom;
+
   /// The first week's part of [total]: half, unless a week has too little
-  /// room for its half.
+  /// room for its half. A wish for more than both hold fills both.
   int firstShareOf(int total, {required bool isDinner}) {
     final half = (total + 1) ~/ 2;
-    if (!isDinner || total > openInFirst + openInSecond) return half;
+    if (!isDinner) return half;
+    if (total > openInFirst + openInSecond) {
+      return half.clamp(openInFirst, total - openInSecond);
+    }
     return half.clamp(math.max(0, total - openInSecond), openInFirst);
   }
 }
@@ -45,10 +52,9 @@ extension MenuRequestForWeek on ParsedMenuRequest {
       slotRequests: [
         for (final slot in slotRequests) ?_shareOf(slot, pass),
       ],
-      // Guests come once, on the nearest day of that name.
       eaterCounts: [
         for (final count in eaterCounts)
-          if ((count.weekdayIndex >= pass.firstWeekFrom) == pass.isFirst) count,
+          if (pass.takesGuestsOn(count.weekdayIndex) == pass.isFirst) count,
       ],
     );
   }

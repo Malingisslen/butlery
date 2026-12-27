@@ -77,6 +77,7 @@ typedef _MenuScreen = ({
   DishWishPlacementResult dishWishes,
   MenuPickSignals? pickSignals,
   Set<String> drawnIds,
+  int unmetSoftWishes,
 });
 
 /// P5-U25: one meal type the generation could not fill.
@@ -309,7 +310,44 @@ class MenuViewModel extends BaseViewModel {
 
   // Getters
   Map<String, List<Recipe>> get menu => _stateManager.menu;
-  bool get isGenerating => _stateManager.isGenerating;
+  bool get isGenerating => _planning || _stateManager.isGenerating;
+
+  /// A suggestion of several steps is under way ([whilePlanning]).
+  bool _planning = false;
+
+  /// BUT-2548: [steps] as one wait on screen, also between its generations.
+  /// [cancelGeneration] ends the wait at once.
+  Future<T> whilePlanning<T>(Future<T> Function() steps) async {
+    _setPlanning(true);
+    try {
+      return await steps();
+    } finally {
+      _setPlanning(false);
+    }
+  }
+
+  void _setPlanning(bool planning) {
+    if (_isDisposed || planning == _planning) return;
+    _planning = planning;
+    notifyListeners();
+  }
+
+  /// Whether a wish may ask for two weeks (BUT-2548).
+  bool get readsWeeks => _menuService.readsWeeks ?? false;
+
+  /// How [text] is read, both its weeks together; null while [readsWeeks] is
+  /// off, or when it cannot be read as a wish for more than one.
+  Future<ParsedMenuRequest?> readTwoWeekWish(String text) async {
+    if (!readsWeeks || text.trim().isEmpty) return null;
+    try {
+      final parsed = await _menuService.parsePrompt(text.trim());
+      return parsed == null || parsed.weeks < 2 ? null : parsed;
+    } catch (e) {
+      AppLogger.error('Could not read how many weeks were asked for', e);
+      return null;
+    }
+  }
+
   // Error state is owned by _stateManager, NOT BaseViewModel's own _error store.
   // These getters (and clearError below) override the base to read _stateManager.
   // Consequence: the INHERITED setError/setLoading/reset write BaseViewModel's
@@ -450,7 +488,10 @@ class MenuViewModel extends BaseViewModel {
   /// [wishTallies] of the suggestion without [recipeIds]: the dishes an
   /// evening of leftovers took the place of never came to the week
   /// (BUT-2540), so they neither meet the wish nor count toward it.
-  WishTallies wishTalliesWithout(Set<String> recipeIds) {
+  WishTallies wishTalliesWithout(
+    Set<String> recipeIds, {
+    bool whenMet = false,
+  }) {
     if (!hasMenu || isLiveMenu) return (safe: null, cheap: null);
     final dishes = [
       for (final dish in menu.values.expand((dishes) => dishes))
@@ -458,8 +499,8 @@ class MenuViewModel extends BaseViewModel {
     ];
     final signals = _generator.lastPickSignals;
     return (
-      safe: WishTally.safeCards(dishes, signals),
-      cheap: WishTally.cheap(dishes, signals),
+      safe: WishTally.safeCards(dishes, signals, whenMet: whenMet),
+      cheap: WishTally.cheap(dishes, signals, whenMet: whenMet),
     );
   }
 
@@ -864,27 +905,10 @@ class MenuViewModel extends BaseViewModel {
   /// suggestion, its prompt and outcome). Nothing is written.
   void cancelGeneration() {
     if (_isDisposed) return;
+    _setPlanning(false);
     final before = _runs.cancel();
     if (before == null) return;
-    _requestedByMealType = before.requested;
-    _ruleDishIds = before.ruleDishIds;
-    _noMatch = before.noMatch;
-    _whyFew = before.whyFew;
-    _scope = before.scope;
-    _choiceAdmitted = before.choiceAdmitted;
-    _dishSwaps = before.dishSwaps;
-    _generator.lastPoolStats = before.poolStats;
-    _generator.lastRecencyReadFailed = before.recencyReadFailed;
-    _generator.lastDishWishes = before.dishWishes;
-    _generator.lastPickSignals = before.pickSignals;
-    _generator.drawnRecipeIds
-      ..clear()
-      ..addAll(before.drawnIds);
-    _stateManager.loadMenuFromData(
-      menu: before.menu,
-      lastPrompt: before.prompt,
-    );
-    if (before.error != null) _stateManager.setError(before.error);
+    _show(before);
     _stateManager.setGenerating(false);
     unawaited(
       _analyticsService
@@ -912,7 +936,40 @@ class MenuViewModel extends BaseViewModel {
     dishWishes: _generator.lastDishWishes,
     pickSignals: _generator.lastPickSignals,
     drawnIds: {..._generator.drawnRecipeIds},
+    unmetSoftWishes: _generator.lastUnmetSoftWishCount,
   );
+
+  /// Remembers the suggestion on screen, as a run does for its cancel; the
+  /// answer puts it back.
+  void Function() keepScreen() {
+    final kept = _screenNow();
+    return () {
+      if (!_isDisposed) _show(kept);
+    };
+  }
+
+  void _show(_MenuScreen before) {
+    _requestedByMealType = before.requested;
+    _ruleDishIds = before.ruleDishIds;
+    _noMatch = before.noMatch;
+    _whyFew = before.whyFew;
+    _scope = before.scope;
+    _choiceAdmitted = before.choiceAdmitted;
+    _dishSwaps = before.dishSwaps;
+    _generator.lastPoolStats = before.poolStats;
+    _generator.lastRecencyReadFailed = before.recencyReadFailed;
+    _generator.lastDishWishes = before.dishWishes;
+    _generator.lastPickSignals = before.pickSignals;
+    _generator.lastUnmetSoftWishCount = before.unmetSoftWishes;
+    _generator.drawnRecipeIds
+      ..clear()
+      ..addAll(before.drawnIds);
+    _stateManager.loadMenuFromData(
+      menu: before.menu,
+      lastPrompt: before.prompt,
+    );
+    if (before.error != null) _stateManager.setError(before.error);
+  }
 
   /// BUT-2157: the kept draft found by [checkForDraft], until it is restored
   /// or discarded. A resume prompt binds here.

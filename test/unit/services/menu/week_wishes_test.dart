@@ -50,6 +50,26 @@ void main() {
     expect(await offersCashew(w, _next), isTrue, reason: 'another week');
   });
 
+  test('words for two weeks are read as the menu read them', () async {
+    WeekWishes reading({required bool weeks}) => WeekWishes(
+      currentUserId: () => uid,
+      loadLexicon: () async => null,
+      readsWeeks: () => weeks,
+    );
+    await onMonday(
+      () => wishes().record(_week, 'två veckor utan nötter', adds: false),
+    );
+
+    for (final (:weeks, :read) in [
+      (weeks: true, read: 2),
+      (weeks: false, read: 1),
+    ]) {
+      final w = reading(weeks: weeks);
+      expect((await w.of(_week)).requests.single.weeks, read);
+      expect(await offersCashew(w), isFalse, reason: 'the nuts stay out');
+    }
+  });
+
   test('any day of the week reads the same wish', () async {
     final w = wishes();
     await onMonday(() => w.record(_week, 'utan nötter', adds: false));

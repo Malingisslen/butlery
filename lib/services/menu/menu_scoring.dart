@@ -14,6 +14,7 @@
 library;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/ratings_repository.dart'
     show PooledStats;
@@ -80,6 +81,11 @@ class MenuScoringContext {
   /// goes before them at the same weight.
   final Set<String> swappedIds;
 
+  /// The dishes the other week of a wish for two holds
+  /// ([MenuWeekScope.repeatRecipeIds]): drawn after every other dish but one
+  /// someone dislikes.
+  final Set<String> repeatRecipeIds;
+
   const MenuScoringContext({
     this.pantryMatchByRecipeId = const {},
     this.pooledStatsByRecipeId = const {},
@@ -91,7 +97,28 @@ class MenuScoringContext {
     this.freshFoodsById = const {},
     this.foodsInWeek = const {},
     this.swappedIds = const {},
+    this.repeatRecipeIds = const {},
   });
+
+  /// This context for a suggestion in [scope].
+  MenuScoringContext within(MenuWeekScope? scope) {
+    final repeats = scope?.repeatRecipeIds ?? const <String>{};
+    return repeats.isEmpty
+        ? this
+        : MenuScoringContext(
+            pantryMatchByRecipeId: pantryMatchByRecipeId,
+            pooledStatsByRecipeId: pooledStatsByRecipeId,
+            dislikedRecipeIds: dislikedRecipeIds,
+            pantryFocus: pantryFocus,
+            eatenIds: eatenIds,
+            freshInWeek: freshInWeek,
+            freshInMenu: freshInMenu,
+            freshFoodsById: freshFoodsById,
+            foodsInWeek: foodsInWeek,
+            swappedIds: swappedIds,
+            repeatRecipeIds: repeats,
+          );
+  }
 
   /// A context that applies no personalisation — the identity for the weight
   /// multiplier (always yields 1.0).

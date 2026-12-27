@@ -156,7 +156,7 @@ class DishWishPlacement {
           (await menuService.parsePrompt(prompt, scope: scope))?.dayPins ??
           const [],
       currentUserId: uid,
-      weekWish: () => WeekWishes.read([prompt], menuService.loadLexicon),
+      weekWish: () => WeekWishes.ofPrompt(prompt, menuService),
       eatenIds: eatenIds,
     );
   }
@@ -190,7 +190,8 @@ class DishWishPlacement {
     );
     if (key == null || (generated[key]?.isEmpty ?? true)) return unchanged;
 
-    final inWeek = scope?.excludeRecipeIds ?? const <String>{};
+    // A dish in the other week of a wish for two is planned already.
+    final inWeek = {...?scope?.excludeRecipeIds, ...?scope?.repeatRecipeIds};
     final householdId = await householdIdFor();
     final wished = householdId == null
         ? const <HouseholdDishWish>[]

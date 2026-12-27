@@ -121,5 +121,8 @@ String withTallies(
   return text;
 }
 
-String _joined(String message, String next) =>
+String _joined(String message, String next) => afterSentence(message, next);
+
+/// [message] with [next] as its own sentence after it.
+String afterSentence(String message, String next) =>
     '$message${message.endsWith('.') ? '' : '.'} $next';
