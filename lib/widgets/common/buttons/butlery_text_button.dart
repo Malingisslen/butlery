@@ -58,6 +58,7 @@ class ButleryTextButton extends StatelessWidget {
     this.iconAtEnd = false,
     this.expanded = false,
     this.underlined = false,
+    this.atMargin = false,
     super.key,
   });
 
@@ -91,6 +92,10 @@ class ButleryTextButton extends StatelessWidget {
   /// Underlines the words, as a link that stays in place.
   final bool underlined;
 
+  /// Drops the side padding at the start, so a button alone on its line starts
+  /// at the page margin.
+  final bool atMargin;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -120,7 +125,7 @@ class ButleryTextButton extends StatelessWidget {
       iconAtEnd: iconAtEnd,
       isExpanded: expanded,
       underlined: underlined,
-      style: colour == null && !dense
+      style: colour == null && !dense && !atMargin
           ? null
           : TextButton.styleFrom(
               foregroundColor: colour,
@@ -128,6 +133,10 @@ class ButleryTextButton extends StatelessWidget {
               padding: dense
                   ? const EdgeInsets.symmetric(
                       horizontal: AppDimensions.space8,
+                    )
+                  : atMargin
+                  ? const EdgeInsetsDirectional.only(
+                      end: AppDimensions.space16,
                     )
                   : null,
             ),

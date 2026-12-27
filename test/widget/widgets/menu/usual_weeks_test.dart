@@ -10,7 +10,12 @@ import 'package:butlery/models/menu/usual_weeks.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/interfaces/usual_weeks_repository.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/menu/usual_weeks/usual_week_row.dart';
+import 'package:butlery/widgets/menu/usual_weeks/usual_week_text.dart';
 import 'package:butlery/widgets/menu/usual_weeks/usual_weeks_section.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -189,7 +194,7 @@ void main() {
 
       expect(h.shared!.picks, {'2026-W11': 'b'});
       expect(find.text('Egen vecka'), findsOneWidget);
-      expect(find.text('Anna, Erik äter'), findsOneWidget);
+      expect(find.text('Anna och Erik äter'), findsOneWidget);
     });
   });
 
@@ -360,6 +365,54 @@ void main() {
       expect(h.shared!.pattern!.first, isNot(running));
     });
   }
+
+  usualTest("the week sheet's actions lead with glyphs and no chevron", (
+    tester,
+  ) async {
+    final h = await UsualHarness.start(tester, shared: usualPair());
+    await pumpSection(tester, h);
+    await press(tester, _week('b'));
+
+    final card = find.ancestor(
+      of: find.text(_sv.usualWeeksRemove),
+      matching: find.byType(ButlerySheetCard),
+    );
+    expect(
+      find.descendant(of: card, matching: find.byIcon(ButleryIcons.trash2)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(ButleryChevron)),
+      findsNothing,
+    );
+  });
+
+  test('three who eat read with "och" before the last', () {
+    final roster = UsualRosters().roster!;
+
+    expect(
+      usualWeekEaters(_sv, usualWeek('a', 'A', away: {'olle'}), roster),
+      'Anna, Erik och Elsa äter',
+    );
+  });
+
+  usualTest('"Ny vecka" lines up with the list card', (tester) async {
+    final h = await UsualHarness.start(tester, shared: usualPair());
+    await pumpSection(tester, h);
+
+    final card = find.ancestor(
+      of: _week('a'),
+      matching: find.byType(ButleryCardSurface),
+    );
+    final icon = find.descendant(
+      of: find.byKey(const ValueKey('usual-weeks-new')),
+      matching: find.byIcon(ButleryIcons.plus),
+    );
+    expect(
+      tester.getTopLeft(icon).dx - tester.getTopLeft(card).dx,
+      inInclusiveRange(0, 6),
+    );
+  });
 
   usualTest('an Ångra that cannot be saved says so', (tester) async {
     final h = await UsualHarness.start(tester, shared: usualPair());

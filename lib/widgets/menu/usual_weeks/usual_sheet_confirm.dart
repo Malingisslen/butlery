@@ -33,7 +33,9 @@ class UsualSheetConfirm extends StatelessWidget {
         if (notice case final text?)
           Text(
             text,
-            style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
+            style: AppTextStyles.captionBase.copyWith(
+              color: cs.onSurfaceVariant,
+            ),
           ),
         if (error case final text?)
           Semantics(
