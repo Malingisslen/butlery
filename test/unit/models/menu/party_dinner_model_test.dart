@@ -5,6 +5,7 @@ library;
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/party_edits.dart';
 
@@ -243,6 +244,60 @@ void main() {
       expect(at(2, () => party.nextRevision().parties), {
         DayOfWeek.sat: <String>{},
       });
+    });
+
+    // BUT-2748: the server finds the dish's reason by the need.
+    test('a need a dish at the party was chosen for stays for the server', () {
+      WeeklyMenuPlan withReason(
+        String key, {
+        DayOfWeek day = DayOfWeek.sat,
+        MealSlot slot = MealSlot.middag,
+        PartyCourse? course,
+      }) => party.copyWith(
+        parties: {
+          DayOfWeek.sat: {...nutFree, 'mjölk'},
+        },
+        entries: [
+          WeeklyMenuPlanEntry(
+            id: 'chosen',
+            day: day,
+            slot: slot,
+            course: course,
+            recipeId: 'kaka',
+            recipeTitle: 'Kaka',
+            variants: [
+              EntryVariant(
+                ingredientIndex: 0,
+                lineHash: '0123456789abcdef',
+                chosen: 'margarin',
+                reasonKey: key,
+              ),
+            ],
+          ),
+        ],
+      );
+      Set<String>? stored(WeeklyMenuPlan week) =>
+          at(2, () => week.nextRevision().parties)?[DayOfWeek.sat];
+
+      expect(stored(withReason('mjölk')), {'mjölk'});
+      expect(stored(withReason('ägg')), isEmpty);
+      expect(stored(withReason('mjölk', day: DayOfWeek.fri)), isEmpty);
+      expect(
+        stored(
+          withReason(
+            'mjölk',
+            slot: MealSlot.ovrigt,
+            course: PartyCourse.starter,
+          ),
+        ),
+        {'mjölk'},
+        reason: 'a course dish is eaten at the party',
+      );
+      expect(
+        stored(withReason('mjölk', slot: MealSlot.lunch)),
+        isEmpty,
+        reason: 'a lunch that day is not',
+      );
     });
   });
 

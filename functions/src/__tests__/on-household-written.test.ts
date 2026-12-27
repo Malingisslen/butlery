@@ -36,7 +36,7 @@ import {
   WEEK_PAGE_SIZE,
   WEEK_SCAN_CAP,
   departedMembers,
-  handleHouseholdWritten,
+  handleHouseholdWritten as handleWritten,
   onHouseholdWritten,
   planDepartedWeekScrub,
 } from "../family/on-household-written";
@@ -44,6 +44,10 @@ import {
 if (!getApps().length) {
   initializeApp({ projectId: "butlery-test-on-household-written" });
 }
+
+/** The real handler without the seconds it gives a consent being renewed. */
+const handleHouseholdWritten = (...[db, id, before, after, now, run]: Parameters<typeof handleWritten>) =>
+  handleWritten(db, id, before, after, now, { wait: async () => undefined, ...run });
 
 type Doc = Record<string, unknown>;
 

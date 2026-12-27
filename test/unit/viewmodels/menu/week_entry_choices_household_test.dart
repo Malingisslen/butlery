@@ -220,13 +220,19 @@ void main() {
       ),
     ], household: household).copyWith(parties: {partyDay: needs});
 
-    WeeklyMenuPlan saved(WeeklyMenuPlan week, {DateTime? at}) => withClock(
+    WeeklyMenuPlan saved(
+      WeeklyMenuPlan week, {
+      DateTime? at,
+      HouseholdChoiceSnapshot? home,
+    }) => withClock(
       Clock.fixed(at ?? evening),
       () => WeekEntryChoices(
         recipeFor: (id) => id == 'kaka' ? recipe : null,
         scopeFor: (_) => null,
-        householdFor: (_) =>
-            HouseholdChoiceSnapshot(noOneHome.sources, readAt: at ?? evening),
+        householdFor: (_) => HouseholdChoiceSnapshot(
+          (home ?? noOneHome).sources,
+          readAt: at ?? evening,
+        ),
         portionsFor: (_) => PortionHousehold(
           on: true,
           readAt: at ?? evening,
@@ -280,6 +286,45 @@ void main() {
       expect(after(party(choice, partyDay: DayOfWeek.tue)), isEmpty);
       expect(after(party(choice, needs: {'nötter'})), isEmpty);
       expect(after(party(choice), at: DateTime(2026, 12, 8, 1)), isEmpty);
+    });
+
+    // The server tries them in the same order (`keyStillServed`).
+    test('comes after what the household needs, and gives way to it', () {
+      HouseholdChoiceSnapshot home(Set<String> allergens, Set<String> diets) =>
+          HouseholdChoiceSnapshot([
+            HouseholdChoiceSource(allergens: allergens, diets: diets),
+          ], readAt: evening);
+      List<EntryVariant> named(
+        String key,
+        HouseholdChoiceSnapshot at, {
+        required Set<String> needs,
+      }) => saved(
+        party(variantFor(key), needs: needs),
+        home: at,
+      ).entries.single.variants;
+
+      final milk = home({'mjölk'}, {});
+      final vegan = home({}, {'vegansk'});
+      expect(
+        named('nötter', vegan, needs: {'mjölk'}),
+        [variantFor('vegansk')],
+        reason: 'a diet at home before a guest\'s allergy',
+      );
+      expect(
+        named('laktos', milk, needs: {'laktos'}),
+        [variantFor('mjölk')],
+        reason: 'the guests\' need is over with the day',
+      );
+      expect(
+        named('laktos', home({'nötter'}, {}), needs: {'laktos'}),
+        [variantFor('laktos')],
+        reason: 'the choice does nothing for what they avoid at home',
+      );
+      expect(
+        named('vegansk', home({'ägg'}, {}), needs: {'mjölk', 'vegansk'}),
+        [variantFor('vegansk')],
+        reason: 'the guests still need it: not renamed to their other need',
+      );
     });
 
     test('keeps the swap on a portion, on either kind of week', () {
