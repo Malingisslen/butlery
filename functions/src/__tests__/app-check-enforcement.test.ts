@@ -94,6 +94,7 @@ const USER_FACING: ReadonlySet<string> = new Set([
   "mergeOwnMealBoxesIntoHousehold", // family/merge-own-meal-boxes.ts — BUT-2561 del 4 move one's own meal boxes into the household's (enforceAppCheck: true)
   "handOverGroup", // groups/hand-over-group.ts — BUT-2321 owner hands a group to a member (enforceAppCheck: true)
   "setProfileSearchability", // social/set-profile-searchability.ts — minor search opt-in (enforceAppCheck: true)
+  "countUsage", // analytics/usage-counter.ts — daily totals of one question's answers (enforceAppCheck: true)
   // BUT-1838: the chat-group membership callables. They replaced
   // `leaveGroupConversation`, which is deleted — its entry went with it, and
   // the guard's second assertion (a USER_FACING name with no matching onCall)

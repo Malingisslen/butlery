@@ -2,6 +2,10 @@
 
 Se `tasks/but-2754-plan.md`.
 
+# Aktiv plan (2026-12-27): räkna svaren på allergifrågan
+
+Se `tasks/rakna-allergisvar-plan.md`.
+
 # Aktiv plan (2026-12-27): minnas ett ja på allergifrågan i veckans önskemål
 
 Se `tasks/allergisvar-plan.md`.

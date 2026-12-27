@@ -4970,3 +4970,9 @@ Regeln: den som klipper ut "1 msk senap" ur en mening ska alltid fråga vilken m
 Spärren som fanns krävde två mängder och hoppade över rader som blivit steg, så selleri och grädde försvann och receptet lästes
 som fritt. Samma mening provas därför på varje plats: över, under och inne i listan, bland stegen och i ett recept utan lista.
 Att läsa alla steg på samma sätt gav skräprader ("1 dl pastavatten"), så under en lista läses bara det som listan inte täcker.
+
+## 2026-12-27 — Jämför före en skrivning mot den kopia ändringen byggde på, aldrig mot delat minne
+
+Regeln: när en sparning ska nekas om någon annan hunnit ändra, följer utgångsläget med från skärmen där ändringen gjordes. Läses
+det ur en delad profil i skrivögonblicket är det redan uppdaterat, och kontrollen godkänner just den gamla kopia den skulle
+stoppa. Säkerhetsgranskningen av PR 2163 hittade det: en öppen sida Allergener & kost kunde skriva över en nyss sparad allergi.

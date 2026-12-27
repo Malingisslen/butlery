@@ -70,6 +70,7 @@ import 'package:butlery/services/account/account_deletion_service.dart';
 import 'package:butlery/services/account/pending_retention_notice_store.dart';
 import 'package:butlery/services/account/age_verification_service.dart';
 import 'package:butlery/services/social/profile_searchability_service.dart';
+import 'package:butlery/services/analytics/usage_tally_service.dart';
 import 'package:butlery/services/account/data_export_service.dart';
 import 'package:butlery/core/di/account_services_from_locator.dart';
 import 'package:butlery/services/account/consent_service.dart';
@@ -132,6 +133,7 @@ class CoreModule implements DIModule {
       GuestAuthService,
       GuestStartCoordinator,
       ProfileSearchabilityService,
+      UsageTallyService,
       DataExportService,
       ConsentService,
       // Core providers
@@ -440,6 +442,14 @@ class CoreModule implements DIModule {
           functions: FirebaseFunctions.instanceFor(region: 'europe-west1'),
         );
       });
+
+      container.registerLazySingleton<UsageTallyService>(
+        () => UsageTallyService(
+          functions: () =>
+              FirebaseFunctions.instanceFor(region: 'europe-west1'),
+          hasConsent: () => hasAnalyticsConsent(container),
+        ),
+      );
 
       // BUT-501: residual-Firestore gateway for the data-export pipeline.
       // Used by every export manager that still touches collections without
