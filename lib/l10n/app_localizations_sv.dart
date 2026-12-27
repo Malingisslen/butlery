@@ -14790,8 +14790,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get familyNameLabel => 'Namn';
 
   @override
-  String get familyNameHint =>
-      'Smeknamn eller initial räcker – vi behöver inte fullständigt namn.';
+  String get familyNameHint => 'Smeknamn eller initial räcker';
 
   @override
   String get familyColorLabel => 'Färg';
@@ -14808,7 +14807,7 @@ class AppLocalizationsSv extends AppLocalizations {
       'En vuxen delar sina allergier från sitt eget konto. Kommer en gäst? Skriv behovet i veckans önskemål, till exempel ”utan nötter”.';
 
   @override
-  String get familyAdultSwitchTitle => 'Byta till Vuxen?';
+  String get familyAdultSwitchTitle => 'Byta till vuxen?';
 
   @override
   String get familyAdultSwitchBody =>

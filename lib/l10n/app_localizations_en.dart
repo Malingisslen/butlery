@@ -14911,8 +14911,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familyNameLabel => 'name';
 
   @override
-  String get familyNameHint =>
-      'A nickname or initial is enough – we don\'t need a full name.';
+  String get familyNameHint => 'A nickname or initial is enough';
 
   @override
   String get familyColorLabel => 'colour';
@@ -14929,7 +14928,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'An adult shares their allergies from their own account. Having a guest? Put the need in the week’s wish, for example “utan nötter”.';
 
   @override
-  String get familyAdultSwitchTitle => 'Change to Adult?';
+  String get familyAdultSwitchTitle => 'Change to adult?';
 
   @override
   String get familyAdultSwitchBody =>

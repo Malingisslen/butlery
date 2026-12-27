@@ -1,6 +1,7 @@
 import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -17,7 +18,8 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/views/family/family_member_form_view.dart';
 import 'package:butlery/views/family/profile_colors.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
-import 'package:butlery/widgets/common/input/styled_input.dart';
+import 'package:butlery/widgets/common/layout/tinted_note.dart';
+import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -108,11 +110,11 @@ void main() {
       reason: 'the form must be shorter than the body or centring is invisible',
     );
 
-    final firstField = tester.getRect(find.byType(StyledInput).first);
+    final firstHeading = tester.getRect(find.byType(SectionHeading).first);
     expect(
-      firstField.top - appBarRect.bottom,
+      firstHeading.top - appBarRect.bottom,
       lessThanOrEqualTo(AppDimensions.space16 + 4),
-      reason: 'no empty band between the top bar and the first field',
+      reason: 'no empty band between the top bar and the first heading',
     );
   });
 
@@ -431,6 +433,60 @@ void main() {
 
       expect(saved.allergenPreferences, isNull);
       expect(saved.guardianConsent, isNull);
+    });
+
+    testWidgets('the consent note is rounded, dated as the app writes dates '
+        'and names no version', (tester) async {
+      await open(tester, diner('v2'));
+
+      final note = find.text('${sv.familyConsentGivenPrefix} 1 maj 2026');
+      expect(note, findsOneWidget);
+      expect(
+        find.ancestor(of: note, matching: find.byType(TintedNote)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the name heading is drawn like the other headings', (
+      tester,
+    ) async {
+      await open(tester, diner('v2'));
+
+      TextStyle style(String label) =>
+          tester.widget<Text>(find.text(label.toUpperCase())).style!;
+      expect(style(sv.familyNameLabel), style(sv.familyColorLabel));
+      expect(style(sv.familyNameLabel), style(sv.familyAgeBandLabel));
+    });
+
+    testWidgets('the name field says its name, empty and filled', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      tester.view.physicalSize = const Size(420, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          wrapInScaffold: false,
+          child: const FamilyMemberFormView(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      SemanticsData field() => tester
+          .getSemantics(find.byType(EditableText).first)
+          .getSemanticsData();
+      for (final typed in ['', 'Siri']) {
+        await tester.enterText(find.byType(EditableText).first, typed);
+        await tester.pumpAndSettle();
+        expect(field().hasAction(SemanticsAction.tap), isTrue);
+        expect(
+          sv.familyNameLabel.allMatches(field().label),
+          hasLength(1),
+          reason: typed,
+        );
+      }
+      handle.dispose();
     });
 
     testWidgets('a v2 consent offers no renewal', (tester) async {
