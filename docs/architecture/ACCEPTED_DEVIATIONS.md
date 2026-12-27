@@ -10631,3 +10631,23 @@ yes covers the words "white" and "unsweetened" alone as descriptions. Egg whites
 - **The registry is unchanged,** so "3 whites" is still found, and the rule works with the registry already in Firestore.
 - **Not covered, since the yes does not reach them:** "coconut milk (400ml)" and "soy milk, plain" still warn for milk, and "1
   white or yellow onion" for egg.
+
+### A food is not read from its packing, its shape or "plus" (BUT-2773, 2026-12-27)
+
+A fix within Malin's brief of 2026-12-27 (never free of something the app has not read, no needless warnings), no
+decision card. `kTagGeneratorVersion` is 2.4.36.
+
+- **Packing and shape.** The registry has rows named with their packing or shape ("bruna bönor burk", "falukorv ring",
+  "squid tubes"). A match counts only when the row holds a word of the name that says which food it is, so "zhoug ur
+  burken" and "zhoug from a tube" are unknown. A name that is only such a word is judged as
+  before, so "zhoug filet" still reads as the registry's "filet".
+- **"Plus".** Before a named food it is read as "och", so "senap plus zhoug" is unknown and "senap plus grädde" holds both.
+  Before an amount, a wish for more or a purpose ("smör plus 1 msk till stekning") the row reads as before.
+- **"Servering" is no sausage.** "Ring" inside a word is a sausage only after "korv". This replaces the BUT-2722 choice
+  to leave the rule that found "ring" in "herring" as it was. A meat the lookup cannot read before "till servering"
+  ("sidfläsk skivor till servering") showed pork only by that accident and is now unknown. Rows such as "krossat vete till
+  servering" were read as pork; the food itself was not read there before either, and the row is now unknown.
+- **The shape a food is cut to is no food.** "Cut into 4 slices" and the choice "i skivor / bitar" were matched to lime
+  wedges and quorn pieces, which showed egg for a halloumi row. They are left out.
+- **Not covered.** An unknown word right before a food the app knows ("zhoug mjölk") is still read as describing it. BUT-2779
+  holds that and "zhoug filet"; neither is accepted, only left out of this change.

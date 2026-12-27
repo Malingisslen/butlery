@@ -38,13 +38,15 @@ abstract final class CompoundHead {
 
   /// Whether [key] only happens to end the word it is found in: "gammal" and
   /// "mellanmål" hold no catfish, "malna" is ground, "grovmalen" holds no ale,
-  /// and "räksmörgås" no goose (BUT-2700). Folded, "sprayflaska" is spelled
+  /// and "räksmörgås" no goose (BUT-2700). A "ring" is a sausage only as one:
+  /// not in "servering" or "lökring" (BUT-2773). Folded, "sprayflaska" is spelled
   /// like "fläsk" and "läsk" with an ending.
   static bool _onlySharesLetters(String word, String key, int before) =>
       switch (key) {
         'mal' || 'ale' || 'rye' => word != key,
         'gas' => word.substring(0, before).endsWith('smor'),
         'flask' || 'lask' => _bottle.hasMatch(word),
+        'ring' => before > 0 && !word.substring(0, before).contains('korv'),
         _ => false,
       };
 

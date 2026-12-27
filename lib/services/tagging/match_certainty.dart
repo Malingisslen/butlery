@@ -338,6 +338,14 @@ abstract final class MatchCertainty {
     return false;
   }
 
+  /// Whether a word of a registry name says which food it is. The registry has
+  /// rows named with their packing or shape ("bruna bönor burk", "falukorv
+  /// ring"), and that word alone would make "zhoug ur burken" the beans.
+  static bool _tells(String word) =>
+      !describes(word) && !_shapes.contains(_fold(word));
+
+  static const _shapes = {'ring', 'tub', 'tube', 'tubes'};
+
   static bool _covers(
     List<String> name,
     String text, {
@@ -346,15 +354,17 @@ abstract final class MatchCertainty {
     required bool Function(String) isFood,
   }) {
     if (name.isEmpty) return false;
-    final folded = [for (final n in name) _fold(n)];
-    final joined = folded.join();
+    final telling = name.where(_tells).toList();
+    final names = telling.isEmpty ? name : telling;
+    final folded = [for (final n in names) _fold(n)];
+    final joined = [for (final n in name) _fold(n)].join();
     var found = false;
     for (final phrase in text.split(_break)) {
       for (final word in _words(phrase)) {
         final reading = _read(
           word,
           folded,
-          name,
+          names,
           joined,
           composed,
           isFood,
