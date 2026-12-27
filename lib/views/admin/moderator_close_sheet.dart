@@ -9,6 +9,9 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/social/decision_labels.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
+import 'package:butlery/widgets/common/section_heading.dart';
+import 'package:butlery/widgets/common/layout/tinted_note.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
 
@@ -42,26 +45,21 @@ class _ModeratorCloseSheetState extends State<ModeratorCloseSheet> {
     final cs = Theme.of(context).colorScheme;
     final headline = decisionHeadline(l10n, widget.decision);
     final choices = ModerationMotivation.choicesFor(widget.decision);
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        AppDimensions.space12,
-        0,
-        AppDimensions.space12,
-        AppDimensions.space12 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
+    return ButlerySheetFrame(
+      title: l10n.moderatorCloseSheetTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.moderatorCloseSheetTitle, style: AppTextStyles.titleMedium),
-          const SizedBox(height: AppDimensions.space4),
           Text(
             l10n.moderatorCloseSheetDecision(headline),
-            style: AppTextStyles.bodySmall.copyWith(
+            style: AppTextStyles.captionBase.copyWith(
               color: cs.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: AppDimensions.space8),
-          Text(l10n.moderatorCloseChoose, style: AppTextStyles.overline),
+          const SizedBox(height: AppDimensions.space16),
+          SectionHeading(l10n.moderatorCloseChoose),
+          // The card brings 4 dp of its own, here and above the preview.
+          const SizedBox(height: AppDimensions.space4),
           RadioGroup<ModerationMotivation>(
             groupValue: _selected,
             onChanged: (value) {
@@ -83,26 +81,21 @@ class _ModeratorCloseSheetState extends State<ModeratorCloseSheet> {
               ],
             ),
           ),
-          const SizedBox(height: AppDimensions.space8),
-          Container(
-            padding: const EdgeInsets.all(AppDimensions.space12),
-            color: cs.secondaryContainer,
+          const SizedBox(height: AppDimensions.space4),
+          TintedNote(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  l10n.moderatorClosePreviewTitle,
-                  style: AppTextStyles.titleSmall,
-                ),
+                TintedNoteEntry(title: l10n.moderatorClosePreviewTitle),
                 Text(
                   l10n.moderatorClosePreviewReporter(headline),
-                  style: AppTextStyles.bodySmall,
+                  style: TintedNote.textStyle(context),
                 ),
                 Text(
                   widget.decision == ModeratorDecision.noAction
                       ? l10n.moderatorClosePreviewOwnerNone
                       : l10n.moderatorClosePreviewOwner(headline),
-                  style: AppTextStyles.bodySmall,
+                  style: TintedNote.textStyle(context),
                 ),
               ],
             ),

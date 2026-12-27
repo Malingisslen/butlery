@@ -8,6 +8,7 @@ import 'package:butlery/models/social/report_evidence.dart';
 import 'package:butlery/services/moderation/moderation_appeals_service.dart';
 import 'package:butlery/viewmodels/admin/freeze_result.dart';
 import 'package:butlery/views/admin/moderator_freeze_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
 
@@ -45,6 +46,15 @@ void main() {
         tester.widget<ButtonStyleButton>(
           find.byKey(const ValueKey('freeze-confirm')),
         );
+
+    testWidgets('the title sits in the sheet head', (tester) async {
+      await openSheet(tester);
+
+      expect(
+        find.widgetWithText(ButlerySheetHeader, _sv.moderatorFreezeSheetTitle),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('confirm is disabled until a reason is picked', (
       tester,
