@@ -1,0 +1,1526 @@
+diff --git a/.claude/rules/accepted-deviations.md b/.claude/rules/accepted-deviations.md
+index aef0a2c4e..34a531990 100644
+--- a/.claude/rules/accepted-deviations.md
++++ b/.claude/rules/accepted-deviations.md
+@@ -559,3 +559,5 @@ files in the same edit. A deviation about the Art. 15 export also puts its ticke
+ - SUPERSEDES the `kTagGeneratorVersion` number in the newest line that names one: it is 2.4.34; "white" or "unsweetened" standing alone as a description after a food the registry knows ("onion (white)", "coconut milk (400ml, unsweetened)") no longer warns for egg, or for milk and lactose (`LoneDescription`); this narrows, for these rows, the BUT-2483 line of 2026-12-22 (2.4.10), where an English row is read without its description only when every word there is a known describing word; such a row is unknown, never free, for every allergen and diet, so "coconut milk (unsweetened)" also loses the "free" it had for gluten and the others and a recipe can lose its gluten-free mark; a row that would lose any other warning a user can see than egg (for "white") or milk and lactose (for "unsweetened") reads as before ("vegetarian meatballs, white" keeps gluten and meat); any word outside a closed list, a number beside "white", or a food that holds egg or milk itself leaves the warning; "3 whites", "egg whites" and "evaporated milk" warn as before, and the registry is unchanged (BUT-2758, Malin 2026-12-27, decision card "Får jag ta bort felvarningen för ägg och mjölk i engelska recept?", "Ja, ta bort den"; unknown instead of free is a default taken)
+ - SUPERSEDES "the child's allergens stay" in the villkor 13 line for a household with no adult member left, and "a household with only minors left (BUT-2764)" as not caught in the BUT-2751 line: once somebody has left, `onHouseholdWritten` deletes every diner profile whose band is not `adult` when every member's stored `birthYear` says minor by the rules' year count, and the weekly family sweep does the same for a lost event; at once and for good, with a conditional warning in the app first; a member of unknown age (`isMinor` without a birth year included) or an empty member list keeps the profiles; adult guests' profiles stay; the child's ratings go in the next sweep, and an erasure can report done before the profiles are gone (BUT-2764, Malin 2026-12-27 "Ja"; the details a default taken)
+ - In a group marked as the household, an owner who is not an adult by the rules' year count takes out one person per write, only a known minor who has them as a friend or an account that no longer exists, and unmarks or deletes the group only when nobody else is in it; the friend row is there so that adding a stranger and taking them out does not tell a child's account; accepted: the refusal tells "adult, unknown age or not a friend", an adult in the group who never joined stops both the ending and the handover to them, blocking takes nobody out, and an open report on the group stops the handover (BUT-2764, Malin 2026-12-27, decision card "Får en tonåring ta bort den sista vuxna om barns matprofiler då raderas?": "Nej, tonåringar tar aldrig bort vuxna"; the details a default taken)
++- SUPERSEDES the `kTagGeneratorVersion` number in the newest line that names one: it is 2.4.35; margarine said to be light ("margarin (lätt)", "margarin, lätt", "margarine (low fat)", "low fat margarine") is read as lättmargarin and contains mjölk, while "margarin, lätt smält" and "(lättsaltat)" read as before, and an import keeps "(lätt)" in the row, or writes "lättmargarin" where more text follows it (BUT-2716, 2026-12-27, default taken, not Malin's decision)
++- Pasted text, BUT-2746: nothing may give rows to a text that otherwise gives none, since an empty recipe is free of nothing and one row makes it read as free of every food left out; a rescue may only add to a list that already has a row. "Tips: servera med räkor" after a list is the last step and no ingredient, so a food named only there is not read for allergens, as FO-22; it is moved only when it reads as plain sentences to its end (`ListTip`) and every other food the text names outside its steps is in a row, with no word there that may be a food nobody knows (`UnknownWords`, "zhoug"), else it stays among the rows, a warning too many rather than one too few. After a tip that goes on as a list ("Tips: servera med bröd Till såsen: sojasås") the foods are added by name to a list that has rows. A list that could not be split stays one row, and a food the tagger reads there itself is no longer added by name; in such a row an allergen can read unknown where it read contains, never free. A food without an amount right under a measured row below the method ("Lite sojasås") is a row (BUT-2716). Common dairy foods named beside an amount in a sentence join a list that has a row (`DishNameAllergens`). Left as before: "mandel 1 förpackning", and foods without an amount that a list loses under a title or after "Ingredienser:" on its line, which can still read as free (BUT-2716, BUT-2746, 2026-12-27, defaults taken, not Malin's decisions)
+diff --git a/docs/architecture/ACCEPTED_DEVIATIONS.md b/docs/architecture/ACCEPTED_DEVIATIONS.md
+index 6d4ae4d46..522198fb9 100644
+--- a/docs/architecture/ACCEPTED_DEVIATIONS.md
++++ b/docs/architecture/ACCEPTED_DEVIATIONS.md
+@@ -10673,3 +10673,38 @@ tonåringar tar aldrig bort vuxna", with or without children's profiles. The res
+ - **An owner whose account has neither a birth year nor `isMinor`** counts as an adult in the app and not in the rules
+   (`UserProfile.isAccountAdult`), and learns of the limit from the refusal.
+ - **An app from before this change** shows the refusal without a reason.
++
++### Light margarine, and what a pasted list keeps (BUT-2716, BUT-2746, 2026-12-27)
++
++Defaults taken while mending the two tickets, not Malin's decisions.
++
++- **What.** `kTagGeneratorVersion` is 2.4.35, so every recipe is tagged once more.
++- **Light margarine has milk.** "Margarin (lätt)", "margarin, lätt", "margarine (low fat)" and "low fat margarine" are read
++  as lättmargarin, as margarine under 60 % fat already is. They read as free of milk before. How it is prepared is not
++  read so: "margarin, lätt smält", "margarin (lätt rumstempererat)", "margarin (lättsaltat)". The import keeps "(lätt)"
++  right after its own food. When a word or an amount follows ("margarin (lätt) 1 pkt.") the row says
++  "lättmargarin 1 pkt." instead, since the tagger can stop at a parenthesis and hide that it did not understand the rest.
++- **Nothing opens a list.** A recipe with no rows is free of nothing; one row makes it read as free of every food in the
++  text that was left out. So a rescue may add to a list that already has a row, and never give a text its first one. Three
++  versions of this change broke that, each with a false "free".
++- **A tip is a step.** "Tips: servera med räkor" after the list goes last among the steps. A food named only there is not
++  read for allergens, as the decision about foods a text only mentions (FO-22, Malin 2026-12-22). It is moved only when it
++  reads as plain sentences to its end (`ListTip`), every other food the text names outside its steps is in a row, and no
++  word in the list may be a food nobody knows ("zhoug", `UnknownWords`). Else it
++  stays among the rows: as a row it also keeps the recipe from reading as free of a food that was lost, and a warning too
++  many is better than one too few. After a tip that goes on as a list ("Tips: servera med bröd Till såsen: sojasås") the
++  foods are added by name, to a list that has rows.
++- **A list no sign could split stays one row.** The foods the tagger reads in it itself are no longer added by name under it.
++  In such a row an allergen can go from contains to unknown, since the split that gave it was wrong. It does not become free.
++- **A row under a row below the method.** "Lite sojasås" right under "2 dl grädde" there is a row.
++- **Dairy foods in a sentence.** Crème fraiche and other common dairy foods are in `DishNameAllergens`, so a list that is hard
++  to part no longer loses them and reads as free of milk. They join a list that has a row. Aged cheese is only in the half
++  that says it may hold milk: it says nothing of lactose.
++- **Measured** 2026-12-27 against main with BUT-2754 in it, on 82 565 generated texts, 16 507 of them made after the last
++  change; 45 000 have foods without amounts under a title or a heading. The 9 136 texts that give no rows on main give none
++  here. No text got a wrong "free" for a food it names that main did not give. Texts with one: 6 905 (main 8 581), nearly
++  all among those 45 000. The texts are generated, not real recipes.
++- **Not covered, and as before.** "Mandel 1 förpackning" is cut in two. "Kaka ingredienser jordnötter" over measured rows
++  loses the food. Foods without an amount under a title, and the first food after "Ingredienser:" on its line, can be lost
++  while other rows are read, and the recipe then reads as free of them. A food the app does not know below the method
++  ("Zhoug"); a list on one line that mixes orders.
+diff --git a/docs/architecture/ACCEPTED_LARGE_FILES.md b/docs/architecture/ACCEPTED_LARGE_FILES.md
+index 72ce2ec99..82bcb7a51 100644
+--- a/docs/architecture/ACCEPTED_LARGE_FILES.md
++++ b/docs/architecture/ACCEPTED_LARGE_FILES.md
+@@ -100,7 +100,9 @@ Already modular services or well-organized modules within service facades. Furth
+ | `friends_state_manager.dart` | 657 | Friends list state + stream management |
+ | `tagging_service.dart` | 642 | Auto-tagging orchestrator (BUT-553: per-phase budget runner extracted to `tagging_pipeline_runner.dart`) |
+ | `messaging_service.dart` | 871 | Chat/messaging service. Poll close and winner resolution live in `messaging/poll_resolution_operations.dart` (BUT-1923). |
+-| `text_import_strategy.dart` | 1980 | Text-based recipe import strategy. Row refreshed 2026-10-30, re-measured 2026-12-22. |
++| `foods_beside_amount.dart` (`lib/services/import/parsers/`) | 516 | One reading of one sentence; the word lists are already split out (`words_beside_amount.dart`). Over the limit since it was told not to open a list (BUT-2746). Added 2026-12-27. |
++| `text_import_strategy.dart` | 2994 | Text-based recipe import strategy. Row refreshed 2026-10-30, re-measured 2026-12-27. |
++| `ingredient_line_parts.dart` | 613 | One reading of an ingredient row into the names the tagger looks up; the steps rewrite the same text in a fixed order. |
+ | `friends_management_operations.dart` | 809 | Add/remove/block friends operations |
+ | `friend_categories_operations.dart` | 692 | Friend category CRUD operations |
+ | `social_menu_coordinator.dart` | 626 | Social menu sharing coordinator |
+diff --git a/docs/loften/formularet.md b/docs/loften/formularet.md
+index 3365ebbf3..b5d701d78 100644
+--- a/docs/loften/formularet.md
++++ b/docs/loften/formularet.md
+@@ -82,7 +82,7 @@
+ | FO-76 | Rubriker som "Deg" och "Fyllning" behålls och grupperar ingredienserna när receptet läses från foto eller inklistrad text, som för länkar. En rubrik tar aldrig bort en ingrediens | Malin 2026-12-25 23.05, kort "Ja, behåll rubrikerna" | BYGGT | AI-läsningen: `PHOTO_GROUP_RULE` (ingredient-section-schema.test.ts) och `withFoodHeadingsAsRows` (food_heading_rows_test.dart), provad i testmiljön 2026-12-26 med rätt rubriker på tre foton, i produktion samma dag. Telefonens egen läsning och inklistrad text: `_IngredientRow.shown` (colonless_headings_test.dart, line_classification_conformance_test.dart), samma rader före och efter på 35 av testrecepten; provad i emulatorn 2026-12-26 med foto och inklistrad text ("Deg", "Fyllning", "Till servering" rätt). "Kolasås" omprovad där samma dag från foto och text, rad och rubrik med sina rader under, och 2026-12-27 med AI:n: rätt rubriker, inga rader borta |
+ | FO-77 | Recept från webblänkar läses hela: ord skrivs isär som på sidan, stegen är fria från kod och inte avklippta, och på bloggar följer meny, kommentarer och andra inlägg inte med | Malin 2026-12-21 (BUT-2609: "grotta i detta så mycket som möjligt för var och en av typerna") | DELVIS | recipe_data_repair.dart, recipe_page_content.dart; recipe_data_repair_test.dart, recipe_page_content_test.dart, rule_based_tier_web_page_test.dart. Mätt 2026-12-26 på 48 sparade receptsidor: steg rätt på 48 (41 före), titel på 47 (43 före). Emulatorprov 6, 2026-12-26: Tasteline, Arla och Valio rätt, tre matbloggar fel (etiketter bland ingredienserna, ett steg borta, ingen bild), rättat i recipe_page_content.dart, swedish_line_classifier.dart och html_utilities.dart. Emulatorprov 7, 2026-12-26: Tasteline, Arla, Valio, recepten.se och en ny sida rätt. De tre bloggarna visade samma läsning som i prov 6, troligen telefonens sparade läsning, som länkar inte längre använder (url_import_strategy.dart). Två nya sidor fel (råd efter tillagningen blev steg, sista steget borta), rättat i recipe_page_content.dart och swedish_line_classifier.dart. Emulatorprov 8, 2026-12-26: åtta av tio länkar rätt. En blogspot-blogg gav telefonen en annan sida än datorn, med menyn som en vallista bland ingredienserna, och en rubrik med siffra ("2. Lägg inte för många ...") togs för en ingrediens så att hela artikeln blev steg, båda rättade i recipe_page_content.dart. Emulatorprov 9, 2026-12-26: bloggen rätt, men hurbra.se fel och ingen av sju sidor som aldrig lästs förut helt rätt. Rättat: en tabell där sidans kod har varje ruta på egen rad lästes ruta för ruta (html_sanitizer.dart), "1.5 dl" blev "5 dl" (ingredient_preprocessor.dart), mängder som bara står på sidan (recipe_data_repair.dart), menyns sökväg som steg (recipe_html_steps.dart), recept inuti en artikels data (recipe_scraper.dart), dubbla steg, kommentarers ålder och fönster för inloggning. Förprov utanför appen 2026-12-26 på två nya omgångar sidor som ingen rättning sett: 12 av de 22 första och ungefär hälften av de 16 följande lästes helt rätt direkt. Rättat därefter: samma steg två gånger och portioner i sidans egen märkning (recipe_scraper.dart), mängd och vara i egna rutor eller på egna kodrader (table_rows.dart), steg som bara är numrerade stycken (Hemköp, recipe_html_steps.dart), datum i rubriken, knappar, betyg och cookierutor (recipe_page_content.dart, page_text_rows.dart), ett sista steg med ugnsvärme (swedish_line_classifier.dart). Kvar från dem: långa artiklar med receptet flera gånger om får med för mycket. Emulatorprov 10, 2026-12-26: de fyra sidorna från prov 9 rätt. Fel på nya sidor som rättats: rubriker som sidan ritar över raderna blev egna varor (heading_food.dart, schema_org_tier.dart), text om portionsräknaren blev steg, portioner som bara står på sidan (recipe_data_repair.dart), en sajt vars data saknar varorna (recipe_html_rows.dart), kakförteckning, delningsknappar och kategorilänkar (recipe_page_content.dart, page_box_names.dart), steg med tid som tappades när sidan saknar rubriken över stegen (swedish_line_classifier.dart). Emulatorprov 11, 2026-12-26: rättat från prov 10 utom portioner i löptext, ett första numrerat steg och tre rader ur en produktruta; av de nya sidorna lästes Neff, två matbloggar och en vegansk sajt rätt. Fel som rättats: kort och länkar till andra artiklar under receptet (page_teasers.dart), texten som sidan visar lästes före själva inlägget (url_import_strategy.dart), en rad med en mening efter varan hamnade bland stegen så att fisken inte lästes för allergener och verktygslistor blev varor (page_part_headings.dart), portioner i löptext (yield_portions.dart), första numrerade steget (swedish_line_classifier.dart), sajtens namn i receptets namn (recipe_title_picker.dart). Emulatorprov 12, 2026-12-27: fem av sex rättade sidor rätt; av åtta nya sidor var två helt rätt och sju hade med ingredienserna. Fel som rättats: recept ur sidans egen data eller från AI öppnades utan granskningen (url_import_strategy.dart), tiden i ett steg blev receptets tid, "Salt och peppar" och serveringen mellan stegen föll bort, länkar till andra recept blev steg (swedish_line_classifier.dart), rubriker som "Till fyllning 1:" blev varor (recipe_section_detector.dart). Emulatorprov 13, 2026-12-27: sex av sex rättade sidor rätt, tre av tio nya helt rätt och ingen tappade en ingrediens. Fel som rättats: norska bloggar med trasig eller tom receptdata (json_ld_text.dart, recipe_html_rows.dart, recipe_html_steps.dart), steg som bara står i sidans andra data (recipe_scraper.dart), tips och frågor efter stegen (page_advice.dart), menyn ovanför receptet (recipe_page_content.dart), delrubriker i fetstil (page_part_headings.dart), "Ingredienser för 4" (yield_portions.dart) och en stekpanna som blev vara (never_food_rows.dart). Bara svenska och engelska sidor räknas från 2026-12-27 (Malin: "Generellt så ska appen bara fungera för svenska och engelska recept"): prov 12 blir då fem av tolv rätt och prov 13 åtta av tretton. Rättat 2026-12-27: en ingrediensrad i en text utan rubriken Ingredienser blev receptets beskrivning, och en vara utan mängd i en variant under tillagningen föll bort, så att allergener inte lästes (text_import_strategy.dart, ingredient_block.dart, rows_never_disappear_test.dart). Mätt på 58 sparade sidor med rubriken borttagen: omkring 20 tappade rader före, 3 efter, av 744. Emulatorprov 14, 2026-12-27: fyra av fem rättade sidor rätt och två av elva nya. Två semmelsidor tappade mandelmassa och vispgrädde ("Fyllning 1: 150 g mandelmassa" och varor med kommatecken under tillagningen), rättat i ingredient_block.dart för webbsidor och i text_import_strategy.dart för inklistrad text. De andra felen (menyer, taggar och rubriker som varor, tappade steg och portioner) lämnas till bygget där AI pekar ut raderna när sidan saknar receptdata (Malin 2026-12-27: "AI när receptdata saknas"), nu byggt i appen men bakom en avstängd flagga (FO-80); med flaggan av läses sidorna som förut. Kvar: raderna ur en produktruta, artiklar om en rätt utan vanlig receptlista och nytt prov i appen på nya sidor. Sidor som inte går att läsa rätt: sajter som nekar appen (kringgås inte), sidor vars egen data är trasig (weber.com) och sidor med samma recept på två språk, där båda kommer med. Två recept på samma sida läses som ett. En hel mening som bloggaren skrivit bland ingredienserna står kvar där, så att ingen allergen faller bort. Känd lucka: en vara utan mängd som bara står som länk utanför inlägget, utan rubrik, går inte att skilja från bloggens etiketter och kommer inte med |
+ | FO-78 | Ett fotograferat kokboksrecept får bokens receptnamn och portioner, och en ingrediensrad som boken bröt i två läses som en | Malin 2026-12-21 (BUT-2609: "grotta i detta så mycket som möjligt för var och en av typerna") | DELVIS | recipe_title_picker.dart, yield_portions.dart, line_reflow.dart; recipe_title_picker_test.dart, yield_portions_test.dart, line_reflow_test.dart, text_import_title_test.dart. Mätt 2026-12-26 på 379 kokboksrecept utan AI med `dart run tools/corpus_measure.dart`: rätt portioner på 80 recept (49 före), rätt namn på 271 (245 före). Emulatorprov 6, 2026-12-26: namn, portioner och ingredienser rätt, men ord föll bort där boken bröt ett steg före en siffra eller en stor bokstav, rättat i line_reflow.dart. Emulatorprov 7, 2026-12-26: alla ord med, men några läsfel i stegen ("degeni 10 minuter", "sâsen"), rättat i line_reflow.dart, och en rubrik utan kolon som är en vara ("Räksås") blir en ingrediensrad, med flit. Emulatorprov 8, 2026-12-26: två av tre foton rätt, i det tredje delas ett steg i två där bokens rad slutar med punkt, alla ord är med. Kvar: sidor med flera recept där 32 recept inte hittas |
+-| FO-79 | Ett recept kopierat från en receptsida och inklistrat som text får rätt mängd vid rätt vara, och sidans knappar, menyer och kommentarer följer inte med. Är det oklart vad som hör ihop läses texten som förut, så ingen vara faller bort | Malin 2026-12-21 (BUT-2609: "grotta i detta så mycket som möjligt för var och en av typerna") | DELVIS | pasted_page_text.dart; pasted_page_text_test.dart, import_manager_reflow_test.dart. Mätt 2026-12-26 på 42 sidor: steg rätt på 36 (19 före) när receptet kopieras, 30 (7 före) när hela sidan kopieras. Emulatorprov 6, 2026-12-26: en text rätt, en fick namnet "Fler recept", rättat i pasted_page_text.dart. Emulatorprov 7, 2026-12-26: båda rätt, en ny bloggtext fick namnet "Startsida" och en läsares kommentar bland ingredienserna, rättat i pasted_page_text.dart. Emulatorprov 8, 2026-12-26: alla tre texterna rätt. En text där allt står på en rad delas vid punkter, flikar, nummer, emoji, snedstreck, streck och kommatecken; är det oklart var en vara slutar står raden kvar som den är (run_on_recipe_text.dart, run_on_recipe_text_test.dart). Mängder som 1,5 dl delas eller ändras aldrig (135 fall i samma test). Kvar: en text på en rad som inte är prövad på telefonen; varor som står utanför ingredienslistan kan falla bort om de är skrivna ovanligt, till exempel utan mått, med kryssruta framför eller med måttet efter varan Mat som nämns före listan på receptets första rad blir en egen rad (foods_over_list.dart, foods_over_list_test.dart, BUT-2742). Kvar: mat som bara står i en titel på egen rad. |
++| FO-79 | Ett recept kopierat från en receptsida och inklistrat som text får rätt mängd vid rätt vara, och sidans knappar, menyer och kommentarer följer inte med. Är det oklart vad som hör ihop läses texten som förut, så ingen vara faller bort | Malin 2026-12-21 (BUT-2609: "grotta i detta så mycket som möjligt för var och en av typerna") | DELVIS | pasted_page_text.dart; pasted_page_text_test.dart, import_manager_reflow_test.dart. Mätt 2026-12-26 på 42 sidor: steg rätt på 36 (19 före) när receptet kopieras, 30 (7 före) när hela sidan kopieras. Emulatorprov 6, 2026-12-26: en text rätt, en fick namnet "Fler recept", rättat i pasted_page_text.dart. Emulatorprov 7, 2026-12-26: båda rätt, en ny bloggtext fick namnet "Startsida" och en läsares kommentar bland ingredienserna, rättat i pasted_page_text.dart. Emulatorprov 8, 2026-12-26: alla tre texterna rätt. En text där allt står på en rad delas vid punkter, flikar, nummer, emoji, snedstreck, streck och kommatecken; är det oklart var en vara slutar står raden kvar som den är (run_on_recipe_text.dart, run_on_recipe_text_test.dart). Mängder som 1,5 dl delas eller ändras aldrig (135 fall i samma test). Kvar: en text på en rad som inte är prövad på telefonen; varor som står utanför ingredienslistan kan falla bort om de är skrivna ovanligt, till exempel utan mått, med kryssruta framför eller med måttet efter varan Mat som nämns före listan på receptets första rad blir en egen rad (foods_over_list.dart, foods_over_list_test.dart, BUT-2742). Ett tips efter listan ("Tips: servera med …") blir sista steget och ingen ingrediens, när all annan mat i texten fått en rad; annars står det kvar bland raderna; "Lite sojasås" under en rad nedanför stegen är en rad, och "(lätt)" står kvar på margarinet (list_tip.dart, pasted_list_leftovers_test.dart, BUT-2716, BUT-2746). Kvar: mat som bara står i en titel på egen rad; en okänd vara utan mängd nedanför stegen; varor utan mängd direkt under en titel eller efter "Ingredienser:" på samma rad kan falla bort. |
+ | FO-80 | Saknar en receptsida hel receptdata pekar Googles AI ut vilka rader som är receptet. Är sidans data hel läser appen den själv, som förut, och svarar inte AI:n gäller appens egen läsning | Malin 2026-12-27, kort "Hur ska appen läsa receptlänkar framöver?": "AI när receptdata saknas" (BUT-2609) | DELVIS | Serverdelen byggd: page-lines.ts, page-lines-call.ts; structure-recipe-page-lines.test.ts. Appdelen byggd: page_lines_reading.dart, recipe_data_check.dart, url_import_strategy.dart; page_lines_reading_test.dart, recipe_data_check_test.dart, url_import_page_lines_test.dart (flaggan av, ja, nej, slut på kvot, för lång sida). Allt bakom flaggan enable_ai_page_lines, AV från start: ingen användare får det än. Provat 2026-12-27 med modellens riktiga svar genom appens kedja, i två omgångar (tasks/skipped-lines-plan.md). Kvar: anrop genom den riktiga adressen med inloggning, prov på telefonen och påslaget (tasks/ai-lines-plan.md) |
+ | FO-81 | Orden i ett recept som AI:n pekat ut kommer alltid från sidan, aldrig från AI:n, så den kan inte hitta på en vara eller en mängd | Följer av Malins val 2026-12-27 (FO-80); beskrivet för henne i planens sammanfattning (BUT-2609) | DELVIS | Servern släpper bara igenom radnummer som finns och märker citat som inte står på sidan: page-lines.ts, page-lines.test.ts. Appen hämtar orden ur sina egna rader: page_words.dart, pointed_recipe.dart; page_words_test.dart, page_lines_reading_test.dart. Bakom enable_ai_page_lines, av. Kvar: påslaget |
+ | FO-82 | En matrad som AI:n hoppat över tappas aldrig tyst: den frågas om en gång till, och är det oklart följer raden med eller så står receptet inte som fritt från allergener | Följer av Malins val 2026-12-27 (FO-80); beskrivet för henne i planens sammanfattning (BUT-2609) | DELVIS | Andra frågan på servern: page-lines.ts (en rad utan svar räknas som receptets), page-lines.test.ts. Appens kontroll av raderna: skipped_food_lines.dart, page_noise_lines.dart, measured_foods.dart, skipped_food_search.dart, page_lines_reading_test.dart, measured_foods_test.dart. Om en utelämnad matvara kan göra "fri från" falskt avgör appens egen taggning, och en matvara den inte känner igen räknas som osäker: left_out_food.dart, left_out_food_test.dart (hela ingrediensregistret, svenska och engelska). Spärren mot "fri från": EmbeddedPartStatus.unread i embedded_part.dart, missing_part_guard_test.dart, embedded_parts_round_trip_test.dart. Bakom enable_ai_page_lines, av. Rader som till formen är sidans brus (etiketter, rubriker, antal kommentarer) frågas inte om, utom för en matvara med mängd: den frågas det alltid om, och uteblir svaret om en sådan i löptext långt från receptet står receptet inte som fritt från något. Andra frågan skiljer på recept, dubblett, tips, läsares kommentar och annat recept (2026-12-27), och vad en bit av rätten själv väger frågas inte om. Provat med modellens riktiga svar i två omgångar: ingen vara tappad på de låsta sidorna. Kvar: påslaget |
+diff --git a/docs/onboarding/workflow-map.html b/docs/onboarding/workflow-map.html
+index d258d4e32..0b9a5704d 100644
+--- a/docs/onboarding/workflow-map.html
++++ b/docs/onboarding/workflow-map.html
+@@ -5981,7 +5981,7 @@
+         {
+           "from": "svc-text-import-strategy",
+           "to": "svc-import-manager",
+-          "payload": "Recipe (endast parsat, ej sparat). Tillagningstiden avgörs sedan 2026-08-05 av `RecipeTimeExtractor` (lib/services/import/parsers/recipe_time_extractor.dart); strategins egen `_extractTime` är kvar som fallback när extraktorn inte hittar något. Sedan 2026-12-26 får raderna också rubriken de står under (\"Deg\", \"Fyllning\"), och \"Kolasås\" är både rad och rubrik; vilka rader som läses är oförändrat (FO-76).",
++          "payload": "Recipe (endast parsat, ej sparat). Tillagningstiden avgörs sedan 2026-08-05 av `RecipeTimeExtractor` (lib/services/import/parsers/recipe_time_extractor.dart); strategins egen `_extractTime` är kvar som fallback när extraktorn inte hittar något. Sedan 2026-12-26 får raderna också rubriken de står under (\"Deg\", \"Fyllning\"), och \"Kolasås\" är både rad och rubrik; vilka rader som läses är oförändrat (FO-76). Sedan 2026-12-27 står ett tips efter listan (\"Tips: servera med bröd\") sist bland stegen när all annan mat i texten fått en rad; annars står det kvar bland raderna (BUT-2746).",
+           "transport": "method-call",
+           "verified": true
+         },
+@@ -6181,7 +6181,7 @@
+         {
+           "from": "svc-text-import-strategy",
+           "to": "svc-import-manager",
+-          "payload": "Recipe(s) med källartefakt (textPaste). Tillagningstiden kommer från `RecipeTimeExtractor` med strategins `_extractTime` som fallback (2026-08-05). Sedan 2026-12-26 får raderna också rubriken de står under (\"Deg\", \"Fyllning\"), och \"Kolasås\" är både rad och rubrik; vilka rader som läses är oförändrat (FO-76).",
++          "payload": "Recipe(s) med källartefakt (textPaste). Tillagningstiden kommer från `RecipeTimeExtractor` med strategins `_extractTime` som fallback (2026-08-05). Sedan 2026-12-26 får raderna också rubriken de står under (\"Deg\", \"Fyllning\"), och \"Kolasås\" är både rad och rubrik; vilka rader som läses är oförändrat (FO-76). Sedan 2026-12-27 står ett tips efter listan (\"Tips: servera med bröd\") sist bland stegen när all annan mat i texten fått en rad; annars står det kvar bland raderna (BUT-2746).",
+           "transport": "method-call",
+           "verified": true
+         },
+diff --git a/lib/services/import/parsers/foods_beside_amount.dart b/lib/services/import/parsers/foods_beside_amount.dart
+index 56ef1591a..f60e242a4 100644
+--- a/lib/services/import/parsers/foods_beside_amount.dart
++++ b/lib/services/import/parsers/foods_beside_amount.dart
+@@ -16,20 +16,30 @@ abstract final class FoodsBesideAmount {
+   /// The rows of [line], or none when its list names no food beside those in
+   /// the [read] rows. [cut] is what was read of the line before: a row that says
+   /// the same amount of the same food takes its place, and the rest stay.
++  /// [hasRows] says that the recipe has a row already.
+   static ({List<String> rows, List<String> replaced}) of(
+     String line, {
+     required List<String> cut,
+     required List<String> read,
++    bool hasRows = true,
++    bool Function(String) mayHoldOne = DishNameAllergens.mayHoldOne,
+   }) {
++    const none = (rows: <String>[], replaced: <String>[]);
++    if (!hasRows) {
++      const opens = DishNameAllergens.mayOpenList;
++      if (of(line, cut: cut, read: read, mayHoldOne: opens).rows.isEmpty) {
++        return none;
++      }
++    }
+     // Nothing beside the amount: "3 ägg" alone was judged as the row it is.
+     if (!_between.hasMatch(line.trim()) && _itemIn(line)?.text == line.trim()) {
+-      return (rows: const [], replaced: const []);
++      return none;
+     }
+     final rows = <String>[];
+     final replaced = <String>[];
+     var isMissing = false;
+     for (final sentence in _spelled(line).split(_sentenceEnd)) {
+-      final (:listed, :hasAmount) = _listedIn(sentence);
++      final (:listed, :hasAmount) = _listedIn(sentence, mayHoldOne);
+       final from = rows.length;
+       for (final row in listed) {
+         final same = cut
+@@ -49,7 +59,8 @@ abstract final class FoodsBesideAmount {
+         if (isNew || same.isNotEmpty) rows.add(row.said);
+       }
+       if (!hasAmount) continue;
+-      final rest = _unread(sentence, [...read, ...cut, ...rows]).toList();
++      final known = [...read, ...cut, ...rows];
++      final rest = _unread(sentence, known, mayHoldOne).toList();
+       isMissing |= rest.isNotEmpty;
+       // In the order they were written: "Jordnötter.2 dl mjölk".
+       final said = sentence.toLowerCase();
+@@ -72,21 +83,23 @@ abstract final class FoodsBesideAmount {
+         }
+       }
+     }
+-    return isMissing
+-        ? (rows: rows, replaced: replaced)
+-        : (rows: const [], replaced: const []);
++    return isMissing ? (rows: rows, replaced: replaced) : none;
+   }
+ 
+   /// What the list ended before, "och sen grädde" or "tillsammans med selleri":
+   /// a food that no row names and that could make the recipe read as free.
+-  static Iterable<String> _unread(String sentence, List<String> read) {
++  static Iterable<String> _unread(
++    String sentence,
++    List<String> read,
++    bool Function(String) mayHoldOne,
++  ) {
+     return FoodsOverList.missingFrom([
+       '',
+       _withoutRefused(sentence),
+     ], read).where(
+       (food) => // "Doppa chokladbollen i 1 dl pärlsocker": the dish itself.
+           !DishNameAllergens.addNothing(food, read) &&
+-          PostFoodWords.wordsOf(food).any(DishNameAllergens.mayHoldOne),
++          PostFoodWords.wordsOf(food).any(mayHoldOne),
+     );
+   }
+ 
+@@ -188,7 +201,10 @@ abstract final class FoodsBesideAmount {
+         ' ${PostFoodWords.wordsOf(food).join(' ')} ',
+       );
+ 
+-  static ({List<_Item> listed, bool hasAmount}) _listedIn(String sentence) {
++  static ({List<_Item> listed, bool hasAmount}) _listedIn(
++    String sentence,
++    bool Function(String) mayHoldOne,
++  ) {
+     final parts = sentence.split(_between);
+     final items = List<_Item?>.filled(parts.length, null);
+     final label = _partLabel.firstMatch(sentence);
+@@ -239,7 +255,7 @@ abstract final class FoodsBesideAmount {
+               !WordsBesideAmount.cookingWater.hasMatch(i.text) &&
+                   PostFoodWords.wordsOf(
+                     i.text,
+-                  ).any(DishNameAllergens.mayHoldOne),
++                  ).any(mayHoldOne),
+         );
+     return (listed: counts ? listed : const [], hasAmount: hasAmount);
+   }
+diff --git a/lib/services/import/post_text/dish_name_allergens.dart b/lib/services/import/post_text/dish_name_allergens.dart
+index 4b0288ba4..6302c952f 100644
+--- a/lib/services/import/post_text/dish_name_allergens.dart
++++ b/lib/services/import/post_text/dish_name_allergens.dart
+@@ -35,6 +35,14 @@ abstract final class DishNameAllergens {
+   static bool mayHoldOne(String word) =>
+       _allergens.any((a) => a.named.hasMatch(word));
+ 
++  /// [mayHoldOne] for a text with no row yet: a food of [_joinsOnly] is added
++  /// to a list and opens none. A text with no rows reads as free of nothing,
++  /// and one row makes it read as free of every food that was left out.
++  static bool mayOpenList(String word) =>
++      mayHoldOne(word.replaceAll(_joinsOnly, ''));
++
++  static final _joinsOnly = _re(_dairy);
++
+   /// Whether [word] names a food with an allergen that no row in [rows] has,
+   /// so that leaving it out could let the recipe read as free from it. Aged
+   /// cheese says nothing of lactose.
+@@ -98,15 +106,22 @@ abstract final class DishNameAllergens {
+     r'(?<!\p{L})(?:utan|kokos|havre|ris|mandel|cashew|soja)\s',
+   );
+ 
++  static const _dairy =
++      r'fra[iî]che|smetana|kesella|kefir|skyr|yogurt|^(?:lång)?fil$|'
++      'brie|camembert|gorgonzola|burrata|paneer|chèvre|'
++      // Not among the rows' own foods below: aged, they say nothing of lactose.
++      'cheddar|gouda|gruyère|manchego|emmentaler|pecorino|västerbotten';
++
+   static final _allergens = [
+     for (final (named, food) in const [
+       (
+         'köttbull|pannbiff|kladdkak|mjölk|grädd|smör|ost|pesto|yoghurt|kvarg|keso|choklad|kola|fudge|mozz|parm|'
+-            'feta|halloumi|ricotta|mascarpone|milk|butter|cream|cheese',
++            'feta|halloumi|ricotta|mascarpone|milk|butter|cream|cheese|$_dairy',
+         '(?:standard|lätt|mellan|kärn|fil)?mjölk|(?:visp|mat|lag)?grädde|'
+             'gräddfil|smör|(?:feta|färsk|grädd|get|präst|hushålls)?ost|'
+-            'yoghurt|kvarg|keso|parmesan|mozzarella|halloumi|ricotta|'
+-            'mascarpone',
++            'yogh?urt|kvarg|keso|parmesan|mozzarella|halloumi|ricotta|'
++            '(?:cr[eèé]me)?fra[iî]che|smetana|kesella|kefir|skyr|(?:lång)?fil|'
++            'brie|camembert|gorgonzola|burrata|paneer|chèvre|mascarpone',
+       ),
+       (
+         'köttbull|pannbiff|kladdkak|ostpaj|ägg|majonnäs|mayo|aioli|omelett|maräng|egg',
+diff --git a/lib/services/import/post_text/foods_over_list.dart b/lib/services/import/post_text/foods_over_list.dart
+index 7b4bdb10c..4ec71a607 100644
+--- a/lib/services/import/post_text/foods_over_list.dart
++++ b/lib/services/import/post_text/foods_over_list.dart
+@@ -38,7 +38,7 @@ abstract final class FoodsOverList {
+             .replaceAll(_without, ' ')
+             .replaceAllMapped(
+               _replaced,
+-              (m) => DishNameAllergens.mayHoldOne(m[1]!) ? m[0]! : ' ',
++              (m) => DishNameAllergens.mayOpenList(m[1]!) ? m[0]! : ' ',
+             ),
+       );
+       final missing = <String>{};
+diff --git a/lib/services/import/post_text/list_tip.dart b/lib/services/import/post_text/list_tip.dart
+new file mode 100644
+index 000000000..5a83eca8c
+--- /dev/null
++++ b/lib/services/import/post_text/list_tip.dart
+@@ -0,0 +1,138 @@
++import 'package:butlery/services/import/parsers/bare_food_row.dart';
++import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
++import 'package:butlery/services/import/post_text/post_food_words.dart';
++import 'package:butlery/services/import/post_text/run_together_signs.dart';
++
++/// "Tips: servera med bröd" after a list. It names food the recipe does not
++/// use, so it is no ingredient (BUT-2746).
++///
++/// A row taken for a tip is never read for allergens, and the list can go on
++/// after the tip on the same line. So a tip is only what reads as plain
++/// sentences to its end, and everything else is left as it was written.
++abstract final class ListTip {
++  static const _label =
++      r'tips?(?:\s(?:för|for|till)\s[^:.,;]{1,30})?\s*:\s*(?=\S)';
++  static final _tip = _re('(?<![^\\s.,;!?])$_label');
++
++  static RegExp _re(String s) => RunTogetherSigns.signOf(s);
++
++  static final _sentenceEnd = RegExp(r'[.,;!?](?:\s|$)');
++
++  /// "håller 3 dagar", "i 10 minuter".
++  static final _time = _re(
++    r'\d+(?:\s?[-–]\s?\d+)?\s?(?:min(?:uter|utes?)?|tim(?:me|mar)?|hours?|'
++    r'dag(?:ar)?|dygn|days?|veck(?:a|or)|weeks?|månad(?:er)?|months?|'
++    r'grader|degrees)(?!\p{L})',
++  );
++
++  /// Words with one space between them, and a capital on the first alone.
++  static final _plainWords = RegExp(
++    r"^\p{L}[\p{Ll}'’-]*(?: [\p{Ll}'’-]+)+$",
++    unicode: true,
++  );
++
++  /// How much there is of a food, or the part of the dish it is for.
++  static final _ofRow = _re(
++    r'(?<!\p{L})(?:två|tre|fyra|fem|sex|two|three|four|five|six|'
++    r'lite|litet|några|nypa|nypor|näve|nävar|skvätt|klick|kläm|'
++    r'stänk|matsked|tesked|smak|some|little|few|pinch|handful|dash|taste|'
++    r'topping(?:en)?|\p{L}*fyllning(?:en)?|garnering(?:en)?|garnish|dekoration|'
++    r'\p{L}*deg(?:en)?|\p{L}*såsen|glasyr(?:en)?|frosting(?:en)?|filling|'
++    r'marinad(?:en)?|övrigt|ingredienser(?:na)?|ingredients)(?!\p{L})',
++  );
++  static final _opensPart = _re(r'^(?:till|för|for|to)\s');
++
++  static const _joins = {'och', 'eller', 'samt', 'and', 'or'};
++  static const _beside = {
++    'med', 'mot', 'på', 'i', 'över', 'utan', 'with', 'on', 'in', 'over', //
++    'without',
++  };
++  static const _before = {..._beside, 'till', 'to'};
++  static const _goesOn = {
++    ..._joins, 'på', 'i', 'vid', 'som', 'innan', 'om', 'så', 'on', 'in', //
++    'if', 'before', 'when',
++  };
++
++  /// Where the tip [text] ends on starts, or null.
++  static int? startIn(String text) {
++    final tip = _tip.firstMatch(text);
++    if (tip == null) return null;
++    final sentences = text
++        .substring(tip.end)
++        .replaceAll(_time, 'en stund')
++        .trim()
++        .split(_sentenceEnd)
++        .map((s) => s.trim())
++        .where((s) => s.isNotEmpty);
++    return sentences.isNotEmpty && sentences.every(_isPlain) ? tip.start : null;
++  }
++
++  static bool _isPlain(String sentence) =>
++      _plainWords.hasMatch(sentence) &&
++      !_ofRow.hasMatch(sentence) &&
++      !_opensPart.hasMatch(sentence) &&
++      !BareFoodRow.matches(sentence) &&
++      _tellsOfFoods(sentence);
++
++  /// Whether each food in [sentence] follows a word that puts it in the
++  /// sentence, "med bröd", "med rostat bröd och ost", and none just stands
++  /// after another.
++  static bool _tellsOfFoods(String sentence) {
++    final words = PostFoodWords.wordsOf(sentence);
++    final foods = PostFoodWords.foodsAt(words);
++    var end = 0;
++    for (final (at: at, food: food) in foods) {
++      final before = words.sublist(end, at);
++      final isTold = end > 0 && before.length > 2
++          ? false
++          : before.isNotEmpty &&
++                (_before.contains(before.last) ||
++                    end > 0 && _joins.contains(before.last) ||
++                    _isDescribed(before, isFirst: end == 0) ||
++                    end == 0 &&
++                        before.length == 1 &&
++                        IngredientRowJudge.opensOnVerb(sentence));
++      if (!isTold) return false;
++      end = at + food.split(' ').length;
++    }
++    return foods.isEmpty || end == words.length || _goesOn.contains(words[end]);
++  }
++
++  /// "med rostat (bröd)", not "till såsen (sojasås)".
++  static bool _isDescribed(List<String> before, {required bool isFirst}) =>
++      before.length > 1 &&
++      !(before.last.length > 2 && before.last.endsWith('en')) &&
++      (_beside.contains(before[before.length - 2]) ||
++          !isFirst && _joins.contains(before[before.length - 2]));
++
++  /// What [line] says from a tip that may go on as a list, or null.
++  static String? goingOn(String line) {
++    final tip = startIn(line) == null ? _tip.firstMatch(line) : null;
++    return tip == null ? null : line.substring(tip.start);
++  }
++
++  /// [text] without the tips that stand in one of the [rows] read from it, and
++  /// those tips. A tip that was read as talk is left where it stands.
++  static ({String text, List<String> tips}) outOf(
++    String text,
++    Iterable<String> rows,
++  ) {
++    final read = rows.map(_lettersOf).toList();
++    final tips = <String>[];
++    final lines = text.split('\n');
++    for (var i = 0; i < lines.length; i++) {
++      final start = startIn(lines[i]);
++      if (start == null) continue;
++      final tip = lines[i].substring(start).trim();
++      if (!read.any((r) => r.contains(_lettersOf(tip)))) continue;
++      tips.add(tip);
++      lines[i] = lines[i].substring(0, start).replaceFirst(_sign, '');
++    }
++    return (text: lines.join('\n'), tips: tips);
++  }
++
++  static String _lettersOf(String s) =>
++      s.toLowerCase().replaceAll(_noLetter, '');
++  static final _noLetter = _re(r'[^\p{L}]');
++  static final _sign = RegExp(r'[\s,;|/+·•–-]+$');
++}
+diff --git a/lib/services/import/post_text/run_on_listed_rows.dart b/lib/services/import/post_text/run_on_listed_rows.dart
+index 1c6dc2a0f..0dfd32dab 100644
+--- a/lib/services/import/post_text/run_on_listed_rows.dart
++++ b/lib/services/import/post_text/run_on_listed_rows.dart
+@@ -4,6 +4,8 @@ import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
+ import 'package:butlery/services/import/post_text/post_food_words.dart';
+ import 'package:butlery/services/import/post_text/run_on_headings.dart';
+ import 'package:butlery/services/import/post_text/run_together_signs.dart';
++import 'package:butlery/services/import/post_text/unknown_words.dart';
++import 'package:butlery/services/tagging/merged_row.dart';
+ 
+ /// What stood in the list of the lines `RunOnRecipeText` broke.
+ ///
+@@ -85,16 +87,20 @@ class RunOnListedRows {
+ 
+   /// What [read] lacks of [uncut], the rows the text gives as it was written:
+   /// a row whose food is nowhere, and by name alone a food that stands only in
+-  /// a row that is several rows in one, since the tagger reads such a row for
+-  /// one of its foods. Which amount is whose is not known there.
++  /// a piece of a row with several foods in it, since the tagger reads such a
++  /// piece for one of them. Which amount is whose is not known there.
+   static List<String> lostFrom(Iterable<String> uncut, Iterable<String> read) {
+     final anywhere = <String>{};
+     final alone = <String>{};
+     void note(String row) {
+       final foods = PostFoodWords.foodsIn(row);
+       anywhere.addAll(foods);
+-      final tagged = row.split(_whatFor).first;
+-      if (_amountsIn(row) < 2) alone.addAll(PostFoodWords.foodsIn(tagged));
++      final isOne = _amountsIn(row) < 2;
++      // The tagger reads a row with several amounts piece by piece.
++      for (final piece in isOne ? [row] : MergedRow.pieces(row)) {
++        final tagged = PostFoodWords.foodsIn(piece.split(_whatFor).first);
++        if (isOne || tagged.length == 1) alone.addAll(tagged);
++      }
+     }
+ 
+     read.forEach(note);
+@@ -123,17 +129,25 @@ class RunOnListedRows {
+     '(?=${RunTogetherSigns.num}\\s*${RunTogetherSigns.unit}(?!\\p{L}))',
+   );
+ 
+-  /// Without "till såsen", which the parser drops.
+-  static Set<String> _foodsOf(String row) =>
+-      PostFoodWords.foodsIn(row.replaceAll(_whatFor, '')).toSet();
++  /// Without "till såsen", which the parser drops, and the heading "Sås:",
++  /// which would bring the whole list back as one row.
++  static Set<String> _foodsOf(String row) => PostFoodWords.foodsIn(
++    row.replaceAll(_whatFor, '').replaceAll(_sauceHead, ''),
++  ).toSet();
+ 
++  static final _sauceHead = RunTogetherSigns.signOf(r'(?<!\p{L})sås:');
+   static final _whatFor = RunTogetherSigns.signOf(r'(?<=\s)till \p{L}+');
+ 
+   /// Whether [row] names a food that is in none of the [read] rows. "ägg" is
+   /// not in "äggplanta".
+-  static bool namesMoreThan(String row, Iterable<String> read) => !{
+-    for (final r in read) ...PostFoodWords.foodsIn(r),
+-  }.containsAll(_foodsOf(row));
++  static bool namesMoreThan(String row, Iterable<String> read) =>
++      foodsMissing(row, read).isNotEmpty;
++
++  /// Those foods.
++  static Set<String> foodsMissing(String row, Iterable<String> read) =>
++      _foodsOf(
++        row,
++      ).difference({for (final r in read) ...PostFoodWords.foodsIn(r)});
+ 
+   /// "Mandel:" over "50 g" is a row that was cut, "Sås:" is a heading.
+   static String? _foodBeforeColon(String line) {
+@@ -161,11 +175,31 @@ class RunOnListedRows {
+         !_opensOnVerb(line) &&
+         !_stepNumber.hasMatch(line) &&
+         _amountsIn(line) > 1) {
+-      rows.add(line);
++      rows.add(_withoutTitle(line, isFirst: isFirst));
+       if (isFirst) _over.add(line.substring(0, _digit.firstMatch(line)!.start));
+     }
+   }
+ 
++  /// "Fisksoppa ingredienser 2 dl grädde …" from the list on. The parser breaks
++  /// that line at the heading too, and the title's "fisk" would bring the whole
++  /// line back as a row beside its own list. Not where a word may be a food
++  /// nobody knows, which the tagger can pass by in a long row. What stands over the list on the
++  /// first line is also in [over].
++  static String _withoutTitle(String line, {required bool isFirst}) {
++    final head = _innerHead.firstMatch(line);
++    if (head == null) return line;
++    final title = line.substring(0, head.start);
++    return _amountsIn(title) == 0 &&
++            (isFirst || !PostFoodWords.namesFood(title)) &&
++            !UnknownWords.areIn(line.substring(head.end))
++        ? line.substring(head.end)
++        : line;
++  }
++
++  static final _innerHead = RunTogetherSigns.signOf(
++    '(?<![\\p{L}#])${RunOnHeadings.listWord}\\s*(?:\\([^)]*\\)\\s*)?:?\\s+',
++  );
++
+   /// Not "200 grader" and "40 min", which a step gives.
+   static int _amountsIn(String line) => _digit
+       .allMatches(line)
+diff --git a/lib/services/import/post_text/run_together_doubt.dart b/lib/services/import/post_text/run_together_doubt.dart
+index 595e778dd..2973744f0 100644
+--- a/lib/services/import/post_text/run_together_doubt.dart
++++ b/lib/services/import/post_text/run_together_doubt.dart
+@@ -40,7 +40,7 @@ abstract final class RunTogetherDoubt {
+         return 'amount-only';
+       }
+       final body = bare.substring(a?.end ?? 0);
+-      for (final m in RunTogetherSigns.innerAmount.allMatches(body)) {
++      for (final m in RunTogetherSigns.wholeAmount.allMatches(body)) {
+         final before = body.substring(0, m.start);
+         if (a == null && foods.isNotEmpty) continue;
+         if (before.trim().isNotEmpty &&
+diff --git a/lib/services/import/post_text/run_together_signs.dart b/lib/services/import/post_text/run_together_signs.dart
+index a9b10df25..6726cdb5c 100644
+--- a/lib/services/import/post_text/run_together_signs.dart
++++ b/lib/services/import/post_text/run_together_signs.dart
+@@ -48,12 +48,7 @@ abstract final class RunTogetherSigns {
+     r'(?![\p{L}])\.?)?(?![\p{L}\d°%]|\s?-\p{L}|\s*(?:mån(?:ader)?|min(?:uter|utes?)?|tim(?:me|mar)?|hours?|hrs?|cm|mm|x|×|inch(?:es)?|grader|degrees)(?!\p{L}))',
+   );
+ 
+-  static final innerAmount = signOf(
+-    r'(?<![\d.,/])(?:\d|[' + frac + r'])\s*' + unit + r'(?![\p{L}])',
+-  );
+-
+-  /// Any amount with a unit, "1,5 dl" and "100 g" too, which [innerAmount]
+-  /// passes by.
++  /// Any amount with a unit, "1,5 dl" and "100 g" too.
+   static final wholeAmount = signOf(
+     r'(?<![\d.,/])(?:\d+(?:[.,/]\d+)?|[' +
+         frac +
+diff --git a/lib/services/import/post_text/unknown_words.dart b/lib/services/import/post_text/unknown_words.dart
+new file mode 100644
+index 000000000..dd37c9de5
+--- /dev/null
++++ b/lib/services/import/post_text/unknown_words.dart
+@@ -0,0 +1,40 @@
++import 'package:butlery/services/import/parsers/words_beside_amount.dart';
++import 'package:butlery/services/import/post_text/post_food_words.dart';
++import 'package:butlery/services/import/post_text/run_on_headings.dart';
++import 'package:butlery/services/import/post_text/run_together_signs.dart';
++import 'package:butlery/services/tagging/match_certainty.dart';
++
++/// Words that may be a food nobody here knows, "zhoug". The word lists cannot
++/// miss it, so a text with one is never said to be read whole (BUT-2746). A
++/// word that is wrongly taken for one leaves the text as it was.
++abstract final class UnknownWords {
++  static bool areIn(String line) {
++    final words = PostFoodWords.wordsOf(line.replaceAll(_heading, ' '));
++    final foods = PostFoodWords.foodsAt(words);
++    final ofFood = {
++      for (final (:at, :food) in foods)
++        for (var i = 0; i < food.split(' ').length; i++) at + i,
++    };
++    return words.indexed.any((w) => !ofFood.contains(w.$1) && !_isKnown(w.$2));
++  }
++
++  static bool _isKnown(String word) =>
++      _plain.contains(word) ||
++      RunTogetherSigns.unitWord.hasMatch(word) ||
++      RunTogetherSigns.prepared.hasMatch(word) ||
++      WordsBesideAmount.filler.contains(word) ||
++      WordsBesideAmount.participle.hasMatch(word) ||
++      WordsBesideAmount.describes(word) ||
++      MatchCertainty.describes(word);
++
++  static final _heading = RunTogetherSigns.signOf(
++    '(?<!\\p{L})(?:${RunOnHeadings.listWord}|topping|deg|sås|såsen|fyllning|'
++    r'garnering|servering|portioner|port|personer|pers|förpackning(?:ar)?)'
++    r'(?!\p{L})',
++  );
++
++  static const _plain = {
++    'och', 'eller', 'samt', 'med', 'till', 'för', 'i', 'på', 'efter', 'smak', //
++    'ca', 'cirka', 'and', 'or', 'with', 'for', 'to', 'in', 'on',
++  };
++}
+diff --git a/lib/services/import/text_import_strategy.dart b/lib/services/import/text_import_strategy.dart
+index 28884089b..15d1db23b 100644
+--- a/lib/services/import/text_import_strategy.dart
++++ b/lib/services/import/text_import_strategy.dart
+@@ -11,7 +11,9 @@ import 'package:butlery/models/parsing/parsed_ingredient.dart';
+ import 'package:butlery/models/recipe_unified.dart';
+ import 'package:butlery/models/recipe/recipe_ingredient.dart';
+ import 'package:butlery/models/recipe/source_artefact.dart';
++import 'package:butlery/services/import/post_text/dish_name_allergens.dart';
+ import 'package:butlery/services/import/post_text/foods_over_list.dart';
++import 'package:butlery/services/import/post_text/list_tip.dart';
+ import 'package:butlery/services/import/post_text/post_food_words.dart';
+ import 'package:butlery/services/import/post_text/post_ingredient_block.dart';
+ import 'package:butlery/services/import/recipe_title_picker.dart';
+@@ -35,6 +37,8 @@ import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
+ import 'package:butlery/services/import/post_text/run_on_listed_rows.dart';
+ import 'package:butlery/services/import/post_text/run_on_recipe_text.dart';
+ import 'package:butlery/services/import/post_text/run_on_sentence.dart';
++import 'package:butlery/services/import/post_text/run_together_signs.dart';
++import 'package:butlery/services/import/post_text/unknown_words.dart';
+ import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
+ import 'package:butlery/services/parsing/parsers/ingredient_block.dart';
+ import 'package:butlery/services/parsing/yield_portions.dart';
+@@ -136,21 +140,34 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+         '\r\n',
+         '\n',
+       );
+-      final split = breaksLines
+-          ? RunOnRecipeText.split(written)
+-          : (text: written, rows: const <String>[], over: const <String>[]);
+-      // Breaking the lines may cost no food, so the rows are held against
+-      // those the text gives as it was written.
+-      final uncut = split.text == written && split.rows.isEmpty
+-          ? null
+-          : await _asWritten._read(written, options);
+-      final result = await _read(
+-        split.text,
+-        options,
+-        listed: split.rows,
+-        over: post ? const [] : split.over,
+-        uncut: uncut?.recipe.ingredients ?? const [],
+-      );
++      var result = await _readBroken(written, options, isPost: post);
++      if (result != null && breaksLines) {
++        // A tip that was read as a row is the last step (BUT-2746), where the
++        // rest is read whole: as a row it also keeps the recipe from reading as
++        // free of a food that was left out.
++        final (:text, :tips) = ListTip.outOf(
++          written,
++          result.recipe.ingredients,
++        );
++        final list = tips.isEmpty
++            ? null
++            : await _readBroken(text, options, isPost: post);
++        if (list != null &&
++            list.isWhole &&
++            list.recipe.ingredients.isNotEmpty) {
++          result = (
++            recipe: list.recipe.copyWith(
++              instructions: [
++                ...list.recipe.instructions,
++                ...tips.map(_parseInstructionLine).nonNulls,
++              ],
++            ),
++            confidences: list.confidences,
++            length: result.length,
++            isWhole: true,
++          );
++        }
++      }
+ 
+       if (result == null) {
+         return ImportResult.failure(
+@@ -223,8 +240,30 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+   /// Reads [text] as it stands. No ingredient cascade: only the rows are used.
+   static final _asWritten = TextImportStrategy(breaksLines: false);
+ 
+-  Future<({Recipe recipe, List<ParseConfidence>? confidences, int length})?>
+-  _read(
++  /// Reads [written] with the lines of its list broken.
++  Future<_Reading?> _readBroken(
++    String written,
++    Map<String, dynamic>? options, {
++    required bool isPost,
++  }) async {
++    final split = breaksLines
++        ? RunOnRecipeText.split(written)
++        : (text: written, rows: const <String>[], over: const <String>[]);
++    // Breaking the lines may cost no food, so the rows are held against
++    // those the text gives as it was written.
++    final uncut = split.text == written && split.rows.isEmpty
++        ? null
++        : await _asWritten._read(written, options);
++    return _read(
++      split.text,
++      options,
++      listed: split.rows,
++      over: isPost ? const [] : split.over,
++      uncut: uncut?.recipe.ingredients ?? const [],
++    );
++  }
++
++  Future<_Reading?> _read(
+     String text,
+     Map<String, dynamic>? options, {
+     List<String> listed = const [],
+@@ -262,6 +301,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+             recipe: result.recipe,
+             confidences: result.confidences,
+             length: preprocessed.length,
++            isWhole: result.isWhole,
+           );
+   }
+ 
+@@ -1186,7 +1226,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+   /// [listed] is what [RunOnRecipeText] found in a list it broke into lines,
+   /// [over] what stood over that list, [uncut] the rows the text gives without
+   /// it.
+-  Future<({Recipe recipe, List<ParseConfidence>? confidences})?>
++  Future<({Recipe recipe, List<ParseConfidence>? confidences, bool isWhole})?>
+   _parseTextToRecipe(
+     String text,
+     String titleSource, {
+@@ -1399,6 +1439,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+     // back: the page's intro if a list follows it, the steps if none does.
+     bool listStarted = false;
+     final introLines = <String>[];
++    final passedTips = <int>[];
+     final stepLines = <String>{};
+     final aboveFirstAmount = _aboveFirstAmount(lines, titleKey);
+     final postRows = post
+@@ -1567,6 +1608,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+         }
+       }
+ 
++      if (!inInstructions && ListTip.goingOn(line) != null) passedTips.add(i);
++
+       if (aboveFirstAmount.contains(i) || postRows.contains(i)) {
+         final ingredient = _parseIngredientLine(line, post: post);
+         if (ingredient != null) {
+@@ -1626,6 +1669,18 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+             continue;
+           }
+         }
++        // "Lite sojasås" right under "2 dl grädde" (BUT-2716).
++        if (rowBelowMethod == i - 1 &&
++            !startsBlock[i] &&
++            !RecipeSectionDetector.isSectionHeader(line) &&
++            BareFoodRow.matches(line)) {
++          final ingredient = _parseIngredientLine(line);
++          if (ingredient != null) {
++            takeIngredient(i, ingredient, vouched: true);
++            rowBelowMethod = i;
++            continue;
++          }
++        }
+       }
+ 
+       // A bare step number ("1.") is what the sentence splitter leaves of
+@@ -2031,7 +2086,13 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+     // Against every row read: a line that is no row of the list still lists
+     // food beside its amount (BUT-2754). It can only add.
+     if (breaksLines &&
+-        _takeFoodsBesideAmounts(lines, ingredients, stepLines, titleKey)) {
++        _takeFoodsBesideAmounts(
++          lines,
++          ingredients,
++          stepLines,
++          titleKey,
++          hasRows: keptRows.isNotEmpty,
++        )) {
+       keptRows = inOrder();
+     }
+     keptRows = [
+@@ -2042,6 +2103,22 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+       ))
+         _IngredientRow(lines.length, row),
+     ];
++    // "Tips: servera med bröd Till såsen: sojasås" may go on as the list it
++    // stands under. It opens none: one row makes the recipe read as free of
++    // every food that was left out.
++    if (breaksLines) {
++      for (final at in passedTips) {
++        if (!keptRows.any((r) => r.line <= at)) continue;
++        // By name, since the tagger reads nothing after "till såsen".
++        keptRows.addAll([
++          for (final food in RunOnListedRows.foodsMissing(
++            ListTip.goingOn(lines[at].trim())!,
++            keptRows.map((r) => r.text),
++          ))
++            _IngredientRow(at, food),
++        ]);
++      }
++    }
+     // Last, so that it can only add to the rows. On top, since the form shows a
+     // row at the end under the heading above it.
+     keptRows = [
+@@ -2052,7 +2129,35 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+         _IngredientRow(0, row.toLowerCase()),
+       ...keptRows,
+     ];
+-    final cleanedIngredients = [for (final row in keptRows) row.text];
++    final rowTexts = [for (final row in keptRows) row.text];
++    // Whether every food the text names outside its steps is in a row. A dish
++    // name counts for the allergen it has, unless a parenthesis says more of
++    // its food, "margarin (lätt)", or it stands first in the list.
++    final isWhole = lines.indexed.every((l) {
++      final line = l.$2.trim();
++      if (stepLines.contains(line) && !BareFoodRow.matches(line)) return true;
++      final isTitle =
++          _titleKey(line) == titleKey &&
++          !line.contains('(') &&
++          (l.$1 == 0 ||
++              !RunOnListedRows.wholeHead.hasMatch(lines[l.$1 - 1].trim()));
++      return isTitle
++          ? !PostFoodWords.wordsOf(
++              line,
++            ).any((w) => DishNameAllergens.addsOne(w, rowTexts))
++          : !RunOnListedRows.namesMoreThan(line, rowTexts) &&
++                !(_mayList(line) && UnknownWords.areIn(line));
++    });
++    // Last, so that the word decides nothing about which lines are rows.
++    final cleanedIngredients = [
++      for (final row in keptRows)
++        !breaksLines
++            ? row.text
++            : _withLightSaid(
++                row.line < lines.length ? lines[row.line] : text,
++                row.text,
++              ),
++    ];
+     final sections = [for (final row in keptRows) row.shown];
+     final cleanedInstructions = _joinParagraphSteps(
+       _dropRepeatedStepRuns(
+@@ -2129,7 +2234,11 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+       ),
+       type: RecipeType.personal,
+     );
+-    return (recipe: recipe, confidences: structured.confidences);
++    return (
++      recipe: recipe,
++      confidences: structured.confidences,
++      isWhole: isWhole,
++    );
+   }
+ 
+   /// Adds to [ingredients] what [FoodsBesideAmount] finds in the [lines] that
+@@ -2138,8 +2247,9 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+     List<String> lines,
+     List<_IngredientRow> ingredients,
+     Set<String> stepLines,
+-    String titleKey,
+-  ) {
++    String titleKey, {
++    required bool hasRows,
++  }) {
+     final listedAt = {
+       for (final r in ingredients)
+         if (r.listed) r.line,
+@@ -2178,6 +2288,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+                 for (final r in ingredients)
+                   if (r.line != at) r.text,
+               ],
++              hasRows: hasRows || isFound,
+             );
+       if (found.rows.isEmpty) continue;
+       isFound = true;
+@@ -2477,6 +2588,52 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+ 
+   static final _parenthesis = RegExp(r'\(([^()]*)\)');
+   static final _percent = RegExp(r'\d\s*(?:%|procent)');
++
++  /// The word before "(lätt)", and the parenthesis.
++  static final _light = RegExp(
++    r'([^\s()]+)\s*(\(\s*(?:lätt|light|low[ -]fat|reduced[ -]fat)\s*\))',
++    caseSensitive: false,
++  );
++
++  static final _margarine = RegExp(
++    r'^\p{L}*margarin(?:et|e)?$',
++    caseSensitive: false,
++    unicode: true,
++  );
++  static final _saysMore = RegExp(
++    r'^\s*(?!(?:och|eller|samt|till|för|and|or|for|to)(?!\p{L}))[\p{L}\d]',
++    caseSensitive: false,
++    unicode: true,
++  );
++
++  /// [row] with the "(lätt)" that the preprocessor drops from [line] back after
++  /// its own food: "margarin (lätt)" often has milk, and at the end of a row
++  /// with several foods it would be said of another (BUT-2716).
++  static String _withLightSaid(String line, String row) {
++    var text = row;
++    var from = 0;
++    for (final m in _light.allMatches(line)) {
++      final food = text.toLowerCase().indexOf(m[1]!.toLowerCase(), from);
++      if (food < 0) continue;
++      final rest = text.substring(food + m[1]!.length);
++      if (rest.trimLeft().startsWith(m[2]!)) continue;
++      // The tagger can read no further than a parenthesis, so "margarin (lätt)
++      // 1 pkt." would hide that it does not understand the rest.
++      final said = !_saysMore.hasMatch(rest)
++          ? '${text.substring(food, food + m[1]!.length)} ${m[2]}'
++          : _margarine.hasMatch(m[1]!)
++          ? 'lättmargarin'
++          : m[1]!;
++      text = '${text.substring(0, food)}$said$rest';
++      from = food + said.length;
++    }
++    return text;
++  }
++
++  /// Whether [line] has an amount or is too short to be talk.
++  static bool _mayList(String line) =>
++      line.contains(RunTogetherSigns.number) || line.split(' ').length < 7;
++
+   static final _measure = RegExp(
+     r'^(?:ca\.?\s*|cirka\s+|à\s*)?\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*'
+     r'(?:g|gram|hg|kg|ml|cl|dl|l|liter|oz|lbs?|st|tärning(?:ar)?)$',
+@@ -2777,6 +2934,13 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+   }
+ }
+ 
++typedef _Reading = ({
++  Recipe recipe,
++  List<ParseConfidence>? confidences,
++  int length,
++  bool isWhole,
++});
++
+ /// An ingredient row and the source line it was read from.
+ class _IngredientRow {
+   _IngredientRow(
+diff --git a/lib/services/tagging/ingredient_line_parts.dart b/lib/services/tagging/ingredient_line_parts.dart
+index 83eb9e4ef..728fcddf4 100644
+--- a/lib/services/tagging/ingredient_line_parts.dart
++++ b/lib/services/tagging/ingredient_line_parts.dart
+@@ -76,6 +76,11 @@ abstract final class IngredientLineParts {
+     List<ChoiceNames>? choice,
+   })
+   read(String raw, {Set<String>? additionalKnown, Set<String>? joins}) {
++    // Before the English tail goes, "(low fat)" among it.
++    raw = raw.replaceAllMapped(
++      _lightMargarine,
++      (m) => m[1] == null ? 'lättmargarin' : 'lättmargarin (',
++    );
+     raw = _withoutEnglishTail(raw.replaceAll(_fullStop, ', '))
+         .replaceAll(RegExp(r'\ssamt\s', caseSensitive: false), ' och ')
+         .replaceAllMapped(_pure, (m) => m[1]!)
+@@ -443,8 +448,23 @@ abstract final class IngredientLineParts {
+     caseSensitive: false,
+   );
+   static final _margarine = RegExp(
+-    r'(?<![a-zåäö])(?:lätt\s+|växt|bak|bords)?margarin(?:et|e)?'
+-    r'(?![a-zåäö])',
++    '(?<![a-zåäö])$_margarineName(?![a-zåäö])',
++    caseSensitive: false,
++  );
++  static const _margarineName =
++      r'(?:lätt[\s-]+|växt|bak|bords)?margarin(?:et|e)?';
++
++  static const _light = '(?:lätt|light|low[ -]fat|reduced[ -]fat)';
++
++  /// "margarin (lätt)", "margarin, lätt" (BUT-2716). Not "margarin, lätt
++  /// smält", which says how it is prepared. The group is the parenthesis of
++  /// "(lätt, laktosfri)", which goes on.
++  static final _lightMargarine = RegExp(
++    '(?<![a-zåäö])$_light\\s+margarine?(?![a-zåäö])|'
++    '(?<![a-zåäö])$_margarineName'
++    '(?:\\s*\\(\\s*$_light\\s*\\)|\\s*(\\()\\s*$_light\\s*,|'
++    '(?:\\s*,\\s*|\\s+)$_light'
++    r'(?=\s*(?:$|[,;/()\d]|(?:eller|or|och|and)\s)))',
+     caseSensitive: false,
+   );
+ 
+diff --git a/lib/services/tagging/tag_generator.dart b/lib/services/tagging/tag_generator.dart
+index f91cef797..381157712 100644
+--- a/lib/services/tagging/tag_generator.dart
++++ b/lib/services/tagging/tag_generator.dart
+@@ -116,7 +116,8 @@ typedef ConfigBackedPhases = ({
+ /// and gluten (BUT-2702).
+ /// 2.4.34: "white" and "unsweetened" after another food warn for no egg and
+ /// no milk (BUT-2758).
+-const String kTagGeneratorVersion = '2.4.34';
++/// 2.4.35: margarine said to be light holds milk (BUT-2716).
++const String kTagGeneratorVersion = '2.4.35';
+ 
+ /// Orchestrates the 5-phase tag generation process.
+ ///
+diff --git a/test/unit/services/import/pasted_list_leftovers_test.dart b/test/unit/services/import/pasted_list_leftovers_test.dart
+new file mode 100644
+index 000000000..72343fae8
+--- /dev/null
++++ b/test/unit/services/import/pasted_list_leftovers_test.dart
+@@ -0,0 +1,472 @@
++/// A pasted list keeps each food in one row of its own: none is dropped, none
++/// is said twice and none is added from a tip (BUT-2716, BUT-2746). The recipes
++/// are invented.
++library;
++
++import 'package:flutter_test/flutter_test.dart';
++
++import 'package:butlery/models/recipe_unified.dart';
++import 'package:butlery/models/tagging/tri_state.dart';
++import 'package:butlery/services/import/text_import_strategy.dart';
++import 'package:butlery/services/tagging/allergen_verdict.dart';
++import 'package:butlery/services/tagging/tagging_service.dart';
++
++import '../../../import_gate/tag_gate.dart';
++
++void main() {
++  late TaggingService tagger;
++  setUpAll(() async => tagger = (await buildTagger()).tagger);
++
++  Future<Recipe?> imported(String text) async =>
++      (await TextImportStrategy().import(text)).recipe;
++
++  Future<Recipe> pasted(String text) async => (await imported(text))!;
++
++  Future<List<String>> rowsOf(String text) async => [
++    for (final row in (await pasted(text)).ingredients) row.toLowerCase(),
++  ];
++
++  Future<TriState> verdict(Recipe recipe, String allergen) async =>
++      AllergenVerdict.forAllergen(
++        recipe.copyWith(tagResult: await tagger.generateTags(recipe)),
++        allergen,
++      ).effective;
++
++  group('a food without an amount under a row below the method', () {
++    for (final (food, allergen) in [
++      ('Lite sojasås', 'soja'),
++      ('Lite räkor', 'kräftdjur'),
++      ('Några räkor', 'kräftdjur'),
++      ('Gärna mandel', 'trädnötter'),
++    ]) {
++      for (final heading in ['', 'Ingredienser\n']) {
++        test(
++          '"$food" stays, list ${heading.isEmpty ? 'bare' : 'headed'}',
++          () async {
++            final recipe = await pasted(
++              'Fredagsgryta\n\n${heading}500 g potatis\n1 gul lök\n\n'
++              'Skala potatisen och koka den mjuk i lättsaltat vatten.\n\n'
++              '2 dl grädde\n$food',
++            );
++
++            expect(
++              recipe.ingredients.map((r) => r.toLowerCase()),
++              contains(food.toLowerCase()),
++            );
++            expect(await verdict(recipe, allergen), TriState.contains);
++          },
++        );
++      }
++    }
++
++    test('a step there is still a step', () async {
++      final recipe = await pasted(
++        'Fredagsgryta\n\n500 g potatis\n1 gul lök\n\n'
++        'Skala potatisen och koka den mjuk i lättsaltat vatten.\n\n'
++        '2 dl grädde\nRör ner grädden och låt allt puttra en stund.',
++      );
++
++      expect(recipe.ingredients, hasLength(3));
++      expect(recipe.instructions.join(), contains('Rör ner grädden'));
++    });
++  });
++
++  group('light margarine', () {
++    for (final said in ['(lätt)', '(light)', '( lätt )', '(low fat)']) {
++      test('"margarin $said" is said in its row and has milk', () async {
++        final recipe = await pasted(
++          'Sockerkaka\n\nIngredienser\n50 g margarin $said\n3 dl vetemjöl\n\n'
++          'Gör så här\nVispa ihop allt och grädda i ugnen.',
++        );
++
++        expect(recipe.ingredients.first, '50 g margarin $said');
++        expect(await verdict(recipe, 'mjölk'), TriState.contains);
++      });
++    }
++
++    test('is not said of the food after it', () async {
++      final rows = await rowsOf(
++        'Sockerkaka\n\nIngredienser\n50 g margarin (lätt) eller olja\n'
++        '3 dl vetemjöl\n\nGör så här\nVispa ihop allt och grädda i ugnen.',
++      );
++
++      expect(rows.first, '50 g margarin (lätt) eller olja');
++    });
++
++    // The tagger does not understand "pkt." here, and says so of the row.
++    test('hides no amount the tagger cannot read', () async {
++      final recipe = await pasted(
++        'Kaka\n\nIngredienser\n1 äggplanta\nmargarin (lätt) 1 pkt.\n\n'
++        'Gör så här\nVispa ihop allt och grädda i ugnen.',
++      );
++
++      expect(recipe.ingredients.last, 'lättmargarin 1 pkt.');
++      expect(await verdict(recipe, 'mjölk'), TriState.contains);
++      expect(await verdict(recipe, 'jordnötter'), TriState.unknown);
++    });
++  });
++
++  group('a title before "ingredienser" on the same line', () {
++    test('brings no row back a second time', () async {
++      expect(
++        await rowsOf(
++          'Fisksoppa Ingredienser räkor 2 dl grädde 400 g torsk 1 gul lök',
++        ),
++        ['fisksoppa', 'räkor 2 dl grädde 400 g torsk 1 gul lök'],
++      );
++    });
++  });
++
++  group('a list that goes on after a tip', () {
++    for (final (tail, food, allergen) in [
++      ('servera med bröd Till såsen: sojasås', 'sojasås', 'soja'),
++      ('servera med bröd Till servering: räkor', 'räkor', 'kräftdjur'),
++      ('servera med bröd Topping: jordnötter', 'jordnötter', 'jordnötter'),
++      ('smaklig måltid! Till såsen: sojasås', 'sojasås', 'soja'),
++      ('servera med bröd Till såsen sojasås', 'sojasås', 'soja'),
++      ('servera med bröd till såsen sojasås', 'sojasås', 'soja'),
++      ('servera med bröd. Till såsen sojasås', 'sojasås', 'soja'),
++      ('servera med bröd Topping jordnötter', 'jordnötter', 'jordnötter'),
++      ('servera med bröd topping jordnötter', 'jordnötter', 'jordnötter'),
++      ('servera med bröd lite jordnötter', 'jordnötter', 'jordnötter'),
++      ('servera med bröd jordnötter', 'jordnötter', 'jordnötter'),
++      ('servera med bröd 🔸 lite jordnötter', 'jordnötter', 'jordnötter'),
++      ('servera med bröd. Jordnötter efter smak', 'jordnötter', 'jordnötter'),
++      ('servera kallt en näve jordnötter', 'jordnötter', 'jordnötter'),
++    ]) {
++      test('keeps its food: "$tail"', () async {
++        for (final list in [
++          'Ingredienser: 400 g torsk 2 dl grädde ',
++          'Ingredienser\n400 g torsk\n2 dl grädde\n',
++          '400 g torsk • 2 dl grädde ',
++          'Kaka 400 g torsk, 2 dl socker. ',
++        ]) {
++          for (final method in ['', '\n\nGör så här\nVispa ihop allt.']) {
++            final recipe = await pasted('${list}Tips: $tail$method');
++
++            expect(
++              recipe.ingredients.join('\n').toLowerCase(),
++              contains(food),
++              reason: '$list$method',
++            );
++            expect(
++              await verdict(recipe, allergen),
++              isNot(TriState.free),
++              reason: '${recipe.ingredients}',
++            );
++          }
++        }
++      });
++    }
++  });
++
++  // The rows come from the foods beside an amount, read after every line.
++  group('a tip under a list that is read last', () {
++    for (final (text, foods, allergen) in [
++      (
++        'Kaka.\nen nypa salt Till servering: 4 bitar selleri\n'
++            'Tips: servera med bröd Till såsen: jordnötter',
++        ['jordnötter'],
++        'jordnötter',
++      ),
++      (
++        'Kaka.\nen nypa salt Till servering: 4 bitar selleri\n'
++            'Tips: servera med cashewnötter Till såsen: smör\n\n'
++            'Gör så här\nVispa ihop allt.',
++        ['smör'],
++        'mjölk',
++      ),
++      (
++        'Fräscha socker! Deg; äggplanta efter smak; Topping; 50 g salt\n'
++            'Tips: servera med äggplanta Till såsen: smör\n\n'
++            'Gör så här\nVispa ihop allt.',
++        ['smör'],
++        'mjölk',
++      ),
++      (
++        'Fräscha äggplanta! mandel och smör + 100g gul lök\n'
++            'Tips: servera med mandel Till såsen: crème fraiche\n\n'
++            'Gör så här\nVispa ihop allt.',
++        ['crème fraiche'],
++        'mjölk',
++      ),
++      (
++        'Middag för 4 Ingredienser\nräkor, lite. jordnötter: lite. '
++            'crème fraiche, en nypa. selleri och socker. potatis och vetemjöl '
++            'Tips: smaklig måltid! Till servering salt och socker',
++        ['salt', 'socker'],
++        null,
++      ),
++    ]) {
++      test('keeps its food: "$text"', () async {
++        final recipe = await pasted(text);
++
++        for (final food in foods) {
++          expect(recipe.ingredients.join('\n').toLowerCase(), contains(food));
++        }
++        if (allergen != null) {
++          expect(await verdict(recipe, allergen), isNot(TriState.free));
++        }
++      });
++    }
++
++    test('is no row when it is plain talk', () async {
++      final rows = await rowsOf(
++        'Kaka.\nen nypa salt Till servering: 4 bitar selleri\n'
++        'Tips: servera med jordnötter.',
++      );
++
++      expect(rows.join('\n'), isNot(contains('jordnötter')));
++    });
++
++    test('is no row among the steps', () async {
++      final rows = await rowsOf(
++        'Kaka.\nen nypa salt Till servering: 4 bitar selleri\n\n'
++        'Gör så här\nVispa ihop allt.\nTips: servera med bröd, jordnötter.',
++      );
++
++      expect(rows.join('\n'), isNot(contains('jordnötter')));
++    });
++  });
++
++  test('a tip that counts a food is read as rows', () async {
++    for (final list in [
++      'Ingredienser\n2 dl grädde\n400 g torsk\n',
++      'Ingredienser: 2 dl grädde, 400 g torsk ',
++    ]) {
++      final recipe = await pasted(
++        'Fisksoppa\n${list}Tips: servera med två ägg och räkor',
++      );
++
++      for (final allergen in ['ägg', 'kräftdjur']) {
++        expect(
++          await verdict(recipe, allergen),
++          TriState.contains,
++          reason: '${recipe.ingredients}',
++        );
++      }
++    }
++  });
++
++  // A recipe with no rows is free of nothing. One row makes it free of every
++  // food in the text that was not read, so a rescue never opens a list.
++  group('a text with foods that could not be read is free of none of them', () {
++    for (final (text, allergens) in [
++      (
++        'Gryta Ingredienser: potatis\njordnötter\nsojasås',
++        ['jordnötter', 'soja'],
++      ),
++      (
++        'Gryta Ingredienser potatis\njordnötter\nsojasås',
++        ['jordnötter', 'soja'],
++      ),
++      (
++        'Gryta\nIngredienser: potatis\njordnötter\nsojasås',
++        ['jordnötter', 'soja'],
++      ),
++      (
++        'Gryta Du behöver: potatis\njordnötter\nsojasås',
++        ['jordnötter', 'soja'],
++      ),
++      ('Gryta Ingredienser: potatis\nräkor', ['kräftdjur']),
++      ('Fisksoppa\ndijonsenap 2 förpackningar\nlax', ['senap', 'fisk']),
++      ('Fisksoppa\ndijonsenap 1 förpackning\nlax', ['senap', 'fisk']),
++      ('Fisksoppa\ndijonsenap 1 förp\nlax', ['senap', 'fisk']),
++      ('Fisksoppa\n2 matskedar hackad crème fraiche\nlax', ['mjölk', 'fisk']),
++      (
++        'Pasta med sesamfrön jordnötter•2 matskedar hackad crème fraiche',
++        ['mjölk', 'jordnötter', 'sesam'],
++      ),
++      (
++        'Det här är en rätt med mandel som alla i familjen älskar sojasås '
++            '1 förpackning, crème fraiche (1 förpackning), parmesan efter '
++            'smak, cashewnötter efter smak',
++        ['nötter', 'soja', 'mjölk'],
++      ),
++      (
++        'Kaka Ingredienser: jordnötter\n1 gul lök\n'
++            'Tips: servera med bröd och äpple',
++        ['jordnötter'],
++      ),
++      (
++        'Gryta margarin (lätt)\n- 3 mandel\n- 3 bit hackad räkor\n'
++            'Tips: servera med bröd och äpple',
++        ['mjölk'],
++      ),
++      (
++        'ingredienser margarin (lätt)\nlax\nlax och tofu. '
++            'Tips: smaklig måltid!',
++        ['mjölk'],
++      ),
++      (
++        'Fisksoppa pasta\n3 knippen hackad margarin (lätt) Tips: servera med '
++            'ris Till såsen: selleri\n\nVispa ihop allt och grädda i ugnen.',
++        ['mjölk', 'gluten'],
++      ),
++    ]) {
++      test('"$text"', () async {
++        final recipe = await imported(text);
++
++        for (final allergen in allergens) {
++          expect(
++            recipe == null ? null : await verdict(recipe, allergen),
++            isNot(TriState.free),
++            reason: '$allergen in ${recipe?.ingredients}',
++          );
++        }
++      });
++    }
++  });
++
++  // Main read these as unknown only since the tip stood among the rows.
++  test('an unknown food in the list is not hidden by moving the tip', () async {
++    for (final text in [
++      'Gryta: Ingredienser: zhoug\n- brie och ägg\n- jordnötter\n'
++          'Tips: servera med bröd och äpple',
++      'ingredienser zhoug\n- kesella, 3 kg Tips: servera med bröd och äpple',
++      'Middag för 4\n4 kruka hackad jordnötter\n- 4 kruka hackad skyr\n'
++          '- salt\n- zhoug. Tips: servera med bröd och äpple',
++      'Kaka Ingredienser zhoug. 4 förpackningar hackad skyr. äggplanta, '
++          '4 förpackningar Vispa ihop allt i en skål.',
++    ]) {
++      final recipe = await pasted(text);
++
++      expect(
++        await verdict(recipe, 'sesam'),
++        isNot(TriState.free),
++        reason: '${recipe.ingredients}',
++      );
++    }
++  });
++
++  group('a dairy food in a list that is hard to part is not lost', () {
++    for (final food in [
++      'crème fraiche', 'creme fraiche', 'créme fraiche', 'crème fraîche', //
++      'cremefraiche', 'smetana', 'kesella', 'kefir', 'skyr', 'fil', 'långfil',
++      'yogurt', 'brie', 'camembert', 'gorgonzola', 'burrata', 'paneer',
++      'chèvre', 'cheddar', 'gouda', 'gruyère', 'manchego', 'emmentaler',
++      'pecorino', 'västerbotten',
++    ]) {
++      test(food, () async {
++        final recipe = await pasted(
++          'Middag för 4 Ingredienser\nräkor, lite. jordnötter: lite. '
++          '$food, en nypa. selleri och socker. potatis och vetemjöl',
++        );
++
++        expect(
++          await verdict(recipe, 'mjölk'),
++          TriState.contains,
++          reason: '${recipe.ingredients}',
++        );
++      });
++    }
++  });
++
++  test('the heading "Sås:" does not bring the whole list back', () async {
++    expect(
++      await rowsOf(
++        'Kaka.\nIngredienser: Sås:\t• sesamfrön: 1,5 dl\t• Deg\t• salt: 50 g',
++      ),
++      ['sesamfrön: 1,5 dl', 'deg', 'salt: 50 g'],
++    );
++  });
++
++  test(
++    'a row the tagger reads piece by piece gets no names after it',
++    () async {
++      final recipe = await pasted(
++        '1 msk sesamfrön till servering · 100 g ägg, hackad',
++      );
++
++      expect(recipe.ingredients, hasLength(1));
++      for (final allergen in ['sesam', 'ägg']) {
++        expect(await verdict(recipe, allergen), TriState.contains);
++      }
++    },
++  );
++
++  group('a tip after the list', () {
++    for (final list in [
++      '2 dl grädde 400 g torsk 1 gul lök',
++      '2 dl grädde, 400 g torsk, 1 gul lök',
++      '2 dl grädde • 400 g torsk • 1 gul lök',
++      '2 dl grädde\n400 g torsk\n1 gul lök',
++    ]) {
++      for (final gap in [' ', '\n']) {
++        test('is a step: "$list$gap"', () async {
++          final recipe = await pasted(
++            'Fisksoppa\nIngredienser: $list${gap}Tips: servera med räkor.',
++          );
++
++          expect(recipe.ingredients, [
++            '2 dl grädde',
++            '400 g torsk',
++            '1 gul lök',
++          ]);
++          expect(recipe.instructions, ['Tips: servera med räkor.']);
++        });
++      }
++    }
++
++    test('is a step, and the list goes on under it', () async {
++      final recipe = await pasted(
++        'Fisksoppa\n\nIngredienser\n2 dl grädde\n400 g torsk\n'
++        'Tips: servera med bröd.\n1 gul lök\n\n'
++        'Gör så här\nHacka löken och koka allt i tio minuter.',
++      );
++
++      expect(recipe.ingredients, ['2 dl grädde', '400 g torsk', '1 gul lök']);
++      expect(recipe.instructions, contains('Tips: servera med bröd.'));
++    });
++
++    test('is kept when the description is taken', () async {
++      final recipe = await pasted(
++        '1 1/2 dl crème fraiche - Deg - en nypa grädde - 4 bitar selleri '
++        '+ 2 dl cashewnötter Tips: servera med gul lök.',
++      );
++
++      expect(recipe.instructions, ['Tips: servera med gul lök.']);
++    });
++
++    test('leaves no comma on the row before it', () async {
++      final rows = await rowsOf(
++        'Fisksoppa\nIngredienser: 2 dl grädde, 400 g torsk, 2 ägg, '
++        'Tips: servera med bröd.',
++      );
++
++      expect(rows, ['2 dl grädde', '400 g torsk', '2 ägg']);
++    });
++
++    for (final tip in [
++      'servera med rostat bröd och ost',
++      'smaklig måltid!',
++      'håller 3 dagar i kylen',
++    ]) {
++      test('is a step when it is plain talk: "$tip"', () async {
++        final recipe = await pasted(
++          'Fisksoppa\nIngredienser: 2 dl grädde, 400 g torsk, 2 ägg '
++          'Tips: $tip',
++        );
++
++        expect(recipe.ingredients, ['2 dl grädde', '400 g torsk', '2 ägg']);
++        expect(recipe.instructions.single, startsWith('Tips: '));
++      });
++    }
++
++    for (final (tip, food) in [
++      ('Tips: 1 dl mandel', 'mandel'),
++      ('Tips: servera med 1 dl mandel', 'mandel'),
++      ('Tips: mandel', 'mandel'),
++      ('Tips: rosta nötterna, jordnötter', 'jordnötter'),
++      ('Tips: rosta nötterna • jordnötter', 'jordnötter'),
++    ]) {
++      test('that may hold a row stays among the rows: "$tip"', () async {
++        final rows = await rowsOf(
++          'Kaka\nIngredienser: 2 dl socker, 3 dl mjöl, 2 ägg $tip',
++        );
++
++        expect(rows.join('\n'), contains(food));
++      });
++    }
++  });
++}
+diff --git a/test/unit/services/import/post_text/run_together_text_test.dart b/test/unit/services/import/post_text/run_together_text_test.dart
+index 6d94e2977..cca2ad464 100644
+--- a/test/unit/services/import/post_text/run_together_text_test.dart
++++ b/test/unit/services/import/post_text/run_together_text_test.dart
+@@ -63,6 +63,8 @@ void main() {
+   for (final (doubt, row) in [
+     ('two-foods', '2 dl grädde zorbino basilika'),
+     ('two-amounts', '2 dl grädde 3 msk smör'),
++    ('two-amounts', '2 dl grädde 1,5 dl smör'),
++    ('two-amounts', '2 dl grädde 100 g smör'),
+     ('more-after-prepared', '1 gul lök, hackad vitlök'),
+     ('sentence', 'grädden. Koka'),
+     ('no-food', 'zorbino'),
+@@ -70,7 +72,7 @@ void main() {
+     ('servings', '4 små bullar som i filmen ( 2pers )'),
+     ('long', '2 dl en to tre fyra fem sex sju åtta nio tio'),
+   ]) {
+-    test('a row that shows a wrong cut is doubted as $doubt', () {
++    test('"$row" shows a wrong cut and is doubted as $doubt', () {
+       expect(RunTogetherDoubt.of([...clean, row], false), doubt);
+     });
+   }
+diff --git a/test/unit/services/import/run_on_keeps_every_food_test.dart b/test/unit/services/import/run_on_keeps_every_food_test.dart
+index 185709daa..33a9e8291 100644
+--- a/test/unit/services/import/run_on_keeps_every_food_test.dart
++++ b/test/unit/services/import/run_on_keeps_every_food_test.dart
+@@ -101,7 +101,26 @@ void main() {
+       final before = await import(text, breaksLines: false);
+       final after = await import(text);
+       if ('${before?.ingredients}' != '${after?.ingredients}') broken++;
+-      final gone = foodsOf(before).difference(foodsOf(after));
++      final gone = foodsOf(before).difference(foodsOf(after))
++        // "Sås:" is a heading in these texts, and no food.
++        ..remove('sås');
++      // "crème" is there in "crème fraiche".
++      gone.removeWhere(
++        (food) =>
++            foodsOf(after).any((other) => other.split(' ').contains(food)),
++      );
++      // What a tip names is no ingredient (BUT-2746), unless a row names it.
++      final steps = after?.instructions.join(' ') ?? '';
++      if (text.split(' Tips: ') case [
++        final list,
++        final tip,
++      ] when steps.contains('Tips: ')) {
++        gone.removeAll(
++          PostFoodWords.foodsIn(
++            tip,
++          ).toSet().difference(PostFoodWords.foodsIn(list).toSet()),
++        );
++      }
+       if (gone.isNotEmpty) {
+         lost.add(
+           '$gone: "$text"\n  ${before?.ingredients}\n  ${after?.ingredients}',
+diff --git a/test/unit/services/tagging/usual_make_test.dart b/test/unit/services/tagging/usual_make_test.dart
+index f516a6ea3..48e6dfebb 100644
+--- a/test/unit/services/tagging/usual_make_test.dart
++++ b/test/unit/services/tagging/usual_make_test.dart
+@@ -559,6 +559,17 @@ void main() {
+         ('50 g bakmargarin (40%)', TriState.contains),
+         ('50 g 40-procentigt margarin', TriState.contains),
+         ('50 g lättmargarin', TriState.contains),
++        ('50 g margarin (lätt)', TriState.contains),
++        ('50 g margarin (light)', TriState.contains),
++        ('50 g margarin (low-fat)', TriState.contains),
++        ('50 g margarin (lätt, laktosfri)', TriState.contains),
++        ('50 g margarin, lätt', TriState.contains),
++        ('50 g margarin lätt', TriState.contains),
++        ('50 g växtmargarin (lätt)', TriState.contains),
++        ('50 g margarin (lätt) eller olja', TriState.contains),
++        ('50 g margarin, lätt smält', TriState.free),
++        ('50 g margarin (lätt rumstempererat)', TriState.free),
++        ('50 g margarin (lättsaltat)', TriState.free),
+         ('50 g margarin 60%', TriState.free),
+         ('50 g margarin (80%)', TriState.free),
+         ('50 g växtmargarin', TriState.free),
