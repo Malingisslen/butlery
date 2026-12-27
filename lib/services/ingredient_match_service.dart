@@ -50,6 +50,9 @@ class IngredientMatchService extends BaseService {
   /// The match keys that are text, not registry ids ([_keyOf]).
   final Set<String> _textKeys = {};
 
+  /// Those of [_textKeys] some row writes with a small letter: "mjöl (g)".
+  final Set<String> _smallLetterKeys = {};
+
   IngredientMatchService({
     required IngredientLookupService lookupService,
     required IngredientRepository ingredientRepository,
@@ -181,7 +184,9 @@ class IngredientMatchService extends BaseService {
       }
     }
     // A row must never vanish: the recipe would look covered without it.
-    return keys.isNotEmpty ? keys : {await _keyOf(marks, rowWords.join(' '))};
+    if (keys.isEmpty) keys.add(await _keyOf(marks, rowWords.join(' ')));
+    if (!FreeFromMarks.hasCapitalLetter(row)) _smallLetterKeys.addAll(keys);
+    return keys;
   }
 
   /// The parser reads "äggfri majonnäs" as egg and mayonnaise, and "risgrädde"
@@ -289,7 +294,10 @@ class IngredientMatchService extends BaseService {
       }
       // The name search would show "laktosfri smör" as the ordinary butter.
       if (_textKeys.contains(id)) {
-        names[id] = FreeFromMarks.shown(id);
+        names[id] = FreeFromMarks.shown(
+          id,
+          capital: !_smallLetterKeys.contains(id),
+        );
         continue;
       }
       // ID might be an English name (from legacy normalization) — try lookup
@@ -379,5 +387,6 @@ class IngredientMatchService extends BaseService {
     _normalizationCache.clear();
     _freshFoodsCache.clear();
     _textKeys.clear();
+    _smallLetterKeys.clear();
   }
 }

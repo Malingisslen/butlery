@@ -6,6 +6,8 @@ import 'package:clock/clock.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/services/pantry/pantry_purchase.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
 import 'package:butlery/services/shopping/recipe_pantry_check.dart';
@@ -116,6 +118,14 @@ void main() {
       ('2 dl glass M ekologisk', '1 dl glass', 'glass'),
       ('2 dl pasta (MG)', '1 dl pasta', 'pasta'),
       ('2 dl pasta (MG)', '1 dl pasta (G)', 'pasta (G)'),
+      // A letter by itself does not say that the food is free from anything.
+      ('2 dl laktosfri mjölk', '1 dl mjölk (l)', 'mjölk (l)'),
+      ('2 dl laktosfri grädde', '1 dl grädde (L)', 'grädde (L)'),
+      ('2 dl glutenfritt mjöl', '1 dl mjöl (g)', 'mjöl (g)'),
+      ('2 dl glutenfri sojasås', '1 dl sojasås (g)', 'sojasås (g)'),
+      ('2 dl mjölkfri glass', '1 dl glass m', 'glass m'),
+      ('2 dl mjölkfri glutenfri pasta', '1 dl pasta (mg)', 'pasta (mg)'),
+      ('2 dl mjölk (l)', '1 dl laktosfri mjölk', 'laktosfri mjölk'),
     ]) {
       test('"$marked" is not covered by "$atHome"', () {
         final lines = [
@@ -152,6 +162,21 @@ void main() {
         expect(pass.lines, isEmpty, reason: row);
       }
     });
+  });
+
+  test('ticking off "mjölk (l)" does not grow the lactose-free milk', () {
+    for (final (bought, atHome) in [
+      ('mjölk (l)', 'laktosfri mjölk'),
+      ('mjöl (g)', 'glutenfritt mjöl'),
+      ('sojasås (g)', 'glutenfri sojasås'),
+    ]) {
+      final change = PantryPurchase.checkOff(
+        UnifiedShoppingItem(name: bought, amount: 1, unit: 'dl'),
+        [_atHome(atHome)],
+        clock.now(),
+      );
+      expect(change, isNull, reason: '$bought / $atHome');
+    }
   });
 
   test('ordinary stock at home does not cover a free-from row', () {
