@@ -765,9 +765,11 @@ void main() {
     // BUT-2765 added one on a diner profile's consent: the
     // affectedKeys().hasOnly(['includesAllergenConsent']) that lets another
     // adult withdraw the reminders, a diff restriction.
+    // BUT-2764 added one on friend_categories: `friendUserIds` holds nobody but
+    // the owner, a check of a list's values rather than a key allowlist.
     expect(
       'hasOnly('.allMatches(rules).length,
-      101,
+      102,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '

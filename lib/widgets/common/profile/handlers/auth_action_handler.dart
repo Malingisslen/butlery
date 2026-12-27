@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:butlery/core/di/child_profile_warning_from_locator.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/core/constants/support_mail.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -300,8 +301,10 @@ class AuthActionHandler {
     // silent, because a failed read must not surface
     // moderation-adjacent text (ADR-0019), and the timeout inside
     // `ownReportStatus` keeps this from stalling the dialog offline.
+    final childWarning = childProfileWarningFromLocator().forAdultLeaving();
     final reportStatus = await ServiceLocator.get<ReportService>()
         .ownReportStatus();
+    final warnsChildProfiles = await childWarning;
     if (!context.mounted) return;
 
     // The reason is asked first: "Ett skäl skickas med och hamnar i
@@ -310,6 +313,7 @@ class AuthActionHandler {
     final reason = await ProfileDialogs.showDeleteAccountDialog(
       context,
       mayHaveOpenReview: reportStatus == OwnReportStatus.reported,
+      warnsChildProfiles: warnsChildProfiles,
     );
     if (reason == null || !context.mounted) return;
 

@@ -36,6 +36,8 @@
  *   and usual weeks, and the household's people out of theirs, except those
  *   who still share another household. What they avoid goes as a reason on the
  *   dishes there too (`own-weeks-people-scrub.ts`).
+ * - A member leaves and no adult is left: the children's diner profiles are
+ *   deleted (`children-without-adult.ts`, BUT-2764).
  *
  * Who departed is read from the event's before and after, so a retry finds
  * the same uids, and a write that removes nobody reads nothing; someone who
@@ -59,6 +61,7 @@ import {
 import { logCascadeAbandoned } from "../shared/cascade-abandoned";
 import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
+import { followLastAdult } from "./children-without-adult";
 import { memberIdsOf } from "./group-household";
 import { syncHouseholdChatLink } from "./household-chat-link";
 import { deleteHouseholdSubcollections } from "./household-subcollections";
@@ -254,13 +257,15 @@ async function followHousehold(
   // to a leaver; the copy takes only dishes, which the scrub leaves alone.
   await handOverHouseholdWeek(db, householdId, before, after, now);
   if (departed.length === 0) return;
-  // Last, so a failure here holds back nothing above. Only this step gives up
-  // on an old event: the others include closing recipes to a leaver.
+  // A failure here holds back nothing above. Only this step gives up on an old
+  // event: the others include closing recipes to a leaver.
   if (isCascadeEventExpired(run.eventTime)) {
     logCascadeAbandoned("onHouseholdWritten own weeks", run.eventTime);
-    return;
+  } else {
+    await scrubOwnWeeksAfterLeave(db, householdId, before, after, budget, run.wait);
   }
-  await scrubOwnWeeksAfterLeave(db, householdId, before, after, budget, run.wait);
+  // Last: the step above reads which children a leaver ate with.
+  await followLastAdult(db, householdId, before, after, budget);
 }
 
 export const onHouseholdWritten = onDocumentWritten(

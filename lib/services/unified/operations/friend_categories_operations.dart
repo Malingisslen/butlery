@@ -1,4 +1,5 @@
 import 'package:clock/clock.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:uuid/uuid.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/friend_category.dart';
@@ -9,8 +10,9 @@ import 'package:butlery/services/unified/operations/friends_management_operation
 import 'package:butlery/services/unified/operations/friends_invitations_operations.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
 
-/// Why a member could not be taken out of a group.
-enum MemberRemovalFailure { groupMissing, noPermission, notSaved }
+/// Why a member could not be taken out of a group. [onlyAdult] is the server
+/// refusing a removal from a household group (BUT-2764).
+enum MemberRemovalFailure { groupMissing, noPermission, notSaved, onlyAdult }
 
 /// Friend categories operations handling category CRUD, friend assignment, bulk operations, permissions, and organization analytics.
 class FriendsCategoriesOperations {
@@ -230,6 +232,8 @@ class FriendsCategoriesOperations {
     }
 
     try {
+      await _deleteCategoryFromFirebaseInternal(categoryId);
+
       // Remove all friend-category relationships for this category
       final friendCategoryRelationships =
           _getFriendCategoryRelationshipsInternal();
@@ -239,9 +243,6 @@ class FriendsCategoriesOperations {
           friendCategoryRelationships.remove(friendId);
         }
       }
-
-      // Delete from Firebase
-      await _deleteCategoryFromFirebaseInternal(categoryId);
 
       // Use the internal remove method that handles caching and notifications
       _removeCategoryInternal(categoryId);
@@ -371,9 +372,9 @@ class FriendsCategoriesOperations {
         updatedAt: clock.now(),
       );
 
-      // A member leaving has no local edit worth keeping if the server
-      // refuses it: the group must stay on screen and the leave must fail.
-      if (isLeaving) {
+      // A leave, and a removal from a household group, can be refused by the
+      // server: the member must then stay on screen.
+      if (isLeaving || category.isHousehold) {
         await _syncCategoryToFirebaseInternal(
           updatedCategory,
           previous: category,
@@ -397,7 +398,11 @@ class FriendsCategoriesOperations {
       return null;
     } catch (e) {
       AppLogger.error('Error removing friend from category', e);
-      return MemberRemovalFailure.notSaved;
+      // The repository lets Firestore's own exception through unwrapped.
+      final refused = e is FirebaseException && e.code == 'permission-denied';
+      return refused && category.isHousehold && !isLeaving
+          ? MemberRemovalFailure.onlyAdult
+          : MemberRemovalFailure.notSaved;
     }
   }
 
@@ -659,21 +664,25 @@ class FriendsCategoriesOperations {
     if (category == null) return false;
     if (!_canEditCategory(category)) return false;
 
+    // Server first: a refused change must leave the switch showing the truth.
     try {
       // If setting to household, clear any existing household first
       if (isHousehold) {
-        for (final c in _getCategoriesList()) {
-          if (c.isHousehold && c.id != categoryId) {
-            final cleared = c.copyWith(isHousehold: false);
-            _updateCategoryInternalCallback(c.id, cleared);
-            await _syncCategoryToFirebaseInternal(cleared, previous: c);
-          }
+        final userId = _permissionService.currentUserId;
+        final others = [
+          for (final c in _getCategoriesList())
+            if (c.isHousehold && c.id != categoryId && c.ownerId == userId) c,
+        ];
+        for (final c in others) {
+          final cleared = c.copyWith(isHousehold: false);
+          await _syncCategoryToFirebaseInternal(cleared, previous: c);
+          _updateCategoryInternalCallback(c.id, cleared);
         }
       }
 
       final updated = category.copyWith(isHousehold: isHousehold);
-      _updateCategoryInternalCallback(categoryId, updated);
       await _syncCategoryToFirebaseInternal(updated, previous: category);
+      _updateCategoryInternalCallback(categoryId, updated);
       return true;
     } catch (e) {
       AppLogger.error('Failed to toggle household: $e');

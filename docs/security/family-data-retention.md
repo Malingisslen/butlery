@@ -112,6 +112,10 @@ The same two triggers take the id out of who ate what the accounts have cooked
 (`recipe_cook_events/{uid}/events`, `attendeeMemberIds`, BUT-2739), with the same people as for own
 weeks. The dish, the day, the rating and the note are the cook's own and stay.
 
+When somebody leaves and no adult is left, `onHouseholdWritten` deletes the children's diner profiles
+(BUT-2764, `children-without-adult.ts`). The weekly family sweep does the same for a household whose
+event was lost. A member whose age is not known keeps them.
+
 What can remain after that:
 
 - "Behåll min" on a person's own week, after another device's save, writes the id back into that
