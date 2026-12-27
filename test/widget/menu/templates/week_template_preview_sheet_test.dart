@@ -161,6 +161,34 @@ void main() {
       expect(find.text('Ej kontrollerat'), findsOneWidget);
     });
 
+    testWidgets('a broken and an unchecked diet of the guests are named', (
+      tester,
+    ) async {
+      final recipe = _recipe('r');
+      await pumpRow(
+        tester,
+        TemplatePreviewRow(
+          dish: TemplateDish(
+            entry: _entry(DayOfWeek.mon, 'r'),
+            state: TemplateDishState.found,
+            recipe: recipe,
+          ),
+          finding: ManualAddFinding(
+            recipe: recipe,
+            containsAllergens: const [],
+            uncheckedAllergens: const [],
+            brokenDiets: const ['vegetarisk'],
+            uncheckedDiets: const ['vegansk'],
+            disliked: false,
+          ),
+        ),
+      );
+
+      expect(find.text('Innehåller kött eller fisk'), findsOneWidget);
+      expect(find.text('Kosten ej kontrollerad'), findsOneWidget);
+      expect(find.text('Ej kontrollerat'), findsNothing);
+    });
+
     testWidgets('a dislike is named', (tester) async {
       await pumpRow(tester, _row(disliked: true));
 

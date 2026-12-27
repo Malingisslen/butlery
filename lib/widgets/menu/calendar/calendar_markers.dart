@@ -294,6 +294,7 @@ class CalendarLegend extends StatelessWidget {
     this.showSwapped = false,
     this.showDishSwap = false,
     this.showChanged = false,
+    this.showParty = false,
   });
 
   final bool showNew;
@@ -306,6 +307,7 @@ class CalendarLegend extends StatelessWidget {
   final bool showSwapped;
   final bool showDishSwap;
   final bool showChanged;
+  final bool showParty;
 
   static const Key legendKey = ValueKey('calendar-legend');
 
@@ -320,7 +322,8 @@ class CalendarLegend extends StatelessWidget {
         !showFixedDay &&
         !showSwapped &&
         !showDishSwap &&
-        !showChanged) {
+        !showChanged &&
+        !showParty) {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;
@@ -342,6 +345,15 @@ class CalendarLegend extends StatelessWidget {
         spacing: AppDimensions.space16,
         runSpacing: AppDimensions.space4,
         children: [
+          if (showParty)
+            entry(
+              ButleryIcon(
+                ButleryIcons.users,
+                size: AppDimensions.iconSize14,
+                color: color,
+              ),
+              l10n.partyLegend,
+            ),
           if (showNew)
             entry(
               ButleryDisc(

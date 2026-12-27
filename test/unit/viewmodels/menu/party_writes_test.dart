@@ -99,7 +99,7 @@ void main() {
     await vm.moveEntry(entryId: main.id, toDay: _sun, toSlot: MealSlot.lunch);
     expect(vm.plan!.isPartyOn(_sat), isFalse);
 
-    expect(await vm.undoPartyMove(main, before: before), isTrue);
+    expect(await vm.undoPartyMove(main, before: before, toDay: _sun), isTrue);
 
     expect(vm.plan!.needsOn(_sat), nutFree);
     expect(vm.plan!.entryAt(_sat, _middag)!.id, main.id);
@@ -122,8 +122,83 @@ void main() {
     );
     expect(vm.plan!.partyExtrasOn(_sat), hasLength(1));
 
-    await vm.undoPartyMove(starter, before: before);
+    await vm.undoPartyMove(starter, before: before, toDay: _sun);
 
     expect(vm.plan!.partyExtrasOn(_sat).first.course, PartyCourse.starter);
   });
+
+  test('undoing another evening\'s dish given to a party without a main dish '
+      'leaves the party where it was', () async {
+    final full = saturdayParty(needs: nutFree);
+    final week = await loaded(
+      full.copyWith(
+        entries: [
+          ...full.entries.where((e) => e.course != null),
+          partyDish('e-sun', _sun, recipeId: 'safe'),
+        ],
+      ),
+    );
+    final vm = week.vm;
+    final before = vm.plan!;
+    final dish = before.entryAt(_sun, _middag)!;
+
+    void expectAsBefore() {
+      expect(vm.plan!.entryAt(_sun, _middag)?.id, 'e-sun');
+      expect(vm.plan!.entryAt(_sat, _middag), isNull);
+      expect(vm.plan!.parties, before.parties);
+      expect(vm.plan!.partyExtrasOn(_sat), hasLength(2));
+      expect(vm.plan!.eaterCountFor(_sat, _middag), 8);
+      expect(vm.plan!.eaterCountFor(_sun, _middag), isNull);
+    }
+
+    await vm.moveEntry(entryId: dish.id, toDay: _sat, toSlot: _middag);
+    expect(vm.plan!.needsOn(_sat), nutFree);
+    expect(vm.plan!.partyExtrasOn(_sat), hasLength(2));
+    await vm.undoPartyMove(dish, before: before, toDay: _sat);
+    expectAsBefore();
+
+    // The move was refused and rolled back before Ångra was tapped.
+    expect(
+      await vm.undoPartyMove(dish, before: before, toDay: _sat),
+      isFalse,
+    );
+    expectAsBefore();
+  });
+
+  for (final withMain in [true, false]) {
+    test('undoing an övrigt dish moved onto the party keeps the party, '
+        'main dish $withMain', () async {
+      final full = saturdayParty(needs: nutFree);
+      final week = await loaded(
+        full.copyWith(
+          entries: [
+            ...full.entries.where((e) => withMain || e.course != null),
+            partyDish('e-extra', _sat, slot: MealSlot.ovrigt, recipeId: 'safe'),
+          ],
+        ),
+      );
+      final vm = week.vm;
+      final before = vm.plan!;
+      final extra = before.entries.last;
+
+      await vm.moveEntry(entryId: extra.id, toDay: _sat, toSlot: _middag);
+      await vm.undoPartyMove(
+        extra,
+        before: before,
+        toDay: _sat,
+        tradedId: before.entryAt(_sat, _middag)?.id,
+      );
+
+      expect(vm.plan!.needsOn(_sat), nutFree);
+      expect(
+        vm.plan!.partyExtrasOn(_sat).map((e) => e.id),
+        ['e-starter', 'e-dessert'],
+      );
+      expect(vm.plan!.entryAt(_sat, _middag)?.id, withMain ? 'e-main' : null);
+      expect(
+        vm.plan!.entriesAt(_sat, MealSlot.ovrigt).map((e) => e.id),
+        contains('e-extra'),
+      );
+    });
+  }
 }

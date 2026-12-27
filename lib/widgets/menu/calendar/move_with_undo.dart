@@ -8,6 +8,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
 import 'package:butlery/widgets/menu/calendar/undo_or_offer.dart';
+import 'package:butlery/widgets/menu/party/party_week_actions.dart';
 
 /// Moves a dish to another place and says what happened, with Ångra. A move
 /// onto an occupied place swaps the two dishes, so the notice names both
@@ -26,19 +27,35 @@ Future<void> moveDishWithUndo(
   final other = occupant == null || occupant.id == entry.id
       ? null
       : vm.entryTitle(occupant);
-  // A move that breaks up a party, or takes a dish out of one, is not taken
-  // back by moving the dish back.
+  bool makesPartyMain(WeeklyMenuPlan? plan) =>
+      plan?.makesPartyMain(entry, toDay, toSlot) ?? false;
+  if (makesPartyMain(vm.plan) &&
+      !await confirmForGuests(
+        context,
+        vm,
+        day: toDay,
+        slot: toSlot,
+        recipe: vm.resolveForNavigation(entry.recipeId),
+      )) {
+    return;
+  }
   final before = vm.plan;
+  final endsParty =
+      before != null &&
+      entry.course == null &&
+      entry.slot == MealSlot.middag &&
+      toSlot != MealSlot.middag &&
+      before.isPartyOn(entry.day);
+  // A move that breaks up a party, takes a dish out of one or gives one its
+  // main dish is not taken back by moving the dish back.
   final breaksParty =
       before != null &&
-      (entry.course != null ||
-          (entry.slot == MealSlot.middag &&
-              toSlot != MealSlot.middag &&
-              before.isPartyOn(entry.day)));
+      (entry.course != null || endsParty || makesPartyMain(before));
   final moved = await vm.moveEntry(
     entryId: entry.id,
     toDay: toDay,
     toSlot: toSlot,
+    whenShown: true,
   );
   if (!moved || !context.mounted) return;
   final l10n = context.l10n;
@@ -59,13 +76,16 @@ Future<void> moveDishWithUndo(
         asLeft: (plan) => plan.entries.any(
           (e) => e.id == entry.id && e.day == toDay && e.slot == toSlot,
         ),
+        extras: endsParty ? before.partyExtrasOn(entry.day) : const [],
+        parties: endsParty
+            ? {entry.day: before.storedNeedsOn(entry.day)}
+            : null,
         apply: () => breaksParty
             ? vm.undoPartyMove(
                 entry,
                 before: before,
-                tradedId: toDay == entry.day && toSlot == MealSlot.middag
-                    ? occupant?.id
-                    : null,
+                toDay: toDay,
+                tradedId: entry.slot == MealSlot.middag ? null : occupant?.id,
               )
             : vm.moveEntry(
                 entryId: entry.id,

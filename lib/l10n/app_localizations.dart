@@ -41561,6 +41561,84 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kosten är inte kontrollerad för {recipe}.'**
   String partyUncheckedDiet(String recipe);
+
+  /// No description provided for @partyCellLine.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Bjudning · 1 rätt} other{Bjudning · {count} rätter}}'**
+  String partyCellLine(int count);
+
+  /// No description provided for @partyDishCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt} other{{count} rätter}}'**
+  String partyDishCount(int count);
+
+  /// No description provided for @partyLegend.
+  ///
+  /// In sv, this message translates to:
+  /// **'bjudning'**
+  String get partyLegend;
+
+  /// No description provided for @partyListLine.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjudning · {count} äter'**
+  String partyListLine(int count);
+
+  /// No description provided for @partyCourseLine.
+  ///
+  /// In sv, this message translates to:
+  /// **'{course}: {title}'**
+  String partyCourseLine(String course, String title);
+
+  /// No description provided for @partyListUnsafe.
+  ///
+  /// In sv, this message translates to:
+  /// **'En rätt passar inte alla'**
+  String get partyListUnsafe;
+
+  /// No description provided for @partyListUnchecked.
+  ///
+  /// In sv, this message translates to:
+  /// **'En rätt är inte kontrollerad'**
+  String get partyListUnchecked;
+
+  /// No description provided for @partyAskTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Blir det bjudning på {day}?'**
+  String partyAskTitle(String day);
+
+  /// No description provided for @partyAskBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} äter. Lägg till förrätt och efterrätt, så räknas allt för {count}.'**
+  String partyAskBody(int count);
+
+  /// No description provided for @partyAskYes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, planera'**
+  String get partyAskYes;
+
+  /// No description provided for @partyAskKept.
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} har {count, plural, =1{1 portion} other{{count} portioner}}'**
+  String partyAskKept(String day, int count);
+
+  /// No description provided for @partyLostInMerge.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjudningen på {day} kom inte med, eftersom veckan ändrades samtidigt.'**
+  String partyLostInMerge(String day);
+
+  /// No description provided for @weekTemplateDietUnchecked.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kosten ej kontrollerad'**
+  String get weekTemplateDietUnchecked;
 }
 
 class _AppLocalizationsDelegate

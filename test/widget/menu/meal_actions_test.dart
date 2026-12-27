@@ -59,6 +59,7 @@ void main() {
         entryId: any(named: 'entryId'),
         toDay: any(named: 'toDay'),
         toSlot: any(named: 'toSlot'),
+        whenShown: any(named: 'whenShown'),
       ),
     ).thenAnswer((_) async => true);
   });
@@ -168,6 +169,7 @@ void main() {
         entryId: soppa.id,
         toDay: DayOfWeek.thu,
         toSlot: MealSlot.lunch,
+        whenShown: true,
       ),
     ).called(1);
     expect(
@@ -195,6 +197,7 @@ void main() {
         entryId: any(named: 'entryId'),
         toDay: any(named: 'toDay'),
         toSlot: any(named: 'toSlot'),
+        whenShown: any(named: 'whenShown'),
       ),
     ).thenAnswer((_) async => false);
     await tester.pumpWidget(host());
@@ -216,6 +219,7 @@ void main() {
         entryId: soppa.id,
         toDay: DayOfWeek.thu,
         toSlot: MealSlot.middag,
+        whenShown: true,
       ),
     ).called(1);
     expect(find.textContaining('flyttad'), findsNothing);

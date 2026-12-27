@@ -12,6 +12,9 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
+import 'package:butlery/viewmodels/menu/party_week_view.dart';
+import 'package:butlery/widgets/menu/party/party_week_actions.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -309,7 +312,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     WeeklyMenuPlanViewModel vm,
     DayOfWeek day,
     MealSlot slot,
-  ) => showMealActions(
+  ) => showMealOrParty(
     context,
     vm: vm,
     day: day,
@@ -395,7 +398,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     final result = await showOvrigtSheet(
       context,
       dayName: DateFormat.EEEE(locale).format(date),
-      entries: plan.entriesAt(day, MealSlot.ovrigt),
+      entries: ovrigtShownOn(plan, day, on: partyDinnerEnabled()),
       titleOf: vm.entryTitle,
     );
     if (!context.mounted) return;

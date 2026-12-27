@@ -1101,37 +1101,48 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
   );
 
-  /// Ångra for a move that broke up a party or took a dish out of one: [old]
-  /// goes back and the party is as [before] had it. [tradedId] is the dish
-  /// that changed places with [old] when that was the same day's middag.
+  /// Ångra for a move that broke up a party, took a dish out of one or put
+  /// one in its main dish's place: [old] goes back from [toDay] and the party
+  /// is as [before] had it. [tradedId] is the dish [old] changed places with
+  /// at another meal: that one is moved back, since moving [old] out of a
+  /// middag would end the party, and moving it to övrigt trades with no one.
+  /// It answers with the server's reply: a refusal then is what makes the
+  /// caller offer to lay the dish back.
   Future<bool> undoPartyMove(
     WeeklyMenuPlanEntry old, {
     required WeeklyMenuPlan before,
+    required DayOfWeek toDay,
     String? tradedId,
   }) => _writeEntries((current) {
     bool has(String id) => current.entries.any((e) => e.id == id);
     if (current.id != before.id || !has(old.id)) return current;
-    if (old.course != null && tradedId != null && has(tradedId)) {
-      return _service.moveEntry(
-        plan: current,
-        entryId: tradedId,
-        toDay: old.day,
-        toSlot: MealSlot.middag,
-      );
-    }
-    final back = _service.moveEntry(
+    final traded = tradedId != null && has(tradedId)
+        ? before.entries.where((e) => e.id == tradedId).firstOrNull
+        : null;
+    var back = _service.moveEntry(
       plan: current,
-      entryId: old.id,
-      toDay: old.day,
-      toSlot: old.slot,
+      entryId: traded?.id ?? old.id,
+      toDay: traded?.day ?? old.day,
+      toSlot: traded?.slot ?? old.slot,
     );
-    if (old.course == null) {
-      return PartyEdits.restore(back, before: before, day: old.day);
+    // [old] was made the main dish of a party that stood there, so going
+    // home it must not take that party along.
+    if (!identical(back, current) &&
+        before.makesPartyMain(old, toDay, MealSlot.middag) &&
+        old.slot == MealSlot.middag &&
+        current.isPartyOn(toDay) &&
+        current.entryAt(toDay, MealSlot.middag)?.id == old.id) {
+      back = back.withPartiesSwapped(old.day, toDay);
     }
+    // Either is left as it is when its party never went away.
+    for (final day in {old.day, toDay}) {
+      back = PartyEdits.restore(back, before: before, day: day);
+    }
+    if (old.course == null || identical(back, current)) return back;
     return back.copyWith(
       entries: [
         for (final e in back.entries)
-          e.id == old.id
+          e.id == old.id && e.course != old.course
               ? PartyEdits.fitted(back, e.withCourse(old.course))
               : e,
       ],
@@ -1855,19 +1866,26 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   }
 
   /// True only when the dish really moved and was published; a refused,
-  /// conflicting or no-op move gives false so a caller offers no Ångra.
+  /// conflicting or no-op move gives false so a caller offers no Ångra. With
+  /// [whenShown] it is true once the move is on screen, so Ångra is offered
+  /// offline too; a later refusal rolls the week back and shows the error.
   Future<bool> moveEntry({
     required String entryId,
     required DayOfWeek toDay,
     required MealSlot toSlot,
-  }) => _writeEntries(
-    (current) => _service.moveEntry(
-      plan: current,
-      entryId: entryId,
-      toDay: toDay,
-      toSlot: toSlot,
+    bool whenShown = false,
+  }) => _answered(
+    whenShown,
+    (shown) => _writeEntries(
+      (current) => _service.moveEntry(
+        plan: current,
+        entryId: entryId,
+        toDay: toDay,
+        toSlot: toSlot,
+      ),
+      errorPrefix: AppLocale.current.weeklyMenuMoveRecipeFailed,
+      onPublished: shown,
     ),
-    errorPrefix: AppLocale.current.weeklyMenuMoveRecipeFailed,
   );
 
   /// "Byt rätt": the dish [entryId] becomes [recipeId] at the same day and
@@ -2125,6 +2143,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   Future<bool> _writeEntries(
     WeeklyMenuPlan Function(WeeklyMenuPlan current) edit, {
     required String errorPrefix,
+    void Function()? onPublished,
   }) async {
     if (_warmEvenings() case final same? when !await same) return false;
     final current = _plan;
@@ -2134,7 +2153,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       final updated = _followed(current, edit(current));
       if (isDisposed || identical(updated, current)) return;
       changed = true;
-      await _publishThenSave(updated, current);
+      await _publishThenSave(updated, current, onPublished: onPublished);
     }, errorPrefix: errorPrefix);
     return ok && changed;
   }
@@ -2898,6 +2917,32 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     _selectionMode = false;
     _selectedEntryIds.clear();
     notifyListeners();
+  }
+
+  /// The dishes [bulkMoveSelected] would give guests with needs, by what the
+  /// food there must be, to ask about first. Worked out from the week on
+  /// screen, so it needs no connection.
+  Map<WeeklyMenuPlanEntry, Set<String>> guestDishesOfBulkMove({
+    required DayOfWeek toDay,
+    required MealSlot toSlot,
+  }) {
+    final current = _plan;
+    if (current == null ||
+        !(current.parties?.values.any((n) => n.isNotEmpty) ?? false)) {
+      return const {};
+    }
+    final after = _service
+        .movedTogether(
+          plan: current,
+          entryIds: _selectedEntryIds.toList(growable: false),
+          toDay: toDay,
+          toSlot: toSlot,
+        )
+        .plan;
+    return {
+      for (final e in after.newGuestDishesSince(current))
+        e: after.needsOn(e.day),
+    };
   }
 
   /// BUT-1043: move every selected entry to (toDay, toSlot) in a single

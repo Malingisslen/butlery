@@ -58,6 +58,7 @@ class ButleryTextButton extends StatelessWidget {
     this.iconAtEnd = false,
     this.expanded = false,
     this.underlined = false,
+    this.flushStart = false,
     super.key,
   });
 
@@ -91,6 +92,10 @@ class ButleryTextButton extends StatelessWidget {
   /// Underlines the words, as a link that stays in place.
   final bool underlined;
 
+  /// No padding before the words, so they line up with what stands above them
+  /// in a sheet. The 48 dp target stays.
+  final bool flushStart;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -120,12 +125,14 @@ class ButleryTextButton extends StatelessWidget {
       iconAtEnd: iconAtEnd,
       isExpanded: expanded,
       underlined: underlined,
-      style: colour == null && !dense
+      style: colour == null && !dense && !flushStart
           ? null
           : TextButton.styleFrom(
               foregroundColor: colour,
               disabledForegroundColor: disabledColour,
-              padding: dense
+              padding: flushStart
+                  ? const EdgeInsetsDirectional.only(end: AppDimensions.space8)
+                  : dense
                   ? const EdgeInsets.symmetric(
                       horizontal: AppDimensions.space8,
                     )

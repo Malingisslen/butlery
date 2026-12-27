@@ -121,13 +121,23 @@ class _HouseholdWeekNoticesState extends State<HouseholdWeekNotices> {
       case HouseholdMergeOutcome.sameDish:
         break;
       case HouseholdMergeOutcome.lost:
-        if (merge.lost.isNotEmpty) unawaited(_showLost(merge.lost));
+        final parties = [
+          for (final day in DayOfWeek.values)
+            if (merge.before.isPartyOn(day) && !merge.after.isPartyOn(day)) day,
+        ];
+        if (merge.lost.isNotEmpty || parties.isNotEmpty) {
+          unawaited(_showLost(merge.lost, parties));
+        }
     }
   }
 
-  Future<void> _showLost(List<WeeklyMenuPlanEntry> lost) {
+  Future<void> _showLost(
+    List<WeeklyMenuPlanEntry> lost,
+    List<DayOfWeek> parties,
+  ) {
     final l10n = context.l10n;
     final lines = [
+      for (final day in parties) l10n.partyLostInMerge(day.displayLabel),
       for (final e in lost)
         l10n.householdWeekLostBody(
           e.day.displayLabel,

@@ -14,6 +14,7 @@ import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
+import 'package:butlery/widgets/menu/party/party_week_actions.dart';
 
 class TrayPlaceSheet extends StatelessWidget {
   const TrayPlaceSheet({
@@ -83,6 +84,15 @@ Future<void> showPlaceFromTray(
   // The tray or the week may have changed while the sheet was open.
   if (!vm.isPlaceSelfTarget(day, slot) ||
       !vm.trayDishesFor(slot).any((r) => r.id == picked.id)) {
+    return;
+  }
+  if (!await confirmForGuests(
+    context,
+    vm,
+    day: day,
+    slot: slot,
+    recipe: picked,
+  )) {
     return;
   }
   await vm.assignFromOverflow(recipe: picked, day: day, slot: slot);

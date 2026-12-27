@@ -10,6 +10,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -34,6 +35,7 @@ Future<void> showVeckomenyShareImageSheet(
     plan,
     planVm.currentWeekStart,
     entryTitle: planVm.entryTitle,
+    showParty: partyDinnerEnabled(),
     boxTitle: planVm.boxTitle,
   );
   return showButlerySheet<void>(

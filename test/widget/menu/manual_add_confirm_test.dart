@@ -138,5 +138,9 @@ void main() {
     expect(find.text('Lägg till ändå?'), findsOneWidget);
     expect(find.textContaining('Bröd innehåller'), findsOneWidget);
     expect(find.textContaining('kött eller fisk'), findsOneWidget);
+    expect(
+      find.textContaining('Kosten är inte kontrollerad för Bröd.'),
+      findsOneWidget,
+    );
   });
 }

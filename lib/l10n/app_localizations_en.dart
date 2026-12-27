@@ -27703,4 +27703,77 @@ class AppLocalizationsEn extends AppLocalizations {
   String partyUncheckedDiet(String recipe) {
     return 'The diet is not checked for $recipe.';
   }
+
+  @override
+  String partyCellLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Dinner party · $count dishes',
+      one: 'Dinner party · 1 dish',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String partyDishCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partyLegend => 'dinner party';
+
+  @override
+  String partyListLine(int count) {
+    return 'Dinner party · $count eating';
+  }
+
+  @override
+  String partyCourseLine(String course, String title) {
+    return '$course: $title';
+  }
+
+  @override
+  String get partyListUnsafe => 'One dish does not suit everyone';
+
+  @override
+  String get partyListUnchecked => 'One dish is not checked';
+
+  @override
+  String partyAskTitle(String day) {
+    return 'A dinner party on $day?';
+  }
+
+  @override
+  String partyAskBody(int count) {
+    return '$count are eating. Add a starter and a dessert, and everything is counted for $count.';
+  }
+
+  @override
+  String get partyAskYes => 'Yes, plan it';
+
+  @override
+  String partyAskKept(String day, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count portions',
+      one: '1 portion',
+    );
+    return '$day has $_temp0';
+  }
+
+  @override
+  String partyLostInMerge(String day) {
+    return 'The dinner party on $day was not saved, because the week was changed at the same time.';
+  }
+
+  @override
+  String get weekTemplateDietUnchecked => 'Diet not checked';
 }
