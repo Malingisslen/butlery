@@ -14,7 +14,15 @@
  * stay true.
  */
 
-import { Firestore, QueryDocumentSnapshot, Timestamp, getFirestore } from "firebase-admin/firestore";
+import {
+  FieldPath,
+  Firestore,
+  Query,
+  QueryDocumentSnapshot,
+  QuerySnapshot,
+  Timestamp,
+  getFirestore,
+} from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
 import {
   isAutomatedImageReport,
@@ -30,9 +38,13 @@ const REPORT_HISTORY = "report_history";
 /**
  * Cap on one run. Declines above it rather than truncating, like every sibling
  * cap in this domain: a truncated read is a run that reports itself clean over
- * rows it never looked at.
+ * rows it never looked at. Counts kept reports only: the cases the server files
+ * itself have no reporter either, and enough of them would switch the sweep off
+ * (BUT-2731).
  */
 export const MAX_RETAINED_REPORT_SWEEP_ROWS = 500;
+
+const PAGE_SIZE = 500;
 
 /**
  * Wall-clock budget, inside `TASK_TIMEOUT_MS`. `runTaskChain` aborts the whole
@@ -73,6 +85,39 @@ async function finishRetainedReport(
 }
 
 /**
+ * Every report without a reporter that an erasure kept, one more than the cap
+ * at most. `complete` is false when [outOfTime] stopped the read.
+ */
+async function keptReports(
+  db: Firestore,
+  outOfTime: () => boolean,
+): Promise<{ kept: QueryDocumentSnapshot[]; complete: boolean }> {
+  const kept: QueryDocumentSnapshot[] = [];
+  const pages: Query = db
+    .collection(REPORTS)
+    .where("reporterId", "==", null)
+    .orderBy(FieldPath.documentId())
+    // Everything the sweep reads; not the free text.
+    .select(
+      "reporterId", "contentOwnerId", "contentType", "reason", "source", "status", "reporterRetainUntil",
+    )
+    .limit(PAGE_SIZE);
+  let last: QueryDocumentSnapshot | null = null;
+  while (!outOfTime()) {
+    const page: QuerySnapshot = await (last ? pages.startAfter(last) : pages).get();
+    for (const doc of page.docs) {
+      // Nobody reported these, so no erasure kept them.
+      if (!isAutomatedImageReport(doc.data()) && !isModeratedLinkReport(doc.data())) kept.push(doc);
+    }
+    if (page.size < PAGE_SIZE || kept.length > MAX_RETAINED_REPORT_SWEEP_ROWS) {
+      return { kept, complete: true };
+    }
+    last = page.docs[page.docs.length - 1];
+  }
+  return { kept, complete: false };
+}
+
+/**
  * The daily pass. A retained report is finished when its case has closed or
  * its cap has passed; an open one inside its cap is left alone.
  *
@@ -93,15 +138,21 @@ export async function sweepRetainedReporterReports(
   /** Injectable so the budget branch is reachable from a test. */
   deadlineMs: number = SWEEP_DEADLINE_MS,
 ): Promise<RetainedReportSweepResult> {
-  const snap = await db
-    .collection(REPORTS)
-    .where("reporterId", "==", null)
-    .limit(MAX_RETAINED_REPORT_SWEEP_ROWS + 1)
-    .get();
+  const startedAt = Date.now();
+  const outOfTime = () => Date.now() - startedAt >= deadlineMs;
+  const { kept, complete } = await keptReports(db, outOfTime);
+  if (!complete) {
+    // Nobody knows whether the rows are more than the cap, so none is touched.
+    // It does not mend itself by tomorrow, so it is an error.
+    logger.error("[reporter-retention] could not read every row in time; not sweeping", {
+      kept: kept.length,
+    });
+    return { examined: 0, deleted: 0, failed: 0, declined: false, deferred: true };
+  }
 
-  if (snap.size > MAX_RETAINED_REPORT_SWEEP_ROWS) {
+  if (kept.length > MAX_RETAINED_REPORT_SWEEP_ROWS) {
     logger.error("[reporter-retention] implausible row count; not sweeping", {
-      rows: snap.size,
+      rows: kept.length,
     });
     return { examined: 0, deleted: 0, failed: 0, declined: true, deferred: false };
   }
@@ -110,20 +161,17 @@ export async function sweepRetainedReporterReports(
   let deleted = 0;
   let failed = 0;
   let deferred = false;
-  const startedAt = Date.now();
 
-  for (const doc of snap.docs) {
-    if (Date.now() - startedAt >= deadlineMs) {
+  for (const doc of kept) {
+    if (outOfTime()) {
       deferred = true;
       logger.warn("[reporter-retention] out of budget; rest deferred a day", {
         examined,
-        remaining: snap.size - examined,
+        remaining: kept.length - examined,
       });
       break;
     }
     examined += 1;
-    // Nobody reported these, so no erasure kept them.
-    if (isAutomatedImageReport(doc.data()) || isModeratedLinkReport(doc.data())) continue;
 
     const until = doc.get("reporterRetainUntil");
     if (!(until instanceof Timestamp)) {

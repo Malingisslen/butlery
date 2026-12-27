@@ -326,6 +326,38 @@ void main() {
       expect(restored.updatedAt.toUtc(), edited);
     });
 
+    test('a tag deleted or renamed meanwhile does not come back with the '
+        'recipe (BUT-2715)', () async {
+      final edited = DateTime.utc(2026, 9, 1, 8);
+      final recipe = _ownRecipe('r1').copyWith(
+        personalTagIds: ['gone', 'renamed'],
+        personalTags: [
+          RecipePersonalTag.manual(tagId: 'gone', name: 'Borta'),
+          RecipePersonalTag.manual(tagId: 'renamed', name: 'Gammalt'),
+        ],
+        updatedAt: edited,
+      );
+      await storeRecipe(_me, recipe);
+      await repository.moveRecipeToTrash(recipe);
+      await col(
+        _me,
+        FirestoreCollections.userPersonalTags,
+      ).doc('renamed').set({'name': 'Nytt'});
+      final item = (await repository.listTrash()).single;
+
+      final restored = await repository.restoreRecipe(item);
+
+      final stored = Recipe.fromMap(
+        'r1',
+        (await recipesOf(_me).doc('r1').get()).data()!,
+      );
+      for (final r in [restored, stored]) {
+        expect(r.core.personalTagIds, ['renamed']);
+        expect(r.core.personalTags!.single.name, 'Nytt');
+        expect(r.updatedAt.toUtc(), edited);
+      }
+    });
+
     test('given tags replace the stored ones', () async {
       final item = await trashed('r1');
       final tags = TagResult.failed(reason: 'probe');
@@ -643,6 +675,10 @@ void main() {
 
     setUp(() async {
       item = await copyWithoutKept();
+      await col(
+        _me,
+        FirestoreCollections.userPersonalTags,
+      ).doc('t1').set({'name': 'Barnens'});
       await keptOf(_me, 'r1').set({'recipeId': 'r1', 'core': keptFields()});
     });
 

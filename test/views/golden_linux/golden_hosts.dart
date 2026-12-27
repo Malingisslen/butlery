@@ -117,6 +117,7 @@ StateHost minaReceptHostWith({
   bool photos = true,
   bool selecting = false,
   bool party = false,
+  bool emptyLibrary = false,
 }) => StateHost(
   build: (ctx) async {
     if (photos) {
@@ -124,11 +125,13 @@ StateHost minaReceptHostWith({
     }
     final recipeService = MockUnifiedRecipeService()
       ..setRecipeState(
-        recipes: _library(
-          dormantRecipe: dormantRecipe,
-          forgottenFavorite: forgottenFavorite,
-          photos: photos,
-        ),
+        recipes: emptyLibrary
+            ? const []
+            : _library(
+                dormantRecipe: dormantRecipe,
+                forgottenFavorite: forgottenFavorite,
+                photos: photos,
+              ),
         isInitialized: true,
         currentUserId: _me,
         currentUserDisplayName: 'Malin',

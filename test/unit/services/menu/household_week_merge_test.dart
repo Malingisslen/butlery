@@ -564,6 +564,43 @@ void main() {
     expect(fits.lost, isEmpty);
   });
 
+  test(
+    'a person\'s own week has room for more swaps than a household week',
+    () {
+      List<EntryVariant> swaps(int count) => [
+        for (var i = 0; i < count; i++)
+          EntryVariant(
+            kind: EntryVariantKind.swap,
+            ingredientIndex: i,
+            lineHash: 'h$i',
+            chosen: 'vara $i',
+          ),
+      ];
+      WeeklyMenuPlan own(String swapped, int count) => WeeklyMenuPlan(
+        id: 'own',
+        userId: _me,
+        weekStartDate: _base.weekStartDate,
+        entries: [
+          for (final e in _base.entries)
+            e.id == swapped ? e.copyWith(variants: swaps(count)) : e,
+        ],
+        createdAt: _base.createdAt,
+        updatedAt: _base.updatedAt,
+      );
+      const theirs = kMaxWeekVariants - kMaxHouseholdWeekVariants + 3;
+      final r = _merge(
+        own('', 0),
+        own('d-mon', kMaxWeekVariants - theirs),
+        own('d-tue', theirs),
+      );
+      expect(
+        r.plan.entries.expand((e) => e.variants),
+        hasLength(kMaxWeekVariants),
+      );
+      expect(r.lost, isEmpty);
+    },
+  );
+
   test('past the room, my dish never stays without its swaps', () {
     List<EntryVariant> swaps(int from, int count) => [
       for (var i = from; i < from + count; i++)

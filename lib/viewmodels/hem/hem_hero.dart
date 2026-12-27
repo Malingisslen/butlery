@@ -91,6 +91,28 @@ class HemHero {
   final bool allInPantry;
 }
 
+/// Whether the dish the card shows for tonight has been cooked today:
+/// [recipe]'s last cook, or the household week's mark on the planned dish,
+/// which another member may have set. Never for leftovers or a later day.
+bool hemCookedTonight(
+  HemHero? hero, {
+  required WeeklyMenuPlan? plan,
+  required Recipe? recipe,
+  required DateTime now,
+}) {
+  if (hero == null || hero.leftover != null) return false;
+  final entry = hero.entry;
+  if (entry != null) {
+    if (!hero.isTonight) return false;
+    if (plan?.cooked.isCooked(entry.id) ?? false) return true;
+  }
+  final last = recipe?.lastCookedAt;
+  return last != null &&
+      last.year == now.year &&
+      last.month == now.month &&
+      last.day == now.day;
+}
+
 /// The day of [now] in [plan]'s week, or null when it is outside it.
 DayOfWeek? hemTodayIn(WeeklyMenuPlan plan, DateTime now) {
   final weekStart = DateTime(

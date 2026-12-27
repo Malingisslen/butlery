@@ -179,6 +179,33 @@ class HemViewModel extends BaseViewModel {
     null => null,
   };
 
+  /// Read from the library each time: the hero holds the recipe as it was
+  /// when the week was read, before any cook since.
+  bool get cookedTonight {
+    final held = _hero?.recipe;
+    return hemCookedTonight(
+      _hero,
+      plan: _plan,
+      recipe: held == null ? null : _recipeById(held.id) ?? held,
+      now: clock.now(),
+    );
+  }
+
+  /// [cookedTonight] as the card last heard of it.
+  bool _toldCooked = false;
+
+  /// A cook was recorded or taken back from Hem. A suggestion stays as it is,
+  /// so the dish just cooked is not ranked away; a planned dish rereads the
+  /// week, which carries the household's mark.
+  Future<void> cooksChanged() async {
+    if (isDisposed) return;
+    if (_hero?.isSuggestion == true) {
+      notifyListeners();
+    } else {
+      await _load(keepPool: true);
+    }
+  }
+
   /// Tonight's dish on a household week names the signed-in person as cook.
   /// The entry carries a cook only on a household week.
   bool get cooksTonight {
@@ -276,6 +303,7 @@ class HemViewModel extends BaseViewModel {
     if (_leftTonight != null) await _showSuggestion();
     if (isDisposed || generation != _generation) return;
     _toldParty = party;
+    _toldCooked = cookedTonight;
     notifyListeners();
     await _cooks.ensureFor(picked?.entry.cookId, onRead: notifyListeners);
     if (isDisposed || generation != _generation) return;
@@ -299,6 +327,10 @@ class HemViewModel extends BaseViewModel {
     final hero = _hero;
     if (party case final now when now != _toldParty) {
       _toldParty = now;
+      notifyListeners();
+    }
+    if (cookedTonight != _toldCooked) {
+      _toldCooked = !_toldCooked;
       notifyListeners();
     }
     if (hero == null) {

@@ -1,7 +1,8 @@
 /**
  * Taking people who are gone out of what accounts keep for themselves: their
- * own weeks (`weekly_menu_plans`) and their own usual weeks
- * (`users/{uid}/settings/preferences`). Used when a member leaves a household
+ * own weeks (`weekly_menu_plans`), their own usual weeks
+ * (`users/{uid}/settings/preferences`) and who ate what they have cooked
+ * (`cook-event-people-scrub.ts`). Used when a member leaves a household
  * or stops sharing, and when a diner profile is deleted or loses a need.
  *
  * Usual weeks go first: until they are done, a phone with an older copy can
@@ -19,6 +20,7 @@ import {
 import { Collections } from "../shared/collections";
 import { hashUid } from "../shared/hash-uid";
 import { MAX_HOUSEHOLDS_PER_USER, userSettingsRef } from "./active-household";
+import { scrubPeopleFromCookEvents } from "./cook-event-people-scrub";
 import { memberIdsOf } from "./group-household";
 import { WEEKLY_MENU_PLANS } from "./household-week-handover";
 import { scrubPeopleFromOwnUsualWeeks } from "./usual-weeks-scrub";
@@ -126,6 +128,19 @@ export async function scrubAccountsUsualWeeks(
   let changed = 0;
   await forEachAccount(accounts, "own usual weeks", budget, async ({ uid, gone }) => {
     if (await scrubPeopleFromOwnUsualWeeks(db, uid, gone)) changed++;
+  });
+  return changed;
+}
+
+/** The cooked dishes of every account in [accounts]. Returns how many it wrote. */
+export async function scrubAccountsCookEvents(
+  db: Firestore,
+  accounts: readonly AccountScrub[],
+  budget: TimeBudget,
+): Promise<number> {
+  let changed = 0;
+  await forEachAccount(accounts, "cooked dishes", budget, async ({ uid, gone }) => {
+    changed += await scrubPeopleFromCookEvents(db, uid, gone, budget);
   });
   return changed;
 }
@@ -299,10 +314,16 @@ export async function scrubOwnWeeksAfterLeave(
   if (accounts.length === 0) return;
   let failure: unknown;
   let usualWeeks = 0;
+  let cookedDishes = 0;
   try {
     usualWeeks = await scrubAccountsUsualWeeks(db, accounts, budget);
   } catch (err) {
     failure = err;
+  }
+  try {
+    cookedDishes = await scrubAccountsCookEvents(db, accounts, budget);
+  } catch (err) {
+    failure ??= err;
   }
   // Reasons no event names are judged here, so a consent somebody is renewing
   // right now must be back before it counts as gone.
@@ -313,6 +334,7 @@ export async function scrubOwnWeeksAfterLeave(
     household: hashUid(householdId),
     accounts: accounts.length,
     usualWeeks,
+    cookedDishes,
     ...weeks,
   });
 }

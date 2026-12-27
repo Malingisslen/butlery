@@ -23,9 +23,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
-import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 /// Hem when the library is empty.
@@ -71,9 +69,9 @@ class HemEmptyState extends StatelessWidget {
     return SingleChildScrollView(
       key: const ValueKey('hem-empty-state'),
       padding: const EdgeInsets.fromLTRB(
+        AppDimensions.layoutMargin,
         AppDimensions.space24,
-        AppDimensions.space24,
-        AppDimensions.space24,
+        AppDimensions.layoutMargin,
         AppDimensions.space24,
       ),
       child: Column(
@@ -118,23 +116,22 @@ class HemEmptyState extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: AppDimensions.space24),
-          Text(
-            l10n.hemEmptyShortcuts.toUpperCase(),
-            semanticsLabel: l10n.hemEmptyShortcuts,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: cs.onSurfaceVariant,
-              letterSpacing: 1.5,
-            ),
+          // The section brings 16 above its heading.
+          const SizedBox(height: AppDimensions.space8),
+          ButleryListSection(
+            title: l10n.hemEmptyShortcuts,
+            rows: [
+              for (final shortcut in shortcuts)
+                ButleryListRow(
+                  key: ValueKey('hem-shortcut-${shortcut.route}'),
+                  identifier: 'hem-shortcut-${shortcut.route}',
+                  leading: shortcut.icon,
+                  label: shortcut.title,
+                  subtitle: shortcut.body,
+                  onTap: () => Navigator.pushNamed(context, shortcut.route),
+                ),
+            ],
           ),
-          const SizedBox(height: AppDimensions.space4),
-          for (final shortcut in shortcuts)
-            _ShortcutRow(
-              route: shortcut.route,
-              title: shortcut.title,
-              body: shortcut.body,
-              icon: shortcut.icon,
-            ),
           const SizedBox(height: AppDimensions.space24),
           Container(
             padding: const EdgeInsets.symmetric(
@@ -158,6 +155,7 @@ class HemEmptyState extends StatelessWidget {
             child: ButleryTextButton(
               key: allergyLinkKey,
               tone: ButleryTextButtonTone.link,
+              atMargin: true,
               onPressed: () =>
                   Navigator.pushNamed(context, Routes.settingsAllergens),
               icon: ButleryIcons.chevronRight,
@@ -166,81 +164,6 @@ class HemEmptyState extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// One shortcut: a title with its one-line explanation, 64 dp tall, a
-/// border.subtle rule under it.
-class _ShortcutRow extends StatelessWidget {
-  const _ShortcutRow({
-    required this.route,
-    required this.title,
-    required this.body,
-    required this.icon,
-  });
-
-  final String route;
-  final String title;
-  final String body;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      identifier: 'hem-shortcut-$route',
-      child: PressFill(
-        surface: PressSurface.base,
-        child: InkWell(
-          key: ValueKey('hem-shortcut-$route'),
-          onTap: () => Navigator.pushNamed(context, route),
-          child: Container(
-            constraints: const BoxConstraints(
-              minHeight: AppDimensions.tallRowMinHeight,
-            ),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: cs.outlineVariant)),
-            ),
-            child: Row(
-              children: [
-                ButleryIcon(
-                  icon,
-                  color: cs.onSurface,
-                  size: AppDimensions.iconSizeM,
-                ),
-                const SizedBox(width: AppDimensions.space12),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppDimensions.space8,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: cs.onSurface,
-                          ),
-                        ),
-                        Text(
-                          body,
-                          style: AppTextStyles.labelMedium.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const ButleryChevron(),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -286,6 +286,7 @@ async function run(): Promise<void> {
   // `dailyDocRef(db, "<group>", date)` in analytics/daily-snapshots.ts.
   const reviewedDaily = new Set([
     "acquisition",
+    "allergyQuestions",
     "anomalies",
     "duplicate_guard",
     "feature_retention",

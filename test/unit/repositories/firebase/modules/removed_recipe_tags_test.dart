@@ -48,11 +48,13 @@ void main() {
     Recipe recipe,
     Map<String, dynamic> data, {
     Set<String> stillThere = const {},
+    Set<String> unanswered = const {},
   }) => RemovedRecipeTags.takenOff(
     recipe,
     data,
     ref,
-    (tag) async => stillThere.contains(tag.id),
+    (tag) async =>
+        unanswered.contains(tag.id) ? null : stillThere.contains(tag.id),
   );
 
   test('a tag marked as deleted is left out, by id and by name', () async {
@@ -98,6 +100,93 @@ void main() {
 
     expect(result.core.personalTagIds, ['c']);
     expect(result.core.personalTags!.single.name, 'Vardag');
+  });
+
+  test('a merged tag already on the server copy keeps how it was '
+      'applied (BUT-2715)', () async {
+    final result = await takenOff(_recipe(['a']), {
+      RemovedRecipeTags.field: [
+        {'tagId': 'a', 'into': 'b'},
+      ],
+      'core': {
+        'personalTags': [
+          {
+            'tagId': 'b',
+            'name': 'Vardag',
+            'sources': ['rule-1'],
+          },
+        ],
+      },
+    });
+
+    expect(result.core.personalTags!.single.sources, ['rule-1']);
+  });
+
+  test('a merge into a tag deleted since, without a mark, leaves nothing '
+      '(BUT-2715)', () async {
+    const marked = {
+      RemovedRecipeTags.field: [
+        {'tagId': 'a', 'into': 'b'},
+      ],
+    };
+
+    final gone = await takenOff(_recipe(['a', 'c']), marked);
+    expect(gone.core.personalTagIds, ['c']);
+    expect(gone.core.personalTags!.map((t) => t.tagId), ['c']);
+
+    final there = await takenOff(_recipe(['a']), marked, stillThere: {'b'});
+    expect(there.core.personalTagIds, ['b']);
+
+    // Offline nobody can say that it is gone.
+    final unread = await takenOff(
+      _recipe(['a']),
+      marked,
+      unanswered: {'a', 'b'},
+    );
+    expect(unread.core.personalTagIds, ['b']);
+  });
+
+  test('a tag renamed since the copy was read keeps its new name '
+      '(BUT-2715)', () async {
+    final result = await takenOff(_recipe(['a', 'b']), {
+      'core': {
+        'personalTags': [
+          {'tagId': 'a', 'name': 'Nytt namn'},
+          {'tagId': 'b', 'name': ''},
+        ],
+      },
+    });
+
+    expect(result.core.personalTags!.map((t) => t.name), [
+      'Nytt namn',
+      'namn-b',
+    ]);
+    expect(result.updatedAt, _updatedAt);
+  });
+
+  group('onlyExisting', () {
+    test('drops the tags that are gone and renames the others', () {
+      final result = RemovedRecipeTags.onlyExisting(_recipe(['a', 'b']), {
+        'b': 'Nytt namn',
+      });
+
+      expect(result.core.personalTagIds, ['b']);
+      expect(result.core.personalTags!.single.name, 'Nytt namn');
+      expect(result.updatedAt, _updatedAt);
+    });
+
+    test('changes nothing when every tag is there', () {
+      final recipe = _recipe(['a']);
+      expect(
+        RemovedRecipeTags.onlyExisting(recipe, {'a': 'namn-a'}),
+        same(recipe),
+      );
+    });
+
+    test('a recipe without tags is left as it is', () {
+      final recipe = _recipe([]);
+      expect(RemovedRecipeTags.onlyExisting(recipe, {}), same(recipe));
+    });
   });
 
   test('a merge into a tag that was then deleted leaves nothing', () async {

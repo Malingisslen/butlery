@@ -108,20 +108,26 @@ people they still share a household with. The triggers are `onHouseholdWritten` 
 `onDinerProfileDeleted`; for own weeks and for a deleted diner a failed run is tried again for an
 hour, then given up with an error in the log.
 
+The same two triggers take the id out of who ate what the accounts have cooked
+(`recipe_cook_events/{uid}/events`, `attendeeMemberIds`, BUT-2739), with the same people as for own
+weeks. The dish, the day, the rating and the note are the cook's own and stay.
+
 When somebody leaves and no adult is left, `onHouseholdWritten` deletes the children's diner profiles
 (BUT-2764, `children-without-adult.ts`). The weekly family sweep does the same for a household whose
 event was lost. A member whose age is not known keeps them.
 
 What can remain after that:
 
-- "Behåll min" on a person's own week, when the week was open while the server cleaned it,
-  writes the id back into that week (BUT-2738).
+- "Behåll min" on a person's own week, after another device's save, writes the id back into that
+  week when the household's members cannot be read just then, or come back as an empty list
+  (BUT-2738).
 - A week saved on a phone without a connection before the removal, sent afterwards, can do the
   same. For the household's week the phone checks the roster before it merges, when it can be read.
 - A diner deleted at the same moment as a member leaves can stay in that member's own weeks:
   each of the two triggers then reads a household the other has already changed.
 - A child named as cook stays on the dish as long as the week exists (policy 1.55).
-- `attendeeMemberIds` in old cookings (BUT-2739).
+- A cooking saved on a phone without a connection before the removal and sent afterwards keeps the
+  id in `attendeeMemberIds`, until the cooking is deleted or the account is erased.
 
 **The allergy or diet a dish was chosen for** (`variants[].reasonKey`, Art. 9 data that names
 nobody) is taken off when a diner profile is deleted (`onDinerProfileDeleted`) or loses it, as when

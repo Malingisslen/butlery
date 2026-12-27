@@ -3925,6 +3925,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get consentLogCategoryMenuShopping => 'Veckomeny & inköp';
 
   @override
+  String get consentLogAllergyQuestionCount =>
+      'antal per dag: när appen frågar om den förstått en allergi eller kost rätt, och svaren ja och nej';
+
+  @override
   String get consentLogCategoryImport => 'Import';
 
   @override
@@ -22645,6 +22649,33 @@ class AppLocalizationsSv extends AppLocalizations {
   String get adminAcquisitionLoading => 'Laddar kanalräkningen …';
 
   @override
+  String get adminAllergyQuestionsTitle =>
+      'Frågan om allergi eller kost i önskemålet';
+
+  @override
+  String get adminAllergyQuestionsColWhat => 'Händelse';
+
+  @override
+  String get adminAllergyQuestionsColCount => 'Antal';
+
+  @override
+  String get adminAllergyQuestionsAsked => 'Frågan ställdes';
+
+  @override
+  String get adminAllergyQuestionsYes => 'Svar: ja';
+
+  @override
+  String get adminAllergyQuestionsNo => 'Svar: nej';
+
+  @override
+  String get adminAllergyQuestionsNote =>
+      'De senaste 30 dagarna, bara från användare som sagt ja till statistik. Frågan ställs när appen är osäker på en allergi eller kost i veckans önskemål. Resten av gångerna ändrade användaren önskemålet eller stängde frågan. Tal under 5 visas som <5.';
+
+  @override
+  String get adminAllergyQuestionsLoadFailed =>
+      'Kunde inte ladda antalen. Tryck på uppdatera för att försöka igen.';
+
+  @override
   String get moderatorKeepLonger => 'Spara längre';
 
   @override
@@ -23293,6 +23324,16 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get recurringRuleUnmatchedSeveral =>
       'Några fasta dagar fick inget recept den här veckan';
+
+  @override
+  String recurringRuleUnmatchedDiet(String diet) {
+    return 'Vi hittade inget $diet recept som passar.';
+  }
+
+  @override
+  String recurringRuleUnmatchedDietDays(String diet, String days) {
+    return 'Vi hittade inget $diet recept till $days.';
+  }
 
   @override
   String get recurringRulesTitle => 'Fasta dagar';
@@ -24751,8 +24792,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get weeklyMealEmptyWish =>
-      'Vad vill du ha? Till exempel något snabbt med fisk';
+  String get weeklyMealEmptyWish => 'Vad vill du ha? Till exempel fisk';
 
   @override
   String get weeklyMealEmptyWishMissed =>

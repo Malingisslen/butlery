@@ -132,6 +132,9 @@ Uint8List _utf8Bytes(Map<String, dynamic> json) {
 
 void main() {
   late BackupService service;
+  late Map<String, String>? tagNames;
+  Object? tagsFailure;
+  late int timesAskedForTags;
   late MockUnifiedRecipeService mockRecipeService;
   late MockFirebaseAuthRepository mockAuthRepo;
   late MockPersonalRecipeOperations mockPersonalOps;
@@ -176,7 +179,17 @@ void main() {
     fakeFilePicker = _FakeFilePickerPlatform();
     FilePickerPlatform.instance = fakeFilePicker;
 
-    service = BackupService(recipeService: () => mockRecipeService);
+    tagNames = null;
+    tagsFailure = null;
+    timesAskedForTags = 0;
+    service = BackupService(
+      recipeService: () => mockRecipeService,
+      tagNames: () async {
+        timesAskedForTags++;
+        if (tagsFailure case final failure?) throw failure;
+        return tagNames;
+      },
+    );
   });
 
   tearDown(() async {
@@ -851,6 +864,71 @@ void main() {
 
       final foreign = await restore(tagged('Delad', 'alice-uid'));
       expect(foreign.core.personalTags, isNull);
+    });
+  });
+
+  group('importFromFile — tags changed since the backup (BUT-2715)', () {
+    Recipe tagged(String title) =>
+        RecipeFactory.build(title: title, createdBy: 'exporter-uid').copyWith(
+          personalTagIds: ['gone', 'renamed'],
+          personalTags: [
+            RecipePersonalTag.manual(tagId: 'gone', name: 'Borta'),
+            RecipePersonalTag.manual(tagId: 'renamed', name: 'Gammalt'),
+          ],
+        );
+
+    Future<List<Recipe>> restored(List<Recipe> recipes) async {
+      fakeFilePicker.respondWithBytes(
+        _utf8Bytes(_backupEnvelope(recipes: recipes)),
+      );
+      await service.importFromFile();
+      return verify(
+        () => mockPersonalOps.addUnifiedRecipe(captureAny()),
+      ).captured.cast<Recipe>();
+    }
+
+    test('a deleted tag stays gone, a renamed one has its new name, and the '
+        'tags are read once', () async {
+      tagNames = {'renamed': 'Nytt'};
+
+      final saved = await restored([tagged('A'), tagged('B')]);
+
+      expect(saved, hasLength(2));
+      for (final recipe in saved) {
+        expect(recipe.core.personalTagIds, ['renamed']);
+        expect(recipe.core.personalTags!.single.name, 'Nytt');
+      }
+      expect(timesAskedForTags, 1);
+    });
+
+    test('with no answer the tags stay as the file has them', () async {
+      final saved = await restored([tagged('A')]);
+
+      expect(saved.single.core.personalTagIds, ['gone', 'renamed']);
+      expect(saved.single.core.personalTags!.map((t) => t.name), [
+        'Borta',
+        'Gammalt',
+      ]);
+    });
+
+    test('a failed read is no answer: every recipe comes in with its tags, '
+        'and it is not asked again', () async {
+      tagsFailure = StateError('not signed in');
+
+      final saved = await restored([tagged('A'), tagged('B')]);
+
+      expect(saved, hasLength(2));
+      for (final recipe in saved) {
+        expect(recipe.core.personalTagIds, ['gone', 'renamed']);
+      }
+      expect(timesAskedForTags, 1);
+    });
+
+    test('a file without tags does not read them', () async {
+      await restored([
+        RecipeFactory.build(title: 'A').copyWith(personalTagIds: null),
+      ]);
+      expect(timesAskedForTags, 0);
     });
   });
 

@@ -468,6 +468,9 @@ class RecipeDetailViewModel extends BaseViewModel {
   /// back; the handler offers Ångra only while this is set.
   CookUndoToken? get cookUndoToken => _cookRecord.undoToken;
 
+  /// See [CookRecordManager.weekMarkChange].
+  Future<bool> get weekMarkChange => _cookRecord.weekMarkChange;
+
   /// Ångra: takes back the cook record (event, count, last-cooked time).
   /// Family rating, cook details and pantry deductions are not undone.
   Future<bool> undoMarkAsCooked() async {
