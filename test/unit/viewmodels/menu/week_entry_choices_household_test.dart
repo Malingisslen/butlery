@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/viewmodels/menu/household_choice_sources.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 
@@ -186,6 +189,133 @@ void main() {
         choices(inMemory).apply(week, week).entries.single.variants,
         [variantFor('ägg')],
       );
+    });
+  });
+
+  // BUT-2740: what a party's guests need counts as the server counts it
+  // (`functions/src/family/week-reason-scrub.ts`), or the next save on a phone
+  // takes the row the server just kept for them.
+  group('a need only the guests of a party have', () {
+    final evening = DateTime(2026, 12, 7, 18);
+    final noOneHome = HouseholdChoiceSnapshot([
+      _source({'ägg'}),
+    ], readAt: evening);
+
+    WeeklyMenuPlan party(
+      EntryVariant variant, {
+      Set<String> needs = const {'mjölk'},
+      DayOfWeek partyDay = DayOfWeek.mon,
+      MealSlot slot = MealSlot.middag,
+      PartyCourse? course,
+      String? household = 'h',
+    }) => _week([
+      WeeklyMenuPlanEntry(
+        id: 'a',
+        day: DayOfWeek.mon,
+        slot: slot,
+        course: course,
+        recipeId: 'kaka',
+        recipeTitle: 'kaka',
+        variants: [variant],
+      ),
+    ], household: household).copyWith(parties: {partyDay: needs});
+
+    WeeklyMenuPlan saved(WeeklyMenuPlan week, {DateTime? at}) => withClock(
+      Clock.fixed(at ?? evening),
+      () => WeekEntryChoices(
+        recipeFor: (id) => id == 'kaka' ? recipe : null,
+        scopeFor: (_) => null,
+        householdFor: (_) =>
+            HouseholdChoiceSnapshot(noOneHome.sources, readAt: at ?? evening),
+        portionsFor: (_) => PortionHousehold(
+          on: true,
+          readAt: at ?? evening,
+          eaters: const [],
+        ),
+      ).apply(week, week),
+    );
+    List<EntryVariant> after(WeeklyMenuPlan week, {DateTime? at}) =>
+        saved(week, at: at).entries.single.variants;
+
+    test('keeps the choice, and the dish stays free for them', () {
+      final week = party(variantFor('mjölk'));
+      final next = saved(week);
+
+      expect(next.entries.single.variants, [variantFor('mjölk')]);
+      withClock(Clock.fixed(evening), () {
+        final marks = PartyNeedsVerdict.marks(next, (_) => recipe);
+        expect(marks.unsafe, isEmpty);
+        expect(marks.unchecked, isEmpty);
+        expect(
+          PartyNeedsVerdict.marks(
+            next.copyWith(entries: [_entry('a')]),
+            (_) => recipe,
+          ).unsafe,
+          {'a'},
+          reason: 'without the choice the guests cannot eat it',
+        );
+      });
+    });
+
+    test('keeps the choice on another dish of the party', () {
+      final starter = party(
+        variantFor('mjölk'),
+        slot: MealSlot.ovrigt,
+        course: PartyCourse.starter,
+      );
+      expect(after(starter), [variantFor('mjölk')]);
+    });
+
+    test('keeps a choice made for a need that is gone, under the guests\'', () {
+      expect(after(party(variantFor('laktos'))), [variantFor('mjölk')]);
+      expect(
+        after(party(variantFor('laktos'), needs: {'vegansk'})),
+        [variantFor('vegansk')],
+      );
+    });
+
+    test('does not count at lunch, on another day or once the day is over', () {
+      final choice = variantFor('mjölk');
+      expect(after(party(choice, slot: MealSlot.lunch)), isEmpty);
+      expect(after(party(choice, partyDay: DayOfWeek.tue)), isEmpty);
+      expect(after(party(choice, needs: {'nötter'})), isEmpty);
+      expect(after(party(choice), at: DateTime(2026, 12, 8, 1)), isEmpty);
+    });
+
+    test('keeps the swap on a portion, on either kind of week', () {
+      final swap = EntryVariant(
+        kind: EntryVariantKind.portionSwap,
+        ingredientIndex: 1,
+        lineHash: LineChoices.hashOf('2 dl vetemjöl'),
+        chosen: 'bovetemjöl',
+        reasonKey: 'gluten',
+      );
+      for (final household in ['h', null]) {
+        final week = party(swap, needs: {'gluten'}, household: household);
+        expect(after(week), [swap], reason: '$household');
+        expect(after(week, at: DateTime(2026, 12, 8, 1)), isEmpty);
+        expect(
+          after(party(swap, household: household)),
+          isEmpty,
+          reason: 'the guests need something else',
+        );
+      }
+    });
+
+    test('is never what a new dish is given a choice for (H-82)', () {
+      final before = _week(const [], household: 'h');
+      final next = withClock(
+        Clock.fixed(evening),
+        () => choices(noOneHome).apply(
+          _week([_entry('a')], household: 'h').copyWith(
+            parties: {
+              DayOfWeek.mon: {'mjölk'},
+            },
+          ),
+          before,
+        ),
+      );
+      expect(next.entries.single.variants, isEmpty);
     });
   });
 

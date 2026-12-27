@@ -45,6 +45,7 @@ const CASCADES = [
   "functions/src/ingredients/on-ingredient-soft-deleted.ts",
   "functions/src/ingredients/on-ingredient-properties-changed.ts",
   "functions/src/family/on-diner-profile-deleted.ts",
+  "functions/src/family/on-diner-profile-updated.ts",
 ];
 
 /**

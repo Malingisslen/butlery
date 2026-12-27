@@ -8,6 +8,7 @@ import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/entry_choice_writer.dart';
+import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 
 import '../../services/menu/entry_choice_fixtures.dart';
@@ -47,6 +48,33 @@ void main() {
         recipeFor: recipeFor ?? (id) => id == 'kaka' ? recipe : null,
         scopeFor: (_) => null,
       );
+
+  // BUT-2740: the server takes the reason away when nobody has the need.
+  test('a choice whose reason is gone is still read, shown, bought and saved '
+      'on the own week', () {
+    final bare = EntryVariant(
+      ingredientIndex: margarine.ingredientIndex,
+      lineHash: margarine.lineHash,
+      chosen: margarine.chosen,
+      auto: true,
+    );
+    final stored = _week([
+      _entry([margarine]),
+    ]).toFirestore();
+    ((stored['variants'] as List).single as Map)['reasonKey'] = null;
+
+    final week = WeeklyMenuPlan.fromMap('u_2026-W50', stored);
+    final entry = week.entries.single;
+
+    expect(entry.variants, [bare]);
+    expect(choices().noteFor(entry, plan: week)?.variant.chosen, 'margarin');
+    expect(EntryChoices.picksToCook(recipe, entry.variants), {0: 'margarin'});
+    expect(EntryChoices.shoppingNames(recipe, entry.variants)[0], 'margarin');
+    expect(
+      choices().apply(week, week).toFirestore()['variants'],
+      stored['variants'],
+    );
+  });
 
   group('noteFor', () {
     test('words the pick against the first alternative', () {

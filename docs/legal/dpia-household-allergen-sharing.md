@@ -477,9 +477,8 @@ shares given under consent wording `v3` only:
   choice that also serves another person's key stays under that key. A deleted share
   is given ten seconds to come back, since a renewed consent is a delete and a
   create. A phone holding sources up to five minutes old, or a dish edited on two
-  phones at once, can write a removed choice back, and a deleted or changed diner
-  profile starts no server run: the next calendar edit with a complete read of the
-  sources removes those, and a failed read removes nothing. The key is never logged. Choices never travel to the leaver's copy, a group or the
+  phones at once, can write a removed choice back: the next calendar edit with a complete
+  read of the sources removes it, and a failed read removes nothing. The key is never logged. Choices never travel to the leaver's copy, a group or the
   week image.
 - **Residual:** Low. The leftover `reasonKey` names an allergen, not a person.
 - **Swaps (2026-12-26, BUT-2488):** a dish in the household's week can also carry a
@@ -507,11 +506,31 @@ shares given under consent wording `v3` only:
   household's profiles and shares can cause one, and that row is read by the owner
   alone. **How long:** the server removes it from the household's weeks when a share
   is deleted or loses the key, as for a choice above, with the same ten seconds and the
-  same two ways it can be written back. A changed or deleted diner profile starts no
-  server run, and neither does anything on a person's own week: the next save with a
-  freshly read household removes the row there, and a failed read removes nothing. The
+  same two ways it can be written back. A diner profile that is deleted or loses the key
+  has the same effect, there and on the members' own weeks (see below). An adult who
+  leaves or stops sharing starts no server run on a person's own week: the next save with
+  a freshly read household removes the row there, and a failed read removes nothing. The
   copy for someone whose household week ends leaves these rows out. **Residual:** Low;
   the leftover key names an allergen or diet, not a person.
+- **A deleted diner and a withdrawn consent (2026-12-27, BUT-2740):** a child's allergy
+  could stay as `reasonKey` after the profile was deleted or the guardian withdrew the
+  consent, and in a household of two or three it can be inferred whose it was. In a
+  person's own week nothing removed it from a choice. Now
+  `onDinerProfileDeleted` and `onDinerProfileUpdated` take it out of the household's weeks
+  and of each member's own, unless a share, another diner, the week owner's own list or
+  another household of theirs still holds the key, or a coming party's guests need it that
+  day. In an own week the food stays and only the reason goes; in the household's week a
+  choice nobody needs goes, since the rules refuse one without a reason. A source that
+  cannot be read never counts as empty: nothing is removed and the run is tried again for
+  an hour. No key, id or path is logged.
+  **What remains:** (1) own weeks when an adult leaves, stops sharing or erases their
+  account, both the others' and the leaver's; (2) members' own weeks when a dormant
+  household is purged; (3) rows stored before this change for a diner already gone, not
+  counted and not cleaned; (4) a phone that writes back, with "Behåll min" on an own week
+  (BUT-2738), a queued save or household data some minutes old, which the household's week
+  loses at a later save and an own week keeps, except on a portion. **Residual:** Low for the household's
+  week. For own weeks (1) to (4) are read by the week's owner alone and name no person;
+  (1) and (2) are to be solved before public launch.
 
 ### R14 — An empty list is read as "no allergies" (2026-12-22, BUT-2606)
 - **What happens:** a member who never chose any allergies, or unticked the last

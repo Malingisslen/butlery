@@ -1,7 +1,9 @@
 /**
  * A deleted diner profile (`diner_profiles/{id}`) is taken out of who eats:
  * the household's usual weeks and weeks, and each member's own. It stays as
- * cook on a dish as long as the week exists (H-86).
+ * cook on a dish as long as the week exists (H-86). What the profile avoided
+ * goes as the reason for a dish's choice or swap, unless somebody else has the
+ * need (BUT-2740).
  *
  * On the server and not in the app that deletes, since a member may not write
  * another member's own weeks, and a teen may delete a profile but not write
@@ -41,6 +43,7 @@ import {
 } from "./own-weeks-people-scrub";
 import { scrubDepartedFromUsualWeeks } from "./usual-weeks-scrub";
 import { ScrubStepError, TimeBudget, scrubDepartedFromWeeks } from "./week-people-scrub";
+import { keysOf, scrubReasonsFromHouseholdWeeks } from "./week-reason-scrub";
 
 const LABEL = "[onDinerProfileDeleted]";
 
@@ -56,6 +59,7 @@ export async function handleDinerProfileDeleted(
   const household = hashUid(householdId);
   const householdRef = db.collection(Collections.households).doc(householdId);
   const gone = new Set([profileId]);
+  const reasons = new Set(keysOf(profile?.allergenPreferences));
 
   const [current, account] = await Promise.all([
     db.collection(Collections.dinerProfiles).doc(profileId).get(),
@@ -74,7 +78,7 @@ export async function handleDinerProfileDeleted(
 
   const counts: Record<string, unknown> = {};
   const everyMember = (now: DocumentData): AccountScrub[] =>
-    [...new Set(memberIdsOf(now))].map((uid) => ({ uid, gone }));
+    [...new Set(memberIdsOf(now))].map((uid) => ({ uid, gone, reasons }));
   const passes: [string, (now: DocumentData) => Promise<unknown>][] = [
     ["householdUsualWeeks", (now) =>
       scrubDepartedFromUsualWeeks(db, householdId, now, [profileId])],
@@ -85,6 +89,8 @@ export async function handleDinerProfileDeleted(
         db, householdId, [profileId], { keepMarks: true, budget })],
     ["ownWeeks", (now) =>
       scrubAccountsOwnWeeks(db, everyMember(now), budget)],
+    ["householdReasons", () =>
+      scrubReasonsFromHouseholdWeeks(db, householdId, reasons, { budget })],
   ];
   let failure: ScrubStepError | undefined;
   for (const [step, pass] of passes) {

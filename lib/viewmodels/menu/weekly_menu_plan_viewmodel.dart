@@ -2024,18 +2024,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         _allergenMarks?.scopeFor(week) ?? await _allergenScope?.call(week);
     final own =
         scope?.prefsAt(entry.day, entry.meal) ?? UserAllergenPreferences.none;
-    final needs = PartyNeedsVerdict.needsAt(week, entry.day, entry.meal);
-    if (needs.isEmpty) return own;
-    return own.copyWith(
-      trackedAllergens: {
-        ...own.trackedAllergens,
-        ...needs.intersection(PartyNeeds.allergens),
-      },
-      trackedDietary: {
-        ...own.trackedDietary,
-        ...needs.intersection(PartyNeeds.diets),
-      },
-    );
+    return PartyNeedsVerdict.withGuests(own, week, entry);
   }
 
   /// "Ta bort bytet": the dish is cooked as the recipe says on [rows], or on
