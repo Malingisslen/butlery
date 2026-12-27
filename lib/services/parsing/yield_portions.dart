@@ -1,3 +1,4 @@
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/recipe_unified.dart';
 
 /// What a recipe's yield text states: servings ("4 portioner") or what the
@@ -151,12 +152,25 @@ int? portionsInText(String text) {
 
 /// [portionsInText] from the first short line in [lines] that says so ("Portioner: 8",
 /// "Det här behöver du till 4 portioner:"). A long line is a story, and "vi var
-/// 2 personer" in it is not the recipe's yield.
-int? portionsOnOwnLine(Iterable<String> lines) => lines
-    .where((line) => line.length <= 50)
-    .map(portionsInText)
-    .nonNulls
-    .firstOrNull;
+/// 2 personer" in it is not the recipe's yield. "Den räcker till 3 – 4
+/// portioner" in one is.
+int? portionsOnOwnLine(Iterable<String> lines) =>
+    lines
+        .where((line) => line.length <= 50)
+        .map(portionsInText)
+        .nonNulls
+        .firstOrNull ??
+    lines
+        .map((line) => int.tryParse((_lastsFor.firstMatch(line)?[1]).orEmpty()))
+        .nonNulls
+        .firstOrNull;
+
+final _lastsFor = RegExp(
+  '(?:^|\\s)(?:den|det|detta|receptet|satsen|rätten|grytan|soppan)\\s+räcker\\s+'
+  '(?:gott\\s+)?(?:till|för|åt)\\s+(?:(?:ca\\.?|cirka|ungefär)\\s+)?$_range\\s*'
+  '(?:portion|person)',
+  caseSensitive: false,
+);
 
 /// "Portioner: 20 små bullar" names what is made after the number. Only when
 /// it ends the line and is in lower case: "Portioner: 4 Tid: 30 min" and

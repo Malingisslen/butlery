@@ -158,7 +158,10 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     final result = await _importFromPage(input, options);
     final read = result.recipe;
     if (read == null) return result;
-    final cleanTitle = RecipeTitlePicker.cleanedTitle(read.title);
+    final cleanTitle = RecipeTitlePicker.withoutSiteName(
+      RecipeTitlePicker.cleanedTitle(read.title),
+      input,
+    );
     final recipe = recipeWithStepsSplit(
       cleanTitle == read.title ? read : read.copyWith(title: cleanTitle),
     );
@@ -303,6 +306,41 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
         }
       }
 
+      // Use best available HTML for remaining tiers
+      final bestHtml = scraperHtml ?? httpHtml;
+      final post = bestHtml != null && bestHtml.length > 100
+          ? recipePostHtml(bestHtml) ?? readRecipePage(bestHtml).html
+          : null;
+      // Tiers 5 and 6 read the same text: the page with its markup stripped.
+      // On a blog, only the post, and never what could be told apart from the
+      // recipe.
+      final pageText = bestHtml != null && bestHtml.length > 100
+          ? HtmlSanitizer.stripToPlainText(post ?? bestHtml)
+          : null;
+
+      // Tier 5: HTML text parse
+      Future<ImportResult?> readHtmlText() async {
+        if (bestHtml == null || pageText == null) return null;
+        final textResult = await _tryHtmlTextParse(bestHtml, pageText, url);
+        return textResult == null
+            ? null
+            : _atTier(
+                _withPageImage(
+                  textResult.withMetadata({'pageText': pageText}),
+                  bestHtml,
+                  url,
+                ),
+                'HtmlTextParse',
+              );
+      }
+
+      // What the page shows holds its other articles too, so a recipe that
+      // could be told apart from them is read first.
+      if (post != null) {
+        final postResult = await readHtmlText();
+        if (postResult != null) return postResult;
+      }
+
       // Tier 4: Web scraper text extraction fallback
       final shownText = page?.text;
       final scraperResult = shownText != null && shownText.isNotEmpty
@@ -310,34 +348,14 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
           : null;
       if (scraperResult != null) {
         return _atTier(
-          _withPageImage(scraperResult, scraperHtml ?? httpHtml, url),
+          _withPageImage(scraperResult, bestHtml, url),
           'WebScraper',
         );
       }
 
-      // Use best available HTML for remaining tiers
-      final bestHtml = scraperHtml ?? httpHtml;
-      // Tiers 5 and 6 read the same text: the page with its markup stripped.
-      // On a blog, only the post.
-      final pageText = bestHtml != null && bestHtml.length > 100
-          ? HtmlSanitizer.stripToPlainText(
-              recipePostHtml(bestHtml) ?? bestHtml,
-            )
-          : null;
-
-      // Tier 5: HTML text parse
-      if (bestHtml != null && pageText != null) {
-        final textResult = await _tryHtmlTextParse(bestHtml, pageText, url);
-        if (textResult != null) {
-          return _atTier(
-            _withPageImage(
-              textResult.withMetadata({'pageText': pageText}),
-              bestHtml,
-              url,
-            ),
-            'HtmlTextParse',
-          );
-        }
+      if (post == null) {
+        final textResult = await readHtmlText();
+        if (textResult != null) return textResult;
       }
 
       // Tier 6: LLM extraction, unless the user chose to go on without AI.
