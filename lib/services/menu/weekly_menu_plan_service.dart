@@ -1655,6 +1655,14 @@ class WeeklyMenuPlanService extends BaseService {
     );
   }
 
+  /// A new row for [recipe], not yet in [plan], for [PartyEdits.addCourse].
+  WeeklyMenuPlanEntry newDish({
+    required WeeklyMenuPlan plan,
+    required DayOfWeek day,
+    required MealSlot slot,
+    required Recipe recipe,
+  }) => _entryFor(day: day, slot: slot, recipe: recipe, plan: plan);
+
   WeeklyMenuPlanEntry _entryFor({
     required DayOfWeek day,
     required MealSlot slot,

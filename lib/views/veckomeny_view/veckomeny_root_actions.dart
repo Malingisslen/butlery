@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/views/recurring_day_rules/recurring_day_rules_view.dart';
@@ -12,9 +17,11 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/menus/butlery_menu.dart';
 import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
 import 'package:butlery/widgets/menu/calendar/week_copy.dart';
+import 'package:butlery/widgets/menu/party/party_entry.dart';
 import 'package:butlery/widgets/menu/group_menu_entry_button.dart';
 
 enum _RootAction {
+  party,
   dishWishes,
   trip,
   fixedDays,
@@ -46,8 +53,19 @@ List<Widget> buildVeckomenyRootActions(
   /// False for a live menu and for a teen, who cannot change the week.
   required bool weekEditable,
   VoidCallback? onOpenTrip,
+  bool Function() partyEnabled = partyDinnerEnabled,
 }) {
   final planVm = planViewModel;
+  // "Planera en bjudning" (BUT-2546): a week with a day left to have it on.
+  VoidCallback? onPlanParty;
+  if (!isLiveMenu && !readOnly && partyEnabled()) {
+    final household = context.read<HouseholdWeekViewModel?>();
+    if (partyAllowed(planVm, household) && partyDays(planVm).isNotEmpty) {
+      onPlanParty = () => unawaited(
+        planParty(context, vm: planVm, household: household),
+      );
+    }
+  }
   final onOpenDishWishes = VeckomenyDishWishes.offered(context, planVm)
       ? () => VeckomenyDishWishes.openPage(context, planVm)
       : null;
@@ -69,6 +87,8 @@ List<Widget> buildVeckomenyRootActions(
       semanticLabel: context.l10n.rootBarMoreActions,
       onSelected: (action) {
         switch (action) {
+          case _RootAction.party:
+            onPlanParty?.call();
           case _RootAction.dishWishes:
             onOpenDishWishes?.call();
           case _RootAction.trip:
@@ -94,6 +114,13 @@ List<Widget> buildVeckomenyRootActions(
         }
       },
       choices: [
+        if (onPlanParty != null)
+          ButleryMenuChoice<_RootAction>(
+            value: _RootAction.party,
+            icon: ButleryIcons.usersPlus,
+            label: context.l10n.partyPlanRow,
+            subtitle: context.l10n.partyMakeSubtitle,
+          ),
         // The household's wishes: only on a household week (hushållet 6b).
         if (!isLiveMenu && onOpenDishWishes != null)
           ButleryMenuChoice<_RootAction>(

@@ -27226,4 +27226,177 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get mealFitSaveFailed => 'Det gick inte att ändra. Försök igen.';
+
+  @override
+  String partyTitle(String day) {
+    return 'Bjudning på $day';
+  }
+
+  @override
+  String get partyRow => 'Bjudning';
+
+  @override
+  String get partyMakeRow => 'Gör till bjudning';
+
+  @override
+  String get partyPlanRow => 'Planera en bjudning';
+
+  @override
+  String get partyMakeSubtitle => 'Fler rätter och gäster';
+
+  @override
+  String get partyDayQuestion => 'Vilken dag är bjudningen?';
+
+  @override
+  String partyGuests(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'varav $count gäster',
+      one: 'varav 1 gäst',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partyNeedsRow => 'Maten ska vara';
+
+  @override
+  String get partyNeedsChoose => 'Välj';
+
+  @override
+  String partyNeedsIntro(String day) {
+    return 'Gäller alla rätter på $day. Appen sparar aldrig vem det gäller.';
+  }
+
+  @override
+  String partyNeedName(String key) {
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'gluten': 'Glutenfri',
+        'milk': 'Mjölkfri',
+        'egg': 'Äggfri',
+        'fish': 'Fiskfri',
+        'crustacean': 'Kräftdjursfri',
+        'mollusc': 'Blötdjursfri',
+        'treeNut': 'Trädnötsfri',
+        'peanut': 'Jordnötsfri',
+        'soy': 'Sojafri',
+        'sesame': 'Sesamfri',
+        'celery': 'Sellerifri',
+        'mustard': 'Senapsfri',
+        'lupin': 'Lupinfri',
+        'sulphites': 'Sulfitfri',
+        'lactose': 'Laktosfri',
+        'shellfish': 'Skaldjursfri',
+        'nuts': 'Nötfri',
+        'vegetarian': 'Vegetarisk',
+        'vegan': 'Vegansk',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partyNeedsShowMore => 'Visa fler';
+
+  @override
+  String get partyDishes => 'Rätter';
+
+  @override
+  String get partyCourseStarter => 'Förrätt';
+
+  @override
+  String get partyCourseMain => 'Varmrätt';
+
+  @override
+  String get partyCourseSide => 'Tillbehör';
+
+  @override
+  String get partyCourseDessert => 'Efterrätt';
+
+  @override
+  String partyAddCourse(String course) {
+    return 'Lägg till $course';
+  }
+
+  @override
+  String partyContains(String names) {
+    return 'Innehåller $names';
+  }
+
+  @override
+  String get partyContainsVegetarian => 'kött eller fisk';
+
+  @override
+  String get partyContainsVegan => 'något från djur';
+
+  @override
+  String get partyUnchecked => 'Ej kontrollerat';
+
+  @override
+  String partyWithFood(String food) {
+    return 'Med $food';
+  }
+
+  @override
+  String partyFree(String needs) {
+    return '$needs enligt ingredienslistorna';
+  }
+
+  @override
+  String get partyReadPackage => 'Läs alltid förpackningen.';
+
+  @override
+  String get partyMore => 'Fler val för bjudningen';
+
+  @override
+  String get partyMove => 'Flytta till en annan dag';
+
+  @override
+  String get partyEnd => 'Ta bort bjudningen';
+
+  @override
+  String get partyEndSubtitle => 'Varmrätten står kvar';
+
+  @override
+  String get partyEnded => 'Bjudningen är borttagen';
+
+  @override
+  String get partyGone => 'Det finns ingen bjudning här längre.';
+
+  @override
+  String partyAdded(String title, String day) {
+    return '$title är med på $day';
+  }
+
+  @override
+  String partyAddedMany(int count, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter är med på $day',
+      one: '1 rätt är med på $day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String partyAlreadyThere(String title) {
+    return '$title är redan med på bjudningen';
+  }
+
+  @override
+  String get partyNoSafeSuggestions =>
+      'Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.';
+
+  @override
+  String get partySuggestionsFailed => 'Förslagen gick inte att läsa';
+
+  @override
+  String partyUncheckedDiet(String recipe) {
+    return 'Kosten är inte kontrollerad för $recipe.';
+  }
 }

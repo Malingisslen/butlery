@@ -27,6 +27,9 @@ const _scope = [
   'lib/viewmodels/hem',
   'lib/widgets/menu/calendar/meal_actions.dart',
   'lib/widgets/menu/calendar/empty_cell_flow.dart',
+  'lib/widgets/menu/calendar/meal_swap_suggestions.dart',
+  'lib/widgets/menu/party',
+  'lib/views/party',
 ];
 
 /// Reads that mean the stored place, per file.
@@ -79,8 +82,9 @@ const _storedPlace = <String, List<String>>{
     r'entry.slot != MealSlot.middag ||',
   ],
   'lib/widgets/menu/calendar/meal_actions.dart': [
-    r'? () => _swapSuggestions(vm, day, entry.slot, entry, household)',
-    r'categoryName: mealName(context, entry.slot),',
+    r'(entry.slot == MealSlot.middag || course != null);',
+    r'? () => swapSuggestionsFor(vm, day, entry.slot, entry, household)',
+    r'? mealName(context, entry.slot)',
     r'MovePickerSheet(title: title, from: (day: entry.day, slot: entry.slot)),',
   ],
 };
