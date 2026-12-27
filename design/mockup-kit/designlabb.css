@@ -155,7 +155,7 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .mr-hometabs .tab:not(.active) { font-size: 13px; }
 .phone .mr-searchrow { display: flex; gap: 10px; margin: 10px 16px 0; height: 44px; }
 .phone .mr-searchrow .b-input { flex: 1; min-width: 0; min-height: 44px; height: 44px; box-sizing: border-box; margin: 0; padding: 0 0 0 16px; border: 0; box-shadow: none; border-radius: 10px; background: var(--cs-raised); display: flex; align-items: center; }
-.phone .mr-searchrow .hint { flex: 1; margin-left: 16px; }
+.phone .mr-searchrow .hint { flex: 1; margin-left: 4px; }
 .phone .mr-searchrow .i { color: var(--cs-on-surface-variant); }
 .phone .mr-searchrow .mic { color: var(--cs-on-surface); margin-right: 14px; }
 .phone .mr-searchrow .mr-view { width: 44px; height: 44px; flex: none; border-radius: 10px; background: var(--cs-raised); color: var(--cs-on-surface); }
@@ -165,7 +165,7 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .mr-heading { display: flex; align-items: center; justify-content: space-between; height: 48px; margin: 22px 16px 0; }
 .phone .mr-heading .h { font-size: 17px; font-weight: 700; line-height: 22px; }
 .phone .mr-heading .s { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--cs-on-surface-variant); }
-.phone .mr-select { width: 51px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--cs-raised); font-size: 14px; font-weight: 700; }
+.phone .mr-select { width: 51px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--cs-raised); font-size: 14px; font-weight: 500; }
 .phone .mr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; padding: 0 16px; }
 .phone .mr-card, .phone .mr-row { background: var(--butlery-surface-card); border-radius: 14px; box-shadow: 0 1px 3px rgb(36 56 44 / 14%); overflow: hidden; }
 .phone .mr-card { height: 198px; display: flex; flex-direction: column; }
@@ -177,14 +177,14 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .mr-pills { display: flex; gap: 4px; margin-top: 4px; }
 .phone .mr-card .mr-pills { padding: 0 12px; }
 .phone .mr-pill { height: 24px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 8px; border-radius: 999px; background: var(--cs-raised); font-size: 12px; font-weight: 400; }
-.phone .mr-pill .i { width: 12px; height: 12px; color: var(--butlery-text-accent); }
+.phone .mr-pill .i { width: 12px; height: 12px; color: var(--cs-saffron); }
 .phone .mr-list { display: flex; flex-direction: column; gap: 8px; margin-top: 24px; padding: 0 16px; }
-.phone .mr-row { flex: none; display: flex; align-items: center; min-height: 80px; box-sizing: border-box; padding: 8px 0 8px 12px; }
+.phone .mr-row { flex: none; display: flex; align-items: center; min-height: 80px; box-sizing: border-box; padding: 9px 0 8px 12px; }
 .phone .mr-row .tile { flex: none; width: 64px; height: 64px; margin-right: 12px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--cs-raised); color: var(--cs-on-surface-variant); font-size: 32px; font-weight: 700; background-size: cover; background-position: center; }
 .phone .mr-row .body { flex: 1; min-width: 0; }
 .phone .mr-row .name { font-size: 15px; font-weight: 600; line-height: 20px; }
-.phone .mr-row .more { flex: none; color: var(--cs-on-surface); width: 20px; height: 20px; margin: 0 26px 0 12px; }
-.phone .mr-tip { margin: 10px 16px 0; padding: 8px 14px 8px 12px; min-height: 56px; box-sizing: border-box; background: var(--butlery-surface-tint-warning); font-size: 13px; font-weight: 600; gap: 12px; }
+.phone .mr-row .more { flex: none; color: var(--cs-on-surface-variant); width: 20px; height: 20px; margin: 0 27px 0 12px; }
+.phone .mr-tip { margin: 10px 16px 0; padding: 8px 18px 8px 8px; min-height: 56px; box-sizing: border-box; background: var(--butlery-surface-tint-warning); font-size: 13px; font-weight: 600; gap: 8px; }
 .phone .mr-tip + .mr-heading { margin-top: 20px; }
 
 .phone .rd-tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 2px; font-size: 11px; font-weight: 700; line-height: 1.45; border: 1px solid; }
