@@ -370,8 +370,8 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 
 ## Summering
 
-- Antal rader: 285 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
-- BYGGT: 255 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
+- Antal rader: 286 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
+- BYGGT: 256 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
 - DELVIS: 16 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
 - EJ BYGGT: 6 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-23, raden skrivs om när koden ändras -->
