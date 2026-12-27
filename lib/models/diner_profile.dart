@@ -117,8 +117,9 @@ class GuardianConsent {
 ///
 /// Storage is household-scoped (see `DinerProfileRepository`) and isolated by
 /// security rules to current household members only. Allergen data, when
-/// present, is special-category (GDPR Art. 9) and is only stored when
-/// [guardianConsent.includesAllergenConsent] is true.
+/// present, is special-category (GDPR Art. 9) and is only stored for a minor,
+/// when [guardianConsent.includesAllergenConsent] is true: nobody can consent
+/// for another adult (BUT-2724).
 class DinerProfile {
   /// Current consent-text version. Bump when the consent wording changes so
   /// existing consents can be detected as stale and re-requested.
@@ -144,7 +145,7 @@ class DinerProfile {
   /// Hex colour for the avatar chip (e.g. '#B5532A'). UI-only.
   final String? avatarColor;
 
-  /// Allergen/dietary data. Null/empty unless allergen consent was given
+  /// Allergen/dietary data. Null for an adult, and unless consent was given
   /// (see [GuardianConsent.includesAllergenConsent]).
   final UserAllergenPreferences? allergenPreferences;
 

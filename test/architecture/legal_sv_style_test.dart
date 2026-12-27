@@ -647,4 +647,16 @@ void main() {
     expect(en, contains("about the person's health or beliefs"));
     expect(en, contains('dietary choices are then deleted at once'));
   });
+
+  test('the policy lets only a child have allergies in a food profile', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(sv, contains('Allergier och kostval kan du bara ange för ett barn'));
+    expect(sv, contains('En vuxen delar sina allergier från sitt eget konto'));
+    expect(sv, isNot(contains('barns eller en gästs')));
+    expect(en, contains('can be entered for a child only'));
+    expect(en, contains('An adult shares their allergies from their own'));
+    expect(en, isNot(contains("child's or guest's")));
+  });
 }

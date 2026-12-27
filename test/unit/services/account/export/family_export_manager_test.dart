@@ -173,7 +173,7 @@ void main() {
     final profile = DinerProfile.create(
       householdId: _hh,
       name: 'Elsa',
-      ageBand: DinerAgeBand.adult,
+      ageBand: DinerAgeBand.child,
       createdBy: _malin,
       allergenPreferences: const UserAllergenPreferences(
         trackedAllergens: {'gluten'},

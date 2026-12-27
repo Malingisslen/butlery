@@ -312,6 +312,7 @@ const PRODUCTION_CLOUD_WORKFLOWS = [
   "reset-user-data-dry-run.yml",
   "seed-nutrition-lv.yml",
   "seed-tag-configs.yml",
+  "strip-adult-diner-health-data.yml",
   "sync-ingredients.yml",
 ];
 

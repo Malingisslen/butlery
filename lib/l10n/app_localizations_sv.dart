@@ -14804,6 +14804,20 @@ class AppLocalizationsSv extends AppLocalizations {
       'Vi lagrar aldrig födelsedatum – bara ett ungefärligt band.';
 
   @override
+  String get familyAdultAllergenNote =>
+      'En vuxen delar sina allergier från sitt eget konto. Kommer en gäst? Skriv behovet i veckans önskemål, till exempel ”utan nötter”.';
+
+  @override
+  String get familyAdultSwitchTitle => 'Byta till Vuxen?';
+
+  @override
+  String get familyAdultSwitchBody =>
+      'Allergier och specialkost tas bort när du sparar, för en vuxen måste själv godkänna att de sparas. Veckomenyn slutar ta hänsyn till dem, och rätter som redan ligger i veckan kan ändras.';
+
+  @override
+  String get familyAdultSwitchConfirm => 'Byt och ta bort';
+
+  @override
   String get familyConsentSectionTitle => 'Vårdnadshavarsamtycke';
 
   @override
@@ -14863,9 +14877,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get familyConsentChildWord => 'barnet';
-
-  @override
-  String get familyConsentPersonWord => 'personen';
 
   @override
   String a11yColorSwatch(int index) {

@@ -14925,6 +14925,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Coarse age group only – no birth date is stored.';
 
   @override
+  String get familyAdultAllergenNote =>
+      'An adult shares their allergies from their own account. Having a guest? Put the need in the week’s wish, for example “utan nötter”.';
+
+  @override
+  String get familyAdultSwitchTitle => 'Change to Adult?';
+
+  @override
+  String get familyAdultSwitchBody =>
+      'Allergies and special diets are deleted when you save, since an adult has to agree to storing them in person. The weekly menu stops taking them into account, and dishes already in the week can change.';
+
+  @override
+  String get familyAdultSwitchConfirm => 'Change and delete';
+
+  @override
   String get familyConsentSectionTitle => 'consent';
 
   @override
@@ -14984,9 +14998,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyConsentChildWord => 'the child';
-
-  @override
-  String get familyConsentPersonWord => 'the person';
 
   @override
   String a11yColorSwatch(int index) {

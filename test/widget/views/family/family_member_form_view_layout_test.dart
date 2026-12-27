@@ -275,7 +275,7 @@ void main() {
       id: 'd1',
       householdId: 'h1',
       name: 'Siri',
-      ageBand: DinerAgeBand.adult,
+      ageBand: DinerAgeBand.child,
       avatarColor: kProfileColors.first,
       createdBy: 'test-user-123',
       allergenPreferences: UserAllergenPreferences(
@@ -346,6 +346,92 @@ void main() {
         expect(renewRow, findsOneWidget);
       },
     );
+
+    Future<void> tapText(WidgetTester tester, String text) async {
+      await tester.ensureVisible(find.text(text).last);
+      await tester.tap(find.text(text).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a child with allergies becomes an adult only after a yes', (
+      tester,
+    ) async {
+      await open(tester, diner('v2', diets: {'vegetarisk'}));
+
+      await tapText(tester, sv.ageBandAdult);
+      expect(find.text(sv.familyAdultSwitchBody), findsOneWidget);
+      await tapText(tester, sv.commonCancel);
+      expect(ticked(tester, 'Ägg'), isTrue);
+      expect(find.text(sv.familyAdultAllergenNote), findsNothing);
+
+      await tapText(tester, sv.ageBandAdult);
+      await tapText(tester, sv.familyAdultSwitchConfirm);
+      expect(find.text(sv.familyAdultAllergenNote), findsOneWidget);
+      expect(find.text(sv.familyAllergenSectionTitle), findsNothing);
+      expect(find.textContaining(sv.familyConsentGivenPrefix), findsNothing);
+
+      final saved = await save(tester);
+      expect(saved.ageBand, DinerAgeBand.adult);
+      expect(saved.allergenPreferences, isNull);
+      expect(saved.guardianConsent, isNull);
+    });
+
+    testWidgets('a child without allergies becomes an adult unasked', (
+      tester,
+    ) async {
+      await open(tester, null);
+      await tapText(tester, sv.ageBandAdult);
+
+      expect(find.text(sv.familyAdultSwitchBody), findsNothing);
+      expect(find.text(sv.familyAdultAllergenNote), findsOneWidget);
+    });
+
+    Future<void> openAdult(WidgetTester tester, String version) async {
+      tester.view.physicalSize = const Size(420, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          wrapInScaffold: false,
+          child: FamilyMemberFormView(
+            existing: diner(
+              version,
+              diets: {'vegetarisk'},
+            ).copyWith(ageBand: DinerAgeBand.adult),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(sv.familyAllergenSectionTitle), findsNothing);
+    }
+
+    testWidgets("an adult's old consent does not carry over to a child", (
+      tester,
+    ) async {
+      await openAdult(tester, 'v1');
+
+      await tapText(tester, sv.ageBandChild);
+      await tapText(tester, sv.familyAllergenSectionTitle);
+      expect(ticked(tester, sv.familyGuardianConsentText('Siri')), isFalse);
+      expect(ticked(tester, sv.familyAllergenConsentTextV2('Siri')), isFalse);
+
+      await tapText(tester, sv.familyAllergenConsentTextV2('Siri'));
+      expect(find.text(sv.familyAllergenConsentText('Siri')), findsNothing);
+      expect(renewRow, findsNothing);
+      expect(find.text(sv.familyWithdrawAllergenConsent), findsNothing);
+      expect(find.textContaining('Samtycke givet'), findsNothing);
+    });
+
+    testWidgets('saving an adult stored with allergies clears them', (
+      tester,
+    ) async {
+      await openAdult(tester, 'v2');
+
+      final saved = await save(tester);
+
+      expect(saved.allergenPreferences, isNull);
+      expect(saved.guardianConsent, isNull);
+    });
 
     testWidgets('a v2 consent offers no renewal', (tester) async {
       await open(tester, diner('v2'));

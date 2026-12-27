@@ -57,11 +57,11 @@ signal + notice lead-time are part of what the DPO confirms.
 
 | Field | Purpose | Lawful basis | Special category? |
 |---|---|---|---|
-| `name` | Identify the non-account diner (child/guest) within the household | Art. 6(1)(a) — guardian consent | No |
+| `name` | Identify the non-account diner (child/guest) within the household | A child: Art. 6(1)(a) — guardian consent. An adult guest: open, for the lawyer (BUT-2575); no consent is asked | No |
 | `ageBand` | Coarse age band (toddler/child/teen/adult); drives the minor-consent gate | Art. 6(1)(a); Art. 8 (children) | No |
 | `avatarColor` | UI personalisation only | Art. 6(1)(a) | No |
-| `allergenPreferences.trackedAllergens` | Present-aware allergen filtering / safety | **Art. 9(2)(a) — explicit consent** (health data) | **YES (Art. 9)** |
-| `allergenPreferences.trackedDietary` | Diet filtering of the household's menu, swaps in a recipe (BUT-2488) | **Art. 9(2)(a) — explicit consent**, the same as the allergens | **YES (Art. 9)**: health, and halal or kosher can hint at belief |
+| `allergenPreferences.trackedAllergens` | Present-aware allergen filtering / safety | **Art. 9(2)(a) — the guardian's explicit consent** (health data). A child only: an adult's profile cannot hold it since 2026-12-27 (BUT-2724) | **YES (Art. 9)** |
+| `allergenPreferences.trackedDietary` | Diet filtering of the household's menu, swaps in a recipe (BUT-2488) | **Art. 9(2)(a) — the guardian's explicit consent**, the same as the allergens, a child only | **YES (Art. 9)**: health, and halal or kosher can hint at belief |
 | `guardianConsent.byUid` | Which adult granted consent (consent demonstrability) | Art. 7(1) — demonstrate consent | No (a UID) |
 | `guardianConsent.at` / `consentVersion` / `includesAllergenConsent` | Versioned, timestamped consent record | Art. 7(1) | No |
 | `householdId` / `createdBy` | Scope the profile to its household + custodian | Art. 6(1)(a) | No |

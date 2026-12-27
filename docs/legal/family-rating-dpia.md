@@ -32,7 +32,7 @@
 | Data | Category | Source |
 |---|---|---|
 | Diner name, age band, avatar colour | Ordinary (Art. 6) | Guardian enters |
-| Diner **allergens / dietary needs** (diets such as vegetarian since 2026-12-26, BUT-2488) | **Special category — health (Art. 9)**; halal and kosher can also hint at a **belief (Art. 9)** | Guardian enters (separate explicit consent) |
+| Diner **allergens / dietary needs** (diets such as vegetarian since 2026-12-26, BUT-2488) | **Special category — health (Art. 9)**; halal and kosher can also hint at a **belief (Art. 9)** | Guardian enters (separate explicit consent), a child only since 2026-12-27 (BUT-2724) |
 | Guardian-consent record (byUid, timestamp, version) | Ordinary | System |
 | Family rating (1–5 stars) per diner per recipe | Ordinary | Guardian/household enters |
 | Attendance (who ate) on a cook event | Ordinary | Household enters |
@@ -109,7 +109,13 @@
   `v1` and `v2` both name "allergi- och kostuppgifter", so a diet added later
   keeps the consent and its date. The wording calls them health data and does not
   name belief; the note above the tick and policy 1.85 do.
-- **Residual:** Low, subject to **[DPO]** confirming the consent wording.
+- **Adults (added 2026-12-27, BUT-2724):** until this date an adult guest's allergies and diets could be stored
+  on the host's consent, which nobody can give for another adult (Art. 4(11), 9(2)(a)). Malin decided that only
+  children's profiles may hold them. The form, the viewmodel, the repository and `firestore.rules`
+  (`dinerConsentValid`) refuse the field on an adult's profile; a child made an adult loses it, after a question.
+  An adult in the household shares from their own account, and a guest's need is written on the food, without a name.
+- **Residual:** Low, subject to **[DPO]** confirming the consent wording. A host can still enter an adult as a
+  teenager and tick as the guardian; the app cannot tell.
 
 ### R2 — Special-category (allergen) health data exposure
 - **Mitigation:** allergen data is household-scoped (never public, never in the

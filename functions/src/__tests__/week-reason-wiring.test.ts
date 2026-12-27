@@ -65,6 +65,7 @@ const JUDGED: Record<string, string> = {
   "family/own-weeks-people-scrub.ts": "clears the own weeks",
   "family/purge-dormant-family-data.ts": "way out: a dormant household's diners are deleted",
   "family/set-home-household.ts": "chooses which household counts; nobody leaves one",
+  "family/strip-adult-diner-health-data.ts": "deletes needs from profiles that stay; onDinerProfileUpdated clears the weeks, as for a withdrawn consent",
   "family/week-reason-scrub.ts": "clears the household's weeks, and says who has a need",
   "groups/hand-over-group.ts": "way out: the owner leaves by handing the group over",
 };

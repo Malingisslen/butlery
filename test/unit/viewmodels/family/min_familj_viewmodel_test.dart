@@ -169,27 +169,6 @@ void main() {
       expect(ok, isFalse);
       expect(vm.familyMembers, isEmpty);
     });
-
-    test(
-      'an adult guest with allergens still needs explicit allergen consent',
-      () async {
-        // Allergen consent is age-independent — an adult needs no guardian
-        // consent, but storing their health data still requires Art. 9 consent.
-        final vm = _vm();
-        await vm.load();
-
-        final ok = await vm.saveFamilyMember(
-          name: 'Mormor',
-          ageBand: DinerAgeBand.adult,
-          guardianConsentGiven: false,
-          allergenConsentGiven: false,
-          allergenKeys: {'gluten'},
-        );
-
-        expect(ok, isFalse);
-        expect(vm.familyMembers, isEmpty);
-      },
-    );
   });
 
   group('saveFamilyMember — happy paths', () {
@@ -250,20 +229,25 @@ void main() {
       },
     );
 
-    test('an adult guest with only a diet gets a consent record', () async {
+    test('an adult is refused allergies and diets, whoever ticks', () async {
       final vm = _vm();
       await vm.load();
 
-      final ok = await vm.saveFamilyMember(
-        name: 'Farmor',
-        ageBand: DinerAgeBand.adult,
-        guardianConsentGiven: false,
-        allergenConsentGiven: true,
-        dietaryKeys: {'halalanpassad'},
-      );
-
-      expect(ok, isTrue);
-      expect(vm.familyMembers.single.hasAllergenConsent, isTrue);
+      for (final (allergens, diets) in [
+        (<String>{}, {'halalanpassad'}),
+        ({'gluten'}, <String>{}),
+      ]) {
+        final ok = await vm.saveFamilyMember(
+          name: 'Farmor',
+          ageBand: DinerAgeBand.adult,
+          guardianConsentGiven: true,
+          allergenConsentGiven: true,
+          allergenKeys: allergens,
+          dietaryKeys: diets,
+        );
+        expect(ok, isFalse);
+      }
+      expect((await fs.collection('diner_profiles').get()).docs, isEmpty);
     });
 
     test('an adult guest with no allergens needs no consent record', () async {
@@ -295,6 +279,52 @@ void main() {
       );
       return vm.familyMembers.single;
     }
+
+    test('a child made an adult keeps no allergies and no consent', () async {
+      final vm = _vm();
+      await vm.load();
+      final liam = await seedLiam(vm);
+
+      final ok = await vm.saveFamilyMember(
+        existing: liam,
+        name: 'Liam',
+        ageBand: DinerAgeBand.adult,
+        guardianConsentGiven: true,
+        allergenConsentGiven: false,
+      );
+
+      expect(ok, isTrue);
+      final stored = await fs.collection('diner_profiles').doc(liam.id).get();
+      expect(stored.data()!.containsKey('allergenPreferences'), isFalse);
+      expect(stored.data()!.containsKey('guardianConsent'), isFalse);
+    });
+
+    test("an adult's old consent does not become a guardian's", () async {
+      final vm = _vm();
+      await vm.load();
+      final adult = (await seedLiam(vm)).copyWith(
+        ageBand: DinerAgeBand.adult,
+        guardianConsent: GuardianConsent(
+          byUid: 'someone-else',
+          at: DateTime.utc(2026),
+          consentVersion: 'v1',
+          includesAllergenConsent: true,
+        ),
+      );
+
+      await vm.saveFamilyMember(
+        existing: adult,
+        name: 'Liam',
+        ageBand: DinerAgeBand.child,
+        guardianConsentGiven: true,
+        allergenConsentGiven: false,
+      );
+
+      final consent = vm.familyMembers.single.guardianConsent!;
+      expect(consent.byUid, isNot('someone-else'));
+      expect(consent.consentVersion, DinerProfile.currentConsentVersion);
+      expect(consent.includesAllergenConsent, isFalse);
+    });
 
     test('editing preserves the original consent attestation date', () async {
       final vm = _vm();
