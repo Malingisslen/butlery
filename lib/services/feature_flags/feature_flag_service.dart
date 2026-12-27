@@ -101,6 +101,11 @@ class FeatureFlagService {
     // Off, every such caption goes to the AI.
     'enable_own_text_split': true,
 
+    // Lets the AI point out the recipe's lines on a web page without whole
+    // recipe data (BUT-2609). Off in code: Malin switches it on, and with it
+    // off a link is read exactly as before.
+    'enable_ai_page_lines': false,
+
     // Free on-device OCR as tier 0 before the paid provider chain. The code
     // default stays false so an unreachable Remote Config can never switch it
     // on.
@@ -567,6 +572,7 @@ abstract final class FeatureFlags {
   static const enableTikTokCaption = 'enable_tiktok_caption';
   static const enableInstagramCaption = 'enable_instagram_caption';
   static const enableOwnTextSplit = 'enable_own_text_split';
+  static const enableAiPageLines = 'enable_ai_page_lines';
   static const enableRecipeWebSearch = 'enable_recipe_web_search';
   // Free on-device OCR tier 0 — ON in prod. It LOST its own measured gate and
   // ships anyway on Malin's 2026-08-03 call; read the defaults map above and

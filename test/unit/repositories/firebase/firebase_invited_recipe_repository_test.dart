@@ -9,6 +9,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+// fake_cloud_firestore throws through it and does not export it.
+// ignore: depend_on_referenced_packages
+import 'package:mock_exceptions/mock_exceptions.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/exceptions/permission_exceptions.dart';
@@ -556,7 +559,11 @@ void main() {
       expect(after, before);
     });
 
+    Future<void> ownTag(String id, String name) =>
+        firestore.doc('users/bob/personal_tags/$id').set({'name': name});
+
     test('tags are written as ids and names that agree', () async {
+      await ownTag('t1', 'Fredag');
       await repo().setPersonalTags('anna_r1', [
         RecipePersonalTag.manual(tagId: 't1', name: 'Gammalt'),
         RecipePersonalTag.manual(tagId: 't1', name: 'Fredag'),
@@ -572,7 +579,54 @@ void main() {
       ]);
     });
 
+    test('a tag deleted or renamed since the screen read it is not written '
+        'back (BUT-2715)', () async {
+      await copy.update({
+        'mine.personalTagIds': ['held'],
+        'mine.personalTags': [
+          {
+            'tagId': 'held',
+            'name': 'Nytt',
+            'sources': ['manual'],
+          },
+        ],
+      });
+      await ownTag('added', 'Döpt om');
+
+      await repo().setPersonalTags('anna_r1', [
+        RecipePersonalTag.manual(tagId: 'held', name: 'Gammalt'),
+        RecipePersonalTag.manual(tagId: 'deleted', name: 'Borta'),
+        RecipePersonalTag.manual(tagId: 'added', name: 'Innan'),
+      ]);
+
+      expect((await mine())['personalTagIds'], ['held', 'added']);
+      expect(
+        [
+          for (final tag in (await mine())['personalTags'] as List)
+            (tag as Map)['name'],
+        ],
+        ['Nytt', 'Döpt om'],
+      );
+    });
+
+    test('a tag nobody can answer for is kept, as offline', () async {
+      whenCalling(Invocation.method(#get, null))
+          .on(firestore.doc('users/bob/personal_tags/t1'))
+          .thenThrow(
+            FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
+          );
+
+      await repo().setPersonalTags('anna_r1', [
+        RecipePersonalTag.manual(tagId: 't1', name: 'Ny offline'),
+      ]);
+
+      expect((await mine())['personalTagIds'], ['t1']);
+    });
+
     test('exactly as many tags as the rule takes are written', () async {
+      for (var i = 0; i < InvitedMineWrite.maxPersonalTags; i++) {
+        await ownTag('$i', '$i');
+      }
       await repo().setPersonalTags('anna_r1', [
         for (var i = 0; i < InvitedMineWrite.maxPersonalTags; i++)
           RecipePersonalTag.manual(tagId: '$i', name: '$i'),

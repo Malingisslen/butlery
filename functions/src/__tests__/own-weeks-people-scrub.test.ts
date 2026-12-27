@@ -15,6 +15,7 @@
  *   deletion or a withdrawn consent (`onDinerProfileUpdated`).
  * - BUT-2748: nor after an adult leaves, erases their account or stops sharing
  *   (`onHouseholdAllergenShareWritten`).
+ * - BUT-2739: who is gone also leaves who ate what somebody has cooked.
  *
  * Run with: npm run test:own-weeks-people-scrub
  */
@@ -219,6 +220,22 @@ const withdrawKim = (fs: FakeFirestore) => {
 };
 const bothWays: [string, (fs: FakeFirestore) => Promise<void>][] =
   [["deleted", deleteKim], ["consent withdrawn", withdrawKim]];
+
+/** More than the scrub reads at a time. */
+const COOKED = 60;
+const cooked = (uid: string, i: number) => `recipe_cook_events/${uid}/events/e${String(i).padStart(3, "0")}`;
+const COOK_EVENT: Doc = { recipeId: "r1", cookedAt: STAMP, attendeeMemberIds: [ANNA, BO, CHILD], rating: 4, note: "Mer salt" };
+const ALONE: Doc = { recipeId: "r2", cookedAt: STAMP, attendeeMemberIds: [ANNA] };
+
+/** [family] who have cooked and ticked who ate. */
+function withCookedDishes(options: FakeFirestoreOptions = {}): FakeFirestore {
+  const fs = family(options);
+  for (const uid of [ANNA, BO]) {
+    for (let i = 0; i < COOKED; i++) fs.seed(cooked(uid, i), { ...COOK_EVENT });
+    fs.seed(cooked(uid, 900), { ...ALONE });
+  }
+  return fs;
+}
 
 const cases: UnitCase[] = [
   {
@@ -605,6 +622,66 @@ const cases: UnitCase[] = [
       assertEqual((fs.read(prefsOf(ANNA)) as Doc).usualWeeksEpoch, 3, "Anna's epoch");
       const since = STAMP.toMillis() + 60 * 60 * 1000;
       assertEqual(mayWriteOver(annas, since), mayWriteOver(before, since), "a handover decides as before");
+    },
+  },
+  {
+    name: "a deleted diner profile leaves who ate what every member has cooked, and only that",
+    fn: async () => {
+      const fs = withCookedDishes();
+      await deleteChild(fs);
+      for (const uid of [ANNA, BO]) {
+        for (let i = 0; i < COOKED; i++) {
+          assertEqual(json(fs.read(cooked(uid, i))), json({ ...COOK_EVENT, attendeeMemberIds: [ANNA, BO] }), `${uid} ${i}`);
+        }
+        assertEqual(json(fs.read(cooked(uid, 900))), json(ALONE), `${uid}: a dish that does not name the child`);
+      }
+      assertEqual(fs.writes.some((w) => w.path === cooked(ANNA, 900)), false, "and it is not written");
+      const writes = fs.writes.filter((w) => w.path.includes("cook_events")).length;
+      await deleteChild(fs);
+      assertEqual(fs.writes.filter((w) => w.path.includes("cook_events")).length, writes, "a second delivery");
+    },
+  },
+  {
+    name: "a leave takes the leaver out of the others' cooked dishes, and everybody out of the leaver's",
+    fn: async () => {
+      const fs = withCookedDishes();
+      fs.seed(`diner_profiles/${CHILD}`, { householdId: HID });
+      fs.seed(`households/${HID}`, household([ANNA]));
+      await handleHouseholdWritten(fs.db, HID, household([ANNA, BO]), household([ANNA]), NOW);
+      assertEqual(json(fs.read(cooked(ANNA, 0))?.attendeeMemberIds), json([ANNA, CHILD]), "Anna's");
+      assertEqual(json(fs.read(cooked(BO, 0))?.attendeeMemberIds), json([BO]), "Bo's");
+
+      const still = withCookedDishes();
+      still.seed(`households/${HID}`, household([ANNA]));
+      still.seed(`households/${OTHER_HID}`, household([ANNA, BO]));
+      await handleHouseholdWritten(still.db, HID, household([ANNA, BO]), household([ANNA]), NOW);
+      assertEqual(json(still.read(cooked(ANNA, 0))), json(COOK_EVENT), "they still share another household");
+    },
+  },
+  {
+    name: "a cooked dish that cannot be written stops no other, and one undone meanwhile is no failure",
+    fn: async () => {
+      let broken = true;
+      const bad = cooked(ANNA, 0);
+      const fs = withCookedDishes({ failUpdateAt: (p) => broken && p === bad });
+      const failure = await failureOf(deleteChild(fs));
+      assertEqual(failure.includes("cooked dishes did not finish (code 13)"), true, failure);
+      for (const id of [ANNA, BO, CHILD]) assertEqual(failure.includes(id), false, failure);
+      assertEqual(names(fs.read(cooked(ANNA, COOKED - 1)), CHILD), false, "Anna's others");
+      assertEqual(names(fs.read(own(ANNA)), CHILD), false, "her weeks");
+      broken = false;
+      await deleteChild(fs);
+      assertEqual(names(fs.read(bad), CHILD), false, "the next run finishes");
+
+      const undone = withCookedDishes();
+      const gone = {
+        ref: { path: "x", update: async () => { throw Object.assign(new Error("gone"), { code: 5 }); } },
+      };
+      const query = { where: () => query, orderBy: () => query, limit: () => query, get: async () => ({ docs: [gone] }) };
+      const real = undone.collection.bind(undone);
+      undone.collection = ((name: string) => name !== "recipe_cook_events" ? real(name) :
+        { doc: () => ({ collection: () => query }) }) as unknown as typeof undone.collection;
+      assertEqual(await failureOf(deleteChild(undone)), "", "undone meanwhile");
     },
   },
   {

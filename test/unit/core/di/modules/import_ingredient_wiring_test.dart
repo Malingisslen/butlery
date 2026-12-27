@@ -295,6 +295,22 @@ void main() {
     );
   }
 
+  test('enable_ai_page_lines decides whether a link is pointed at, and '
+      'without flags it is not', () {
+    final links = ImportRegistrations.links(userScope);
+    expect(links.pageLines(), isNull);
+
+    final flags = _Flags();
+    userScope.registerSingleton<FeatureFlagService>(flags);
+    for (final on in [false, true]) {
+      when(() => flags.isEnabled(any())).thenReturn(!on);
+      when(
+        () => flags.isEnabled(FeatureFlags.enableAiPageLines),
+      ).thenReturn(on);
+      expect(links.pageLines(), on ? isNotNull : isNull);
+    }
+  });
+
   for (final on in [false, true]) {
     test('the switch enable_own_text_split ${on ? 'on' : 'off'} '
         '${on ? 'splits' : 'does not split'} a run-together caption', () async {

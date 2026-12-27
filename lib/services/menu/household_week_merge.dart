@@ -206,7 +206,7 @@ abstract final class HouseholdWeekMerge {
     );
   }
 
-  /// [week] with no more swaps than a household week stores (BUT-2488). Two
+  /// [week] with no more swaps than it stores (BUT-2488). Two
   /// people can each fill the last room, and a swap left out when the week is
   /// written would leave the dish shown as something it is not, so my latest
   /// swapped dishes go back to how theirs stand and are reported as lost.
@@ -219,7 +219,9 @@ abstract final class HouseholdWeekMerge {
         e.variants.where((v) => !v.isChoice).length;
     var over =
         week.entries.fold(0, (sum, e) => sum + swapsOn(e)) -
-        kMaxHouseholdWeekVariants;
+        (week.householdId == null
+            ? kMaxWeekVariants
+            : kMaxHouseholdWeekVariants);
     if (over <= 0) return (plan: week, lost: const []);
     final entries = [...week.entries];
     final lost = <WeeklyMenuPlanEntry>[];

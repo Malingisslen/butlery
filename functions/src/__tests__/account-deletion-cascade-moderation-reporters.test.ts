@@ -467,6 +467,23 @@ async function scenario_retainedReportsSweep(): Promise<void> {
     `result: ${JSON.stringify(bigResult)}`,
   );
 
+  // BUT-2731: cases nobody reported fill pages, never the cap.
+  const automated = new FakeFirestore();
+  for (let i = 0; i <= MAX_RETAINED_REPORT_SWEEP_ROWS + 100; i++) {
+    const id = String(i).padStart(4, "0");
+    automated.set(`reports/a${id}`, i % 2 === 0
+      ? { reporterId: null, status: "closed", source: "recipe_link", contentType: "recipe_link" }
+      : { reporterId: null, status: "new", source: "safe_search", reason: "explicit_image", contentType: "image" });
+  }
+  automated.set("reports/zKept", { reporterId: null, status: "closed", reporterRetainUntil: future });
+  const automatedResult = await sweepRetainedReporterReports(asDb(automated), now);
+  check(
+    "more server-filed cases than the cap do not stop a kept report behind them",
+    automatedResult.deleted === 1 && !automatedResult.declined && !automated.has("reports/zKept") &&
+      automated.idsIn("reports").length === MAX_RETAINED_REPORT_SWEEP_ROWS + 101,
+    `result: ${JSON.stringify(automatedResult)}`,
+  );
+
   // Out of budget: nothing examined, the rest deferred.
   const slow = new FakeFirestore();
   slow.set("reports/s", { reporterId: null, status: "closed", reporterRetainUntil: future });

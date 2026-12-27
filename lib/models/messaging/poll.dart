@@ -370,7 +370,7 @@ class PollWinnerLeftForAdultException extends PollWinnerOutcome {
 }
 
 /// The winner is on [day], since it is not surely what a party's guests need
-/// where it would otherwise have been (V-296).
+/// where it would otherwise have been (V-297).
 class PollWinnerMovedException extends PollWinnerOutcome {
   const PollWinnerMovedException(this.day);
 
@@ -378,7 +378,7 @@ class PollWinnerMovedException extends PollWinnerOutcome {
 }
 
 /// Every day left of the week is a party the winner is not surely right for,
-/// so it was put nowhere (V-296).
+/// so it was put nowhere (V-297).
 class PollWinnerNoPlaceException extends PollWinnerOutcome {
   const PollWinnerNoPlaceException();
 }

@@ -7,6 +7,7 @@ import 'package:butlery/models/admin/acquisition_tally.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/admin/acquisition_viewmodel.dart';
 import 'package:butlery/views/admin/widgets/admin_tab_header.dart';
+import 'package:butlery/views/admin/widgets/allergy_question_table.dart';
 import 'package:butlery/widgets/admin/admin_table.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -78,52 +79,60 @@ class _AcquisitionContent extends StatelessWidget {
     if (vm.error != null && tally == null) {
       return StateWidget.error(message: vm.error!, onAction: vm.refresh);
     }
-    if (tally == null || tally.isEmpty) {
-      return StateWidget.empty(
-        title: l10n.adminAcquisitionEmpty,
-        icon: ButleryIcons.server,
-      );
-    }
+    if (tally == null) return const SizedBox.shrink();
     return ListView(
       padding: const EdgeInsets.all(AppDimensions.space16),
       children: [
         SectionHeading(l10n.adminAcquisitionTitle),
         const SizedBox(height: AppDimensions.space8),
-        AdminTable(
-          columns: [
-            AdminTableColumn(label: l10n.adminAcquisitionColSource, flex: 4),
-            AdminTableColumn(
-              label: l10n.adminAcquisitionColCount,
-              flex: 3,
-              alignEnd: true,
-            ),
-          ],
-          rows: [
-            for (final source in tally.sources)
-              AdminTableRow(
-                cells: [
-                  source == AcquisitionTally.other
-                      ? l10n.adminAcquisitionOther
-                      : source,
-                  AcquisitionTally.cell(tally.bySource[source] ?? 0),
-                ],
-              ),
-            AdminTableRow(
-              cells: [l10n.adminAcquisitionTotal, tally.totalLabel],
-            ),
-            if (tally.eligibleLabel != null)
-              AdminTableRow(
-                cells: [l10n.adminAcquisitionEligible, tally.eligibleLabel!],
-              ),
-          ],
-          footer: TintedNote.band(
-            child: Text(
-              l10n.adminAcquisitionNote,
-              style: TintedNote.textStyle(context),
-            ),
-          ),
+        if (tally.isEmpty)
+          Text(l10n.adminAcquisitionEmpty)
+        else
+          _channelTable(context, tally, l10n),
+        const SizedBox(height: AppDimensions.space24),
+        AllergyQuestionTable(tally: vm.allergyQuestions),
+      ],
+    );
+  }
+
+  Widget _channelTable(
+    BuildContext context,
+    AcquisitionTally tally,
+    AppLocalizations l10n,
+  ) {
+    return AdminTable(
+      columns: [
+        AdminTableColumn(label: l10n.adminAcquisitionColSource, flex: 4),
+        AdminTableColumn(
+          label: l10n.adminAcquisitionColCount,
+          flex: 3,
+          alignEnd: true,
         ),
       ],
+      rows: [
+        for (final source in tally.sources)
+          AdminTableRow(
+            cells: [
+              source == AcquisitionTally.other
+                  ? l10n.adminAcquisitionOther
+                  : source,
+              AcquisitionTally.cell(tally.bySource[source] ?? 0),
+            ],
+          ),
+        AdminTableRow(
+          cells: [l10n.adminAcquisitionTotal, tally.totalLabel],
+        ),
+        if (tally.eligibleLabel != null)
+          AdminTableRow(
+            cells: [l10n.adminAcquisitionEligible, tally.eligibleLabel!],
+          ),
+      ],
+      footer: TintedNote.band(
+        child: Text(
+          l10n.adminAcquisitionNote,
+          style: TintedNote.textStyle(context),
+        ),
+      ),
     );
   }
 }

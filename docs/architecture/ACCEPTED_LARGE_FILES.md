@@ -90,7 +90,7 @@ Already modular services or well-organized modules within service facades. Furth
 
 | File | Lines | Reason |
 |------|-------|--------|
-| `ingredient_lookup_service.dart` (`lib/services/tagging/`) | 618 | One lookup pipeline over one LRU cache; the judging of a match is already split out (`certified_lookup.dart`, `match_certainty.dart`, `rival_name.dart`, `free_of_claim.dart`). 493 before BUT-2608. 2026-12-22 |
+| `ingredient_lookup_service.dart` (`lib/services/tagging/`) | 706 | One lookup pipeline over one LRU cache; the judging of a match is already split out (`certified_lookup.dart`, `match_certainty.dart`, `rival_name.dart`, `free_of_claim.dart`), and which words are a lone description is in `lone_description.dart`. 493 before BUT-2608, 618 before BUT-2758. 2026-12-27 |
 | `personal_recipe_module.dart` | 1,063 | Recipe CRUD + tagging + sync — methods deeply coupled via shared state |
 | `unified_recipe_service.dart` | 1462 | Service facade coordinating 4 modules. Refreshed 2026-12-09: 1194 before the källtext follow-ups and 1212 after they added `deleteSourceText` and the read event. |
 | `import_manager.dart` | 1287 | Import pipeline orchestrator — multi-format, multi-tier |
@@ -126,14 +126,14 @@ Already modular services or well-organized modules within service facades. Furth
 | `social_menu_operations.dart` | 570 | SRP module: social menu sharing only (explicit "does not contain" comment) |
 | `text_import_viewmodel.dart` | 578 | Thin VM extending base + mixin; actual logic is in ImportManager |
 | `social_engagement_metrics.dart` | 509 | SRP module: engagement calculation only (explicit "does not contain" comment) |
-| `url_import_strategy.dart` | 812 | Single multi-tier URL extraction strategy; coherent pipeline |
+| `url_import_strategy.dart` | 990 | Single multi-tier URL extraction strategy; coherent pipeline. Refreshed 2026-12-27: the AI that points at a page's lines is a tier here, its reading lives in `page_lines/` |
 | `recipe_auto_save_manager.dart` | 649 | Single-concern auto-save + draft management for recipe form |
 | `recipe_member_manager.dart` | 652 | Focused module for collaborative membership only. The grant algebra behind BUT-1797's real group revoke lives in its own file (`recipe_share_grants.dart`) rather than here, so the decided behaviour is testable without this module's five injected seams. |
 | `weekly_menu_plan_service.dart` | 1516 | Single-algorithm service: today-anchored menu auto-distribution; coherent domain |
 | `analytics_service.dart` | 605 | Explicit facade delegating to 7 specialized tracker modules. Refreshed 2026-12-09: 578 before the källtext follow-ups added `logRecipeOriginalTextRead` and the merge with the redesign branch, 605 after. |
 | `week_review_service.dart` | 608 | One flow, from finding the week to closing it: read, silent deduction, the card's answer and undo share the same guards against closing a week twice. Plan, store, window and quantities already live in their own files under `week_review/` (BUT-2725) |
 | `cache_optimization.dart` | 527 | Single-concern LRU + periodic cache cleanup utility |
-| `menu_service.dart` | 714 | Single-algorithm service for Swedish NLP menu generation; coherent domain; the weighted draw and the variety pass live in `menu_draw.dart` (BUT-2537) |
+| `menu_service.dart` | 737 | Single-algorithm service for Swedish NLP menu generation; coherent domain; the weighted draw and the variety pass live in `menu_draw.dart` (BUT-2537) |
 | `menu_constraint_parser.dart` | 628 | One pass over the wish whose steps depend on the order they run in; each reader (`novelty_reader.dart`, `thrift_reader.dart`, `leftover_reader.dart`, `two_week_reader.dart`, `fish_wish.dart`) is already its own file, and what is left is the order (BUT-2540) |
 | `persistence_service.dart` | 693 | SharedPreferences local persistence service; large due to many recipe+menu fields across platforms |
 | `personal_tag_crud_service.dart` | 750 | CRUD service extracted from PersonalTagService to keep each service under 500 lines | <!-- claim-lint:ok the 500 is the file-size limit, not a repo count; only the Lines figure was recounted -->

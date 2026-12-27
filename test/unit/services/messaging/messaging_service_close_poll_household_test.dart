@@ -476,7 +476,7 @@ void main() {
     });
   });
 
-  // V-296. The winner in these tests has never been checked for nuts.
+  // V-297. The winner in these tests has never been checked for nuts.
   group('a nut-free party in the household week', () {
     void parties(Set<DayOfWeek> days) => householdRead = WeeklyMenuPlanRead(
       plan: partyWeek(

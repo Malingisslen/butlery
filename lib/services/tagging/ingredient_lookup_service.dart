@@ -1,6 +1,7 @@
 import 'package:butlery/constants/grocery_brands.dart';
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/tagging/ingredient_allergen_impact.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_line.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
@@ -9,10 +10,12 @@ import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/services/parsing/ingredient_registry_service.dart';
 import 'package:butlery/services/tagging/certified_lookup.dart';
 import 'package:butlery/services/tagging/config/compound_suffixes.dart';
+import 'package:butlery/services/tagging/config/dietary_config.dart';
 import 'package:butlery/services/tagging/ingredient_line_parts.dart';
 import 'package:butlery/services/tagging/rival_name.dart';
 import 'package:butlery/services/tagging/unshown_food.dart';
 import 'package:butlery/utils/text/compound_splitter.dart';
+import 'package:butlery/utils/text/lone_description.dart';
 import 'package:butlery/utils/text/swedish_character_normalizer.dart';
 
 /// Service for looking up ingredients from the database.
@@ -550,9 +553,6 @@ class IngredientLookupService extends BaseService {
     String? userId,
     Map<String, IngredientData> meanings = const {},
   }) async {
-    // H2: Deduplicate before lookup, preserving order
-    final seen = <String>{};
-    final normalized = <String>[];
     final enrichedKnown = _registry()?.allIngredients;
     // A split name no food is found under stays apart, so that the row keeps
     // what its words contain: "pasta skålor" is still pasta (BUT-2692).
@@ -566,26 +566,114 @@ class IngredientLookupService extends BaseService {
       })
         if (await _findIngredient(name, userId: userId) != null) name,
     };
-    final reads = [
-      for (final raw in rawIngredients)
-        readIngredientLine(raw, additionalKnown: enrichedKnown, joins: joins),
-    ];
-    for (final read in reads) {
-      for (final part in read.names) {
-        if (seen.add(part.normalized)) normalized.add(part.normalized);
+    final described = <String, String>{};
+    final reads = <IngredientLineRead>[];
+    for (final raw in rawIngredients) {
+      IngredientLineRead read(String text) => readIngredientLine(
+        text,
+        additionalKnown: enrichedKnown,
+        joins: joins,
+      );
+      final whole = read(raw);
+      final lone = LoneDescription.of(raw);
+      if (lone != null) {
+        final food = (raw: raw, names: read(lone.food).names, choice: null);
+        if (await _isMisreadAs(
+          lone.word,
+          whole,
+          food,
+          enrichedKnown,
+          userId: userId,
+        )) {
+          described[raw] = lone.word.name;
+          reads.add(food);
+          continue;
+        }
       }
+      reads.add(whole);
     }
+    return _judged(
+      reads,
+      enrichedKnown,
+      described: described,
+      userId: userId,
+      meanings: meanings,
+    );
+  }
 
+  /// [reads] looked up and judged. A row in [described] is unknown, not free:
+  /// only its warning is known to be wrong (BUT-2758).
+  Future<IngredientLookupResult> _judged(
+    List<IngredientLineRead> reads,
+    Set<String>? enrichedKnown, {
+    Map<String, String> described = const {},
+    String? userId,
+    Map<String, IngredientData> meanings = const {},
+  }) async {
+    // H2: Deduplicate before lookup, preserving order
+    final names = {
+      for (final read in reads)
+        for (final part in read.names) part.normalized,
+    };
     // One line per raw line, so a line's weight can be read beside it.
-    final found = await _lookupNames(normalized, userId: userId);
+    final found = await _lookupNames(names.toList(), userId: userId);
     return certifiedLookup(
       found,
       reads,
       enrichedKnown,
       owners: await _ownersOf(reads),
-      unshown: await _unshownOn(reads, found),
+      unshown: {...await _unshownOn(reads, found), ...described},
       meanings: meanings,
     );
+  }
+
+  /// What a match can hold that a user is warned for.
+  static final _warnsFor = {
+    ...kAllergenRelevantProperties,
+    for (final diet in DietaryConfig.userVisible) ...diet.excludedProperties,
+  };
+
+  /// Whether [whole] warns for egg or milk only because its description was
+  /// read as food, and warns for nothing else that [food], the row without the
+  /// description, does not. Every name in [food] is the registry's own: "royal
+  /// icing" is only read as an icing, so "royal icing (white)" still warns.
+  Future<bool> _isMisreadAs(
+    LoneDescription word,
+    IngredientLineRead whole,
+    IngredientLineRead food,
+    Set<String>? enrichedKnown, {
+    String? userId,
+  }) async {
+    for (final part in food.names) {
+      final name = part.normalized
+          .split(' ')
+          .skipWhile(LoneDescription.isDescribing)
+          .join(' ');
+      if ((await _ingredientRepository.idsForKey(name)).isEmpty &&
+          (!name.endsWith('s') ||
+              (await _ingredientRepository.idsForKey(
+                name.substring(0, name.length - 1),
+              )).isEmpty)) {
+        return false;
+      }
+    }
+    final own = await _judged([food], enrichedKnown, userId: userId);
+    final kept = {for (final hit in own.matched) ...hit.properties};
+    if (own.matched.isEmpty || kept.any(word.properties.contains)) return false;
+    final today = await _judged([whole], enrichedKnown, userId: userId);
+    var warns = false;
+    for (final hit in today.matched) {
+      final holds = hit.properties.any(word.properties.contains);
+      warns = warns || holds;
+      final lost = hit.properties.intersection(_warnsFor).difference({
+        ...kept,
+        ...word.properties,
+        // Said of egg and milk themselves.
+        if (holds) 'animal-product',
+      });
+      if (lost.isNotEmpty) return false;
+    }
+    return warns;
   }
 
   /// The ingredient names in one raw line; see [IngredientLineParts.of].

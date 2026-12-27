@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 27 december 2026
-**Version:** 1.93
+**Version:** 1.94
 
 ---
 
@@ -179,6 +179,7 @@ Sparar du ett recept från någons profil räknas du med i antalet som personen 
 - Förbättra användarupplevelsen
 - Mäta appens prestanda
 - Räkna vilken kanal (till exempel Instagram eller nyhetsbrev) nya användare kom från. Öppnar du appen via en kampanjlänk läser appen kanalen ur länken. På Android läser appen också, från Google Play, vilken länk appen installerades från. Det görs först när du har samtyckt, och bara kanalen läses. Kanalen sparas på ditt konto, ingår i din dataexport och raderas med kontot. Den räknas också in i en sammanställning per dag utan användar-id, som inte kan kopplas till dig och som finns kvar även om du raderar kontot.
+- Räkna hur ofta appen frågar om den förstått en allergi eller kost i veckans önskemål rätt, och hur ofta svaret är ja eller nej. Vi sparar bara antal per dag, utan användar-id. Vi sparar aldrig i räkningen vad du skrev, vilken allergi eller kost det gällde eller vilken vecka. Antalen kan inte kopplas till dig och finns kvar även om du raderar kontot.
 
 **Marknadsföring (om du har samtyckt):**
 - Skicka nyhetsbrev om nya funktioner

@@ -1,5 +1,7 @@
 // lib/views/recipe_detail/handlers/cooked_finish_flow.dart
 
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import 'package:butlery/core/constants/routes.dart';
@@ -61,7 +63,9 @@ class CookedFinishFlow {
   /// cooking mode and, after "Klart", runs [run]. [onCooksChanged] is called
   /// when the cook is recorded and again if Ångra takes it back. The other
   /// ways on from cooking mode (a recipe without steps offers "Skriv stegen"
-  /// and "Till inköpslistan") live on the recipe page, so they open it.
+  /// and "Till inköpslistan") live on the recipe page, so they open it. The
+  /// household week's mark lands on its own time, so [onCooksChanged] is
+  /// called once more when it has.
   static Future<void> cook(
     BuildContext context,
     Recipe recipe, {
@@ -107,12 +111,21 @@ class CookedFinishFlow {
       logView: false,
       weekVariants: variants,
     );
+    void cooksChanged() {
+      onCooksChanged?.call();
+      unawaited(
+        viewModel.weekMarkChange.then((marked) {
+          if (marked) onCooksChanged?.call();
+        }),
+      );
+    }
+
     try {
       final end = await run(context, viewModel, exit);
       final recorded = viewModel.cookUndoToken != null;
-      if (recorded) onCooksChanged?.call();
+      if (recorded) cooksChanged();
       await end.undoWindowClosed;
-      if (recorded && viewModel.cookUndoToken == null) onCooksChanged?.call();
+      if (recorded && viewModel.cookUndoToken == null) cooksChanged();
     } finally {
       viewModel.dispose();
     }

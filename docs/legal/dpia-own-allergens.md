@@ -25,6 +25,10 @@ some diets can reveal health or belief (Art. 9(1)).
   is taken back.
 - No allergen or diet, and no count of them, goes to analytics. The event that counted recipes
   hidden by allergies and the allergen count on the onboarding event were removed with this change.
+  One tally is kept beside that: how many times per day the app asked whether it understood an
+  allergy or diet in the week's wish, and how many answers were yes or no (Malin 2026-12-27). It is
+  counted only with consent to analytics, read by the app and by the server, and holds no user id,
+  allergen, diet, text or week.
 - Storage: until the user removes the choices or deletes the account. The list and the consent
   record are in the same map, exported and erased together.
 - An account holder is at least 15 ([ADR-0001](../org/adr/ADR-0001-minimum-age-floor.md)) and
@@ -45,6 +49,13 @@ some diets can reveal health or belief (Art. 9(1)).
   policy says so. **Residual, accepted by the controller.**
 - **R5. The consent is enforced in the app, not in `firestore.rules`.** Only the owner can write or
   read the document, so a hand-written client can only skip its owner's own question.
+- **R6. The tally shows who was asked about an allergy.** The day document holds totals only. The
+  callable has a neutral name and its log lines name neither the caller nor the answer. Its daily
+  cap per account is held in the server's memory and never stored, since a stored one would show who
+  answered on a day with one question. The admin view shows sums under 5 as "<5". **Residual:** the
+  platform's request log holds the IP address and the time of the call, as for every call, but not
+  the account or the answer. Someone with access to the whole project could, on a day with one
+  question, put that row beside the day's totals. No user and no admin view can.
 
 ## 4. Decisions
 
@@ -52,3 +63,5 @@ some diets can reveal health or belief (Art. 9(1)).
   allergy statistics and the policy rows are built before the test group.
 - Malin 2026-12-21, "Ja, godkänn alla tre": the consent question, the policy rows and this
   assessment.
+- Malin 2026-12-27, "Ja, räkna och publicera texten": the daily tally of the allergy question's
+  answers and its policy sentence. It changes "no allergy statistics" above for this tally only.

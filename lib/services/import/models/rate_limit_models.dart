@@ -126,6 +126,10 @@ enum LlmOperationType {
 
   /// Selective ingredient line re-parsing (CRF→LLM routing)
   ingredientLines,
+
+  /// The second question about a web page whose first was already counted: the
+  /// cost ceilings apply, the daily counts do not.
+  skippedLines,
 }
 
 /// The Cloud Function refuses longer input (`structure-recipe.ts`).

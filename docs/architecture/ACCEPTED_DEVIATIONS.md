@@ -9936,7 +9936,7 @@ security review.
 - **Defaults taken.** Påskmust, the same drink as julmust but with no list found, is unknown for gluten. Rye grain is unknown
   for alcohol, because "6 cl rye" is a drink.
 - **Existing rows.** The CI sync refuses a new id, so malt is an alias of barley, rye grain, wheat berries and malt sugar.
-- **Not covered (BUT-2702).** "maltpulver" reads free of milk though some is malted milk powder. "asparagus" is still said to contain
+- **Not covered (BUT-2702; malt powder solved 2026-12-27, see the end of this file).** "maltpulver" reads free of milk though some is malted milk powder. "asparagus" is still said to contain
   fish ("asp"): a false warning, not a false free.
 
 ## SUPERSEDES the writer half of the `listData` entries (BUT-1716, BUT-2093) and "and a one-off share" (BUT-2485): the one-off shopping-list share is removed (Malin 2026-12-25)
@@ -10454,6 +10454,53 @@ word that does not belong rules a cuisine out, at most two cuisines.
 - **Left as it is.** A dish with one food of a cuisine's own and one shared one is still named: jalapeño and coriander
   read as `mexikansk` whatever the dish is. Asking for two of its own would lose fish sauce and coriander for Thai.
 - **Fewer tags on purpose.** Of 171 real recipes, 96 had a cuisine before and 77 after. No cuisine is the lesser error.
+
+### Malt powder and sandwiches with shellfish (BUT-2702, 2026-12-27, default taken)
+
+SUPERSEDES "Not covered (BUT-2702)" for "maltpulver" and, for the shellfish sandwiches, that they are unknown, both in the BUT-2700
+entry (2026-12-25). `kTagGeneratorVersion` is 2.4.33.
+
+- **Malt powder.** Some of it is malted milk. The name alone does not say, so the row is unknown for mjölk and laktos and for
+  the diets that rule them out, never free and never "contains". Gluten stays contained (malt is read as barley).
+- **What is left as it was.** A powder that names its grain, malt flour, syrup, extract and diastatic malt powder:
+  baker's malt. "icke-diastatiskt", "ej diastatiskt" and "non-diastatic" say it is not, so those are unknown too.
+- **Sandwiches.** "räksmörgås", "räkmacka" and "krabbsmörgås" name a registry food and are bread, so they contain kräftdjur and
+  gluten. "skaldjurssmörgås" contains gluten; its shellfish stays unknown, since the registry has no food by that name.
+- **Not read as a sandwich:** one that says it is free of something ("glutenfri räksmörgås"), or that follows "till" or "med".
+- **Measured** on a list of names before and after: no name went to FREE.
+
+### A server's clean-up meets an unsent edit, and who ate what was cooked (BUT-2738, BUT-2739, 2026-12-27, default taken)
+
+SUPERSEDES, in the BUT-2729 entry, ""Behåll min" on a person's own week, which has no stored base to compare with (BUT-2738)" and
+"Ids stay in old cookings (`attendeeMemberIds`, BUT-2739)", and, in the BUT-2740 entry, "Behåll min" for people.
+
+- **An own week only the server wrote.** The phone keeps, in memory, what each unsent save was built on (`OwnWeekBases`). The
+  server's clean-ups leave `updatedAt` and the phone's writes move it, so an unchanged `updatedAt` means nobody else
+  edited. A deleted recipe's clean-up of the weeks (`_scrubRecipe`, on the phone) moves it by one millisecond only: today's time
+  would make an old own week count as saved after the household's when somebody leaves (`mayWriteOver`). The edit is then laid on the server's week (`HouseholdWeekMerge`) and saved, and the people gone from it stay gone.
+  No notice, since nothing was lost.
+- **Another device saved too.** The notice and "Behåll min" stay (BUT-2215). "Behåll min" leaves out a person the server's week
+  no longer names when a roster read then lacks them. Unread, empty or slower than two seconds removes nobody.
+- **Left.** "Rensa veckan", its Ångra, a save made outside the week menu and one sent after a restart have no base, so the notice
+  shows. An allergy as the reason for a dish's choice can still come back with "Behåll min" (BUT-2740).
+- **Who ate.** `onHouseholdWritten` on a leave and `onDinerProfileDeleted` take the ids out of `attendeeMemberIds` in the accounts'
+  own cook events, with the same people as for own weeks. Cleaned rather than kept with a period, because nothing reads the id once the
+  person is gone and no client can change the field. The dish, the day, the rating and the note stay.
+- **Left there.** A cooking saved offline before the removal is sent with the id. The step gives up after an hour like the others,
+  and the alert fires (BUT-2753); the clean-up run by hand does not take these ids, since only an event says whose is gone.
+- **Erasure.** The account cascade has no step or probe for these ids: the household triggers take them. `notCovered` in
+  `deletion_audit_logs` therefore names `attendee_ids_in_others_cook_events` too, which SUPERSEDES the list in the BUT-2753 entry.
+- **Before this change.** Cookings from before this change: not cleaned, no users.
+
+### Removed and renamed personal tags stay so (BUT-2715, 2026-12-27, default taken)
+
+- **What.** A recipe save, a restore from the trash, an imported backup and an invited person's own tags take a tag's name from
+  its document on the server and drop a tag whose document is confirmed gone. A merged tag's target is checked, and a
+  tag a rule set stays set by the rule. No answer keeps the tag: a lost tag is worse than an old one.
+- **Left.** An offline save on an invited recipe whose cache still holds the deleted tag. A backup imported into an account without
+  the tag documents loses the tags on its recipes; the file carries the recipes only. A rename whose update of the recipes
+  failed keeps the old name there until the next rename.
+- Own weeks, BUT-2738: the silent merge is by whole dish, so an unsent edit of a dish can write back without a notice an allergy reason the server took off it, as household weeks already do; placing the overflow tray passes no earlier week, so after a server clean-up it can show the "Behåll min" notice instead of merging (BUT-2738, 2026-12-27, default taken)
 ### 2026-12-27: only an adult manages a child's diner profile (BUT-2751)
 
 SUPERSEDES, in "an adult's diner profile holds no allergies or diets" (BUT-2724), "a minor account holder ticking as the
@@ -10537,3 +10584,50 @@ Malin's. Behind `enable_party_dinner`, which is off.
   teenager's close writes no week) stand. Only the one who closes is told which day it became: no client writes a message in
   the chat about it.
 - **Not caught:** a party made on another phone while the poll closes. The week marks the dish.
+### The answers to the allergy question are counted (2026-12-27)
+
+SUPERSEDES "no analytics event carries an allergen count" in the BUT-2569 entry, for this tally only. Malin's decision
+2026-12-27, card "Får appen räkna hur ofta allergifrågan får ja eller nej?": "Ja, räkna och publicera texten". There is no
+Linear issue.
+
+- **What.** When the question about an unread allergy or diet in the week's wish closes, the app calls `countUsage`. The
+  server adds one to `asked`, and one to `yes` or `no`, in `analytics/allergyQuestions/daily/{UTC date}`.
+- **Why.** Many no answers mean that the app reads wishes wrongly. Nothing else tells us.
+- **What is never sent or stored.** The words, the allergen, the diet, the week, a uid or a hash of one, a time of day. The
+  callable refuses any field or value outside its fixed ones.
+- **Consent.** The app asks for consent to analytics before it calls, and the server reads it again before it writes. The reply
+  is the same whether or not anything was counted.
+- **Neutral name.** The request log holds an IP address and a time, so the callable does not name the subject.
+- **No stored rate limit.** `enforceRateLimit` keeps the uid and the time of the call for up to 90 days. On a day with one
+  question that would tie the answer to the account, and the policy says that the totals cannot be linked to anyone. The cap
+  (`DAILY_CAP`, 40 a day per account and server instance) is kept in memory. Do not move it to `enforceRateLimit`.
+- **Kept.** An erased user's counts stay, as in BUT-1997. There is no TTL, and the Art. 15 export does not name them, since
+  nothing links them to a person. The policy says so from 1.94.
+- **Residuals.** On a day with one question, someone with access to the whole project could put the request log's IP address
+  beside the day's totals. A consenting hand-rolled client can inflate the counts within the cap. An offline answer is not counted.
+
+### "White" and "unsweetened" as descriptions (BUT-2758, 2026-12-27)
+
+Malin's decision, card "Får jag ta bort felvarningen för ägg och mjölk i engelska recept?", answer "Ja, ta bort den". Her
+yes covers the words "white" and "unsweetened" alone as descriptions. Egg whites and evaporated milk warn as before.
+
+- **What.** `kTagGeneratorVersion` is 2.4.34. "1 Medium Onion (White, Yellow or Brown, Chopped)" no longer warns for egg, and
+  "14 ounces Canned Coconut Milk ((1 can, 400ml) Full Fat, Unsweetened)" no longer for milk and lactose.
+- **Why they warned.** "White" is a registry name of egg white. "Unsweetened" was already left out of the lookup (BUT-2608),
+  but the parenthesis it stands in was kept, and the search then found "milk" in the whole text.
+- **When.** Everything after the first comma or parenthesis is in the closed list in `LoneDescription`, the food before it is
+  a name of the registry's own, and that food holds no egg, or no milk or lactose. A number beside "white", or "beaten",
+  leaves the warning: "sugar, 1 white" is an egg white.
+- **Narrows the BUT-2483 entry of 2026-12-22 (2.4.10).** There, a word in the description that is no known describing word
+  leaves the row as written, since it may be a food. For the rows above, "white", "unsweetened" and the rest of the closed
+  list no longer do.
+- **Unknown, never free.** A default taken, not part of the card: a mistake here can cost a warning but never call a row safe.
+  "Sugar, white", if it means an egg white, now reads as unknown instead of egg.
+- **The other "free" verdicts go too.** The whole row is unknown, so "coconut milk (unsweetened)" is no longer free of gluten
+  either, and a recipe can lose its gluten-free mark. That is the safe direction.
+- **Only egg, or only milk and lactose, is lost.** With them goes what they alone decide, such as "not vegan". A row that
+  would lose any other warning a user can see reads as before, every warning kept: "vegetarian meatballs, white" (gluten,
+  meat), "instant noodles (unsweetened)" (sulfites) and "pizza seasoning, white" (milk).
+- **The registry is unchanged,** so "3 whites" is still found, and the rule works with the registry already in Firestore.
+- **Not covered, since the yes does not reach them:** "coconut milk (400ml)" and "soy milk, plain" still warn for milk, and "1
+  white or yellow onion" for egg.

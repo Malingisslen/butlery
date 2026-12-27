@@ -235,7 +235,7 @@ class MenuGenerator extends MenuPoolReader {
       swaps = roomFor;
       cooked = await draw(swaps.into(available));
     }
-    final drawn = swaps.written(cooked);
+    // As cooked: only then does a fixed day's swapped dish meet the diet.
     final wished = await DishWishPlacement.fromLocator(
       users: userService,
       menuService: _menuService,
@@ -245,10 +245,10 @@ class MenuGenerator extends MenuPoolReader {
       ownWeek: includeHouseholdShared,
       poolPrefs: wholeHouseholdPrefs,
       eatenIds: recent.eatenIds,
-    ).place(drawn, scope: scope);
+    ).place(cooked, scope: scope);
     _stopIfCancelled(isCancelled);
     lastDishWishes = wished.result;
-    final generatedMenu = wished.menu;
+    final generatedMenu = swaps.written(wished.menu);
     lastDishSwaps = swaps.of(generatedMenu);
     lastChoiceAdmitted = choicePool?.withWish(_menuService.lastChoiceAdmitted);
     final rules = _activeRules;

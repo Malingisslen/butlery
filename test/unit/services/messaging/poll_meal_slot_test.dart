@@ -1,4 +1,4 @@
-/// V-296: a menu poll's winner goes to the first empty middag it may stand
+/// V-297: a menu poll's winner goes to the first empty middag it may stand
 /// at, a party's needs counted, and closing says when that moved it.
 library;
 

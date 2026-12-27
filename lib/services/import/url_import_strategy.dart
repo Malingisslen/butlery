@@ -12,7 +12,11 @@ import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/import/import_strategy.dart';
 import 'package:butlery/services/import/import_cancel.dart';
 import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
+import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/models/import_result_v2.dart';
+import 'package:butlery/services/import/page_lines/page_language.dart';
+import 'package:butlery/services/import/page_lines/page_lines_reading.dart';
+import 'package:butlery/services/import/page_lines/recipe_data_check.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/extraction/bot_challenge_page.dart';
 import 'package:butlery/services/extraction/web_scraper.dart';
@@ -30,6 +34,7 @@ import 'package:butlery/services/import/extractors/schema_org_recipe_extractor.d
 import 'package:butlery/services/import/utilities/html_utilities.dart';
 import 'package:butlery/services/import/heuristics/ingredient_line_detector.dart';
 import 'package:butlery/services/import/parsers/recipe_evidence.dart';
+import 'package:butlery/services/parsing/page_lines.dart';
 import 'package:butlery/services/parsing/recipe_page_content.dart';
 import 'package:butlery/services/parsing/sanitizers/html_sanitizer.dart';
 import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
@@ -58,6 +63,7 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     ParsedRecipeCache? Function() parsedRecipeCache = _noCache,
     LlmEnhancementService? Function() llmEnhancement = _noLlm,
     IngredientParsingStrategy? Function() ingredientStrategy = _noIngredients,
+    PageLinesReading? Function() pageLines = _noPageLines,
     WebScraper Function()? webScraperFactory,
     // BUT-1078: forward a DNS lookup seam to HttpContentFetcher so the
     // DNS-rebinding gate can be driven end-to-end in tests (e.g. a hostname
@@ -72,14 +78,23 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
        _llmFallback = LlmExtractionFallback(llmEnhancement: llmEnhancement),
        _lookUpParser = recipeParser,
        _lookUpParsedRecipeCache = parsedRecipeCache,
-       _lookUpIngredients = ingredientStrategy;
+       _lookUpIngredients = ingredientStrategy,
+       _lookUpPageLines = pageLines;
 
   static RecipeParserService? _noParser() => null;
   static ParsedRecipeCache? _noCache() => null;
   static LlmEnhancementService? _noLlm() => null;
   static IngredientParsingStrategy? _noIngredients() => null;
+  static PageLinesReading? _noPageLines() => null;
 
   final IngredientParsingStrategy? Function() _lookUpIngredients;
+
+  /// Null while `enable_ai_page_lines` is off: then the tiers answer in the
+  /// order they always have.
+  final PageLinesReading? Function() _lookUpPageLines;
+
+  /// Leaves the import a moment to finish before the screen gives up on it.
+  static const _timeForPage = Duration(seconds: 40);
 
   @visibleForTesting
   TextImportStrategy newTextStrategy() => _newTextStrategy();
@@ -182,6 +197,8 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     try {
       final url = input.trim();
       if (YouTubeLink.isYouTube(url)) return _youTubeRefused();
+      final spent = clock.stopwatch()..start();
+      final pageLines = options?['skipLlm'] == true ? null : _lookUpPageLines();
       final domain = _extractDomain(url);
 
       // Fetch HTML — try simple HTTP first
@@ -207,6 +224,18 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       // cleaner recipe. If nothing beats it, the held parse is returned at the
       // end (never a regression: the old code shipped exactly this parse).
       ImportResult? belowThresholdEnhanced;
+
+      // What a tier below would answer the import with, kept while the AI is
+      // asked where on the page the recipe is (BUT-2609).
+      ImportResult? held;
+      ImportResult? answer(ImportResult read, String? html) {
+        if (pageLines == null) return read;
+        if (_isWholeRecipeData(read, html)) {
+          return read.withMetadata({'noRecipeData': false});
+        }
+        held ??= read;
+        return null;
+      }
 
       // A fetch that failed for want of a connection ends here: no tier below
       // can read a page the phone cannot reach.
@@ -235,8 +264,11 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
           _withPageImage(parserOutcome.result, httpHtml, url),
           httpHtml,
         );
-        if (parserOutcome.quality >= defaultQualityThreshold) return read;
-        belowThresholdEnhanced ??= read;
+        if (parserOutcome.quality < defaultQualityThreshold) {
+          belowThresholdEnhanced ??= read;
+        } else if (answer(read, httpHtml) case final whole?) {
+          return whole;
+        }
       }
 
       // Tier 2: Structured data on HTTP HTML
@@ -247,14 +279,17 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
             _readFrom(structuredResult, httpHtml),
             'StructuredExtraction',
           );
-          if (_hasIngredients(read)) return read;
-          belowThresholdEnhanced ??= read;
+          if (!_hasIngredients(read)) {
+            belowThresholdEnhanced ??= read;
+          } else if (answer(read, httpHtml) case final whole?) {
+            return whole;
+          }
         }
       }
 
       // Tier 3: Headless browser HTML — retry parser + structured extraction
       // Covers JS-rendered pages and sites blocking simple HTTP
-      final mayBrowse = options?[plainHttpOnlyOption] != true;
+      final mayBrowse = options?[plainHttpOnlyOption] != true && held == null;
       // Loaded once: the text tier below reads the same load.
       final page = mayBrowse ? await _fetcher.tryWebPage(url) : null;
       if (ImportCancel.requested) return _cancelled();
@@ -271,7 +306,8 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
         (scraperHtml ?? httpHtml).orEmpty(),
       );
       if (challenged) {
-        return belowThresholdEnhanced ??
+        return held ??
+            belowThresholdEnhanced ??
             _createFailureResult(url, scraperHtml ?? httpHtml, httpFetch);
       }
       if (scraperHtml != null) {
@@ -288,10 +324,11 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
             _withPageImage(scraperParserOutcome.result, scraperHtml, url),
             scraperHtml,
           );
-          if (scraperParserOutcome.quality >= defaultQualityThreshold) {
-            return read;
+          if (scraperParserOutcome.quality < defaultQualityThreshold) {
+            belowThresholdEnhanced ??= read;
+          } else if (answer(read, scraperHtml) case final whole?) {
+            return whole;
           }
-          belowThresholdEnhanced ??= read;
         }
 
         final scraperStructuredResult = _tryStructuredExtraction(
@@ -303,8 +340,11 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
             _readFrom(scraperStructuredResult, scraperHtml),
             'StructuredExtraction',
           );
-          if (_hasIngredients(read)) return read;
-          belowThresholdEnhanced ??= read;
+          if (!_hasIngredients(read)) {
+            belowThresholdEnhanced ??= read;
+          } else if (answer(read, scraperHtml) case final whole?) {
+            return whole;
+          }
         }
       }
 
@@ -336,29 +376,88 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
               );
       }
 
-      // What the page shows holds its other articles too, so a recipe that
-      // could be told apart from them is read first.
-      if (post != null) {
-        final postResult = await readHtmlText();
-        if (postResult != null) return postResult;
+      Future<ImportResult?> readRunningText() async {
+        // What the page shows holds its other articles too, so a recipe that
+        // could be told apart from them is read first.
+        if (post != null) {
+          final postResult = await readHtmlText();
+          if (postResult != null) return postResult;
+        }
+
+        // Tier 4: Web scraper text extraction fallback
+        final shownText = page?.text;
+        final scraperResult = shownText != null && shownText.isNotEmpty
+            ? await _tryShownText(url, shownText)
+            : null;
+        if (scraperResult != null) {
+          return _atTier(
+            _withPageImage(scraperResult, bestHtml, url),
+            'WebScraper',
+          );
+        }
+        return post == null ? readHtmlText() : null;
       }
 
-      // Tier 4: Web scraper text extraction fallback
-      final shownText = page?.text;
-      final scraperResult = shownText != null && shownText.isNotEmpty
-          ? await _tryShownText(url, shownText)
-          : null;
-      if (scraperResult != null) {
-        return _atTier(
-          _withPageImage(scraperResult, bestHtml, url),
-          'WebScraper',
+      Future<ImportResult?>? running;
+      Future<ImportResult?> byRules() async {
+        if (held != null) return held;
+        final reading = running ??= readRunningText();
+        if (pageLines == null) return reading;
+        try {
+          return await reading;
+        } catch (e) {
+          // The page may still be read by its lines, or by what is held.
+          AppLogger.warning('UrlImportStrategy: running text failed: $e');
+          return null;
+        }
+      }
+
+      final PageLinesOutcome? pointed;
+      if (pageLines != null && bestHtml != null) {
+        final document = html_parser.parse(bestHtml);
+        final lines = pageTextLines(document);
+        pointed = !PageLanguage.isSwedishOrEnglish(document, lines)
+            ? null
+            : await pageLines.read(
+                lines: lines,
+                pageTitle: collapsed(
+                  (document.querySelector('title')?.text).orEmpty(),
+                ),
+                url: url,
+                strategyName: strategyName,
+                byRules: () async =>
+                    (await byRules() ?? belowThresholdEnhanced)?.recipe,
+                within: _timeForPage - spent.elapsed,
+              );
+      } else {
+        pointed = null;
+      }
+      if (pointed != null && ImportCancel.requested) return _cancelled();
+      // For the import log: how many links have no recipe data of their own.
+      ImportResult noted(ImportResult r) => pageLines == null
+          ? r
+          : r.withMetadata({
+              'noRecipeData': true,
+              ...?pointed?.llmUse,
+              if (pointed?.asksConsent ?? false)
+                ...AiNotRead.consentMissing.asMetadata,
+            });
+      final pointedAt = pointed?.result;
+      if (pointedAt != null) {
+        return noted(
+          _atTier(
+            _withPageImage(
+              pointedAt.withMetadata({'pageText': ?pageText}),
+              bestHtml,
+              url,
+            ),
+            PageLinesReading.tierName,
+          ),
         );
       }
 
-      if (post == null) {
-        final textResult = await readHtmlText();
-        if (textResult != null) return textResult;
-      }
+      final ruled = await byRules();
+      if (ruled != null) return noted(ruled);
 
       // Tier 6: LLM extraction, unless the user chose to go on without AI.
       var llm = LlmFallbackOutcome.none;
@@ -367,24 +466,30 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       if (ImportCancel.requested) return _cancelled();
       if (pageText != null &&
           pageText.trim().length >= 20 &&
-          options?['skipLlm'] != true) {
+          options?['skipLlm'] != true &&
+          // At most the page-line questions are paid for, and a missing yes
+          // is missing here too.
+          !(pointed?.reachedAi ?? false) &&
+          !(pointed?.consentMissing ?? false)) {
         llm = await _llmFallback.tryExtraction(pageText, url, strategyName);
         final llmResult = llm.result;
         if (llmResult != null) {
-          return _atTier(
-            _withPageImage(
-              llmResult.withMetadata({'pageText': pageText}),
-              bestHtml,
-              url,
+          return noted(
+            _atTier(
+              _withPageImage(
+                llmResult.withMetadata({'pageText': pageText}),
+                bestHtml,
+                url,
+              ),
+              'LLM',
             ),
-            'LLM',
           );
         }
       }
       // A call that found nothing was still paid for: whatever answers the
       // import from here carries its cost.
       ImportResult paid(ImportResult r) =>
-          llm.llmUse.isEmpty ? r : r.withMetadata(llm.llmUse);
+          noted(llm.llmUse.isEmpty ? r : r.withMetadata(llm.llmUse));
       // Only a page that gave no recipe says that AI could not read it.
       ImportResult unread(ImportResult r) =>
           paid(r).withMetadata({...?llm.notRead?.asMetadata});
@@ -465,11 +570,30 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
         result.recipe!,
         source: ImportSource.url,
         domain: _extractDomain(url),
+        tier: result.metadata?['successfulTier'] == PageLinesReading.tierName
+            ? PageLinesReading.tierName
+            : null,
         cache: _lookUpParsedRecipeCache(),
       );
     }
     return result;
   }
+
+  static bool _isWholeRecipeData(ImportResult read, String? html) =>
+      _recipeDataTiers.contains(read.metadata?['successfulTier']) &&
+      read.recipe != null &&
+      html != null &&
+      RecipeDataCheck.isWhole(
+        read.recipe!,
+        pageTextLines(html_parser.parse(html)),
+      );
+
+  /// The tiers that read what a page publishes as data, and not its text.
+  static const _recipeDataTiers = {
+    'SchemaOrg',
+    'SiteConfig',
+    'StructuredExtraction',
+  };
 
   /// Some sites leave the rows out of their recipe data and show them on the
   /// page only, so the tiers that read the page get their turn.

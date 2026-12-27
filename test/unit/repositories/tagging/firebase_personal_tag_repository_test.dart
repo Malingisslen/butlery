@@ -8,18 +8,36 @@
 /// - newWriteBatch(): Create batch for atomic operations (#7)
 library;
 
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+// fake_cloud_firestore throws through it and does not export it.
+// ignore: depend_on_referenced_packages
+import 'package:mock_exceptions/mock_exceptions.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:butlery/models/tagging/cookbook_details.dart';
 import 'package:butlery/repositories/firebase/firebase_personal_tag_repository.dart';
+import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 
 import '../../../infrastructure/builders/personal_tag_builder.dart';
 
 // Only project-interface mocks are kept — SDK shapes come from FakeFirebaseFirestore.
 class MockAuthRepository extends Mock implements AuthRepository {}
+
+// The fake always answers, so the one test of silence needs these.
+class _MockFirestore extends Mock implements FirebaseFirestore {}
+
+// ignore: subtype_of_sealed_class
+class _MockCollection extends Mock
+    implements CollectionReference<Map<String, dynamic>> {}
+
+// ignore: subtype_of_sealed_class
+class _MockDoc extends Mock
+    implements DocumentReference<Map<String, dynamic>> {}
 
 void main() {
   late FakeFirebaseFirestore fakeFirestore;
@@ -37,6 +55,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(PersonalTagBuilder().build());
+    registerFallbackValue(const GetOptions());
   });
 
   setUp(() {
@@ -49,6 +68,47 @@ void main() {
       firestore: fakeFirestore,
       authRepository: mockAuthRepository,
     );
+  });
+
+  group('namesOnServer (BUT-2715)', () {
+    test('names every tag by id', () async {
+      await tagsRef()
+          .doc('tag-1')
+          .set(
+            PersonalTagBuilder()
+                .withId('tag-1')
+                .withName('Ett')
+                .build()
+                .toFirestore(),
+          );
+      expect(await repository.namesOnServer(), {'tag-1': 'Ett'});
+    });
+
+    test('a server that never answers is no answer', () {
+      fakeAsync((async) {
+        final store = _MockFirestore();
+        final users = _MockCollection();
+        final user = _MockDoc();
+        final tags = _MockCollection();
+        when(() => store.collection('users')).thenReturn(users);
+        when(() => users.doc(testUserId)).thenReturn(user);
+        when(() => user.collection('personal_tags')).thenReturn(tags);
+        when(() => tags.get(any())).thenAnswer(
+          (_) => Completer<QuerySnapshot<Map<String, dynamic>>>().future,
+        );
+        Object? answer = 'waiting';
+        unawaited(
+          FirebasePersonalTagRepository(
+            firestore: store,
+            authRepository: mockAuthRepository,
+          ).namesOnServer().then((names) => answer = names),
+        );
+        async.elapse(queuedWritePatience - const Duration(milliseconds: 1));
+        expect(answer, 'waiting');
+        async.elapse(const Duration(milliseconds: 1));
+        expect(answer, isNull);
+      });
+    });
   });
 
   group('#9: FirebasePersonalTagRepository batch operations', () {
@@ -235,6 +295,28 @@ void main() {
         final batch = repository.newWriteBatch();
         expect(batch, isA<WriteBatch>());
       });
+    });
+  });
+
+  group('BUT-2715: namesOnServer', () {
+    test('gives every tag name by id', () async {
+      await tagsRef().doc('t1').set({'name': 'Fredag'});
+      await tagsRef().doc('t2').set({'sortOrder': 1});
+
+      expect(await repository.namesOnServer(), {'t1': 'Fredag', 't2': ''});
+    });
+
+    test('gives null, not an empty list of tags, when the server does not '
+        'answer', () async {
+      // The fake lists a collection by reading each of its documents.
+      await tagsRef().doc('t1').set({'name': 'Fredag'});
+      whenCalling(Invocation.method(#get, null))
+          .on(tagsRef().doc('t1'))
+          .thenThrow(
+            FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
+          );
+
+      expect(await repository.namesOnServer(), isNull);
     });
   });
 

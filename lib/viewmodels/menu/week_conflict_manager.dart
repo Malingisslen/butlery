@@ -10,6 +10,7 @@ import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart
 import 'package:butlery/services/menu/household_week_live_service.dart';
 import 'package:butlery/services/menu/household_week_merge.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/viewmodels/menu/own_week_saves.dart';
 import 'package:butlery/viewmodels/menu/week_conflict_types.dart';
 
 export 'package:butlery/viewmodels/menu/week_conflict_types.dart';
@@ -17,10 +18,11 @@ export 'package:butlery/viewmodels/menu/week_conflict_types.dart';
 /// The week menu's saves meeting saves made elsewhere first.
 ///
 /// A person's own week keeps BUT-2215: the server's week goes on screen and
-/// "Behåll min" ([keepMine]) can write mine over it. A household week is
-/// merged instead: my edit is laid on top of theirs
-/// ([HouseholdWeekMerge.merge]) and saved on it, at most [maxAttempts] times
-/// within [retryBudget], then "Veckan kunde inte sparas" (BUT-2132).
+/// "Behåll min" ([keepMine]) can write mine over it, unless only the server
+/// wrote it ([OwnWeekSaves]). A household week is merged instead: my edit is
+/// laid on top of theirs ([HouseholdWeekMerge.merge]) and saved on it, at most
+/// [maxAttempts] times within [retryBudget], then "Veckan kunde inte sparas"
+/// (BUT-2132).
 ///
 /// On a household week the listener's copies come here too. One with a new
 /// revision replaces the week on screen; while a save of mine is unsent, only
@@ -51,6 +53,11 @@ class WeekConflictManager {
   final WeeklyMenuPlanService _service;
   final WeekConflictHost _host;
   final HouseholdWeekLiveService? _live;
+  late final OwnWeekSaves _own = OwnWeekSaves(
+    service: _service,
+    host: _host,
+    report: _conflicts.add,
+  );
   late final StreamSubscription<LateWeekConflict> _lateSub;
   StreamSubscription<WeeklyMenuPlan>? _serverSub;
 
@@ -137,7 +144,7 @@ class WeekConflictManager {
     List<WeeklyMenuPlanEntry>? undoing,
   }) async {
     if (plan.householdId == null || _live == null) {
-      return _service.saveRevision(plan, previous: previous);
+      return _own.save(plan, previous);
     }
     if (_unsent.isEmpty || _unsent.first.id != plan.id) {
       _unsent.clear();
@@ -160,6 +167,12 @@ class WeekConflictManager {
     _settled(plan, landed: true);
   }
 
+  /// Whether [sent], refused with [e], is merged rather than put aside for
+  /// "Behåll min".
+  bool merges(WeeklyMenuPlan sent, WeekPlanConflictException e) =>
+      (sent.householdId != null && _live != null) ||
+      _own.onServersWrite(sent, e.remote) != null;
+
   /// [sent] was refused because another save landed first. On a household
   /// week the two are merged and saved; true when that save stands, or when
   /// [sent] was already taken into one, unless [sent] was an Ångra that
@@ -170,8 +183,7 @@ class WeekConflictManager {
     WeekPlanConflictException e,
   ) async {
     if (sent.householdId == null || _live == null) {
-      _adopt(sent, e.remote);
-      return false;
+      return _own.onConflict(sent, e.remote);
     }
     // Read before the unsent edits are taken in, so one made meanwhile goes
     // along and the listener's copy keeps waiting.
@@ -197,34 +209,8 @@ class WeekConflictManager {
     return stands && !_refusedUndos.contains(sent.revId);
   }
 
-  /// BUT-2215: "Behåll min". Writes [conflict]'s week over the server's
-  /// week, keeping the server's `createdAt` (the rules refuse a changed one)
-  /// and naming as its base the week it builds on: the one on
-  /// screen when the user is still on it, else the server's.
-  ///
-  /// Returns false when this save lost to yet another save while the week is
-  /// on screen; that one is on [weekConflicts] already. Throws otherwise when
-  /// the save fails.
-  Future<bool> keepMine(WeekConflict conflict) async {
-    if (_host.isDisposed()) return false;
-    final shown = _host.shown();
-    final onScreen = shown != null && shown.id == conflict.remote.id;
-    final base = onScreen ? shown : conflict.remote;
-    final mine = base.withContentOf(conflict.local);
-    if (!onScreen) {
-      // Nothing on screen to update or to report a new conflict on, so any
-      // failure here, a conflict included, is the snackbar's to report.
-      await _service.saveRevision(mine.nextRevision(), previous: base);
-      return true;
-    }
-    _host.clearError();
-    try {
-      await _host.publishThenSave(mine, base);
-      return true;
-    } on WeekPlanConflictException {
-      return false;
-    }
-  }
+  /// BUT-2215: "Behåll min" ([OwnWeekSaves.keepMine]).
+  Future<bool> keepMine(WeekConflict conflict) => _own.keepMine(conflict);
 
   /// Notes [entries] and [parties] as an Ångra that could not be done.
   void refuseUndo(List<WeeklyMenuPlanEntry> entries, WeekParties? parties) =>
@@ -244,17 +230,6 @@ class WeekConflictManager {
     unawaited(_conflicts.close());
     unawaited(_merges.close());
     unawaited(_changes.close());
-  }
-
-  /// BUT-2215: the server's week replaces [sent] on screen, and the user is
-  /// told, only while [sent] is still what the calendar shows. Otherwise the
-  /// user has left the week or a later edit superseded this one, and that
-  /// later save reports for itself, so only the last refused save of a run
-  /// says anything.
-  void _adopt(WeeklyMenuPlan sent, WeeklyMenuPlan remote) {
-    if (_host.isDisposed() || !identical(_host.shown(), sent)) return;
-    _host.show(remote);
-    _conflicts.add(WeekConflict(local: sent, remote: remote));
   }
 
   /// BUT-2289: a save another caller left queued was refused as a conflict.

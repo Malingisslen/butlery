@@ -442,6 +442,29 @@ void main() {
         },
       );
 
+      test('the second question about a page is part of the first: it needs '
+          'no try of its own and uses none', () async {
+        const second = ImportOperation(
+          requiresLlm: true,
+          llmType: LlmOperationType.skippedLines,
+          sourceType: 'llm',
+        );
+        await _seedUsage(
+          firestore,
+          _uid,
+          UsageLimits(llmExtractionsToday: 30, dayWindowStart: _t0),
+        );
+
+        await withClock(Clock.fixed(_t0), () async {
+          expect((await limiter.checkLimit(second)).isDenied, isFalse);
+          await limiter.recordUsage(second);
+        });
+
+        final after = await _readUsage(firestore, _uid);
+        expect(after.llmExtractionsToday, 30);
+        expect(after.importsThisMinute, 0);
+      });
+
       for (final (used, allowed) in [(29, true), (30, false)]) {
         test('AI extraction number ${used + 1} of a day is '
             '${allowed ? 'allowed' : 'denied'}', () async {
@@ -626,6 +649,24 @@ void main() {
     // with the same `>=` and in the same order as the server's
     // `checkCostCeiling`, and add no estimate for the call about to be made.
     group('cost ceilings from the server ledger', () {
+      test('the second question about a page is held to them too', () async {
+        await _seedLedger(
+          firestore,
+          _uid,
+          costToday: 0.50,
+          dayKey: _today,
+          costThisMonth: 0.50,
+          monthKey: _thisMonth,
+        );
+        final result = await withClock(
+          Clock.fixed(_tUtc),
+          () => limiter.checkLimit(
+            ImportOperation.withLlm('llm', LlmOperationType.skippedLines),
+          ),
+        );
+        expect(result.isDenied, isTrue);
+      });
+
       const extraction = ImportOperation(
         requiresLlm: true,
         llmType: LlmOperationType.fullExtraction,

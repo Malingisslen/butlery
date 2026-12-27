@@ -51,6 +51,7 @@ import 'package:butlery/repositories/firebase/firebase_auth_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_signup_allowlist_repository.dart';
 import 'package:butlery/repositories/interfaces/signup_allowlist_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
+import 'package:butlery/services/account/ai_reading_no_store.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/realtime_sync_service.dart';
 import 'package:butlery/repositories/firestore_repository.dart';
@@ -59,6 +60,7 @@ import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_recipe_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_personal_tag_repository.dart';
 
 // Cook-event log (BUT-838)
 import 'package:butlery/repositories/interfaces/cook_event_repository.dart';
@@ -449,6 +451,11 @@ class ContentModule implements DIModule {
     OfflineRegistrations.wireSyncQueueSource(container);
 
     // LLM service for recipe extraction (depends on ConsentService — user-scoped)
+    container.registerLazySingleton<AiReadingNoStore>(
+      () => AiReadingNoStore(
+        currentUserId: () => app<PermissionService>().currentUserId,
+      ),
+    );
     container.registerLazySingleton<GuestImportSession>(
       () => GuestImportSession(
         uid: () => container<AuthService>().currentUser?.uid,
@@ -1045,6 +1052,8 @@ class ContentModule implements DIModule {
       container.registerLazySingleton<BackupService>(
         () => BackupService(
           recipeService: ServiceLocator.get<UnifiedRecipeService>,
+          tagNames: () => ServiceLocator.get<FirebasePersonalTagRepository>()
+              .namesOnServer(),
         ),
       );
 

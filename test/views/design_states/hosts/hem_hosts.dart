@@ -11,7 +11,7 @@
 /// The pinned slot is the real MinaReceptLibraryHeader over a stubbed
 /// RecipeListViewModel where the library has recipes, and a Column with no
 /// children where it is empty (#hemtom draws no library header, search or
-/// filters). The library body is the empty state in a boxBody where the
+/// filters). The library body is the empty state in an ownHeightBody where the
 /// library is empty, and a sliverBody with no slivers otherwise: the
 /// library's rows are not part of Hem's state.
 library;
@@ -136,7 +136,7 @@ Widget _hemScreen(
             ),
             pinned: _pinnedLibrary(libraryEmpty: libraryEmpty),
             body: libraryEmpty
-                ? HemLibraryScroll.boxBody(const HemEmptyState())
+                ? HemLibraryScroll.ownHeightBody(const HemEmptyState())
                 : HemLibraryScroll.sliverBody(slivers: const []),
           ),
         ),

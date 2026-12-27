@@ -1610,7 +1610,7 @@ void main() {
       ).called(1);
     });
 
-    // V-296: 1:1, so the personal week. The winner is not checked for nuts.
+    // V-297: 1:1, so the personal week. The winner is not checked for nuts.
     for (final (parties, outcome, day) in [
       (
         {DayOfWeek.thu},

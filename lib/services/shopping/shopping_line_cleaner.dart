@@ -37,8 +37,13 @@ abstract final class ShoppingLineCleaner {
     '$_measure\\.?\\s*\\)\\s*(?=\\S)',
     caseSensitive: false,
   );
-  // "grädde (L)" and "sojasås (G)" can mean laktosfri and glutenfri.
+  // "grädde (L)" and "sojasås (G)" can mean laktosfri and glutenfri. The row
+  // parser writes names in lower case, so a "(g)" that an amount left after
+  // the name is kept too: a row too many, never ordinary cream for "(L)".
   static final _freeFromLetter = RegExp(r'\(\s*[LG]\s*\.?\s*\)');
+  static final _anyCaseLetter = RegExp(r'\(\s*[lg]\s*\.?\s*\)');
+  static final _nameBefore = RegExp(r'\p{L}', unicode: true);
+  static final _amountBefore = RegExp(r'[\d½¼¾⅓⅔⅛⅜⅝⅞]\s*$');
   static final _leftover = RegExp(
     r'^(?:(?:of|med)\s+(?!(?:eller|och|utan)\s)|(?:frp|förp)(?:\.\s*|\s+))+'
     r'(?=\S)',
@@ -153,7 +158,8 @@ abstract final class ShoppingLineCleaner {
         .replaceFirst(_amountAgain, '')
         .replaceAllMapped(
           _emptyParenthesis,
-          (m) => _freeFromLetter.hasMatch(m[0]!) ? m[0]! : ' ',
+          (m) =>
+              _saysFreeFrom(m[0]!, m.input.substring(0, m.start)) ? m[0]! : ' ',
         );
     if (rest != name) rest = rest.replaceAll(_whitespace, ' ').trim();
     if (rest.isEmpty) return (name: name, inPacks: false);
@@ -164,6 +170,12 @@ abstract final class ShoppingLineCleaner {
       inPacks: _pack.hasMatch(leftover),
     );
   }
+
+  static bool _saysFreeFrom(String parenthesis, String before) =>
+      _freeFromLetter.hasMatch(parenthesis) ||
+      _anyCaseLetter.hasMatch(parenthesis) &&
+          _nameBefore.hasMatch(before) &&
+          !_amountBefore.hasMatch(before);
 
   /// [IngredientIdentity.nameKey] drops a parenthesis and a brand, so once
   /// the rest of such a name is cleaned, "mjölk (laktosfri) från Arla" and

@@ -189,36 +189,48 @@ class _OnboardingContentState extends State<_OnboardingContent> {
   // Tillbaka stands top left and the skip link top right; both keep their
   // row on the age gate, so the mark stands at the same height on every step.
   Widget _buildTopBar(BuildContext context, OnboardingViewModel viewModel) {
-    return SizedBox(
-      height: AppDimensions.minTouchTarget,
+    // A minimum, and the two share the width: at large text a label wraps
+    // instead of being cut.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        minHeight: AppDimensions.minTouchTarget,
+      ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          if (!viewModel.isFirstPage)
-            ButleryTextButton(
-              key: const ValueKey('onboarding.back'),
-              label: context.l10n.onboardingBack,
-              onPressed: viewModel.isCompleting
-                  ? null
-                  : () => _goBack(context, viewModel),
+          if (viewModel.isFirstPage)
+            const SizedBox.shrink()
+          else
+            Flexible(
+              child: ButleryTextButton(
+                key: const ValueKey('onboarding.back'),
+                label: context.l10n.onboardingBack,
+                onPressed: viewModel.isCompleting
+                    ? null
+                    : () => _goBack(context, viewModel),
+              ),
             ),
-          const Spacer(),
           // Up here the failure snackbar does not cover it.
           if (_stuck && _canSignOut)
-            ButleryTextButton(
-              key: const ValueKey('onboarding.signOut'),
-              label: context.l10n.profileLogout,
-              busy: _signingOut,
-              onPressed: viewModel.isCompleting || _signingOut
-                  ? null
-                  : _signOut,
+            Flexible(
+              child: ButleryTextButton(
+                key: const ValueKey('onboarding.signOut'),
+                label: context.l10n.profileLogout,
+                busy: _signingOut,
+                onPressed: viewModel.isCompleting || _signingOut
+                    ? null
+                    : _signOut,
+              ),
             )
           // Age-gating is compliance, not an optional step — no skip.
           else if (!viewModel.isAgeGatePage)
-            ButleryTextButton(
-              label: context.l10n.onboardingSkip,
-              onPressed: viewModel.isCompleting
-                  ? null
-                  : () => _skipOnboarding(context, viewModel),
+            Flexible(
+              child: ButleryTextButton(
+                label: context.l10n.onboardingSkip,
+                onPressed: viewModel.isCompleting
+                    ? null
+                    : () => _skipOnboarding(context, viewModel),
+              ),
             ),
         ],
       ),

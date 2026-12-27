@@ -1,6 +1,6 @@
-// A box body under a pinned library header starts below it: the empty state
-// (#hemtom) is a boxBody, and without the overlap injector it would be laid
-// out from the top of the body, under the pinned header.
+// The empty state (#hemtom) under a pinned library header starts below it:
+// without the overlap injector it would be laid out from the top of the body,
+// under the pinned header.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,7 +27,7 @@ void main() {
           body: HemLibraryScroll(
             header: const SizedBox(height: 100, child: Text('Hej Malin')),
             pinned: const SizedBox(key: pinned, height: 120),
-            body: HemLibraryScroll.boxBody(const HemEmptyState()),
+            body: HemLibraryScroll.ownHeightBody(const HemEmptyState()),
           ),
         ),
       ),

@@ -2,6 +2,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/utils/text/swedish_pluralization.dart';
+import 'package:butlery/utils/text/unit_definitions.dart';
 
 /// Whether an AI reading of a text may replace what the rules read in it.
 ///
@@ -70,6 +71,53 @@ abstract final class ReadingCover {
     return true;
   }
 
+  /// The words of the foods [line] names that no row in [rows] does.
+  static Set<String> foodsMissing(String line, Iterable<String> rows) {
+    final inRows = {
+      for (final line in rows)
+        for (final word in PostFoodWords.wordsOf(line)) ..._sameWords(word),
+    };
+    return {
+      for (final food in PostFoodWords.foodsIn(line))
+        for (final word in PostFoodWords.wordsOf(food))
+          if (!_partOfFood.contains(word) &&
+              !_sameWords(word).any(inRows.contains))
+            word,
+    };
+  }
+
+  /// The words of [line] that no row in [rows] has, amounts and words that
+  /// name nothing left out.
+  static Set<String> wordsMissing(String line, Iterable<String> rows) {
+    final inRows = {
+      for (final row in rows)
+        for (final word in PostFoodWords.wordsOf(row)) ..._sameWords(word),
+    };
+    final words = PostFoodWords.wordsOf(line);
+    return {
+      for (final (i, word) in words.indexed)
+        if (word.length > 1 &&
+            !_filler.contains(word) &&
+            // "2 dl port" ends on the wine.
+            (i == words.length - 1 || !UnitDefinitions.isKnownUnit(word)) &&
+            !_sameWords(word).any(inRows.contains))
+          word,
+    };
+  }
+
+  /// Whether [a] and [b] are one word, whatever its ending: "ris" and "riset".
+  static bool isSameWord(String a, String b) =>
+      _sameWords(a.toLowerCase()).any(_sameWords(b.toLowerCase()).contains);
+
+  /// The forms of [word] in both languages: "eggs" is "egg".
+  static Set<String> _sameWords(String word) => {
+    ..._forms(word),
+    if (word.length > 3 && word.endsWith('s'))
+      word.substring(0, word.length - 1),
+    if (word.length > 5 && word.endsWith('oes'))
+      word.substring(0, word.length - 2),
+  };
+
   /// Whether no row of a list cut short is left in [steps], where no one looks
   /// for an allergen. Such rows stand first, or carry an amount, so only the
   /// first sentence and what follows a number are held to the ingredients:
@@ -93,6 +141,10 @@ abstract final class ReadingCover {
           ),
     );
   }
+
+  /// Whether a step's [word] is a verb or a part of the dish that the food
+  /// lists read as food.
+  static bool isCookingWord(String word) => _cookingWords.contains(word);
 
   static final _sentenceEnd = RegExp(r'[.!?](?:\s|$)');
   static final _afterNumber = RegExp(r'[\d½¼¾⅓⅔⅛][^.!?\d½¼¾⅓⅔⅛]*');
@@ -175,7 +227,7 @@ abstract final class ReadingCover {
     return true;
   }
 
-  static Set<String> _formsIn(List<String> lines) => {
+  static Set<String> _formsIn(Iterable<String> lines) => {
     for (final line in lines)
       for (final word in PostFoodWords.wordsOf(line)) ..._forms(word),
   };

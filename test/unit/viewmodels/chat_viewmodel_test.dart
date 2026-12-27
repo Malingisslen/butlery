@@ -1015,7 +1015,7 @@ void main() {
         expect(message, AppLocale.current.pollWinnerLeftForAdult);
       });
 
-      // V-296: the winner landed, on another day than the next empty one.
+      // V-297: the winner landed, on another day than the next empty one.
       test('closePoll names the day the winner went to because of a party, '
           'as news and not as a failure', () async {
         await initializeDateFormatting('sv');
