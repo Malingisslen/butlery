@@ -28,7 +28,7 @@ const SWITCH_MS = 60_000;
  * own headers off a 404 that comes from a function (measured on butlery.se
  * 2026-12-27; the emulator does not show it). A test keeps the two equal.
  */
-export const PAGE_HEADERS: Record<string, string> = {
+const PAGE_HEADERS: Record<string, string> = {
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
   "Content-Security-Policy":
     "default-src 'none'; script-src 'none'; style-src 'self'; connect-src 'none'; img-src 'self'; " +
