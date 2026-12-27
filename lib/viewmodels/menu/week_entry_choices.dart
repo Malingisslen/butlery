@@ -49,8 +49,9 @@ class WeekEntryChoices {
   /// [next] as it is to be shown and saved, with choices on the dishes that
   /// are new since [previous] or have another recipe there, made against
   /// what each meal avoids and [wish], the allergens of a week's wish. On a
-  /// household week, a choice no source explains is taken away first, only
-  /// while the sources are fresh ([HouseholdChoiceSnapshot.isFresh]).
+  /// household week, a choice neither a source nor a party's guests explain is
+  /// taken away first, only while the sources are fresh
+  /// ([HouseholdChoiceSnapshot.isFresh]).
   WeeklyMenuPlan apply(
     WeeklyMenuPlan next,
     WeeklyMenuPlan? previous, {

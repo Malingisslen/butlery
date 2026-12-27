@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/next_week_service.dart';
 import 'package:butlery/services/menu/pick_new_dinner_day.dart';
 import 'package:butlery/viewmodels/hem/hem_dinner_move.dart';
@@ -30,8 +31,10 @@ class HemDinnerMover extends ChangeNotifier {
     required bool Function() isAdult,
     required Future<void> Function() reload,
     required DateTime Function() now,
+    required Recipe? Function(String recipeId) recipeById,
     NextWeekService? Function()? nextWeek,
   }) : _write = write,
+       _recipeById = recipeById,
        _nextWeek = nextWeek,
        _strike = strike,
        _fitsTonight = fitsTonight,
@@ -44,6 +47,7 @@ class HemDinnerMover extends ChangeNotifier {
        _now = now;
 
   final HemMoveDinner? _write;
+  final Recipe? Function(String recipeId) _recipeById;
   final HemStrikeDinner? _strike;
   final bool Function(WeeklyMenuPlanEntry dish) _fitsTonight;
   final bool Function() _enabled;
@@ -183,6 +187,46 @@ class HemDinnerMover extends ChangeNotifier {
     ];
   }
 
+  /// What to ask before tonight's dinner is picked by hand for [day]; null
+  /// when it joins no party with guest needs. A recipe not read here cannot
+  /// be asked about; the week marks it as not checked.
+  ({Recipe recipe, Set<String> needs})? guestQuestion(DayOfWeek day) =>
+      _guestQuestion(_hero()?.entry, day);
+
+  /// [guestQuestion] for Ändra, about the dinner already moved.
+  ({Recipe recipe, Set<String> needs})? movedGuestQuestion(DayOfWeek day) {
+    final id = moved?.entryId;
+    final entry = _plan()?.entries.where((e) => e.id == id).firstOrNull;
+    return _guestQuestion(entry, day);
+  }
+
+  ({Recipe recipe, Set<String> needs})? _guestQuestion(
+    WeeklyMenuPlanEntry? entry,
+    DayOfWeek day,
+  ) {
+    final plan = _plan();
+    if (plan == null || entry == null || !_joinsParty(plan, entry, day)) {
+      return null;
+    }
+    final needs = plan.needsOn(day);
+    final recipe = _recipeById(entry.recipeId);
+    return needs.isEmpty || recipe == null
+        ? null
+        : (recipe: recipe, needs: needs);
+  }
+
+  bool _joinsParty(
+    WeeklyMenuPlan plan,
+    WeeklyMenuPlanEntry entry,
+    DayOfWeek day,
+  ) =>
+      entry.day != day &&
+      plan.isPartyOn(day) &&
+      plan.entryAt(day, MealSlot.middag) == null &&
+      // A dinner with a party of its own trades the two instead.
+      (!plan.isPartyOn(entry.day) ||
+          (moved?.entryId == entry.id && moved!.joinsParty));
+
   /// "Inte i kväll": the app picks the day, or [day] when the person chose
   /// one by hand.
   Future<HemMoveResult> moveTonight({DayOfWeek? day}) async {
@@ -207,6 +251,7 @@ class HemDinnerMover extends ChangeNotifier {
       title: entry.recipeTitle,
       from: entry.day,
       to: target,
+      joinsParty: _joinsParty(plan, entry, target),
     );
     final result = await _freeing(entry.recipeId, () => _run(move));
     if (result.status == HemMoveStatus.moved) {
@@ -228,7 +273,16 @@ class HemDinnerMover extends ChangeNotifier {
     if (current == null || origin == null) {
       return const HemMoveResult(HemMoveStatus.unchanged);
     }
-    final result = await _run(current.movedTo(day));
+    final plan = _plan();
+    final entry = plan?.entries
+        .where((e) => e.id == current.entryId)
+        .firstOrNull;
+    final result = await _run(
+      current.movedTo(
+        day,
+        joins: plan != null && entry != null && _joinsParty(plan, entry, day),
+      ),
+    );
     if (result.status == HemMoveStatus.moved) {
       final move = result.move!;
       _moved = day == origin ? null : move;

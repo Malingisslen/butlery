@@ -14,6 +14,7 @@ import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 import 'package:butlery/widgets/common/feedback/inline_warning.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/menu/party/party_labels.dart';
 import 'package:butlery/widgets/menu/week_edit/week_edit_labels.dart';
 
 /// What a sentence would do, shown before anything is written: one card per
@@ -88,10 +89,25 @@ class WeekEditPreviewCard extends StatelessWidget {
               InlineWarning(
                 icon: ButleryIcons.triangleAlert,
                 color: cs.error,
-                text: l10n.weekEditContainsAvoided(
-                  context.weekEditAllergens(chosen!.containsAllergens),
-                ),
+                // A broken diet is a guest's (BUT-2546), so that line does
+                // not say it is someone at home.
+                text: chosen!.brokenDiets.isEmpty
+                    ? l10n.weekEditContainsAvoided(
+                        context.weekEditAllergens(chosen.containsAllergens),
+                      )
+                    : l10n.partyContains(
+                        [
+                          if (chosen.containsAllergens.isNotEmpty)
+                            context.weekEditAllergens(chosen.containsAllergens),
+                          for (final diet in chosen.brokenDiets)
+                            brokenDietPhrase(l10n, diet),
+                        ].join(', '),
+                      ),
               ),
+            if (chosen != null && chosen.uncheckedAllergens.isNotEmpty)
+              _Note(l10n.menuManualAddUnchecked(chosen.recipe.title)),
+            if (chosen != null && chosen.uncheckedDiets.isNotEmpty)
+              _Note(l10n.partyUncheckedDiet(chosen.recipe.title)),
             nothingChanges,
           ],
           actions: [

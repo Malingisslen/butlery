@@ -201,13 +201,24 @@ class MenuShoppingListGenerator extends BaseService {
 
   /// Whether the week's list already holds rows from [origin], so the sheet
   /// says it updates them rather than adds. A row written before rows carried
-  /// their origin counts, since the sync takes it over.
+  /// their origin counts, since the sync takes it over. [alsoWeeks] are sent
+  /// together with [week]; [nothingToBuy] says none of them has a dish to buy
+  /// for.
   bool weekListHasRowsFrom(
     DateTime week,
     ShoppingRowOrigin origin, {
     bool ownWeek = false,
+    List<DateTime> alsoWeeks = const [],
+    bool nothingToBuy = false,
   }) {
-    final list = _writer.weekList(week, ownWeek: ownWeek);
+    final list = _writer
+        .targetsFor(
+          week,
+          ownWeek: ownWeek,
+          alsoWeeks: alsoWeeks,
+          nothingToBuy: nothingToBuy,
+        )
+        .weekList;
     return list != null &&
         WeekListReconciler.holdsRowsFrom(list, origin, orLegacy: true);
   }
@@ -217,13 +228,23 @@ class MenuShoppingListGenerator extends BaseService {
   bool weekHasList(DateTime week, {bool ownWeek = false}) =>
       _writer.weekList(week, ownWeek: ownWeek) != null;
 
+  /// The week sent to the list together with [week] ([WeekLists.sentBeside]),
+  /// from the lists in memory.
+  DateTime? weekSentWith(DateTime week) => _writer.lists.sentBeside(week);
+
   /// The lists the merge sheet offers for [week]'s rows, sent together with
-  /// [alsoWeeks].
+  /// [alsoWeeks]. [nothingToBuy] as in [weekListHasRowsFrom].
   MenuShoppingListTargets listTargets(
     DateTime week, {
     bool ownWeek = false,
     List<DateTime> alsoWeeks = const [],
-  }) => _writer.targetsFor(week, ownWeek: ownWeek, alsoWeeks: alsoWeeks);
+    bool nothingToBuy = false,
+  }) => _writer.targetsFor(
+    week,
+    ownWeek: ownWeek,
+    alsoWeeks: alsoWeeks,
+    nothingToBuy: nothingToBuy,
+  );
 
   /// Writes [merge] into the week's generated list, creating it when it is
   /// missing (produktbeslut PQ-10 = A), and makes that list the active one

@@ -16,6 +16,7 @@ import {
 } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
 import { memberIdsOf } from "./group-household";
+import { userSettingsRef } from "./active-household";
 
 function epochOf(doc: DocumentData | undefined): number {
   const epoch: unknown = doc?.usualWeeksEpoch;
@@ -106,6 +107,32 @@ export async function eraseFromUsualWeeks(
 ): Promise<boolean> {
   return db.runTransaction(async (tx) => {
     const update = planUsualWeeksScrub((await tx.get(ref)).data(), new Set([uid]));
+    if (update === null) return false;
+    tx.update(ref, update);
+    return true;
+  });
+}
+
+/**
+ * Takes [gone] out of [uid]'s own usual weeks and raises the epoch whether or
+ * not the stored weeks name them, since an older copy on a phone may. A
+ * repeated event therefore raises it once more, which can refuse a save made
+ * in between; the app then says that the weeks changed.
+ *
+ * The document also holds the account's allergens and consent, so only the
+ * usual weeks' two fields are written, with `update()`; an account without the
+ * document gets none.
+ */
+export async function scrubPeopleFromOwnUsualWeeks(
+  db: Firestore,
+  uid: string,
+  gone: ReadonlySet<string>,
+): Promise<boolean> {
+  if (gone.size === 0) return false;
+  const ref = userSettingsRef(db, uid);
+  return db.runTransaction(async (tx) => {
+    const doc = (await tx.get(ref)).data();
+    const update = planUsualWeeksScrub(doc, gone, epochOf(doc) + 1);
     if (update === null) return false;
     tx.update(ref, update);
     return true;

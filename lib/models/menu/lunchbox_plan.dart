@@ -141,6 +141,22 @@ class Lunchbox {
     dinner: dinner,
   );
 
+  Lunchbox withTakers(List<String> takerIds, {required int portions}) =>
+      Lunchbox(
+        source: source,
+        recipeId: recipeId,
+        recipeTitle: recipeTitle,
+        fromDay: fromDay,
+        fromPreviousWeek: fromPreviousWeek,
+        portions: portions,
+        takerIds: takerIds,
+        mealBoxId: mealBoxId,
+        mealBoxLocation: mealBoxLocation,
+        mealBoxStoredOn: mealBoxStoredOn,
+        swaps: swaps,
+        dinner: dinner,
+      );
+
   /// A lunch from a box in the fridge or freezer.
   factory Lunchbox.fromStock(
     MealBox box, {
@@ -371,14 +387,16 @@ extension WeeklyMenuPlanLunchboxes on WeeklyMenuPlan {
   /// at a lunch or middag a dish there takes [from]'s place; at övrigt the
   /// dishes stay and the box joins them. The week itself when there is no
   /// box, or when a box made from a middag would land on or before that
-  /// middag's day, where it is not cooked yet. Between two middagar a party
-  /// goes with its dish; from any other place no box may take a party's middag.
+  /// middag's day, where it is not cooked yet.
   WeeklyMenuPlan withBoxMoved(BoxSlot from, BoxSlot to) {
     final box = lunchboxes[from];
     if (box == null || from == to) return this;
     final betweenMiddagar =
         from.slot == MealSlot.middag && to.slot == MealSlot.middag;
-    if (!betweenMiddagar && _isPartyMiddag(to)) return this;
+    if (_isPartyMiddag(to) &&
+        (!betweenMiddagar || entryAt(to.day, MealSlot.middag) == null)) {
+      return this;
+    }
     final other = lunchboxes[to];
     if (!box.fitsOn(to.day)) return this;
     if (other != null && !other.fitsOn(from.day)) return this;

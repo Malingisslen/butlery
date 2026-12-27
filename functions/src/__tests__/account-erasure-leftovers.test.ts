@@ -328,6 +328,8 @@ async function scenario_othersWeeklyMenus(): Promise<void> {
   OTHERS_WEEK_UID_FIELDS.forEach((field, i) => {
     const week: Doc = { userId: OTHER, revId: `old-${i}` };
     setPath(week, field, [UID, THIRD]);
+    // Beside the first place, which is presence at a meal, a saved count.
+    if (i === 0) setPath(week, field.replace("presenceBySlot", "eaterCounts"), 5);
     db.set(`weekly_menu_plans/w${i}`, week);
   });
   db.set("weekly_menu_plans/untouched", { userId: OTHER, revId: "keep" });
@@ -343,6 +345,12 @@ async function scenario_othersWeeklyMenus(): Promise<void> {
   check(
     "a rewritten week gets a new revision on top of the old",
     week.revId !== "old-0" && week.baseRevId === "old-0",
+  );
+  check(
+    "the saved count follows, and the week's own fields stay",
+    JSON.stringify(week.eaterCounts) === JSON.stringify({ mon: { lunch: 4 } }) &&
+      week.userId === OTHER,
+    JSON.stringify(week),
   );
   check(
     "a week without the user is not rewritten",

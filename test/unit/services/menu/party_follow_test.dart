@@ -342,6 +342,11 @@ void main() {
       expect(traded.parties, {_fri: nutFree});
       expect(traded.entryAt(_fri, _middag)?.id, 'e-main');
       expect(traded.lunchboxes.keys, [middagAt(_sat)]);
+
+      final noMain = withEvening.copyWith(
+        entries: withEvening.partyExtrasOn(_sat),
+      );
+      expect(noMain.canMoveBox(middagAt(_fri), middagAt(_sat)), isFalse);
     });
 
     test('a box taken out before is not put back under a party', () {

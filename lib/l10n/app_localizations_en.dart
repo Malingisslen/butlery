@@ -27796,6 +27796,93 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String partyCellLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Dinner party · $count dishes',
+      one: 'Dinner party · 1 dish',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String partyDishCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partyLegend => 'dinner party';
+
+  @override
+  String partyListLine(int count) {
+    return 'Dinner party · $count eating';
+  }
+
+  @override
+  String partyCourseLine(String course, String title) {
+    return '$course: $title';
+  }
+
+  @override
+  String get partyListUnsafe => 'One dish does not suit everyone';
+
+  @override
+  String get partyListUnchecked => 'One dish is not checked';
+
+  @override
+  String partyAskTitle(String day) {
+    return 'A dinner party on $day?';
+  }
+
+  @override
+  String partyAskBody(int count) {
+    return '$count are eating. Add a starter and a dessert, and everything is counted for $count.';
+  }
+
+  @override
+  String get partyAskYes => 'Yes, plan it';
+
+  @override
+  String partyAskKept(String day, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count portions',
+      one: '1 portion',
+    );
+    return '$day has $_temp0';
+  }
+
+  @override
+  String partyLostInMerge(String day) {
+    return 'The dinner party on $day was not saved, because the week was changed at the same time.';
+  }
+
+  @override
+  String guestNeedsBroken(String contains) {
+    return 'Not right for the dinner party. $contains';
+  }
+
+  @override
+  String guestNeedsUnchecked(String foods) {
+    return 'Not checked for the dinner party: $foods';
+  }
+
+  @override
+  String get guestNeedsUnread =>
+      'The week could not be read. If this is for a dinner party, the dish is not checked for the guests.';
+
+  @override
+  String get weekTemplateDietUnchecked => 'Diet not checked';
+
+  @override
   String get usualWeeksMore => 'More usual weeks';
 
   @override
@@ -27977,5 +28064,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String linkedRecipeMissingPart(String name) {
     return 'The recipe for “$name” is missing here.';
+  }
+
+  @override
+  String get weeklyMenuPairedNextWeek => 'Next week is filled too';
+
+  @override
+  String get weeklyMenuPairedThisWeek => 'This week is filled too';
+
+  @override
+  String weeklyMenuPairedWeek(int week) {
+    return 'Week $week is filled too';
+  }
+
+  @override
+  String get weeklyMenuPairedShow => 'Show';
+
+  @override
+  String a11yWeeklyMenuPairedShow(int week) {
+    return 'Show week $week';
+  }
+
+  @override
+  String shoppingMergeSummaryWeeks(
+    int recipes,
+    String from,
+    String to,
+    String items,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      recipes,
+      locale: localeName,
+      other: '$recipes dishes',
+      one: '1 dish',
+    );
+    return '$_temp0, $from to $to. After merging it becomes $items.';
   }
 }

@@ -107,13 +107,15 @@ void main() {
   });
 
   // A screen that asks for this week by the clock moves the user off the week
-  // they are on. Only the two places that mean "this week" may.
+  // they are on.
   test('only the listed places load this week by the clock', () {
     const allowed = {
       // "Gå till den här veckan".
       'lib/widgets/menu/calendar_weekly_menu_widget.dart': 1,
       // The group week's own screen, on opening it.
       'lib/views/group_weekly_menu_view.dart': 1,
+      // Tonight's party from Hem, on a week of its own.
+      'lib/views/hem/hem_party_opener.dart': 1,
     };
     final call = RegExp(
       r'loadWeek\(\s*(clock\.now\(\)|DateTime\.now\(\)|now)\s*\)',

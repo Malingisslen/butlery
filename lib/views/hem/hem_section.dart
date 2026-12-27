@@ -30,6 +30,7 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
 import 'package:butlery/views/hem/hem_not_tonight.dart';
+import 'package:butlery/views/hem/hem_party_opener.dart';
 import 'package:butlery/views/hem/hem_plan_states.dart';
 import 'package:butlery/views/hem/hem_tonight_card.dart';
 import 'package:butlery/views/hem/hem_week_review.dart';
@@ -65,7 +66,7 @@ String hemDate(BuildContext context, DateTime now) {
 }
 
 /// The top of Hem: the greeting and what the week's plan says about tonight.
-class HemSection extends StatelessWidget {
+class HemSection extends StatefulWidget {
   const HemSection({
     required this.viewModel,
     required this.now,
@@ -74,8 +75,11 @@ class HemSection extends StatelessWidget {
     required this.isOnline,
     required this.onStartCooking,
     required this.onOpenMenu,
+    this.createPartyOpener = HemPartyOpener.new,
     super.key,
   });
+
+  final HemPartyOpener Function() createPartyOpener;
 
   final HemViewModel viewModel;
 
@@ -99,7 +103,23 @@ class HemSection extends StatelessWidget {
   final VoidCallback onOpenMenu;
 
   @override
+  State<HemSection> createState() => _HemSectionState();
+}
+
+class _HemSectionState extends State<HemSection> {
+  late final HemPartyOpener _party = widget.createPartyOpener();
+
+  HemViewModel get viewModel => widget.viewModel;
+
+  @override
+  void dispose() {
+    _party.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final libraryEmpty = widget.libraryEmpty;
     return ListenableBuilder(
       listenable: Listenable.merge([viewModel, viewModel.dinnerMover]),
       builder: (context, _) => Column(
@@ -107,7 +127,11 @@ class HemSection extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const GuestHemIntro(),
-          HemGreeting(now: now, firstName: firstName, welcome: libraryEmpty),
+          HemGreeting(
+            now: widget.now,
+            firstName: widget.firstName,
+            welcome: libraryEmpty,
+          ),
           // Not const: a parent rebuild is what re-reads the friend groups.
           // ignore: prefer_const_constructors
           if (!libraryEmpty) HemHousehold(),
@@ -137,7 +161,7 @@ class HemSection extends StatelessWidget {
               actionLabel: context.l10n.commonRetry,
               onAction: viewModel.load,
               secondaryLabel: context.l10n.hemShowSavedPlan,
-              onSecondary: onOpenMenu,
+              onSecondary: widget.onOpenMenu,
             ),
           ),
         ];
@@ -145,11 +169,16 @@ class HemSection extends StatelessWidget {
         final hero = viewModel.hero;
         if (hero == null) return [_place()];
         final fetchedAt = viewModel.fetchedAt;
+        final party = viewModel.party;
         return [
           const SizedBox(height: AppDimensions.space8),
           HemTonightCard(
             hero: hero,
-            onStartCooking: onStartCooking,
+            onStartCooking: widget.onStartCooking,
+            party: party,
+            onOpenParty: party == null
+                ? null
+                : () => unawaited(_party.open(context, party.day)),
             onSwap: hero.isSuggestion
                 ? viewModel.nextSuggestion
                 : () => unawaited(swapPlannedHemDish(context, viewModel)),
@@ -163,7 +192,7 @@ class HemSection extends StatelessWidget {
                   )
                 : null,
           ),
-          if (!isOnline && fetchedAt != null)
+          if (!widget.isOnline && fetchedAt != null)
             HemFetchedAtLine(fetchedAt: fetchedAt),
           _place(),
         ];
@@ -176,7 +205,7 @@ class HemSection extends StatelessWidget {
           viewModel.dinnerMover.struck != null)
       ? HemDinnerMovedBand(
           mover: viewModel.dinnerMover,
-          onOpenMenu: onOpenMenu,
+          onOpenMenu: widget.onOpenMenu,
         )
       : HemWeekReview(hem: viewModel);
 }

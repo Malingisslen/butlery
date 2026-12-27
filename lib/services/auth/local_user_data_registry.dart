@@ -12,6 +12,7 @@ import 'package:butlery/services/tagging/retag_checked_store.dart';
 import 'package:butlery/services/tagging/sent_food_corrections_store.dart';
 import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
+import 'package:butlery/services/menu/party_ask_store.dart';
 import 'package:butlery/services/menu/week_wish_store.dart';
 import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/services/menu/seen_changes_store.dart';
@@ -108,6 +109,7 @@ class LocalUserDataRegistry {
     await WeeklyMenuOverflowTrayStore.clearAll(userId: userId);
     await WeeklyMenuDraftStore.clearAll(userId: userId);
     await LunchboxDaysStore.clearAll();
+    await PartyAskStore.clearAll();
     await WeekWishStore.clearAll();
     await CookingStepMemory.clearAll();
     await DeletedSourceTextsStore.clearAll();

@@ -184,6 +184,20 @@ void main() {
       expect(vm.weekView, WeekPlanView.household);
     });
 
+    run('the other filled week is offered on the household week only, never '
+        'on "Min resa" (BUT-2548)', () async {
+      when(() => shopping.weekSentWith(_monday)).thenReturn(_nextMonday);
+      await tripTueToThu();
+      await vm.loadWeek(_monday);
+      expect(vm.pairedWeek, _nextMonday);
+
+      await vm.showWeekView(WeekPlanView.trip);
+
+      expect(vm.weekView, WeekPlanView.trip);
+      expect(vm.plan!.entries, isNotEmpty);
+      expect(vm.pairedWeek, isNull);
+    });
+
     run('do not show without a trip', () async {
       await vm.loadWeek(_monday);
 

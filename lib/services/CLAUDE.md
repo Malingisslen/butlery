@@ -97,6 +97,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/menu/party_edits.dart`, `party_merge.dart` and `party_needs_verdict.dart` (pure
   functions — how a party in the week is made and changed, how two saves of one are joined, and
   whether a dish is what its food must be; no async, no Firebase)
+- `lib/services/menu/guest_dish_verdict.dart` (pure function — the guests' verdict on a recipe
+  opened from a party; no async, no Firebase)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for
   the weekdays that need a lunchbox or a middag; no Firebase, never throws)
 - `lib/services/menu/dish_familiarity.dart`, `menu_draw.dart` and `wish_tally.dart` beside it, and
@@ -123,6 +125,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/menu/week_wish_store.dart` and `lib/services/menu/week_wishes.dart`
   (device-local SharedPreferences store for the wishes each week was built from and the foods
   taken away from it, and its reader; no Firebase, never throws)
+- `lib/services/menu/party_ask_store.dart` (device-local SharedPreferences store for which
+  "Blir det bjudning?" questions were asked or answered, per account; no Firebase)
 - `lib/services/menu/seen_changes_store.dart` (device-local SharedPreferences store for
   which household-week changes this device has shown; no Firebase, never throws)
 - `lib/services/menu/usual_week_days.dart` (ChangeNotifier-only: the usual week's days in

@@ -21,6 +21,7 @@ class AccountPrefKeys {
   static const String recipeListScrollOffset =
       'butlery_recipe_list_scroll_offset';
   static const String menuShoppingOptions = 'menu_shopping_last_options';
+  static const String menuTwoWeekPair = 'menu_two_week_pair';
   static const String onboardingBannerDismissed =
       'butlery_onboarding_banner_dismissed';
   static const String onboardingWelcomeDismissed =
@@ -49,6 +50,7 @@ class AccountPrefKeys {
     recipeFavoritesOnly,
     recipeListScrollOffset,
     menuShoppingOptions,
+    menuTwoWeekPair,
     onboardingBannerDismissed,
     onboardingWelcomeDismissed,
     sessionsRevokedCheckedSignIn,

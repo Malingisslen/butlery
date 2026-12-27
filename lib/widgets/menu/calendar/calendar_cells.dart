@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
@@ -17,6 +18,9 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/party_dish_verdict.dart';
+import 'package:butlery/viewmodels/menu/party_week_view.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/widgets/menu/adapt/entry_swaps.dart';
@@ -50,8 +54,10 @@ class CalendarWeekTable extends StatelessWidget {
     this.ruleDays = const {},
     this.isLit,
     this.household,
+    this.partyEnabled = partyDinnerEnabled,
   });
 
+  final bool Function() partyEnabled;
   final WeeklyMenuPlanViewModel vm;
   final WeeklyMenuPlan plan;
 
@@ -90,6 +96,11 @@ class CalendarWeekTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entries = plan.entries;
+    final partyOn = partyEnabled();
+    final partyStates = {
+      for (final day in DayOfWeek.values)
+        if (partyShownOn(plan, day, on: partyOn)) partyState(vm, day),
+    };
     final boxVerdicts = {
       for (final at in plan.lunchboxes.keys) vm.boxVerdict(at.day, at.slot),
     }.whereType<LunchboxVerdict>().toSet();
@@ -113,6 +124,7 @@ class CalendarWeekTable extends StatelessWidget {
         onTapLunchbox: onTapLunchbox,
         isLit: isLit,
         household: household,
+        partyOn: partyOn,
       ).cell(context, slot),
       footer: CalendarLegend(
         showNew:
@@ -122,7 +134,9 @@ class CalendarWeekTable extends StatelessWidget {
                   at.slot == MealSlot.lunch &&
                   vm.isLunchboxRecentlyPlaced(at.day),
             ),
+        showParty: partyStates.isNotEmpty,
         showAllergen:
+            partyStates.contains(PartyDishState.unsafe) ||
             entries.any((e) => vm.isAllergenUnsafe(e.id)) ||
             boxVerdicts.contains(LunchboxVerdict.unsafe),
         // The eater line in each cell says it now, so the corner mark and its
@@ -141,6 +155,7 @@ class CalendarWeekTable extends StatelessWidget {
         showSwapped: entries.any((e) => previousTitleOf(vm, e) != null),
         showDishSwap: entries.any((e) => entryHasSwap(vm, e)),
         showUnjudged:
+            partyStates.contains(PartyDishState.unchecked) ||
             entries.any((e) => vm.isAllergenUnchecked(e.id)) ||
             boxVerdicts.contains(LunchboxVerdict.unjudged),
       ),
@@ -167,9 +182,11 @@ class _DayCells {
     required this.onTapLunchbox,
     this.isLit,
     this.household,
+    required this.partyOn,
   });
 
   final HouseholdWeekViewModel? household;
+  final bool partyOn;
 
   bool get _readOnly => household?.isTeen ?? false;
 
@@ -320,6 +337,14 @@ class _DayCells {
   Widget _mealCell(BuildContext context, MealSlot slot) {
     if (plan.boxAt(day, slot) != null) return _boxCell(context, slot);
     final entry = plan.entryAt(day, slot);
+    final party =
+        slot == MealSlot.middag && partyShownOn(plan, day, on: partyOn);
+    // Every dish of a party answers for its one cell.
+    final dishes = party ? partyDishesOn(plan, day) : [?entry];
+    final state = party ? partyState(vm, day) : null;
+    if (entry == null && state != null) {
+      return _emptyPartyCell(context, dishes.length, state);
+    }
     if (entry == null) {
       if (_readOnly) return const CalendarReadOnlyEmptyCell();
       return wrapAsDropTarget(
@@ -344,6 +369,9 @@ class _DayCells {
     final selecting = vm.selectionMode;
     final l10n = context.l10n;
     final choice = vm.choiceNoteFor(entry);
+    final eatersMeta = _eatersMeta(l10n, slot);
+    String partyMeta(String first) =>
+        [first, if (_boxesMadeHere() > 0) ?eatersMeta].join('\n');
     return wrapAsDropTarget(
       context: context,
       vm: vm,
@@ -351,8 +379,14 @@ class _DayCells {
       slot: slot,
       child: CalendarDishCell(
         title: vm.entryTitle(entry),
-        meta: _eatersMeta(l10n, slot),
-        metaBold: family && _eatersDeviate(slot),
+        meta: party
+            ? partyMeta(l10n.partyDishCount(dishes.length))
+            : eatersMeta,
+        metaSemanticsLabel: party
+            ? partyMeta(l10n.partyCellLine(dishes.length))
+            : null,
+        metaIcon: party ? ButleryIcons.users : null,
+        metaBold: !party && family && _eatersDeviate(slot),
         choiceNote: choice == null ? null : calendarChoiceNote(l10n, choice),
         moreChoices: choice?.more ?? 0,
         choiceSemanticsLabel: choice == null
@@ -365,15 +399,22 @@ class _DayCells {
             ? _middagColor(Theme.of(context).colorScheme, day)
             : null,
         marks: CalendarCellMarks(
-          isNew: vm.isRecentlyPlaced(entry.id),
-          allergenUnsafe: vm.isAllergenUnsafe(entry.id),
-          fixedDayBroken: vm.isFixedDayBroken(entry.id),
-          unjudged: vm.isAllergenUnchecked(entry.id),
+          isNew: dishes.any((e) => vm.isRecentlyPlaced(e.id)),
+          allergenUnsafe: state == null
+              ? vm.isAllergenUnsafe(entry.id)
+              : state == PartyDishState.unsafe,
+          fixedDayBroken: dishes.any((e) => vm.isFixedDayBroken(e.id)),
+          unjudged: state == null
+              ? vm.isAllergenUnchecked(entry.id)
+              : state == PartyDishState.unchecked,
           placementOrder: order,
           swappedFrom: previousTitleOf(vm, entry),
           dishSwap: entryHasSwap(vm, entry),
           cookName: _cookName(entry),
-          changeNote: _noteFor(context, entry),
+          changeNote: dishes
+              .map((e) => _noteFor(context, e))
+              .nonNulls
+              .firstOrNull,
         ),
         semanticsLabel: selecting
             ? l10n.a11yWeeklyMenuSelectEntry
@@ -388,7 +429,9 @@ class _DayCells {
         selectionMode: selecting,
         selected: vm.isSelected(entry.id),
         onTap: _seenThen(entry, () {
-          if (_readOnly) {
+          if (_readOnly && party && onTapMeal != null) {
+            onTapMeal!(day, slot);
+          } else if (_readOnly) {
             // A recipe this device can already read opens, and so may one
             // whose owner shared it with the household.
             if (vm.resolveForNavigation(entry.recipeId) != null ||
@@ -409,6 +452,55 @@ class _DayCells {
             ? null
             : MovePayload(entry, title: vm.entryTitle(entry)),
       ),
+    );
+  }
+
+  /// A party whose main dish is not chosen yet: the other dishes must not
+  /// vanish with it, so the cell stands for the party.
+  Widget _emptyPartyCell(
+    BuildContext context,
+    int dishes,
+    PartyDishState state,
+  ) {
+    final l10n = context.l10n;
+    // "Jag placerar själv": the main dish is a free place like any other.
+    final lit =
+        !_readOnly &&
+        !vm.selectionMode &&
+        (isLit?.call(day, MealSlot.middag) ?? false);
+    final cell = CalendarDishCell(
+      selected: lit,
+      title: l10n.partyRow,
+      meta: l10n.partyDishCount(dishes),
+      metaIcon: ButleryIcons.users,
+      marks: CalendarCellMarks(
+        allergenUnsafe: state == PartyDishState.unsafe,
+        unjudged: state == PartyDishState.unchecked,
+      ),
+      semanticsLabel: lit
+          ? l10n.a11yPlacementCell(
+              day.displayLabel,
+              MealSlot.middag.displayLabel,
+            )
+          : l10n.a11yMealActions(
+              MealSlot.middag.displayLabel,
+              day.displayLabel,
+            ),
+      onTap: () {
+        if (lit) {
+          onTapEmptySlot(day, MealSlot.middag);
+        } else if (!vm.selectionMode) {
+          onTapMeal?.call(day, MealSlot.middag);
+        }
+      },
+    );
+    if (_readOnly) return cell;
+    return wrapAsDropTarget(
+      context: context,
+      vm: vm,
+      day: day,
+      slot: MealSlot.middag,
+      child: cell,
     );
   }
 
@@ -448,7 +540,7 @@ class _DayCells {
     final dishes = _ovrigtDishesCell(context);
     if (plan.boxAt(day, MealSlot.ovrigt) == null) return dishes;
     final box = _boxCell(context, MealSlot.ovrigt);
-    if (plan.entriesAt(day, MealSlot.ovrigt).isEmpty) return box;
+    if (ovrigtShownOn(plan, day, on: partyOn).isEmpty) return box;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -459,7 +551,7 @@ class _DayCells {
   }
 
   Widget _ovrigtDishesCell(BuildContext context) {
-    final entries = plan.entriesAt(day, MealSlot.ovrigt);
+    final entries = ovrigtShownOn(plan, day, on: partyOn);
     if (entries.isEmpty) {
       if (_readOnly) return const CalendarReadOnlyEmptyCell();
       return wrapAsDropTarget(

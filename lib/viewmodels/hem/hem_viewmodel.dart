@@ -17,13 +17,16 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/dish_portions.dart';
+import 'package:butlery/services/menu/guest_dish_verdict.dart';
 import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/cook_quick_pool.dart';
@@ -37,6 +40,7 @@ import 'package:butlery/viewmodels/hem/hem_leftover_dinner.dart';
 import 'package:butlery/viewmodels/hem/hem_dinner_mover.dart';
 import 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
 import 'package:butlery/viewmodels/hem/hem_hero.dart';
+import 'package:butlery/viewmodels/hem/hem_party.dart';
 import 'package:butlery/viewmodels/hem/hem_suggestion_pool.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel_from_services.dart';
 
@@ -44,6 +48,7 @@ export 'package:butlery/viewmodels/hem/hem_dinner_mover.dart';
 export 'package:butlery/viewmodels/hem/hem_dish_swap.dart';
 export 'package:butlery/viewmodels/hem/hem_hero.dart';
 export 'package:butlery/viewmodels/hem/hem_pantry_read.dart';
+export 'package:butlery/viewmodels/hem/hem_party.dart';
 export 'package:butlery/viewmodels/hem/hem_suggestion_pool.dart';
 
 /// Reads the week and tells Hem what to show above the library.
@@ -68,7 +73,9 @@ class HemViewModel extends BaseViewModel {
     NextWeekService? Function()? nextWeek,
     Future<PortionHousehold?> Function(WeeklyMenuPlan week)? portionHousehold,
     Stream<void>? weekSaved,
+    bool Function() partyEnabled = partyDinnerEnabled,
   }) : _readWeek = readWeek,
+       _partyEnabled = partyEnabled,
        _leftoverDinner =
            leftoverDinner ?? HemLeftoverDinner(recipeById: recipeById),
        _recipeById = recipeById,
@@ -82,6 +89,7 @@ class HemViewModel extends BaseViewModel {
        _cooks = HemCookRoster(householdRoster) {
     _dish = HemDishRead(pantry, portionHousehold);
     dinnerMover = HemDinnerMover(
+      recipeById: recipeById,
       write: moveDinner,
       strike: strikeDinner,
       fitsTonight: (dish) {
@@ -146,6 +154,22 @@ class HemViewModel extends BaseViewModel {
 
   /// The dish for the hero card, or null when rows 1 and 2 have none.
   HemHero? get hero => _hero;
+
+  final bool Function() _partyEnabled;
+
+  /// Set when the shown dish is the main one of tonight's party.
+  HemParty? get party => hemPartyTonight(_plan, _hero, on: _partyEnabled());
+
+  /// What the guests need when the shown dish stands on a party, for "Börja
+  /// laga" (V-257).
+  GuestNeeds? get guestNeeds => switch (_hero?.entry) {
+    final entry? => GuestDishVerdict.needsOf(
+      _plan,
+      entry,
+      on: _partyEnabled(),
+    ),
+    null => null,
+  };
 
   /// Tonight's dish on a household week names the signed-in person as cook.
   /// The entry carries a cook only on a household week.

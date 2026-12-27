@@ -32,9 +32,8 @@ const _shapes = [
   'En underbart god kaka som alla älskar $_food 50 g',
   'En underbart god kaka som alla älskar 50 g $_food',
   'En underbart god kaka som alla älskar. $_food',
-  _longTalk,
+  'En underbart god kaka med $_food som hela familjen älskar',
 ];
-const _longTalk = 'En underbart god kaka med $_food som hela familjen älskar';
 
 const _others = ['2 citroner', '3 dl vatten', '1 dl socker', '1 krm salt'];
 
@@ -66,13 +65,6 @@ const _frames = {
   ),
 };
 
-/// Talk over a list that no sign parts is not read, as on lines of its own.
-bool _isTalkOnly(String shape, int at, String sign, String frame) =>
-    shape == _longTalk &&
-    at == 0 &&
-    const {'double spaces', 'emoji'}.contains(sign) &&
-    const {'no heading', 'a method heading'}.contains(frame);
-
 void main() {
   late TaggingService tagger;
   setUpAll(() async => tagger = (await buildTagger()).tagger);
@@ -95,7 +87,6 @@ void main() {
         final list = [..._others]..insert(at, shape);
         for (final MapEntry(key: sign, value: between) in _signs.entries) {
           for (final MapEntry(key: frame, value: around) in _frames.entries) {
-            if (_isTalkOnly(shape, at, sign, frame)) continue;
             final text = '${around.$1}${list.join(between)}${around.$2}';
             final rows = (await import(text)).ingredients;
             if (!rows.join('\n').toLowerCase().contains(_food)) {

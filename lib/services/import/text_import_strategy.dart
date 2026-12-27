@@ -11,6 +11,7 @@ import 'package:butlery/models/parsing/parsed_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe/source_artefact.dart';
+import 'package:butlery/services/import/post_text/foods_over_list.dart';
 import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/post_text/post_ingredient_block.dart';
 import 'package:butlery/services/import/recipe_title_picker.dart';
@@ -134,7 +135,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       );
       final split = breaksLines
           ? RunOnRecipeText.split(written)
-          : (text: written, rows: const <String>[]);
+          : (text: written, rows: const <String>[], over: const <String>[]);
       // Breaking the lines may cost no food, so the rows are held against
       // those the text gives as it was written.
       final uncut = split.text == written && split.rows.isEmpty
@@ -144,6 +145,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         split.text,
         options,
         listed: split.rows,
+        over: post ? const [] : split.over,
         uncut: uncut?.recipe.ingredients ?? const [],
       );
 
@@ -223,6 +225,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     String text,
     Map<String, dynamic>? options, {
     List<String> listed = const [],
+    List<String> over = const [],
     List<String> uncut = const [],
   }) async {
     final normalized = normalizeText(
@@ -247,6 +250,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       givenTitle: options?[titleOption] as String?,
       post: options?[postTextOption] == true,
       listed: listed,
+      over: over,
       uncut: uncut,
     );
     return result == null
@@ -1086,12 +1090,14 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   /// [titleSource] is the pre-preprocess text used ONLY for the title, so the
   /// ingredient/instruction splitters can't truncate a compound title.
   /// [listed] is what [RunOnRecipeText] found in a list it broke into lines,
-  /// [uncut] the rows the text gives without it.
+  /// [over] what stood over that list, [uncut] the rows the text gives without
+  /// it.
   Future<({Recipe recipe, List<ParseConfidence>? confidences})?>
   _parseTextToRecipe(
     String text,
     String titleSource, {
     List<String> listed = const [],
+    List<String> over = const [],
     List<String> uncut = const [],
     double? rating,
     bool photoPage = false,
@@ -1864,6 +1870,16 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         keptRows.map((r) => r.text),
       ))
         _IngredientRow(lines.length, row),
+    ];
+    // Last, so that it can only add to the rows. On top, since the form shows a
+    // row at the end under the heading above it.
+    keptRows = [
+      for (final row in FoodsOverList.missingFrom(
+        over,
+        keptRows.map((r) => r.text),
+      ))
+        _IngredientRow(0, row.toLowerCase()),
+      ...keptRows,
     ];
     final cleanedIngredients = [for (final row in keptRows) row.text];
     final sections = [for (final row in keptRows) row.shown];

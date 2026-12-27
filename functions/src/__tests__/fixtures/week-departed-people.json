@@ -1,0 +1,156 @@
+{
+  "about": "BUT-2729: what a week holds after people who are gone are taken out of it. The server's rule is functions/src/family/week-people-scrub.ts; the app's own copy of it is to read this file too.",
+  "cases": [
+    {
+      "name": "a saved count follows the names",
+      "gone": ["child"],
+      "week": {
+        "presenceBySlot": { "mon": { "middag": ["anna", "bo", "child"] } },
+        "awayBySlot": { "tue": { "lunch": ["child", "bo"] } },
+        "eaterCounts": { "mon": { "middag": 5 } }
+      },
+      "after": {
+        "presenceBySlot": { "mon": { "middag": ["anna", "bo"] } },
+        "awayBySlot": { "tue": { "lunch": ["bo"] } },
+        "eaterCounts": { "mon": { "middag": 4 } }
+      }
+    },
+    {
+      "name": "a count without names stays",
+      "gone": ["child"],
+      "week": {
+        "presenceBySlot": { "mon": { "middag": ["anna", "child"] } },
+        "eaterCounts": { "mon": { "lunch": 5 }, "tue": { "middag": 5 } }
+      },
+      "after": {
+        "presenceBySlot": { "mon": { "middag": ["anna"] } },
+        "eaterCounts": { "mon": { "lunch": 5 }, "tue": { "middag": 5 } }
+      }
+    },
+    {
+      "name": "a count at a meal the person was away from stays",
+      "gone": ["child"],
+      "week": {
+        "presenceBySlot": { "mon": { "middag": ["anna", "bo"] } },
+        "awayBySlot": { "mon": { "middag": ["child"] } },
+        "eaterCounts": { "mon": { "middag": 6 } }
+      },
+      "after": {
+        "presenceBySlot": { "mon": { "middag": ["anna", "bo"] } },
+        "awayBySlot": { "mon": { "middag": [] } },
+        "eaterCounts": { "mon": { "middag": 6 } }
+      }
+    },
+    {
+      "name": "a count that reaches zero is removed, and an emptied meal stays emptied",
+      "gone": ["child", "teen"],
+      "week": {
+        "presenceBySlot": { "mon": { "middag": ["teen", "child", "anna"], "lunch": ["child"] } },
+        "eaterCounts": { "mon": { "middag": 2 } }
+      },
+      "after": {
+        "presenceBySlot": { "mon": { "middag": ["anna"], "lunch": [] } },
+        "eaterCounts": {}
+      }
+    },
+    {
+      "name": "guests stay when everyone ticked is gone",
+      "gone": ["child"],
+      "week": {
+        "presenceBySlot": { "sat": { "middag": ["child"] } },
+        "eaterCounts": { "sat": { "middag": 3 } }
+      },
+      "after": {
+        "presenceBySlot": { "sat": { "middag": [] } },
+        "eaterCounts": { "sat": { "middag": 2 } }
+      }
+    },
+    {
+      "name": "a usual meal nobody is left at falls back to not said",
+      "gone": ["child"],
+      "week": {
+        "usualEaters": { "mon": { "middag": ["anna", "child"], "lunch": ["child"] }, "tue": { "middag": 3 } }
+      },
+      "after": {
+        "usualEaters": { "mon": { "middag": ["anna"] }, "tue": { "middag": 3 } }
+      }
+    },
+    {
+      "name": "the boxes follow their takers, at least one",
+      "gone": ["child"],
+      "week": {
+        "lunchboxes": {
+          "mon": { "source": "leftovers", "fromDay": "sun", "portions": 3, "takerIds": ["anna", "bo", "child"] },
+          "tue": { "source": "prepDay", "recipeId": "r1", "recipeTitle": "Soppa", "portions": 1, "takerIds": ["anna", "child"] },
+          "wed": { "source": "suggestion", "recipeId": "r2", "recipeTitle": "Gryta", "portions": 2, "takerIds": [] }
+        }
+      },
+      "after": {
+        "lunchboxes": {
+          "mon": { "source": "leftovers", "fromDay": "sun", "portions": 2, "takerIds": ["anna", "bo"] },
+          "tue": { "source": "prepDay", "recipeId": "r1", "recipeTitle": "Soppa", "portions": 1, "takerIds": ["anna"] },
+          "wed": { "source": "suggestion", "recipeId": "r2", "recipeTitle": "Gryta", "portions": 2, "takerIds": [] }
+        }
+      }
+    },
+    {
+      "name": "a box only the person took is removed, unless it is from the fridge or freezer",
+      "gone": ["child"],
+      "week": {
+        "lunchboxes": {
+          "mon": { "source": "prepDay", "recipeId": "r1", "recipeTitle": "Soppa", "portions": 1, "takerIds": ["child"] },
+          "tue": {
+            "source": "leftovers", "fromPreviousWeek": true, "recipeId": "r2", "recipeTitle": "Gryta",
+            "portions": 2, "takerIds": ["child"],
+            "mealBoxId": "box-1", "mealBoxLocation": "freezer", "mealBoxStoredOn": "2026-12-01"
+          },
+          "wed_ovrigt": {
+            "source": "leftovers", "fromPreviousWeek": true, "recipeId": "r2", "recipeTitle": "Gryta",
+            "portions": 2, "takerIds": ["anna", "child"],
+            "mealBoxId": "box-1", "mealBoxLocation": "freezer", "mealBoxStoredOn": "2026-12-01"
+          }
+        }
+      },
+      "after": {
+        "lunchboxes": {
+          "tue": {
+            "source": "leftovers", "fromPreviousWeek": true, "recipeId": "r2", "recipeTitle": "Gryta",
+            "portions": 2, "takerIds": [],
+            "mealBoxId": "box-1", "mealBoxLocation": "freezer", "mealBoxStoredOn": "2026-12-01"
+          },
+          "wed_ovrigt": {
+            "source": "leftovers", "fromPreviousWeek": true, "recipeId": "r2", "recipeTitle": "Gryta",
+            "portions": 2, "takerIds": ["anna"],
+            "mealBoxId": "box-1", "mealBoxLocation": "freezer", "mealBoxStoredOn": "2026-12-01"
+          }
+        }
+      }
+    },
+    {
+      "name": "a leftover evening keeps its portions",
+      "gone": ["child"],
+      "week": {
+        "lunchboxes": {
+          "wed_middag": { "source": "leftovers", "fromDay": "mon", "portions": 4, "takerIds": ["anna", "child"], "dinner": "suggested" },
+          "thu_middag": { "source": "leftovers", "fromDay": "mon", "portions": 2, "takerIds": ["child"], "dinner": "asked" }
+        }
+      },
+      "after": {
+        "lunchboxes": {
+          "wed_middag": { "source": "leftovers", "fromDay": "mon", "portions": 4, "takerIds": ["anna"], "dinner": "suggested" },
+          "thu_middag": { "source": "leftovers", "fromDay": "mon", "portions": 2, "takerIds": [], "dinner": "asked" }
+        }
+      }
+    },
+    {
+      "name": "a week that names nobody who is gone is not touched",
+      "gone": ["child"],
+      "week": {
+        "presenceBySlot": { "mon": { "middag": ["anna"] } },
+        "eaterCounts": { "mon": { "middag": 4 } },
+        "lunchboxes": { "mon": { "source": "leftovers", "fromDay": "sun", "portions": 1, "takerIds": ["anna"] } }
+      },
+      "after": null
+    }
+  ]
+}

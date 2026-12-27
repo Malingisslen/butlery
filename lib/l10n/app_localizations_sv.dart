@@ -27524,6 +27524,93 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String partyCellLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bjudning · $count rätter',
+      one: 'Bjudning · 1 rätt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String partyDishCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter',
+      one: '1 rätt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partyLegend => 'bjudning';
+
+  @override
+  String partyListLine(int count) {
+    return 'Bjudning · $count äter';
+  }
+
+  @override
+  String partyCourseLine(String course, String title) {
+    return '$course: $title';
+  }
+
+  @override
+  String get partyListUnsafe => 'En rätt passar inte alla';
+
+  @override
+  String get partyListUnchecked => 'En rätt är inte kontrollerad';
+
+  @override
+  String partyAskTitle(String day) {
+    return 'Blir det bjudning på $day?';
+  }
+
+  @override
+  String partyAskBody(int count) {
+    return '$count äter. Lägg till förrätt och efterrätt, så räknas allt för $count.';
+  }
+
+  @override
+  String get partyAskYes => 'Ja, planera';
+
+  @override
+  String partyAskKept(String day, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count portioner',
+      one: '1 portion',
+    );
+    return '$day har $_temp0';
+  }
+
+  @override
+  String partyLostInMerge(String day) {
+    return 'Bjudningen på $day kom inte med, eftersom veckan ändrades samtidigt.';
+  }
+
+  @override
+  String guestNeedsBroken(String contains) {
+    return 'Passar inte bjudningen. $contains';
+  }
+
+  @override
+  String guestNeedsUnchecked(String foods) {
+    return 'Ej kontrollerat för bjudningen: $foods';
+  }
+
+  @override
+  String get guestNeedsUnread =>
+      'Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.';
+
+  @override
+  String get weekTemplateDietUnchecked => 'Kosten ej kontrollerad';
+
+  @override
   String get usualWeeksMore => 'Fler vanliga veckor';
 
   @override
@@ -27703,5 +27790,40 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String linkedRecipeMissingPart(String name) {
     return 'Receptet på ”$name” saknas här.';
+  }
+
+  @override
+  String get weeklyMenuPairedNextWeek => 'Nästa vecka är också fylld';
+
+  @override
+  String get weeklyMenuPairedThisWeek => 'Denna vecka är också fylld';
+
+  @override
+  String weeklyMenuPairedWeek(int week) {
+    return 'Vecka $week är också fylld';
+  }
+
+  @override
+  String get weeklyMenuPairedShow => 'Visa';
+
+  @override
+  String a11yWeeklyMenuPairedShow(int week) {
+    return 'Visa vecka $week';
+  }
+
+  @override
+  String shoppingMergeSummaryWeeks(
+    int recipes,
+    String from,
+    String to,
+    String items,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      recipes,
+      locale: localeName,
+      other: '$recipes rätter',
+      one: '1 rätt',
+    );
+    return '$_temp0, $from till $to. Efter sammanslagning blir det $items.';
   }
 }

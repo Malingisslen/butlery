@@ -20,6 +20,7 @@ import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/shopping/sent_weeks.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/widgets/menu/shopping_merge_sheet.dart';
@@ -171,6 +172,55 @@ void main() {
     expect(_hero('Lägg till 2 varor'), findsOneWidget);
     // Details closed: no rule shows.
     expect(find.text('Slå samman dubbletter'), findsNothing);
+  });
+
+  testWidgets('two weeks sent together are summed up by their dates '
+      '(BUT-2548)', (tester) async {
+    await _open(
+      tester,
+      source: MenuShoppingSource(
+        week: DateTime(2026, 12, 28),
+        placements: _source.placements,
+        recipeCount: _source.recipeCount,
+        sent: SentWeeks.of(
+          [DateTime(2026, 12, 28), DateTime(2027, 1, 4)],
+          const [],
+          now: DateTime(2026, 12, 28),
+        ),
+      ),
+    );
+
+    final summary = tester.widget<Text>(
+      find.byKey(ShoppingMergeSheet.summaryKey),
+    );
+    expect(
+      summary.textSpan!.toPlainText(),
+      '3 rätter, 28 dec till 10 jan. Efter sammanslagning blir det 3 varor.',
+    );
+  });
+
+  testWidgets('one week left of a pair reads as one week', (tester) async {
+    await _open(
+      tester,
+      source: MenuShoppingSource(
+        week: DateTime(2027, 1, 4),
+        placements: _source.placements,
+        recipeCount: _source.recipeCount,
+        sent: SentWeeks.of(
+          [DateTime(2026, 12, 28), DateTime(2027, 1, 4)],
+          const [],
+          now: DateTime(2027, 1, 5),
+        ),
+      ),
+    );
+
+    final summary = tester.widget<Text>(
+      find.byKey(ShoppingMergeSheet.summaryKey),
+    );
+    expect(
+      summary.textSpan!.toPlainText(),
+      '3 rätter ger 6 rader. Efter sammanslagning blir det 3 varor.',
+    );
   });
 
   testWidgets('Visa detaljer opens the three switches, and they change what '

@@ -79,6 +79,7 @@ import 'package:butlery/services/import/parser_shadow_sampler.dart';
 import 'package:butlery/services/import/incoming_share_service.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/shopping/two_week_pair_store.dart';
 import 'package:butlery/services/shopping/menu_shopping_links.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
@@ -944,6 +945,13 @@ class ContentModule implements DIModule {
             portionHousehold: (week) =>
                 container<PortionHouseholdReader>().forPlan(week),
           ),
+        ),
+      );
+
+      container.registerLazySingleton<TwoWeekPairStore>(
+        () => TwoWeekPairStore(
+          container<SharedPreferences>(),
+          () => container<auth.AuthRepository>().currentUserId,
         ),
       );
 

@@ -89,6 +89,27 @@ Future<void> _pump(
 }
 
 void main() {
+  test('a party\'s other dishes stand under the dinner, not as övrigt', () {
+    final plan = _plan([
+      _entry(DayOfWeek.sat, MealSlot.middag, 'Stek'),
+      _entry(DayOfWeek.sat, MealSlot.ovrigt, 'Soppa').withCourse(
+        PartyCourse.starter,
+      ),
+    ]).copyWith(parties: {DayOfWeek.sat: const <String>{}});
+
+    final sat = WeekShareImageData.fromPlan(
+      plan,
+      _monday,
+      entryTitle: (e) => e.recipeTitle,
+      boxTitle: (_, _) => null,
+      showParty: true,
+    ).days[DayOfWeek.sat.index];
+
+    expect(sat.courses, [(course: PartyCourse.starter, title: 'Soppa')]);
+    expect(sat.other, isEmpty);
+    expect(_data(plan).days[DayOfWeek.sat.index].other, ['Soppa']);
+  });
+
   test('an evening of leftovers is on the picture as that day\'s middag '
       '(BUT-2540)', () {
     const at = (day: DayOfWeek.wed, slot: MealSlot.middag);

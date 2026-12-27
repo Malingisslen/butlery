@@ -23105,6 +23105,38 @@
   "@partySuggestionsFailed": {"description": "row with retry"},
   "partyUncheckedDiet": "The diet is not checked for {recipe}.",
   "@partyUncheckedDiet": {"description": "manual add dialog line", "placeholders": {"recipe": {"type": "String"}}},
+  "partyCellLine": "{count, plural, =1{Dinner party · 1 dish} other{Dinner party · {count} dishes}}",
+  "@partyCellLine": {"placeholders": {"count": {"type": "int"}}},
+  "partyDishCount": "{count, plural, =1{1 dish} other{{count} dishes}}",
+  "@partyDishCount": {"placeholders": {"count": {"type": "int"}}},
+  "partyLegend": "dinner party",
+  "@partyLegend": {},
+  "partyListLine": "Dinner party · {count} eating",
+  "@partyListLine": {"placeholders": {"count": {"type": "int"}}},
+  "partyCourseLine": "{course}: {title}",
+  "@partyCourseLine": {"placeholders": {"course": {"type": "String"}, "title": {"type": "String"}}},
+  "partyListUnsafe": "One dish does not suit everyone",
+  "@partyListUnsafe": {},
+  "partyListUnchecked": "One dish is not checked",
+  "@partyListUnchecked": {},
+  "partyAskTitle": "A dinner party on {day}?",
+  "@partyAskTitle": {"placeholders": {"day": {"type": "String"}}},
+  "partyAskBody": "{count} are eating. Add a starter and a dessert, and everything is counted for {count}.",
+  "@partyAskBody": {"placeholders": {"count": {"type": "int"}}},
+  "partyAskYes": "Yes, plan it",
+  "@partyAskYes": {},
+  "partyAskKept": "{day} has {count, plural, =1{1 portion} other{{count} portions}}",
+  "@partyAskKept": {"placeholders": {"day": {"type": "String"}, "count": {"type": "int"}}},
+  "partyLostInMerge": "The dinner party on {day} was not saved, because the week was changed at the same time.",
+  "@partyLostInMerge": {"placeholders": {"day": {"type": "String"}}},
+  "guestNeedsBroken": "Not right for the dinner party. {contains}",
+  "@guestNeedsBroken": {"description": "recipe page and cooking mode, a dish on a dinner party that holds what a guest cannot eat; contains is partyContains", "placeholders": {"contains": {"type": "String"}}},
+  "guestNeedsUnchecked": "Not checked for the dinner party: {foods}",
+  "@guestNeedsUnchecked": {"description": "recipe page and cooking mode; names the foods nobody could rule out, never a claim of free from", "placeholders": {"foods": {"type": "String"}}},
+  "guestNeedsUnread": "The week could not be read. If this is for a dinner party, the dish is not checked for the guests.",
+  "@guestNeedsUnread": {"description": "recipe page and cooking mode, when the week the dish was opened from could not be read"},
+  "weekTemplateDietUnchecked": "Diet not checked",
+  "@weekTemplateDietUnchecked": {},
   "usualWeeksMore": "More usual weeks",
   "@usualWeeksMore": {"description": "BUT-2539: several usual weeks."},
   "usualWeeksMoreSubtitle": "For example children every other week",
@@ -23204,5 +23236,32 @@
         "type": "String"
       }
     }
+  },
+  "weeklyMenuPairedNextWeek": "Next week is filled too",
+  "@weeklyMenuPairedNextWeek": {
+    "description": "BUT-2548: line under the week header when next week was filled by the same wish."
+  },
+  "weeklyMenuPairedThisWeek": "This week is filled too",
+  "@weeklyMenuPairedThisWeek": {
+    "description": "BUT-2548: weeklyMenuPairedNextWeek seen from the later week."
+  },
+  "weeklyMenuPairedWeek": "Week {week} is filled too",
+  "@weeklyMenuPairedWeek": {
+    "description": "BUT-2548: weeklyMenuPairedNextWeek when the other week is neither this nor next.",
+    "placeholders": {"week": {"type": "int"}}
+  },
+  "weeklyMenuPairedShow": "Show",
+  "@weeklyMenuPairedShow": {
+    "description": "BUT-2548: goes to the other filled week."
+  },
+  "a11yWeeklyMenuPairedShow": "Show week {week}",
+  "@a11yWeeklyMenuPairedShow": {
+    "description": "BUT-2548: what a screen reader says for weeklyMenuPairedShow.",
+    "placeholders": {"week": {"type": "int"}}
+  },
+  "shoppingMergeSummaryWeeks": "{recipes, plural, =1{1 dish} other{{recipes} dishes}}, {from} to {to}. After merging it becomes {items}.",
+  "@shoppingMergeSummaryWeeks": {
+    "description": "BUT-2548: shoppingMergeSummary when two weeks are sent together; {items} is shoppingMergeItemCount.",
+    "placeholders": {"recipes": {"type": "int"}, "from": {"type": "String"}, "to": {"type": "String"}, "items": {"type": "String"}}
   }
 }

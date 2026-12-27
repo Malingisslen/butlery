@@ -41646,6 +41646,102 @@ abstract class AppLocalizations {
   /// **'Kosten är inte kontrollerad för {recipe}.'**
   String partyUncheckedDiet(String recipe);
 
+  /// No description provided for @partyCellLine.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{Bjudning · 1 rätt} other{Bjudning · {count} rätter}}'**
+  String partyCellLine(int count);
+
+  /// No description provided for @partyDishCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt} other{{count} rätter}}'**
+  String partyDishCount(int count);
+
+  /// No description provided for @partyLegend.
+  ///
+  /// In sv, this message translates to:
+  /// **'bjudning'**
+  String get partyLegend;
+
+  /// No description provided for @partyListLine.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjudning · {count} äter'**
+  String partyListLine(int count);
+
+  /// No description provided for @partyCourseLine.
+  ///
+  /// In sv, this message translates to:
+  /// **'{course}: {title}'**
+  String partyCourseLine(String course, String title);
+
+  /// No description provided for @partyListUnsafe.
+  ///
+  /// In sv, this message translates to:
+  /// **'En rätt passar inte alla'**
+  String get partyListUnsafe;
+
+  /// No description provided for @partyListUnchecked.
+  ///
+  /// In sv, this message translates to:
+  /// **'En rätt är inte kontrollerad'**
+  String get partyListUnchecked;
+
+  /// No description provided for @partyAskTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Blir det bjudning på {day}?'**
+  String partyAskTitle(String day);
+
+  /// No description provided for @partyAskBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} äter. Lägg till förrätt och efterrätt, så räknas allt för {count}.'**
+  String partyAskBody(int count);
+
+  /// No description provided for @partyAskYes.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, planera'**
+  String get partyAskYes;
+
+  /// No description provided for @partyAskKept.
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} har {count, plural, =1{1 portion} other{{count} portioner}}'**
+  String partyAskKept(String day, int count);
+
+  /// No description provided for @partyLostInMerge.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjudningen på {day} kom inte med, eftersom veckan ändrades samtidigt.'**
+  String partyLostInMerge(String day);
+
+  /// recipe page and cooking mode, a dish on a dinner party that holds what a guest cannot eat; contains is partyContains
+  ///
+  /// In sv, this message translates to:
+  /// **'Passar inte bjudningen. {contains}'**
+  String guestNeedsBroken(String contains);
+
+  /// recipe page and cooking mode; names the foods nobody could rule out, never a claim of free from
+  ///
+  /// In sv, this message translates to:
+  /// **'Ej kontrollerat för bjudningen: {foods}'**
+  String guestNeedsUnchecked(String foods);
+
+  /// recipe page and cooking mode, when the week the dish was opened from could not be read
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.'**
+  String get guestNeedsUnread;
+
+  /// No description provided for @weekTemplateDietUnchecked.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kosten ej kontrollerad'**
+  String get weekTemplateDietUnchecked;
+
   /// BUT-2539: several usual weeks.
   ///
   /// In sv, this message translates to:
@@ -41969,6 +42065,47 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Receptet på ”{name}” saknas här.'**
   String linkedRecipeMissingPart(String name);
+
+  /// BUT-2548: line under the week header when next week was filled by the same wish.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nästa vecka är också fylld'**
+  String get weeklyMenuPairedNextWeek;
+
+  /// BUT-2548: weeklyMenuPairedNextWeek seen from the later week.
+  ///
+  /// In sv, this message translates to:
+  /// **'Denna vecka är också fylld'**
+  String get weeklyMenuPairedThisWeek;
+
+  /// BUT-2548: weeklyMenuPairedNextWeek when the other week is neither this nor next.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {week} är också fylld'**
+  String weeklyMenuPairedWeek(int week);
+
+  /// BUT-2548: goes to the other filled week.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa'**
+  String get weeklyMenuPairedShow;
+
+  /// BUT-2548: what a screen reader says for weeklyMenuPairedShow.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa vecka {week}'**
+  String a11yWeeklyMenuPairedShow(int week);
+
+  /// BUT-2548: shoppingMergeSummary when two weeks are sent together; {items} is shoppingMergeItemCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'{recipes, plural, =1{1 rätt} other{{recipes} rätter}}, {from} till {to}. Efter sammanslagning blir det {items}.'**
+  String shoppingMergeSummaryWeeks(
+    int recipes,
+    String from,
+    String to,
+    String items,
+  );
 }
 
 class _AppLocalizationsDelegate

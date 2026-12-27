@@ -405,7 +405,7 @@
       "id": "vm-weekly-plan",
       "label": "WeeklyMenuPlanViewModel (valda alternativ: byt tillbaka, Ångra)",
       "context": "viewmodel",
-      "path": "lib/viewmodels/menu/weekly_menu_plan_viewmodel.dart, lib/viewmodels/menu/fixed_day_allergen_marks.dart, lib/viewmodels/menu/leftover_evenings.dart"
+      "path": "lib/viewmodels/menu/weekly_menu_plan_viewmodel.dart, lib/viewmodels/menu/fixed_day_allergen_marks.dart, lib/viewmodels/menu/leftover_evenings.dart, lib/viewmodels/menu/weekly_menu_plan_week_pair.dart"
     },
     {
       "id": "vm-household-week",
@@ -1504,6 +1504,12 @@
       "label": "Inköpslista från veckomeny",
       "context": "service",
       "path": "lib/services/shopping/menu_shopping_list_generator.dart, lib/services/shopping/menu_shopping_source_reader.dart, lib/services/shopping/menu_shopping_list_writer.dart, lib/services/shopping/shopping_origin_parts.dart, lib/services/shopping/week_lists.dart, lib/services/shopping/week_list_sync.dart, lib/services/shopping/other_week_lists.dart, lib/services/shopping/sent_weeks.dart, lib/services/shopping/two_week_source.dart"
+    },
+    {
+      "id": "svc-two-week-pair-store",
+      "label": "TwoWeekPairStore — två ifyllda veckor som inte skickats än (bara på telefonen)",
+      "context": "service",
+      "path": "lib/services/shopping/two_week_pair_store.dart"
     },
     {
       "id": "svc-menu-shopping-aggregator",
@@ -3111,7 +3117,7 @@
       "id": "cf-household-allergen-share-written",
       "label": "onHouseholdAllergenShareWritten: byten i hushållets vecka när en delning tas bort eller krymper",
       "context": "cloud-function",
-      "path": "functions/src/family/on-household-allergen-share-written.ts"
+      "path": "functions/src/family/on-household-allergen-share-written.ts, functions/src/family/week-reason-scrub.ts"
     },
     {
       "id": "cf-household-away",
@@ -3956,6 +3962,20 @@
           "from": "vm-two-week-run",
           "to": "svc-week-wishes",
           "payload": "undo(vecka) först när återställningen är sparad",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-weekly-plan",
+          "payload": "BUT-2548: rememberFilledWeeks(outcome) efter tvåveckorsförslaget; bara när båda veckorna har det önskemålet bad om, och glöms om en väntande sparning nekas",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-weekly-plan",
+          "to": "svc-two-week-pair-store",
+          "payload": "första veckans måndag och hushåll sparas per konto (SharedPreferences); paret glöms när en vecka töms, när förslaget ångras (TwoWeekRewind → forgetWeekPair) och när det skickats till inköpslistan",
           "transport": "method call",
           "verified": true
         }
@@ -5414,7 +5434,7 @@
         {
           "from": "cf-household-allergen-share-written",
           "to": "ds-household-weeks",
-          "payload": "byten för en allergi eller kost som ingen kvar har tas bort ur hushållets veckor; ett byte som någon annan också behöver står kvar under den personens nyckel",
+          "payload": "byten för en allergi eller kost som ingen kvar har tas bort ur hushållets veckor; ett byte som någon annan, eller gästerna på en kommande bjudning den dagen, också behöver står kvar under den nyckeln",
           "transport": "Firestore transaction",
           "verified": true
         },
@@ -6630,7 +6650,7 @@
         {
           "from": "vm-weekly-plan-tray",
           "to": "svc-weekly-plan",
-          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring; flyttas en bjudnings huvudrätt till en annan middag följer bjudningen med, till lunch eller övrigt upphör den (BUT-2546, bakom enable_party_dinner)",
+          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring; flyttas en bjudnings huvudrätt till en annan middag följer bjudningen med, till lunch eller övrigt upphör den (BUT-2546, bakom enable_party_dinner); läggs eller flyttas en rätt till en bjudning med gästkrav frågar appen först om gästerna (drag, listdrag, brickplacering, flytta och välj-och-flytta), och veckan kan fråga \"Blir det bjudning?\" i ett kort (PartyAskCard, minns svaret på enheten); Hem visar raden \"Bjudning\" på kvällens kort, och ett recept öppnat från en bjudning (även Laga) varnar på receptsidan och i lagningsläget för gästernas allergier och kost, aldrig \"fritt\" när det är okänt",
           "transport": "method call",
           "verified": true
         },
@@ -6665,7 +6685,7 @@
         {
           "from": "vm-weekly-plan",
           "to": "vm-week-conflicts",
-          "payload": "BUT-2561 del 2b: varje sparning går via WeekConflictManager.save, en nekad (WeekPlanConflictException) till onConflict. Egen vecka: serverns vecka visas med ”Behåll min” (BUT-2215). Hushållets vecka: min ändring läggs på deras (HouseholdWeekMerge, trevägs mot revisionen jag byggde på) och sparas på den, högst maxAttempts gånger inom retryBudget, sedan ”Veckan kunde inte sparas”. Ångra efter Rensa veckan nekas när en sparning som hann före lagt något på en rensad måltid; då erbjuds ”Lägg tillbaka” (HouseholdPutBack.onTop: en ledig måltid får tillbaka sin rätt, en upptagen lägger den i brickan, ingen rätt två gånger); Rensa veckan tar bort veckans bjudningar och Ångra lägger tillbaka dem, och två ändringar av samma bjudning slås ihop av PartyMerge (BUT-2546)",
+          "payload": "BUT-2561 del 2b: varje sparning går via WeekConflictManager.save, en nekad (WeekPlanConflictException) till onConflict. Egen vecka: serverns vecka visas med ”Behåll min” (BUT-2215). Hushållets vecka: min ändring läggs på deras (HouseholdWeekMerge, trevägs mot revisionen jag byggde på) och sparas på den; nämns någon i den revisionen men ingenstans i deras läses familjelistan (readRosterIds, högst en gång per sammanslagning), och den som inte heller finns där tas ur båda sidorna så att en borttagen person inte skrivs tillbaka (BUT-2729), högst maxAttempts gånger inom retryBudget, sedan ”Veckan kunde inte sparas”. Ångra efter Rensa veckan nekas när en sparning som hann före lagt något på en rensad måltid; då erbjuds ”Lägg tillbaka” (HouseholdPutBack.onTop: en ledig måltid får tillbaka sin rätt, en upptagen lägger den i brickan, ingen rätt två gånger); Rensa veckan tar bort veckans bjudningar och Ångra lägger tillbaka dem, och två ändringar av samma bjudning slås ihop av PartyMerge (BUT-2546)",
           "transport": "method call",
           "verified": true
         },
@@ -6707,7 +6727,7 @@
         {
           "from": "v-eaters-sheet",
           "to": "vm-week-trip-overlay",
-          "payload": "del 5b: openEatersForMeal läser resorna först (refreshTrips, kort A1); resenären visas som låst \"Bortrest\" utanför antalet, och sparningen tar bara med det den vuxna själv ändrat, aldrig resan i awayBySlot",
+          "payload": "del 5b: openEatersForMeal läser resorna först (refreshTrips, kort A1) och familjelistan på nytt (CalendarRoster.forSheet, högst 2 sekunders väntan; en misslyckad läsning byter inget, BUT-2729); resenären visas som låst \"Bortrest\" utanför antalet, och sparningen tar bara med det den vuxna själv ändrat, aldrig resan i awayBySlot",
           "transport": "method call (refreshTrips)",
           "verified": true
         },
@@ -6819,7 +6839,7 @@
         {
           "from": "v-veckomeny",
           "to": "vm-household-week",
-          "payload": "BUT-2561 del 2c: en vecka med householdId visar toppraden ”Hushållets vecka · namn” och ”Ändrad av {namn} i dag/i går” under annans rätt (en rad överst när en sparning ändrat tre rätter eller fler); ett konto som inte är vuxet får vyn utan ändringsknappar: Kalender/Lista finns kvar, men inte önskemålsraden, ”Börja planera om”, Fasta dagar, Rensa veckan, Spara veckan eller dra-handtagen, och en tom rad i Lista säger ”Inga rätter ännu”. Namnen kommer ur samma rosterläsning som kalendern gör, 0 extra läsningar",
+          "payload": "BUT-2561 del 2c: en vecka med householdId visar toppraden ”Hushållets vecka · namn” och ”Ändrad av {namn} i dag/i går” under annans rätt (en rad överst när en sparning ändrat tre rätter eller fler); ett konto som inte är vuxet får vyn utan ändringsknappar: Kalender/Lista finns kvar, men inte önskemålsraden, ”Börja planera om”, Fasta dagar, Rensa veckan, Spara veckan eller dra-handtagen, och en tom rad i Lista säger ”Inga rätter ännu”. Namnen kommer ur samma rosterläsning som kalendern gör; den görs om när ”Vilka äter?” eller matlådans ark öppnas och när Mitt hushåll sparat eller raderat en matgäst (dinersChanged, BUT-2729)",
           "transport": "provider (HouseholdWeekViewModel)",
           "verified": true
         },
@@ -7039,7 +7059,7 @@
     {
       "id": "flow-menu-2",
       "label": "Inköpslista från meny",
-      "description": "I båda flikarna (Kalender och Lista) genererar användaren en enda inköpslista av den SPARADE veckans alla recept (ett förslag läggs alltid i veckan först, 2026-11-30): ingredienser aggregeras och summeras, skafferivaror exkluderas, och listan skapas eller uppdateras idempotent per ISO-vecka. Arket visar det som utelämnas för att det finns hemma, och \"Slut\" lägger raden på listan och tar skafferiraden när listan skrivs (BUT-2491). BUT-2540 (2026-12-25): rester som middag köps med rätten de kommer från, en gång, och större sats bara när receptet inte räcker (LunchboxShoppingPortions).",
+      "description": "I båda flikarna (Kalender och Lista) genererar användaren en enda inköpslista av den SPARADE veckans alla recept (ett förslag läggs alltid i veckan först, 2026-11-30): ingredienser aggregeras och summeras, skafferivaror exkluderas, och listan skapas eller uppdateras idempotent per ISO-vecka. Arket visar det som utelämnas för att det finns hemma, och \"Slut\" lägger raden på listan och tar skafferiraden när listan skrivs (BUT-2491). BUT-2540 (2026-12-25): rester som middag köps med rätten de kommer från, en gång, och större sats bara när receptet inte räcker (LunchboxShoppingPortions). BUT-2548 B3b: har ett önskemål fyllt två veckor gäller ”Till inköpslistan” båda tills de skickats.",
       "features": [
         "MENU-06"
       ],
@@ -7056,6 +7076,20 @@
           "to": "svc-menu-shopping-generator",
           "payload": "generateForWeek(veckans startdag) med resornas överlagring (del 5b): den som är bortrest räknas inte in i portionerna de dagarna",
           "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-weekly-plan",
+          "to": "svc-two-week-pair-store",
+          "payload": "weekBeside(veckan på skärmen): den andra veckan i paret läses med (sourceForWeek alsoWeeks), inte på Min resa och inte när någon av veckorna är slut; efter en skickad lista glöms paret, och Ångra på sändningen lägger tillbaka det",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-weekly-plan",
+          "to": "svc-menu-shopping-generator",
+          "payload": "raden under veckorubriken om den andra fyllda veckan (PairedWeekLine, pairedWeek): före sändningen från TwoWeekPairStore.weekBeside, efter den weekSentWith ur raderna på listan i minnet, så länge den andra veckan har något kvar att köpa; ingen extra läsning, ”Visa” byter vecka",
+          "transport": "method call (weekSentWith)",
           "verified": true
         },
         {
@@ -8448,7 +8482,7 @@
         {
           "from": "vm-social-group-detail",
           "to": "svc-unified-friends",
-          "payload": "removeFriendFromCategory (lämna grupp), från gruppsidan eller raden Lämna hushållet i Mitt hushåll (LeaveGroupFlow); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar",
+          "payload": "removeFriendFromCategory (lämna grupp), från gruppsidan eller raden Lämna hushållet i Mitt hushåll (LeaveGroupFlow); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar; samma trigger tar den som lämnat ur hushållets veckor och ur de kvarvarandes egna och vanliga veckor, och tvärtom, utom dem man fortfarande delar ett hushåll med (BUT-2729)",
           "transport": "call",
           "verified": true
         },

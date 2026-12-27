@@ -19,6 +19,7 @@ import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/core/router/recipe_detail_route_args.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/views/recipe_detail/cook_snap_visibility.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
@@ -172,6 +173,9 @@ class RecipeDetailView extends StatefulWidget {
   /// See [RecipeDetailRouteArgs.weekDish].
   final WeekDishLink? weekDish;
 
+  /// See [RecipeDetailRouteArgs.guestNeeds].
+  final GuestNeeds? guestNeeds;
+
   /// See [RecipeDetailRouteArgs.receivedCopy].
   final SharedRecipe? receivedCopy;
 
@@ -195,6 +199,7 @@ class RecipeDetailView extends StatefulWidget {
     this.householdOwnerName,
     this.weekVariants,
     this.weekDish,
+    this.guestNeeds,
     this.receivedCopy,
     this.link,
   });
@@ -218,6 +223,7 @@ class RecipeDetailView extends StatefulWidget {
         weekDish: args.weekDish is WeekDishLink
             ? args.weekDish! as WeekDishLink
             : null,
+        guestNeeds: args.guestNeeds,
         receivedCopy: args.receivedCopy,
       );
 
@@ -267,6 +273,7 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
           create: (_) => RecipeDetailViewModel(
             recipe: widget.recipe,
             weekVariants: widget.weekVariants,
+            guestNeeds: widget.guestNeeds,
           ),
         ),
         ChangeNotifierProvider<SocialRecipeViewModel>.value(
@@ -524,6 +531,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                 arguments: {
                   'recipe': recipe,
                   'weekVariants': ?cookedWith,
+                  'guestNeeds': ?viewModel.guestNeeds,
                   'presentServings':
                       ?widget.cookedPortions ?? widget.presentServings,
                   'chosenPortions': ?_actions.chosenPortions,

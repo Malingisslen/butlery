@@ -711,6 +711,40 @@ void main() {
       }
     });
 
+    test('a need added while the other gave the party its main dish from '
+        'another evening stays on the party\'s day', () {
+      final noMain = _week([
+        _dish('mon', _mon, _middag, 'paj'),
+        ...base.partyExtrasOn(sat),
+      ]).copyWith(parties: base.parties);
+      final given =
+          _edit([
+                _dish('mon', sat, _middag, 'paj'),
+                ...base.partyExtrasOn(sat),
+              ], from: noMain)
+              .copyWith(parties: base.parties)
+              .withPartiesTraded(
+                _mon,
+                sat,
+              );
+      final added = _edit(noMain.entries, from: noMain).copyWith(
+        parties: {
+          sat: {'nötter'},
+        },
+      );
+
+      for (final r in [
+        _merge(noMain, given, added),
+        _merge(noMain, added, given),
+      ]) {
+        expect(r.plan.parties, {
+          sat: {'nötter'},
+        });
+        expect(r.plan.entryAt(sat, _middag)?.id, 'mon');
+        expect(r.plan.partyExtrasOn(sat), hasLength(1));
+      }
+    });
+
     test('without a shared start my guests\' needs are not dropped', () {
       final mine =
           edit(

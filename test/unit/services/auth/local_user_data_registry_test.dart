@@ -9,6 +9,7 @@ import 'package:butlery/services/cooking/cooking_step_memory.dart';
 import 'package:butlery/services/family/own_trip_store.dart';
 import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/services/menu/lunchbox_days_store.dart';
+import 'package:butlery/services/menu/party_ask_store.dart';
 import 'package:butlery/services/menu/week_wish_store.dart';
 import 'package:butlery/services/offline/deleted_source_texts_store.dart';
 import 'package:butlery/services/offline/recipe_comment_seen_store.dart';
@@ -96,6 +97,7 @@ void main() {
       'butlery_recipe_favorites_only',
       'butlery_recipe_list_scroll_offset',
       'menu_shopping_last_options',
+      'menu_two_week_pair',
       'butlery_onboarding_banner_dismissed',
       'butlery_onboarding_welcome_dismissed',
       'sessions_revoked_checked_signin_ms_v1',
@@ -430,6 +432,29 @@ void main() {
       },
     );
   }
+
+  test(
+    'an explicit sign-out clears every account\'s party questions',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        ..._everyDraft(),
+        '${PartyAskStore.keyPrefix}alice': ['2026-W52|sat|ask'],
+        '${PartyAskStore.keyPrefix}bob': ['2026-W52|sun|done'],
+      });
+
+      await LocalUserDataRegistry.clearDrafts(
+        userId: 'alice',
+        reason: DeviceCleanupReason.explicitSignOut,
+      );
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getKeys().where((k) => k.startsWith(PartyAskStore.keyPrefix)),
+        isEmpty,
+      );
+      expect(prefs.containsKey('unrelated_setting'), isTrue);
+    },
+  );
 
   // The reminder choices are per account and local, so they go with the
   // drafts on an explicit sign-out and stay through an automatic one.

@@ -270,6 +270,12 @@ export { onHouseholdGroupWritten } from "./family/on-household-group-written";
 // member who leaves is taken out of the weeks' role fields, and a deleted
 // household's weeks go with it.
 export { onHouseholdWritten } from "./family/on-household-written";
+// BUT-2729: a deleted diner profile leaves who eats, in the household's weeks
+// and in each member's own.
+export { onDinerProfileDeleted } from "./family/on-diner-profile-deleted";
+// BUT-2740: a diner profile that loses an allergen or a diet, as when consent
+// is withdrawn, leaves it as the reason for no dish in the weeks.
+export { onDinerProfileUpdated } from "./family/on-diner-profile-updated";
 // H-84: choices made for an allergen or diet leave the household's weeks when
 // the last person holding it leaves or stops sharing.
 export { onHouseholdAllergenShareWritten } from "./family/on-household-allergen-share-written";

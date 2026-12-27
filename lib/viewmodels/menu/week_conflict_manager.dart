@@ -98,6 +98,9 @@ class WeekConflictManager {
 
   Future<bool>? _merging;
 
+  /// The queued saves refused so far, taken into a merge one at a time.
+  Future<void> _late = Future.value();
+
   /// BUT-2215: a save of the visible own week lost to a save made elsewhere
   /// first. Shown as the 30 s conflict snackbar with "Behåll min".
   Stream<WeekConflict> get weekConflicts => _conflicts.stream;
@@ -170,8 +173,12 @@ class WeekConflictManager {
       _adopt(sent, e.remote);
       return false;
     }
-    final at = _unsent.indexWhere((p) => p.revId == sent.revId);
-    if (at == -1) {
+    // Read before the unsent edits are taken in, so one made meanwhile goes
+    // along and the listener's copy keeps waiting.
+    await _late;
+    final removed = RemovedFromWeek(_host.readRosterIds);
+    await removed.look(_pinnedBase, e.remote);
+    if (!_unsent.any((p) => p.revId == sent.revId)) {
       // The merge that took [sent] in decides whether its Ångra stands.
       await _merging;
       return _absorbed.contains(sent.revId) &&
@@ -184,6 +191,7 @@ class WeekConflictManager {
       base: base,
       mine: mine,
       theirs: e.remote,
+      removed: removed,
       undoing: undoing,
     ));
     return stands && !_refusedUndos.contains(sent.revId);
@@ -220,16 +228,7 @@ class WeekConflictManager {
 
   /// Notes [entries] and [parties] as an Ångra that could not be done.
   void refuseUndo(List<WeeklyMenuPlanEntry> entries, WeekParties? parties) =>
-      _refused = (
-        entries: [..._refused.entries, ...entries],
-        parties: parties == null
-            ? _refused.parties
-            : {
-                ...?_refused.parties,
-                for (final MapEntry(key: day, value: needs) in parties.entries)
-                  day: {...?_refused.parties?[day], ...needs},
-              },
-      );
+      _refused = _refused.and(entries, parties);
 
   /// The Ångra refused since the last call, then forgotten.
   RefusedUndo takeRefusedUndo() {
@@ -270,6 +269,13 @@ class WeekConflictManager {
       _host.refresh(c.remote.id);
       return;
     }
+    _late = _late.then((_) => _mergeLate(c));
+  }
+
+  Future<void> _mergeLate(LateWeekConflict c) async {
+    final base = _baseOf(c.sent);
+    final removed = RemovedFromWeek(_host.readRosterIds);
+    await removed.look(base, c.remote);
     final shown = _host.shown();
     final builtOnSent =
         shown != null &&
@@ -278,9 +284,10 @@ class WeekConflictManager {
             (_unsent.isNotEmpty && _unsent.first.baseRevId == c.sent.revId));
     final undoing = builtOnSent ? _absorbAll() : null;
     _merging = _mergeAndSave(
-      base: _baseOf(c.sent),
+      base: base,
       mine: builtOnSent ? shown : c.sent,
       theirs: c.remote,
+      removed: removed,
       undoing: undoing,
     );
   }
@@ -289,7 +296,8 @@ class WeekConflictManager {
     required WeeklyMenuPlan? base,
     required WeeklyMenuPlan mine,
     required WeeklyMenuPlan theirs,
-    _Undo? undoing,
+    required RemovedFromWeek removed,
+    UndoInMerge? undoing,
   }) => _live!.traceMerge(() async {
     final started = clock.now();
     var b = base, m = mine, t = theirs, undo = undoing, refused = false;
@@ -316,6 +324,7 @@ class WeekConflictManager {
         mine: m,
         theirs: t,
         suitsLunchbox: _host.suitsLunchbox,
+        gone: removed.gone,
       );
       if (HouseholdWeekMerge.sameContent(result.plan, t)) {
         // Nothing of mine is left to write: theirs is the week.
@@ -330,6 +339,7 @@ class WeekConflictManager {
         _report(result, before: m, after: merged);
         return true;
       } on WeekPlanConflictException catch (again) {
+        await removed.look(t, again.remote);
         // An edit made on top of [merged] meanwhile goes along: its own
         // refusal finds it taken in here.
         final tip = _unsent.isEmpty ? merged : _unsent.last;
@@ -458,7 +468,7 @@ class WeekConflictManager {
 
   /// Takes every unsent save into the merge about to run, returning the
   /// Ångra among them, if any.
-  _Undo? _absorbAll() {
+  UndoInMerge? _absorbAll() {
     final entries = <WeeklyMenuPlanEntry>[];
     final by = <String>[];
     for (final p in _unsent) {
@@ -478,20 +488,7 @@ class WeekConflictManager {
   /// (the week was not stored yet), else the copy kept for a merge.
   WeeklyMenuPlan? _baseOf(WeeklyMenuPlan plan) {
     final baseRevId = plan.baseRevId;
-    if (baseRevId == null) {
-      return plan.copyWith(
-        entries: const [],
-        presenceBySlot: const {},
-        awayBySlot: const {},
-        lunchboxes: const {},
-        eaterCounts: const {},
-        usualEaters: const {},
-        parties: const {},
-      );
-    }
+    if (baseRevId == null) return unplannedWeek(plan);
     return _live?.knownRevision(plan.id, baseRevId);
   }
 }
-
-/// The dishes Ångra after "Rensa veckan" lays back, and the saves doing it.
-typedef _Undo = ({List<WeeklyMenuPlanEntry> entries, List<String> by});

@@ -19,6 +19,11 @@ Future<void> undoOrOffer(
   required WeeklyMenuPlanEntry old,
   required bool Function(WeeklyMenuPlan plan) asLeft,
   required Future<bool> Function() apply,
+
+  /// The other dishes and the party [old]'s change took away (BUT-2546), laid
+  /// back with it.
+  List<WeeklyMenuPlanEntry> extras = const [],
+  WeekParties? parties,
 }) async {
   final plan = vm.plan;
   if (plan == null || plan.householdId == null) {
@@ -28,7 +33,9 @@ Future<void> undoOrOffer(
   if (asLeft(plan)) {
     if (await apply() || vm.error != null) return;
   }
-  if (context.mounted) offerPutBack(context, vm, [old]);
+  if (context.mounted) {
+    offerPutBack(context, vm, [old, ...extras], parties: parties);
+  }
 }
 
 /// "Veckan hade ändrats, så Ångra gick inte." with "Lägg tillbaka", which

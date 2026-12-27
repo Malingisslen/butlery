@@ -123,6 +123,9 @@ void main() {
   WeeklyMenuPlan? stored(DateTime week) =>
       h.repository.plans[IsoWeekUtils.weekIdFor(flowUserId, week)];
 
+  /// The first of the two weeks that go to the shopping list together.
+  DateTime? pairedFrom() => h.weekPairs.read()?.first;
+
   List<String> dishesIn(DateTime week) => [
     for (final e in stored(week)?.entries ?? const <WeeklyMenuPlanEntry>[])
       e.recipeId,
@@ -209,6 +212,7 @@ void main() {
       expect(vm.currentWeekStart, _first);
       expect(vm.isRecentlyPlaced(vm.plan!.entries.first.id), isTrue);
       expect(menuVm(tester).isGenerating, isFalse);
+      expect(pairedFrom(), _first);
 
       await tester.tap(find.text('Ångra'));
       await tester.pumpAndSettle();
@@ -216,6 +220,7 @@ void main() {
       expect(dishesIn(_first), isEmpty);
       expect(dishesIn(_second), isEmpty);
       expect(vm.plan!.entries, isEmpty);
+      expect(pairedFrom(), isNull);
     });
 
     testWidgetsOnMonday('keep what is planned, and the rest is filled', (
@@ -289,6 +294,7 @@ void main() {
         find.text('Vecka 39 var redan fylld. 7 rätter placerade i vecka 40.'),
         findsOneWidget,
       );
+      expect(pairedFrom(), _first);
       expect(calendar(tester).currentWeekStart, _first);
     });
   });
@@ -407,6 +413,7 @@ void main() {
       );
       expect(calendar(tester).currentWeekStart, _first);
       expect(calendar(tester).error, isNull);
+      expect(pairedFrom(), isNull, reason: 'only one week was filled');
 
       h.repository.saveError = null;
       await tester.tap(find.text('Ångra'));
@@ -536,6 +543,7 @@ void main() {
       expect(dishesIn(_second), isEmpty);
       expect(find.textContaining('gick inte att fylla'), findsNothing);
       expect(find.text('Ångra'), findsOneWidget);
+      expect(pairedFrom(), isNull);
       expect(calendar(tester).currentWeekStart, _first);
     });
 
@@ -555,6 +563,7 @@ void main() {
       }
       expect(both, findsOneWidget, reason: 'the wait for the save ended');
       expect(menuVm(tester).isGenerating, isFalse);
+      expect(pairedFrom(), _first);
 
       h.repository.saveError = StateError('denied');
       saves.hold!.complete();
@@ -564,6 +573,7 @@ void main() {
         find.text('7 rätter placerade. Nästa vecka gick inte att fylla.'),
         findsOneWidget,
       );
+      expect(pairedFrom(), isNull);
 
       h.repository.saveError = null;
       await tester.tap(find.text('Ångra'));

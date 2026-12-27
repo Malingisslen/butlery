@@ -87,8 +87,8 @@ own schedule.
 | Field | Purpose | Lawful basis | Special category? |
 |---|---|---|---|
 | `entries` (dishes, `proposedBy`, `votedInBy`) | The household's planned meals and who proposed or voted for them | Art. 6(1)(b) — contract | No |
-| `presenceBySlot` / `awayBySlot` / `eaterCounts` | Who eats and who is away per meal, teens included (Art. 8 context) | Art. 6(1)(b) | No |
-| `lunchboxes` (`takerIds`) | Who takes a lunch box | Art. 6(1)(b) | No |
+| `presenceBySlot` / `awayBySlot` / `usualEaters` / `eaterCounts` | Who eats and who is away per meal, teens included (Art. 8 context). A person's id goes when they leave or their diner profile is deleted, see below | Art. 6(1)(b) | No |
+| `lunchboxes` (`takerIds`) | Who takes a lunch box; the id goes in the same way | Art. 6(1)(b) | No |
 | `parties`, `entries[].course` (BUT-2546) | Which dinners are a party and which part of it a dish is; kept with the week | Art. 6(1)(b) | No |
 | `partyNeeds` (BUT-2546) | What the food at a party must be ("free of nuts"), so that every dish is checked. No name, no number of guests, no free text | Open: Art. 6 and 9 bases to be decided by Malin with a lawyer before `enable_party_dinner` goes on | **Possibly**: with a single extra guest it can point at that person's health |
 | `contributorUserIds` | Finds the week again for a member's erasure after they leave | Art. 6(1)(c) | No (uids) |
@@ -99,6 +99,44 @@ too: the app stops using it when the day is over, and `purgePassedPartyNeeds` de
 on the first Monday after, at most a week later. A failed week fails the run and is tried
 again the next Monday. Every member of the household reads it while it stands, teens and
 members who join later included. Backups keep their own schedule.
+
+When a member leaves or a diner profile is deleted, the server takes that person's id out of
+`presenceBySlot`, `awayBySlot`, `usualEaters` and `takerIds` (BUT-2729): in these weeks, in the
+members' own weeks (`weekly_menu_plans`) and in the usual weeks on the household and on the
+accounts. A leave also takes the others and the diners out of the leaver's own weeks, except
+people they still share a household with. The triggers are `onHouseholdWritten` and
+`onDinerProfileDeleted`; for own weeks and for a deleted diner a failed run is tried again for an
+hour, then given up with an error in the log.
+
+What can remain after that:
+
+- "Behåll min" on a person's own week, when the week was open while the server cleaned it,
+  writes the id back into that week (BUT-2738).
+- A week saved on a phone without a connection before the removal, sent afterwards, can do the
+  same. For the household's week the phone checks the roster before it merges, when it can be read.
+- A diner deleted at the same moment as a member leaves can stay in that member's own weeks:
+  each of the two triggers then reads a household the other has already changed.
+- A child named as cook stays on the dish as long as the week exists (policy 1.55).
+- `attendeeMemberIds` in old cookings (BUT-2739).
+
+**The allergy or diet a dish was chosen for** (`variants[].reasonKey`, Art. 9 data that names
+nobody) is taken off when a diner profile is deleted (`onDinerProfileDeleted`) or loses it, as when
+the consent is withdrawn (`onDinerProfileUpdated`), in the household's weeks and the members' own
+(BUT-2740). It stays while anyone else has the need: a share, another diner, and for an own week the
+owner's own list and the other households they are in; a coming party whose guests need it keeps it
+that day. When any of that cannot be read nothing is taken, and the run is tried again for an hour.
+In an own week the food stays as it was chosen, without the reason. What can remain:
+
+- **Own weeks when an adult leaves, stops sharing or erases their account:** the reason stays in the
+  others' own weeks, and the household's in the leaver's, until the week or its owner's account is
+  deleted. The household's weeks are cleaned (`onHouseholdAllergenShareWritten`).
+- **A dormant household that is purged:** its weeks go with it, but its members' own weeks can keep
+  the reason, since the household can be gone when the trigger for the profile runs.
+- **Rows stored before this change** for a diner who was already gone: in the household's week until
+  its next save, in an own week until the week is deleted. Not counted and not cleaned.
+- **A phone writing back:** "Behåll min" on an own week (BUT-2738), a week save queued before the
+  removal, or a dish added on household data some minutes old. The household's week loses it at a
+  later save, an own week does not, except a swap on one person's portion.
 
 ## Per-field record (Art. 30) — the household list and pantry (BUT-2561, BUT-2491)
 

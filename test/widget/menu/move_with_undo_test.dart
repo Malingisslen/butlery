@@ -55,6 +55,7 @@ void main() {
         entryId: any(named: 'entryId'),
         toDay: any(named: 'toDay'),
         toSlot: any(named: 'toSlot'),
+        whenShown: any(named: 'whenShown'),
       ),
     ).thenAnswer((_) async => true);
   });
@@ -146,6 +147,7 @@ void main() {
         entryId: any(named: 'entryId'),
         toDay: any(named: 'toDay'),
         toSlot: any(named: 'toSlot'),
+        whenShown: any(named: 'whenShown'),
       ),
     ).thenAnswer((_) async => false);
 

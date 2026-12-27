@@ -10268,8 +10268,70 @@ Extends the BUT-2488 del 5 entries. Defaults taken by the project coordinator, n
   nameless one is "en annan i hushållet" (`PortionShare.nth`, worked out on the phone, never stored or logged). The cost:
   two rows of one dish can be seen to belong to the same nameless person.
 
+### People removed from a household leave its weeks (BUT-2729, 2026-12-27)
+
+SUPERSEDES, for a person who leaves or a diner profile that is deleted: "another household member's id in `takerIds` stays
+in the owner's weeks" (BUT-2486, already narrowed for erasure by BUT-2514), "Leaving a household does not run it"
+(BUT-2514), and "A deleted diner profile's id stays until the next whole save" (BUT-2539).
+
+- **What runs.** `onHouseholdWritten` on a leave and `onDinerProfileDeleted` take the ids out of `presenceBySlot`,
+  `awayBySlot`, `usualEaters` and `takerIds` in the household's weeks and in members' own weeks, and out of the usual weeks
+  on the household and on the accounts, where the epoch is raised. A leave runs both ways: the leaver out of the others',
+  the others and the diners out of the leaver's. People who still share a household are left alone. Only ids the event
+  names are removed, never "everyone not on the list". `updatedAt` is not touched. A deleted diner stays as cook (H-86).
+- **Two defaults, the project coordinator's choice 2026-12-27, not Malin's approval.** A count falls by one for each removed
+  person who was ticked at that meal; a number typed without names stays. A lunchbox only the removed person would have
+  taken goes; one from the fridge or freezer (`mealBoxId`) and a leftover evening (`dinner`) stay with their number, so
+  the shopping list can buy one portion too much on a leftover evening.
+- **The merge on the phone.** A name in the week my edit was built on and nowhere in the server's is only maybe removed:
+  "alla äter" empties a meal's list too. It counts as removed when a roster read then lacks it as well. Unread, empty or
+  not answering within two seconds removes nobody, so an id may come back but nobody who lives there disappears.
+- **What can still write an id back into a week.** "Behåll min" on a person's own week, which has no stored base to compare
+  with (BUT-2738); a week save queued before the removal; a merge whose roster could not be read, or whose base did not
+  name the person (only my own unsent edit did). For usual weeks the epoch refuses it.
+- **What is left behind.** A diner deleted at the same moment as a member leaves can stay in the leaver's own weeks: the leave
+  reads the household's diners after the diner is gone, and the diner's trigger reads the members after the member is
+  gone. The new steps give up after an hour of retries, with an error in the log. Ids stay in old cookings
+  (`attendeeMemberIds`, BUT-2739), and a deleted diner's allergy as the reason in `variants` until the next save (BUT-2740).
+- **Hem.** `readHouseholdRoster` answers null as soon as one of two households is unread. "Byt rätt" for a child cook then
+  offers the whole safe pool, not only quick dishes. It is about cooking time; the allergen filter is the same.
+- **Allergens.** No check starts from who is ticked: a meal is judged for the household minus those away, so an id nobody has
+  any longer takes nobody's allergies away (`meal_allergen_scope_test.dart`).
 ### 2026-12-27: the app's read of an open recipe link (BUT-681 part 3)
 
 Default taken, not Malin's decision.
 
 - `getLinkedRecipe` (the app's read of an open recipe link) asks for sign-in, App Check and a rate limit but neither age nor account age, and guests may call it: the public page shows the same fields to anyone (BUT-681 part 3, 2026-12-27, default taken)
+
+### A deleted diner's allergy is no longer a dish's reason (BUT-2740, 2026-12-27)
+
+SUPERSEDES "A deleted or changed diner profile starts no server run; the next calendar save takes those choices, as before."
+(H-84); "and a deleted diner's allergy as the reason in `variants` until the next save (BUT-2740)" (BUT-2729); and, for a
+diner who is deleted or loses a need, that `reasonKey` stays in the owner's weeks (BUT-2483 week choices). Defaults taken by the project coordinator
+after a privacy review, not Malin's decisions.
+
+- **Why own weeks too.** The household's week applies only in a household linked to a group with two or more accounts that has
+  started it. Everyone else plans in their own week, where choices are made against the whole household, and nothing took
+  the reason off a choice there.
+- **What runs.** `onDinerProfileDeleted`, and `onDinerProfileUpdated` for a profile that loses an allergen or a diet, as when
+  the consent is withdrawn. The second is needed for the first: a profile deleted after its consent was withdrawn no longer
+  holds the keys. Only keys the event names are judged, since a share under renewal is gone for some seconds.
+- **Who still has a need.** Current members' shares and the diner profiles; for an own week also the owner's own list, even
+  without its consent record, and every household they are in. A source that cannot be read stops the removal; the people
+  are taken out all the same, and the run is tried again for an hour.
+- **What happens to the food.** Own week: a choice or a swap stays without its reason, a swap on one person's portion goes.
+  Household's week: as H-84, because `firestore.rules` and the app refuse a choice without a reason there.
+- **A party's guests**, in the share trigger too. A need in `partyNeeds` counts as held for that day's middag while the day
+  is not over, on the server (`guestNeeds`) and in the app's own cleanup at the next save (`EntryChoiceWriter.withoutUnexplained`,
+  `withoutGonePortions`, on the household's week and for portions on an own week). An app from before this change still takes the
+  row, and the party's dish is then marked. New automatic choices on a household week still come from its members alone (H-82).
+- **A choice kept for guests alone is quiet.** The dish reads as free for them and is not marked, since the choice makes it so.
+  On a household week the row under it (`WeekEntryChoices.noteFor`) names who at home a choice is for and shows nothing when
+  that is nobody; the recipe page, cooking mode and the shopping list follow the choice.
+- **A dish with a swap**, in the share trigger too. The server reads the recipe as written, so a swapped cream made it say
+  the dish was not free of milk and dropped the margarine a remaining person needed. On such a dish the choice stays under
+  a key somebody holds, which can be one the dish does not meet, until the app judges it as cooked at its next save.
+- **What is left.** Own weeks, the others' and the leaver's, when an adult leaves, stops sharing or erases their account, and
+  members' own weeks when a dormant household is purged: both to be solved before public launch. Rows stored before this
+  for a diner already gone: not counted, no cleanup. A phone that writes back: "Behåll min" on an own week (BUT-2738), a queued
+  save, or a dish added on household data some minutes old; the household's week loses it at a later save, an own week does not.

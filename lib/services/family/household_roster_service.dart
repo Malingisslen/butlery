@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/household_roster_member.dart';
@@ -5,6 +7,10 @@ import 'package:butlery/models/profile_lookup.dart';
 import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
+
+/// How long a sheet or a merge of the week waits for a roster read now, before
+/// it goes on with what it has (BUT-2729).
+const Duration rosterPatience = Duration(seconds: 2);
 
 /// Resolves a household's full roster — account holders plus non-account diner
 /// profiles — into one unified [HouseholdRosterMember] list.
@@ -28,6 +34,20 @@ class HouseholdRosterService extends BaseService {
   final HouseholdRepository _householdRepository;
   final DinerProfileRepository _dinerProfileRepository;
   final ProfileDirectory _userService;
+
+  final StreamController<void> _dinersChanged =
+      StreamController<void>.broadcast();
+
+  /// This device saved or deleted a diner profile, so a roster read earlier
+  /// and still on screen is out of date (BUT-2729).
+  Stream<void> get dinersChanged => _dinersChanged.stream;
+
+  void notifyDinersChanged() {
+    if (!_dinersChanged.isClosed) _dinersChanged.add(null);
+  }
+
+  @override
+  Future<void> onDispose() => _dinersChanged.close();
 
   /// Resolve every member of [householdId] — accounts first (in stored member
   /// order), then diner profiles. Returns an empty list if the household is

@@ -12,6 +12,9 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
+import 'package:butlery/viewmodels/menu/party_week_view.dart';
+import 'package:butlery/widgets/menu/party/party_week_actions.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -37,6 +40,7 @@ import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
 import 'package:butlery/widgets/menu/calendar/empty_cell_flow.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_roster.dart';
 import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
 import 'package:butlery/widgets/menu/calendar/week_recipe_route.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_header.dart';
@@ -45,6 +49,7 @@ import 'package:butlery/widgets/menu/calendar/week_nav_title.dart';
 import 'package:butlery/widgets/menu/calendar/lunchbox_flow.dart';
 import 'package:butlery/widgets/menu/calendar/overflow_actions.dart';
 import 'package:butlery/widgets/menu/calendar/ovrigt_sheet.dart';
+import 'package:butlery/widgets/menu/calendar/paired_week_line.dart';
 import 'package:butlery/widgets/menu/calendar/presence_overview.dart';
 import 'package:butlery/widgets/menu/calendar/tray_dish_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/tray_place_sheet.dart';
@@ -52,7 +57,6 @@ import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
 import 'package:butlery/widgets/menu/parsed_extraction_chips.dart';
 import 'package:butlery/widgets/menu/calendar/household_recipe_flow.dart';
 import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
-import 'package:butlery/widgets/menu/calendar/read_household_roster.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
 
 /// Embeddable calendar widget. Reads `WeeklyMenuPlanViewModel` from the
@@ -76,14 +80,13 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
   bool _initialLoadStarted = false;
 
   // BUT-1611: household roster for the per-slot presence faces + overview.
-  // Empty for a solo account, which hides all presence UI.
-  List<HouseholdRosterMember> _householdRoster = const [];
+  late final CalendarRoster _householdRoster;
 
   // "Min resa" is the person's own week: nobody else eats there.
   List<HouseholdRosterMember> get _roster =>
       context.read<WeeklyMenuPlanViewModel>().onTrip
       ? const []
-      : _householdRoster;
+      : _householdRoster.members;
   bool _overviewExpanded = false;
 
   // BUT-2490: the day marks follow the saved rules, so they are read from the
@@ -96,7 +99,10 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     _userService = ServiceLocator.tryGet<OwnProfileReader>()
       ?..addListener(_onRulesChanged);
     _household = context.read<HouseholdWeekViewModel?>();
-    _loadRoster();
+    _householdRoster = CalendarRoster(
+      household: _household,
+      onChanged: _onRosterChanged,
+    )..start();
   }
 
   // Null outside the week menu's own page; set on a household week it adds
@@ -105,6 +111,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
 
   @override
   void dispose() {
+    _householdRoster.dispose();
     _household?.leave();
     _userService?.removeListener(_onRulesChanged);
     super.dispose();
@@ -137,13 +144,12 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     });
   }
 
-  Future<void> _loadRoster() async {
-    final roster = await (_household?.sharedRoster() ?? readHouseholdRoster());
-    if (roster == null || !mounted) return;
-    setState(() => _householdRoster = roster);
-    // The trips are laid over the week against this roster, read once here.
+  void _onRosterChanged(List<HouseholdRosterMember> members) {
+    if (!mounted) return;
+    setState(() {});
+    // The trips are laid over the week against the same roster.
     context.read<WeeklyMenuPlanViewModel>().tripOverlay.setRoster([
-      for (final m in roster) m.memberId,
+      for (final m in members) m.memberId,
     ]);
   }
 
@@ -237,6 +243,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
                 ? null
                 : () => vm.loadWeek(now),
           ),
+        PairedWeekLine(vm: vm),
         if (bulk != null) HouseholdBulkChangeLine(note: bulk),
         chipsWidget,
         // P5-U23: the tray counts and gives the reason; Brickan C: a tap on
@@ -309,7 +316,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     WeeklyMenuPlanViewModel vm,
     DayOfWeek day,
     MealSlot slot,
-  ) => showMealActions(
+  ) => showMealOrParty(
     context,
     vm: vm,
     day: day,
@@ -365,13 +372,18 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
         ),
       );
     }
-    Future<void> editor() => openLunchboxFlow(
-      context,
-      vm: vm,
-      day: day,
-      slot: slot,
-      roster: _roster,
-    );
+    Future<void> editor() async {
+      await _householdRoster.forSheet();
+      if (!context.mounted) return;
+      return openLunchboxFlow(
+        context,
+        vm: vm,
+        day: day,
+        slot: slot,
+        roster: _roster,
+      );
+    }
+
     if (vm.boxAt(day, slot) == null) return editor();
     return showBoxActions(
       context,
@@ -395,7 +407,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     final result = await showOvrigtSheet(
       context,
       dayName: DateFormat.EEEE(locale).format(date),
-      entries: plan.entriesAt(day, MealSlot.ovrigt),
+      entries: ovrigtShownOn(plan, day, on: partyDinnerEnabled()),
       titleOf: vm.entryTitle,
     );
     if (!context.mounted) return;
@@ -427,6 +439,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     context,
     vm: vm,
     roster: _roster,
+    freshRoster: _householdRoster.forSheet(),
     day: day,
     slot: slot,
     perMealAllergens: _perMealAllergens,

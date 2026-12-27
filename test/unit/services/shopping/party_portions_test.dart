@@ -132,16 +132,16 @@ void main() {
   });
 
   test('a party moved to another day buys the same', () {
-    final moved = saturdayParty().withPartiesTraded(
-      DayOfWeek.sat,
-      DayOfWeek.fri,
-    );
-    final whole = moved.copyWith(
-      entries: [
-        for (final e in moved.entries)
-          e.course == null ? e.copyWith(day: DayOfWeek.fri) : e,
-      ],
-    );
+    final party = saturdayParty();
+    final whole = party
+        .copyWith(
+          entries: [
+            for (final e in party.entries)
+              e.course == null ? e.copyWith(day: DayOfWeek.fri) : e,
+          ],
+        )
+        .withPartiesTraded(DayOfWeek.sat, DayOfWeek.fri);
+    expect(whole.isPartyOn(DayOfWeek.fri), isTrue);
 
     expect(_bought(whole), _bought(saturdayParty()));
   });

@@ -2,7 +2,8 @@
  * Hushållet del 1 — `onHouseholdWritten` (`family/on-household-written.ts`).
  *
  * - The planner takes departed members out of the week's role fields
- *   (`presenceBySlot`, `awayBySlot`, the lunchboxes' `takerIds`) in the shape
+ *   (`presenceBySlot`, `awayBySlot`, the lunchboxes' `takerIds`), with the
+ *   numbers that follow them (`week-people-scrub.test.ts`), in the shape
  *   `weeklyMenuPlanToFirestore` writes, and leaves the dishes' names,
  *   `contributorUserIds`, `createdAt` and `updatedAt` alone. Their change
  *   stamps (`entries[].changedBy`/`changedAt`, `lastChangedBy`/
@@ -150,11 +151,16 @@ class WeeksStore {
       [...this.docs.keys()]
         .filter((p) => p.startsWith(`${path}/`) && p.split("/").length === path.split("/").length + 1)
         .sort();
-    const query = (limit: number | null, after: string | null, desc: boolean): unknown => ({
-      limit: (n: number) => query(n, after, desc),
-      startAfter: (s: { ref: { path: string } }) => query(limit, s.ref.path, desc),
+    type Match = (doc: Doc) => boolean;
+    const query = (
+      limit: number | null, after: string | null, desc: boolean, match: Match = () => true,
+    ): unknown => ({
+      limit: (n: number) => query(n, after, desc, match),
+      startAfter: (s: { ref: { path: string } }) => query(limit, s.ref.path, desc, match),
+      orderBy: (_field: unknown, dir?: string) => query(limit, after, dir === "desc", match),
+      select: () => query(limit, after, desc, match),
       get: async () => {
-        let paths = children();
+        let paths = children().filter((p) => match(this.docs.get(p) as Doc));
         if (desc) paths.reverse();
         if (after !== null) paths = paths.filter((p) => (desc ? p < after : p > after));
         if (limit !== null) paths = paths.slice(0, limit);
@@ -167,6 +173,12 @@ class WeeksStore {
       path,
       doc: (id: string) => this.doc(`${path}/${id}`),
       orderBy: (_field: unknown, dir?: string) => query(null, null, dir === "desc"),
+      where: (field: string, op: string, value: unknown) => {
+        if (op !== "==" && op !== "array-contains") throw new Error(`unmodelled operator ${op}`);
+        return query(null, null, false, (doc) => op === "=="
+          ? doc[field] === value
+          : Array.isArray(doc[field]) && (doc[field] as unknown[]).includes(value));
+      },
       // As Firestore's: a document that is gone but still has rows below it
       // is listed too.
       listDocuments: async () => [...new Set([...this.docs.keys()]
@@ -238,10 +250,10 @@ function household(members: string[], extra: Doc = {}): Doc {
 
 const cases: UnitCase[] = [
   {
-    name: "trigger: declares the timeout the scan cap is sized for",
+    name: "trigger: declares the longest timeout an event trigger may have",
     fn: () => {
       const endpoint = (onHouseholdWritten as unknown as { __endpoint: { timeoutSeconds?: unknown } }).__endpoint;
-      assertEqual(endpoint.timeoutSeconds, 300, "timeoutSeconds");
+      assertEqual(endpoint.timeoutSeconds, 540, "timeoutSeconds");
     },
   },
   {
@@ -262,7 +274,7 @@ const cases: UnitCase[] = [
       assertEqual(
         json(patch.lunchboxes),
         json({
-          mon: { source: "leftover", portions: 2, takerIds: [A], fromDay: "sun" },
+          mon: { source: "leftover", portions: 1, takerIds: [A], fromDay: "sun" },
           tue_middag: { source: "recipe", recipeId: "r2", portions: 1, takerIds: [C] },
         }),
         "lunchboxes",
@@ -471,7 +483,7 @@ const cases: UnitCase[] = [
         assertEqual((stored.entries as Doc[])[0].proposedBy, B, `${key} proposedBy kept`);
       }
       const last = store.docs.get(`households/${HID}/weeks/${named[named.length - 1]}`) as Doc;
-      assertEqual(json((last.lunchboxes as Doc).mon), json({ source: "leftover", portions: 2, takerIds: [A], fromDay: "sun" }), "takers on the last page");
+      assertEqual(json((last.lunchboxes as Doc).mon), json({ source: "leftover", portions: 1, takerIds: [A], fromDay: "sun" }), "takers on the last page");
 
       const writes = store.updates.length;
       await handleHouseholdWritten(store.db, HID, household([A, B, C]), household([A, C]));

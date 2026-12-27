@@ -35,6 +35,7 @@ import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu_service.dart' show ChoiceAdmitted;
 import 'package:butlery/services/shopping/cooked_portions.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/shopping/two_week_pair_store.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
@@ -49,6 +50,8 @@ import 'package:butlery/viewmodels/menu/suggested_swap_fill.dart';
 import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/viewmodels/menu/two_week_run.dart';
+import 'package:butlery/viewmodels/menu/week_pass.dart';
 import 'package:butlery/viewmodels/menu/week_trip_overlay_manager.dart';
 import 'package:butlery/viewmodels/menu/week_trip_view.dart';
 import 'package:butlery/services/tagging/correction_trust.dart';
@@ -75,6 +78,7 @@ export 'package:butlery/viewmodels/menu/week_trip_view.dart' show WeekPlanView;
 part 'weekly_menu_plan_tray_dishes.dart';
 part 'weekly_menu_plan_place_self.dart';
 part 'weekly_menu_plan_week_edit.dart';
+part 'weekly_menu_plan_week_pair.dart';
 
 /// P6-U02: the re-entrancy sentinel of [WeeklyMenuPlanViewModel
 /// .applyShoppingMerge]. Compare with [identical].
@@ -115,6 +119,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     required WeeklyMenuPlanService service,
     required UnifiedRecipeService recipeService,
     required MenuShoppingListGenerator shoppingListGenerator,
+    TwoWeekPairStore? weekPairs,
     WeeklyMenuOverflowTrayStore? overflowTrayStore,
     Future<List<Recipe>> Function()? safePool,
     Future<Map<String, Set<String>>> Function()? readDislikes,
@@ -141,6 +146,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
        _stockLunchFill = stockLunchFill,
        _recipeService = recipeService,
        _shoppingListGenerator = shoppingListGenerator,
+       _weekPairs = weekPairs,
        _trayStore = overflowTrayStore ?? WeeklyMenuOverflowTrayStore(),
        _safePool = safePool,
        _readDislikes =
@@ -200,6 +206,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         setError: setError,
         refresh: _onWeekWritten,
         suitsLunchbox: _suitsLunchbox,
+        readRosterIds: _trips.readRosterIds,
       ),
     );
     if (allergenScope != null) {
@@ -229,6 +236,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   }
 
   static bool _never() => false;
+
+  /// The two weeks a wish filled that are not sent yet; null (tests that
+  /// wire none) keeps none.
+  final TwoWeekPairStore? _weekPairs;
+  ({MenuShoppingMergeReceipt receipt, FilledWeekPair pair})? _sentPair;
+
+  /// The pair the last [clearWeek] ended, for its Ångra.
+  FilledWeekPair? _clearedPair;
 
   final bool Function() _leftoverDinnersOn;
 
@@ -1101,37 +1116,48 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
   );
 
-  /// Ångra for a move that broke up a party or took a dish out of one: [old]
-  /// goes back and the party is as [before] had it. [tradedId] is the dish
-  /// that changed places with [old] when that was the same day's middag.
+  /// Ångra for a move that broke up a party, took a dish out of one or put
+  /// one in its main dish's place: [old] goes back from [toDay] and the party
+  /// is as [before] had it. [tradedId] is the dish [old] changed places with
+  /// at another meal: that one is moved back, since moving [old] out of a
+  /// middag would end the party, and moving it to övrigt trades with no one.
+  /// It answers with the server's reply: a refusal then is what makes the
+  /// caller offer to lay the dish back.
   Future<bool> undoPartyMove(
     WeeklyMenuPlanEntry old, {
     required WeeklyMenuPlan before,
+    required DayOfWeek toDay,
     String? tradedId,
   }) => _writeEntries((current) {
     bool has(String id) => current.entries.any((e) => e.id == id);
     if (current.id != before.id || !has(old.id)) return current;
-    if (old.course != null && tradedId != null && has(tradedId)) {
-      return _service.moveEntry(
-        plan: current,
-        entryId: tradedId,
-        toDay: old.day,
-        toSlot: MealSlot.middag,
-      );
-    }
-    final back = _service.moveEntry(
+    final traded = tradedId != null && has(tradedId)
+        ? before.entries.where((e) => e.id == tradedId).firstOrNull
+        : null;
+    var back = _service.moveEntry(
       plan: current,
-      entryId: old.id,
-      toDay: old.day,
-      toSlot: old.slot,
+      entryId: traded?.id ?? old.id,
+      toDay: traded?.day ?? old.day,
+      toSlot: traded?.slot ?? old.slot,
     );
-    if (old.course == null) {
-      return PartyEdits.restore(back, before: before, day: old.day);
+    // [old] was made the main dish of a party that stood there, so going
+    // home it must not take that party along.
+    if (!identical(back, current) &&
+        before.makesPartyMain(old, toDay, MealSlot.middag) &&
+        old.slot == MealSlot.middag &&
+        current.isPartyOn(toDay) &&
+        current.entryAt(toDay, MealSlot.middag)?.id == old.id) {
+      back = back.withPartiesSwapped(old.day, toDay);
     }
+    // Either is left as it is when its party never went away.
+    for (final day in {old.day, toDay}) {
+      back = PartyEdits.restore(back, before: before, day: day);
+    }
+    if (old.course == null || identical(back, current)) return back;
     return back.copyWith(
       entries: [
         for (final e in back.entries)
-          e.id == old.id
+          e.id == old.id && e.course != old.course
               ? PartyEdits.fitted(back, e.withCourse(old.course))
               : e,
       ],
@@ -1219,6 +1245,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         (identical(settled, chosen) ? chosen : _choices.apply(settled, chosen))
             .nextRevision();
     _plan = next;
+    final endedPair = _endPairIfEmptied(next);
     notifyListeners();
     _refreshHouseholdChoices(next);
     // Released HERE, not when the save acks. A guard held across the save
@@ -1230,8 +1257,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     } on WeekPlanConflictException catch (e) {
       _lastLunchboxChange = null;
       if (await _conflicts.onConflict(next, e)) return;
+      _putPairBack(endedPair);
       rethrow;
     } catch (_) {
+      _putPairBack(endedPair);
       // Roll back only what is still on screen. The user may have navigated to
       // another week, or a later edit may have superseded this one, while the
       // refusal was in flight — restoring unconditionally would drag the
@@ -1855,19 +1884,26 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   }
 
   /// True only when the dish really moved and was published; a refused,
-  /// conflicting or no-op move gives false so a caller offers no Ångra.
+  /// conflicting or no-op move gives false so a caller offers no Ångra. With
+  /// [whenShown] it is true once the move is on screen, so Ångra is offered
+  /// offline too; a later refusal rolls the week back and shows the error.
   Future<bool> moveEntry({
     required String entryId,
     required DayOfWeek toDay,
     required MealSlot toSlot,
-  }) => _writeEntries(
-    (current) => _service.moveEntry(
-      plan: current,
-      entryId: entryId,
-      toDay: toDay,
-      toSlot: toSlot,
+    bool whenShown = false,
+  }) => _answered(
+    whenShown,
+    (shown) => _writeEntries(
+      (current) => _service.moveEntry(
+        plan: current,
+        entryId: entryId,
+        toDay: toDay,
+        toSlot: toSlot,
+      ),
+      errorPrefix: AppLocale.current.weeklyMenuMoveRecipeFailed,
+      onPublished: shown,
     ),
-    errorPrefix: AppLocale.current.weeklyMenuMoveRecipeFailed,
   );
 
   /// "Byt rätt": the dish [entryId] becomes [recipeId] at the same day and
@@ -1988,18 +2024,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         _allergenMarks?.scopeFor(week) ?? await _allergenScope?.call(week);
     final own =
         scope?.prefsAt(entry.day, entry.meal) ?? UserAllergenPreferences.none;
-    final needs = PartyNeedsVerdict.needsAt(week, entry.day, entry.meal);
-    if (needs.isEmpty) return own;
-    return own.copyWith(
-      trackedAllergens: {
-        ...own.trackedAllergens,
-        ...needs.intersection(PartyNeeds.allergens),
-      },
-      trackedDietary: {
-        ...own.trackedDietary,
-        ...needs.intersection(PartyNeeds.diets),
-      },
-    );
+    return PartyNeedsVerdict.withGuests(own, week, entry);
   }
 
   /// "Ta bort bytet": the dish is cooked as the recipe says on [rows], or on
@@ -2125,6 +2150,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   Future<bool> _writeEntries(
     WeeklyMenuPlan Function(WeeklyMenuPlan current) edit, {
     required String errorPrefix,
+    void Function()? onPublished,
   }) async {
     if (_warmEvenings() case final same? when !await same) return false;
     final current = _plan;
@@ -2134,7 +2160,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       final updated = _followed(current, edit(current));
       if (isDisposed || identical(updated, current)) return;
       changed = true;
-      await _publishThenSave(updated, current);
+      await _publishThenSave(updated, current, onPublished: onPublished);
     }, errorPrefix: errorPrefix);
     return ok && changed;
   }
@@ -2181,6 +2207,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
               e.key: e.value,
         };
         _plan = cleared;
+        final endedPair = _clearedPair = _endPairIfEmptied(cleared);
         _setTray(_OverflowTray.empty);
         notifyListeners();
         _publishInFlight = false;
@@ -2196,8 +2223,10 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
             _preClearOverflow = null;
           }
           if (await _conflicts.onConflict(cleared, e)) return;
+          _putPairBack(endedPair);
           rethrow;
         } catch (_) {
+          _putPairBack(endedPair);
           // The clear was shown before it was persisted, so a refusal puts
           // back all four pieces — plan, tray, and both halves of the undo
           // window it armed. Leaving the snapshot would offer "Ångra" for a
@@ -2248,6 +2277,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
             .nextRevision();
         if (isDisposed) return;
         _plan = restored;
+        final clearedPair = _clearedPair;
+        _clearedPair = null;
+        _putPairBack(clearedPair);
         // Restore the tray too — clearWeek wiped it, so undo must bring it back
         // or the overflow recipes vanish even though the user tapped "Ångra".
         _setTray(overflowSnapshot ?? _OverflowTray.empty);
@@ -2273,6 +2305,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
             _setTray(previousOverflow);
             _preClearEntries = snapshot;
             _preClearOverflow = overflowSnapshot;
+            _clearedPair = _endPairIfEmptied(current);
             notifyListeners();
           }
           rethrow;
@@ -2353,14 +2386,19 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// when the week could not be read (a failure, never "nothing to
   /// generate").
   ///
+  /// Two weeks one wish filled are read together until they are sent
+  /// (BUT-2548).
+  ///
   /// On the household week the trips are read once more here (hushållet del
-  /// 5b), so the amounts leave out a traveller's lunch and middag.
+  /// 5b), so the amounts leave out a traveller's lunch and middag. One read
+  /// is for both weeks.
   Future<MenuShoppingSource?> shoppingSource() async {
     if (_readFailed) return null;
     final ownWeek = _tripView.onTrip;
     if (!ownWeek) await _trips.refresh(_plan);
     return _shoppingListGenerator.sourceForWeek(
       currentWeekStart,
+      alsoWeeks: _weeksToSendToo,
       ownWeek: ownWeek,
       overlay: ownWeek ? null : (plan) => _trips.overlaid(plan) ?? plan,
     );
@@ -2377,11 +2415,25 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         source.week,
         source.origin,
         ownWeek: source.ownWeek,
+        alsoWeeks: _besideFirst(source),
+        nothingToBuy: _bothEmpty(source),
       );
 
   /// Meny till lista B: the lists the sheet offers for [source]'s rows.
   MenuShoppingListTargets shoppingListTargets(MenuShoppingSource source) =>
-      _shoppingListGenerator.listTargets(source.week, ownWeek: source.ownWeek);
+      _shoppingListGenerator.listTargets(
+        source.week,
+        ownWeek: source.ownWeek,
+        alsoWeeks: _besideFirst(source),
+        nothingToBuy: _bothEmpty(source),
+      );
+
+  static bool _bothEmpty(MenuShoppingSource source) =>
+      source.sent != null && source.isEmpty;
+
+  static List<DateTime> _besideFirst(MenuShoppingSource source) => [
+    ...?source.sent?.mondays.skip(1),
+  ];
 
   /// Whether the visible week has been sent to a shopping list.
   bool get weekIsOnShoppingList => _shoppingListGenerator.weekHasList(
@@ -2430,10 +2482,12 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     _mergeInFlight = true;
     notifyListeners();
     try {
-      return await _shoppingListGenerator.apply(
+      final receipt = await _shoppingListGenerator.apply(
         merge,
         targetListId: targetListId,
       );
+      if (receipt != null) _pairSent(merge.source, receipt);
+      return receipt;
     } catch (e) {
       AppLogger.error('Could not write the week to the shopping list', e);
       return null;
@@ -2444,8 +2498,11 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   }
 
   /// P6-U02: Ångra for a merge.
-  Future<bool> undoShoppingMerge(MenuShoppingMergeReceipt receipt) =>
-      _shoppingListGenerator.undo(receipt);
+  Future<bool> undoShoppingMerge(MenuShoppingMergeReceipt receipt) async {
+    final undone = await _shoppingListGenerator.undo(receipt);
+    if (undone) _pairBackAfterSend(receipt);
+    return undone;
+  }
 
   /// Drop a recipe from the overflow tray into a slot.
   Future<void> assignFromOverflow({
@@ -2898,6 +2955,32 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     _selectionMode = false;
     _selectedEntryIds.clear();
     notifyListeners();
+  }
+
+  /// The dishes [bulkMoveSelected] would give guests with needs, by what the
+  /// food there must be, to ask about first. Worked out from the week on
+  /// screen, so it needs no connection.
+  Map<WeeklyMenuPlanEntry, Set<String>> guestDishesOfBulkMove({
+    required DayOfWeek toDay,
+    required MealSlot toSlot,
+  }) {
+    final current = _plan;
+    if (current == null ||
+        !(current.parties?.values.any((n) => n.isNotEmpty) ?? false)) {
+      return const {};
+    }
+    final after = _service
+        .movedTogether(
+          plan: current,
+          entryIds: _selectedEntryIds.toList(growable: false),
+          toDay: toDay,
+          toSlot: toSlot,
+        )
+        .plan;
+    return {
+      for (final e in after.newGuestDishesSince(current))
+        e: after.needsOn(e.day),
+    };
   }
 
   /// BUT-1043: move every selected entry to (toDay, toSlot) in a single
