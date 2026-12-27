@@ -167,10 +167,12 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     );
     final pageText = result.metadata?['pageText'];
     final sourceText = pageText is String ? captureSourceText(pageText) : null;
-    if (sourceText == null) {
-      return identical(recipe, read) ? result : result.withRecipe(recipe);
-    }
-    return result.withRecipe(recipe.copyWith(sourceText: sourceText));
+    return _keptForReview(
+      result.withRecipe(
+        sourceText == null ? recipe : recipe.copyWith(sourceText: sourceText),
+      ),
+      input.trim(),
+    );
   }
 
   Future<ImportResult> _importFromPage(
@@ -454,6 +456,21 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     );
   }
 
+  /// The form shows an import for review when a snapshot of it was kept. The
+  /// enhanced parser keeps its own, which says more. The text strategy's own
+  /// snapshot is tagged as pasted text (BUT-1469); the last write wins.
+  ImportResult _keptForReview(ImportResult result, String url) {
+    if (result.metadata?['extraction_method'] != 'enhanced_parser') {
+      ImportCorrectionSnapshot.capture(
+        result.recipe!,
+        source: ImportSource.url,
+        domain: _extractDomain(url),
+        cache: _lookUpParsedRecipeCache(),
+      );
+    }
+    return result;
+  }
+
   /// Some sites leave the rows out of their recipe data and show them on the
   /// page only, so the tiers that read the page get their turn.
   static bool _hasIngredients(ImportResult result) =>
@@ -523,17 +540,6 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
         fetchedAt: clock.now(),
       ),
     );
-    // BUT-1469: the inner TextImportStrategy already stored a correction
-    // snapshot tagged ImportSource.text with no domain. Re-tag it url+domain
-    // (same recipe id, last write wins) — mirrors the photo override — so
-    // corrections from a URL never pollute the pasted-text training bucket and
-    // keep their domain attribution for URL alias-learning.
-    ImportCorrectionSnapshot.capture(
-      recipe,
-      source: ImportSource.url,
-      domain: _extractDomain(url),
-      cache: _lookUpParsedRecipeCache(),
-    );
     return ImportResult.success(
       recipe,
       warnings: [
@@ -585,14 +591,6 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
         payload: url,
         fetchedAt: clock.now(),
       ),
-    );
-    // BUT-1469: re-tag the inner text snapshot as url+domain (see
-    // _tryShownText) — same recipe id, last write wins.
-    ImportCorrectionSnapshot.capture(
-      recipe,
-      source: ImportSource.url,
-      domain: _extractDomain(url),
-      cache: _lookUpParsedRecipeCache(),
     );
     return ImportResult.success(
       recipe,
