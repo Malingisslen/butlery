@@ -135,7 +135,10 @@ class SkippedFoodSearch {
     if (_paired.contains(i) || _seen.contains('|${line.toLowerCase()}')) return;
     final isInProse = !near.contains(i) && !reading.stepLines.contains(i);
     for (final food in MeasuredFoods.of(line, unitsOnly: unitsOnly)) {
-      if (PageNoiseLines.countsDish(food, reading)) continue;
+      if (PageNoiseLines.countsDish(food, reading) ||
+          PageNoiseLines.weighsDish(food, line, reading)) {
+        continue;
+      }
       final added = [for (final row in found[i] ?? const <PageRow>[]) row.text];
       final missing = ReadingCover.foodsMissing(food, [...rowTexts, ...added]);
       if (missing.isNotEmpty) {

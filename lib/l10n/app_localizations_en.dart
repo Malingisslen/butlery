@@ -21961,6 +21961,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app found no complete recipe on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.';
 
   @override
+  String get textAiConsentBodyAiLinks =>
+      'The app could not read the whole recipe reliably on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.';
+
+  @override
   String get textAiConsentAccept => 'Yes, read the text';
 
   @override
@@ -28029,6 +28033,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String partyAlreadyThere(String title) {
     return '$title is already part of the dinner party';
+  }
+
+  @override
+  String get partyLastTitle => 'Last time you had guests';
+
+  @override
+  String partyLastAte(int count) {
+    return '$count ate';
+  }
+
+  @override
+  String get partyLastUse => 'Use again';
+
+  @override
+  String get partyLastUsed => 'The dishes from last time are in';
+
+  @override
+  String partyLastUsedWithout(String names) {
+    return 'The dishes from last time are in, except $names, which could not be fetched';
+  }
+
+  @override
+  String partyLastMissing(String names) {
+    return 'Could not be fetched: $names';
   }
 
   @override

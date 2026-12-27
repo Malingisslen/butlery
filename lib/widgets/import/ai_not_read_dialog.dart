@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 
@@ -14,7 +16,9 @@ Future<bool> askAboutAiReading(BuildContext context, AiNotRead reason) async {
     builder: (_) => switch (reason) {
       AiNotRead.consentMissing => ButleryDialog.confirm(
         title: l10n.textAiConsentTitle,
-        message: l10n.textAiConsentBody,
+        message: _aiReadsLinks
+            ? l10n.textAiConsentBodyAiLinks
+            : l10n.textAiConsentBody,
         primaryLabel: l10n.textAiConsentAccept,
         cancelLabel: l10n.textAiConsentDecline,
       ),
@@ -33,3 +37,11 @@ Future<bool> askAboutAiReading(BuildContext context, AiNotRead reason) async {
   );
   return answer ?? false;
 }
+
+/// With AI for links on, the question also comes over a recipe the rules read,
+/// so it cannot say that none was found (Malin 2026-12-27).
+bool get _aiReadsLinks =>
+    ServiceLocator.tryGet<FeatureFlagService>()?.isEnabled(
+      FeatureFlags.enableAiPageLines,
+    ) ??
+    false;

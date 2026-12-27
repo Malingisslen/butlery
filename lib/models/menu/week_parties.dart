@@ -134,7 +134,10 @@ extension WeeklyMenuPlanParties on WeeklyMenuPlan {
 
   /// What the food on [day] must be: nothing once that day is over.
   Set<String> needsOn(DayOfWeek day) =>
-      _isBefore(day, clock.now()) ? const {} : storedNeedsOn(day);
+      isOver(day) ? const {} : storedNeedsOn(day);
+
+  /// Whether [day] has passed; today has not.
+  bool isOver(DayOfWeek day) => _isBefore(day, clock.now());
 
   /// The dishes of the party on [day] beside its main dish, in the order they
   /// are served.

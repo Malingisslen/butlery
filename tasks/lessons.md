@@ -16,6 +16,12 @@ rule is internalised (roughly six weeks).
 
 ## Current
 
+### Ordlistan i en säkerhetsläsning räknar upp det ofarliga, ord för ord (BUT-2771, 2026-12-27)
+Date: 2026-12-27
+Trigger: En okänd vara efter "och" skulle göra receptet osäkert. Läsningen hade spärrar som såg ofarliga ut (högst fyra ord, bara bokstäver, "ord på -era är verb", "pasta water är ingen mat"), och granskarna hittade falskt fritt bakom var och en.
+Rule: Allt som inte står i en uppräknad lista över steg, redskap och beskrivningar är mat. Ingen ändelse och inget ordantal i listan. En vara som inte ska bli rad får ändå inte stoppa läsningen av det som står bredvid; ett steg får det.
+Example: "giardiniera" slutar som "flambera", och "1 cup pasta water, zhoug and cream" tappade zhoug när vattnet blev ingenting.
+
 ### Hosting sätter inte sina egna headers på en 404 från en funktion (BUT-681, 2026-12-27)
 Date: 2026-12-27
 Trigger: `/r/**` på butlery.se fick säkerhetsheaders i `firebase.json`. Hosting-emulatorn visade dem på alla svar. På riktiga sajten saknades de på funktionens 404, men fanns på dess 302.

@@ -39,7 +39,8 @@ abstract final class ShoppingLineCleaner {
   );
   // "grädde (L)" and "sojasås (G)" can mean laktosfri and glutenfri. The row
   // parser writes names in lower case, so a "(g)" that an amount left after
-  // the name is kept too: a row too many, never ordinary cream for "(L)".
+  // the name is kept too: a row too many, never ordinary cream for "(L)", and
+  // never lactose-free cream either (FreeFromMarks).
   static final _freeFromLetter = RegExp(r'\(\s*[LG]\s*\.?\s*\)');
   static final _anyCaseLetter = RegExp(r'\(\s*[lg]\s*\.?\s*\)');
   static final _nameBefore = RegExp(r'\p{L}', unicode: true);
