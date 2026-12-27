@@ -47,12 +47,21 @@ class TwoWeekRewind {
   final void Function(WeekRewind rewind, WeekRewindEnd end)? onLateRefusal;
 
   /// What became of each of [rewinds], in their order.
-  Future<List<WeekRewindEnd>> undo() => Future.wait([
-    for (final rewind in rewinds)
-      _planVm.plan?.id == rewind.before.id && !_planVm.isDisposed
-          ? _onScreen(rewind)
-          : _offScreen(rewind),
-  ]);
+  Future<List<WeekRewindEnd>> undo() async {
+    final ends = await Future.wait([
+      for (final rewind in rewinds)
+        _planVm.plan?.id == rewind.before.id && !_planVm.isDisposed
+            ? _onScreen(rewind)
+            : _offScreen(rewind),
+    ]);
+    // One week back is enough: the two are no longer one wish.
+    for (final (i, end) in ends.indexed) {
+      if (end == WeekRewindEnd.restored) {
+        _planVm.forgetWeekPair(rewinds[i].before);
+      }
+    }
+    return ends;
+  }
 
   Future<WeekRewindEnd> _onScreen(WeekRewind rewind) async =>
       rewind.armedOn(_planVm.plan)

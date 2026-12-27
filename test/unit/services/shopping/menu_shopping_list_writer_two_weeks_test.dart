@@ -15,10 +15,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/firebase/household_shopping_repository.dart';
@@ -37,6 +39,7 @@ import '../../../infrastructure/factories/mock_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/base_unit_test.dart';
 import '../../../test_support/own_recipes_only.dart';
+import '../menu/entry_choice_fixtures.dart';
 import 'personal_merge_stub.dart';
 
 class _MockPlans extends Mock implements WeeklyMenuPlanService {
@@ -80,8 +83,11 @@ Recipe _dish(String name, double amount, String unit, {String? food}) => Recipe(
   type: RecipeType.personal,
 );
 
+final _kaka = butterOrMargarine();
+
 final _recipes = {
   for (final dish in [
+    _kaka,
     _dish('gul lök', 3, 'st'),
     _dish('kycklingfilé', 500, 'g'),
     _dish('kycklinggryta', 600, 'g', food: 'kycklingfilé'),
@@ -100,6 +106,9 @@ void main() {
   /// The dishes of each week, by week key: (day, recipe id).
   late Map<String, List<(DayOfWeek, String)>> menu;
   late Set<String> unreadable;
+
+  /// Laid over a week as it is read, by week key.
+  late Map<String, WeeklyMenuPlan Function(WeeklyMenuPlan week)> asStored;
 
   setUpAll(() {
     production.ServiceLocator.initialize(DIContainer());
@@ -140,6 +149,7 @@ void main() {
     });
 
     unreadable = {};
+    asStored = {};
     menu = {
       _w53: [(DayOfWeek.mon, 'gul lök'), (DayOfWeek.sun, 'kycklingfilé')],
       _w01: [(DayOfWeek.tue, 'gul lök'), (DayOfWeek.mon, 'kycklingfilé')],
@@ -148,19 +158,20 @@ void main() {
     when(() => plans.readWeek(any())).thenAnswer((invocation) async {
       final date = invocation.positionalArguments.first as DateTime;
       final key = IsoWeekUtils.weekKeyOf(date);
+      final week = WeeklyMenuPlan.empty(userId: _userId, date: date).copyWith(
+        entries: [
+          for (final (i, (day, id)) in (menu[key] ?? const []).indexed)
+            WeeklyMenuPlanEntry(
+              id: '$key-$i',
+              day: day,
+              slot: MealSlot.middag,
+              recipeId: id,
+              recipeTitle: id,
+            ),
+        ],
+      );
       return WeeklyMenuPlanRead(
-        plan: WeeklyMenuPlan.empty(userId: _userId, date: date).copyWith(
-          entries: [
-            for (final (i, (day, id)) in (menu[key] ?? const []).indexed)
-              WeeklyMenuPlanEntry(
-                id: '$key-$i',
-                day: day,
-                slot: MealSlot.middag,
-                recipeId: id,
-                recipeTitle: id,
-              ),
-          ],
-        ),
+        plan: asStored[key]?.call(week) ?? week,
         readFailed: unreadable.contains(key),
       );
     });
@@ -410,6 +421,164 @@ void main() {
           reason: 'Monday and Saturday of week 1 are two purchases',
         );
         verifyNever(() => shopping.createPersonalList('Inköpslista vecka 1'));
+      });
+    });
+
+    group('when only week 1 has a list', () {
+      setUp(
+        () => at(_now, () async {
+          seed([_list('own01', _w01, name: 'Inköpslista vecka 1')]);
+          await generator.apply(await preview(from: _monday01, also: const []));
+          replaceRow(
+            'own01',
+            (r) => r.name == 'kycklingfilé',
+            (r) => r.copyWith(bought: true),
+          );
+        }),
+      );
+
+      test('both weeks get a new list named after them, and week 1\'s keeps '
+          'what is ticked, which is not bought again', () {
+        return at(_now, () async {
+          final targets = generator.listTargets(
+            _monday53,
+            alsoWeeks: [_monday01],
+          );
+          expect(targets.weekList, isNull);
+          expect(targets.newWeekListName, 'Inköpslista vecka 53 och 1');
+          final merge = await preview();
+          expect(
+            merge.lines.where((l) => l.name == 'kycklingfilé'),
+            hasLength(1),
+            reason: 'the sheet knows what is ticked before anything is written',
+          );
+
+          final receipt = await generator.apply(merge);
+
+          expect(receipt!.listId, 'created');
+          expect(receipt.others.map((o) => o.listId), ['own01']);
+          expect(stored('created').generatedForWeek, _w53);
+          expect(show(stored('created')), {
+            ('gul lök', '$_w53..$_w01', 6.0, false),
+            ('kycklingfilé', _w53, 500.0, false),
+          });
+          expect(show(stored('own01')), {('kycklingfilé', '', 500.0, true)});
+        });
+      });
+
+      test('with nobody home either week its rows come off, and no empty '
+          'list is made', () {
+        return at(_now, () async {
+          for (final (week, days) in [
+            (_w53, [DayOfWeek.mon, DayOfWeek.sun]),
+            (_w01, [DayOfWeek.tue, DayOfWeek.mon]),
+          ]) {
+            asStored[week] = (plan) => plan.copyWith(
+              presenceBySlot: {
+                for (final day in days) day: {MealSlot.middag: const []},
+              },
+            );
+          }
+          final merge = await preview();
+          expect(merge.source.isEmpty, isTrue, reason: 'premise');
+          expect(
+            generator.weekListHasRowsFrom(
+              _monday53,
+              ShoppingRowOrigin.plan,
+              alsoWeeks: [_monday01],
+              nothingToBuy: true,
+            ),
+            isTrue,
+            reason: 'the sheet opens, so the rows can come off',
+          );
+
+          final receipt = await generator.apply(merge);
+
+          expect(receipt!.listId, 'own01');
+          expect(shopping.lists, hasLength(1));
+          expect(show(stored('own01')), {('kycklingfilé', '', 500.0, true)});
+        });
+      });
+
+      test('Ångra deletes the new list and gives week 1 its rows back', () {
+        return at(_now, () async {
+          final before = show(stored('own01'));
+          final receipt = await sendBoth();
+          expect(show(stored('own01')), isNot(before));
+
+          expect(await generator.undo(receipt), isTrue);
+
+          verify(() => shopping.deleteList('created')).called(1);
+          expect(show(stored('own01')), before);
+        });
+      });
+    });
+
+    group('week 1 is read by the same rules as week 53:', () {
+      test('nothing is bought for a meal nobody is home for', () {
+        return at(_now, () async {
+          asStored[_w01] = (week) => week.copyWith(
+            presenceBySlot: {
+              DayOfWeek.tue: {MealSlot.middag: const <String>[]},
+            },
+          );
+          await sendBoth();
+          expect(show(stored('created')), {
+            ('gul lök', _w53, 3.0, false),
+            ('kycklingfilé', _w53, 500.0, false),
+            ('kycklingfilé', _w01, 500.0, false),
+          });
+
+          // The follow reads it the same way.
+          asStored[_w53] = (week) => week.copyWith(
+            presenceBySlot: {
+              DayOfWeek.mon: {MealSlot.middag: const <String>[]},
+            },
+          );
+          await generator.syncFollowedWeek(_monday01);
+          expect(show(stored('created')), {
+            ('kycklingfilé', _w53, 500.0, false),
+            ('kycklingfilé', _w01, 500.0, false),
+          });
+        });
+      });
+
+      test('a chosen alternative is bought in its own week only', () {
+        return at(_now, () async {
+          menu = {
+            _w53: [(DayOfWeek.mon, 'kaka')],
+            _w01: [(DayOfWeek.tue, 'kaka')],
+          };
+          asStored[_w01] = (week) => week.copyWith(
+            entries: [
+              for (final dish in week.entries)
+                dish.copyWith(
+                  variants: [
+                    EntryVariant(
+                      ingredientIndex: 0,
+                      lineHash: LineChoices.hashOf(smorEllerMargarin),
+                      chosen: 'margarin',
+                      reasonKey: 'mjölk',
+                    ),
+                  ],
+                ),
+            ],
+          );
+
+          await sendBoth();
+
+          expect(
+            show(stored('created')),
+            containsAll([
+              ('smör', _w53, 50.0, false),
+              ('margarin', _w01, 50.0, false),
+            ]),
+          );
+          expect(
+            [for (final row in stored('created').items) row.name],
+            isNot(contains('smör eller margarin')),
+          );
+        });
       });
     });
 

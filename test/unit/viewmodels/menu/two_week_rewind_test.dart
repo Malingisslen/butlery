@@ -19,6 +19,7 @@ import 'package:butlery/services/menu/week_wish_store.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/shopping/two_week_pair_store.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/two_week_rewind.dart';
@@ -112,6 +113,7 @@ void main() {
   late WeeklyMenuPlanService service;
   late WeeklyMenuPlanViewModel vm;
   late WeekWishes wishes;
+  late TwoWeekPairStore pairs;
   late List<WeekRewind> rewinds;
   late List<(WeekRewind, WeekRewindEnd)> late_;
 
@@ -171,10 +173,15 @@ void main() {
     when(() => recipes.stateStream).thenAnswer((_) => const Stream.empty());
     when(() => recipes.recipes).thenReturn(const []);
     when(() => recipes.getRecipeById(any())).thenReturn(null);
+    pairs = TwoWeekPairStore(
+      await SharedPreferences.getInstance(),
+      () => 'u1',
+    );
     vm = WeeklyMenuPlanViewModel(
       service: service,
       recipeService: recipes,
       shoppingListGenerator: _MockShopping(),
+      weekPairs: pairs,
       readDislikes: () async => const {},
     );
     wishes = WeekWishes(
@@ -188,6 +195,7 @@ void main() {
         await wishes.record(week, 'två veckor', adds: false);
       }
       vm.adoptPlan(stored(_first));
+      await pairs.write((first: _first, householdId: null));
     });
   });
 
@@ -231,6 +239,7 @@ void main() {
     );
     expect(await wishOf(_first), isEmpty);
     expect(await wishOf(_second), isEmpty);
+    expect(await at(() async => pairs.read()), isNull);
   });
 
   test('a week that was not planned at all is emptied', () async {
@@ -269,6 +278,11 @@ void main() {
       expect(stored(_second), same(edited));
       expect(await wishOf(_first), isEmpty);
       expect(await wishOf(_second), ['två veckor']);
+      expect(
+        await at(() async => pairs.read()),
+        isNull,
+        reason: 'one week back is enough',
+      );
     },
   );
 
@@ -310,6 +324,7 @@ void main() {
     expect(stored(_second).entries, hasLength(3));
     expect(vm.error, isNull);
     expect(vm.plan!.entries, hasLength(3), reason: 'back on screen');
+    expect(await at(() async => pairs.read()?.first), _first);
     expect(await wishOf(_first), ['två veckor']);
   });
 

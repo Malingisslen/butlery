@@ -82,6 +82,12 @@ class TwoWeekOutcome {
 
   List<WeekPlacement> get placements => [?first, ?second];
 
+  /// Both weeks have what the wish asked for, filled now or before it.
+  bool get bothPlanned =>
+      end == TwoWeekEnd.placed &&
+      (first != null || firstWasFull) &&
+      (second != null || secondWasFull);
+
   /// The second week was to be filled and was not, though nobody stopped it.
   bool get secondFailed =>
       end == TwoWeekEnd.placed &&

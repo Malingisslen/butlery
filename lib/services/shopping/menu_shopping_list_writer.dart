@@ -62,11 +62,13 @@ class MenuShoppingListWriter {
       lists.listOf([WeekLists.keyOf(week)], ownWeek: ownWeek);
 
   /// Read from the lists in memory, so opening the sheet costs no read.
-  /// [alsoWeeks] are sent together with [week].
+  /// [alsoWeeks] are sent together with [week]. See [WeekLists.ownListOf] for
+  /// [nothingToBuy].
   MenuShoppingListTargets targetsFor(
     DateTime week, {
     bool ownWeek = false,
     List<DateTime> alsoWeeks = const [],
+    bool nothingToBuy = false,
   }) {
     final household = lists.household(ownWeek: ownWeek);
     final weeks =
@@ -74,7 +76,7 @@ class MenuShoppingListWriter {
         [WeekLists.keyOf(week)];
     return MenuShoppingListTargets(
       weekList: household == null
-          ? lists.ownListOf(weeks)
+          ? lists.ownListOf(weeks, nothingToBuy: nothingToBuy)
           : WeekLists.householdView(household, weeks),
       newWeekListName: household?.name ?? _weekListName(weeks),
       // The week's own list is stamped, so it is never among them.
@@ -159,7 +161,10 @@ class MenuShoppingListWriter {
       return _intoHousehold(household, merge, weeks, activate: activate);
     }
     // Lookup is by the generatedForWeek marker or the rows, never by name.
-    final existing = lists.ownListOf(weeks);
+    final existing = lists.ownListOf(
+      weeks,
+      nothingToBuy: merge.source.isEmpty,
+    );
     final chosen = targetListId == null || targetListId == existing?.id
         ? null
         : _chosenList(shoppingService, targetListId, weeks);
