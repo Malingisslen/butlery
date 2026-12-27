@@ -12120,3 +12120,11 @@ A linked recipe that is not saved gives `origins.entries[].recipeId: ''` instead
 inside `origins`, `exportOrigins` passes scalars as stored, and erasure never looks at the entry's recipe id.
 `ShoppingItemOrigin.dishKey` tells such dishes apart by name. The catch in `processDeepLink` logs the runtime
 type only, since a `FormatException` quotes the link and the link's code opens the recipe.
+
+## 2026-12-27 - BUT-681 part 4, legal texts for open recipe links, terms 1.7 (gate review)
+
+Checked the policy's sentences about the link against the writers: `recipe_links/{code}` and the owner's row
+(`recipe-link-store.ts`), the fields the page shows (`linkFields`), the five-minute cache twice over
+(`recipe-page.ts`), erasure, export section `recipe_links`. The app's version constants match the texts. Two
+retention promises rest on no code: the report mail is deleted by hand after 12 months, and the function log's
+30 days is the Cloud Logging default, unverified in butlery-prod. The retention record says both.
