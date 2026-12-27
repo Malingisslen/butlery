@@ -334,9 +334,6 @@ void main() {
     }
 
     for (final (row, key) in [
-      ('1 räksmörgås', 'gluten'),
-      ('1 räksmörgås', 'kräftdjur'),
-      ('4 räksmörgåsar', 'kräftdjur'),
       ('2 smörgåsar med ost', 'gluten'),
       ('6 cl rye', 'alkohol'),
       ('5 dl påskmust', 'gluten'),
@@ -640,6 +637,80 @@ void main() {
         final (_, tags) = await read(row);
         expect(tags.allergenStatus[key], TriState.contains, reason: row);
       }
+    });
+  });
+
+  group('malt powder and sandwiches with shellfish (BUT-2702)', () {
+    for (final row in [
+      '2 msk maltpulver',
+      '2 msk maltpulver, siktat',
+      '1 msk malt eller maltpulver',
+      '2 msk mältpulver',
+      '3 tbsp malt powder',
+      '1 tsk icke-diastatiskt maltpulver',
+      '1 tsk icke diastatiskt maltpulver',
+      '1 tsk ickediastatiskt maltpulver',
+      '1 tsk maltpulver (ej diastatiskt)',
+      '1 tsk maltpulver, inte diastatiskt',
+      '1 tsk maltpulver utan diastatisk effekt',
+      '1 tsp non-diastatic malt powder',
+      '1 tsp nondiastatic malt powder',
+      '1 tsp malt powder (not diastatic)',
+      '1 tsk diastatiskt maltpulver eller 2 msk maltpulver',
+    ]) {
+      test('$row holds gluten and is never free of milk', () async {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus['gluten'], TriState.contains);
+        for (final key in ['mjölk', 'laktos']) {
+          expect(tags.allergenStatus[key], TriState.unknown, reason: key);
+        }
+        for (final diet in ['vegansk', 'mjölkfri', 'laktosfri']) {
+          expect(tags.dietaryStatus[diet], isNot(TriState.free), reason: diet);
+        }
+      });
+    }
+
+    for (final row in [
+      '2 msk malt',
+      '1 dl maltmjöl',
+      '1 msk maltsirap',
+      '1 tsk diastatiskt maltpulver',
+      '1 tsk maltpulver (diastatiskt)',
+      '2 msk vetemaltpulver',
+    ]) {
+      test('$row is still free of milk', () async {
+        final (_, tags) = await read(row);
+        expect(tags.allergenStatus['mjölk'], TriState.free);
+      });
+    }
+
+    for (final row in [
+      '1 räksmörgås',
+      '4 räksmörgåsar',
+      '1 räk-smörgås',
+      '1 räkmacka',
+      '1 krabbsmörgås',
+      '2 räksmörgåsar med ägg',
+    ]) {
+      test('$row contains shellfish and gluten, free of nothing', () async {
+        final (_, tags) = await read(row);
+        expect(containedIn(tags), containsAll(['kräftdjur', 'gluten']));
+        expect(tags.allergenStatus.values, isNot(contains(TriState.free)));
+      });
+    }
+
+    test('a sandwich that says what it is without warns for nothing', () async {
+      for (final row in ['1 glutenfri räksmörgås', '1 vegansk räksmörgås']) {
+        final (_, tags) = await read(row);
+        expect(containedIn(tags), isEmpty, reason: row);
+        expect(tags.allergenStatus.values, isNot(contains(TriState.free)));
+      }
+    });
+
+    test('what is bought for a sandwich is not the sandwich', () async {
+      final (_, tags) = await read('räkor till räksmörgåsen');
+      expect(tags.allergenStatus['kräftdjur'], TriState.contains);
+      expect(tags.allergenStatus['gluten'], isNot(TriState.contains));
     });
   });
 }

@@ -1,4 +1,5 @@
 import 'package:butlery/services/tagging/composite_food.dart';
+import 'package:butlery/services/tagging/free_of_claim.dart';
 import 'package:butlery/services/tagging/match_certainty.dart';
 import 'package:butlery/services/tagging/own_parts.dart';
 import 'package:butlery/services/tagging/words_beside.dart';
@@ -43,6 +44,28 @@ abstract final class FoodsBeside {
     '$_before(${_stems.keys.join('|')})(?:\\s*[-–]\\s*|\\s+)([a-zåäöéèü]+)',
     caseSensitive: false,
   );
+
+  static final _sandwich = RegExp(
+    '$_before(${_stems.keys.join('|')})(?:\\s*[-–]\\s*|\\s+)?'
+    '(?:smörgås(?:en|ar|arna)?|mack(?:a|an|or|orna))$_after',
+    caseSensitive: false,
+  );
+
+  /// The bread and the topping of "räksmörgås", which is no registry food. The
+  /// word itself stays unread, so the row still proves nothing free. A row that
+  /// says what it is without ("glutenfri räksmörgås") is left unknown, and
+  /// "räkor till räksmörgåsen" holds no bread.
+  static Iterable<({String parsed, String normalized})> _sandwichIn(
+    String text,
+  ) => [
+    if (!FreeOfClaim.isSaidIn(text))
+      for (final m in _sandwich.allMatches(text))
+        if (!_use.hasMatch(text.substring(0, m.start)) &&
+            !_link.hasMatch(text.substring(0, m.start))) ...[
+          (parsed: m[1]!, normalized: _stems[m[1]!]!.food),
+          (parsed: 'bröd', normalized: 'bröd'),
+        ],
+  ];
 
   static final _ownPart = RegExp(OwnParts.words, caseSensitive: false);
   static final _withOwnParts = RegExp(
@@ -96,6 +119,7 @@ abstract final class FoodsBeside {
     final text = written.toLowerCase();
     return [
       ...preparedWith(written, isKnown),
+      ..._sandwichIn(text),
       for (final m in _aloneStem.allMatches(text)) ...[
         (parsed: m[1]!, normalized: _stems[m[1]!]!.food),
         if (isKnown('${m[1]}${m[2]}'))

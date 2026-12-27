@@ -37,6 +37,7 @@ import {
 } from "../moderation/menu-dish-credit";
 import { isAutomatedImageReport,
   isModeratedLinkReport, reportCountsAgainstOwner } from "../moderation/report-status";
+import { alertAtThreshold } from "../moderation/threshold-alert";
 import {
   checkRateLimit,
   RateLimitCheckResult,
@@ -47,8 +48,6 @@ const db = getFirestore();
 
 /** Marker TTL — aligns with the 180-day audit-log retention. */
 const MARKER_RETENTION_DAYS = 180;
-
-const MODERATION_THRESHOLD = 5;
 
 export interface ReportData {
   reporterId: string;
@@ -144,32 +143,7 @@ export async function processReport(
       });
     });
 
-    if (totalReports >= MODERATION_THRESHOLD) {
-      // Structured + uid-prefix only — never interpolate a full UID (PII) into
-      // a log string (lands unredactable in Cloud Logging textPayload).
-      logger.warn("moderation_threshold_reached", {
-        owner_prefix: contentOwnerId.slice(0, 6),
-        totalReports,
-      });
-      // Deterministic id → retries (or repeated threshold crossings) update one
-      // alert doc instead of spamming duplicates.
-      await database
-        .collection("system_events")
-        .doc(`moderation_threshold_${contentOwnerId}`)
-        .set(
-          {
-            type: "moderation_threshold_reached",
-            severity: "critical",
-            timestamp: FieldValue.serverTimestamp(),
-            details: {
-              userId: contentOwnerId,
-              totalReports,
-              action: "review_required",
-            },
-          },
-          { merge: true },
-        );
-    }
+    await alertAtThreshold(database, contentOwnerId, totalReports);
   }
 
   // Admin system event — deterministic id so a retried delivery overwrites the

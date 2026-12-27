@@ -9936,7 +9936,7 @@ security review.
 - **Defaults taken.** Påskmust, the same drink as julmust but with no list found, is unknown for gluten. Rye grain is unknown
   for alcohol, because "6 cl rye" is a drink.
 - **Existing rows.** The CI sync refuses a new id, so malt is an alias of barley, rye grain, wheat berries and malt sugar.
-- **Not covered (BUT-2702).** "maltpulver" reads free of milk though some is malted milk powder. "asparagus" is still said to contain
+- **Not covered (BUT-2702; malt powder solved 2026-12-27, see the end of this file).** "maltpulver" reads free of milk though some is malted milk powder. "asparagus" is still said to contain
   fish ("asp"): a false warning, not a false free.
 
 ## SUPERSEDES the writer half of the `listData` entries (BUT-1716, BUT-2093) and "and a one-off share" (BUT-2485): the one-off shopping-list share is removed (Malin 2026-12-25)
@@ -10439,3 +10439,50 @@ that the milk warning stays.
 - **A closed list of words.** Amounts, "gröna", "glutenfria", "okokta" and the like. Any other word keeps the meat warning.
 - **Unchanged.** Ready-made lasagne, "torkad lasagne", and the rows that are sheets but do not say dried and still warn for
   meat: "färska lasagneplattor", "gröna lasagneplattor", "lasagneark", "lasagne sheets".
+
+### Malt powder and sandwiches with shellfish (BUT-2702, 2026-12-27, default taken)
+
+SUPERSEDES "Not covered (BUT-2702)" for "maltpulver" and, for the shellfish sandwiches, that they are unknown, both in the BUT-2700
+entry (2026-12-25). `kTagGeneratorVersion` is 2.4.31.
+
+- **Malt powder.** Some of it is malted milk. The name alone does not say, so the row is unknown for mjölk and laktos and for
+  the diets that rule them out, never free and never "contains". Gluten stays contained (malt is read as barley).
+- **What is left as it was.** A powder that names its grain, malt flour, syrup, extract and diastatic malt powder:
+  baker's malt. "icke-diastatiskt", "ej diastatiskt" and "non-diastatic" say it is not, so those are unknown too.
+- **Sandwiches.** "räksmörgås", "räkmacka" and "krabbsmörgås" name a registry food and are bread, so they contain kräftdjur and
+  gluten. "skaldjurssmörgås" contains gluten; its shellfish stays unknown, since the registry has no food by that name.
+- **Not read as a sandwich:** one that says it is free of something ("glutenfri räksmörgås"), or that follows "till" or "med".
+- **Measured** on a list of names before and after: no name went to FREE.
+
+### A server's clean-up meets an unsent edit, and who ate what was cooked (BUT-2738, BUT-2739, 2026-12-27, default taken)
+
+SUPERSEDES, in the BUT-2729 entry, ""Behåll min" on a person's own week, which has no stored base to compare with (BUT-2738)" and
+"Ids stay in old cookings (`attendeeMemberIds`, BUT-2739)", and, in the BUT-2740 entry, "Behåll min" for people.
+
+- **An own week only the server wrote.** The phone keeps, in memory, what each unsent save was built on (`OwnWeekBases`). The
+  server's clean-ups leave `updatedAt` and the phone's writes move it, so an unchanged `updatedAt` means nobody else
+  edited. A deleted recipe's clean-up of the weeks (`_scrubRecipe`, on the phone) moves it by one millisecond only: today's time
+  would make an old own week count as saved after the household's when somebody leaves (`mayWriteOver`). The edit is then laid on the server's week (`HouseholdWeekMerge`) and saved, and the people gone from it stay gone.
+  No notice, since nothing was lost.
+- **Another device saved too.** The notice and "Behåll min" stay (BUT-2215). "Behåll min" leaves out a person the server's week
+  no longer names when a roster read then lacks them. Unread, empty or slower than two seconds removes nobody.
+- **Left.** "Rensa veckan", its Ångra, a save made outside the week menu and one sent after a restart have no base, so the notice
+  shows. An allergy as the reason for a dish's choice can still come back with "Behåll min" (BUT-2740).
+- **Who ate.** `onHouseholdWritten` on a leave and `onDinerProfileDeleted` take the ids out of `attendeeMemberIds` in the accounts'
+  own cook events, with the same people as for own weeks. Cleaned rather than kept with a period, because nothing reads the id once the
+  person is gone and no client can change the field. The dish, the day, the rating and the note stay.
+- **Left there.** A cooking saved offline before the removal is sent with the id. The step gives up after an hour like the others,
+  and the alert fires (BUT-2753); the clean-up run by hand does not take these ids, since only an event says whose is gone.
+- **Erasure.** The account cascade has no step or probe for these ids: the household triggers take them. `notCovered` in
+  `deletion_audit_logs` therefore names `attendee_ids_in_others_cook_events` too, which SUPERSEDES the list in the BUT-2753 entry.
+- **Before this change.** Cookings from before this change: not cleaned, no users.
+
+### Removed and renamed personal tags stay so (BUT-2715, 2026-12-27, default taken)
+
+- **What.** A recipe save, a restore from the trash, an imported backup and an invited person's own tags take a tag's name from
+  its document on the server and drop a tag whose document is confirmed gone. A merged tag's target is checked, and a
+  tag a rule set stays set by the rule. No answer keeps the tag: a lost tag is worse than an old one.
+- **Left.** An offline save on an invited recipe whose cache still holds the deleted tag. A backup imported into an account without
+  the tag documents loses the tags on its recipes; the file carries the recipes only. A rename whose update of the recipes
+  failed keeps the old name there until the next rename.
+- Own weeks, BUT-2738: the silent merge is by whole dish, so an unsent edit of a dish can write back without a notice an allergy reason the server took off it, as household weeks already do; placing the overflow tray passes no earlier week, so after a server clean-up it can show the "Behåll min" notice instead of merging (BUT-2738, 2026-12-27, default taken)

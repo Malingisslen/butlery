@@ -395,6 +395,8 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
 
       recipeToSave = recipeToSave.copyWith(
         ingredientsNormalized: normalizedIngredients,
+        // A new time makes a create sent again look like a conflict.
+        updatedAt: recipeToSave.updatedAt,
       );
     }
     return recipeToSave;
@@ -480,14 +482,16 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
     );
   }
 
-  /// A read that fails counts as deleted, so the mark on the recipe holds.
-  static Future<bool> _tagExists(
+  /// Null when the server did not answer.
+  static Future<bool?> _tagExists(
     DocumentReference<Map<String, dynamic>> tag,
   ) async {
     try {
-      return (await tag.get()).exists;
+      final snap = await tag.get();
+      if (snap.exists) return true;
+      return snap.metadata.isFromCache ? null : false;
     } on FirebaseException {
-      return false;
+      return null;
     }
   }
 

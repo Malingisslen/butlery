@@ -12135,3 +12135,10 @@ Checked the policy's sentences about the link against the writers: `recipe_links
 (`recipe-page.ts`), erasure, export section `recipe_links`. The app's version constants match the texts. Two
 retention promises rest on no code: the report mail is deleted by hand after 12 months, and the function log's
 30 days is the Cloud Logging default, unverified in butlery-prod. The retention record says both.
+
+## 2026-12-27 - BUT-2738, BUT-2739, BUT-2715 (gate review)
+
+`attendeeMemberIds` in other accounts' cook events is cleaned only by the household triggers (`onHouseholdWritten`,
+`onDinerProfileDeleted`), also when an account is erased: the cascade has no step or probe for it, unlike
+`others_weekly_menu_plans`, and `ERASURE_NOT_COVERED` names only `allergy_reasons_in_others_weeks`. The app picks
+who ate from the cook's own household roster, so the triggers reach the ids it writes. Raised as Medium.

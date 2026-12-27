@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
@@ -318,6 +319,100 @@ void main() {
       expect(vm.overflow.map((r) => r.id), ['o1', 'o2']);
       expect(vm.canPlaceOverflowInNextWeek, isTrue);
       expect(vm.error, isNotNull);
+    });
+
+    wedTest('laid on the server\'s clean-up of a week with an unsent edit, the '
+        'dish is in the week and not in the tray too (BUT-2738)', () async {
+      WeeklyMenuPlan week(String rev, List<String> eats) => WeeklyMenuPlan(
+        id: _plan(_nextMonday).id,
+        userId: 'malin',
+        weekStartDate: _nextMonday,
+        entries: const [],
+        createdAt: DateTime(2026, 4),
+        updatedAt: DateTime(2026, 4),
+        presenceBySlot: {
+          DayOfWeek.fri: {MealSlot.middag: eats},
+        },
+        revId: rev,
+      );
+      final vm = await generated();
+      stubNextWeek();
+      // The server took "child" out of the week while my edit was on its way.
+      final cleaned = week('rev-cleaned', ['anna']);
+      final offline = Completer<void>();
+      final saves = <WeeklyMenuPlan>[];
+      when(
+        () => service.saveRevision(any(), previous: any(named: 'previous')),
+      ).thenAnswer((inv) async {
+        final sent = inv.positionalArguments.first as WeeklyMenuPlan;
+        saves.add(sent);
+        await offline.future;
+        if (sent.baseRevId != cleaned.revId) {
+          throw WeekPlanConflictException(cleaned);
+        }
+      });
+      when(() => service.readWeek(_nextMonday)).thenAnswer(
+        (_) async => WeeklyMenuPlanRead(
+          plan: week('rev-read', ['anna', 'child']),
+          readFailed: false,
+        ),
+      );
+      await vm.loadWeek(_nextMonday);
+      when(
+        () => service.addEntry(
+          plan: any(named: 'plan'),
+          day: any(named: 'day'),
+          slot: any(named: 'slot'),
+          recipe: any(named: 'recipe'),
+        ),
+      ).thenAnswer(
+        (inv) => (inv.namedArguments[#plan] as WeeklyMenuPlan).copyWith(
+          entries: [_entry('mine', DayOfWeek.tue, 'r-mine')],
+        ),
+      );
+      final edit = vm.assignRecipe(
+        day: DayOfWeek.tue,
+        slot: MealSlot.middag,
+        recipe: _recipe('r-mine', 'Min'),
+      );
+      await pumpEventQueue();
+      // Read back from the device, the unsent edit is what the week holds.
+      final unsent = saves.single;
+      when(() => service.readWeek(_nextMonday)).thenAnswer(
+        (_) async => WeeklyMenuPlanRead(plan: unsent, readFailed: false),
+      );
+      when(
+        () => service.distributeFromGeneratedMenu(
+          generated: any(named: 'generated'),
+          weekStart: _nextMonday,
+          existing: any(named: 'existing'),
+          now: any(named: 'now'),
+          dayPins: any(named: 'dayPins'),
+        ),
+      ).thenReturn(
+        WeeklyMenuDistributionResult(
+          plan: unsent.copyWith(
+            entries: [...unsent.entries, _entry('n-1', DayOfWeek.mon, 'o1')],
+          ),
+          overflow: [soppa],
+        ),
+      );
+      final placing = vm.placeOverflowInNextWeek();
+      await pumpEventQueue();
+      expect(saves, hasLength(2));
+      offline.complete();
+
+      expect(await placing, 1);
+      await edit;
+      await pumpEventQueue();
+      expect(saves, hasLength(3));
+      expect(saves.last.entries.map((e) => e.id).toSet(), {'mine', 'n-1'});
+      expect(saves.last.presenceBySlot[DayOfWeek.fri]![MealSlot.middag], [
+        'anna',
+      ]);
+      expect(vm.plan, same(saves.last));
+      expect(vm.overflow.map((r) => r.id), ['o2']);
+      expect(vm.error, isNull);
     });
 
     wedTest('an unreadable next week writes nothing', () async {

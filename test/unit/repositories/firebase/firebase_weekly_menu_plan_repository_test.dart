@@ -23,6 +23,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_weekly_menu_plan_repository.dart';
+import 'package:butlery/viewmodels/menu/own_week_saves.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';
 
@@ -132,6 +133,50 @@ void main() {
         final plan = WeeklyMenuPlan.fromMap(doc.id, doc.data()!);
         expect(plan.entries.where((e) => e.recipeId == _sharedRecipe), isEmpty);
       }
+    });
+
+    test('moves the time of the week by a step only, so an unsent edit does '
+        'not take it for the server\'s own clean-up (BUT-2738)', () async {
+      final firestore = FakeFirebaseFirestore();
+      // Long ago, so that today's time cannot pass for the step.
+      final read = _plan(
+        userId: _alice,
+        date: week1,
+        withSharedRecipe: true,
+      ).copyWith(updatedAt: DateTime(2026, 1, 1)).nextRevision();
+      await _seed(firestore, read);
+
+      await _repo(
+        firestore,
+      ).removeRecipeFromAllPlans(userId: _alice, recipeId: _sharedRecipe);
+
+      final doc = await firestore
+          .collection(FirestoreCollections.weeklyMenuPlans)
+          .doc(read.id)
+          .get();
+      final scrubbed = WeeklyMenuPlan.fromMap(doc.id, doc.data()!);
+      final sent = read
+          .copyWith(
+            entries: [
+              ...read.entries,
+              WeeklyMenuPlanEntry.create(
+                day: DayOfWeek.tue,
+                slot: MealSlot.middag,
+                recipeId: 'other',
+                recipeTitle: 'Annan',
+              ),
+            ],
+          )
+          .nextRevision();
+      final bases = OwnWeekBases()..sending(sent, read);
+      expect(
+        bases.onTopOf(scrubbed, sent, suitsLunchbox: (_) => true),
+        isNull,
+      );
+      expect(
+        scrubbed.updatedAt.difference(read.updatedAt),
+        const Duration(milliseconds: 1),
+      );
     });
 
     test('does not touch another user\'s plans', () async {

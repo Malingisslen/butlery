@@ -1,9 +1,9 @@
 /**
  * A deleted diner profile (`diner_profiles/{id}`) is taken out of who eats:
- * the household's usual weeks and weeks, and each member's own. It stays as
- * cook on a dish as long as the week exists (H-86). What the profile avoided
- * goes as the reason for a dish's choice or swap, unless somebody else has the
- * need (BUT-2740).
+ * the household's usual weeks and weeks, each member's own, and who ate what
+ * each member has cooked (BUT-2739). It stays as cook on a dish as long as the
+ * week exists (H-86). What the profile avoided goes as the reason for a dish's
+ * choice or swap, unless somebody else has the need (BUT-2740).
  *
  * On the server and not in the app that deletes, since a member may not write
  * another member's own weeks, and a teen may delete a profile but not write
@@ -39,6 +39,7 @@ import {
 import { memberIdsOf } from "./group-household";
 import {
   AccountScrub,
+  scrubAccountsCookEvents,
   scrubAccountsOwnWeeks,
   scrubAccountsUsualWeeks,
 } from "./own-weeks-people-scrub";
@@ -90,6 +91,8 @@ export async function handleDinerProfileDeleted(
         db, householdId, [profileId], { keepMarks: true, budget })],
     ["ownWeeks", (now) =>
       scrubAccountsOwnWeeks(db, everyMember(now), budget)],
+    ["cookedDishes", (now) =>
+      scrubAccountsCookEvents(db, everyMember(now), budget)],
     ["householdReasons", () =>
       scrubReasonsFromHouseholdWeeks(db, householdId, reasons, { budget })],
   ];
