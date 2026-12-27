@@ -35,14 +35,19 @@ class PartyRowMeta extends StatelessWidget {
     final quiet = AppTextStyles.labelSmall.copyWith(color: cs.onSurfaceVariant);
     final count = plan.eaterCountFor(day, MealSlot.middag);
     final state = partyState(vm, day);
+    // Without a main dish the row's title already says "Bjudning".
+    final hasMain = plan.entryAt(day, MealSlot.middag) != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          count == null ? l10n.partyRow : l10n.partyListLine(count),
-          style: quiet,
-        ),
+        if (hasMain)
+          Text(
+            count == null ? l10n.partyRow : l10n.partyListLine(count),
+            style: quiet,
+          )
+        else if (count != null)
+          Text(l10n.weeklyMenuCellEaters(count), style: quiet),
         for (final e in plan.partyExtrasOn(day))
           Text(
             l10n.partyCourseLine(
