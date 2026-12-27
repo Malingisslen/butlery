@@ -4,6 +4,11 @@ import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('"Ingredienser för 4" states the servings', () {
+    expect(portionsInText('Ingredienser för 4\n2 dl yoghurt'), 4);
+    expect(portionsInText('Betala för 2\n2 dl yoghurt'), isNull);
+  });
+
   void reads(Object? value, {int? portions, String? makes}) {
     expect(
       readYield(value),

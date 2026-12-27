@@ -419,11 +419,46 @@ void main() {
       );
     });
 
-    test('is kept whole when the next heading has the same rank', () {
+    test('loses "Tips" of the same rank, up to the next heading', () {
+      final html = _read(
+        '<h2>Linsgryta</h2>$recipe<h3>Tips</h3><p>Rör om ofta.</p>'
+        '<h3>Glasyr</h3><p>Vispa grädden.</p>',
+      ).html;
+
+      expect(html, isNotNull);
+      expect(html, isNot(contains('Tips')));
+      expect(html, isNot(contains('Rör om ofta')));
+      expect(html, contains('Vispa grädden.'));
+      expect(html, contains('Servera.'));
+    });
+
+    test('keeps "Tips" of the same rank when a row stands in it', () {
       expect(
-        _read('<h2>Linsgryta</h2>$recipe<h3>Tips</h3><p>Vispa.</p>').html,
+        _read(
+          '<h2>Linsgryta</h2>$recipe<h3>Tips</h3><p>1 dl jordnötssmör</p>',
+        ).html,
+        anyOf(isNull, contains('1 dl jordnötssmör')),
+      );
+    });
+
+    test('keeps "Tips" of a lower rank', () {
+      expect(
+        _read(
+          '<h2>Linsgryta</h2>$recipe<h4>Tips</h4><p>Rör om ofta.</p>',
+        ).html,
         isNull,
       );
+    });
+
+    test('knows its method heading by how it begins', () {
+      final html = _read(
+        '<h2>Linsgryta</h2>'
+        '${recipe.replaceFirst('Gör så här', 'Så här gör du linsgrytan')}'
+        '<h3>Tips</h3><p>Rör om ofta.</p>',
+      ).html;
+
+      expect(html, isNotNull);
+      expect(html, isNot(contains('Rör om ofta')));
     });
 
     test('is named by what the page and the heading both begin with', () {
@@ -616,6 +651,68 @@ void main() {
 
       expect(html, isNotNull);
       expect(html, contains('1 dl räkor'));
+    });
+  });
+
+  group('a site whose menu and labels say "Ingredienser"', () {
+    const menu =
+        '<div class="overlay"><p>Sök på bloggen</p>'
+        '<ul><li><a href="/i/">Ingredienser</a></li></ul></div>';
+    const post =
+        '<div class="top"><h1>Linsgryta</h1></div>'
+        '<div class="entry-content"><h3>Ingredienser</h3>'
+        '<ul><li>2 dl linser</li><li>1 gul lök</li><li>1 dl grädde</li></ul>'
+        '<h3>Gör så här</h3><p>Koka linserna.</p></div>';
+    String labels(String rel) =>
+        '<footer><span>Ingredienser: <a href="/1/" $rel>Smör</a> • '
+        '<a href="/2/" $rel>Lök</a></span></footer>';
+
+    test('is read without the menu', () {
+      final html = _read('$menu$post${labels('rel="tag"')}').html;
+
+      expect(html, contains('2 dl linser'));
+      expect(html, isNot(contains('Sök på bloggen')));
+      expect(html, isNot(contains('Smör')));
+    });
+
+    test('loses the menu above a recipe in no box of its own', () {
+      final html = _read(
+        '$menu${post.replaceFirst('entry-content', 'text')}',
+      ).html;
+
+      expect(html, contains('2 dl linser'));
+      expect(html, isNot(contains('Sök på bloggen')));
+    });
+
+    for (final row in [
+      '2 dl <a href="/j/" rel="tag">jordnötssmör</a>',
+      '½ dl <a href="/j/" rel="tag">jordnötssmör</a>',
+      'en halv dl <a href="/j/" rel="tag">jordnötssmör</a>',
+      'Lite <a href="/j/">jordnötssmör</a>',
+      'Jordnötter <a href="/k/">Köp här</a>',
+    ]) {
+      test('keeps the row "$row" under and over the post', () {
+        for (final page in [
+          '$post<ul><li>$row</li></ul>',
+          '<ul><li>$row</li></ul>$menu$post',
+        ]) {
+          expect(
+            _read(page).html.toString(),
+            anyOf('null', contains(RegExp('jordnöt', caseSensitive: false))),
+          );
+        }
+      });
+    }
+
+    test('keeps foods outside the post that are no labels', () {
+      expect(
+        _read('$post${labels('')}').html.toString(),
+        anyOf('null', contains('Smör')),
+      );
+      expect(
+        _read('$post<footer>Ingredienser: Smör • Lök</footer>').html.toString(),
+        anyOf('null', contains('Smör')),
+      );
     });
   });
 }

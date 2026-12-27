@@ -30,7 +30,6 @@
 /// }
 /// ```
 
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:html/dom.dart';
@@ -39,9 +38,12 @@ import 'package:html_unescape/html_unescape.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/parsing/page_lines.dart';
 import 'package:butlery/services/parsing/yield_portions.dart';
+import 'package:butlery/utils/json_ld_text.dart';
 import 'package:butlery/utils/recipe_data_repair.dart';
 import 'package:butlery/utils/recipe_html_rows.dart';
 import 'package:butlery/utils/recipe_html_steps.dart';
+
+export 'package:butlery/utils/json_ld_text.dart' show decodeJsonLd;
 
 /// Result of recipe extraction, distinguishing "no structured data found"
 /// from "structured data found but no recipe in it".
@@ -105,9 +107,19 @@ Map<String, dynamic> _withRowsFromHtml(
   Document document,
 ) {
   final own = data['recipeIngredient'];
-  if (own != null && own != '' && !(own is List && own.isEmpty)) return data;
+  final named = foodNamesInOneText(own);
+  if (named.isEmpty &&
+      own != null &&
+      own != '' &&
+      !(own is List && own.isEmpty)) {
+    return data;
+  }
   final rows = ingredientRowsFromHtml(document);
-  return rows.isEmpty ? data : {...data, 'recipeIngredient': rows};
+  if (rows.isEmpty && named.isEmpty) return data;
+  return {
+    ...data,
+    'recipeIngredient': [...rows, ...namesNotIn(rows, named)],
+  };
 }
 
 /// [data] with steps from the page's HTML when its own steps read as none,
@@ -121,8 +133,15 @@ Map<String, dynamic> _withStepsFromHtml(
   if (own is String && own.trim().isNotEmpty) return data;
   if (recipeInstructionTexts(own).isNotEmpty) return data;
   final steps = recipeStepsFromHtml(document);
-  if (steps.isEmpty) return data;
-  return {...data, 'recipeInstructions': steps};
+  if (steps.isNotEmpty) return {...data, 'recipeInstructions': steps};
+  final guides = [
+    for (final block in _jsonLdBlocks(document))
+      ?_objectIn(block, 'HowTo')?['step'],
+  ];
+  // Two guides on a page are not both this recipe's method.
+  return guides.length == 1 && recipeInstructionTexts(guides.single).isNotEmpty
+      ? {...data, 'recipeInstructions': guides.single}
+      : data;
 }
 
 /// Internal result from JSON-LD extraction.
@@ -132,11 +151,8 @@ class _JsonLdResult {
   const _JsonLdResult({this.data, this.hadJsonLdBlocks = false});
 }
 
-/// Checks whether a JSON-LD @type value represents a Recipe.
-/// Handles plain string ("Recipe"), URL-format ("https://schema.org/Recipe"),
-/// and array-wrapped variants (["Recipe"]).
-bool _isRecipeType(dynamic type) => _isSchemaType(type, 'Recipe');
-
+/// Whether a JSON-LD @type value names [name]: plain ("Recipe"), as a URL
+/// ("https://schema.org/Recipe") or in a list (["Recipe"]).
 bool _isSchemaType(dynamic type, String name) {
   if (type is String) {
     return type == name || type.endsWith('/$name');
@@ -158,43 +174,6 @@ bool isJsonLdMediaType(String? typeAttribute) {
   return typeAttribute.split(';').first.trim().toLowerCase() ==
       'application/ld+json';
 }
-
-/// Decodes the text of a JSON-LD block.
-///
-/// Strict first. Some sites leave a raw line break inside a string, which JSON
-/// forbids and which would cost the whole recipe, so a block that fails is
-/// read once more with the control characters inside its strings escaped
-/// (BUT-2697), and then with the quotes inside its HTML tags escaped too
-/// (`"<a href="/x">"`). Throws [FormatException] when that fails as well.
-dynamic decodeJsonLd(String source) {
-  try {
-    return json.decode(source);
-  } on FormatException {
-    try {
-      return json.decode(_withControlsEscaped(source));
-    } on FormatException {
-      final quoted = source.replaceAllMapped(
-        _htmlTag,
-        (tag) => tag[0]!.replaceAll(_bareQuote, r'\"'),
-      );
-      return json.decode(_withControlsEscaped(quoted));
-    }
-  }
-}
-
-String _withControlsEscaped(String source) => source.replaceAllMapped(
-  _jsonString,
-  (string) => string[0]!.replaceAllMapped(
-    _controlCharacter,
-    (c) => '\\u${c[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
-  ),
-);
-
-final _htmlTag = RegExp(r'<[a-zA-Z][^<>]*>');
-final _bareQuote = RegExp(r'(?<!\\)"');
-
-final _jsonString = RegExp(r'"[^"\\]*(?:\\.[^"\\]*)*"', dotAll: true);
-final _controlCharacter = RegExp(r'[\u0000-\u001F]');
 
 /// Finds a `<script …>` opening tag in raw source. Deliberately dumber than a
 /// media-type matcher: it locates the tag, and [isJsonLdScriptOpeningTag]
@@ -244,44 +223,56 @@ _JsonLdResult _extractJsonLd(Document document) {
       .where((e) => isJsonLdMediaType(e.attributes['type']))
       .toList();
 
-  final hadBlocks = scripts.isNotEmpty;
+  for (final block in _decoded(scripts)) {
+    final recipe = _objectIn(block, 'Recipe');
+    if (recipe != null) {
+      return _JsonLdResult(
+        data: Map<String, dynamic>.from(recipe),
+        hadJsonLdBlocks: true,
+      );
+    }
+  }
+  return _JsonLdResult(hadJsonLdBlocks: scripts.isNotEmpty);
+}
 
+Iterable<dynamic> _jsonLdBlocks(Document document) => _decoded(
+  document
+      .querySelectorAll('script')
+      .where((e) => isJsonLdMediaType(e.attributes['type'])),
+);
+
+Iterable<dynamic> _decoded(Iterable<Element> scripts) sync* {
   for (final script in scripts) {
     final content = script.text.trim();
     if (content.isEmpty) continue;
     try {
-      final decoded = decodeJsonLd(content);
-      final recipe = _recipeIn(decoded);
-      if (recipe != null) {
-        return _JsonLdResult(
-          data: Map<String, dynamic>.from(recipe),
-          hadJsonLdBlocks: true,
-        );
-      }
+      yield decodeJsonLd(content);
     } catch (e) {
       debugPrint('JSON-LD parse error: $e');
-      continue;
     }
   }
-  return _JsonLdResult(hadJsonLdBlocks: hadBlocks);
 }
 
 /// What a page's own object can hold its recipe under: a graph (WordPress with
 /// Yoast), or the article the recipe belongs to.
 const _recipeHolders = ['@graph', 'recipe', 'mainEntity', 'mainEntityOfPage'];
 
-Map<String, dynamic>? _recipeIn(dynamic value, {int depth = 0}) {
+Map<String, dynamic>? _objectIn(
+  dynamic value,
+  String type, {
+  int depth = 0,
+}) {
   if (depth > 4) return null;
   if (value is List) {
     for (final item in value) {
-      final recipe = _recipeIn(item, depth: depth + 1);
-      if (recipe != null) return recipe;
+      final found = _objectIn(item, type, depth: depth + 1);
+      if (found != null) return found;
     }
   } else if (value is Map<String, dynamic>) {
-    if (_isRecipeType(value['@type'])) return value;
+    if (_isSchemaType(value['@type'], type)) return value;
     for (final holder in _recipeHolders) {
-      final recipe = _recipeIn(value[holder], depth: depth + 1);
-      if (recipe != null) return recipe;
+      final found = _objectIn(value[holder], type, depth: depth + 1);
+      if (found != null) return found;
     }
   }
   return null;

@@ -459,4 +459,105 @@ void main() {
       expect(_steps(cut, '<div><p>$third</p></div>'), [cut]);
     });
   });
+
+  test('a description the template never filled in is none', () {
+    Object? said(String text) =>
+        _read(_page({'@type': 'Recipe', 'description': text}))['description'];
+
+    expect(said('recipe_description'), isNull);
+    expect(said('Gott'), 'Gott');
+  });
+
+  group('rows the data leaves without amounts', () {
+    const names = 'gresk yoghurt, hvitløk, kikerter, vann';
+    const table =
+        '<h3>Ingredienser</h3><table>'
+        '<tr><td><span>5</span></td><td>kyllingfileter</td></tr>'
+        '<tr><td>3 fedd</td><td>hvitløk</td></tr>'
+        '<tr><td></td><td>salt</td></tr>'
+        '<tr><td>1 dl</td><td>vann</td></tr></table>';
+    const method = '<h3>Slik gjør du</h3><p>Stek kyllingen.</p>';
+    Object? rows(Object own, [String body = '']) => _read(
+      _page({'@type': 'Recipe', 'recipeIngredient': own}, body),
+    )['recipeIngredient'];
+
+    test('are read from the page', () {
+      const inTable = 'kyllingfileter, hvitløk, salt, vann';
+      expect(rows(inTable, '$table$method'), [
+        '5 kyllingfileter',
+        '3 fedd hvitløk',
+        'salt',
+        '1 dl vann',
+      ]);
+      expect(rows([inTable], '$table$method'), hasLength(4));
+    });
+
+    test('keep what only the data names', () {
+      expect(
+        rows(
+          'kyllingfileter, hvitløk, egg, sesamolje',
+          '${table.replaceFirst('salt', 'eggplant')}$method',
+        ),
+        containsAllInOrder(['5 kyllingfileter', 'egg', 'sesamolje']),
+      );
+    });
+
+    test('keep the lines of a cell apart', () {
+      expect(
+        rows(names, '${table.replaceFirst('salt', 'melk<br>egg')}$method'),
+        contains('melk egg'),
+      );
+    });
+
+    test('are one per name when the page shows none, or more than a table', () {
+      const apart = ['gresk yoghurt', 'hvitløk', 'kikerter', 'vann'];
+      expect(rows(names), apart);
+      expect(rows(names, '$table<p>2 dl grädde</p>$method'), apart);
+      expect(rows(names, '$table<p>Jordnötter</p>$method'), apart);
+    });
+
+    test('are not read from a table that is no list of amounts', () {
+      const apart = ['gresk yoghurt', 'hvitløk', 'kikerter', 'vann'];
+      const few =
+          '<h3>Ingredienser</h3><table>'
+          '<tr><td>1 dl</td><td>vann</td></tr>'
+          '<tr><td>2</td><td>egg</td></tr></table>';
+      const mostlyText =
+          '<h3>Ingredienser</h3><table>'
+          '<tr><td>1 dl</td><td>vann</td></tr>'
+          '<tr><td>2</td><td>egg</td></tr><tr><td>3</td><td>løk</td></tr>'
+          '<tr><td>Til</td></tr><tr><td>hele</td></tr>'
+          '<tr><td>familien</td></tr><tr><td>God middag</td></tr></table>';
+
+      expect(rows(names, '$few$method'), apart);
+      expect(rows(names, '$mostlyText$method'), apart);
+    });
+
+    test('stay one per line where the text has lines', () {
+      const own = 'lök, hackad, rå\nsalt, peppar, chili';
+      expect(rows(own, '$table$method'), own);
+    });
+
+    test('stay as they are with an amount or as one food', () {
+      for (final own in [
+        '2 dl vann, salt, lök, kikerter',
+        'lök, hackad, rå',
+        'lök (gul, röd, vit), salt, peppar',
+      ]) {
+        expect(rows(own, '$table$method'), own);
+      }
+    });
+  });
+
+  test('"– 4-6 porsjoner" over the list states the servings', () {
+    Object? servings(String line) => _read(
+      _page({
+        '@type': 'Recipe',
+        'recipeIngredient': ['1 kg kyllinglår'],
+      }, '<h2>$line</h2><ul><li>1 kg kyllinglår</li></ul>'),
+    )['recipeYield'];
+
+    expect(servings('Kyllinggryte – 4-6 porsjoner'), contains('4-6'));
+    expect(servings('Slik lagde jeg 4 porsjoner i går'), isNull);
+  });
 }

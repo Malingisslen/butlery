@@ -29,6 +29,10 @@ Map<String, dynamic> repairRecipeData(
           row is String ? page.respaced(_plainRow(row)) : row,
       ], document),
     if (whole != null) 'recipeInstructions': _respacedSteps(whole, page),
+    // A template's own word, never filled in.
+    if (data['description'] case final String said
+        when _unfilled.hasMatch(said))
+      'description': null,
     if (data['recipeYield'] == null)
       'recipeYield': ?_servingsOver(data['recipeIngredient'], document),
   };
@@ -67,6 +71,8 @@ bool _isLabelAlone(dynamic entry) {
         text.trim().toLowerCase().replaceFirst(_colon, ''),
       );
 }
+
+final _unfilled = RegExp(r'^[a-z]+(?:_[a-z]+)+$');
 
 final _colon = RegExp(r'\s*:$');
 final _starredLabel = RegExp(r'^\s*\*\*([^*]+)\*\*\s*$');
