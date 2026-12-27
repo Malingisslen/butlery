@@ -23207,5 +23207,32 @@
   "usualWeeksSaveFailed": "Could not save. Try again.",
   "@usualWeeksSaveFailed": {"description": "BUT-2539: several usual weeks."},
   "usualWeeksOwnReturn": "If you remove a week the household stops sharing, and your own saved weeks apply again.",
-  "@usualWeeksOwnReturn": {"description": "BUT-2539: several usual weeks."}
+  "@usualWeeksOwnReturn": {"description": "BUT-2539: several usual weeks."},
+  "weeklyMenuPairedNextWeek": "Next week is filled too",
+  "@weeklyMenuPairedNextWeek": {
+    "description": "BUT-2548: line under the week header when next week was filled by the same wish."
+  },
+  "weeklyMenuPairedThisWeek": "This week is filled too",
+  "@weeklyMenuPairedThisWeek": {
+    "description": "BUT-2548: weeklyMenuPairedNextWeek seen from the later week."
+  },
+  "weeklyMenuPairedWeek": "Week {week} is filled too",
+  "@weeklyMenuPairedWeek": {
+    "description": "BUT-2548: weeklyMenuPairedNextWeek when the other week is neither this nor next.",
+    "placeholders": {"week": {"type": "int"}}
+  },
+  "weeklyMenuPairedShow": "Show",
+  "@weeklyMenuPairedShow": {
+    "description": "BUT-2548: goes to the other filled week."
+  },
+  "a11yWeeklyMenuPairedShow": "Show week {week}",
+  "@a11yWeeklyMenuPairedShow": {
+    "description": "BUT-2548: what a screen reader says for weeklyMenuPairedShow.",
+    "placeholders": {"week": {"type": "int"}}
+  },
+  "shoppingMergeSummaryWeeks": "{recipes, plural, =1{1 dish} other{{recipes} dishes}}, {from} to {to}. After merging it becomes {items}.",
+  "@shoppingMergeSummaryWeeks": {
+    "description": "BUT-2548: shoppingMergeSummary when two weeks are sent together; {items} is shoppingMergeItemCount.",
+    "placeholders": {"recipes": {"type": "int"}, "from": {"type": "String"}, "to": {"type": "String"}, "items": {"type": "String"}}
+  }
 }

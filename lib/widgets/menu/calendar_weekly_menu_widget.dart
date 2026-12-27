@@ -49,6 +49,7 @@ import 'package:butlery/widgets/menu/calendar/week_nav_title.dart';
 import 'package:butlery/widgets/menu/calendar/lunchbox_flow.dart';
 import 'package:butlery/widgets/menu/calendar/overflow_actions.dart';
 import 'package:butlery/widgets/menu/calendar/ovrigt_sheet.dart';
+import 'package:butlery/widgets/menu/calendar/paired_week_line.dart';
 import 'package:butlery/widgets/menu/calendar/presence_overview.dart';
 import 'package:butlery/widgets/menu/calendar/tray_dish_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/tray_place_sheet.dart';
@@ -242,6 +243,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
                 ? null
                 : () => vm.loadWeek(now),
           ),
+        PairedWeekLine(vm: vm),
         if (bulk != null) HouseholdBulkChangeLine(note: bulk),
         chipsWidget,
         // P5-U23: the tray counts and gives the reason; Brickan C: a tap on
