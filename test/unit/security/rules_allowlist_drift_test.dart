@@ -762,9 +762,12 @@ void main() {
     // BUT-2539 added three: the keys().hasOnly over `usualWeeks` and over one of
     // its weeks, guarded in allowlists, and the household's
     // affectedKeys().hasOnly(['usualWeeks', 'updatedAt']), a diff restriction.
+    // BUT-2765 added one on a diner profile's consent: the
+    // affectedKeys().hasOnly(['includesAllergenConsent']) that lets another
+    // adult withdraw the reminders, a diff restriction.
     expect(
       'hasOnly('.allMatches(rules).length,
-      100,
+      101,
       reason:
           'the `hasOnly(` population changed. Reclassify the new call before '
           'touching this number — it counts `keys().hasOnly`, '
