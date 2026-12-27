@@ -1,7 +1,7 @@
 # Privacy Policy for Butlery
 
 **Last updated:** December 27, 2026
-**Version:** 1.91
+**Version:** 1.92
 
 ---
 
@@ -221,7 +221,7 @@ If you shared with the newer consent text, or approved it later, your name is sh
 
 **Children's and guests' diner profiles (if you have consented):**
 
-You can add a child or a guest without an account of their own to your household, and enter food the person does not like. For a child, the guardian's consent is required. Allergies and dietary choices can be entered for a child only, and you must be the guardian and consent. An adult shares their allergies from their own account. Allergies and dietary choices (for example vegetarian or halal) can say something about the person's health or beliefs and are therefore stored only with an **explicit consent (Art. 6(1)(a) and 9(2)(a))**, which you give in the profile. We use them for the household's weekly menu and for swaps in recipes, and the allergies also for reminders on the shopping list if the consent covers them. Everyone in the household can see and change the profile, including those under 18. You withdraw the consent in the profile. The allergies and dietary choices are then deleted at once. Otherwise they remain until the profile or the household is deleted, or until nobody in the household has used the app for two years. We then warn everyone in the household in the app, and the diner profiles are deleted 30 days later at the earliest. A choice or swap already on a dish in the household's week can remain until the week is changed or deleted, a choice or a swap on one person's portion with the allergy or diet it was for, but never with a name. A swap can also remain in a lunchbox of the dish until it is deleted.
+You can add a child or a guest without an account of their own to your household, and enter food the person does not like. For a child, the guardian's consent is required. Allergies and dietary choices can be entered for a child only, and you must be the guardian and consent. An adult shares their allergies from their own account. Allergies and dietary choices (for example vegetarian or halal) can say something about the person's health or beliefs and are therefore stored only with an **explicit consent (Art. 6(1)(a) and 9(2)(a))**, which you give in the profile. We use them for the household's weekly menu and for swaps in recipes, and the allergies also for reminders on the shopping list if the consent covers them. Everyone in the household can see the profile, including those under 18. Only an adult in the household can add, change or remove a child's profile. You withdraw the consent in the profile. The allergies and dietary choices are then deleted at once. Otherwise they remain until the profile or the household is deleted, or until nobody in the household has used the app for two years. We then warn everyone in the household in the app, and the diner profiles are deleted 30 days later at the earliest. A choice or swap already on a dish in the household's week can remain until the week is changed or deleted, a choice or a swap on one person's portion with the allergy or diet it was for, but never with a name. A swap can also remain in a lunchbox of the dish until it is deleted.
 
 **Reminders on the shopping list (if the consent covers them):**
 
