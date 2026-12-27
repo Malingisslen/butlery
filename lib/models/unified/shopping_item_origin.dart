@@ -385,7 +385,7 @@ class ShoppingItemOrigins {
   static ShoppingItemOrigin? _bounded(ShoppingItemOrigin origin) {
     final id = origin.recipeId;
     if (id.length > maxIdLength) return null;
-    final name = _cut(origin.recipeName.trim(), maxNameLength);
+    final name = boundedName(origin.recipeName);
     if (name.isEmpty) return null;
     if (!_isAmount(origin.amount)) return null;
     if (origin.unit.length > maxUnitLength) return null;
@@ -428,6 +428,10 @@ class ShoppingItemOrigins {
       part is int && part >= 1 && part <= maxPart ? part : 1;
 
   static int _count(int n) => n < 0 ? 0 : (n > maxCount ? maxCount : n);
+
+  /// A dish name as a stored row carries it.
+  static String boundedName(String name) =>
+      _cut(name.trim(), maxNameLength).trim();
 
   /// [text] cut to at most [max] UTF-16 code units without splitting a
   /// surrogate pair.

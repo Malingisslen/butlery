@@ -95,6 +95,12 @@ void main() {
         expect(result.isText, isTrue);
       });
 
+      test('a scheme in capitals is still a link', () {
+        final result = detector.detect('HTTPS://www.example.com/recipe/123');
+        expect(result.isUrl, isTrue);
+        expect(result.uri?.host, 'www.example.com');
+      });
+
       test('result preserves input', () {
         final result = detector.detect('https://example.com');
         expect(result.input, 'https://example.com');

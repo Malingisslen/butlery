@@ -264,7 +264,7 @@ class FreshRowSplit {
     ShoppingItemOrigin bought,
     ShoppingItemOrigin dish,
   ) {
-    if (bought.recipeId != dish.recipeId || bought.unit != dish.unit) {
+    if (bought.dishKey != dish.dishKey || bought.unit != dish.unit) {
       return false;
     }
     final need = dish.amount;

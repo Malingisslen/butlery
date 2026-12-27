@@ -133,4 +133,15 @@ void main() {
     expect(args.sourceUrl, page);
     expect(firstLinkIn('"a"\n $page#:~:text=a'), page);
   });
+
+  test('marked text loses its quotes when the link scheme is in capitals', () {
+    final route = routeForSharedText(
+      '"Ingredienser\n3 dl mjöl\n3\nägg"\n HTTPS://www.example.se/recept/x/',
+    );
+
+    expect(
+      (route!.arguments as SmartImportRouteArgs).text,
+      'Ingredienser\n3 dl mjöl\n3\nägg',
+    );
+  });
 }
