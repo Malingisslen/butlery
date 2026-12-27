@@ -57,3 +57,69 @@ String? dishBesideSiteName(Document document) {
       ? dish
       : null;
 }
+
+/// Every line the page holds as text, in page order: what the page-line
+/// question is asked about, and what an own model would be given (FO-83).
+///
+/// Unlike [pageLines] it reads the whole page and keeps what CSS alone hides,
+/// so a recipe behind a "show recipe" button is there. The AI was measured on
+/// exactly these lines (BUT-2609): changing what a line is needs a new
+/// measurement.
+List<String> pageTextLines(Document document) {
+  final body = document.body;
+  if (body == null) return const [];
+  final lines = <String>[];
+  final line = StringBuffer();
+  void flush() {
+    final text = line
+        .toString()
+        .replaceAll(_invisible, '')
+        .replaceAll(_space, ' ')
+        .trim();
+    if (text.isNotEmpty) lines.add(text);
+    line.clear();
+  }
+
+  void walk(Node node) {
+    for (final child in node.nodes) {
+      if (child is Text) {
+        line.write(child.data);
+      } else if (child is Element) {
+        final name = child.localName;
+        if (name == 'br') {
+          flush();
+          continue;
+        }
+        if (_notText.contains(name) ||
+            _hiddenStyle.hasMatch(child.attributes['style'].orEmpty())) {
+          continue;
+        }
+        final block = _blocks.contains(name);
+        if (block) flush();
+        walk(child);
+        if (block) flush();
+        if (name == 'td' || name == 'th') line.write(' ');
+      }
+    }
+  }
+
+  walk(body);
+  flush();
+  return lines;
+}
+
+final _space = RegExp(r'[\s\u00a0\u200b]+');
+final _invisible = RegExp('[\u200c\u200d\u2060\ufeff\u00ad]');
+final _hiddenStyle = RegExp(r'display\s*:\s*none', caseSensitive: false);
+
+const _notText = {
+  'script', 'style', 'noscript', 'svg', 'template', 'iframe', 'select', //
+  'head',
+};
+
+const _blocks = {
+  'p', 'div', 'li', 'ul', 'ol', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', //
+  'table', 'section', 'article', 'header', 'footer', 'nav', 'aside', 'main',
+  'blockquote', 'pre', 'dl', 'dt', 'dd', 'figure', 'figcaption', 'form',
+  'fieldset', 'address', 'hr', 'label', 'button', 'option', 'title', 'body',
+};

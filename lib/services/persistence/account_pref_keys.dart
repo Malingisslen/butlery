@@ -29,6 +29,7 @@ class AccountPrefKeys {
   static const String sessionsRevokedSeen = 'sessions_revoked_seen_ms_v1';
   static const String sessionsRevokedCheckedSignIn =
       'sessions_revoked_checked_signin_ms_v1';
+  static const String aiReadingNo = 'ai_reading_no_v1';
 
   /// What the person filtered on says something about their health, so it goes
   /// on every sign-out, the automatic one included (BUT-2494).
@@ -39,6 +40,7 @@ class AccountPrefKeys {
 
   /// [sessionsRevokedSeen] stays: without it the same notice would come back
   /// at the next sign-in, also on the phone where the button was pressed.
+  /// [aiReadingNo] stays for the same reason: a no would be asked about again.
   static const List<String> clearedOnExplicitSignOut = [
     ...clearedOnEverySignOut,
     searchHistory,

@@ -272,9 +272,11 @@ class RecipeCore with JsonSerializableMixin {
       ? instructionSections
       : null;
 
-  /// True while a baked-in part is still missing; no allergen or diet check
-  /// may then read the dish as safe (`MissingPartGuard`).
-  bool get hasMissingParts => embeddedParts?.any((p) => p.isMissing) ?? false;
+  /// True while a baked-in part is still missing, or the import may have left
+  /// a food unread; no allergen or diet check may then read the dish as safe
+  /// (`MissingPartGuard`).
+  bool get hasMissingParts =>
+      embeddedParts?.any((p) => p.withholdsFree) ?? false;
 
   /// The baked-in part whose rows sit under section [heading], if any.
   EmbeddedPart? embeddedPartFor(String heading) {

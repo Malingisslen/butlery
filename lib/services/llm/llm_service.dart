@@ -297,6 +297,29 @@ class LlmService extends BaseService {
     return response;
   }
 
+  /// Asks where on a web page the recipe stands, or what the lines left out
+  /// are. An answer holds line numbers only; the caller has the words.
+  ///
+  /// Throws [LlmException] on Firebase errors.
+  Future<PageLinesResponse> askAboutPageLines(PageLinesRequest request) =>
+      _executeLlmCall(
+        operation: ImportOperation.withLlm(
+          'llm',
+          request.isSecondQuestion
+              ? LlmOperationType.skippedLines
+              : LlmOperationType.fullExtraction,
+        ),
+        functionName: 'structureRecipe',
+        requestJson: request.toJson(),
+        parseResponse: (json) => PageLinesResponse.fromJson(
+          json,
+          lineCount: request.lines.length,
+        ),
+        buildDeniedResponse: (_) =>
+            const PageLinesResponse(success: false, estimatedCost: 0),
+        recordUsageOnFailure: true,
+      );
+
   /// Parser shadow comparison (ADR-0037): sends one finished import to the
   /// server, which may compare it with the AI. It skips the user's import
   /// rate limiter and the backend breaker on purpose, because the server
@@ -360,7 +383,7 @@ class LlmService extends BaseService {
   /// 3. Firebase Cloud Function call + response parsing
   /// 4. Usage recording (on success, or on a billed failure if [recordUsageOnFailure])
   /// 5. Error handling (Firebase and generic exceptions)
-  Future<T> _executeLlmCall<T>({
+  Future<T> _executeLlmCall<T extends LlmAnswer>({
     required ImportOperation operation,
     required String functionName,
     required Map<String, dynamic> requestJson,
@@ -447,9 +470,8 @@ class LlmService extends BaseService {
       final response = parseResponse(result.data);
       _backendBreaker.recordSuccess();
 
-      final success = _isSuccessful(response);
-      final cost = _extractCost(response);
-      if (success || (recordUsageOnFailure && cost > 0)) {
+      final success = response.success;
+      if (success || (recordUsageOnFailure && response.estimatedCost > 0)) {
         await _rateLimiter.recordUsage(operation);
       }
       if (success) await guestSession?.recordSuccess();
@@ -487,17 +509,5 @@ class LlmService extends BaseService {
       return null;
     }
     return _isGuest() ? _guestSession : null;
-  }
-
-  bool _isSuccessful(dynamic response) {
-    if (response is StructureRecipeResponse) return response.success;
-    if (response is OcrRecipeImageResponse) return response.success;
-    return false;
-  }
-
-  double _extractCost(dynamic response) {
-    if (response is StructureRecipeResponse) return response.estimatedCost;
-    if (response is OcrRecipeImageResponse) return response.estimatedCost;
-    return 0.0;
   }
 }

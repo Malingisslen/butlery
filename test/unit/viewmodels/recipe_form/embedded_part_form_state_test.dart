@@ -242,6 +242,27 @@ void main() {
     );
   });
 
+  test('the signal of a food left unread stays through the form and an older '
+      'draft', () async {
+    const unread = [EmbeddedPart.unreadFood];
+    form = RecipeFormState(initialRecipe: dillkott(parts: unread));
+    expect(form.createRecipe().hasMissingParts, isTrue);
+    form.dispose();
+
+    form = RecipeFormState(initialRecipe: dillkott());
+    final data = form.serializeFormData();
+    form.dispose();
+    SharedPreferences.setMockInitialValues({
+      'recipe_draft_d3': jsonEncode(data),
+    });
+    form = RecipeFormState(initialRecipe: dillkott(parts: unread));
+    expect(await form.loadFromDraft('d3'), isTrue);
+    expect(
+      form.createRecipe().core.embeddedParts!.single.status,
+      EmbeddedPartStatus.unread,
+    );
+  });
+
   group('menu', () {
     test('change amount rescales the rows', () {
       form = RecipeFormState(initialRecipe: dillkott());

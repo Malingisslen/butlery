@@ -262,8 +262,13 @@ void main() {
       ('grädde (L)', 'grädde (L)'),
       ('sojasås (G)', 'sojasås (G)'),
       ('() grädde (L)', 'grädde (L)'),
-      ('grädde (l)', 'grädde'),
-      ('mjöl (g)', 'mjöl'),
+      // BUT-2760: the row parser writes "(L)" in lower case, so a "(g)" left
+      // of an amount stays too.
+      ('grädde (l)', 'grädde (l)'),
+      ('mjöl (g)', 'mjöl (g)'),
+      ('mjölk 1 (l)', 'mjölk 1'),
+      ('(l) mjölk', 'mjölk'),
+      ('pasta (mg)', 'pasta (mg)'),
       ('grädde (ML)', 'grädde'),
       ('mjölk () (laktosfri)', 'mjölk (laktosfri)'),
       ('med laktosfri grädde', 'laktosfri grädde'),

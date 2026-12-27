@@ -18,6 +18,14 @@ void main() {
       (i.name, i.section),
   ];
 
+  test('a heading the caller finds nothing new in stays a heading', () {
+    final rows = withFoodHeadingsAsRows(
+      const [ExtractedIngredient(name: 'socker', section: 'Smör')],
+      isNeeded: (heading) => heading != 'Smör',
+    );
+    expect(rows.single.section, 'Smör');
+  });
+
   for (final food in [
     'Smör', 'Mjölk', 'Vetemjöl', 'Mjöl', 'Ägg', 'Soja', 'Ost', 'Räkor', //
     'Lax', 'Jordnötter', 'Mandel', 'Sesamfrön', 'Selleri', 'Senap',

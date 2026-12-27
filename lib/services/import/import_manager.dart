@@ -169,6 +169,7 @@ class ImportManager {
         parsedRecipeCache: _links.parsedRecipeCache,
         llmEnhancement: _links.llmEnhancement,
         ingredientStrategy: _links.ingredientStrategy,
+        pageLines: _links.pageLines,
       ), // 2. Try URL import (web scraping)
       textStrategy, // 3. Try text parsing (fallback for plain text)
       PhotoImportStrategy(
