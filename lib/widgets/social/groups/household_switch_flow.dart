@@ -44,8 +44,8 @@ abstract final class HouseholdSwitchFlow {
 
   static List<FriendCategory> _otherOwnHouseholds(FriendCategory group) {
     final userId = ServiceLocator.tryGet<PermissionService>()?.currentUserId;
-    final groups = ServiceLocator.tryGet<FriendsActions>();
-    if (userId == null || groups == null) return const [];
+    final groups = ServiceLocator.get<FriendsActions>();
+    if (userId == null) return const [];
     return [
       for (final c in groups.categories.categoriesList)
         if (c.isHousehold && c.id != group.id && c.ownerId == userId) c,
