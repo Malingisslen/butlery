@@ -6666,6 +6666,27 @@
           "transport": "bottenark",
           "verified": true
         },
+    {
+      "from": "v-veckomeny",
+      "to": "vm-weekly-plan",
+      "payload": "bjudningens sida, \"Senast ni bjöd\" (BUT-2546, V-255, bakom enable_party_dinner), bara på en bjudning utan extrarätter: lastParty(); \"Använd igen\" → dishesOfLast (recepten som de är nu, en annan medlems med fetchFriendRecipe), samma allergi-/ogillar-fråga som en handplacerad rätt, sedan usePartyAgain: rätterna läggs in i en sparning, med Ångra",
+      "transport": "method call",
+      "verified": true
+    },
+    {
+      "from": "vm-weekly-plan",
+      "to": "svc-weekly-plan",
+      "payload": "lastParties.seenFrom(plan) söker senaste avklarade bjudning, högst 8 veckor bakåt; usePartyAgain sparar veckan",
+      "transport": "method call",
+      "verified": true
+    },
+    {
+      "from": "svc-weekly-plan",
+      "to": "repo-weekly-plan",
+      "payload": "readWeekFromServer → fetchFreshWeek per vecka; en hushållsvecka ingen planerat kommer tillbaka som tom hushållsvecka, och en vecka servern inte svarat för avbryter sökningen",
+      "transport": "method call",
+      "verified": true
+    },
         {
           "from": "v-menu-day-suggestions",
           "to": "svc-menu-strict-safe-pool",

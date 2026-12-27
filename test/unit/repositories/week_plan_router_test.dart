@@ -274,9 +274,22 @@ void main() {
       expect(read.fromServer, isFalse);
     });
 
+    test('an absent household week comes back stamped, read or copy', () async {
+      for (final answered in [true, false]) {
+        shared.answered = answered;
+        final read = await router.fetchFreshWeek(userId: uid, weekStart: feb);
+        expect(read.week?.householdId, hid);
+        expect(read.week?.userId, hid);
+        expect(read.week?.id, 'hh1_2026-W06');
+        expect(read.week?.entries, isEmpty);
+        expect(read.fromServer, answered);
+      }
+    });
+
     test('no household: the person\'s own week', () async {
       resolver = (_) async => null;
       final read = await router.fetchFreshWeek(userId: uid, weekStart: feb);
+      expect(read.week, isNull);
       expect(read.fromServer, isTrue);
       expect(own.calls, ['fresh:$uid']);
       expect(shared.calls, isEmpty);

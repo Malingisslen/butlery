@@ -3,6 +3,7 @@
 // scope names. The router is real; its two stores are recording fakes, so
 // the assertions name the store each call reached.
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -11,6 +12,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
+import 'package:butlery/repositories/interfaces/fresh_week_reader.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/week_plan_router.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
@@ -19,6 +21,7 @@ import 'package:butlery/services/user_service.dart';
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../test_support/base_unit_test.dart';
+import '../../test_support/party_fixtures.dart';
 import 'fake_week_plan_watcher.dart';
 
 class _Store implements WeeklyMenuPlanRepository {
@@ -60,6 +63,23 @@ class _Store implements WeeklyMenuPlanRepository {
     String userId, {
     int maxDocuments = 260,
   }) async => const [];
+}
+
+/// Holds only the weeks somebody has planned, as Firestore does.
+class _FreshStore extends _Store implements FreshWeekReader {
+  _FreshStore(super.name);
+
+  final weeks = <DateTime, WeeklyMenuPlan>{};
+
+  @override
+  Future<FreshWeek> fetchFreshWeek({
+    required String userId,
+    required DateTime weekStart,
+    bool copyOnly = false,
+  }) async {
+    calls.add('fresh:$userId');
+    return (week: weeks[weekStart], fromServer: true);
+  }
 }
 
 class _MockUserService extends Mock implements UserService {}
@@ -137,8 +157,9 @@ void main() {
     });
   });
 
-  group('WeeklyMenuPlanService.readOwnWeek through the router', () {
+  group('WeeklyMenuPlanService through the router', () {
     late WeeklyMenuPlanService service;
+    late _MockUserService users;
 
     setUpAll(() async {
       await BaseUnitTest.setupUnitWithProductionLocator();
@@ -152,7 +173,7 @@ void main() {
     setUp(() {
       (TestServiceLocator.get<AuthRepository>() as FakeAuthRepository)
           .setAuthState(userId: uid);
-      final users = _MockUserService();
+      users = _MockUserService();
       when(() => users.currentUserProfile).thenReturn(
         UserProfile(
           uid: uid,
@@ -185,5 +206,41 @@ void main() {
       expect(personal.calls.last, 'save:${own.id}');
       expect(household.calls, isNot(contains(startsWith('save'))));
     });
+
+    test(
+      'a household\'s last party is found past weeks nobody planned',
+      () async {
+        final partyMonday = DateTime(2026, 11, 30);
+        final shared = _FreshStore('household')
+          ..weeks[partyMonday] = partyWeek(
+            monday: partyMonday,
+            householdId: hid,
+            entries: [partyDish('m', DayOfWeek.sat, recipeId: 'roast')],
+            parties: {DayOfWeek.sat: const {}},
+          );
+        service = WeeklyMenuPlanService(
+          repository: WeekPlanRouter(
+            personal: personal,
+            household: shared,
+            scope: HouseholdWeekScope(
+              enabled: () => true,
+              resolve: (_) async => hid,
+            ),
+          ),
+          userService: users,
+        );
+
+        final last = await withClock(
+          Clock.fixed(DateTime(2026, 12, 23, 18)),
+          () => service.lastParties.seenFrom(
+            WeeklyMenuPlan.emptyHousehold(householdId: hid, date: monday),
+          ),
+        );
+
+        expect(last?.dishes.single.recipeId, 'roast');
+        expect(shared.calls, List.filled(4, 'fresh:$hid'));
+        expect(personal.calls, isEmpty);
+      },
+    );
   });
 }
