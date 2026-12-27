@@ -3,6 +3,7 @@ library;
 
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/services/user_service/own_allergen_list_base.dart';
 import 'package:butlery/models/social/content_report.dart';
 import 'package:butlery/models/social/content_type.dart';
 import 'package:butlery/models/social/decision_detail_args.dart';
@@ -71,6 +72,7 @@ final reviewSettingsHosts = <String, StateHost>{
   'AllergenPreferencesView': StateHost(
     build: (ctx) async {
       registerFallbackValue(UserAllergenPreferences.defaults);
+      registerFallbackValue(OwnAllergenListBase(UserAllergenPreferences.none));
       final user = MockUserService();
       stubOwnPreferences(
         user,
@@ -82,7 +84,10 @@ final reviewSettingsHosts = <String, StateHost>{
         ).withOwnConsent(DateTime.utc(2026, 12, 21)),
       );
       when(
-        () => user.updateAllergenPreferences(any()),
+        () => user.updateAllergenPreferences(
+          any(),
+          builtOn: any(named: 'builtOn'),
+        ),
       ).thenAnswer((_) async => true);
       TestServiceLocator.registerMock<UserService>(user);
       return const AllergenPreferencesView(backTo: 'Mer');

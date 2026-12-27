@@ -2,6 +2,7 @@ import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/repositories/interfaces/fresh_week_reader.dart';
 import 'package:butlery/repositories/interfaces/next_week_mark_store.dart';
 import 'package:butlery/repositories/interfaces/own_week_reader.dart';
 import 'package:butlery/repositories/interfaces/week_plan_store.dart';
@@ -34,6 +35,7 @@ class WeekPlanRouter
         WeeklyMenuPlanRepository,
         WeekPlanWatcher,
         OwnWeekReader,
+        FreshWeekReader,
         NextWeekMarkStore {
   WeekPlanRouter({
     required WeeklyMenuPlanRepository personal,
@@ -134,6 +136,46 @@ class WeekPlanRouter
           householdId: householdId,
           date: weekStart,
         );
+  }
+
+  /// A store that cannot say where its answer came from is taken for a copy.
+  @override
+  Future<FreshWeek> fetchFreshWeek({
+    required String userId,
+    required DateTime weekStart,
+    bool copyOnly = false,
+  }) async {
+    final householdId = await _scope.householdIdFor(userId);
+    _noteScope(householdId);
+    if (householdId == null) {
+      return switch (_personal) {
+        final FreshWeekReader own => own.fetchFreshWeek(
+          userId: userId,
+          weekStart: weekStart,
+          copyOnly: copyOnly,
+        ),
+        final own => (
+          week: await own.fetchForWeek(userId: userId, weekStart: weekStart),
+          fromServer: false,
+        ),
+      };
+    }
+    return _refusalDropsScope(
+      () async => switch (_household) {
+        final FreshWeekReader shared => await shared.fetchFreshWeek(
+          userId: householdId,
+          weekStart: weekStart,
+          copyOnly: copyOnly,
+        ),
+        final shared => (
+          week: await shared.fetchForWeek(
+            userId: householdId,
+            weekStart: weekStart,
+          ),
+          fromServer: false,
+        ),
+      },
+    );
   }
 
   /// Asks nothing of the scope and leaves the household's listener and kept

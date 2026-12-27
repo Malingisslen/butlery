@@ -3,6 +3,7 @@
 
 library;
 
+import 'package:butlery/widgets/cooking/voice_assist_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -159,6 +160,51 @@ void main() {
       expect(chip.chipFill, AppModeColors.actionPrimary(theme.brightness));
     });
   }
+
+  testWidgets('the end of a long step scrolls clear of the microphone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        locale: const Locale('sv'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: CookingModeView(
+          recipe: RecipeFactory.build(
+            id: 'r1',
+            title: 'Köttbullar',
+            ingredients: ['500 g blandfärs'],
+            instructions: [
+              'Blanda smeten noga och rulla jämna bollar. ' * 6,
+              'Stek.',
+            ],
+            portions: 4,
+          ),
+          effects: _NoEffects(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final card = find.byType(CookingStepCard);
+    final scroll = tester.state<ScrollableState>(
+      find.ancestor(of: card, matching: find.byType(Scrollable)).first,
+    );
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
+    scroll.position.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pump();
+
+    expect(
+      tester.getRect(card).bottom,
+      lessThanOrEqualTo(tester.getRect(find.byType(VoiceAssistButton)).top),
+    );
+  });
 
   testWidgets('a step and an ingredient row announce nothing twice', (
     tester,

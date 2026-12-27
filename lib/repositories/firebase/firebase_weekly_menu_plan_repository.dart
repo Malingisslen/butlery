@@ -11,6 +11,7 @@ import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/repositories/firebase/week_meal_box_takes.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
 import 'package:butlery/repositories/firebase/next_week_mark_write.dart';
+import 'package:butlery/repositories/interfaces/fresh_week_reader.dart';
 import 'package:butlery/repositories/interfaces/next_week_mark_store.dart';
 import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
@@ -27,7 +28,10 @@ import 'package:butlery/repositories/firebase/firestore_batch_utils.dart';
 class FirebaseWeeklyMenuPlanRepository
     extends BaseFirebaseRepository<WeeklyMenuPlan>
     with SavesWithNextWeekMarks
-    implements WeeklyMenuPlanRepository, OwnUpcomingWeeksReader {
+    implements
+        WeeklyMenuPlanRepository,
+        FreshWeekReader,
+        OwnUpcomingWeeksReader {
   FirebaseWeeklyMenuPlanRepository({
     super.firestore,
     required super.authRepository,
@@ -115,6 +119,40 @@ class FirebaseWeeklyMenuPlanRepository
     );
     if (!snapshot.exists) return null;
     return fromFirestore(snapshot);
+  }
+
+  @override
+  Future<FreshWeek> fetchFreshWeek({
+    required String userId,
+    required DateTime weekStart,
+    bool copyOnly = false,
+  }) async {
+    final actorId = requireCurrentUserId();
+    final docId = IsoWeekUtils.weekIdFor(userId, weekStart);
+    if (!await validateReadPermission(actorId, docId, null)) {
+      logPermissionCheck(
+        userId: actorId,
+        resource: '$collectionName/user:$userId',
+        operation: 'fetchFreshWeek',
+        granted: false,
+        details: 'week ${IsoWeekUtils.weekKeyOf(weekStart)}',
+        auditRepository: auditRepository,
+      );
+      throw PermissionDeniedException(
+        'Week read denied',
+        resource: collectionName,
+        operation: 'read',
+      );
+    }
+    final snapshot = await collection
+        .doc(docId)
+        .get(
+          GetOptions(source: copyOnly ? Source.cache : Source.serverAndCache),
+        );
+    return (
+      week: snapshot.exists ? fromFirestore(snapshot) : null,
+      fromServer: !copyOnly && !snapshot.metadata.isFromCache,
+    );
   }
 
   @override

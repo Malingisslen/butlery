@@ -90,12 +90,18 @@ Future<HemViewModel> _vm(
   HostContext ctx, {
   required bool online,
   bool loading = false,
+  bool nothingPlanned = false,
 }) async {
   final pending = Completer<WeeklyMenuPlanRead>();
   final vm = HemViewModel(
     readWeek: (_) async => loading
         ? pending.future
-        : WeeklyMenuPlanRead(plan: _plan(), readFailed: false),
+        : WeeklyMenuPlanRead(
+            plan: nothingPlanned
+                ? _plan().copyWith(entries: const [])
+                : _plan(),
+            readFailed: false,
+          ),
     recipeById: (id) => id == 'r1' ? _recipe() : null,
     pantry: () async => [
       for (final name in ['svamp', 'pasta', 'salt']) pantryRow(name),
@@ -147,9 +153,10 @@ final hemHosts = <String, StateHost>{
       libraryEmpty: false,
     ),
   ),
+  // A new account: no recipes and nothing planned.
   'hem::EMPTY': StateHost(
     build: (ctx) async => _hemScreen(
-      await _vm(ctx, online: true),
+      await _vm(ctx, online: true, nothingPlanned: true),
       online: true,
       libraryEmpty: true,
     ),

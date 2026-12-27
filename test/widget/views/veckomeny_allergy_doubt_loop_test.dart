@@ -191,6 +191,11 @@ void main() {
     return tester.state<_HostState>(find.byType(_Host));
   }
 
+  Future<void> onlyThisWeek(WidgetTester tester) async {
+    await tester.tap(find.text('Nej, bara den här veckan'));
+    await tester.pumpAndSettle();
+  }
+
   Future<List<String>> menuIds(
     WidgetTester tester,
     _HostState host,
@@ -212,6 +217,7 @@ void main() {
     expect(find.text('Menade du utan nötter?'), findsOneWidget);
     await tester.tap(find.text('Ja, utan nötter'));
     await tester.pumpAndSettle();
+    await onlyThisWeek(tester);
 
     expect(host.asked, isTrue);
     expect(host.answered, {'nöttfri'});
@@ -261,6 +267,7 @@ void main() {
     expect(host.asked, isFalse, reason: 'the second word is still open');
     await tester.tap(find.text('Ja, utan nötter'));
     await tester.pumpAndSettle();
+    await onlyThisWeek(tester);
 
     expect(host.answered, {'räkfrit', 'nöttfri'});
     final ids = await menuIds(tester, host, MenuGenerationEnd.completed);
@@ -273,6 +280,7 @@ void main() {
     final host = await open(tester, '5 middagar, ägg och nötfritt');
     await tester.tap(find.text('Ja, utan ägg'));
     await tester.pumpAndSettle();
+    await onlyThisWeek(tester);
 
     expect(host.asked, isTrue, reason: 'the nuts are no question');
     final parsed = await tester.runAsync(
@@ -301,6 +309,7 @@ void main() {
     expect(find.text('Menade du utan nötter?'), findsOneWidget);
     await tester.tap(find.text('Ja, utan nötter'));
     await tester.pumpAndSettle();
+    await onlyThisWeek(tester);
 
     expect(host.answered, {'nötter'});
     final ids = await menuIds(tester, host, MenuGenerationEnd.completed);
@@ -321,6 +330,7 @@ void main() {
     // The allergy first.
     await tester.tap(find.text('Ja, utan nötter'));
     await tester.pumpAndSettle();
+    await onlyThisWeek(tester);
     expect(find.text('Menade du veganskt?'), findsOneWidget);
     await tester.tap(find.text('Ja, veganskt'));
     await tester.pumpAndSettle();

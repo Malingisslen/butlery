@@ -100,12 +100,13 @@ Future<HemViewModel> _vm(
   DayOfWeek day = DayOfWeek.thu,
   bool online = true,
   Completer<WeeklyMenuPlanRead>? pending,
+  bool planned = true,
 }) async {
   final vm = HemViewModel(
     readWeek: (_) async {
       if (pending != null) return pending.future;
       return WeeklyMenuPlanRead(
-        plan: _plan([_dinner(day)]),
+        plan: _plan([if (planned) _dinner(day)]),
         readFailed: status == HemPlanStatus.failed,
       );
     },
@@ -114,7 +115,7 @@ Future<HemViewModel> _vm(
       for (final name in ['svamp', 'pasta', 'salt']) pantryRow(name),
     ],
     isOnline: () => online,
-    library: () => [_recipe(), _other()],
+    library: () => planned ? [_recipe(), _other()] : const [],
     householdPrefs: () async => UserAllergenPreferences.none,
     replaceDish: _saveSwap,
   );
@@ -763,7 +764,7 @@ void main() {
       testWidgets('Välkommen, one saffron action, three shortcuts ($mode)', (
         tester,
       ) async {
-        final vm = await _vm(HemPlanStatus.ready);
+        final vm = await _vm(HemPlanStatus.ready, planned: false);
         await tester.pumpWidget(
           _app(
             Scaffold(
@@ -799,6 +800,36 @@ void main() {
           expect(find.byKey(ValueKey('hem-shortcut-$route')), findsOneWidget);
         }
         expect(find.text('Ställ in allergener'), findsOneWidget);
+        vm.dispose();
+      });
+    }
+
+    for (final status in [HemPlanStatus.loading, HemPlanStatus.failed]) {
+      testWidgets('says nothing of a week that is ${status.name}', (
+        tester,
+      ) async {
+        final vm = await _vm(
+          status,
+          pending: status == HemPlanStatus.loading ? Completer() : null,
+        );
+        await tester.pumpWidget(
+          _app(
+            HemSection(
+              viewModel: vm,
+              now: _now,
+              firstName: 'Malin',
+              libraryEmpty: true,
+              isOnline: true,
+              onStartCooking: (_, _) {},
+              onOpenMenu: () {},
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Välkommen, Malin'), findsOneWidget);
+        expect(find.byType(HemPlanLoading), findsNothing);
+        expect(find.text('Försök igen'), findsNothing);
         vm.dispose();
       });
     }

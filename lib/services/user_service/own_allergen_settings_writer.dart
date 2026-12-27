@@ -6,6 +6,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart';
 import 'package:butlery/services/family/own_allergen_share_mirror.dart';
+import 'package:butlery/services/user_service/own_allergen_list_base.dart';
 import 'package:butlery/services/user_service/own_profile_port.dart';
 
 /// The user's own allergen and diet list for [UserService]: saving it with the
@@ -26,17 +27,19 @@ class OwnAllergenSettingsWriter {
   Future<void> _lastWrite = Future.value();
 
   /// Update user's allergen preferences.
-  Future<bool> update(UserAllergenPreferences preferences) {
-    final replaces =
-        _port.profile?.allergenPreferences ?? UserAllergenPreferences.none;
+  Future<bool> update(
+    UserAllergenPreferences preferences, {
+    required OwnAllergenListBase builtOn,
+  }) {
     return _write(preferences, (userId) async {
       final sharedCopies = await _shareMirror.sharesFor(userId, preferences);
       await _repository.updateAllergenPreferences(
         userId,
         preferences,
-        replaces: replaces,
+        replaces: builtOn.list,
         sharedCopies: sharedCopies,
       );
+      builtOn.list = preferences;
     });
   }
 
@@ -44,9 +47,7 @@ class OwnAllergenSettingsWriter {
   /// household share. The shares go first: a failure after them leaves the own
   /// list in place, so repeating the call finishes the job.
   Future<bool> withdraw() {
-    final cleared =
-        (_port.profile?.allergenPreferences ?? UserAllergenPreferences.none)
-            .withoutChoices();
+    final cleared = _stored.withoutChoices();
     return _write(cleared, (userId) async {
       await _shareMirror.revokeAll();
       await _repository.updateAllergenPreferences(
@@ -56,6 +57,9 @@ class OwnAllergenSettingsWriter {
       );
     });
   }
+
+  UserAllergenPreferences get _stored =>
+      _port.profile?.allergenPreferences ?? UserAllergenPreferences.none;
 
   /// One write at a time, in the order asked for: each replaces the whole
   /// list, so two quick ticks landing in the other order would drop an
@@ -119,9 +123,9 @@ class OwnAllergenSettingsWriter {
 
       AppLogger.success('✅ Allergen preferences updated successfully');
       return true;
-    } on AllergenConsentChangedException catch (e) {
+    } on AllergenListChangedException catch (e) {
       AppLogger.warning(
-        '⚠️ Allergen consent changed on another device - showing the stored list',
+        '⚠️ Allergen list changed on another device - showing the stored list',
       );
       _show(userId, e.stored);
       _port.setError(AppLocale.current.errorCouldNotUpdateAllergenSettings);

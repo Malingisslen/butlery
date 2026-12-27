@@ -23,6 +23,7 @@ import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/week_pass.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
+import 'package:butlery/widgets/consent/own_allergen_offer.dart';
 import 'package:butlery/widgets/menu/allergy_doubt_dialog.dart';
 import 'package:butlery/widgets/menu/placement_receipt_text.dart';
 import 'package:butlery/widgets/menu/planning_reminder_offer_sheet.dart';
@@ -473,6 +474,7 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
   /// user answered for. Null means no menu is made.
   Future<Set<String>?> answerAllergyDoubts(MenuViewModel menuVm) async {
     final answered = <String>{};
+    var mayOffer = true;
     // A yes is added to the wish, which is then read again. No phrase is
     // asked about twice, so the questions come to an end.
     while (true) {
@@ -487,6 +489,10 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
       if (answer == AllergyDoubtAnswer.useSuggestion) {
         final wish = promptController.text;
         promptController.text = rewriteWishForAllergen(wish, doubt);
+        final allergen = doubt.suggestedAllergen;
+        if (allergen == null || !mayOffer) continue;
+        mayOffer = await OwnAllergenOffer.show(context, allergen);
+        if (!mounted) return null;
       }
     }
   }

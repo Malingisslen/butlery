@@ -280,9 +280,9 @@ void main() {
       );
     });
 
-    test('does not count at lunch, on another day or once the day is over', () {
+    test('counts at lunch too, not on another day or once the day is over', () {
       final choice = variantFor('mjölk');
-      expect(after(party(choice, slot: MealSlot.lunch)), isEmpty);
+      expect(after(party(choice, slot: MealSlot.lunch)), [choice]);
       expect(after(party(choice, partyDay: DayOfWeek.tue)), isEmpty);
       expect(after(party(choice, needs: {'nötter'})), isEmpty);
       expect(after(party(choice), at: DateTime(2026, 12, 8, 1)), isEmpty);

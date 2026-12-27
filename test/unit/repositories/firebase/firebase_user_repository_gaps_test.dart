@@ -33,7 +33,7 @@ import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_user_repository.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart'
-    show AllergenConsentChangedException;
+    show AllergenListChangedException;
 
 import '../../../infrastructure/mocks/production_mocks.dart';
 
@@ -731,7 +731,7 @@ void main() {
           replaces: consented,
         ),
         throwsA(
-          isA<AllergenConsentChangedException>().having(
+          isA<AllergenListChangedException>().having(
             (e) => e.stored.hasAnyPreferences,
             'stored',
             isFalse,
@@ -770,7 +770,7 @@ void main() {
           sharedCopies: [share.copyWith(trackedAllergens: const {})],
         ),
         throwsA(
-          isA<AllergenConsentChangedException>().having(
+          isA<AllergenListChangedException>().having(
             (e) => e.stored,
             'stored',
             consented,
@@ -782,17 +782,83 @@ void main() {
       expect((await shareDoc.get()).data()!['trackedAllergens'], ['gluten']);
     });
 
+    test('an allergy added elsewhere under the same consent is not dropped by '
+        'an old copy', () async {
+      await seed(consented.trackAllergen('fisk'));
+      final before = await storedList();
+
+      await expectLater(
+        repo.updateAllergenPreferences(
+          _alice,
+          consented.trackAllergen('nötter'),
+          replaces: consented,
+        ),
+        throwsA(
+          isA<AllergenListChangedException>().having(
+            (e) => e.stored.trackedAllergens,
+            'stored',
+            {'gluten', 'fisk'},
+          ),
+        ),
+      );
+
+      expect(await storedList(), before);
+    });
+
+    test('a diet added elsewhere under the same consent is not dropped by an '
+        'old copy', () async {
+      await seed(consented.trackDietary('graviditetssäker'));
+      final before = await storedList();
+
+      await expectLater(
+        repo.updateAllergenPreferences(
+          _alice,
+          consented.trackAllergen('nötter'),
+          replaces: consented,
+        ),
+        throwsA(isA<AllergenListChangedException>()),
+      );
+
+      expect(await storedList(), before);
+    });
+
+    test(
+      'a display switch changed elsewhere does not refuse an allergy',
+      () async {
+        await seed(consented.copyWith(showCoverage: !consented.showCoverage));
+
+        await repo.updateAllergenPreferences(
+          _alice,
+          consented.trackAllergen('nötter'),
+          replaces: consented,
+        );
+
+        final stored = await storedList() as Map<String, dynamic>;
+        expect(
+          stored['trackedAllergens'],
+          unorderedEquals(['gluten', 'nötter']),
+        );
+      },
+    );
+
+    test('a repeat of a save that landed is not refused', () async {
+      final after = consented.trackAllergen('nötter');
+      await seed(after);
+      await repo.updateAllergenPreferences(_alice, after, replaces: consented);
+      final stored = await storedList() as Map<String, dynamic>;
+      expect(stored['trackedAllergens'], unorderedEquals(['gluten', 'nötter']));
+    });
+
     test('two saves in a row under a first consent both land', () async {
       await repo.updateAllergenPreferences(
         _alice,
         consented,
         replaces: UserAllergenPreferences.none,
       );
-      // The second is built before the first has reached the profile.
       await repo.updateAllergenPreferences(
         _alice,
         consented.copyWith(trackedAllergens: {'gluten', 'ägg'}),
-        replaces: UserAllergenPreferences.none,
+        replaces: consented,
       );
 
       final stored = await storedList() as Map<String, dynamic>;

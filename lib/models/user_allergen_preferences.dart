@@ -1,5 +1,6 @@
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/services/tagging/config/dietary_config.dart';
+import 'package:collection/collection.dart' show SetEquality;
 
 /// User preferences for allergen and dietary tracking in recipes.
 ///
@@ -50,6 +51,16 @@ class UserAllergenPreferences {
       consentVersion == other.consentVersion &&
       consentGrantedAt?.microsecondsSinceEpoch ==
           other.consentGrantedAt?.microsecondsSinceEpoch;
+
+  /// Whether both hold the same allergens and diets on the same consent. How
+  /// they are shown is left out: losing that costs nobody an allergy.
+  bool isSameListAs(UserAllergenPreferences other) =>
+      hasSameConsentAs(other) &&
+      const SetEquality<String>().equals(
+        trackedAllergens,
+        other.trackedAllergens,
+      ) &&
+      const SetEquality<String>().equals(trackedDietary, other.trackedDietary);
 
   /// Something is tracked that the user has not consented to storing.
   bool get needsOwnConsent => hasAnyPreferences && !hasOwnConsent;

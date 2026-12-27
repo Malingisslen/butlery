@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -17,14 +18,51 @@ import 'package:butlery/repositories/interfaces/household_allergen_share_reposit
 import 'package:butlery/repositories/interfaces/user_repository.dart';
 import 'package:butlery/services/family/household_links.dart';
 import 'package:butlery/services/family/own_allergen_share_mirror.dart';
+import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/user_service/own_allergen_list_base.dart';
 import 'package:butlery/services/user_service/own_allergen_settings_writer.dart';
 import 'package:butlery/services/user_service/own_profile_port.dart';
+import 'package:butlery/viewmodels/allergen_preferences_viewmodel.dart';
 
 import '../../../infrastructure/mocks/production_mocks.dart';
 
 class _MockRepository extends Mock implements UserRepository {}
 
 class _MockShares extends Mock implements HouseholdAllergenShareRepository {}
+
+/// The own-list half of [UserService], over the writer under test.
+class _Users extends Mock implements UserService {
+  _Users(this._profile, this._writer);
+
+  final UserProfile? Function() _profile;
+  final OwnAllergenSettingsWriter Function() _writer;
+
+  final _listeners = <VoidCallback>{};
+
+  void changed() {
+    for (final listener in [..._listeners]) {
+      listener();
+    }
+  }
+
+  @override
+  void addListener(VoidCallback listener) => _listeners.add(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => _listeners.remove(listener);
+
+  @override
+  UserProfile? get currentUserProfile => _profile();
+
+  @override
+  Future<bool> updateAllergenPreferences(
+    UserAllergenPreferences preferences, {
+    required OwnAllergenListBase builtOn,
+  }) => _writer().update(preferences, builtOn: builtOn);
+
+  @override
+  Future<bool> withdrawAllergenConsent() => _writer().withdraw();
+}
 
 /// The real repository, with the connection lost after the first delete.
 class _SecondDeleteFails extends FirebaseHouseholdAllergenShareRepository {
@@ -57,6 +95,7 @@ void main() {
   late UserProfile? profile;
   late List<String> errors;
   late OwnAllergenSettingsWriter writer;
+  late VoidCallback profileChanged;
 
   UserProfile profileWith(
     UserAllergenPreferences? preferences, {
@@ -80,7 +119,7 @@ void main() {
       readProfile: () => profile,
       writeProfile: (value) => profile = value,
       cacheProfile: (_, _) {},
-      notifyListeners: () {},
+      notifyListeners: () => profileChanged(),
       setError: errors.add,
       clearError: () {},
       setLoading: (_) {},
@@ -101,6 +140,18 @@ void main() {
     ),
   );
 
+  Future<bool> save(
+    UserAllergenPreferences list, {
+    OwnAllergenListBase? builtOn,
+  }) => writer.update(
+    list,
+    builtOn:
+        builtOn ??
+        OwnAllergenListBase(
+          profile?.allergenPreferences ?? UserAllergenPreferences.none,
+        ),
+  );
+
   setUpAll(() => registerFallbackValue(UserAllergenPreferences.none));
 
   setUp(() {
@@ -109,6 +160,7 @@ void main() {
     signedIn = _me;
     profile = profileWith(_stored);
     errors = [];
+    profileChanged = () {};
     when(
       () => repository.updateAllergenPreferences(
         any(),
@@ -151,7 +203,7 @@ void main() {
     setUp(() => profile = profileWith(null, settingsMerged: false));
 
     test('refuses a save and writes nothing', () async {
-      expect(await writer.update(_stored), isFalse);
+      expect(await save(_stored), isFalse);
 
       verifyNothingWritten();
       expect(errors, hasLength(1));
@@ -168,7 +220,7 @@ void main() {
   test("another account's profile is not written under this one", () async {
     profile = profileWith(_stored, uid: 'someone-else');
 
-    expect(await writer.update(_stored), isFalse);
+    expect(await save(_stored), isFalse);
 
     verifyNothingWritten();
   });
@@ -251,7 +303,7 @@ void main() {
   });
 
   test('a save hands the repository the list the edit was made from', () async {
-    await writer.update(_stored.copyWith(trackedAllergens: {'ägg'}));
+    await save(_stored.copyWith(trackedAllergens: {'ägg'}));
 
     verify(
       () => repository.updateAllergenPreferences(
@@ -273,10 +325,10 @@ void main() {
         replaces: any(named: 'replaces'),
         sharedCopies: any(named: 'sharedCopies'),
       ),
-    ).thenThrow(AllergenConsentChangedException(elsewhere));
+    ).thenThrow(AllergenListChangedException(elsewhere));
 
     expect(
-      await writer.update(_stored.copyWith(trackedAllergens: {'ägg'})),
+      await save(_stored.copyWith(trackedAllergens: {'ägg'})),
       isFalse,
     );
 
@@ -289,6 +341,154 @@ void main() {
         version: any(named: 'version'),
       ),
     );
+  });
+
+  group('two quick ticks', () {
+    late UserAllergenPreferences server;
+
+    void serverHolds(UserAllergenPreferences list) {
+      server = list;
+      when(
+        () => repository.updateAllergenPreferences(
+          any(),
+          any(),
+          replaces: any(named: 'replaces'),
+          sharedCopies: any(named: 'sharedCopies'),
+        ),
+      ).thenAnswer((call) async {
+        final replaces =
+            call.namedArguments[#replaces] as UserAllergenPreferences?;
+        if (replaces != null && !server.isSameListAs(replaces)) {
+          throw AllergenListChangedException(server);
+        }
+        server = call.positionalArguments[1] as UserAllergenPreferences;
+      });
+    }
+
+    test('both land, the second built on the first', () async {
+      serverHolds(_stored);
+      final page = OwnAllergenListBase(_stored);
+      final one = _stored.trackAllergen('ägg');
+      final two = one.trackAllergen('fisk');
+      expect(
+        await Future.wait([save(one, builtOn: page), save(two, builtOn: page)]),
+        [
+          true,
+          true,
+        ],
+      );
+      expect(server.trackedAllergens, {'gluten', 'ägg', 'fisk'});
+    });
+
+    test('one asked for while a withdrawal runs does not bring the list '
+        'back', () async {
+      serverHolds(_stored);
+      expect(
+        await Future.wait([
+          writer.withdraw(),
+          save(_stored.trackAllergen('ägg')),
+        ]),
+        [true, false],
+      );
+      expect(server.hasAnyPreferences, isFalse);
+      expect(server.hasOwnConsent, isFalse);
+      expect(profile!.allergenPreferences!.hasAnyPreferences, isFalse);
+    });
+
+    test('a list changed elsewhere refuses both, so neither drops what was '
+        'added there', () async {
+      final elsewhere = _stored.trackAllergen('nötter');
+      serverHolds(elsewhere);
+      final page = OwnAllergenListBase(_stored);
+      final one = _stored.trackAllergen('ägg');
+      final two = one.trackAllergen('fisk');
+      expect(
+        await Future.wait([save(one, builtOn: page), save(two, builtOn: page)]),
+        [
+          false,
+          false,
+        ],
+      );
+      expect(server, elsewhere);
+      expect(profile!.allergenPreferences, elsewhere);
+      expect(await save(elsewhere.trackAllergen('ägg')), isTrue);
+      expect(server.trackedAllergens, {'gluten', 'nötter', 'ägg'});
+    });
+
+    group('a page left open while the list changes elsewhere in the app', () {
+      late _Users users;
+
+      AllergenPreferencesViewModel open() {
+        final page = AllergenPreferencesViewModel(userService: users);
+        addTearDown(page.dispose);
+        return page;
+      }
+
+      setUp(() {
+        serverHolds(_stored);
+        users = _Users(() => profile, () => writer);
+        profileChanged = users.changed;
+      });
+
+      test(
+        'shows an allergy added there, and the next tick keeps it',
+        () async {
+          final page = open();
+          final offer = open()..toggleAllergen('nötter');
+          expect(await offer.save(), isTrue);
+          expect(page.isAllergenTracked('nötter'), isTrue);
+
+          page.toggleAllergen('ägg');
+          expect(await page.save(), isTrue);
+          expect(server.trackedAllergens, {'gluten', 'nötter', 'ägg'});
+        },
+      );
+
+      test('a tick made before the change is refused, and the page then shows '
+          'the stored list', () async {
+        final page = open()..toggleAllergen('ägg');
+        final offer = open()..toggleAllergen('nötter');
+        expect(await offer.save(), isTrue);
+
+        expect(await page.save(), isFalse);
+        expect(server.trackedAllergens, {'gluten', 'nötter'});
+        expect(page.trackedAllergens, {'gluten', 'nötter'});
+
+        page.toggleAllergen('ägg');
+        expect(await page.save(), isTrue);
+        expect(server.trackedAllergens, {'gluten', 'nötter', 'ägg'});
+      });
+
+      test('a tick made before a withdrawal does not bring the list or the '
+          'consent back', () async {
+        final page = open()..toggleAllergen('ägg');
+        expect(await users.withdrawAllergenConsent(), isTrue);
+
+        expect(await page.save(), isFalse);
+        expect(server.hasAnyPreferences, isFalse);
+        expect(server.hasOwnConsent, isFalse);
+        expect(page.trackedAllergens, isEmpty);
+      });
+
+      test('a profile read again under an unsaved tick does not make the old '
+          'list pass', () async {
+        final page = open()..toggleAllergen('ägg');
+        server = _stored.trackAllergen('nötter');
+        profile = profileWith(server);
+        users.changed();
+
+        expect(await page.save(), isFalse);
+        expect(server.trackedAllergens, {'gluten', 'nötter'});
+      });
+
+      test('two quick ticks on one page both land', () async {
+        final page = open()..toggleAllergen('ägg');
+        final first = page.save();
+        page.toggleAllergen('fisk');
+        expect(await Future.wait([first, page.save()]), [true, true]);
+        expect(server.trackedAllergens, {'gluten', 'ägg', 'fisk'});
+      });
+    });
   });
 
   test('an audit row that never completes does not hold up the save', () {
@@ -306,7 +506,7 @@ void main() {
       // The write queue starts in the zone the writer was built in.
       writer = writerFor(shares);
 
-      writer.update(_stored).then((value) => saved = value);
+      save(_stored).then((value) => saved = value);
       async.flushMicrotasks();
 
       expect(saved, isTrue);
@@ -394,8 +594,8 @@ void main() {
     });
 
     test('the second waits for the first and ends up stored', () async {
-      final firstResult = writer.update(first);
-      final secondResult = writer.update(second);
+      final firstResult = save(first);
+      final secondResult = save(second);
       await pumpEventQueue();
       expect(written, [first]);
 
@@ -408,8 +608,8 @@ void main() {
     });
 
     test('a failed first does not block the second', () async {
-      final firstResult = writer.update(first);
-      final secondResult = writer.update(second);
+      final firstResult = save(first);
+      final secondResult = save(second);
       await pumpEventQueue();
 
       firstAnswer.completeError(StateError('offline'));
@@ -421,7 +621,7 @@ void main() {
 
     test('one queued before an account switch writes nothing for the new '
         'account', () async {
-      final firstResult = writer.update(first);
+      final firstResult = save(first);
       final secondResult = writer.withdraw();
       await pumpEventQueue();
       signedIn = 'u2';
@@ -441,7 +641,7 @@ void main() {
     test('a first consented save logs one grant with its version', () async {
       profile = profileWith(null);
 
-      expect(await writer.update(_stored), isTrue);
+      expect(await save(_stored), isTrue);
 
       verify(
         () => repository.logOwnAllergenConsent(
@@ -454,7 +654,7 @@ void main() {
 
     test('an ordinary edit under the same consent logs nothing', () async {
       expect(
-        await writer.update(_stored.copyWith(trackedAllergens: {'ägg'})),
+        await save(_stored.copyWith(trackedAllergens: {'ägg'})),
         isTrue,
       );
 
@@ -479,7 +679,7 @@ void main() {
         ),
       ).thenThrow(StateError('refused'));
 
-      expect(await writer.update(_stored), isFalse);
+      expect(await save(_stored), isFalse);
 
       verifyNever(
         () => repository.logOwnAllergenConsent(

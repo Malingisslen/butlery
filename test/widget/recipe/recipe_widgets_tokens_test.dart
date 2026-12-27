@@ -275,7 +275,7 @@ void main() {
             ),
           ),
         );
-        await tester.tap(find.text('+ Länka relaterat recept'));
+        await tester.tap(find.text('Länka relaterat recept'));
         await tester.pump();
         await tester.pump();
 

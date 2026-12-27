@@ -54,8 +54,8 @@ Widget? partyDishStatus(
   }
 }
 
-/// The dish sheet's line for a party whose guests need something; null for
-/// any other dish, which keeps the week's own line.
+/// The dish sheet's and the list's line on a party's day whose guests need
+/// something; null for any other dish, which keeps the week's own line.
 Widget? partyDishLine(
   BuildContext context,
   WeeklyMenuPlanViewModel vm,

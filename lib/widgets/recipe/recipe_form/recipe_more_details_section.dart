@@ -110,12 +110,15 @@ class RecipeMoreDetailsSection extends StatelessWidget {
         ButleryDisclosureRow(
           key: const ValueKey('recipe-form-more-details'),
           title: l10n.recipeFormMoreDetails,
-          summary: moreDetailsSummary(
-            l10n,
-            rating: viewModel.rating,
-            sourceUrl: viewModel.sourceUrl,
-            tags: viewModel.tags,
-          ),
+          // Open, the fields below say it themselves.
+          summary: expanded
+              ? null
+              : moreDetailsSummary(
+                  l10n,
+                  rating: viewModel.rating,
+                  sourceUrl: viewModel.sourceUrl,
+                  tags: viewModel.tags,
+                ),
           expanded: expanded,
           onTap: onToggle,
         ),

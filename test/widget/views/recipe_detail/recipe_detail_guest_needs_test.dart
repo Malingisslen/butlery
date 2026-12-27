@@ -30,6 +30,9 @@ import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/recipe/recipe_cooking_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/models/recipe/recipe_origin.dart';
+import 'package:butlery/models/shared_recipe.dart';
+import 'package:butlery/views/recipe_detail/linked_recipe_parts.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/handlers/cooked_finish_flow.dart';
@@ -394,12 +397,17 @@ void main() {
       registerFallbackValue(DateTime(2099));
       CookingStepMemory.reset();
       weeks = _MockWeeks();
+      // This phone holds no copy unless a test says so.
+      when(() => weeks.readWeekCopy(any())).thenAnswer(
+        (_) async => WeeklyMenuPlanRead(plan: partyWeek(), readFailed: false),
+      );
       TestServiceLocator.registerMock<WeeklyMenuPlanService>(weeks);
     });
     tearDown(CookingStepMemory.reset);
 
-    void answer(FutureOr<WeeklyMenuPlanRead> Function() read) =>
-        when(() => weeks.readWeek(any())).thenAnswer((_) async => read());
+    void answer(FutureOr<WeeklyMenuPlanRead> Function() read) => when(
+      () => weeks.readWeekFromServer(any()),
+    ).thenAnswer((_) async => read());
 
     void stored(WeeklyMenuPlan plan) => answer(
       () => WeeklyMenuPlanRead(plan: plan, readFailed: false),
@@ -407,6 +415,11 @@ void main() {
 
     Recipe cookable(Recipe recipe) =>
         recipe.copyWith(instructions: ['Hacka', 'Stek', 'Koka']);
+
+    void readsNoWeek() {
+      verifyNever(() => weeks.readWeekFromServer(any()));
+      verifyNever(() => weeks.readWeekCopy(any()));
+    }
 
     Future<void> openBare(
       WidgetTester tester,
@@ -423,6 +436,135 @@ void main() {
         ),
       );
     }
+
+    final sent = SharedRecipe(
+      id: 's1',
+      sharedByUserId: 'u2',
+      sharedByDisplayName: 'Erik',
+      sharedAt: DateTime(2099),
+      recipeTitle: 'nut',
+      originalRecipeId: 'nut',
+      sentCopy: nutDish,
+    );
+    for (final (how, arguments) in [
+      ('from the library, a search or the user\'s own link', nutDish),
+      (
+        'as a copy somebody sent',
+        <String, dynamic>{'recipe': nutDish, 'receivedCopy': sent},
+      ),
+      (
+        'on somebody\'s profile',
+        <String, dynamic>{'recipe': nutDish, 'publicCopy': true},
+      ),
+    ]) {
+      testWidgets('a party\'s dish opened $how warns, for one read of the '
+          'week', (tester) async {
+        await onFriday(() async {
+          stored(saturdayParty(needs: nutFree, main: 'nut'));
+          await openBare(tester, nutDish, arguments: arguments);
+
+          expect(_broken, findsOneWidget);
+          verify(() => weeks.readWeekFromServer(any())).called(1);
+          verifyNever(() => weeks.readWeekCopy(any()));
+        });
+      });
+    }
+
+    testWidgets('a kept recipe the week names as it was in the invitation '
+        'warns', (tester) async {
+      await onFriday(() async {
+        stored(saturdayParty(needs: nutFree, main: 'invited'));
+        final kept = wishRecipe('nut', nuts: TriState.contains);
+        kept.core.origin = RecipeOrigin.fromStored(const {
+          'core': <String, dynamic>{},
+          RecipeOrigin.invitedFromIdKey: 'invited',
+        });
+        await openBare(tester, kept);
+
+        expect(_broken, findsOneWidget);
+      });
+    });
+
+    testWidgets('somebody else\'s open link is on no week, and reads none', (
+      tester,
+    ) async {
+      await onFriday(() async {
+        stored(saturdayParty(needs: nutFree, main: 'nut'));
+        await pumpHome(
+          tester,
+          RecipeDetailView(
+            recipe: nutDish,
+            link: const OpenRecipeLink(code: 't'),
+          ),
+        );
+
+        expect(_broken, findsNothing);
+        expect(_unchecked, findsNothing);
+        readsNoWeek();
+      });
+    });
+
+    group('when the server does not answer', () {
+      void copy(WeeklyMenuPlan plan) =>
+          when(() => weeks.readWeekCopy(any())).thenAnswer(
+            (_) async => WeeklyMenuPlanRead(plan: plan, readFailed: false),
+          );
+
+      for (final (how, server)
+          in <(String, FutureOr<WeeklyMenuPlanRead> Function())>[
+            (
+              'fails',
+              () => WeeklyMenuPlanRead(plan: partyWeek(), readFailed: true),
+            ),
+            ('is silent', () => Completer<WeeklyMenuPlanRead>().future),
+          ]) {
+        testWidgets('and $how, this phone\'s "no party" is not believed', (
+          tester,
+        ) async {
+          await onFriday(() async {
+            answer(server);
+            copy(partyWeek());
+            await openBare(tester, safeDish);
+            await tester.pump(const Duration(seconds: 3));
+            await tester.pump();
+
+            expect(_unread, findsOneWidget);
+            expect(_broken, findsNothing);
+          });
+        });
+
+        testWidgets('and $how, a party in this phone\'s copy still warns', (
+          tester,
+        ) async {
+          await onFriday(() async {
+            answer(server);
+            copy(saturdayParty(needs: nutFree, main: 'nut'));
+            await openBare(tester, nutDish);
+            await tester.pump(const Duration(seconds: 3));
+            await tester.pump();
+
+            expect(_broken, findsOneWidget);
+            expect(_unread, findsOneWidget);
+          });
+        });
+      }
+
+      testWidgets('the copy it gave back is used as it is', (tester) async {
+        await onFriday(() async {
+          answer(
+            () => WeeklyMenuPlanRead(
+              plan: saturdayParty(needs: nutFree, main: 'nut'),
+              readFailed: true,
+            ),
+          );
+          await openBare(tester, nutDish);
+
+          expect(_broken, findsOneWidget);
+          expect(_unread, findsOneWidget);
+          verifyNever(() => weeks.readWeekCopy(any()));
+        });
+      });
+    });
 
     testWidgets('"Fortsätt laga" on a party\'s dish warns, and takes the '
         'needs into cooking mode', (tester) async {
@@ -481,9 +623,10 @@ void main() {
     testWidgets('back from cooking the week is asked, and a week that stops '
         'answering keeps the warning', (tester) async {
       await onFriday(() async {
-        stored(saturdayParty(needs: nutFree, main: 'nut'));
+        stored(partyWeek());
         await openBare(tester, cookable(nutDish));
         expect(_broken, findsNothing);
+        stored(saturdayParty(needs: nutFree, main: 'nut'));
 
         Future<void> cook(ValueKey<String> button) async {
           await tester.tap(find.byKey(button));
@@ -506,7 +649,7 @@ void main() {
     testWidgets('a partly read week adds its needs to the ones the page '
         'already knows', (tester) async {
       var later = false;
-      when(() => weeks.readWeek(any())).thenAnswer((call) async {
+      when(() => weeks.readWeekFromServer(any())).thenAnswer((call) async {
         final sunday = call.positionalArguments.single == partyMonday;
         if (later && !sunday) {
           return WeeklyMenuPlanRead(plan: partyWeek(), readFailed: true);
@@ -562,7 +705,7 @@ void main() {
           'e',
         );
 
-        verifyNever(() => weeks.readWeek(any()));
+        readsNoWeek();
         expect(_broken, findsNothing);
       });
     });
@@ -582,7 +725,7 @@ void main() {
       tester,
     ) async {
       final monday = DateTime(2099, 1, 12);
-      when(() => weeks.readWeek(any())).thenAnswer(
+      when(() => weeks.readWeekFromServer(any())).thenAnswer(
         (call) async => WeeklyMenuPlanRead(
           plan: call.positionalArguments.single == monday
               ? partyWeek(
@@ -614,7 +757,7 @@ void main() {
           entries: [partyDish('e', day, recipeId: 'nut')],
           parties: {day: nutFree},
         );
-        when(() => weeks.readWeek(any())).thenAnswer((call) async {
+        when(() => weeks.readWeekFromServer(any())).thenAnswer((call) async {
           final monday = call.positionalArguments.single as DateTime;
           if (monday == failed) {
             if (how == 'never answers') {
@@ -650,7 +793,7 @@ void main() {
     testWidgets('on Sunday a dish of two parties carries what both need', (
       tester,
     ) async {
-      when(() => weeks.readWeek(any())).thenAnswer((call) async {
+      when(() => weeks.readWeekFromServer(any())).thenAnswer((call) async {
         final monday = call.positionalArguments.single as DateTime;
         final sunday = monday == partyMonday;
         final day = sunday ? DayOfWeek.sun : DayOfWeek.mon;
@@ -727,7 +870,7 @@ void main() {
         await tester.tap(find.byKey(resume));
         await tester.pumpAndSettle();
         expect(pushed!.arguments! as Map, isNot(contains('guestNeeds')));
-        verifyNever(() => weeks.readWeek(any()));
+        readsNoWeek();
 
         await tester.pumpWidget(const SizedBox());
         await pumpHome(
