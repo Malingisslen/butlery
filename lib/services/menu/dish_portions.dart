@@ -135,16 +135,15 @@ class PortionHousehold {
 
     final present = plan.presentMemberIdsFor(entry.day, entry.meal);
     final everyone = present == null || present.isEmpty;
-    final byRows = <String, (List<EntryVariant>, List<PortionEater>)>{};
+    final byRows = <String, (List<int>, List<PortionEater>)>{};
     for (final eater in eaters) {
       if (!everyone && !present.contains(eater.memberId)) continue;
       final own = [
-        for (final v in rows)
-          if (eater.avoids(v.reasonKey)) v,
+        for (final (i, v) in rows.indexed)
+          if (eater.avoids(v.reasonKey)) i,
       ];
       if (own.isEmpty) continue;
-      final key = [for (final v in own) rows.indexOf(v)].join(',');
-      (byRows[key] ??= (own, <PortionEater>[])).$2.add(eater);
+      (byRows[own.join(',')] ??= (own, <PortionEater>[])).$2.add(eater);
     }
     if (byRows.isEmpty) return DishPortions(rest: rest);
 
@@ -162,14 +161,22 @@ class PortionHousehold {
     if (!onlyGroup && (cooked < eating || (others && cooked == eating))) {
       return DishPortions(rest: rest);
     }
+    // By the rows they have, never by who they are: the same person is then
+    // not "en annan" in one dish after the other.
+    final groups = byRows.values.toList()..sort((a, b) => _byRow(a.$1, b.$1));
+    var nameless = 0;
+    int nthOf(List<PortionEater> who) =>
+        who.every((e) => !e.isSelf && e.name == null) ? ++nameless : 1;
     return DishPortions(
       rest: rest,
       groups: [
-        for (final (i, (own, who)) in byRows.values.indexed)
+        for (final (i, (at, who)) in groups.indexed)
           PortionGroup(
-            rows: own,
+            rows: [for (final r in at) rows[r]],
             eaters: who,
-            variants: SwappedRows.withPortion(entry.variants, own),
+            variants: SwappedRows.withPortion(entry.variants, [
+              for (final r in at) rows[r],
+            ]),
             share: (
               group: i,
               self: who.any((e) => e.isSelf),
@@ -178,12 +185,20 @@ class PortionHousehold {
                   if (!e.isSelf) ?e.name,
               ],
               unnamed: who.where((e) => !e.isSelf && e.name == null).length,
+              nth: nthOf(who),
               portions: onlyGroup ? cooked : who.length,
               total: cooked,
             ),
           ),
       ],
     );
+  }
+
+  static int _byRow(List<int> a, List<int> b) {
+    for (var i = 0; i < a.length && i < b.length; i++) {
+      if (a[i] != b[i]) return a[i].compareTo(b[i]);
+    }
+    return a.length.compareTo(b.length);
   }
 }
 

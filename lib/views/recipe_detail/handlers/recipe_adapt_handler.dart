@@ -99,12 +99,14 @@ class RecipeAdapt {
           : () => link!.week.portionMealAt(entry, recipe),
     );
     if (adapt == null) return;
+    final idle = entry == null ? null : idleSwaps(link!.week, entry, recipe);
     final result = await showButlerySheet<DishSheetResult>(
       context: context,
       builder: (_) => AdaptRecipeSheet(
         title: recipe.title,
         vm: adapt,
         swaps: ShownSwaps.all(recipe, link?.variantsFor(recipe) ?? variants),
+        idleSwaps: idle?.shown ?? const [],
         forWeek: entry != null,
       ),
     );
@@ -144,7 +146,9 @@ class RecipeAdapt {
     _follow(viewModel);
     final week = link!.week;
     if (result.action == DishAction.removeSwaps) {
-      await removeDishSwaps(context, week, entry);
+      await removeDishSwaps(context, week, entry, keep: idle!.stored);
+    } else if (result.action == DishAction.removeIdleSwaps) {
+      await removeDishSwaps(context, week, entry, only: idle!.stored);
     } else {
       await useDishSwaps(
         context,

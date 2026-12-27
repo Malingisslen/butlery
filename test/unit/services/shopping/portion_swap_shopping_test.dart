@@ -57,6 +57,7 @@ PortionShare _share(
   self: false,
   names: names,
   unnamed: 0,
+  nth: 1,
   portions: portions,
   total: total,
 );
@@ -314,6 +315,79 @@ void main() {
 
     final unread = await read(both, null);
     expect(unread.variants.single.share, isNull);
+    expect(unread.allInPantry, isFalse);
+  });
+
+  test('a swap on a row rewritten since takes nothing from "all at home" in an '
+      'unread household', () async {
+    final dish = _dish.copyWith(ingredients: const ['500 g kycklingfilé']);
+    final read = await HemDishRead(
+      () async => [_stock('kycklingfilé', 600)],
+      (_) async => null,
+    ).read(_week(), _week().entries.single, dish);
+    expect(read.allInPantry, isTrue);
+  });
+
+  test('cooked in an unread household, one portion is taken as the swap', () {
+    Map<String, double> taken(Recipe dish) => {
+      for (final t in CookedPantryPlan.of(
+        dish,
+        variants: [_portion()],
+        portions: 4,
+        pantry: [_stock('kycklingfilé', 2000), _stock('halloumi', 500)],
+      ))
+        t.item.id: t.amount,
+    };
+    expect(taken(_dish), {'kycklingfilé': 450, 'halloumi': 120});
+    expect(
+      taken(_dish.copyWith(ingredients: const ['800 g kycklingfilé'])),
+      {'kycklingfilé': 800},
+      reason: 'the row was rewritten, so the swap has lapsed',
+    );
+  });
+
+  group('people nobody may name', () {
+    const milk = {'mjölk'};
+    const both = {'mjölk', 'gluten'};
+
+    test('are counted by their rows, whoever is read first', () {
+      for (final order in [
+        [milk, both],
+        [both, milk],
+      ]) {
+        final shown = shownFor(const [(0, 'mjölk'), (1, 'gluten')], order);
+        expect(
+          {for (final v in shown) (v.chosen, v.share!.nth)},
+          {
+            ('480 g halloumi', 1),
+            ('480 g halloumi', 2),
+            ('4 dl bulgur', 2),
+          },
+        );
+      }
+    });
+
+    test('keep their number when the dish is cooked for more', () {
+      final shown = shownFor(
+        const [(0, 'mjölk'), (1, 'gluten')],
+        const [milk, both],
+      );
+      expect(
+        [for (final v in SwappedRows.sharedAt(shown, 6)) v.share!.nth],
+        [for (final v in shown) v.share!.nth],
+      );
+    });
+
+    test('have a number that is never stored, and tells two rows apart', () {
+      final shown = shownFor(
+        const [(0, 'mjölk'), (1, 'gluten')],
+        const [milk, both],
+      );
+      final cheese = shown.where((v) => v.ingredientIndex == 0).toList();
+      expect(cheese.first, isNot(cheese.last));
+      expect(cheese.first.toFirestore('e'), cheese.last.toFirestore('e'));
+      expect(cheese.first.toFirestore('e').values, isNot(contains('p0')));
+    });
   });
 
   group('the rows on the recipe page', () {

@@ -298,11 +298,13 @@ abstract final class EntryChoiceWriter {
   }
 
   /// [plan] without the dish's swaps on [rows] of [entryId], or without
-  /// all of them when [rows] is null. [plan] itself when it had none there.
+  /// all of them when [rows] is null; [only] narrows which swaps are taken off.
+  /// [plan] itself when it had none there.
   static WeeklyMenuPlan withoutSwaps(
     WeeklyMenuPlan plan,
     String entryId, {
     Set<int>? rows,
+    List<EntryVariant>? only,
   }) {
     final at = plan.entries.indexWhere((e) => e.id == entryId);
     if (at < 0) return plan;
@@ -312,7 +314,8 @@ abstract final class EntryChoiceWriter {
         if (v.isChoice ||
             v.kind == EntryVariantKind.unreadable ||
             v.personId != null ||
-            !(rows?.contains(v.ingredientIndex) ?? true))
+            !(rows?.contains(v.ingredientIndex) ?? true) ||
+            !(only?.contains(v) ?? true))
           v,
     ];
     if (kept.length == before.length) return plan;

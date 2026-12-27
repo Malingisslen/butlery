@@ -85,20 +85,34 @@ Future<void> useDishSwaps(
   );
 }
 
-/// "Ta bort bytet", or only the swaps on [rows].
+/// "Ta bort bytet", or only the swaps on [rows]. [only] takes those and no
+/// other, also where another swap is on the same row; [keep] leaves those.
 Future<void> removeDishSwaps(
   BuildContext context,
   WeeklyMenuPlanViewModel vm,
   WeeklyMenuPlanEntry entry, {
   Set<int>? rows,
+  List<EntryVariant>? only,
+  List<EntryVariant> keep = const [],
 }) async {
+  final some =
+      only ??
+      (keep.isEmpty
+          ? null
+          : [
+              for (final v in entry.variants)
+                if (isDishSwap(v) && !keep.contains(v)) v,
+            ]);
   final removed =
       rows ??
       {
-        for (final v in entry.variants)
+        for (final v in some ?? entry.variants)
           if (isDishSwap(v)) v.ingredientIndex,
       };
-  if (!await vm.removeSwaps(entry.id, rows: rows) || !context.mounted) return;
+  if (!await vm.removeSwaps(entry.id, rows: rows, only: some) ||
+      !context.mounted) {
+    return;
+  }
   _showUndo(
     context,
     vm,

@@ -32,6 +32,7 @@ const _elsa = (
   self: false,
   names: ['Elsa'],
   unnamed: 0,
+  nth: 1,
   portions: 1,
   total: 4,
 );
@@ -179,6 +180,7 @@ void main() {
       self: true,
       names: <String>[],
       unnamed: 0,
+      nth: 1,
       portions: 1,
       total: 4,
     );
@@ -186,6 +188,30 @@ void main() {
     const other = 'Laga portionen med bytet separat, använd rena redskap';
     expect(line([_elsa, me]), other);
     expect(line([null]), other);
+  });
+
+  test('two people nobody may name are told apart in words', () async {
+    PortionShare share(int unnamed, int nth) => (
+      group: nth - 1,
+      self: false,
+      names: const [],
+      unnamed: unnamed,
+      nth: nth,
+      portions: unnamed,
+      total: 6,
+    );
+    final sv = await AppLocalizations.delegate.load(const Locale('sv'));
+    expect(
+      [
+        for (final s in [share(1, 1), share(1, 2), share(1, 3)])
+          shareWho(sv, s),
+      ],
+      ['en i hushållet', 'en annan i hushållet', 'en i hushållet (3)'],
+    );
+    expect(shareWho(sv, share(2, 1)), '2 i hushållet');
+    expect(shareWho(sv, share(2, 2)), '2 andra i hushållet');
+    final en = await AppLocalizations.delegate.load(const Locale('en'));
+    expect(shareWho(en, share(1, 2)), 'another person in the household');
   });
 
   group('the card', () {

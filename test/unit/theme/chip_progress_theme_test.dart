@@ -1,6 +1,8 @@
 // BUT-2155: a chosen chip's label is paper on the ink fill in both modes, and
 // the progress theme carries the progress tokens in both modes.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,6 +29,22 @@ void main() {
         _label(theme, {WidgetState.selected, WidgetState.disabled}),
         cs.onPrimary,
       );
+    });
+  }
+
+  for (final (name, theme) in [
+    ('light', AppTheme.lightTheme),
+    ('dark', AppTheme.darkTheme),
+  ]) {
+    test('a chosen chip check is visible on its fill ($name)', () {
+      // A null check colour falls back to Material's onSecondaryContainer.
+      final check =
+          theme.chipTheme.checkmarkColor ??
+          theme.colorScheme.onSecondaryContainer;
+      final a = check.computeLuminance();
+      final b = theme.chipTheme.selectedColor!.computeLuminance();
+      final ratio = (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
+      expect(ratio, greaterThanOrEqualTo(3));
     });
   }
 

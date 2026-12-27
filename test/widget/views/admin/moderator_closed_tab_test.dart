@@ -18,6 +18,7 @@ import 'package:butlery/models/social/content_type.dart';
 import 'package:butlery/models/social/report_evidence.dart';
 import 'package:butlery/services/moderation/moderation_appeals_service.dart';
 import 'package:butlery/services/moderation/report_service.dart';
+import 'package:butlery/views/admin/moderator_close_sheet.dart';
 import 'package:butlery/views/admin/moderator_review_view.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
@@ -603,7 +604,7 @@ void main() {
       await tester.pumpAndSettle();
 
       verify(() => reports.closeReport(report, motivation: null)).called(1);
-      expect(find.text(_sv.moderatorCloseChoose), findsNothing);
+      expect(find.byType(ModeratorCloseSheet), findsNothing);
       verifyNever(() => reports.closeWithNoAction(any()));
     });
 

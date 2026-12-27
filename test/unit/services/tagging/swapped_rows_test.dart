@@ -256,6 +256,17 @@ void main() {
       expect(SwappedRows.portionsIn(_dish, [portion(at: 2)]), isEmpty);
     });
 
+    test('counts as one portion down to a dish cooked for one', () {
+      for (final (portions, counted) in [(1, true), (0, false)]) {
+        final read = SwappedRows.unreadAsOne(_dish, [portion()], portions);
+        expect(
+          read.single.share?.portions,
+          counted ? 1 : null,
+          reason: 'cooked for $portions',
+        );
+      }
+    });
+
     test('takes its row\'s place and keeps what cannot be read there', () {
       final unreadable = EntryVariant(
         kind: EntryVariantKind.unreadable,

@@ -10,6 +10,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/social/closed_report.dart';
 import 'package:butlery/models/social/content_report.dart';
 import 'package:butlery/models/social/content_type.dart';
 import 'package:butlery/models/social/report_evidence.dart';
@@ -18,7 +19,9 @@ import 'package:butlery/models/social/moderation_outcome.dart';
 import 'package:butlery/services/moderation/moderation_appeals_service.dart';
 import 'package:butlery/services/moderation/report_service.dart';
 import 'package:butlery/views/admin/moderator_close_sheet.dart';
+import 'package:butlery/views/admin/moderator_closed_sheet.dart';
 import 'package:butlery/views/admin/moderator_review_view.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
 
@@ -139,6 +142,15 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('the title sits in the sheet head', (tester) async {
+      await openSheet(tester, ModeratorDecision.noAction);
+
+      expect(
+        find.widgetWithText(ButlerySheetHeader, _sv.moderatorCloseSheetTitle),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('lists only the removal reasons, default preselected, and '
         'returns the chosen key', (tester) async {
       ModerationMotivation? result;
@@ -235,6 +247,27 @@ void main() {
     });
   });
 
+  testWidgets('the decided sheet\'s title sits in the sheet head', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: const ModeratorClosedSheet(
+          report: ClosedReport(
+            reportId: 'r1',
+            decision: ModeratorDecision.noAction,
+            moderator: DecisionMaker.self,
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.widgetWithText(ButlerySheetHeader, _sv.moderatorClosedSheetTitle),
+      findsOneWidget,
+    );
+  });
+
   group('closing a report', () {
     testWidgets('after a takedown the sheet offers removal reasons and the '
         'close carries the chosen key', (tester) async {
@@ -288,7 +321,7 @@ void main() {
       await tester.tap(find.byTooltip(_sv.moderatorCloseTooltip));
       await tester.pumpAndSettle();
 
-      expect(find.text(_sv.moderatorCloseChoose), findsNothing);
+      expect(find.byType(ModeratorCloseSheet), findsNothing);
       verify(() => reports.closeReport(report, motivation: null)).called(1);
     });
 
@@ -354,6 +387,10 @@ void main() {
       await tester.tap(find.text(_sv.moderatorAppealAnswerButton));
       await tester.pumpAndSettle();
       expect(find.text(_sv.moderatorAnswerNoteTitle), findsNothing);
+      expect(
+        find.widgetWithText(ButlerySheetHeader, _sv.moderatorAnswerTitle),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text(_sv.appealAnswerReversedHeadline));
       await tester.pump();

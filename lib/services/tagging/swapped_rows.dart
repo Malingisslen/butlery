@@ -110,6 +110,37 @@ abstract final class SwappedRows {
     ];
   }
 
+  /// [variants] with each swap on one person's portion that has no share, since
+  /// the household could not be read, put on one of [portions]: it is
+  /// somebody's, so its food is still seen, bought and used.
+  static List<EntryVariant> unreadAsOne(
+    Recipe recipe,
+    List<EntryVariant> variants,
+    int portions,
+  ) {
+    if (portions < 1) return variants;
+    final standing = {
+      for (final v in portionsIn(recipe, variants))
+        if (v.share == null) v,
+    };
+    if (standing.isEmpty) return variants;
+    return [
+      for (final v in variants)
+        if (standing.contains(v))
+          v.sharedBy((
+            group: 0,
+            self: false,
+            names: const [],
+            unnamed: 1,
+            nth: 1,
+            portions: 1,
+            total: portions,
+          ))
+        else
+          v,
+    ];
+  }
+
   /// [variants] when the dish is cooked in [portions] instead: each person with
   /// a swap still eats what they did, and the others get the rest. With fewer
   /// portions than that the dish is only made smaller.
@@ -134,6 +165,7 @@ abstract final class SwappedRows {
             self: share.self,
             names: share.names,
             unnamed: share.unnamed,
+            nth: share.nth,
             portions: share.portions == share.total ? portions : share.portions,
             total: portions,
           ))

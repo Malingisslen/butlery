@@ -10251,3 +10251,19 @@ Plan approved by Malin 2026-12-26 ("Ja, bygg så"); the read count is a default 
   page, so the page never says that a recipe once existed.
 - **Photos.** Only a file directly in the owner's `users/{uid}/recipes/`, never `shared_*`, a scanned page or an heirloom,
   written anew without what the camera stored. A site's photo that the owner saved and uploaded cannot be recognised.
+
+### 2026-12-26: a portion swap while the household cannot be read (BUT-2725)
+
+Extends the BUT-2488 del 5 entries. Defaults taken by the project coordinator, not Malin's decisions.
+
+- **The week's deduction waits, and may never be made.** `WeekReviewService._settle` throws when a dish it is to take
+  carries a swap on one portion that still stands (`SwappedRows.portionsIn`) and the household is null, whether it could
+  not be read or no reader is wired. Nothing is written and the week stays open, so the next check tries again. If it is
+  still unread when the next week's card takes over on Sunday evening, the week is never deducted. Taking the recipe's own
+  food would remove what was not used and leave what was. A week without such a swap closes as before.
+- **"Lagad" counts one portion.** The box after cooking (`CookedPantryPlan.of`) takes the swap as one portion and the rest
+  as the recipe says (`SwappedRows.unreadAsOne`), as the recipe page does. There the person sees each row and decides.
+- **Hem says less.** Such a dish is never "allt i skafferiet" (`HemDishRead`).
+- **Two people without a name.** Groups are ordered by the rows of the dish they swap, never by person, and the second
+  nameless one is "en annan i hushållet" (`PortionShare.nth`, worked out on the phone, never stored or logged). The cost:
+  two rows of one dish can be seen to belong to the same nameless person.
