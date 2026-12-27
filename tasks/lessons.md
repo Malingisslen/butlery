@@ -4946,3 +4946,7 @@ Bjudningen lades till i sammanslagningen och i Ångra, och allt såg klart ut. G
 tappades: utgångsläget för en vecka som aldrig sparats, en Ångra som nekades och erbjöds igen, och svaret på "gick något
 förlorat". En förrätt eller efterrätt har dessutom platsen `ovrigt` men äts till middagen, så kod som läste `entry.slot`
 kontrollerade inte gästernas allergier. Ett test i `test/architecture` listar nu varje läsning av `.slot`.
+
+## 2026-12-27 — Uppdelning av inklistrad text tappade mat i nya former varje granskningsrunda
+
+Regeln: en ny uppdelning av fri text jämförs av koden själv med den gamla läsningen, och mat som bara den gamla visade läggs till. Fyra granskningsrundor hittade var sin ny textform där en vara föll bort (och lästes som fri); lagningar per form tog aldrig slut. Att köra båda läsningarna gör egenskapen sann av konstruktionen, och ett slumptest med fast frö vaktar den.

@@ -1,13 +1,14 @@
 /**
  * What a stranger sees of a recipe behind an open link (BUT-681), and nothing
- * else: every field is picked by name. The page's HTML is built from this and
- * never from the recipe, so a field added to the recipe stays private until
- * someone adds it here.
+ * else: every field is picked by name in [linkFields]. The page and the answer
+ * to the app are built from it and never from the recipe, so a field added to
+ * the recipe stays private until someone adds it here.
  */
 
 import { DocumentData } from "firebase-admin/firestore";
 import { buildPublicCopy, coreOf, isOwnStorageImage } from "./public-recipe-copy";
 import { parseDownloadUrl, StorageObject } from "./public-recipe-images";
+import { LinkedRecipe, linkPhotoUrl } from "./recipe-link-store";
 
 export interface IngredientRow {
   /** "1 ½ dl", or "" when the line does not start with an amount. */
@@ -20,14 +21,33 @@ export interface Section<T> {
   rows: T[];
 }
 
+/** The whole list of what may leave the house, before anyone formats it. */
+interface LinkFields {
+  title: string;
+  timeMinutes: number | null;
+  portions: number | null;
+  /** Null when the portions are known, which win. */
+  yieldText: string | null;
+  source: { site: string; url: string | null } | null;
+  ingredients: Section<string>[];
+  steps: Section<string>[];
+  /** Names of parts the recipe points at but does not hold. */
+  missingParts: string[];
+}
+
+/** What `getLinkedRecipe` answers the app. */
+export interface LinkedRecipeAnswer extends LinkFields {
+  /** The photo as the page serves it, never its address in Storage. */
+  photoUrl: string | null;
+}
+
 export interface RecipeLinkView {
   title: string;
   /** "45 min", "4 portioner". */
   facts: string[];
-  source: { site: string; url: string | null } | null;
+  source: LinkFields["source"];
   ingredients: Section<IngredientRow>[];
   steps: Section<string>[];
-  /** Names of parts the recipe points at but does not hold. */
   missingParts: string[];
 }
 
@@ -39,12 +59,11 @@ function timeText(minutes: number): string {
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 
-/** A known number of portions wins over the yield text, as in `RecipeCore`. */
-function makesText(portions: unknown, yieldText: unknown): string | null {
-  if (typeof portions === "number" && portions > 0) {
+function makesText({ portions, yieldText }: LinkFields): string | null {
+  if (portions !== null) {
     return portions === 1 ? "1 portion" : `${String(portions).replace(".", ",")} portioner`;
   }
-  const makes = typeof yieldText === "string" ? yieldText.trim().replace(/^ger\s+/i, "") : "";
+  const makes = (yieldText ?? "").replace(/^ger\s+/i, "");
   return makes ? `Ger ${makes}` : null;
 }
 
@@ -59,7 +78,7 @@ const SHARER_IN_QUERY = /(^|\.)(tiktok|instagram|linkedin|pinterest)(\.\w+){1,2}
 const MAX_SOURCE_URL = 2000;
 
 /** The site a recipe came from. Only an https address becomes a link. */
-export function sourceOf(value: unknown): RecipeLinkView["source"] {
+export function sourceOf(value: unknown): LinkFields["source"] {
   if (typeof value !== "string" || value.length > MAX_SOURCE_URL) return null;
   let url: URL;
   try {
@@ -110,10 +129,15 @@ function sections<T>(rows: T[], headingAt: (i: number) => string): Section<T>[] 
   return out;
 }
 
-export function buildLinkView(uid: string, recipeId: string, recipe: DocumentData): RecipeLinkView {
+const UNNAMED_PART = "en del av rätten";
+
+function linkFields(uid: string, recipeId: string, recipe: DocumentData): LinkFields {
+  const core = coreOf(recipe);
   const copy = buildPublicCopy(uid, recipeId, recipe);
   const minutes = copy.timeMinutes as number | null;
-  const makes = makesText(copy.portions, copy.yieldText);
+  // A known number of portions wins over the yield text, as in `RecipeCore`.
+  const portions = (copy.portions as number | null) || null;
+  const yieldText = ((copy.yieldText ?? "") as string).trim();
 
   const lines = copy.ingredients as string[];
   const structured = (copy.structuredIngredients ?? []) as DocumentData[];
@@ -123,20 +147,56 @@ export function buildLinkView(uid: string, recipeId: string, recipe: DocumentDat
   const steps = copy.instructions as string[];
   const stepHeadings = (copy.instructionSections ?? []) as string[];
   const parts = (copy.embeddedParts ?? []) as DocumentData[];
+  const missingParts = parts
+    .filter((part) => part.status !== "ready")
+    .map((part) => part.sourceTitle || part.heading || UNNAMED_PART);
+  // The copy has a ceiling. A row it left out counts as a missing part, so
+  // that a saved copy never reads as free from what the row held.
+  const rows: unknown[] = Array.isArray(core?.ingredients) ? core.ingredients : [];
+  if (rows.some((row, i) => row !== lines[i])) missingParts.push(UNNAMED_PART);
 
   return {
     title: (copy.title as string).trim() || "Recept",
-    facts: [minutes ? timeText(Math.round(minutes)) : null, makes].filter(
-      (fact): fact is string => fact !== null,
-    ),
-    source: sourceOf(coreOf(recipe)?.sourceUrl),
-    ingredients: sections(lines.map(ingredientRow), (i) =>
-      aligned ? (structured[i].section ?? "") : "",
+    timeMinutes: minutes ? Math.round(minutes) : null,
+    portions,
+    yieldText: portions === null && yieldText ? yieldText : null,
+    source: sourceOf(core?.sourceUrl),
+    ingredients: sections(
+      lines.map((line) => line.trim()),
+      (i) => (aligned ? (structured[i].section ?? "") : ""),
     ),
     steps: sections(steps, (i) => (stepHeadings.length === steps.length ? stepHeadings[i] : "")),
-    missingParts: parts
-      .filter((part) => part.status !== "ready")
-      .map((part) => part.sourceTitle || part.heading || "en del av rätten"),
+    missingParts,
+  };
+}
+
+export function buildLinkView(uid: string, recipeId: string, recipe: DocumentData): RecipeLinkView {
+  const fields = linkFields(uid, recipeId, recipe);
+  return {
+    title: fields.title,
+    facts: [fields.timeMinutes ? timeText(fields.timeMinutes) : null, makesText(fields)].filter(
+      (fact): fact is string => fact !== null,
+    ),
+    source: fields.source,
+    ingredients: fields.ingredients.map(({ heading, rows }) => ({
+      heading,
+      rows: rows.map(ingredientRow),
+    })),
+    steps: fields.steps,
+    missingParts: fields.missingParts,
+  };
+}
+
+/** The page's fields as data, for the app to build a recipe from. */
+export function buildLinkAnswer(
+  { ownerId, recipeId, recipe }: LinkedRecipe,
+  code: string,
+  bucket: string,
+): LinkedRecipeAnswer {
+  const photo = linkPhoto(ownerId, recipeId, recipe, bucket);
+  return {
+    ...linkFields(ownerId, recipeId, recipe),
+    photoUrl: photo ? linkPhotoUrl(code) : null,
   };
 }
 

@@ -148,7 +148,7 @@ abstract final class RunTogetherSplitter {
       if (best != null && m.start >= best.$1) break;
       final before = _clean(rest.substring(0, m.start));
       final first = m.group(1)!.toLowerCase();
-      if (!RunTogetherSigns.innerAmount.hasMatch(before) ||
+      if (!RunTogetherSigns.wholeAmount.hasMatch(before) ||
           PostFoodWords.isFood(first) ||
           RunTogetherSigns.describes.hasMatch(first) ||
           RunTogetherSigns.lead.hasMatch(rest.substring(m.start))) {
@@ -160,7 +160,7 @@ abstract final class RunTogetherSplitter {
     for (final m in RunTogetherSigns.stepVerb.allMatches(rest)) {
       if (best != null && m.start >= best.$1) break;
       final before = _clean(rest.substring(0, m.start));
-      if (before.isEmpty || !RunTogetherSigns.innerAmount.hasMatch(before)) {
+      if (before.isEmpty || !RunTogetherSigns.wholeAmount.hasMatch(before)) {
         continue;
       }
       final last = before.split(' ').last;
