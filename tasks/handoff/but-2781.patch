@@ -1,0 +1,398 @@
+diff --git a/docs/loften/formularet.md b/docs/loften/formularet.md
+index 3365ebb..5e1a5ab 100644
+--- a/docs/loften/formularet.md
++++ b/docs/loften/formularet.md
+@@ -88,3 +88,4 @@
+ | FO-82 | En matrad som AI:n hoppat över tappas aldrig tyst: den frågas om en gång till, och är det oklart följer raden med eller så står receptet inte som fritt från allergener | Följer av Malins val 2026-12-27 (FO-80); beskrivet för henne i planens sammanfattning (BUT-2609) | DELVIS | Andra frågan på servern: page-lines.ts (en rad utan svar räknas som receptets), page-lines.test.ts. Appens kontroll av raderna: skipped_food_lines.dart, page_noise_lines.dart, measured_foods.dart, skipped_food_search.dart, page_lines_reading_test.dart, measured_foods_test.dart. Om en utelämnad matvara kan göra "fri från" falskt avgör appens egen taggning, och en matvara den inte känner igen räknas som osäker: left_out_food.dart, left_out_food_test.dart (hela ingrediensregistret, svenska och engelska). Spärren mot "fri från": EmbeddedPartStatus.unread i embedded_part.dart, missing_part_guard_test.dart, embedded_parts_round_trip_test.dart. Bakom enable_ai_page_lines, av. Rader som till formen är sidans brus (etiketter, rubriker, antal kommentarer) frågas inte om, utom för en matvara med mängd: den frågas det alltid om, och uteblir svaret om en sådan i löptext långt från receptet står receptet inte som fritt från något. Andra frågan skiljer på recept, dubblett, tips, läsares kommentar och annat recept (2026-12-27), och vad en bit av rätten själv väger frågas inte om. Provat med modellens riktiga svar i två omgångar: ingen vara tappad på de låsta sidorna. Kvar: påslaget |
+ | FO-83 | Appen lär sig allt eftersom, så att länkar på sikt kan läsas utan AI. Varje prov visar hur stor del av länkarna som behöver AI, och Malin får frågan om att stänga av den när appens egen läsning är lika bra och inte tappar någon vara | Malin 2026-12-27 08:30 ("Men att vi ser till att vi lär oss allt eftersom") och 08:31 ("Så att den på sikt kan slippa ai") (BUT-2609) | DELVIS | Importloggen kan ta emot måttet: log-parse-event.ts (`noRecipeData`), parse-tier-vocabulary.ts, log-parse-event-fields.test.ts. Appen skickar vägens namn och `noRecipeData`, ingen sidtext: import_event.dart, import_manager_parse_event_logging_test.dart; användarens rättelser av AI-lästa recept skickas som `page_lines`: parse_correction_uploader.dart, parse_correction_uploader_test.dart. Skickas först när enable_ai_page_lines är på. Kvar: siffran i varje prov och den egna läsaren (del 3 i tasks/ai-lines-plan.md) |
+ | FO-84 | En mening som räknar upp varor där minst en har mängd ("Jag tar alltid 1 msk senap, selleri och grädde") ger alla varorna som egna rader, också i ett recept utan ingredienslista. En vara appen inte känner igen gör receptet osäkert också direkt efter "och", som i "1 msk senap och zhoug" (BUT-2771); efter "med" ("1 msk senap med zhoug"), efter ett nytt verb ("och rör ner zhoug") och efter en inskjuten bisats ("och om du vill zhoug") läses den inte. Mat som nämns i stegen under en ingredienslista räknas som förut inte | Malin 2026-12-27, kort i "Rensa och prioritera ärendena i Linear" (BUT-2754); vad som inte räknas följer FO-22 | BYGGT | foods_beside_amount.dart, text_import_strategy.dart; foods_beside_amount_test.dart |
++| FO-85 | En inklistrad ingredienslista utan mängder och utan rubriken "Ingredienser" läses hel, också på engelska, så att receptet inte visas som fritt från något som står i listan. Rubriker skrivna med pyntade bokstäver ("𝐈𝐧𝐠𝐫𝐞𝐝𝐢𝐞𝐧𝐬𝐞𝐫") läses som rubriker också i inklistrad text | Följer av Malins princip att recept aldrig visas som fria från något appen inte läst; ärendet beställt av koordinatorn 2026-12-27 (BUT-2781) | BYGGT | text_import_strategy.dart (`_bareLists`); text_import_bare_list_test.dart. Mätt på riktiga recept med mängderna borttagna: inget visas längre som fritt från en allergen det säkert innehåller |
+diff --git a/lib/services/import/text_import_strategy.dart b/lib/services/import/text_import_strategy.dart
+index 2888408..1cc8ebb 100644
+--- a/lib/services/import/text_import_strategy.dart
++++ b/lib/services/import/text_import_strategy.dart
+@@ -11,6 +11,7 @@ import 'package:butlery/models/parsing/parsed_ingredient.dart';
+ import 'package:butlery/models/recipe_unified.dart';
+ import 'package:butlery/models/recipe/recipe_ingredient.dart';
+ import 'package:butlery/models/recipe/source_artefact.dart';
++import 'package:butlery/services/tagging/composite_food.dart';
+ import 'package:butlery/services/import/post_text/foods_over_list.dart';
+ import 'package:butlery/services/import/post_text/post_food_words.dart';
+ import 'package:butlery/services/import/post_text/post_ingredient_block.dart';
+@@ -34,6 +35,7 @@ import 'package:butlery/services/import/parsers/recipe_time_extractor.dart';
+ import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
+ import 'package:butlery/services/import/post_text/run_on_listed_rows.dart';
+ import 'package:butlery/services/import/post_text/run_on_recipe_text.dart';
++import 'package:butlery/services/import/post_text/styled_letters.dart';
+ import 'package:butlery/services/import/post_text/run_on_sentence.dart';
+ import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
+ import 'package:butlery/services/parsing/parsers/ingredient_block.dart';
+@@ -132,10 +134,12 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+     final unstored = options?[unstoredTextOption] == true;
+     try {
+       final post = options?[postTextOption] == true;
+-      final written = (post ? PostTextCleaner.clean(input) : input).replaceAll(
+-        '\r\n',
+-        '\n',
+-      );
++      final written =
++          (post ? PostTextCleaner.clean(input) : StyledLetters.plain(input))
++              .replaceAll(
++                '\r\n',
++                '\n',
++              );
+       final split = breaksLines
+           ? RunOnRecipeText.split(written)
+           : (text: written, rows: const <String>[], over: const <String>[]);
+@@ -754,7 +758,11 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+   /// ingredient header ([PageTextRows.aboveFirstAmount]). Over each of them and
+   /// not only the first: "1 tsk salt" can stand above "senap", "Zhoug" and
+   /// "3 ägg".
+-  Set<int> _aboveFirstAmount(List<String> lines, String titleKey) {
++  Set<int> _aboveFirstAmount(
++    List<String> lines,
++    String titleKey,
++    List<bool> startsBlock,
++  ) {
+     final pageText = PageTextRows.find(lines);
+     bool isPartHeading(String line) =>
+         LineRoles.isPartHeading(line) || _isTillHeading(line);
+@@ -762,12 +770,25 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+       for (var i = 0; i < lines.length; i++)
+         if (_isMeasuredFood(lines[i])) i,
+     };
++    bool isTitle(int i) => _titleKey(lines[i]) == titleKey;
++    final bareLists = measured.isEmpty
++        ? _bareLists(lines, startsBlock)
++        : const <({int start, int end})>[];
+     return {
+-          for (final at in measured)
++          for (final list in bareLists)
++            for (var i = list.start; i < list.end; i++)
++              // "Pasta" over a list that holds "pasta" is only the first.
++              if (!isTitle(i) ||
++                  i > list.start && BareFoodRow.matches(lines[i]))
++                i,
++          for (final at in [
++            ...measured,
++            for (final list in bareLists) list.end,
++          ])
+             ...PageTextRows.aboveFirstAmount(
+               lines,
+               at,
+-              isTitle: (i) => _titleKey(lines[i]) == titleKey,
++              isTitle: isTitle,
+               endsList: (i) =>
+                   measured.contains(i) ||
+                   _isIngredientMarker(lines[i]) ||
+@@ -789,6 +810,74 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+         .toSet();
+   }
+ 
++  /// The lists of bare names in a text that measures nothing and has no
++  /// heading over its list: "senap", "lax", "honung" (BUT-2781). Each goes from
++  /// its first line up to `end`, the line below it.
++  ///
++  /// Two rows of food under each other are a list, and so are three short names
++  /// with no blank line between them when one of them is food. The word lists
++  /// know little English, so three names right over a step are one too:
++  /// "mustard", "salmon", "butter".
++  List<({int start, int end})> _bareLists(
++    List<String> lines,
++    List<bool> startsBlock,
++  ) {
++    if (lines.any(_isIngredientMarker)) return const [];
++    final isFood = [for (final line in lines) BareFoodRow.matches(line)];
++    bool isName(int i) =>
++        isFood[i] ||
++        _shortPhrase.hasMatch(lines[i].trim()) &&
++            !_opensMethod(lines[i]) &&
++            !RecipeSectionDetector.isInstructionHeader(
++              lines[i].toLowerCase(),
++            ) &&
++            !IngredientRowJudge.opensOnVerb(lines[i]);
++    // "Överbliven stek eller korv", where "stek" is no verb.
++    bool couldBeRow(int i) =>
++        lines[i].trim().split(_whitespace).length < 9 &&
++        !_sentenceMark.hasMatch(lines[i].trim()) &&
++        !IngredientRowJudge.opensOnVerb(lines[i]);
++    bool isBetweenNames(int i) =>
++        i + 1 < lines.length &&
++        !startsBlock[i] &&
++        !startsBlock[i + 1] &&
++        isName(i + 1) &&
++        couldBeRow(i);
++    // The first row of a paragraph, below the title.
++    bool opensBlockOver(int i) =>
++        i > 1 &&
++        !startsBlock[i] &&
++        startsBlock[i - 1] &&
++        couldBeRow(i - 1) &&
++        !IngredientRowJudge.hasInnerVerb(lines[i - 1]);
++    final lists = <({int start, int end})>[];
++    final overStep = <({int start, int end})>[];
++    var start = 0;
++    for (var i = 0; i <= lines.length; i++) {
++      final goesOn =
++          i < lines.length &&
++          (i > start && isBetweenNames(i) ||
++              isName(i) &&
++                  (i == start ||
++                      !startsBlock[i] ||
++                      isFood[i] && isFood[i - 1]));
++      if (goesOn) continue;
++      final foods = isFood.getRange(start, i).where((food) => food).length;
++      if (foods > 1 || foods == 1 && i - start > 2) {
++        lists.add((start: opensBlockOver(start) ? start - 1 : start, end: i));
++      } else if (i - start > 2 &&
++          i < lines.length &&
++          (_sentenceMark.hasMatch(lines[i].trim()) ||
++              RecipeSectionDetector.isInstructionHeader(
++                lines[i].toLowerCase(),
++              ))) {
++        overStep.add((start: start, end: i));
++      }
++      start = i < lines.length && isName(i) ? i : i + 1;
++    }
++    return [...lists, ...overStep];
++  }
++
+   /// "Till såsen".
+   static bool _isTillHeading(String line) {
+     final lower = line.trim().toLowerCase();
+@@ -800,7 +889,13 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+   /// Whether the line at [i], which gave the title, is also a row: a text can
+   /// lack a title, and then "senap" or "Kesella" in the list was picked.
+   /// Only a row of food above it says so: "24 Hembakat" is a page's number.
+-  bool _isTitleInList(List<String> lines, int i) =>
++  /// In a [bareList] the first of "Senap", "Lax", "Honung" is one too, while
++  /// "Pannkakor" over "Ägg" and "Mjölk" is the dish.
++  bool _isTitleInList(
++    List<String> lines,
++    int i, {
++    required bool Function(int) bareList,
++  }) =>
+       BareFoodRow.matches(lines[i]) &&
+       (lines
+               .take(i)
+@@ -810,7 +905,14 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+               ) ||
+           _opensInLowerCase.hasMatch(lines[i]) &&
+               i + 1 < lines.length &&
+-              _isQuantityRow(lines[i + 1]));
++              (_isQuantityRow(lines[i + 1]) ||
++                  BareFoodRow.matches(lines[i + 1])) ||
++          i == 0 &&
++              lines.length > 1 &&
++              bareList(1) &&
++              !_opensInLowerCase.hasMatch(lines[1]) &&
++              !CompositeFood.isNamedIn(_titleKey(lines[0])) &&
++              !lines.skip(1).any((l) => _titleKey(l) == _titleKey(lines[0])));
+ 
+   /// "2 dl yoghurt", "3 ägg", and not the numbered step "2 Stek fisken".
+   bool _isMeasuredFood(String line) =>
+@@ -1400,7 +1502,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+     bool listStarted = false;
+     final introLines = <String>[];
+     final stepLines = <String>{};
+-    final aboveFirstAmount = _aboveFirstAmount(lines, titleKey);
++    final aboveFirstAmount = _aboveFirstAmount(lines, titleKey, startsBlock);
+     final postRows = post
+         ? PostIngredientBlock.rowsOf(lines, startsBlock)
+         : const <int>{};
+@@ -1443,9 +1545,18 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+       if (givenTitle != null && i == 0 && _titleKey(line) == titleKey) {
+         continue;
+       }
+-      if (!titleIsAlsoGroup && line == recipeName) {
++      final isRowInBareList = titleLineSeen && aboveFirstAmount.contains(i);
++      if (!titleIsAlsoGroup && line == recipeName && !isRowInBareList) {
+         titleLineSeen = true;
+-        if (givenTitle == null && _isTitleInList(lines, i)) {
++        if (givenTitle == null &&
++            _isTitleInList(
++              lines,
++              i,
++              bareList: (at) =>
++                  !startsBlock[at] &&
++                  aboveFirstAmount.contains(at) &&
++                  !lines.any(_isMeasuredFood),
++            )) {
+           final ingredient = _parseIngredientLine(line);
+           if (ingredient != null) {
+             takeIngredient(i, ingredient, vouched: true);
+@@ -1462,7 +1573,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
+         continue;
+       }
+ 
+-      if (!titleConsumed) {
++      // "Pasta" right under "Pasta pesto" is the first row.
++      if (!titleConsumed && !isRowInBareList) {
+         final lineKey = _titleKey(line);
+         if (lineKey.isEmpty) continue; // punctuation-only leftover (":", ".")
+         final candidate = titleBuffer.toString() + lineKey;
+diff --git a/tasks/todo.md b/tasks/todo.md
+index 995f527..de6d38a 100644
+--- a/tasks/todo.md
++++ b/tasks/todo.md
+@@ -1,3 +1,17 @@
++# Aktiv plan (2026-12-27): en lista utan mängder och rubrik ska läsas hel (BUT-2781)
++
++Router: single, Data / Integrations Engineer.
++
++- [x] `text_import_strategy.dart`: rader med bara varor under varandra är en lista när texten varken har
++  mängder eller en ingrediensrubrik; titelraden, meningar och menyer blir ingen rad
++- [x] Rubriker i pyntade bokstäver läses också i inklistrad text (`StyledLetters`, som redan finns)
++- [x] Mätt före och efter: riktiga recept med mängderna borttagna, recepttexterna, de sparade sidorna
++- [x] Tester, rad FO-85 i `docs/loften/formularet.md`
++- [ ] Granskning, PR, koordinatorns klartecken
++
++För Malin: klistrade man in ett recept där ingredienserna stod utan mängder kunde appen läsa bara en av
++dem och visa receptet som fritt från resten. Nu läses hela listan.
++
+ # Aktiv plan (2026-12-27): "zhoug ur burken" och "senap plus zhoug" ska vara osäkra (BUT-2773)
+ 
+ Router: single, Data / ML Engineer (parsing & tagging). Villkor: versionen höjs, mätning före och efter.
+diff --git a/test/unit/services/import/text_import_bare_list_test.dart b/test/unit/services/import/text_import_bare_list_test.dart
+new file mode 100644
+index 0000000..f2d0164
+--- /dev/null
++++ b/test/unit/services/import/text_import_bare_list_test.dart
+@@ -0,0 +1,137 @@
++import 'package:butlery/services/import/text_import_strategy.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++/// A pasted list with neither amounts nor a heading over it (BUT-2781).
++void main() {
++  Future<List<String>> rows(String text) async =>
++      (await TextImportStrategy().import(text)).recipe!.ingredients;
++
++  const step = 'Blanda och baka i ugnen i 20 minuter.';
++
++  group('every food in a list without amounts is a row', () {
++    for (final (name, text, expected) in [
++      (
++        'below the title',
++        'Lax i ugn\n\nsenap\nlax\nhonung\nsmör\n\n$step',
++        ['senap', 'lax', 'honung', 'smör'],
++      ),
++      (
++        'right under the title',
++        'Lax i ugn\nSenap\nLax\nHonung\n$step',
++        ['senap', 'lax', 'honung'],
++      ),
++      (
++        'with a blank line between them',
++        'Lax i ugn\n\nSenap\n\nLax\n\nHonung\n\n$step',
++        ['senap', 'lax', 'honung'],
++      ),
++      (
++        'with a food no list knows',
++        'Lax i ugn\n\nZhoug\nsenap\nlax\n\n$step',
++        ['zhoug', 'senap', 'lax'],
++      ),
++      (
++        'with a longer row first and in the middle',
++        'Pytt\n\nSojafärs eller annan vegetarisk färs\nägg\n'
++            'överbliven stek eller korv\ngul lök\n\n$step',
++        [
++          'sojafärs eller annan vegetarisk färs',
++          'ägg',
++          'överbliven stek eller korv',
++          'gul lök',
++        ],
++      ),
++      (
++        'in two parts',
++        'Lax i ugn\n\nSenap\nLax\n\nSås\nCrème fraiche\nSesamfrön\n\n$step',
++        ['senap', 'lax', 'crème fraiche', 'sesamfrön'],
++      ),
++      (
++        'when the title holds the first food',
++        'Pasta pesto\npasta\nsmör\n$step',
++        ['pasta', 'smör'],
++      ),
++      (
++        'when the title is one of the foods',
++        'Pasta\nsesamfrön\npasta\nsmör\n$step',
++        ['sesamfrön', 'pasta', 'smör'],
++      ),
++      (
++        'when the title is one of the foods, in capitals',
++        'Pasta\nSesamfrön\nPasta\nSmör\n$step',
++        ['sesamfrön', 'pasta', 'smör'],
++      ),
++      (
++        'in English',
++        'Salmon bake\n\nMustard\nSalmon\nHoney\nButter\n\n'
++            'Mix and bake for 20 minutes.',
++        ['mustard', 'salmon', 'honey', 'butter'],
++      ),
++      (
++        'in English over a second list the app knows',
++        'Salmon bake\n\nMustard\nSalmon\nHoney\nButter\n\n'
++            'Mix and bake for 20 minutes.\n\nServe with:\nris\nsallad',
++        ['mustard', 'salmon', 'honey', 'butter', 'ris', 'sallad'],
++      ),
++      (
++        'with no title over it',
++        'Senap\nLax\nHonung\n$step',
++        ['senap', 'lax', 'honung'],
++      ),
++    ]) {
++      test(name, () async => expect(await rows(text), expected));
++    }
++  });
++
++  group('what stands around the list is no row', () {
++    for (final (name, text, expected) in [
++      (
++        'a line to the reader',
++        'Lax i ugn\n\nSå gott!\n\nsenap\nlax\n\n$step',
++        ['senap', 'lax'],
++      ),
++      (
++        'a sentence over it',
++        'Lax i ugn\nEn snabb rätt.\nsenap\nlax\nGör så här:\n$step',
++        ['senap', 'lax'],
++      ),
++      (
++        'short lines in a text with amounts',
++        'Lax i ugn\n\n2 msk senap\n400 g lax\n\n'
++            'Snabb middag\nBarnens favorit\nEn vardag\n$step',
++        ['2 msk senap', '400 g lax'],
++      ),
++      (
++        'the name of the dish right over the list',
++        'Pannkakor\nÄgg\nMjölk\nVetemjöl\n$step',
++        ['ägg', 'mjölk', 'vetemjöl'],
++      ),
++    ]) {
++      test(name, () async => expect(await rows(text), expected));
++    }
++
++    test('a menu in a text with no recipe', () async {
++      final result = await TextImportStrategy().import(
++        'Min sommar\n\nVi åkte till landet. Det var fint.\n\n'
++        'Hem\nOm oss\nKontakt',
++      );
++      expect(result.recipe?.ingredients ?? const [], isEmpty);
++    });
++  });
++
++  test('a text of one line is still read', () async {
++    for (final text in ['Senap, lax, honung, smör', 'Vispgrädde']) {
++      final result = await TextImportStrategy().import(text);
++      expect(result.recipe?.title, text, reason: '${result.errorMessage}');
++    }
++  });
++
++  test('a heading in styled letters is a heading', () async {
++    expect(
++      await rows(
++        'Sås\n\n𝐈𝐧𝐠𝐫𝐞𝐝𝐢𝐞𝐧𝐬𝐞𝐫\nSmör, 75 g\nVetemjöl, 1 dl\n\n𝐆ö𝐫 𝐬å 𝐡ä𝐫\n$step',
++      ),
++      ['smör, 75 g', 'vetemjöl, 1 dl'],
++    );
++  });
++}
