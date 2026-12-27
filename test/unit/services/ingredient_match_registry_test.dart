@@ -122,6 +122,26 @@ void main() {
       ('gluten, mjölk och äggfri kaka', 'gluten- och äggfri kaka'),
       ('gluten/mjölk/äggfri kaka', 'äggfri kaka'),
       ('ägg/mjölkfri majonnäs', 'mjölkfri majonnäs'),
+      // BUT-2760
+      ('2 dl Lgrädde', 'grädde'),
+      ('2 dl Lgrädde', 'laktosfri grädde'),
+      ('Lmjölk', 'mjölk'),
+      ('laktosfri mjölk', '1 lmjölk'),
+      ('Lyoghurt', 'yoghurt'),
+      ('Lsmör', 'smör'),
+      ('Lsmör', 'mandelsmör'),
+      ('400 g Gpasta', 'pasta'),
+      ('Gmajsmjöl', 'majsmjöl'),
+      ('Gmajsmjöl', 'glutenfritt majsmjöl'),
+      ('Grismjöl', 'rismjöl'),
+      ('Grismjöl', 'glutenfritt rismjöl'),
+      ('glass M ekologisk', 'glass'),
+      ('400 g pasta (MG)', 'pasta'),
+      ('mjölkfri glass', 'glass m ekologisk, mörk choklad'),
+      ('mjölkfri glass', 'glass m ekologisk och mörk choklad'),
+      ('mjölkfri yoghurt', 'yoghurt m svensk, flytande honung'),
+      ('mjölkfri yoghurt', 'yoghurt m naturell, rostad müsli'),
+      ('mjölkfri glass', 'glass m mörk choklad'),
     ]) {
       test('"$special" shares no key with "$ordinary"', () async {
         final specialKeys = await keys(special);
@@ -321,6 +341,19 @@ void main() {
     final names = await service.resolveIngredientNames(missing.toList());
 
     expect(names.values.single, contains('laktosfri'));
+  });
+
+  test('a letter written together is shown as the letter', () async {
+    for (final (row, shown) in const [
+      ('2 dl Lgrädde', 'grädde (L)'),
+      ('Lsmör', 'smör (L)'),
+      ('400 g Gpasta', 'pasta (G)'),
+    ]) {
+      final names = await service.resolveIngredientNames(
+        (await keys(row)).toList(),
+      );
+      expect(names.values.single, shown);
+    }
   });
 
   test(
