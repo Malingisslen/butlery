@@ -10440,10 +10440,25 @@ that the milk warning stays.
 - **Unchanged.** Ready-made lasagne, "torkad lasagne", and the rows that are sheets but do not say dried and still warn for
   meat: "färska lasagneplattor", "gröna lasagneplattor", "lasagneark", "lasagne sheets".
 
+### A cuisine needs two different foods, one of its own (BUT-2745, 2026-12-27)
+
+Defaults taken while mending the bug, not Malin's decisions. Her points rule (2026-10-30) stands: the title counts most, a
+word that does not belong rules a cuisine out, at most two cuisines.
+
+- **What.** `kTagGeneratorVersion` is 2.4.31. `CuisineScoring` counts different reasons among the ingredients, not
+  ingredients, and one reason must be a word outside `commonKeywords`. Title and schema.org cuisine work as before.
+- **In the code, not in the config.** The cuisine config also lives in Firestore, so `commonKeywords` and the list of
+  Italian pasta and bread are in `cuisine_scoring.dart` and hold for both copies.
+- **The broad cuisines are exempt.** `medelhavsmat` and `asiatisk` need three different foods but none of their own, so
+  olive oil, lemon and garlic still make a dish `medelhavsmat`, and it can stand before a specific cuisine with two.
+- **Left as it is.** A dish with one food of a cuisine's own and one shared one is still named: jalapeño and coriander
+  read as `mexikansk` whatever the dish is. Asking for two of its own would lose fish sauce and coriander for Thai.
+- **Fewer tags on purpose.** Of 171 real recipes, 96 had a cuisine before and 77 after. No cuisine is the lesser error.
+
 ### Malt powder and sandwiches with shellfish (BUT-2702, 2026-12-27, default taken)
 
 SUPERSEDES "Not covered (BUT-2702)" for "maltpulver" and, for the shellfish sandwiches, that they are unknown, both in the BUT-2700
-entry (2026-12-25). `kTagGeneratorVersion` is 2.4.31.
+entry (2026-12-25). `kTagGeneratorVersion` is 2.4.32.
 
 - **Malt powder.** Some of it is malted milk. The name alone does not say, so the row is unknown for mjölk and laktos and for
   the diets that rule them out, never free and never "contains". Gluten stays contained (malt is read as barley).

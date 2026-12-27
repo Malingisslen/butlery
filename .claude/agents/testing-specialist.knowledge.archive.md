@@ -40563,3 +40563,8 @@ a space, the stored one is trimmed again by `_bounded`, so `dishKey` differs.
 `whenCalling(Invocation.method(#get, null)).on(collectionRef)` did nothing: fake_cloud_firestore
 4.5.0 `MockCollectionReference.get` never calls `maybeThrowException`. It lists by reading each
 document, so the throw goes on a seeded child doc's ref.
+
+### 2026-12-27 — mutation probes in a scratch copy of the package (BUT-2745 review) [trigger: review forbids writing lib/]
+Copied lib, test, pubspec.*, analysis_options.yaml, assets and .dart_tool (116 MB) to the session scratchpad and ran
+`flutter test --no-pub test/unit/services/tagging/cuisine_scoring_test.dart` there per mutant, clearing
+`.dart_tool/flutter_build` and `build` between runs. HEAD's cuisine_scoring.dart: +16 -7. Seven single-rule mutants: each red.
