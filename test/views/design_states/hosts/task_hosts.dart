@@ -9,7 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/cooking/ingredient_substitution.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/notification_preferences.dart';
+import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/auth/auth_mfa_service.dart';
 import 'package:butlery/services/auth_service.dart';
 import 'package:butlery/services/cooking/step_timer_service.dart';
@@ -18,6 +21,8 @@ import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/notifications/notification_permission_service.dart';
 import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/persistence_service.dart';
+import 'package:butlery/services/tagging/tag_generator.dart'
+    show kTagGeneratorVersion;
 import 'package:butlery/services/voice/tts_service.dart';
 import 'package:butlery/services/voice/voice_capture_service.dart';
 import 'package:butlery/viewmodels/photo_import_viewmodel.dart';
@@ -154,7 +159,7 @@ Widget _heirloomOffline() {
   );
 }
 
-Widget _cooking() {
+Widget _cooking({GuestNeeds? guestNeeds}) {
   final persistence = _MockPersistence();
   when(() => persistence.getInt(any())).thenAnswer((_) async => null);
   when(() => persistence.setInt(any(), any())).thenAnswer((_) async {});
@@ -167,7 +172,7 @@ Widget _cooking() {
   TestServiceLocator.registerMock<SubstitutionSuggestionService>(
     _FakeSubstitutions(),
   );
-  return CookingModeView(
+  final view = CookingModeView(
     recipe: RecipeFactory.build(
       id: 'r1',
       title: 'Krämig svamppasta med timjan',
@@ -189,8 +194,28 @@ Widget _cooking() {
       portions: 4,
     ),
     effects: const _NoEffects(),
+    guestNeeds: guestNeeds,
   );
+  // A dish for guests has cream in it, and nobody has checked it for nuts.
+  if (guestNeeds != null) {
+    view.recipe.core.tagResult = TagResult(
+      tags: const {},
+      allergenStatus: const {'laktos': TriState.contains},
+      dietaryStatus: const {},
+      coverage: 1,
+      generatedAt: DateTime(2026, 9, 1),
+      generatorVersion: kTagGeneratorVersion,
+    );
+  }
+  return view;
 }
+
+/// Cooking mode for a party whose guests avoid nuts and lactose (V-257).
+final guestCookingHost = StateHost(
+  landscape: true,
+  build: (ctx) async =>
+      _cooking(guestNeeds: const GuestNeeds({'nötter', 'laktos'})),
+);
 
 MockAuthService _securityAuth({Future<bool> Function()? reauth}) {
   final auth = MockAuthService()..setAuthState(isAuthenticated: true);
