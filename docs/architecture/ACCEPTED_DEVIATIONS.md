@@ -10560,3 +10560,25 @@ Malin's decision. There is no Linear issue.
   another device, in the household shares too. Keeping an allergy from the week's wish made that easier to hit,
   since the list is not on screen there.
 - **Not compared.** The display switches and "visa okända i menyn": the later save wins, as before.
+
+### The answers to the allergy question are counted (2026-12-27)
+
+SUPERSEDES "no analytics event carries an allergen count" in the BUT-2569 entry, for this tally only. Malin's decision
+2026-12-27, card "Får appen räkna hur ofta allergifrågan får ja eller nej?": "Ja, räkna och publicera texten". There is no
+Linear issue.
+
+- **What.** When the question about an unread allergy or diet in the week's wish closes, the app calls `countUsage`. The
+  server adds one to `asked`, and one to `yes` or `no`, in `analytics/allergyQuestions/daily/{UTC date}`.
+- **Why.** Many no answers mean that the app reads wishes wrongly. Nothing else tells us.
+- **What is never sent or stored.** The words, the allergen, the diet, the week, a uid or a hash of one, a time of day. The
+  callable refuses any field or value outside its fixed ones.
+- **Consent.** The app asks for consent to analytics before it calls, and the server reads it again before it writes. The reply
+  is the same whether or not anything was counted.
+- **Neutral name.** The request log holds an IP address and a time, so the callable does not name the subject.
+- **No stored rate limit.** `enforceRateLimit` keeps the uid and the time of the call for up to 90 days. On a day with one
+  question that would tie the answer to the account, and the policy says that the totals cannot be linked to anyone. The cap
+  (`DAILY_CAP`, 40 a day per account and server instance) is kept in memory. Do not move it to `enforceRateLimit`.
+- **Kept.** An erased user's counts stay, as in BUT-1997. There is no TTL, and the Art. 15 export does not name them, since
+  nothing links them to a person. The policy says so from 1.94.
+- **Residuals.** On a day with one question, someone with access to the whole project could put the request log's IP address
+  beside the day's totals. A consenting hand-rolled client can inflate the counts within the cap. An offline answer is not counted.

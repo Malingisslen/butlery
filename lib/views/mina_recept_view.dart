@@ -737,25 +737,27 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
     if (recipes.isEmpty) {
       final libraryIsEmpty =
           viewModel.searchQuery.isEmpty && !viewModel.hasActiveFilters;
+      if (libraryIsEmpty) {
+        // An invitation is also seen by someone with no recipes yet.
+        return HemLibraryScroll.ownHeightBody(
+          const HemEmptyState(),
+          leading: [?_invitationCards()],
+        );
+      }
       return HemLibraryScroll.boxBody(
-        leading: libraryIsEmpty
-            // An invitation is also seen by someone with no recipes yet.
-            ? [?_invitationCards()]
-            : [
-                ..._libraryExtras(viewModel),
-                if (viewModel.isSelectionMode) _libraryHeading(viewModel),
-              ],
-        libraryIsEmpty
-            ? const HemEmptyState()
-            : StateWidget.noSearchResults(
-                subtitle: searchUnclearText(context, viewModel.searchQuery),
-                onAction: viewModel.searchQuery.isNotEmpty
-                    ? () => viewModel.updateSearch('')
-                    : viewModel.clearAllFilters,
-                actionLabel: viewModel.searchQuery.isNotEmpty
-                    ? context.l10n.searchClearSearch
-                    : context.l10n.searchClearFilters,
-              ),
+        leading: [
+          ..._libraryExtras(viewModel),
+          if (viewModel.isSelectionMode) _libraryHeading(viewModel),
+        ],
+        StateWidget.noSearchResults(
+          subtitle: searchUnclearText(context, viewModel.searchQuery),
+          onAction: viewModel.searchQuery.isNotEmpty
+              ? () => viewModel.updateSearch('')
+              : viewModel.clearAllFilters,
+          actionLabel: viewModel.searchQuery.isNotEmpty
+              ? context.l10n.searchClearSearch
+              : context.l10n.searchClearFilters,
+        ),
       );
     }
 

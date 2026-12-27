@@ -3282,6 +3282,12 @@
       "path": "lib/services/recipe/own_recipe_link_service.dart, lib/services/feature_flags/recipe_links_gate.dart"
     },
     {
+      "id": "svc-usage-tally",
+      "label": "UsageTallyService (räknar svaren på allergifrågan)",
+      "context": "service",
+      "path": "lib/services/analytics/usage_tally_service.dart"
+    },
+    {
       "id": "repo-recipe-link",
       "label": "FirebaseRecipeLinkRepository",
       "context": "repository",
@@ -3294,8 +3300,20 @@
       "path": "functions/src/social/recipe-link.ts, functions/src/recipes/recipe-link-store.ts"
     },
     {
+      "id": "cf-count-usage",
+      "label": "countUsage",
+      "context": "cloud-function",
+      "path": "functions/src/analytics/usage-counter.ts"
+    },
+    {
       "id": "ds-own-recipe-links",
       "label": "users/{uid}/recipe_links/{receptId}",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "ds-allergy-question-daily",
+      "label": "analytics/allergyQuestions/daily",
       "context": "datastore",
       "path": "Firestore"
     }
@@ -3698,6 +3716,27 @@
           "to": "v-allergy-doubt-dialog",
           "payload": "AllergyDoubtDialog för varje öppet ord: ”Ja, utan X” lägger till det på en egen sista rad, ”Tillägg: …”, och önskemålet läses igen (BUT-2750, AgreedWish; bara en felstavad kost utan ”utan” före rättas där den står), samma ord frågas inte två gånger, ”Det är ingen allergi” går vidare, ”Ändra önskemålet” stoppar så att ingen meny görs",
           "transport": "dialog",
+          "verified": true
+        },
+        {
+          "from": "v-allergy-doubt-dialog",
+          "to": "svc-usage-tally",
+          "payload": "Ja, nej eller inget svar när rutan stängs. Menyn väntar inte på räkningen",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-usage-tally",
+          "to": "cf-count-usage",
+          "payload": "Bara fråga och svar ur fasta värden, aldrig ordet eller allergin. Skickas bara med ja till analys",
+          "transport": "Cloud Function call",
+          "verified": true
+        },
+        {
+          "from": "cf-count-usage",
+          "to": "ds-allergy-question-daily",
+          "payload": "Läser samtycket till analys igen, lägger till på dagens summor asked, yes och no. Inget konto sparas",
+          "transport": "Firestore set/merge",
           "verified": true
         },
         {

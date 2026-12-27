@@ -611,6 +611,15 @@ class CookingNoStepsState extends StatelessWidget {
   }
 }
 
+/// The window is low for the text size: a small phone on its side with large
+/// text. What stands around the step text then gives it its height.
+///
+/// The factor is read at a small size: Android 14 leaves sizes from 100 up
+/// unscaled, so `scale(300)` would be 300 at every text size.
+bool _lowForText(BuildContext context) =>
+    MediaQuery.sizeOf(context).height <
+    300 * MediaQuery.textScalerOf(context).scale(1);
+
 class _CookingModeContent extends StatelessWidget {
   const _CookingModeContent({this.onRotate});
 
@@ -772,7 +781,7 @@ class _CookingModeContent extends StatelessWidget {
                 // (lines 560 + 586). WCAG 1.4.4 (Resize Text).
                 fontSize: AppTextStyles.headerTitle.fontSize! * vm.fontScale,
               ),
-              maxLines: 2,
+              maxLines: _lowForText(context) ? 1 : 2,
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -1152,7 +1161,8 @@ class _IngredientsPanel extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final quantityWidth = math.min(
-                MediaQuery.textScalerOf(context).scale(_quantityColumnWidth),
+                _quantityColumnWidth *
+                    MediaQuery.textScalerOf(context).scale(1),
                 constraints.maxWidth * 0.4,
               );
               final nameStyle = AppTextStyles.bodyLarge.copyWith(
@@ -1413,10 +1423,9 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
                 _openStepTimer(context, index, vm.instructions[index]),
           ),
           // BUT-1199: first-use hint for the long-press-step → timer gesture.
-          // The step text keeps the height on a low window (split screen) and
-          // under a guest warning. Unmounted, the hint is not counted as seen.
-          if (MediaQuery.sizeOf(context).height >= 300 &&
-              vm.guestVerdict == null)
+          // The step text keeps the height on a low window and under a guest
+          // warning. Unmounted, the hint is not counted as seen.
+          if (!_lowForText(context) && vm.guestVerdict == null)
             SwipeHintBanner(
               seenKey: SwipeHintBanner.cookingStepSeenKey,
               icon: ButleryIcons.hand,
@@ -1435,6 +1444,7 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
               // Room at the end, so the last line can be scrolled clear of
               // the microphone that lies over this area.
               padding: const EdgeInsets.all(AppDimensions.space16).copyWith(
+                top: _lowForText(context) ? AppDimensions.space4 : null,
                 bottom: VoiceAssistButton.edge + AppDimensions.space16,
               ),
               child: RecipeStepTimerBuilder(
@@ -1453,6 +1463,7 @@ class _InstructionsPanelState extends State<_InstructionsPanel> {
                       : null,
                   quantityMarks: vm.stepQuantities[index],
                   fontScale: vm.fontScale,
+                  tightTop: _lowForText(context),
                   timerChip: chip,
                   // The chip carries the clock when the step has a phrase.
                   countdown:

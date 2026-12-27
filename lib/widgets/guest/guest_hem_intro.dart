@@ -17,9 +17,9 @@ class GuestHemIntro extends StatelessWidget {
         if (!isGuest) return const SizedBox.shrink();
         return const Padding(
           padding: EdgeInsets.fromLTRB(
-            AppDimensions.space24,
+            AppDimensions.layoutMargin,
             AppDimensions.space8,
-            AppDimensions.space24,
+            AppDimensions.layoutMargin,
             0,
           ),
           child: Column(
