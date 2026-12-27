@@ -23062,6 +23062,30 @@ abstract class AppLocalizations {
   /// **'Vi lagrar aldrig födelsedatum – bara ett ungefärligt band.'**
   String get familyAgeBandHint;
 
+  /// No description provided for @familyAdultAllergenNote.
+  ///
+  /// In sv, this message translates to:
+  /// **'En vuxen delar sina allergier från sitt eget konto. Kommer en gäst? Skriv behovet i veckans önskemål, till exempel ”utan nötter”.'**
+  String get familyAdultAllergenNote;
+
+  /// No description provided for @familyAdultSwitchTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byta till Vuxen?'**
+  String get familyAdultSwitchTitle;
+
+  /// No description provided for @familyAdultSwitchBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Allergier och specialkost tas bort när du sparar, för en vuxen måste själv godkänna att de sparas. Veckomenyn slutar ta hänsyn till dem, och rätter som redan ligger i veckan kan ändras.'**
+  String get familyAdultSwitchBody;
+
+  /// No description provided for @familyAdultSwitchConfirm.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt och ta bort'**
+  String get familyAdultSwitchConfirm;
+
   /// No description provided for @familyConsentSectionTitle.
   ///
   /// In sv, this message translates to:
@@ -23151,12 +23175,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'barnet'**
   String get familyConsentChildWord;
-
-  /// No description provided for @familyConsentPersonWord.
-  ///
-  /// In sv, this message translates to:
-  /// **'personen'**
-  String get familyConsentPersonWord;
 
   /// No description provided for @a11yColorSwatch.
   ///

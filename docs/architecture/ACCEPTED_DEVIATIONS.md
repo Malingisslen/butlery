@@ -10335,3 +10335,17 @@ after a privacy review, not Malin's decisions.
   members' own weeks when a dormant household is purged: both to be solved before public launch. Rows stored before this
   for a diner already gone: not counted, no cleanup. A phone that writes back: "Behåll min" on an own week (BUT-2738), a queued
   save, or a dish added on household data some minutes old; the household's week loses it at a later save, an own week does not.
+
+### 2026-12-27: an adult's diner profile holds no allergies or diets (BUT-2724)
+
+SUPERSEDES, for adults, the 2026-12-26 entry "a diet on a diner profile rides on the allergen consent" (BUT-2488 del 4).
+Malin 2026-12-27, card "Hur ska allergier fungera för en vuxen utan eget konto?": "Bara barn kan ha allergier i matprofil".
+
+- The only consent was the host's tick. Nobody can consent for another adult (GDPR Art. 4(11), 9(2)(a)); a guardian can for a child.
+- **The field is refused, not just its contents.** The app reads an empty `allergenPreferences` map as its default allergens,
+  so an adult with `{}` would steer the menu by needs nobody entered.
+- **An adult keeps no consent record either.** Kept, it would be pre-ticked and reused if the profile were made a child's.
+- **Child to adult asks first**, since the menu stops keeping the food safe for that person. Adult to child asks for a new consent.
+- **Stored ones** are deleted once by `strip-adult-diner-health-data` (dry run first); `onDinerProfileUpdated` clears the weeks.
+- **Not caught:** an adult entered as "tonåring", health data under another key from a hand-rolled client, and a minor
+  account holder ticking as the guardian (BUT-2751).

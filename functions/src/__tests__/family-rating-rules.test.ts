@@ -554,7 +554,7 @@ test("households: non-member cannot delete the household", async () => {
 });
 
 // ============================================================================
-// DINER PROFILES (read 2, create consent-invariant 7, update 5, delete 2)
+// DINER PROFILES (read, create consent invariant, update, delete)
 // ============================================================================
 
 // --- read / delete: member vs non-member ---
@@ -621,8 +621,7 @@ test("diner_profiles: tracked allergen without allergen consent is denied", asyn
       .doc(`diner_profiles/d-allergen-noconsent-${RUN}`)
       .set(
         validDinerBody({
-          // adult => guardianConsent not required for minority, but allergen
-          // data present forces includesAllergenConsent==true.
+          ageBand: "child",
           allergenPreferences: {
             trackedAllergens: ["gluten"],
             trackedDietary: [],
@@ -647,6 +646,7 @@ test("diner_profiles: tracked allergen with allergen consent is allowed", async 
       .doc(`diner_profiles/d-allergen-consent-${RUN}`)
       .set(
         validDinerBody({
+          ageBand: "child",
           allergenPreferences: {
             trackedAllergens: ["gluten"],
             trackedDietary: [],
@@ -671,6 +671,7 @@ test("diner_profiles: a diet alone without allergen consent is denied", async ()
       .doc(`diner_profiles/d-diet-noconsent-${RUN}`)
       .set(
         validDinerBody({
+          ageBand: "child",
           allergenPreferences: {
             trackedAllergens: [],
             trackedDietary: ["vegetarisk"],
@@ -695,6 +696,7 @@ test("diner_profiles: a diet alone with allergen consent is allowed", async () =
       .doc(`diner_profiles/d-diet-consent-${RUN}`)
       .set(
         validDinerBody({
+          ageBand: "child",
           allergenPreferences: {
             trackedAllergens: [],
             trackedDietary: ["vegetarisk"],
@@ -720,6 +722,63 @@ test("diner_profiles: adult with no consent is allowed", async () => {
       .doc(`diner_profiles/d-adult-noconsent-${RUN}`)
       .set(validDinerBody())
   );
+});
+
+// D7b (BUT-2724): nobody can consent for another adult, whatever the record says.
+const fullConsent = {
+  byUid: ADMIN_MEMBER,
+  at: new Date(),
+  consentVersion: "v2",
+  includesAllergenConsent: true,
+};
+const gluten = { trackedAllergens: ["gluten"], trackedDietary: [] };
+for (const [name, allergenPreferences] of Object.entries({
+  "an allergy": gluten,
+  "a diet": { trackedAllergens: [], trackedDietary: ["halal"] },
+  // The app reads an empty map as its default allergens.
+  "an empty map": {},
+  "null": null,
+})) {
+  test(`diner_profiles: adult with ${name} is denied even with consent`, async () => {
+    const ctx = env.authenticatedContext(ADMIN_MEMBER);
+    await assertFails(
+      ctx.firestore().doc(`diner_profiles/d-adult-${name.replace(/ /g, "-")}-${RUN}`)
+        .set(validDinerBody({ allergenPreferences, guardianConsent: fullConsent }))
+    );
+  });
+}
+
+// D7c (BUT-2724): every minor band takes allergies with consent; an unknown band none.
+for (const ageBand of ["toddler", "child", "teen"]) {
+  test(`diner_profiles: ${ageBand} with allergies and consent is allowed`, async () => {
+    const ctx = env.authenticatedContext(ADMIN_MEMBER);
+    await assertSucceeds(
+      ctx.firestore().doc(`diner_profiles/d-band-${ageBand}-${RUN}`)
+        .set(validDinerBody({ ageBand, allergenPreferences: gluten, guardianConsent: fullConsent }))
+    );
+  });
+}
+test("diner_profiles: an unknown age band is denied", async () => {
+  const ctx = env.authenticatedContext(ADMIN_MEMBER);
+  await assertFails(
+    ctx.firestore().doc(`diner_profiles/d-band-unknown-${RUN}`)
+      .set(validDinerBody({ ageBand: "vuxen", allergenPreferences: gluten, guardianConsent: fullConsent }))
+  );
+});
+
+// D7d (BUT-2724): a child made an adult has to lose the allergies in the same save.
+test("diner_profiles: a child cannot become an adult and keep the allergies", async () => {
+  const id = `d-grown-${RUN}`;
+  await env.withSecurityRulesDisabled(async (admin) => {
+    await admin.firestore().doc(`diner_profiles/${id}`).set(
+      validDinerBody({ ageBand: "child", allergenPreferences: gluten, guardianConsent: fullConsent }));
+  });
+  const doc = env.authenticatedContext(ADMIN_MEMBER).firestore().doc(`diner_profiles/${id}`);
+  await assertFails(doc.update({ ageBand: "adult" }));
+  const stored = (await doc.get()).data() as Record<string, unknown>;
+  delete stored.allergenPreferences;
+  delete stored.guardianConsent;
+  await assertSucceeds(doc.set({ ...stored, ageBand: "adult" }));
 });
 
 // D8: non-member cannot create a profile in this household.

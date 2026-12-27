@@ -113,7 +113,12 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
   void initState() {
     super.initState();
     _vm = MinFamiljViewModel()..load();
-    final e = _existing = widget.existing;
+    final stored = widget.existing;
+    // Only a minor's guardian can have consented, so what an adult's profile
+    // still holds counts as nothing here and goes at the next save (BUT-2724).
+    final e = _existing = stored == null || stored.isMinor
+        ? stored
+        : stored.copyWith(allergenPreferences: null, guardianConsent: null);
     _name = TextEditingController(text: (e?.name).orEmpty())
       ..addListener(() => setState(() {}));
     _color = canonicalProfileColor(e?.avatarColor ?? kProfileColors.first);
@@ -140,6 +145,32 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
   ].join('|');
 
   bool get _dirty => _snapshot() != _initialSnapshot;
+
+  /// Nobody can consent for another adult, so the allergens go when a child
+  /// becomes one. Asked first: the menu stops keeping the food safe for them.
+  Future<void> _changeBand(DinerAgeBand band) async {
+    if (!band.isMinor && _hasSensitive) {
+      final l10n = context.l10n;
+      final confirmed =
+          await ConfirmationDialogs.showDestructiveConfirmationDialog(
+            context,
+            title: l10n.familyAdultSwitchTitle,
+            message: l10n.familyAdultSwitchBody,
+            confirmText: l10n.familyAdultSwitchConfirm,
+            cancelText: l10n.commonCancel,
+          );
+      if (!confirmed || !mounted) return;
+    }
+    setState(() {
+      _band = band;
+      if (!band.isMinor) {
+        _allergens = {};
+        _diets = {};
+        _allergenConsent = false;
+        _allergenConsentRenewed = false;
+      }
+    });
+  }
 
   Future<void> _confirmLeave() async {
     final discard = await CommonDialogActions.showUnsavedChangesConfirmation(
@@ -254,10 +285,12 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
                   const SizedBox(height: AppDimensions.space16),
                   _ageBandPicker(context),
                   const SizedBox(height: AppDimensions.space16),
-                  if (_isMinor) _guardianConsentSection(context),
-                  _allergenSection(context),
+                  if (_isMinor) ...[
+                    _guardianConsentSection(context),
+                    _allergenSection(context),
+                  ],
                   _dislikesSection(context),
-                  if (_isEdit && _existing?.guardianConsent != null)
+                  if (_isMinor && _existing?.guardianConsent != null)
                     _consentGivenInfo(context),
                   if (_vm.hasError) _errorBox(context),
                 ],
@@ -358,7 +391,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
           values: DinerAgeBand.values.reversed.toList(),
           selected: _band,
           labelOf: (band) => ageBandLabel(l10n, band),
-          onChanged: (band) => setState(() => _band = band),
+          onChanged: _changeBand,
         ),
         Padding(
           padding: const EdgeInsets.only(top: AppDimensions.space8),
@@ -369,6 +402,16 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
             ),
           ),
         ),
+        if (!_isMinor)
+          Padding(
+            padding: const EdgeInsets.only(top: AppDimensions.space8),
+            child: Text(
+              l10n.familyAdultAllergenNote,
+              style: AppTextStyles.captionText.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+          ),
         const SizedBox(height: AppDimensions.space16),
       ],
     );
@@ -377,13 +420,9 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
   /// The name to show in a consent sentence — the typed/edited name, or a
   /// neutral fallback so the sentence stays grammatical before the field is
   /// filled (save is gated on a non-empty name anyway).
-  String _consentName({required bool minorContext}) {
+  String _consentName() {
     final typed = _name.text.trim();
-    if (typed.isNotEmpty) return typed;
-    final l10n = context.l10n;
-    return minorContext
-        ? l10n.familyConsentChildWord
-        : l10n.familyConsentPersonWord;
+    return typed.isNotEmpty ? typed : context.l10n.familyConsentChildWord;
   }
 
   Widget _fold({
@@ -414,7 +453,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
       children: [
         FormCheckRow(
           label: l10n.familyGuardianConsentText(
-            _consentName(minorContext: true),
+            _consentName(),
           ),
           value: _guardianConsent,
           onChanged: (v) => setState(() {
@@ -453,10 +492,10 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
           // a new consent is given to the text that names the shopping list.
           label: _offersRenewal
               ? l10n.familyAllergenConsentText(
-                  _consentName(minorContext: false),
+                  _consentName(),
                 )
               : l10n.familyAllergenConsentTextV2(
-                  _consentName(minorContext: false),
+                  _consentName(),
                 ),
           value: _allergenConsent,
           onChanged: (v) => setState(() {
@@ -470,7 +509,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
         if (_offersRenewal)
           FormCheckRow(
             label: l10n.familyAllergenConsentRenewText(
-              _consentName(minorContext: false),
+              _consentName(),
             ),
             value: _allergenConsentRenewed,
             onChanged: (v) => setState(() => _allergenConsentRenewed = v),

@@ -715,7 +715,9 @@ is dated 2026-08-12, and `FamilyExportManager.exportHouseholdAllergenShares` shi
    wording `v2`; a `v1` share stays menu-only until its member approves the new
    text. Children's and guests' diner profiles follow the same rule under a new
    guardian consent (`DinerProfile` `v2`, see the parent DPIA). No floor on the
-   list (R9).
+   list (R9). *Since 2026-12-27 (Malin, BUT-2724) only a child's diner profile
+   can hold allergies or diets, so wherever this document names a guest's diner
+   profile as a source, a child's is meant.*
 
 7. **Names with the allergies — 2026-12-12 (samtycke-namn):** consent wording `v3`
    replaces today's sharing text, and the member's name is always part of it;

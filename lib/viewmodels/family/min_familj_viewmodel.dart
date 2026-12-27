@@ -139,6 +139,11 @@ class MinFamiljViewModel extends BaseViewModel {
       if (ageBand.isMinor && !guardianConsentGiven) {
         throw StateError('Vårdnadshavarens samtycke krävs för en minderårig.');
       }
+      if (hasSensitive && !ageBand.isMinor) {
+        throw StateError(
+          'En vuxen godkänner själv att allergi- och kostuppgifter sparas.',
+        );
+      }
       if (hasSensitive && !allergenConsentGiven) {
         throw StateError(
           'Allergi- och kostuppgifter kräver uttryckligt samtycke '
@@ -149,7 +154,7 @@ class MinFamiljViewModel extends BaseViewModel {
       final consent = _buildConsent(
         existing: existing,
         uid: uid,
-        needsBaseConsent: ageBand.isMinor || hasSensitive,
+        needsBaseConsent: ageBand.isMinor,
         includesAllergens: hasSensitive,
         renewed: allergenConsentRenewed,
       );
@@ -250,7 +255,11 @@ class MinFamiljViewModel extends BaseViewModel {
     bool renewed = false,
   }) {
     if (!needsBaseConsent) return null;
-    final prior = existing?.guardianConsent;
+    // A consent on an adult's profile was never a guardian's, so a profile
+    // turned into a child's starts a new one.
+    final prior = (existing?.isMinor ?? false)
+        ? existing?.guardianConsent
+        : null;
     final isFreshOrUpgrade =
         prior == null ||
         (includesAllergens && (!prior.includesAllergenConsent || renewed));

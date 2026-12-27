@@ -10399,6 +10399,10 @@
   "familyColorLabel": "Färg",
   "familyAgeBandLabel": "Åldersband",
   "familyAgeBandHint": "Vi lagrar aldrig födelsedatum – bara ett ungefärligt band.",
+  "familyAdultAllergenNote": "En vuxen delar sina allergier från sitt eget konto. Kommer en gäst? Skriv behovet i veckans önskemål, till exempel ”utan nötter”.",
+  "familyAdultSwitchTitle": "Byta till Vuxen?",
+  "familyAdultSwitchBody": "Allergier och specialkost tas bort när du sparar, för en vuxen måste själv godkänna att de sparas. Veckomenyn slutar ta hänsyn till dem, och rätter som redan ligger i veckan kan ändras.",
+  "familyAdultSwitchConfirm": "Byt och ta bort",
   "familyConsentSectionTitle": "Vårdnadshavarsamtycke",
   "familyConsentRequiredBadge": "Krävs",
   "familyGuardianConsentText": "Jag är vårdnadshavare och samtycker till att {name}s namn och åldersgrupp sparas för att planera måltider åt hushållet. Betyg som sätts på måltider bidrar anonymt till receptens allmänna snittbetyg.",
@@ -10439,7 +10443,6 @@
     }
   },
   "familyConsentChildWord": "barnet",
-  "familyConsentPersonWord": "personen",
   "a11yColorSwatch": "Avatarfärg {index}",
   "@a11yColorSwatch": {
     "placeholders": {
