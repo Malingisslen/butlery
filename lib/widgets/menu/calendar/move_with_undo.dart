@@ -8,7 +8,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
 import 'package:butlery/widgets/menu/calendar/undo_or_offer.dart';
-import 'package:butlery/widgets/menu/party/party_week_actions.dart';
+import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 
 /// Moves a dish to another place and says what happened, with Ångra. A move
 /// onto an occupied place swaps the two dishes, so the notice names both
@@ -35,7 +35,6 @@ Future<void> moveDishWithUndo(
       plan?.makesPartyMain(entry, toDay, toSlot) ?? false;
   if (!await confirmDishesForGuests(
     context,
-    vm,
     vm.guestDishesOfMove(entry, toDay: toDay, toSlot: toSlot),
   )) {
     return;

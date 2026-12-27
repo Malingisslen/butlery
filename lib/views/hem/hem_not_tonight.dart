@@ -109,7 +109,7 @@ Future<void> _pickByHand(BuildContext context, HemDinnerMover mover) async {
   );
   if (picked == null || !context.mounted) return;
   if (picked is DayOfWeek &&
-      !await _confirmGuests(context, mover.guestQuestions(picked))) {
+      !await confirmDishesForGuests(context, mover.guestQuestions(picked))) {
     return;
   }
   final result = picked is DayOfWeek
@@ -118,21 +118,6 @@ Future<void> _pickByHand(BuildContext context, HemDinnerMover mover) async {
       ? await mover.takeNextWeek()
       : await mover.strikeTonight();
   if (context.mounted) _report(context, result);
-}
-
-/// The week's own question before a dish the guests may not eat is put on
-/// their party by hand, one for each party a dish lands on.
-Future<bool> _confirmGuests(
-  BuildContext context,
-  List<HemGuestQuestion> questions,
-) async {
-  for (final ask in questions) {
-    final ok = await confirmManualAdd(context, [
-      ask.recipe,
-    ], guestNeeds: ask.needs);
-    if (!ok || !context.mounted) return false;
-  }
-  return true;
 }
 
 const Object _strike = 'strike';
@@ -220,7 +205,7 @@ class HemDinnerMovedBand extends StatelessWidget {
                   key: undoKey,
                   label: l10n.hemNotTonightUndo,
                   onPressed: () async {
-                    if (!await _confirmGuests(
+                    if (!await confirmDishesForGuests(
                       context,
                       mover.undoGuestQuestions(),
                     )) {
@@ -300,7 +285,7 @@ class HemDinnerMovedBand extends StatelessWidget {
     final questions = picked is DayOfWeek
         ? mover.movedGuestQuestions(picked)
         : mover.undoGuestQuestions();
-    if (!await _confirmGuests(context, questions)) return;
+    if (!await confirmDishesForGuests(context, questions)) return;
     final result = picked is DayOfWeek
         ? await mover.moveTo(picked)
         : await mover.takeMovedNextWeek();

@@ -15,6 +15,7 @@ import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
+import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 
 enum _BoxAction { edit, move }
 
@@ -79,6 +80,12 @@ Future<void> _moveBox(
     ),
   );
   if (target == null || !context.mounted) return;
+  if (!await confirmDishesForGuests(
+    context,
+    vm.guestDishesOfBoxMove(from, target),
+  )) {
+    return;
+  }
   final moved = await vm.moveBox(from: from, to: target);
   if (!moved || !context.mounted) return;
   SnackBarUtils.showUndo(

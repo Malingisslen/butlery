@@ -46,7 +46,7 @@ void main() {
         toDay: any(named: 'toDay'),
         toSlot: any(named: 'toSlot'),
       ),
-    ).thenReturn(const {});
+    ).thenReturn(const []);
     when(() => vm.isAllergenUnsafe(any())).thenReturn(false);
     when(() => vm.isAllergenUnchecked(any())).thenReturn(false);
     soppa = WeeklyMenuPlanEntry.create(

@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart' show mapEquals;
 
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 
 /// What an edit of the week's middagar did to the lunchboxes made from them
 /// (meny-inkop step 3c). Each map is keyed by the box's meal.
@@ -49,23 +51,39 @@ class LunchboxFollow {
   /// The middag a box on [day] is best made from in [plan]: the nearest one
   /// at most [maxDaysBefore] days before whose recipe suits a lunchbox, else
   /// the middag the day before. None before [earliest] is taken. Null when
-  /// neither exists.
+  /// neither exists. Where guests need something (BUT-2546) a middag not known
+  /// to be free of it is passed over, and without [recipeFor] none is known.
   static DayOfWeek? sourceFor(
     WeeklyMenuPlan plan,
     DayOfWeek day, {
     required bool Function(String recipeId) suitsLunchbox,
+    Recipe? Function(String recipeId)? recipeFor,
     DayOfWeek earliest = DayOfWeek.mon,
   }) {
+    bool forGuests(DayOfWeek from) =>
+        PartyNeedsVerdict.worst(
+          PartyNeedsVerdict.ofBox(
+            plan,
+            BoxSlots.lunch(day),
+            Lunchbox(source: LunchboxSource.leftovers, fromDay: from),
+            recipeFor ?? (_) => null,
+          ),
+        ) ==
+        PartyNeedState.free;
     final floor = day.index - maxDaysBefore;
     for (var i = day.index - 1; i >= floor && i >= earliest.index; i--) {
       final middag = plan.entryAt(DayOfWeek.values[i], MealSlot.middag);
-      if (middag != null && suitsLunchbox(middag.recipeId)) {
+      if (middag != null &&
+          suitsLunchbox(middag.recipeId) &&
+          forGuests(DayOfWeek.values[i])) {
         return DayOfWeek.values[i];
       }
     }
     if (day.index == 0 || day.index - 1 < earliest.index) return null;
     final before = DayOfWeek.values[day.index - 1];
-    return plan.entryAt(before, MealSlot.middag) == null ? null : before;
+    return plan.entryAt(before, MealSlot.middag) == null || !forGuests(before)
+        ? null
+        : before;
   }
 
   /// [after]'s boxes rewritten for the middag edit that turned [before] into
@@ -78,6 +96,7 @@ class LunchboxFollow {
     required WeeklyMenuPlan before,
     required WeeklyMenuPlan after,
     required bool Function(String recipeId) suitsLunchbox,
+    Recipe? Function(String recipeId)? recipeFor,
   }) {
     if (after.lunchboxes.isEmpty) return LunchboxFollowResult(plan: after);
     final boxes = <BoxSlot, Lunchbox>{};
@@ -105,7 +124,12 @@ class LunchboxFollow {
         opened[at.day] = box;
         continue;
       }
-      final other = sourceFor(after, at.day, suitsLunchbox: suitsLunchbox);
+      final other = sourceFor(
+        after,
+        at.day,
+        suitsLunchbox: suitsLunchbox,
+        recipeFor: recipeFor,
+      );
       if (other == null) {
         removed.add(at);
       } else {
