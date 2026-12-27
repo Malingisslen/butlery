@@ -1,4 +1,7 @@
+import 'package:butlery/models/tagging/firebase_tag_config.dart'
+    show CuisineMatchMode;
 import 'package:butlery/services/tagging/config/cuisine_config.dart';
+import 'package:butlery/services/tagging/cuisine_scoring.dart';
 import 'package:butlery/services/tagging/tag_generator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -108,6 +111,168 @@ void main() {
       schemaCuisine: 'Mexican',
     );
     expect(cuisines, {'thailändsk', 'mexikansk'});
+  });
+
+  group('evidence among the ingredients (BUT-2745)', () {
+    const dough = 'grain/pasta-bread';
+
+    void expectNo(String cuisine, List<(String, String)> ingredients) => expect(
+      cuisinesFor('Middag', ingredients),
+      isNot(contains(cuisine)),
+      reason: '$ingredients',
+    );
+
+    void expectNames(String cuisine, List<(String, String)> ingredients) =>
+        expect(
+          cuisinesFor('Middag', ingredients),
+          contains(cuisine),
+          reason: '$ingredients',
+        );
+
+    test('the same food twice is one reason', () {
+      expectNo('italiensk', [
+        ('mozzarella', 'protein/dairy'),
+        ('mozzarella', 'protein/dairy'),
+      ]);
+      expectNo('spansk', [
+        ('paprikapulver', 'spice/ground'),
+        ('röd paprika', 'vegetable/fruit-veg'),
+      ]);
+      expectNo('mexikansk', [
+        ('majs', 'vegetable/legume'),
+        ('majs på kolv', 'vegetable/legume'),
+      ]);
+      expectNo('indisk', [
+        ('kardemumma', 'spice'),
+        ('kardemumma', 'spice'),
+      ]);
+    });
+
+    test('a food that two keywords name is one reason', () {
+      expectNo('grekisk', [
+        ('feta', 'protein/dairy'),
+        ('fetaost', 'protein/dairy'),
+      ]);
+    });
+
+    test('the keyword order of the Firestore copy does not matter', () {
+      final recipe = RecipeBuilder().withTitle('Middag').build();
+      final lookup = TaggingTestHelper.createLookup([
+        TaggingTestHelper.ingredient('feta', 'protein/dairy', {}),
+        TaggingTestHelper.ingredient('fetaost', 'protein/dairy', {}),
+      ]);
+      for (final keywords in [
+        ['feta', 'fetaost'],
+        ['fetaost', 'feta'],
+      ]) {
+        final cuisines = CuisineScoring.detect(recipe, lookup, [
+          (
+            tag: 'grekisk',
+            titleKeywords: const [],
+            ingredientKeywords: keywords,
+            ingredientGroups: const [],
+            minIngredientMatches: 2,
+            matchMode: CuisineMatchMode.titleOrIngredients,
+          ),
+        ]);
+        expect(cuisines, isEmpty, reason: '$keywords');
+      }
+    });
+
+    test('words every kitchen shares do not name a cuisine on their own', () {
+      expectNo('argentinsk', [
+        ('vitlök', 'vegetable/onion-family'),
+        ('persilja', 'spice/herb-fresh'),
+      ]);
+      expectNo('thailändsk', [
+        ('chilipulver', 'spice'),
+        ('färsk koriander', 'spice/herb-fresh'),
+      ]);
+      const chiliSpices = [
+        ('spiskummin', 'spice'),
+        ('färsk koriander', 'spice/herb-fresh'),
+        ('kanel', 'spice'),
+      ];
+      expectNo('indisk', chiliSpices);
+      expectNo('marockansk', chiliSpices);
+      expectNo('mexikansk', [
+        ('majs', 'vegetable/legume'),
+        ('färsk koriander', 'spice/herb-fresh'),
+      ]);
+    });
+
+    test('greens are not sake', () {
+      expectNo('japansk', [
+        ('wokgrönsaker', 'vegetable/mixed'),
+        ('sojasås', 'other/condiment'),
+      ]);
+      expectNames('japansk', [
+        ('sake', 'other/condiment'),
+        ('sojasås', 'other/condiment'),
+      ]);
+    });
+
+    test('bread is no reason for Italian', () {
+      expectNo('italiensk', [('ströbröd', dough), ('vitt bröd', dough)]);
+      expectNo('italiensk', [
+        ('färsk basilika', 'spice/herb-fresh'),
+        ('bröd', dough),
+      ]);
+    });
+
+    test('two pasta shapes alone are one reason', () {
+      expectNo('italiensk', [('fettuccine', dough), ('tagliatelle', dough)]);
+    });
+
+    test("a cuisine's own food beside another reason still names it", () {
+      expectNames('italiensk', [
+        ('rigatoni', dough),
+        ('parmesanost', 'protein/dairy'),
+      ]);
+      expectNames('italiensk', [
+        ('focaccia', dough),
+        ('mozzarella', 'protein/dairy'),
+      ]);
+      expectNames('thailändsk', [
+        ('fisksås', 'other/condiment'),
+        ('färsk koriander', 'spice/herb-fresh'),
+      ]);
+      expectNames('kinesisk', [
+        ('sojasås', 'other/condiment'),
+        ('sesamolja', 'fat/oil'),
+      ]);
+      expectNames('indisk', [
+        ('garam masala', 'spice/blend'),
+        ('spiskummin', 'spice'),
+      ]);
+      expectNames('mexikansk', [
+        ('majstortilla', dough),
+        ('koriander', 'spice/herb-fresh'),
+      ]);
+    });
+
+    test('a broad cuisine is still named by shared words', () {
+      expectNames('medelhavsmat', [
+        ('olivolja', 'fat/oil'),
+        ('citron', 'fruit/citrus'),
+        ('vitlök', 'vegetable/onion-family'),
+      ]);
+    });
+
+    test('the title and the own cuisine need no food of their own', () {
+      expect(
+        cuisinesFor('Empanadas', [('vitlök', 'vegetable/onion-family')]),
+        contains('argentinsk'),
+      );
+      expect(
+        cuisinesFor(
+          'Middag',
+          [('koriander', 'spice/herb-fresh')],
+          schemaCuisine: 'Indisk',
+        ),
+        contains('indisk'),
+      );
+    });
   });
 
   group('coverage bar (COV-06)', () {
