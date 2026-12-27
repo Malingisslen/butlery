@@ -174,6 +174,24 @@
   ],
   "nodes": [
     {
+      "id": "cf-get-linked-recipe",
+      "label": "getLinkedRecipe (receptlänk i appen)",
+      "context": "cloud-function",
+      "path": "functions/src/social/get-linked-recipe.ts, functions/src/recipes/recipe-link-view.ts"
+    },
+    {
+      "id": "v-linked-recipe",
+      "label": "Mottaget recept från en länk",
+      "context": "view",
+      "path": "lib/views/linked_recipe_view.dart, lib/viewmodels/linked_recipe_viewmodel.dart, lib/services/recipe/linked_recipe_service.dart"
+    },
+    {
+      "id": "svc-recipe-link-handler",
+      "label": "Receptlänk i appen (väntar tills huvudsidorna syns)",
+      "context": "service",
+      "path": "lib/core/bootstrap/handlers/recipe_link_handler.dart, lib/core/bootstrap/handlers/short_link.dart"
+    },
+    {
       "id": "cf-recipe-page",
       "label": "recipePage (butlery.se/r/{kod})",
       "context": "cloud-function",
@@ -3241,6 +3259,60 @@
     }
   ],
   "actions": [
+    {
+      "id": "flow-soc-recipe-link-app",
+      "label": "öppna en delad receptlänk i appen",
+      "description": "En inklistrad, delad eller tryckt receptlänk öppnar receptet i appen i stället för att importeras, och kan sparas som en kopia utan foto. Servern svarar nej så länge spaken recipeLinksEnabled är av.",
+      "features": [
+        "SOC-06",
+        "SOC-21"
+      ],
+      "steps": [
+        {
+          "from": "v-smart-import",
+          "to": "svc-recipe-link-handler",
+          "payload": "inklistrad eller delad receptlänk",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-recipe-link-handler",
+          "to": "v-linked-recipe",
+          "payload": "koden, efter inloggning och introduktion",
+          "transport": "route /receptLank",
+          "verified": true
+        },
+        {
+          "from": "v-linked-recipe",
+          "to": "cf-get-linked-recipe",
+          "payload": "{code}, inte för egna länkar",
+          "transport": "callable (App Check)",
+          "verified": true
+        },
+        {
+          "from": "cf-get-linked-recipe",
+          "to": "ds-recipe-links",
+          "payload": "är länken öppen och inte spärrad?",
+          "transport": "Admin SDK read",
+          "verified": true
+        },
+        {
+          "from": "cf-get-linked-recipe",
+          "to": "ds-recipes",
+          "payload": "receptet, bara de tillåtna fälten",
+          "transport": "Admin SDK read",
+          "verified": true
+        },
+        {
+          "from": "v-linked-recipe",
+          "to": "ds-recipes",
+          "payload": "sparad kopia utan foto och avsändaruppgifter",
+          "transport": "repository write",
+          "verified": true
+        }
+      ],
+      "area": "socialt"
+    },
     {
       "id": "flow-soc-recipe-link-page",
       "label": "öppna en delad receptlänk",

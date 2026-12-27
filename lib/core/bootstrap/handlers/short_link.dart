@@ -7,6 +7,8 @@
 library;
 
 import 'package:butlery/core/constants/link_hosts.dart';
+import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/models/recipe/linked_recipe.dart';
 
 const _hosts = ownLinkHosts;
 
@@ -42,3 +44,34 @@ Future<String?> resolveShortLink(
   if (longUrl == null || !isRoutableTarget(longUrl)) return null;
   return longUrl;
 }
+
+/// The code of an open recipe link (BUT-681), or null when [uri] is not one:
+/// `app.butlery.se/s/<code>` or `butlery.se/r/<code>`. The query is ignored.
+String? recipeLinkCodeOf(Uri uri) {
+  if (uri.scheme != 'https' || !_hosts.contains(uri.host)) return null;
+  final segments = [...uri.pathSegments.where((s) => s.isNotEmpty)];
+  final path = uri.host == appLinkHost ? 's' : 'r';
+  if (segments.length != 2 || segments.first != path) return null;
+  return isRecipeLinkCode(segments.last) ? segments.last : null;
+}
+
+/// As [recipeLinkCodeOf] for a link a person typed or pasted, which may lack
+/// the scheme or say http.
+String? recipeLinkCodeIn(String? link) {
+  final text = link.orEmpty().trim();
+  if (text.isEmpty || text.contains(RegExp(r'\s'))) return null;
+  final address = text.startsWith(RegExp('https?://'))
+      ? text.replaceFirst('http://', 'https://')
+      : 'https://$text';
+  final uri = Uri.tryParse(address);
+  return uri == null ? null : recipeLinkCodeOf(uri);
+}
+
+final _linkInText = RegExp(
+  r'(?:https?://)?(?:[a-z]+\.)?butlery\.se/[rs]/[A-Za-z0-9]{22}\S*',
+  caseSensitive: false,
+);
+
+/// [text] without any recipe link, for what is written on the device: the code
+/// in the link opens the owner's recipe.
+String withoutRecipeLinks(String text) => text.replaceAll(_linkInText, '');

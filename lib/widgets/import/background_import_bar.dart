@@ -79,6 +79,7 @@ class _BackgroundImportBarState extends State<BackgroundImportBar> {
       case ImportRateLimited():
         return _problem(context, import, l10n.backgroundImportFailed);
       case ImportSucceededMultiple():
+      case ImportRecipeLink():
       case ImportNeedsUserHelp():
       case ImportAiNotRead():
         return _problem(context, import, l10n.backgroundImportNeedsYou);

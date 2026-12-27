@@ -20,6 +20,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:butlery/core/bootstrap/handlers/recipe_link_handler.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/shared_import_route.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -123,7 +124,13 @@ class IncomingShareHandler {
   bool _routeText(String text) {
     final route = routeForSharedText(text);
     if (route == null) return true;
-    if (authResolver()?.currentUser == null) return false;
+    final user = authResolver()?.currentUser;
+    if (user == null) return false;
+    // A linked recipe waits for the main pages (BUT-681).
+    if (route.route == Routes.linkedRecipe &&
+        !RecipeLinkReadiness.isReady(user.uid)) {
+      return false;
+    }
     return navigateText(route);
   }
 

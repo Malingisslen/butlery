@@ -11,6 +11,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/app/auth/auth_wrapper.dart';
+import 'package:butlery/core/bootstrap/handlers/recipe_link_handler.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/di/interfaces/di_module.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -268,6 +269,29 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
   }
+
+  group('a waiting recipe link (BUT-681)', () {
+    testWidgets('the introduction is not ready for it, the main pages are', (
+      tester,
+    ) async {
+      final builder = AuthWrapper.mainMenuBuilder;
+      AuthWrapper.mainMenuBuilder = (_) => const Scaffold(body: Text('hem'));
+      addTearDown(() => AuthWrapper.mainMenuBuilder = builder);
+      addTearDown(RecipeLinkReadiness.reset);
+      await setUpWrapper(anonymous: false, noAddress: true);
+
+      users.profile = _profile();
+      await pumpHost(tester);
+      expect(RecipeLinkReadiness.isReady('uid-guest'), isFalse);
+
+      users.loaded(_profile().copyWith(hasCompletedOnboarding: true));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('hem'), findsOneWidget);
+      expect(RecipeLinkReadiness.isReady('uid-guest'), isTrue);
+    });
+  });
 
   group('campaign channel (BUT-2406)', () {
     testWidgets('signing out drops a channel learned for the person who left', (

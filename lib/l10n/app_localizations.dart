@@ -13304,6 +13304,12 @@ abstract class AppLocalizations {
   /// **'Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.'**
   String get onboardingAllergenNote;
 
+  /// No description provided for @onboardingImportLinkHeld.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet öppnas när introduktionen är klar.'**
+  String get onboardingImportLinkHeld;
+
   /// No description provided for @onboardingImportFromClipboard.
   ///
   /// In sv, this message translates to:
@@ -41873,6 +41879,96 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Tar du bort en vecka slutar hushållet dela, och dina egna sparade veckor gäller igen.'**
   String get usualWeeksOwnReturn;
+
+  /// No description provided for @linkedRecipePageTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Recept'**
+  String get linkedRecipePageTitle;
+
+  /// No description provided for @linkedRecipeLoading.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hämtar receptet …'**
+  String get linkedRecipeLoading;
+
+  /// No description provided for @linkedRecipeGoneTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Här finns inget recept'**
+  String get linkedRecipeGoneTitle;
+
+  /// No description provided for @linkedRecipeGoneBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken kan ha stängts av.'**
+  String get linkedRecipeGoneBody;
+
+  /// No description provided for @linkedRecipeOfflineTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du är offline'**
+  String get linkedRecipeOfflineTitle;
+
+  /// No description provided for @linkedRecipeOfflineBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Anslut till internet och försök igen.'**
+  String get linkedRecipeOfflineBody;
+
+  /// No description provided for @linkedRecipeRateTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vänta en stund'**
+  String get linkedRecipeRateTitle;
+
+  /// No description provided for @linkedRecipeRateBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har öppnat många länkar på kort tid. Försök igen senare.'**
+  String get linkedRecipeRateBody;
+
+  /// No description provided for @linkedRecipeErrorTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet kunde inte öppnas'**
+  String get linkedRecipeErrorTitle;
+
+  /// No description provided for @linkedRecipeErrorBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Försök igen om en stund.'**
+  String get linkedRecipeErrorBody;
+
+  /// No description provided for @linkedRecipeReport.
+  ///
+  /// In sv, this message translates to:
+  /// **'Anmäl'**
+  String get linkedRecipeReport;
+
+  /// No description provided for @linkedRecipeReportSubject.
+  ///
+  /// In sv, this message translates to:
+  /// **'Anmälan av ett recept'**
+  String get linkedRecipeReportSubject;
+
+  /// No description provided for @linkedRecipeReportBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Beskriv vad som är fel med receptet:'**
+  String get linkedRecipeReportBody;
+
+  /// No description provided for @linkedRecipeMailFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte öppna e-postklienten'**
+  String get linkedRecipeMailFailed;
+
+  /// No description provided for @linkedRecipeMissingPart.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet på ”{name}” saknas här.'**
+  String linkedRecipeMissingPart(String name);
 }
 
 class _AppLocalizationsDelegate

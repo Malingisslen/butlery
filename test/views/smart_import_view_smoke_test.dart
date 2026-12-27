@@ -18,6 +18,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/views/smart_import_view.dart';
@@ -26,6 +27,7 @@ import 'package:butlery/core/providers/application_provider.dart'
     as prod_locator;
 
 import '../infrastructure/di/test_service_locator.dart';
+import '../infrastructure/factories/linked_recipe_answer.dart';
 
 class _MockImportManager extends Mock implements ImportManager {}
 
@@ -119,5 +121,80 @@ void main() {
           importManager.autoImport(any(), onProgress: any(named: 'onProgress')),
     );
     expect(find.text(link), findsOneWidget);
+  });
+
+  // BUT-681: a recipe link in the box opens the recipe; no page is read.
+  for (final pasted in [
+    'https://butlery.se/r/$linkedRecipeCode',
+    'butlery.se/r/$linkedRecipeCode',
+  ]) {
+    testWidgets('$pasted opens the recipe and imports nothing', (tester) async {
+      final pushed = <RouteSettings>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('sv'),
+          home: SmartImportView(initialText: pasted, autoStart: true),
+          onGenerateRoute: (settings) {
+            pushed.add(settings);
+            return MaterialPageRoute<void>(builder: (_) => const Scaffold());
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(pushed.single.name, Routes.linkedRecipe);
+      expect(pushed.single.arguments, linkedRecipeCode);
+      verifyNever(
+        () => importManager.autoImport(
+          any(),
+          onProgress: any(named: 'onProgress'),
+        ),
+      );
+    });
+  }
+  // BUT-681: the code in the link opens the owner's recipe, so the draft on
+  // the device never holds it.
+  const recipeLink = 'https://butlery.se/r/$linkedRecipeCode';
+
+  Future<String> onDevice() async {
+    final prefs = await SharedPreferences.getInstance();
+    return [for (final key in prefs.getKeys()) '${prefs.get(key)}'].join('\n');
+  }
+
+  testWidgets('a typed recipe link is not written to the draft', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), recipeLink);
+    await tester.pumpAndSettle();
+
+    expect(await onDevice(), isNot(contains(linkedRecipeCode)));
+  });
+
+  testWidgets('a pasted recipe link is not written to the draft, and the '
+      'words around it are', (tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.getData') {
+            return <String, dynamic>{
+              'text': 'Gryta\n1 kg kött\nKoka.\n$recipeLink',
+            };
+          }
+          return null;
+        });
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('test-import-box-paste')));
+    await tester.pumpAndSettle();
+
+    final written = await onDevice();
+    expect(written, contains('1 kg kött'));
+    expect(written, isNot(contains(linkedRecipeCode)));
   });
 }
