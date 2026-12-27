@@ -12,13 +12,25 @@ import 'package:butlery/services/import/post_text/run_together_signs.dart';
 /// as free, so the parser is told what the list held.
 class RunOnListedRows {
   final rows = <String>[];
+
+  /// The title and the talk over the list, where they share its line and no
+  /// heading in the text says where the list begins.
+  List<String> get over => _isHeaded ? const [] : _over;
+  final _over = <String>[];
+  var _isHeaded = false;
   var _inMethod = false;
 
-  /// [broken] is what [written] became. [isMarked] says that the writer parted
-  /// its rows with bullets or tabs.
-  void add(String written, List<String> broken, {required bool isMarked}) {
+  /// [broken] is what [written] became. [isFirst] says that it opens the text,
+  /// [isMarked] that the writer parted its rows with bullets or tabs.
+  void add(
+    String written,
+    List<String> broken, {
+    required bool isFirst,
+    required bool isMarked,
+  }) {
     final heads = RunOnHeadings.of(written);
     final headed = heads.any((h) => !h.method);
+    _isHeaded |= headed || wholeHead.hasMatch(written.trim());
     // The splitter puts a method heading over whatever follows the last row.
     var guesses =
         broken.where((l) => opensOnMethodHead(l.trim())).length -
@@ -28,6 +40,11 @@ class RunOnListedRows {
         .take(list < 0 ? 0 : list)
         .toList()
         .lastIndexWhere((l) => l.trim().isNotEmpty);
+    if (isFirst && broken.length == 1) {
+      if (_gluedOver.firstMatch(written)?.group(1) case final glued?) {
+        _over.add(glued);
+      }
+    }
     var guessed = false;
     for (var i = 0; i < broken.length; i++) {
       final piece = broken[i].trim();
@@ -37,10 +54,11 @@ class RunOnListedRows {
         guessed = guesses-- > 0;
         _inMethod = !guessed;
       } else if (broken.length == 1) {
-        _addUnbroken(piece);
+        _addUnbroken(piece, isFirst: isFirst);
       } else if (_inMethod || piece.isEmpty) {
         continue;
       } else if (i < list) {
+        if (isFirst) _over.add(piece);
         // Over a heading the writer put there stands the title.
         final row = headed || !isMarked && i != nearest
             ? null
@@ -99,6 +117,12 @@ class RunOnListedRows {
     return [...lost, ...behind.difference(alone)];
   }
 
+  /// "Jordnötter.2 dl mjölk", with no space after the full stop.
+  static final _gluedOver = RunTogetherSigns.signOf(
+    '^([^\\d${RunTogetherSigns.frac}]*\\p{L}{2}[.!?:])'
+    '(?=${RunTogetherSigns.num}\\s*${RunTogetherSigns.unit}(?!\\p{L}))',
+  );
+
   /// Without "till såsen", which the parser drops.
   static Set<String> _foodsOf(String row) =>
       PostFoodWords.foodsIn(row.replaceAll(_whatFor, '')).toSet();
@@ -127,7 +151,7 @@ class RunOnListedRows {
   }
 
   /// A line with several amounts that no sign could part.
-  void _addUnbroken(String line) {
+  void _addUnbroken(String line, {required bool isFirst}) {
     if (RecipeSectionDetector.isIngredientHeader(line.toLowerCase())) {
       _inMethod = false;
     } else if (line.split(' ').length <= _wordsInARow &&
@@ -138,6 +162,7 @@ class RunOnListedRows {
         !_stepNumber.hasMatch(line) &&
         _amountsIn(line) > 1) {
       rows.add(line);
+      if (isFirst) _over.add(line.substring(0, _digit.firstMatch(line)!.start));
     }
   }
 
