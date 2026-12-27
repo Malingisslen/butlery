@@ -41016,6 +41016,36 @@ abstract class AppLocalizations {
   /// **'Bytt till: {food}'**
   String adaptChangedTo(String food);
 
+  /// BUT-2725: a swap on one person's portion that is stored on the week's dish but not made at its meal; swap is adaptation text such as "Halloumi i stället för kyckling".
+  ///
+  /// In sv, this message translates to:
+  /// **'{swap} används inte'**
+  String adaptIdle(String swap);
+
+  /// BUT-2725: under adaptIdle, why the swap is not used.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytet gäller bara en del av portionerna och görs inte vid den här måltiden.'**
+  String get adaptIdleWhy;
+
+  /// BUT-2725: screen reader label for the row that takes off only the unused swaps.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort bytet som inte används'**
+  String get a11yAdaptRemoveIdle;
+
+  /// BUT-2725: who a swap is for, when an earlier swap in the same dish is for someone else who may not be named either.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{en annan i hushållet} other{{count} andra i hushållet}}'**
+  String portionWhoAnother(int count);
+
+  /// BUT-2725: as portionWhoAnother, from the third such group; who is weeklyMenuChoiceWhoUnnamed.
+  ///
+  /// In sv, this message translates to:
+  /// **'{who} ({nth})'**
+  String portionWhoNth(String who, int nth);
+
   /// No description provided for @adaptNothing.
   ///
   /// In sv, this message translates to:

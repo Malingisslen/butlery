@@ -60,17 +60,6 @@ abstract final class PortionLines {
     );
   }
 
-  /// A swap whose household could not be read is somebody's: one portion, so
-  /// its food is still seen and bought.
-  static PortionShare _unread(int portions) => (
-    group: 0,
-    self: false,
-    names: const [],
-    unnamed: 1,
-    portions: 1,
-    total: portions,
-  );
-
   static Map<int, List<PortionLine>> _split(
     Recipe recipe,
     List<EntryVariant> variants,
@@ -78,10 +67,10 @@ abstract final class PortionLines {
     double factor,
   ) {
     if ((recipe.portions ?? 0) < 1 || portions < 1) return const {};
-    final shared = SwappedRows.sharedAt([
-      for (final v in variants)
-        v.isPortionSwap && v.share == null ? v.sharedBy(_unread(portions)) : v,
-    ], portions);
+    final shared = SwappedRows.sharedAt(
+      SwappedRows.unreadAsOne(recipe, variants, portions),
+      portions,
+    );
     final rest = SwappedRows.shown(recipe, shared).structuredIngredients;
     final byRow = <int, List<({String food, PortionShare share})>>{};
     for (final v in SwappedRows.portionsIn(recipe, shared)) {

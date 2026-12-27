@@ -1,6 +1,7 @@
 /// BUT-2488 del 5: "Bara Elsa" reaches the saved week as a swap on her
 /// portion, from the dish sheet and from the recipe page. The week's view
 /// model, its save and the reading of the household are the real ones.
+// claude:large-file-ok — one harness (real view model, save and household read) shared by the sheet and recipe-page cases.
 library;
 
 import 'package:flutter/material.dart';
@@ -84,6 +85,11 @@ const _vegetarian = UserAllergenPreferences(
   trackedDietary: {'vegetarisk'},
 );
 
+const _milkFree = UserAllergenPreferences(
+  trackedAllergens: {'mjölk'},
+  trackedDietary: {},
+);
+
 /// The line's earlier choice, which the others keep.
 final _choice = EntryVariant(
   ingredientIndex: 0,
@@ -102,6 +108,7 @@ void main() {
   late WeeklyMenuPlanService service;
   late Recipe dish;
   late MealFit fit;
+  late UserAllergenPreferences need;
   late List<WeeklyMenuPlan> saved;
 
   setUpAll(() async {
@@ -128,11 +135,12 @@ void main() {
         lastActiveAt: DateTime(2026),
       ),
     );
-    when(() => user.allergenPreferences).thenReturn(_vegetarian);
+    when(() => user.allergenPreferences).thenAnswer((_) => need);
     TestServiceLocator.registerMock<FeatureFlagService>(flags);
     TestServiceLocator.registerMock<PermissionService>(permission);
     TestServiceLocator.registerMock<UserService>(user);
     fit = MealFit.personSwap;
+    need = _vegetarian;
     saved = [];
     plans = _Plans();
     recipes = _Recipes();
@@ -179,15 +187,15 @@ void main() {
           name: 'Elsa',
           ageBand: DinerAgeBand.child,
           createdBy: 'u',
-          allergenPreferences: _vegetarian,
+          allergenPreferences: need,
         ),
       ],
     );
     final shares = _Shares();
     when(() => shares.getByHousehold('hh1')).thenAnswer((_) async => []);
     final roster = _Roster();
-    const people = <HouseholdRosterMember>[
-      HouseholdRosterMember(
+    final people = <HouseholdRosterMember>[
+      const HouseholdRosterMember(
         memberId: 'erik',
         type: HouseholdMemberType.user,
         displayName: 'Erik',
@@ -198,7 +206,7 @@ void main() {
         type: HouseholdMemberType.profile,
         displayName: 'Elsa',
         isMinor: true,
-        allergenPreferences: _vegetarian,
+        allergenPreferences: need,
       ),
     ];
     when(() => roster.tryGetRoster(any())).thenAnswer((_) async => people);
@@ -230,13 +238,18 @@ void main() {
   Future<WeeklyMenuPlanViewModel> week(
     WidgetTester tester, {
     required List<EntryVariant> variants,
+    List<String>? home,
+    int portions = 4,
+    DateTime? start,
+    String row = _sausageRow,
   }) async {
     late WeeklyMenuPlanViewModel vm;
+    final date = start ?? monday;
     await tester.runAsync(() async {
       rig = await SwapRig.create();
-      dish = (await rig.dish('d1', [_sausageRow, '3 dl ris'])).copyWith(
+      dish = (await rig.dish('d1', [row, '3 dl ris'])).copyWith(
         title: 'Falukorv med ris',
-        portions: 4,
+        portions: portions,
         instructions: [
           'Koka riset.',
           'Stek falukorven i en stekpanna.',
@@ -244,7 +257,10 @@ void main() {
         ],
       );
       TestServiceLocator.registerMock<DishAdaptations>(rig.adaptations);
-      final stored = WeeklyMenuPlan.empty(userId: 'u', date: monday).copyWith(
+      final stored = WeeklyMenuPlan.empty(userId: 'u', date: date).copyWith(
+        presenceBySlot: {
+          if (home != null) DayOfWeek.mon: {MealSlot.middag: home},
+        },
         entries: [
           WeeklyMenuPlanEntry(
             id: 'e1',
@@ -266,16 +282,20 @@ void main() {
         saved.add(i.positionalArguments.single as WeeklyMenuPlan);
       });
       final flags = TestServiceLocator.get<FeatureFlagService>() as _Flags;
+      final household = reader(flags);
       vm = WeeklyMenuPlanViewModel(
         service: service,
         recipeService: recipes,
         shoppingListGenerator: _Shopping(),
         readDislikes: () async => const {},
-        allergenScope: (_) async => MealAllergenScope(household: _vegetarian),
+        allergenScope: (plan) async => MealAllergenScope(
+          household: need,
+          portions: await household.forPlan(plan),
+        ),
         allergenScopeOn: () => false,
-        portionHousehold: reader(flags),
+        portionHousehold: household,
       );
-      await vm.loadWeek(monday);
+      await vm.loadWeek(date);
       await pumpEventQueue();
     });
     addTearDown(vm.dispose);
@@ -393,6 +413,186 @@ void main() {
     }
   });
 
+  group('a stored swap that is not made', () {
+    final portion = EntryVariant(
+      ingredientIndex: 0,
+      lineHash: LineChoices.hashOf(_sausageRow),
+      chosen: '600 g vegetarisk korv',
+      kind: EntryVariantKind.portionSwap,
+      reasonKey: 'vegetarisk',
+    );
+    final whole = EntryVariant(
+      ingredientIndex: 0,
+      lineHash: LineChoices.hashOf(_sausageRow),
+      chosen: '600 g kycklingkorv',
+      kind: EntryVariantKind.swap,
+    );
+    final title = find.text(
+      'Vegetarisk korv i stället för falukorv används inte',
+    );
+    final remove = find.byKey(const ValueKey('dish-sheet-removeIdleSwaps'));
+
+    Future<void> openDish(WidgetTester tester, WeeklyMenuPlanViewModel vm) =>
+        pumpOpener(
+          tester,
+          (context) => showEntryActions(
+            context,
+            vm: vm,
+            entry: vm.plan!.entries.single,
+            openRecipe: (_) {},
+            swapSuggestions: () async => const [],
+          ),
+        );
+
+    testWidgets('is told in the dish sheet and can be taken off, and Ångra '
+        'puts it back', (tester) async {
+      fit = MealFit.allFit;
+      final vm = await week(tester, variants: [_choice, portion]);
+      await openDish(tester, vm);
+
+      expect(title, findsOneWidget);
+      expect(
+        find.text(
+          'Bytet gäller bara en del av portionerna och görs inte vid den här '
+          'måltiden.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Spara som eget recept'), findsNothing);
+      expect(
+        tester.getSemantics(title),
+        isSemantics(isButton: false, hasTapAction: false),
+      );
+      expect(
+        tester.getSemantics(remove),
+        isSemantics(label: 'Ta bort bytet som inte används', isButton: true),
+      );
+
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(saved.last.entries.single.variants, [_choice]);
+
+      await tester.tap(find.text('Ångra'));
+      await tester.pumpAndSettle();
+      expect(
+        saved.last.entries.single.variants,
+        unorderedEquals([_choice, portion]),
+      );
+    });
+
+    testWidgets('is told on the recipe page too', (tester) async {
+      TestServiceLocator.registerMock<OwnProfileReader>(
+        TestServiceLocator.get<UserService>(),
+      );
+      fit = MealFit.allFit;
+      final vm = await week(tester, variants: [portion]);
+      final page = _page(dish, const []);
+      addTearDown(page.dispose);
+      await pumpOpener(
+        tester,
+        (context) => RecipeAdapt(
+          fromWeek: true,
+          link: WeekDishLink(week: vm, entryId: 'e1'),
+        ).open(context, page, cookOnce: (_) async {}),
+      );
+
+      expect(title, findsOneWidget);
+      expect(find.text('Spara som eget recept'), findsNothing);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(saved.last.entries.single.variants, isEmpty);
+    });
+
+    testWidgets('is told when the one who needs it is away', (tester) async {
+      final vm = await week(tester, variants: [portion], home: ['erik']);
+      await openDish(tester, vm);
+      expect(title, findsOneWidget);
+    });
+
+    testWidgets('is told beside the warning when too few portions are '
+        'cooked', (tester) async {
+      need = _milkFree;
+      const row = '2 dl grädde';
+      final milk = EntryVariant(
+        ingredientIndex: 0,
+        lineHash: LineChoices.hashOf(row),
+        chosen: '2 dl havregrädde',
+        kind: EntryVariantKind.portionSwap,
+        reasonKey: 'mjölk',
+      );
+      Future<bool> unsafe(int portions) async => (await week(
+        tester,
+        variants: [milk],
+        portions: portions,
+        row: row,
+      )).isAllergenUnsafe('e1');
+      expect(await unsafe(4), isFalse, reason: 'premise: made for Elsa');
+
+      final vm = await week(tester, variants: [milk], portions: 1, row: row);
+      expect(vm.isAllergenUnsafe('e1'), isTrue);
+      await openDish(tester, vm);
+      expect(
+        find.text('Havregrädde i stället för grädde används inte'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('dish-sheet-allergen')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('comes off alone where the whole dish has another swap on the '
+        'same row', (tester) async {
+      fit = MealFit.allFit;
+      final vm = await week(tester, variants: [whole, portion]);
+      await openDish(tester, vm);
+      expect(find.text('Kycklingkorv i stället för falukorv'), findsOneWidget);
+      expect(title, findsOneWidget);
+      // A swap that is made can be saved; the one that is not, cannot (above).
+      expect(find.text('Spara som eget recept'), findsOneWidget);
+
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(saved.last.entries.single.variants, [whole]);
+
+      await tester.tap(find.text('Ångra'));
+      await tester.pumpAndSettle();
+      expect(
+        saved.last.entries.single.variants,
+        unorderedEquals([whole, portion]),
+      );
+    });
+
+    testWidgets('stays when the swap that is made comes off', (tester) async {
+      fit = MealFit.allFit;
+      final vm = await week(tester, variants: [whole, portion]);
+      await openDish(tester, vm);
+      await tester.tap(find.byKey(const ValueKey('dish-sheet-removeSwaps')));
+      await tester.pumpAndSettle();
+      expect(saved.last.entries.single.variants, [portion]);
+    });
+
+    testWidgets('is only told once the week has passed', (tester) async {
+      fit = MealFit.allFit;
+      final vm = await week(
+        tester,
+        variants: [portion],
+        start: DateTime(2020, 1, 6),
+      );
+      await openDish(tester, vm);
+      expect(title, findsOneWidget);
+      expect(remove, findsNothing);
+    });
+
+    testWidgets('is not told of one that is made', (tester) async {
+      final vm = await week(tester, variants: [portion]);
+      await openDish(tester, vm);
+      expect(find.text('Vegetarisk korv åt Elsa'), findsOneWidget);
+      expect(title, findsNothing);
+      expect(remove, findsNothing);
+    });
+  });
+
   testWidgets('the recipe page sends one row for each to the shopping list', (
     tester,
   ) async {
@@ -409,6 +609,7 @@ void main() {
         self: false,
         names: const ['Elsa'],
         unnamed: 0,
+        nth: 1,
         portions: 1,
         total: 4,
       )),

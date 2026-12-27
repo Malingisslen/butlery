@@ -27,9 +27,11 @@ class PortionHouseholdReader {
   final HouseholdLinks Function() _links;
   final HouseholdChoiceSources _sources;
 
-  final Map<String, ({DateTime at, PortionHousehold value})> _cache = {};
+  final Map<String, ({DateTime at, int started, PortionHousehold value})>
+  _cache = {};
   final Map<String, Future<PortionHousehold?>> _inFlight = {};
   int _generation = 0;
+  int _started = 0;
   String? _readAs;
 
   /// Forgets what was read, for when the setting or someone's list changed.
@@ -46,13 +48,15 @@ class PortionHouseholdReader {
   /// reads the household anew: with such a swap in the week the people are then
   /// read again too, so the two never disagree about who avoids what.
   Future<PortionHousehold?> forPlan(WeeklyMenuPlan plan, {bool fresh = false}) {
-    final carries = plan.entries.any(
-      (e) => e.variants.any((v) => v.isPortionSwap),
-    );
+    final carries = carriesSwap(plan);
     return carries || isOn
         ? read(plan.householdId, carries: carries, fresh: fresh && carries)
         : Future.value(PortionHousehold.off);
   }
+
+  /// Whether [plan] holds a swap on someone's portion.
+  static bool carriesSwap(WeeklyMenuPlan plan) =>
+      plan.entries.any((e) => e.variants.any((v) => v.isPortionSwap));
 
   bool get isOn =>
       _links().featureFlags()?.isEnabled(FeatureFlags.enablePortionSwaps) ??
@@ -63,6 +67,10 @@ class PortionHouseholdReader {
     final uid = _links().currentUserId();
     return uid == null ? null : _cache[_keyOf(uid, plan.householdId)]?.value;
   }
+
+  /// Whether [value] says who has a need, where the week [carries] a swap.
+  static bool _answers(PortionHousehold value, bool carries) =>
+      value.readAt != null || !carries;
 
   static String _keyOf(String uid, String? weekHouseholdId) =>
       '$uid\u0000${weekHouseholdId.orEmpty()}';
@@ -86,17 +94,55 @@ class PortionHouseholdReader {
     final hit = _cache[key];
     if (!fresh &&
         hit != null &&
-        (hit.value.readAt != null || !carries) &&
+        _answers(hit.value, carries) &&
         clock.now().difference(hit.at) <= HouseholdChoiceSources.ttl) {
       return Future.value(hit.value);
     }
+    // An ordinary read beside a fresh one could take older people from memory
+    // and end last, so it waits for the fresh one and reads only if that fails.
+    if (!fresh) {
+      if (_inFlight[_flightOf(key, carries: true, fresh: true)]
+          case final fresher?) {
+        return fresher.then(
+          (value) => value ?? read(weekHouseholdId, carries: carries),
+        );
+      }
+    }
+    final flight = _flightOf(key, carries: carries, fresh: fresh);
+    return _inFlight[flight] ??= _start(
+      key,
+      flight,
+      () => _read(uid, weekHouseholdId, carries, fresh),
+      carries: carries,
+    );
+  }
+
+  static String _flightOf(
+    String key, {
+    required bool carries,
+    required bool fresh,
+  }) => '$key $carries $fresh';
+
+  /// Runs [reading] and keeps what it says, unless a read that began later has
+  /// already answered: that answer is then this one's too.
+  Future<PortionHousehold?> _start(
+    String key,
+    String flight,
+    Future<PortionHousehold?> Function() reading, {
+    required bool carries,
+  }) {
     final generation = _generation;
-    final flight = '$key $carries $fresh';
-    return _inFlight[flight] ??= _read(uid, weekHouseholdId, carries, fresh)
+    final started = ++_started;
+    return reading()
         .then((value) {
-          if (value != null && generation == _generation) {
-            _cache[key] = (at: clock.now(), value: value);
+          if (value == null || generation != _generation) return value;
+          final kept = _cache[key];
+          if (kept != null &&
+              kept.started > started &&
+              (_answers(kept.value, carries) || value.on)) {
+            return kept.value;
           }
+          _cache[key] = (at: clock.now(), started: started, value: value);
           return value;
         })
         .whenComplete(() {

@@ -21,6 +21,7 @@ class AdaptRecipeSheet extends StatefulWidget {
     required this.title,
     required this.vm,
     this.swaps = const [],
+    this.idleSwaps = const [],
     this.forWeek = false,
     super.key,
   });
@@ -32,6 +33,9 @@ class AdaptRecipeSheet extends StatefulWidget {
 
   /// The swaps the week's dish already has.
   final List<ShownSwap> swaps;
+
+  /// Swaps stored on the week's dish that are not made at its meal.
+  final List<ShownSwap> idleSwaps;
 
   /// Opened from a week's dish, where "Spara som eget recept" is offered once
   /// a swap is made, as in the dish sheet.
@@ -64,50 +68,71 @@ class _AdaptRecipeSheetState extends State<AdaptRecipeSheet> {
     return ButlerySheetFrame(
       title: widget.title,
       child: SingleChildScrollView(
-        child: widget.swaps.isEmpty
-            ? AdaptCards(
-                vm: widget.vm,
-                onUse: _use,
-                margin: false,
-                emptyText: l10n.adaptNothing,
-                onSaveOwn: widget.forWeek
-                    ? null
-                    : (swaps) => _close(DishSheetResult.save(swaps)),
-              )
-            : Padding(
-                padding: const EdgeInsets.only(bottom: AppDimensions.space8),
-                child: ButlerySheetCard(
-                  margin: false,
-                  rows: [
-                    DishSwapSummaryRow(
-                      swaps: widget.swaps,
-                      vm: widget.vm,
-                      onUse: _use,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            widget.swaps.isEmpty
+                ? AdaptCards(
+                    vm: widget.vm,
+                    onUse: _use,
+                    margin: false,
+                    emptyText: l10n.adaptNothing,
+                    onSaveOwn: widget.forWeek
+                        ? null
+                        : (swaps) => _close(DishSheetResult.save(swaps)),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.only(
+                      bottom: AppDimensions.space8,
                     ),
-                    ButleryItemRow(
-                      key: ValueKey(
-                        'dish-sheet-${DishAction.removeSwaps.name}',
-                      ),
-                      leadingIcon: ButleryIcons.undo,
-                      title: l10n.adaptRemove,
-                      onTap: () => _close(
-                        const DishSheetResult.action(DishAction.removeSwaps),
-                      ),
-                    ),
-                    // A copy of one's own is the dish without anybody's
-                    // portion swap.
-                    if (widget.swaps.any((s) => !s.onPortion))
-                      ButleryItemRow(
-                        key: ValueKey('dish-sheet-${DishAction.saveOwn.name}'),
-                        leadingIcon: ButleryIcons.copy,
-                        title: l10n.adaptSaveOwn,
-                        onTap: () => _close(
-                          const DishSheetResult.action(DishAction.saveOwn),
+                    child: ButlerySheetCard(
+                      margin: false,
+                      rows: [
+                        DishSwapSummaryRow(
+                          swaps: widget.swaps,
+                          vm: widget.vm,
+                          onUse: _use,
                         ),
-                      ),
-                  ],
+                        ButleryItemRow(
+                          key: ValueKey(
+                            'dish-sheet-${DishAction.removeSwaps.name}',
+                          ),
+                          leadingIcon: ButleryIcons.undo,
+                          title: l10n.adaptRemove,
+                          onTap: () => _close(
+                            const DishSheetResult.action(
+                              DishAction.removeSwaps,
+                            ),
+                          ),
+                        ),
+                        // A copy of one's own is the dish without anybody's
+                        // portion swap.
+                        if (widget.swaps.any((s) => !s.onPortion))
+                          ButleryItemRow(
+                            key: ValueKey(
+                              'dish-sheet-${DishAction.saveOwn.name}',
+                            ),
+                            leadingIcon: ButleryIcons.copy,
+                            title: l10n.adaptSaveOwn,
+                            onTap: () => _close(
+                              const DishSheetResult.action(DishAction.saveOwn),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+            ButlerySheetCard(
+              margin: false,
+              rows: idleSwapRows(
+                context,
+                widget.idleSwaps,
+                onRemove: () => _close(
+                  const DishSheetResult.action(DishAction.removeIdleSwaps),
                 ),
               ),
+            ),
+          ],
+        ),
       ),
     );
   }

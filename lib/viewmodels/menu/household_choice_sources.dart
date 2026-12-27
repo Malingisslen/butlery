@@ -151,10 +151,14 @@ class HouseholdChoiceSources {
 
   final HouseholdLinks Function() _links;
   final Future<Map<String, String>> Function(String householdId)? _namesFor;
-  final Map<String, ({DateTime at, HouseholdChoiceSnapshot snapshot})> _cache =
-      {};
+  final Map<
+    String,
+    ({DateTime at, int started, HouseholdChoiceSnapshot snapshot})
+  >
+  _cache = {};
   final Map<String, Future<HouseholdChoiceSnapshot?>> _inFlight = {};
   int _generation = 0;
+  int _started = 0;
 
   /// The last snapshot read for [householdId], however old, else null. A
   /// save never waits for a read: [ensure] keeps it fresh in the background.
@@ -170,7 +174,9 @@ class HouseholdChoiceSources {
 
   /// The snapshot for [householdId], read again when it is missing or older
   /// than [ttl], or when [fresh]. Null when that read failed or a reader is
-  /// not wired; the last good snapshot then stays in [latest].
+  /// not wired; the last good snapshot then stays in [latest]. A read never
+  /// takes the place of one that began later, and an ordinary one waits for a
+  /// [fresh] one already on its way.
   Future<HouseholdChoiceSnapshot?> ensure(
     String householdId, {
     bool fresh = false,
@@ -178,6 +184,11 @@ class HouseholdChoiceSources {
     final hit = _cache[householdId];
     if (!fresh && hit != null && clock.now().difference(hit.at) <= ttl) {
       return Future.value(hit.snapshot);
+    }
+    if (!fresh) {
+      if (_inFlight['$householdId true'] case final fresher?) {
+        return fresher.then((snapshot) => snapshot ?? ensure(householdId));
+      }
     }
     final generation = _generation;
     final flight = '$householdId $fresh';
@@ -191,6 +202,7 @@ class HouseholdChoiceSources {
 
   Future<HouseholdChoiceSnapshot?> _read(String householdId) async {
     final generation = _generation;
+    final started = ++_started;
     final links = _links();
     final dinerRepo = links.dinerProfiles();
     final shareRepo = links.allergenShares();
@@ -217,9 +229,10 @@ class HouseholdChoiceSources {
         names: names,
         readAt: at,
       );
-      if (generation == _generation) {
-        _cache[householdId] = (at: at, snapshot: snapshot);
-      }
+      if (generation != _generation) return snapshot;
+      final kept = _cache[householdId];
+      if (kept != null && kept.started > started) return kept.snapshot;
+      _cache[householdId] = (at: at, started: started, snapshot: snapshot);
       return snapshot;
     } catch (e) {
       debugPrint('HouseholdChoiceSources: read failed: $e');

@@ -68,7 +68,12 @@ class CookedPantryPlan {
     final factor = base > 0 ? portions / base : batchFactor;
     final rows = MenuShoppingAggregator.aggregateForMerge(
       [(recipe: recipe, factor: factor)],
-      choices: [SwappedRows.sharedAt(variants, portions)],
+      choices: [
+        SwappedRows.sharedAt(
+          SwappedRows.unreadAsOne(recipe, variants, portions),
+          portions,
+        ),
+      ],
     ).items;
 
     final takes = <CookedPantryTake>[];

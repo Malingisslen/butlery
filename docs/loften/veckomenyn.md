@@ -339,6 +339,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-239 | Portionen räknas som säker bara när portionens alla rader är det, räknat med allt personen inte äter; går det inte att läsa hushållet är rätten okänd, aldrig säker | plan /mnt/project-files/but-2488/plan.md, regel 18; godkänd av Malin 2026-12-25 | BYGGT | PortionHousehold.portionsAt i dish_portions.dart; `portion_adaptations_test.dart`, `portion_household_reader_test.dart` |
 | V-240 | Den vars uppgifter appen inte kan läsa, eller som bara täcks av de vanliga allergenerna, får aldrig ett eget byte; gäster och veckans önskemål gäller hela rätten | plan /mnt/project-files/but-2488/plan.md, regel 19 och 20; godkänd av Malin 2026-12-25 | BYGGT | DishPortionRules i portion_adaptations.dart, PortionHouseholdReader; `portion_adaptations_test.dart` |
 | V-241 | Inköpslistan har originalet till de andra och bytet till en, utan märke och utan namn; skafferiet drar av båda | plan /mnt/project-files/but-2488/plan.md, regel 25; godkänd av Malin 2026-12-25 | BYGGT | menu_shopping_aggregator.dart, cooked_pantry_plan.dart; `portion_swap_shopping_test.dart` |
+| V-280 | Ett sparat byte på en portion som inte görs vid måltiden (inställningen är av, personen är borta eller rätten lagas i för få portioner) står i rättens ruta och i "Anpassa receptet" som "används inte", med ett eget "Ta bort bytet" som bara tar bort det; inget raderas av sig självt | BUT-2725; förval 2026-12-26, inte Malins beslut | BYGGT | `idleSwaps` i entry_swaps.dart, `idleSwapRows` i dish_swap_rows.dart; `portion_swap_save_test.dart` |
 | V-246 | En middag i veckan kan vara en bjudning med förrätt, varmrätt, tillbehör och efterrätt, högst 6 rätter utöver varmrätten | but-2546/plan.md, Malin 2026-12-26 "Ja, bygg så" | BYGGT | party_dinner_view.dart, party_dish_adding.dart, `editParty`/`addPartyDish` i weekly_menu_plan_viewmodel.dart; test `party_dinner_view_test.dart`, `party_writes_test.dart`, `party_dinner_model_test.dart`. Flaggan `enable_party_dinner` är av |
 | V-247 | Är antalet i önskemålet större än hushållet frågar ett stillsamt kort överst i veckan "Blir det bjudning på lördag? 8 äter.", en gång per dag och vecka; det stoppar aldrig menyn | but-2546/plan.md, Malin 2026-12-26 "Ja, bygg så" | EJ BYGGT | Vyn är del 2 |
 | V-248 | Man kan göra en bjudning själv: ⋮ i veckomenyns topp "Planera en bjudning" med val av dag, och raden "Gör till bjudning" i middagens ruta under "Vilka äter?" | but-2546/plan.md, Malin 2026-12-26 "Ja, bygg så" | BYGGT | veckomeny_root_actions.dart, dish_sheet.dart, eaters_sheet.dart (för middag med gäster står raden där gästnoten stod), party_day_sheet.dart; test `party_entry_points_test.dart`. `golden:ark_bjudning_dag` |
@@ -354,8 +355,8 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 
 ## Summering
 
-- Antal rader: 255 <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras -->
-- BYGGT: 234 <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras -->
+- Antal rader: 256 <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras -->
+- BYGGT: 235 <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras -->
 - DELVIS: 8 <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras -->
 - EJ BYGGT: 5 <!-- claim-lint:ok ögonblicksbild 2026-12-26, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-23, raden skrivs om när koden ändras -->

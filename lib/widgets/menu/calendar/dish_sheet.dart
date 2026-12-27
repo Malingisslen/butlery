@@ -32,6 +32,7 @@ enum DishAction {
   remove,
   useSwaps,
   removeSwaps,
+  removeIdleSwaps,
   saveOwn,
   party,
 }
@@ -90,6 +91,7 @@ class DishSheet extends StatefulWidget {
     this.whoCanOpen,
     this.adapt,
     this.swaps = const [],
+    this.idleSwaps = const [],
     this.offerSaveOwn = false,
     this.unnamedSwaps = const [],
     this.unnamedApart = false,
@@ -122,6 +124,9 @@ class DishSheet extends StatefulWidget {
 
   /// The swaps the dish is cooked with now.
   final List<ShownSwap> swaps;
+
+  /// Swaps stored on the dish that are not made at its meal.
+  final List<ShownSwap> idleSwaps;
 
   /// "Spara som eget recept" under the swaps.
   final bool offerSaveOwn;
@@ -269,6 +274,17 @@ class _DishSheetState extends State<DishSheet> {
                       DishAction.saveOwn,
                     ),
                 ],
+                ...idleSwapRows(
+                  context,
+                  widget.idleSwaps,
+                  onRemove: widget.canChange
+                      ? () => _close(
+                          const DishSheetResult.action(
+                            DishAction.removeIdleSwaps,
+                          ),
+                        )
+                      : null,
+                ),
                 if (widget.showRecipe)
                   _row(
                     ButleryIcons.utensils,
