@@ -40549,3 +40549,9 @@ rows above it (needs `padded: false` on a bare page), and a switch not gated by 
 ### 2026-12-27 — BUT-2749 review: prose paragraph turns FREE [trigger: import run-on split, allergen]
 
 Staged `run_on_sentence.dart` moved an uncut prose line out of the rows and added back only foods `PostFoodWords.foodsIn` knows. Stew fixture with a clean list and the paragraph "... Koka dem sedan i 4 dl vatten i cirka 1 timme. Till sist vänder du ner lite pralinén.": trädnötter read FREE although the row "pralinén" alone reads CONTAINS. The same shape with "zhoug" read FREE on the staged tree and UNKNOWN at HEAD. 36/36 tests were green over it.
+
+### 2026-12-27 — BUT-2759: trim-then-cut is not idempotent (trigger: fresh vs stored dish key)
+`ShoppingOriginParts.nameOf` began using `ShoppingItemOrigins.boundedName` (trim, then cut to 80).
+A test with an outer-spaced, 112-char title with no inner space went red before the fix and green
+after. A scratch probe with `'a' * 79 + ' soppa'` stayed red after the fix: the fresh name ends in
+a space, the stored one is trimmed again by `_bounded`, so `dishKey` differs.

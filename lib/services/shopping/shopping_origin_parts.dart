@@ -83,7 +83,8 @@ class ShoppingOriginParts {
   /// The one place a row's dish name is chosen. Malin decided (2026-12-06)
   /// that every member of a shared list sees the name, a private recipe's
   /// included.
-  static String nameOf(Recipe recipe) => recipe.title;
+  static String nameOf(Recipe recipe) =>
+      ShoppingItemOrigins.boundedName(recipe.title);
 }
 
 class _Part {
