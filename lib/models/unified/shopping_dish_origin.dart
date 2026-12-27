@@ -25,8 +25,12 @@ class ShoppingItemOrigin {
     this.week,
   });
 
+  /// Empty for a dish that is no recipe of anyone's to open (BUT-681).
   final String recipeId;
   final String recipeName;
+
+  /// What tells one dish from another.
+  String get dishKey => recipeId.isEmpty ? 'name:$recipeName' : recipeId;
 
   /// Null for a dish not placed on a day: the generated menu in list mode,
   /// or a recipe added from its own page.

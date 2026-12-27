@@ -138,7 +138,7 @@ String shoppingDishLine(AppLocalizations l10n, ShoppingItemOrigins origins) {
   final names = <String>[];
   final seen = <String>{};
   for (final entry in origins.entries) {
-    if (seen.add(entry.recipeId)) names.add(entry.recipeName);
+    if (seen.add(entry.dishKey)) names.add(entry.recipeName);
   }
   final total = origins.dishCount > names.length
       ? origins.dishCount

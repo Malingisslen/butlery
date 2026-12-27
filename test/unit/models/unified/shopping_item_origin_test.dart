@@ -165,7 +165,6 @@ void main() {
 
     test('drops an entry that breaks a bound, and keeps the rest', () {
       final origins = ShoppingItemOrigins.of([
-        _origin(''),
         _origin('x' * 129),
         _origin('blank', name: '   '),
         _origin('nan', amount: double.nan),

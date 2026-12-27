@@ -31,7 +31,10 @@ class SmartImportRouteArgs {
 /// Where a shared text lands, and with what.
 typedef SharedImportRoute = ({String route, Object arguments});
 
-final _link = RegExp(r'https?://[^\s<>"{}|\\^`\[\]]+');
+final _link = RegExp(
+  r'https?://[^\s<>"{}|\\^`\[\]]+',
+  caseSensitive: false,
+);
 
 // Sentence punctuation around a link in a caption ("(https://…).") is not
 // part of it.

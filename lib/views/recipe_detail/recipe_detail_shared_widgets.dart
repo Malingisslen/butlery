@@ -53,6 +53,10 @@ import 'package:butlery/core/constants/routes.dart';
 
 /// Shared widget builders for recipe detail layouts (mobile + tablet).
 abstract final class RecipeDetailSharedWidgets {
+  static final _bareHost = RegExp(
+    r'^([a-z0-9-]+\.)+([a-z]{2,}|xn--[a-z0-9-]+)$',
+  );
+
   /// The provenance row under the title. Extracted from [buildTitleSection] so
   /// the link-vs-text decision is testable on its own: the parent composes
   /// `RecipeDetailMetadata`, which resolves services, and proving one branch
@@ -83,8 +87,10 @@ abstract final class RecipeDetailSharedWidgets {
     final url = recipe.sourceUrl;
     if (url == null || url.isEmpty) return const SizedBox.shrink();
 
-    // A link's answer may name the site without an address to open.
-    final siteOnly = recipe.createdBy == RecipeOrigin.linkCreator;
+    // A link's answer may name the site without an address to open, and a
+    // saved copy of it keeps that name.
+    final siteOnly =
+        recipe.createdBy == RecipeOrigin.linkCreator || _bareHost.hasMatch(url);
     if (!isSafeExternalUrl(url)) {
       // Plain text: no link semantics, no tap target, no icon, and NOT wrapped
       // in `recipeSourceFrom` — the raw value already reads as a sentence, and

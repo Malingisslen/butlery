@@ -241,9 +241,9 @@ abstract final class WeekListReconciler {
   /// one answers, so the other comes off. With "Slå samman dubbletter" off
   /// they are different dishes instead, and a row answers for its own.
   static int _duplicateRank(UnifiedShoppingItem row, UnifiedShoppingItem next) {
-    final dishes = {...?row.origins?.entries.map((dish) => dish.recipeId)};
+    final dishes = {...?row.origins?.entries.map((dish) => dish.dishKey)};
     final sameDishes =
-        next.origins?.entries.every((d) => dishes.contains(d.recipeId)) ?? true;
+        next.origins?.entries.every((d) => dishes.contains(d.dishKey)) ?? true;
     return (sameDishes ? 0 : 2) + (row.bought ? 0 : 1);
   }
 
