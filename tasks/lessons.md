@@ -4956,3 +4956,10 @@ Regeln: en ny uppdelning av fri text jämförs av koden själv med den gamla lä
 Regeln: när en senare spärr räknar mätta rader får en försiktighetsregel inte byta ut dem mot en enda oklippt mening, för då
 förkastas hela receptet. PR 2106 gjorde så med ett recept i löpande text. Prova ändringar i textuppdelningen genom hela
 länkimporten på sparade sidor, inte bara i tolken.
+
+## 2026-12-27 — Ett larm som matchar loggtexten exakt hittar aldrig en `logger.error`-rad (BUT-2753)
+
+Regeln: en rad som en larmregel ska hitta skrivs med `logger.write({ severity: "ERROR", message, … })`, och testet läser det som
+faktiskt skrivs ut, inte argumenten till loggfunktionen. `logger.error` lägger ett stackspår i meddelandet på vägen ut, så
+`jsonPayload.message="…"` träffar inte. `info` och `warn` gör det inte. Det syntes bara för att ett integrationstest råkade skriva
+ut en felrad. Testet för larmet om ofullständig kontoradering (BUT-2512) läste argumenten och var grönt hela tiden, fast larmet inte kunde gå iväg.

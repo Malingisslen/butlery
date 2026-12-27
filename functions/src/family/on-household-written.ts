@@ -56,6 +56,7 @@ import {
   Firestore,
   getFirestore,
 } from "firebase-admin/firestore";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
 import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
 import { memberIdsOf } from "./group-household";
@@ -146,14 +147,40 @@ async function dropDepartedMergeStamps(
   });
 }
 
-/** Dependency-injected core, exposed for tests. */
+type HouseholdRun = {
+  eventTime?: string; startedAtMs?: number; clock?: () => number; wait?: Wait;
+};
+
+/**
+ * Dependency-injected core, exposed for tests. A step before the own weeks
+ * that fails keeps them from being reached, and the platform drops the event
+ * in silence when it stops retrying, so a failing old event is reported too.
+ */
 export async function handleHouseholdWritten(
   db: Firestore,
   householdId: string,
   before: DocumentData | undefined,
   after: DocumentData | undefined,
   now: Date = new Date(),
-  run: { eventTime?: string; startedAtMs?: number; clock?: () => number; wait?: Wait } = {},
+  run: HouseholdRun = {},
+): Promise<void> {
+  try {
+    await followHousehold(db, householdId, before, after, now, run);
+  } catch (err) {
+    if (isCascadeEventExpired(run.eventTime)) {
+      logCascadeAbandoned("onHouseholdWritten", run.eventTime);
+    }
+    throw err;
+  }
+}
+
+async function followHousehold(
+  db: Firestore,
+  householdId: string,
+  before: DocumentData | undefined,
+  after: DocumentData | undefined,
+  now: Date,
+  run: HouseholdRun,
 ): Promise<void> {
   const clock = run.clock ?? Date.now;
   const budget = {
@@ -230,10 +257,7 @@ export async function handleHouseholdWritten(
   // Last, so a failure here holds back nothing above. Only this step gives up
   // on an old event: the others include closing recipes to a leaver.
   if (isCascadeEventExpired(run.eventTime)) {
-    logger.error("cascade.abandoned", {
-      cascade: "onHouseholdWritten own weeks",
-      eventTime: run.eventTime,
-    });
+    logCascadeAbandoned("onHouseholdWritten own weeks", run.eventTime);
     return;
   }
   await scrubOwnWeeksAfterLeave(db, householdId, before, after, budget, run.wait);

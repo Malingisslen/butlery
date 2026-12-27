@@ -131,8 +131,11 @@ that day where the food would otherwise change, and it goes with their needs the
 (`purgePassedPartyNeeds`). When any of that cannot be read nothing is taken, and the run is tried again for an hour.
 In an own week the food stays as it was chosen, without the reason. What can remain:
 
-- **A run on own weeks that fails for an hour** gives up with `cascade.abandoned` in the log and no
-  alert. BUT-2753, to be solved before public launch.
+- **A run that fails for an hour** gives up and logs `cascade.abandoned`. The alert "Cleanup gave up"
+  mails the operator, once its policy has been created in the project, and the clean-up is then run by
+  hand (`rerun-week-reason-cleanup`, BUT-2753; `docs/ops/gcp-alerting-runbook.md`). Until then the
+  reasons stay. The clean-up takes the reasons, not the people in who eats, and deletes weeks left under a
+  household that is gone. Each run that writes needs Malin's yes.
 - **A consent renewed more slowly than ten seconds** can cost a swap on a portion in the household's
   weeks, in the others' own weeks, and in a leaver's own weeks for another household.
 - **A dormant household that is purged:** the diners' needs leave the members' own weeks, as the

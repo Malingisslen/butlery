@@ -15,6 +15,7 @@ import {
   check,
   finishSuite,
 } from "./_account-deletion-cascade-test-seeds";
+import { printedErrorLines } from "./_printed-error-lines";
 import { ChunkCommitError, commitInChunks } from "../shared/batch-update";
 import { runLegs } from "../account/cascade/core";
 import { onlyAuthWasAlreadyGone } from "../account/account-deletion-schedule";
@@ -423,29 +424,21 @@ function scenario_alertPolicyFiltersOnTheLoggedText(): void {
 }
 
 /** An incomplete on-demand erasure logs the alert line; a complete one does not. */
-function scenario_onDemandOutcomeLogsOnlyWhenIncomplete(): void {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const functionsLogger = require("firebase-functions/logger").logger;
-  const original = functionsLogger.error;
-  const seen: Array<{ message: unknown; data: unknown }> = [];
-  functionsLogger.error = (message: unknown, data: unknown) => {
-    seen.push({ message, data });
-  };
-  try {
+async function scenario_onDemandOutcomeLogsOnlyWhenIncomplete(): Promise<void> {
+  const { lines } = await printedErrorLines(() => {
     reportOnDemandOutcome(UID, { success: true, failedCollections: [] });
     reportOnDemandOutcome(UID, { success: false, failedCollections: ["messages"] });
-  } finally {
-    functionsLogger.error = original;
-  }
+  });
   check(
-    "only the incomplete erasure logs the alert line",
-    seen.length === 1 && seen[0].message === ERASURE_ON_DEMAND_INCOMPLETE_LOG,
-    JSON.stringify(seen),
+    "only the incomplete erasure prints the alert line, word for word",
+    lines.length === 1 && lines[0].message === ERASURE_ON_DEMAND_INCOMPLETE_LOG &&
+      lines[0].severity === "ERROR",
+    JSON.stringify(lines),
   );
   check(
     "…with the uid prefix only",
-    !JSON.stringify(seen[0]?.data).includes(UID),
-    JSON.stringify(seen[0]?.data),
+    lines.length === 1 && !JSON.stringify(lines).includes(UID),
+    JSON.stringify(lines),
   );
 }
 
@@ -465,7 +458,7 @@ async function main(): Promise<void> {
   await scenario_failedHouseholdDoesNotStopTheNext();
   scenario_reRunWithAuthAlreadyGone();
   scenario_alertPolicyFiltersOnTheLoggedText();
-  scenario_onDemandOutcomeLogsOnlyWhenIncomplete();
+  await scenario_onDemandOutcomeLogsOnlyWhenIncomplete();
 
   finishSuite("BUT-2512 account erasure silent failures");
 }
