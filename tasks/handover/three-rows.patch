@@ -1,0 +1,1668 @@
+diff --git a/.claude/rules/accepted-deviations.md b/.claude/rules/accepted-deviations.md
+index f8c0c3070..b28bae1f3 100644
+--- a/.claude/rules/accepted-deviations.md
++++ b/.claude/rules/accepted-deviations.md
+@@ -560,3 +560,5 @@ files in the same edit. A deviation about the Art. 15 export also puts its ticke
+ - SUPERSEDES the `kTagGeneratorVersion` number in the newest line that names one, and "the lookup rule that found "ring" in "herring" is left as it is, since changing it lost true warnings" in the BUT-2722 line: it is 2.4.36; a registry match counts only when the row holds a word of the name that says which food it is, not its packing or shape alone ("zhoug ur burken" was "bruna bönor burk"), "plus" before a named food reads as "och" while "plus lite till formen" reads as before, "ring" inside a word is a sausage only after "korv" ("till servering" no longer shows pork), and "cut into 4 slices" or "skivor / bitar" is no food of its own; not covered are an unknown word right before a known food ("zhoug mjölk") and a registry name that is only a cut ("zhoug filet"), an open bug in BUT-2779 and not an accepted call (BUT-2773, 2026-12-27, a fix within Malin's brief, no decision card)
+ - SUPERSEDES "the child's allergens stay" in the villkor 13 line for a household with no adult member left, and "a household with only minors left (BUT-2764)" as not caught in the BUT-2751 line: once somebody has left, `onHouseholdWritten` deletes every diner profile whose band is not `adult` when every member's stored `birthYear` says minor by the rules' year count, and the weekly family sweep does the same for a lost event; at once and for good, with a conditional warning in the app first; a member of unknown age (`isMinor` without a birth year included) or an empty member list keeps the profiles; adult guests' profiles stay; the child's ratings go in the next sweep, and an erasure can report done before the profiles are gone (BUT-2764, Malin 2026-12-27 "Ja"; the details a default taken)
+ - In a group marked as the household, an owner who is not an adult by the rules' year count takes out one person per write, only a known minor who has them as a friend or an account that no longer exists, and unmarks or deletes the group only when nobody else is in it; the friend row is there so that adding a stranger and taking them out does not tell a child's account; accepted: the refusal tells "adult, unknown age or not a friend", an adult in the group who never joined stops both the ending and the handover to them, blocking takes nobody out, and an open report on the group stops the handover (BUT-2764, Malin 2026-12-27, decision card "Får en tonåring ta bort den sista vuxna om barns matprofiler då raderas?": "Nej, tonåringar tar aldrig bort vuxna"; the details a default taken)
++- SUPERSEDES the `kTagGeneratorVersion` number in the newest line that names one, and in the full entry of the BUT-2758 line above that "coconut milk (400ml)", "soy milk, plain" and "1 white or yellow onion" are not covered: it is 2.4.37; those three row shapes no longer warn for milk and lactose, or for egg, and are unknown, never free, for what the food itself does not hold, so "coconut milk (400ml)" also loses its "free from gluten"; "soy milk, plain" now warns for soy and "oat milk, plain" for gluten; "plain" or an amount counts only when the row's whole food is a registry name ending in "milk" that holds no milk ("dill sauce or soy milk, plain" and "fish balls (400g)" warn as before); "white or" counts only before "yellow", "brown" or "red" and one word for the food, whatever the food, so "1 white or yellow cheese" warns for milk and no longer for egg, while "1 white or brown egg", "1 white or 2 yolks" and "1 white or yellow onion, 1 egg" warn as before; the name shown as unknown on all these rows is the food, not the describing word (BUT-2758, Malin 2026-12-27, decision card "Får jag ta bort felvarningen även på de tre raderna som finns kvar?", "Ja, ta bort dem")
++- SUPERSEDES "an exact registry name keeps full verdict authority" in the BUT-2483 line of 2026-12-21 and "an exact registry name still keeps full verdict authority" in the BUT-2608 line, for a row matched to a registry food named "laktosfri" or "glutenfri" when the row does not say that word plainly: a code or letter that can mean something else ("LF mjölk", low fat) or a no ("ej LF mjölk", "pasta, ej glutenfri", "non lactose-free milk") is never free of laktos or gluten respectively, nor of a diet that rules it out, but unknown, and the row's other verdicts stand (`UnsureFreeFrom`); "laktosfri mjölk (LF)" and "LF mjölk (laktosfri)" are free as before; the registry keeps "LF mjölk" as a name; `kTagGeneratorVersion` is 2.4.37, set by the BUT-2758 change it ships with (BUT-2760, 2026-12-27, default taken on Malin's standing rule that a false "free from" is fixed directly, no decision card)
+diff --git a/docs/architecture/ACCEPTED_DEVIATIONS.md b/docs/architecture/ACCEPTED_DEVIATIONS.md
+index 8827ff476..88386b5b5 100644
+--- a/docs/architecture/ACCEPTED_DEVIATIONS.md
++++ b/docs/architecture/ACCEPTED_DEVIATIONS.md
+@@ -10693,3 +10693,46 @@ tonåringar tar aldrig bort vuxna", with or without children's profiles. The res
+ - **An owner whose account has neither a birth year nor `isMinor`** counts as an adult in the app and not in the rules
+   (`UserProfile.isAccountAdult`), and learns of the limit from the refusal.
+ - **An app from before this change** shows the refusal without a reason.
++
++### "Coconut milk (400ml)", "soy milk, plain" and "white or yellow onion" (BUT-2758, 2026-12-27)
++
++SUPERSEDES the last point of the earlier BUT-2758 entry on "white" and "unsweetened", "Not covered, since the yes does not
++reach them". Malin's decision 2026-12-27, card "Får jag ta bort felvarningen även på de tre raderna som finns kvar?", answer
++"Ja, ta bort dem". Her yes covers the false warning on rows of these three shapes. Reading them as unknown, not free, was a
++condition of the task.
++
++- **What.** `kTagGeneratorVersion` is 2.4.37. "Coconut milk (400ml)" and "soy milk, plain" no longer warn for milk and lactose,
++  and "1 white or yellow onion" no longer for egg. Each row is unknown for every allergen and diet the food itself does not
++  hold, as in that entry, so "coconut milk (400ml)" loses the "free from gluten" it had.
++- **A warning comes back.** "Soy milk, plain" now warns for soy and "oat milk, plain" for gluten. Before, "milk" was read in
++  their place and both allergens showed as unknown.
++- **"Plain" or an amount:** after the first comma or parenthesis, alone or with words of the closed list, and when the row's
++  whole food is a registry name that ends in "milk" and holds no milk. "Dill sauce or soy milk, plain" and "fish balls (400g)"
++  warn as before, since the sauce and the fish balls may hold real milk.
++- **"White or":** followed by "yellow", "brown" or "red" and one word for the food, with an amount or words of the closed list
++  before it. The shape decides, not the food, so "1 white or yellow cheese" and "white or brown sugar" no longer warn for egg
++  either. The cheese still warns for milk. "1 white or brown egg", "1 white or 2 yolks", "1 egg white or yellow onion" and "1
++  white or yellow onion, 1 egg" warn for egg as before.
++- **The cost.** Someone who means an egg white or a yellow onion gets unknown instead of egg.
++- **The name shown as unknown** on these rows, and on those of that entry, is the food ("onion"), not the describing word
++  ("white").
++- **Not covered:** "soy milk, vanilla", "soy yogurt, plain" and "coconut milk (400ml can)" still warn for milk, and "white or
++  dark chocolate", "1 white, yellow or red onion", "white and yellow onion" and "1 white or yellow bell pepper" for egg.
++
++### "LF mjölk" and "pasta, ej glutenfri" are not free (BUT-2760, 2026-12-27)
++
++SUPERSEDES "An exact registry name keeps full verdict authority" in the BUT-2483 entry of 2026-12-21 and in the BUT-2608 entry,
++for the rows below. Default taken on Malin's standing rule that a false "free from" is fixed directly. She was shown no card.
++
++- **What was wrong.** The registry has "LF grädde", "lf mjölk" and "LF yoghurt" as names of the lactose-free products, so such
++  a row read as free of laktos, "ej LF mjölk" too. LF is also short for low fat. "Mjölk, ej laktosfri" and "pasta, ej glutenfri"
++  were matched to the lactose-free milk and the gluten-free pasta, and read as free.
++- **What.** When a row is matched to a registry food named "laktosfri" or "glutenfri" and the row holds a code or letter that can
++  mean something else, or a no before the word, its laktos or gluten is unknown (`UnsureFreeFrom`). So is each diet that rules
++  it out. The row's other verdicts stand: "LF mjölk" still contains mjölk and is still free of gluten.
++- **The word wins.** "Laktosfri mjölk (LF)" and "LF mjölk (laktosfri)" are free as before, and so is "GF pasta", since GF has no
++  other plausible meaning in a recipe.
++- **The registry is unchanged,** so the rule works with the registry already in Firestore.
++- **The version** is 2.4.37, shared with the BUT-2758 entry above, so both changes reach stored results in one retagging.
++- **The cost.** Someone who writes "LF mjölk" for lactose-free milk gets "Ej kontrollerat" for laktos.
++- **Not covered:** "minus L pasta", with the words before the food, is read as lactose-free milk alone and so as free of gluten.
+diff --git a/functions/src/__tests__/fixtures/pantry-identity-vectors.json b/functions/src/__tests__/fixtures/pantry-identity-vectors.json
+index 908bca5c3..10a684207 100644
+--- a/functions/src/__tests__/fixtures/pantry-identity-vectors.json
++++ b/functions/src/__tests__/fixtures/pantry-identity-vectors.json
+@@ -6,7 +6,7 @@
+     ["lmjölk", "lmarkt mjolk"],
+     ["1 lmjölk", "lmarkt 1 mjolk"],
+     ["Lfilmjölk", "lmarkt filmjolk"],
+-    ["lfmjölk", "laktosfri mjolk"],
++    ["lfmjölk", "lf mjolk"],
+     ["Gpasta", "gmarkt pasta"],
+     ["Gsojasås", "gmarkt sojasas"],
+     ["Gmajsmjöl", "gmarkt majsmjol"],
+@@ -52,7 +52,7 @@
+     ["pasta (MG, eko)", "gbokstav mbokstav pasta"],
+     ["(MG) pasta", "gbokstav mbokstav pasta"],
+     ["pasta (MG", "gbokstav mbokstav pasta"],
+-    ["pasta MG", "pasta mg"],
++    ["pasta MG", "gbokstav mbokstav pasta"],
+     ["salt (200 mg)", "salt"],
+     ["koffein 200 (mg)", "koffein 200"],
+     ["salt (mg/100 g)", "salt"],
+@@ -127,7 +127,7 @@
+     ["glass (DF)", "mejerifri glass"],
+     ["DF-glass", "mejerifri glass"],
+     ["dfglass", "mejerifri glass"],
+-    ["glass (MF)", "mjolkfri glass"],
++    ["glass (MF)", "mf glass"],
+     ["korv (V)", "v korv"],
+     ["korv (VG)", "vg korv"],
+     ["korv (VE)", "vegansk korv"],
+@@ -135,7 +135,7 @@
+     ["v-korv", "v korv"],
+     ["mjölk (VL)", "laglaktos mjolk"],
+     ["majonnäs (EF)", "aggfri majonnas"],
+-    ["choklad (NF)", "notfri choklad"],
++    ["choklad (NF)", "nf choklad"],
+     ["pasta,glutenfri", "glutenfri pasta"],
+     ["pasta/glutenfri", "glutenfri pasta"],
+     ["pasta-glutenfri", "glutenfri pasta"],
+@@ -222,7 +222,7 @@
+     ["mjölk utan laktos", "laktosfri mjolk"],
+     ["mjölk (fri från laktos)", "laktosfri mjolk"],
+     ["Mjölk (minus L)", "laktosfri mjolk"],
+-    ["lf mjölk", "laktosfri mjolk"],
++    ["lf mjölk", "lf mjolk"],
+     ["Valio yoghurt", "valio yoghurt"],
+     ["Valio laktosfri mjölk", "laktosfri mjolk"],
+     ["Alpro yoghurt", "alpro yoghurt"],
+@@ -546,7 +546,84 @@
+     ["g-fri pasta", "glutenfri pasta"],
+     ["m-fri glass", "mjolkfri glass"],
+     ["pasta (g fri)", "glutenfri pasta"],
+-    ["minus l mjölk", "laktosfri mjolk"]
++    ["minus l mjölk", "laktosfri mjolk"],
++    ["Lfri mjölk", "lfri mjolk"],
++    ["mjölk Lfri", "lfri mjolk"],
++    ["mjölk (Lfri)", "lfri mjolk"],
++    ["mjölk, Lfri", "lfri mjolk"],
++    ["2 dl Lfri mjölk", "lfri 2 dl mjolk"],
++    ["Lfria nudlar", "lfri nudl"],
++    ["Lfritt smör", "lfri smor"],
++    ["Lfree milk", "lfri milk"],
++    ["L.fri mjölk", "lfri mjolk"],
++    ["L–fri mjölk", "lfri mjolk"],
++    ["Lfri-mjölk", "lfri mjolk"],
++    ["Lfrimjölk", "lfri mjolk"],
++    ["ej Lfri mjölk", "ejlfri mjolk"],
++    ["mjölk (Lfri, 3 %)", "lfri mjolk"],
++    ["valio Lfri mjölk", "lfri valio mjolk"],
++    ["Gfri pasta", "gfri pasta"],
++    ["pasta (Gfri)", "gfri pasta"],
++    ["gfris", "glutenfri ris"],
++    ["lfris", "lf ris"],
++    ["Mfri glass", "mfri glass"],
++    ["LGfri pasta", "lgfri pasta"],
++    ["MG pasta", "gbokstav mbokstav pasta"],
++    ["pasta mg", "gbokstav mbokstav pasta"],
++    ["pasta, MG", "gbokstav mbokstav pasta"],
++    ["pasta MG, kokt", "gbokstav mbokstav pasta kokt"],
++    ["pasta MG ekologisk", "gbokstav mbokstav pasta ekologisk"],
++    ["400 g pasta MG", "gbokstav mbokstav 400 g pasta"],
++    ["salt 200 mg", "salt 200 mg"],
++    ["salt mg/100 g", "salt mg/100 g"],
++    ["salt mg per dag", "salt mg per dag"],
++    ["salt mg/dag", "salt mg/dag"],
++    ["pasta mg/dl", "pasta mg/dl"],
++    ["2 dl M glass", "mbokstav 2 dl glass"],
++    ["1/2 l M glass", "mbokstav 1/2 l glass"],
++    ["1 förp M glass", "mbokstav 1 forp glass"],
++    ["g m glass", "gbokstav mbokstav glass"],
++    ["2 dl glass m nötter", "2 dl glass m nott"],
++    ["2 burkar m lax", "2 burkar m lax"],
++    ["(L) mjölk", "lbokstav mjolk"],
++    ["2 dl (L) (G) pasta", "gbokstav lbokstav 2 dl pasta"],
++    ["LF mjölk", "lf mjolk"],
++    ["mjölk LF", "lf mjolk"],
++    ["mjölk (LF)", "lf mjolk"],
++    ["mjölk, LF", "lf mjolk"],
++    ["LFmjölk", "lf mjolk"],
++    ["lf-mjölk", "lf mjolk"],
++    ["2 dl lf-mjölk", "lf 2 dl mjolk"],
++    ["yoghurt (NF)", "nf yoghurt"],
++    ["NF yoghurt", "nf yoghurt"],
++    ["nf-yoghurt", "nf yoghurt"],
++    ["choklad NF", "nf choklad"],
++    ["grädde (MF)", "mf gradde"],
++    ["MF glass", "mf glass"],
++    ["mf-glass", "mf glass"],
++    ["mfglass", "mf glass"],
++    ["grädde 35% MF", "mf gradde 35%"],
++    ["valio mjölk (LF)", "lf valio mjolk"],
++    ["laktosfri mjölk (LF)", "laktosfri mjolk"],
++    ["mjölkfri glass (MF)", "mjolkfri glass"],
++    ["nötfri choklad (NF)", "nf notfri choklad"],
++    ["mjölk (ej LF)", "ejlf mjolk"],
++    ["ej NF yoghurt", "ejnf yoghurt"],
++    ["glass (inte MF)", "ejmf glass"],
++    ["pasta (ej GF)", "ejglutenfri pasta"],
++    ["ej DF glass", "ejmejerifri glass"],
++    ["majonnäs (ej EF)", "ejaggfri majonnas"],
++    ["LF GF pasta", "glutenfri lf pasta"],
++    ["LFris", "lf ris"],
++    ["ost LF,riven", "lf ost"],
++    ["choklad (N.F.)", "nf choklad"],
++    ["L.F. mjölk", "lf mjolk"],
++    ["2 dl L.F. mjölk", "lf 2 dl mjolk"],
++    ["grädde 35 % M.F.", "mf gradde 35"],
++    ["ej NF-choklad", "ejnf choklad"],
++    ["ej LF-mjölk", "ejlf mjolk"],
++    ["m.fl. kryddor", "mbokstav fl. krydd"],
++    ["LF-crème fraiche", "lf crème fraiche"]
+   ],
+   "productMarks": [
+     ["Lgrädde", "lmärkt"],
+@@ -554,7 +631,7 @@
+     ["lmjölk", "lmärkt"],
+     ["1 lmjölk", "lmärkt"],
+     ["Lfilmjölk", "lmärkt"],
+-    ["lfmjölk", "laktosfri"],
++    ["lfmjölk", "lf"],
+     ["Gpasta", "gmärkt"],
+     ["Gsojasås", "gmärkt"],
+     ["Gmajsmjöl", "gmärkt"],
+@@ -600,7 +677,7 @@
+     ["pasta (MG, eko)", "gbokstav mbokstav"],
+     ["(MG) pasta", "gbokstav mbokstav"],
+     ["pasta (MG", "gbokstav mbokstav"],
+-    ["pasta MG", ""],
++    ["pasta MG", "gbokstav mbokstav"],
+     ["salt (200 mg)", ""],
+     ["koffein 200 (mg)", ""],
+     ["salt (mg/100 g)", ""],
+@@ -675,7 +752,7 @@
+     ["glass (DF)", "mejerifri"],
+     ["DF-glass", "mejerifri"],
+     ["dfglass", "mejerifri"],
+-    ["glass (MF)", "mjölkfri"],
++    ["glass (MF)", "mf"],
+     ["korv (V)", "v"],
+     ["korv (VG)", "vg"],
+     ["korv (VE)", "vegansk"],
+@@ -683,7 +760,7 @@
+     ["v-korv", "v"],
+     ["mjölk (VL)", "låglaktos"],
+     ["majonnäs (EF)", "äggfri"],
+-    ["choklad (NF)", "nötfri"],
++    ["choklad (NF)", "nf"],
+     ["pasta,glutenfri", "glutenfri"],
+     ["pasta/glutenfri", "glutenfri"],
+     ["pasta-glutenfri", "glutenfri"],
+@@ -772,7 +849,7 @@
+     ["pommes frites", ""],
+     ["friterad lök", ""],
+     ["frilandsgurka", ""],
+-    ["lf-mjölk", "laktosfri"],
++    ["lf-mjölk", "lf"],
+     ["gf-pasta", "glutenfri"],
+     ["Alpro-yoghurt", "alpro"],
+     ["Alpro yoghurt", "alpro"],
+@@ -842,7 +919,7 @@
+     ["gluten/mjölk/äggfri kaka", "glutenfri mjölkfri äggfri"],
+     ["ägg/mjölkfri majonnäs", "mjölkfri äggfri"],
+     ["mjölk, ägg och glutenfri pasta", "glutenfri"],
+-    ["lf-mjölk, glutenfri", "glutenfri laktosfri"],
++    ["lf-mjölk, glutenfri", "glutenfri lf"],
+     ["gluten-laktosfri pasta", "glutenfri laktosfri"],
+     ["gluten laktosfri pasta", "glutenfri laktosfri"],
+     ["laktosfri- och glutenfri pasta", "glutenfri laktosfri"],
+@@ -889,7 +966,83 @@
+     ["g-fri pasta", "glutenfri"],
+     ["m-fri glass", "mjölkfri"],
+     ["pasta (g fri)", "glutenfri"],
+-    ["minus l mjölk", "laktosfri"]
++    ["minus l mjölk", "laktosfri"],
++    ["Lfri mjölk", "lfri"],
++    ["mjölk Lfri", "lfri"],
++    ["mjölk (Lfri)", "lfri"],
++    ["mjölk, Lfri", "lfri"],
++    ["2 dl Lfri mjölk", "lfri"],
++    ["Lfria nudlar", "lfri"],
++    ["Lfritt smör", "lfri"],
++    ["Lfree milk", "lfri"],
++    ["L.fri mjölk", "lfri"],
++    ["L–fri mjölk", "lfri"],
++    ["Lfri-mjölk", "lfri"],
++    ["Lfrimjölk", "lfri"],
++    ["ej Lfri mjölk", "ejlfri"],
++    ["mjölk (Lfri, 3 %)", "lfri"],
++    ["valio Lfri mjölk", "lfri valio"],
++    ["Gfri pasta", "gfri"],
++    ["pasta (Gfri)", "gfri"],
++    ["gfris", "glutenfri"],
++    ["lfris", "lf"],
++    ["Mfri glass", "mfri"],
++    ["LGfri pasta", "lgfri"],
++    ["MG pasta", "gbokstav mbokstav"],
++    ["pasta mg", "gbokstav mbokstav"],
++    ["pasta, MG", "gbokstav mbokstav"],
++    ["pasta MG, kokt", "gbokstav mbokstav"],
++    ["pasta MG ekologisk", "gbokstav mbokstav"],
++    ["400 g pasta MG", "gbokstav mbokstav"],
++    ["salt 200 mg", ""],
++    ["salt mg/100 g", ""],
++    ["salt mg per dag", ""],
++    ["salt mg/dag", ""],
++    ["pasta mg/dl", ""],
++    ["2 dl M glass", "mbokstav"],
++    ["1/2 l M glass", "mbokstav"],
++    ["1 förp M glass", "mbokstav"],
++    ["g m glass", "gbokstav mbokstav"],
++    ["2 dl glass m nötter", ""],
++    ["2 burkar m lax", ""],
++    ["(L) mjölk", "lbokstav"],
++    ["2 dl (L) (G) pasta", "gbokstav lbokstav"],
++    ["LF mjölk", "lf"],
++    ["mjölk LF", "lf"],
++    ["mjölk (LF)", "lf"],
++    ["mjölk, LF", "lf"],
++    ["LFmjölk", "lf"],
++    ["2 dl lf-mjölk", "lf"],
++    ["yoghurt (NF)", "nf"],
++    ["NF yoghurt", "nf"],
++    ["nf-yoghurt", "nf"],
++    ["choklad NF", "nf"],
++    ["grädde (MF)", "mf"],
++    ["MF glass", "mf"],
++    ["mf-glass", "mf"],
++    ["mfglass", "mf"],
++    ["grädde 35% MF", "mf"],
++    ["valio mjölk (LF)", "lf valio"],
++    ["laktosfri mjölk (LF)", "laktosfri"],
++    ["mjölkfri glass (MF)", "mjölkfri"],
++    ["nötfri choklad (NF)", "nf nötfri"],
++    ["mjölk (ej LF)", "ejlf"],
++    ["ej NF yoghurt", "ejnf"],
++    ["glass (inte MF)", "ejmf"],
++    ["pasta (ej GF)", "ejglutenfri"],
++    ["ej DF glass", "ejmejerifri"],
++    ["majonnäs (ej EF)", "ejäggfri"],
++    ["LF GF pasta", "glutenfri lf"],
++    ["LFris", "lf"],
++    ["ost LF,riven", "lf"],
++    ["choklad (N.F.)", "nf"],
++    ["L.F. mjölk", "lf"],
++    ["2 dl L.F. mjölk", "lf"],
++    ["grädde 35 % M.F.", "mf"],
++    ["ej NF-choklad", "ejnf"],
++    ["ej LF-mjölk", "ejlf"],
++    ["m.fl. kryddor", "mbokstav"],
++    ["LF-crème fraiche", "lf"]
+   ],
+   "units": [
+     ["g", "g"],
+diff --git a/functions/src/__tests__/pantry-identity.test.ts b/functions/src/__tests__/pantry-identity.test.ts
+index fac20da63..d6e879f18 100644
+--- a/functions/src/__tests__/pantry-identity.test.ts
++++ b/functions/src/__tests__/pantry-identity.test.ts
+@@ -73,6 +73,10 @@ const DIFFERENT: [string, string][] = [
+   ["sojasås g", "glutenfri sojasås"], ["glass (m)", "mjölkfri glass"], ["glass M", "mjölkfri glass"],
+   ["pasta (mg)", "glutenfri mjölkfri pasta"], ["mjölk (L)", "lmjölk"], ["grädde (L)", "grädde (ej L)"],
+   ["korv (V)", "vegansk korv"], ["korv (V)", "vegetarisk korv"], ["glass (DF)", "glass"],
++  ["Lfri mjölk", "mjölk"], ["mjölk (Lfri)", "mjölk"], ["Lfritt smör", "laktosfritt smör"],
++  ["pasta MG", "pasta"], ["MG pasta", "pasta"], ["(L) mjölk", "mjölk"],
++  ["mjölk (LF)", "laktosfri mjölk"], ["mjölk (LF)", "mjölk"], ["choklad (NF)", "nötfri choklad"],
++  ["choklad NF", "choklad"], ["glass (MF)", "mjölkfri glass"], ["glass (MF)", "glass"],
+ ];
+ 
+ const ROOT = path.resolve(__dirname, "..", "..", "..");
+@@ -158,7 +162,7 @@ const cases: UnitCase[] = [
+         ["_notLetterCodes", dartStrings(DART.marks, "_notLetterCodes"), [...LISTS.NOT_LETTER_CODES]],
+         ["_joinedFoods", dartStrings(DART.marks, "_joinedFoods"), [...LISTS.JOINED_FOODS]],
+         ["_saidAfterM", dartStrings(DART.marks, "_saidAfterM"), [...LISTS.SAID_AFTER_M]],
+-        ["_plantBrands", dartStrings(DART.marks, "_plantBrands"), [...LISTS.PLANT_BRANDS]],
++        ["_plantBrand", dartStrings(DART.marks, "_plantBrand"), [...LISTS.PLANT_BRANDS]],
+         ["_anySort", dartStrings(DART.marks, "_anySort"), [...LISTS.ANY_SORT]],
+         ["_purpose", dartStrings(DART.marks, "_purpose"), [...LISTS.PURPOSE]],
+         ["_saysWhich", dartStrings(DART.marks, "_saysWhich"), [...LISTS.SAYS_WHICH]],
+@@ -234,12 +238,20 @@ const cases: UnitCase[] = [
+         ["yoghurt m naturell, rostad müsli", "mjölkfri yoghurt"],
+         ["glass m mörk choklad", "mjölkfri glass"],
+         ["mjölk (l)", "laktosfri mjölk"], ["mjölk (l)", "mjölk"], ["mjöl (g)", "glutenfritt mjöl"],
++        ["Lfri mjölk", "mjölk"], ["mjölk (Lfri)", "mjölk"], ["Lfri mjölk", "laktosfri mjölk"],
++        ["Lfri mjölk", "mjölk (L)"], ["Lfree milk", "laktosfri milk"], ["Gfri pasta", "pasta"],
++        ["Mfri glass", "glass"], ["pasta MG", "pasta"], ["400 g MG pasta", "pasta"],
++        ["LF mjölk", "laktosfri mjölk"], ["LF mjölk", "mjölk"], ["mjölk (LF)", "mjölk (ej LF)"],
++        ["choklad (N.F.)", "choklad"], ["NF choklad", "nötfri choklad"], ["glass MF", "mjölkfri glass"],
++        ["pasta (ej GF)", "glutenfri pasta"], ["ej NF-choklad", "choklad"],
++        ["2 dl M glass", "glass"], ["1 förp M glass", "mjölkfri glass"],
+         ["L-grädde", "grädde"], ["L-grädde", "laktosfri grädde"], ["pasta (mg)", "glutenfri mjölkfri pasta"],
+       ]) assertEqual(sameItem(marked, "x", other, "x"), false, `same id: ${marked} / ${other}`);
+       for (const [name, plain] of [
+         ["mjölk 1 l, kall", "mjölk"], ["räkor strl L, skalade", "räkor"], ["räkor strl M/L", "räkor"],
+         ["ägg L, kokta", "ägg"], ["L-ägg, kokta", "ägg"], ["lax m skinn", "lax"],
+         ["glass m ekologisk, mörk choklad", "glass"], ["salt (200 mg)", "salt"],
++        ["2 dl glass m nötter", "2 dl glass"],
+       ]) assertEqual(sameItem(name, "x", plain, "x"), true, `same id: ${name} / ${plain}`);
+       assertEqual(sameItem("benfri kyckling", "chicken", "benfri kycklingfilé", "chicken"), true,
+         "same id, same cut");
+diff --git a/functions/src/family/free-from-marks.ts b/functions/src/family/free-from-marks.ts
+index 410fd4266..dd51108c1 100644
+--- a/functions/src/family/free-from-marks.ts
++++ b/functions/src/family/free-from-marks.ts
+@@ -54,8 +54,9 @@ export const MARK_WORDS = new Map<string, string>([
+   ["vegan", "vegansk"], ["vegansk", "vegansk"], ["veganskt", "vegansk"], ["veganska", "vegansk"],
+   ["vegetarisk", "vegetarisk"], ["vegetariskt", "vegetarisk"], ["vegetariska", "vegetarisk"],
+   ["vegetabilisk", "vegetabilisk"], ["vegetabiliskt", "vegetabilisk"],
+-  ["vegetabiliska", "vegetabilisk"], ["vego", "vego"], ["lf", "laktosfri"], ["gf", "glutenfri"],
+-  ["df", "mejerifri"], ["mf", "mjölkfri"], ["ef", "äggfri"], ["nf", "nötfri"], ["vl", "låglaktos"],
++  ["vegetabiliska", "vegetabilisk"], ["vego", "vego"], ["gf", "glutenfri"],
++  ["df", "mejerifri"], ["ef", "äggfri"], ["lf", "lf"], ["mf", "mf"], ["nf", "nf"],
++  ["ejlf", "ejlf"], ["ejmf", "ejmf"], ["ejnf", "ejnf"], ["vl", "låglaktos"],
+   ["ve", "vegansk"], ["vgn", "vegansk"], ["v", "v"], ["vg", "vg"], ["alpro", "alpro"],
+   ["valio", "valio"], ["oatly", "oatly"], ["planti", "planti"], ["violife", "violife"],
+   ["naturli", "naturli"], ["låglaktos", "låglaktos"], ["laktosreducerad", "laktosreducerad"],
+@@ -64,6 +65,7 @@ export const MARK_WORDS = new Map<string, string>([
+   ["lmärkt", "lmärkt"], ["gmärkt", "gmärkt"], ["mmärkt", "mmärkt"],
+   ["lbokstav", "lbokstav"], ["gbokstav", "gbokstav"], ["mbokstav", "mbokstav"],
+   ["ejlbokstav", "ejlbokstav"], ["ejgbokstav", "ejgbokstav"], ["ejmbokstav", "ejmbokstav"],
++  ["lfri", "lfri"], ["gfri", "gfri"], ["mfri", "mfri"],
+ ]);
+ 
+ export const LETTER_FREE_FROM = new Map<string, string>([
+@@ -114,7 +116,7 @@ const ENGLISH_FREE = new RegExp(
+ const WITHOUT_ENGLISH = new RegExp(
+   `(?<![a-zåäöéü])(?:non|no|without|free from|free of)[ -]?(${ENGLISH_FOOD})s?(?![a-zåäöéü])`, "g");
+ const MARK_AHEAD = new RegExp(
+-  "(?<![a-zåäöéü0-9])(?:([a-zåäöéü]{2,}(?:fritt|fria|fri)|(?:ej)?[lgm]bokstav)-(?=[a-zåäöéü]{2})|" +
++  "(?<![a-zåäöéü0-9])(?:([a-zåäöéü]{2,}(?:fritt|fria|fri)|(?:ej)?(?:[lgm]bokstav|[lmn]f))-(?=[a-zåäöéü]{2})|" +
+   "([a-zåäöéü]{2,}(?:fritt|fria|fri|baserade|baserad|baserat)|" +
+   `${[...MARK_WORDS.keys()].join("|")})[,;/&+.](?=[a-zåäöéü])|` +
+   "(lf|gf|df|mf|nf|vgn)-?(?=[a-zåäöéü]{3})|(vegan|vl|vg|ve|ef|v)-(?=[a-zåäöéü]{3}))", "g");
+@@ -123,6 +125,8 @@ const BEFORE_MARK = new RegExp(
+   `${[...MARK_WORDS.keys()].join("|")})(?![a-zà-öø-ÿ0-9_]))`, "g");
+ const LETTER_JOINED = new RegExp(
+   `(?<![a-zà-öø-ÿ0-9_'’-])([lgm])(?=(?:${[...JOINED_FOODS].join("|")}))`, "g");
++const LETTER_GLUED = new RegExp("(?<![a-zåäöéü0-9])([lgm])[.–—]?(?:fritt|fria|fri|free)" +
++  `(?:-?(?=${[...JOINED_FOODS].join("|")})|(?![a-zåäöéü]))`, "g");
+ const LETTER_FREE = /(?<![a-zåäöéü0-9])([lgm])[ -](?:fritt|fria|fri|free)(?![a-zåäöéü])/g;
+ const LETTER_CODE = /(?<![a-zà-öø-ÿ0-9_'’])([lgmv]{1,4})(?![a-zà-öø-ÿ0-9_'’])/g;
+ const SAYS_AMOUNT = new RegExp("(?:[0-9½¼¾⅓⅔⅛⅜⅝⅞](?: ?[a-zåäö]{1,4}/)?|" +
+@@ -138,8 +142,9 @@ const M_ENDS_PART = /^\.? *(?:$|[,;/&+)\](\[*}-]|och |and |[lgv](?![a-zåäöé
+ function isLetterMark(code: string, text: string, start: number): boolean {
+   const before = text.substring(0, start);
+   const after = text.substring(start + code.length);
+-  const isLoneMg = code === "mg" && /[([] *$/.test(before) && /^\.? *(?:$|[)\],;])/.test(after);
+-  if ((NOT_LETTER_CODES.has(code) && !isLoneMg) || new Set(code).size < code.length) return false;
++  const isMarkMg = code === "mg" &&
++    !/^\.? ?(?:per(?![a-zåäöéü])|\/ ?(?:[0-9]|(?:k?g|[dcm]?l|dag|dygn|st)(?![a-zåäöéü])))/.test(after);
++  if ((NOT_LETTER_CODES.has(code) && !isMarkMg) || new Set(code).size < code.length) return false;
+   if (SAYS_AMOUNT.test(before.slice(-24)) || /^-?(?:storlek|size)/.test(after) ||
+     /(?:innehåll|contains)[^()[\]]*$/.test(before)) return false;
+   if ((code === "l" || code === "m") && (EGG_BEFORE.test(before) ||
+@@ -147,10 +152,12 @@ function isLetterMark(code: string, text: string, start: number): boolean {
+   return true;
+ }
+ 
++const M_NO_FOOD = /^[0-9.,/ -]*(?:(?:kg|[dcmh]?[gl]|st|[mt]sk|burk|förp|paket|pkt)\.? )?$/;
++
+ /** "med", the letter, or a mark that can be either: `FreeFromMarks._loneM`. */
+ function loneM(before: string, after: string): string {
+   if (/(?<![a-zåäöéü])m\. ?$/.test(before)) return "m";
+-  if (before.trim() === "" || M_ENDS_PART.test(after)) return "mbokstav";
++  if (M_NO_FOOD.test(before) || M_ENDS_PART.test(after)) return "mbokstav";
+   const said = after.split(/[;)\]]/)[0].trim().split(" ");
+   if (said.every((w) => SAID_AFTER_M.has(w) || REMOVABLE_WORDS.has(w))) return "mbokstav";
+   return REMOVABLE_WORDS.has(/^ ([a-zåäöéü]+)/.exec(after)?.[1] ?? "") ? "mmärkt" : "m";
+@@ -158,7 +165,8 @@ function loneM(before: string, after: string): string {
+ 
+ /** A letter by itself is neither the ordinary product nor the free one: "(l)" can be litres. */
+ function lettersSpelled(text: string): string {
+-  return text.replace(LETTER_JOINED, "$1märkt ")
++  return text.replace(/(?<![a-zåäöéü0-9.])([lmn])\.f(?![a-zåäöéü])\.?/g, "$1f")
++    .replace(LETTER_GLUED, "$1fri ").replace(LETTER_JOINED, "$1märkt ")
+     .replace(LETTER_FREE, (_, letter: string) => LETTER_FREE_FROM.get(letter) ?? "")
+     .replace(LETTER_CODE, (code: string, _, start: number, whole: string) =>
+       !isLetterMark(code, whole, start) ? code
+@@ -188,7 +196,8 @@ export function freeFromMarks(name: string): { words: string[]; marks: string[]
+     .replace(ENGLISH_FREE, (_, spaced?: string, joined?: string) =>
+       swedishFree(spaced ?? joined ?? ""))
+     .replace(/(?<![a-zåäöéü])plant[ -]?based-?/g, "växtbaserad ")
+-    .replace(/(?<![a-zåäöéü])(?:ej|inte|icke) ([a-zåäöéü]+(?:fritt|fria|fri)|[lgm]bokstav)(?![a-zåäöéü])/g, "ej$1")
++    .replace(/(?<![a-zåäöéü])(?:ej|inte|icke) ([a-zåäöéü]+(?:fritt|fria|fri)|[lgm]bokstav|[defglmn]f)(?![a-zåäöéü])/g,
++      (_, of: string) => `ej${MARK_WORDS.get(of) ?? of}`)
+     .replace(MARK_AHEAD, (_, ...m: (string | undefined)[]) => `${m[0] ?? m[1] ?? m[2] ?? m[3]} `)
+     .replace(BEFORE_MARK, " ");
+ 
+@@ -215,7 +224,9 @@ export function freeFromMarks(name: string): { words: string[]; marks: string[]
+   }
+   if (marks.has("laktosfri")) marks.delete("valio");
+   for (const [letter, free] of LETTER_FREE_FROM) {
+-    if (marks.has(free)) marks.delete(`${letter}bokstav`);
++    if (!marks.has(free)) continue;
++    marks.delete(`${letter}bokstav`);
++    marks.delete(`${letter}f`);
+   }
+   if (words.some((w) => PLANT.test(w))) {
+     for (const brand of PLANT_BRANDS) marks.delete(brand);
+diff --git a/lib/services/CLAUDE.md b/lib/services/CLAUDE.md
+index 4b8f8fa2d..cf4af52f9 100644
+--- a/lib/services/CLAUDE.md
++++ b/lib/services/CLAUDE.md
+@@ -36,6 +36,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
+   row does not say; no async, no Firebase)
+ - `lib/services/tagging/dried_fruit.dart` (pure functions — whether a row is dried fruit that may
+   hold sulfites; no async, no Firebase)
++- `lib/services/tagging/unsure_free_from.dart` (pure functions — whether a row matched to a lactose-free
++  or gluten-free food says so in words; no async, no Firebase)
+ - `lib/services/tagging/dried_lasagne_sheets.dart` (pure function — whether a row read as ready-made
+   lasagne names dried sheets only; no async, no Firebase)
+ - `lib/services/tagging/household_meaning_key.dart`, `household_lookup_reader.dart` and
+diff --git a/lib/services/ingredient_match_service.dart b/lib/services/ingredient_match_service.dart
+index 0c4dad1e7..5b21cc45b 100644
+--- a/lib/services/ingredient_match_service.dart
++++ b/lib/services/ingredient_match_service.dart
+@@ -226,11 +226,13 @@ class IngredientMatchService extends BaseService {
+   }
+ 
+   /// Learned aliases are left out: they are collected from what users typed,
+-  /// so one can tie "laktosfri kvarg" to the ordinary quark.
++  /// so one can tie "laktosfri kvarg" to the ordinary quark. "LF mjölk" is an
++  /// alias of the lactose-free milk but can be low-fat milk, so a code that can
++  /// be either needs the entry's own name.
+   static bool _carries(IngredientData entry, Set<String> marks) =>
+       [
+         entry.swedish,
+-        ...entry.aliasesSv,
++        if (!marks.any(FreeFromMarks.unsureCodes.contains)) ...entry.aliasesSv,
+       ].any(
+         (name) =>
+             ProductMarks.join(ProductMarks.of(name).marks) ==
+diff --git a/lib/services/ingredients/free_from_marks.dart b/lib/services/ingredients/free_from_marks.dart
+index 35cd20c34..bffd66392 100644
+--- a/lib/services/ingredients/free_from_marks.dart
++++ b/lib/services/ingredients/free_from_marks.dart
+@@ -29,7 +29,7 @@ class FreeFromMarks {
+           return '${_swedish[of] ?? of}fri';
+         })
+         .replaceAll(_plantBased, 'växtbaserad ')
+-        .replaceAllMapped(_negated, (m) => 'ej${m[1]}')
++        .replaceAllMapped(_negated, (m) => 'ej${_markWords[m[1]] ?? m[1]}')
+         .replaceAllMapped(_markAhead, (m) => '${m[1] ?? m[2] ?? m[3] ?? m[4]} ')
+         .replaceAll(_beforeMark, ' ');
+ 
+@@ -64,13 +64,12 @@ class FreeFromMarks {
+             word.replaceAll(_trailing, ''),
+       ];
+     }
+-    // The brand says nothing the name does not already say.
++    // In "laktosfri Valio mjölk (L)" the brand and the letter say nothing new.
+     if (marks.contains('laktosfri')) marks.remove('valio');
+-    // Nor does the letter: "laktosfri mjölk (L)".
+-    for (final MapEntry(key: letter, value: free) in _letterFreeFrom.entries) {
+-      if (marks.contains(free)) marks.remove('${letter}bokstav');
++    for (final MapEntry(key: l, value: free) in _letterFreeFrom.entries) {
++      if (marks.contains(free)) marks.removeAll({'${l}bokstav', '${l}f'});
+     }
+-    if (words.any(_plant.hasMatch)) marks.removeAll(_plantBrands);
++    if (words.any(_plant.hasMatch)) marks.removeAll(_plantBrand);
+     return FreeFromMarks._(words, marks.toList()..sort());
+   }
+ 
+@@ -91,12 +90,12 @@ class FreeFromMarks {
+       FreeFromMarks.of(a).marks.join(' ') ==
+       FreeFromMarks.of(b).marks.join(' ');
+ 
+-  /// BUT-2760: "grädde (L)" and "pasta, G" with the letter as a mark of its
+-  /// own, neither the ordinary product nor the free one: "(l)" and "(g)" can
+-  /// be litres and grams, "(L)" and "(M)" sizes, and the row parser writes
+-  /// names in lower case. "L-fri" is no such letter. A letter that states an
+-  /// amount, a size or what the food contains stays.
++  /// BUT-2760: a letter ("grädde (L)", "pasta, G") is neither the ordinary
++  /// product nor the free one: it can be litres, grams or a size. "L-fri" is
++  /// free, "Lfri" a mark of its own. An amount, a size or a content stays.
+   static String _lettersSpelled(String text) => text
++      .replaceAllMapped(_dotted, (m) => '${m[1]}f')
++      .replaceAllMapped(_letterGlued, (m) => '${m[1]}fri ')
+       .replaceAllMapped(_letterJoined, (m) => '${m[1]}märkt ')
+       .replaceAllMapped(_letterFree, (m) => _letterFreeFrom[m[1]]!)
+       .replaceAllMapped(
+@@ -117,12 +116,9 @@ class FreeFromMarks {
+   static bool _isLetterMark(String code, String text, int start, int end) {
+     final before = text.substring(0, start);
+     final after = text.substring(end);
+-    // "pasta (MG)" is no milligram.
+-    final isLoneMg =
+-        code == 'mg' &&
+-        _opensPart.hasMatch(before) &&
+-        _closesPart.hasMatch(after);
+-    if (_notLetterCodes.contains(code) && !isLoneMg ||
++    // "pasta MG" is no milligram, "salt mg/100 g" is.
++    final isMarkMg = code == 'mg' && !_perAmount.hasMatch(after);
++    if (_notLetterCodes.contains(code) && !isMarkMg ||
+         code.split('').toSet().length < code.length) {
+       return false;
+     }
+@@ -144,11 +140,12 @@ class FreeFromMarks {
+   /// "glass m mörk choklad" can be either, so it gets a mark of its own.
+   static String _loneM(String before, String after) {
+     if (_afterM.hasMatch(before)) return 'm';
+-    if (before.trim().isEmpty || _endsPart.hasMatch(after)) return 'mbokstav';
+     final said = after.split(_partEnd).first.trim().split(' ');
+-    if (said.every(
+-      (w) => _saidAfterM.contains(w) || PreparationWords.shouldRemove(w),
+-    )) {
++    if (_noFood.hasMatch(before) ||
++        _endsPart.hasMatch(after) ||
++        said.every(
++          (w) => _saidAfterM.contains(w) || PreparationWords.shouldRemove(w),
++        )) {
+       return 'mbokstav';
+     }
+     final next = _nextWord.firstMatch(after)?[1];
+@@ -164,9 +161,8 @@ class FreeFromMarks {
+   static bool hasCapitalLetter(String text) => _capital.hasMatch(text);
+ 
+   /// A key made of marks and a product, as a person reads it: "lbokstav
+-  /// grädde" is "grädde (L)". Without [capital] it is "grädde (l)", since "(G)"
+-  /// for a "(g)" would claim more than the row does. "ejlbokstav grädde" is
+-  /// "grädde (ej L)".
++  /// grädde" is "grädde (L)", or "grädde (l)" without [capital], since "(G)"
++  /// for a "(g)" would claim more than the row does.
+   static String shown(String key, {bool capital = true}) {
+     final letters = <String>[];
+     final rest = <String>[];
+@@ -206,12 +202,15 @@ class FreeFromMarks {
+     'vegetabiliskt': 'vegetabilisk',
+     'vegetabiliska': 'vegetabilisk',
+     'vego': 'vego',
+-    'lf': 'laktosfri',
+     'gf': 'glutenfri',
+     'df': 'mejerifri',
+-    'mf': 'mjölkfri',
+     'ef': 'äggfri',
+-    'nf': 'nötfri',
++    'lf': 'lf',
++    'mf': 'mf',
++    'nf': 'nf',
++    'ejlf': 'ejlf',
++    'ejmf': 'ejmf',
++    'ejnf': 'ejnf',
+     'vl': 'låglaktos',
+     've': 'vegansk',
+     'vgn': 'vegansk',
+@@ -231,20 +230,20 @@ class FreeFromMarks {
+     'laktosbefriad': 'laktosfri',
+     'laktosbefriat': 'laktosfri',
+     'laktosbefriade': 'laktosfri',
+-    // A letter written together with its food, or an M that can be "med".
+-    // "1 lmjölk" can be a litre of ordinary milk, so neither the ordinary
+-    // product nor the free one is assumed.
++    // "1 lmjölk" can be a litre of ordinary milk, and an M can be "med".
+     'lmärkt': 'lmärkt',
+     'gmärkt': 'gmärkt',
+     'mmärkt': 'mmärkt',
+-    // A letter by itself ([_lettersSpelled]), kept apart from the ones above,
+-    // and "grädde (ej L)" from "grädde (L)".
++    // Kept apart from the ones above, and "grädde (ej L)" from "grädde (L)".
+     'lbokstav': 'lbokstav',
+     'gbokstav': 'gbokstav',
+     'mbokstav': 'mbokstav',
+     'ejlbokstav': 'ejlbokstav',
+     'ejgbokstav': 'ejgbokstav',
+     'ejmbokstav': 'ejmbokstav',
++    'lfri': 'lfri',
++    'gfri': 'gfri',
++    'mfri': 'mfri',
+   };
+ 
+   // "L-fri" and "G-fri", as Finland-Swedish recipes mark a food.
+@@ -318,13 +317,10 @@ class FreeFromMarks {
+     'naturella',
+   };
+ 
+-  static const _plantBrands = {
+-    'alpro',
+-    'oatly',
+-    'planti',
+-    'violife',
+-    'naturli',
+-  };
++  /// "Low fat", "milk fat" and "non-fat" to some, free from something to others.
++  static const unsureCodes = {'lf', 'mf', 'nf'};
++
++  static const _plantBrand = {'alpro', 'oatly', 'planti', 'violife', 'naturli'};
+ 
+   static const _cuts = {'benfri', 'skinnfri', 'kärnfri', 'stenfri'};
+ 
+@@ -425,7 +421,7 @@ class FreeFromMarks {
+   );
+   static final _minusL = RegExp('(?<![a-zåäöéü])minus l(?![a-zåäöéü])');
+   static final _negated = RegExp(
+-    '(?<![a-zåäöéü])(?:ej|inte|icke) ([a-zåäöéü]+(?:fritt|fria|fri)|[lgm]bokstav)'
++    '(?<![a-zåäöéü])(?:ej|inte|icke) ([a-zåäöéü]+(?:fritt|fria|fri)|[lgm]bokstav|[defglmn]f)'
+     '(?![a-zåäöéü])',
+   );
+   static final _plantBased = RegExp('(?<![a-zåäöéü])plant[ -]?based-?');
+@@ -433,7 +429,7 @@ class FreeFromMarks {
+   // "glutenfri-pasta", "vegan,riven", "df-pasta" and "dfpasta": the mark is a
+   // word of its own.
+   static final _markAhead = RegExp(
+-    '(?<![a-zåäöéü0-9])(?:([a-zåäöéü]{2,}(?:fritt|fria|fri)|(?:ej)?[lgm]bokstav)-(?=[a-zåäöéü]{2})|'
++    '(?<![a-zåäöéü0-9])(?:([a-zåäöéü]{2,}(?:fritt|fria|fri)|(?:ej)?(?:[lgm]bokstav|[lmn]f))-(?=[a-zåäöéü]{2})|'
+     '([a-zåäöéü]{2,}(?:fritt|fria|fri|baserade|baserad|baserat)|'
+     '${_markWords.keys.join('|')})[,;/&+.](?=[a-zåäöéü])|'
+     '(lf|gf|df|mf|nf|vgn)-?(?=[a-zåäöéü]{3})|'
+@@ -451,14 +447,22 @@ class FreeFromMarks {
+     caseSensitive: false,
+   );
+   static final _letterMark = RegExp(r'^(ej)?([lgm])(?:märkt|bokstav)$');
+-  static final _notFree = RegExp(r'^ej(?=[a-zåäöéü]+fri$)');
++  static final _notFree = RegExp(r'^ej(?=(?:[lmn]f|[a-zåäöéü]+fri)$)');
+   static final _capital = RegExp(
+     '(?<![A-Za-zÀ-ÖØ-öø-ÿ0-9])(?:[LGMV]{1,4}(?![A-Za-zÀ-ÖØ-öø-ÿ0-9])|'
+     '[LGM](?=${_joinedFoods.join('|')}))',
+   );
+-  static final _opensPart = RegExp(r'[(\[] *$');
+-  static final _closesPart = RegExp(r'^\.? *(?:$|[)\],;])');
++  static final _perAmount = RegExp(
++    r'^\.? ?(?:per(?![a-zåäöéü])|/ ?(?:[0-9]|(?:k?g|[dcm]?l|dag|dygn|st)(?![a-zåäöéü])))',
++  );
+   static final _partEnd = RegExp(r'[;)\]]');
++  static final _dotted = RegExp(
++    r'(?<![a-zåäöéü0-9.])([lmn])\.f(?![a-zåäöéü])\.?',
++  );
++  static final _letterGlued = RegExp(
++    '(?<![a-zåäöéü0-9])([lgm])[.–—]?(?:fritt|fria|fri|free)'
++    '(?:-?(?=${_joinedFoods.join('|')})|(?![a-zåäöéü]))',
++  );
+   static final _letterFree = RegExp(
+     '(?<![a-zåäöéü0-9])([lgm])[ -](?:fritt|fria|fri|free)(?![a-zåäöéü])',
+   );
+@@ -478,6 +482,9 @@ class FreeFromMarks {
+   static final _endsPart = RegExp(
+     r'^\.? *(?:$|[,;/&+)\](\[*}-]|och |and |[lgv](?![a-zåäöéü0-9]))',
+   );
++  static final _noFood = RegExp(
++    r'^[0-9.,/ -]*(?:(?:kg|[dcmh]?[gl]|st|[mt]sk|burk|förp|paket|pkt)\.? )?$',
++  );
+   static final _afterM = RegExp(r'(?<![a-zåäöéü])m\. ?$');
+   static final _nextWord = RegExp('^ ([a-zåäöéü]+)');
+   static final _isSize = RegExp('^-?(?:storlek|size)');
+diff --git a/lib/services/shopping/shopping_line_cleaner.dart b/lib/services/shopping/shopping_line_cleaner.dart
+index 192451fb5..c7799ad89 100644
+--- a/lib/services/shopping/shopping_line_cleaner.dart
++++ b/lib/services/shopping/shopping_line_cleaner.dart
+@@ -43,6 +43,23 @@ abstract final class ShoppingLineCleaner {
+   // never lactose-free cream either (FreeFromMarks).
+   static final _freeFromLetter = RegExp(r'\(\s*[LG]\s*\.?\s*\)');
+   static final _anyCaseLetter = RegExp(r'\(\s*[lg]\s*\.?\s*\)');
++  // "2 dl (L) mjölk": the amount has its unit, so the letter is no rest of it.
++  static final _lettersAhead = RegExp(
++    r'^((?:\(\s*[lg]\s*\.?\s*\)\s*)+)(\S.*)$',
++    caseSensitive: false,
++  );
++  // "8 oz (g) mozzarella" does hold such a rest: a converted amount.
++  static const _englishMeasures = {
++    'cup',
++    'oz',
++    'fl oz',
++    'lb',
++    'tbsp',
++    'tsp',
++    'pint',
++    'quart',
++    'gallon',
++  };
+   static final _nameBefore = RegExp(r'\p{L}', unicode: true);
+   static final _amountBefore = RegExp(r'[\d½¼¾⅓⅔⅛⅜⅝⅞]\s*$');
+   static final _leftover = RegExp(
+@@ -134,7 +151,14 @@ abstract final class ShoppingLineCleaner {
+     String unit = '',
+     bool hasAmount = true,
+   }) {
+-    final (name: whole, :inPacks) = _withoutLeftovers(name);
++    final (name: whole, :inPacks) = _withoutLeftovers(
++      hasAmount && (unit.isEmpty || _englishMeasures.contains(unit))
++          ? name
++          : name.replaceFirstMapped(
++              _lettersAhead,
++              (m) => '${m[2]} ${m[1]!.trim()}',
++            ),
++    );
+     final plain = _saysMoreThanTheKey(whole)
+         ? whole
+         : _withoutOrigin(
+diff --git a/lib/services/tagging/certified_lookup.dart b/lib/services/tagging/certified_lookup.dart
+index 597a647de..e488745c8 100644
+--- a/lib/services/tagging/certified_lookup.dart
++++ b/lib/services/tagging/certified_lookup.dart
+@@ -15,6 +15,7 @@ import 'package:butlery/services/tagging/merged_row.dart';
+ import 'package:butlery/services/tagging/rival_name.dart';
+ import 'package:butlery/services/tagging/unsaid_animal.dart';
+ import 'package:butlery/services/tagging/unshown_food.dart';
++import 'package:butlery/services/tagging/unsure_free_from.dart';
+ 
+ /// A recipe line as read: its text, the names in it and the choice it offers.
+ typedef IngredientLineRead = ({
+@@ -98,7 +99,11 @@ IngredientLookupResult certifiedLookup(
+       part.normalized,
+       UnsaidAnimal.mark(
+         part.parsed,
+-        DriedLasagneSheets.mark(raw, line.ingredients.single),
++        UnsureFreeFrom.mark(
++          raw,
++          part.parsed,
++          DriedLasagneSheets.mark(raw, line.ingredients.single),
++        ),
+         line: raw,
+       ),
+       others: others,
+diff --git a/lib/services/tagging/ingredient_lookup_service.dart b/lib/services/tagging/ingredient_lookup_service.dart
+index 4b545a859..91accd06e 100644
+--- a/lib/services/tagging/ingredient_lookup_service.dart
++++ b/lib/services/tagging/ingredient_lookup_service.dart
+@@ -579,13 +579,13 @@ class IngredientLookupService extends BaseService {
+       if (lone != null) {
+         final food = (raw: raw, names: read(lone.food).names, choice: null);
+         if (await _isMisreadAs(
+-          lone.word,
++          lone,
+           whole,
+           food,
+           enrichedKnown,
+           userId: userId,
+         )) {
+-          described[raw] = lone.word.name;
++          described[raw] = food.names.first.normalized;
+           reads.add(food);
+           continue;
+         }
+@@ -638,14 +638,17 @@ class IngredientLookupService extends BaseService {
+   /// description, does not. Every name in [food] is the registry's own: "royal
+   /// icing" is only read as an icing, so "royal icing (white)" still warns.
+   Future<bool> _isMisreadAs(
+-    LoneDescription word,
++    LoneRead lone,
+     IngredientLineRead whole,
+     IngredientLineRead food,
+     Set<String>? enrichedKnown, {
+     String? userId,
+   }) async {
+-    for (final part in food.names) {
+-      final name = part.normalized
++    for (final named in [
++      ?lone.name,
++      for (final part in food.names) part.normalized,
++    ]) {
++      final name = named
+           .split(' ')
+           .skipWhile(LoneDescription.isDescribing)
+           .join(' ');
+@@ -657,17 +660,18 @@ class IngredientLookupService extends BaseService {
+         return false;
+       }
+     }
++    final holdsByMistake = lone.kind.properties;
+     final own = await _judged([food], enrichedKnown, userId: userId);
+     final kept = {for (final hit in own.matched) ...hit.properties};
+-    if (own.matched.isEmpty || kept.any(word.properties.contains)) return false;
++    if (own.matched.isEmpty || kept.any(holdsByMistake.contains)) return false;
+     final today = await _judged([whole], enrichedKnown, userId: userId);
+     var warns = false;
+     for (final hit in today.matched) {
+-      final holds = hit.properties.any(word.properties.contains);
++      final holds = hit.properties.any(holdsByMistake.contains);
+       warns = warns || holds;
+       final lost = hit.properties.intersection(_warnsFor).difference({
+         ...kept,
+-        ...word.properties,
++        ...holdsByMistake,
+         // Said of egg and milk themselves.
+         if (holds) 'animal-product',
+       });
+diff --git a/lib/services/tagging/tag_generator.dart b/lib/services/tagging/tag_generator.dart
+index edcbfb436..f225e2fd8 100644
+--- a/lib/services/tagging/tag_generator.dart
++++ b/lib/services/tagging/tag_generator.dart
+@@ -119,7 +119,10 @@ typedef ConfigBackedPhases = ({
+ /// 2.4.36: a food is not read from its packing or shape alone ("zhoug ur
+ /// burken" as beans, "till servering" as a sausage ring), and the food after
+ /// "plus" is read (BUT-2773).
+-const String kTagGeneratorVersion = '2.4.36';
++/// 2.4.37: "coconut milk (400ml)", "soy milk, plain" and "white or yellow
++/// onion" warn for no milk and no egg, and "soy milk, plain" warns for soy
++/// (BUT-2758); "LF mjölk" is not read as free of lactose (BUT-2760).
++const String kTagGeneratorVersion = '2.4.37';
+ 
+ /// Orchestrates the 5-phase tag generation process.
+ ///
+diff --git a/lib/services/tagging/unsaid_animal.dart b/lib/services/tagging/unsaid_animal.dart
+index c184797a3..9954b4da1 100644
+--- a/lib/services/tagging/unsaid_animal.dart
++++ b/lib/services/tagging/unsaid_animal.dart
+@@ -1,4 +1,5 @@
+ import 'package:butlery/models/tagging/ingredient_data.dart';
++import 'package:butlery/services/tagging/unsure_free_from.dart';
+ 
+ /// A cut of meat named without its animal: "rökt bog" is pork in most shops,
+ /// and the registry has "bog" as a name of lamb. Its allergens stand, but no
+@@ -34,6 +35,7 @@ abstract final class UnsaidAnimal {
+ 
+   /// What no verdict may call [row] free of because of how it was written.
+   static Set<String> openFor(IngredientData row) => {
++    ...UnsureFreeFrom.openFor(row),
+     if (row.hasProperty(property)) ...animals,
+     if (row.hasProperty(meatProperty)) ...{
+       ...animals,
+diff --git a/lib/services/tagging/unsure_free_from.dart b/lib/services/tagging/unsure_free_from.dart
+new file mode 100644
+index 000000000..7716380c0
+--- /dev/null
++++ b/lib/services/tagging/unsure_free_from.dart
+@@ -0,0 +1,61 @@
++import 'package:butlery/models/tagging/ingredient_data.dart';
++import 'package:butlery/services/ingredients/free_from_marks.dart';
++
++/// "LF mjölk" is a registry name of the lactose-free milk but can be low-fat
++/// milk, and "pasta, ej glutenfri" is read as the gluten-free pasta. No verdict
++/// may call such a row free of what only that match says it is free of
++/// (BUT-2760).
++abstract final class UnsureFreeFrom {
++  /// What a registry name claims, what the claim rules out, and the property
++  /// laid on the match when the row does not say it.
++  static const _claims = [
++    (mark: 'laktosfri', ruledOut: 'contains-lactose', open: 'unsaid-lactose'),
++    (mark: 'glutenfri', ruledOut: 'contains-gluten', open: 'unsaid-gluten'),
++  ];
++
++  /// Codes and letters that can mean something else, and any "ej glutenfri".
++  static final _unsure = RegExp(
++    '^(?:ej.+|${FreeFromMarks.unsureCodes.join('|')}|'
++    '[lgm](?:fri|bokstav|märkt))\$',
++  );
++  static final _notFree = RegExp(
++    '(?<![a-z])(?:not|non)[ -](?:lactose|gluten)[ -]?free',
++  );
++  static final _aside = RegExp('[,;()]');
++
++  /// What no verdict may call [row] free of.
++  static Set<String> openFor(IngredientData row) => {
++    for (final claim in _claims)
++      if (row.hasProperty(claim.open)) claim.ruledOut,
++  };
++
++  /// [hit], marked when [line] or the part of it that was read, [written],
++  /// does not say in words what the match is free of.
++  static IngredientData mark(String line, String written, IngredientData hit) {
++    final own = FreeFromMarks.of(hit.swedish).marks;
++    final open = {
++      for (final claim in _claims)
++        if (own.contains(claim.mark) &&
++            (_leavesOpen(line, claim.mark) ||
++                _leavesOpen(written, claim.mark) &&
++                    !_isSaidBeside(line, claim.mark)))
++          claim.open,
++    };
++    return open.isEmpty
++        ? hit
++        : hit.copyWith(properties: {...hit.properties, ...open});
++  }
++
++  static bool _leavesOpen(String text, String mark) {
++    final marks = FreeFromMarks.of(text).marks;
++    return marks.contains('ej$mark') ||
++        _notFree.hasMatch(text.toLowerCase()) ||
++        !marks.contains(mark) && marks.any(_unsure.hasMatch);
++  }
++
++  /// "LF mjölk (laktosfri)", but not "laktosfri mjölk, LF grädde".
++  static bool _isSaidBeside(String line, String mark) => line
++      .split(_aside)
++      .map(FreeFromMarks.of)
++      .any((said) => said.words.isEmpty && said.marks.contains(mark));
++}
+diff --git a/lib/utils/text/ingredient_quantity.dart b/lib/utils/text/ingredient_quantity.dart
+index e1d98c87c..217838fc9 100644
+--- a/lib/utils/text/ingredient_quantity.dart
++++ b/lib/utils/text/ingredient_quantity.dart
+@@ -38,6 +38,14 @@ class IngredientQuantity {
+     caseSensitive: false,
+   );
+   static final RegExp _digitRe = RegExp(r'[\d½¼¾⅓⅔⅛⅜⅝⅞]');
++
++  // "L grädde" and "MG pasta" are marks for free from something, which the
++  // parser takes for litres and milligrams. "Några l mjölk" is litres.
++  static const _letterUnits = {'l', 'g', 'mg'};
++  static final RegExp _letterAsUnitRe = RegExp(
++    r'^\s*(?!(?:några|flera)\s)(?:[^\s\d½¼¾⅓⅔⅛⅜⅝⅞]+\s+)?(?:l|g|mg)(?:\s|$)',
++    caseSensitive: false,
++  );
+   static final RegExp _numberRe = RegExp(r'^\d+(?:[,.]\d+)?$');
+ 
+   static IngredientQuantity read(String line) {
+@@ -75,6 +83,12 @@ class IngredientQuantity {
+     RecipeIngredient entry,
+   ) {
+     final quantity = read(entry.raw);
++    if (quantity.isUnknown &&
++        entry.isStructured &&
++        _letterUnits.contains(entry.unit?.toLowerCase()) &&
++        _letterAsUnitRe.hasMatch(entry.raw)) {
++      return (name: entry.raw.trim(), unit: '', amount: null);
++    }
+     if (entry.isStructured) {
+       final stored = entry.amount?.toDouble();
+       final amount = switch (stored) {
+diff --git a/lib/utils/text/lone_description.dart b/lib/utils/text/lone_description.dart
+index deeb2e43c..2c63207d7 100644
+--- a/lib/utils/text/lone_description.dart
++++ b/lib/utils/text/lone_description.dart
+@@ -1,39 +1,65 @@
+-/// A word that is a registry name of egg or milk, and on some English rows only
+-/// says how another food is: "white" of an onion, "unsweetened" of a coconut
+-/// milk (BUT-2758).
++/// A row's food without its description, and what the description is misread
++/// as. [name] is all the row says before the description, where that has to be
++/// one food's name: "dill sauce or soy milk, plain" may be a sauce with milk.
++typedef LoneRead = ({String food, String? name, LoneDescription kind});
++
++/// A part of an English row that only says how the food is, and that a search
++/// in the whole row reads as egg or milk: "white" is a registry name of egg
++/// white, and with "unsweetened", "plain" or "(400ml)" kept in the name "milk"
++/// is found before "coconut milk" (BUT-2758).
+ enum LoneDescription {
+   white({'egg'}),
+-  unsweetened({'dairy', 'contains-lactose'});
++  ofMilk({'dairy', 'contains-lactose'});
+ 
+   const LoneDescription(this.properties);
+ 
+   /// What a match made by mistake on such a row holds.
+   final Set<String> properties;
+ 
+-  /// The food of [raw] and the word that describes it, when everything after
+-  /// the first comma or parenthesis is a word in [_words], [_amount] or
++  /// The food of [raw] and what its description is misread as, when everything
++  /// after the first comma or parenthesis is a describing word, [_amount] or
+   /// punctuation. Any other word may be a food, so the row then has no lone
+   /// description, and neither has one with a number beside "white": "sugar, 1
+-  /// white" is an egg white.
+-  static ({String food, LoneDescription word})? of(String raw) {
++  /// white" is an egg white. "Plain" or an amount alone counts only after a
++  /// food that is called a milk: "fish balls (400g)" may hold real milk.
++  static LoneRead? of(String raw) {
+     final at = raw.indexOf(_start);
+-    if (at <= 0) return null;
+-    final tail = raw.substring(at).toLowerCase();
+-    final words = _word
+-        .allMatches(tail.replaceAll(_amount, ' '))
+-        .map((m) => m[0]!)
+-        .toSet();
+-    final found = values.where((v) => words.contains(v.name)).toList();
+-    if (found.length != 1) return null;
+-    final word = found.single;
+-    if (!words.difference({word.name}).every(_words.contains)) return null;
+-    if (word == white && _digit.hasMatch(tail)) return null;
+-    return (food: raw.substring(0, at).trim(), word: word);
++    if (at == 0) return null;
++    final head = at < 0 ? raw : raw.substring(0, at);
++    final tail = at < 0 ? '' : raw.substring(at).toLowerCase();
++    final words = _wordsOf(tail);
++    final either = _whiteOr.firstMatch(head);
++    if (either != null) {
++      final before = _wordsOf(either[1]!.toLowerCase());
++      return before.every((w) => _words.contains(w) || _digit.hasMatch(w)) &&
++              words.every(_words.contains)
++          ? (food: '${either[1]}${either[2]}', name: null, kind: white)
++          : null;
++    }
++    final isWhite = words.remove('white');
++    if (isWhite && _digit.hasMatch(tail)) return null;
++    final isUnsweetened = words.remove('unsweetened');
++    final isMilk = _milk.hasMatch(head);
++    final isPlain = isMilk && words.remove('plain');
++    final isAmount = isMilk && !isUnsweetened && _amount.hasMatch(tail);
++    if (isWhite == (isUnsweetened || isPlain || isAmount)) return null;
++    if (!words.every(_words.contains)) return null;
++    final food = head.trim();
++    return (
++      food: food,
++      name: isPlain || isAmount
++          ? food.toLowerCase().replaceFirst(_lead, '')
++          : null,
++      kind: isWhite ? white : ofMilk,
++    );
+   }
+ 
+   /// "medium" and "can" before a food's name, as the parser leaves them there.
+   static bool isDescribing(String word) =>
+-      word == 'can' || _words.contains(word);
++      word == 'can' || word == 'cans' || _words.contains(word);
++
++  static Set<String> _wordsOf(String text) =>
++      _word.allMatches(text.replaceAll(_amount, ' ')).map((m) => m[0]!).toSet();
+ 
+   static final _start = RegExp('[,;(]');
+   static final _word = RegExp(r'[\p{L}\p{N}]+', unicode: true);
+@@ -44,6 +70,21 @@ enum LoneDescription {
+     unicode: true,
+   );
+ 
++  static final _lead = RegExp(
++    r'^[\p{N}\s.,/]*(?:(?:ml|dl|cl|l|g|kg|oz|ounces?|lbs?|cups?|cans?|tins?|'
++    r'cartons?|tbsp|tsp|tablespoons?|teaspoons?)\.?\s+)?(?:of\s+)?',
++    unicode: true,
++  );
++  static final _milk = RegExp(r'\smilk\s*$', caseSensitive: false);
++
++  /// "1 white or yellow onion": a colour and one word after "or", since a
++  /// longer rest may name an egg beside the onion.
++  static final _whiteOr = RegExp(
++    r'^(|.*\s)white\s+or\s+((?:yellow|brown|red)\s+\p{L}+)\s*$',
++    unicode: true,
++    caseSensitive: false,
++  );
++
+   // Not "separated", "beaten" or "whisked", which are said of egg whites.
+   static const _words = {
+     'yellow', 'brown', 'red', 'canned', 'full', 'fat', 'or', 'and', //
+diff --git a/test/unit/services/ingredient_match_registry_test.dart b/test/unit/services/ingredient_match_registry_test.dart
+index 94087f58e..4b9a72593 100644
+--- a/test/unit/services/ingredient_match_registry_test.dart
++++ b/test/unit/services/ingredient_match_registry_test.dart
+@@ -142,6 +142,29 @@ void main() {
+       ('mjölkfri yoghurt', 'yoghurt m svensk, flytande honung'),
+       ('mjölkfri yoghurt', 'yoghurt m naturell, rostad müsli'),
+       ('mjölkfri glass', 'glass m mörk choklad'),
++      ('Lfri mjölk', 'mjölk'),
++      ('Lfri mjölk', 'laktosfri mjölk'),
++      ('LF mjölk', 'mjölk'),
++      ('laktosfri mjölk', 'LF mjölk'),
++      ('LF mjölk', 'laktosfri mjölk'),
++      ('laktosfri grädde', '2 dl grädde (LF)'),
++      ('laktosfri yoghurt', 'LF yoghurt'),
++      ('yoghurt (NF)', 'yoghurt'),
++      ('nötfri choklad', 'choklad (NF)'),
++      ('N.F. choklad', 'choklad'),
++      ('mjölkfri glass', 'glass (MF)'),
++      ('grädde 35 % MF', 'grädde'),
++      ('glutenfri pasta', 'pasta (ej GF)'),
++      ('laktosfri mjölk', 'Lfri mjölk'),
++      ('2 dl mjölk (Lfri)', 'mjölk'),
++      ('laktosfritt smör', 'Lfritt smör'),
++      ('Lfritt smör', 'smör'),
++      ('Gfri pasta', 'pasta'),
++      ('Mfri glass', 'glass'),
++      ('400 g pasta MG', 'pasta'),
++      ('400 g MG pasta', 'pasta'),
++      ('glutenfri pasta', '400 g pasta MG'),
++      ('2 dl M glass', 'glass'),
+       ('laktosfri mjölk', 'mjölk (l)'),
+       ('laktosfri grädde', '2 dl grädde (l)'),
+       ('mjölk (l)', 'mjölk'),
+@@ -373,6 +396,8 @@ void main() {
+       ('havregryn (g)', 'havregryn (g)'),
+       ('grädde (ej L)', 'grädde (ej L)'),
+       ('ris (ej g)', 'ris (ej g)'),
++      ('2 dl Lfri mjölk', 'lfri mjölk'),
++      ('400 g ris MG', 'ris (G, M)'),
+       ('glass (inte M)', 'glass (ej M)'),
+       ('mjölk (ej laktosfri)', 'ej laktosfri mjölk'),
+     ]) {
+diff --git a/test/unit/services/ingredients/ingredient_identity_test.dart b/test/unit/services/ingredients/ingredient_identity_test.dart
+index 7857909db..961c4cca9 100644
+--- a/test/unit/services/ingredients/ingredient_identity_test.dart
++++ b/test/unit/services/ingredients/ingredient_identity_test.dart
+@@ -339,6 +339,119 @@ void main() {
+       }
+     });
+ 
++    test('MG without a parenthesis is two letters, except as an amount', () {
++      for (final name in [
++        ...['pasta MG', 'MG pasta', 'pasta mg', 'pasta, MG', 'pasta MG, kokt'],
++        ...['pasta MG ekologisk', '400 g pasta MG', '400 g MG pasta'],
++      ]) {
++        expect(
++          FreeFromMarks.of(name).marks,
++          ['gbokstav', 'mbokstav'],
++          reason: name,
++        );
++      }
++      for (final name in [
++        ...['salt 200 mg', 'salt mg/100 g', 'salt mg per dag', 'salt mg/dag'],
++        ...['koffein 200 mg, tablett', 'pasta (innehåller mg)'],
++      ]) {
++        expect(FreeFromMarks.of(name).marks, isEmpty, reason: name);
++      }
++    });
++
++    test('"Lfri" is neither the ordinary, the free nor the "(L)" product', () {
++      for (final (mark, letter, word, spellings) in [
++        ('lfri', 'L', 'laktosfri', ['Lfri', 'lfri', 'Lfritt', 'Lfria']),
++        ('lfri', 'L', 'laktosfri', ['Lfree', 'L.fri', 'L–fri']),
++        ('gfri', 'G', 'glutenfri', ['Gfri', 'gfri', 'Gfritt', 'Gfria']),
++        ('mfri', 'M', 'mjölkfri', ['Mfri', 'mfri', 'Mfritt', 'Mfria']),
++      ]) {
++        for (final said in spellings) {
++          for (final name in [
++            ...['$said grädde', 'grädde $said', 'grädde ($said)'],
++            ...['grädde, $said', '2 dl $said grädde', '$said-grädde'],
++          ]) {
++            expect(FreeFromMarks.of(name).marks, [mark], reason: name);
++            for (final other in [
++              ...['grädde', '$word grädde', 'grädde ($letter)'],
++            ]) {
++              expect(
++                IngredientIdentity.sameItem(name, 'x', other, 'x'),
++                isFalse,
++                reason: '$name / $other',
++              );
++            }
++          }
++        }
++      }
++      for (final name in ['L-fri grädde', 'grädde (l-fri)']) {
++        expect(FreeFromMarks.of(name).marks, ['laktosfri'], reason: name);
++      }
++    });
++
++    // "Low fat", "milk fat" and "non-fat" are written LF, MF and NF too.
++    test('LF, MF and NF are neither the ordinary nor the free product', () {
++      for (final (code, word) in [
++        ('LF', 'laktosfri'),
++        ('MF', 'mjölkfri'),
++        ('NF', 'nötfri'),
++      ]) {
++        final mark = code.toLowerCase();
++        for (final said in [code, mark, '${code[0]}.F.']) {
++          for (final name in [
++            ...['$said yoghurt', 'yoghurt $said', 'yoghurt ($said)'],
++            ...['yoghurt, $said', '2 dl $said yoghurt', 'yoghurt $said, kall'],
++          ]) {
++            expect(FreeFromMarks.of(name).marks, [mark], reason: name);
++          }
++        }
++        for (final name in ['$code-yoghurt', '${mark}yoghurt']) {
++          expect(FreeFromMarks.of(name).marks, [mark], reason: name);
++        }
++        for (final name in [
++          ...['yoghurt ($code)', '$code yoghurt', '$code-yoghurt'],
++          ...['yoghurt (ej $code)', 'ej $code-yoghurt'],
++        ]) {
++          for (final other in ['yoghurt', '$word yoghurt']) {
++            expect(
++              IngredientIdentity.sameItem(name, 'x', other, 'x'),
++              isFalse,
++              reason: '$name / $other',
++            );
++          }
++        }
++        expect(
++          IngredientIdentity.sameItem(
++            'yoghurt ($code)',
++            'x',
++            'yoghurt (ej $code)',
++            'x',
++          ),
++          isFalse,
++        );
++      }
++      // The word beside the code says it.
++      expect(FreeFromMarks.of('laktosfri mjölk (LF)').marks, ['laktosfri']);
++    });
++
++    test('GF, DF and EF are free, and not after "ej"', () {
++      for (final (code, mark) in [
++        ('GF', 'glutenfri'),
++        ('DF', 'mejerifri'),
++        ('EF', 'äggfri'),
++      ]) {
++        expect(FreeFromMarks.of('våffla ($code)').marks, [mark]);
++        expect(FreeFromMarks.of('våffla (ej $code)').marks, ['ej$mark']);
++        expect(FreeFromMarks.of('ej $code våffla').marks, ['ej$mark']);
++      }
++    });
++
++    test('an M between the amount and the food is a mark', () {
++      for (final name in ['2 dl M glass', '1/2 l M glass', '1 förp M glass']) {
++        expect(FreeFromMarks.of(name).marks, ['mbokstav'], reason: name);
++      }
++      expect(FreeFromMarks.of('2 dl glass m nötter').marks, isEmpty);
++    });
++
+     // "(l)" and "(g)" can be litres and grams, "(L)" and "(M)" sizes.
+     test('a letter by itself is neither the ordinary nor the free product', () {
+       const free = {'L': 'laktosfri', 'G': 'glutenfri', 'M': 'mjölkfri'};
+diff --git a/test/unit/services/shopping/fresh_row_checkoff_test.dart b/test/unit/services/shopping/fresh_row_checkoff_test.dart
+index ebb602bce..d2b93e2f7 100644
+--- a/test/unit/services/shopping/fresh_row_checkoff_test.dart
++++ b/test/unit/services/shopping/fresh_row_checkoff_test.dart
+@@ -41,18 +41,21 @@ class _Users extends Mock implements UserService {}
+ 
+ const _uid = 'u1';
+ 
++String _line(double? grams) =>
++    grams == null ? 'kycklingfilé' : '$grams g kycklingfilé';
++
+ Recipe _chicken(String id, double? grams) => Recipe(
+   core: RecipeCore(
+     id: id,
+     title: id,
+     description: '',
+-    ingredients: ['${grams ?? ''} g kycklingfilé'],
++    ingredients: [_line(grams)],
+     structuredIngredients: [
+       RecipeIngredient(
+         amount: grams,
+         unit: 'g',
+         name: 'kycklingfilé',
+-        raw: '${grams ?? ''} g kycklingfilé',
++        raw: _line(grams),
+       ),
+     ],
+     instructions: const ['x'],
+diff --git a/test/unit/services/shopping/fresh_row_split_test.dart b/test/unit/services/shopping/fresh_row_split_test.dart
+index 424081de9..1f58dfd7e 100644
+--- a/test/unit/services/shopping/fresh_row_split_test.dart
++++ b/test/unit/services/shopping/fresh_row_split_test.dart
+@@ -47,7 +47,7 @@ _Dish _dish(
+   String name = 'kycklingfilé',
+   String? id,
+ }) {
+-  final raw = '${amount?.toInt() ?? ''} $unit $name'.trim();
++  final raw = amount == null ? name : '${amount.toInt()} $unit $name';
+   return (
+     recipe: Recipe(
+       core: RecipeCore(
+diff --git a/test/unit/services/shopping/menu_shopping_free_from_test.dart b/test/unit/services/shopping/menu_shopping_free_from_test.dart
+index d497a8312..3393867af 100644
+--- a/test/unit/services/shopping/menu_shopping_free_from_test.dart
++++ b/test/unit/services/shopping/menu_shopping_free_from_test.dart
+@@ -11,6 +11,7 @@ import 'package:butlery/services/pantry/pantry_purchase.dart';
+ import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
+ import 'package:butlery/services/shopping/menu_shopping_merge.dart';
+ import 'package:butlery/services/shopping/recipe_pantry_check.dart';
++import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ 
+ RecipeIngredient _dl(double amount, String name, String id) => RecipeIngredient(
+@@ -126,6 +127,21 @@ void main() {
+       ('2 dl mjölkfri glass', '1 dl glass m', 'glass m'),
+       ('2 dl mjölkfri glutenfri pasta', '1 dl pasta (mg)', 'pasta (mg)'),
+       ('2 dl mjölk (l)', '1 dl laktosfri mjölk', 'laktosfri mjölk'),
++      ('2 dl Lfri mjölk', '1 dl mjölk', 'mjölk'),
++      ('2 dl mjölk (Lfri)', '1 dl mjölk', 'mjölk'),
++      ('2 dl Lfri mjölk', '1 dl laktosfri mjölk', 'laktosfri mjölk'),
++      ('2 dl laktosfritt smör', '1 dl Lfritt smör', 'Lfritt smör'),
++      ('2 dl laktosfri mjölk', '1 dl mjölk (LF)', 'LF mjölk'),
++      ('2 dl LF mjölk', '1 dl laktosfri mjölk', 'laktosfri mjölk'),
++      ('2 dl mjölk (LF)', '1 dl mjölk', 'mjölk'),
++      ('2 dl nötfri choklad', '1 dl choklad (NF)', 'NF choklad'),
++      ('2 dl mjölkfri glass', '1 dl glass MF', 'glass MF'),
++      ('2 dl pasta MG', '1 dl pasta', 'pasta'),
++      ('2 dl MG pasta', '1 dl pasta', 'pasta'),
++      ('2 dl (L) mjölk', '1 dl mjölk', 'mjölk'),
++      ('2 dl (l.) mjölk', '1 dl mjölk', 'mjölk'),
++      ('2 dl (L)(G) pasta', '1 dl pasta (G)', 'pasta (G)'),
++      ('2 dl laktosfri mjölk', '1 dl (L) mjölk', 'mjölk (L)'),
+     ]) {
+       test('"$marked" is not covered by "$atHome"', () {
+         final lines = [
+@@ -164,6 +180,61 @@ void main() {
+     });
+   });
+ 
++  // Saving a recipe reads the letter as the unit: "L grädde" is 1 l grädde.
++  test('a saved row without an amount keeps the letter it starts with', () {
++    for (final (row, atHome) in [
++      ('L grädde', 'grädde'),
++      ('(L) grädde', 'grädde'),
++      ('l mjölk', 'mjölk'),
++      ('G pasta', 'pasta'),
++      ('MG pasta', 'pasta'),
++      ('pasta MG', 'pasta'),
++      ('lite L grädde', 'grädde'),
++    ]) {
++      final rows = _rows([StructuredIngredientDeriver.derive(row)]);
++      expect(rows, hasLength(1), reason: row);
++      expect(rows.single.amount, isNull, reason: row);
++      final pass = MenuShoppingMergePlanner.againstPantry(rows, [
++        PantryItem(
++          id: 'p',
++          ingredientName: atHome,
++          quantity: null,
++          unit: '',
++          location: PantryLocation.pantry,
++          addedAt: clock.now().subtract(const Duration(days: 1)),
++        ),
++      ]);
++      expect(pass.lines, hasLength(1), reason: row);
++    }
++  });
++
++  test(
++    'ticking off an uncertain mark leaves the ordinary and the free one',
++    () {
++      for (final (bought, atHome) in [
++        ('Lfri mjölk', 'mjölk'),
++        ('mjölk (Lfri)', 'mjölk'),
++        ('Lfritt smör', 'laktosfritt smör'),
++        ('mjölk (LF)', 'laktosfri mjölk'),
++        ('LF mjölk', 'mjölk'),
++        ('pasta MG', 'pasta'),
++        ('MG pasta', 'pasta'),
++      ]) {
++        final change = PantryPurchase.checkOff(
++          UnifiedShoppingItem(
++            name: bought,
++            amount: 1,
++            unit: 'dl',
++            ingredientId: 'x',
++          ),
++          [_atHome(atHome).copyWith(ingredientId: 'x')],
++          clock.now(),
++        );
++        expect(change, isNull, reason: '$bought / $atHome');
++      }
++    },
++  );
++
+   test('ticking off "mjölk (l)" does not grow the lactose-free milk', () {
+     for (final (bought, atHome) in [
+       ('mjölk (l)', 'laktosfri mjölk'),
+diff --git a/test/unit/services/shopping/shopping_line_cleaner_test.dart b/test/unit/services/shopping/shopping_line_cleaner_test.dart
+index 9f8a8ba16..c7e6c4687 100644
+--- a/test/unit/services/shopping/shopping_line_cleaner_test.dart
++++ b/test/unit/services/shopping/shopping_line_cleaner_test.dart
+@@ -280,6 +280,22 @@ void main() {
+       test('"$name" reads "$expected"', () => expect(_clean(name), expected));
+     }
+ 
++    test('a letter after the unit is no rest of the amount', () {
++      for (final (row, name) in [
++        ('2 dl (L) mjölk', 'mjölk (l)'),
++        ('400 g (G) pasta', 'pasta (g)'),
++        ('2 dl (L.) grädde', 'grädde (l.)'),
++        ('2 dl (l)mjölk', 'mjölk (l)'),
++        ('3 st (L) tortillabröd', 'tortillabröd (l)'),
++        // A converted amount, and a bare number, left theirs behind.
++        ('1 cup (g) mjöl', 'mjöl'),
++        ('8 oz (g) mozzarella', 'mozzarella'),
++        ('200 (g) mozzarella', 'mozzarella'),
++      ]) {
++        expect(_rows([row]).single.name, name, reason: row);
++      }
++    });
++
+     test('a cleaned name joins the plain row', () {
+       final row = _rows(['1 cup of butter', '50 g smör']).single;
+       expect((row.name, row.amount, row.unit), ('smör', 1, 'cup'));
+diff --git a/test/unit/services/tagging/lone_description_test.dart b/test/unit/services/tagging/lone_description_test.dart
+index 5b2fac08c..5c9d69639 100644
+--- a/test/unit/services/tagging/lone_description_test.dart
++++ b/test/unit/services/tagging/lone_description_test.dart
+@@ -1,6 +1,6 @@
+ /// BUT-2758: "white" and "unsweetened" are registry names of egg white and
+-/// evaporated milk, and on English rows they mostly describe another food. Run
+-/// over the committed registry snapshot, the real lookup and the real tagger.
++/// evaporated milk, and on English rows they mostly describe another food. So
++/// do "plain" and an amount after a plant milk. Run over the committed registry snapshot, the real lookup and the real tagger.
+ library;
+ 
+ import 'package:butlery/models/recipe_unified.dart';
+@@ -47,6 +47,16 @@ void main() {
+       ),
+       ('coconut milk, unsweetened', ['mjölk', 'laktos']),
+       ('soy milk (unsweetened)', ['mjölk', 'laktos']),
++      ('coconut milk (400ml)', ['mjölk', 'laktos', 'gluten']),
++      ('1 can coconut milk (400ml)', ['mjölk', 'laktos']),
++      ('2 cans full fat coconut milk (400ml)', ['mjölk', 'laktos']),
++      ('soy milk, plain', ['mjölk', 'laktos', 'gluten']),
++      ('1 1/2 cups soy milk, plain', ['mjölk', 'laktos']),
++      ('oat milk (plain, unsweetened)', ['mjölk', 'laktos']),
++      ('1 white or yellow onion', ['ägg', 'gluten']),
++      ('1 large white or red onion, chopped', ['ägg']),
++      ('½ white or yellow onion, diced', ['ägg']),
++      ('2 cups white or brown onions (300g)', ['ägg']),
+     ]) {
+       test('$row is unknown, not free', () async {
+         final tags = await tagsOf([row]);
+@@ -58,8 +68,37 @@ void main() {
+     }
+   });
+ 
++  group('the food itself still warns', () {
++    for (final (row, key) in [
++      ('soy milk, plain', 'soja'),
++      ('soy milk (400ml)', 'soja'),
++      ('oat milk, plain', 'gluten'),
++      ('1 white or yellow cheese', 'mjölk'),
++      ('1 cup white or red wine', 'sulfiter'),
++    ]) {
++      test('$row holds $key', () async {
++        final tags = await tagsOf([row]);
++        expect(tags.allergenStatus[key], TriState.contains);
++      });
++    }
++  });
++
+   group('egg still warns', () {
+     for (final row in [
++      'egg white or yolk',
++      '1 white or yolk',
++      '1 white or 2 yolks',
++      '1 white or yellow yolk',
++      '1 white or brown egg',
++      '2 whites or yellow onion',
++      '1 egg white or yellow onion',
++      '1 beaten white or yellow onion',
++      '1 white or yellow onion, 1 egg',
++      '1 white or yellow onion, separated',
++      '1 white or yellow onion, whites',
++      '1 white or yellow onion with egg',
++      '1 white or yellow onion or egg',
++      'egg or 1 white or yellow onion',
+       '3 whites',
+       '3 whites, beaten',
+       '1 white',
+@@ -95,6 +134,22 @@ void main() {
+ 
+   group('milk still warns', () {
+     for (final row in [
++      'coconut milk, milk',
++      'coconut milk (milk)',
++      'coconut milk (400ml, milk)',
++      'coconut milk (400ml), milk',
++      'soy milk or milk',
++      'soy milk, plain, or milk',
++      'milk or soy milk, plain',
++      'dill sauce or soy milk, plain',
++      'dill sauce and coconut milk, plain',
++      'milk (400ml)',
++      'milk, plain',
++      'yogurt, plain',
++      'buttermilk (400ml)',
++      'goat milk (400ml)',
++      'evaporated milk (400ml)',
++      'fish balls (400g)',
+       'milk (unsweetened)',
+       'evaporated milk',
+       'evaporated milk (400ml, unsweetened)',
+diff --git a/test/unit/services/tagging/unsure_free_from_test.dart b/test/unit/services/tagging/unsure_free_from_test.dart
+new file mode 100644
+index 000000000..665f75418
+--- /dev/null
++++ b/test/unit/services/tagging/unsure_free_from_test.dart
+@@ -0,0 +1,105 @@
++/// BUT-2760: a code that can mean something else ("LF mjölk", low fat), or a
++/// no ("pasta, ej glutenfri"), is never settled as free by a registry name.
++/// Run over the committed registry snapshot and the real tagger.
++library;
++
++import 'package:butlery/models/recipe/recipe_ingredient.dart';
++import 'package:butlery/models/recipe_unified.dart';
++import 'package:butlery/models/tagging/tag_result.dart';
++import 'package:butlery/models/tagging/tri_state.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++import '../../../import_gate/tag_gate.dart';
++
++void main() {
++  late Future<TagResult?> Function(Recipe) generate;
++
++  setUpAll(() async => generate = (await buildTagger()).tagger.generateTags);
++
++  Future<TagResult> tagged(List<String> rows) async => (await generate(
++    Recipe(
++      core: RecipeCore(
++        id: rows.join('|'),
++        title: 'Rätt',
++        description: '',
++        ingredients: rows,
++        structuredIngredients: [
++          for (final row in rows) RecipeIngredient.rawOnly(row),
++        ],
++        instructions: const ['Blanda.'],
++        mealType: 'Middag',
++        portions: 4,
++      ),
++      type: RecipeType.personal,
++    ),
++  ))!;
++
++  Future<TriState?> status(String row, String allergen) async =>
++      (await tagged([row])).allergenStatus[allergen];
++
++  test('LF is not lactose-free', () async {
++    for (final food in ['mjölk', 'grädde', 'yoghurt']) {
++      for (final row in [
++        ...['LF $food', 'lf $food', '2 dl LF $food', '2 dl $food (LF)'],
++        ...['ej LF $food', '2 dl inte LF $food', 'LF $food eller vatten'],
++        ...['laktosfri $food, LF grädde', '$food, LF'],
++      ]) {
++        expect(
++          await status(row, 'laktos'),
++          isIn([TriState.unknown, TriState.contains]),
++          reason: row,
++        );
++        expect(await status(row, 'mjölk'), TriState.contains, reason: row);
++      }
++    }
++  });
++
++  test('a no before the word is not free', () async {
++    for (final (row, allergen) in [
++      ('2 dl mjölk, ej laktosfri', 'laktos'),
++      ('2 dl grädde, icke laktosfri', 'laktos'),
++      ('2 dl non lactose-free milk', 'laktos'),
++      ('400 g pasta, ej glutenfri', 'gluten'),
++      ('8 tortilla, inte glutenfri', 'gluten'),
++      ('2 dl ej GF flour', 'gluten'),
++    ]) {
++      expect(
++        await status(row, allergen),
++        isIn([TriState.unknown, TriState.contains]),
++        reason: row,
++      );
++    }
++  });
++
++  test('one uncertain row decides over a certain one', () async {
++    final result = await tagged(['1 dl laktosfri mjölk', '1 dl LF mjölk']);
++    expect(result.allergenStatus['laktos'], TriState.unknown);
++  });
++
++  test(
++    'an uncertain alternative is no pick for the one who avoids it',
++    () async {
++      for (final (row, free) in [
++        ('2 dl grädde eller laktosfri grädde', true),
++        ('2 dl grädde eller LF grädde', false),
++      ]) {
++        final lines = (await tagged([row])).lineChoices!.lines;
++        final last = lines.single.alternatives.last;
++        expect(last.allergens.contains('laktos'), !free, reason: row);
++      }
++    },
++  );
++
++  test('the word itself is free as before, and other allergens too', () async {
++    for (final row in [
++      ...['2 dl laktosfri mjölk', 'laktosfri mjölk (LF)'],
++      ...['LF mjölk (laktosfri)', '2 dl lactose-free milk'],
++    ]) {
++      expect(await status(row, 'laktos'), TriState.free, reason: row);
++    }
++    for (final row in ['400 g GF pasta', '400 g glutenfri pasta']) {
++      expect(await status(row, 'gluten'), TriState.free, reason: row);
++    }
++    expect(await status('2 dl LF mjölk', 'gluten'), TriState.free);
++  });
++}
+diff --git a/test/unit/utils/text/ingredient_quantity_test.dart b/test/unit/utils/text/ingredient_quantity_test.dart
+index 4eba78c2f..c44757a0d 100644
+--- a/test/unit/utils/text/ingredient_quantity_test.dart
++++ b/test/unit/utils/text/ingredient_quantity_test.dart
+@@ -100,6 +100,29 @@ void main() {
+       expect(line.name, 'krossade tomater');
+     });
+ 
++    test('a letter in front without an amount is no unit', () {
++      for (final row in ['L grädde', 'MG pasta', 'G pasta', 'lite L grädde']) {
++        for (final entry in [
++          StructuredIngredientDeriver.derive(row),
++          RecipeIngredient.rawOnly(row),
++        ]) {
++          final line = IngredientQuantity.shoppingLine(entry);
++          expect((line.name, line.amount), (row, null), reason: row);
++        }
++      }
++      for (final (row, unit) in [
++        ('2 l mjölk', 'l'),
++        ('en l mjölk', 'l'),
++        ('några l mjölk', 'l'),
++        ('400 g pasta', 'g'),
++      ]) {
++        final line = IngredientQuantity.shoppingLine(
++          StructuredIngredientDeriver.derive(row),
++        );
++        expect(line.unit, unit, reason: row);
++      }
++    });
++
+     test('a unit written out in full comes back as its short form', () {
+       // The list sums rows by unit, so "matsked" and "msk" must meet.
+       for (final MapEntry(key: raw, value: unit) in {
