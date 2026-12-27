@@ -10,7 +10,7 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/move_target_sheet.dart';
-import 'package:butlery/widgets/menu/party/party_week_actions.dart';
+import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 
 /// Q5-01: "Släng resten" empties the tray at once, with the 7 s Ångra of
 /// a class-1 delete.
@@ -47,7 +47,6 @@ Future<void> moveSelectionWithResult(
   }
   if (!await confirmDishesForGuests(
     context,
-    vm,
     vm.guestDishesOfBulkMove(toDay: target.$1, toSlot: target.$2),
   )) {
     return;

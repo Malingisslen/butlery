@@ -41,7 +41,8 @@ Future<GuestNeeds?> guestNeedsOfRecipe(
     if (server != null && !server.readFailed) {
       return (plan: server.plan, isRead: true);
     }
-    if (server != null && server.plan.entries.isNotEmpty) {
+    if (server != null &&
+        (server.plan.entries.isNotEmpty || server.plan.lunchboxes.isNotEmpty)) {
       return (plan: server.plan, isRead: false);
     }
     final copy = await answerOf(readCopy, week, _copyPatience);
@@ -63,9 +64,5 @@ Future<GuestNeeds?> guestNeedsOfRecipe(
   ];
   final allRead = weeks.every((w) => w.isRead);
   if (found.isEmpty) return allRead ? null : const GuestNeeds.unread();
-  final keys = {for (final needs in found) ...needs.keys};
-  final variants = found.first.variants;
-  return allRead
-      ? GuestNeeds(keys, variants: variants)
-      : GuestNeeds.partlyRead(keys, variants: variants);
+  return GuestNeeds.joined(found, isRead: allRead);
 }

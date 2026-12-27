@@ -251,8 +251,10 @@ class MealAllergenScope {
     WeeklyMenuPlan plan,
     Recipe? Function(String recipeId) recipeFor,
   ) {
-    final unsafe = <BoxSlot>{};
-    final unjudged = <BoxSlot>{};
+    final (:unsafe, unchecked: unjudged) = PartyNeedsVerdict.boxMarks(
+      plan,
+      recipeFor,
+    );
     for (final MapEntry(key: at, value: box) in plan.lunchboxes.entries) {
       final id = box.recipeIdIn(plan);
       final written = id == null ? null : recipeFor(id);
@@ -279,7 +281,7 @@ class MealAllergenScope {
         }
       }
     }
-    return (unsafe: unsafe, unjudged: unjudged);
+    return (unsafe: unsafe, unjudged: unjudged.difference(unsafe));
   }
 
   static bool _passes(Recipe recipe, UserAllergenPreferences prefs) =>

@@ -57,6 +57,7 @@ import 'package:butlery/viewmodels/menu/week_trip_overlay_manager.dart';
 import 'package:butlery/viewmodels/menu/week_trip_view.dart';
 import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/viewmodels/menu/fixed_day_allergen_marks.dart';
+import 'package:butlery/viewmodels/menu/guest_questions.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_lunchboxes.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
@@ -209,6 +210,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         setError: setError,
         refresh: _onWeekWritten,
         suitsLunchbox: _suitsLunchbox,
+        recipeFor: _recipeService.libraryRecipeById,
         readRosterIds: _trips.readRosterIds,
       ),
     );
@@ -1050,6 +1052,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       before: before,
       after: after,
       suitsLunchbox: _suitsLunchbox,
+      recipeFor: _recipeService.libraryRecipeById,
     );
     _lastLunchboxChange = result.isEmpty ? null : result;
     _openedByFollow = (week: result.plan, evenings: result.opened);
@@ -3006,32 +3009,59 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  /// The dishes [bulkMoveSelected] would give guests with needs, by what the
-  /// food there must be, to ask about first. Worked out from the week on
-  /// screen, so it needs no connection.
-  Map<WeeklyMenuPlanEntry, Set<String>> guestDishesOfBulkMove({
+  /// The dishes and boxes [bulkMoveSelected] would give guests with needs, to
+  /// ask about first. Worked out from the week on screen, so it needs no
+  /// connection.
+  List<GuestDish> guestDishesOfBulkMove({
     required DayOfWeek toDay,
     required MealSlot toSlot,
   }) {
     final current = _plan;
-    if (current == null || !_hasGuestNeeds(current)) return const {};
-    final after = _service
-        .movedTogether(
-          plan: current,
-          entryIds: _selectedEntryIds.toList(growable: false),
-          toDay: toDay,
-          toSlot: toSlot,
-        )
-        .plan;
-    return {
-      for (final e in after.newGuestDishesSince(current))
-        e: after.needsOn(e.day),
-    };
+    if (current == null || !_hasGuestNeeds(current)) return const [];
+    return _newGuestDishes(
+      current,
+      _service
+          .movedTogether(
+            plan: current,
+            entryIds: _selectedEntryIds.toList(growable: false),
+            toDay: toDay,
+            toSlot: toSlot,
+          )
+          .plan,
+    );
   }
+
+  /// [guestDishesOfBulkMove] for [moveBox], which can also bring what the box
+  /// trades places with.
+  List<GuestDish> guestDishesOfBoxMove(BoxSlot from, BoxSlot to) {
+    final current = _plan;
+    if (current == null || !_hasGuestNeeds(current)) return const [];
+    return _newGuestDishes(
+      current,
+      _service.moveBox(plan: current, from: from, to: to),
+    );
+  }
+
+  /// What [moved] gives the guests once its boxes have followed their middag.
+  List<GuestDish> _newGuestDishes(
+    WeeklyMenuPlan current,
+    WeeklyMenuPlan moved, {
+    Set<String> also = const {},
+  }) => newGuestDishes(
+    before: current,
+    after: LunchboxFollow.apply(
+      before: current,
+      after: moved,
+      suitsLunchbox: _suitsLunchbox,
+      recipeFor: _recipeService.libraryRecipeById,
+    ).plan,
+    recipeFor: _recipeService.libraryRecipeById,
+    also: also,
+  );
 
   /// [guestDishesOfBulkMove] for [moveEntry] of [entry], whose move can bring
   /// a second dish to a party's day by trading places with it.
-  Map<WeeklyMenuPlanEntry, Set<String>> guestDishesOfMove(
+  List<GuestDish> guestDishesOfMove(
     WeeklyMenuPlanEntry entry, {
     required DayOfWeek toDay,
     required MealSlot toSlot,
@@ -3040,26 +3070,22 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (current == null ||
         !_hasGuestNeeds(current) ||
         !current.entries.any((e) => e.id == entry.id)) {
-      return const {};
+      return const [];
     }
-    final after = _service.moveEntry(
-      plan: current,
-      entryId: entry.id,
-      toDay: toDay,
-      toSlot: toSlot,
+    return _newGuestDishes(
+      current,
+      _service.moveEntry(
+        plan: current,
+        entryId: entry.id,
+        toDay: toDay,
+        toSlot: toSlot,
+      ),
+      // A dish that becomes the main one is asked about whatever it was
+      // before, a starter of the same party too.
+      also: {
+        if (current.makesPartyMain(entry, toDay, toSlot)) entry.id,
+      },
     );
-    // A dish that becomes the main one is asked about whatever it was before,
-    // a starter of the same party too.
-    final becomesMain = current.makesPartyMain(entry, toDay, toSlot);
-    final asked = {
-      ...after.newGuestDishesSince(current).map((e) => e.id),
-      if (becomesMain) entry.id,
-    };
-    return {
-      for (final e in after.entries)
-        if (asked.contains(e.id) && after.needsOn(e.day).isNotEmpty)
-          e: after.needsOn(e.day),
-    };
   }
 
   static bool _hasGuestNeeds(WeeklyMenuPlan plan) =>

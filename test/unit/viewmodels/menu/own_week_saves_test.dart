@@ -5,6 +5,7 @@ library;
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/menu/lunchbox_plan.dart';
@@ -13,6 +14,7 @@ import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart
 import 'package:butlery/services/menu/household_week_removed_people.dart';
 import 'package:butlery/viewmodels/menu/own_week_saves.dart';
 
+import '../../../test_support/party_fixtures.dart';
 import '../../services/menu/household_week_merge_fixtures.dart';
 import 'week_conflict_manager_harness.dart';
 
@@ -219,6 +221,43 @@ void main() {
     expect(screen.server.stored!.lunchboxes, isEmpty);
     expectQuiet();
   });
+
+  for (final (friday, source) in [
+    ('nut', DayOfWeek.wed),
+    ('unread', DayOfWeek.wed),
+    ('safe', DayOfWeek.fri),
+  ]) {
+    test('a party\'s box whose middag I took away is made from $source\'s, '
+        'Friday\'s being $friday', () async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 8)), () async {
+        final thursday = mergeDish('th', DayOfWeek.thu, _middag, 'safe');
+        final others = [
+          mergeDish('w', DayOfWeek.wed, _middag, 'safe'),
+          mergeDish('f', DayOfWeek.fri, _middag, friday),
+        ];
+        final at = BoxSlots.lunch(DayOfWeek.sat);
+        screen
+          ..recipes = {'safe': safeDish, 'nut': nutDish}
+          ..start(
+            _stored(ownWeek([thursday, ...others])).copyWith(
+              parties: {DayOfWeek.sat: nutFree},
+              lunchboxes: {
+                at: const Lunchbox(
+                  source: LunchboxSource.leftovers,
+                  fromDay: DayOfWeek.thu,
+                ),
+              },
+            ),
+          );
+        scrub();
+        await screen.edit(others);
+
+        expect(screen.server.stored!.lunchboxes[at]?.fromDay, source);
+        expect(storedMonday(), ['anna', 'bo']);
+        expectQuiet();
+      });
+    });
+  }
 
   group('another device saved after the server', () {
     Future<void> meetTheirs() async {

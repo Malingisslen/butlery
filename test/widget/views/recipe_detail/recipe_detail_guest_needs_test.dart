@@ -17,6 +17,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/cook_snap.dart';
 import 'package:butlery/models/cooking/cooking_session.dart';
 import 'package:butlery/models/menu/guest_needs.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_comment.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -564,6 +565,35 @@ void main() {
           verifyNever(() => weeks.readWeekCopy(any()));
         });
       });
+
+      for (final (day, warns) in [
+        (DayOfWeek.sat, true),
+        (DayOfWeek.sun, false),
+      ]) {
+        testWidgets('the copy it gave back is used when it holds only a box, '
+            'on $day', (tester) async {
+          await onFriday(() async {
+            answer(
+              () => WeeklyMenuPlanRead(
+                plan: partyWeek(parties: {DayOfWeek.sat: nutFree}).copyWith(
+                  lunchboxes: {
+                    BoxSlots.lunch(day): const Lunchbox(
+                      source: LunchboxSource.prepDay,
+                      recipeId: 'nut',
+                    ),
+                  },
+                ),
+                readFailed: true,
+              ),
+            );
+            await openBare(tester, nutDish);
+
+            expect(_broken, warns ? findsOneWidget : findsNothing);
+            expect(_unread, findsOneWidget);
+            verifyNever(() => weeks.readWeekCopy(any()));
+          });
+        });
+      }
     });
 
     testWidgets('"Fortsätt laga" on a party\'s dish warns, and takes the '
@@ -709,6 +739,30 @@ void main() {
         expect(_broken, findsNothing);
       });
     });
+
+    for (final (day, warns) in [
+      (DayOfWeek.sat, true),
+      (DayOfWeek.sun, false),
+    ]) {
+      testWidgets('a recipe only in a box on $day, the party being on '
+          'Saturday, warns: $warns', (tester) async {
+        await onFriday(() async {
+          stored(
+            saturdayParty(needs: nutFree).copyWith(
+              lunchboxes: {
+                BoxSlots.lunch(day): const Lunchbox(
+                  source: LunchboxSource.prepDay,
+                  recipeId: 'nut',
+                ),
+              },
+            ),
+          );
+          await openBare(tester, nutDish);
+
+          expect(_broken, warns ? findsOneWidget : findsNothing);
+        });
+      });
+    }
 
     testWidgets('a dish on no party says nothing', (tester) async {
       await onFriday(() async {

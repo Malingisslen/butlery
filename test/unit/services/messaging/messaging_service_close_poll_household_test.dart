@@ -12,6 +12,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:butlery/core/di/attribution_from_locator.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/group_weekly_menu_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/messaging/conversation.dart';
@@ -29,6 +30,8 @@ import 'package:butlery/services/notifications/notification_service.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/repositories/interfaces/chat_group_repository.dart';
+
+import '../../../test_support/party_fixtures.dart';
 
 class _MockNotificationService extends Mock implements NotificationService {}
 
@@ -470,6 +473,100 @@ void main() {
 
       verifyGroupWeekWritten();
       expect(householdIdAsked, isEmpty);
+    });
+  });
+
+  // V-297. The winner in these tests has never been checked for nuts.
+  group('a nut-free party in the household week', () {
+    void parties(Set<DayOfWeek> days) => householdRead = WeeklyMenuPlanRead(
+      plan: partyWeek(
+        householdId: _hid,
+        parties: {for (final d in days) d: nutFree},
+      ),
+      readFailed: false,
+    );
+
+    /// Thursday of the fixtures' week.
+    Future<void> close(Matcher outcome) => withClock(
+      Clock.fixed(DateTime(2099, 1, 8, 18)),
+      () async {
+        stubConversation(_group([_creator, 'user-2']));
+        await expectLater(
+          buildService().closePoll(messageId: _messageId),
+          throwsA(outcome),
+        );
+        verify(
+          () => messagingRepo.closePoll(
+            messageId: _messageId,
+            closerId: _creator,
+          ),
+        ).called(1);
+        verify(() => planService.readWeek(any())).called(1);
+      },
+    );
+
+    test('the winner goes to the evening after it, with its voters, and the '
+        'closer is told which', () async {
+      parties({DayOfWeek.thu});
+
+      await close(
+        isA<PollWinnerMovedException>().having(
+          (e) => e.day,
+          'day',
+          DayOfWeek.fri,
+        ),
+      );
+
+      final saved =
+          verify(() => planService.save(captureAny())).captured.single
+              as WeeklyMenuPlan;
+      final winner = saved.entries.single;
+      expect((winner.day, winner.slot), (DayOfWeek.fri, MealSlot.middag));
+      expect(winner.proposedBy, _creator);
+      expect(winner.votedInBy, ['user-2', 'user-3']);
+      expect(saved.needsOn(DayOfWeek.thu), nutFree);
+    });
+
+    /// What reached the error log.
+    List<String> errors() {
+      final logged = <String>[];
+      AppLogger.configureAnalytics((code, type, action, _) async {
+        logged.add('$code $type $action');
+      });
+      addTearDown(
+        () => AppLogger.configureAnalytics((_, _, _, _) async {}),
+      );
+      return logged;
+    }
+
+    const allLeft = {
+      DayOfWeek.thu,
+      DayOfWeek.fri,
+      DayOfWeek.sat,
+      DayOfWeek.sun,
+    };
+
+    test('with parties the rest of the week the poll closes, nothing is '
+        'written, and it is no error', () async {
+      parties(allLeft);
+      final logged = errors();
+
+      await close(isA<PollWinnerNoPlaceException>());
+
+      verifyNever(() => planService.save(any()));
+      await pumpEventQueue();
+      expect(logged, isEmpty);
+    });
+
+    test('a save that fails is still an error', () async {
+      parties({DayOfWeek.thu});
+      when(() => planService.save(any())).thenThrow(StateError('refused'));
+      final logged = errors();
+
+      await close(isA<PollClosedWithoutPlanException>());
+
+      await pumpEventQueue();
+      expect(logged, isNotEmpty);
     });
   });
 

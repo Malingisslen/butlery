@@ -5,6 +5,8 @@
 library;
 
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 
 /// Where tonight's dinner goes: [day], trading places with the dish of
 /// [swapWithEntryId] when that day already has a dinner.
@@ -32,11 +34,14 @@ List<DayOfWeek> laterFreeOfRules({
 /// the person a choice rather than guess.
 ///
 /// A fixed day is never taken over, empty or not: its rule decides what is
-/// cooked there. Nor is a party's day (BUT-2546).
+/// cooked there. Nor is a party's day (BUT-2546), nor an empty evening that a
+/// box for guests with needs is made from, unless tonight's dish, looked up in
+/// [recipeFor], is known to be free of what they avoid.
 NewDinnerDay? pickNewDinnerDay({
   required WeeklyMenuPlan plan,
   required DayOfWeek today,
   required Set<DayOfWeek> fixedDays,
+  required Recipe? Function(String recipeId) recipeFor,
   bool Function(WeeklyMenuPlanEntry dish) fitsTonight = _anyDish,
 }) {
   final later = laterFreeOfRules(
@@ -50,8 +55,26 @@ NewDinnerDay? pickNewDinnerDay({
     return null;
   }
 
+  bool suitsBoxesFrom(DayOfWeek d) {
+    final needs = PartyNeedsVerdict.needsToPlace(plan, d, MealSlot.middag);
+    if (needs.isEmpty) return true;
+    final dish = dinnerOn(today);
+    final recipe = dish == null ? null : recipeFor(dish.recipeId);
+    return recipe != null &&
+        PartyNeedsVerdict.worst(
+              PartyNeedsVerdict.judge(
+                recipe,
+                needs: needs,
+                variants: dish!.variants,
+              ),
+            ) ==
+            PartyNeedState.free;
+  }
+
   for (final d in later) {
-    if (dinnerOn(d) == null && !plan.hasBoxAt(d, MealSlot.middag)) {
+    if (dinnerOn(d) == null &&
+        !plan.hasBoxAt(d, MealSlot.middag) &&
+        suitsBoxesFrom(d)) {
       return NewDinnerDay(day: d);
     }
   }

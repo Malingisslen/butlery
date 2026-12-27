@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:intl/intl.dart';
@@ -6,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -13,9 +16,11 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/cook_history_viewmodel.dart';
 import 'package:butlery/views/more/more_area_scaffold.dart';
 import 'package:butlery/views/recipe_detail/handlers/cooked_finish_flow.dart';
+import 'package:butlery/views/recipe_detail/recipe_guest_lookup.dart';
 import 'package:butlery/widgets/common/butlery_link.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/chips/butlery_filter_chip.dart';
+import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/recipe_thumbnail.dart';
@@ -54,8 +59,53 @@ class _CookHistoryViewState extends State<CookHistoryView> {
   }
 }
 
-class _CookHistoryContent extends StatelessWidget {
+class _CookHistoryContent extends StatefulWidget {
   const _CookHistoryContent();
+
+  @override
+  State<_CookHistoryContent> createState() => _CookHistoryContentState();
+}
+
+class _CookHistoryContentState extends State<_CookHistoryContent> {
+  /// The row whose "Laga igen" is reading the week, while it does.
+  Key? _opening;
+
+  /// Cooks [recipe] with the warnings its guests need (V-257). The context is
+  /// this page's, not the row's: a row can go away while Ångra is still on
+  /// screen.
+  Future<void> _cookAgain(Key row, Recipe recipe) async {
+    if (_opening != null) return;
+    final vm = context.read<CookHistoryViewModel>();
+    setState(() => _opening = row);
+    final GuestNeeds? needs;
+    try {
+      needs = await guestNeedsFromWeek(recipe);
+    } finally {
+      if (mounted) setState(() => _opening = null);
+    }
+    if (!mounted) return;
+    await CookedFinishFlow.cook(
+      context,
+      recipe,
+      variants: null,
+      guestNeeds: needs,
+      onCooksChanged: vm.refresh,
+    );
+  }
+
+  _CookRow _row(
+    Key key, {
+    required Recipe? recipe,
+    required String title,
+    required String subtitle,
+  }) => _CookRow(
+    key: key,
+    recipe: recipe,
+    title: title,
+    subtitle: subtitle,
+    opening: _opening == key,
+    onCookAgain: (recipe) => unawaited(_cookAgain(key, recipe)),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -80,11 +130,6 @@ class _CookHistoryContent extends StatelessWidget {
         ],
       );
     }
-
-    // This context, not the row's: a row can go away while Ångra is still on
-    // screen.
-    void cookAgain(Recipe recipe) =>
-        CookedFinishFlow.cook(context, recipe, onCooksChanged: vm.refresh);
 
     final entries = vm.entries;
     final frequent = vm.frequent;
@@ -127,15 +172,14 @@ class _CookHistoryContent extends StatelessWidget {
               title: l10n.cookHistoryFrequent,
               rows: [
                 for (final r in frequent)
-                  _CookRow(
-                    key: ValueKey('cook-frequent-${r.id}'),
+                  _row(
+                    ValueKey('cook-frequent-${r.id}'),
                     recipe: r,
                     title: r.title,
                     subtitle: l10n.cookHistoryFrequentSubtitle(
                       r.cookCount,
                       r.lastCookedAt == null ? '' : shortDate(r.lastCookedAt!),
                     ),
-                    onCookAgain: cookAgain,
                   ),
               ],
             ),
@@ -144,12 +188,11 @@ class _CookHistoryContent extends StatelessWidget {
               title: month.key,
               rows: [
                 for (final e in month.value)
-                  _CookRow(
-                    key: ValueKey('cook-event-${e.event.id}'),
+                  _row(
+                    ValueKey('cook-event-${e.event.id}'),
                     recipe: e.recipe,
                     title: e.title ?? l10n.cookHistoryUnknownRecipe,
                     subtitle: _subtitle(l10n, e, shortDate),
-                    onCookAgain: cookAgain,
                   ),
               ],
             ),
@@ -208,6 +251,7 @@ class _CookRow extends StatelessWidget with ButleryFullBleedRow {
     required this.recipe,
     required this.title,
     required this.subtitle,
+    required this.opening,
     required this.onCookAgain,
     super.key,
   });
@@ -215,6 +259,9 @@ class _CookRow extends StatelessWidget with ButleryFullBleedRow {
   final Recipe? recipe;
   final String title;
   final String subtitle;
+
+  /// Whether "Laga igen" was tapped and is on its way to cooking mode.
+  final bool opening;
   final void Function(Recipe recipe) onCookAgain;
 
   @override
@@ -233,17 +280,44 @@ class _CookRow extends StatelessWidget with ButleryFullBleedRow {
       stackTrailingAtLargeText: true,
       trailing: recipe == null
           ? null
-          : ButleryLink(
-              key: const ValueKey('cookAgainButton'),
-              semanticLabel: l10n.cookHistoryCookAgainFor(title),
-              onTap: () => onCookAgain(recipe),
-              child: Text(
-                l10n.cookHistoryCookAgain,
-                style: AppTextStyles.bodyBold.copyWith(
-                  color: context.modeColors.textLink,
-                ),
+          : _cookAgainLink(
+              context,
+              l10n.cookHistoryCookAgainFor(title),
+              recipe,
+            ),
+    );
+  }
+
+  Widget _cookAgainLink(BuildContext context, String name, Recipe recipe) {
+    final link = ButleryLink(
+      key: const ValueKey('cookAgainButton'),
+      semanticLabel: name,
+      onTap: () => onCookAgain(recipe),
+      child: Text(
+        context.l10n.cookHistoryCookAgain,
+        style: AppTextStyles.bodyBold.copyWith(
+          color: context.modeColors.textLink,
+        ),
+      ),
+    );
+    return BusyButtonSemantics(
+      busy: opening,
+      name: name,
+      child: Stack(
+        children: [
+          link,
+          if (opening)
+            PositionedDirectional(
+              start: 0,
+              end: 0,
+              bottom: 0,
+              child: ButtonPlateLine(
+                onFill: false,
+                color: context.modeColors.textLink,
               ),
             ),
+        ],
+      ),
     );
   }
 }
