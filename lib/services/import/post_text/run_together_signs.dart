@@ -52,6 +52,16 @@ abstract final class RunTogetherSigns {
     r'(?<![\d.,/])(?:\d|[' + frac + r'])\s*' + unit + r'(?![\p{L}])',
   );
 
+  /// Any amount with a unit, "1,5 dl" and "100 g" too, which [innerAmount]
+  /// passes by.
+  static final wholeAmount = signOf(
+    r'(?<![\d.,/])(?:\d+(?:[.,/]\d+)?|[' +
+        frac +
+        r'])\s*' +
+        unit +
+        r'(?![\p{L}])',
+  );
+
   static final listHead = signOf(
     r'(?<![\p{L}])(?:ingredienser(?: och mängder)?|ingredients?(?: list)?|(?:det )?du behöver(?: är)?|det här behövs|you(?:.ll| will)? need|what you need|i used|recept på såsen|recept|recipe)\s*(?:\([^)]*\)\s*)?(?:for [^:]{1,30}|till [^:]{1,30})?(?::|\.\.+)[\s\u241E]*|(?<![\p{L}#])(?:(?<caps>INGREDIENSER|INGREDIENTS|Ingredients|Ingredienser)|Recept(?=\s*\([^)]*\)))(?=[\s\u241E])[\s\u241E]*(?:\([^)]*\)[\s\u241E]*)?',
   );

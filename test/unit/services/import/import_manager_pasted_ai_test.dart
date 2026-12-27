@@ -151,6 +151,22 @@ void main() {
     expect(r.errors, isEmpty);
   });
 
+  test('a recipe on one line is read whole by the rules, without AI', () async {
+    final r = await manager(TextImportStrategy()).autoParseMulti(
+      'Pannkakor Ingredienser: • 3 dl vetemjöl • 2 teskedar socker • 3 ägg • '
+      '6 dl mjölk Gör så här: 1. Vispa ihop allt. 2. Stek i en panna.',
+      aiWhenFewIngredients: true,
+    );
+
+    expect(ai.inputs, isEmpty);
+    expect(r.successfulRecipes.single.ingredients, [
+      '3 dl vetemjöl',
+      '2 teskedar socker',
+      '3 ägg',
+      '6 dl mjölk',
+    ]);
+  });
+
   test('AI is not asked when the rules found three ingredients', () async {
     final r = await manager(
       rules(const ['3 ägg', '2 dl mjöl', '4 dl mjölk']),
