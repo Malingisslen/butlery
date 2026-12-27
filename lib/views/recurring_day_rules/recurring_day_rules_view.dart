@@ -20,7 +20,7 @@ import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/menu/fixed_days/fixed_day_cell_sheet.dart';
 import 'package:butlery/widgets/menu/fixed_days/fixed_day_field.dart';
 import 'package:butlery/widgets/menu/fixed_days/fixed_day_grid.dart';
-import 'package:butlery/widgets/menu/usual_week_section.dart';
+import 'package:butlery/widgets/menu/usual_weeks/usual_weeks_section.dart';
 
 class RecurringDayRulesView extends StatefulWidget {
   const RecurringDayRulesView({
@@ -109,7 +109,7 @@ class _RecurringDayRulesContent extends StatelessWidget {
           // The own "Fasta dagar" always shows the usual week first (meny-inkop
           // 3d); a group's has no suggestion to steer.
           if (!group) ...[
-            const UsualWeekSection(),
+            const UsualWeeksSection(),
             const SizedBox(height: AppDimensions.space16),
           ],
           if (canEdit) ...[

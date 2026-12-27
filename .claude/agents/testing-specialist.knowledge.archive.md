@@ -40537,3 +40537,11 @@ awaits `vm.moveEntry` (save not answered offline), so no Ångra shows. Tests:
 `test/widget/views/party/party_week_moves_test.dart` (both red at the time of writing).
 
 - 2026-12-27 (BUT-2546 part 2, re-check): both defects in the entry above are fixed in the staged diff; `party_week_moves_test.dart` is green, together with the move, merge, trade and swap-preview suites (172 tests).
+
+### 2026-12-27 — BUT-2539 del 3: usual weeks views, bugs the new tests caught [widgets, async]
+(1) `retryIfUnreadable` from `initState` reached `OwnHouseholds.retry` synchronously, which notified the
+mounted week-menu row: "setState() or markNeedsBuild() called during build". (2) A new pair took the
+current week's days from an older saved week, not from the phone's days that "Fasta dagar" shows.
+(3) Ångra after removing a week failed silently. Tests: `test/widget/widgets/menu/usual_weeks_test.dart`,
+harness `usual_weeks_harness.dart`. The goldens showed two more: a `ButleryItemRow` indented against the
+rows above it (needs `padded: false` on a bare page), and a switch not gated by its feature flag.

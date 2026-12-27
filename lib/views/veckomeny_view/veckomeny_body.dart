@@ -21,7 +21,7 @@ import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/menu/calendar_weekly_menu_widget.dart';
 import 'package:butlery/widgets/menu/menu_content_widgets.dart';
-import 'package:butlery/widgets/menu/recurring_rules_entry_band.dart';
+import 'package:butlery/widgets/menu/usual_weeks/usual_week_row.dart';
 import 'package:butlery/widgets/menu/veckomeny_cloche_reveal.dart';
 import 'package:butlery/widgets/menu/veckomeny_generating_week.dart';
 import 'package:butlery/widgets/menu/week_edit/week_edit_composer.dart';
@@ -316,7 +316,13 @@ class VeckomenyBody extends StatelessWidget {
                               ),
                             if (_showsWishes &&
                                 weekState == WeekFillState.empty)
-                              const RecurringRulesEntryBand(),
+                              Builder(
+                                builder: (context) => UsualWeekRow(
+                                  weekStart: context
+                                      .watch<WeeklyMenuPlanViewModel>()
+                                      .currentWeekStart,
+                                ),
+                              ),
                           ],
                         ),
                       ),

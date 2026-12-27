@@ -78,7 +78,11 @@ mixin VeckomenyWishFlow<T extends StatefulWidget> on State<T> {
       WeekFillState.empty => l10n.menuGenerate,
       WeekFillState.partial => l10n.menuFillRestButton,
       WeekFillState.full =>
-        isChange ? l10n.weekEditSeeChange : l10n.menuReplanButton,
+        !isChange
+            ? l10n.menuReplanButton
+            : _readsAsTwoWeeks
+            ? l10n.menuGenerate
+            : l10n.weekEditSeeChange,
       _ => null,
     };
     if (label == null) return null;
@@ -93,7 +97,34 @@ mixin VeckomenyWishFlow<T extends StatefulWidget> on State<T> {
     final text = promptController.text.trim();
     return text.isNotEmpty &&
         (text == context.read<MenuViewModel>().lastPrompt.trim() ||
+            isFilledTwoWeekWish(text) ||
             _isLastWishPutRight);
+  }
+
+  /// Whether two weeks were filled from [text] (BUT-2548), which the
+  /// suggestion on screen does not always tell.
+  bool isFilledTwoWeekWish(String text) => false;
+
+  /// The text last read for how many weeks it asks for; [two] is null until
+  /// it has been read.
+  ({String text, bool? two})? _weeksRead;
+
+  /// Whether the text in the field asks for two weeks. Read once per text,
+  /// and the button follows when the answer is there.
+  bool get _readsAsTwoWeeks {
+    final menuVm = context.read<MenuViewModel>();
+    if (!menuVm.readsWeeks) return false;
+    final text = promptController.text;
+    if (_weeksRead?.text != text) {
+      _weeksRead = (text: text, two: null);
+      unawaited(
+        menuVm.readTwoWeekWish(text).then((wish) {
+          if (!mounted || _weeksRead?.text != text) return;
+          setState(() => _weeksRead = (text: text, two: wish != null));
+        }),
+      );
+    }
+    return _weeksRead?.two ?? false;
   }
 
   /// The text the misspelled words were read in, and what they were read as.
@@ -175,8 +206,23 @@ mixin VeckomenyWishFlow<T extends StatefulWidget> on State<T> {
   ///
   /// The wish stays in the field after a suggestion, so the text the last one
   /// was made from is that wish still, never a change.
+  ///
+  /// BUT-2548: nor is a wish for two weeks, which only fills what is open and
+  /// so never replans a full week it was not made for.
   Future<void> runWishAction(WeekFillState state) async {
     closeWish();
+    final menuVm = context.read<MenuViewModel>();
+    if (menuVm.readsWeeks && !_isLastWish) {
+      final wish = await menuVm.readTwoWeekWish(promptController.text);
+      if (!mounted) return;
+      if (wish != null) {
+        return runWeekAction(
+          state == WeekFillState.partial
+              ? WeekAction.fillRest
+              : WeekAction.suggest,
+        );
+      }
+    }
     if (!_isLastWish &&
         (state == WeekFillState.partial || state == WeekFillState.full)) {
       final composer = weekEditKey.currentState;

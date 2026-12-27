@@ -300,4 +300,81 @@ void main() {
       });
     });
   });
+
+  group('beside another week of the same wish (BUT-2548)', () {
+    test('a dish of the other week comes only when the rest are used up', () {
+      at(() {
+        final pool = _cooked(9);
+        for (var seed = 0; seed < 100; seed++) {
+          const beside = MenuScoringContext(
+            repeatRecipeIds: {'cooked0', 'cooked1', 'cooked2', 'cooked3'},
+          );
+          expect(
+            draw(seed, context: beside).select(pool, 5).map((r) => r.id),
+            unorderedEquals([for (var i = 4; i < 9; i++) 'cooked$i']),
+            reason: 'seed $seed',
+          );
+          final seven = draw(seed, context: beside).select(pool, 7);
+          expect(seven, hasLength(7), reason: 'a small library still fills');
+          expect(
+            seven.map((r) => r.id),
+            containsAll([for (var i = 4; i < 9; i++) 'cooked$i']),
+          );
+        }
+      });
+    });
+
+    test('a new dish past the limit goes before one of the other week', () {
+      at(() {
+        final week = draw(
+          1,
+          context: const MenuScoringContext(
+            repeatRecipeIds: {'cooked0', 'cooked1'},
+          ),
+        ).select([..._cooked(2), ..._new(5)], 5);
+        expect(_fresh(week), 5);
+      });
+    });
+
+    test('a dish someone dislikes still goes last', () {
+      at(() {
+        for (var seed = 0; seed < 50; seed++) {
+          final week = draw(
+            seed,
+            context: const MenuScoringContext(
+              repeatRecipeIds: {'cooked0'},
+              dislikedRecipeIds: {'cooked1'},
+            ),
+          ).select(_cooked(3), 2);
+          expect(week.map((r) => r.id), isNot(contains('cooked1')));
+        }
+      });
+    });
+
+    test('the variety pass swaps none in', () {
+      final pool = [
+        for (var i = 0; i < 14; i++)
+          _r(
+            'cooked$i',
+            cookedDaysAgo: 40 + i,
+            tags: {if (i < 7) 'italiensk' else 'asiatisk'},
+          ),
+      ];
+      at(() {
+        for (var seed = 0; seed < 100; seed++) {
+          final repeats = {for (var i = 7; i < 14; i++) 'cooked$i'};
+          final d = draw(
+            seed,
+            context: MenuScoringContext(repeatRecipeIds: repeats),
+          );
+          final week = d.diversify(d.select(pool, 7), pool, usedIds: const {});
+          expect(
+            week.map((r) => r.id).toSet().intersection(repeats),
+            isEmpty,
+            reason: 'seed $seed',
+          );
+        }
+      });
+    });
+  });
 }

@@ -24093,6 +24093,93 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String menuTwoWeeksPlaced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    return '$_temp0 over two weeks placed in the calendar.';
+  }
+
+  @override
+  String menuTwoWeeksPlacedWithBoxes(int count, int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes lunchboxes',
+      one: '1 lunchbox',
+    );
+    return '$_temp0 and $_temp1 over two weeks placed in the calendar.';
+  }
+
+  @override
+  String menuTwoWeeksPartial(int found, int requested) {
+    return 'Found $found of $requested dinners over two weeks. What was found is in the calendar.';
+  }
+
+  @override
+  String get menuTwoWeeksAtMost => 'I can fill two weeks at a time.';
+
+  @override
+  String menuTwoWeeksPlacedOne(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes placed.',
+      one: '1 dish placed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuTwoWeeksNotFilled => 'Next week could not be filled.';
+
+  @override
+  String menuTwoWeeksNotFilledWeek(int week) {
+    return 'Week $week could not be filled.';
+  }
+
+  @override
+  String menuTwoWeeksOneWasFull(int full, int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    return 'Week $full was already full. $_temp0 placed in week $week.';
+  }
+
+  @override
+  String get menuTwoWeeksBothFull => 'Both weeks are already full.';
+
+  @override
+  String menuTwoWeeksGuestsKept(String day) {
+    return '$day is already planned, so the number was not changed there.';
+  }
+
+  @override
+  String get menuTwoWeeksOnTrip => 'A trip is filled one week at a time.';
+
+  @override
+  String menuTwoWeeksUndoneOneChanged(int undone, int kept) {
+    return 'Week $undone is as before. Week $kept has changed since then and stays.';
+  }
+
+  @override
+  String menuTwoWeeksUndoneOneFailed(int undone, int kept) {
+    return 'Week $undone is as before. Week $kept could not be saved and stays.';
+  }
+
+  @override
   String get menuUndoWeekChanged =>
       'The week had changed, so Undo did not run.';
 
@@ -27776,4 +27863,138 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weekTemplateDietUnchecked => 'Diet not checked';
+
+  @override
+  String get usualWeeksMore => 'More usual weeks';
+
+  @override
+  String get usualWeeksMoreSubtitle => 'For example children every other week';
+
+  @override
+  String get usualWeeksTitle => 'Usual weeks';
+
+  @override
+  String get usualWeeksSwitches => 'Changes';
+
+  @override
+  String usualWeeksEveryOtherOn(String day) {
+    return 'Every other week, on ${day}s';
+  }
+
+  @override
+  String get usualWeeksByHand => 'You change it yourself';
+
+  @override
+  String get usualWeeksNewWeek => 'New week';
+
+  @override
+  String get usualWeeksTwoTitle => 'Two usual weeks';
+
+  @override
+  String get usualWeeksCurrentLabel => 'The week you have now';
+
+  @override
+  String get usualWeeksOtherLabel => 'The other week';
+
+  @override
+  String get usualWeeksDefaultFirst => 'Week with children';
+
+  @override
+  String get usualWeeksDefaultSecond => 'Own week';
+
+  @override
+  String get usualWeeksNext => 'Continue';
+
+  @override
+  String get usualWeeksSharedNotice =>
+      'Everyone in the household sees the usual weeks.';
+
+  @override
+  String get usualWeeksNameHint => 'For example Holiday week';
+
+  @override
+  String get usualWeeksNameLabel => 'Name';
+
+  @override
+  String get usualWeeksWhoEats => 'Who is eating';
+
+  @override
+  String get usualWeeksCountRow => 'Number eating';
+
+  @override
+  String get usualWeeksDone => 'Done';
+
+  @override
+  String get usualWeeksSaveName => 'Save';
+
+  @override
+  String get usualWeeksRename => 'Rename';
+
+  @override
+  String get usualWeeksRemove => 'Remove the week';
+
+  @override
+  String usualWeeksRemoved(String name) {
+    return '$name is removed';
+  }
+
+  @override
+  String get usualWeeksWhenTitle => 'When do you change week?';
+
+  @override
+  String get usualWeeksEveryOther => 'Every other week';
+
+  @override
+  String get usualWeeksISwitch => 'I change it myself';
+
+  @override
+  String get usualWeeksChangeDay => 'Change day';
+
+  @override
+  String usualWeeksStarts(String date) {
+    return 'Starts $date';
+  }
+
+  @override
+  String get usualWeeksFromDinner => 'The change applies from dinner.';
+
+  @override
+  String get usualWeeksPickTitle => 'Which week is it?';
+
+  @override
+  String get usualWeeksEveryoneEats => 'Everyone eats';
+
+  @override
+  String usualWeeksNamesEat(String names) {
+    return '$names eating';
+  }
+
+  @override
+  String usualWeeksCountEats(int count) {
+    return '$count eating';
+  }
+
+  @override
+  String usualWeeksDinnerOn(String days) {
+    return 'dinner $days';
+  }
+
+  @override
+  String usualWeeksFrom(String name, String day) {
+    return '$name from $day';
+  }
+
+  @override
+  String get usualWeeksSwap => 'Change';
+
+  @override
+  String get usualWeeksChangedMeanwhile =>
+      'Someone else changed the usual weeks. Save again to keep your change.';
+
+  @override
+  String get usualWeeksSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String get usualWeeksOwnReturn =>
+      'If you remove a week the household stops sharing, and your own saved weeks apply again.';
 }

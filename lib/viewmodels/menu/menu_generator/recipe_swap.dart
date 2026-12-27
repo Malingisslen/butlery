@@ -78,7 +78,7 @@ class RecipeSwap {
     final draw = MenuDraw(
       random: random,
       recentlyUsedIds: recentIds,
-      context: context,
+      context: context.within(scope),
       wish: wish.requests.firstOrNull?.novelty ?? NoveltyWish.none,
     );
     final cheap = wish.thrift.wantsAnother(

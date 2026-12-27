@@ -19993,6 +19993,71 @@
       }
     }
   },
+  "menuTwoWeeksPlaced": "{count, plural, =1{1 rätt på två veckor placerad} other{{count} rätter på två veckor placerade}} i kalendern.",
+  "@menuTwoWeeksPlaced": {
+    "description": "BUT-2548: receipt when a wish for two weeks filled both; carries Ångra.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "menuTwoWeeksPlacedWithBoxes": "{count, plural, =1{1 rätt} other{{count} rätter}} och {boxes, plural, =1{1 matlåda} other{{boxes} matlådor}} på två veckor placerade i kalendern.",
+  "@menuTwoWeeksPlacedWithBoxes": {
+    "description": "BUT-2548: menuTwoWeeksPlaced when lunchboxes came along.",
+    "placeholders": {"count": {"type": "int"}, "boxes": {"type": "int"}}
+  },
+  "menuTwoWeeksPartial": "Hittade {found} av {requested} middagar på två veckor. Det som hittades är inlagt i kalendern.",
+  "@menuTwoWeeksPartial": {
+    "description": "BUT-2548: menuTwoWeeksPlaced when fewer dinners were found than asked for, both weeks counted together.",
+    "placeholders": {"found": {"type": "int"}, "requested": {"type": "int"}}
+  },
+  "menuTwoWeeksAtMost": "Jag kan fylla två veckor åt gången.",
+  "@menuTwoWeeksAtMost": {
+    "description": "BUT-2548: first in the receipt when the wish asked for three weeks or more."
+  },
+  "menuTwoWeeksPlacedOne": "{count, plural, =1{1 rätt placerad.} other{{count} rätter placerade.}}",
+  "@menuTwoWeeksPlacedOne": {
+    "description": "BUT-2548: receipt when only the first of two weeks got dishes; menuTwoWeeksNotFilled follows.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "menuTwoWeeksNotFilled": "Nästa vecka gick inte att fylla.",
+  "@menuTwoWeeksNotFilled": {
+    "description": "BUT-2548: the second week could not be read, filled or saved; the first week is this week."
+  },
+  "menuTwoWeeksNotFilledWeek": "Vecka {week} gick inte att fylla.",
+  "@menuTwoWeeksNotFilledWeek": {
+    "description": "BUT-2548: menuTwoWeeksNotFilled when both weeks lie ahead, so next week would be the wrong one.",
+    "placeholders": {"week": {"type": "int"}}
+  },
+  "menuTwoWeeksOneWasFull": "Vecka {full} var redan fylld. {count, plural, =1{1 rätt placerad} other{{count} rätter placerade}} i vecka {week}.",
+  "@menuTwoWeeksOneWasFull": {
+    "description": "BUT-2548: receipt when one of the two weeks had nothing open; carries Ångra.",
+    "placeholders": {
+      "full": {"type": "int"},
+      "count": {"type": "int"},
+      "week": {"type": "int"}
+    }
+  },
+  "menuTwoWeeksBothFull": "Båda veckorna är redan fyllda.",
+  "@menuTwoWeeksBothFull": {
+    "description": "BUT-2548: a wish for two weeks where neither had an open meal; nothing was changed."
+  },
+  "menuTwoWeeksGuestsKept": "{day} är redan planerad, så antalet ändrades inte där.",
+  "@menuTwoWeeksGuestsKept": {
+    "description": "BUT-2548: the wish named guests on a day whose meal was planned already. day is a weekday with a capital letter.",
+    "placeholders": {"day": {"type": "String"}}
+  },
+  "menuTwoWeeksOnTrip": "En resa fylls en vecka åt gången.",
+  "@menuTwoWeeksOnTrip": {
+    "description": "BUT-2548: a wish for two weeks typed on Min resa, which filled the week on screen."
+  },
+  "menuTwoWeeksUndoneOneChanged": "Vecka {undone} är som förut. Vecka {kept} har ändrats sedan dess och ligger kvar.",
+  "@menuTwoWeeksUndoneOneChanged": {
+    "description": "BUT-2548: Ångra over two weeks when one of them was changed after the suggestion.",
+    "placeholders": {"undone": {"type": "int"}, "kept": {"type": "int"}}
+  },
+  "menuTwoWeeksUndoneOneFailed": "Vecka {undone} är som förut. Vecka {kept} kunde inte sparas och ligger kvar.",
+  "@menuTwoWeeksUndoneOneFailed": {
+    "description": "BUT-2548: Ångra over two weeks when one of them could not be read or saved.",
+    "placeholders": {"undone": {"type": "int"}, "kept": {"type": "int"}}
+  },
   "menuUndoWeekChanged": "Veckan hade ändrats, så Ångra gick inte.",
   "@menuUndoWeekChanged": {
     "description": "BUT-2530: notice when Ångra after Fyll i resten or Börja planera om did nothing because the week had changed since; nothing was saved."
@@ -23076,5 +23141,83 @@
   "partyLostInMerge": "Bjudningen på {day} kom inte med, eftersom veckan ändrades samtidigt.",
   "@partyLostInMerge": {"placeholders": {"day": {"type": "String"}}},
   "weekTemplateDietUnchecked": "Kosten ej kontrollerad",
-  "@weekTemplateDietUnchecked": {}
+  "@weekTemplateDietUnchecked": {},
+  "usualWeeksMore": "Fler vanliga veckor",
+  "@usualWeeksMore": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksMoreSubtitle": "Till exempel barn varannan vecka",
+  "@usualWeeksMoreSubtitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksTitle": "Vanliga veckor",
+  "@usualWeeksTitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksSwitches": "Byter",
+  "@usualWeeksSwitches": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksEveryOtherOn": "Varannan vecka, på {day}ar",
+  "@usualWeeksEveryOtherOn": {"description": "BUT-2539: several usual weeks.", "placeholders": {"day": {"type": "String"}}},
+  "usualWeeksByHand": "Du byter själv",
+  "@usualWeeksByHand": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNewWeek": "Ny vecka",
+  "@usualWeeksNewWeek": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksTwoTitle": "Två vanliga veckor",
+  "@usualWeeksTwoTitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksCurrentLabel": "Veckan du har nu",
+  "@usualWeeksCurrentLabel": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksOtherLabel": "Den andra veckan",
+  "@usualWeeksOtherLabel": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksDefaultFirst": "Barnvecka",
+  "@usualWeeksDefaultFirst": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksDefaultSecond": "Egen vecka",
+  "@usualWeeksDefaultSecond": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNext": "Fortsätt",
+  "@usualWeeksNext": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksSharedNotice": "Alla i hushållet ser de vanliga veckorna.",
+  "@usualWeeksSharedNotice": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNameHint": "Till exempel Semestervecka",
+  "@usualWeeksNameHint": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNameLabel": "Namn",
+  "@usualWeeksNameLabel": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksWhoEats": "Vilka äter",
+  "@usualWeeksWhoEats": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksCountRow": "Antal som äter",
+  "@usualWeeksCountRow": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksDone": "Klar",
+  "@usualWeeksDone": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksSaveName": "Spara",
+  "@usualWeeksSaveName": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksRename": "Byt namn",
+  "@usualWeeksRename": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksRemove": "Ta bort veckan",
+  "@usualWeeksRemove": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksRemoved": "{name} är borttagen",
+  "@usualWeeksRemoved": {"description": "BUT-2539: several usual weeks.", "placeholders": {"name": {"type": "String"}}},
+  "usualWeeksWhenTitle": "När byter ni vecka?",
+  "@usualWeeksWhenTitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksEveryOther": "Varannan vecka",
+  "@usualWeeksEveryOther": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksISwitch": "Jag byter själv",
+  "@usualWeeksISwitch": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksChangeDay": "Bytesdag",
+  "@usualWeeksChangeDay": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksStarts": "Börjar {date}",
+  "@usualWeeksStarts": {"description": "BUT-2539: several usual weeks.", "placeholders": {"date": {"type": "String"}}},
+  "usualWeeksFromDinner": "Bytet gäller från middagen.",
+  "@usualWeeksFromDinner": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksPickTitle": "Vilken vecka är det?",
+  "@usualWeeksPickTitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksEveryoneEats": "Alla äter",
+  "@usualWeeksEveryoneEats": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNamesEat": "{names} äter",
+  "@usualWeeksNamesEat": {"description": "BUT-2539: several usual weeks.", "placeholders": {"names": {"type": "String"}}},
+  "usualWeeksCountEats": "{count} äter",
+  "@usualWeeksCountEats": {"description": "BUT-2539: several usual weeks.", "placeholders": {"count": {"type": "int"}}},
+  "usualWeeksDinnerOn": "middag {days}",
+  "@usualWeeksDinnerOn": {"description": "BUT-2539: several usual weeks.", "placeholders": {"days": {"type": "String"}}},
+  "usualWeeksFrom": "{name} från {day}",
+  "@usualWeeksFrom": {"description": "BUT-2539: several usual weeks.", "placeholders": {"name": {"type": "String"}, "day": {"type": "String"}}},
+  "usualWeeksSwap": "Byt",
+  "@usualWeeksSwap": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksChangedMeanwhile": "Någon annan hann ändra de vanliga veckorna. Spara igen för att behålla din ändring.",
+  "@usualWeeksChangedMeanwhile": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksSaveFailed": "Det gick inte att spara. Försök igen.",
+  "@usualWeeksSaveFailed": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksOwnReturn": "Tar du bort en vecka slutar hushållet dela, och dina egna sparade veckor gäller igen.",
+  "@usualWeeksOwnReturn": {"description": "BUT-2539: several usual weeks."}
 }

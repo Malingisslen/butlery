@@ -3,8 +3,7 @@
  * anyone, reached through the rewrite on the hosting site `web`.
  *
  * Every link that shows nothing, whatever the reason, gets the same status,
- * headers and page. Headers that belong to the site (CSP, `noindex` for the
- * photo, referrer) are in `firebase.json`.
+ * headers and page.
  *
  * Region and instance ceiling: inherited via `setGlobalOptions` in index.ts.
  */
@@ -23,6 +22,23 @@ import { StorageObject } from "./public-recipe-images";
 const CACHE = "public, max-age=300, s-maxage=300";
 const HTML = "text/html; charset=utf-8";
 const SWITCH_MS = 60_000;
+
+/**
+ * The same as `firebase.json` gives `/r/**`, said here too: Hosting leaves its
+ * own headers off a 404 that comes from a function (measured on butlery.se
+ * 2026-12-27; the emulator does not show it). A test keeps the two equal.
+ */
+const PAGE_HEADERS: Record<string, string> = {
+  "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+  "Content-Security-Policy":
+    "default-src 'none'; script-src 'none'; style-src 'self'; connect-src 'none'; img-src 'self'; " +
+    "font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "X-Robots-Tag": "noindex",
+};
 
 export interface PageAnswer {
   status: number;
@@ -91,6 +107,7 @@ async function linksOnCached(db: Firestore): Promise<boolean> {
 export const recipePage = onRequest(
   { invoker: "public", memory: "1GiB" },
   async (request, response) => {
+    response.set(PAGE_HEADERS);
     if (request.method !== "GET" && request.method !== "HEAD") {
       response.status(405).set("Allow", "GET, HEAD").send("");
       return;

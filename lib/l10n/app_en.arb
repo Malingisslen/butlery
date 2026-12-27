@@ -19979,6 +19979,71 @@
       }
     }
   },
+  "menuTwoWeeksPlaced": "{count, plural, =1{1 dish} other{{count} dishes}} over two weeks placed in the calendar.",
+  "@menuTwoWeeksPlaced": {
+    "description": "BUT-2548: receipt when a wish for two weeks filled both; carries Ångra.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "menuTwoWeeksPlacedWithBoxes": "{count, plural, =1{1 dish} other{{count} dishes}} and {boxes, plural, =1{1 lunchbox} other{{boxes} lunchboxes}} over two weeks placed in the calendar.",
+  "@menuTwoWeeksPlacedWithBoxes": {
+    "description": "BUT-2548: menuTwoWeeksPlaced when lunchboxes came along.",
+    "placeholders": {"count": {"type": "int"}, "boxes": {"type": "int"}}
+  },
+  "menuTwoWeeksPartial": "Found {found} of {requested} dinners over two weeks. What was found is in the calendar.",
+  "@menuTwoWeeksPartial": {
+    "description": "BUT-2548: menuTwoWeeksPlaced when fewer dinners were found than asked for, both weeks counted together.",
+    "placeholders": {"found": {"type": "int"}, "requested": {"type": "int"}}
+  },
+  "menuTwoWeeksAtMost": "I can fill two weeks at a time.",
+  "@menuTwoWeeksAtMost": {
+    "description": "BUT-2548: first in the receipt when the wish asked for three weeks or more."
+  },
+  "menuTwoWeeksPlacedOne": "{count, plural, =1{1 dish placed.} other{{count} dishes placed.}}",
+  "@menuTwoWeeksPlacedOne": {
+    "description": "BUT-2548: receipt when only the first of two weeks got dishes; menuTwoWeeksNotFilled follows.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "menuTwoWeeksNotFilled": "Next week could not be filled.",
+  "@menuTwoWeeksNotFilled": {
+    "description": "BUT-2548: the second week could not be read, filled or saved; the first week is this week."
+  },
+  "menuTwoWeeksNotFilledWeek": "Week {week} could not be filled.",
+  "@menuTwoWeeksNotFilledWeek": {
+    "description": "BUT-2548: menuTwoWeeksNotFilled when both weeks lie ahead, so next week would be the wrong one.",
+    "placeholders": {"week": {"type": "int"}}
+  },
+  "menuTwoWeeksOneWasFull": "Week {full} was already full. {count, plural, =1{1 dish} other{{count} dishes}} placed in week {week}.",
+  "@menuTwoWeeksOneWasFull": {
+    "description": "BUT-2548: receipt when one of the two weeks had nothing open; carries Ångra.",
+    "placeholders": {
+      "full": {"type": "int"},
+      "count": {"type": "int"},
+      "week": {"type": "int"}
+    }
+  },
+  "menuTwoWeeksBothFull": "Both weeks are already full.",
+  "@menuTwoWeeksBothFull": {
+    "description": "BUT-2548: a wish for two weeks where neither had an open meal; nothing was changed."
+  },
+  "menuTwoWeeksGuestsKept": "{day} is already planned, so the number was not changed there.",
+  "@menuTwoWeeksGuestsKept": {
+    "description": "BUT-2548: the wish named guests on a day whose meal was planned already. day is a weekday with a capital letter.",
+    "placeholders": {"day": {"type": "String"}}
+  },
+  "menuTwoWeeksOnTrip": "A trip is filled one week at a time.",
+  "@menuTwoWeeksOnTrip": {
+    "description": "BUT-2548: a wish for two weeks typed on Min resa, which filled the week on screen."
+  },
+  "menuTwoWeeksUndoneOneChanged": "Week {undone} is as before. Week {kept} has changed since then and stays.",
+  "@menuTwoWeeksUndoneOneChanged": {
+    "description": "BUT-2548: Ångra over two weeks when one of them was changed after the suggestion.",
+    "placeholders": {"undone": {"type": "int"}, "kept": {"type": "int"}}
+  },
+  "menuTwoWeeksUndoneOneFailed": "Week {undone} is as before. Week {kept} could not be saved and stays.",
+  "@menuTwoWeeksUndoneOneFailed": {
+    "description": "BUT-2548: Ångra over two weeks when one of them could not be read or saved.",
+    "placeholders": {"undone": {"type": "int"}, "kept": {"type": "int"}}
+  },
   "menuUndoWeekChanged": "The week had changed, so Undo did not run.",
   "@menuUndoWeekChanged": {
     "description": "BUT-2530: notice when Ångra after Fyll i resten or Börja planera om did nothing because the week had changed since; nothing was saved."
@@ -23064,5 +23129,83 @@
   "partyLostInMerge": "The dinner party on {day} was not saved, because the week was changed at the same time.",
   "@partyLostInMerge": {"placeholders": {"day": {"type": "String"}}},
   "weekTemplateDietUnchecked": "Diet not checked",
-  "@weekTemplateDietUnchecked": {}
+  "@weekTemplateDietUnchecked": {},
+  "usualWeeksMore": "More usual weeks",
+  "@usualWeeksMore": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksMoreSubtitle": "For example children every other week",
+  "@usualWeeksMoreSubtitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksTitle": "Usual weeks",
+  "@usualWeeksTitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksSwitches": "Changes",
+  "@usualWeeksSwitches": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksEveryOtherOn": "Every other week, on {day}s",
+  "@usualWeeksEveryOtherOn": {"description": "BUT-2539: several usual weeks.", "placeholders": {"day": {"type": "String"}}},
+  "usualWeeksByHand": "You change it yourself",
+  "@usualWeeksByHand": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNewWeek": "New week",
+  "@usualWeeksNewWeek": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksTwoTitle": "Two usual weeks",
+  "@usualWeeksTwoTitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksCurrentLabel": "The week you have now",
+  "@usualWeeksCurrentLabel": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksOtherLabel": "The other week",
+  "@usualWeeksOtherLabel": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksDefaultFirst": "Week with children",
+  "@usualWeeksDefaultFirst": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksDefaultSecond": "Own week",
+  "@usualWeeksDefaultSecond": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNext": "Continue",
+  "@usualWeeksNext": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksSharedNotice": "Everyone in the household sees the usual weeks.",
+  "@usualWeeksSharedNotice": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNameHint": "For example Holiday week",
+  "@usualWeeksNameHint": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNameLabel": "Name",
+  "@usualWeeksNameLabel": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksWhoEats": "Who is eating",
+  "@usualWeeksWhoEats": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksCountRow": "Number eating",
+  "@usualWeeksCountRow": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksDone": "Done",
+  "@usualWeeksDone": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksSaveName": "Save",
+  "@usualWeeksSaveName": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksRename": "Rename",
+  "@usualWeeksRename": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksRemove": "Remove the week",
+  "@usualWeeksRemove": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksRemoved": "{name} is removed",
+  "@usualWeeksRemoved": {"description": "BUT-2539: several usual weeks.", "placeholders": {"name": {"type": "String"}}},
+  "usualWeeksWhenTitle": "When do you change week?",
+  "@usualWeeksWhenTitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksEveryOther": "Every other week",
+  "@usualWeeksEveryOther": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksISwitch": "I change it myself",
+  "@usualWeeksISwitch": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksChangeDay": "Change day",
+  "@usualWeeksChangeDay": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksStarts": "Starts {date}",
+  "@usualWeeksStarts": {"description": "BUT-2539: several usual weeks.", "placeholders": {"date": {"type": "String"}}},
+  "usualWeeksFromDinner": "The change applies from dinner.",
+  "@usualWeeksFromDinner": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksPickTitle": "Which week is it?",
+  "@usualWeeksPickTitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksEveryoneEats": "Everyone eats",
+  "@usualWeeksEveryoneEats": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNamesEat": "{names} eating",
+  "@usualWeeksNamesEat": {"description": "BUT-2539: several usual weeks.", "placeholders": {"names": {"type": "String"}}},
+  "usualWeeksCountEats": "{count} eating",
+  "@usualWeeksCountEats": {"description": "BUT-2539: several usual weeks.", "placeholders": {"count": {"type": "int"}}},
+  "usualWeeksDinnerOn": "dinner {days}",
+  "@usualWeeksDinnerOn": {"description": "BUT-2539: several usual weeks.", "placeholders": {"days": {"type": "String"}}},
+  "usualWeeksFrom": "{name} from {day}",
+  "@usualWeeksFrom": {"description": "BUT-2539: several usual weeks.", "placeholders": {"name": {"type": "String"}, "day": {"type": "String"}}},
+  "usualWeeksSwap": "Change",
+  "@usualWeeksSwap": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksChangedMeanwhile": "Someone else changed the usual weeks. Save again to keep your change.",
+  "@usualWeeksChangedMeanwhile": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksSaveFailed": "Could not save. Try again.",
+  "@usualWeeksSaveFailed": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksOwnReturn": "If you remove a week the household stops sharing, and your own saved weeks apply again.",
+  "@usualWeeksOwnReturn": {"description": "BUT-2539: several usual weeks."}
 }

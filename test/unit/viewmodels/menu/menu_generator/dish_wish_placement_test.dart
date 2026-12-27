@@ -236,6 +236,21 @@ void main() {
     );
   });
 
+  test('a wished dish that is in the other week of a wish for two is planned '
+      'already (BUT-2548)', () async {
+    stored([
+      _wish('planned', votes: ['a', 'b']),
+      _wish('open'),
+    ]);
+    readable.addAll({'planned': _recipe('planned'), 'open': _recipe('open')});
+
+    final placed = await place(
+      generated,
+      scope: _scope.besideWeek(null, const {'planned'}),
+    );
+    expect(placed.result.placed.map((w) => w.recipeId), ['open']);
+  });
+
   test('never more wishes than free middag places', () async {
     stored([_wish('w1'), _wish('w2'), _wish('w3')]);
     readable.addAll({

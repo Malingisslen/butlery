@@ -136,6 +136,15 @@ class UsualWeeksService extends BaseService {
     );
   }
 
+  /// Tries again what could not be read: the settings, or the household, which
+  /// is otherwise not read again until the next account event.
+  Future<void> retryIfUnreadable() async {
+    final profile = _profiles()?.currentUserProfile;
+    if (profile == null) return;
+    if (!profile.settingsMerged) await _rereadProfile();
+    if (_households.status == OwnHouseholdsStatus.failed) _households.retry();
+  }
+
   /// Stores [next] where it belongs: two or more with the household, a single
   /// one with the person. Bringing a household's down to one ends the sharing,
   /// and that one goes to the person's own account unless they have some there.
