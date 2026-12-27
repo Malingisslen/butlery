@@ -9,6 +9,7 @@ final _digitTillRe = RegExp(r'^(\d+)\s+till\s+(\d+)');
 final _wordRangeRe = RegExp(r'^([a-zåäö]+)\s+till\s+([a-zåäö]+)');
 final _digitRe = RegExp(r'^(\d+)');
 final _wordRe = RegExp(r'^([a-zåäö]+)');
+final _minutesRe = RegExp(r'^(?:minuter|minut|min)(?![a-zåäö])');
 
 // The lexicon can be edited outside the app, so a value that is no number
 // counts nothing rather than throwing.
@@ -49,10 +50,12 @@ CountResult detectCount(String input, Lexicon lexicon) {
   final digitMatch = _digitRe.firstMatch(s);
   if (digitMatch != null) {
     // Don't consume numbers followed by nutritional units (kcal, kalorier)
+    // or minutes: "20 min" is no twenty dishes.
     final afterDigit = s.substring(digitMatch.end).trimLeft();
     if (!afterDigit.startsWith('kcal') &&
         !afterDigit.startsWith('kalorier') &&
-        !afterDigit.startsWith('cal ')) {
+        !afterDigit.startsWith('cal ') &&
+        !_minutesRe.hasMatch(afterDigit)) {
       final digits = readWishNumber(digitMatch.group(1)!);
       if (digits == null) return CountResult.unreadable(s);
       return CountResult(
