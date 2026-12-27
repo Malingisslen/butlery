@@ -23080,6 +23080,18 @@ abstract class AppLocalizations {
   /// **'Vi lagrar aldrig födelsedatum – bara ett ungefärligt band.'**
   String get familyAgeBandHint;
 
+  /// Mitt hushåll, shown to a teenager: under the people list and in the diner form (BUT-2751)
+  ///
+  /// In sv, this message translates to:
+  /// **'Bara en vuxen i hushållet kan lägga in, ändra eller ta bort ett barn.'**
+  String get familyChildrenAdultsOnly;
+
+  /// A child's row that does not open, for a teenager: the disliked foods, comma-separated
+  ///
+  /// In sv, this message translates to:
+  /// **'Gillar inte {items}'**
+  String familyDislikesLine(String items);
+
   /// No description provided for @familyAdultAllergenNote.
   ///
   /// In sv, this message translates to:

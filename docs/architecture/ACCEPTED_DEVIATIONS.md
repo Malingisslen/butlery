@@ -10437,3 +10437,20 @@ that the milk warning stays.
 - **A closed list of words.** Amounts, "gröna", "glutenfria", "okokta" and the like. Any other word keeps the meat warning.
 - **Unchanged.** Ready-made lasagne, "torkad lasagne", and the rows that are sheets but do not say dried and still warn for
   meat: "färska lasagneplattor", "gröna lasagneplattor", "lasagneark", "lasagne sheets".
+
+### 2026-12-27: only an adult manages a child's diner profile (BUT-2751)
+
+SUPERSEDES, in "an adult's diner profile holds no allergies or diets" (BUT-2724), "a minor account holder ticking as the
+guardian (BUT-2751)" under "Not caught". Malin 2026-12-27, card "Vem ska få godkänna ett barns allergier i matprofil?":
+"Bara vuxna i hushållet".
+
+- **What.** Create, update and delete of a profile whose stored or new `ageBand` is not `adult` needs `isAccountAdult()`.
+  Every member reads. One extra read per such write.
+- **Delete is included**, as Malin was told: a deleted profile silently ends the allergy filter for that child.
+- **An adult guest without allergies stays open to teenagers.** Malin 2026-12-21: they are limited only where the law asks.
+- **The repository checks membership only.** The rule is the authority; the viewmodel explains it.
+- **The giver is the writer (BUT-2765).** `createdBy` and a new or widened consent must name the signed-in person. Another
+  adult's edit keeps the stored giver and may withdraw, not widen.
+- **Not caught:** an adult who is not the guardian, a self-declared birth year, someone who turns 18 later
+  this year (only the year is stored), a child entered as an adult guest, and a
+  household where only minors remain (BUT-2764).

@@ -10297,6 +10297,15 @@
   "familyColorLabel": "colour",
   "familyAgeBandLabel": "age group",
   "familyAgeBandHint": "Coarse age group only – no birth date is stored.",
+  "familyChildrenAdultsOnly": "Only an adult in the household can add, change or remove a child.",
+  "@familyChildrenAdultsOnly": {
+    "description": "Mitt hushåll, shown to a teenager: under the people list and in the diner form (BUT-2751)"
+  },
+  "familyDislikesLine": "Does not like {items}",
+  "@familyDislikesLine": {
+    "description": "A child's row that does not open, for a teenager: the disliked foods, comma-separated",
+    "placeholders": { "items": { "type": "String" } }
+  },
   "familyAdultAllergenNote": "An adult shares their allergies from their own account. Having a guest? Put the need in the week’s wish, for example “utan nötter”.",
   "familyAdultSwitchTitle": "Change to Adult?",
   "familyAdultSwitchBody": "Allergies and special diets are deleted when you save, since an adult has to agree to storing them in person. The weekly menu stops taking them into account, and dishes already in the week can change.",

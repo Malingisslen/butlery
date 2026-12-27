@@ -14943,6 +14943,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Coarse age group only – no birth date is stored.';
 
   @override
+  String get familyChildrenAdultsOnly =>
+      'Only an adult in the household can add, change or remove a child.';
+
+  @override
+  String familyDislikesLine(String items) {
+    return 'Does not like $items';
+  }
+
+  @override
   String get familyAdultAllergenNote =>
       'An adult shares their allergies from their own account. Having a guest? Put the need in the week’s wish, for example “utan nötter”.';
 

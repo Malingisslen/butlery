@@ -116,6 +116,12 @@
   An adult in the household shares from their own account, and a guest's need is written on the food, without a name.
 - **Residual:** Low, subject to **[DPO]** confirming the consent wording. A host can still enter an adult as a
   teenager and tick as the guardian; the app cannot tell.
+- **Who may consent (added 2026-12-27, BUT-2751):** until this date any member, from 15, could add a child and tick
+  as the guardian. Malin decided that only adults may. `firestore.rules` (`isAccountAdult` on create, update and
+  delete of a profile whose stored or new band is not `adult`), the viewmodel and the views refuse a minor, who still
+  sees the profile. An unknown age is refused. A new or widened consent must name the person who saves it
+  (`dinerConsentGiverOk`, BUT-2765). Left: an adult who is not the guardian can still tick, the birth year is
+  self-declared, only the year is stored so someone who turns 18 later this year counts as an adult, and a minor can enter a child as an adult guest, without allergies.
 
 ### R2 — Special-category (allergen) health data exposure
 - **Mitigation:** allergen data is household-scoped (never public, never in the
@@ -154,6 +160,9 @@
   are **re-homed** to a remaining member (never orphaned). Verified by emulator
   integration tests, retry-safe.
 - **Residual:** Low.
+- **No adult left (added 2026-12-27, BUT-2751):** when only minors remain in a household, nobody can change, withdraw
+  or delete a child's profile in the app. The profile goes with the household or on request to the controller. Open
+  ticket: BUT-2764.
 - **SUPERSEDED in part 2026-12-07 (villkor 13).** Retired verbatim: "their diner
   profiles are **re-homed** to a remaining member (never orphaned)". The account
   deletion re-homes them to the household's `createdBy` when that stays a member,

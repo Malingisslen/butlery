@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-27): bara vuxna godkänner ett barns matprofil (BUT-2751)
+
+Se `tasks/but-2751-plan.md`.
+
 # Aktiv plan (2026-12-27): bara barn kan ha allergier i matprofil (BUT-2724)
 
 Se `tasks/but-2724-plan.md`.

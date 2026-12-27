@@ -17,6 +17,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/views/family/family_widgets.dart';
 import 'package:butlery/views/family/profile_colors.dart';
+import 'package:butlery/widgets/common/list/butlery_chevron.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../infrastructure/helpers/ink_fill.dart';
@@ -187,6 +188,30 @@ void main() {
       );
       await tester.tap(find.byType(FamilyMemberRow));
       expect(tapped, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('without a tap it is no button and says the dislikes too', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: FamilyMemberRow(
+            profile: _diner(
+              allergens: {'gluten'},
+            ).copyWith(dislikedIngredients: {'svamp', 'lök'}),
+            onTap: null,
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Barn · Gluten · Gillar inte lök, svamp'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(RegExp('Redigera matgäst')), findsNothing);
+      expect(find.byType(ButleryChevron), findsNothing);
       handle.dispose();
     });
 

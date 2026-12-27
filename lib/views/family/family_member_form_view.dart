@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -122,7 +123,8 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
     _name = TextEditingController(text: (e?.name).orEmpty())
       ..addListener(() => setState(() {}));
     _color = canonicalProfileColor(e?.avatarColor ?? kProfileColors.first);
-    _band = e?.ageBand ?? DinerAgeBand.child;
+    _band =
+        e?.ageBand ?? (_vm.isTeen ? DinerAgeBand.adult : DinerAgeBand.child);
     _allergens = {...?e?.allergenPreferences?.trackedAllergens};
     _diets = {...?e?.allergenPreferences?.trackedDietary};
     _dislikes = {...?e?.dislikedIngredients};
@@ -240,7 +242,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
           cancelText: l10n.commonCancel,
         );
     if (!confirmed || !mounted) return;
-    final ok = await _vm.deleteFamilyMember(e.id);
+    final ok = await _vm.deleteFamilyMember(e);
     if (ok && mounted) Navigator.of(context).pop(true);
   }
 
@@ -387,16 +389,23 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FormFieldLabel(l10n.familyAgeBandLabel),
-        UnderlineTabs<DinerAgeBand>(
-          values: DinerAgeBand.values.reversed.toList(),
-          selected: _band,
-          labelOf: (band) => ageBandLabel(l10n, band),
-          onChanged: _changeBand,
-        ),
+        // A teenager can only enter an adult guest (BUT-2751).
+        if (_vm.isTeen && !_isMinor)
+          Text(
+            toBeginningOfSentenceCase(ageBandLabel(l10n, _band)),
+            style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
+          )
+        else
+          UnderlineTabs<DinerAgeBand>(
+            values: DinerAgeBand.values.reversed.toList(),
+            selected: _band,
+            labelOf: (band) => ageBandLabel(l10n, band),
+            onChanged: _changeBand,
+          ),
         Padding(
           padding: const EdgeInsets.only(top: AppDimensions.space8),
           child: Text(
-            l10n.familyAgeBandHint,
+            _vm.isTeen ? l10n.familyChildrenAdultsOnly : l10n.familyAgeBandHint,
             style: AppTextStyles.captionText.copyWith(
               color: cs.onSurfaceVariant,
             ),
