@@ -52,6 +52,34 @@ void main() {
       );
     });
 
+    test('a recipe on two parties carries what both need, once their days '
+        'are not over', () {
+      final week = partyWeek(
+        entries: [
+          partyDish('sat', DayOfWeek.sat, recipeId: 'r'),
+          partyDish('fri', DayOfWeek.fri, recipeId: 'r'),
+          partyDish('other', DayOfWeek.sun, recipeId: 'x'),
+        ],
+        parties: {
+          DayOfWeek.fri: nutFree,
+          DayOfWeek.sat: {'vegetarisk'},
+          DayOfWeek.sun: {'mjölk'},
+        },
+      );
+      expect(
+        GuestDishVerdict.needsOfRecipe(week, 'r'),
+        const GuestNeeds({'nötter', 'vegetarisk'}),
+      );
+      expect(GuestDishVerdict.needsOfRecipe(week, 'none'), isNull);
+      withClock(
+        Clock.fixed(DateTime(2099, 1, 10, 9)),
+        () => expect(
+          GuestDishVerdict.needsOfRecipe(week, 'r'),
+          const GuestNeeds({'vegetarisk'}),
+        ),
+      );
+    });
+
     test('a week that could not be read is not the same as no needs', () {
       for (final id in ['e-main', 'e-dessert']) {
         expect(

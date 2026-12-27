@@ -15,7 +15,8 @@ class GuestDishVerdict {
   /// The needs nobody could check the dish for.
   final Set<String> unchecked;
 
-  /// False when the week could not be read: the dish is then not checked.
+  /// False when a week could not be read: the dish is then not checked for
+  /// what else the guests may need.
   final bool isRead;
 
   /// The needs of [entry]'s meal in [plan], the week it was opened from. Null
@@ -34,6 +35,24 @@ class GuestDishVerdict {
     return needs.isEmpty ? null : GuestNeeds(needs, variants: entry.variants);
   }
 
+  /// [needsOf] for a recipe opened outside [plan], by the parties it stands
+  /// on: all their needs together, and the first one's choices.
+  static GuestNeeds? needsOfRecipe(WeeklyMenuPlan plan, String recipeId) {
+    final dishes =
+        plan.entries
+            .where(
+              (e) =>
+                  e.recipeId == recipeId &&
+                  PartyNeedsVerdict.needsAt(plan, e.day, e.meal).isNotEmpty,
+            )
+            .toList()
+          ..sort((a, b) => a.day.index.compareTo(b.day.index));
+    if (dishes.isEmpty) return null;
+    return GuestNeeds({
+      for (final e in dishes) ...PartyNeedsVerdict.needsAt(plan, e.day, e.meal),
+    }, variants: dishes.first.variants);
+  }
+
   /// [recipe], the recipe as written, for [needs]. [shown] is what the page
   /// cooks it with, which may be older than the week's own: the worse of the
   /// two counts. Null when every need is known to be met.
@@ -43,7 +62,6 @@ class GuestDishVerdict {
     List<EntryVariant> shown = const [],
   }) {
     if (needs == null) return null;
-    if (!needs.isRead) return const GuestDishVerdict._({}, {}, isRead: false);
     final readings = [
       for (final variants in [needs.variants, shown])
         PartyNeedsVerdict.judge(recipe, needs: needs.keys, variants: variants),
@@ -59,8 +77,8 @@ class GuestDishVerdict {
     };
     final broken = keysAt(PartyNeedState.contains);
     final unchecked = keysAt(PartyNeedState.unchecked);
-    return broken.isEmpty && unchecked.isEmpty
+    return needs.isRead && broken.isEmpty && unchecked.isEmpty
         ? null
-        : GuestDishVerdict._(broken, unchecked);
+        : GuestDishVerdict._(broken, unchecked, isRead: needs.isRead);
   }
 }

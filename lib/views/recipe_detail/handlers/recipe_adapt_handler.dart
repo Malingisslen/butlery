@@ -12,6 +12,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
@@ -206,21 +207,31 @@ class RecipeAdapt {
       return;
     }
     SnackBarUtils.showSuccess(context, context.l10n.adaptSavedAs(saved.title));
-    _showOwnVersion(context, saved);
+    _showOwnVersion(context, saved, viewModel.guestNeeds);
   }
 
-  void _showOwnVersion(BuildContext context, Recipe saved) {
+  /// [guests] is what the page knew the food must be.
+  void _showOwnVersion(
+    BuildContext context,
+    Recipe saved,
+    GuestNeeds? guests,
+  ) {
     final dish = link!;
     final entry = dish.entry;
-    final arguments = WeekRecipeRoute.args(
-      saved,
-      entry: entry,
-      presentServings: presentServings,
-      week: dish,
-      cookedPortions: entry == null
-          ? null
-          : dish.week.cookedPortionsOf(entry, saved),
-    );
+    final arguments = {
+      ...WeekRecipeRoute.args(
+        saved,
+        entry: entry,
+        presentServings: presentServings,
+        week: dish,
+        cookedPortions: entry == null
+            ? null
+            : dish.week.cookedPortionsOf(entry, saved),
+      ),
+      // The week on screen may have moved on; the dish is still the party's.
+      // Its swaps are written into the own version.
+      if (entry == null && guests != null) 'guestNeeds': guests.withoutVariants,
+    };
     final pane = DetailPaneScope.maybeOf(context);
     if (pane != null && DetailPane.isInside(context)) {
       pane.open(

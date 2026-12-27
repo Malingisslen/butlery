@@ -14,6 +14,11 @@ class GuestNeeds {
       variants = const [],
       isRead = false;
 
+  /// [keys] are known, but a week the dish may also stand in could not be read,
+  /// so there may be more.
+  const GuestNeeds.partlyRead(this.keys, {this.variants = const []})
+    : isRead = false;
+
   /// `PartyNeeds` keys, or keys a later app stored.
   final Set<String> keys;
 
@@ -21,7 +26,12 @@ class GuestNeeds {
   /// party page judges it by.
   final List<EntryVariant> variants;
 
+  /// Whether [keys] is all there is to know.
   final bool isRead;
+
+  /// These needs for a recipe that has [variants] written into it.
+  GuestNeeds get withoutVariants =>
+      isRead ? GuestNeeds(keys) : GuestNeeds.partlyRead(keys);
 
   @override
   bool operator ==(Object other) =>

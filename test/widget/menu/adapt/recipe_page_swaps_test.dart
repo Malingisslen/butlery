@@ -15,6 +15,7 @@ import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
@@ -600,6 +601,67 @@ void main() {
     expect(shown?['recipe'], formSaves);
     expect(shown?['weekEntryId'], 'e1');
     expect(shown?['cookedPortions'], 8);
+  });
+
+  testWidgets('the own version keeps the guests\' needs when the week on '
+      'screen has moved on', (tester) async {
+    formSaves = dish().copyWith(title: 'Lasagne, mjölkfri');
+    when(
+      () => vm.replaceEntryRecipe(
+        entryId: any(named: 'entryId'),
+        recipeId: any(named: 'recipeId'),
+        recipeTitle: any(named: 'recipeTitle'),
+        recipeImageUrl: any(named: 'recipeImageUrl'),
+      ),
+    ).thenAnswer((_) async {
+      when(() => vm.plan).thenReturn(null);
+      return true;
+    });
+    await pumpContent(
+      tester,
+      adapt: RecipeAdapt(fromWeek: true, link: link()),
+    );
+    page.showGuestNeeds(GuestNeeds(const {'nötter'}, variants: [_swap]));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Justera stegen'));
+    await tester.tap(find.text('Justera stegen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('close form'));
+    await tester.pump();
+
+    expect(shown?['recipe'], formSaves);
+    expect(shown?['guestNeeds'], const GuestNeeds({'nötter'}));
+  });
+
+  testWidgets('the own version of a dish whose week was never read is still '
+      'not checked for guests', (tester) async {
+    formSaves = dish().copyWith(title: 'Lasagne, mjölkfri');
+    when(
+      () => vm.replaceEntryRecipe(
+        entryId: any(named: 'entryId'),
+        recipeId: any(named: 'recipeId'),
+        recipeTitle: any(named: 'recipeTitle'),
+        recipeImageUrl: any(named: 'recipeImageUrl'),
+      ),
+    ).thenAnswer((_) async {
+      when(() => vm.plan).thenReturn(null);
+      return true;
+    });
+    await pumpContent(
+      tester,
+      adapt: RecipeAdapt(fromWeek: true, link: link()),
+    );
+    page.showGuestNeeds(const GuestNeeds.unread());
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Justera stegen'));
+    await tester.tap(find.text('Justera stegen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('close form'));
+    await tester.pump();
+
+    expect(shown?['guestNeeds'], const GuestNeeds.unread());
   });
 
   testWidgets('a saved version the week did not take is said', (tester) async {
