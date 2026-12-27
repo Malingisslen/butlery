@@ -13,6 +13,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/services/menu/leftover_dinner_follow.dart';
+import 'package:butlery/services/menu/leftover_dinner_rules.dart';
+import 'package:butlery/services/menu/leftover_evening_copy.dart';
 import 'package:butlery/services/menu/lunchbox_follow.dart';
 import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -26,11 +28,15 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
+import 'package:butlery/repositories/interfaces/next_week_mark_store.dart';
 import 'package:butlery/repositories/interfaces/own_week_reader.dart';
+import 'package:butlery/repositories/interfaces/week_plan_watcher.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/day_pin_placement.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/services/menu/next_week_takes.dart';
+import 'package:butlery/services/menu/party_edits.dart';
 import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/menu/own_week_choices.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
@@ -316,9 +322,20 @@ String get weeklyPlanReadFailedMessage =>
 /// the week this device saved, [remote] the week the server kept.
 typedef LateWeekConflict = ({WeeklyMenuPlan sent, WeeklyMenuPlan remote});
 
+/// A household week the server has taken, and the dishes that save put in it
+/// ([WeekSaveTake.added]).
+typedef SavedHouseholdWeek = ({
+  WeeklyMenuPlan week,
+  List<WeeklyMenuPlanEntry> added,
+});
+
 class WeeklyMenuPlanService extends BaseService {
   final WeeklyMenuPlanRepository _repository;
   final OwnProfileReader _userService;
+
+  /// BUT-2541: a week that takes a dish marked "Ta med nästa vecka" takes its
+  /// mark off in the same write.
+  final NextWeekTakes _nextWeek;
 
   /// BUT-2483 D3: a recipe already in memory, for the choices on a copied
   /// week's dishes. Without it they get none.
@@ -328,8 +345,10 @@ class WeeklyMenuPlanService extends BaseService {
     required WeeklyMenuPlanRepository repository,
     required OwnProfileReader userService,
     Recipe? Function(String recipeId)? recipeById,
+    NextWeekMarks? nextWeekMarks,
   }) : _repository = repository,
        _userService = userService,
+       _nextWeek = NextWeekTakes(marks: nextWeekMarks),
        _recipeById = recipeById;
 
   /// BUT-2483 D3: [next] with choices on the dishes it adds to [previous]
@@ -371,12 +390,27 @@ class WeeklyMenuPlanService extends BaseService {
   /// edits as well, unlike [weekWrites].
   Stream<DateTime> get savedWeeks => _savedWeeks.stream;
 
-  final StreamController<WeeklyMenuPlan> _savedHouseholdWeeks =
-      StreamController<WeeklyMenuPlan>.broadcast();
+  /// One event for each of [weekWrites] and [savedWeeks]: a week may have
+  /// changed, whoever saved it.
+  Stream<void> get savedOrWritten => Stream<void>.multi((events) {
+    final subscriptions = [
+      weekWrites.listen((_) => events.add(null)),
+      savedWeeks.listen((_) => events.add(null)),
+    ];
+    events.onCancel = () async {
+      for (final s in subscriptions) {
+        await s.cancel();
+      }
+    };
+  });
+
+  final StreamController<SavedHouseholdWeek> _savedHouseholdWeeks =
+      StreamController<SavedHouseholdWeek>.broadcast();
 
   /// Hushållet del 6b: every household week [saveRevision] saved, once the
   /// server has taken it. Not [saveRevisionQueued], which may return before.
-  Stream<WeeklyMenuPlan> get savedHouseholdWeeks => _savedHouseholdWeeks.stream;
+  Stream<SavedHouseholdWeek> get savedHouseholdWeeks =>
+      _savedHouseholdWeeks.stream;
 
   final StreamController<DateTime> _plannedWeeks =
       StreamController<DateTime>.broadcast();
@@ -456,10 +490,10 @@ class WeeklyMenuPlanService extends BaseService {
             weekStart: weekStart,
           ),
         };
-        return WeeklyMenuPlanRead(
-          plan: saved ?? WeeklyMenuPlan.empty(userId: userId, date: weekStart),
-          readFailed: false,
-        );
+        final week =
+            saved ?? WeeklyMenuPlan.empty(userId: userId, date: weekStart);
+        _nextWeek.know(week);
+        return WeeklyMenuPlanRead(plan: week, readFailed: false);
       },
       operationName: 'readWeek',
     );
@@ -509,7 +543,7 @@ class WeeklyMenuPlanService extends BaseService {
   }
 
   Future<void> _saveQueued(WeeklyMenuPlan plan) => awaitOrLeaveQueued(
-    _repository.save(plan),
+    _write(plan),
     what: 'week ${IsoWeekUtils.weekKeyOf(plan.weekStartDate)}',
     onLateRefusal: (e, stack) {
       // With nobody listening (the week menu not open) it is logged instead.
@@ -528,6 +562,52 @@ class WeeklyMenuPlanService extends BaseService {
     },
   );
 
+  /// Saves [plan] and answers the dishes the save puts in the week.
+  Future<List<WeeklyMenuPlanEntry>> _write(
+    WeeklyMenuPlan plan, {
+    WeeklyMenuPlan? previous,
+  }) async {
+    if (!_nextWeek.knowsBaseOf(plan)) _learnBaseOf(plan, previous);
+    final take = _nextWeek.saving(plan, currentUserId: _currentUserId);
+    final takes = previous == null
+        ? const <MealBoxTake>[]
+        : MealBoxTake.between(previous, plan);
+    try {
+      switch (_repository) {
+        case final NextWeekMarkStore store when take.marks.isNotEmpty:
+          await store.saveWithNextWeekMarks(plan, takes, take.marks);
+        case final weeks when takes.isNotEmpty:
+          await weeks.saveWithMealBoxTakes(plan, takes);
+        case final weeks:
+          await weeks.save(plan);
+      }
+    } catch (e) {
+      _nextWeek.refused(
+        take,
+        stored: e is WeekPlanConflictException ? e.remote : null,
+      );
+      rethrow;
+    }
+    return take.added;
+  }
+
+  /// The household week's listener brings weeks this service never read.
+  void _learnBaseOf(WeeklyMenuPlan plan, WeeklyMenuPlan? previous) {
+    final baseRevId = plan.baseRevId;
+    if (previous != null &&
+        previous.id == plan.id &&
+        previous.revId == baseRevId) {
+      _nextWeek.know(previous);
+      return;
+    }
+    final base = switch (_repository) {
+      final WeekPlanWatcher watcher when baseRevId != null =>
+        watcher.knownRevision(plan.id, baseRevId),
+      _ => null,
+    };
+    if (base != null) _nextWeek.know(base);
+  }
+
   /// BUT-2215: saves exactly [plan], which the caller has already made a new
   /// revision with `nextRevision()`. The week menu publishes that copy before
   /// it saves, so a second quick edit builds on the new revision.
@@ -540,17 +620,10 @@ class WeeklyMenuPlanService extends BaseService {
     WeeklyMenuPlan plan, {
     WeeklyMenuPlan? previous,
   }) async {
-    final takes = previous == null
-        ? const <MealBoxTake>[]
-        : MealBoxTake.between(previous, plan);
-    if (takes.isEmpty) {
-      await _repository.save(plan);
-    } else {
-      await _repository.saveWithMealBoxTakes(plan, takes);
-    }
+    final added = await _write(plan, previous: previous);
     _announceSaved(plan);
     if (plan.householdId != null && !_savedHouseholdWeeks.isClosed) {
-      _savedHouseholdWeeks.add(plan);
+      _savedHouseholdWeeks.add((week: plan, added: added));
     }
   }
 
@@ -578,9 +651,14 @@ class WeeklyMenuPlanService extends BaseService {
   /// Signed out throws too (BUT-1993), for the same reason: returning 0 there
   /// spent the caller's "nothing to copy" answer on a week nobody read, and
   /// the view rendered it as "allt finns redan nästa vecka".
+  ///
+  /// BUT-2540: an evening of leftovers follows when its middag was copied and
+  /// [leftoverRules], asked for the week copied into, says it holds there.
+  /// Without rules, or when they cannot be read, the evening is left open.
   Future<int> copyWeek({
     required DateTime fromWeekStart,
     required DateTime toWeekStart,
+    Future<LeftoverDinnerRules?> Function(WeeklyMenuPlan week)? leftoverRules,
   }) async {
     final userId = _currentUserId;
     if (userId == null) {
@@ -627,9 +705,12 @@ class WeeklyMenuPlanService extends BaseService {
 
     var dest =
         destFetched ?? WeeklyMenuPlan.empty(userId: userId, date: normalizedTo);
+    _nextWeek.know(dest);
 
     final newEntries = <WeeklyMenuPlanEntry>[];
     for (final src in source.entries) {
+      // A party is not copied: its main dish comes along as an ordinary one.
+      if (src.course != null) continue;
       final duplicate = dest.entries.any(
         (e) =>
             e.day == src.day &&
@@ -658,7 +739,15 @@ class WeeklyMenuPlanService extends BaseService {
 
     final (mergedCounts, countsAdded) = _mergeCountsForward(
       dest.eaterCounts,
-      source.eaterCounts,
+      {
+        for (final MapEntry(key: day, value: bySlot)
+            in source.eaterCounts.entries)
+          day: {
+            for (final MapEntry(key: slot, value: count) in bySlot.entries)
+              if (slot != MealSlot.middag || !source.isPartyOn(day))
+                slot: count,
+          },
+      },
     );
 
     if (newEntries.isEmpty && !presenceAdded && !countsAdded) return 0;
@@ -677,8 +766,37 @@ class WeeklyMenuPlanService extends BaseService {
     // not hear about: the reads were hoisted out by BUT-1972, the save by
     // BUT-1962, and what is left in between is pure computation over values
     // already in hand. A wrapper here would only be able to swallow.
-    await save(_withChoices(dest, destFetched));
+    await save(
+      await _withCopiedEvenings(
+        _withChoices(dest, destFetched),
+        LeftoverEveningCopy.wantedFrom(
+          source,
+          copiedAs: {
+            for (final e in newEntries)
+              if (e.slot == MealSlot.middag) e.day: e.id,
+          },
+        ),
+        leftoverRules,
+      ),
+    );
     return newEntries.length;
+  }
+
+  static Future<WeeklyMenuPlan> _withCopiedEvenings(
+    WeeklyMenuPlan week,
+    List<WantedEvening> wanted,
+    Future<LeftoverDinnerRules?> Function(WeeklyMenuPlan week)? leftoverRules,
+  ) async {
+    if (wanted.isEmpty || leftoverRules == null) return week;
+    try {
+      final rules = await leftoverRules(week);
+      return rules == null
+          ? week
+          : LeftoverEveningCopy.place(week, wanted, rules: rules);
+    } catch (e) {
+      AppLogger.warning('Copied week without leftovers (${e.runtimeType})');
+      return week;
+    }
   }
 
   /// Deep-merges [source] presence into [dest], with dest winning on any
@@ -1197,18 +1315,37 @@ class WeeklyMenuPlanService extends BaseService {
   /// who is ticked stays as it is. A later pin for the same meal wins.
   static WeeklyMenuPlan withWishCounts(
     WeeklyMenuPlan plan,
-    List<EaterCountPin> pins,
-  ) {
+    List<EaterCountPin> pins, {
+    int? householdSize,
+  }) {
     if (pins.isEmpty) return plan;
-    var counts = plan.eaterCounts;
+    var week = plan;
     for (final pin in pins) {
       if (pin.weekdayIndex < 1 || pin.weekdayIndex > 7) continue;
-      if (!isValidEaterCount(pin.count)) continue;
       final day = DayOfWeek.values[pin.weekdayIndex - 1];
+      if (pin.isParty) {
+        final home = householdSize ?? 1;
+        final said = pin.count;
+        final count = said == null
+            ? week.eaterCountFor(day, MealSlot.middag) ?? home
+            : pin.besideHousehold
+            ? home + said
+            : said;
+        week = PartyEdits.make(
+          week,
+          day: day,
+          count: count.clamp(kMinEaterCount, kMaxEaterCount),
+        );
+        continue;
+      }
+      final count = pin.count;
+      if (count == null || !isValidEaterCount(count)) continue;
       final slot = pin.mealType == 'lunch' ? MealSlot.lunch : MealSlot.middag;
-      counts = withSlotCount(counts, day, slot, pin.count);
+      week = week.copyWith(
+        eaterCounts: withSlotCount(week.eaterCounts, day, slot, count),
+      );
     }
-    return plan.copyWith(eaterCounts: counts);
+    return week;
   }
 
   /// "Vilka äter?": [withPresence] plus the eater [count] for the same
@@ -1272,8 +1409,11 @@ class WeeklyMenuPlanService extends BaseService {
       userId: userId,
       weekStart: normalizedWeekStart,
     );
-    return fetched ??
+    final week =
+        fetched ??
         WeeklyMenuPlan.empty(userId: userId, date: normalizedWeekStart);
+    _nextWeek.know(week);
+    return week;
   }
 
   /// Add a single recipe to a (day, slot). For lunch/middag, replaces any
@@ -1298,6 +1438,10 @@ class WeeklyMenuPlanService extends BaseService {
   /// targets, swaps with the occupant if any. Self-drop is a no-op. A dish
   /// dropped on a box at a lunch or middag swaps with the box ([moveBox]),
   /// unless the box may not stand where the dish was; then nothing moves.
+  ///
+  /// A party (BUT-2546) goes whole with its main dish to another middag; its
+  /// main dish moved to a lunch or övrigt ends it ([PartyEdits.restore] is
+  /// the way back), and another of its dishes moved becomes an ordinary one.
   WeeklyMenuPlan moveEntry({
     required WeeklyMenuPlan plan,
     required String entryId,
@@ -1331,7 +1475,9 @@ class WeeklyMenuPlanService extends BaseService {
       return moved.copyWith(
         entries: [
           for (final e in moved.entries)
-            e.id == entryId ? e.copyWith(day: toDay, slot: toSlot) : e,
+            e.id == entryId
+                ? e.copyWith(day: toDay, slot: toSlot).withCourse(null)
+                : e,
         ],
       );
     }
@@ -1347,14 +1493,20 @@ class WeeklyMenuPlanService extends BaseService {
       );
       if (occupantIndex != -1) {
         final occupant = updated[occupantIndex];
-        updated[occupantIndex] = occupant.copyWith(
-          day: source.day,
-          slot: source.slot,
-        );
+        final traded = occupant.copyWith(day: source.day, slot: source.slot);
+        // A party dish made the main one leaves its part to the dish it took
+        // the place of.
+        updated[occupantIndex] = source.course != null && source.day == toDay
+            ? traded.withCourse(source.course)
+            : traded;
       }
     }
-    updated.add(source.copyWith(day: toDay, slot: toSlot));
-    return plan.copyWith(entries: updated);
+    updated.add(source.copyWith(day: toDay, slot: toSlot).withCourse(null));
+    final moved = plan.copyWith(entries: updated);
+    if (source.slot != MealSlot.middag) return moved;
+    return toSlot == MealSlot.middag
+        ? moved.withPartiesTraded(source.day, toDay)
+        : moved.withoutParty(source.day);
   }
 
   /// Move the box at [from] to [to]; see
@@ -1424,6 +1576,7 @@ class WeeklyMenuPlanService extends BaseService {
           : _recipeById?.call(recipeId)?.invitation?.ownerId ?? _currentUserId,
       // The cook cooks whatever the dish becomes (hushållet del 7).
       cookId: old.cookId,
+      course: old.course,
       variants: variants,
     );
     return plan.copyWith(entries: updated);
@@ -1461,7 +1614,9 @@ class WeeklyMenuPlanService extends BaseService {
     if (!entry.slot.isMulti && plan.isOccupied(entry.day, entry.slot)) {
       return plan;
     }
-    final restored = plan.copyWith(entries: [...plan.entries, entry]);
+    final restored = plan.copyWith(
+      entries: [...plan.entries, PartyEdits.fitted(plan, entry)],
+    );
     if (entry.slot != MealSlot.middag) return restored;
     return LunchboxFollow.restore(
       restored,
@@ -1470,10 +1625,15 @@ class WeeklyMenuPlanService extends BaseService {
     );
   }
 
-  /// Clear every entry from the plan. No-op if already empty.
+  /// Clear every entry and party from the plan. No-op if already empty.
   WeeklyMenuPlan clearWeek(WeeklyMenuPlan plan) {
-    if (plan.entries.isEmpty) return plan;
-    return plan.copyWith(entries: const []);
+    if (plan.entries.isEmpty && !(plan.parties?.isNotEmpty ?? false)) {
+      return plan;
+    }
+    return plan.copyWith(
+      entries: const [],
+      parties: plan.partiesWhere((_) => false),
+    );
   }
 
   /// Restore [entries] onto [plan], replacing whatever is there now.
@@ -1483,15 +1643,25 @@ class WeeklyMenuPlanService extends BaseService {
   /// box and a dish never share that meal (BUT-2486).
   WeeklyMenuPlan restoreWeek(
     WeeklyMenuPlan plan,
-    List<WeeklyMenuPlanEntry> entries,
-  ) {
+    List<WeeklyMenuPlanEntry> entries, {
+    WeekParties? parties,
+  }) {
     return plan.copyWith(
-      entries: [
+      entries: withoutStrayCourses([
         for (final e in entries)
           if (!plan.hasBoxAt(e.day, e.slot)) e,
-      ],
+      ], parties),
+      parties: parties,
     );
   }
+
+  /// A new row for [recipe], not yet in [plan], for [PartyEdits.addCourse].
+  WeeklyMenuPlanEntry newDish({
+    required WeeklyMenuPlan plan,
+    required DayOfWeek day,
+    required MealSlot slot,
+    required Recipe recipe,
+  }) => _entryFor(day: day, slot: slot, recipe: recipe, plan: plan);
 
   WeeklyMenuPlanEntry _entryFor({
     required DayOfWeek day,

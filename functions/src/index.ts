@@ -239,6 +239,13 @@ export { sendRecipeInvitations } from "./social/send-recipe-invitations";
 export { shareRecipeCopies } from "./social/share-recipe-copies";
 export { acceptRecipeInvitation } from "./social/accept-recipe-invitation";
 export { endRecipeInvitation } from "./social/end-recipe-invitation";
+// BUT-681: a link anyone can open a recipe with, and turning it off.
+export { createRecipeLink, closeRecipeLink } from "./social/recipe-link";
+export { recipePage } from "./recipes/recipe-page";
+export {
+  onProfileHiddenStopLinks,
+  onAccountClosingStopLinks,
+} from "./recipes/on-owner-standing-changed";
 // A suggested change to such a recipe: who is told, and when its photos go.
 export { onRecipeSuggestionWritten } from "./recipes/on-recipe-suggestion-written";
 export { onFriendRemoved } from "./social/on-friend-removed";
@@ -398,6 +405,7 @@ export { listOpenAppeals } from "./moderation/list-open-appeals";
 export { answerAppeal } from "./moderation/answer-appeal";
 export { listClosedReports } from "./moderation/list-closed-reports";
 export { reopenReport } from "./moderation/reopen-report";
+export { closeReportedRecipeLink } from "./moderation/close-recipe-link";
 // BUT-2329: a moderator keeps a report's text copy longer in a serious case.
 export { freezeReportEvidence } from "./moderation/freeze-report-evidence";
 

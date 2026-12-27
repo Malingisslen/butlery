@@ -18,7 +18,10 @@ import '../../../infrastructure/helpers/own_preferences_stub.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../infrastructure/mocks/service_mocks.dart';
 
-class _MockPlanService extends Mock implements WeeklyMenuPlanService {}
+class _MockPlanService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 Recipe _recipe(
   String id, {

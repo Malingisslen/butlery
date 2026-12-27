@@ -9,12 +9,17 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/household_service.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/services/menu/present_diner_prefs_resolver.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/household_choice_verdict.dart';
 import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
+import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
+
+part 'meal_portion_verdicts.dart';
 
 /// Which allergens a dish has to avoid at each meal of one week (BUT-2362).
 ///
@@ -27,11 +32,22 @@ class MealAllergenScope {
     required this.household,
     Map<(DayOfWeek, MealSlot), UserAllergenPreferences> byMeal = const {},
     Map<BoxSlot, LunchboxTakerPrefs> byLunchbox = const {},
+    this.isComplete = true,
+    this.portions,
   }) : _byMeal = byMeal,
        _byLunchbox = byLunchbox;
 
   /// What the whole household avoids: the same set menu generation filters by.
   final UserAllergenPreferences household;
+
+  /// Whether what everyone in the household avoids was read. When false,
+  /// [household] holds the common-allergen floor for whoever was not.
+  final bool isComplete;
+
+  /// Who may get a swap on their own portion (BUT-2488 del 5). Null when that
+  /// is not known: a dish with such a swap is then free only of what every
+  /// portion of it is free of.
+  final PortionHousehold? portions;
 
   final Map<(DayOfWeek, MealSlot), UserAllergenPreferences> _byMeal;
 
@@ -42,6 +58,12 @@ class MealAllergenScope {
 
   UserAllergenPreferences prefsAt(DayOfWeek day, MealSlot slot) =>
       slot.isMulti ? household : (_byMeal[(day, slot)] ?? household);
+
+  /// [prefsAt], or null when someone eating that meal could not be read, for
+  /// a caller that must not act on a guess.
+  UserAllergenPreferences? knownPrefsAt(DayOfWeek day, MealSlot slot) =>
+      (slot.isMulti ? null : _byMeal[(day, slot)]) ??
+      (isComplete ? household : null);
 
   /// Whether everyone eating [slot] on [day] can eat [recipe], judged by the
   /// filter menu generation uses, so an unknown allergen is handled the same.
@@ -68,44 +90,72 @@ class MealAllergenScope {
   /// someone eating it avoids an allergen the dish contains, [unchecked] when
   /// only an allergen nobody could check keeps it out (the user's choice to
   /// leave unknown dishes out of the menu), or a swap on it is not read yet
-  /// (BUT-2488), whatever that choice says. Unknown is never called contains
+  /// (BUT-2488), whatever that choice says. A party's dish is also held to what
+  /// its guests need ([PartyNeedsVerdict]). Unknown is never called contains
   /// (B-160, BUT-2550). An entry whose recipe [recipeFor] cannot find is not
   /// judged.
   ({Set<String> unsafe, Set<String> unchecked}) entryVerdicts(
     WeeklyMenuPlan plan,
     Recipe? Function(String recipeId) recipeFor,
   ) {
-    final unsafe = <String>{};
-    final unchecked = <String>{};
+    final (:unsafe, :unchecked) = PartyNeedsVerdict.marks(plan, recipeFor);
     for (final entry in plan.entries) {
       final written = recipeFor(entry.recipeId);
       if (written == null) continue;
-      final CookedDish(:recipe, :settled) = SwappedDish.asCooked(
-        written,
-        entry.variants,
-      );
-      final mustKnow =
-          !settled &&
-          prefsAt(entry.day, entry.slot).trackedAllergens.isNotEmpty;
-      if (!mustKnow && _entrySafe(this, recipe, entry)) continue;
-      if (_entrySafe(_unknownPasses, recipe, entry)) {
-        unchecked.add(entry.id);
-      } else {
-        unsafe.add(entry.id);
+      switch (_judgeEntry(plan, entry, written)) {
+        case _Judged.safe:
+          break;
+        case _Judged.unchecked:
+          unchecked.add(entry.id);
+        case _Judged.unsafe:
+          unsafe.add(entry.id);
       }
     }
-    return (unsafe: unsafe, unchecked: unchecked);
+    return (unsafe: unsafe, unchecked: unchecked.difference(unsafe));
+  }
+
+  /// What [entry]'s dish is to those of the household who eat it.
+  _Judged _judgeEntry(
+    WeeklyMenuPlan plan,
+    WeeklyMenuPlanEntry entry,
+    Recipe written,
+  ) {
+    final portions = _portionsOf(plan, entry, written);
+    if (portions != null && portions.groups.isNotEmpty) {
+      return _judgePortions(plan, entry, written, portions);
+    }
+    final CookedDish(:recipe, :settled) = SwappedDish.asCooked(
+      written,
+      portions?.rest ?? entry.variants,
+    );
+    final mustKnow =
+        !settled && prefsAt(entry.day, entry.meal).trackedAllergens.isNotEmpty;
+    if (!mustKnow && _entrySafe(this, recipe, entry)) return _Judged.safe;
+    return _entrySafe(_unknownPasses, recipe, entry)
+        ? _Judged.unchecked
+        : _Judged.unsafe;
   }
 
   /// BUT-2483 D2: whether [entry]'s dish, as cooked, is safe at its own
   /// meal for what that meal avoids and for [wish], the allergens of a
   /// week's wish. A wish allergen is judged as the wish judges it: only
-  /// FREE or freed by a stored choice passes, never unknown.
+  /// FREE or freed by a stored choice passes, never unknown, and so is what
+  /// the guests of a party need. [plan] is the week it stands in.
   bool entrySafeWith(
     Recipe recipe,
     WeeklyMenuPlanEntry entry,
-    Set<String> wish,
-  ) {
+    Set<String> wish, {
+    required WeeklyMenuPlan plan,
+  }) {
+    if (PartyNeedsVerdict.worst(PartyNeedsVerdict.of(plan, entry, recipe)) !=
+        PartyNeedState.free) {
+      return false;
+    }
+    final portions = _portionsOf(plan, entry, recipe);
+    if (portions != null && portions.groups.isNotEmpty) {
+      return _judgePortions(plan, entry, recipe, portions, wish: wish) ==
+          _Judged.safe;
+    }
     final cooked = SwappedDish.asCooked(recipe, entry.variants);
     return cooked.settled && _entrySafe(this, cooked.recipe, entry, wish: wish);
   }
@@ -121,7 +171,7 @@ class MealAllergenScope {
     WeeklyMenuPlanEntry entry, {
     Set<String> wish = const {},
   }) {
-    final meal = scope.prefsAt(entry.day, entry.slot);
+    final meal = scope.prefsAt(entry.day, entry.meal);
     final prefs = wish.isEmpty
         ? meal
         : meal.copyWith(trackedAllergens: {...meal.trackedAllergens, ...wish});
@@ -166,6 +216,8 @@ class MealAllergenScope {
         LunchboxTakerPrefs(_lettingUnknown(v.prefs), alone: v.alone),
       ),
     ),
+    isComplete: isComplete,
+    portions: portions,
   );
 
   static UserAllergenPreferences _lettingUnknown(UserAllergenPreferences p) =>
@@ -251,12 +303,21 @@ class MealAllergenScope {
     required OwnProfileReader userService,
     required WeeklyMenuPlan? plan,
   }) async {
-    final household = await _householdPrefs(userService);
-    if (plan == null) return MealAllergenScope(household: household);
+    final (household, isComplete) = await _householdPrefs(userService);
+    if (plan == null) {
+      return MealAllergenScope(household: household, isComplete: isComplete);
+    }
+    final portions = await ServiceLocator.tryGet<PortionHouseholdReader>()
+        ?.forPlan(plan, fresh: true);
     final scoped = isOn(userService);
     final byLunchbox = await _lunchboxTakers(plan, scoped: scoped);
     if (!scoped) {
-      return MealAllergenScope(household: household, byLunchbox: byLunchbox);
+      return MealAllergenScope(
+        household: household,
+        byLunchbox: byLunchbox,
+        isComplete: isComplete,
+        portions: portions,
+      );
     }
 
     final accounts =
@@ -283,6 +344,8 @@ class MealAllergenScope {
       household: household,
       byMeal: byMeal,
       byLunchbox: byLunchbox,
+      isComplete: isComplete,
+      portions: portions,
     );
   }
 
@@ -334,17 +397,28 @@ class MealAllergenScope {
     }
   }
 
-  static Future<UserAllergenPreferences> _householdPrefs(
+  /// What the whole household avoids, and whether everyone in it was read.
+  static Future<(UserAllergenPreferences, bool)> _householdPrefs(
     OwnProfileReader userService,
   ) async {
     try {
-      return (await MenuGenerator.resolveHouseholdPrefs(userService)).$1;
+      final (prefs, source) = await MenuGenerator.resolveHouseholdPrefs(
+        userService,
+      );
+      final own = userService.currentUserProfile;
+      final ownRead =
+          own != null &&
+          (own.allergenPreferences != null || own.settingsMerged);
+      return (prefs, ownRead && !source.isRosterIncomplete);
     } catch (e) {
       AppLogger.warning(
         'Meal allergen household read failed (${e.runtimeType})',
       );
-      return HouseholdService.widenWithSafetyFloor(
-        HouseholdService.ownMenuPreferences(userService.currentUserProfile),
+      return (
+        HouseholdService.widenWithSafetyFloor(
+          HouseholdService.ownMenuPreferences(userService.currentUserProfile),
+        ),
+        false,
       );
     }
   }
@@ -372,16 +446,18 @@ class MealAllergenScope {
   static Future<MealAllergenScope> resolveFromLocator(WeeklyMenuPlan plan) {
     final users = ServiceLocator.tryGet<OwnProfileReader>();
     if (users == null) {
-      return Future.value(MealAllergenScope(household: _floorOnly));
+      return Future.value(
+        MealAllergenScope(household: _floorOnly, isComplete: false),
+      );
     }
     return resolve(userService: users, plan: plan);
   }
 
   /// What the whole household avoids, with the registered [UserService].
-  static Future<UserAllergenPreferences> householdFromLocator() {
+  static Future<UserAllergenPreferences> householdFromLocator() async {
     final users = ServiceLocator.tryGet<OwnProfileReader>();
-    if (users == null) return Future.value(_floorOnly);
-    return _householdPrefs(users);
+    if (users == null) return _floorOnly;
+    return (await _householdPrefs(users)).$1;
   }
 
   /// [isOn] with the registered [UserService]; off when there is none.

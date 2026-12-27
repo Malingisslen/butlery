@@ -1164,6 +1164,7 @@ class RecipeFormState extends ChangeNotifier {
         personalTagVersion: storedCore?.personalTagVersion,
         cookCount: storedCore?.cookCount,
         lastCookedAt: storedCore?.lastCookedAt,
+        nextWeekAt: storedCore?.nextWeekAt,
         ratingCount: storedCore?.ratingCount,
         averageRating: storedCore?.averageRating,
         ratingDistribution: storedCore?.ratingDistribution,

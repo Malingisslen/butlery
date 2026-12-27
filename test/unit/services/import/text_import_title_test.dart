@@ -644,5 +644,59 @@ Lägg laxen i en form och baka den i ugnen i tjugo minuter.''');
         hasLength(1),
       );
     });
+
+    test('a photo opening on half a sentence gets no title', () async {
+      const page = '''
+Klicka smeten i smord och mjölad
+2 dl mjölk
+3 dl vetemjöl
+Blanda allt till en smet.
+Grädda i ugnen tills den är gyllene.''';
+      final recipe = await strategy.import(
+        page,
+        options: {RecipeTitlePicker.photoPageOption: true},
+      );
+      expect(recipe.recipe!.title, isEmpty);
+      expect(recipe.recipe!.ingredients, contains('2 dl mjölk'));
+    });
+
+    test('a bare count is neither a row nor a step', () async {
+      const page = '''
+Småkakor
+4 stycken
+2 dl mjölk
+3 dl vetemjöl
+Blanda allt till en smet.
+Grädda i ugnen tills de är gyllene.''';
+      final recipe = (await strategy.import(page)).recipe!;
+      expect(recipe.ingredients, ['2 dl mjölk', '3 dl vetemjöl']);
+      expect(recipe.instructions.join(' '), isNot(contains('4 stycken')));
+    });
+
+    test('a bare count inside the list is no row', () async {
+      const page = '''
+Småkakor
+Ingredienser
+2 dl mjölk
+4 stycken
+3 dl vetemjöl
+Gör så här
+Blanda allt till en smet.''';
+      final recipe = (await strategy.import(page)).recipe!;
+      expect(recipe.ingredients, ['2 dl mjölk', '3 dl vetemjöl']);
+    });
+
+    test('a count over the food it counts stays with it', () async {
+      const page = '''
+Omelett
+Ingredienser
+4 st
+ägg
+2 dl mjölk
+Gör så här
+Vispa ihop allt till en smet.''';
+      final recipe = (await strategy.import(page)).recipe!;
+      expect(recipe.ingredients, ['4 st ägg', '2 dl mjölk']);
+    });
   });
 }

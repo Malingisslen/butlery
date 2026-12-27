@@ -1,28 +1,35 @@
-import 'package:clock/clock.dart';
 import 'dart:async';
-import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
-import 'package:butlery/views/veckomeny_view/veckomeny_notices.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_rewind_flow.dart';
+import 'package:butlery/views/veckomeny_view/veckomeny_week_pass.dart';
 import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/menu/menu_week_pass.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/usual_week_days.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
+import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/wish_tally.dart';
-import 'package:butlery/views/recurring_day_rules/recurring_day_rules_view.dart';
+import 'package:butlery/viewmodels/menu/two_week_rewind.dart';
+import 'package:butlery/viewmodels/menu/two_week_run.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/viewmodels/menu/week_pass.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/menu/allergy_doubt_dialog.dart';
-import 'package:butlery/widgets/menu/calendar/week_wish_of.dart';
 import 'package:butlery/widgets/menu/placement_receipt_text.dart';
 import 'package:butlery/widgets/menu/planning_reminder_offer_sheet.dart';
+import 'package:butlery/widgets/menu/two_week_receipt_text.dart';
 import 'package:butlery/widgets/menu/veckomeny_selection_widgets.dart';
+
+export 'package:butlery/views/veckomeny_view/veckomeny_week_pass.dart';
 
 /// The suggest, fill-in, replan, place and reveal steps of the week menu screen.
 mixin VeckomenyPlacementFlow<T extends StatefulWidget>
@@ -71,7 +78,6 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
   Future<void> runWeekAction(WeekAction action, {bool? pantryFocus}) async {
     final wantPantry = pantryFocus ?? fillPantryFocus;
     final menuVm = context.read<MenuViewModel>();
-    final calendarVm = context.read<WeeklyMenuPlanViewModel>();
 
     // P6-U01: offline, generation is switched off.
     // The button is already off with its reason; this keeps a stale tap from
@@ -90,307 +96,298 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
     await ServiceLocator.get<UsualWeekDays>().ensureLoaded();
     if (!mounted) return;
 
-    // The suggestion goes into the week on screen, so its who's-home weighs
-    // the dishes of that week.
-    await calendarVm.loadWeek(
-      WeekFillRest.targetWeek(calendarVm.currentWeekStart, clock.now()),
-    );
+    // A cancelled run over two weeks may still be on its way back.
+    if (_twoWeeksUnderWay case final earlier?) await earlier;
     if (!mounted) return;
-    // Hushållet del 5b: who is away on a trip weighs the suggestion too, read
-    // now rather than when the week opened (Malin, kort A1).
-    await calendarVm.refreshTrips();
-    final plan = calendarVm.plan;
-    if (!mounted || plan == null) return;
 
-    // A week that got dishes meanwhile is filled, never overwritten.
-    final effective = action == WeekAction.suggest && plan.isNotEmpty
-        ? WeekAction.fillRest
-        : action;
-    var scope = WeekFillRest.scopeFor(
-      effective,
-      plan,
-      now: clock.now(),
-      dinnerDays: usualDinnerDays,
-    );
-    final previousAction = lastWeekAction;
-    lastWeekAction = effective;
-
-    // Only lunchboxes are open: nothing to suggest, so the boxes alone go in.
-    if (scope.dinnerDays.isEmpty && effective != WeekAction.suggest) {
-      await applyGeneratedToCalendar(
-        skipConfirm: true,
-        action: effective,
-        boxesOnly: true,
-        onPublished: _publishedHandler(effective, boxesOnly: true, wish: ''),
-      );
-      return;
-    }
-
-    final typed = promptController.text;
-    final asked = typed.trim().isNotEmpty;
-    final dinners = math.max(1, scope.dinnerDays.length);
-    var promptText = asked ? typed : WeekFillRest.defaultWish(dinners);
-    if (effective == WeekAction.fillRest) {
-      // The rest follows the week's wish; what is typed now wins over its
-      // diet and time, never over what it was to be without.
-      final wish = await weekWishOf(plan);
-      if (!mounted) return;
-      if (!asked) {
-        final inWeek = weekDishesOf(plan);
-        promptText = WeekFillRest.restWish(dinners, wish.thrift, inWeek);
-      }
-      scope = scope.admitting(
-        (r) => wish.joins(r, MealSlot.middag, asked: asked),
-      );
-    }
-    // BUT-2157: a cancelled run places nothing, so the week stays as it was.
-    final end = await menuVm.generateMenu(
-      promptText,
+    final request = WeekPassRequest(
+      action: action,
+      typed: promptController.text,
       pantryFocus: wantPantry,
       answeredDoubts: answeredDoubts,
-      scope: scope,
-      admission: () => calendarVm.admissionFor(
-        WeekFillRest.baseFor(effective, plan, clock.now()),
+    );
+    final wish = menuVm.readsWeeks
+        ? await menuVm.readTwoWeekWish(request.typed)
+        : null;
+    if (!mounted) return;
+    await (wish == null ? runPass(request) : _runTwoWeekWish(request, wish));
+  }
+
+  /// Whether the placement under way has put its wish on the week.
+  bool weekWishRecorded = false;
+
+  /// Whether the suggestion on screen is in the saved week.
+  bool get suggestionIsPlaced => false;
+
+  /// The wish the last run filled two weeks from (BUT-2548).
+  TwoWeekPair? twoWeekPair;
+
+  TwoWeekRun? _twoWeekRun;
+  Future<void>? _twoWeeksUnderWay;
+
+  Future<void> _runTwoWeekWish(
+    WeekPassRequest request,
+    ParsedMenuRequest wish,
+  ) async {
+    final planVm = context.read<WeeklyMenuPlanViewModel>();
+    final now = clock.now();
+    final shown = WeekFillRest.targetWeek(planVm.currentWeekStart, now);
+    final last = twoWeekPair;
+    final pair =
+        last != null &&
+            last.text == request.typed.trim() &&
+            last.holds(shown) &&
+            !last.first.isBefore(IsoWeekUtils.weekStartOf(now))
+        ? last
+        : null;
+    // "Börja planera om" is about the week on screen, and a trip has its own
+    // days, so each fills one week.
+    if (request.action == WeekAction.replan || planVm.onTrip) {
+      return _runOneOfTwoWeeks(request, shown, pair);
+    }
+    final menuVm = context.read<MenuViewModel>();
+    final run = _twoWeekRun = _newTwoWeekRun(planVm);
+    final filling = menuVm.whilePlanning(
+      () => run.fill(
+        first: pair?.first ?? shown,
+        startWeek: shown,
+        typed: request.typed,
+        wish: wish,
+        pantryFocus: request.pantryFocus,
+        answeredDoubts: request.answeredDoubts,
+        passes: pair?.passes,
       ),
     );
-    if (!mounted) return;
-    if (end != MenuGenerationEnd.completed) {
-      // The suggestion still on screen was made for the earlier action.
-      lastWeekAction = previousAction;
-      return;
+    _twoWeeksUnderWay = filling.then<void>((_) {}, onError: (Object _) {});
+    try {
+      final outcome = await filling;
+      if (mounted) await _tellOfTwoWeeks(outcome, request, wish.weeksAsked);
+    } finally {
+      _twoWeekRun = null;
+      _twoWeeksUnderWay = null;
     }
-    markSuggestionPlaced(false);
+  }
 
-    // P6-U01: "Inga recept matchar" is drawn in Lista, so a generation that
-    // matched nothing goes there to say so. The week is untouched.
-    if (menuVm.noMatchOutcome != null) {
-      await setViewMode(VeckomenyViewMode.lista);
-      return;
-    }
+  TwoWeekRun _newTwoWeekRun(WeeklyMenuPlanViewModel planVm) {
+    final service = ServiceLocator.get<WeeklyMenuPlanService>();
+    return TwoWeekRun(
+      runPass: (request) async =>
+          mounted ? runPass(request) : WeekPassEnd.notPlaced,
+      loadWeek: (week) async {
+        if (mounted) await planVm.loadWeek(week);
+      },
+      shownWeek: () => planVm.currentWeekStart,
+      shownPlan: () => planVm.plan,
+      readWeek: (week) async {
+        final read = await service.readWeek(week);
+        return read.readFailed ? null : read.plan;
+      },
+      stateOf: (plan) => WeekFillRest.stateOf(
+        plan,
+        now: clock.now(),
+        dinnerDays: usualDinnerDays,
+        lunchboxDays: planVm.fillDaysOf(lunchboxDaysFor(null)),
+      ),
+      scopeOf: (action, plan) => WeekFillRest.scopeFor(
+        action,
+        plan,
+        now: clock.now(),
+        dinnerDays: usualDinnerDays,
+      ),
+      keepScreen: () {
+        final putBack = context.read<MenuViewModel>().keepScreen();
+        final action = lastWeekAction;
+        final placed = suggestionIsPlaced;
+        return () {
+          putBack();
+          lastWeekAction = action;
+          markSuggestionPlaced(placed);
+        };
+      },
+    );
+  }
 
-    // P6-U01: offline during generation. The flow's "avbrutet, tidigare
-    // vecka orörd": nothing is placed, the saved
-    // week stays as it was, and the suggestion waits in Lista.
-    if (menuVm.hasMenu && !VeckomenyConnectivity.isOnlineNow()) {
-      await setViewMode(VeckomenyViewMode.lista);
+  /// The week on screen with its part of the wish: as in the run that filled
+  /// [pair], else as the first of two with every guest in it.
+  Future<void> _runOneOfTwoWeeks(
+    WeekPassRequest request,
+    DateTime shown,
+    TwoWeekPair? pair,
+  ) async {
+    final onTrip = context.read<WeeklyMenuPlanViewModel>().onTrip;
+    var beside = const <String>{};
+    if (pair != null && !onTrip) {
+      final other = await ServiceLocator.get<WeeklyMenuPlanService>().readWeek(
+        shown == pair.first ? pair.second : pair.first,
+      );
       if (!mounted) return;
+      beside = {for (final dish in other.plan.entries) dish.recipeId};
+    }
+    await runPass(
+      WeekPassRequest(
+        action: request.action,
+        typed: request.typed,
+        pantryFocus: request.pantryFocus,
+        answeredDoubts: request.answeredDoubts,
+        pass:
+            pair?.passOf(shown) ??
+            const MenuWeekPass(isFirst: true, firstWeekFrom: DateTime.monday),
+        repeatRecipeIds: beside,
+        notice: onTrip ? context.l10n.menuTwoWeeksOnTrip : null,
+      ),
+    );
+  }
+
+  Future<void> _tellOfTwoWeeks(
+    TwoWeekOutcome outcome,
+    WeekPassRequest request,
+    int? weeksAsked,
+  ) async {
+    final l10n = context.l10n;
+    final pair = outcome.pair;
+    if (outcome.end != TwoWeekEnd.placed || pair == null) {
+      final why = nothingPlacedText(l10n, outcome, clock.now());
+      if (why != null) SnackBarUtils.showInfo(context, why);
+      return;
+    }
+
+    final menuVm = context.read<MenuViewModel>();
+    final placements = outcome.placements;
+    twoWeekPair = pair;
+    if (outcome.second == null) {
+      // The second week's dishes, found but not placed, are no draft of this
+      // suggestion.
+      unawaited(menuVm.markDraftSaved());
+    } else {
+      _markPlacedDishes(placements);
+    }
+    markRevealing();
+    unawaited(setViewMode(VeckomenyViewMode.kalender));
+    _showTwoWeekReceipt(
+      twoWeeksText(l10n, outcome, now: clock.now(), weeksAsked: weeksAsked),
+      pair,
+      placements,
+    );
+    // The receipt clears the snackbars, so these queue behind it.
+    for (final notice in [
+      if (placements.any((p) => p.boxesUnreadable))
+        l10n.menuStockLunchesUnreadable,
+      if (placements.any((p) => p.pantryFoundNothing))
+        l10n.menuQuickPantryNothing,
+      for (final day in outcome.guestDaysKept) guestsKeptText(l10n, day),
+    ]) {
+      SnackBarUtils.showInfo(context, notice);
+    }
+    for (final notice in {for (final p in placements) ?p.unmatchedNotice}) {
+      showUnmatchedNotice(notice);
+    }
+    if (outcome.unsaved case final unsaved?) {
+      unawaited(_tellOfLateRefusal(unsaved, pair, outcome));
+    }
+    unawaited(offerPlanningReminderIfDue(context));
+    await afterMenuGenerated(
+      text: request.typed,
+      pantryFocus: request.pantryFocus,
+    );
+  }
+
+  // Reading a week again takes away the "ny" marks its dishes got.
+  void _markPlacedDishes(List<WeekPlacement> placements) {
+    final planVm = context.read<WeeklyMenuPlanViewModel>();
+    final plan = planVm.plan;
+    if (plan == null || planVm.hasOverflow) return;
+    for (final placed in placements) {
+      if (!placed.rewind.armedOn(plan)) continue;
+      final before = {for (final dish in placed.base.entries) dish.id};
+      planVm.adoptPlan(
+        plan,
+        recentlyPlacedEntryIds: {
+          for (final dish in plan.entries)
+            if (!before.contains(dish.id)) dish.id,
+        },
+      );
+    }
+  }
+
+  // The snackbar outlives this view, so everything Ångra needs is captured
+  // before it can fire.
+  void _showTwoWeekReceipt(
+    String message,
+    TwoWeekPair pair,
+    List<WeekPlacement> placements,
+  ) {
+    final l10n = context.l10n;
+    void tell(List<WeekRewind> rewinds, List<WeekRewindEnd> ends) {
+      final text = undoneText(l10n, [
+        for (final rewind in rewinds) rewind.before.weekStartDate,
+      ], ends);
+      if (text == null || !mounted) return;
+      // Before what still waits behind the receipt: this answers a press.
+      SnackBarUtils.clearAll(context);
+      SnackBarUtils.showInfo(context, text);
+    }
+
+    final rewind = TwoWeekRewind(
+      rewinds: [for (final placed in placements) placed.rewind],
+      planVm: context.read<WeeklyMenuPlanViewModel>(),
+      service: ServiceLocator.get<WeeklyMenuPlanService>(),
+      wishes: ServiceLocator.tryGet<WeekWishes>(),
+      onLateRefusal: (rewind, end) => tell([rewind], [end]),
+    );
+    UndoSnackBar.capture(context).show(
+      message,
+      onUndo: () => unawaited(() async {
+        final ends = await rewind.undo();
+        if (identical(twoWeekPair, pair) &&
+            ends.contains(WeekRewindEnd.restored)) {
+          twoWeekPair = null;
+        }
+        tell(rewind.rewinds, ends);
+      }()),
+    );
+  }
+
+  // The receipt told of both weeks, so what is true now takes its place. Once
+  // Ångra has been pressed there is nothing left to put right.
+  Future<void> _tellOfLateRefusal(
+    Future<WeekPassEnd> save,
+    TwoWeekPair pair,
+    TwoWeekOutcome outcome,
+  ) async {
+    if (await save == WeekPassEnd.placed) return;
+    if (!mounted || !identical(twoWeekPair, pair)) return;
+    final l10n = context.l10n;
+    final first = outcome.second == null ? null : outcome.first;
+    if (first == null) {
+      twoWeekPair = null;
+      SnackBarUtils.clearAll(context);
       SnackBarUtils.showInfo(
         context,
-        context.l10n.menuGenerateOfflineStopped,
-        showCloseButton: true,
+        notFilledAfterAllText(l10n, outcome, pair, clock.now()),
       );
       return;
     }
-
-    if (wantPantry && menuVm.hasMenu && menuVm.pantryFocusFoundNothing) {
-      SnackBarUtils.showInfo(context, context.l10n.menuQuickPantryNothing);
-    }
-
-    final unmatchedNotice = menuVm.hasMenu
-        ? recurringRuleUnmatchedNotice(
-            context.l10n,
-            menuVm.unmatchedRules,
-            DayOfWeek.fromDateTime(clock.now()),
-          )
-        : null;
-    // The placement receipt clears the snackbars, so the notice queues
-    // behind it instead of going first.
-    if (unmatchedNotice != null && !menuVm.hasMenu) {
-      _showUnmatchedNotice(unmatchedNotice);
-    }
-
-    final produced = menuVm.hasMenu && !menuVm.hasError;
-    if (produced) {
-      markRevealing();
-    }
-
-    if (menuVm.hasMenu) {
-      // BUT-2129: announced at the publish, not at the ack. Reading the return
-      // value left this path silent offline — the save never acks, so the
-      // confirmation never arrived over a week the user could already see.
-      await applyGeneratedToCalendar(
-        skipConfirm: true,
-        action: effective,
-        onPublished: _publishedHandler(
-          effective,
-          unmatchedNotice: unmatchedNotice,
-          wish: typed.trim(),
-        ),
-      );
-    }
-
-    // An empty field is no wish to remember.
-    if (produced && mounted && typed.trim().isNotEmpty) {
-      await afterMenuGenerated(text: promptText, pantryFocus: wantPantry);
-    }
-  }
-
-  // Whether the placement under way has put its wish on the week.
-  bool _wishRecorded = false;
-
-  /// What happens the moment the suggestion is in the week on screen.
-  void Function(int, WeeklyMenuPlan?) _publishedHandler(
-    WeekAction? action, {
-    String? unmatchedNotice,
-    bool boxesOnly = false,
-    String? wish,
-  }) {
-    final menuVm = context.read<MenuViewModel>();
-    final calendarVm = context.read<WeeklyMenuPlanViewModel>();
-    return (placed, base) {
-      // BUT-2157: once the suggestion is in the week it is no longer a draft.
-      unawaited(menuVm.markDraftSaved());
-      final plan = calendarVm.plan;
-      if (plan != null) {
-        rememberWeekWish(
-          plan,
-          wish ?? menuVm.lastPrompt,
-          adds: boxesOnly || action == WeekAction.fillRest,
-        );
-        _wishRecorded = true;
-      }
-      if (!mounted) return;
-      markSuggestionPlaced(true);
-      // The saved week is drawn in Kalender, where Till inköpslista is.
-      unawaited(setViewMode(VeckomenyViewMode.kalender));
-      if (action == WeekAction.fillRest) calendarVm.discardOverflow();
-      if (action == null || action == WeekAction.suggest) {
-        showAutoPlacedToast(
-          placed,
-          base: base,
-          partial: menuVm.partialOutcome,
-          tallies: menuVm.wishTallies,
-        );
-      } else {
-        showWeekReceipt(
-          action: action,
-          placed: placed,
-          base: base,
-          partial: menuVm.partialOutcome,
-          tallies: menuVm.wishTallies,
-        );
-      }
-      if (unmatchedNotice != null) _showUnmatchedNotice(unmatchedNotice);
-      if (placed > 0) unawaited(offerPlanningReminderIfDue(context));
-    };
-  }
-
-  void _showUnmatchedNotice(String message) {
-    SnackBarUtils.showInfo(
-      context,
-      message,
-      actionLabel: context.l10n.recurringRuleShow,
-      onAction: () => unawaited(
-        Navigator.of(context).push<void>(
-          MaterialPageRoute(builder: (_) => const RecurringDayRulesView()),
-        ),
+    _showTwoWeekReceipt(
+      twoWeeksText(
+        l10n,
+        TwoWeekOutcome(TwoWeekEnd.placed, pair: pair, first: first),
+        now: clock.now(),
       ),
+      pair,
+      [first],
     );
   }
 
   /// BUT-2157: "Avbryt planeringen" puts the earlier screen back and hands
   /// focus to the prompt, the way on from there.
   void cancelPlanning() {
+    _twoWeekRun?.cancel();
     context.read<MenuViewModel>().cancelGeneration();
     // The prompt is switched off while planning; it takes focus once the
     // rebuild has switched it on again.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) promptFocusNode.requestFocus();
     });
-  }
-
-  /// BUT-1241: auto-distribute the generated menu onto the week on screen —
-  /// the same week the calendar opens on. Confirms overwrite when a loaded
-  /// suggestion goes over a week that already has entries, threads the parsed
-  /// day pins, and surfaces failures here (lista mode never renders the
-  /// calendar VM's error state). Returns the placed count, or null when
-  /// cancelled / failed / nothing to place.
-  ///
-  /// [action] is what the suggestion was made for; null is a loaded one.
-  /// [boxesOnly] places the week's lunchboxes without any generated dish.
-  Future<int?> applyGeneratedToCalendar({
-    bool skipConfirm = false,
-    WeekAction? action,
-    bool boxesOnly = false,
-    void Function(int placed, WeeklyMenuPlan? base)? onPublished,
-  }) async {
-    final menuVm = context.read<MenuViewModel>();
-    final calendarVm = context.read<WeeklyMenuPlanViewModel>();
-    if (!menuVm.hasMenu && !boxesOnly) return null;
-    await calendarVm.loadWeek(
-      WeekFillRest.targetWeek(calendarVm.currentWeekStart, clock.now()),
-    );
-    if (!mounted) return null;
-    final what = action ?? lastWeekAction;
-    if (!skipConfirm && calendarVm.hasEntries && what != WeekAction.fillRest) {
-      final confirmed = await confirmOverwrite();
-      if (!confirmed || !mounted) return null;
-    }
-    var parsed = boxesOnly ? null : await menuVm.parsedRequestForLastPrompt();
-    if (!mounted) return null;
-    final plan = calendarVm.plan;
-    if (parsed != null && what != null && plan != null) {
-      final now = clock.now();
-      parsed = WeekFillRest.narrow(
-        parsed,
-        WeekFillRest.baseFor(what, plan, now),
-        WeekFillRest.scopeFor(
-          what,
-          plan,
-          now: now,
-          dinnerDays: usualDinnerDays,
-        ),
-      );
-    }
-    _wishRecorded = false;
-    final placed = await calendarVm.applyGeneratedMenu(
-      boxesOnly ? const {} : menuVm.menu,
-      replaceExisting: what != WeekAction.fillRest,
-      parsedRequest: parsed,
-      lunchboxDays: lunchboxDaysFor(parsed),
-      onPublished: onPublished,
-      choiceAdmitted: boxesOnly ? null : menuVm.choiceAdmitted,
-      dishSwaps: boxesOnly ? const {} : menuVm.dishSwaps,
-      dishWishes: boxesOnly ? null : menuVm.lastDishWishes,
-    );
-    if (placed == null &&
-        _wishRecorded &&
-        calendarVm.lastApplyLeftWeekUnchanged) {
-      forgetWeekWish(plan);
-    }
-    if (placed == null && mounted) {
-      final error = calendarVm.error;
-      if (error != null) {
-        showWeekPlacementFailure(
-          context,
-          what: error,
-          weekUnchanged: calendarVm.lastApplyLeftWeekUnchanged,
-          // The retry asks again whenever a week with entries is to be
-          // replaced. The first confirmation covered the week as it was then;
-          // by now the user may have changed it (the rollback is skipped when
-          // they moved on), or an empty week may have been filled.
-          onRetry: () => unawaited(
-            applyGeneratedToCalendar(
-              action: what,
-              boxesOnly: boxesOnly,
-              onPublished: onPublished,
-            ),
-          ),
-        );
-      }
-    }
-    return placed;
-  }
-
-  /// Footer primary action: auto-place, switch to kalender, offer Ångra.
-  ///
-  /// BUT-2124: both happen at PUBLISH, not at the save's ack. Offline the ack
-  /// never comes, so the old order left the user in list mode watching a
-  /// spinner while the week sat finished underneath it.
-  Future<void> onPlaceAutomatically() async {
-    await applyGeneratedToCalendar(
-      onPublished: _publishedHandler(lastWeekAction),
-    );
   }
 
   /// Nothing placed skips the receipt: the overflow tray explains it
@@ -420,6 +417,8 @@ mixin VeckomenyPlacementFlow<T extends StatefulWidget>
         boxes: boxes,
         partial: partial,
         tallies: tallies,
+        leftoverEvenings: calendarVm.lastLeftovers.placed.length,
+        leftovers: calendarVm.lastLeftovers,
       );
       if (base == null || plan == null) {
         SnackBarUtils.showInfo(context, message);

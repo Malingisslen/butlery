@@ -3,7 +3,7 @@
  *
  * When the tag generator version changes, this function can be called to:
  * 1. Query all recipes with an outdated generatorVersion
- * 2. Mark them for client-side retagging by setting generatorVersion to 'outdated'
+ * 2. Mark them for client-side retagging with 'outdated' (shared/stale-tags.ts)
  *
  * The actual retagging happens client-side when recipes are loaded,
  * as it requires the ingredient lookup database.
@@ -15,19 +15,30 @@ import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https
 import { logger } from "firebase-functions/logger";
 import { DocumentSnapshot, FieldPath, FieldValue, Query, Transaction, getFirestore } from "firebase-admin/firestore";
 import { requireAdmin } from "../shared/require-admin";
+import { compareVersions } from "../family/household-recipe-share";
+import { staleTagUpdate, taggerVersionIn, staleMarkerOf } from "../shared/stale-tags";
 
 // Lazy initialization to avoid calling firestore() before initializeApp()
 const getDb = () => getFirestore();
 
 /**
+ * Whether an older tagger than `targetVersion` made the result. One already
+ * marked keeps its own mark, and a newer app's result is not sent back.
+ */
+export function isOlderResult(stored: unknown, targetVersion: string): boolean {
+  const version = taggerVersionIn(stored);
+  return (
+    staleMarkerOf(stored) === null &&
+    version !== null &&
+    compareVersions(version, targetVersion) < 0
+  );
+}
+
+/**
  * BUT-1781: recipes live ONLY at `users/{uid}/recipes/{recipeId}`. Both
  * callables here read a top-level `recipes` collection that has never existed,
  * so `bulkMarkForRetagging` marked 0 recipes and `getRetagStatus` reported 0 —
- * silently, because "no recipes match" is a legitimate answer. These are the
- * operator escape hatch that DRAINS the `stale-ingredient` / `stale-properties`
- * markers the ingredient cascades write, and those cascades only started
- * producing markers once they were repointed at the collection group. Fixing one
- * consumer of a wrong path does not fix the path.
+ * silently, because "no recipes match" is a legitimate answer.
  *
  * The `core.createdBy` filter needs a COLLECTION_GROUP fieldOverride, declared
  * in firestore.indexes.json alongside the two the cascades use.
@@ -187,7 +198,7 @@ async function withRetry<T>(
 }
 
 interface BulkRetagRequest {
-  /** Current/target generator version. Recipes with different versions will be marked. */
+  /** Current/target generator version. Recipes an older tagger made the result of are marked. */
   targetVersion: string;
   /** Optional: Maximum number of recipes to process (default: 1000) */
   limit?: number;
@@ -198,11 +209,7 @@ interface BulkRetagRequest {
   /**
    * Optional: document path to resume after, from a previous call's
    * `nextCursor`. Without it every call re-reads the same first `limit`
-   * documents in `__name__` order and the callable can never drain the
-   * backlog — it writes the marker `"outdated"`, which still fails the
-   * in-memory `currentVersion !== targetVersion` filter, so the same page
-   * matches forever. BUT-1794 makes the cascades actually produce those
-   * markers at scale, which turns this from latent into live.
+   * documents in `__name__` order.
    */
   startAfter?: string;
 }
@@ -287,6 +294,12 @@ export const bulkMarkForRetagging = onCall(
         "targetVersion is required"
       );
     }
+    if (!/^\d+(\.\d+)*$/.test(targetVersion)) {
+      throw new HttpsError(
+        "invalid-argument",
+        "targetVersion must be a version such as 2.4.24"
+      );
+    }
 
     logger.info(
       `Bulk retag requested: targetVersion=${targetVersion}, limit=${limit}, userId=${userId || "all"}, dryRun=${dryRun}`
@@ -332,13 +345,9 @@ export const bulkMarkForRetagging = onCall(
         };
       }
 
-      // Filter recipes that need updating
-      const recipesToUpdate = snapshot.docs.filter((doc) => {
-        const data = doc.data();
-        const currentVersion = data.core?.tagResult?.generatorVersion;
-        // Update if version is different or missing
-        return currentVersion !== targetVersion;
-      });
+      const recipesToUpdate = snapshot.docs.filter((doc) =>
+        isOlderResult(doc.get("core.tagResult.generatorVersion"), targetVersion)
+      );
 
       const totalFound = recipesToUpdate.length;
 
@@ -381,9 +390,12 @@ export const bulkMarkForRetagging = onCall(
           batchDocs.map(async (doc) => {
             try {
               await withRetry(async () => {
-                await doc.ref.update({
-                  "core.tagResult.generatorVersion": "outdated",
-                });
+                const update = staleTagUpdate(
+                  doc.get("core.tagResult"),
+                  "outdated",
+                  null
+                );
+                if (update) await doc.ref.update(update);
               });
               return { id: doc.id, success: true };
             } catch (error) {

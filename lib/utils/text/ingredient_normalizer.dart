@@ -473,7 +473,13 @@ class IngredientNormalizer {
     final kept = <String>[];
 
     for (final word in words) {
-      if (PreparationWords.shouldRemove(word)) {
+      // English "blood orange" and "navel orange" are the fruit, not blood or
+      // beef navel that is orange (BUT-2722).
+      final isFruit =
+          word == 'orange' &&
+          kept.isNotEmpty &&
+          const {'blood', 'navel'}.contains(kept.last);
+      if (!isFruit && PreparationWords.shouldRemove(word)) {
         removed.add(word);
       } else {
         kept.add(word);

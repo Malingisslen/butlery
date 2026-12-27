@@ -2,6 +2,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/menu/calendar/week_dish_follower.dart';
 import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
 import 'package:butlery/views/recipe_detail/handlers/recipe_adapt_handler.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
@@ -147,6 +148,9 @@ class RecipeDetailView extends StatefulWidget {
   /// entry point into recipe detail.
   final int? presentServings;
 
+  /// See [RecipeDetailRouteArgs.cookedPortions].
+  final int? cookedPortions;
+
   /// The name of the view the back button returns to.
   /// Null keeps "Tillbaka".
   final String? backTo;
@@ -178,6 +182,7 @@ class RecipeDetailView extends StatefulWidget {
     this.publicCopy = false,
     this.shareRequest,
     this.presentServings,
+    this.cookedPortions,
     this.backTo,
     this.cookbookName,
     this.cookbookNote,
@@ -198,6 +203,7 @@ class RecipeDetailView extends StatefulWidget {
         publicCopy: args.publicCopy,
         shareRequest: args.shareRequest,
         presentServings: args.presentServings,
+        cookedPortions: args.cookedPortions,
         cookbookName: args.cookbookName,
         cookbookNote: args.cookbookNote,
         householdRecipe: args.householdRecipe,
@@ -261,21 +267,27 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
           value: ServiceLocator.get<UserService>(),
         ),
       ],
-      child: _RecipeDetailViewContent(
-        recipe: widget.recipe,
-        scrollToComments: widget.scrollToComments,
-        readOnly:
-            widget.readOnly || widget.publicCopy || widget.receivedCopy != null,
-        publicCopy: _publicCopy,
-        fromProfile: widget.publicCopy,
-        receivedCopy: widget.receivedCopy,
-        shareRequest: widget.shareRequest,
-        presentServings: widget.presentServings,
-        backTo: widget.backTo,
-        cookbookName: widget.cookbookName,
-        cookbookNote: widget.cookbookNote,
-        householdRecipe: widget.householdRecipe,
-        householdOwnerName: widget.householdOwnerName,
+      child: WeekDishFollower(
+        link: widget.weekDish,
+        child: _RecipeDetailViewContent(
+          recipe: widget.recipe,
+          scrollToComments: widget.scrollToComments,
+          readOnly:
+              widget.readOnly ||
+              widget.publicCopy ||
+              widget.receivedCopy != null,
+          publicCopy: _publicCopy,
+          fromProfile: widget.publicCopy,
+          receivedCopy: widget.receivedCopy,
+          shareRequest: widget.shareRequest,
+          presentServings: widget.presentServings,
+          cookedPortions: widget.cookedPortions,
+          backTo: widget.backTo,
+          cookbookName: widget.cookbookName,
+          cookbookNote: widget.cookbookNote,
+          householdRecipe: widget.householdRecipe,
+          householdOwnerName: widget.householdOwnerName,
+        ),
       ),
     );
   }
@@ -293,6 +305,9 @@ class _RecipeDetailViewContent extends StatefulWidget {
 
   /// BUT-1613: present count forwarded to cooking mode (see RecipeDetailView).
   final int? presentServings;
+
+  /// See [RecipeDetailRouteArgs.cookedPortions].
+  final int? cookedPortions;
   final String? backTo;
   final String? cookbookName;
   final String? cookbookNote;
@@ -308,6 +323,7 @@ class _RecipeDetailViewContent extends StatefulWidget {
     this.fromProfile = false,
     this.shareRequest,
     this.presentServings,
+    this.cookedPortions,
     this.backTo,
     this.cookbookName,
     this.cookbookNote,
@@ -343,7 +359,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   void initState() {
     super.initState();
     _timerService = ServiceLocator.tryGet<StepTimerService>();
-    _actions = RecipeDetailActions();
+    _actions = RecipeDetailActions(plannedPortions: widget.cookedPortions);
     _pantry = RecipePantryWatcher(
       pantryService: ServiceLocator.tryGet<PantryService>(),
       userId: ServiceLocator.tryGet<AuthRepository>()?.currentUserId,
@@ -454,15 +470,20 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
         // pantry. Q6-09 = C: "Allt finns hemma" when it covers everything.
         final addToListLabel = _addToListLabel(
           context,
-          viewModel.recipeWithSwaps,
+          viewModel.recipeToBuy(_actions.currentPortions),
         );
         final allAtHome = _actions.pantryCoversAll(
-          viewModel.recipeWithSwaps,
+          viewModel.recipeToBuy(_actions.currentPortions),
           _pantry.pantry,
         );
         Future<void> startCooking() async {
           // Cooking mode is always full screen, so inside the detail pane it
           // goes on the root navigator and returns to the same pane state.
+          // A web or screen-reader tap sends no pointer, so the pane's default
+          // page is kept here, or a new default would replace it mid-cook.
+          DetailPaneScope.maybeOf(context)?.keep();
+          // The week may change the page's choices while cooking.
+          final cookedWith = viewModel.weekVariants;
           final exit =
               await Navigator.of(
                 context,
@@ -477,8 +498,9 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                 // stegen".
                 arguments: {
                   'recipe': recipe,
-                  'weekVariants': ?viewModel.weekVariants,
-                  'presentServings': ?widget.presentServings,
+                  'weekVariants': ?cookedWith,
+                  'presentServings':
+                      ?widget.cookedPortions ?? widget.presentServings,
                   'chosenPortions': ?_actions.chosenPortions,
                   'batch': _actions.batch,
                   'copyInsteadOfEdit': widget.readOnly || isOthersRecipe,
@@ -493,7 +515,12 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
             // household's week is a cook like any other, whoever owns it.
             case final CookedAmount cooked:
               if (!widget.publicCopy || widget.householdRecipe) {
-                await CookedFinishFlow.run(context, viewModel, cooked);
+                await CookedFinishFlow.run(
+                  context,
+                  viewModel,
+                  cooked,
+                  cookedWith: cookedWith ?? const [],
+                );
               }
             // Q6-05 = C: "Spara min kopia" does exactly that, through the
             // same copy path as "Spara till mitt kök".
@@ -536,7 +563,10 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
           try {
             await startCooking();
           } finally {
-            viewModel.showWeekVariants(before);
+            // The dish may have changed on the week meanwhile; that stays.
+            if (identical(viewModel.weekVariants, variants)) {
+              viewModel.showWeekVariants(before);
+            }
           }
         }
 

@@ -48,6 +48,9 @@ const _allowed = {
   // Produces the status of a week's dish with its swaps made (BUT-2488); the
   // judges read it through the verdict.
   'lib/services/tagging/swapped_dish.dart',
+  // Asks whether a new answer takes away a "free" the stored one has, so an
+  // older app can withdraw it; shows no verdict (BUT-2709).
+  'lib/services/tagging/retagging_scheduler.dart',
   // The override editor, and where its result is stored; the statuses it shows
   // come from the verdict.
   'lib/services/tagging/tag_override_draft.dart',

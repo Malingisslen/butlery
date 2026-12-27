@@ -30,10 +30,13 @@ import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/repositories/interfaces/household_meaning_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
+import 'package:butlery/repositories/interfaces/usual_weeks_repository.dart';
 import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_meaning_repository.dart';
+import 'package:butlery/repositories/firebase/firebase_usual_weeks_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_ingredient_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_user_ingredient_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_personal_tag_repository.dart';
@@ -55,6 +58,8 @@ import 'package:butlery/services/tagging/personal_tag_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/tagging/tag_config_service.dart';
 import 'package:butlery/services/tagging/allergen_confirmation_service.dart';
+import 'package:butlery/services/family/own_households.dart';
+import 'package:butlery/services/menu/usual_weeks_service.dart';
 import 'package:butlery/services/tagging/food_correction_sender.dart';
 import 'package:butlery/services/tagging/household_meaning_service.dart';
 import 'package:butlery/services/tagging/tag_editing_service.dart';
@@ -106,7 +111,10 @@ class TaggingModule implements DIModule {
     AllergenConfirmationRepository,
     AllergenConfirmationService,
     HouseholdMeaningRepository,
+    OwnHouseholds,
     HouseholdMeaningService,
+    UsualWeeksRepository,
+    UsualWeeksService,
     SwappedDishService,
     FoodCorrectionSender,
   ];
@@ -280,23 +288,30 @@ class TaggingModule implements DIModule {
           authRepository: container<AuthRepository>(),
         ),
       );
+      container.registerLazySingleton<OwnHouseholds>(
+        () => OwnHouseholds(
+          repository: container<HouseholdMeaningRepository>(),
+          homeHouseholdFor: homeHouseholdFromProfile(container),
+          currentUserId: () => container<AuthRepository>().currentUserId,
+          accountChanges: container<AuthRepository>().authStateChanges().map(
+            (user) => user?.uid,
+          ),
+        ),
+        dispose: (households) => households.dispose(),
+      );
       // Follows the account rather than living in its scope, so the answers
       // are dropped at sign-out before the next account reads a recipe.
       container.registerLazySingleton<HouseholdMeaningService>(
         () => HouseholdMeaningService(
           repository: container<HouseholdMeaningRepository>(),
           ingredients: container<IngredientRepository>(),
-          homeHouseholdFor: homeHouseholdFromProfile(container),
+          households: container<OwnHouseholds>(),
           ensureHousehold: (userId) async =>
               (await container<HouseholdRepository>().ensureForUser(userId)).id,
-          currentUserId: () => container<AuthRepository>().currentUserId,
-          accountChanges: container<AuthRepository>().authStateChanges().map(
-            (user) => user?.uid,
-          ),
           lookup: ServiceLocator.tryGet<IngredientLookupService>,
           tagging: ServiceLocator.tryGet<TaggingService>,
           ownRecipes: () =>
-              ServiceLocator.tryGet<UnifiedRecipeService>()?.personalRecipes ??
+              ServiceLocator.tryGet<UnifiedRecipeService>()?.ownRecipes ??
               const [],
           saveRecipe: (recipe) =>
               container<UnifiedRecipeService>().personal.saveRetagged(recipe),
@@ -305,6 +320,29 @@ class TaggingModule implements DIModule {
                 name,
                 ingredientId,
               ),
+        ),
+        dispose: (service) => service.dispose(),
+      );
+
+      container.registerLazySingleton<UsualWeeksRepository>(
+        () => FirebaseUsualWeeksRepository(
+          firestore: container<FirestoreRepository>().firestore,
+          authRepository: container<AuthRepository>(),
+          auditRepository: container<FirebaseAuditRepository>(),
+        ),
+      );
+      // Here because it shares [OwnHouseholds] with the service above.
+      container.registerLazySingleton<UsualWeeksService>(
+        () => UsualWeeksService(
+          repository: container<UsualWeeksRepository>(),
+          households: container<OwnHouseholds>(),
+          householdWeekEnabled: () => container<FeatureFlagService>().isEnabled(
+            FeatureFlags.enableHouseholdWeek,
+          ),
+          profiles: ServiceLocator.tryGet<OwnProfileReader>,
+          profileEditor: ServiceLocator.tryGet<OwnProfileEditor>,
+          rereadProfile: () async =>
+              ServiceLocator.tryGet<ProfileSession>()?.retryLoadProfile(),
         ),
         dispose: (service) => service.dispose(),
       );
@@ -366,6 +404,7 @@ class TaggingModule implements DIModule {
       // "free from" corrections do not count either (BUT-2607).
       await container<AllergenConfirmationService>().initialize();
       await container<HouseholdMeaningService>().initialize();
+      await container<UsualWeeksService>().initialize();
       await container<SwappedDishService>().initialize();
 
       // Initialize TagConfigService first (loads tag configs from Firebase)

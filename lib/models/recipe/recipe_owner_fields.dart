@@ -28,6 +28,7 @@ class RecipeOwnerFields {
     'ownLatestStars',
     'sourceArtefact',
     'heirloom',
+    'nextWeekAt',
   ];
 
   /// What a menu dish leaves out besides what [sharedCore] takes off: the
@@ -68,6 +69,7 @@ class RecipeOwnerFields {
     relatedRecipeIds: null,
     sourceArtefact: null,
     heirloom: null,
+    nextWeekAt: null,
     tagOverrides: _split(core.tagOverrides).shared,
     // The status stays, so a missing part stays missing (BUT-2519).
     embeddedParts: core.embeddedParts

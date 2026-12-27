@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -31,10 +32,13 @@ import 'package:butlery/services/tagging/tag_generator.dart'
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
 import 'package:butlery/viewmodels/menu/manual_add_check.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/week_template_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/common/indicators/status_pill.dart';
 import 'package:butlery/widgets/menu/templates/week_template_preview_sheet.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -63,8 +67,16 @@ Widget _app(Widget home) => MaterialApp(
   home: Scaffold(body: home),
 );
 
-Recipe _recipe(String id, {TriState gluten = TriState.free}) {
-  final base = RecipeFactory.build(id: id, title: 'Nu $id', mealType: 'middag');
+Recipe _recipe(
+  String id, {
+  String? title,
+  TriState gluten = TriState.free,
+}) {
+  final base = RecipeFactory.build(
+    id: id,
+    title: title ?? 'Nu $id',
+    mealType: 'middag',
+  );
   return Recipe(
     core: base.core.copyWith(
       tagResult: TagResult(
@@ -248,13 +260,17 @@ void main() {
             ),
           ),
           readDislikes: () async => const {},
+          leftoverDinnersOn: () => true,
+          wantsLeftoverDinners: () async => true,
+          householdSize: (_) => 2,
         );
 
     /// Pumps the sheet on its own and records each mode it asks to apply.
     Future<List<WeekTemplateApplyMode>> pumpSheet(
       WidgetTester tester,
-      WeeklyMenuPlanViewModel calendar,
-    ) async {
+      WeeklyMenuPlanViewModel calendar, {
+      List<WeekTemplateEntry>? entries,
+    }) async {
       final asked = <WeekTemplateApplyMode>[];
       final vm = vmFor(calendar);
       addTearDown(vm.dispose);
@@ -263,7 +279,7 @@ void main() {
           WeekTemplatePreviewSheet(
             viewModel: vm,
             name: 'Sommarveckan',
-            entries: [_entry(DayOfWeek.mon, 'soup')],
+            entries: entries ?? [_entry(DayOfWeek.mon, 'soup')],
             onApply: (mode) async {
               asked.add(mode);
               return null;
@@ -291,6 +307,86 @@ void main() {
       });
       return cal;
     }
+
+    group('leftover evenings', () {
+      const evening = WeekTemplateEntry(
+        day: DayOfWeek.mon,
+        slot: MealSlot.middag,
+        recipeId: 'stew',
+        recipeTitle: 'Linsgryta',
+        leftoverDay: DayOfWeek.wed,
+      );
+      final entries = [evening, _entry(DayOfWeek.thu, 'soup')];
+
+      void stewIs(TriState gluten) => when(
+        () => recipes.getRecipeById('stew'),
+      ).thenReturn(_recipe('stew', title: 'Linsgryta', gluten: gluten));
+
+      testWidgets('one the template brings is listed on its day', (
+        tester,
+      ) async {
+        stewIs(TriState.free);
+        await pumpSheet(tester, calendar(tester), entries: entries);
+
+        final line = find.text('Ons: Linsgryta');
+        expect(line, findsOneWidget);
+        expect(find.text('Rester från måndag'), findsOneWidget);
+        expect(find.text('Ej bedömd för allergier'), findsNothing);
+        final top = tester.getTopLeft(line).dy;
+        expect(
+          top,
+          greaterThan(tester.getTopLeft(find.text('Mån: Linsgryta')).dy),
+        );
+        expect(
+          top,
+          lessThan(tester.getTopLeft(find.text('Tor: Nu soup')).dy),
+        );
+      });
+
+      testWidgets('one that comes only with "Ersätt allt" is listed too', (
+        tester,
+      ) async {
+        stewIs(TriState.free);
+        final cal = await calendarWithMonday(tester);
+        await pumpSheet(tester, cal, entries: entries);
+
+        expect(find.text('Rester från måndag'), findsOneWidget);
+      });
+
+      testWidgets('one those eating cannot have is neither added nor listed', (
+        tester,
+      ) async {
+        stewIs(TriState.contains);
+        await pumpSheet(tester, calendar(tester), entries: entries);
+
+        expect(find.text('Mån: Linsgryta'), findsOneWidget);
+        expect(find.textContaining('Rester från'), findsNothing);
+      });
+
+      for (final (verdict, says) in [
+        (LunchboxVerdict.unsafe, 'Innehåller något som någon hemma undviker'),
+        (LunchboxVerdict.unjudged, 'Ej bedömd för allergier'),
+      ]) {
+        testWidgets('a row says when it is ${verdict.name}', (tester) async {
+          await tester.pumpWidget(
+            _app(
+              TemplatePreviewEveningView(
+                evening: LeftoverEveningView(
+                  day: DayOfWeek.wed,
+                  fromDay: DayOfWeek.mon,
+                  portions: 2,
+                  reason: LeftoverDinner.suggested,
+                  verdict: verdict,
+                ),
+              ),
+            ),
+          );
+
+          expect(find.widgetWithText(StatusPill, says), findsOneWidget);
+          expect(find.text('Ons: Rätt saknas'), findsOneWidget);
+        });
+      }
+    });
 
     testWidgets('on a week with a dish in the way, "Ersätt allt" asks to '
         'replace', (tester) async {

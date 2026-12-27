@@ -15,6 +15,8 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_serialization.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tag_result_choice.dart';
+import 'package:butlery/models/tagging/tagger_version.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/utils/log_sanitizer.dart';
 import 'package:butlery/services/offline/queued_image_copy.dart';
@@ -323,30 +325,23 @@ class OfflineUserStorage {
 
   /// H9: Check if a recipe needs retagging based on its tagResult.
   ///
-  /// The marker set must stay in sync with every PRODUCER that writes one —
-  /// the two ingredient cascades AND the bulk-retag drain callable, which is
-  /// where `outdated` comes from. "Cascade" alone under-described the list
-  /// it heads.
-  /// `stale-properties` (written by `on-ingredient-properties-changed.ts`) was
-  /// missing: those recipes were marked and then never retagged, and the
-  /// `coverage == 0.0` fallback does not rescue them because the existing
-  /// tagResult keeps its coverage. That cascade exists to keep ALLERGEN data
-  /// current when an ingredient's properties change, so the silently-skipped
-  /// recipes were the allergen-relevant ones. It was dormant only because the
-  /// cascade's query read a collection that does not exist (BUT-1781).
+  /// The markers come with or without the version they were set on
+  /// (`stale-properties@2.4.24`), and the list must hold every one a server
+  /// function or a failed tagging writes.
   bool _needsRetagging(TagResult tagResult) {
-    // Check for explicit failure markers
-    final version = tagResult.generatorVersion;
-    if (version == 'failed' ||
-        version == 'pending' ||
-        version == 'stale-ingredient' ||
-        version == 'stale-properties' ||
-        // Written by the bulk-retag drain callable. `STALE_TAG_MARKERS` in
-        // cleanup-deleted-ingredients.ts names all three and says this list is
-        // its counterpart — so omitting it made that comment false. The online
-        // path catches it anyway via TagResult's version-mismatch branch; this
-        // is the offline enqueue, which matches on the literal.
-        version == 'outdated') {
+    // The newer app's to tag; the queue would only be told to keep it.
+    if (tagResult.isFromNewerTagger) return false;
+
+    const markers = {
+      'failed',
+      'pending',
+      'stale-ingredient',
+      kStalePropertiesMarker,
+      'outdated',
+    };
+    if (markers.contains(
+      TaggerStamp.parse(tagResult.generatorVersion).marker,
+    )) {
       return true;
     }
 
@@ -381,8 +376,15 @@ class OfflineUserStorage {
       AppLogger.error('❌ Error reading recipe $recipeId: $e');
       return false;
     }
-    final tagResult = await tag(recipe);
-    if (tagResult == null) return false;
+    final fresh = await tag(recipe);
+    if (fresh == null) return false;
+    final stored = recipe.core.tagResult;
+    final tagResult = keptTagResult(
+      stored: stored,
+      fresh: fresh,
+      sameRows: true,
+    );
+    if (identical(tagResult, stored)) return false;
     return _database.transaction(() async {
       final now = await _recipeDao.getRecipe(recipeId, userId);
       if (now?.recipeJson != before.recipeJson) return false;

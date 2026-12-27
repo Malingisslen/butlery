@@ -86,7 +86,10 @@ class _HeldMenuService extends Mock implements MenuService {
   }) async => parsed;
 }
 
-class _MockPlanService extends Mock implements WeeklyMenuPlanService {}
+class _MockPlanService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _Analytics extends Fake implements AnalyticsService {
   final MockMenuEventsTracker _menu = MockMenuEventsTracker();

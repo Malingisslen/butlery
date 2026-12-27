@@ -98,6 +98,8 @@ abstract final class MatchCertainty {
         _splitDish(bare, hit) ||
         _isRisotto(line, hit) ||
         _isUnreadPig(bare, hit) ||
+        _isCoated(line, hit) ||
+        _isOnlyLastPart(line, hit) ||
         _isAnyMixture(bare, hit)) {
       return name;
     }
@@ -172,6 +174,30 @@ abstract final class MatchCertainty {
 
   static bool _isUnreadPig(String written, IngredientData hit) =>
       !hit.properties.contains('pork') && _words(written).any(_pig.hasMatch);
+
+  /// English words for a crust or a filling, which hold more than the food
+  /// they stand before. The registry has some of them as a name ("breaded
+  /// fish").
+  static const _coatings = {
+    'breaded', 'battered', 'breadcrumbed', 'crumbed', 'coated', 'stuffed', //
+  };
+
+  /// English foods the registry lacks, found by their last part: "monterey
+  /// jack" as the mushroom slippery jack, "gingersnaps" as the drink.
+  static bool _isOnlyLastPart(String line, IngredientData hit) {
+    final words = _words(line);
+    return switch (hit.id) {
+      'slippery-jack' => words.contains('jack') && !words.contains('slippery'),
+      'snaps' || 'gin' => words.any((w) => w.startsWith('gingersnap')),
+      _ => false,
+    };
+  }
+
+  static bool _isCoated(String line, IngredientData hit) {
+    final said = _words(line).where(_coatings.contains).toSet();
+    return said.isNotEmpty &&
+        !_namesOf(hit).any((n) => _words(n).any(said.contains));
+  }
 
   /// Names of any mixture of their kind. The registry has them as one of its
   /// own ("kryddblandning" as berbere, "grill krydda" as pepparkakskrydda), or as a row that says nothing of what

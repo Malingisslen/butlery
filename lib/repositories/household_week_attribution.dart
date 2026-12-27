@@ -64,5 +64,8 @@ abstract final class HouseholdWeekAttribution {
   /// Whether [a] and [b] place the same recipe at the same day and meal,
   /// whatever either says about who changed it.
   static bool sameDish(WeeklyMenuPlanEntry a, WeeklyMenuPlanEntry b) =>
-      a.recipeId == b.recipeId && a.day == b.day && a.slot == b.slot;
+      a.recipeId == b.recipeId &&
+      a.day == b.day &&
+      a.slot == b.slot &&
+      a.course == b.course;
 }

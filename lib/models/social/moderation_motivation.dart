@@ -10,6 +10,7 @@ enum ModerationMotivation {
   removedOther('removed_other', ModeratorDecision.contentRemoved),
   hiddenRules('hidden_rules', ModeratorDecision.profileHidden),
   hiddenSpam('hidden_spam', ModeratorDecision.profileHidden),
+  linkClosedRules('link_closed_rules', ModeratorDecision.linkClosed),
   keptNoBreach('kept_no_breach', ModeratorDecision.noAction),
   keptAlreadyGone('kept_already_gone', ModeratorDecision.noAction),
   keptUnclear('kept_unclear', ModeratorDecision.noAction),
@@ -42,6 +43,7 @@ enum ModerationMotivation {
       switch (decision) {
         ModeratorDecision.contentRemoved => removedOther,
         ModeratorDecision.profileHidden => hiddenRules,
+        ModeratorDecision.linkClosed => linkClosedRules,
         ModeratorDecision.noAction => keptNoBreach,
       };
 }

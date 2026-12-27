@@ -1,7 +1,7 @@
 # Integritetspolicy för Butlery
 
 **Senast uppdaterad:** 26 december 2026
-**Version:** 1.84
+**Version:** 1.88
 
 ---
 
@@ -42,7 +42,7 @@ Vi samlar in följande typer av personuppgifter när du använder Butlery:
 - **Sparade önskemål i veckomenyn:** Om du sparar ett önskemål för veckomenyn, till exempel ”Barnvänliga middagar, inget starkt”, sparar vi namnet och texten du skrev. Vi sparar också ditt senaste önskemål så att du kan välja ”Som förra veckan”. Texten är fri, så den kan innehålla sådant du själv skriver om kost eller hälsa, till exempel att någon äter glutenfritt. Önskemålen används bara för att fylla i veckomenyn, ser bara du, ingår i dataexporten och raderas när du tar bort dem eller raderar kontot. Det senaste önskemålet skrivs över nästa gång du ber om en meny med ett annat önskemål.
 - **Matlådor i kyl och frys:** Om du sparar matlådor sparar vi rättens namn och vilket recept den kommer från, om lådorna står i kylen eller frysen, när maten lagades eller frystes och hur många lådor du har. När du väljer en låda som lunch i veckomenyn sparar vi vilken dag lådan tas, så att antalet stämmer. Matlådorna används bara för att hålla ordning på vad du har hemma och för veckomenyns luncher. De ser bara du, de ingår i dataexporten och raderas när du tar bort dem eller raderar kontot. En tom låda raderas automatiskt efter 30 dagar. Är du med i ett hushåll med andra delas matlådorna i stället med hushållet, se ”Hushållets inköpslista, skafferi och matlådor” i avsnitt 5.1.
 - **Val i recept med ”eller”:** Står det till exempel ”smör eller margarin” i ett recept i din egen veckomeny kan appen välja det alternativ som passar de allergier och kostval som gäller för måltiden. Då sparar vi på rätten vilket alternativ appen valde och vilken allergi eller kost som styrde valet, men aldrig vem det gäller. Valen i din egen veckomeny ser bara du. I hushållets gemensamma vecka väljer appen bara efter allergier och kostval som är delade med hushållet och efter barns och gästers matprofiler, och alla i hushållet, även de under 18 år, ser valet under rätten, till exempel ”Havremjölk åt Elsa”. Ett barns eller en gästs namn och namnet på den som har delat med den nyare samtyckestexten visas; annars står det ”åt en i hushållet”. Namnet räknas fram i telefonen och sparas inte, så det försvinner när någon slutar dela eller lämnar hushållet. Inköpslistan följer valet. Valen kommer aldrig med till en grupp eller i kopian till den som lämnar hushållet. De ingår i dataexporten och raderas med veckan eller när du raderar kontot.
-- **Byten i recept:** Byter du en vara i en rätt i veckomenyn, till exempel havregrädde i stället för vispgrädde, sparar vi på rätten vad du bytte till, men inte varför. Appen kan också göra bytet själv när den föreslår en veckomeny, så att rätten passar de allergier och kostval som gäller för måltiden. I hushållets gemensamma vecka utgår den då bara från allergier och kostval som är delade med hushållet och från barns och gästers matprofiler. Byten i din egen vecka ser bara du. I hushållets gemensamma vecka ser alla i hushållet dem, även de under 18 år. Inköpslistan följer bytet, och en matlåda av rätten sparar det så att allergierna stämmer. Slutar hushållets vecka gälla för dig följer bytena med i din kopia. De ingår i dataexporten och raderas med veckan eller matlådan. De som ligger i din egen vecka och dina egna matlådor raderas också när du raderar kontot.
+- **Byten i recept:** Byter du en vara i en rätt i veckomenyn, till exempel havregrädde i stället för vispgrädde, sparar vi på rätten vad du bytte till, men inte varför, utom vid byte på en persons portion. Appen kan också göra bytet själv när den föreslår en veckomeny, så att rätten passar de allergier och kostval som gäller för måltiden. I hushållets gemensamma vecka utgår den då bara från allergier och kostval som är delade med hushållet och från barns och gästers matprofiler. Byten i din egen vecka ser bara du. I hushållets gemensamma vecka ser alla i hushållet dem, även de under 18 år. Inköpslistan följer bytet, och en matlåda av rätten sparar det så att allergierna stämmer. Slutar hushållets vecka gälla för dig följer byten för hela rätten med i din kopia. De ingår i dataexporten och raderas med veckan eller matlådan. De som ligger i din egen vecka och dina egna matlådor raderas också när du raderar kontot. **Byte på en persons portion:** Har en vuxen i hushållet valt ”Byte för den personen” kan ett byte gälla bara den som inte äter samma. Då sparar vi på rätten också vilken allergi eller kost bytet gäller, men aldrig vem. Telefonen räknar ut det från matprofiler och delade allergier och visar namnet eller ”en i hushållet”. I hushållets vecka ser alla i hushållet det, även de under 18 år. Bytet tas bort när ingen längre har behovet, ibland först när veckan sparas nästa gång. Det följer inte med i kopian till den som lämnar hushållet.
 - **Kommunikation:** Meddelanden du skickar till oss eller andra användare
 - **Feedback:** När du skickar feedback i appen sparar vi det du skriver, vilken sorts feedback det är, din e-postadress om du anger den och en skärmbild om du bifogar en. Vi sparar också de senaste 20 skärmar och åtgärder du gjorde i appen före feedbacken, med tidpunkt, och vilken plattform, appversion och tidszon du har. Feedbacken sparas i cirka 12 månader och raderas tidigare om du raderar kontot.
 
@@ -74,7 +74,7 @@ Vi samlar in följande typer av personuppgifter när du använder Butlery:
 
 Om du provar Butlery utan konto skapar vi ett tillfälligt gästkonto utan e-postadress. Det du sparar som gäst (recept, menyer, inköpslistor, skafferi och allergier) och ditt födelseår och godkännande av villkoren sparas på samma sätt som för ett vanligt konto. Vi räknar också hur många AI-importer gästkontot har gjort, eftersom en gäst kan importera tre recept med AI.
 
-Som gäst kan du inte dela, publicera, chatta, lägga till vänner eller anmäla innehåll. Skapar du ett konto följer allt du sparat med. Loggar du ut som gäst raderas gästkontot och allt i det direkt. Använder du inte gästkontot på 30 dagar raderas det och allt i det automatiskt.
+Som gäst kan du inte dela, publicera, chatta, lägga till vänner eller anmäla innehåll. Skapar du ett konto följer allt du sparat med. Loggar du ut som gäst raderas gästkontot och allt i det direkt. Får appen ingen bekräftelse från servern på att det är raderat, och du loggar ut ändå, kan gästkontot finnas kvar tills det inte har använts på 30 dagar. Ett gästkonto som inte har använts på 30 dagar raderas automatiskt, med allt i det.
 
 ---
 
@@ -204,6 +204,10 @@ Om du anger allergier eller kostval sparar vi dem, och när du sade ja, för att
 Om du väljer att dela din allergilista med ditt hushåll får hushållets medlemmar – även de som går med senare – se vilka allergier och kostval du har angett, så att veckomenyn kan planeras runt dem. Uppgifter om allergier är hälsouppgifter och behandlas därför med stöd av ditt **uttryckliga samtycke (art. 9.2 a)**. Delningen är avstängd som standard, sker per person och kan återkallas när som helst; listan tas då bort omedelbart. Uppgifterna lämnar aldrig hushållet, delas aldrig med tredje part och ingår inte i något offentligt eller sammanslaget mått.
 
 Har du delat med den nyare samtyckestexten, eller godkänt den i efterhand, visas ditt namn tillsammans med dina allergier, även för medlemmar som är under 18 år. Hushållet ser då i ”Vilka äter?” när en rätt innehåller något du inte tål, i hushållets vecka när ett alternativ valts för dig, och påminnelserna på inköpslistan kan nämna dig. Har du delat med en äldre text visas dina allergier utan ditt namn tills du godkänner den nyare. Den som har eget konto och är 15–17 år kan själv dela.
+
+**Barns och gästers matprofiler (om du har samtyckt):**
+
+Du kan lägga in ett barn eller en gäst utan eget konto i ditt hushåll, och ange allergier, kostval (till exempel vegetariskt eller halal) och mat som personen inte tycker om. För ett barn krävs vårdnadshavarens samtycke. Allergier och kostval kan säga något om personens hälsa eller tro och sparas därför bara med ett **uttryckligt samtycke (art. 6.1 a och 9.2 a)**, som du ger i profilen. Vi använder dem för hushållets veckomeny och för byten i recept, och allergierna även för påminnelser på inköpslistan om samtycket gäller dem. Alla i hushållet kan se och ändra profilen, även de som är under 18 år. Du tar tillbaka samtycket i profilen. Då raderas allergierna och kostvalen direkt. Annars finns de kvar tills profilen eller hushållet raderas, eller tills ingen i hushållet har använt appen på två år. Då varnar vi alla i hushållet i appen, och matprofilerna raderas tidigast 30 dagar senare. Ett val eller byte som redan ligger på en rätt i hushållets vecka kan stå kvar tills veckan ändras eller raderas, ett val eller ett byte på en persons portion med vilken allergi eller kost det gällde, men aldrig med namn. Ett byte kan också stå kvar i en matlåda av rätten tills den raderas.
 
 **Påminnelser på inköpslistan (om samtycket gäller dem):**
 
@@ -352,7 +356,7 @@ Loggar du in med Google eller Apple går inloggningen genom Firebase Authenticat
 | Kontouppgifter | Tills du raderar kontot | Fullgörande av avtal |
 | E-postadress på gästlistan (inbjudan att skapa konto) | Tills kontot är skapat och e-postadressen bekräftad. En oanvänd inbjudan slutar gälla efter 30 dagar och raderas automatiskt kort därefter | Berättigat intresse |
 | Inloggningssätt från Google eller Apple (användar-id, e-postadress och namn därifrån, och från Google en länk till profilbilden som inte visas) | Tills du tar bort inloggningssättet under Konto och säkerhet → Inloggningssätt eller raderar kontot | Fullgörande av avtal |
-| Gästkonto och allt du sparat som gäst, med räknaren för AI-importer | Tills du skapar ett konto, loggar ut, eller 30 dagar efter att du senast använde appen | Fullgörande av avtal |
+| Gästkonto och allt du sparat som gäst, med räknaren för AI-importer | Tills du skapar ett konto eller loggar ut, annars 30 dagar efter att du senast använde gästkontot. De 30 dagarna gäller också om servern inte bekräftade raderingen när du loggade ut | Fullgörande av avtal |
 | Recept och menyer | Tills du raderar dem eller kontot. Om någon du har delat ett recept med har sparat en egen kopia, eller har fått behålla receptet när en inbjudan tog slut, finns kopian kvar, med bilderna, även när du raderar receptet eller kontot | Fullgörande av avtal |
 | Inbjudan till ett recept (vem som bjöd in och vem som är inbjuden, receptets titel, bild, tid och portioner, det du skrev och svaret) | Så länge inbjudan gäller. En inbjudan utan svar slutar gälla efter 7 dagar. En inbjudan som har gått ut eller fått nej ligger kvar tills någon av er raderar sitt konto | Fullgörande av avtal |
 | Förslag på ändringar i ett recept, med bild | Raderas automatiskt kort efter 7 dagar, eller när någon av er raderar sitt konto. Bilden raderas när inget förslag visar den, och senast när den som föreslog raderar sitt konto | Fullgörande av avtal |
@@ -505,7 +509,7 @@ Du kan hantera samtycke för databehandling i: **Mer → Integritet och data →
 
 ## 12. Barn och minderåriga
 
-Butlery är avsedd för användare som är 15 år eller äldre. Vi samlar inte medvetet in personuppgifter från barn under 15 år.
+Butlery är avsedd för användare som är 15 år eller äldre. Vi samlar inte medvetet in personuppgifter från barn under 15 år. En vårdnadshavare kan lägga in ett barn i sitt hushåll, se avsnitt 5.2.
 
 Åldersgränsen 15 år följer av svensk dataskyddslagstiftning (dataskyddslagen 2 kap. 4 §), som sätter 15 år för informationssamhällets tjänster med ett socialt inslag. Butlery har sociala funktioner (kommentarer, delning, grupper, betyg) och omfattas därför av 15-årsgränsen – striktare än GDPR:s allmänna åldersgräns på 13 år (artikel 8), som gäller vanlig behandling utan socialt inslag.
 
@@ -573,7 +577,7 @@ För att utöva dina GDPR-rättigheter:
 | **Radering** | Radera kontot | Mer → Integritet och data → Radera konto permanent |
 | **Portabilitet** | Exportera data | Mer → Integritet och data → Exportera mina data |
 | **Begränsning** | Pausa behandling | Kontakta integritet@butlery.se |
-| **Återkalla samtycke** | Ta tillbaka godkännande | Mer → Integritet och data → Samtycken, även för dina egna allergier; för delade allergier Mer → Mitt hushåll → Allergier i hushållet, för ett barns allergiuppgifter Mer → Mitt hushåll → barnets rad |
+| **Återkalla samtycke** | Ta tillbaka godkännande | Mer → Integritet och data → Samtycken, även för dina egna allergier; för delade allergier Mer → Mitt hushåll → Allergier i hushållet, för ett barns eller en gästs allergier och kostval Mer → Mitt hushåll → personens rad |
 | **Invända** | Protestera behandling | Kontakta integritet@butlery.se |
 | **Klaga** | Rapportera till myndighet | Kontakta IMY (imy.se) |
 

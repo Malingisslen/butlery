@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
@@ -76,10 +77,15 @@ class RecipePantryCheck {
   /// than two weeks ago. Stock in an amount nobody can count (a bag of flour
   /// against 2 dl) says yes, since nothing shows it is short.
   /// Water is not asked for.
-  static bool allAtHome(Recipe recipe, List<PantryItem> pantry) {
+  /// With [variants] the dish is counted as the week cooks it.
+  static bool allAtHome(
+    Recipe recipe,
+    List<PantryItem> pantry, {
+    List<EntryVariant> variants = const [],
+  }) {
     if (pantry.isEmpty) return false;
     final pass = MenuShoppingMergePlanner.againstPantry([
-      for (final row in _rows(recipe)) ..._perAmount(row),
+      for (final row in _rows(recipe, variants)) ..._perAmount(row),
     ], pantry);
     var found = pass.atHomeCount > 0;
     for (final line in pass.lines) {
@@ -199,10 +205,13 @@ class RecipePantryCheck {
     };
   }
 
-  static List<AggregatedShoppingItem> _rows(Recipe recipe) =>
-      MenuShoppingAggregator.aggregateForMerge([
-        (recipe: recipe, factor: 1.0),
-      ]).items;
+  static List<AggregatedShoppingItem> _rows(
+    Recipe recipe, [
+    List<EntryVariant> variants = const [],
+  ]) => MenuShoppingAggregator.aggregateForMerge(
+    [(recipe: recipe, factor: 1.0)],
+    choices: [variants],
+  ).items;
 
   /// The amounts follow the portions the recipe shows. A recipe without a
   /// portion count is scaled from 1, as its screen scales it

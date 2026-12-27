@@ -41,7 +41,10 @@ class _MockAuth extends Mock implements AuthRepository {}
 
 class _MockReactions extends Mock implements MessageReactionsService {}
 
-class _MockPlanService extends Mock implements WeeklyMenuPlanService {}
+class _MockPlanService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _MockRecipeService extends Mock implements UnifiedRecipeService {}
 

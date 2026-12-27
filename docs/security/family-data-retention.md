@@ -9,7 +9,7 @@ collections (the household family-rating feature). Mirrors the structure of
 ✅ **DPO-CONFIRMED (2026-06-29): 24 months, warn-before-purge.** The dormancy
 sweep is **built and tested**: `purgeDormantFamilyData`
 (`functions/src/family/purge-dormant-family-data.ts`), a weekly scheduled Cloud
-Function (europe-west1) that warns dormant households (in-app notification +
+Function (europe-west1) that warns dormant households (a row in each member's notification list, a push and a
 `familyDataPurgeScheduledAt` grace stamp) and, after the 30-day grace window,
 purges their `diner_profiles` + `family_ratings` (strict batch). Verified by
 `purge-dormant-family-data.integration.test.ts` on the emulator. Account
@@ -46,7 +46,7 @@ data for *dormant* households that were never explicitly deleted.
 record, OR a split (e.g. 24 months for profiles/ratings, shorter for the Art. 9
 allergen field). The sweep mechanism handles either.
 
-**Dormancy signal (proposed):** the most recent of — the household's newest
+**Dormancy signal (as proposed in June; what is built is under "Sweep" below):** the most recent of — the household's newest
 `recipe_cook_events` entry, newest `family_ratings.lastUpdatedAt`, and any
 member account's last sign-in. A household is dormant when that max is older
 than the retention window. A **reminder notification** is sent before the purge
@@ -61,6 +61,7 @@ signal + notice lead-time are part of what the DPO confirms.
 | `ageBand` | Coarse age band (toddler/child/teen/adult); drives the minor-consent gate | Art. 6(1)(a); Art. 8 (children) | No |
 | `avatarColor` | UI personalisation only | Art. 6(1)(a) | No |
 | `allergenPreferences.trackedAllergens` | Present-aware allergen filtering / safety | **Art. 9(2)(a) — explicit consent** (health data) | **YES (Art. 9)** |
+| `allergenPreferences.trackedDietary` | Diet filtering of the household's menu, swaps in a recipe (BUT-2488) | **Art. 9(2)(a) — explicit consent**, the same as the allergens | **YES (Art. 9)**: health, and halal or kosher can hint at belief |
 | `guardianConsent.byUid` | Which adult granted consent (consent demonstrability) | Art. 7(1) — demonstrate consent | No (a UID) |
 | `guardianConsent.at` / `consentVersion` / `includesAllergenConsent` | Versioned, timestamped consent record | Art. 7(1) | No |
 | `householdId` / `createdBy` | Scope the profile to its household + custodian | Art. 6(1)(a) | No |
@@ -88,8 +89,16 @@ own schedule.
 | `entries` (dishes, `proposedBy`, `votedInBy`) | The household's planned meals and who proposed or voted for them | Art. 6(1)(b) — contract | No |
 | `presenceBySlot` / `awayBySlot` / `eaterCounts` | Who eats and who is away per meal, teens included (Art. 8 context) | Art. 6(1)(b) | No |
 | `lunchboxes` (`takerIds`) | Who takes a lunch box | Art. 6(1)(b) | No |
+| `parties`, `entries[].course` (BUT-2546) | Which dinners are a party and which part of it a dish is; kept with the week | Art. 6(1)(b) | No |
+| `partyNeeds` (BUT-2546) | What the food at a party must be ("free of nuts"), so that every dish is checked. No name, no number of guests, no free text | Open: Art. 6 and 9 bases to be decided by Malin with a lawyer before `enable_party_dinner` goes on | **Possibly**: with a single extra guest it can point at that person's health |
 | `contributorUserIds` | Finds the week again for a member's erasure after they leave | Art. 6(1)(c) | No (uids) |
 | `userId` / `householdId` / `revId` / `baseRevId` / `createdAt` / `updatedAt` | Scope, save conflicts, lifecycle; `updatedAt` contributes to the dormancy signal | Art. 6(1)(b) | N/A (housekeeping) |
+
+`partyNeeds` has its own, shorter period, on a person's own week (`weekly_menu_plans`)
+too: the app stops using it when the day is over, and `purgePassedPartyNeeds` deletes it
+on the first Monday after, at most a week later. A failed week fails the run and is tried
+again the next Monday. Every member of the household reads it while it stands, teens and
+members who join later included. Backups keep their own schedule.
 
 ## Per-field record (Art. 30) — the household list and pantry (BUT-2561, BUT-2491)
 
@@ -192,22 +201,29 @@ never purged the instant it becomes eligible:
    profiles' `updatedAt`, its family ratings' `lastUpdatedAt`, its weeks'
    `updatedAt` (`households/{hid}/weeks`, read only when the others are older
    than the line), and its newest list row's, pantry row's and meal box's
-   `updatedAt` (read only when the household otherwise looks dormant). Each household
+   `updatedAt` (read only when the household otherwise looks dormant), and when a
+   member last used the app (Auth's `lastRefreshTime`, asked last, never stored). Each household
    visited also loses its weeks older than two years (`purgeOldHouseholdWeeks`,
    below), its dish wishes older than 28 days (`purgeOldHouseholdDishWishes`,
    above) and its trips that ended before yesterday (`purgeEndedHouseholdAway`,
    above).
-2. **Warn pass** — a household crossing the 24-month line gets an in-app
-   notification to each member and a `familyDataPurgeScheduledAt = now + 30d`
-   stamp. (In-app is the recorded warning; email is a stronger channel for
-   truly-dormant users — a sensible future enhancement.)
+2. **Warn pass** — a household crossing the 24-month line gets a warning in
+   each member's notification list (`notification_history`) and a
+   `familyDataPurgeScheduledAt = now + 30d` stamp in the same batch, then a push,
+   which quiet hours delay. A member who no longer has the app is not reached:
+   there is no email channel.
 3. **Purge pass** — once the grace window elapses and the household is still
    dormant, its `diner_profiles` + `family_ratings` are deleted (strict batch:
    a failed chunk throws → run recorded failed, never a silent partial
    purge), and then its list, pantry and meal boxes; a household with only a
    list, pantry or meal boxes goes through the same warning and grace. The household doc +
    member accounts are **not** deleted here.
-4. **Reactivation** at any point clears the scheduled purge.
+4. **Reactivation** at any point clears the scheduled purge; a member opening the
+   app is enough.
+
+**2026-12-26 (BUT-2721):** until this date the warning was written to
+`user_notifications`, which no screen reads, and a member's use of the app did not
+count. No push was sent.
 
 **2026-10-09 (BUT-1671):** a pass resumes across weekly runs. Each run stops
 after `SWEEP_DEADLINE_MS` (240 s), saves the last household id it reached in

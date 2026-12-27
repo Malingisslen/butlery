@@ -16,6 +16,12 @@ rule is internalised (roughly six weeks).
 
 ## Current
 
+### Hosting sätter inte sina egna headers på en 404 från en funktion (BUT-681, 2026-12-27)
+Date: 2026-12-27
+Trigger: `/r/**` på butlery.se fick säkerhetsheaders i `firebase.json`. Hosting-emulatorn visade dem på alla svar. På riktiga sajten saknades de på funktionens 404, men fanns på dess 302.
+Rule: En funktion bakom en Hosting-omskrivning sätter själv de headers svaret måste ha, och ett test håller dem lika med `firebase.json`. Varje hosting-driftsättning avslutas med en kontroll av headers på den publicerade adressen, felsvaren inräknade.
+Example: `PAGE_HEADERS` i `recipe-page.ts`; steget "Check the published pages" i `deploy-hosting-web.yml` hittade felet.
+
 ### En Firestore-lyssnare utan metadata säger aldrig att servern bekräftat ett oförändrat svar (BUT-2707, 2026-12-26)
 Date: 2026-12-26
 Trigger: Hämtningen av hela receptlistan skulle starta när servern svarat. Mätt mot emulatorn med JS-SDK:n gav en oförändrad omstart bara bilden ur SDK:ns egen cache (`isFromCache: true`), och sedan ingenting. Efter ut- och inloggning utan omstart hade hämtningen aldrig startat, och ett test med `fake_cloud_firestore` hade varit grönt eftersom den aldrig svarar ur cache.
@@ -4904,6 +4910,14 @@ Den 22 december skrevs "Fortfarande fel: 1 tbsp malt läses som fritt från glut
 stängdes samma kväll och felet låg kvar i tre dagar, tills Malin hörde det i en sammanfattning och frågade. Ett känt fel som
 inte rättas i samma ändring får ett eget ärende innan det gamla stängs, särskilt när det gäller allergier.
 
+## [Code] En märkning som flera appversioner skriver behöver en regel för vem som vinner (BUT-2709, 2026-12-26)
+
+Varje app frågade bara "är märkningen gjord med min version?" och skrev annars över den, även en nyare och rättare. Dessutom
+tog serverns markering bort versionen, så ingen kunde se att märkningen var nyare. Ett fält som flera versioner skriver ska
+bära vilken version och vilken data svaret bygger på, och jämförelsen ligger i en enda funktion som varje sparväg frågar.
+Två utkast av planen föll på granskning för att telefonen själv skulle räkna ut vilka recept en ändrad ingrediens rör: namnen
+missar sammansättningar och borttagna alias. Att köra taggaren i minnet och bara spara ett annat svar behöver ingen sådan lista.
+
 ## [Code] En kaskad som ändrar dokument utan att höja `rev` lämnar ett spår som sparningen läser (BUT-2690, 2026-12-26)
 
 Borttagning och sammanslagning av taggar ändrade recepten utan att höja `rev`, så en sparning från en äldre kopia mötte
@@ -4911,3 +4925,24 @@ ingen konflikt och lade tillbaka taggen. Kaskaden skriver nu också vad den tog 
 arbete visade att reglerna nekade varje borttagning av en tagg: `allow write` med `request.resource.data` nekar alltid
 `delete`, eftersom `request.resource` är null då. Dart-testerna såg det inte, eftersom `fake_cloud_firestore` inte kör
 reglerna. Dela upp regeln i `create, update` och `delete`, och pröva ägarens egen borttagning mot emulatorn.
+
+## [Testing] Ett jobb som dör utan fel kan ha tagit slut på minne (BUT-2488, 2026-12-26)
+
+Kontrollen "planted faults" bröts två gånger i CI: först med "shutdown signal", sedan av tidsgränsen utan sparad logg.
+Lokalt var den grön, så det såg ut som ett GitHub-fel. En körning med minnet loggat visade att ett inlagt fel fyllde en
+lista utan slut tills `flutter_tester` höll 12 GB. Här dödades processen och felet räknades som fångat, på GitHub följde
+hela maskinen med. `mutation_probe.sh` sätter nu ett minnestak på testkörningen.
+## [Workflow] Ett prov på sidor som redan rättats mäter rättningen, inte appen (BUT-2609, 2026-12-26)
+
+Prov 8 gav 13 av 16 rätt på sidor vars fel just hade rättats. Prov 9 med sju aldrig lästa sidor gav noll helt rätt. Varje
+mätomgång ska ha sidor som ingen rättning har sett, hämtade med appens egen user agent (mobilsidan kan vara en annan sida).
+Ett fel som bara syntes i appen gick inte att återskapa från min egen avskrift av sidan, eftersom avskriften saknade
+källkodens radbrytningar mellan tabellrutorna. Hämta sidans riktiga kod runt felet innan orsaken söks någon annanstans, och
+kör hela importen, inte bara tolkningsfunktionen.
+
+## [Workflow] Nytt innehåll i veckan måste följa med i varje väg som bär veckan (BUT-2546, 2026-12-26)
+
+Bjudningen lades till i sammanslagningen och i Ångra, och allt såg klart ut. Granskarna hittade tre vägar till där den
+tappades: utgångsläget för en vecka som aldrig sparats, en Ångra som nekades och erbjöds igen, och svaret på "gick något
+förlorat". En förrätt eller efterrätt har dessutom platsen `ovrigt` men äts till middagen, så kod som läste `entry.slot`
+kontrollerade inte gästernas allergier. Ett test i `test/architecture` listar nu varje läsning av `.slot`.

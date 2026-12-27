@@ -8,6 +8,10 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
+import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
+import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
+import 'package:butlery/widgets/menu/calendar/leftover_evening_labels.dart';
 import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
@@ -135,6 +139,9 @@ class _WeekMealListState extends State<WeekMealList> {
             final box = entry == null && _slot != MealSlot.ovrigt
                 ? widget.vm.boxAt(day, _slot)
                 : null;
+            final evening = box != null && _slot == MealSlot.middag
+                ? widget.vm.leftoverEvening(day)
+                : null;
             final title = entry != null
                 ? widget.vm.entryTitle(entry)
                 : box != null
@@ -179,7 +186,9 @@ class _WeekMealListState extends State<WeekMealList> {
                     ),
                   ),
                 ),
-                subtitleWidget: entry == null
+                subtitleWidget: evening != null
+                    ? _LeftoverMeta(evening: evening)
+                    : entry == null
                     ? null
                     : weekMealRowMeta(
                         context,
@@ -194,7 +203,7 @@ class _WeekMealListState extends State<WeekMealList> {
                     (widget.readOnly
                         ? context.l10n.weeklyMenuTeenEmptySlot
                         : _addLabel(context, _slot)),
-                emphasised: entry != null,
+                emphasised: entry != null || evening != null,
                 hairline: true,
                 trailing: entry == null || widget.readOnly
                     ? null
@@ -258,6 +267,45 @@ class _WeekMealListState extends State<WeekMealList> {
             );
           },
         ),
+      ],
+    );
+  }
+}
+
+/// "Rester från måndag" under the dish, with what the evening's allergy check
+/// says when it did not pass.
+class _LeftoverMeta extends StatelessWidget {
+  const _LeftoverMeta({required this.evening});
+
+  final LeftoverEveningView evening;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          spacing: AppDimensions.space4,
+          children: [
+            const LeftoverMark(),
+            Flexible(
+              child: Text(
+                leftoverFromLabel(l10n, evening.fromDay),
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (evening.verdict != LunchboxVerdict.safe)
+          MealAllergenLine(
+            key: const ValueKey('week-list-leftover-allergen'),
+            unsafe: evening.verdict == LunchboxVerdict.unsafe,
+          ),
       ],
     );
   }

@@ -82,6 +82,7 @@ export const OWNER_ONLY_CORE_KEYS = [
   "cookCount",
   "lastCookedAt",
   "undoneCookEventId",
+  "nextWeekAt",
 ] as const;
 
 /** `socialData` keys a member reads. `grants` says how each got in: the owner's. */

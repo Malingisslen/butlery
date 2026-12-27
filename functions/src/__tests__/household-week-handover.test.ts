@@ -339,7 +339,7 @@ const cases: UnitCase[] = [
     },
   },
   {
-    name: "swaps and rows of an unknown kind come along without reason or person; choices and rows of an uncopied dish do not",
+    name: "swaps and rows of an unknown kind come along without reason or person; choices, swaps on one person's portion and rows of an uncopied dish do not",
     fn: async () => {
       const fs = store(AFTER);
       const row = (entryId: string, over: Doc = {}): Doc => ({
@@ -353,6 +353,7 @@ const cases: UnitCase[] = [
         variants: [
           row("d1"),
           row("d1", { kind: "choice", chosen: "margarin" }),
+          row("d1", { kind: "portionSwap", personId: null }),
           row("d2", { kind: "later-kind", extra: 1 }),
           noKind,
           row("broken"),
@@ -391,6 +392,25 @@ const cases: UnitCase[] = [
       const e = copiedEntry(dish("a"))!;
       assertEqual("proposedBy" in e, false, "proposedBy dropped");
       assertEqual("recipeOwnerId" in e, false, "recipeOwnerId dropped");
+    },
+  },
+  {
+    name: "a party stays with the household: only its main dish is copied (BUT-2546)",
+    fn: async () => {
+      const copy = personalWeekCopy(LEAVER, {
+        ...hhWeek("2026-W51", [
+          dish("main"),
+          { ...dish("cake"), slot: "ovrigt", course: "dessert" },
+        ]),
+        parties: "sat;",
+        partyNeeds: "sat:nötter;",
+        eaterCounts: { sat: { middag: 10 } },
+      }, NOW, "rev-1")!;
+      assertEqual(copy.entries.map((e: { id: string }) => e.id).join(), "main", "the dishes");
+      for (const field of ["parties", "partyNeeds", "eaterCounts"]) {
+        assertEqual(field in copy, false, field);
+      }
+      assertEqual(JSON.stringify(copy).includes("nötter"), false, "no trace of the need");
     },
   },
   {

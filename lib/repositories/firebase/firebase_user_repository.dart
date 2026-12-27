@@ -10,6 +10,7 @@ import 'package:butlery/models/avatar_write_outcome.dart';
 import 'package:butlery/models/household_allergen_share.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/menu/usual_weeks_serialization.dart';
 import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -388,6 +389,7 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
             homeHouseholdId: UserProfile.parseHomeHouseholdId(
               s['homeHouseholdId'],
             ),
+            usualWeeks: SavedUsualWeeks.of(s),
             // BUT-1465: the household-allergen-filter opt-out is written to the
             // settings sub-doc (setUseHouseholdAllergens) — merge it back or the
             // opt-out never survives a reload. safeBool (not `as bool?`) so a
@@ -549,13 +551,17 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
   /// the first, which the search on `displayNameLower` cannot find. At most
   /// [room] documents are read. The stored prefixes only find candidates; the
   /// name itself decides, so nobody can be found by a name they do not show.
-  Future<List<DocumentSnapshot<Map<String, dynamic>>>> _laterNameWordDocs(
+  Future<({List<DocumentSnapshot<Map<String, dynamic>>> docs, bool failed})>
+  _laterNameWordDocs(
     String normalizedQuery, {
     required int room,
   }) async {
     final prefix = LaterNameWords.searchPrefix(normalizedQuery);
     if (room <= 0 || prefix == null || normalizedQuery.contains('@')) {
-      return const [];
+      return (
+        docs: const <DocumentSnapshot<Map<String, dynamic>>>[],
+        failed: false,
+      );
     }
     try {
       final found = await collection
@@ -563,25 +569,30 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
           .where('displayNameWordPrefixes', arrayContains: prefix)
           .limit(room)
           .get();
-      return [
-        for (final doc in found.docs)
-          if (LaterNameWords.matches(
-            SerializationUtils.safeString(doc.data(), 'displayName'),
-            normalizedQuery,
-          ))
-            doc,
-      ];
+      return (
+        docs: [
+          for (final doc in found.docs)
+            if (LaterNameWords.matches(
+              SerializationUtils.safeString(doc.data(), 'displayName'),
+              normalizedQuery,
+            ))
+              doc,
+        ],
+        failed: found.metadata.isFromCache,
+      );
     } catch (e) {
-      // The hits on the start of the name are still a full answer.
       AppLogger.warning('searchProfiles: Search on later names failed: $e');
-      return const [];
+      return (
+        docs: const <DocumentSnapshot<Map<String, dynamic>>>[],
+        failed: true,
+      );
     }
   }
 
-  /// Search for users by display name or email. BUT-1442: carries `failed`,
-  /// set true only when EVERY query attempt errored (a backend outage) — not
-  /// when the queries ran and matched zero profiles — so callers can show a
-  /// degraded notice instead of a neutral "no results" state.
+  /// Search for users by display name or email. Carries `failed` so callers
+  /// can show a degraded notice instead of "no results": set when every name
+  /// query errored (BUT-1442), and when nothing was found and any part of the
+  /// search went unanswered (BUT-2723), since "nobody matched" is then unknown.
   @override
   Future<SearchResult<UserProfile>> searchProfilesResult(String query) async {
     const int limit = 20;
@@ -599,9 +610,9 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
     final seen = <String>{};
     final uid = currentUserId;
 
-    // failed == true iff no query level completes (all three throw). Set true
-    // the moment any `.get()` returns, even with zero docs (a legitimate empty).
+    // True the moment any name query returns, even with zero docs.
     var searchSucceeded = false;
+    var partUnanswered = false;
 
     // Try optimized indexed search first
     bool usedFallback = false;
@@ -621,13 +632,17 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
           .limit(limit)
           .get();
       searchSucceeded = true;
+      // Firestore answers from the phone's cache, without throwing, when it
+      // cannot reach the server.
+      partUnanswered = nameQuery.metadata.isFromCache;
 
-      final laterDocs = await _laterNameWordDocs(
+      final later = await _laterNameWordDocs(
         normalizedQuery,
         room: limit - nameQuery.docs.length,
       );
+      partUnanswered = partUnanswered || later.failed;
 
-      for (final doc in [...nameQuery.docs, ...laterDocs]) {
+      for (final doc in [...nameQuery.docs, ...later.docs]) {
         if (doc.id == uid) continue;
         final profile = fromFirestore(doc);
         if (profile.isHidden) continue;
@@ -643,6 +658,7 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
     } catch (e) {
       // If indexed search fails (likely missing composite index), use fallback
       usedFallback = true;
+      partUnanswered = true;
       AppLogger.warning(
         'searchProfiles: Indexed search failed, using fallback: $e',
       );
@@ -726,7 +742,12 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
             seen.add(foundUid);
           }
         }
+      } on FirebaseFunctionsException catch (emailError) {
+        // A half-typed address is refused as malformed: nobody has it.
+        if (emailError.code != 'invalid-argument') partUnanswered = true;
+        AppLogger.warning('searchProfiles: Email search failed: $emailError');
       } catch (emailError) {
+        partUnanswered = true;
         AppLogger.warning('searchProfiles: Email search failed: $emailError');
       }
     }
@@ -743,9 +764,10 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
       return byRank != 0 ? byRank : a.displayName.compareTo(b.displayName);
     });
 
+    final failed = !searchSucceeded || (results.isEmpty && partUnanswered);
     AppLogger.info(
       'searchProfiles: Search completed: ${results.length} total results, '
-      'used fallback: $usedFallback, failed: ${!searchSucceeded}',
+      'used fallback: $usedFallback, failed: $failed',
     );
 
     return SearchResult(
@@ -754,7 +776,7 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
       page: 0,
       totalPages: 1,
       processingTimeMs: 0,
-      failed: !searchSucceeded,
+      failed: failed,
     );
   }
 

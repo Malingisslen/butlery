@@ -16,6 +16,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Core interfaces
+import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/services/unified/modules/social_recipe/social_recipe_coordinator.dart';
@@ -85,6 +86,7 @@ import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/repositories/firebase/firebase_menu_lexicon_repository.dart';
 import 'package:butlery/services/menu/usual_week_days.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
+import 'package:butlery/services/menu/own_next_week_marks.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu/group_weekly_menu_plan_service.dart';
 import 'package:butlery/services/unified/operations/realtime_group_menu/realtime_group_menu_module.dart';
@@ -196,6 +198,7 @@ import 'package:butlery/services/ingredients/ingredient_id_resolver.dart';
 
 // Ingredient registry (enriches static KnownIngredients from Firestore)
 import 'package:butlery/services/parsing/ingredient_registry_service.dart';
+import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 
 /// Content module providing recipe and menu management services.
@@ -809,6 +812,7 @@ class ContentModule implements DIModule {
               ? container<PermissionService>().currentUserId
               : null,
           loadLexicon: () => container<LexiconProvider>().load(),
+          readsWeeks: () => container<MenuService>().readsWeeks ?? false,
         ),
       );
 
@@ -826,6 +830,7 @@ class ContentModule implements DIModule {
               day.isoWeekday,
           },
           readsLeftovers: leftoverDinnersEnabled,
+          readsParties: partyDinnerEnabled,
         ),
       );
 
@@ -873,7 +878,14 @@ class ContentModule implements DIModule {
                   .libraryRecipeById(entry.recipeId);
               if (recipe == null) return null;
               final cooked = SwappedRows.shown(recipe, entry.variants);
-              return [for (final i in cooked.structuredIngredients) i.name];
+              return [
+                for (final i in cooked.structuredIngredients) i.name,
+                for (final swap in ShownSwaps.onPortions(
+                  recipe,
+                  entry.variants,
+                ))
+                  swap.name,
+              ];
             },
           ),
         ),
@@ -888,6 +900,9 @@ class ContentModule implements DIModule {
           userService: container<UserService>(),
           recipeById: (id) =>
               container<UnifiedRecipeService>().libraryRecipeById(id),
+          nextWeekMarks: OwnNextWeekMarks(
+            () => container<UnifiedRecipeService>(),
+          ),
         );
         // A week saved with dishes needs no planning reminder.
         if (container.isRegistered<LocalReminderService>()) {
@@ -919,6 +934,8 @@ class ContentModule implements DIModule {
                 ? container<AnalyticsService>()
                 : null,
             householdSize: leftoverHouseholdSize,
+            portionHousehold: (week) =>
+                container<PortionHouseholdReader>().forPlan(week),
           ),
         ),
       );

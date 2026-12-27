@@ -33,7 +33,10 @@ import '../../services/menu/entry_choice_fixtures.dart';
 import '../../services/menu/household_week_merge_fixtures.dart';
 import '../../../test_support/own_recipes_only.dart';
 
-class _MockService extends Mock implements WeeklyMenuPlanService {}
+class _MockService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _MockRepo extends Mock implements WeeklyMenuPlanRepository {}
 

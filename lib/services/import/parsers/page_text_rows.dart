@@ -6,6 +6,7 @@ library;
 
 import 'package:butlery/constants/known_ingredients.dart';
 import 'package:butlery/services/import/parsers/bare_food_row.dart';
+import 'package:butlery/services/import/parsers/contact_card_rows.dart';
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/never_food_rows.dart';
@@ -19,14 +20,15 @@ abstract final class PageTextRows {
   /// The indices in [lines] that are page text and not a row of the recipe.
   static Set<int> find(List<String> lines) {
     final places = {
-      for (final line in lines) ?_labelled.firstMatch(line.trim())?.group(1),
+      for (final line in lines)
+        ?ContactCardRows.labelled.firstMatch(line.trim())?.group(1),
     };
     return {
       for (var i = 0; i < lines.length; i++)
         if (!_amountAndUnit.hasMatch(lines[i]) &&
             (_isPageLine(lines[i]) ||
-                _isContactLine(lines[i]) ||
-                _isInContactCard(lines, i, places)))
+                ContactCardRows.isContactLine(lines[i]) ||
+                ContactCardRows.isInCard(lines, i, places)))
           i,
       ..._authorLists(lines),
     };
@@ -188,7 +190,7 @@ abstract final class PageTextRows {
     r'pers|person(?:er)?|port|portion(?:er)?|sid(?:a|or|an)|steg|gång(?:er)?|'
     r'kr|kronor|poäng|kcal|kj|kalorier|grader|min|minut(?:er)?|tim|'
     r'timm(?:e|ar)|sek|sekund(?:er)?|dag(?:ar)?|veck(?:a|or)|månad(?:er)?|'
-    r'år|sedan|januari|februari|mars|april|maj|juni|juli|augusti|september|'
+    r'år|sedan|years?|months?|weeks?|days?|hours?|minutes?|seconds?|januari|februari|mars|april|maj|juni|juli|augusti|september|'
     r'oktober|november|december)(?!\p{L})',
     unicode: true,
   );
@@ -319,8 +321,13 @@ abstract final class PageTextRows {
     return _pageWords.contains(lower) ||
         NeverFoodRows.isLabel(lower) ||
         _skipLink.hasMatch(lower) ||
+        _followMe.hasMatch(lower) ||
         _counter.hasMatch(lower) ||
         _price.hasMatch(line.trim()) ||
+        _date.hasMatch(lower) ||
+        _age.hasMatch(lower) ||
+        _nothingHere.hasMatch(lower) ||
+        _byline.hasMatch(line.trim()) ||
         HeadingWordLists.isPageFurniture(lower) ||
         HeadingWordLists.recipeTrailerKind(lower) == RecipeTrailerKind.end;
   }
@@ -332,6 +339,14 @@ abstract final class PageTextRows {
     'navigation',
     'hem',
     'startsida',
+    'advertisement',
+    'tips',
+    'tips!',
+    'publicerad',
+    'uppdaterad',
+    // The head of a recipe's table.
+    'ingrediens mängd',
+    'mängd ingrediens',
     'recept',
     'alla recept',
     'artiklar',
@@ -380,6 +395,12 @@ abstract final class PageTextRows {
     'cookiepolicy',
     'cookie-inställningar',
     'om cookies',
+    'hantera cookies',
+    'nödvändiga',
+    'godkänn alla',
+    'acceptera alla',
+    'avvisa alla',
+    'spara inställningar',
     'integritetspolicy',
     'personuppgiftspolicy',
     'användarvillkor',
@@ -393,7 +414,15 @@ abstract final class PageTextRows {
     'twitter',
   };
 
-  static final _skipLink = RegExp(r'^skip to [a-z ]+$');
+  static final _skipLink = RegExp(
+    r'^skip to [a-z ]+$|^(?:gå|hoppa) (?:direkt )?till (?:text|huvud)?innehåll|'
+    r'^javascript (?:är|måste) ',
+  );
+
+  static final _followMe = RegExp(
+    r'^(?:följ (?:mig|oss)|vill du se mer)(?!\p{L})',
+    unicode: true,
+  );
 
   /// A number or a sign alone. Not every line without letters: an emoji can
   /// stand for a food.
@@ -406,55 +435,28 @@ abstract final class PageTextRows {
     unicode: true,
   );
 
-  static bool _isContactLine(String line) {
-    final text = line.trim();
-    return _contactLabel.hasMatch(text) ||
-        _account.hasMatch(text) ||
-        _webAddress.hasMatch(text) ||
-        _email.hasMatch(text);
-  }
-
-  static final _contactLabel = RegExp(
-    r'^(?:adress|instagram|facebook|tiktok|youtube|webb|webbplats|webbsida|'
-    r'hemsida|e-?post|e-?mail|telefon)\s*:\s*\S',
-    caseSensitive: false,
+  /// "19 november 2026". Without the year "2 maj" could be a misread row.
+  static final _date = RegExp(
+    r'^\d{1,2}\s(?:januari|februari|mars|april|maj|juni|juli|augusti|'
+    r'september|oktober|november|december)\s\d{4}$',
   );
-  static final _account = RegExp(r'^@[\w.]+$');
 
-  /// Only with a scheme or "www": a full stop with no space after it ("t.ex",
-  /// "salt.peppar") has the shape of a bare domain.
-  static final _webAddress = RegExp(
-    r'^(?:https?://|www\.)\S+$',
-    caseSensitive: false,
+  /// How old a comment is.
+  static final _age = RegExp(
+    r'^(?:\d{1,2}|an?|one)\s(?:year|month|week|day|hour|minute)s?\sago$|'
+    r'^för\s(?:\d{1,2}|en|ett)\s(?:år|månad(?:er)?|veck(?:a|or)|dag(?:ar)?|'
+    r'timm(?:e|ar)|minut(?:er)?)\ssedan$',
   );
-  static final _email = RegExp(r'^[^\s@]+@[^\s@]+\.[a-z]{2,}$');
 
-  /// "Namn: …", "Typ: …" and "Plats: …" joined to a contact line by nothing
-  /// but other labelled lines, and the place's name alone above them.
-  static bool _isInContactCard(
-    List<String> lines,
-    int i,
-    Set<String> places,
-  ) {
-    final text = lines[i].trim();
-    final isName = places.contains(text);
-    if (!isName && !_labelled.hasMatch(text)) return false;
-    bool contact(int step) {
-      for (var at = i + step; at >= 0 && at < lines.length; at += step) {
-        final other = lines[at].trim();
-        if (!_labelled.hasMatch(other)) return false;
-        if (_contactLabel.hasMatch(other)) return true;
-      }
-      return false;
-    }
+  /// What a page writes in a box that has nothing in it.
+  static final _nothingHere = RegExp(
+    r'^just nu finns (?:det )?(?:inga|inget|ingen)\s(?:tips|kommentar)',
+  );
 
-    return contact(1) || (!isName && contact(-1));
-  }
-
-  static final _labelled = RegExp(
-    r'^(?:adress|instagram|facebook|tiktok|youtube|webb|webbplats|webbsida|'
-    r'hemsida|e-?post|e-?mail|telefon|namn|typ|plats)\s*:\s*(\S.*)$',
-    caseSensitive: false,
+  /// "Av Britta Ek": two capitals, which no row has.
+  static final _byline = RegExp(
+    r'^Av\s\p{Lu}[\p{L}-]+\s\p{Lu}[\p{L}-]+$',
+    unicode: true,
   );
 
   /// The names a recipe filter lists between "Skribent" and "Visa alla

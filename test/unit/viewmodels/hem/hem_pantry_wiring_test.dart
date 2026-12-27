@@ -2,6 +2,8 @@
 /// stores it: a Swedish name and a registry id that differs from it.
 library;
 
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -14,12 +16,14 @@ import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
 
 import '../../../infrastructure/builders/recipe_builder.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
@@ -34,9 +38,16 @@ const _uid = 'test_user';
 // Friday 10 July 2026: the day rotation over three recipes picks the second.
 final _day = DateTime(2026, 7, 10, 18);
 
-class _Plans extends Mock implements WeeklyMenuPlanService {}
+class _Plans extends Mock implements WeeklyMenuPlanService {
+  final saves = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get savedOrWritten => saves.stream;
+}
 
 class _Pantry extends Mock implements PantryService {}
+
+class _Reader extends Mock implements PortionHouseholdReader {}
 
 class _Permissions extends Mock implements PermissionService {}
 
@@ -116,6 +127,16 @@ void main() {
     return vm.hero;
   }
 
+  test('a week saved elsewhere is read again', () async {
+    await shown(const []);
+    clearInteractions(plans);
+
+    plans.saves.add(null);
+    await Future<void>.delayed(const Duration(milliseconds: 1300));
+
+    verify(() => plans.readWeek(any())).called(1);
+  });
+
   test('what expires soon is suggested first and is "allt i skafferiet", '
       'for one pantry read', () async {
     expect((await shown(const []))?.recipe?.id, 'milk', reason: 'premise');
@@ -167,5 +188,47 @@ void main() {
     expect(withSubstitute?.recipe?.id, 'milk', reason: 'premise: planned');
     expect(withSubstitute?.allInPantry, isTrue);
     expect((await shown([atHome('mjölk')]))?.allInPantry, isFalse);
+  });
+
+  test('a swap on one portion asks the registered reader about the week, and '
+      'an unread household is never "allt i skafferiet"', () async {
+    final plan = WeeklyMenuPlan.empty(userId: _uid, date: _day).copyWith(
+      entries: [
+        WeeklyMenuPlanEntry(
+          id: 'e1',
+          day: DayOfWeek.fri,
+          slot: MealSlot.middag,
+          recipeId: 'milk',
+          recipeTitle: 'Recept milk',
+          variants: [
+            EntryVariant(
+              kind: EntryVariantKind.portionSwap,
+              ingredientIndex: 0,
+              lineHash: LineChoices.hashOf('5 dl mjölk'),
+              chosen: '5 dl havredryck',
+              reasonKey: 'mjölk',
+            ),
+          ],
+        ),
+      ],
+    );
+    when(() => plans.readWeek(any())).thenAnswer(
+      (_) async => WeeklyMenuPlanRead(plan: plan, readFailed: false),
+    );
+    registerFallbackValue(plan);
+    final reader = _Reader();
+    PortionHousehold? home;
+    when(() => reader.forPlan(any())).thenAnswer((_) async => home);
+    TestServiceLocator.registerMock<PortionHouseholdReader>(reader);
+    final stock = [
+      for (final name in ['mjölk', 'havredryck'])
+        pantryRow(name, expiry: DateTime(2026, 7, 20)),
+    ];
+
+    expect((await shown(stock))?.allInPantry, isFalse);
+    verify(() => reader.forPlan(plan)).called(greaterThan(0));
+
+    home = PortionHousehold.off;
+    expect((await shown(stock))?.allInPantry, isTrue, reason: 'control');
   });
 }

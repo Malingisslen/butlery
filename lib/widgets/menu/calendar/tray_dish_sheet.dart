@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/menu/party/party_entry.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
@@ -209,9 +210,12 @@ Future<void> _replace(
   WeeklyMenuPlanEntry entry,
   Future<List<ManualAddFinding>> Function(List<Recipe>)? findingsFor,
 ) async {
-  final ok = await confirmManualAdd(context, [
-    recipe,
-  ], findingsFor: findingsFor);
+  final ok = await confirmManualAdd(
+    context,
+    [recipe],
+    guestNeeds: guestNeedsAt(vm, entry.day, entry.meal),
+    findingsFor: findingsFor,
+  );
   if (!ok || !context.mounted) return;
   final oldTitle = vm.entryTitle(entry);
   final replaced = await vm.replaceWithTrayDish(entry: entry, recipe: recipe);

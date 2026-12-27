@@ -20,6 +20,24 @@ const _carol = 'user-carol';
 const _hid = 'hh1';
 final _feb = DateTime(2026, 2, 3); // ISO week 2026-W06
 
+/// The fake applies a batch write by write; the server applies all or none.
+class _AtomicRefusingFirestore extends FakeFirebaseFirestore {
+  @override
+  WriteBatch batch() => _RefusedBatch();
+}
+
+class _RefusedBatch extends Fake implements WriteBatch {
+  @override
+  void set<T>(DocumentReference<T> document, T data, [SetOptions? options]) {}
+
+  @override
+  void update<T>(DocumentReference<T> document, T data) {}
+
+  @override
+  Future<void> commit() async =>
+      throw FirebaseException(plugin: 'cloud_firestore', code: 'not-found');
+}
+
 FirebaseHouseholdWeekPlanRepository _repo(
   FakeFirebaseFirestore firestore, {
   String authedUserId = _alice,
@@ -389,6 +407,49 @@ void main() {
         expect((await _weeks(firestore).doc('2026-W06').get()).exists, isTrue);
       },
     );
+  });
+
+  group('saveWithNextWeekMarks', () {
+    test(
+      'a mark on a recipe that is gone does not hold the week back',
+      () async {
+        final firestore = _AtomicRefusingFirestore();
+        await _seedHousehold(firestore);
+        final plan = WeeklyMenuPlan.emptyHousehold(
+          householdId: _hid,
+          date: _feb,
+        ).copyWith(entries: [_entry('r1')]).nextRevision();
+
+        await _repo(
+          firestore,
+        ).saveWithNextWeekMarks(plan, const [], {'gone': _feb});
+
+        final data = (await _weeks(firestore).doc('2026-W06').get()).data()!;
+        expect(data['revId'], plan.revId);
+      },
+    );
+
+    test('the mark is written with the week', () async {
+      final firestore = FakeFirebaseFirestore();
+      await _seedHousehold(firestore);
+      final recipe = firestore
+          .collection(FirestoreCollections.users)
+          .doc(_alice)
+          .collection(FirestoreCollections.recipes)
+          .doc('r2');
+      await recipe.set({'core': <String, Object>{}});
+      final plan = WeeklyMenuPlan.emptyHousehold(
+        householdId: _hid,
+        date: _feb,
+      ).copyWith(entries: [_entry('r1')]).nextRevision();
+
+      await _repo(
+        firestore,
+      ).saveWithNextWeekMarks(plan, const [], {'r2': _feb});
+
+      final core = (await recipe.get()).data()!['core'] as Map;
+      expect((core['nextWeekAt'] as Timestamp).toDate(), _feb);
+    });
   });
 
   group('householdWeekOwnerFor', () {

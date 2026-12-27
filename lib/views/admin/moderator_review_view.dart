@@ -13,6 +13,8 @@ import 'package:butlery/viewmodels/admin/moderator_frozen_viewmodel.dart';
 import 'package:butlery/views/admin/moderator_close_sheet.dart';
 import 'package:butlery/views/admin/moderator_evidence_section.dart';
 import 'package:butlery/views/admin/moderator_freeze_sheet.dart';
+import 'package:butlery/views/admin/moderator_link_close_sheet.dart';
+import 'package:butlery/views/admin/moderator_menu_dish_notes.dart';
 import 'package:butlery/views/admin/moderator_reopened_section.dart';
 import 'package:butlery/views/admin/moderator_review_tabs.dart';
 import 'package:butlery/services/moderation/report_service.dart';
@@ -85,6 +87,7 @@ class _ModeratorReviewViewState extends State<ModeratorReviewView> {
     return ButleryPage.undersida(
       title: context.l10n.moderatorReviewTitle,
       width: PageWidth.wide,
+      actions: [ModeratorPageMenu(reportService: _reportService)],
       body: StreamBuilder<bool>(
         stream: _reportService.watchIsAdmin(),
         builder: (context, snapshot) {
@@ -244,17 +247,21 @@ class _ReportCard extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: AppDimensions.space4),
-          Text(
-            report.reporterErased
-                ? l10n.moderatorReporterErased
-                : '${l10n.moderatorReporterLabel} ${report.reporterId}',
-            style: AppTextStyles.labelMedium.copyWith(
-              color: cs.onSurfaceVariant,
+          // A link case is filed by the moderator: nobody reported it in the
+          // app, so there is no reporter to name or to call erased.
+          if (report.contentType != ContentType.recipeLink) ...[
+            const SizedBox(height: AppDimensions.space4),
+            Text(
+              report.reporterErased
+                  ? l10n.moderatorReporterErased
+                  : '${l10n.moderatorReporterLabel} ${report.reporterId}',
+              style: AppTextStyles.labelMedium.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
             ),
-          ),
+          ],
           if (report.contentType == ContentType.menuDish)
-            _MenuDishNotes(
+            ModeratorMenuDishNotes(
               claimedCreatorIsReporter: evidence is ReportEvidenceLoaded
                   ? evidence.evidence.claimedCreatorIsReporter
                   : null,
@@ -319,8 +326,7 @@ class _ReportCard extends StatelessWidget {
           child: ButtonRow(
             children: [
               if (open) advance,
-              // No client may delete a suggestion.
-              if (report.contentType != ContentType.recipeSuggestion) takeDown,
+              if (vm.canTakeDown(report)) takeDown,
             ],
           ),
         ),
@@ -461,36 +467,6 @@ class _ReportCard extends StatelessWidget {
           : l10n.moderatorDeletePreserved,
       action: FailureAction.retry(
         () => _takeDown(context, vm, reversible: reversible),
-      ),
-    );
-  }
-}
-
-class _MenuDishNotes extends StatelessWidget {
-  final bool? claimedCreatorIsReporter;
-  const _MenuDishNotes({required this.claimedCreatorIsReporter});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final muted = AppTextStyles.bodySmall.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
-    final claimed = claimedCreatorIsReporter;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppDimensions.space4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.moderatorMenuDishSharerNote, style: muted),
-          if (claimed != null)
-            Text(
-              claimed
-                  ? l10n.moderatorMenuDishClaimedReporter
-                  : l10n.moderatorMenuDishNotClaimedReporter,
-              style: muted,
-            ),
-        ],
       ),
     );
   }

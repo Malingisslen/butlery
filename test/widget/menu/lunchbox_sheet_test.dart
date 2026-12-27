@@ -100,6 +100,73 @@ void main() {
     },
   );
 
+  group('an evening of leftovers from Monday, opened on Wednesday', () {
+    const evening = Lunchbox(
+      source: LunchboxSource.leftovers,
+      fromDay: DayOfWeek.mon,
+      portions: 2,
+      dinner: LeftoverDinner.asked,
+    );
+
+    Future<LunchboxSheetResult? Function()> openEvening(WidgetTester tester) =>
+        open(
+          tester,
+          day: DayOfWeek.wed,
+          current: evening,
+          currentTitle: 'Linsgryta',
+          leftoversTitle: 'Tisdagens soppa',
+          suggestions: [RecipeFactory.build(id: 'soup', title: 'Soppa')],
+        );
+
+    testWidgets('stays one from the same middag when only the number changes', (
+      tester,
+    ) async {
+      final result = await openEvening(tester);
+
+      expect(find.text('Linsgryta'), findsOneWidget);
+      expect(
+        find.text(sv.lunchboxLeftoversFrom('Tisdagens soppa')),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const ValueKey('lunchbox-portions-plus')));
+      await tester.pump();
+      await save(tester);
+
+      final box = saved(result);
+      expect(box.dinner, LeftoverDinner.asked);
+      expect(box.fromDay, DayOfWeek.mon);
+      expect(box.portions, 3);
+    });
+
+    testWidgets('becomes an ordinary box when another dish is chosen', (
+      tester,
+    ) async {
+      final result = await openEvening(tester);
+
+      await tester.tap(find.byKey(const ValueKey('lunchbox-suggestion-soup')));
+      await tester.pump();
+      await save(tester);
+
+      expect(saved(result).dinner, isNull);
+      expect(saved(result).recipeId, 'soup');
+    });
+
+    testWidgets('becomes an ordinary box when the day before is chosen anew', (
+      tester,
+    ) async {
+      final result = await openEvening(tester);
+
+      await tester.tap(find.byKey(const ValueKey('lunchbox-suggestion-soup')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('lunchbox-source-leftovers')));
+      await tester.pump();
+      await save(tester);
+
+      expect(saved(result).dinner, isNull);
+      expect(saved(result).fromDay, DayOfWeek.tue);
+    });
+  });
+
   testWidgets('with no middag the day before, leftovers cannot be chosen and '
       'nothing can be saved', (tester) async {
     final result = await open(tester, leftoversTitle: null);

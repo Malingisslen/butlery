@@ -247,6 +247,68 @@ void main() {
     });
   });
 
+  group('a template whose Monday was leftovers on Wednesday (BUT-2540)', () {
+    const evening = Lunchbox(
+      source: LunchboxSource.leftovers,
+      fromDay: DayOfWeek.mon,
+      portions: 2,
+      dinner: LeftoverDinner.suggested,
+    );
+    const at = (day: DayOfWeek.wed, slot: MealSlot.middag);
+    const dish = TemplateDish(
+      entry: WeekTemplateEntry(
+        day: DayOfWeek.mon,
+        slot: MealSlot.middag,
+        recipeId: 'stew',
+        recipeTitle: 'stew',
+        leftoverDay: DayOfWeek.wed,
+      ),
+      state: TemplateDishState.unverified,
+    );
+
+    test('asks for the evening beside the dish it added, and places none '
+        'itself', () {
+      final result = WeekTemplateApply.apply(
+        plan: _plan(const []),
+        dishes: const [dish],
+        mode: WeekTemplateApplyMode.fillEmpty,
+      );
+
+      expect(result.plan.lunchboxes, isEmpty);
+      expect(result.wantedEvenings, [
+        (day: DayOfWeek.wed, dishId: result.addedEntryIds.single, asked: false),
+      ]);
+    });
+
+    test('asks for none when the dish was on the week already', () {
+      final result = WeekTemplateApply.apply(
+        plan: _plan([_planned(DayOfWeek.mon, MealSlot.middag, 'stew')]),
+        dishes: const [dish],
+        mode: WeekTemplateApplyMode.replace,
+      );
+
+      expect(result.wantedEvenings, isEmpty);
+    });
+
+    test('undo takes the evening with the dish, also where the dish it '
+        'replaced returns', () {
+      final before = _plan([_planned(DayOfWeek.mon, MealSlot.middag, 'fish')]);
+      final result = WeekTemplateApply.apply(
+        plan: before,
+        dishes: const [dish],
+        mode: WeekTemplateApplyMode.replace,
+      );
+
+      final undone = WeekTemplateApply.undo(
+        result.plan.withBox(at, evening),
+        result,
+      );
+
+      expect(_at(undone, DayOfWeek.mon, MealSlot.middag), ['fish']);
+      expect(undone.lunchboxes, isEmpty);
+    });
+  });
+
   group('undo', () {
     test('removes what was added, restores what was replaced, keeps later '
         'edits to other places', () {
@@ -285,6 +347,56 @@ void main() {
       final undone = WeekTemplateApply.undo(current, result);
 
       expect(_at(undone, mon, middag), ['nytt']);
+    });
+  });
+
+  group('a party\'s dishes beside its main one (BUT-2546)', () {
+    const sat = DayOfWeek.sat;
+    const ovrigt = MealSlot.ovrigt;
+    final dessert = _planned(sat, ovrigt, 'tarta').withCourse(
+      PartyCourse.dessert,
+    );
+    final party = _plan([_planned(sat, MealSlot.middag, 'stek'), dessert])
+        .copyWith(
+          parties: {
+            sat: {'nötter'},
+          },
+        );
+
+    test('are no occupied place for a template', () {
+      final only = _plan([dessert]).copyWith(parties: {sat: const {}});
+
+      expect(
+        WeekTemplateApply.overlaps(only, [_dish(sat, ovrigt, 'bullar')]),
+        isFalse,
+      );
+    });
+
+    test('stay when a template replaces that day\'s övrigt', () {
+      final result = WeekTemplateApply.apply(
+        plan: party,
+        dishes: [_dish(sat, ovrigt, 'bullar')],
+        mode: WeekTemplateApplyMode.replace,
+      );
+
+      expect(_at(result.plan, sat, ovrigt), ['tarta', 'bullar']);
+      expect(result.removedEntries, isEmpty);
+      expect(result.plan.parties, party.parties);
+    });
+
+    test('the party stays when a template replaces its main dish, and Ångra '
+        'brings the old one back', () {
+      final result = WeekTemplateApply.apply(
+        plan: party,
+        dishes: [_dish(sat, MealSlot.middag, 'lax')],
+        mode: WeekTemplateApplyMode.replace,
+      );
+      expect(_at(result.plan, sat, MealSlot.middag), ['lax']);
+      expect(result.plan.parties, party.parties);
+
+      final back = WeekTemplateApply.undo(result.plan, result);
+      expect(_at(back, sat, MealSlot.middag), ['stek']);
+      expect(_at(back, sat, ovrigt), ['tarta']);
     });
   });
 }

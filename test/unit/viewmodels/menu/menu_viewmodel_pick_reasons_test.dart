@@ -203,6 +203,11 @@ void main() {
     favourite.core.cookCount = 1;
     addTearDown(() => favourite.core.cookCount = null);
     expect(vm.wishTally, const WishTally(met: 1, of: 2));
+    // BUT-2540: a dish leftovers took the place of is not in the week.
+    expect(
+      vm.wishTalliesWithout({favourite.id}).safe,
+      const WishTally(met: 0, of: 1),
+    );
 
     vm.clearMenu();
     expect(vm.wishTally, isNull);

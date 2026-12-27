@@ -44,8 +44,10 @@ import '../../../test_support/own_recipes_only.dart';
 WeeklyMenuPlanRead _read(WeeklyMenuPlan plan) =>
     WeeklyMenuPlanRead(plan: plan, readFailed: false);
 
-class _MockWeeklyMenuPlanService extends Mock
-    implements WeeklyMenuPlanService {}
+class _MockWeeklyMenuPlanService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _MockUnifiedRecipeService extends Mock
     with OwnRecipesOnly

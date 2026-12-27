@@ -378,6 +378,7 @@ void main() {
           '${LunchboxDaysStore.keyPrefix}bob': ['fri'],
           '${LunchboxDaysStore.dinnerKeyPrefix}alice': ['mon'],
           '${LunchboxDaysStore.dinnerKeyPrefix}bob': <String>[],
+          '${LunchboxDaysStore.leftoverKeyPrefix}bob': false,
         });
 
         await LocalUserDataRegistry.clearDrafts(
@@ -390,9 +391,10 @@ void main() {
           prefs.getKeys().where(
             (k) =>
                 k.startsWith(LunchboxDaysStore.keyPrefix) ||
-                k.startsWith(LunchboxDaysStore.dinnerKeyPrefix),
+                k.startsWith(LunchboxDaysStore.dinnerKeyPrefix) ||
+                k.startsWith(LunchboxDaysStore.leftoverKeyPrefix),
           ),
-          clears ? isEmpty : hasLength(4),
+          clears ? isEmpty : hasLength(5),
         );
         expect(prefs.containsKey('unrelated_setting'), isTrue);
       },

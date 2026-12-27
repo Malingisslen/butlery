@@ -3,7 +3,7 @@
 // BUT-1963: the client's only handle on "an ingredient's allergen properties
 // changed after this recipe was tagged" is the generatorVersion marker the
 // Cloud Functions cascade writes (`stale-ingredient`, `stale-properties`,
-// `outdated` — STALE_TAG_MARKERS in cleanup-deleted-ingredients.ts).
+// `outdated` — STALE_TAG_MARKERS in shared/stale-tags.ts).
 //
 // Part 1 pins that every marker is honoured: a marked FREE is distrusted,
 // a marked CONTAINS is kept. Part 2 measures the gap the ticket names: a
@@ -25,9 +25,8 @@ import 'package:butlery/services/tagging/tag_generator.dart'
 
 import '../../../infrastructure/factories/recipe_factory.dart';
 
-/// Mirrors STALE_TAG_MARKERS in
-/// functions/src/cleanup/cleanup-deleted-ingredients.ts; a test below reads
-/// that file and fails when the two lists drift.
+/// Mirrors STALE_TAG_MARKERS in functions/src/shared/stale-tags.ts; a test
+/// below reads that file and fails when the two lists drift.
 const _cascadeMarkers = ['stale-ingredient', 'stale-properties', 'outdated'];
 
 void main() {
@@ -57,7 +56,12 @@ void main() {
   }
 
   group('every cascade marker is honoured by the client', () {
-    for (final marker in _cascadeMarkers) {
+    for (final marker in [
+      for (final marker in _cascadeMarkers) ...[
+        marker,
+        '$marker@$kTagGeneratorVersion',
+      ],
+    ]) {
       test('"$marker" makes needsRetagging true', () {
         expect(tag(version: marker).needsRetagging, isTrue);
       });
@@ -94,7 +98,7 @@ void main() {
     test('the marker list matches STALE_TAG_MARKERS in the Cloud Functions '
         'source', () {
       final source = File(
-        'functions/src/cleanup/cleanup-deleted-ingredients.ts',
+        'functions/src/shared/stale-tags.ts',
       ).readAsStringSync();
       final literal = RegExp(
         r'STALE_TAG_MARKERS\s*=\s*\[([^\]]*)\]',

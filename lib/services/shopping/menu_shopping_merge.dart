@@ -9,9 +9,13 @@ import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/services/shopping/fresh_row_split.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/menu_shopping_pantry_deduction.dart';
+import 'package:butlery/services/shopping/sent_weeks.dart';
+import 'package:butlery/services/shopping/week_buckets.dart';
 import 'package:butlery/services/shopping/week_list_reconciler.dart';
+import 'package:butlery/services/shopping/week_list_sync.dart';
 
 export 'package:butlery/services/shopping/menu_shopping_pantry_deduction.dart';
 
@@ -65,6 +69,11 @@ class MenuShoppingSource {
     this.slots,
     this.choices,
     this.ownWeek = false,
+    this.weeks,
+    this.sent,
+    this.boughtParts = const {},
+    this.openParts = const {},
+    this.settled = const {},
   });
 
   /// A day in the week whose generated list receives the rows.
@@ -93,6 +102,61 @@ class MenuShoppingSource {
 
   /// BUT-2486: lunchbox portions the list buys for ("2 extra portioner").
   final int lunchboxPortions;
+
+  /// The parts of a fresh food already ticked on the week's list, by name key
+  /// (BUT-2545), and when: null when the row does not say.
+  final Map<String, Map<int, DateTime?>> boughtParts;
+
+  /// The parts of a food still to buy on the week's list, by name key.
+  final Map<String, Set<int>> openParts;
+
+  /// The ISO week of each placement, by index, and the weeks this holds, when
+  /// they were sent together (BUT-2548). Null for a week on its own, whose
+  /// rows are computed as they were before weeks could be. The parts above
+  /// are then numbered by [WeekBuckets.purchaseOf].
+  final List<String>? weeks;
+  final SentWeeks? sent;
+
+  /// The rows of each food that are ticked or changed by hand, by name key.
+  /// Read only when [sent] is set.
+  final Map<String, List<SettledRow>> settled;
+
+  /// This knowing [rows], the menu's own rows on the list it goes to, and
+  /// [otherRows], those on the person's other week lists for these weeks.
+  /// [listWeek] is the list's own week, for a row that names none.
+  MenuShoppingSource withRowsOnList(
+    Iterable<UnifiedShoppingItem> rows, {
+    required String? listWeek,
+    Iterable<UnifiedShoppingItem> otherRows = const [],
+  }) {
+    final own = WeekListReconciler.rowsOf(rows, origin);
+    final others = WeekListReconciler.rowsOf(otherRows, origin);
+    final together = sent != null;
+    int purchaseOf(UnifiedShoppingItem row) =>
+        WeekListReconciler.purchaseOf(row, listWeek, together: together);
+    return MenuShoppingSource(
+      week: week,
+      placements: placements,
+      recipeCount: recipeCount,
+      origin: origin,
+      unresolvedRecipes: unresolvedRecipes,
+      scaledMeals: scaledMeals,
+      lunchboxPortions: lunchboxPortions,
+      slots: slots,
+      choices: choices,
+      ownWeek: ownWeek,
+      weeks: weeks,
+      sent: sent,
+      boughtParts: WeekListReconciler.boughtOf(
+        [...own, if (together) ...others],
+        purchaseOf,
+      ),
+      openParts: WeekListReconciler.openOf(own, purchaseOf),
+      settled: together
+          ? WeekListReconciler.settledOf(own, others, listWeek)
+          : const {},
+    );
+  }
 
   bool get isEmpty => placements.isEmpty;
 }
@@ -123,13 +187,23 @@ class MenuShoppingMergePreview {
     required this.atHomeCount,
     required this.covered,
     required this.pantryUnavailable,
+    required this.pantry,
+    required this.ranOut,
+    required this.splitFresh,
     this.usedUp = const [],
     this.coveredBy = const {},
+    this.neededParts = const {},
   });
 
   final MenuShoppingSource source;
   final MenuShoppingMergeOptions options;
   final List<MenuShoppingMergeLine> lines;
+
+  /// What this was computed with, so the write can compute it again when a
+  /// row was ticked in between ([WeekListSync]).
+  final MenuShoppingPantry pantry;
+  final Set<String> ranOut;
+  final bool splitFresh;
 
   /// Ingredient lines before merging ("24 rader").
   final int rawRowCount;
@@ -157,6 +231,9 @@ class MenuShoppingMergePreview {
   /// pantry when the list is written, not before.
   final List<PantryItem> usedUp;
 
+  /// [FreshRowSplitResult.neededParts], for the sync into the week's list.
+  final Map<String, Set<int>> neededParts;
+
   /// The pantry could not be read, so nothing was subtracted.
   final bool pantryUnavailable;
 
@@ -180,6 +257,7 @@ class MenuShoppingMergeReceipt {
     this.changedItems = const [],
     this.concurrentChange = false,
     this.usedUp,
+    this.others = const [],
   });
 
   final String listId;
@@ -201,6 +279,10 @@ class MenuShoppingMergeReceipt {
   /// What "Slut" took out of the pantry, put back by Ångra.
   final PantryCheckoffReceipt? usedUp;
 
+  /// What the same sync took off the person's other week lists, whose food is
+  /// now on this one (BUT-2548), put back by Ångra too.
+  final List<MenuShoppingMergeReceipt> others;
+
   MenuShoppingMergeReceipt withUsedUp(PantryCheckoffReceipt? usedUp) =>
       MenuShoppingMergeReceipt(
         listId: listId,
@@ -212,6 +294,7 @@ class MenuShoppingMergeReceipt {
         changedItems: changedItems,
         concurrentChange: concurrentChange,
         usedUp: usedUp,
+        others: others,
       );
 
   /// Whether the sync changed or took off rows that were already on the
@@ -226,14 +309,17 @@ class MenuShoppingMergePlanner {
   const MenuShoppingMergePlanner._();
 
   /// Merge order: duplicates are merged, units
-  /// are converted within one kind, then the pantry is subtracted. Pure:
-  /// nothing is written. [ranOut] names the covered rows the user said have
-  /// run out.
+  /// are converted within one kind, then the pantry is subtracted, and last
+  /// fresh food that does not keep all week becomes a row for each purchase.
+  /// Pure: nothing is written. [ranOut] names the covered rows the user said
+  /// have run out. [splitFresh] is off when the rows go to another list than
+  /// the week's, which cannot say when to buy them.
   static MenuShoppingMergePreview preview(
     MenuShoppingSource source,
     MenuShoppingPantry pantry,
     MenuShoppingMergeOptions options, {
     Set<String> ranOut = const {},
+    bool splitFresh = true,
   }) {
     final aggregation = MenuShoppingAggregator.aggregateForMerge(
       source.placements,
@@ -241,6 +327,7 @@ class MenuShoppingMergePlanner {
       convertUnits: options.convertUnits,
       slots: source.slots,
       choices: source.choices,
+      weeks: source.weeks,
     );
     final subtract = options.subtractPantry && !pantry.unavailable;
     // A staple stays off the list even with the pantry switch off (Malin
@@ -256,15 +343,25 @@ class MenuShoppingMergePlanner {
       ranOut: ranOut,
     );
 
+    final split = splitFresh
+        ? FreshRowSplit.split(source, options, pass)
+        : null;
+    final afterAll = split?.boughtAfterAll ?? const <String>{};
+
     return MenuShoppingMergePreview(
       source: source,
       options: options,
-      lines: pass.lines,
+      lines: split?.lines ?? pass.lines,
       rawRowCount: aggregation.rawRowCount,
-      mergedCount: aggregation.mergedCount,
+      // Two rows for one food were not merged, and the figures must add up.
+      mergedCount: aggregation.mergedCount - (split?.extraLines ?? 0),
+      neededParts: split?.neededParts ?? const {},
       convertedCount: aggregation.convertedCount,
       atHomeCount: pass.atHomeCount,
-      covered: pass.covered,
+      covered: [
+        for (final row in pass.covered)
+          if (!afterAll.contains(row.name)) row,
+      ],
       // "Slut" was said about the pantry, so it stands also with the switch
       // turned off afterwards.
       usedUp: subtract
@@ -274,8 +371,14 @@ class MenuShoppingMergePlanner {
               pantry.items,
               ranOut: ranOut,
             ).usedUp,
-      coveredBy: pass.coveredBy,
+      coveredBy: {
+        for (final MapEntry(key: name, value: items) in pass.coveredBy.entries)
+          if (!afterAll.contains(name)) name: items,
+      },
       pantryUnavailable: options.subtractPantry && pantry.unavailable,
+      pantry: pantry,
+      ranOut: ranOut,
+      splitFresh: splitFresh,
     );
   }
 

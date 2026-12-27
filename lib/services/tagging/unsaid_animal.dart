@@ -14,12 +14,37 @@ abstract final class UnsaidAnimal {
   /// What a verdict must read as unknown when [property] is there.
   static const animals = {'pork', 'beef'};
 
-  static const reason = 'Cut of meat with no animal named';
+  /// Laid on rum, which has the same Swedish name as fish roe.
+  static const roeProperty = 'unsaid-roe';
+
+  /// Laid on fresh pasta. The registry has the dried kind, but all four fresh
+  /// ones without a filling whose ingredients were read in Swedish shops
+  /// 2026-12-26 had egg in them: well over what `UsualMake` calls usual.
+  static const eggProperty = 'unsaid-egg';
+
+  /// Laid on bone broth, read as any bouillon, and on patties, read as the
+  /// ones of fish.
+  static const meatProperty = 'unsaid-meat';
+
+  static const reason = 'Food with no animal named';
+
+  /// What no verdict may call [row] free of because of how it was written.
+  static Set<String> openFor(IngredientData row) => {
+    if (row.hasProperty(property)) ...animals,
+    if (row.hasProperty(meatProperty)) ...{
+      ...animals,
+      'meat',
+      'poultry',
+      'animal-product',
+    },
+    if (row.hasProperty(roeProperty)) ...{'fish', 'animal-product'},
+    if (row.hasProperty(eggProperty)) ...{'egg', 'animal-product'},
+  };
 
   /// The names of the marked rows of [matched].
   static List<String> rowsIn(Iterable<IngredientData> matched) => [
     for (final row in matched)
-      if (row.hasProperty(property)) row.swedish,
+      if (openFor(row).isNotEmpty) row.swedish,
   ];
 
   static const _cuts =
@@ -56,6 +81,62 @@ abstract final class UnsaidAnimal {
   );
   static final _pig = RegExp('gris|fläsk|svin|skink|bacon|pork|bland');
 
+  static final _bouillon = RegExp('buljon|bouillon|broth');
+  static final _boneBroth = RegExp(
+    r'bone[\s-]*broth|benbuljong',
+    caseSensitive: false,
+  );
+  static final _patty = RegExp(r'\bpatt(?:y|ies)\b', caseSensitive: false);
+  static final _fishPatty = RegExp(
+    r'\b(?:fish|fisk)\w*\s+patt',
+    caseSensitive: false,
+  );
+
+  static final _roe = RegExp(
+    r'(?<![a-zåäöéü])rom(?![a-zåäöéü])',
+    caseSensitive: false,
+  );
+  static final _drink = RegExp(
+    r'(?<![a-zåäöéü])(?:cl(?![a-zåäöéü])|rum(?![a-zåäöéü])|'
+    r'(?:mörk|ljus|vit|brun|lagrad|jamaica\w*|kubansk)\s+rom(?![a-zåäöéü])|'
+    r'rom,?\s+\(?(?:mörk|ljus|vit|brun|lagrad)(?![a-zåäöéü]))',
+    caseSensitive: false,
+  );
+
+  /// Registry ids of pasta the registry has as dried, with no egg in it.
+  static const _driedPasta = {
+    'pasta', 'spaghetti', 'penne', 'fusilli', 'farfalle', 'macaroni', //
+    'conchiglie', 'linguine', 'rigatoni', 'orecchiette', 'orzo', 'cannelloni',
+    'vermicelli', 'whole-wheat-pasta', 'lasagneplatta', 'gluten-free-pasta',
+    'gf-spaghetti', 'gf-lasagna-sheets',
+  };
+
+  /// "Färsk fusilli", "färsk ekologisk fusilli", "fusilli, färsk". Not "fusilli
+  /// med färsk basilika". "Pasta, färsk basilika" counts as fresh pasta, so
+  /// that "pasta, färsk eller torkad" does.
+  static bool _saysFresh(String line, IngredientData hit) {
+    final names = {
+      'pasta',
+      for (final name in [
+        hit.swedish,
+        hit.english,
+        ...hit.aliasesSv,
+        ...hit.aliasesEn,
+      ])
+        if (name.trim().isNotEmpty) RegExp.escape(name.trim().toLowerCase()),
+    }.join('|');
+    const start = '(?<![a-zåäöéü])';
+    const fresh = '(?:färsk[at]?|fresh)';
+    const between =
+        r'(?:(?!(?:och|med|eller|samt|i|på|till|and|with|or|in)\s)'
+        r'[a-zåäöéü-]+\s+){0,2}';
+    return RegExp(
+      '${start}färskpasta|'
+      '$start$fresh\\s+$between(?:$names)|'
+      '$start(?:$names)[a-zåäö]*[,\\s]*\\(?$fresh(?![a-zåäöéü])',
+    ).hasMatch(line.toLowerCase());
+  }
+
   static final _word = RegExp('[a-zåäöéü]+');
 
   /// What joins one food to another: the animal has to stand on the same
@@ -74,7 +155,27 @@ abstract final class UnsaidAnimal {
   /// [hit], marked when [written] names meat and no animal, or a cut and no
   /// animal before it. An animal after it stays unsaid, since the registry was
   /// asked for the cut: "bog av gris" is read as lamb.
-  static IngredientData mark(String written, IngredientData hit) {
+  /// [line] is the whole row, which may say that rum is meant.
+  static IngredientData mark(
+    String written,
+    IngredientData hit, {
+    String line = '',
+  }) {
+    final row = line.isEmpty ? written : line;
+    if (_bouillon.hasMatch(hit.id) &&
+            !hit.hasProperty('meat') &&
+            _boneBroth.hasMatch(row) ||
+        hit.id == 'fiskfrikadeller' &&
+            _patty.hasMatch(row) &&
+            !_fishPatty.hasMatch(row)) {
+      return hit.copyWith(properties: {...hit.properties, meatProperty});
+    }
+    if (hit.id == 'rom' && _roe.hasMatch(row) && !_drink.hasMatch(row)) {
+      return hit.copyWith(properties: {...hit.properties, roeProperty});
+    }
+    if (_driedPasta.contains(hit.id) && _saysFresh(row, hit)) {
+      return hit.copyWith(properties: {...hit.properties, eggProperty});
+    }
     if (!hit.properties.contains('meat')) return hit;
     final sides = [
       for (final side

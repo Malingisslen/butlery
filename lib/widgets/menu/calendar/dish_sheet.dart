@@ -32,7 +32,9 @@ enum DishAction {
   remove,
   useSwaps,
   removeSwaps,
+  removeIdleSwaps,
   saveOwn,
+  party,
 }
 
 /// What the sheet closes with: an action, or a suggested dish to swap in.
@@ -40,18 +42,21 @@ class DishSheetResult {
   const DishSheetResult.action(DishAction this.action)
     : swapTo = null,
       swaps = const {},
-      back = const {};
+      back = const {},
+      portionFor = null;
   const DishSheetResult.swap(Recipe this.swapTo)
     : action = null,
       swaps = const {},
-      back = const {};
-  const DishSheetResult.useSwaps(this.swaps, this.back)
+      back = const {},
+      portionFor = null;
+  const DishSheetResult.useSwaps(this.swaps, this.back, {this.portionFor})
     : action = DishAction.useSwaps,
       swapTo = null;
   const DishSheetResult.save(this.swaps)
     : action = DishAction.saveOwn,
       swapTo = null,
-      back = const {};
+      back = const {},
+      portionFor = null;
 
   final DishAction? action;
   final Recipe? swapTo;
@@ -59,6 +64,9 @@ class DishSheetResult {
   /// The rows to swap and to take back, for [DishAction.useSwaps].
   final Map<int, String> swaps;
   final Set<int> back;
+
+  /// The needs each row is swapped for, when the swap is on one portion.
+  final Map<int, Set<String>>? portionFor;
 }
 
 /// The dishes under "Byt mot", and why there are no more when they are few.
@@ -83,14 +91,29 @@ class DishSheet extends StatefulWidget {
     this.whoCanOpen,
     this.adapt,
     this.swaps = const [],
+    this.idleSwaps = const [],
     this.offerSaveOwn = false,
     this.unnamedSwaps = const [],
+    this.unnamedApart = false,
     this.canChange = true,
+    this.partyLabel,
+    this.partySubtitle,
+    this.offerSwaps = true,
   });
+
+  /// "Gör till bjudning" or "Bjudning" (BUT-2546); null hides the row.
+  final String? partyLabel;
+  final String? partySubtitle;
+
+  /// False for a party's starter and side, which nothing is suggested for.
+  final bool offerSwaps;
 
   /// The swapped rows as cooked, where the recipe is not loaded to say what
   /// they replaced.
   final List<String> unnamedSwaps;
+
+  /// One of [unnamedSwaps] is on one person's portion.
+  final bool unnamedApart;
 
   /// False where the swaps are only shown.
   final bool canChange;
@@ -101,6 +124,9 @@ class DishSheet extends StatefulWidget {
 
   /// The swaps the dish is cooked with now.
   final List<ShownSwap> swaps;
+
+  /// Swaps stored on the dish that are not made at its meal.
+  final List<ShownSwap> idleSwaps;
 
   /// "Spara som eget recept" under the swaps.
   final bool offerSaveOwn;
@@ -137,6 +163,7 @@ class _DishSheetState extends State<DishSheet> {
   @override
   void initState() {
     super.initState();
+    if (!widget.offerSwaps) return;
     widget
         .loadSuggestions()
         .then((offer) {
@@ -156,8 +183,13 @@ class _DishSheetState extends State<DishSheet> {
 
   void _close(DishSheetResult result) => Navigator.of(context).pop(result);
 
-  void _use(Map<int, String> swaps, Set<int> back) =>
-      _close(DishSheetResult.useSwaps(swaps, back));
+  void _use(
+    Map<int, String> swaps,
+    Set<int> back, {
+    Map<int, Set<String>>? portionFor,
+  }) => _close(
+    DishSheetResult.useSwaps(swaps, back, portionFor: portionFor),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -225,6 +257,10 @@ class _DishSheetState extends State<DishSheet> {
                       leadingIcon: ButleryIcons.swapHorizontal,
                       title: l10n.adaptChangedTo(row),
                     ),
+                  if (widget.unnamedApart)
+                    ButleryItemRow(
+                      title: l10n.portionApartLine('other', ''),
+                    ),
                   if (widget.canChange)
                     _row(
                       ButleryIcons.undo,
@@ -238,6 +274,17 @@ class _DishSheetState extends State<DishSheet> {
                       DishAction.saveOwn,
                     ),
                 ],
+                ...idleSwapRows(
+                  context,
+                  widget.idleSwaps,
+                  onRemove: widget.canChange
+                      ? () => _close(
+                          const DishSheetResult.action(
+                            DishAction.removeIdleSwaps,
+                          ),
+                        )
+                      : null,
+                ),
                 if (widget.showRecipe)
                   _row(
                     ButleryIcons.utensils,
@@ -249,6 +296,16 @@ class _DishSheetState extends State<DishSheet> {
                     ButleryIcons.users,
                     l10n.weeklyMealActionsWhoEats,
                     DishAction.whoEats,
+                  ),
+                if (widget.partyLabel case final label?)
+                  ButleryItemRow(
+                    key: const ValueKey('dish-sheet-party'),
+                    leadingIcon: ButleryIcons.usersPlus,
+                    title: label,
+                    subtitle: widget.partySubtitle,
+                    onTap: () => _close(
+                      const DishSheetResult.action(DishAction.party),
+                    ),
                   ),
                 if (widget.cookValue case final value?)
                   _row(
@@ -275,46 +332,48 @@ class _DishSheetState extends State<DishSheet> {
                 ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppDimensions.space16,
-                AppDimensions.space16,
-                AppDimensions.space16,
-                AppDimensions.space4,
-              ),
-              child: SectionHeading(l10n.weeklyMealSheetSwapHeading),
-            ),
-            if (offer == null && !_unreadable)
-              const SizedBox(height: 48, child: Center(child: PlateLine()))
-            else
-              ButlerySheetCard(
-                rows: [
-                  for (final recipe in offer?.dishes ?? const <Recipe>[])
-                    ButleryItemRow(
-                      key: ValueKey('dish-sheet-swap-${recipe.id}'),
-                      leading: RecipeThumb(imageUrl: recipe.primaryImageUrl),
-                      title: recipe.title,
-                      subtitle: recipe.timeMinutes == null
-                          ? null
-                          : l10n.weeklyMealSheetMinutes(recipe.timeMinutes!),
-                      onTap: () => _close(DishSheetResult.swap(recipe)),
-                    ),
-                ],
-              ),
-            if (note != null)
+            if (widget.offerSwaps) ...[
               Padding(
-                key: const ValueKey('dish-sheet-why-few'),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppDimensions.space16,
-                  vertical: AppDimensions.space8,
+                padding: const EdgeInsets.fromLTRB(
+                  AppDimensions.space16,
+                  AppDimensions.space16,
+                  AppDimensions.space16,
+                  AppDimensions.space4,
                 ),
-                child: Text(
-                  note,
-                  style: AppTextStyles.captionBase.copyWith(
-                    color: cs.onSurfaceVariant,
+                child: SectionHeading(l10n.weeklyMealSheetSwapHeading),
+              ),
+              if (offer == null && !_unreadable)
+                const SizedBox(height: 48, child: Center(child: PlateLine()))
+              else
+                ButlerySheetCard(
+                  rows: [
+                    for (final recipe in offer?.dishes ?? const <Recipe>[])
+                      ButleryItemRow(
+                        key: ValueKey('dish-sheet-swap-${recipe.id}'),
+                        leading: RecipeThumb(imageUrl: recipe.primaryImageUrl),
+                        title: recipe.title,
+                        subtitle: recipe.timeMinutes == null
+                            ? null
+                            : l10n.weeklyMealSheetMinutes(recipe.timeMinutes!),
+                        onTap: () => _close(DishSheetResult.swap(recipe)),
+                      ),
+                  ],
+                ),
+              if (note != null)
+                Padding(
+                  key: const ValueKey('dish-sheet-why-few'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppDimensions.space16,
+                    vertical: AppDimensions.space8,
+                  ),
+                  child: Text(
+                    note,
+                    style: AppTextStyles.captionBase.copyWith(
+                      color: cs.onSurfaceVariant,
+                    ),
                   ),
                 ),
-              ),
+            ],
             ButlerySheetCard(
               rows: [
                 _row(

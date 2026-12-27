@@ -309,7 +309,7 @@ async function handler(): Promise<void> {
       calls.push(`run:${uid}:${input.appealId}`);
       return {
         notices: [{ id: "n" } as Notice],
-        effects: { strikeRemoved: false, profileUnhidden: false },
+        effects: { strikeRemoved: false, profileUnhidden: false, linkReleased: false },
       };
     },
     push: async (notices: Notice[]) => {

@@ -32,6 +32,12 @@ const hid = (n: string) => `boughtrows-${RUN}-${n}`;
 const NOW = new Date(Date.UTC(2027, 2, 10, 12));
 const ago = (days: number) => Timestamp.fromMillis(NOW.getTime() - days * DAY);
 
+// The emulator suite has neither Auth nor FCM.
+const NO_AUTH_OR_PUSH = {
+  newestMemberUse: async () => 0,
+  push: async () => undefined,
+};
+
 let failed = 0;
 function assert(cond: boolean, msg: string): void {
   console.log(`  ${cond ? "PASS" : "FAIL"}  ${msg}`);
@@ -140,7 +146,7 @@ async function main(): Promise<void> {
   );
 
   // The weekly sweep runs it for every household it visits.
-  const run = await runDormantFamilyPurge(db, NOW);
+  const run = await runDormantFamilyPurge(db, NOW, undefined, undefined, NO_AUTH_OR_PUSH);
   assert(
     run.boughtRowsDeleted >= 1 && run.boughtRowsFailed === 0 &&
       (await rowIds(c)).length === 0,
@@ -188,7 +194,7 @@ async function main(): Promise<void> {
       };
     },
   });
-  const broken = await runDormantFamilyPurge(flaky, NOW);
+  const broken = await runDormantFamilyPurge(flaky, NOW, undefined, undefined, NO_AUTH_OR_PUSH);
   assert(
     broken.boughtRowsFailed === 1 &&
       JSON.stringify(await rowIds(f)) === JSON.stringify(["old"]),

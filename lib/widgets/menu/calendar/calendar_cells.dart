@@ -21,6 +21,7 @@ import 'package:butlery/viewmodels/menu/week_entry_choices.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/widgets/menu/adapt/entry_swaps.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/menu/calendar/leftover_evening_labels.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_choice_note.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_drag.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
@@ -130,7 +131,12 @@ class CalendarWeekTable extends StatelessWidget {
         showChanged: entries.any(
           (e) => household?.noteFor(plan, e) != null,
         ),
-        showLunchbox: boxVerdicts.isNotEmpty,
+        showLunchbox: plan.lunchboxes.keys.any(
+          (at) =>
+              !_isLeftovers(plan, at.day, at.slot) &&
+              vm.boxVerdict(at.day, at.slot) != null,
+        ),
+        showLeftovers: plan.leftoverEvenings.isNotEmpty,
         showFixedDay: entries.any((e) => vm.isFixedDayBroken(e.id)),
         showSwapped: entries.any((e) => previousTitleOf(vm, e) != null),
         showDishSwap: entries.any((e) => entryHasSwap(vm, e)),
@@ -141,6 +147,9 @@ class CalendarWeekTable extends StatelessWidget {
     );
   }
 }
+
+bool _isLeftovers(WeeklyMenuPlan plan, DayOfWeek day, MealSlot slot) =>
+    slot == MealSlot.middag && plan.leftoverEvenings.containsKey(day);
 
 /// The cells of one day, built from the plan and the view model.
 class _DayCells {
@@ -229,10 +238,15 @@ class _DayCells {
     return vm.tripOverlay.eatersWithoutOwnTrip(plan, day, slot, eaters, ids);
   }
 
-  /// The lunchbox portions this day's middag makes.
+  /// The lunchbox portions this day's middag makes. An evening of leftovers
+  /// is no box.
   int _boxesMadeHere() => plan.lunchboxes.values
-      .where((b) => b.followsMiddag && b.fromDay == day)
+      .where((b) => b.followsMiddag && b.fromDay == day && b.dinner == null)
       .fold(0, (sum, b) => sum + b.portions);
+
+  /// Whether anything, a box or an evening, is made from this day's middag.
+  bool get _feedsLater =>
+      plan.lunchboxes.values.any((b) => b.followsMiddag && b.fromDay == day);
 
   String? _eatersMeta(AppLocalizations l10n, MealSlot slot) {
     final away = _whileAway(slot);
@@ -251,6 +265,9 @@ class _DayCells {
   }
 
   String _boxMeta(AppLocalizations l10n, Lunchbox box) {
+    if (box.dinner != null && box.fromDay != null) {
+      return leftoverFromLabel(l10n, box.fromDay!);
+    }
     if (box.followsMiddag) {
       return l10n.weeklyMenuCellBoxFrom(
         box.portions,
@@ -277,7 +294,8 @@ class _DayCells {
       for (final b in plan.lunchboxes.values)
         if (b.followsMiddag) b.fromDay!,
     }.toList()..sort((a, b) => a.index.compareTo(b.index));
-    final palette = [cs.primary, cs.secondary, cs.tertiary];
+    // Not primary: that is ink in both modes and vanishes on a dark cell.
+    final palette = [cs.onSurface, cs.secondary, cs.tertiary];
     return palette[sources.indexOf(from) % palette.length];
   }
 
@@ -343,7 +361,7 @@ class _DayCells {
         onChoiceTap: choice == null || _readOnly
             ? null
             : () => _switchBack(context, entry.id, choice),
-        edgeColor: slot == MealSlot.middag && _boxesMadeHere() > 0
+        edgeColor: slot == MealSlot.middag && _feedsLater
             ? _middagColor(Theme.of(context).colorScheme, day)
             : null,
         marks: CalendarCellMarks(
@@ -402,17 +420,21 @@ class _DayCells {
     final l10n = context.l10n;
     final lunch = slot == MealSlot.lunch;
     final box = plan.boxAt(day, slot);
+    final leftovers = _isLeftovers(plan, day, slot);
     return CalendarDishCell(
       title: vm.boxTitle(day, slot) ?? l10n.lunchboxNoDish,
       meta: box == null ? null : _boxMeta(l10n, box),
       edgeColor: box == null ? null : _boxEdge(context, box),
       marks: CalendarCellMarks(
         isNew: lunch && vm.isLunchboxRecentlyPlaced(day),
-        lunchbox: true,
+        lunchbox: !leftovers,
+        leftovers: leftovers,
         allergenUnsafe: verdict == LunchboxVerdict.unsafe,
         unjudged: verdict == LunchboxVerdict.unjudged,
       ),
-      semanticsLabel: lunch
+      semanticsLabel: leftovers
+          ? l10n.a11yLeftoverEveningOpen(leftoverDayName(l10n, day))
+          : lunch
           ? l10n.a11yLunchboxOpen(day.displayLabel)
           : l10n.a11yBoxOpenAt(slot.displayLabel, day.displayLabel),
       onTap: () {
@@ -460,14 +482,24 @@ class _DayCells {
         .whereType<int>()
         .firstOrNull;
     final l10n = context.l10n;
+    final first = entries.first;
+    final choice = vm.choiceNoteFor(first);
     return wrapAsDropTarget(
       context: context,
       vm: vm,
       day: day,
       slot: MealSlot.ovrigt,
       child: CalendarDishCell(
-        title: vm.entryTitle(entries.first),
+        title: vm.entryTitle(first),
         extraCount: entries.length - 1,
+        choiceNote: choice == null ? null : calendarChoiceNote(l10n, choice),
+        moreChoices: choice?.more ?? 0,
+        choiceSemanticsLabel: choice == null
+            ? null
+            : choiceSwitchBackLabel(l10n, choice),
+        onChoiceTap: choice == null || _readOnly
+            ? null
+            : () => _switchBack(context, first.id, choice),
         marks: CalendarCellMarks(
           isNew: entries.any((e) => vm.isRecentlyPlaced(e.id)),
           allergenUnsafe: entries.any((e) => vm.isAllergenUnsafe(e.id)),

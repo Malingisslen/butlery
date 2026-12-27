@@ -1,9 +1,11 @@
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/viewmodels/collaborative_shopping_viewmodel.dart';
 import 'package:butlery/views/social/collaborative_shopping/collaborative_shopping_items/collaborative_item_card.dart';
 import 'package:butlery/widgets/shopping/shopping_row.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
@@ -22,9 +24,11 @@ void main() {
 
   Future<List<String>> pump(
     WidgetTester tester,
-    UnifiedShoppingItem item,
-  ) async {
+    UnifiedShoppingItem item, {
+    UnifiedShoppingList? list,
+  }) async {
     final vm = _MockVm();
+    when(() => vm.currentList).thenReturn(list);
     when(() => vm.currentUserId).thenReturn('me');
     when(() => vm.canView).thenReturn(true);
     when(() => vm.canEdit).thenReturn(false);
@@ -87,6 +91,59 @@ void main() {
     expect(find.text('I stället för crème fraiche'), findsOneWidget);
     expect(find.text('Kolla datum'), findsNothing);
   });
+
+  for (final (type, shown) in [
+    (ListType.household, true),
+    (ListType.collaborative, false),
+  ]) {
+    testWidgets('"Köp senare" on a ${type.name} list: '
+        '${shown ? 'on the row and in its sheet' : 'never'}', (tester) async {
+      final salmon = UnifiedShoppingItem(
+        id: 'c3',
+        name: 'Laxfilé',
+        amount: 600,
+        unit: 'g',
+        category: 'Fisk',
+        origins: ShoppingItemOrigins.of(const [
+          ShoppingItemOrigin(
+            recipeId: 'b',
+            recipeName: 'Ugnslax',
+            day: DayOfWeek.sat,
+            meal: ShoppingOriginMeal.middag,
+            amount: 600,
+            unit: 'g',
+          ),
+        ]).withWeek('2026-W51'),
+      );
+      // Monday of the week the row is for.
+      await withClock(Clock.fixed(DateTime(2026, 12, 14, 12)), () async {
+        await pump(
+          tester,
+          salmon,
+          list: UnifiedShoppingList(
+            id: 'l',
+            name: 'l',
+            ownerId: 'me',
+            ownerDisplayName: '',
+            type: type,
+            items: [salmon],
+          ),
+        );
+        expect(
+          find.text('Köp senare, till lördag'),
+          shown ? findsOneWidget : findsNothing,
+        );
+
+        await tester.tap(find.byKey(ShoppingRow.detailsTapKey));
+        await tester.pumpAndSettle();
+        expect(find.text('Till de här rätterna'), findsOneWidget);
+        expect(
+          find.textContaining('dagar i kylen'),
+          shown ? findsOneWidget : findsNothing,
+        );
+      });
+    });
+  }
 
   testWidgets('the name still ticks off', (tester) async {
     final ticked = await pump(tester, withOrigins());

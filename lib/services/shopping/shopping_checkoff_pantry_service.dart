@@ -11,6 +11,7 @@ import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/services/pantry/pantry_purchase.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
+import 'package:butlery/services/shopping/week_list_reconciler.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 /// BUT-1050: the policy seam between shopping-list checkoff and the pantry.
@@ -95,17 +96,24 @@ class ShoppingCheckoffPantryService with StreamManagementMixin {
   /// "Har hemma" on a list row (BUT-2491): the item is at home, so its pantry
   /// rows are confirmed, or it is added without an amount. An answer rather
   /// than a purchase, so the switch for bought items does not apply.
+  /// [rows] are the list's, so the food's other parts on it stay to buy
+  /// ([PantryPurchase.confirm]).
   Future<PantryCheckoffReceipt> haveAtHome(
     String userId,
-    UnifiedShoppingItem item,
-  ) => _inTurn(
-    () => _write(
-      userId,
-      item,
-      (pantry, now) => PantryPurchase.confirm(item, pantry, now),
-      withAmount: false,
-    ),
-  );
+    UnifiedShoppingItem item, {
+    List<UnifiedShoppingItem> rows = const [],
+  }) {
+    final otherParts = WeekListReconciler.otherParts(item, rows);
+    return _inTurn(
+      () => _write(
+        userId,
+        PantryPurchase.asNewRow(item, otherParts),
+        (pantry, now) =>
+            PantryPurchase.confirm(item, pantry, now, otherParts: otherParts),
+        withAmount: PantryPurchase.hasOwnAmount(item, otherParts),
+      ),
+    );
+  }
 
   Future<PantryCheckoffReceipt> _checkOff(
     String userId,

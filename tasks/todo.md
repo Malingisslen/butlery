@@ -1,3 +1,48 @@
+# Aktiv plan (2026-12-26): tre fel i inköpslistan för två veckor (BUT-2732)
+
+Se `tasks/but-2548-plan.md`.
+# Aktiv plan (2026-12-26): sidan bakom receptlänken (BUT-681 del 2)
+
+Se `tasks/but-681-del2-plan.md`.
+
+# Aktiv plan (2026-12-26): öppen receptlänk, servern (BUT-681 del 1)
+
+Se `tasks/but-681-del1-plan.md`.
+
+# Aktiv plan (2026-12-26): småfel från provet av 0.10.0 (BUT-2723)
+
+Se `tasks/but-2723-plan.md`.
+
+# Aktiv plan (2026-12-26): matbloggar, foton och inklistrad text efter prov 6 (BUT-2609)
+
+Se `tasks/but-2609-bloggar-plan.md`.
+
+# Aktiv plan (2026-12-26): de sista falska varningarna på engelska namn (BUT-2722)
+
+Se `tasks/but-2722-plan.md`.
+
+# Aktiv plan (2026-12-26): säkra falska varningar på engelska ord (BUT-2717)
+
+Se `tasks/but-2717-plan.md`.
+
+# Aktiv plan (2026-12-26): färsk pasta och ägg (BUT-2720)
+
+Se `tasks/but-2720-plan.md`.
+
+# Aktiv plan (2026-12-26): engelska ord som felaktigt läses som fria (BUT-2719)
+
+Se `tasks/but-2719-plan.md`.
+# Aktiv plan (2026-12-26): specialkost på matprofiler (BUT-2488 del 4)
+
+Se `tasks/but-2488-del4-plan.md`.
+
+# Aktiv plan (2026-12-26): äldre app och allergimärkningen (BUT-2709, BUT-2710)
+
+Se `tasks/but-2709-2710-plan.md`.
+# Aktiv plan (2026-12-26): Ta med nästa vecka, data och placering (BUT-2541)
+
+Se `tasks/but-2541-plan.md`.
+
 # Aktiv plan (2026-12-26): okänd ålder i skafferiet, borttagna taggar (BUT-2691, BUT-2690)
 
 Se `tasks/but-2690-2691-plan.md`.
@@ -7,6 +52,17 @@ Se `tasks/but-2690-2691-plan.md`.
 # Aktiv plan (2026-12-26): engelska "asparagus" varnar för fisk (BUT-2702)
 
 Se `tasks/but-2702-plan.md`.
+
+# Aktiv plan (2026-12-26): gruppsidans ruta för delade listor tas bort
+
+Malin 2026-12-26, kort "Ta bort gruppsidans listruta, så att två rutor blir kvar?" ("Ta bort rutan").
+Ändras: `group_shared_content_section.dart` (två rutor), `shared_content_card.dart` och
+`group_shared_content_service.dart` (listgrenen bort), tre ARB-nycklar plus `labelUntitledList`,
+berörda tester, rad MS-15/MS-33 i `docs/loften/mersocialt.md`, nya skärmbilder.
+Orörda: regler, serverfunktioner, sparad data, radering och dataexport.
+Kontroll: analyze, berörda tester, granskare, CI.
+För Malin: gruppsidan visar rutorna för recept och menyer. Dagens inköpslistor påverkas inte.
+
 # Aktiv plan (2026-12-26): valet som en gästs allergi kräver (BUT-2712)
 
 Se `tasks/but-2712-plan.md`.
@@ -22,6 +78,9 @@ Se `tasks/but-2705-plan.md`.
 # Aktiv plan (2026-12-26): rubriker som "Fyllning" från foto och inklistrad text
 
 Se `tasks/rubriker-import-plan.md`.
+# Aktiv plan (2026-12-26): rester som middag, del 2 (BUT-2540)
+
+Se `tasks/but-2540-del2-plan.md`.
 
 # Aktiv plan (2026-12-25): rester i förslaget, del 1 (BUT-2540)
 

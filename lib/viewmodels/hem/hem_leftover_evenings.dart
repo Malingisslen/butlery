@@ -20,6 +20,7 @@ import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/viewmodels/hem/hem_suggestion_pool.dart';
 import 'package:butlery/viewmodels/menu/leftover_evenings.dart';
+import 'package:butlery/viewmodels/menu/leftover_judge.dart';
 
 /// The leftover evenings as Hem judges them: by the whole household's
 /// allergens and diets, read before each edit that concerns one. When they
@@ -36,7 +37,13 @@ LeftoverEvenings hemLeftoverEvenings({
   UserAllergenPreferences? prefs;
   var disliked = const <String, Set<String>>{};
   return LeftoverEvenings(
-    recipeFor: recipeById,
+    judge: LeftoverJudge(
+      recipeFor: recipeById,
+      prefsAt: (_, _) => prefs,
+      householdSize: householdSize,
+      dislikesFor: (week) =>
+          MealDislikes(dislikesByMember: disliked, plan: week),
+    ),
     library: (week) => hemLibraryFor(week, library()),
     addMiddag: (week, day, recipe) => service.addEntry(
       plan: week,
@@ -44,10 +51,7 @@ LeftoverEvenings hemLeftoverEvenings({
       slot: MealSlot.middag,
       recipe: recipe,
     ),
-    prefsAt: (_, _) => prefs,
-    householdSize: householdSize,
     weekWish: weekWish,
-    dislikesFor: (week) => MealDislikes(dislikesByMember: disliked, plan: week),
     warmUp: () async {
       prefs = null;
       prefs = await householdPrefs();

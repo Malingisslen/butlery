@@ -8,6 +8,8 @@ import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/week_template_apply.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
+import 'package:butlery/widgets/menu/calendar/leftover_evening_labels.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/menu/week_template_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -237,6 +239,28 @@ class _WeekTemplatePreviewSheetState extends State<WeekTemplatePreviewSheet> {
     );
   }
 
+  /// The dishes in the template's order, each evening of leftovers before the
+  /// first dish of a later meal.
+  List<Widget> _listed() {
+    final evenings = [..._vm.evenings];
+    final listed = <Widget>[];
+    for (final row in _vm.rows) {
+      final entry = row.dish.entry;
+      while (evenings.isNotEmpty &&
+          (entry.day.index > evenings.first.day.index ||
+              entry.day == evenings.first.day &&
+                  entry.slot.index > MealSlot.middag.index)) {
+        listed.add(TemplatePreviewEveningView(evening: evenings.removeAt(0)));
+      }
+      listed.add(TemplatePreviewRowView(row: row));
+    }
+    return [
+      ...listed,
+      for (final evening in evenings)
+        TemplatePreviewEveningView(evening: evening),
+    ];
+  }
+
   Widget _body(BuildContext context) {
     if (_vm.previewFailed) {
       return StateWidget.error(
@@ -250,13 +274,14 @@ class _WeekTemplatePreviewSheetState extends State<WeekTemplatePreviewSheet> {
         message: context.l10n.weekTemplatePreviewLoading,
       );
     }
-    if (_vm.rows.isEmpty) return const SizedBox.shrink();
+    final rows = _listed();
+    if (rows.isEmpty) return const SizedBox.shrink();
     return ButlerySheetListCard(
       // The sheet's own padding already gives the side margin.
       margin: false,
       child: ListView.separated(
         shrinkWrap: true,
-        itemCount: _vm.rows.length,
+        itemCount: rows.length,
         separatorBuilder: (context, _) => const ButleryDivider(
           indent: AppDimensions.space16,
           endIndent: AppDimensions.space16,
@@ -265,21 +290,61 @@ class _WeekTemplatePreviewSheetState extends State<WeekTemplatePreviewSheet> {
           padding: const EdgeInsets.symmetric(
             horizontal: AppDimensions.space16,
           ),
-          child: TemplatePreviewRowView(row: _vm.rows[i]),
+          child: rows[i],
         ),
       ),
     );
   }
 }
 
+/// An evening the template makes leftovers of (BUT-2540), with the check for
+/// those who eat it.
+class TemplatePreviewEveningView extends StatelessWidget {
+  const TemplatePreviewEveningView({super.key, required this.evening});
+
+  final LeftoverEveningView evening;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final cs = Theme.of(context).colorScheme;
+    final warning = leftoverVerdictLabel(l, evening.verdict);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppDimensions.space8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l.weekTemplateDishLine(
+              _capitalised(evening.day.displayLabel),
+              evening.title ?? l.lunchboxNoDish,
+            ),
+            style: AppTextStyles.bodyLarge.copyWith(color: cs.onSurface),
+          ),
+          Text(
+            leftoverFromLabel(l, evening.fromDay),
+            style: AppTextStyles.bodySmall.copyWith(
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          if (warning != null) ...[
+            const SizedBox(height: AppDimensions.space4),
+            StatusPill(label: warning),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+String _capitalised(String s) =>
+    s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
 /// One dish of the preview: where it lands, and what stops it being plain.
 class TemplatePreviewRowView extends StatelessWidget {
   const TemplatePreviewRowView({super.key, required this.row});
 
   final TemplatePreviewRow row;
-
-  static String _capitalised(String s) =>
-      s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
   @override
   Widget build(BuildContext context) {

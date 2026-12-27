@@ -243,6 +243,7 @@ class MenuGenerator extends MenuPoolReader {
       prompt: prompt,
       scope: scope,
       ownWeek: includeHouseholdShared,
+      poolPrefs: wholeHouseholdPrefs,
       eatenIds: recent.eatenIds,
     ).place(drawn, scope: scope);
     _stopIfCancelled(isCancelled);
@@ -418,7 +419,7 @@ class MenuGenerator extends MenuPoolReader {
   Future<WeekWish> _wishOf(String? prompt) async =>
       prompt == null || prompt.trim().isEmpty
       ? WeekWish.none
-      : await WeekWishes.read([prompt], _menuService.loadLexicon);
+      : await WeekWishes.ofPrompt(prompt, _menuService);
 
   /// Swap a single recipe with the best-scoring alternative.
   ///

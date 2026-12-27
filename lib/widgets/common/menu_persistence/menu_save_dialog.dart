@@ -18,6 +18,7 @@ import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/field_text_style.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 
 /// Dialog for saving a menu with name, comment and social sharing
 /// This dialog allows users to save their generated menus with custom names,
@@ -218,8 +219,10 @@ class _SaveMenuDialogState extends State<SaveMenuDialog> {
                       ),
                     ),
                   )
-                : ListView.builder(
+                : ListView.separated(
                     itemCount: widget.availableFriends!.length,
+                    separatorBuilder: (_, _) =>
+                        const ButleryDivider(spacing: 1),
                     itemBuilder: (context, index) {
                       final friend = widget.availableFriends![index];
                       final friendId = friend.uid;

@@ -12,6 +12,7 @@ import { onCall, CallableRequest, HttpsError } from "firebase-functions/v2/https
 import { logger } from "firebase-functions/logger";
 import { FieldValue, Firestore, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { requireAdmin } from "../shared/require-admin";
+import { STALE_TAG_MARKERS } from "../shared/stale-tags";
 
 // Configuration
 const SOFT_DELETE_GRACE_PERIOD_DAYS = 30;
@@ -113,36 +114,24 @@ async function hardDeleteOldIngredients(
   return deletedCount;
 }
 
-/**
- * Every `generatorVersion` value that means "this recipe still needs retagging".
- *
- * ONE list, because there are two producers and three consumers and they had
- * already drifted: `on-ingredient-soft-deleted.ts` writes `stale-ingredient`
- * and `on-ingredient-properties-changed.ts` writes `stale-properties`, but this
- * monitor counted only the first, so the second was invisible to the very
- * dashboard meant to catch it. Keep in sync with `_needsRetagging` in
- * `lib/services/offline/offline_user_storage.dart` — the Dart side is what
- * actually re-runs the tagger.
- */
-const STALE_TAG_MARKERS = [
-  "stale-ingredient",
-  "stale-properties",
-  // Written by the bulk-retag drain callable. Without it the monitor reads 0
-  // the moment an operator drains, while N recipes still await a client
-  // retag — it would certify success for an action that only moved the marker.
-  "outdated",
-] as const;
-
 /** Count recipes carrying any stale marker, across every user's subcollection. */
-async function countByMarkers(
+export async function countByMarkers(
   db: Firestore,
   markers: readonly string[]
 ): Promise<number> {
+  // A mark is stored alone or with the version it was set on (`marker@2.4.24`).
+  const queries = markers.flatMap((marker) => [
+    db
+      .collectionGroup("recipes")
+      .where("core.tagResult.generatorVersion", "==", marker),
+    db
+      .collectionGroup("recipes")
+      .where("core.tagResult.generatorVersion", ">=", `${marker}@`)
+      .where("core.tagResult.generatorVersion", "<", `${marker}A`),
+  ]);
   const counts = await Promise.all(
-    markers.map((marker) =>
-      db
-        .collectionGroup("recipes")
-        .where("core.tagResult.generatorVersion", "==", marker)
+    queries.map((query) =>
+      query
         .count()
         .get()
         .then((snap) => snap.data().count)

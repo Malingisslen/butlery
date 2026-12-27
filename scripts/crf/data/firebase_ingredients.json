@@ -750,7 +750,9 @@
       "apelsiner",
       "söt apelsin"
     ],
-    "aliasesEn": [],
+    "aliasesEn": [
+      "navel orange"
+    ],
     "searchTerms": [
       "apelsin",
       "apelsiner",
@@ -8913,7 +8915,8 @@
     ],
     "aliasesEn": [
       "fish roe",
-      "roe"
+      "roe",
+      "herring roe"
     ],
     "searchTerms": [
       "fishroe",
@@ -14491,7 +14494,9 @@
     ],
     "aliasesEn": [
       "hamachi",
-      "Japanese amberjack"
+      "Japanese amberjack",
+      "yellowtail fillet",
+      "yellowtail fillets"
     ],
     "searchTerms": [
       "gulstjart"
@@ -22516,7 +22521,9 @@
     "english": "chicken meatballs",
     "group": "protein/meat/poultry",
     "aliasesSv": [],
-    "aliasesEn": [],
+    "aliasesEn": [
+      "turkey meatballs"
+    ],
     "searchTerms": [
       "chicken meatballs"
     ],
@@ -23155,7 +23162,8 @@
     "group": "protein/meat/beef",
     "aliasesSv": [],
     "aliasesEn": [
-      "Swedish meatballs"
+      "Swedish meatballs",
+      "meatballs"
     ],
     "searchTerms": [
       "kottbullar",
@@ -49655,7 +49663,9 @@
       "fyllda ägg"
     ],
     "aliasesEn": [
-      "stuffed eggs"
+      "stuffed eggs",
+      "deviled egg",
+      "stuffed egg"
     ],
     "searchTerms": [
       "Julbord",

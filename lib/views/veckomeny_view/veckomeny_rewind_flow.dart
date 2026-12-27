@@ -56,10 +56,17 @@ mixin VeckomenyRewindFlow<T extends StatefulWidget> on State<T> {
         : counts.boxes > 0
         ? l10n.menuFillRestBoxesOnly(counts.boxes)
         : l10n.menuFillRestNothing;
-    final message = counts.dishes > 0
-        ? withTallies(l10n, receipt, tallies)
-        : receipt;
-    final nothingAdded = !replan && counts.dishes == 0 && counts.boxes == 0;
+    final message = withLeftovers(
+      l10n,
+      counts.dishes > 0 ? withTallies(l10n, receipt, tallies) : receipt,
+      evenings: counts.leftoverEvenings,
+      outcome: planVm.lastLeftovers,
+    );
+    final nothingAdded =
+        !replan &&
+        counts.dishes == 0 &&
+        counts.boxes == 0 &&
+        counts.leftoverEvenings == 0;
     if (base == null || plan == null || nothingAdded) {
       SnackBarUtils.showInfo(context, message);
     } else {

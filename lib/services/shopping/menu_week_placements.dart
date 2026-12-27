@@ -4,6 +4,8 @@ import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
+import 'package:butlery/services/shopping/cooked_portions.dart';
 import 'package:butlery/services/shopping/lunchbox_shopping_portions.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 
@@ -23,7 +25,9 @@ class MenuWeekPlacements {
   final List<ShoppingPlacementSlot> slots;
 
   /// BUT-2483: the dish's variants for the placement at the same index; a
-  /// box cooked as its own dish has none.
+  /// box cooked as its own dish has none. A swap on one person's portion
+  /// (BUT-2488) carries how much of the dish it is, and is left out when
+  /// nobody at the meal needs it.
   final List<List<EntryVariant>> choices;
 
   /// How many dishes are scaled away from their authored portions.
@@ -32,12 +36,14 @@ class MenuWeekPlacements {
   /// BUT-1613: each recipe resolved once, but scaled and aggregated PER
   /// PLACEMENT. The same recipe planned at two (day, slot) cells contributes
   /// its ingredients twice, each scaled to that meal's present count. A dish
-  /// whose recipe is not in [recipeById] is left out.
+  /// whose recipe is not in [recipeById] is left out. [household] says who
+  /// gets a swap on their own portion.
   static MenuWeekPlacements of(
     WeeklyMenuPlan plan,
     Map<String, Recipe> recipeById,
-    LunchboxShoppingPortions boxes,
-  ) {
+    LunchboxShoppingPortions boxes, {
+    PortionHousehold household = PortionHousehold.off,
+  }) {
     var scaledMeals = 0;
     final placements = <ScaledRecipe>[];
     final slots = <ShoppingPlacementSlot>[];
@@ -45,14 +51,20 @@ class MenuWeekPlacements {
     for (final entry in plan.entries) {
       final recipe = recipeById[entry.recipeId];
       if (recipe == null) continue;
-      final factor = _presenceFactor(plan, entry, recipe);
-      if (factor != 1.0) scaledMeals++;
+      if (cooksNothing(plan, entry)) {
+        scaledMeals++;
+        continue;
+      }
+      if (_presenceFactor(plan, entry, recipe) != 1.0) scaledMeals++;
+      final cooked = cookedPortionsFor(plan, entry, recipe, boxes);
       placements.add((
         recipe: recipe,
-        factor: factor + _lunchboxFactor(entry, recipe, boxes),
+        factor: cooked == null ? 1.0 : cooked / recipe.portions!,
       ));
-      slots.add((day: entry.day, meal: _mealOf(entry.slot)));
-      choices.add(entry.variants);
+      slots.add((day: entry.day, meal: _mealOf(entry.meal)));
+      choices.add(
+        household.portionsAt(plan, entry, recipe, total: cooked).shown,
+      );
     }
     placements.addAll(boxes.placements);
     slots.addAll([
@@ -76,20 +88,23 @@ class MenuWeekPlacements {
   /// - the recipe has no usable authored serving count (can't form a ratio —
   ///   the same guard cooking mode uses, BUT-1322); or
   /// - presence is unset/empty, so [WeeklyMenuPlan.servingsFor] falls back to
-  ///   the recipe's own portions (→ factor 1.0).
+  ///   the recipe's own portions (→ factor 1.0). A dish [cooksNothing] leaves
+  ///   out never gets here.
   /// Otherwise factor = [WeeklyMenuPlan.servingsFor] / authored portions.
+  /// Without the boxes, so "Mängderna följer vilka som är hemma" stays about
+  /// presence.
   static double _presenceFactor(
     WeeklyMenuPlan plan,
     WeeklyMenuPlanEntry entry,
     Recipe recipe,
   ) {
-    final counted = plan.eaterCountFor(entry.day, entry.slot) != null;
-    if (entry.slot.isMulti && !counted) return 1.0; // övrigt
+    final counted = plan.eaterCountFor(entry.day, entry.meal) != null;
+    if (entry.meal.isMulti && !counted) return 1.0; // övrigt
     final portions = recipe.portions;
     if (portions == null || portions <= 0) return 1.0;
     final servings = plan.servingsFor(
       entry.day,
-      entry.slot,
+      entry.meal,
       fallback: portions,
     );
     return servings / portions;
@@ -100,18 +115,4 @@ class MenuWeekPlacements {
     MealSlot.middag => ShoppingOriginMeal.middag,
     MealSlot.ovrigt => ShoppingOriginMeal.ovrigt,
   };
-
-  /// BUT-2486: what leftovers boxes add to a middag's factor, kept apart from
-  /// presence so "Mängderna följer vilka som är hemma" stays about presence.
-  static double _lunchboxFactor(
-    WeeklyMenuPlanEntry entry,
-    Recipe recipe,
-    LunchboxShoppingPortions boxes,
-  ) {
-    if (entry.slot != MealSlot.middag) return 0;
-    final extra = boxes.extraMiddagPortions[entry.day];
-    final portions = recipe.portions;
-    if (extra == null || portions == null || portions <= 0) return 0;
-    return extra / portions;
-  }
 }

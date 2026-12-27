@@ -1,5 +1,13 @@
+import 'dart:collection';
+
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/household_week_merge.dart';
+
+/// What an Ångra after "Rensa veckan" could not lay back.
+typedef RefusedUndo = ({
+  List<WeeklyMenuPlanEntry> entries,
+  WeekParties? parties,
+});
 
 /// BUT-2215: a refused save of the week. [local] is the copy the user's edit
 /// produced, [remote] the week the server kept.
@@ -75,4 +83,19 @@ class WeekConflictHost {
   /// Reads the week on screen again, quietly, when [weekId] is it or null.
   final void Function(String? weekId) refresh;
   final bool Function(String recipeId) suitsLunchbox;
+}
+
+/// The last few revision ids seen, oldest dropped first.
+class RecentRevisions {
+  static const int _cap = 64;
+  final Queue<String> _order = Queue();
+  final Set<String> _ids = {};
+
+  void add(String? revId) {
+    if (revId == null || !_ids.add(revId)) return;
+    _order.add(revId);
+    if (_order.length > _cap) _ids.remove(_order.removeFirst());
+  }
+
+  bool contains(String? revId) => revId != null && _ids.contains(revId);
 }

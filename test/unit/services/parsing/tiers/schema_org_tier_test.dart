@@ -1254,6 +1254,20 @@ void main() {
         ]);
       });
 
+      test('what the page says of its portion buttons is no step', () async {
+        final page = pageWithGroups(
+          ingredients: entries,
+          steps: [
+            'Bra att veta när du ändrar antalet portioner',
+            'Skiva zucchinin.',
+          ],
+          body: '<p>Zucchini</p>',
+        );
+        final result = await tier.parse(urlContextFor(page));
+
+        expect(result.recipe!.instructions.value, ['Skiva zucchinin.']);
+      });
+
       test('they leave the steps', () async {
         final result = await tier.parse(urlContextFor(groupedPage));
 

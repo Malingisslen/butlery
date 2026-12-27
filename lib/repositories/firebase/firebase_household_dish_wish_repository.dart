@@ -183,6 +183,7 @@ class FirebaseHouseholdDishWishRepository
     String householdId,
     DishWishRecipe recipe,
     String operation, {
+    bool addIfMissing = true,
     required bool removeIfThere,
   }) {
     final me = requireCurrentUserId();
@@ -192,12 +193,14 @@ class FirebaseHouseholdDishWishRepository
       return runTransactionWithNativeErrors(firestore, (tx) async {
         final snap = await tx.get(ref);
         if (!snap.exists) {
+          if (!addIfMissing) return DishWishHeartOutcome.unchanged;
           await _refuseAtCap(householdId);
           tx.set(ref, toFirestore(_withHearts(wish, votedInBy: [me])));
           return DishWishHeartOutcome.created;
         }
         final stored = fromFirestore(snap);
         if (!stored.hasHeartFrom(me)) {
+          if (!addIfMissing) return DishWishHeartOutcome.unchanged;
           tx.update(ref, {
             'votedInBy': [...stored.votedInBy, me],
             ..._stamp(stored, me),
@@ -219,6 +222,35 @@ class FirebaseHouseholdDishWishRepository
         return DishWishHeartOutcome.unhearted;
       });
     });
+  }
+
+  @override
+  Future<DishWishHeartOutcome> removeMyHeart(
+    String householdId,
+    DishWishRecipe recipe,
+  ) => _myHeart(
+    householdId,
+    recipe,
+    'removeMyHeart',
+    addIfMissing: false,
+    removeIfThere: true,
+  );
+
+  @override
+  Future<HouseholdDishWish?> wishFor(
+    String householdId, {
+    required String recipeOwnerId,
+    required String recipeId,
+  }) async {
+    final actorId = requireCurrentUserId();
+    if (!_validId(recipeOwnerId) || !_validId(recipeId)) return null;
+    if (!await validateReadPermission(actorId, householdId, null)) {
+      _refuse(actorId, householdId, 'wishFor');
+    }
+    final snap = await _wishes(
+      householdId,
+    ).doc(HouseholdDishWish.idFor(recipeOwnerId, recipeId)).get();
+    return snap.exists ? fromFirestore(snap) : null;
   }
 
   @override
@@ -335,7 +367,7 @@ class FirebaseHouseholdDishWishRepository
   }
 
   @override
-  Future<Set<String>> dishesInSavedWeeksFrom(
+  Future<List<StandingDish>> dishesInSavedWeeksFrom(
     String householdId,
     String fromWeekKey, {
     int maxWeeks = 8,
@@ -353,7 +385,7 @@ class FirebaseHouseholdDishWishRepository
         .where(FieldPath.documentId, isGreaterThanOrEqualTo: fromWeekKey)
         .limit(maxWeeks)
         .get();
-    final standing = <String>{};
+    final standing = <StandingDish>[];
     for (final doc in snap.docs) {
       final week = WeeklyMenuPlan.fromMap(
         '${householdId}_${doc.id}',
@@ -362,7 +394,12 @@ class FirebaseHouseholdDishWishRepository
       for (final entry in week.entries) {
         final owner = entry.recipeOwnerId;
         if (owner == null || owner.isEmpty || entry.recipeId.isEmpty) continue;
-        standing.add(HouseholdDishWish.idFor(owner, entry.recipeId));
+        standing.add((
+          wishId: HouseholdDishWish.idFor(owner, entry.recipeId),
+          weekStart: week.weekStartDate,
+          proposedBy: entry.proposedBy,
+          changedAt: entry.changed?.at,
+        ));
       }
     }
     return standing;

@@ -204,6 +204,26 @@ void main() {
       expect(scope.excludeRecipeIds, {'r-past'});
     });
 
+    test('wishes come along to an empty week or a later one, never to Fyll i '
+        'resten or this week planned over (BUT-2541)', () {
+      bool takes(WeekAction action, WeeklyMenuPlan plan) =>
+          WeekFillRest.scopeFor(
+            action,
+            plan,
+            now: _thursday,
+            dinnerDays: _everyDay,
+          ).takesWishes;
+      final next = _monday.add(const Duration(days: 7));
+      final nextPlanned = _week(start: next, entries: [_middag(DayOfWeek.mon)]);
+
+      expect(takes(WeekAction.fillRest, week), isFalse);
+      expect(takes(WeekAction.fillRest, nextPlanned), isFalse);
+      expect(takes(WeekAction.replan, week), isFalse);
+      expect(takes(WeekAction.suggest, _week()), isTrue);
+      expect(takes(WeekAction.suggest, _week(start: next)), isTrue);
+      expect(takes(WeekAction.replan, nextPlanned), isTrue);
+    });
+
     test('only the usual middag days are opened', () {
       final scope = WeekFillRest.scopeFor(
         WeekAction.fillRest,
@@ -494,6 +514,35 @@ void main() {
       final counts = ReceiptCounts.between(before, published);
       expect(counts.dishes, 2);
       expect(counts.boxes, 1);
+      expect(counts.leftoverEvenings, 0);
+    });
+
+    test('an evening of leftovers is counted apart from the boxes', () {
+      const evening = Lunchbox(
+        source: LunchboxSource.leftovers,
+        fromDay: DayOfWeek.mon,
+        portions: 2,
+        dinner: LeftoverDinner.suggested,
+      );
+      final before = _week(
+        entries: [_middag(DayOfWeek.mon)],
+        lunchboxes: {
+          (day: DayOfWeek.wed, slot: MealSlot.middag): evening,
+        },
+      );
+      final published = _week(
+        entries: [_middag(DayOfWeek.mon)],
+        lunchboxes: {
+          ...before.lunchboxes,
+          BoxSlots.lunch(DayOfWeek.fri): _leftovers,
+          (day: DayOfWeek.thu, slot: MealSlot.middag): evening,
+        },
+      );
+
+      final counts = ReceiptCounts.between(before, published);
+
+      expect(counts.boxes, 1);
+      expect(counts.leftoverEvenings, 1);
     });
   });
 }

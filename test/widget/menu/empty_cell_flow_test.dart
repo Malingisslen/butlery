@@ -23,6 +23,7 @@ import 'package:butlery/widgets/menu/calendar/free_place_sheet.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
+import '../../test_support/party_fixtures.dart';
 import '../../test_support/retest_recipes.dart';
 import '../../test_support/week_wish_fixtures.dart';
 
@@ -62,7 +63,7 @@ void main() {
     when(() => vm.entriesAt(any(), any())).thenReturn([]);
   });
 
-  Widget host(MealSlot slot) => MaterialApp(
+  Widget host(MealSlot slot, {DayOfWeek day = DayOfWeek.tue}) => MaterialApp(
     locale: const Locale('sv'),
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -73,7 +74,7 @@ void main() {
           onPressed: () => showEmptyCellFlow(
             context,
             vm: vm,
-            day: DayOfWeek.tue,
+            day: day,
             slot: slot,
             place: (picked) async => placed.addAll(picked.map((r) => r.id)),
             openLunchbox: () async => lunchboxOpened++,
@@ -147,6 +148,26 @@ void main() {
 
     expect(placed, ['pasta']);
     expect(find.text('Ångra'), findsNothing);
+  });
+
+  testWidgets('an empty dinner at a party only suggests dishes known to be '
+      'free of what the guests avoid', (tester) async {
+    when(() => vm.plan).thenReturn(
+      partyWeek(
+        parties: {
+          DayOfWeek.sat: {'nötter'},
+        },
+      ),
+    );
+    readPool = () async => [nutDish, unknownDish, safeDish];
+
+    await tester.pumpWidget(host(MealSlot.middag, day: DayOfWeek.sat));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('empty-cell-pick-safe')), findsOneWidget);
+    expect(find.byKey(const ValueKey('empty-cell-pick-nut')), findsNothing);
+    expect(find.byKey(const ValueKey('empty-cell-pick-unknown')), findsNothing);
   });
 
   testWidgets('a wish narrows the suggestions, and a miss says so', (
@@ -241,6 +262,7 @@ void main() {
   testWidgets('a dinner place has no lunchbox row', (tester) async {
     await open(tester, MealSlot.middag);
 
+    expect(find.text('Tis · Middag'), findsOneWidget);
     expect(find.text('Matlåda från kylen eller frysen'), findsNothing);
   });
 

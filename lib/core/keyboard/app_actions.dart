@@ -42,25 +42,34 @@ final ValueNotifier<int> weekShoppingRequest = ValueNotifier<int>(0);
 class AppActions {
   AppActions._();
 
+  static int _openMainMenus = 0;
+
+  /// Called by the main menu as it comes and goes. The search and tab
+  /// shortcuts work only while there is one, so they cannot lead away from a
+  /// screen that has to be answered first, such as sign-in, the terms, the
+  /// e-mail confirmation or the introduction.
+  static void mainMenuOpened() => _openMainMenus++;
+  static void mainMenuClosed() => _openMainMenus--;
+
   static Map<Type, Action<Intent>> dispatch() {
     return <Type, Action<Intent>>{
       CloseDialogIntent: CallbackAction<CloseDialogIntent>(
         onInvoke: (_) => _maybePop(),
       ),
       NavigateBackIntent: _NavigateBackAction(),
-      OpenSearchIntent: CallbackAction<OpenSearchIntent>(
+      OpenSearchIntent: _MainMenuAction<OpenSearchIntent>(
         onInvoke: (_) => _pushSearch(Routes.ingredientSearch),
       ),
-      GoToRecipesIntent: CallbackAction<GoToRecipesIntent>(
+      GoToRecipesIntent: _MainMenuAction<GoToRecipesIntent>(
         onInvoke: (_) => _switchTab(0),
       ),
-      GoToMenuIntent: CallbackAction<GoToMenuIntent>(
+      GoToMenuIntent: _MainMenuAction<GoToMenuIntent>(
         onInvoke: (_) => _switchTab(1),
       ),
-      GoToShoppingIntent: CallbackAction<GoToShoppingIntent>(
+      GoToShoppingIntent: _MainMenuAction<GoToShoppingIntent>(
         onInvoke: (_) => _switchTab(2),
       ),
-      GoToMoreIntent: CallbackAction<GoToMoreIntent>(
+      GoToMoreIntent: _MainMenuAction<GoToMoreIntent>(
         onInvoke: (_) => _switchTab(3),
       ),
       SubmitFormIntent: CallbackAction<SubmitFormIntent>(
@@ -156,6 +165,14 @@ class AppActions {
     }
     return null;
   }
+}
+
+/// Disabled until the main menu is there; see [AppActions.mainMenuOpened].
+class _MainMenuAction<T extends Intent> extends CallbackAction<T> {
+  _MainMenuAction({required super.onInvoke});
+
+  @override
+  bool isEnabled(T intent) => AppActions._openMainMenus > 0;
 }
 
 /// Backspace is bound to "go back", and this app's `Shortcuts` layer sits

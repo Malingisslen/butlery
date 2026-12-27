@@ -25,16 +25,17 @@ DinerProfile _diner({
   String name = 'Liam',
   DinerAgeBand band = DinerAgeBand.child,
   Set<String> allergens = const {},
+  Set<String> diets = const {},
 }) => DinerProfile.create(
   householdId: 'hh-1',
   name: name,
   ageBand: band,
   createdBy: 'user-malin',
-  allergenPreferences: allergens.isEmpty
+  allergenPreferences: allergens.isEmpty && diets.isEmpty
       ? null
       : UserAllergenPreferences(
           trackedAllergens: allergens,
-          trackedDietary: const {},
+          trackedDietary: diets,
         ),
 );
 
@@ -141,6 +142,19 @@ void main() {
       expect(find.text('Liam'), findsOneWidget);
       // ageBandChild (sv) and the allergen label.
       expect(find.text('Barn · Gluten'), findsOneWidget);
+    });
+
+    testWidgets('a diet stands after the allergens', (tester) async {
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          child: FamilyMemberRow(
+            profile: _diner(allergens: {'gluten'}, diets: {'vegetarisk'}),
+            onTap: () {},
+          ),
+        ),
+      );
+
+      expect(find.text('Barn · Gluten, Vegetarisk'), findsOneWidget);
     });
 
     testWidgets('a member without allergies reads as the age band alone', (

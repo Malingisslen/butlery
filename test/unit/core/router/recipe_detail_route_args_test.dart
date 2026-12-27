@@ -57,6 +57,7 @@ void main() {
         'readOnly': false,
         'shareRequest': share,
         'presentServings': 3,
+        'cookedPortions': 6,
       });
 
       expect(args.recipe?.id, 'r2');
@@ -64,6 +65,7 @@ void main() {
       expect(args.readOnly, isFalse);
       expect(args.shareRequest?.id, 's1');
       expect(args.presentServings, 3);
+      expect(args.cookedPortions, 6);
     });
 
     test('a Map may omit every optional field', () {
@@ -76,6 +78,7 @@ void main() {
       expect(args.readOnly, isFalse);
       expect(args.shareRequest, isNull);
       expect(args.presentServings, isNull);
+      expect(args.cookedPortions, isNull);
       expect(args.cookbookName, isNull);
       expect(args.cookbookNote, isNull);
     });

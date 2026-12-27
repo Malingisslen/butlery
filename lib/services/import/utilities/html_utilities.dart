@@ -1,4 +1,6 @@
 import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:html/dom.dart';
+import 'package:html/parser.dart' as html_parser;
 
 /// Utility functions for processing HTML content during recipe import.
 class HtmlUtilities {
@@ -60,7 +62,9 @@ class HtmlUtilities {
       };
       final key = (attrs['property'] ?? attrs['name'])?.toLowerCase();
       if (key != 'og:image' && key != 'og:image:secure_url') continue;
-      final raw = attrs['content']?.replaceAll('&amp;', '&').trim();
+      final raw = attrs['content']
+          ?.replaceAll(RegExp('&(?:amp|#0*38);'), '&')
+          .trim();
       if (raw == null || raw.isEmpty) continue;
       final parsed = Uri.tryParse(raw);
       if (parsed == null) continue;
@@ -70,6 +74,59 @@ class HtmlUtilities {
       }
     }
     return null;
+  }
+
+  /// The photo a page without recipe data shows for its recipe: the one it
+  /// names itself, else the first photo in the post.
+  static String? extractPageImage(String html, String pageUrl) {
+    final named = extractOgImage(html, pageUrl);
+    if (named != null) return named;
+    final base = Uri.tryParse(pageUrl);
+    if (base == null) return null;
+    final document = html_parser.parse(html);
+    final post =
+        document.querySelector(_postText) ??
+        document.querySelector('article, main, [role="main"]');
+    for (final image in [...?post?.querySelectorAll('img')]) {
+      final source = _photoAddress(image);
+      final parsed = source == null ? null : Uri.tryParse(source);
+      if (parsed == null) continue;
+      final resolved = base.resolveUri(parsed);
+      if (resolved.scheme == 'https' && resolved.host.isNotEmpty) {
+        return resolved.toString();
+      }
+    }
+    return null;
+  }
+
+  static const _postText =
+      '.post-body, .entry-content, .post-content, .article-body, '
+      '.articlebody, .post-entry, [itemprop="articleBody"]';
+
+  static final _notAPhoto = RegExp(
+    r'\.(?:svg|gif)(?:\s|$)|logo|icon|avatar|emoji|gravatar|pixel|smil',
+    caseSensitive: false,
+  );
+
+  /// Where the photo itself is, or null for a logo, a button or a counter.
+  static String? _photoAddress(Element image) {
+    final attributes = image.attributes;
+    // A photo loaded late has a stand-in in `src`.
+    final source =
+        (attributes['data-src'] ??
+                attributes['data-lazy-src'] ??
+                attributes['src'])
+            .orEmpty()
+            .trim();
+    if (source.isEmpty || source.startsWith('data:')) return null;
+    // Not the host: "foodblogofsara.se" is no logo.
+    final path = (Uri.tryParse(source)?.path).orEmpty();
+    if (_notAPhoto.hasMatch('$path ${image.className}')) return null;
+    for (final side in ['width', 'height']) {
+      final pixels = int.tryParse(attributes[side].orEmpty());
+      if (pixels != null && pixels < 150) return null;
+    }
+    return source;
   }
 
   /// Cleans title by removing site name suffixes and normalizing whitespace.

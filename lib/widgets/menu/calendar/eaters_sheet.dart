@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/distinct_initials.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -23,8 +24,10 @@ import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/utils/allergen_label.dart';
+import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/meal_eater_allergen_reader.dart';
 import 'package:butlery/viewmodels/menu/meal_eater_allergens.dart';
+import 'package:butlery/widgets/menu/party/party_entry.dart';
 import 'package:butlery/widgets/menu/calendar/eater_chip_row.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
@@ -53,6 +56,8 @@ Future<void> openEatersForMeal(
   required Future<void> Function(WeeklyMenuPlanEntry entry, int? servings)
   openRecipe,
   MealEaterAllergenReader? reader,
+  HouseholdWeekViewModel? household,
+  bool Function() partyEnabled = partyDinnerEnabled,
 }) async {
   // Hushållet del 5b: the trips are read when the sheet opens (kort A1).
   await vm.refreshTrips();
@@ -72,8 +77,24 @@ Future<void> openEatersForMeal(
     ),
     if (entry != null) vm.entryTitle(entry),
   ].join(' · ');
+  // "Gör till bjudning" takes the place of the guest note on a middag.
+  String? partyLabel;
+  String? partySubtitle;
+  if (slot == MealSlot.middag &&
+      partyEnabled() &&
+      partyAllowed(vm, household)) {
+    final plan = vm.plan!;
+    if (plan.isPartyOn(day)) {
+      partyLabel = context.l10n.partyRow;
+    } else if (!dayHasPassed(plan, day) && !plan.hasBoxAt(day, slot)) {
+      partyLabel = context.l10n.partyMakeRow;
+      partySubtitle = context.l10n.partyMakeSubtitle;
+    }
+  }
   final choice = await showEatersSheet(
     context,
+    partyLabel: partyLabel,
+    partySubtitle: partySubtitle,
     roster: roster,
     subtitle: slotLabel,
     presentIds: vm.presentMemberIdsFor(day, slot),
@@ -89,16 +110,22 @@ Future<void> openEatersForMeal(
     return openRecipe(entry, _servingsShown(vm, roster, day, slot));
   }
 
+  Future<void> party() =>
+      makeAndOpenParty(context, vm: vm, day: day, household: household);
+  if (choice.openParty && !choice.changed) return party();
+
   final hadMenu = vm.hasEntries;
   // BUT-1982: gated on the outcome, the same way `_onClearWeek` is. A refused
   // save already paints the error state, so announcing success over it told
   // the user their attendance was stored when it was not.
+  // Offline the server never answers, and the party must still open.
   final saved = choice.wholeDay
       ? await vm.setDayPresence(
           day,
           choice.memberIds,
           away: choice.awayIds,
           count: choice.count,
+          whenShown: choice.openParty,
         )
       : await vm.setSlotPresence(
           day,
@@ -106,8 +133,11 @@ Future<void> openEatersForMeal(
           choice.memberIds,
           away: choice.awayIds,
           count: choice.count,
+          whenShown: choice.openParty,
         );
-  if (!context.mounted || !saved || !hadMenu) return;
+  if (!context.mounted || !saved) return;
+  if (choice.openParty) return party();
+  if (!hadMenu) return;
   SnackBarUtils.showSuccess(
     context,
     context.l10n.menuPresenceAfterGenerateNotice,
@@ -176,6 +206,8 @@ Future<EatersChoice?> showEatersSheet(
   bool offerRecipe = false,
   MealEaterAllergens? allergens,
   Set<String> travellerIds = const {},
+  String? partyLabel,
+  String? partySubtitle,
 }) async {
   final allIds = [for (final m in roster) m.memberId];
   final seed = (presentIds ?? allIds).where(allIds.contains).toSet();
@@ -195,11 +227,14 @@ Future<EatersChoice?> showEatersSheet(
       perMealAllergens: perMealAllergens,
       offerRecipe: offerRecipe,
       allergens: allergens,
+      partyLabel: partyLabel,
+      partySubtitle: partySubtitle,
     ),
   );
   final last = picked ?? state.choice();
   state.dispose();
   if (last.openRecipe) return last;
+  if (last.openParty) return last.forParty(changed: !last.sameAs(initial));
   return last.sameAs(initial) ? null : last;
 }
 
@@ -211,7 +246,12 @@ class _EatersSheet extends StatelessWidget {
     required this.perMealAllergens,
     required this.offerRecipe,
     required this.allergens,
+    this.partyLabel,
+    this.partySubtitle,
   });
+
+  final String? partyLabel;
+  final String? partySubtitle;
 
   final List<HouseholdRosterMember> roster;
   final String subtitle;
@@ -360,7 +400,24 @@ class _EatersSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppDimensions.space12),
-                if (state.guests > 0)
+                if (state.guests > 0 && partyLabel != null)
+                  ButlerySheetCard(
+                    margin: false,
+                    rows: [
+                      ButleryItemRow(
+                        key: const ValueKey('eaters-party'),
+                        padded: false,
+                        leadingIcon: ButleryIcons.usersPlus,
+                        title: partyLabel!,
+                        subtitle: partySubtitle,
+                        onTap: () => Navigator.pop(
+                          context,
+                          state.choice().forParty(changed: true),
+                        ),
+                      ),
+                    ],
+                  )
+                else if (state.guests > 0)
                   Text(l10n.menuEatersGuestAllergyNote, style: note)
                 else if (perMealAllergens && allergens?.judged != true)
                   Text(l10n.menuEatersAllergyNote, style: note),

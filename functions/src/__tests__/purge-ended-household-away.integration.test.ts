@@ -34,6 +34,12 @@ const hid = (n: string) => `endedaway-${RUN}-${n}`;
 // Midday in Stockholm on 2027-02-15: yesterday is 2027-02-14.
 const NOW = new Date(Date.UTC(2027, 1, 15, 12));
 
+// The emulator suite has neither Auth nor FCM.
+const NO_AUTH_OR_PUSH = {
+  newestMemberUse: async () => 0,
+  push: async () => undefined,
+};
+
 let failed = 0;
 function assert(cond: boolean, msg: string): void {
   console.log(`  ${cond ? "PASS" : "FAIL"}  ${msg}`);
@@ -142,7 +148,7 @@ async function main(): Promise<void> {
   const d = hid("d");
   await seedHousehold(d);
   await seedTrip(d, "u1", "2027-01-01", "2027-01-05");
-  const run = await runDormantFamilyPurge(db, NOW);
+  const run = await runDormantFamilyPurge(db, NOW, undefined, undefined, NO_AUTH_OR_PUSH);
   assert(
     run.awayDeleted >= 1 && (await tripIds(d)).length === 0,
     `the family sweep deletes ended trips, got awayDeleted=${run.awayDeleted}`

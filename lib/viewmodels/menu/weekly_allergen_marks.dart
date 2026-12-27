@@ -9,6 +9,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 
 /// What the calendar says about one day's lunchbox (BUT-2486).
@@ -90,7 +91,11 @@ class WeeklyAllergenMarks {
   MealAllergenScope? scopeFor(WeeklyMenuPlan plan) {
     final scope = _scope;
     if (scope == null || _resolvedKey == _keyFor(plan)) return scope;
-    return MealAllergenScope(household: scope.household);
+    return MealAllergenScope(
+      household: scope.household,
+      isComplete: scope.isComplete,
+      portions: scope.portions,
+    );
   }
 
   /// Re-reads the scope on the next [refresh] even if the week is unchanged,
@@ -123,13 +128,20 @@ class WeeklyAllergenMarks {
       _resolvedKey = null;
       final interim = _scope;
       if (interim != null && interim.isScoped) {
-        _scope = MealAllergenScope(household: interim.household);
+        _scope = MealAllergenScope(
+          household: interim.household,
+          isComplete: interim.isComplete,
+          portions: interim.portions,
+        );
       }
       unawaited(_load(plan, key, ++_loads));
     }
-    final entries = _scope?.entryVerdicts(plan, _recipeFor);
-    _unsafe = entries?.unsafe ?? const {};
-    _unchecked = entries?.unchecked ?? const {};
+    // What a party's guests need is known without the household's scope.
+    final entries =
+        _scope?.entryVerdicts(plan, _recipeFor) ??
+        PartyNeedsVerdict.marks(plan, _recipeFor);
+    _unsafe = entries.unsafe;
+    _unchecked = entries.unchecked;
     final scope = _scope;
     if (scope != null && _resolvedKey == key) {
       final verdicts = scope.lunchboxVerdicts(plan, _recipeFor);
@@ -165,8 +177,9 @@ class WeeklyAllergenMarks {
   void dispose() => _disposed = true;
 
   /// The week, who is away at each meal, each lunchbox, whether the
-  /// per-meal choice is on and the trips laid over the week: everything the
-  /// scope depends on that this side can see.
+  /// per-meal choice is on, the trips laid over the week and whether a dish
+  /// has a swap on one person's portion: everything the scope depends on that
+  /// this side can see.
   @visibleForTesting
   static String keyFor(
     WeeklyMenuPlan plan, {
@@ -189,6 +202,15 @@ class WeeklyAllergenMarks {
         '|box.${BoxSlots.keyOf(at)}:${box.source.name}:'
         '${box.recipeIdIn(plan).orEmpty()}:${takers.join(',')}',
       );
+    }
+    for (final day in DayOfWeek.values) {
+      final needs = plan.needsOn(day).toList()..sort();
+      if (needs.isNotEmpty) {
+        buffer.write('|needs.${day.name}:${needs.join(',')}');
+      }
+    }
+    if (plan.entries.any((e) => e.variants.any((v) => v.isPortionSwap))) {
+      buffer.write('|portions');
     }
     return buffer.toString();
   }

@@ -4,7 +4,9 @@ library;
 
 import 'package:clock/clock.dart';
 
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 
@@ -32,6 +34,13 @@ class WeekDishLink {
   WeeklyMenuPlanEntry? get entry => week.isDisposed
       ? null
       : week.plan?.entries.where((e) => e.id == entryId).firstOrNull;
+
+  /// [entry]'s swaps for the recipe page, each on one person's portion with
+  /// whose it is.
+  List<EntryVariant>? variantsFor(Recipe recipe) => switch (entry) {
+    final entry? => week.variantsToShow(entry, recipe: recipe),
+    null => null,
+  };
 
   bool get mayChange {
     if (entry == null) return false;

@@ -310,6 +310,10 @@ class RecipeCore with JsonSerializableMixin {
 
   DateTime? lastCookedAt;
 
+  /// "Ta med nästa vecka" (BUT-2541): when the owner asked for the dish on
+  /// their next menu, null when they have not. The owner's alone.
+  DateTime? nextWeekAt;
+
   /// Number of times this recipe has been marked as cooked.
   /// Null = legacy (recipe existed before the cook counter was introduced);
   /// do NOT coerce to 0 — the backfill script distinguishes "never counted"
@@ -504,6 +508,7 @@ class RecipeCore with JsonSerializableMixin {
     this.showOnProfile = false,
     this.showOnProfileChangedAt,
     this.lastCookedAt,
+    this.nextWeekAt,
     this.cookCount,
     this.ingredientsNormalized,
     this.ratingCount,
@@ -585,6 +590,7 @@ class RecipeCore with JsonSerializableMixin {
     bool? showOnProfile,
     Object? showOnProfileChangedAt = _sentinel,
     Object? lastCookedAt = _sentinel,
+    Object? nextWeekAt = _sentinel,
     Object? cookCount = _sentinel,
     Object? ingredientsNormalized = _sentinel,
     Object? ratingCount = _sentinel,
@@ -700,6 +706,9 @@ class RecipeCore with JsonSerializableMixin {
       lastCookedAt: lastCookedAt == _sentinel
           ? this.lastCookedAt
           : lastCookedAt as DateTime?,
+      nextWeekAt: nextWeekAt == _sentinel
+          ? this.nextWeekAt
+          : nextWeekAt as DateTime?,
       cookCount: cookCount == _sentinel ? this.cookCount : cookCount as int?,
       ingredientsNormalized: ingredientsNormalized == _sentinel
           ? this.ingredientsNormalized
@@ -847,6 +856,7 @@ class RecipeCore with JsonSerializableMixin {
     if (showOnProfileChangedAt != null)
       'showOnProfileChangedAt': showOnProfileChangedAt!.toIso8601String(),
     'lastCookedAt': lastCookedAt?.toIso8601String(),
+    if (nextWeekAt != null) 'nextWeekAt': nextWeekAt!.toIso8601String(),
     // Omit cookCount when null so legacy recipes stay legacy — readers
     // treat absence as "pre-counter era," distinct from an explicit 0.
     if (cookCount != null) 'cookCount': cookCount,
@@ -895,6 +905,7 @@ class RecipeCore with JsonSerializableMixin {
     'lastCookedAt': lastCookedAt != null
         ? Timestamp.fromDate(lastCookedAt!)
         : null,
+    'nextWeekAt': nextWeekAt != null ? Timestamp.fromDate(nextWeekAt!) : null,
     // Safe-map: write cookCount only when set so legacy docs are untouched
     // and the security rule's "null -> 1 on first increment" branch applies.
     if (cookCount != null) 'cookCount': cookCount,
@@ -1077,6 +1088,7 @@ class RecipeCore with JsonSerializableMixin {
         'showOnProfileChangedAt',
       ),
       lastCookedAt: utils.SerializationUtils.safeDateTime(json, 'lastCookedAt'),
+      nextWeekAt: utils.SerializationUtils.safeDateTime(json, 'nextWeekAt'),
       cookCount: utils.SerializationUtils.safeNullableInt(json, 'cookCount'),
       ingredientsNormalized: json['ingredientsNormalized'] != null
           ? List<String>.from(json['ingredientsNormalized'])
@@ -1351,6 +1363,7 @@ class RecipeCore with JsonSerializableMixin {
         'showOnProfileChangedAt',
       ),
       lastCookedAt: utils.SerializationUtils.safeDateTime(data, 'lastCookedAt'),
+      nextWeekAt: utils.SerializationUtils.safeDateTime(data, 'nextWeekAt'),
       cookCount: utils.SerializationUtils.safeNullableInt(data, 'cookCount'),
       ingredientsNormalized:
           utils.SerializationUtils.safeStringList(
@@ -1789,6 +1802,7 @@ class Recipe {
   bool get isPublic => core.isPublic;
   bool get showOnProfile => core.showOnProfile;
   DateTime? get lastCookedAt => core.lastCookedAt;
+  DateTime? get nextWeekAt => core.nextWeekAt;
 
   /// Display-facing cook count — null legacy values surface as 0 so UI,
   /// sort comparisons, and aggregations work without per-call-site guards.
@@ -2055,6 +2069,7 @@ class Recipe {
     bool? showOnProfile,
     Object? showOnProfileChangedAt = _sentinel,
     Object? lastCookedAt = _sentinel,
+    Object? nextWeekAt = _sentinel,
     Object? cookCount = _sentinel,
     Object? ingredientsNormalized = _sentinel,
     String? lastEditedByUserId,
@@ -2110,6 +2125,7 @@ class Recipe {
         showOnProfile: showOnProfile,
         showOnProfileChangedAt: showOnProfileChangedAt,
         lastCookedAt: lastCookedAt,
+        nextWeekAt: nextWeekAt,
         cookCount: cookCount,
         ingredientsNormalized: ingredientsNormalized,
         tagOverrides: tagOverrides,

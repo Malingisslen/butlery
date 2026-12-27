@@ -447,7 +447,7 @@ function exportSnapshot(value: unknown): unknown {
  * it, and that list is neither converted to a shared list nor shared.
  */
 export const ORIGINS_EXPORT_KEYS: readonly string[] =
-  ["entries", "more", "dishes", "extraAmounts"];
+  ["entries", "more", "dishes", "extraAmounts", "part"];
 export const ORIGIN_ENTRY_EXPORT_KEYS: readonly string[] = [
   "recipeId",
   "recipeName",

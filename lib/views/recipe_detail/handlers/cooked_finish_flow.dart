@@ -54,7 +54,8 @@ class CookedFinishFlow {
   CookedFinishFlow._();
 
   /// Cooks [recipe], as the week's dish with [variants] when it is one, from a
-  /// list that has no recipe page behind it: opens
+  /// list that has no recipe page behind it, in [portions] when the week
+  /// cooks it for more than one evening: opens
   /// cooking mode and, after "Klart", runs [run]. [onCooksChanged] is called
   /// when the cook is recorded and again if Ångra takes it back. The other
   /// ways on from cooking mode (a recipe without steps offers "Skriv stegen"
@@ -63,6 +64,7 @@ class CookedFinishFlow {
     BuildContext context,
     Recipe recipe, {
     List<EntryVariant> variants = const [],
+    int? portions,
     VoidCallback? onCooksChanged,
   }) async {
     final navigator = Navigator.of(
@@ -71,15 +73,23 @@ class CookedFinishFlow {
     );
     final exit = await navigator.pushNamed<Object?>(
       Routes.cookingMode,
-      arguments: {'recipe': recipe, 'weekVariants': variants},
+      arguments: {
+        'recipe': recipe,
+        'weekVariants': variants,
+        'presentServings': ?portions,
+      },
     );
     if (exit == null || !context.mounted) return;
     if (exit is! CookedAmount) {
       await navigator.pushNamed<Object?>(
         Routes.recipeDetail,
-        arguments: variants.isEmpty
+        arguments: variants.isEmpty && portions == null
             ? recipe
-            : {'recipe': recipe, 'weekVariants': variants},
+            : {
+                'recipe': recipe,
+                'weekVariants': variants,
+                'cookedPortions': ?portions,
+              },
       );
       return;
     }
@@ -99,6 +109,9 @@ class CookedFinishFlow {
     }
   }
 
+  /// [cookedWith] is the choices cooking mode opened with, where the page may
+  /// have followed its dish to others since.
+  ///
   /// The remaining parameters default to the production sheets and services;
   /// they exist so the order of steps can be proven without the household,
   /// pantry and photo services.
@@ -110,6 +123,7 @@ class CookedFinishFlow {
     BuildContext context,
     RecipeDetailViewModel viewModel,
     CookedAmount amount, {
+    List<EntryVariant>? cookedWith,
     WhoPicker? pickWho,
     PantryOffer? offerPantry,
     CookDetailsPicker? showDetails,
@@ -163,7 +177,7 @@ class CookedFinishFlow {
           context,
           viewModel.recipe,
           amount,
-          variants: viewModel.weekVariants ?? const [],
+          variants: cookedWith ?? viewModel.weekVariants ?? const [],
         );
       }
       if (!context.mounted) return _end(_done);

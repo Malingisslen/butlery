@@ -14,11 +14,14 @@ import 'package:provider/provider.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/models/family/household_trip.dart';
 import 'package:butlery/models/menu/meal_box.dart';
+import 'package:butlery/models/menu/menu_week_scope.dart';
+import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/interfaces/household_trip_repository.dart';
 import 'package:butlery/repositories/interfaces/own_week_reader.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/family/household_trip_service.dart';
+import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/views/veckomeny_view/veckomeny_body.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
@@ -26,6 +29,7 @@ import 'package:butlery/widgets/menu/trip_sheet.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
 import 'package:butlery/widgets/menu/week_trip_tabs.dart';
 
+import '../../infrastructure/di/test_service_locator.dart';
 import 'veckomeny_flow_harness.dart';
 
 const _hid = 'hh1';
@@ -104,6 +108,25 @@ class _WithOwnWeeks implements WeeklyMenuPlanRepository, OwnWeekReader {
     required String userId,
     required String recipeId,
   }) => weeks.removeRecipeFromAllPlans(userId: userId, recipeId: recipeId);
+}
+
+class _TwoWeekWish extends HeldMenuService {
+  @override
+  bool? get readsWeeks => true;
+
+  @override
+  Future<ParsedMenuRequest?> parsePrompt(
+    String input, {
+    MenuWeekScope? scope,
+  }) async => ParsedMenuRequest(
+    slotRequests: const [],
+    dayPins: const [],
+    globalAllergenAvoid: const {},
+    globalDietaryRequire: const {},
+    rawPrompt: input,
+    trace: const ExtractionTrace(),
+    weeks: 2,
+  );
 }
 
 void main() {
@@ -295,6 +318,33 @@ void main() {
         reason: 'a read made for the suggestion lands before it is generated',
       );
     });
+  });
+
+  testWidgetsOnMonday('a wish for two weeks fills the trip alone and says so '
+      '(BUT-2548)', (tester) async {
+    final menu = _TwoWeekWish()
+      ..next = {
+        'Middag': [flowDinner(1), flowDinner(2)],
+      };
+    TestServiceLocator.registerMock<MenuService>(menu);
+    seedWeek();
+    seedOwnWeek();
+    final own = weeks.own.values.single;
+    weeks.own[own.id] = own.copyWith(entries: const []);
+    await tripTueWed();
+    await open(tester);
+    await openMinResa(tester);
+    await h.generate(tester, 'två veckor');
+    await tester.pumpAndSettle();
+
+    expect(menu.generations, 1);
+    expect(menu.lastScope!.pass, isNotNull);
+    expect(planVm(tester).weekView, WeekPlanView.trip);
+    final notice = find.text('En resa fylls en vecka åt gången.');
+    for (var i = 0; i < 20 && notice.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(notice, findsOneWidget);
   });
 
   group('"Min resa" draws only the trip\'s days', () {

@@ -324,4 +324,74 @@ void main() {
       );
     });
   });
+
+  test('a date, a byline and the head of a table are page text', () {
+    const page = [
+      'Publicerad',
+      '19 november 2026',
+      'Av Britta Ek',
+      'Ingrediens Mängd',
+    ];
+
+    expect(_pageText([...page, ..._recipe]), containsAll(page));
+  });
+
+  test('the age of a comment and an empty box are page text', () {
+    const page = [
+      '10 years ago',
+      '1 month ago',
+      'för 3 år sedan',
+      'för en vecka sedan',
+      'Tips!',
+      'Just nu finns det inga tips för detta recept',
+    ];
+
+    expect(_pageText([...page, ..._recipe]), containsAll(page));
+  });
+
+  test('a blogger who asks to be followed and a cookie box are page text', () {
+    const page = [
+      'Följ mig då gärna på Instagram',
+      'Vill du se mer vegogott från mig?',
+      'Godkänn alla',
+      'Nödvändiga',
+    ];
+
+    expect(_pageText([...page, ..._recipe]), containsAll(page));
+  });
+
+  test('links that skip the menu and words about scripts are page text', () {
+    const page = [
+      'Gå direkt till textinnehållet',
+      'Hoppa till huvudinnehåll',
+      'Javascript är avstängt',
+      'Advertisement',
+    ];
+
+    expect(_pageText([...page, ..._recipe]), containsAll(page));
+  });
+
+  test('rows that look like a date or a byline stay', () {
+    const rows = [
+      '2 maj',
+      '1 mars',
+      'Av smör 50 g',
+      'Av vetemjöl',
+      'Av Arla grädde',
+      'Lax från Norge',
+      '2 dagar gammalt bröd',
+      '1 vecka gammal surdeg',
+    ];
+
+    expect(
+      _pageText([..._recipe.take(1), ...rows, ..._recipe.skip(1)]),
+      isEmpty,
+    );
+  });
+
+  test('how long a cookie lasts counts no food', () {
+    expect(PageTextRows.countsFood('2 years'), isFalse);
+    expect(PageTextRows.countsFood('30 minutes'), isFalse);
+    expect(PageTextRows.countsFood('2 pumpernickel'), isTrue);
+  });
 }

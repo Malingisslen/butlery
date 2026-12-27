@@ -43,6 +43,7 @@ Map<String, dynamic> weeklyMenuPlanEntryToMap(
       'previousRecipeId': entry.previousRecipeId,
     if (entry.previousRecipeTitle != null)
       'previousRecipeTitle': entry.previousRecipeTitle,
+    if (entry.course != null) 'course': entry.course!.name,
     if (withChangeStamp && changed != null)
       ...changed.toMap(byKey: _changedBy, atKey: _changedAt),
     if (withChangeStamp && entry.cookId != null && entry.cookId!.isNotEmpty)
@@ -90,6 +91,7 @@ WeeklyMenuPlanEntry weeklyMenuPlanEntryFromMap(
     cookId: withChangeStamp
         ? _nonEmpty(SerializationUtils.safeNullableString(data, _cookId))
         : null,
+    course: PartyCourse.fromName(data['course']),
   );
 }
 
@@ -119,6 +121,9 @@ Map<String, dynamic> weeklyMenuPlanToFirestore(WeeklyMenuPlan plan) {
       'lunchboxes': Lunchbox.serializeAll(plan.lunchboxes),
     if (plan.eaterCounts.isNotEmpty)
       'eaterCounts': serializeSlotCountMap(plan.eaterCounts),
+    if (plan.usualEaters.isNotEmpty)
+      'usualEaters': usualEatersToFirestore(plan.usualEaters),
+    ...weekPartiesToFirestore(plan.parties),
     // BUT-2483: on the week, not in `entries`, so `firestore.rules` can bound
     // them.
     if (variantRows.isNotEmpty) 'variants': variantRows,
@@ -146,10 +151,14 @@ WeeklyMenuPlan weeklyMenuPlanFromMap(String id, Map<String, dynamic> data) {
     'weekStartDate',
     defaultValue: clock.now(),
   );
-  final entries = SerializationUtils.safeObjectList<WeeklyMenuPlanEntry>(
-    data,
-    'entries',
-    (e) => weeklyMenuPlanEntryFromMap(e, withChangeStamp: household),
+  final parties = weekPartiesFromFirestore(data);
+  final entries = withoutStrayCourses(
+    SerializationUtils.safeObjectList<WeeklyMenuPlanEntry>(
+      data,
+      'entries',
+      (e) => weeklyMenuPlanEntryFromMap(e, withChangeStamp: household),
+    ),
+    parties,
   );
   return WeeklyMenuPlan(
     id: id,
@@ -167,6 +176,8 @@ WeeklyMenuPlan weeklyMenuPlanFromMap(String id, Map<String, dynamic> data) {
     awayBySlot: parseSlotMemberMap(data['awayBySlot']),
     lunchboxes: Lunchbox.parseAll(data['lunchboxes']),
     eaterCounts: parseSlotCountMap(data['eaterCounts']),
+    usualEaters: usualEatersFromFirestore(data['usualEaters']),
+    parties: parties,
     revId: SerializationUtils.safeNullableString(data, 'revId'),
     baseRevId: SerializationUtils.safeNullableString(data, 'baseRevId'),
     householdId: householdId,

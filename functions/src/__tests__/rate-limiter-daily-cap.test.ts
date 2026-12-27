@@ -39,6 +39,7 @@ import { MAX_BATCH_NOTIFICATIONS } from "../notifications/send-notification";
 import { REVOKE_RATE_LIMIT_KEY } from "../account/revoke-other-sessions";
 import { SIGN_IN_PASS_RATE_LIMIT_KEY } from "../account/sign-in-pass";
 import { RATE_LIMIT_KEY as ANSWER_APPEAL_KEY } from "../moderation/answer-appeal";
+import { RATE_LIMIT_KEY as CLOSE_RECIPE_LINK_KEY } from "../moderation/close-recipe-link";
 import { RATE_LIMIT_KEY as LIST_CLOSED_REPORTS_KEY } from "../moderation/list-closed-reports";
 import { RATE_LIMIT_KEY as LIST_OPEN_APPEALS_KEY } from "../moderation/list-open-appeals";
 import { RATE_LIMIT_KEY as MY_CONTENT_DECISIONS_KEY } from "../moderation/my-content-decisions";
@@ -78,7 +79,7 @@ const cases: UnitCase[] = [
     name: "every moderation callable's RATE_LIMIT_KEY has its own config",
     fn: async () => {
       for (const key of [
-        ANSWER_APPEAL_KEY, LIST_CLOSED_REPORTS_KEY, LIST_OPEN_APPEALS_KEY, MY_CONTENT_DECISIONS_KEY,
+        ANSWER_APPEAL_KEY, CLOSE_RECIPE_LINK_KEY, LIST_CLOSED_REPORTS_KEY, LIST_OPEN_APPEALS_KEY, MY_CONTENT_DECISIONS_KEY,
         MY_REPORT_OUTCOMES_KEY, REOPEN_REPORT_KEY, SUBMIT_APPEAL_KEY, REVOKE_RATE_LIMIT_KEY,
         SIGN_IN_PASS_RATE_LIMIT_KEY,
         QUARANTINED_IMAGES_KEY, FREEZE_REPORT_EVIDENCE_KEY,
@@ -392,6 +393,12 @@ const cases: UnitCase[] = [
       );
     },
   },
+  {
+    name: "RATE_LIMIT_CONFIGS: createRecipeLink daily cap is 50",
+    fn: async () => {
+      assertEqual(RATE_LIMIT_CONFIGS.createRecipeLink.dailyLimit, 50, "createRecipeLink.dailyLimit");
+    },
+  },
   // BUT-2089. One call writes up to 50 list invitations.
   {
     name: "RATE_LIMIT_CONFIGS: sendListInvitations daily cap is 50",
@@ -502,6 +509,7 @@ const cases: UnitCase[] = [
         // BUT-1528.
         listClosedReports: [60, 400],
         reopenReport: [30, 200],
+        closeReportedRecipeLink: [30, 200],
         // BUT-1517.
         adminInspectPool: [30, 200],
         adminSetPoolQuarantine: [30, 200],
@@ -596,6 +604,7 @@ const cases: UnitCase[] = [
         "sendListInvitations",
         "sendRecipeInvitations",
         "shareRecipeCopies",
+        "createRecipeLink",
         "findUserByEmail",
         "submitFoodCorrection",
         "setHouseholdRecipeShare",
@@ -612,6 +621,7 @@ const cases: UnitCase[] = [
         "getQuarantinedImages",
         "listClosedReports",
         "reopenReport",
+        "closeReportedRecipeLink",
         "adminInspectPool",
         "adminSetPoolQuarantine",
         "freezeReportEvidence",

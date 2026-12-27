@@ -422,6 +422,9 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     if (_colonIngredient(firstLine) != null) {
       return '';
     }
+    // No title is asked for in the form; half a sentence would have to be
+    // noticed first.
+    if (photoPage && RecipeTitlePicker.isSentencePiece(firstLine)) return '';
 
     // Validate: reasonable length, not a section header
     if (firstLine.length >= 5 &&
@@ -1098,6 +1101,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
         if (line.isEmpty || RecipeSectionDetector.isGarbage(line)) continue;
         if (HeadingWordLists.looksLikeHandle(line)) continue;
+        if (photoPage && RecipeTitlePicker.isSentencePiece(line)) continue;
         if (RecipeSectionDetector.isIngredientHeader(lowerLine) ||
             RecipeSectionDetector.isInstructionHeader(lowerLine)) {
           break;
@@ -1475,7 +1479,11 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       if (NeverFoodRows.isLabel(line)) continue;
       // "Tid: 25 min" is read into the time from the whole text, not a step.
       if (_timeMetadataLine.hasMatch(line)) continue;
-      if (_portionsLine.hasMatch(line) || isYieldLine(line)) continue;
+      if (_portionsLine.hasMatch(line) ||
+          isYieldLine(line) ||
+          isCountOfNothing(lines, i)) {
+        continue;
+      }
 
       if (RecipeSectionDetector.isSectionHeader(line)) {
         final headerKey = lowerLine.trim();

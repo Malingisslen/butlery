@@ -96,5 +96,35 @@ void main() {
       expect(blocks[0], endsWith('ringlad över alltihop.'));
       expect(blocks[1], startsWith('Fransk omelett'));
     });
+
+    group('a copied web page', () {
+      const page =
+          'Meny\n'
+          'Linssoppa\n'
+          'Ingredienser\n'
+          '2 dl\n'
+          'röda linser\n'
+          '1\n'
+          'gul lök\n'
+          'Gör så här\n'
+          'Koka linserna mjuka i vatten.\n'
+          'Liknande recept\n'
+          'Ärtsoppa\n'
+          'Ingredienser\n'
+          'Gör så här';
+
+      test('is one block with its rows put together', () {
+        final block = ImportManager.recipeBlocks(page).single;
+        expect(block, contains('2 dl röda linser\n1 gul lök'));
+        expect(block, isNot(contains('Ärtsoppa')));
+      });
+
+      test('is not cleaned on the photo path', () {
+        expect(
+          ImportManager.recipeBlocks(page, reflow: true).join('\n'),
+          contains('Meny'),
+        );
+      });
+    });
   });
 }

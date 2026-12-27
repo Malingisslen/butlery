@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/search_note_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/search_unclear_text.dart';
@@ -237,9 +238,11 @@ class _PickPartSheetState extends State<PickPartSheet> {
                   )
                 : ButlerySheetListCard(
                     margin: false,
-                    child: ListView.builder(
+                    child: ListView.separated(
                       shrinkWrap: true,
                       itemCount: shown.length,
+                      separatorBuilder: (_, _) =>
+                          const ButleryDivider(spacing: 1),
                       itemBuilder: (context, i) => _row(context, shown[i]),
                     ),
                   ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/responsive/breakpoints.dart';
@@ -148,9 +149,11 @@ class _NutritionFoodPickerState extends State<NutritionFoodPicker> {
                   if (results.isNotEmpty)
                     Flexible(
                       child: ButlerySheetListCard(
-                        child: ListView.builder(
+                        child: ListView.separated(
                           shrinkWrap: true,
                           itemCount: results.length,
+                          separatorBuilder: (_, _) =>
+                              const ButleryDivider(spacing: 1),
                           itemBuilder: (context, index) {
                             final food = results[index];
                             return ButleryItemRow(

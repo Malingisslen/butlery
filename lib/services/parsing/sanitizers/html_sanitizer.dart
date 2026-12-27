@@ -1,4 +1,5 @@
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/services/parsing/sanitizers/table_rows.dart';
 import 'package:butlery/utils/recipe_scraper.dart';
 import 'package:html_unescape/html_unescape.dart';
 
@@ -523,6 +524,8 @@ class HtmlSanitizer {
     var text = html
         .replaceAll(_scriptPattern, '')
         .replaceAll(_stylePattern, '');
+
+    text = joinAmountCells(text);
 
     text = text
         .replaceAll(_blockElementPattern, '\n')

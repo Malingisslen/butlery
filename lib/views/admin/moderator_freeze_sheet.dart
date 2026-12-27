@@ -13,6 +13,8 @@ import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/list/butlery_radio_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
+import 'package:butlery/widgets/common/section_heading.dart';
 
 /// The moderator picks why a saved copy is kept longer. Resolves to the
 /// reason, or null when dismissed. [confirmLabel] names what the button does.
@@ -94,29 +96,21 @@ class _ModeratorFreezeSheetState extends State<ModeratorFreezeSheet> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final cs = Theme.of(context).colorScheme;
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        AppDimensions.space12,
-        0,
-        AppDimensions.space12,
-        AppDimensions.space12 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
+    return ButlerySheetFrame(
+      title: l10n.moderatorFreezeSheetTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            l10n.moderatorFreezeSheetTitle,
-            style: AppTextStyles.titleMedium,
-          ),
-          const SizedBox(height: AppDimensions.space4),
-          Text(
             l10n.moderatorFreezeSheetHelp,
-            style: AppTextStyles.bodySmall.copyWith(
+            style: AppTextStyles.captionBase.copyWith(
               color: cs.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: AppDimensions.space8),
-          Text(l10n.moderatorFreezeChooseReason, style: AppTextStyles.overline),
+          const SizedBox(height: AppDimensions.space16),
+          SectionHeading(l10n.moderatorFreezeChooseReason),
+          // The card brings 4 dp of its own.
+          const SizedBox(height: AppDimensions.space4),
           RadioGroup<FreezeReason>(
             groupValue: _selected,
             onChanged: (value) {

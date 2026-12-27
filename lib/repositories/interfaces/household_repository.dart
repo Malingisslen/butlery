@@ -196,6 +196,11 @@ abstract class HouseholdRepository extends Repository<Household> {
     required int? foodId,
   });
 
+  /// Saves what the household's menu does when someone does not eat the same
+  /// (BUT-2488 del 5). Allowed for every member the caller holds to be an
+  /// adult; `firestore.rules` decides who is.
+  Future<void> setMealFit(String householdId, MealFit mealFit);
+
   /// Saves the household's own amount for [key] (an ingredient key, or
   /// `NutritionAmountChoice.recipeKey` for one recipe), or clears it when
   /// [choice] is null. Allowed for an admin or edit member.

@@ -407,7 +407,7 @@ void main() {
         WidgetStateProperty.resolveAs<Color?>(label, {}),
         light.colorScheme.onSurface,
       );
-      expect(light.chipTheme.checkmarkColor, isNull);
+      expect(light.chipTheme.checkmarkColor, light.colorScheme.onPrimary);
     });
   });
 }

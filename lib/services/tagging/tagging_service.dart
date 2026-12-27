@@ -8,6 +8,8 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tag_result_choice.dart';
+import 'package:butlery/repositories/interfaces/ingredient_freshness.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/services/nutrition/nutrition_service.dart';
 import 'package:butlery/services/permission_service.dart';
@@ -111,8 +113,37 @@ class TaggingService extends BaseService {
       return TagResult.empty();
     }
 
-    return await _generateTagsWithBudgets(recipe, ingredients);
+    // Before the lookup: read after it, the time could be of a registry
+    // refreshed meanwhile, and what was looked up would never be tried again.
+    final readAt = await ingredientsReadAt();
+    final result = await _generateTagsWithBudgets(recipe, ingredients);
+    return readAt == null ? result : result.copyWith(ingredientsAt: readAt);
   }
+
+  IngredientFreshness? get _freshness => _lookupService.freshness;
+
+  /// [IngredientFreshness.readAt], or null when it takes longer than a lookup
+  /// may.
+  Future<DateTime?> ingredientsReadAt() async {
+    try {
+      return await _freshness?.readAt().timeout(_readAtBudget);
+    } catch (e) {
+      AppLogger.warning('Ingredient registry time not read: $e');
+      return null;
+    }
+  }
+
+  static const _readAtBudget = Duration(seconds: 5);
+
+  /// [IngredientFreshness.refreshTo]; false when the server did not answer.
+  Future<bool> refreshIngredientsTo(DateTime time) async =>
+      await _freshness?.refreshTo(time) ?? false;
+
+  void addIngredientsListener(void Function() listener) =>
+      _freshness?.addCacheInvalidationListener(listener);
+
+  void removeIngredientsListener(void Function() listener) =>
+      _freshness?.removeCacheInvalidationListener(listener);
 
   /// BUT-553: Runs the per-phase-budgeted pipeline (lookup + Phase 1..5)
   /// via [TaggingPipelineRunner]. Each phase has its own timeout budget,
@@ -263,19 +294,22 @@ class TaggingService extends BaseService {
   }
 
   /// The tags [recipe] would get, worked out by the pipeline that stores
-  /// them, for a dish that is only judged and never saved (BUT-2488): no
-  /// analytics, so a swapped dish does not count as a tagged recipe. Null when
+  /// them, for a dish that is only judged and never saved (BUT-2488) and a
+  /// recipe tried again in the background: no analytics, so neither counts as
+  /// a tagged recipe. Null when
   /// it failed; the caller decides what an incomplete result is worth.
   Future<TagResult?> readTags(Recipe recipe) => executeServiceOperation(
     () async {
       final ingredients = recipe.core.ingredients;
       if (ingredients.isEmpty) return TagResult.empty();
+      final readAt = await ingredientsReadAt();
       final read = await _pipelineRunner.run(
         recipe: recipe,
         ingredients: ingredients,
         userId: _getCurrentUserId(),
       );
-      return MissingPartGuard.capResult(recipe, read.tagResult);
+      final result = MissingPartGuard.capResult(recipe, read.tagResult);
+      return readAt == null ? result : result.copyWith(ingredientsAt: readAt);
     },
     operationName: 'Read tags',
     requiresAuth: false,
@@ -399,11 +433,12 @@ class TaggingService extends BaseService {
   /// Checks if a recipe needs retagging.
   ///
   /// Delegates to TagResult.needsRetagging for consistent behavior
-  /// between the UI banner and the retag-all service operation.
+  /// between the UI banner and the retag-all service operation. A recipe a
+  /// newer app tagged is that app's to tag again.
   bool needsRetagging(Recipe recipe) {
     final existingResult = recipe.core.tagResult;
     if (existingResult == null) return true;
-    return existingResult.needsRetagging;
+    return existingResult.needsRetagging && !existingResult.isFromNewerTagger;
   }
 
   /// Re-tags all recipes for a user.
@@ -437,6 +472,8 @@ class TaggingService extends BaseService {
     );
     final recipesToRetag = forceRetag
         ? recipes
+              .where((r) => !(r.core.tagResult?.isFromNewerTagger ?? false))
+              .toList()
         : recipes.where(needsRetagging).toList();
     final total = recipesToRetag.length;
 
@@ -468,7 +505,17 @@ class TaggingService extends BaseService {
           try {
             // Use _generateTagsCore directly to bypass executeServiceOperation
             // so errors propagate instead of being silently swallowed as null
-            final tagResult = await _generateTagsCore(recipe);
+            final fresh = await _generateTagsCore(recipe);
+            final tagResult = keptTagResult(
+              stored: recipe.core.tagResult,
+              fresh: fresh,
+              sameRows: true,
+            );
+            // Nothing better was found, so there is nothing to save.
+            if (identical(tagResult, recipe.core.tagResult)) {
+              if (!fresh.hasAnswer) failedRecipes.add(recipe.id);
+              return false;
+            }
             // MED-9: Validate tagResult before saving to prevent corrupt data
             if (_isValidTagResult(tagResult)) {
               final updatedRecipe = Recipe(

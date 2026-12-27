@@ -49,7 +49,10 @@ class _WishRepo extends Mock implements HouseholdDishWishRepository {}
 
 class _Household extends Mock implements HouseholdService {}
 
-class _Plans extends Mock implements WeeklyMenuPlanService {}
+class _Plans extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _Pantry extends Mock implements PantryService {}
 
@@ -172,7 +175,7 @@ void main() {
     ).thenAnswer((_) async => [wish('cashew'), wish('safe')]);
     when(
       () => repo.dishesInSavedWeeksFrom(any(), any()),
-    ).thenAnswer((_) async => const {});
+    ).thenAnswer((_) async => const []);
     stubOwnPreferences(users, UserAllergenPreferences.none, uid: _uid);
     when(() => household.aggregateAllergenPreferences()).thenAnswer(
       (_) async => const HouseholdAllergenAggregate.complete(

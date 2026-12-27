@@ -1,5 +1,6 @@
 // lib/views/unified_shopping/widgets/dialogs/shopping_list_operations.dart
 
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/avatar_circle.dart';
 import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
@@ -432,9 +433,10 @@ class _ConvertToCollaborativeDialogState
             const SizedBox(height: AppDimensions.space8),
             // Friend list with checkboxes
             Flexible(
-              child: ListView.builder(
+              child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: widget.friends.length,
+                separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
                 itemBuilder: (context, index) {
                   final friend = widget.friends[index];
                   final isSelected = _selectedIds.contains(friend.uid);

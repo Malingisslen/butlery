@@ -5,6 +5,7 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/viewmodels/menu/week_edit_preview_types.dart';
+import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 
 /// A change the field wrote, for its snackbar and Ångra.
 sealed class WeekEditApplied {
@@ -13,6 +14,10 @@ sealed class WeekEditApplied {
   /// The dish as it was, for `undoOrOffer`/`offerPutBack`; null for a count.
   WeeklyMenuPlanEntry? get old;
 
+  /// Set when the dish was an evening of leftovers: Ångra is then the week as
+  /// it stood, and [old] is no entry that could be put back.
+  WeekRewind? get rewind => null;
+
   /// Whether [plan] still holds what this change left, so Ångra cannot write
   /// over someone else's later change.
   bool leftAsIs(WeeklyMenuPlan plan);
@@ -20,20 +25,24 @@ sealed class WeekEditApplied {
 
 /// "Tisdag: Laxpasta i stället för Lasagne".
 final class SwapApplied extends WeekEditApplied {
-  const SwapApplied({required this.old, required this.to});
+  const SwapApplied({required this.old, required this.to, this.rewind});
 
   @override
   final WeeklyMenuPlanEntry old;
   final Recipe to;
 
   @override
+  final WeekRewind? rewind;
+
+  @override
   bool leftAsIs(WeeklyMenuPlan plan) =>
+      rewind?.armedOn(plan) ??
       plan.entries.any((e) => e.id == old.id && e.recipeId == to.id);
 }
 
 /// "Fredag: Tacos togs bort".
 final class RemoveApplied extends WeekEditApplied {
-  const RemoveApplied({required this.old, required this.boxes});
+  const RemoveApplied({required this.old, required this.boxes, this.rewind});
 
   @override
   final WeeklyMenuPlanEntry old;
@@ -42,9 +51,13 @@ final class RemoveApplied extends WeekEditApplied {
   final Map<BoxSlot, Lunchbox> boxes;
 
   @override
+  final WeekRewind? rewind;
+
+  @override
   bool leftAsIs(WeeklyMenuPlan plan) =>
+      rewind?.armedOn(plan) ??
       plan.entryAt(old.day, old.slot) == null &&
-      !plan.entries.any((e) => e.id == old.id);
+          !plan.entries.any((e) => e.id == old.id);
 }
 
 /// "Lördag middag: 6 äter". [before] null: it followed the ticked members.

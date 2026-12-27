@@ -1,4 +1,5 @@
 import 'package:butlery/services/import/extractors/schema_org_recipe_extractor.dart';
+import 'package:butlery/services/import/yield_layout.dart';
 import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,6 +26,7 @@ void main() {
       reads('4 pers.', portions: 4);
       reads('4 port', portions: 4);
       reads('Räcker till 6', portions: 6);
+      reads('8 bufféportioner', portions: 8);
       reads('2 vuxna och 2 barn', portions: 2);
     });
 
@@ -235,5 +237,87 @@ void main() {
     expect(portionsInText('Portioner: 4-6'), 4);
     expect(portionsInText('Portioner: 4 Tid: 30 min'), 4);
     expect(portionsInText('4 portioner'), 4);
+  });
+
+  group('a heading that opens the ingredient list', () {
+    test('states who it feeds', () {
+      for (final (line, portions) in [
+        ('För 4 behövs:', 4),
+        ('Till soppa för 4:', 4),
+        ('Det här behövs för 4-5:', 4),
+        ('Det här behövs för 4', 4),
+        ('För 4 kan man ta:', 4),
+      ]) {
+        expect(isYieldHeading(line), isTrue, reason: line);
+        expect(YieldLayout.isYieldLine(line), isTrue, reason: line);
+        expect(isYieldLine(line), isTrue, reason: line);
+        expect(portionsInText('Soppa\n$line\n2 dl mjölk'), portions);
+      }
+    });
+
+    test('or what it makes', () {
+      expect(isYieldHeading('Till 6 bröd:'), isTrue);
+      expect(portionsInText('Till 6 bröd:'), isNull);
+      expect(makesInText('Bröd\nTill 6 bröd:\n5 dl mjöl'), '6 bröd');
+    });
+
+    test('is not an offer, a step or a row', () {
+      for (final line in [
+        'betala för 2',
+        'för 4',
+        'Till servering:',
+        'Stek i 4 minuter',
+        '4 dl mjölk',
+      ]) {
+        expect(isYieldHeading(line), isFalse, reason: line);
+        expect(portionsInText(line), isNull, reason: line);
+      }
+    });
+  });
+
+  group('a count that names nothing', () {
+    test('is told from a row that names something', () {
+      bool nothing(String line, [String next = '2 dl mjölk']) =>
+          isCountOfNothing([line, '', next], 0);
+      expect(nothing(' 25-30 st '), isTrue);
+      expect(nothing('4 stycken'), isTrue);
+      expect(isCountOfNothing(['4 stycken'], 0), isTrue);
+      expect(nothing('4 st', 'ägg'), isFalse);
+      expect(nothing('4 st ägg'), isFalse);
+      expect(nothing('4 dl'), isFalse);
+    });
+
+    test('over a list without a heading it is what the recipe makes', () {
+      const text = 'Kakor\n25-30 st\n100 g smör\n2 dl socker';
+      expect(makesInText(text), '25-30 st');
+      expect(withoutMakesLines(text), 'Kakor\n100 g smör\n2 dl socker');
+    });
+
+    test('is kept when the next line says what is counted', () {
+      const text = 'Omelett\n4 st\nägg\n2 dl mjölk';
+      expect(makesInText(text), isNull);
+      expect(withoutMakesLines(text), text);
+    });
+  });
+
+  group('a count in brackets', () {
+    test('right above the first amount is what the recipe makes', () {
+      expect(
+        makesInText('Bullar\n9 maj 2020\n12\n(ca 12 bullar)\n2 dl mjöl\n1 ägg'),
+        '12 bullar',
+      );
+    });
+
+    test('below a row it describes the row', () {
+      expect(
+        makesInText('Gryta\n800 g färs\n(ca 12 bollar)\n2 dl grädde'),
+        isNull,
+      );
+    });
+
+    test('is not read when it names food or no amount follows', () {
+      expect(makesInText('Gryta\n(ca 12 köttbullar)\n2 dl grädde'), isNull);
+      expect(makesInText('Bullar\n(ca 12 bullar)\nSå gott!'), isNull);
+    });
   });
 }

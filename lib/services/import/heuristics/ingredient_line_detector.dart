@@ -41,6 +41,13 @@ class IngredientLineDetector {
       .map((m) => SwedishWordBoundary.boundedRegExp(RegExp.escape(m)))
       .toList(growable: false);
 
+  /// "29 februari 2024" but not "3 majskolvar".
+  static final _date = RegExp(
+    r'^\d{1,2}\s(?:jan(?:uari)?|feb(?:ruari)?|mars?|apr(?:il)?|maj|juni?|juli?|'
+    r'aug(?:usti)?|sep(?:t(?:ember)?)?|okt(?:ober)?|nov(?:ember)?|'
+    r'dec(?:ember)?)(?:[\s.,]|$)|^\d{4}-\d\d-\d\d',
+  );
+
   static final _leadingQuantityPattern = RegExp(r'^[\d½¼¾⅓⅔⅛⅜⅝⅞⅕⅖⅗]');
 
   /// Returns true if the line looks like an ingredient line.
@@ -51,6 +58,7 @@ class IngredientLineDetector {
     }
 
     final lower = trimmed.toLowerCase();
+    if (_date.hasMatch(lower)) return false;
     for (final pattern in _measurementPatterns) {
       if (pattern.hasMatch(lower)) {
         return true;

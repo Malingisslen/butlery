@@ -167,20 +167,27 @@ class _ShoppingMergeSheetState extends State<ShoppingMergeSheet> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final cs = Theme.of(context).colorScheme;
+    final toWeekList = _targetId == null;
     final merge = MenuShoppingListGenerator.preview(
       widget.source,
       _pantry,
       _options,
       ranOut: _ranOut,
+      splitFresh: toWeekList,
     );
     // The rows at home before any was said to have run out: the card keeps
     // them, so "Slut" can be taken back.
     final atHome = _ranOut.isEmpty
         ? merge
-        : MenuShoppingListGenerator.preview(widget.source, _pantry, _options);
+        : MenuShoppingListGenerator.preview(
+            widget.source,
+            _pantry,
+            _options,
+            splitFresh: toWeekList,
+          );
     final targets = widget.targets;
     // Another list only gets the rows added; only the week's list is synced.
-    final updatesList = widget.updatesList && _targetId == null;
+    final updatesList = widget.updatesList && toWeekList;
     // An update with nothing left to buy still takes the rows off.
     final canConfirm = merge.itemCount > 0 || updatesList;
     final confirmLabel = updatesList

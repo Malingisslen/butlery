@@ -897,5 +897,766 @@ Vispa och stek.
       expect(lookupKeyFor('Mjöl:'), 'mjol:');
       expect(lookupKeyFor('Mjöl:'), isNot(lookupKeyFor('Mjöl')));
     });
+
+    group('BUT-2609: web page text', () {
+      const rows = ['2 dl mjölk', '50 g smör', '5 dl vetemjöl'];
+
+      ParsedRecipeStructure read(List<String> method) =>
+          classifier.parseStructure(
+            ['Bullar', 'Ingredienser', ...rows, ...method].join('\n'),
+          );
+
+      for (final heading in ['Tillagning.', 'Såhär gör du:']) {
+        test('"$heading" heads the method and is no row', () {
+          final structure = read([
+            heading,
+            'Smält smöret i en kastrull.',
+            'Rör ner mjölet i kastrullen.',
+          ]);
+
+          expect(structure.ingredients, rows);
+          expect(structure.instructions, [
+            'Smält smöret i en kastrull.',
+            'Rör ner mjölet i kastrullen.',
+          ]);
+        });
+      }
+
+      test('"4 port." is the portions and not a row', () {
+        final structure = classifier.parseStructure(
+          ['Bullar', 'Ingredienser', '4 port.', ...rows].join('\n'),
+        );
+
+        expect(structure.portions, 4);
+        expect(structure.ingredients, rows);
+      });
+
+      test('a step that ends on portions stays a step', () {
+        const step = 'Dela degen i 16 portioner.';
+        final structure = classifier.parseStructure(
+          [
+            'Bullar',
+            '4 portioner',
+            'Ingredienser',
+            ...rows,
+            'Gör så här',
+            'Smält smöret i en kastrull.',
+            step,
+          ].join('\n'),
+        );
+
+        expect(structure.portions, 4);
+        expect(structure.instructions, contains(step));
+      });
+
+      // A blank line between the lines, as a page's paragraphs read as text.
+      ParsedRecipeStructure spaced(List<String> method) =>
+          classifier.parseStructure(
+            [
+              'Bullar',
+              'Ingredienser',
+              ...rows,
+              'Gör så här',
+              ...method,
+            ].join('\n\n'),
+          );
+
+      for (final (what, sentence) in [
+        ('with no cooking verb', 'Ha i vattnet och smöret.'),
+        (
+          'full of food',
+          'Skiva purjolöken, morötterna, selleri och paprika tunt.',
+        ),
+      ]) {
+        test('a sentence $what between two steps is a step', () {
+          final method = [
+            'Koka upp mjölken i en kastrull.',
+            sentence,
+            'Vispa ner mjölet och rör slätt.',
+          ];
+          final structure = spaced(method);
+
+          expect(structure.instructions, method);
+          expect(structure.ingredients, rows);
+        });
+      }
+
+      test('a measured row that ends in a full stop stays a row', () {
+        const row = 'Gärna 1 dl rostade jordnötter till servering.';
+        final structure = spaced([
+          'Koka upp mjölken i en kastrull.',
+          row,
+          'Vispa ner mjölet och rör slätt.',
+        ]);
+
+        expect(structure.ingredients, [...rows, row]);
+      });
+
+      group('without a method heading', () {
+        ParsedRecipeStructure headless(List<String> below) =>
+            classifier.parseStructure(
+              ['Bullar', ...rows, ...below].join('\n\n'),
+            );
+
+        test('what to do between two steps is a step, with its time', () {
+          const method = [
+            'Koka upp mjölken i en kastrull.',
+            'Knåda degen i assistenten i 10 minuter.',
+            'Pensla med uppvispat ägg och strö sedan på pärlsocker.',
+            'Vispa ner mjölet och rör slätt.',
+          ];
+          final structure = headless(method);
+
+          expect(structure.instructions, method);
+          expect(structure.ingredients, rows);
+        });
+
+        test('"1." over "2." is the first step', () {
+          final structure = headless([
+            '1. Steka halloumin i tärningar.',
+            '2. Bryn löken och vitlöken, sen i med tomatpuré.',
+            '3. Häll i mjölken och låt koka i några minuter.',
+          ]);
+
+          expect(structure.instructions, hasLength(3));
+          expect(structure.instructions.first, contains('Steka halloumin'));
+          expect(structure.ingredients, rows);
+        });
+
+        test('talk between two steps is none', () {
+          const first = 'Koka upp mjölken i en kastrull.';
+          const last = 'Vispa ner mjölet och rör slätt.';
+
+          expect(
+            headless([
+              first,
+              'Mormor brukade alltid sjunga.',
+              last,
+            ]).instructions,
+            [first, last],
+          );
+        });
+
+        test('a sentence read as a row stays one', () {
+          const row = 'Skiva purjolöken, morötterna, selleri och paprika tunt.';
+          final structure = headless([
+            'Koka upp mjölken i en kastrull.',
+            row,
+            'Vispa ner mjölet och rör slätt.',
+          ]);
+
+          expect(structure.ingredients, [...rows, row]);
+        });
+
+        test('nor is a sentence above the rows', () {
+          final structure = classifier.parseStructure(
+            [
+              'Koka upp mjölken i en kastrull.',
+              'Pensla med uppvispat ägg och strö sedan på pärlsocker.',
+              'Vispa ner mjölet och rör slätt.',
+              ...rows,
+            ].join('\n\n'),
+          );
+
+          expect(
+            structure.instructions,
+            isNot(contains(startsWith('Pensla'))),
+          );
+        });
+      });
+
+      test('a sentence after the last step is not added', () {
+        const lines = [
+          (LineType.sectionHeader, 'Gör så här'),
+          (LineType.instruction, 'Koka upp mjölken i en kastrull.'),
+          (LineType.noise, 'Alla rättigheter tillhör sidans ägare.'),
+        ];
+        final structure = SwedishLineClassifier.extractStructureFromSections([
+          RecipeSection(
+            type: LineSectionType.instructions,
+            lines: [
+              for (final (type, text) in lines)
+                ClassifiedLine(text: text, type: type, confidence: 0.8),
+            ],
+          ),
+        ]);
+
+        expect(structure.instructions, ['Koka upp mjölken i en kastrull.']);
+      });
+
+      test('a method the page holds twice is kept once', () {
+        const method = [
+          'Koka upp mjölken i en kastrull.',
+          'Vispa ner mjölet och rör slätt.',
+        ];
+
+        expect(
+          read(['Gör så här', ...method, ...method]).instructions,
+          method,
+        );
+      });
+
+      test('three steps said again after others are read once', () {
+        const method = [
+          'Koka upp mjölken i en kastrull.',
+          'Vispa ner mjölet och rör slätt.',
+          'Häll smeten i en form.',
+        ];
+        const first = 'Smöra formen och sätt på ugnen.';
+
+        expect(
+          read(['Gör så här', first, ...method, ...method]).instructions,
+          [first, ...method],
+        );
+      });
+
+      test('two steps said again among others are left alone', () {
+        const method = [
+          'Vänd degen och vik den.',
+          'Låt degen vila i en timme.',
+          'Vänd degen och vik den.',
+          'Låt degen vila i en timme.',
+          'Grädda bröden i ugnen.',
+        ];
+
+        expect(read(['Gör så här', ...method]).instructions, method);
+      });
+
+      group('the next number', () {
+        ParsedRecipeStructure under(LineType above) =>
+            SwedishLineClassifier.extractStructureFromSections([
+              RecipeSection(
+                type: LineSectionType.instructions,
+                lines: [
+                  ClassifiedLine(
+                    text: '1. Hacka moroten fint.',
+                    type: above,
+                    confidence: 0.9,
+                  ),
+                  ClassifiedLine(
+                    text: '2. Koka upp en gryta vatten.',
+                    type: above,
+                    confidence: 0.9,
+                  ),
+                  const ClassifiedLine(
+                    text: '3. Avsluta med en skvätt grädde',
+                    type: LineType.ingredient,
+                    confidence: 0.9,
+                  ),
+                ],
+              ),
+            ]);
+
+        test('under a numbered step is a step', () {
+          final result = under(LineType.instruction);
+          expect(result.ingredients, isEmpty);
+          expect(result.instructions, hasLength(3));
+        });
+
+        test('under a numbered row stays a row', () {
+          final result = under(LineType.ingredient);
+          expect(result.ingredients, contains(contains('skvätt grädde')));
+          expect(result.instructions, isEmpty);
+        });
+
+        test('a numbered row over a numbered step stays a row', () {
+          final result = SwedishLineClassifier.extractStructureFromSections([
+            const RecipeSection(
+              type: LineSectionType.instructions,
+              lines: [
+                ClassifiedLine(
+                  text: '1. Jordnötter till själva servering',
+                  type: LineType.ingredient,
+                  confidence: 0.9,
+                ),
+                ClassifiedLine(
+                  text: '2. Koka upp en gryta vatten.',
+                  type: LineType.instruction,
+                  confidence: 0.9,
+                ),
+              ],
+            ),
+          ]);
+          expect(result.ingredients, contains(contains('Jordnötter')));
+          expect(result.instructions, hasLength(1));
+        });
+      });
+
+      group('a method with blank lines between', () {
+        List<String> steps(List<String> method) => read(
+          [
+            'Ingredienser',
+            '500 g kött',
+            '3 dl vatten',
+            'Gör så här:',
+            ...method,
+          ].expand((line) => [line, '']).toList(),
+        ).instructions;
+
+        test('keeps the seasoning and the serving', () {
+          for (final said in [
+            'Salt och peppar',
+            'Salta, peppra',
+            'Serveras med jasminris och ärtor',
+          ]) {
+            final method = ['Bryn köttet.', said, 'Låt köttet koka.'];
+            expect(steps(method), method);
+            expect(steps(['Bryn köttet.', said]), ['Bryn köttet.', said]);
+          }
+        });
+
+        test('ends where the links to other recipes begin', () {
+          expect(
+            steps([
+              'Bryn köttet.',
+              'Koka köttet i vattnet.',
+              'Pannkakor är en klassiker, så gott! Receptet hittar ni här.',
+              'Lax är en favorit här hemma. Recept här.',
+              'Gryta är gott. Receptet finns här!',
+              'Baka utan ugn',
+            ]),
+            ['Bryn köttet.', 'Koka köttet i vattnet.'],
+          );
+          for (final method in [
+            [
+              for (final part in ['degen', 'såsen', 'fyllningen'])
+                'Gör $part, recept här.',
+              'Bryn köttet.',
+            ],
+            [
+              'Bryn köttet.',
+              'Gör degen, recept här.',
+              'Gör såsen, recept här.',
+              'Koka köttet.',
+            ],
+          ]) {
+            expect(steps(method), method);
+          }
+        });
+
+        test('keeps three links among as many real steps', () {
+          const method = [
+            'Bryn köttet.',
+            'Gör degen, recept här.',
+            'Gör såsen, recept här.',
+            'Gör fyllningen, recept här.',
+            'Koka köttet.',
+            'Häll av vattnet.',
+            'Rör ner smöret.',
+          ];
+          expect(steps(method), method);
+        });
+
+        test('leaves a food row that points to its recipe in the list', () {
+          const row = 'Majonnäs, recept här';
+          final structure = SwedishLineClassifier.extractStructureFromSections([
+            RecipeSection(
+              type: LineSectionType.mixed,
+              lines: [
+                for (final (type, text) in [
+                  (LineType.sectionHeader, 'Gör så här'),
+                  (LineType.instruction, 'Koka köttet i vattnet.'),
+                  (LineType.ingredient, row),
+                  (LineType.instruction, 'Lax är god. Recept här.'),
+                  (LineType.instruction, 'Gryta är gott. Recept här.'),
+                  (LineType.instruction, 'Soppa är gott. Recept här.'),
+                ])
+                  ClassifiedLine(text: text, type: type, confidence: 0.8),
+              ],
+            ),
+          ]);
+          expect(structure.ingredients, [row]);
+          expect(structure.instructions, ['Koka köttet i vattnet.']);
+        });
+
+        test('starts below its own heading', () {
+          expect(
+            steps(['Baka på följande sätt', 'Bryn köttet.', 'Koka köttet.']),
+            ['Bryn köttet.', 'Koka köttet.'],
+          );
+        });
+      });
+
+      test('a step with a time and no full stop is a step', () {
+        final structure = read([
+          'Ingredienser',
+          '1 broccoli',
+          'Gör så här:',
+          'Koka upp vattnet.',
+          'Koka broccolin i 10 minuter',
+          'Häll av vattnet.',
+        ]);
+        expect(structure.instructions, contains('Koka broccolin i 10 minuter'));
+        expect(structure.totalTime, isNull);
+      });
+
+      test('a time the page states under the method heading is the time', () {
+        final structure = read([
+          'Ingredienser',
+          '1 broccoli',
+          'Gör så här:',
+          'Tid i ugnen: 30 min',
+          'Koka upp vattnet.',
+          'Häll av vattnet.',
+        ]);
+        expect(structure.totalTime, const Duration(minutes: 30));
+        expect(structure.instructions, hasLength(2));
+      });
+
+      test('the time of one step is not the time of the dish', () {
+        final structure = read([
+          'Ingredienser',
+          '1 broccoli',
+          'Gör så här:',
+          'Koka upp vattnet.',
+          'Låt den småkoka ytterligare 3 minuter.',
+        ]);
+        expect(structure.instructions, hasLength(2));
+        expect(structure.totalTime, isNull);
+      });
+
+      test('headings in the list are no rows', () {
+        final structure = SwedishLineClassifier.instance.parseStructure(
+          [
+            'Bullar',
+            'Ingredienser',
+            'Så här gör jag mina bullar',
+            '2 dl mjölk',
+            'Till fyllning 1:',
+            '75 g smör',
+            'Till pensling',
+            '1 ägg',
+            'Ugn: 200 grader',
+          ].join('\n'),
+        );
+        expect(structure.ingredients, ['2 dl mjölk', '75 g smör', '1 ägg']);
+        expect(
+          structure.ingredientSections,
+          [null, 'Till fyllning 1', 'Till pensling'],
+        );
+      });
+
+      test('a row that opens like a heading stays a row', () {
+        const rows = [
+          '2 dl mjölk',
+          'Till mjölet',
+          'Till smör 1',
+          'Så här mycket jordnötter',
+          'Ugnsbakade räkor',
+          'Så här gör du jordnötssås',
+        ];
+        expect(
+          SwedishLineClassifier.instance
+              .parseStructure(['Bullar', 'Ingredienser', ...rows].join('\n'))
+              .ingredients,
+          rows,
+        );
+      });
+
+      test('a method that only repeats a line is left alone', () {
+        const method = [
+          'Vänd degen och vik den.',
+          'Låt degen vila i en timme.',
+          'Vänd degen och vik den.',
+          'Grädda bröden i ugnen.',
+        ];
+
+        expect(read(['Gör så här', ...method]).instructions, method);
+      });
+
+      test('a price gives no time', () {
+        final structure = read([
+          'Pris 499 SEK',
+          'Gör så här',
+          'Koka upp mjölken i en kastrull.',
+        ]);
+
+        expect(structure.totalTime, isNull);
+      });
+    });
+  });
+
+  group('BUT-2609: a blogger\'s own sentences', () {
+    const rows = ['2 dl mjölk', '50 g smör', '5 dl vetemjöl'];
+    const first = 'Koka upp mjölken i en kastrull.';
+    const second = 'Vispa ner mjölet och rör slätt.';
+
+    ParsedRecipeStructure parse(List<String> lines) =>
+        classifier.parseStructure(lines.join('\n'));
+
+    ParsedRecipeStructure read(List<String> below) => parse([
+      'Bullar',
+      'Ingredienser',
+      ...rows,
+      'Gör så här',
+      first,
+      second,
+      ...below,
+    ]);
+
+    for (final heading in [
+      'Gör så här :',
+      'Gör såsen så här:',
+      'Så här gjorde jag',
+    ]) {
+      test('"$heading" is a heading and no step', () {
+        final structure = parse([
+          'Bullar',
+          'Ingredienser',
+          ...rows,
+          heading,
+          first,
+          second,
+        ]);
+
+        expect(classifier.classifyLine(heading).type, LineType.sectionHeader);
+        expect(structure.instructions, [first, second]);
+        expect(structure.ingredients, rows);
+      });
+    }
+
+    for (final (type, sentence) in [
+      (LineType.noise, 'Ta av locket.'),
+      (LineType.ingredient, 'Strö över saltet.'),
+    ]) {
+      test('three words typed ${type.name} between steps are a step', () {
+        final structure = SwedishLineClassifier.extractStructureFromSections([
+          RecipeSection(
+            type: LineSectionType.instructions,
+            lines: [
+              for (final (lineType, text) in [
+                (LineType.sectionHeader, 'Gör så här'),
+                (LineType.instruction, first),
+                (type, sentence),
+                (LineType.instruction, second),
+              ])
+                ClassifiedLine(text: text, type: lineType, confidence: 0.8),
+            ],
+          ),
+        ]);
+
+        expect(structure.instructions, [first, sentence, second]);
+      });
+    }
+
+    test('a step that states its time is a step', () {
+      const bake = 'Grädda i ugnen i 30–35 min.';
+      final structure = parse([
+        'Bullar',
+        'Ingredienser',
+        ...rows,
+        'Gör så här',
+        first,
+        bake,
+        second,
+      ]);
+
+      expect(structure.instructions, [first, bake, second]);
+    });
+
+    ParsedRecipeStructure among(String sentence) => parse([
+      'Bullar',
+      'Ingredienser',
+      '2 dl mjölk',
+      '50 g smör',
+      sentence,
+      '5 dl vetemjöl',
+      'Gör så här',
+      first,
+      second,
+    ]);
+
+    // Safety: steps are not read for allergens.
+    for (final sentence in [
+      'Smeten gjorde jag av mjölk och smör kvällen innan.',
+      'Toppa gärna med riven parmesan och färsk basilika.',
+      'Jag hade även i några jordnötter i grytan sist.',
+      'Servera grytan med krabba eller hummer om ni vill.',
+    ]) {
+      test('"$sentence" among the rows stays a row', () {
+        final structure = among(sentence);
+
+        expect(structure.ingredients, contains(sentence));
+        expect(structure.instructions, [first, second]);
+      });
+    }
+
+    const paragraph =
+        'Hos oss äter vi bullar med mjölk och smör varje söndag, och barnen '
+        'tycker att det är det bästa som finns när det regnar ute och alla är '
+        'hemma tillsammans.';
+
+    for (final (what, line, stays) in [
+      ('a whole paragraph', paragraph, false),
+      ('a paragraph that ends on a heart', '$paragraph 💚👌', false),
+      ('a paragraph with an amount', '$paragraph Ta 2 dl grädde också.', true),
+      (
+        'a mid-length sentence',
+        'Toppa gärna med riven parmesan och färsk basilika.',
+        true,
+      ),
+      ('a short sentence', 'Lite rostade jordnötter behövs också.', true),
+    ]) {
+      test(
+        '$what read as a row above the list ${stays ? 'stays' : 'goes'}',
+        () {
+          final structure = SwedishLineClassifier.extractStructureFromSections([
+            RecipeSection(
+              type: LineSectionType.mixed,
+              lines: [
+                for (final (type, text) in [
+                  (LineType.ingredient, line),
+                  for (final row in rows) (LineType.ingredient, row),
+                  (LineType.sectionHeader, 'Gör så här'),
+                  (LineType.instruction, first),
+                  (LineType.instruction, second),
+                ])
+                  ClassifiedLine(text: text, type: type, confidence: 0.8),
+              ],
+            ),
+          ]);
+
+          expect(structure.ingredients, [if (stays) line, ...rows]);
+        },
+      );
+    }
+
+    test('prose above the list is no step', () {
+      final structure = parse([
+        'Bullar',
+        'Smält choklad och glass passar alltid till när gästerna kommer.',
+        'Ingredienser',
+        ...rows,
+        'Gör så här',
+        first,
+        second,
+      ]);
+
+      expect(structure.instructions, [first, second]);
+    });
+
+    ParsedRecipeStructure typed(List<(LineType, String)> lines) =>
+        SwedishLineClassifier.extractStructureFromSections([
+          RecipeSection(
+            type: LineSectionType.mixed,
+            lines: [
+              for (final (type, text) in lines)
+                ClassifiedLine(text: text, type: type, confidence: 0.8),
+            ],
+          ),
+        ]);
+    final list = [for (final row in rows) (LineType.ingredient, row)];
+    const heading = (LineType.sectionHeader, 'Gör så här');
+
+    for (final type in [LineType.noise, LineType.ingredient]) {
+      test('a last line read as ${type.name} is kept, talk is not', () {
+        const last = 'Bred ett lager smör på bullarna följt av osten.';
+        final structure = typed([
+          ...list,
+          heading,
+          (LineType.instruction, first),
+          (LineType.instruction, second),
+          (type, last),
+          (LineType.noise, 'Så himla gott det blev!'),
+          (LineType.noise, 'Kram på er alla.'),
+        ]);
+
+        final isRow = type == LineType.ingredient;
+        expect(structure.instructions, [first, second, if (!isRow) last]);
+        expect(structure.ingredients, [...rows, if (isRow) last]);
+      });
+    }
+
+    test('a method above the list is kept', () {
+      const above = 'Smält smöret i en kastrull på svag värme.';
+      final structure = parse([
+        'Bullar',
+        'Gör så här',
+        above,
+        first,
+        'Ingredienser',
+        ...rows,
+        'Gör så här',
+        second,
+        'Låt bullarna svalna under en ren handduk.',
+      ]);
+
+      expect(structure.instructions, contains(above));
+      expect(structure.instructions, contains(first));
+    });
+
+    test('a short numbered step among numbered steps is a step', () {
+      final structure = SwedishLineClassifier.extractStructureFromSections([
+        RecipeSection(
+          type: LineSectionType.instructions,
+          lines: [
+            for (final row in rows)
+              ClassifiedLine(
+                text: row,
+                type: LineType.ingredient,
+                confidence: 0.8,
+              ),
+            for (final (type, text) in [
+              (LineType.sectionHeader, 'Gör så här'),
+              (LineType.instruction, '1. Knäck äggen.'),
+              (LineType.instruction, '2. Vispa ner mjölet.'),
+              (LineType.instruction, '3. Smält smöret i pannan.'),
+              (LineType.noise, '4. Salta efter smak.'),
+              (LineType.instruction, '5. Stek tunna pannkakor.'),
+            ])
+              ClassifiedLine(text: text, type: type, confidence: 0.8),
+          ],
+        ),
+      ]);
+
+      expect(structure.ingredients, rows);
+      expect(structure.instructions, hasLength(5));
+    });
+
+    test('"Portioner" beside its buttons heads no part of the list', () {
+      final structure = parse([
+        'Bullar',
+        'Ingredienser',
+        'Portioner:',
+        ...rows,
+        'Gör så här',
+        first,
+        second,
+      ]);
+
+      expect(structure.ingredients, rows);
+      expect(structure.ingredientSections, everyElement(isNull));
+    });
+
+    test('a last paragraph that bakes in the oven is a step', () {
+      const baking =
+          'När degen jäst formar du bullarna med två skedar, som doppas i '
+          'vatten efter varje formning så att degen inte fastnar. '
+          'Grädda dem sedan i 180 grader varmluft i ca 20 minuter.';
+      final structure = read([
+        baking,
+        'I går var det 25 grader ute, så vi åt i trädgården.',
+      ]);
+
+      expect(structure.instructions, [first, second, baking]);
+    });
+
+    test('chatter below the last step goes, a tip stays', () {
+      final structure = read([
+        'Tips! Frys in dem.',
+        'Klicka här',
+        '♥♥♥',
+        'Kram på er alla!',
+      ]);
+
+      expect(structure.instructions, [first, second, 'Tips! Frys in dem.']);
+    });
+
+    test('a counted row below the method stays a row', () {
+      final structure = read(['2 pumpernickel', 'Ha en fin helg allihopa!']);
+
+      expect(structure.ingredients, [...rows, '2 pumpernickel']);
+      expect(structure.instructions, [first, second]);
+    });
   });
 }

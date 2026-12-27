@@ -1,0 +1,354 @@
+/// Fills two weeks from one wish (BUT-2548): the same pass over one week and
+/// then the next, each with its own fixed days, trips, eaters and allergies.
+/// Decides the order, what belongs to each week and what became of it; the
+/// passes and the reads are handed in.
+library;
+
+import 'dart:async';
+
+import 'package:butlery/models/menu/menu_week_pass.dart';
+import 'package:butlery/models/menu/menu_week_scope.dart';
+import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/menu/meal_slot_mapper.dart';
+import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/viewmodels/menu/week_pass.dart';
+
+/// A wish that filled two weeks, kept while its text stands in the field, so
+/// a later press treats each week as the run did.
+class TwoWeekPair {
+  const TwoWeekPair({
+    required this.text,
+    required this.first,
+    required this.passes,
+  });
+
+  final String text;
+
+  /// Monday of the first week.
+  final DateTime first;
+  final ({MenuWeekPass first, MenuWeekPass second}) passes;
+
+  DateTime get second => weekAfter(first);
+
+  bool holds(DateTime week) => week == first || week == second;
+
+  MenuWeekPass passOf(DateTime week) =>
+      week == first ? passes.first : passes.second;
+
+  static DateTime weekAfter(DateTime monday) =>
+      DateTime(monday.year, monday.month, monday.day + DateTime.daysPerWeek);
+}
+
+enum TwoWeekEnd {
+  /// Neither week had an open meal, so nothing was generated.
+  bothFull,
+
+  /// Nothing was placed. With a [TwoWeekOutcome.pair] it was the second week,
+  /// alone, that failed; without one the pass has said why.
+  stopped,
+
+  /// At least one week got its dishes.
+  placed,
+}
+
+class TwoWeekOutcome {
+  const TwoWeekOutcome(
+    this.end, {
+    this.pair,
+    this.first,
+    this.second,
+    this.cancelled = false,
+    this.firstWasFull = false,
+    this.secondWasFull = false,
+    this.unsaved,
+    this.guestDaysKept = const {},
+  });
+
+  final TwoWeekEnd end;
+  final TwoWeekPair? pair;
+  final WeekPlacement? first;
+  final WeekPlacement? second;
+  final bool cancelled;
+  final bool firstWasFull;
+  final bool secondWasFull;
+
+  /// Weekdays the wish named guests for whose meal was planned already.
+  final Set<DayOfWeek> guestDaysKept;
+
+  /// The last placed week's pass while the server has not answered for its
+  /// save: the second's, or the first's when the run went no further.
+  final Future<WeekPassEnd>? unsaved;
+
+  List<WeekPlacement> get placements => [?first, ?second];
+
+  /// The second week was to be filled and was not, though nobody stopped it.
+  bool get secondFailed =>
+      end == TwoWeekEnd.placed &&
+      second == null &&
+      !secondWasFull &&
+      !cancelled;
+}
+
+typedef _Filled = ({
+  WeekPassEnd end,
+  WeekPlacement? placement,
+  Future<WeekPassEnd>? unsaved,
+});
+
+class TwoWeekRun {
+  TwoWeekRun({
+    required this.runPass,
+    required this.loadWeek,
+    required this.shownWeek,
+    required this.shownPlan,
+    required this.readWeek,
+    required this.stateOf,
+    required this.scopeOf,
+    required this.keepScreen,
+    this.savePatience = const Duration(seconds: 10),
+  });
+
+  final Future<WeekPassEnd> Function(WeekPassRequest request) runPass;
+  final Future<void> Function(DateTime week) loadWeek;
+  final DateTime Function() shownWeek;
+  final WeeklyMenuPlan? Function() shownPlan;
+
+  /// Null when the week could not be read.
+  final Future<WeeklyMenuPlan?> Function(DateTime week) readWeek;
+  final WeekFillState Function(WeeklyMenuPlan plan) stateOf;
+  final MenuWeekScope Function(WeekAction action, WeeklyMenuPlan plan) scopeOf;
+
+  /// Remembers the suggestion on screen; the answer puts it back.
+  final void Function() Function() keepScreen;
+
+  /// How long a published week may wait for its save before the run goes on
+  /// without it: with no connection the server never answers.
+  final Duration savePatience;
+
+  bool _cancelled = false;
+  void cancel() => _cancelled = true;
+
+  /// Fills [first] and the week after it, and shows [startWeek] again.
+  ///
+  /// [passes] are those of an earlier run of the same wish, so filling what is
+  /// open again keeps each week's part of it.
+  Future<TwoWeekOutcome> fill({
+    required DateTime first,
+    required DateTime startWeek,
+    required String typed,
+    required ParsedMenuRequest wish,
+    bool pantryFocus = false,
+    Set<String> answeredDoubts = const {},
+    ({MenuWeekPass first, MenuWeekPass second})? passes,
+  }) async {
+    final second = TwoWeekPair.weekAfter(first);
+    await loadWeek(first);
+    final firstPlan = shownPlan();
+    if (firstPlan == null || shownWeek() != first) {
+      return const TwoWeekOutcome(TwoWeekEnd.stopped);
+    }
+    final secondPlan = await readWeek(second);
+    final firstState = stateOf(firstPlan);
+    final secondState = secondPlan == null
+        ? WeekFillState.unknown
+        : stateOf(secondPlan);
+    final firstFull = firstState == WeekFillState.full;
+    final secondFull = secondState == WeekFillState.full;
+    if (firstFull && secondFull) {
+      await _show(startWeek, from: first);
+      return const TwoWeekOutcome(
+        TwoWeekEnd.bothFull,
+        firstWasFull: true,
+        secondWasFull: true,
+      );
+    }
+
+    final firstScope = scopeOf(_actionFor(firstState), firstPlan);
+    final shares = passes ?? _sharesOf(firstScope, secondPlan, secondState);
+    final pair = TwoWeekPair(text: typed.trim(), first: first, passes: shares);
+    final guestDays = _guestDaysKept(
+      wish,
+      shares.first,
+      firstPlan: firstPlan,
+      secondPlan: secondPlan,
+      firstFull: firstFull,
+      secondFull: secondFull,
+    );
+    WeekPassRequest request({
+      required DateTime week,
+      required WeekFillState state,
+      required MenuWeekPass pass,
+      required Iterable<WeeklyMenuPlanEntry> beside,
+      required bool quiet,
+      required bool Function(WeekPlacement) onPlaced,
+    }) => WeekPassRequest(
+      action: _actionFor(state),
+      typed: typed,
+      pantryFocus: pantryFocus,
+      answeredDoubts: answeredDoubts,
+      week: week,
+      pass: pass,
+      repeatRecipeIds: {for (final dish in beside) dish.recipeId},
+      quiet: quiet,
+      isCancelled: () => _cancelled,
+      onPlaced: onPlaced,
+    );
+
+    _Filled? firstFilled;
+    if (!firstFull) {
+      firstFilled = await _filled(
+        (onPlaced) => request(
+          week: first,
+          state: firstState,
+          pass: shares.first,
+          beside: secondPlan?.entries ?? const [],
+          quiet: false,
+          onPlaced: onPlaced,
+        ),
+      );
+      if (firstFilled.placement == null) {
+        if (_cancelled) await _show(startWeek, from: first);
+        return TwoWeekOutcome(TwoWeekEnd.stopped, cancelled: _cancelled);
+      }
+    }
+
+    TwoWeekOutcome placed([_Filled? secondFilled]) => TwoWeekOutcome(
+      TwoWeekEnd.placed,
+      pair: pair,
+      first: firstFilled?.placement,
+      second: secondFilled?.placement,
+      cancelled: _cancelled,
+      firstWasFull: firstFull,
+      secondWasFull: secondFull,
+      unsaved: secondFilled?.unsaved ?? firstFilled?.unsaved,
+      guestDaysKept: guestDays,
+    );
+
+    // A week still waiting for its save refuses the next placement.
+    final goesOn =
+        !secondFull &&
+        !_cancelled &&
+        firstFilled?.unsaved == null &&
+        shownWeek() == first;
+    if (!goesOn) {
+      await _show(startWeek, from: first);
+      return placed();
+    }
+
+    final putScreenBack = keepScreen();
+    final secondFilled = await _filled(
+      (onPlaced) => request(
+        week: second,
+        state: secondState,
+        pass: shares.second,
+        beside: firstFilled?.placement?.published.entries ?? firstPlan.entries,
+        // Its own message and retry belong to the week on screen, which is not
+        // this one once the run is back where it began.
+        quiet: true,
+        onPlaced: onPlaced,
+      ),
+    );
+    putScreenBack();
+    await _show(startWeek, from: second);
+    if (firstFilled != null || secondFilled.placement != null) {
+      return placed(secondFilled);
+    }
+    return TwoWeekOutcome(
+      TwoWeekEnd.stopped,
+      pair: _cancelled ? null : pair,
+      cancelled: _cancelled,
+    );
+  }
+
+  // A week the user has moved to meanwhile stays on screen.
+  Future<void> _show(DateTime week, {required DateTime from}) async {
+    if (week != from && shownWeek() == from) await loadWeek(week);
+  }
+
+  static WeekAction _actionFor(WeekFillState state) =>
+      state == WeekFillState.empty ? WeekAction.suggest : WeekAction.fillRest;
+
+  ({MenuWeekPass first, MenuWeekPass second}) _sharesOf(
+    MenuWeekScope firstScope,
+    WeeklyMenuPlan? secondPlan,
+    WeekFillState secondState,
+  ) {
+    final openInSecond = secondPlan == null
+        ? DateTime.daysPerWeek
+        : scopeOf(_actionFor(secondState), secondPlan).dinnerDays.length;
+    MenuWeekPass pass({required bool isFirst}) => MenuWeekPass(
+      isFirst: isFirst,
+      firstWeekFrom: firstScope.fromWeekday,
+      openInFirst: firstScope.dinnerDays.length,
+      openInSecond: openInSecond,
+    );
+    return (first: pass(isFirst: true), second: pass(isFirst: false));
+  }
+
+  static Set<DayOfWeek> _guestDaysKept(
+    ParsedMenuRequest wish,
+    MenuWeekPass firstPass, {
+    required WeeklyMenuPlan firstPlan,
+    required WeeklyMenuPlan? secondPlan,
+    required bool firstFull,
+    required bool secondFull,
+  }) {
+    final kept = <DayOfWeek>{};
+    for (final count in wish.eaterCounts) {
+      final inFirst = firstPass.takesGuestsOn(count.weekdayIndex);
+      final plan = inFirst ? firstPlan : secondPlan;
+      if (plan == null) continue;
+      final day = DayOfWeek.values[count.weekdayIndex - 1];
+      // A party takes the dish that stands there as its main one.
+      final planned =
+          !count.isParty &&
+          plan.isOccupied(day, mapMealTypeToSlot(count.mealType));
+      if (planned || (inFirst ? firstFull : secondFull)) kept.add(day);
+    }
+    return kept;
+  }
+
+  Future<_Filled> _filled(
+    WeekPassRequest Function(bool Function(WeekPlacement) onPlaced) request,
+  ) {
+    final answer = Completer<_Filled>();
+    WeekPlacement? placement;
+    Timer? patience;
+    late final Future<WeekPassEnd> pass;
+    pass = runPass(
+      request((placed) {
+        // A later "Försök igen" answers for itself.
+        if (answer.isCompleted) return false;
+        placement = placed;
+        patience = Timer(savePatience, () {
+          if (answer.isCompleted) return;
+          answer.complete((
+            end: WeekPassEnd.placed,
+            placement: placed,
+            unsaved: pass,
+          ));
+        });
+        return true;
+      }),
+    );
+    unawaited(
+      pass.then(
+        (end) {
+          patience?.cancel();
+          if (answer.isCompleted) return;
+          answer.complete((
+            end: end,
+            placement: end == WeekPassEnd.placed ? placement : null,
+            unsaved: null,
+          ));
+        },
+        onError: (Object error, StackTrace stack) {
+          patience?.cancel();
+          if (!answer.isCompleted) answer.completeError(error, stack);
+        },
+      ),
+    );
+    return answer.future;
+  }
+}

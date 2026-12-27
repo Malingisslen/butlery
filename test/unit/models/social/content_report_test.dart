@@ -246,6 +246,24 @@ void main() {
         );
       });
 
+      test(
+        'parses a link case a moderator reopened, with no reporter',
+        () async {
+          final report = await parse({
+            'reporterId': null,
+            'contentType': 'recipe_link',
+            'moderatorAction': 'link_closed',
+            'reopenedDecision': 'link_closed',
+            'reviewRound': 1,
+          });
+
+          expect(report!.contentType, ContentType.recipeLink);
+          expect(report.reporterId, isEmpty);
+          expect(report.moderatorAction, ModeratorDecision.linkClosed);
+          expect(report.reopenedDecision, ModeratorDecision.linkClosed);
+        },
+      );
+
       test('unknown, no_action and absent read as null', () async {
         expect(
           (await parse({'moderatorAction': 'banana'}))!.moderatorAction,

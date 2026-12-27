@@ -226,7 +226,11 @@ service cloud.firestore {
                                   'generatorVersion', 'isPartial', 'schemaVersion',
                                   'errorReason', 'hasDraftIngredients',
                                   'configRevision', 'lineChoices',
-                                  'household']) &&
+                                  'household', 'ingredientsAt', 'staleAt']) &&
+        // BUT-2709: which ingredients the result was made from, and the change
+        // that made it outdated.
+        (tagResult.get('ingredientsAt', null) == null || tagResult.get('ingredientsAt', null) is timestamp) &&
+        (tagResult.get('staleAt', null) == null || tagResult.get('staleAt', null) is timestamp) &&
         // BUT-1482: configRevision is the combined tagConfigs version the tags
         // were generated under. Int, or absent when tagging ran on the static
         // fallback. Bounded so it cannot be used as free storage.
@@ -882,6 +886,13 @@ service cloud.firestore {
         allow read: if isOwner(userId);
       }
 
+      // BUT-681: the owner's open links, one row per recipe. Only the server
+      // writes them; `recipe_links/{code}` itself has no block, so no client
+      // reaches it.
+      match /recipe_links/{recipeId} {
+        allow read: if isOwner(userId);
+      }
+
       // User's unified shopping lists
       match /unified_shopping_lists/{listId} {
         allow read, write: if isOwner(userId);
@@ -1163,6 +1174,16 @@ service cloud.firestore {
                     && last.get('pantryFocus', false) is bool));
         }
 
+        // BUT-2539: the person's own usual weeks. A single one is allowed here.
+        // On `preferences` only: erasure finds the field on any settings
+        // document, and more of them than its cap would stop someone else's.
+        function usualWeeksBounded() {
+          return !('usualWeeks' in request.resource.data)
+            || (settingId == 'preferences'
+                && usualWeeksOk(request.resource.data.usualWeeks, 1,
+                     resource == null ? 0 : resource.data.get('usualWeeksEpoch', 0)));
+        }
+
         // Client create must not carry birthYear or isMinor at all — both are
         // CF-set (BUT-674 mirrors isMinor here so the client profile can read it
         // for analytics minimization; a client that could forge isMinor:false
@@ -1172,7 +1193,12 @@ service cloud.firestore {
           && request.resource.data.get('isMinor', null) == null
           && recurringDayRulesBounded()
           && fixedDaysBounded()
-          && menuWishesBounded();
+          // Asked only when a wish is sent: with the fixed days beside them
+          // the checks exceed the 1000-expression budget.
+          && (!request.resource.data.keys().hasAny(['savedMenuWishes', 'lastMenuWish'])
+              || menuWishesBounded())
+          && !('usualWeeksEpoch' in request.resource.data)
+          && usualWeeksBounded();
 
         // Client update must leave birthYear and isMinor exactly as the CF set
         // them (or absent if not yet set). Comparing post-write to existing denies
@@ -1185,7 +1211,10 @@ service cloud.firestore {
           && recurringDayRulesBounded()
           && (!settingsChanged(['fixedDays']) || fixedDaysBounded())
           && (!settingsChanged(['savedMenuWishes', 'lastMenuWish'])
-              || menuWishesBounded());
+              || menuWishesBounded())
+          && request.resource.data.get('usualWeeksEpoch', 0)
+             == resource.data.get('usualWeeksEpoch', 0)
+          && (!settingsChanged(['usualWeeks']) || usualWeeksBounded());
 
         allow delete: if isOwner(userId);
       }
@@ -1762,6 +1791,74 @@ service cloud.firestore {
                   'fri_ovrigt', 'sat_ovrigt', 'sun_ovrigt']));
     }
 
+    // BUT-2546: a week's parties. `parties` names the days and `partyNeeds` what
+    // the food must be, both as text, so that one `matches` each bounds them;
+    // the keys are `PartyNeeds.keys` in lib/models/menu/week_parties.dart. That
+    // leaves no room for a guest's name. Not checked: a dish's `course`, how
+    // many dishes a party has, or that a need's day is still to come.
+    function weekPartiesOk() {
+      let d = request.resource.data;
+      return (!('parties' in d)
+              || (d.parties is string
+                  && d.parties.matches('^((mon|tue|wed|thu|fri|sat|sun);){0,7}$')))
+          && (!('partyNeeds' in d)
+              || (d.partyNeeds is string
+                  && d.partyNeeds.size() <= 1043
+                  && d.partyNeeds.matches('^((mon|tue|wed|thu|fri|sat|sun):(gluten|mjölk|ägg|fisk|kräftdjur|blötdjur|trädnötter|jordnötter|soja|sesam|selleri|senap|lupin|sulfiter|laktos|skaldjur|nötter|vegetarisk|vegansk)(,(gluten|mjölk|ägg|fisk|kräftdjur|blötdjur|trädnötter|jordnötter|soja|sesam|selleri|senap|lupin|sulfiter|laktos|skaldjur|nötter|vegetarisk|vegansk))*;){0,7}$')));
+    }
+
+    // A week that has had a party keeps saying so, which refuses an app that
+    // does not know the field and would drop the party on save.
+    function weekPartiesKept() {
+      return !('parties' in resource.data) || 'parties' in request.resource.data;
+    }
+
+    // BUT-2539: `usualWeeks`, the same shape on an account's settings and on a
+    // household (`usualWeeksToFirestore` in the app). At least [least] and at
+    // most four usual weeks, everyone named in some week's `away` also in
+    // `people`, which erasure searches. Values are joined and matched as one
+    // text: a check per value does not fit the rules' 1000-expression budget
+    // on a household, where every update rule above is counted first. `join`
+    // writes a number as text, which the model reader drops.
+    //
+    // The server raises `usualWeeksEpoch` when it takes someone who left or
+    // erased their account out of the weeks, and a save names the epoch it was
+    // built on. One from a phone that still holds the copy from before is
+    // refused, so the person does not come back, also after the field was
+    // removed.
+    function usualWeeksOk(u, least, epoch) {
+      return u.get('epoch', 0) == epoch
+        && u.keys().hasOnly(['weeks', 'people', 'pattern', 'picks', 'current',
+             'leftovers', 'epoch'])
+        && u.weeks is list && u.weeks.size() >= least && u.weeks.size() <= 4
+        && u.people.size() <= 50
+        && u.people.join(',').matches('^([A-Za-z0-9_-]{1,128}(,[A-Za-z0-9_-]{1,128})*)?$')
+        && usualWeekOk(u.weeks[0], u.people)
+        && (u.weeks.size() < 2 || usualWeekOk(u.weeks[1], u.people))
+        && (u.weeks.size() < 3 || usualWeekOk(u.weeks[2], u.people))
+        && (u.weeks.size() < 4 || usualWeekOk(u.weeks[3], u.people))
+        && (!('pattern' in u)
+            || (u.pattern.size() == 3
+                && [u.pattern.start, u.pattern.first, u.pattern.second].join(' ')
+                     .matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2} [A-Za-z0-9_-]{1,64} [A-Za-z0-9_-]{1,64}$')))
+        && u.picks.size() <= 12
+        && u.picks.keys().join(',').matches('^(20[0-9]{2}-W[0-5][0-9](,20[0-9]{2}-W[0-5][0-9])*)?$')
+        && u.picks.values().join(',').matches('^([A-Za-z0-9_-]{1,64}(,[A-Za-z0-9_-]{1,64})*)?$')
+        && u.get('current', 'x').matches('^[A-Za-z0-9_-]{1,64}$')
+        && u.leftovers is bool;
+    }
+
+    // `dinners` and `lunchboxes` are the weekdays' numbers in order, "13567".
+    function usualWeekOk(w, people) {
+      return w.keys().hasOnly(['id', 'name', 'dinners', 'lunchboxes', 'away',
+             'count'])
+        && [w.id, w.dinners, w.lunchboxes, w.get('count', 1)].join(' ')
+             .matches('^[A-Za-z0-9_-]{1,64} 1?2?3?4?5?6?7? 1?2?3?4?5?6?7? ([1-9]|[1-4][0-9]|50)$')
+        && w.name.matches('^.{1,24}$')
+        && w.away.size() <= 50
+        && people.hasAll(w.away);
+    }
+
     // BUT-2483: the alternatives chosen on a week's dishes (`EntryVariant` in
     // lib/models/menu/entry_variant.dart). Nothing reads this field for
     // safety, so the bound is storage hygiene: the list's length, and per row
@@ -1796,35 +1893,32 @@ service cloud.firestore {
     // there names no person (`personId` absent or null; the app works the
     // name out on the phone) and its `reasonKey` is one of the allergen or
     // diet keys (`AllergenConfig`, `DietaryConfig`), never free text. Only a
-    // swap (BUT-2488), which is no choice, may name no reason. A test
-    // pins this list to the Dart configs. At most 8 rows
-    // (`kMaxHouseholdWeekVariants`), and no check on `entryId`, `lineHash`,
-    // `kind`, `ingredientIndex` or `auto`: the update limb of this block runs
-    // close to Firestore's 1000-expression cap. The model reader drops a
-    // malformed row. `matches` on `chosen` bounds its length and refuses
-    // anything that is no string.
+    // swap of the whole dish (BUT-2488) may name no reason: one for somebody's
+    // own portion (`portionSwap`) is found by it. A test pins this list to the
+    // Dart configs. At most 10 rows (`kMaxHouseholdWeekVariants`), and no
+    // check on `entryId`, `lineHash`, `ingredientIndex` or `auto`: 13 full
+    // rows on the update limb exceed Firestore's 1000-expression cap, and a
+    // failing save says nothing of why. For the same reason the rows are read
+    // in pairs, and last in `householdWeekWriteValid`, so a teen's review
+    // write, which that function refuses, never pays for them. The model
+    // reader drops a malformed row. `matches` on `chosen` bounds its length
+    // and refuses anything that is no string.
     function householdWeekVariantsOk() {
-      let d = request.resource.data;
-      return !('variants' in d)
-        || (d.variants is list
-            && d.variants.size() <= 8
-            && _householdVariantOk(d.variants, 0) && _householdVariantOk(d.variants, 1)
-            && _householdVariantOk(d.variants, 2) && _householdVariantOk(d.variants, 3)
-            && _householdVariantOk(d.variants, 4) && _householdVariantOk(d.variants, 5)
-            && _householdVariantOk(d.variants, 6) && _householdVariantOk(d.variants, 7));
+      let v = request.resource.data.get('variants', []);
+      let k = ['entryId', 'ingredientIndex', 'lineHash', 'chosen', 'kind', 'reasonKey', 'auto', 'personId'];
+      return v is list && v.size() <= 10
+        && (v.size() <= 0 || (_householdVariantRowOk(v[0], k) && (v.size() == 1 || _householdVariantRowOk(v[1], k))))
+        && (v.size() <= 2 || (_householdVariantRowOk(v[2], k) && (v.size() == 3 || _householdVariantRowOk(v[3], k))))
+        && (v.size() <= 4 || (_householdVariantRowOk(v[4], k) && (v.size() == 5 || _householdVariantRowOk(v[5], k))))
+        && (v.size() <= 6 || (_householdVariantRowOk(v[6], k) && (v.size() == 7 || _householdVariantRowOk(v[7], k))))
+        && (v.size() <= 8 || (_householdVariantRowOk(v[8], k) && (v.size() == 9 || _householdVariantRowOk(v[9], k))));
     }
 
-    function _householdVariantOk(rows, i) {
-      return rows.size() <= i || _householdVariantRowOk(rows[i]);
-    }
-
-    function _householdVariantRowOk(r) {
-      return r.keys().hasOnly(['entryId', 'ingredientIndex', 'lineHash',
-             'chosen', 'kind', 'reasonKey', 'auto', 'personId'])
-        && r.get('personId', null) == null
+    function _householdVariantRowOk(r, k) {
+      return r.keys().hasOnly(k)
+        && r.personId == null
         && r.chosen.matches('(?s)^.{0,60}$')
-        && ((r.get('reasonKey', null) == null && r.get('kind', 'choice') != 'choice')
-            || r.get('reasonKey', '').matches('^(gluten|mjölk|ägg|fisk|kräftdjur|blötdjur|trädnötter|jordnötter|soja|sesam|selleri|senap|lupin|sulfiter|laktos|alkohol|kött|fläsk|nötkött|skaldjur|nötter|vegetarisk|vegansk|pescetarian|graviditetssäker|barnvänlig|halalanpassad|kosheranpassad|nötkötsfri|aip-vänlig)$'))
+        && (r.reasonKey == null ? r.kind == 'swap' : r.reasonKey.matches('^(gluten|mjölk|ägg|fisk|kräftdjur|blötdjur|trädnötter|jordnötter|soja|sesam|selleri|senap|lupin|sulfiter|laktos|alkohol|kött|fläsk|nötkött|skaldjur|nötter|vegetarisk|vegansk|pescetarian|graviditetssäker|barnvänlig|halalanpassad|kosheranpassad|nötkötsfri|aip-vänlig)$'));
     }
 
     // Hushållet del 8 "Hur gick veckan": `review` records that last week's
@@ -1876,6 +1970,7 @@ service cloud.firestore {
         && request.auth.uid == request.resource.data.userId
         && !('review' in request.resource.data)
         && weekLunchboxesBounded()
+        && weekPartiesOk()
         && weekVariantsBounded();
 
       // `'userId'` in `cannotModify` is deliberately redundant with the two
@@ -1890,6 +1985,8 @@ service cloud.firestore {
         && weekSaveBuiltOnStored()
         && weekReviewLocked()
         && weekLunchboxesBounded()
+        && weekPartiesOk()
+        && weekPartiesKept()
         && weekVariantsBounded();
 
       allow delete: if isAuthenticated()
@@ -2063,6 +2160,9 @@ service cloud.firestore {
         && !('nutritionAmountKey' in request.resource.data)
         && !('ingredientMeanings' in request.resource.data)
         && !('ingredientMeaningKey' in request.resource.data)
+        && !('mealFit' in request.resource.data)
+        && !('usualWeeks' in request.resource.data)
+        && !('usualWeeksEpoch' in request.resource.data)
         && !('recipeSharerIds' in request.resource.data)
         && !('pantryMergedBy' in request.resource.data)
         && !('mealBoxesMergedBy' in request.resource.data)
@@ -2079,7 +2179,8 @@ service cloud.firestore {
              'memberPermissions', 'sourceGroupId', 'sourceGroupOwnerId',
              'conversationId', 'householdWeekStartedAt', 'recipeSharerIds',
              'pantryMergedBy', 'mealBoxesMergedBy',
-             'ingredientMeanings', 'ingredientMeaningKey'])
+             'ingredientMeanings', 'ingredientMeaningKey', 'mealFit',
+             'usualWeeks', 'usualWeeksEpoch'])
         && (!nutritionChoicesTouched() || nutritionChoiceWriteValid())
         && (!nutritionAmountsTouched() || nutritionAmountWriteValid());
 
@@ -2109,6 +2210,30 @@ service cloud.firestore {
         && ingredientMeaningWriteValid()
         && isAccountAdult();
 
+      // BUT-2488: an adult member, `view` included, says whether someone may
+      // get a swap on their own portion. A missing `mealFit` means that every
+      // dish must fit everyone.
+      allow update: if isAgeCompliant() && !isGuest()
+        && request.auth.uid in resource.data.memberUserIds
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+             ['mealFit', 'updatedAt'])
+        && (!('mealFit' in request.resource.data)
+            || request.resource.data.mealFit == 'personSwap')
+        && request.resource.data.updatedAt == request.time
+        && isAccountAdult();
+
+      // BUT-2539: an adult member, `view` included, saves the usual weeks the
+      // household shares, two or more, or takes the field away.
+      allow update: if isAgeCompliant() && !isGuest()
+        && request.auth.uid in resource.data.memberUserIds
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+             ['usualWeeks', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (!('usualWeeks' in request.resource.data)
+            || usualWeeksOk(request.resource.data.usualWeeks, 2,
+                 resource.data.get('usualWeeksEpoch', 0)))
+        && isAccountAdult();
+
       // No client delete: the other members' allergen shares are deleted by
       // the server, which a client delete would skip.
 
@@ -2133,13 +2258,14 @@ service cloud.firestore {
             && d.get('householdId', null) == householdId
             && d.get('revId', null) is string
             && d.revId.size() > 0
-            && householdWeekVariantsOk()
             && d.get('contributorUserIds', null) is list
             && d.contributorUserIds.size() <= 200
             && request.auth.uid in d.contributorUserIds
             && weekLunchboxesBounded()
             && isHouseholdMember(householdId)
-            && isAccountAdult();
+            && isAccountAdult()
+            && weekPartiesOk()
+            && householdWeekVariantsOk();
         }
 
         allow read: if isHouseholdMember(householdId);
@@ -2157,6 +2283,7 @@ service cloud.firestore {
                == resource.data.get('revId', null)
           && request.resource.data.contributorUserIds
                .hasAll(resource.data.get('contributorUserIds', []))
+          && weekPartiesKept()
           && weekReviewLocked()
           && householdWeekCookedOk();
 

@@ -4,7 +4,7 @@
 > the tool and commit the result. Inline adoption % anywhere else in the repo
 > is forbidden by `tools/check_no_inline_adoption_pct.sh` (BUT-776).
 
-**Measured:** 2026-12-25T10:02:00.798490Z (UTC).
+**Measured:** 2026-12-26T09:35:50.655173Z (UTC).
 **Source ticket:** BUT-810. **Tool:** `tools/measure_adoption.dart`.
 **Scope:** every `*.dart` file under `lib/` except `lib/site-packages/`.
 
@@ -12,15 +12,15 @@
 
 | Axis | Adoption | Pool |
 | ---- | -------- | ---- |
-| `extends BaseService` (services) | 66.1% (76/115) | `lib/services/` classes |
-| `with ErrorHandlingMixin` (services) | 11.3% (13/115) | `lib/services/` classes |
-| `extends BaseFirebaseRepository` (repos) | 55.4% (46/83) | `lib/repositories/firebase/` classes |
-| `PermissionValidationMixin` effective coverage (repos) | 65.1% (54/83) | `lib/repositories/firebase/` classes — direct `with` OR via BFR |
-| `PermissionValidationMixin` direct adoption (repos) | 9.6% (8/83) | `lib/repositories/firebase/` classes — base classes / non-BFR adopters |
-| `extends BaseViewModel` (viewmodels) | 66.4% (75/113) | `lib/viewmodels/` classes |
-| `SerializationUtils.safe*(` (call sites) | 1099 | 100 files use it |
+| `extends BaseService` (services) | 66.7% (78/117) | `lib/services/` classes |
+| `with ErrorHandlingMixin` (services) | 11.1% (13/117) | `lib/services/` classes |
+| `extends BaseFirebaseRepository` (repos) | 59.3% (48/81) | `lib/repositories/firebase/` classes |
+| `PermissionValidationMixin` effective coverage (repos) | 69.1% (56/81) | `lib/repositories/firebase/` classes — direct `with` OR via BFR |
+| `PermissionValidationMixin` direct adoption (repos) | 9.9% (8/81) | `lib/repositories/firebase/` classes — base classes / non-BFR adopters |
+| `extends BaseViewModel` (viewmodels) | 67.3% (76/113) | `lib/viewmodels/` classes |
+| `SerializationUtils.safe*(` (call sites) | 1078 | 100 files use it |
 
-**Total Dart files under `lib/` (excl. `site-packages/`):** 2655.
+**Total Dart files under `lib/` (excl. `site-packages/`):** 2739.
 
 ### Why `PermissionValidationMixin` has two rows
 

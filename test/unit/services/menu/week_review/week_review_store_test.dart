@@ -199,11 +199,14 @@ void main() {
   group('band', () {
     test('is returned only for the week it was set for', () async {
       final until = t0.add(const Duration(days: 3));
-      await store.setBand('u1', '2026-W51', until);
+      await store.setBand('u1', '2026-W51', until, groceriesTaken: true);
 
-      expect(await store.bandUntil('u1', '2026-W51'), until);
-      expect(await store.bandUntil('u1', '2026-W50'), isNull);
-      expect(await store.bandUntil('u2', '2026-W51'), isNull);
+      expect(await store.band('u1', '2026-W51'), (
+        until: until,
+        groceriesTaken: true,
+      ));
+      expect(await store.band('u1', '2026-W50'), isNull);
+      expect(await store.band('u2', '2026-W51'), isNull);
     });
   });
 

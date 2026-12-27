@@ -222,6 +222,48 @@ test(
   }
 );
 
+// BUT-2709: which ingredients the tags were made from, and the change that made
+// them outdated. Create and update, since the app writes both ways.
+for (const [name, value] of [
+  ["a time", new Date()],
+  ["null", null],
+] as const) {
+  test(`recipes: ingredientsAt and staleAt as ${name} are accepted`, async () => {
+    const ref = env
+      .authenticatedContext(OWNER_UID)
+      .firestore()
+      .doc(`users/${OWNER_UID}/recipes/r-ingredients-at-${name.replace(" ", "")}-${RUN}`);
+    const body = validRecipeBody() as {
+      core: { tagResult: Record<string, unknown> };
+    };
+    body.core.tagResult.ingredientsAt = value;
+    body.core.tagResult.staleAt = value;
+    await assertSucceeds(ref.set(body));
+    await assertSucceeds(ref.update({ "core.tagResult": body.core.tagResult }));
+  });
+}
+
+for (const field of ["ingredientsAt", "staleAt"]) {
+  test(`recipes: a ${field} that is no time is refused`, async () => {
+    const body = validRecipeBody() as {
+      core: { tagResult: Record<string, unknown> };
+    };
+    body.core.tagResult[field] = "2026-12-26";
+    await assertFails(
+      env
+        .authenticatedContext(OWNER_UID)
+        .firestore()
+        .doc(`users/${OWNER_UID}/recipes/r-bad-${field}-${RUN}`)
+        .set(body)
+    );
+    const stored = env.authenticatedContext(OWNER_UID).firestore()
+      .doc(`users/${OWNER_UID}/recipes/r-bad-update-${field}-${RUN}`);
+    await assertSucceeds(stored.set(validRecipeBody()));
+    await assertFails(stored.update({ [`core.tagResult.${field}`]: "2026-12-26" }));
+    await assertSucceeds(stored.update({ [`core.tagResult.${field}`]: new Date() }));
+  });
+}
+
 // R4d-R4h: BUT-2483 `lineChoices` (lib/models/tagging/line_choices.dart).
 function choiceAlternative(name: string): Record<string, unknown> {
   return { name, allergens: [], diets: [], known: true };
@@ -357,6 +399,8 @@ function fullRecipe(household: unknown): Record<string, unknown> {
   core.tagResult.configRevision = 7;
   core.tagResult.hasDraftIngredients = false;
   core.tagResult.errorReason = "x";
+  core.tagResult.ingredientsAt = new Date();
+  core.tagResult.staleAt = new Date();
   return body;
 }
 
@@ -370,6 +414,29 @@ test("recipes: the largest tagResult, household block and line choices, is accep
   await assertSucceeds(ref.update({
     "core.tagResult": (fullRecipe(null).core as Record<string, unknown>).tagResult,
   }));
+});
+
+test("recipes: a recipe the server marked, at its largest, is put on the profile", async () => {
+  const adult = env.authenticatedContext(OWNER_UID, {
+    ageCompliant: true, email_verified: true,
+    firebase: { sign_in_provider: "password" },
+  }).firestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx.firestore().doc(`users/${OWNER_UID}`).set({ createdAt: new Date(0) });
+  });
+  const marked = (): Record<string, unknown> => {
+    const body = fullRecipe(householdBlock());
+    (body.core as { tagResult: Record<string, unknown> }).tagResult.generatorVersion =
+      "stale-properties@2.4.24";
+    return body;
+  };
+  const ref = adult.doc(`users/${OWNER_UID}/recipes/r-marked-${RUN}`);
+  await assertSucceeds(ref.set(marked()));
+  const shown = marked();
+  Object.assign(shown.core as Record<string, unknown>, {
+    showOnProfile: true, showOnProfileChangedAt: new Date(), cookCount: 1,
+  });
+  await assertSucceeds(ref.update(shown));
 });
 
 test("recipes: a malformed household block is denied", async () => {

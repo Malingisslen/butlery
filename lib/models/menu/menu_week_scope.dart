@@ -4,6 +4,7 @@
 library;
 
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/menu_week_pass.dart';
 import 'package:butlery/models/recipe_unified.dart';
 
 class MenuWeekScope {
@@ -14,6 +15,9 @@ class MenuWeekScope {
     this.variantsById = const {},
     this.choiceAllergens,
     this.admits,
+    this.takesWishes = true,
+    this.pass,
+    this.repeatRecipeIds = const {},
   });
 
   /// ISO weekdays that get a middag. Empty means none, not every day: a week
@@ -41,22 +45,42 @@ class MenuWeekScope {
   /// refuses leaves the pool, as those in the week do. Null admits all.
   final bool Function(Recipe recipe)? admits;
 
-  MenuWeekScope admitting(bool Function(Recipe recipe) admits) => MenuWeekScope(
-    dinnerDays: dinnerDays,
-    fromWeekday: fromWeekday,
-    excludeRecipeIds: excludeRecipeIds,
-    variantsById: variantsById,
-    choiceAllergens: choiceAllergens,
-    admits: admits,
-  );
+  /// Whether the suggestion places the dishes asked for next week ("Ta med
+  /// nästa vecka" and the household's wishes, BUT-2541).
+  final bool takesWishes;
 
-  MenuWeekScope withChoiceAllergens(Set<String> allergens) => MenuWeekScope(
+  /// Which week of a wish for two this is; null when one week is filled.
+  final MenuWeekPass? pass;
+
+  /// The dishes the other week of a wish for two holds: they stay in the pool,
+  /// so a small one still fills the week, but every other dish goes first.
+  final Set<String> repeatRecipeIds;
+
+  MenuWeekScope admitting(bool Function(Recipe recipe) admits) =>
+      _copy(admits: admits);
+
+  MenuWeekScope withChoiceAllergens(Set<String> allergens) =>
+      _copy(choiceAllergens: allergens);
+
+  /// This week as [pass] of a wish for two, beside one that holds [repeats].
+  MenuWeekScope besideWeek(MenuWeekPass? pass, Set<String> repeats) =>
+      _copy(pass: pass, repeatRecipeIds: repeats);
+
+  MenuWeekScope _copy({
+    bool Function(Recipe recipe)? admits,
+    Set<String>? choiceAllergens,
+    MenuWeekPass? pass,
+    Set<String>? repeatRecipeIds,
+  }) => MenuWeekScope(
     dinnerDays: dinnerDays,
     fromWeekday: fromWeekday,
     excludeRecipeIds: excludeRecipeIds,
     variantsById: variantsById,
-    choiceAllergens: allergens,
-    admits: admits,
+    choiceAllergens: choiceAllergens ?? this.choiceAllergens,
+    admits: admits ?? this.admits,
+    takesWishes: takesWishes,
+    pass: pass ?? this.pass,
+    repeatRecipeIds: repeatRecipeIds ?? this.repeatRecipeIds,
   );
 
   List<Recipe> poolOf(List<Recipe> recipes) => [

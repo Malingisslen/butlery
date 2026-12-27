@@ -10,6 +10,7 @@ import 'package:butlery/core/utils/serialization_utils.dart' as utils;
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/menu/usual_weeks_serialization.dart';
 import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 
@@ -133,6 +134,11 @@ class UserProfile with JsonSerializableMixin {
   /// absent from `toFirestore`, `toFirestoreEditable`, `toPrivateSettings` and
   /// `toJson`, so a profile save does not carry it.
   final String? homeHouseholdId;
+
+  /// The person's own usual weeks (BUT-2539), from the settings sub-doc in
+  /// `fetchProfile` and written on their own, so a profile save does not carry
+  /// them.
+  final SavedUsualWeeks usualWeeks;
   final String? fcmToken;
   final DateTime? fcmTokenUpdatedAt;
   final bool notificationsEnabled;
@@ -235,6 +241,7 @@ class UserProfile with JsonSerializableMixin {
     this.lastMenuWish,
     this.householdSize,
     this.homeHouseholdId,
+    this.usualWeeks = SavedUsualWeeks.none,
     this.fcmToken,
     this.fcmTokenUpdatedAt,
     this.notificationsEnabled = true,
@@ -313,6 +320,7 @@ class UserProfile with JsonSerializableMixin {
     LastMenuWish? lastMenuWish,
     Object? householdSize = _sentinel,
     Object? homeHouseholdId = _sentinel,
+    SavedUsualWeeks? usualWeeks,
     Object? fcmToken = _sentinel,
     Object? fcmTokenUpdatedAt = _sentinel,
     bool? notificationsEnabled,
@@ -374,6 +382,7 @@ class UserProfile with JsonSerializableMixin {
       homeHouseholdId: homeHouseholdId == _sentinel
           ? this.homeHouseholdId
           : homeHouseholdId as String?,
+      usualWeeks: usualWeeks ?? this.usualWeeks,
       fcmToken: fcmToken == _sentinel ? this.fcmToken : fcmToken as String?,
       fcmTokenUpdatedAt: fcmTokenUpdatedAt == _sentinel
           ? this.fcmTokenUpdatedAt

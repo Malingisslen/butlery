@@ -32,7 +32,7 @@ void main() {
       adaptApp(
         AdaptCards(
           vm: vm,
-          onUse: (swaps, b) {
+          onUse: (swaps, b, {portionFor}) {
             used = swaps;
             back = b;
           },

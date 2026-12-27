@@ -4,6 +4,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_line.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
+import 'package:butlery/repositories/interfaces/ingredient_freshness.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
 import 'package:butlery/services/parsing/ingredient_registry_service.dart';
 import 'package:butlery/services/tagging/certified_lookup.dart';
@@ -52,6 +53,22 @@ class IngredientLookupService extends BaseService {
 
   @override
   String get serviceName => 'IngredientLookupService';
+
+  /// Null when the registry does not say how new it is.
+  IngredientFreshness? get freshness => switch (_ingredientRepository) {
+    final IngredientFreshness registry => registry,
+    _ => null,
+  };
+
+  @override
+  Future<void> onInitialize() async {
+    freshness?.addCacheInvalidationListener(clearLookupCache);
+  }
+
+  @override
+  Future<void> onDispose() async {
+    freshness?.removeCacheInvalidationListener(clearLookupCache);
+  }
 
   /// M3: Clears the ingredient lookup cache.
   /// CRIT-3: Increments cache version to invalidate any in-flight lookups.

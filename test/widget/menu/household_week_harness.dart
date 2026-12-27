@@ -29,6 +29,9 @@ import '../../test_support/own_recipes_only.dart';
 /// The service the week menu listens to: [writes] is what another device's
 /// save of a week looks like from here.
 class HouseholdWeekService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+
   final writes = StreamController<String?>.broadcast();
 
   @override

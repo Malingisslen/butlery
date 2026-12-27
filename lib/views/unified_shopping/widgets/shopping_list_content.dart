@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
+import 'package:butlery/services/shopping/buy_later.dart';
 import 'package:butlery/widgets/shopping/shopping_claim_trailing.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/core/keyboard/app_actions.dart'
@@ -17,6 +18,7 @@ import 'package:butlery/views/unified_shopping/widgets/shopping_item_tiles.dart'
 import 'package:butlery/views/unified_shopping/widgets/category_picker_sheet.dart';
 import 'package:butlery/views/unified_shopping/widgets/have_at_home_action.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/services/shopping/fresh_row_split.dart';
 import 'package:butlery/widgets/shopping/shopping_dietary_hints_scope.dart';
 import 'package:butlery/widgets/shopping/shopping_from_recipe.dart';
 import 'package:butlery/widgets/shopping/shopping_from_previous_list.dart';
@@ -206,7 +208,11 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
         pendingMap.putIfAbsent(category, () => []).add(item);
       }
     }
-    _pendingByCategory = pendingMap;
+    final listWeek = viewModel.activeList?.generatedForWeek;
+    _pendingByCategory = pendingMap.map(
+      (key, rows) =>
+          MapEntry(key, FreshRowSplit.earliestFirst(rows, listWeek: listWeek)),
+    );
     final compare = ShoppingCategory.orderComparator(categoryOrder);
     _pendingSortedKeys = pendingMap.keys.toList()..sort(compare);
     _completedByCategory = completedMap;
@@ -429,6 +435,7 @@ class _ShoppingListContentWidgetState extends State<ShoppingListContentWidget> {
           ? () => _showCategoryPicker(context, item)
           : null,
       visualIndex: visualIndex,
+      week: BuyLater.weekOfRow(widget.viewModel.activeList, item),
       showBoughtBy: widget.viewModel.activeList?.isHousehold == true,
       claim: _claimFor(context, item),
       onHaveAtHome: _haveAtHomeFor(context, item),

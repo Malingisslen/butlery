@@ -2348,6 +2348,18 @@ abstract class AppLocalizations {
   /// **'Inköpslista vecka {week}'**
   String menuGeneratedShoppingListName(int week);
 
+  /// BUT-2548: name of a new shopping list for two weeks sent together. {first} and {second} are ISO week numbers, e.g. 53 and 1.
+  ///
+  /// In sv, this message translates to:
+  /// **'Inköpslista vecka {first} och {second}'**
+  String menuGeneratedShoppingListNameTwoWeeks(int first, int second);
+
+  /// Shown instead of the merge sheet when every dish of the week is at a meal nobody is home for (BUT-2730)
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingen är hemma till veckans rätter, så det finns inget att handla'**
+  String get menuShoppingNobodyHome;
+
   /// BUT-956: warning when generation found no resolvable recipes on the week plan.
   ///
   /// In sv, this message translates to:
@@ -3179,7 +3191,7 @@ abstract class AppLocalizations {
   /// BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there
   ///
   /// In sv, this message translates to:
-  /// **'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.'**
+  /// **'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk, eller så får du byten på din egen portion om hushållet har valt det.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.'**
   String get householdAllergenShareConfirmBody;
 
   /// BUT-2606: title of the question asked when a member shares a list with no allergens chosen
@@ -5456,12 +5468,6 @@ abstract class AppLocalizations {
   /// **'Recept'**
   String get groupContentTypeRecipe;
 
-  /// No description provided for @groupContentTypeShoppingList.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inköpslista'**
-  String get groupContentTypeShoppingList;
-
   /// No description provided for @groupCouldNotFetchMenu.
   ///
   /// In sv, this message translates to:
@@ -5563,18 +5569,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Dela recept med gruppen för att inspirera varandra'**
   String get groupNoRecipesSharedSubtitle;
-
-  /// No description provided for @groupNoShoppingListsShared.
-  ///
-  /// In sv, this message translates to:
-  /// **'Inga inköpslistor delade'**
-  String get groupNoShoppingListsShared;
-
-  /// No description provided for @groupNoShoppingListsSharedSubtitle.
-  ///
-  /// In sv, this message translates to:
-  /// **'Dela inköpslistor med gruppen för att samarbeta'**
-  String get groupNoShoppingListsSharedSubtitle;
 
   /// No description provided for @groupOnlyMember.
   ///
@@ -18205,12 +18199,6 @@ abstract class AppLocalizations {
   /// **'Namnlös meny'**
   String get labelUntitledMenu;
 
-  /// No description provided for @labelUntitledList.
-  ///
-  /// In sv, this message translates to:
-  /// **'Namnlös lista'**
-  String get labelUntitledList;
-
   /// No description provided for @labelUntitledRecipe.
   ///
   /// In sv, this message translates to:
@@ -21167,6 +21155,18 @@ abstract class AppLocalizations {
   /// **'frysen'**
   String get weeklyMenuBoxPlaceFreezer;
 
+  /// Calendar legend for the mark on an evening of leftovers.
+  ///
+  /// In sv, this message translates to:
+  /// **'rester'**
+  String get weeklyMenuLegendLeftovers;
+
+  /// Calendar legend for the edge on an evening of leftovers.
+  ///
+  /// In sv, this message translates to:
+  /// **'Rester har en kant i samma färg som middagen de kommer från.'**
+  String get weeklyMenuLegendLeftoverEdge;
+
   /// Calendar legend for the lunchbox edge.
   ///
   /// In sv, this message translates to:
@@ -22915,7 +22915,7 @@ abstract class AppLocalizations {
   /// No description provided for @familyAllergenSectionTitle.
   ///
   /// In sv, this message translates to:
-  /// **'Allergener'**
+  /// **'Allergener och specialkost'**
   String get familyAllergenSectionTitle;
 
   /// No description provided for @familyOptionalBadge.
@@ -22933,7 +22933,7 @@ abstract class AppLocalizations {
   /// No description provided for @familyAllergenHealthNote.
   ///
   /// In sv, this message translates to:
-  /// **'Allergiuppgifter räknas som känsliga hälsouppgifter. Du kan spara profilen utan dem och lägga till senare.'**
+  /// **'Allergier och specialkost räknas som känsliga uppgifter, för de kan säga något om hälsa eller tro. Du kan spara profilen utan dem och lägga till dem senare.'**
   String get familyAllergenHealthNote;
 
   /// No description provided for @familyAllergenConsentText.
@@ -22951,7 +22951,7 @@ abstract class AppLocalizations {
   /// No description provided for @familyWithdrawAllergenConsent.
   ///
   /// In sv, this message translates to:
-  /// **'Ta tillbaka samtycke och radera allergener'**
+  /// **'Ta tillbaka samtycke och radera allergener och specialkost'**
   String get familyWithdrawAllergenConsent;
 
   /// No description provided for @familyDeleteMember.
@@ -24945,6 +24945,30 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Varorna finns kvar i listan.'**
   String get shoppingMergeUndoFailedKept;
+
+  /// BUT-2545: badge on a shopping row whose fresh food would not last from today to its dish. {day} is a weekday or a short date.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köp senare, till {day}'**
+  String shoppingRowBuyLater(String day);
+
+  /// BUT-2545: how long a fresh food keeps, in the sheet of a row that should be bought later.
+  ///
+  /// In sv, this message translates to:
+  /// **'Håller ungefär {count, plural, =1{1 dag} other{{count} dagar}} i kylen.'**
+  String shoppingOriginsKeeps(int count);
+
+  /// BUT-2545: when to buy. {day} is a weekday or a short date.
+  ///
+  /// In sv, this message translates to:
+  /// **'Köp på {day} eller senare. Datumet på förpackningen går före.'**
+  String shoppingOriginsBuyFrom(String day);
+
+  /// BUT-2545: when to buy a food that can be frozen instead (meat and fish).
+  ///
+  /// In sv, this message translates to:
+  /// **'Köp på {day} eller senare, eller köp nu och frys in. Datumet på förpackningen går före.'**
+  String shoppingOriginsBuyFromOrFreeze(String day);
 
   /// BUT-2483, V-104: badge on a shopping row bought as another alternative than the one the recipe names first (margarine where the recipe says butter or margarine). {original} is the recipe's first alternative. States the swap only, never that the item is safe.
   ///
@@ -27447,6 +27471,42 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kunde inte återställa förra versionen'**
   String get pantryRestorePreviousFailed;
+
+  /// No description provided for @whatsNewLeftoversTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Rester blir middag'**
+  String get whatsNewLeftoversTitle;
+
+  /// No description provided for @whatsNewLeftoversBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Räcker ett recept till en kväll till kan veckomenyn lägga in det som rester. Du kan alltid laga något annat.'**
+  String get whatsNewLeftoversBody;
+
+  /// No description provided for @whatsNewDishSwapTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt i veckans rätt'**
+  String get whatsNewDishSwapTitle;
+
+  /// No description provided for @whatsNewDishSwapBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt ut en ingrediens i en rätt för veckan, direkt från receptet.'**
+  String get whatsNewDishSwapBody;
+
+  /// No description provided for @whatsNewWebSearchTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök recept på nätet'**
+  String get whatsNewWebSearchTitle;
+
+  /// No description provided for @whatsNewWebSearchBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Sök i appen och hämta receptet till din kokbok.'**
+  String get whatsNewWebSearchBody;
 
   /// No description provided for @whatsNewTitle.
   ///
@@ -30112,6 +30172,12 @@ abstract class AppLocalizations {
   /// **'Logga ut och radera'**
   String get guestLogoutConfirm;
 
+  /// Guest sign-out from an introduction step that is stuck, when the server did not confirm the erasure (no answer, or a refusal): body of the second question. The button is profileLogout (BUT-2727)
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi fick ingen bekräftelse från servern på att gästkontot är raderat. Raderingen kan gå igenom ändå. Sådant som inte hunnit sparas online kan redan vara borta. Loggar du ut ändå kommer du inte åt det du sparat igen, och allt raderas automatiskt när kontot inte har använts på 30 dagar.'**
+  String get guestLogoutAnywayBody;
+
   /// Guest erasure: waiting text while the guest account is erased (BUT-920)
   ///
   /// In sv, this message translates to:
@@ -30207,6 +30273,114 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{who, select, owner{Din bild} other{En bild}}'**
   String decisionSubjectImage(String who);
+
+  /// BUT-681: content type label for a closed recipe link
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptlänk'**
+  String get moderatorContentTypeRecipeLink;
+
+  /// BUT-681: a moderator decision, short form
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken stängd'**
+  String get moderatorDecisionLinkClosed;
+
+  /// BUT-681: motivation text, key link_closed_rules
+  ///
+  /// In sv, this message translates to:
+  /// **'Den öppna länken till ditt recept är stängd, eftersom receptet bryter mot våra regler. Receptet finns kvar hos dig.'**
+  String get motivationLinkClosedRules;
+
+  /// BUT-681: decision headline
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken har stängts'**
+  String get decisionHeadlineLinkClosed;
+
+  /// BUT-681: what a decision is about; who is owner or reporter
+  ///
+  /// In sv, this message translates to:
+  /// **'{who, select, owner{Länken till ditt recept} other{En receptlänk}}'**
+  String decisionSubjectRecipeLink(String who);
+
+  /// BUT-681: outcome line when a recipe link was closed
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken till receptet har stängts eftersom receptet bröt mot gemenskapsreglerna.'**
+  String get myReportsOutcomeLinkClosed;
+
+  /// BUT-681: confirm body when a closed link is changed to no action
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken släpps, varningen tas bort och ägaren får besked om det nya beslutet. Länken är öppen igen bara om ägaren har den på.'**
+  String get moderatorChangeConfirmBodyLink;
+
+  /// BUT-681: menu entry and sheet title
+  ///
+  /// In sv, this message translates to:
+  /// **'Stäng en receptlänk'**
+  String get moderatorLinkCloseEntry;
+
+  /// BUT-681: label of the link field
+  ///
+  /// In sv, this message translates to:
+  /// **'Klistra in länken'**
+  String get moderatorLinkField;
+
+  /// BUT-681: looks a pasted link up
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa receptet'**
+  String get moderatorLinkShowRecipe;
+
+  /// BUT-681: status of a looked up link
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är öppen'**
+  String get moderatorLinkOpen;
+
+  /// BUT-681: status of a looked up link
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är stängd'**
+  String get moderatorLinkNotOpen;
+
+  /// BUT-681: status of a looked up link
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är redan stängd av en moderator'**
+  String get moderatorLinkAlreadyClosed;
+
+  /// BUT-681: closes the link
+  ///
+  /// In sv, this message translates to:
+  /// **'Stäng länken'**
+  String get moderatorLinkCloseButton;
+
+  /// BUT-681: line above the close button
+  ///
+  /// In sv, this message translates to:
+  /// **'Ägaren får besked och kan överklaga.'**
+  String get moderatorLinkOwnerTold;
+
+  /// BUT-681: lookup error
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken finns inte'**
+  String get moderatorLinkNotFound;
+
+  /// BUT-681: lookup error
+  ///
+  /// In sv, this message translates to:
+  /// **'Det där är ingen receptlänk'**
+  String get moderatorLinkInvalid;
+
+  /// BUT-681: confirmation after closing
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är stängd'**
+  String get moderatorLinkClosed;
 
   /// BUT-818: content type label for an image removed by the automatic check
   ///
@@ -31575,12 +31749,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{count, plural, =1{meny} other{menyer}}'**
   String groupSharedMenusLabel(int count);
-
-  /// No description provided for @groupSharedListsLabel.
-  ///
-  /// In sv, this message translates to:
-  /// **'{count, plural, =1{inköpslista} other{inköpslistor}}'**
-  String groupSharedListsLabel(int count);
 
   /// No description provided for @groupInvitedLabel.
   ///
@@ -34980,6 +35148,12 @@ abstract class AppLocalizations {
   /// **'Börja från en sparad vecka'**
   String get menuSavedWeeksRow;
 
+  /// Second line of the saved-weeks row on a household week, for an adult
+  ///
+  /// In sv, this message translates to:
+  /// **'Det du planerat själv ligger kvar här'**
+  String get menuSavedWeeksOwnKept;
+
   /// Button under the calendar week that saves the week as a template
   ///
   /// In sv, this message translates to:
@@ -36287,6 +36461,84 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Planerat om med {count, plural, =1{1 rätt} other{{count} rätter}}. Dagarna som varit står kvar.'**
   String menuReplanDoneKeptPast(int count);
+
+  /// BUT-2548: receipt when a wish for two weeks filled both; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt på två veckor placerad} other{{count} rätter på två veckor placerade}} i kalendern.'**
+  String menuTwoWeeksPlaced(int count);
+
+  /// BUT-2548: menuTwoWeeksPlaced when lunchboxes came along.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt} other{{count} rätter}} och {boxes, plural, =1{1 matlåda} other{{boxes} matlådor}} på två veckor placerade i kalendern.'**
+  String menuTwoWeeksPlacedWithBoxes(int count, int boxes);
+
+  /// BUT-2548: menuTwoWeeksPlaced when fewer dinners were found than asked for, both weeks counted together.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hittade {found} av {requested} middagar på två veckor. Det som hittades är inlagt i kalendern.'**
+  String menuTwoWeeksPartial(int found, int requested);
+
+  /// BUT-2548: first in the receipt when the wish asked for three weeks or more.
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag kan fylla två veckor åt gången.'**
+  String get menuTwoWeeksAtMost;
+
+  /// BUT-2548: receipt when only the first of two weeks got dishes; menuTwoWeeksNotFilled follows.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt placerad.} other{{count} rätter placerade.}}'**
+  String menuTwoWeeksPlacedOne(int count);
+
+  /// BUT-2548: the second week could not be read, filled or saved; the first week is this week.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nästa vecka gick inte att fylla.'**
+  String get menuTwoWeeksNotFilled;
+
+  /// BUT-2548: menuTwoWeeksNotFilled when both weeks lie ahead, so next week would be the wrong one.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {week} gick inte att fylla.'**
+  String menuTwoWeeksNotFilledWeek(int week);
+
+  /// BUT-2548: receipt when one of the two weeks had nothing open; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {full} var redan fylld. {count, plural, =1{1 rätt placerad} other{{count} rätter placerade}} i vecka {week}.'**
+  String menuTwoWeeksOneWasFull(int full, int count, int week);
+
+  /// BUT-2548: a wish for two weeks where neither had an open meal; nothing was changed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Båda veckorna är redan fyllda.'**
+  String get menuTwoWeeksBothFull;
+
+  /// BUT-2548: the wish named guests on a day whose meal was planned already. day is a weekday with a capital letter.
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} är redan planerad, så antalet ändrades inte där.'**
+  String menuTwoWeeksGuestsKept(String day);
+
+  /// BUT-2548: a wish for two weeks typed on Min resa, which filled the week on screen.
+  ///
+  /// In sv, this message translates to:
+  /// **'En resa fylls en vecka åt gången.'**
+  String get menuTwoWeeksOnTrip;
+
+  /// BUT-2548: Ångra over two weeks when one of them was changed after the suggestion.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {undone} är som förut. Vecka {kept} har ändrats sedan dess och ligger kvar.'**
+  String menuTwoWeeksUndoneOneChanged(int undone, int kept);
+
+  /// BUT-2548: Ångra over two weeks when one of them could not be read or saved.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {undone} är som förut. Vecka {kept} kunde inte sparas och ligger kvar.'**
+  String menuTwoWeeksUndoneOneFailed(int undone, int kept);
 
   /// BUT-2530: notice when Ångra after Fyll i resten or Börja planera om did nothing because the week had changed since; nothing was saved.
   ///
@@ -38874,6 +39126,18 @@ abstract class AppLocalizations {
   /// **'Avdraget är ångrat'**
   String get hemWeekReviewUndone;
 
+  /// Hem: band after the week review when no groceries were deducted, or this phone cannot tell; must be true either way
+  ///
+  /// In sv, this message translates to:
+  /// **'Förra veckans middagar är avstämda'**
+  String get hemWeekReviewBandNothingTaken;
+
+  /// Hem: shown after Ångra on a week review that deducted nothing
+  ///
+  /// In sv, this message translates to:
+  /// **'Avstämningen är ångrad'**
+  String get hemWeekReviewUndoneNothingTaken;
+
   /// Hem: band, line shown when Ångra failed
   ///
   /// In sv, this message translates to:
@@ -40830,11 +41094,785 @@ abstract class AppLocalizations {
   /// **'Bytt till: {food}'**
   String adaptChangedTo(String food);
 
+  /// BUT-2725: a swap on one person's portion that is stored on the week's dish but not made at its meal; swap is adaptation text such as "Halloumi i stället för kyckling".
+  ///
+  /// In sv, this message translates to:
+  /// **'{swap} används inte'**
+  String adaptIdle(String swap);
+
+  /// BUT-2725: under adaptIdle, why the swap is not used.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytet gäller bara en del av portionerna och görs inte vid den här måltiden.'**
+  String get adaptIdleWhy;
+
+  /// BUT-2725: screen reader label for the row that takes off only the unused swaps.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort bytet som inte används'**
+  String get a11yAdaptRemoveIdle;
+
+  /// BUT-2725: who a swap is for, when an earlier swap in the same dish is for someone else who may not be named either.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{en annan i hushållet} other{{count} andra i hushållet}}'**
+  String portionWhoAnother(int count);
+
+  /// BUT-2725: as portionWhoAnother, from the third such group; who is weeklyMenuChoiceWhoUnnamed.
+  ///
+  /// In sv, this message translates to:
+  /// **'{who} ({nth})'**
+  String portionWhoNth(String who, int nth);
+
   /// No description provided for @adaptNothing.
   ///
   /// In sv, this message translates to:
   /// **'Det finns inget att byta i det här receptet.'**
   String get adaptNothing;
+
+  /// Screen reader: a calendar cell with leftovers
+  ///
+  /// In sv, this message translates to:
+  /// **'Ändra resterna på {day}'**
+  String a11yLeftoverEveningOpen(String day);
+
+  /// Under a dish on an evening that eats leftovers
+  ///
+  /// In sv, this message translates to:
+  /// **'Rester från {day}'**
+  String leftoverEveningFrom(String day);
+
+  /// Sheet title for a leftover evening
+  ///
+  /// In sv, this message translates to:
+  /// **'Rester: {dish}'**
+  String leftoverSheetTitle(String dish);
+
+  /// Why the evening eats leftovers: the person asked
+  ///
+  /// In sv, this message translates to:
+  /// **'Du bad om rester på {day}. Därför lagas en större sats på {fromDay}.'**
+  String leftoverSheetAsked(String day, String fromDay);
+
+  /// Why the evening eats leftovers: the app suggested it
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet räcker till en kväll till, så det som lagas på {fromDay} räcker till {day} också.'**
+  String leftoverSheetSuggested(String day, String fromDay);
+
+  /// Row that replaces a leftover evening with a new dish
+  ///
+  /// In sv, this message translates to:
+  /// **'Laga något annat'**
+  String get leftoverSheetCookOther;
+
+  /// Snackbar after replacing a leftover evening
+  ///
+  /// In sv, this message translates to:
+  /// **'{day}: {dish}.'**
+  String leftoverReplaced(String day, String dish);
+
+  /// Switch in the usual week
+  ///
+  /// In sv, this message translates to:
+  /// **'Rester som middag'**
+  String get leftoverDinnersSwitch;
+
+  /// Hint while the switch is on
+  ///
+  /// In sv, this message translates to:
+  /// **'När ett recept räcker till en kväll till'**
+  String get leftoverDinnersOnHint;
+
+  /// Hint while the switch is off
+  ///
+  /// In sv, this message translates to:
+  /// **'Varje kväll får en egen rätt'**
+  String get leftoverDinnersOffHint;
+
+  /// Receipt after a suggestion with leftover evenings
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt} other{{count} rätter}} och {evenings, plural, =1{1 kväll} other{{evenings} kvällar}} med rester placerade i kalendern.'**
+  String menuAutoPlacedLeftoversToast(int count, int evenings);
+
+  /// Appended to a receipt that already says something else
+  ///
+  /// In sv, this message translates to:
+  /// **'Plus {evenings, plural, =1{1 kväll} other{{evenings} kvällar}} med rester.'**
+  String menuAutoPlacedLeftoversExtra(int evenings);
+
+  /// Appended to a partial receipt whose found dinners include leftover evenings
+  ///
+  /// In sv, this message translates to:
+  /// **'Varav {evenings, plural, =1{1 kväll} other{{evenings} kvällar}} med rester.'**
+  String menuAutoPlacedLeftoversAmong(int evenings);
+
+  /// A wished-for leftover evening did not fit
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att lägga rester på {days}.'**
+  String menuLeftoversMissedDays(String days);
+
+  /// Asked for more leftover evenings than fitted
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla kvällar med rester gick inte att lägga in.'**
+  String get menuLeftoversMissed;
+
+  /// Row that asks for a recipe in next week's menu (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta med nästa vecka'**
+  String get nextWeekAdd;
+
+  /// The recipe is already asked for next week (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Tas med nästa vecka'**
+  String get nextWeekMarked;
+
+  /// Under "Ta med nästa vecka" (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen väljer dag'**
+  String get nextWeekAppPicksDay;
+
+  /// Under "Tas med nästa vecka" (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Tryck för att ta bort'**
+  String get nextWeekTapToRemove;
+
+  /// Said after the choice is taken back (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Tas inte med nästa vecka'**
+  String get nextWeekRemoved;
+
+  /// The next-week choice was not saved (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Valet kunde inte sparas'**
+  String get nextWeekFailed;
+
+  /// Offline in a household (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Det kräver nät att ta med en rätt i hushållet'**
+  String get nextWeekOffline;
+
+  /// Last row when moving a dinner (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Nästa vecka'**
+  String get nextWeekRow;
+
+  /// Band and message naming the dish (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} tas med nästa vecka'**
+  String nextWeekTaken(String dish);
+
+  /// Undo put the dinner back but could not take the choice back (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Middagen är tillbaka, men {dish} tas fortfarande med nästa vecka'**
+  String nextWeekStillMarked(String dish);
+
+  /// After a suggestion: a wished dish without room (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} fick inte plats och väntar'**
+  String nextWeekWaiting(String dish);
+
+  /// After a suggestion: a wished dish not placed; never names a person or allergy (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} passar inte alla som äter'**
+  String nextWeekUnsuited(String dish);
+
+  /// After a suggestion: a wished dish that could not be checked or read (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'{dish} kunde inte kontrolleras och väntar'**
+  String nextWeekUnchecked(String dish);
+
+  /// Top of the wished page without a household (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätterna kommer med i nästa förslag. Sedan försvinner de härifrån.'**
+  String get nextWeekPageExplanation;
+
+  /// Screen reader label on the cross of a wished dish (BUT-2541)
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort {dish}'**
+  String nextWeekRemove(String dish);
+
+  /// reminder for a swap on one portion; owner is a name already in the genitive
+  ///
+  /// In sv, this message translates to:
+  /// **'{kind, select, self{Laga din portion separat, använd rena redskap} named{Laga {owner} portion separat, använd rena redskap} other{Laga portionen med bytet separat, använd rena redskap}}'**
+  String portionApartLine(String kind, String owner);
+
+  /// the same reminder on its own, on the recipe page and in cooking mode
+  ///
+  /// In sv, this message translates to:
+  /// **'{kind, select, self{Laga din portion separat. Använd rena redskap.} named{Laga {owner} portion separat. Använd rena redskap.} other{Laga portionen med bytet separat. Använd rena redskap.}}'**
+  String portionApartNotice(String kind, String owner);
+
+  /// under an ingredient amount, whose portions it is ("till Elsa", "till tre")
+  ///
+  /// In sv, this message translates to:
+  /// **'till {who}'**
+  String portionLineFor(String who);
+
+  /// a number of portions in words; key is n plus the number
+  ///
+  /// In sv, this message translates to:
+  /// **'{key, select, n1{en} n2{två} n3{tre} n4{fyra} n5{fem} n6{sex} n7{sju} n8{åtta} n9{nio} n10{tio} n11{elva} n12{tolv} other{{number}}}'**
+  String portionCountWord(String key, String number);
+
+  /// a swapped food on a card when it is for one person
+  ///
+  /// In sv, this message translates to:
+  /// **'{food} till {who}'**
+  String adaptFoodFor(String food, String who);
+
+  /// heading over whom a swap is for
+  ///
+  /// In sv, this message translates to:
+  /// **'Till'**
+  String get adaptToHeading;
+
+  /// the swap is for this person alone
+  ///
+  /// In sv, this message translates to:
+  /// **'Bara {who}'**
+  String adaptToOnly(String who);
+
+  /// the swap is for the whole dish
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla'**
+  String get adaptToAll;
+
+  /// heading of the household setting
+  ///
+  /// In sv, this message translates to:
+  /// **'När någon inte äter samma'**
+  String get mealFitHeading;
+
+  /// the cautious choice
+  ///
+  /// In sv, this message translates to:
+  /// **'Allt ska passa alla'**
+  String get mealFitAllTitle;
+
+  /// under mealFitAllTitle
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen väljer bara rätter som alla hemma kan äta.'**
+  String get mealFitAllSubtitle;
+
+  /// a swap on one portion
+  ///
+  /// In sv, this message translates to:
+  /// **'Byte för den personen'**
+  String get mealFitPersonTitle;
+
+  /// under mealFitPersonTitle
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla får vanliga rätter. Den som äter annat får ett byte på sin portion.'**
+  String get mealFitPersonSubtitle;
+
+  /// dialog title before turning it on
+  ///
+  /// In sv, this message translates to:
+  /// **'Byta bara för den personen?'**
+  String get mealFitConfirmTitle;
+
+  /// dialog body
+  ///
+  /// In sv, this message translates to:
+  /// **'Då kan en rätt som någon hemma inte tål planeras in, om den personens portion går att laga för sig med ett byte. Appen påminner om att laga separat med rena redskap. Är allergin allvarlig, behåll ”Allt ska passa alla”.'**
+  String get mealFitConfirmBody;
+
+  /// dialog confirm button
+  ///
+  /// In sv, this message translates to:
+  /// **'Slå på'**
+  String get mealFitConfirmButton;
+
+  /// shown to someone who may not change the setting
+  ///
+  /// In sv, this message translates to:
+  /// **'En vuxen i hushållet ändrar det här.'**
+  String get mealFitAdultOnly;
+
+  /// failure notice for the setting
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att ändra. Försök igen.'**
+  String get mealFitSaveFailed;
+
+  /// BUT-2546: title of a dinner party page; day is a weekday name
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjudning på {day}'**
+  String partyTitle(String day);
+
+  /// row that opens an existing dinner party
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjudning'**
+  String get partyRow;
+
+  /// row on a dinner that makes it a dinner party
+  ///
+  /// In sv, this message translates to:
+  /// **'Gör till bjudning'**
+  String get partyMakeRow;
+
+  /// week menu overflow row
+  ///
+  /// In sv, this message translates to:
+  /// **'Planera en bjudning'**
+  String get partyPlanRow;
+
+  /// line under partyPlanRow and partyMakeRow
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler rätter och gäster'**
+  String get partyMakeSubtitle;
+
+  /// title of the day sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Vilken dag är bjudningen?'**
+  String get partyDayQuestion;
+
+  /// how many of the eaters are beside the household
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{varav 1 gäst} other{varav {count} gäster}}'**
+  String partyGuests(int count);
+
+  /// row and sheet title: allergens and diets for the guests
+  ///
+  /// In sv, this message translates to:
+  /// **'Maten ska vara'**
+  String get partyNeedsRow;
+
+  /// value when nothing is chosen
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj'**
+  String get partyNeedsChoose;
+
+  /// under the needs sheet title
+  ///
+  /// In sv, this message translates to:
+  /// **'Gäller alla rätter på {day}. Appen sparar aldrig vem det gäller.'**
+  String partyNeedsIntro(String day);
+
+  /// what the food at a dinner party must be; key from choiceAdjectiveIds
+  ///
+  /// In sv, this message translates to:
+  /// **'{key, select, gluten{Glutenfri} milk{Mjölkfri} egg{Äggfri} fish{Fiskfri} crustacean{Kräftdjursfri} mollusc{Blötdjursfri} treeNut{Trädnötsfri} peanut{Jordnötsfri} soy{Sojafri} sesame{Sesamfri} celery{Sellerifri} mustard{Senapsfri} lupin{Lupinfri} sulphites{Sulfitfri} lactose{Laktosfri} shellfish{Skaldjursfri} nuts{Nötfri} vegetarian{Vegetarisk} vegan{Vegansk} other{}}'**
+  String partyNeedName(String key);
+
+  /// shows the rest of the need chips
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa fler'**
+  String get partyNeedsShowMore;
+
+  /// section heading
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätter'**
+  String get partyDishes;
+
+  /// course
+  ///
+  /// In sv, this message translates to:
+  /// **'Förrätt'**
+  String get partyCourseStarter;
+
+  /// course
+  ///
+  /// In sv, this message translates to:
+  /// **'Varmrätt'**
+  String get partyCourseMain;
+
+  /// course
+  ///
+  /// In sv, this message translates to:
+  /// **'Tillbehör'**
+  String get partyCourseSide;
+
+  /// course
+  ///
+  /// In sv, this message translates to:
+  /// **'Efterrätt'**
+  String get partyCourseDessert;
+
+  /// what a screen reader says for an add row
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till {course}'**
+  String partyAddCourse(String course);
+
+  /// a dish a guest cannot eat
+  ///
+  /// In sv, this message translates to:
+  /// **'Innehåller {names}'**
+  String partyContains(String names);
+
+  /// what a dish holds that a vegetarian cannot eat
+  ///
+  /// In sv, this message translates to:
+  /// **'kött eller fisk'**
+  String get partyContainsVegetarian;
+
+  /// what a dish holds that a vegan cannot eat
+  ///
+  /// In sv, this message translates to:
+  /// **'något från djur'**
+  String get partyContainsVegan;
+
+  /// a dish nobody could check
+  ///
+  /// In sv, this message translates to:
+  /// **'Ej kontrollerat'**
+  String get partyUnchecked;
+
+  /// a dish cooked with a swapped ingredient
+  ///
+  /// In sv, this message translates to:
+  /// **'Med {food}'**
+  String partyWithFood(String food);
+
+  /// every dish passes the chosen needs
+  ///
+  /// In sv, this message translates to:
+  /// **'{needs} enligt ingredienslistorna'**
+  String partyFree(String needs);
+
+  /// shown when needs are chosen
+  ///
+  /// In sv, this message translates to:
+  /// **'Läs alltid förpackningen.'**
+  String get partyReadPackage;
+
+  /// overflow button
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler val för bjudningen'**
+  String get partyMore;
+
+  /// overflow row and title of its day sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Flytta till en annan dag'**
+  String get partyMove;
+
+  /// overflow row
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort bjudningen'**
+  String get partyEnd;
+
+  /// line under partyEnd
+  ///
+  /// In sv, this message translates to:
+  /// **'Varmrätten står kvar'**
+  String get partyEndSubtitle;
+
+  /// notice with undo
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjudningen är borttagen'**
+  String get partyEnded;
+
+  /// page body after the party was removed or moved away
+  ///
+  /// In sv, this message translates to:
+  /// **'Det finns ingen bjudning här längre.'**
+  String get partyGone;
+
+  /// notice with undo after adding a dish
+  ///
+  /// In sv, this message translates to:
+  /// **'{title} är med på {day}'**
+  String partyAdded(String title, String day);
+
+  /// notice after adding several sides
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt är med på {day}} other{{count} rätter är med på {day}}}'**
+  String partyAddedMany(int count, String day);
+
+  /// notice
+  ///
+  /// In sv, this message translates to:
+  /// **'{title} är redan med på bjudningen'**
+  String partyAlreadyThere(String title);
+
+  /// no suggestion for a party dish
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.'**
+  String get partyNoSafeSuggestions;
+
+  /// row with retry
+  ///
+  /// In sv, this message translates to:
+  /// **'Förslagen gick inte att läsa'**
+  String get partySuggestionsFailed;
+
+  /// manual add dialog line
+  ///
+  /// In sv, this message translates to:
+  /// **'Kosten är inte kontrollerad för {recipe}.'**
+  String partyUncheckedDiet(String recipe);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler vanliga veckor'**
+  String get usualWeeksMore;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Till exempel barn varannan vecka'**
+  String get usualWeeksMoreSubtitle;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vanliga veckor'**
+  String get usualWeeksTitle;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byter'**
+  String get usualWeeksSwitches;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Varannan vecka, på {day}ar'**
+  String usualWeeksEveryOtherOn(String day);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du byter själv'**
+  String get usualWeeksByHand;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ny vecka'**
+  String get usualWeeksNewWeek;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Två vanliga veckor'**
+  String get usualWeeksTwoTitle;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckan du har nu'**
+  String get usualWeeksCurrentLabel;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Den andra veckan'**
+  String get usualWeeksOtherLabel;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Barnvecka'**
+  String get usualWeeksDefaultFirst;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Egen vecka'**
+  String get usualWeeksDefaultSecond;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fortsätt'**
+  String get usualWeeksNext;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla i hushållet ser de vanliga veckorna.'**
+  String get usualWeeksSharedNotice;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Till exempel Semestervecka'**
+  String get usualWeeksNameHint;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Namn'**
+  String get usualWeeksNameLabel;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vilka äter'**
+  String get usualWeeksWhoEats;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Antal som äter'**
+  String get usualWeeksCountRow;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Klar'**
+  String get usualWeeksDone;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara'**
+  String get usualWeeksSaveName;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt namn'**
+  String get usualWeeksRename;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort veckan'**
+  String get usualWeeksRemove;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} är borttagen'**
+  String usualWeeksRemoved(String name);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'När byter ni vecka?'**
+  String get usualWeeksWhenTitle;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Varannan vecka'**
+  String get usualWeeksEveryOther;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag byter själv'**
+  String get usualWeeksISwitch;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytesdag'**
+  String get usualWeeksChangeDay;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Börjar {date}'**
+  String usualWeeksStarts(String date);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytet gäller från middagen.'**
+  String get usualWeeksFromDinner;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vilken vecka är det?'**
+  String get usualWeeksPickTitle;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla äter'**
+  String get usualWeeksEveryoneEats;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'{names} äter'**
+  String usualWeeksNamesEat(String names);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} äter'**
+  String usualWeeksCountEats(int count);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'middag {days}'**
+  String usualWeeksDinnerOn(String days);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} från {day}'**
+  String usualWeeksFrom(String name, String day);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt'**
+  String get usualWeeksSwap;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Någon annan hann ändra de vanliga veckorna. Spara igen för att behålla din ändring.'**
+  String get usualWeeksChangedMeanwhile;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att spara. Försök igen.'**
+  String get usualWeeksSaveFailed;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tar du bort en vecka slutar hushållet dela, och dina egna sparade veckor gäller igen.'**
+  String get usualWeeksOwnReturn;
 }
 
 class _AppLocalizationsDelegate

@@ -1055,6 +1055,22 @@
       }
     }
   },
+  "menuGeneratedShoppingListNameTwoWeeks": "Shopping list weeks {first} and {second}",
+  "@menuGeneratedShoppingListNameTwoWeeks": {
+    "description": "BUT-2548: name of a new shopping list for two weeks sent together. {first} and {second} are ISO week numbers, e.g. 53 and 1.",
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      }
+    }
+  },
+  "menuShoppingNobodyHome": "Nobody is home for this week's dishes, so there is nothing to buy",
+  "@menuShoppingNobodyHome": {
+    "description": "Shown instead of the merge sheet when every dish of the week is at a meal nobody is home for (BUT-2730)"
+  },
   "menuShoppingListGenerationEmpty": "This week's plan has no recipes with ingredients yet",
   "menuShoppingListGenerationFailed": "The shopping list could not be created.",
   "@menuShoppingListGenerationFailed": {
@@ -1415,7 +1431,7 @@
   "@householdAllergenShareConfirmTitle": {
     "description": "BUT-1693: title of the explicit-consent dialog shown when turning sharing ON"
   },
-  "householdAllergenShareConfirmBody": "Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.",
+  "householdAllergenShareConfirmBody": "Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan, or you get swaps on your own portion if the household has chosen that.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.",
   "@householdAllergenShareConfirmBody": {
     "description": "BUT-1693, samtycke-namn: the Art. 9(2)(a) consent copy, version v3, approved in docs/legal/dpia-household-allergen-sharing.md Annex A — do not reword without re-approving it there"
   },
@@ -2326,7 +2342,6 @@
   "groupContentTypeContent": "Content",
   "groupContentTypeMenu": "Menu",
   "groupContentTypeRecipe": "Recipe",
-  "groupContentTypeShoppingList": "Shopping list",
   "groupCouldNotFetchMenu": "Could not fetch menu from server",
   "groupCouldNotFetchRecipe": "Could not fetch recipe from server",
   "groupCreateNew": "Create new group",
@@ -2344,8 +2359,6 @@
   "groupNoMenusSharedSubtitle": "Share menus with the group to plan together",
   "groupNoRecipesShared": "No recipes shared",
   "groupNoRecipesSharedSubtitle": "Share recipes with the group to inspire each other",
-  "groupNoShoppingListsShared": "No shopping lists shared",
-  "groupNoShoppingListsSharedSubtitle": "Share shopping lists with the group to collaborate",
   "groupOnlyMember": "You are the only member in “{name}”.",
   "@groupOnlyMember": {
     "placeholders": {
@@ -7505,7 +7518,6 @@
   "validationSelectIngredient": "Select at least one ingredient",
   "statusListLoaded": "List loaded",
   "labelUntitledMenu": "Untitled menu",
-  "labelUntitledList": "Untitled list",
   "labelUntitledRecipe": "Untitled recipe",
   "labelUnknownContent": "Unknown content",
   "hintPasteOrTypeRecipe": "Paste or type recipe text to get started",
@@ -9076,6 +9088,14 @@
   "@weeklyMenuBoxPlaceFreezer": {
     "description": "Where a lunchbox is kept."
   },
+  "weeklyMenuLegendLeftovers": "leftovers",
+  "@weeklyMenuLegendLeftovers": {
+    "description": "Calendar legend for the mark on an evening of leftovers."
+  },
+  "weeklyMenuLegendLeftoverEdge": "Leftovers have an edge in the colour of the dinner they come from.",
+  "@weeklyMenuLegendLeftoverEdge": {
+    "description": "Calendar legend for the edge on an evening of leftovers."
+  },
   "weeklyMenuLegendBoxEdge": "A left edge means lunchbox. Grey is from the fridge or freezer; a colour matches the dinner it comes from.",
   "@weeklyMenuLegendBoxEdge": {
     "description": "Calendar legend for the lunchbox edge."
@@ -10241,13 +10261,13 @@
   "familyConsentSectionTitle": "consent",
   "familyConsentRequiredBadge": "required",
   "familyGuardianConsentText": "I am the guardian and consent to {name}'s name and age group being stored to plan the household's meals. Meal ratings contribute anonymously to recipes' public average ratings.",
-  "familyAllergenSectionTitle": "allergies & diet",
+  "familyAllergenSectionTitle": "Allergies and special diets",
   "familyOptionalBadge": "optional",
   "familyFoldedSummary": "{badge} · {count, plural, =0{none chosen} =1{1 chosen} other{{count} chosen}}",
-  "familyAllergenHealthNote": "Allergy data counts as sensitive health data. You can save the profile without it and add it later.",
+  "familyAllergenHealthNote": "Allergies and special diets count as sensitive data, since they can say something about health or belief. You can save the profile without them and add them later.",
   "familyAllergenConsentText": "I explicitly consent to {name}'s allergy and dietary data (health data) being stored.",
   "familyConsentGivenPrefix": "Consent given",
-  "familyWithdrawAllergenConsent": "Withdraw consent & erase allergy data",
+  "familyWithdrawAllergenConsent": "Withdraw consent and erase allergies and special diets",
   "familyDeleteMember": "Delete guest",
   "familyDeleteConfirmTitle": "Delete this guest?",
   "familyDeleteConfirmBody": "The guest and all their ratings will be deleted. This cannot be undone.",
@@ -11473,6 +11493,34 @@
   },
   "shoppingMergeUndoFailed": "The undo could not be completed",
   "shoppingMergeUndoFailedKept": "The items are still on the list.",
+  "shoppingRowBuyLater": "Buy later, for {day}",
+  "@shoppingRowBuyLater": {
+    "description": "BUT-2545: badge on a shopping row whose fresh food would not last from today to its dish. {day} is a weekday or a short date.",
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "shoppingOriginsKeeps": "Keeps about {count, plural, =1{1 day} other{{count} days}} in the fridge.",
+  "@shoppingOriginsKeeps": {
+    "description": "BUT-2545: how long a fresh food keeps, in the sheet of a row that should be bought later.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "shoppingOriginsBuyFrom": "Buy it on {day} or later. The date on the pack comes first.",
+  "@shoppingOriginsBuyFrom": {
+    "description": "BUT-2545: when to buy. {day} is a weekday or a short date.",
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
+  "shoppingOriginsBuyFromOrFreeze": "Buy it on {day} or later, or buy now and freeze it. The date on the pack comes first.",
+  "@shoppingOriginsBuyFromOrFreeze": {
+    "description": "BUT-2545: when to buy a food that can be frozen instead (meat and fish).",
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  },
   "shoppingRowInsteadOf": "Instead of {original}",
   "@shoppingRowInsteadOf": {
     "description": "BUT-2483, V-104: badge on a shopping row bought as another alternative than the one the recipe names first (margarine where the recipe says butter or margarine). {original} is the recipe's first alternative. States the swap only, never that the item is safe.",
@@ -13099,6 +13147,12 @@
   "pantryRestorePreviousAction": "Restore",
   "pantryPreviousRestored": "Previous version restored",
   "pantryRestorePreviousFailed": "Couldn't restore the previous version",
+  "whatsNewLeftoversTitle": "Leftovers become dinner",
+  "whatsNewLeftoversBody": "When a recipe is enough for one more evening, the weekly menu can add it as leftovers. You can always cook something else.",
+  "whatsNewDishSwapTitle": "Swap in this week's dish",
+  "whatsNewDishSwapBody": "Swap an ingredient in a dish for the week, straight from the recipe.",
+  "whatsNewWebSearchTitle": "Search the web for recipes",
+  "whatsNewWebSearchBody": "Search in the app and get the recipe into your cookbook.",
   "whatsNewTitle": "What's new",
   "whatsNewDone": "Got it",
   "whatsNewAboutTitle": "What's new",
@@ -15002,6 +15056,10 @@
   "@guestLogoutConfirm": {
     "description": "Guest sign-out: destructive button (BUT-920)"
   },
+  "guestLogoutAnywayBody": "We got no confirmation from the server that the guest account has been deleted. The deletion may still go through. Anything not yet saved online may already be gone. If you sign out anyway you cannot get back to what you saved, and everything is deleted automatically once the account has not been used for 30 days.",
+  "@guestLogoutAnywayBody": {
+    "description": "Guest sign-out from an introduction step that is stuck, when the server did not confirm the erasure (no answer, or a refusal): body of the second question. The button is profileLogout (BUT-2727)"
+  },
   "guestErasing": "Deleting the guest account",
   "@guestErasing": {
     "description": "Guest erasure: waiting text while the guest account is erased (BUT-920)"
@@ -15071,6 +15129,42 @@
       }
     }
   },
+  "moderatorContentTypeRecipeLink": "Recipe link",
+  "@moderatorContentTypeRecipeLink": {"description": "BUT-681: content type label for a closed recipe link"},
+  "moderatorDecisionLinkClosed": "Link closed",
+  "@moderatorDecisionLinkClosed": {"description": "BUT-681: a moderator decision, short form"},
+  "motivationLinkClosedRules": "The open link to your recipe has been closed because the recipe breaks our rules. You still have the recipe.",
+  "@motivationLinkClosedRules": {"description": "BUT-681: motivation text, key link_closed_rules"},
+  "decisionHeadlineLinkClosed": "The link has been closed",
+  "@decisionHeadlineLinkClosed": {"description": "BUT-681: decision headline"},
+  "decisionSubjectRecipeLink": "{who, select, owner{The link to your recipe} other{A recipe link}}",
+  "@decisionSubjectRecipeLink": {"description": "BUT-681: what a decision is about; who is owner or reporter", "placeholders": {"who": {"type": "String"}}},
+  "myReportsOutcomeLinkClosed": "The link to the recipe was closed because the recipe broke the community guidelines.",
+  "@myReportsOutcomeLinkClosed": {"description": "BUT-681: outcome line when a recipe link was closed"},
+  "moderatorChangeConfirmBodyLink": "The link is released, the warning is removed and the owner is told about the new decision. The link is open again only if the owner has it on.",
+  "@moderatorChangeConfirmBodyLink": {"description": "BUT-681: confirm body when a closed link is changed to no action"},
+  "moderatorLinkCloseEntry": "Close a recipe link",
+  "@moderatorLinkCloseEntry": {"description": "BUT-681: menu entry and sheet title"},
+  "moderatorLinkField": "Paste the link",
+  "@moderatorLinkField": {"description": "BUT-681: label of the link field"},
+  "moderatorLinkShowRecipe": "Show the recipe",
+  "@moderatorLinkShowRecipe": {"description": "BUT-681: looks a pasted link up"},
+  "moderatorLinkOpen": "The link is open",
+  "@moderatorLinkOpen": {"description": "BUT-681: status of a looked up link"},
+  "moderatorLinkNotOpen": "The link is closed",
+  "@moderatorLinkNotOpen": {"description": "BUT-681: status of a looked up link"},
+  "moderatorLinkAlreadyClosed": "A moderator has already closed the link",
+  "@moderatorLinkAlreadyClosed": {"description": "BUT-681: status of a looked up link"},
+  "moderatorLinkCloseButton": "Close the link",
+  "@moderatorLinkCloseButton": {"description": "BUT-681: closes the link"},
+  "moderatorLinkOwnerTold": "The owner is told and can appeal.",
+  "@moderatorLinkOwnerTold": {"description": "BUT-681: line above the close button"},
+  "moderatorLinkNotFound": "The link does not exist",
+  "@moderatorLinkNotFound": {"description": "BUT-681: lookup error"},
+  "moderatorLinkInvalid": "That is not a recipe link",
+  "@moderatorLinkInvalid": {"description": "BUT-681: lookup error"},
+  "moderatorLinkClosed": "The link is closed",
+  "@moderatorLinkClosed": {"description": "BUT-681: confirmation after closing"},
   "moderatorContentTypeImage": "Image",
   "@moderatorContentTypeImage": {
     "description": "BUT-818: content type label for an image removed by the automatic check"
@@ -16326,14 +16420,6 @@
   },
   "groupSharedMenusLabel": "{count, plural, =1{menu} other{menus}}",
   "@groupSharedMenusLabel": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "groupSharedListsLabel": "{count, plural, =1{shopping list} other{shopping lists}}",
-  "@groupSharedListsLabel": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -18845,6 +18931,10 @@
   "@menuSavedWeeksRow": {
     "description": "Row on an empty week menu that opens saved weeks and templates"
   },
+  "menuSavedWeeksOwnKept": "What you planned yourself is still here",
+  "@menuSavedWeeksOwnKept": {
+    "description": "Second line of the saved-weeks row on a household week, for an adult"
+  },
   "weekTemplateSaveWeekButton": "Save the week",
   "@weekTemplateSaveWeekButton": {
     "description": "Button under the calendar week that saves the week as a template"
@@ -19888,6 +19978,71 @@
         "type": "int"
       }
     }
+  },
+  "menuTwoWeeksPlaced": "{count, plural, =1{1 dish} other{{count} dishes}} over two weeks placed in the calendar.",
+  "@menuTwoWeeksPlaced": {
+    "description": "BUT-2548: receipt when a wish for two weeks filled both; carries Ångra.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "menuTwoWeeksPlacedWithBoxes": "{count, plural, =1{1 dish} other{{count} dishes}} and {boxes, plural, =1{1 lunchbox} other{{boxes} lunchboxes}} over two weeks placed in the calendar.",
+  "@menuTwoWeeksPlacedWithBoxes": {
+    "description": "BUT-2548: menuTwoWeeksPlaced when lunchboxes came along.",
+    "placeholders": {"count": {"type": "int"}, "boxes": {"type": "int"}}
+  },
+  "menuTwoWeeksPartial": "Found {found} of {requested} dinners over two weeks. What was found is in the calendar.",
+  "@menuTwoWeeksPartial": {
+    "description": "BUT-2548: menuTwoWeeksPlaced when fewer dinners were found than asked for, both weeks counted together.",
+    "placeholders": {"found": {"type": "int"}, "requested": {"type": "int"}}
+  },
+  "menuTwoWeeksAtMost": "I can fill two weeks at a time.",
+  "@menuTwoWeeksAtMost": {
+    "description": "BUT-2548: first in the receipt when the wish asked for three weeks or more."
+  },
+  "menuTwoWeeksPlacedOne": "{count, plural, =1{1 dish placed.} other{{count} dishes placed.}}",
+  "@menuTwoWeeksPlacedOne": {
+    "description": "BUT-2548: receipt when only the first of two weeks got dishes; menuTwoWeeksNotFilled follows.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "menuTwoWeeksNotFilled": "Next week could not be filled.",
+  "@menuTwoWeeksNotFilled": {
+    "description": "BUT-2548: the second week could not be read, filled or saved; the first week is this week."
+  },
+  "menuTwoWeeksNotFilledWeek": "Week {week} could not be filled.",
+  "@menuTwoWeeksNotFilledWeek": {
+    "description": "BUT-2548: menuTwoWeeksNotFilled when both weeks lie ahead, so next week would be the wrong one.",
+    "placeholders": {"week": {"type": "int"}}
+  },
+  "menuTwoWeeksOneWasFull": "Week {full} was already full. {count, plural, =1{1 dish} other{{count} dishes}} placed in week {week}.",
+  "@menuTwoWeeksOneWasFull": {
+    "description": "BUT-2548: receipt when one of the two weeks had nothing open; carries Ångra.",
+    "placeholders": {
+      "full": {"type": "int"},
+      "count": {"type": "int"},
+      "week": {"type": "int"}
+    }
+  },
+  "menuTwoWeeksBothFull": "Both weeks are already full.",
+  "@menuTwoWeeksBothFull": {
+    "description": "BUT-2548: a wish for two weeks where neither had an open meal; nothing was changed."
+  },
+  "menuTwoWeeksGuestsKept": "{day} is already planned, so the number was not changed there.",
+  "@menuTwoWeeksGuestsKept": {
+    "description": "BUT-2548: the wish named guests on a day whose meal was planned already. day is a weekday with a capital letter.",
+    "placeholders": {"day": {"type": "String"}}
+  },
+  "menuTwoWeeksOnTrip": "A trip is filled one week at a time.",
+  "@menuTwoWeeksOnTrip": {
+    "description": "BUT-2548: a wish for two weeks typed on Min resa, which filled the week on screen."
+  },
+  "menuTwoWeeksUndoneOneChanged": "Week {undone} is as before. Week {kept} has changed since then and stays.",
+  "@menuTwoWeeksUndoneOneChanged": {
+    "description": "BUT-2548: Ångra over two weeks when one of them was changed after the suggestion.",
+    "placeholders": {"undone": {"type": "int"}, "kept": {"type": "int"}}
+  },
+  "menuTwoWeeksUndoneOneFailed": "Week {undone} is as before. Week {kept} could not be saved and stays.",
+  "@menuTwoWeeksUndoneOneFailed": {
+    "description": "BUT-2548: Ångra over two weeks when one of them could not be read or saved.",
+    "placeholders": {"undone": {"type": "int"}, "kept": {"type": "int"}}
   },
   "menuUndoWeekChanged": "The week had changed, so Undo did not run.",
   "@menuUndoWeekChanged": {
@@ -21522,6 +21677,10 @@
   "@hemWeekReviewBand": {"description": "Hem: band after the week review settled the pantry"},
   "hemWeekReviewUndone": "The deduction was undone",
   "@hemWeekReviewUndone": {"description": "Hem: band after Ångra put the groceries back"},
+  "hemWeekReviewBandNothingTaken": "Last week's dinners are settled",
+  "@hemWeekReviewBandNothingTaken": {"description": "Hem: band after the week review when no groceries were deducted, or this phone cannot tell; must be true either way"},
+  "hemWeekReviewUndoneNothingTaken": "The week review was undone",
+  "@hemWeekReviewUndoneNothingTaken": {"description": "Hem: shown after Ångra on a week review that deducted nothing"},
   "hemWeekReviewUndoFailed": "It could not be undone. Try again.",
   "@hemWeekReviewUndoFailed": {"description": "Hem: band, line shown when Ångra failed"},
   "hemWeekReviewUndoLater": "Try again in a moment.",
@@ -22764,5 +22923,263 @@
   "adaptOnlyThisTime": "Applies this time only",
   "adaptChangedTo": "Changed to: {food}",
   "@adaptChangedTo": {"placeholders": {"food": {"type": "String"}}},
-  "adaptNothing": "There is nothing to swap in this recipe."
+  "adaptIdle": "{swap} is not used",
+  "@adaptIdle": {"description": "BUT-2725: a swap on one person's portion that is stored on the week's dish but not made at its meal; swap is adaptation text such as \"Halloumi i stället för kyckling\".", "placeholders": {"swap": {"type": "String"}}},
+  "adaptIdleWhy": "The swap is for some of the portions only and is not made at this meal.",
+  "@adaptIdleWhy": {"description": "BUT-2725: under adaptIdle, why the swap is not used."},
+  "a11yAdaptRemoveIdle": "Remove the swap that is not used",
+  "@a11yAdaptRemoveIdle": {"description": "BUT-2725: screen reader label for the row that takes off only the unused swaps."},
+  "portionWhoAnother": "{count, plural, =1{another person in the household} other{{count} other people in the household}}",
+  "@portionWhoAnother": {"description": "BUT-2725: who a swap is for, when an earlier swap in the same dish is for someone else who may not be named either.", "placeholders": {"count": {"type": "int"}}},
+  "portionWhoNth": "{who} ({nth})",
+  "@portionWhoNth": {"description": "BUT-2725: as portionWhoAnother, from the third such group; who is weeklyMenuChoiceWhoUnnamed.", "placeholders": {"who": {"type": "String"}, "nth": {"type": "int"}}},
+  "adaptNothing": "There is nothing to swap in this recipe.",
+  "a11yLeftoverEveningOpen": "Change the leftovers on {day}",
+  "@a11yLeftoverEveningOpen": {"description": "Screen reader: a calendar cell with leftovers", "placeholders": {"day": {"type": "String"}}},
+  "leftoverEveningFrom": "Leftovers from {day}",
+  "@leftoverEveningFrom": {"description": "Under a dish on an evening that eats leftovers", "placeholders": {"day": {"type": "String"}}},
+  "leftoverSheetTitle": "Leftovers: {dish}",
+  "@leftoverSheetTitle": {"description": "Sheet title for a leftover evening", "placeholders": {"dish": {"type": "String"}}},
+  "leftoverSheetAsked": "You asked for leftovers on {day}, so a bigger batch is cooked on {fromDay}.",
+  "@leftoverSheetAsked": {"description": "Why the evening eats leftovers: the person asked", "placeholders": {"day": {"type": "String"}, "fromDay": {"type": "String"}}},
+  "leftoverSheetSuggested": "The recipe lasts one more evening, so what is cooked on {fromDay} also covers {day}.",
+  "@leftoverSheetSuggested": {"description": "Why the evening eats leftovers: the app suggested it", "placeholders": {"day": {"type": "String"}, "fromDay": {"type": "String"}}},
+  "leftoverSheetCookOther": "Cook something else",
+  "@leftoverSheetCookOther": {"description": "Row that replaces a leftover evening with a new dish"},
+  "leftoverReplaced": "{day}: {dish}.",
+  "@leftoverReplaced": {"description": "Snackbar after replacing a leftover evening", "placeholders": {"day": {"type": "String"}, "dish": {"type": "String"}}},
+  "leftoverDinnersSwitch": "Leftovers for dinner",
+  "@leftoverDinnersSwitch": {"description": "Switch in the usual week"},
+  "leftoverDinnersOnHint": "When a recipe lasts one more evening",
+  "@leftoverDinnersOnHint": {"description": "Hint while the switch is on"},
+  "leftoverDinnersOffHint": "Every evening gets its own dish",
+  "@leftoverDinnersOffHint": {"description": "Hint while the switch is off"},
+  "menuAutoPlacedLeftoversToast": "{count, plural, =1{1 dish} other{{count} dishes}} and {evenings, plural, =1{1 evening} other{{evenings} evenings}} of leftovers placed in the calendar.",
+  "@menuAutoPlacedLeftoversToast": {"description": "Receipt after a suggestion with leftover evenings", "placeholders": {"count": {"type": "int"}, "evenings": {"type": "int"}}},
+  "menuAutoPlacedLeftoversExtra": "Plus {evenings, plural, =1{1 evening} other{{evenings} evenings}} of leftovers.",
+  "@menuAutoPlacedLeftoversExtra": {"description": "Appended to a receipt that already says something else", "placeholders": {"evenings": {"type": "int"}}},
+  "menuAutoPlacedLeftoversAmong": "Including {evenings, plural, =1{1 evening} other{{evenings} evenings}} of leftovers.",
+  "@menuAutoPlacedLeftoversAmong": {"description": "Appended to a partial receipt whose found dinners include leftover evenings", "placeholders": {"evenings": {"type": "int"}}},
+  "menuLeftoversMissedDays": "Leftovers could not be placed on {days}.",
+  "@menuLeftoversMissedDays": {"description": "A wished-for leftover evening did not fit", "placeholders": {"days": {"type": "String"}}},
+  "menuLeftoversMissed": "Not every evening of leftovers could be placed.",
+  "@menuLeftoversMissed": {"description": "Asked for more leftover evenings than fitted"},
+  "nextWeekAdd": "Include next week",
+  "@nextWeekAdd": {"description": "Row that asks for a recipe in next week's menu (BUT-2541)"},
+  "nextWeekMarked": "Included next week",
+  "@nextWeekMarked": {"description": "The recipe is already asked for next week (BUT-2541)"},
+  "nextWeekAppPicksDay": "The app picks the day",
+  "@nextWeekAppPicksDay": {"description": "Under \"Ta med nästa vecka\" (BUT-2541)"},
+  "nextWeekTapToRemove": "Tap to remove",
+  "@nextWeekTapToRemove": {"description": "Under \"Tas med nästa vecka\" (BUT-2541)"},
+  "nextWeekRemoved": "Not included next week",
+  "@nextWeekRemoved": {"description": "Said after the choice is taken back (BUT-2541)"},
+  "nextWeekFailed": "Your choice could not be saved",
+  "@nextWeekFailed": {"description": "The next-week choice was not saved (BUT-2541)"},
+  "nextWeekOffline": "Including a dish for the household needs a connection",
+  "@nextWeekOffline": {"description": "Offline in a household (BUT-2541)"},
+  "nextWeekRow": "Next week",
+  "@nextWeekRow": {"description": "Last row when moving a dinner (BUT-2541)"},
+  "nextWeekTaken": "{dish} is included next week",
+  "@nextWeekTaken": {"description": "Band and message naming the dish (BUT-2541)", "placeholders": {"dish": {"type": "String"}}},
+  "nextWeekStillMarked": "The dinner is back, but {dish} is still included next week",
+  "@nextWeekStillMarked": {"description": "Undo put the dinner back but could not take the choice back (BUT-2541)", "placeholders": {"dish": {"type": "String"}}},
+  "nextWeekWaiting": "{dish} did not fit and is waiting",
+  "@nextWeekWaiting": {"description": "After a suggestion: a wished dish without room (BUT-2541)", "placeholders": {"dish": {"type": "String"}}},
+  "nextWeekUnsuited": "{dish} does not suit everyone who is eating",
+  "@nextWeekUnsuited": {"description": "After a suggestion: a wished dish not placed; never names a person or allergy (BUT-2541)", "placeholders": {"dish": {"type": "String"}}},
+  "nextWeekUnchecked": "{dish} could not be checked and is waiting",
+  "@nextWeekUnchecked": {"description": "After a suggestion: a wished dish that could not be checked or read (BUT-2541)", "placeholders": {"dish": {"type": "String"}}},
+  "nextWeekPageExplanation": "These dishes come along in the next suggestion. Then they leave this list.",
+  "@nextWeekPageExplanation": {"description": "Top of the wished page without a household (BUT-2541)"},
+  "nextWeekRemove": "Remove {dish}",
+  "@nextWeekRemove": {"description": "Screen reader label on the cross of a wished dish (BUT-2541)", "placeholders": {"dish": {"type": "String"}}},
+  "portionApartLine": "{kind, select, self{Cook your portion separately, use clean utensils} named{Cook {owner} portion separately, use clean utensils} other{Cook the portion with the swap separately, use clean utensils}}",
+  "@portionApartLine": {"description": "reminder for a swap on one portion; owner is a name already in the genitive", "placeholders": {"kind": {"type": "String"}, "owner": {"type": "String"}}},
+  "portionApartNotice": "{kind, select, self{Cook your portion separately. Use clean utensils.} named{Cook {owner} portion separately. Use clean utensils.} other{Cook the portion with the swap separately. Use clean utensils.}}",
+  "@portionApartNotice": {"description": "the same reminder on its own, on the recipe page and in cooking mode", "placeholders": {"kind": {"type": "String"}, "owner": {"type": "String"}}},
+  "portionLineFor": "for {who}",
+  "@portionLineFor": {"description": "under an ingredient amount, whose portions it is (\"till Elsa\", \"till tre\")", "placeholders": {"who": {"type": "String"}}},
+  "portionCountWord": "{key, select, n1{one} n2{two} n3{three} n4{four} n5{five} n6{six} n7{seven} n8{eight} n9{nine} n10{ten} n11{eleven} n12{twelve} other{{number}}}",
+  "@portionCountWord": {"description": "a number of portions in words; key is n plus the number", "placeholders": {"key": {"type": "String"}, "number": {"type": "String"}}},
+  "adaptFoodFor": "{food} for {who}",
+  "@adaptFoodFor": {"description": "a swapped food on a card when it is for one person", "placeholders": {"food": {"type": "String"}, "who": {"type": "String"}}},
+  "adaptToHeading": "For",
+  "@adaptToHeading": {"description": "heading over whom a swap is for"},
+  "adaptToOnly": "Only {who}",
+  "@adaptToOnly": {"description": "the swap is for this person alone", "placeholders": {"who": {"type": "String"}}},
+  "adaptToAll": "Everyone",
+  "@adaptToAll": {"description": "the swap is for the whole dish"},
+  "mealFitHeading": "When someone doesn't eat the same",
+  "@mealFitHeading": {"description": "heading of the household setting"},
+  "mealFitAllTitle": "Everything should suit everyone",
+  "@mealFitAllTitle": {"description": "the cautious choice"},
+  "mealFitAllSubtitle": "The app only picks dishes everyone at home can eat.",
+  "@mealFitAllSubtitle": {"description": "under mealFitAllTitle"},
+  "mealFitPersonTitle": "A swap for that person",
+  "@mealFitPersonTitle": {"description": "a swap on one portion"},
+  "mealFitPersonSubtitle": "Everyone gets ordinary dishes. Whoever eats differently gets a swap on their own portion.",
+  "@mealFitPersonSubtitle": {"description": "under mealFitPersonTitle"},
+  "mealFitConfirmTitle": "Swap for that person only?",
+  "@mealFitConfirmTitle": {"description": "dialog title before turning it on"},
+  "mealFitConfirmBody": "A dish that someone at home cannot have may then be planned, if that person's portion can be cooked on its own with a swap. The app reminds you to cook it separately with clean utensils. If the allergy is serious, keep “Everything should suit everyone”.",
+  "@mealFitConfirmBody": {"description": "dialog body"},
+  "mealFitConfirmButton": "Turn on",
+  "@mealFitConfirmButton": {"description": "dialog confirm button"},
+  "mealFitAdultOnly": "An adult in the household changes this.",
+  "@mealFitAdultOnly": {"description": "shown to someone who may not change the setting"},
+  "mealFitSaveFailed": "Could not change it. Try again.",
+  "@mealFitSaveFailed": {"description": "failure notice for the setting"},
+  "partyTitle": "Dinner party on {day}",
+  "@partyTitle": {"description": "BUT-2546: title of a dinner party page; day is a weekday name", "placeholders": {"day": {"type": "String"}}},
+  "partyRow": "Dinner party",
+  "@partyRow": {"description": "row that opens an existing dinner party"},
+  "partyMakeRow": "Make it a dinner party",
+  "@partyMakeRow": {"description": "row on a dinner that makes it a dinner party"},
+  "partyPlanRow": "Plan a dinner party",
+  "@partyPlanRow": {"description": "week menu overflow row"},
+  "partyMakeSubtitle": "More dishes and guests",
+  "@partyMakeSubtitle": {"description": "line under partyPlanRow and partyMakeRow"},
+  "partyDayQuestion": "Which day is the dinner party?",
+  "@partyDayQuestion": {"description": "title of the day sheet"},
+  "partyGuests": "{count, plural, =1{of which 1 guest} other{of which {count} guests}}",
+  "@partyGuests": {"description": "how many of the eaters are beside the household", "placeholders": {"count": {"type": "int"}}},
+  "partyNeedsRow": "The food must be",
+  "@partyNeedsRow": {"description": "row and sheet title: allergens and diets for the guests"},
+  "partyNeedsChoose": "Choose",
+  "@partyNeedsChoose": {"description": "value when nothing is chosen"},
+  "partyNeedsIntro": "Applies to every dish on {day}. The app never saves who it is for.",
+  "@partyNeedsIntro": {"description": "under the needs sheet title", "placeholders": {"day": {"type": "String"}}},
+  "partyNeedName": "{key, select, gluten{Gluten free} milk{Milk free} egg{Egg free} fish{Fish free} crustacean{Crustacean free} mollusc{Mollusc free} treeNut{Tree nut free} peanut{Peanut free} soy{Soy free} sesame{Sesame free} celery{Celery free} mustard{Mustard free} lupin{Lupin free} sulphites{Sulphite free} lactose{Lactose free} shellfish{Shellfish free} nuts{Nut free} vegetarian{Vegetarian} vegan{Vegan} other{}}",
+  "@partyNeedName": {"description": "what the food at a dinner party must be; key from choiceAdjectiveIds", "placeholders": {"key": {"type": "String"}}},
+  "partyNeedsShowMore": "Show more",
+  "@partyNeedsShowMore": {"description": "shows the rest of the need chips"},
+  "partyDishes": "Dishes",
+  "@partyDishes": {"description": "section heading"},
+  "partyCourseStarter": "Starter",
+  "@partyCourseStarter": {"description": "course"},
+  "partyCourseMain": "Main course",
+  "@partyCourseMain": {"description": "course"},
+  "partyCourseSide": "Side",
+  "@partyCourseSide": {"description": "course"},
+  "partyCourseDessert": "Dessert",
+  "@partyCourseDessert": {"description": "course"},
+  "partyAddCourse": "Add {course}",
+  "@partyAddCourse": {"description": "what a screen reader says for an add row", "placeholders": {"course": {"type": "String"}}},
+  "partyContains": "Contains {names}",
+  "@partyContains": {"description": "a dish a guest cannot eat", "placeholders": {"names": {"type": "String"}}},
+  "partyContainsVegetarian": "meat or fish",
+  "@partyContainsVegetarian": {"description": "what a dish holds that a vegetarian cannot eat"},
+  "partyContainsVegan": "something from animals",
+  "@partyContainsVegan": {"description": "what a dish holds that a vegan cannot eat"},
+  "partyUnchecked": "Not checked",
+  "@partyUnchecked": {"description": "a dish nobody could check"},
+  "partyWithFood": "With {food}",
+  "@partyWithFood": {"description": "a dish cooked with a swapped ingredient", "placeholders": {"food": {"type": "String"}}},
+  "partyFree": "{needs} according to the ingredient lists",
+  "@partyFree": {"description": "every dish passes the chosen needs", "placeholders": {"needs": {"type": "String"}}},
+  "partyReadPackage": "Always read the packaging.",
+  "@partyReadPackage": {"description": "shown when needs are chosen"},
+  "partyMore": "More choices for the dinner party",
+  "@partyMore": {"description": "overflow button"},
+  "partyMove": "Move to another day",
+  "@partyMove": {"description": "overflow row and title of its day sheet"},
+  "partyEnd": "Remove the dinner party",
+  "@partyEnd": {"description": "overflow row"},
+  "partyEndSubtitle": "The main course stays",
+  "@partyEndSubtitle": {"description": "line under partyEnd"},
+  "partyEnded": "The dinner party was removed",
+  "@partyEnded": {"description": "notice with undo"},
+  "partyGone": "There is no dinner party here any more.",
+  "@partyGone": {"description": "page body after the party was removed or moved away"},
+  "partyAdded": "{title} is on for {day}",
+  "@partyAdded": {"description": "notice with undo after adding a dish", "placeholders": {"title": {"type": "String"}, "day": {"type": "String"}}},
+  "partyAddedMany": "{count, plural, =1{1 dish is on for {day}} other{{count} dishes are on for {day}}}",
+  "@partyAddedMany": {"description": "notice after adding several sides", "placeholders": {"count": {"type": "int"}, "day": {"type": "String"}}},
+  "partyAlreadyThere": "{title} is already part of the dinner party",
+  "@partyAlreadyThere": {"description": "notice", "placeholders": {"title": {"type": "String"}}},
+  "partyNoSafeSuggestions": "None of your recipes is safe to suggest. Search yourself, or change what the food must be.",
+  "@partyNoSafeSuggestions": {"description": "no suggestion for a party dish"},
+  "partySuggestionsFailed": "The suggestions could not be loaded",
+  "@partySuggestionsFailed": {"description": "row with retry"},
+  "partyUncheckedDiet": "The diet is not checked for {recipe}.",
+  "@partyUncheckedDiet": {"description": "manual add dialog line", "placeholders": {"recipe": {"type": "String"}}},
+  "usualWeeksMore": "More usual weeks",
+  "@usualWeeksMore": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksMoreSubtitle": "For example children every other week",
+  "@usualWeeksMoreSubtitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksTitle": "Usual weeks",
+  "@usualWeeksTitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksSwitches": "Changes",
+  "@usualWeeksSwitches": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksEveryOtherOn": "Every other week, on {day}s",
+  "@usualWeeksEveryOtherOn": {"description": "BUT-2539: several usual weeks.", "placeholders": {"day": {"type": "String"}}},
+  "usualWeeksByHand": "You change it yourself",
+  "@usualWeeksByHand": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNewWeek": "New week",
+  "@usualWeeksNewWeek": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksTwoTitle": "Two usual weeks",
+  "@usualWeeksTwoTitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksCurrentLabel": "The week you have now",
+  "@usualWeeksCurrentLabel": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksOtherLabel": "The other week",
+  "@usualWeeksOtherLabel": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksDefaultFirst": "Week with children",
+  "@usualWeeksDefaultFirst": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksDefaultSecond": "Own week",
+  "@usualWeeksDefaultSecond": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNext": "Continue",
+  "@usualWeeksNext": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksSharedNotice": "Everyone in the household sees the usual weeks.",
+  "@usualWeeksSharedNotice": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNameHint": "For example Holiday week",
+  "@usualWeeksNameHint": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNameLabel": "Name",
+  "@usualWeeksNameLabel": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksWhoEats": "Who is eating",
+  "@usualWeeksWhoEats": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksCountRow": "Number eating",
+  "@usualWeeksCountRow": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksDone": "Done",
+  "@usualWeeksDone": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksSaveName": "Save",
+  "@usualWeeksSaveName": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksRename": "Rename",
+  "@usualWeeksRename": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksRemove": "Remove the week",
+  "@usualWeeksRemove": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksRemoved": "{name} is removed",
+  "@usualWeeksRemoved": {"description": "BUT-2539: several usual weeks.", "placeholders": {"name": {"type": "String"}}},
+  "usualWeeksWhenTitle": "When do you change week?",
+  "@usualWeeksWhenTitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksEveryOther": "Every other week",
+  "@usualWeeksEveryOther": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksISwitch": "I change it myself",
+  "@usualWeeksISwitch": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksChangeDay": "Change day",
+  "@usualWeeksChangeDay": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksStarts": "Starts {date}",
+  "@usualWeeksStarts": {"description": "BUT-2539: several usual weeks.", "placeholders": {"date": {"type": "String"}}},
+  "usualWeeksFromDinner": "The change applies from dinner.",
+  "@usualWeeksFromDinner": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksPickTitle": "Which week is it?",
+  "@usualWeeksPickTitle": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksEveryoneEats": "Everyone eats",
+  "@usualWeeksEveryoneEats": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksNamesEat": "{names} eating",
+  "@usualWeeksNamesEat": {"description": "BUT-2539: several usual weeks.", "placeholders": {"names": {"type": "String"}}},
+  "usualWeeksCountEats": "{count} eating",
+  "@usualWeeksCountEats": {"description": "BUT-2539: several usual weeks.", "placeholders": {"count": {"type": "int"}}},
+  "usualWeeksDinnerOn": "dinner {days}",
+  "@usualWeeksDinnerOn": {"description": "BUT-2539: several usual weeks.", "placeholders": {"days": {"type": "String"}}},
+  "usualWeeksFrom": "{name} from {day}",
+  "@usualWeeksFrom": {"description": "BUT-2539: several usual weeks.", "placeholders": {"name": {"type": "String"}, "day": {"type": "String"}}},
+  "usualWeeksSwap": "Change",
+  "@usualWeeksSwap": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksChangedMeanwhile": "Someone else changed the usual weeks. Save again to keep your change.",
+  "@usualWeeksChangedMeanwhile": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksSaveFailed": "Could not save. Try again.",
+  "@usualWeeksSaveFailed": {"description": "BUT-2539: several usual weeks."},
+  "usualWeeksOwnReturn": "If you remove a week the household stops sharing, and your own saved weeks apply again.",
+  "@usualWeeksOwnReturn": {"description": "BUT-2539: several usual weeks."}
 }

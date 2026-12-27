@@ -6,6 +6,7 @@ import {
 import { commitInChunks } from "../../shared/batch-update";
 import { Collections } from "../../shared/collections";
 import { memberIdsOf } from "../../family/group-household";
+import { usualWeeksWithout } from "../../family/usual-weeks-scrub";
 import {
   linkConversationSide,
   linkHouseholdSide,
@@ -166,8 +167,11 @@ async function eraseFromHousehold(
           .map((m) => admin && m.userId === owner.uid ?
             { ...m, permission: "admin" } : m)
       : [];
+    // The leave trigger raises `usualWeeksEpoch` for this same write.
+    const usualWeeks = usualWeeksWithout(current?.usualWeeks, new Set([uid]));
     tx.update(hhDoc.ref, {
       members,
+      ...(usualWeeks !== null ? { usualWeeks } : {}),
       memberUserIds: FieldValue.arrayRemove(uid),
       [`memberPermissions.${uid}`]: FieldValue.delete(),
       [`pantryMergedBy.${uid}`]: FieldValue.delete(),

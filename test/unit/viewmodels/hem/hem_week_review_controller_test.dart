@@ -12,6 +12,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/next_week_mark.dart';
 import 'package:butlery/services/menu/week_review/week_review_service.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
 import 'package:butlery/viewmodels/hem/hem_week_review_controller.dart';
@@ -30,7 +31,9 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(weekReviewTestCard());
-    registerFallbackValue(const WeekReviewBand(weekKey: '', canUndo: false));
+    registerFallbackValue(
+      const WeekReviewBand(weekKey: '', canUndo: false, groceriesTaken: true),
+    );
   });
 
   setUp(() {
@@ -75,7 +78,11 @@ void main() {
     ).thenAnswer((_) => slow.future);
     final first = controller.refresh();
 
-    const band = WeekReviewBand(weekKey: '2026-W28', canUndo: true);
+    const band = WeekReviewBand(
+      weekKey: '2026-W28',
+      canUndo: true,
+      groceriesTaken: true,
+    );
     checkAnswers(band);
     await controller.refresh();
     slow.complete(weekReviewTestCard());
@@ -116,8 +123,16 @@ void main() {
   group('answer', () {
     test('writes, then reads again', () async {
       final card = weekReviewTestCard();
-      when(() => service.answer(any(), any())).thenAnswer((_) async {});
-      checkAnswers(const WeekReviewBand(weekKey: '2026-W28', canUndo: true));
+      when(
+        () => service.answer(any(), any()),
+      ).thenAnswer((_) async => const []);
+      checkAnswers(
+        const WeekReviewBand(
+          weekKey: '2026-W28',
+          canUndo: true,
+          groceriesTaken: true,
+        ),
+      );
 
       await controller.answer(card, {'a', 'c'});
 
@@ -128,14 +143,14 @@ void main() {
     });
 
     test('a second answer while the first is written is dropped', () async {
-      final gate = Completer<void>();
+      final gate = Completer<List<NextWeekMark>>();
       when(() => service.answer(any(), any())).thenAnswer((_) => gate.future);
       checkAnswers(const WeekReviewNone());
       final card = weekReviewTestCard();
 
       final first = controller.answer(card, {'a'});
       await controller.answer(card, {'a'});
-      gate.complete();
+      gate.complete(const []);
       await first;
 
       verify(() => service.answer(any(), any())).called(1);
@@ -158,7 +173,13 @@ void main() {
 
   group('undo', () {
     setUp(() async {
-      checkAnswers(const WeekReviewBand(weekKey: '2026-W28', canUndo: true));
+      checkAnswers(
+        const WeekReviewBand(
+          weekKey: '2026-W28',
+          canUndo: true,
+          groceriesTaken: true,
+        ),
+      );
       await controller.refresh();
     });
 
@@ -190,7 +211,11 @@ void main() {
   });
 
   test('closing the band takes it away on this phone', () async {
-    const band = WeekReviewBand(weekKey: '2026-W28', canUndo: false);
+    const band = WeekReviewBand(
+      weekKey: '2026-W28',
+      canUndo: false,
+      groceriesTaken: true,
+    );
     checkAnswers(band);
     await controller.refresh();
 

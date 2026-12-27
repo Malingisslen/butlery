@@ -62,6 +62,7 @@ const USER_FACING: ReadonlySet<string> = new Set([
   "answerAppeal", // moderation/answer-appeal.ts — BUT-2353 requireAdmin, called from the app's moderator screen
   "getQuarantinedImages", // storage/quarantine-review.ts — BUT-818 requireAdmin, called from the moderator's appeal card
   "listClosedReports", // moderation/list-closed-reports.ts — BUT-1528 requireAdmin, called from the app's moderator screen
+  "closeReportedRecipeLink", // moderation/close-recipe-link.ts — BUT-681 requireAdmin, called from the app's moderator screen (enforceAppCheck: true)
   "reopenReport", // moderation/reopen-report.ts — BUT-1528 requireAdmin, called from the app's moderator screen
   "adminInspectPool", // admin/pool-moderation.ts — BUT-1517 requireAdmin, called from the app's admin pool view
   "adminSetPoolQuarantine", // admin/pool-moderation.ts — BUT-1517 requireAdmin, called from the app's admin pool view
@@ -81,6 +82,8 @@ const USER_FACING: ReadonlySet<string> = new Set([
   "shareRecipeCopies", // social/share-recipe-copies.ts — send a recipe as a copy of its own (enforceAppCheck: true)
   "acceptRecipeInvitation", // social/accept-recipe-invitation.ts — take the reading copy (enforceAppCheck: true)
   "endRecipeInvitation", // social/end-recipe-invitation.ts — take an invitation back, or leave (enforceAppCheck: true)
+  "createRecipeLink", // social/recipe-link.ts — BUT-681 open a link anyone can read a recipe with (enforceAppCheck: true)
+  "closeRecipeLink", // social/recipe-link.ts — BUT-681 turn that link off (enforceAppCheck: true)
   "findUserByEmail", // social/find-user-by-email.ts — BUT-2264 friend search by exact address (enforceAppCheck: true)
   "joinGroupHousehold", // family/join-group-household.ts — BUT-2267 join a group's household (enforceAppCheck: true)
   "startHouseholdWeek", // family/start-household-week.ts — BUT-2561 move the group's coming weeks into the household's week (enforceAppCheck: true)

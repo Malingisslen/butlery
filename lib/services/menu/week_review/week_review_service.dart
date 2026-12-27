@@ -11,9 +11,15 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/week_review_repository.dart';
+import 'package:butlery/services/menu/next_week_service.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
+import 'package:butlery/services/menu/week_review/week_review_next_week.dart';
 import 'package:butlery/services/menu/week_review/week_review_plan.dart';
 import 'package:butlery/services/menu/week_review/week_review_store.dart';
 import 'package:butlery/services/menu/week_review/week_review_window.dart';
+import 'package:butlery/services/shopping/cooked_portions.dart';
+import 'package:butlery/services/shopping/lunchbox_shopping_portions.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 
 export 'package:butlery/services/menu/week_review/week_review_plan.dart'
     show WeekReviewDinner;
@@ -45,13 +51,21 @@ class WeekReviewCard extends WeekReviewState {
   int get openCount => dinners.where((d) => !d.alreadyCooked).length;
 }
 
-/// "Förra veckans varor drogs av", for three days. [canUndo] only on the
-/// phone that took them (Malin's card P3).
+/// The week is settled, shown for three days. [canUndo] only on the phone that
+/// settled it (Malin's card P3).
 class WeekReviewBand extends WeekReviewState {
   final String weekKey;
   final bool canUndo;
 
-  const WeekReviewBand({required this.weekKey, required this.canUndo});
+  /// Whether the band may say that groceries were deducted. False also when
+  /// this phone cannot tell, so its words must be true either way (BUT-2723).
+  final bool groceriesTaken;
+
+  const WeekReviewBand({
+    required this.weekKey,
+    required this.canUndo,
+    required this.groceriesTaken,
+  });
 }
 
 /// "Hur gick veckan" (hushållet del 8, BUT-2538): which week to settle,
@@ -70,9 +84,15 @@ class WeekReviewService with ErrorHandlingMixin {
     required Future<Recipe?> Function(String ownerId, String recipeId)
     otherRecipe,
     required bool Function() enabled,
+    int? Function(WeeklyMenuPlan week)? householdSize,
+    Future<PortionHousehold?> Function(WeeklyMenuPlan week)? portionHousehold,
+    NextWeekService Function()? nextWeek,
     WeekReviewStore store = const WeekReviewStore(),
   }) : _repository = repository,
        _enabled = enabled,
+       _householdSize = householdSize,
+       _portionHousehold = portionHousehold,
+       _nextWeek = WeekReviewNextWeekTaker(nextWeek, store),
        _currentUserId = currentUserId,
        _weekHouseholdIdFor = weekHouseholdIdFor,
        _pantryHouseholdIdFor = pantryHouseholdIdFor,
@@ -97,6 +117,16 @@ class WeekReviewService with ErrorHandlingMixin {
   final Future<Recipe?> Function(String ownerId, String recipeId) _otherRecipe;
   final WeekReviewStore _store;
 
+  /// How many eat a middag of the week whose day says nothing about it.
+  final int? Function(WeeklyMenuPlan week)? _householdSize;
+
+  /// Whose portion had another food, so the pantry gives up what was cooked.
+  final Future<PortionHousehold?> Function(WeeklyMenuPlan week)?
+  _portionHousehold;
+
+  /// "Ta med nästa vecka" on a dinner that was not cooked.
+  final WeekReviewNextWeekTaker _nextWeek;
+
   final StreamController<String> _refusals = StreamController.broadcast();
 
   /// The week key of a settling the server refused after the caller had
@@ -120,11 +150,19 @@ class WeekReviewService with ErrorHandlingMixin {
 
     final undo = await _store.readUndo(uid);
     if (undo != null) {
-      return WeekReviewBand(weekKey: undo.weekKey, canUndo: true);
+      return WeekReviewBand(
+        weekKey: undo.weekKey,
+        canUndo: true,
+        groceriesTaken: undo.takes.isNotEmpty,
+      );
     }
-    final bandUntil = await _store.bandUntil(uid, weekKey);
-    if (bandUntil != null && now.isBefore(bandUntil)) {
-      return WeekReviewBand(weekKey: weekKey, canUndo: false);
+    final band = await _store.band(uid, weekKey);
+    if (band != null && now.isBefore(band.until)) {
+      return WeekReviewBand(
+        weekKey: weekKey,
+        canUndo: false,
+        groceriesTaken: band.groceriesTaken,
+      );
     }
     if (window.mode == WeekReviewMode.none ||
         await _store.isDone(uid, weekKey)) {
@@ -159,8 +197,13 @@ class WeekReviewService with ErrorHandlingMixin {
       await _store.markDone(uid, weekKey);
       final until = review.at.add(kWeekReviewBandFor);
       if (!review.undone && now.isBefore(until)) {
-        await _store.setBand(uid, weekKey, until);
-        return WeekReviewBand(weekKey: weekKey, canUndo: false);
+        // The week does not say what was taken, so this phone claims nothing.
+        await _store.setBand(uid, weekKey, until, groceriesTaken: false);
+        return WeekReviewBand(
+          weekKey: weekKey,
+          canUndo: false,
+          groceriesTaken: false,
+        );
       }
       return const WeekReviewNone();
     }
@@ -185,37 +228,65 @@ class WeekReviewService with ErrorHandlingMixin {
     if (window.mode == WeekReviewMode.auto) {
       // Two checks at once (resume and refresh) settle once.
       if (!_settling.add(weekKey)) return const WeekReviewNone();
+      final bool groceriesTaken;
       try {
-        await _settle(uid, week, dinners, ticked: const [], auto: true);
+        groceriesTaken = await _settle(
+          uid,
+          week,
+          dinners,
+          ticked: const [],
+          auto: true,
+        );
       } on Object catch (e) {
         AppLogger.info('Week review: silent settling refused ($e)');
         return const WeekReviewNone();
       } finally {
         _settling.remove(weekKey);
       }
-      return WeekReviewBand(weekKey: weekKey, canUndo: true);
+      return WeekReviewBand(
+        weekKey: weekKey,
+        canUndo: true,
+        groceriesTaken: groceriesTaken,
+      );
     }
     return WeekReviewCard(week: week, dinners: dinners, refusedBefore: refused);
   }
 
   /// The card's answer: [cookedEntryIds] are the dinners kept ticked.
   /// Ticked dinners get a cook event and are taken from the pantry; the
-  /// rest are let go (Malin 6 Dec: no move to another week).
-  Future<void> answer(WeekReviewCard card, Set<String> cookedEntryIds) async {
+  /// rest are let go, but for [nextWeekEntryIds], which are asked for next
+  /// week (BUT-2541). Returns how each of those ended.
+  Future<List<NextWeekMark>> answer(
+    WeekReviewCard card,
+    Set<String> cookedEntryIds, {
+    Set<String> nextWeekEntryIds = const {},
+  }) async {
     final uid = _currentUserId();
-    if (uid == null) return;
+    if (uid == null) return const [];
     final weekKey = IsoWeekUtils.weekKeyOf(card.week.weekStartDate);
     // A second tap, or a card shown before another answer here, takes nothing.
-    if (!_settling.add(weekKey)) return;
+    if (!_settling.add(weekKey)) return const [];
     try {
-      if (await _store.isDone(uid, weekKey)) return;
+      if (await _store.isDone(uid, weekKey)) return const [];
       await _answer(uid, card, cookedEntryIds);
+      return await _nextWeek.take(uid, card.week, [
+        for (final d in card.dinners)
+          if (nextWeekEntryIds.contains(d.entry.id) &&
+              !cookedEntryIds.contains(d.entry.id) &&
+              canTakeNextWeek(card, d))
+            d.entry,
+      ]);
     } finally {
       _settling.remove(weekKey);
     }
   }
 
   final Set<String> _settling = {};
+
+  /// Whether the sheet offers "Ta med nästa vecka" on [dinner] while it is
+  /// unticked. Evenings of leftovers are not among the card's dinners.
+  bool canTakeNextWeek(WeekReviewCard card, WeekReviewDinner dinner) =>
+      !dinner.alreadyCooked && _nextWeek.canTake(card.week, dinner.entry);
 
   Future<void> _answer(
     String uid,
@@ -246,7 +317,8 @@ class WeekReviewService with ErrorHandlingMixin {
     await _store.setBand(uid, band.weekKey, clock.now());
   }
 
-  Future<void> _settle(
+  /// Whether anything was taken from the pantry.
+  Future<bool> _settle(
     String uid,
     WeeklyMenuPlan week,
     List<WeekReviewDinner> dinners, {
@@ -257,14 +329,46 @@ class WeekReviewService with ErrorHandlingMixin {
     final taking = auto
         ? [
             for (final d in dinners)
-              if (!d.alreadyCooked) d,
+              // Nothing was bought for a dish nobody was home for (BUT-2730).
+              if (!d.alreadyCooked && !cooksNothing(week, d.entry)) d,
           ]
         : ticked;
-    final dishes = <({Recipe recipe, List<EntryVariant> variants})>[];
+    final dishes =
+        <({Recipe recipe, List<EntryVariant> variants, int? portions})>[];
+    final household = await _portionHousehold?.call(week);
     for (final d in taking) {
       final recipe = await _recipeOf(uid, d.entry);
       if (recipe != null) {
-        dishes.add((recipe: recipe, variants: d.entry.variants));
+        // Whose portion had the swap is not known, so what was used is not.
+        if (household == null &&
+            SwappedRows.portionsIn(recipe, d.entry.variants).isNotEmpty) {
+          throw StateError('Week review: the household could not be read');
+        }
+        // With nobody home the list bought for the lunchboxes alone (BUT-2733).
+        final portions = week.nobodyHome(d.entry.day, d.entry.meal)
+            ? cookedPortionsFor(
+                week,
+                d.entry,
+                recipe,
+                LunchboxShoppingPortions.of(
+                  week,
+                  (_) => null,
+                  householdSize: null,
+                ),
+              )
+            : leftoverBatchPortions(
+                week,
+                d.entry,
+                recipe,
+                householdSize: _householdSize?.call(week),
+              );
+        dishes.add((
+          recipe: recipe,
+          variants: (household ?? PortionHousehold.off)
+              .portionsAt(week, d.entry, recipe, total: portions)
+              .shown,
+          portions: portions,
+        ));
       }
     }
     final pantryHouseholdId = await _pantryHouseholdIdFor(uid);
@@ -334,6 +438,7 @@ class WeekReviewService with ErrorHandlingMixin {
     }
     await _store.markDone(uid, weekKey);
     await _store.writeUndo(uid, undo);
+    return takes.isNotEmpty;
   }
 
   Future<void> _write(
@@ -414,6 +519,7 @@ class WeekReviewService with ErrorHandlingMixin {
       unbumps: undo.unbumps,
       marks: undo.marks,
     );
+    await _nextWeek.undo(uid, week, undo.nextWeek);
     await _store.clearUndo(uid);
     await _store.setBand(uid, undo.weekKey, clock.now());
   }

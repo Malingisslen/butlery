@@ -64,13 +64,25 @@ abstract final class SwappedDish {
       variants.any((v) => !v.isChoice);
 
   /// [recipe] itself when nothing in [variants] swaps a row of it as it is
-  /// written now. [alreadyCooked] is for food in a box: see [SwappedRows.read].
+  /// written now. A dish with a swap on one person's portion is two dishes, and
+  /// here it is free only of what both are: a judge that knows who eats what
+  /// asks for each with [SwappedRows.restOf] and [SwappedRows.withPortion].
+  /// [alreadyCooked] is for food in a box: see [SwappedRows.read].
   static CookedDish asCooked(
     Recipe recipe,
     List<EntryVariant> variants, {
     bool alreadyCooked = false,
   }) {
     if (!hasSwap(variants)) return CookedDish(recipe, settled: true);
+    if (!alreadyCooked) {
+      final portions = SwappedRows.portionsIn(recipe, variants);
+      if (portions.isNotEmpty) {
+        return _eitherOf(
+          asCooked(recipe, SwappedRows.restOf(variants)),
+          asCooked(recipe, SwappedRows.withPortion(variants, portions)),
+        );
+      }
+    }
     final (rows: swaps, :readable) = SwappedRows.read(
       recipe,
       variants,
@@ -97,12 +109,55 @@ abstract final class SwappedDish {
     );
   }
 
+  /// One answer for a dish cooked as [rest] and as [portion]: it contains what
+  /// either does and is free only of what both are.
+  static CookedDish _eitherOf(CookedDish rest, CookedDish portion) {
+    final a = rest.recipe.tagResult;
+    final b = portion.recipe.tagResult;
+    if (a == null || b == null) {
+      return CookedDish(_judgedBy(rest.recipe, null), settled: false);
+    }
+    var same = true;
+    Map<String, TriState> both(
+      Map<String, TriState> one,
+      Map<String, TriState> other,
+    ) => {
+      for (final key in {...one.keys, ...other.keys})
+        key: () {
+          final states = {one[key], other[key]};
+          if (states.length > 1) same = false;
+          if (states.contains(TriState.contains)) return TriState.contains;
+          return states.length == 1 && states.single == TriState.free
+              ? TriState.free
+              : TriState.unknown;
+        }(),
+    };
+    final allergens = both(a.allergenStatus, b.allergenStatus);
+    final diets = both(a.dietaryStatus, b.dietaryStatus);
+    return CookedDish(
+      // A correction is of the recipe as written, and the portion is not that.
+      _judgedBy(
+        rest.recipe,
+        // Without the line choices, which are one of the two dishes' own.
+        a.withoutFree().copyWith(
+          allergenStatus: allergens,
+          dietaryStatus: diets,
+        ),
+      ),
+      settled: rest.settled && portion.settled && same,
+    );
+  }
+
   /// [asCooked] once the reading is there, for a dish somebody waits on.
   static Future<CookedDish> whenRead(
     Recipe recipe,
     List<EntryVariant> variants,
   ) async {
-    if (hasSwap(variants)) {
+    final portions = SwappedRows.portionsIn(recipe, variants);
+    if (portions.isNotEmpty) {
+      await whenRead(recipe, SwappedRows.restOf(variants));
+      await whenRead(recipe, SwappedRows.withPortion(variants, portions));
+    } else if (hasSwap(variants)) {
       final (rows: swaps, :readable) = SwappedRows.read(recipe, variants);
       if (readable && swaps.isNotEmpty) await _reader?.ready(recipe, swaps);
     }

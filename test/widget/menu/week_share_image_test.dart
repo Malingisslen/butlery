@@ -89,6 +89,29 @@ Future<void> _pump(
 }
 
 void main() {
+  test('an evening of leftovers is on the picture as that day\'s middag '
+      '(BUT-2540)', () {
+    const at = (day: DayOfWeek.wed, slot: MealSlot.middag);
+    final data = _data(
+      _plan(
+        [_entry(DayOfWeek.mon, MealSlot.middag, 'Linsgryta')],
+        boxes: {
+          at: const Lunchbox(
+            source: LunchboxSource.leftovers,
+            fromDay: DayOfWeek.mon,
+            portions: 2,
+            dinner: LeftoverDinner.suggested,
+          ),
+        },
+      ),
+      boxTitles: {at: 'Linsgryta'},
+    );
+
+    final wednesday = data.days[DayOfWeek.wed.index];
+    expect(wednesday.dinner, 'Linsgryta');
+    expect(wednesday.dinnerFromBox, isTrue);
+  });
+
   final fullWeek = _plan([
     _entry(DayOfWeek.mon, MealSlot.middag, 'Laxpasta'),
     _entry(DayOfWeek.mon, MealSlot.lunch, 'Linsgryta'),

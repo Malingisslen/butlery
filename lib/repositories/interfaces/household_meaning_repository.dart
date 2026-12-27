@@ -28,12 +28,17 @@ class HouseholdMeaningException implements Exception {
   String toString() => 'HouseholdMeaningException(${reason.name})';
 }
 
+/// [fromCache] while the server has not confirmed the answer: an empty one is
+/// then no proof that there are no households.
+typedef HouseholdsSnapshot = ({List<Household> households, bool fromCache});
+
 /// The household's answers about unknown ingredients, on the household
 /// document itself (`Household.ingredientMeanings`, BUT-2483).
 abstract class HouseholdMeaningRepository {
-  /// Every household [userId] is in, now and at each change. The caller may
-  /// only follow their own.
-  Stream<List<Household>> watchForUser(String userId);
+  /// Every household [userId] is in, now, at each change and when the server
+  /// has confirmed what the device had stored. The caller may only follow
+  /// their own.
+  Stream<HouseholdsSnapshot> watchForUser(String userId);
 
   /// The households [userId] is in, from the server only. Throws
   /// [HouseholdMeaningException] when it cannot be reached.

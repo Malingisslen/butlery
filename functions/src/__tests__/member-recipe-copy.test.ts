@@ -46,6 +46,7 @@ const PRIVATE: Data = {
   cookCount: 7,
   lastCookedAt: 2,
   undoneCookEventId: "e",
+  nextWeekAt: 3,
 };
 
 function recipe(core: Data = {}, social: Data | null = {}): Data {
@@ -191,6 +192,7 @@ async function trigger(): Promise<void> {
           if (opts.member) throw new Error("down");
         },
         syncInvitedCopies: async () => (opts.gone ? "gone" as const : "none" as const),
+        endLink: async () => undefined,
         endInvitedSeats: async (_uid, _recipeId, last) => {
           order.push(`end:${String((last.core as Data).title)}`);
           if (opts.seats) throw new Error("down");

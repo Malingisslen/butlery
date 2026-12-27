@@ -9,6 +9,7 @@ import 'dart:math';
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
@@ -108,13 +109,17 @@ class LeftoverVmHarness {
   /// Makes the week's wish unreadable, or slow, for the next edit.
   bool wishFails = false;
   Future<void>? wishHeld;
-  WeeklyMenuPlan? _stored;
+  final _weeks = <DateTime, WeeklyMenuPlan>{};
   late WeeklyMenuPlanService _service;
   late WeeklyMenuPlanViewModel vm;
 
   static Future<void> setUpAll() async {
     await BaseUnitTest.setupUnitWithProductionLocator();
+    // The view model reads the overflow tray without awaiting it; with no
+    // store the read throws after a test has ended and fails it.
+    SharedPreferences.setMockInitialValues({});
     registerFallbackValue(_FakePlan());
+    registerFallbackValue(DateTime(2026));
   }
 
   static Future<void> tearDownAll() async {
@@ -128,12 +133,16 @@ class LeftoverVmHarness {
     WeeklyMenuPlan? stored,
     List<Recipe>? library,
     bool on = true,
+    bool wanted = true,
+    Future<MealAllergenScope> Function(WeeklyMenuPlan week)? scopeFor,
     MealAllergenScope? scope,
     bool scopeArrives = true,
     WeekWish wish = WeekWish.none,
     Map<String, Set<String>> disliked = const {},
   }) async {
-    _stored = stored;
+    _weeks
+      ..clear()
+      ..addAll({leftoverMon: ?stored});
     wishFails = false;
     wishHeld = null;
     saves.clear();
@@ -151,7 +160,7 @@ class LeftoverVmHarness {
     );
     when(() => _repo.save(any())).thenAnswer((i) async {
       saves.add(i.positionalArguments.single as WeeklyMenuPlan);
-      _stored = saves.last;
+      _weeks[saves.last.weekStartDate] = saves.last;
     });
     when(
       () => _repo.fetchForWeek(
@@ -159,7 +168,7 @@ class LeftoverVmHarness {
         weekStart: any(named: 'weekStart'),
       ),
     ).thenAnswer(
-      (i) async => i.namedArguments[#weekStart] == leftoverMon ? _stored : null,
+      (i) async => _weeks[i.namedArguments[#weekStart]],
     );
     (TestServiceLocator.get<AuthRepository>() as FakeAuthRepository)
         .setAuthState(userId: 'u');
@@ -180,18 +189,25 @@ class LeftoverVmHarness {
         fish,
       ].where((r) => r.id == i.positionalArguments.single).firstOrNull,
     );
+    final shopping = _MockShopping();
+    when(() => shopping.weekHasList(any())).thenReturn(false);
     vm = WeeklyMenuPlanViewModel(
       service: _service,
       recipeService: recipes,
-      shoppingListGenerator: _MockShopping(),
+      shoppingListGenerator: shopping,
       readDislikes: () async {
         dislikeReads++;
         return disliked;
       },
-      allergenScope: (_) => scopeArrives
-          ? Future.value(scope ?? MealAllergenScope(household: avoidsNothing))
-          : Completer<MealAllergenScope>().future,
+      allergenScope:
+          scopeFor ??
+          (_) => scopeArrives
+              ? Future.value(
+                  scope ?? MealAllergenScope(household: avoidsNothing),
+                )
+              : Completer<MealAllergenScope>().future,
       leftoverDinnersOn: () => on,
+      wantsLeftoverDinners: () async => wanted,
       householdSize: (_) => 2,
       weekWish: (_) async {
         wishReads++;

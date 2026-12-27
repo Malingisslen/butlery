@@ -26,6 +26,12 @@ import 'package:butlery/widgets/guest/guest_gate.dart';
 /// - RecipeSocialHandler: Social features
 /// - RecipeShoppingHandler: Shopping list generation
 class RecipeDetailActions {
+  RecipeDetailActions({this.plannedPortions});
+
+  /// How many portions the week cooks of this dish when an evening of
+  /// leftovers comes from it (BUT-2540). Stands before the household's size.
+  final int? plannedPortions;
+
   // State variables
   List<String> _scaledIngredients = [];
   bool _isCommentsExpanded = false;
@@ -67,9 +73,7 @@ class RecipeDetailActions {
     final hasBase = base != null && base > 0;
     if (hasBase) _batch = BatchSize.one;
     if (!samePortions && !(_manualOverride && hasBase)) {
-      _currentPortions = hasBase
-          ? _resolveHouseholdDefault() ?? base
-          : base ?? 1;
+      _currentPortions = hasBase ? _resolveDefault() ?? base : base ?? 1;
     }
     if (!hasBase) {
       _scaledIngredients = PortionScalerLogic.scaleEntriesByFactor(
@@ -119,7 +123,7 @@ class RecipeDetailActions {
     final declared = recipe.portions;
     final base = declared ?? 1;
     final household = (declared != null && declared > 0)
-        ? _resolveHouseholdDefault()
+        ? _resolveDefault()
         : null;
     _currentPortions = household ?? base;
     _sourceIngredients = List.of(recipe.ingredients);
@@ -132,7 +136,9 @@ class RecipeDetailActions {
         false,
       );
       _logScalingApplied(
-        source: 'household_default',
+        source: plannedPortions == null
+            ? 'household_default'
+            : 'planned_portions',
         fromPortions: base,
         toPortions: _currentPortions,
       );
@@ -140,6 +146,8 @@ class RecipeDetailActions {
       _scaledIngredients = List.from(recipe.ingredients);
     }
   }
+
+  int? _resolveDefault() => plannedPortions ?? _resolveHouseholdDefault();
 
   /// Household default from the user profile (model enforces range 1–12).
   /// `tryGet` keeps this safe when UserService isn't registered (tests).
@@ -165,7 +173,7 @@ class RecipeDetailActions {
   /// the household default, so repeated UserService notifications (online
   /// status, FCM token, etc.) don't re-scale or re-log.
   bool refreshHouseholdDefault(Recipe recipe) {
-    if (_manualOverride) return false;
+    if (_manualOverride || plannedPortions != null) return false;
     if (recipe.id != _recipeId) return false;
     // Mirror the [initializeScaling] guard: a null/0-portions recipe has no
     // meaningful base, so it is never auto-scaled to the household size.

@@ -17,6 +17,9 @@ import 'package:butlery/viewmodels/menu/household_put_back.dart';
 import '../../services/menu/household_week_merge_fixtures.dart';
 import 'week_conflict_manager_harness.dart';
 
+/// The week of the fixtures: a need ends with its day.
+final _thatMonday = Clock.fixed(DateTime(2026, 12, 7, 9));
+
 void main() {
   late ConflictScreen screen;
 
@@ -42,6 +45,69 @@ void main() {
       expect(screen.events, ['merged']);
       expect(screen.traces, ['household_week_merge']);
       expect(screen.errors, isEmpty);
+    });
+
+    test(
+      'a week nobody had stored: my party and its needs meet theirs',
+      () => withClock(_thatMonday, () async {
+        final theirs = mergeWeek([tuesday], rev: 'rev-them');
+        screen.plan = WeeklyMenuPlan(
+          id: theirs.id,
+          userId: theirs.userId,
+          weekStartDate: theirs.weekStartDate,
+          entries: const [],
+          createdAt: theirs.createdAt,
+          updatedAt: theirs.updatedAt,
+          householdId: theirs.householdId,
+        );
+        screen.server.stored = theirs;
+
+        await screen.publishThenSave(
+          screen.plan!.copyWith(
+            entries: [soup],
+            parties: {
+              DayOfWeek.mon: {'nötter'},
+            },
+          ),
+          screen.plan!,
+        );
+
+        final stored = screen.server.stored!;
+        expect(dishesOf(stored), dishesOf(mergeWeek([soup, tuesday])));
+        expect(stored.storedNeedsOn(DayOfWeek.mon), {'nötter'});
+      }),
+    );
+
+    test('a week nobody had stored: who I set as eating by the usual week '
+        'meets theirs', () async {
+      final theirs = mergeWeek([tuesday], rev: 'rev-them');
+      screen.plan = WeeklyMenuPlan.emptyHousehold(
+        householdId: 'hh1',
+        date: theirs.weekStartDate,
+      );
+      screen.server.stored = WeeklyMenuPlan(
+        id: screen.plan!.id,
+        userId: 'hh1',
+        weekStartDate: theirs.weekStartDate,
+        entries: theirs.entries,
+        createdAt: theirs.createdAt,
+        updatedAt: theirs.updatedAt,
+        householdId: 'hh1',
+        revId: 'rev-them',
+      );
+      final usual = {
+        DayOfWeek.mon: {
+          MealSlot.middag: MealEaters.members(const [mergeMe]),
+        },
+      };
+
+      await screen.publishThenSave(
+        screen.plan!.copyWith(entries: [soup], usualEaters: usual),
+        screen.plan!,
+      );
+
+      expect(screen.server.stored!.usualEaters, usual);
+      expect(dishesOf(screen.server.stored), hasLength(2));
     });
 
     test('the same dish changed by both: the later saver\'s stands', () async {
@@ -179,6 +245,35 @@ void main() {
     );
   });
 
+  group('a person\'s own week with a party (BUT-2546)', () {
+    setUp(() => screen.start(ownWeek([soup])));
+
+    test(
+      '"Behåll min" writes my party and its needs',
+      () => withClock(_thatMonday, () async {
+        screen.server.stored = screen.server.stored!
+            .copyWith(entries: [soup, tuesday])
+            .nextRevision();
+
+        await expectLater(
+          screen.publishThenSave(
+            screen.plan!.copyWith(
+              entries: [soup, wednesday],
+              parties: {
+                DayOfWeek.mon: {'nötter'},
+              },
+            ),
+            screen.plan!,
+          ),
+          throwsA(isA<WeekPlanConflictException>()),
+        );
+        expect(await screen.manager.keepMine(screen.conflicts.single), isTrue);
+
+        expect(screen.server.stored!.storedNeedsOn(DayOfWeek.mon), {'nötter'});
+      }),
+    );
+  });
+
   group('Ångra after "Rensa veckan" on a household week', () {
     final lunch = mergeDish('l', DayOfWeek.mon, MealSlot.lunch, 'r-l');
 
@@ -243,6 +338,29 @@ void main() {
         recipeFor: (_) => null,
       );
       expect(already.pending, isEmpty);
+    });
+
+    test('two refused in a row keep every need of the same party', () {
+      const mon = DayOfWeek.mon;
+      screen.manager
+        ..refuseUndo(
+          [soup],
+          {
+            mon: {'nötter'},
+          },
+        )
+        ..refuseUndo(
+          [lunch],
+          {
+            mon: {'laktos'},
+          },
+        );
+
+      final refused = screen.manager.takeRefusedUndo();
+      expect(refused.entries, [soup, lunch]);
+      expect(refused.parties, {
+        mon: {'nötter', 'laktos'},
+      });
     });
 
     test('is refused when a dish now stands at a cleared meal', () {

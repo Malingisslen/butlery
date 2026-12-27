@@ -20,8 +20,9 @@
 //       was saved (the week view model shows the error).
 //   undo(applied)  the Ångra write. On a household week wrap it in
 //       `undoOrOffer(old: applied.old, asLeft: applied.leftAsIs, ...)`;
-//       a CountApplied has no `old`, so a refused Ångra shows
-//       `menuUndoWeekChanged` without a button.
+//       a CountApplied has no `old` and an evening of leftovers has a
+//       `rewind`, so there a refused Ångra shows `menuUndoWeekChanged`
+//       without a button.
 //   answerQuestion(yes:)   "Ja" swaps the week's dishes with the suggested
 //       allergen one at a time, or reads the text again with the suggested
 //       diet; "Nej" shows NotUnderstoodPreview.
@@ -56,6 +57,7 @@ import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
 import 'package:butlery/viewmodels/menu/week_edit_applied.dart';
 import 'package:butlery/viewmodels/menu/week_edit_preview.dart';
+import 'package:butlery/viewmodels/menu/week_edit_writer.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 
 export 'package:butlery/viewmodels/menu/week_edit_applied.dart';
@@ -261,7 +263,10 @@ class WeekEditViewModel extends BaseViewModel {
     try {
       final applied = switch (preview) {
         SwapPreview(:final entry) => await _applySwap(entry),
-        RemovePreview(:final entry) => await _applyRemove(entry),
+        RemovePreview(:final entry) => await WeekEditWriter.remove(
+          _week,
+          entry,
+        ),
         CountPreview(:final day, :final slot, :final before, :final after) =>
           await _week.setEaterCount(day, slot, after)
               ? CountApplied(day: day, slot: slot, before: before, after: after)
@@ -285,40 +290,12 @@ class WeekEditViewModel extends BaseViewModel {
 
   Future<SwapApplied?> _applySwap(WeeklyMenuPlanEntry entry) async {
     final to = selectedCandidate?.recipe;
-    if (to == null) return null;
-    final ok = await _week.replaceEntryRecipe(
-      entryId: entry.id,
-      recipeId: to.id,
-      recipeTitle: to.title,
-    );
-    return ok ? SwapApplied(old: entry, to: to) : null;
-  }
-
-  Future<RemoveApplied?> _applyRemove(WeeklyMenuPlanEntry entry) async {
-    final boxes = _week.boxesMadeFrom(entry);
-    final ok = await _week.removeEntry(entry.id);
-    return ok ? RemoveApplied(old: entry, boxes: boxes) : null;
+    return to == null ? null : WeekEditWriter.swap(_week, entry, to);
   }
 
   /// Ångra: true when the week was written back.
-  Future<bool> undo(WeekEditApplied applied) => switch (applied) {
-    SwapApplied(:final old) => _week.replaceEntryRecipe(
-      entryId: old.id,
-      recipeId: old.recipeId,
-      recipeTitle: old.recipeTitle,
-      recipeImageUrl: old.recipeImageUrl,
-      variants: old.variants,
-    ),
-    RemoveApplied(:final old, :final boxes) => _week.restoreEntry(
-      old,
-      lunchboxes: boxes,
-    ),
-    CountApplied(:final day, :final slot, :final before) => _week.setEaterCount(
-      day,
-      slot,
-      before,
-    ),
-  };
+  Future<bool> undo(WeekEditApplied applied) =>
+      WeekEditWriter.undo(_week, applied);
 
   void _show(WeekEditRequest? request) {
     _request = request;
@@ -392,7 +369,9 @@ class WeekEditViewModel extends BaseViewModel {
       return;
     }
     _avoidList = list;
-    final swapped = last == null ? null : plan.entryAt(last.day, last.slot)?.id;
+    final swapped = last == null
+        ? null
+        : WeekEditPreviewer.dishAt(plan, last.day, last.slot)?.id;
     _queue = [
       for (final e in [...list.containing, ...list.unchecked])
         if (e.id != swapped)
@@ -419,7 +398,10 @@ class WeekEditViewModel extends BaseViewModel {
     while (_queueIndex < _queue.length && plan != null) {
       final next = _queue[_queueIndex];
       final id = next.entryId;
-      if (id == null || plan.entries.any((e) => e.id == id)) {
+      if (id == null ||
+          [...list.containing, ...list.unchecked].any(
+            (e) => e.id == id && WeekEditPreviewer.stillStands(plan, e),
+          )) {
         _request = next;
         _preview = _build(next);
         // "Tisdag har ingen middag" has nothing to skip.

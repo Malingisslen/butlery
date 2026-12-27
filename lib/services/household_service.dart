@@ -152,6 +152,29 @@ class HouseholdService extends BaseService {
     return HouseholdAllergenAggregate.degraded(preferences: _floorOnly);
   }
 
+  /// [aggregateAllergenPreferencesFor] for each of [memberIds] by themselves,
+  /// with the shared lists read once. A member who could not be read has the
+  /// common-allergen floor.
+  Future<Map<String, UserAllergenPreferences>> allergenPreferencesByMember(
+    Set<String> memberIds,
+  ) async {
+    final active = ActiveHousehold.resolve(serviceName, _links);
+    final shares = _sharedListsByMember(active);
+    return {
+      for (final (id, prefs) in await Future.wait([
+        for (final id in memberIds)
+          () async {
+            final result = await executeServiceOperation(
+              () => _resolveMembers([id], active, sharedLists: shares),
+              operationName: 'allergenPreferencesByMember',
+            );
+            return (id, result?.preferences ?? _floorOnly);
+          }(),
+      ]))
+        id: prefs,
+    };
+  }
+
   /// What the MENU filters by for the signed-in user alone (BUT-2085,
   /// BUT-1694) — read by the generator AND the opt-out dialog that names what
   /// it stops protecting, so the two cannot drift. Not
@@ -272,8 +295,9 @@ class HouseholdService extends BaseService {
 
   Future<HouseholdAllergenAggregate> _resolveMembers(
     List<String> memberIds,
-    Future<ActiveHousehold> activeHousehold,
-  ) async {
+    Future<ActiveHousehold> activeHousehold, {
+    Future<Map<String, HouseholdAllergenShare>?>? sharedLists,
+  }) async {
     // This check exists because removing the old
     // single-member early return made "no members" fall through to an empty
     // union with UNKNOWN allowed — every allergen filter silently off, dressed
@@ -307,7 +331,7 @@ class HouseholdService extends BaseService {
     // Started before the lookups rather than after them: it depends on none of
     // them, and awaiting it afterwards would put its round trips in front of a
     // user-visible wait for no reason.
-    final sharesFuture = _sharedListsByMember(activeHousehold);
+    final sharesFuture = sharedLists ?? _sharedListsByMember(activeHousehold);
     final lookups = await Future.wait(
       memberIds.map(_userService.lookupUserProfile),
     );
@@ -315,8 +339,8 @@ class HouseholdService extends BaseService {
     // BUT-1693: the members who chose to be read instead of guessed at. NULL
     // means the shares could not be determined, which is NOT the same as
     // "nobody shared" — see [sharesUnavailable] at the end of this method.
-    final sharedLists = await sharesFuture;
-    final sharesUnavailable = sharedLists == null;
+    final shareByMember = await sharesFuture;
+    final sharesUnavailable = shareByMember == null;
 
     // The same handle the share read used, read again here. NOT
     // `currentUserProfile`: a profile that is already null would leave `selfId`
@@ -334,7 +358,7 @@ class HouseholdService extends BaseService {
       // A member's own shared list, if they have one. Never for the signed-in
       // user: their own device reads their real settings, and no share written
       // about them may stand in for that.
-      final shared = memberId == selfId ? null : sharedLists?[memberId];
+      final shared = memberId == selfId ? null : shareByMember?[memberId];
       // Applied unless the profile is KNOWN TO BE ABSENT — a failed read
       // leaves existence unknown, which is not the same thing. BUT-1663
       // decided that an absent person cannot be protected and must not shrink

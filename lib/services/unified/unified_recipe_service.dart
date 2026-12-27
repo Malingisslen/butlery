@@ -34,6 +34,7 @@ import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/social/activity_feed_service.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/models/recipe/sent_recipe_invitations.dart';
+import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/core/utils/logger.dart';
@@ -584,6 +585,17 @@ class UnifiedRecipeService
       _cachedUnmodifiable ??= List.unmodifiable(_recipes);
   List<Recipe> get personalRecipes =>
       _cachedPersonal ??= recipes.where((r) => r.isPersonal).toList();
+
+  /// The recipes the user owns, shared or not: the ones this app keeps tagged.
+  List<Recipe> get ownRecipes {
+    final me = currentUserId;
+    return [
+      for (final r in recipes)
+        if (!r.isReadOnlyCopy &&
+            (r.isPersonal || (me != null && r.ownerUid == me)))
+          r,
+    ];
+  }
 
   /// [recipes] and then the ones the user is invited to (BUT-2660). For
   /// reading and showing only: an invited recipe is its owner's, so nothing
@@ -1312,6 +1324,31 @@ class UnifiedRecipeService
     if (index >= 0) {
       _recipes[index] = updated;
       notifyListeners();
+    }
+  }
+
+  /// "Ta med nästa vecka" on the user's own recipe, or off it when [at] is
+  /// null (BUT-2541). One write, and [recipes] shows it at once. False, with
+  /// the recipe as it was, when the write is refused.
+  Future<bool> setNextWeekAt(String recipeId, DateTime? at) async {
+    final before = _recipeById[recipeId];
+    if (before == null) return false;
+    void show(DateTime? shown) {
+      final now = _recipeById[recipeId];
+      if (now == null) return;
+      optimisticUpdate(
+        now.copyWith(nextWeekAt: shown, updatedAt: now.updatedAt),
+      );
+    }
+
+    show(at);
+    try {
+      await _getRecipeRepository().setNextWeekAt(recipeId, at);
+      return true;
+    } catch (e) {
+      AppLogger.warning('Next week mark not written (${e.runtimeType})');
+      show(before.nextWeekAt);
+      return false;
     }
   }
 

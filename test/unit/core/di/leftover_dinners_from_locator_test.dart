@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
@@ -11,6 +12,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/household_service.dart';
+import 'package:butlery/services/menu/usual_week_days.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 class _MockProfileReader extends Mock implements OwnProfileReader {}
@@ -74,6 +76,24 @@ void main() {
     container.registerSingleton<FeatureFlagService>(flags);
 
     expect(leftoverDinnersEnabled(), isTrue);
+  });
+
+  test(
+    'the usual week switched off on this device is read before the answer',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'menu_leftover_dinners_v1_u1': false,
+      });
+      final usual = UsualWeekDays(currentUserId: () => 'u1');
+      addTearDown(usual.dispose);
+      container.registerSingleton<UsualWeekDays>(usual);
+
+      expect(await leftoverDinnersWanted(), isFalse);
+    },
+  );
+
+  test('evenings are wanted when there is no usual week to ask', () async {
+    expect(await leftoverDinnersWanted(), isTrue);
   });
 
   test('an own week is planned for the size in the settings', () {

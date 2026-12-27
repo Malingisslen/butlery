@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/tagging/tag_result_choice.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
@@ -61,7 +62,14 @@ class RecipeTaggingHandler {
 
     try {
       // Generate new tags
-      final tagResult = await taggingService.generateTags(viewModel.recipe);
+      final fresh = await taggingService.generateTags(viewModel.recipe);
+      final tagResult = fresh == null
+          ? null
+          : keptTagResult(
+              stored: viewModel.recipe.core.tagResult,
+              fresh: fresh,
+              sameRows: true,
+            );
 
       if (!context.mounted) {
         closeDialog();

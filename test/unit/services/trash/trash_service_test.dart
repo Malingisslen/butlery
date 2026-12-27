@@ -86,12 +86,16 @@ void main() {
     await TestServiceLocator.reset();
   });
 
-  Future<TrashItem> trashed(String id, {int rev = 2}) async {
+  Future<TrashItem> trashed(
+    String id, {
+    int rev = 2,
+    TagResult? tagResult,
+  }) async {
     final recipe = RecipeFactory.buildPersonal(
       id: id,
       title: 'Gryta $id',
       createdBy: _me,
-    ).copyWith(rev: rev);
+    ).copyWith(rev: rev, tagResult: tagResult);
     await col(
       FirestoreCollections.recipes,
     ).doc(id).set(RecipeSerialization.toFirestore(recipe));
@@ -215,6 +219,31 @@ void main() {
         'Tagging failed on restore',
       );
     });
+
+    test(
+      'a failed tagging on restore keeps the answer the recipe had',
+      () async {
+        final item = await trashed(
+          'r1',
+          tagResult: TagResult(
+            tags: const {'sparad'},
+            allergenStatus: const {},
+            dietaryStatus: const {},
+            coverage: 1,
+            unknownIngredients: const [],
+            generatedAt: DateTime(2026, 10, 8),
+            generatorVersion: '2.4.24',
+          ),
+        );
+        when(() => tagging.needsRetagging(any())).thenReturn(true);
+        when(() => tagging.generateTags(any())).thenAnswer((_) async => null);
+
+        await service.restore([item]);
+
+        expect(adopted.single.tagResult?.generatorVersion, '2.4.24');
+        expect(adopted.single.tagResult?.tags, {'sparad'});
+      },
+    );
 
     test('in a batch, an item already restored fails as gone and the good '
         'one still comes back', () async {

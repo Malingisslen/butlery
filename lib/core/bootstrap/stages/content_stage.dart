@@ -9,6 +9,7 @@ import 'package:butlery/core/di/modules/content_module.dart';
 import 'package:butlery/core/di/modules/tagging_module.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/parsing/ingredient_registry_service.dart';
 import 'package:butlery/services/tagging/household_meaning_service.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
@@ -111,9 +112,8 @@ class ContentStage implements BootstrapStage {
       _retaggingScheduler = RetaggingScheduler(
         taggingService: taggingService,
         getRecipes: () async {
-          // Get all user's personal recipes for retagging check
-          // Use the synchronous getter which returns cached recipes
-          return recipeService.personalRecipes;
+          // From memory. Shared ones too: nobody else tags them again.
+          return recipeService.ownRecipes;
         },
         saveRecipe: (recipe) async {
           // Deleted, or the account changed, while it was being tagged.
@@ -125,6 +125,7 @@ class ContentStage implements BootstrapStage {
         },
         answerCheck:
             ServiceLocator.tryGet<HouseholdMeaningService>()?.answerCheck,
+        userId: () => ServiceLocator.tryGet<PermissionService>()?.currentUserId,
       );
 
       // Schedule initial retagging check (runs after 30 second delay)

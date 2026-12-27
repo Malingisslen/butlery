@@ -217,11 +217,13 @@ class FamilyMemberRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final allergens =
-        profile.allergenPreferences?.trackedAllergens
-            .map(AllergenPreferenceOptions.getAllergenLabel)
-            .join(', ') ??
-        '';
+    final prefs = profile.allergenPreferences;
+    final avoids = [
+      ...?prefs?.trackedAllergens.map(
+        AllergenPreferenceOptions.getAllergenLabel,
+      ),
+      ...?prefs?.trackedDietary.map(AllergenPreferenceOptions.getDietaryLabel),
+    ].join(', ');
 
     return Semantics(
       container: true,
@@ -242,7 +244,7 @@ class FamilyMemberRow extends StatelessWidget {
             name: profile.name,
             subtitle: _subtitle([
               ageBandLabel(l10n, profile.ageBand),
-              if (allergens.isNotEmpty) allergens,
+              if (avoids.isNotEmpty) avoids,
             ]),
             chevron: true,
           ),

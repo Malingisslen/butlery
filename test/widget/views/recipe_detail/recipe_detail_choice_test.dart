@@ -35,6 +35,7 @@ import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/recipe_detail_content.dart';
 import 'package:butlery/views/recipe_detail_view.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
+import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
 import 'package:butlery/widgets/menu/calendar/week_recipe_route.dart';
 import 'package:butlery/widgets/recipe/recipe_about_section.dart';
 import 'package:butlery/widgets/recipe/recipe_allergen_row.dart';
@@ -43,6 +44,7 @@ import 'package:butlery/widgets/tagging/tag_status_badge.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../infrastructure/fakes/fake_week_view_model.dart';
 import '../../../infrastructure/mocks/fake_swap_reader.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../infrastructure/mocks/widget_mocks.dart';
@@ -141,15 +143,6 @@ WeeklyMenuPlanEntry _dish(Recipe recipe, List<EntryVariant> variants) =>
       recipeTitle: recipe.title,
       variants: variants,
     );
-
-WeeklyMenuPlan _week(List<WeeklyMenuPlanEntry> entries) => WeeklyMenuPlan(
-  id: 'u_2026-W50',
-  userId: 'u',
-  weekStartDate: DateTime(2026, 12, 7),
-  entries: entries,
-  createdAt: DateTime(2026, 12, 1),
-  updatedAt: DateTime(2026, 12, 1),
-);
 
 /// The services the recipe page reads, the person tracking [tracked].
 void _registerPage(Recipe recipe, {Set<String> tracked = _milk}) {
@@ -517,18 +510,24 @@ void main() {
   });
 
   group('beside the week', () {
-    testWidgets('the page follows its dish: "Använd smör" on the week turns '
-        '"Blir mjölkfritt om du väljer margarin" into "Innehåller mjölk"', (
-      tester,
-    ) async {
+    /// The page for [recipe] on the pane, opened while its dish said
+    /// "margarin", over a week whose dish now says [now].
+    Future<(FakeWeekViewModel, DetailPaneController)> pumpBeside(
+      WidgetTester tester,
+      Recipe recipe, {
+      String now = 'margarin',
+    }) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
       });
-      final recipe = butterOrMargarine();
       _registerPage(recipe);
+      final week = FakeWeekViewModel([
+        _dish(recipe, [_chose(recipe, now)]),
+      ]);
+      addTearDown(week.dispose);
       await tester.pumpWidget(
         _localized(
           Scaffold(
@@ -546,23 +545,117 @@ void main() {
       final pane = DetailPaneScope.maybeOf(
         tester.element(find.text('veckan')),
       )!;
-      final margarine = _dish(recipe, [_chose(recipe, 'margarin')]);
-      pane.open(WeekRecipeRoute.settings(recipe, entry: margarine), key: 'k');
+      pane.open(
+        WeekRecipeRoute.settings(
+          recipe,
+          entry: _dish(recipe, [_chose(recipe, 'margarin')]),
+          week: WeekDishLink(week: week, entryId: 'dish-1'),
+        ),
+        key: 'k',
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(
-        find.text('Blir mjölkfritt om du väljer margarin'),
-        findsOneWidget,
-      );
+      return (week, pane);
+    }
 
-      final butter = _dish(recipe, [_chose(recipe, 'smör')]);
-      WeekRecipeRoute.refreshPane(pane, _week([butter]));
+    final freeWithMargarine = find.text(
+      'Blir mjölkfritt om du väljer margarin',
+    );
+
+    testWidgets('the page follows its dish: "Använd smör" on the week turns '
+        '"Blir mjölkfritt om du väljer margarin" into "Innehåller mjölk"', (
+      tester,
+    ) async {
+      final recipe = butterOrMargarine();
+      final (week, pane) = await pumpBeside(tester, recipe);
+      expect(freeWithMargarine, findsOneWidget);
+      final page = tester.state(find.byType(RecipeDetailView));
+
+      week.change([
+        _dish(recipe, [_chose(recipe, 'smör')]),
+      ]);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(_warnsOfMilk, findsOneWidget);
       expect(find.textContaining('Blir mjölkfritt'), findsNothing);
+      expect(tester.state(find.byType(RecipeDetailView)), same(page));
       expect(pane.isSelected('k'), isTrue);
+    });
+
+    testWidgets('a page built from old choices reads the dish as it is now', (
+      tester,
+    ) async {
+      await pumpBeside(tester, butterOrMargarine(), now: 'smör');
+      await tester.pump();
+
+      expect(_warnsOfMilk, findsOneWidget);
+      expect(find.textContaining('Blir mjölkfritt'), findsNothing);
+    });
+
+    testWidgets('a dish that now opens another recipe leaves the shown one '
+        'without choices, and a removed dish leaves it as it is', (
+      tester,
+    ) async {
+      final recipe = butterOrMargarine();
+      final (week, _) = await pumpBeside(tester, recipe);
+
+      week.change(const []);
+      await tester.pump();
+      expect(freeWithMargarine, findsOneWidget);
+
+      week.change([
+        WeeklyMenuPlanEntry(
+          id: 'dish-1',
+          day: DayOfWeek.mon,
+          slot: MealSlot.middag,
+          recipeId: 'another',
+          recipeTitle: 'Annan rätt',
+          // The other recipe's choice must not reach the shown page.
+          variants: [_chose(recipe, 'margarin')],
+        ),
+      ]);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(_warnsOfMilk, findsOneWidget);
+    });
+
+    testWidgets('a pushed page keeps the choices it was opened with', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(420, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      final recipe = butterOrMargarine();
+      _registerPage(recipe);
+      final week = FakeWeekViewModel([
+        _dish(recipe, [_chose(recipe, 'margarin')]),
+      ]);
+      addTearDown(week.dispose);
+      await tester.pumpWidget(
+        _localized(
+          _page(
+            WeekRecipeRoute.settings(
+              recipe,
+              entry: _dish(recipe, [_chose(recipe, 'margarin')]),
+              week: WeekDishLink(week: week, entryId: 'dish-1'),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      week.change([
+        _dish(recipe, [_chose(recipe, 'smör')]),
+      ]);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(freeWithMargarine, findsOneWidget);
     });
   });
 }

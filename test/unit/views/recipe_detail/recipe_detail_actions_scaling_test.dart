@@ -154,6 +154,28 @@ void main() {
       ).called(1);
     });
 
+    test('a dish cooked for two evenings opens at that number, and the '
+        'household size arriving later does not change it (BUT-2540)', () {
+      registerUserService(6);
+      final analytics = registerAnalytics();
+
+      final actions = RecipeDetailActions(plannedPortions: 8)
+        ..initializeScaling(testRecipe);
+
+      expect(actions.currentPortions, 8);
+      expect(actions.scaledIngredients.first, contains('4 dl'));
+      expect(actions.refreshHouseholdDefault(testRecipe), isFalse);
+      expect(actions.currentPortions, 8);
+      verify(
+        () => analytics.logPortionScalingApplied(
+          recipeId: 'recipe-1',
+          source: 'planned_portions',
+          fromPortions: 4,
+          toPortions: 8,
+        ),
+      ).called(1);
+    });
+
     test('no UserService registered keeps the pre-BUT-1322 init', () {
       final actions = RecipeDetailActions()..initializeScaling(testRecipe);
 

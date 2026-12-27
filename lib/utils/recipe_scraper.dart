@@ -7,8 +7,6 @@
 /// - **JSON-LD Support**: Advanced parsing of Recipe schema.org structured data
 /// - **Microdata Parsing**: Fallback support for Microdata recipe markup
 /// - **Multi-format Support**: Handles various recipe website formats and structures
-/// - **Error Recovery**: Robust error handling for malformed HTML and data
-/// - **Cultural Adaptation**: Supports international recipe formats and standards
 /// **Supported Data Formats:**
 /// ```
 /// // JSON-LD Recipe format
@@ -38,6 +36,11 @@ import 'package:html/parser.dart' as html_parser;
 import 'package:html/dom.dart';
 import 'package:html_unescape/html_unescape.dart';
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/services/parsing/page_lines.dart';
+import 'package:butlery/services/parsing/yield_portions.dart';
+import 'package:butlery/utils/recipe_data_repair.dart';
+import 'package:butlery/utils/recipe_html_rows.dart';
 import 'package:butlery/utils/recipe_html_steps.dart';
 
 /// Result of recipe extraction, distinguishing "no structured data found"
@@ -66,7 +69,13 @@ RecipeExtractionResult extractRecipeFromDocument(Document document) {
   final jsonLdResult = _extractJsonLd(document);
   if (jsonLdResult.data != null) {
     return RecipeExtractionResult(
-      data: _withStepsFromHtml(jsonLdResult.data!, document),
+      data: _withStepsFromHtml(
+        _withRowsFromHtml(
+          repairRecipeData(jsonLdResult.data!, document),
+          document,
+        ),
+        document,
+      ),
       hadStructuredData: true,
     );
   }
@@ -88,6 +97,17 @@ RecipeExtractionResult extractRecipeFromDocument(Document document) {
   return RecipeExtractionResult(
     hadStructuredData: jsonLdResult.hadJsonLdBlocks,
   );
+}
+
+/// [data] with the rows the page shows when it holds none of its own.
+Map<String, dynamic> _withRowsFromHtml(
+  Map<String, dynamic> data,
+  Document document,
+) {
+  final own = data['recipeIngredient'];
+  if (own != null && own != '' && !(own is List && own.isEmpty)) return data;
+  final rows = ingredientRowsFromHtml(document);
+  return rows.isEmpty ? data : {...data, 'recipeIngredient': rows};
 }
 
 /// [data] with steps from the page's HTML when its own steps read as none,
@@ -144,21 +164,34 @@ bool isJsonLdMediaType(String? typeAttribute) {
 /// Strict first. Some sites leave a raw line break inside a string, which JSON
 /// forbids and which would cost the whole recipe, so a block that fails is
 /// read once more with the control characters inside its strings escaped
-/// (BUT-2697). Throws [FormatException] when that fails too.
+/// (BUT-2697), and then with the quotes inside its HTML tags escaped too
+/// (`"<a href="/x">"`). Throws [FormatException] when that fails as well.
 dynamic decodeJsonLd(String source) {
   try {
     return json.decode(source);
   } on FormatException {
-    final escaped = source.replaceAllMapped(
-      _jsonString,
-      (string) => string[0]!.replaceAllMapped(
-        _controlCharacter,
-        (c) => '\\u${c[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
-      ),
-    );
-    return json.decode(escaped);
+    try {
+      return json.decode(_withControlsEscaped(source));
+    } on FormatException {
+      final quoted = source.replaceAllMapped(
+        _htmlTag,
+        (tag) => tag[0]!.replaceAll(_bareQuote, r'\"'),
+      );
+      return json.decode(_withControlsEscaped(quoted));
+    }
   }
 }
+
+String _withControlsEscaped(String source) => source.replaceAllMapped(
+  _jsonString,
+  (string) => string[0]!.replaceAllMapped(
+    _controlCharacter,
+    (c) => '\\u${c[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
+  ),
+);
+
+final _htmlTag = RegExp(r'<[a-zA-Z][^<>]*>');
+final _bareQuote = RegExp(r'(?<!\\)"');
 
 final _jsonString = RegExp(r'"[^"\\]*(?:\\.[^"\\]*)*"', dotAll: true);
 final _controlCharacter = RegExp(r'[\u0000-\u001F]');
@@ -218,35 +251,12 @@ _JsonLdResult _extractJsonLd(Document document) {
     if (content.isEmpty) continue;
     try {
       final decoded = decodeJsonLd(content);
-      // If JSON-LD is a list, search through each object
-      if (decoded is List) {
-        for (final item in decoded) {
-          if (item is Map<String, dynamic> && _isRecipeType(item['@type'])) {
-            return _JsonLdResult(
-              data: Map<String, dynamic>.from(item),
-              hadJsonLdBlocks: true,
-            );
-          }
-        }
-      }
-      // If JSON-LD is a single object
-      else if (decoded is Map<String, dynamic> &&
-          _isRecipeType(decoded['@type'])) {
+      final recipe = _recipeIn(decoded);
+      if (recipe != null) {
         return _JsonLdResult(
-          data: Map<String, dynamic>.from(decoded),
+          data: Map<String, dynamic>.from(recipe),
           hadJsonLdBlocks: true,
         );
-      }
-      // Handle @graph pattern (common in WordPress/Yoast SEO)
-      else if (decoded is Map<String, dynamic> && decoded['@graph'] is List) {
-        for (final item in (decoded['@graph'] as List)) {
-          if (item is Map<String, dynamic> && _isRecipeType(item['@type'])) {
-            return _JsonLdResult(
-              data: Map<String, dynamic>.from(item),
-              hadJsonLdBlocks: true,
-            );
-          }
-        }
       }
     } catch (e) {
       debugPrint('JSON-LD parse error: $e');
@@ -254,6 +264,27 @@ _JsonLdResult _extractJsonLd(Document document) {
     }
   }
   return _JsonLdResult(hadJsonLdBlocks: hadBlocks);
+}
+
+/// What a page's own object can hold its recipe under: a graph (WordPress with
+/// Yoast), or the article the recipe belongs to.
+const _recipeHolders = ['@graph', 'recipe', 'mainEntity', 'mainEntityOfPage'];
+
+Map<String, dynamic>? _recipeIn(dynamic value, {int depth = 0}) {
+  if (depth > 4) return null;
+  if (value is List) {
+    for (final item in value) {
+      final recipe = _recipeIn(item, depth: depth + 1);
+      if (recipe != null) return recipe;
+    }
+  } else if (value is Map<String, dynamic>) {
+    if (_isRecipeType(value['@type'])) return value;
+    for (final holder in _recipeHolders) {
+      final recipe = _recipeIn(value[holder], depth: depth + 1);
+      if (recipe != null) return recipe;
+    }
+  }
+  return null;
 }
 
 /// Private helper: parse Microdata (schema.org/Recipe) from a DOM element.
@@ -283,7 +314,7 @@ Map<String, dynamic> _parseRecipeMicrodata(Element root) {
   final instructions = <String>[];
   for (final el in instrElems) {
     // If the element contains <li>, <p> or <span> as children
-    final subElems = el.querySelectorAll('li, p, span');
+    final subElems = stepBoxes(el);
     if (subElems.isEmpty) {
       final parentText = el.text.trim();
       if (parentText.isNotEmpty) {
@@ -303,7 +334,17 @@ Map<String, dynamic> _parseRecipeMicrodata(Element root) {
   // 4) Portioner: itemprop="recipeYield"
   final yieldElem = root.querySelector('[itemprop="recipeYield"]');
   if (yieldElem != null) {
-    result['recipeYield'] = yieldElem.text.trim();
+    final written = yieldElem.text.trim();
+    result['recipeYield'] = written.isEmpty
+        ? (yieldElem.attributes['content']?.trim()).orEmpty()
+        : written;
+  }
+  // The sanitizer takes the page's `<meta>` tags, and the yield is often one.
+  if (result['recipeYield'] case null || '') {
+    final portions = portionsOnOwnLine(
+      pageLines(root).where((line) => !ingredients.contains(line)),
+    );
+    if (portions != null) result['recipeYield'] = '$portions';
   }
 
   // 5) Total tid: itemprop="totalTime"

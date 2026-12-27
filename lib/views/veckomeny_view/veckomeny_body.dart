@@ -20,7 +20,7 @@ import 'package:butlery/widgets/common/layout_components.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/menu/calendar_weekly_menu_widget.dart';
 import 'package:butlery/widgets/menu/menu_content_widgets.dart';
-import 'package:butlery/widgets/menu/recurring_rules_entry_band.dart';
+import 'package:butlery/widgets/menu/usual_weeks/usual_week_row.dart';
 import 'package:butlery/widgets/menu/veckomeny_cloche_reveal.dart';
 import 'package:butlery/widgets/menu/veckomeny_generating_week.dart';
 import 'package:butlery/widgets/menu/week_edit/week_edit_composer.dart';
@@ -228,7 +228,17 @@ class VeckomenyBody extends StatelessWidget {
     // height and left the planning panel none (BUT-2341), so it scrolls
     // once it would leave the content under [_minContentHeight], and never
     // takes more than a third of a body shorter than that.
-    final teen = context.watch<HouseholdWeekViewModel?>()?.isTeen ?? false;
+    final household = context.watch<HouseholdWeekViewModel?>();
+    final teen = household?.isTeen ?? false;
+    // A household week stands where the person's own was, so an adult keeps
+    // the way to their own weeks once it has dishes too.
+    final householdAdult = (household?.active ?? false) && !teen;
+    final showsSavedWeeks =
+        (_showsWishes && weekState == WeekFillState.empty) ||
+        (householdAdult &&
+            !viewModel.isGenerating &&
+            (weekState == WeekFillState.partial ||
+                weekState == WeekFillState.full));
     return LayoutBuilder(
       builder: (_, constraints) => Column(
         children: [
@@ -253,14 +263,18 @@ class VeckomenyBody extends StatelessWidget {
                   if (realtimeMenuId == null) const WeekTripTabs(),
                   // Only on the week "Föreslå veckomeny" placed wishes in, never
                   // in the empty week when it opens.
-                  if (realtimeMenuId == null &&
-                      (context.watch<HouseholdWeekViewModel?>()?.active ??
-                          false))
-                    DishWishesComingAlongLine(
-                      count: context
-                          .watch<WeeklyMenuPlanViewModel>()
-                          .dishWishesPlaced,
-                      weekIsEmpty: weekState == WeekFillState.empty,
+                  if (realtimeMenuId == null)
+                    Builder(
+                      builder: (context) {
+                        final vm = context.watch<WeeklyMenuPlanViewModel>();
+                        return DishWishesComingAlongLine(
+                          count: vm.dishWishesPlaced,
+                          waiting: vm.dishWishesWaiting,
+                          unsuited: vm.dishWishesUnsuited,
+                          unchecked: vm.dishWishesUnchecked,
+                          weekIsEmpty: weekState == WeekFillState.empty,
+                        );
+                      },
                     ),
                   // A new generation would overwrite the menu for everyone;
                   // an account that cannot edit the household week plans
@@ -289,15 +303,24 @@ class VeckomenyBody extends StatelessWidget {
                               onSelect: (mode) =>
                                   unawaited(onSetViewMode(mode)),
                             ),
-                            if (_showsWishes &&
-                                weekState == WeekFillState.empty) ...[
+                            if (showsSavedWeeks)
                               ButleryListRow(
                                 label: context.l10n.menuSavedWeeksRow,
+                                subtitle: householdAdult
+                                    ? context.l10n.menuSavedWeeksOwnKept
+                                    : null,
                                 leading: ButleryIcons.folder,
                                 onTap: onOpenSavedWeeks,
                               ),
-                              const RecurringRulesEntryBand(),
-                            ],
+                            if (_showsWishes &&
+                                weekState == WeekFillState.empty)
+                              Builder(
+                                builder: (context) => UsualWeekRow(
+                                  weekStart: context
+                                      .watch<WeeklyMenuPlanViewModel>()
+                                      .currentWeekStart,
+                                ),
+                              ),
                           ],
                         ),
                       ),

@@ -71,9 +71,6 @@ void main() {
     when(
       () => shared.streamSharedMenus(any()),
     ).thenAnswer((_) => Stream.value(const []));
-    when(
-      () => shared.streamSharedShoppingLists(any()),
-    ).thenAnswer((_) => Stream.value(const []));
     TestServiceLocator.registerMock<GroupSharedContentService>(shared);
     final permissions = _OwnerPermissionService()
       ..setPermissionState(currentUserId: _me);

@@ -52,6 +52,12 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/cooking/shown_swaps.dart` (pure functions — a week's swaps as the cook reads them,
   and which step names the food; no async, no Firebase)
 - `lib/services/tagging/tagging_phase_outcome.dart` (value types only)
+- `lib/services/tagging/retag_checked_store.dart` (device-local SharedPreferences store for which
+  recipes were tried against the newest ingredients, per account; no Firebase)
+- `lib/services/cooking/divisible_dish.dart` (pure function — whether a recipe's own steps keep a
+  food apart from the rest) and `portion_adaptations.dart` beside it (part of `dish_adaptations.dart`)
+- `lib/services/menu/dish_portions.dart` (value types and pure functions — whose portion a swap is
+  on at one meal, and whether each portion is safe)
 - `lib/services/cooking/dish_adaptation.dart` (value types only)
 - `lib/services/menu/dish_shortfall.dart` (pure function — how many recipes each demand kept out
   of a suggestion; no async, no Firebase)
@@ -66,9 +72,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/ingredients/product_marks.dart` (pure function — which words in a name say it
   is not the ordinary product, as the recipe match reads them; no async, no Firebase)
 - `lib/services/pantry/food_keeping.dart`, `food_keeping_words.dart`, `food_keeping_table.dart` and
-  `pantry_purchase.dart` beside them, and `lib/services/shopping/menu_shopping_pantry_deduction.dart`
-  (pure functions and generated data — whether food at home still counts, what a check-off or "Har
-  hemma" writes, and what the pantry takes off a list; no async, no Firebase). The table is made by
+  `pantry_purchase.dart` and `keeps_days.dart` beside them, and `lib/services/shopping/menu_shopping_pantry_deduction.dart`
+  and `fresh_row_split.dart` beside it (pure functions and generated data — whether food at home still counts, what a check-off or "Har
+  hemma" writes, how many days a food lasts in the fridge, and what the pantry takes off a list; no async, no Firebase). The table is made by
   `dart run tools/food_keeping_build.dart` from the ingredient registry
 - `lib/services/shopping/ingredient_categorizer.dart` (pure-compute rule engine — no async, no Firebase)
 - `lib/services/shopping/shopping_dietary_hints.dart` (pure function — which allergy reminder
@@ -76,6 +82,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/shopping/shopping_item_suggester.dart` (pure function — which items "Lägg till vara" offers while the name is typed, from names it is handed; no async, no Firebase, no AI)
 - `lib/services/shopping/dismissed_dietary_hints_store.dart` (device-local SharedPreferences
   store for ticked-away reminders; no Firebase, never throws)
+- `lib/services/shopping/sent_weeks.dart`, `two_week_source.dart`, `week_buckets.dart`, `week_list_sync.dart`
+  and `week_lists.dart` beside it (pure functions — which weeks are sent to the list together, which of them
+  share a row, what a sync writes, and which list a week's rows are on; no async, no Firebase)
 - `lib/services/menu/stock_lunch_planner.dart` (pure function — which fridge and freezer
   boxes a suggested week takes as lunches; no async, no Firebase)
 - `lib/services/menu/lunchbox_follow.dart` and `lib/services/menu/leftover_lunch_planner.dart`
@@ -85,6 +94,9 @@ These services intentionally don't extend `BaseService` because they're pure-com
   `leftover_dinner_follow.dart` and `parser/leftover_reader.dart` beside them (pure functions — which
   dishes can be eaten again, which evenings of a week are leftovers, before and after an edit, and
   what the wish says of it; no async, no Firebase)
+- `lib/services/menu/party_edits.dart`, `party_merge.dart` and `party_needs_verdict.dart` (pure
+  functions — how a party in the week is made and changed, how two saves of one are joined, and
+  whether a dish is what its food must be; no async, no Firebase)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for
   the weekdays that need a lunchbox or a middag; no Firebase, never throws)
 - `lib/services/menu/dish_familiarity.dart`, `menu_draw.dart` and `wish_tally.dart` beside it, and
@@ -106,6 +118,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/menu/parser/wish_slips.dart` and `words_near_wish.dart` (pure function and its word
   list — which misspelled words of a wish are put right and which are asked about; no async, no
   Firebase)
+- `lib/services/menu/parser/two_week_reader.dart` and `week_mention_judge.dart` (pure functions — how
+  many weeks a wish asks for, and which weeks it only tells of; no async, no Firebase)
 - `lib/services/menu/week_wish_store.dart` and `lib/services/menu/week_wishes.dart`
   (device-local SharedPreferences store for the wishes each week was built from and the foods
   taken away from it, and its reader; no Firebase, never throws)
@@ -113,6 +127,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   which household-week changes this device has shown; no Firebase, never throws)
 - `lib/services/menu/usual_week_days.dart` (ChangeNotifier-only: the usual week's days in
   memory for the signed-in account, over `lunchbox_days_store.dart`; no Firebase)
+- `lib/services/family/own_households.dart` (ChangeNotifier-only: the signed-in account's
+  households in memory from one listener, for every service that asks; no Firebase handle)
 - `lib/services/menu/usual_week.dart` (pure function — lays the usual week over a parsed
   wish; no async, no Firebase)
 - `lib/services/menu/recurring_rule_pins.dart` (pure function — turns saved fixed days into

@@ -14,7 +14,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/firebase/household_shopping_repository.dart';
+import 'package:butlery/repositories/firebase/modules/household_list_merge.dart';
+import 'package:butlery/repositories/interfaces/shopping_repository.dart';
+import 'package:butlery/services/shopping/week_list_reconciler.dart';
 
 import '../../test_support/fake_field_value_platform.dart';
 
@@ -277,6 +281,73 @@ void main() {
 
       final data = await stored('hh-1');
       expect(ShoppingItemOrigins.fromMap(data!['origins']), origins(null));
+    });
+
+    group('a row going from purchase 2 to purchase 1 (BUT-2545)', () {
+      const plan = ShoppingRowOrigin.plan;
+      UnifiedShoppingItem purchase(int part) => WeekListReconciler.stamp([
+        _item('hh-1', name: 'kyckling', addedBy: _a).copyWith(
+          origins: ShoppingItemOrigins.of(const [
+            ShoppingItemOrigin(recipeId: 'gryta', recipeName: 'Gryta'),
+          ]).withWeek('2026-W51').withPart(part),
+        ),
+      ], plan).single;
+
+      Future<Object?> storedPart() async =>
+          ((await stored('hh-1'))!['origins'] as Map)['part'];
+
+      test('is stored as 1, and the same sync again updates nothing', () async {
+        await seed(purchase(2));
+        expect(await storedPart(), 2);
+        final repo = repoFor(_b);
+
+        Future<PersonalMergeResult> sync() async => HouseholdListMerge.apply(
+          repo,
+          UnifiedShoppingList(
+            id: UnifiedShoppingList.householdListId,
+            name: 'Hushållet',
+            ownerId: _hid,
+            ownerDisplayName: '',
+            items: await repo.watch().first,
+            type: ListType.household,
+          ),
+          PersonalMergeRequest(
+            generatedForWeek: '2026-W51',
+            sync: (rows) => WeekListReconciler.reconcile(
+              listRows: rows,
+              fresh: [purchase(1)],
+              origin: plan,
+              neededParts: const {
+                'kyckling': {1},
+              },
+            ),
+          ),
+        );
+
+        expect((await sync()).updated.map((r) => r.id), ['hh-1']);
+        expect(await storedPart(), 1);
+
+        final again = await sync();
+        expect(again.updated, isEmpty);
+        expect(again.added, isEmpty);
+        expect(again.removed, isEmpty);
+      });
+
+      test('is stored as 1 when the sync adds a row the server already '
+          'holds', () async {
+        await seed(purchase(2));
+        final repo = repoFor(_b);
+        await repo.watch().first;
+        expect(repo.holds('hh-1'), isTrue);
+
+        await repo.writeSync(
+          add: [purchase(1)],
+          update: const [],
+          remove: const [],
+        );
+
+        expect(await storedPart(), 1);
+      });
     });
 
     test(

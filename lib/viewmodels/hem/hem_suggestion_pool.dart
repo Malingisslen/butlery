@@ -9,7 +9,7 @@ import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/shopping/recipe_pantry_check.dart';
-import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
 
 /// Dinners quicker than this are what a suggestion prefers ("snabblaga").
@@ -126,8 +126,8 @@ UserAllergenPreferences? hemPrefsOrNull(
 /// The preferences a suggestion is made for: the household's, or null when
 /// the profile is not loaded, the roster is incomplete or the read fails.
 Future<UserAllergenPreferences?> hemHouseholdPrefs(
-  UserService userService, {
-  Future<(UserAllergenPreferences, MenuPrefSource)> Function(UserService)
+  OwnProfileReader userService, {
+  Future<(UserAllergenPreferences, MenuPrefSource)> Function(OwnProfileReader)
       resolve =
       MenuGenerator.resolveHouseholdPrefs,
 }) async {

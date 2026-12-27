@@ -1,0 +1,59 @@
+/* The page behind an open recipe link, butlery.se/r/<code>. Its HTML comes from
+   functions/src/recipes/recipe-link-html.ts. Look: Malin's sketch, 2026-12-26. */
+@font-face{font-family:'ButlerySans';font-weight:400;font-style:normal;font-display:swap;src:url(/fonts/ButlerySans-0.626-Regular.woff2) format('woff2')}
+@font-face{font-family:'ButlerySans';font-weight:600;font-style:normal;font-display:swap;src:url(/fonts/ButlerySans-0.626-Semibold.woff2) format('woff2')}
+@font-face{font-family:'ButlerySans';font-weight:700;font-style:normal;font-display:swap;src:url(/fonts/ButlerySans-0.626-Bold.woff2) format('woff2')}
+
+:root{
+  color-scheme:light dark;
+  --paper:#F5F4ED;--card:#FFF;--fg:#24382C;--muted:#5B6959;--line:#CCD1C2;
+  --hero:#24382C;--on-hero:#F6F5EE;--saffron:#D68523;--on-saffron:#17251D;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#0E1812;--card:#1E2E24;--fg:#F5F4ED;--muted:#A9B2A0;--line:#2B3E32;
+}}
+*{box-sizing:border-box}
+html{background:var(--paper);color:var(--fg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;font-family:'ButlerySans',system-ui,sans-serif;font-size:.875rem;line-height:1.5;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+main{flex:1;width:100%;max-width:640px;margin:0 auto}
+a{color:inherit;text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+
+.hero{position:relative;isolation:isolate;overflow:hidden;min-height:200px;display:flex;align-items:flex-end;background:var(--hero);color:var(--on-hero)}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(20,34,26,.85))}
+.hero h1{position:relative;z-index:1;margin:0;padding:16px 16px 14px;font-size:1.625rem;line-height:1.12;letter-spacing:-.6px;font-weight:700;min-width:0;hyphens:auto;-webkit-hyphens:auto}
+
+.body{padding:0 16px 8px}
+.facts{margin:0;padding:16px 0 12px;font-weight:700}
+.src{margin:-12px 0 0;line-height:44px}
+.src a{display:inline-block}
+.missing{margin:8px 0}
+h2{margin:20px 0 8px;font-size:.75rem;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+h3{margin:16px 0 8px;font-size:.875rem;font-weight:700}
+h2 + h3{margin-top:0}
+.card{list-style:none;margin:0;padding:0 12px;background:var(--card);border-radius:12px;box-shadow:0 1px 2px rgba(37,56,44,.14),0 3px 6px -2px rgba(37,56,44,.12)}
+.card li{border-bottom:1px solid var(--line)}
+.card li:last-child{border-bottom:0}
+.card span{min-width:0}
+.ings li{min-height:48px;padding:12px 0;line-height:1.4}
+.ings b{margin-right:2px}
+.steps li{display:flex;gap:12px;padding:12px 0}
+.steps b{flex:none;min-width:1.15rem}
+.steps span{white-space:pre-line}
+.links{display:flex;flex-wrap:wrap;gap:4px 18px;margin:22px 0 8px;font-size:.8125rem}
+.links a{display:inline-flex;align-items:center;min-height:44px}
+
+.foot{position:sticky;bottom:0;z-index:1;border-top:1px solid var(--line);background:var(--paper);padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.btn{display:flex;align-items:center;justify-content:center;max-width:608px;min-height:46px;margin:0 auto;padding:8px 16px;border-radius:10px;background:var(--saffron);color:var(--on-saffron);font-weight:600;text-decoration:none;text-align:center}
+
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px;text-align:center}
+.empty svg{width:32px;height:32px}
+.empty h1{margin:6px 0 0;font-size:1.375rem;line-height:1.3;font-weight:700}
+.empty p{margin:0}
+
+@media (min-width:600px){
+  .hero{min-height:320px}
+  .hero.photo,.hero{border-radius:0 0 12px 12px}
+}
+@media print{.foot,.links{display:none}}

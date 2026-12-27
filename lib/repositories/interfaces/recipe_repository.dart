@@ -49,6 +49,11 @@ abstract class RecipeRepository extends Repository<Recipe>
   /// the recipe as it is. False when the delete failed.
   Future<bool> deleteSourceText(String recipeId);
 
+  /// "Ta med nästa vecka" (BUT-2541): writes `core.nextWeekAt` on the
+  /// signed-in user's own recipe, or removes it when [at] is null. One write
+  /// of that field and `core.updatedAt`; offline it waits in the queue.
+  Future<void> setNextWeekAt(String recipeId, DateTime? at);
+
   /// Stream of recipes for the specified user.
   ///
   /// Returns the most recent [pageSize] recipes ordered by `core.updatedAt` desc

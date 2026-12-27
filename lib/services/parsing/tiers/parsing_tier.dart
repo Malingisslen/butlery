@@ -186,7 +186,9 @@ mixin QualityScoring {
     final avgLength =
         instructions.map((s) => s.length).reduce((a, b) => a + b) /
         instructions.length;
-    if (avgLength > 50) score += 0.2;
+    // One whole sentence is enough: a short step beside it must not make the
+    // method count for less than without it.
+    if (instructions.any((s) => s.length > 50)) score += 0.2;
     if (avgLength > 100) score += 0.2;
 
     return score.clamp(0.0, 1.0);
@@ -235,7 +237,8 @@ mixin QualityScoring {
 
     final cleaned = lines
         .map((l) => l.trim())
-        .where((l) => l.isNotEmpty)
+        // A step's number can stand in a box of its own.
+        .where((l) => l.isNotEmpty && !RegExp(r'^\d{1,2}[.)]?$').hasMatch(l))
         .map((l) => l.replaceFirst(RegExp(r'^\d+[\.\)]\s*'), ''))
         .toList();
 
@@ -251,6 +254,24 @@ mixin QualityScoring {
     );
   }
 
+  /// The servings a line over the steps states. "1 portion ris" is a row and
+  /// says how much rice.
+  static int? _portionsOverMethod(
+    String text,
+    ParsedRecipeStructure structure,
+  ) {
+    final rows = structure.ingredients.toSet();
+    final steps = structure.instructions.toSet();
+    return portionsOnOwnLine([
+      for (final line
+          in text
+              .split('\n')
+              .map((line) => line.trim())
+              .takeWhile((line) => !steps.contains(line)))
+        if (!rows.contains(line)) line,
+    ]);
+  }
+
   /// Builds ParsedRecipe from a ParsedRecipeStructure.
   ///
   /// Callers must validate ingredients/instructions before calling.
@@ -260,7 +281,10 @@ mixin QualityScoring {
     required ParsingContext context,
     required FieldResult<List<ParsedIngredient>> ingredients,
     required FieldResult<List<String>> instructions,
+    String? pageTitle,
   }) {
+    final title = pageTitle ?? structure.title;
+    final portions = structure.portions ?? _portionsOverMethod(text, structure);
     final metadata = ParseMetadata(
       source: context.source,
       domain: context.domain,
@@ -272,18 +296,12 @@ mixin QualityScoring {
     );
 
     return ParsedRecipe(
-      title: structure.title != null && structure.title!.isNotEmpty
-          ? FieldResult.mediumConfidence(
-              structure.title!,
-              'Extracted from text',
-            )
+      title: title != null && title.isNotEmpty
+          ? FieldResult.mediumConfidence(title, 'Extracted from text')
           : FieldResult.failed('No title found'),
-      yieldText: structure.portions == null ? makesInText(text) : null,
-      portions: structure.portions != null
-          ? FieldResult.mediumConfidence(
-              structure.portions!,
-              kPortionsSaidInText,
-            )
+      yieldText: portions == null ? makesInText(text) : null,
+      portions: portions != null
+          ? FieldResult.mediumConfidence(portions, kPortionsSaidInText)
           : FieldResult.failed('No portions found'),
       ingredients: ingredients,
       instructions: instructions,

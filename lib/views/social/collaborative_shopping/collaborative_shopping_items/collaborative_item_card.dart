@@ -1,3 +1,4 @@
+import 'package:butlery/services/shopping/buy_later.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
@@ -44,7 +45,9 @@ class CollaborativeItemCard extends StatelessWidget {
     final isClaimableByMe =
         !isCompleted && item.assignedToUserId == null && viewModel.canEdit;
     final canRelease = isMine && viewModel.canEdit;
-    final extras = ShoppingRowExtras.of(context, item);
+    // The household's list is drawn here too; a friends' list gives no week.
+    final week = BuyLater.weekOfRow(viewModel.currentList, item);
+    final extras = ShoppingRowExtras.of(context, item, week: week);
 
     return KeyedSubtree(
       key: ValueKey('collab-item-${item.id}'),
@@ -56,7 +59,7 @@ class CollaborativeItemCard extends StatelessWidget {
           extras: extras,
           onShowDetails: extras == null
               ? null
-              : () => showShoppingOriginsSheet(context, item),
+              : () => showShoppingOriginsSheet(context, item, week: week),
           name: item.name,
           amount: item.quantityText,
           note: item.note,

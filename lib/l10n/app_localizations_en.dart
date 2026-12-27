@@ -1551,6 +1551,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String menuGeneratedShoppingListNameTwoWeeks(int first, int second) {
+    return 'Shopping list weeks $first and $second';
+  }
+
+  @override
+  String get menuShoppingNobodyHome =>
+      'Nobody is home for this week\'s dishes, so there is nothing to buy';
+
+  @override
   String get menuShoppingListGenerationEmpty =>
       'This week\'s plan has no recipes with ingredients yet';
 
@@ -2061,7 +2070,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get householdAllergenShareConfirmBody =>
-      'Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.';
+      'Everyone in the household can see the allergies and dietary choices you have entered, and that they are yours. Your name is shown with them.\n\nThey are used like this: the weekly menu is planned around them, “Who’s eating?” shows when a dish contains something you can’t eat, and the shopping list reminds you about items that often contain something you avoid. Today Butlery guesses on your behalf – it assumes four common allergies and misses the rest.\n\nEveryone in the household sees this, including members under 18 and anyone who joins later. Shopping list reminders are only shown to household members, never to anyone else who has access to the list.\n\nDietary choices count as a requirement: if you share “vegan”, the whole household’s menu is planned vegan, or you get swaps on your own portion if the household has chosen that.\n\nYou can stop sharing at any time with one tap under My household. The list is removed immediately and the menu goes back to being cautious on your behalf.';
 
   @override
   String get householdAllergenNoneTitle => 'Do you have no allergies?';
@@ -3580,9 +3589,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupContentTypeRecipe => 'Recipe';
 
   @override
-  String get groupContentTypeShoppingList => 'Shopping list';
-
-  @override
   String get groupCouldNotFetchMenu => 'Could not fetch menu from server';
 
   @override
@@ -3637,13 +3643,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get groupNoRecipesSharedSubtitle =>
       'Share recipes with the group to inspire each other';
-
-  @override
-  String get groupNoShoppingListsShared => 'No shopping lists shared';
-
-  @override
-  String get groupNoShoppingListsSharedSubtitle =>
-      'Share shopping lists with the group to collaborate';
 
   @override
   String groupOnlyMember(String name) {
@@ -11683,9 +11682,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get labelUntitledMenu => 'Untitled menu';
 
   @override
-  String get labelUntitledList => 'Untitled list';
-
-  @override
   String get labelUntitledRecipe => 'Untitled recipe';
 
   @override
@@ -13742,6 +13738,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weeklyMenuBoxPlaceFreezer => 'the freezer';
 
   @override
+  String get weeklyMenuLegendLeftovers => 'leftovers';
+
+  @override
+  String get weeklyMenuLegendLeftoverEdge =>
+      'Leftovers have an edge in the colour of the dinner they come from.';
+
+  @override
   String get weeklyMenuLegendBoxEdge =>
       'A left edge means lunchbox. Grey is from the fridge or freezer; a colour matches the dinner it comes from.';
 
@@ -14835,7 +14838,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get familyAllergenSectionTitle => 'allergies & diet';
+  String get familyAllergenSectionTitle => 'Allergies and special diets';
 
   @override
   String get familyOptionalBadge => 'optional';
@@ -14854,7 +14857,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyAllergenHealthNote =>
-      'Allergy data counts as sensitive health data. You can save the profile without it and add it later.';
+      'Allergies and special diets count as sensitive data, since they can say something about health or belief. You can save the profile without them and add them later.';
 
   @override
   String familyAllergenConsentText(String name) {
@@ -14866,7 +14869,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyWithdrawAllergenConsent =>
-      'Withdraw consent & erase allergy data';
+      'Withdraw consent and erase allergies and special diets';
 
   @override
   String get familyDeleteMember => 'Delete guest';
@@ -16228,6 +16231,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shoppingMergeUndoFailedKept => 'The items are still on the list.';
+
+  @override
+  String shoppingRowBuyLater(String day) {
+    return 'Buy later, for $day';
+  }
+
+  @override
+  String shoppingOriginsKeeps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return 'Keeps about $_temp0 in the fridge.';
+  }
+
+  @override
+  String shoppingOriginsBuyFrom(String day) {
+    return 'Buy it on $day or later. The date on the pack comes first.';
+  }
+
+  @override
+  String shoppingOriginsBuyFromOrFreeze(String day) {
+    return 'Buy it on $day or later, or buy now and freeze it. The date on the pack comes first.';
+  }
 
   @override
   String shoppingRowInsteadOf(String original) {
@@ -17886,6 +17915,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pantryRestorePreviousFailed =>
       'Couldn\'t restore the previous version';
+
+  @override
+  String get whatsNewLeftoversTitle => 'Leftovers become dinner';
+
+  @override
+  String get whatsNewLeftoversBody =>
+      'When a recipe is enough for one more evening, the weekly menu can add it as leftovers. You can always cook something else.';
+
+  @override
+  String get whatsNewDishSwapTitle => 'Swap in this week\'s dish';
+
+  @override
+  String get whatsNewDishSwapBody =>
+      'Swap an ingredient in a dish for the week, straight from the recipe.';
+
+  @override
+  String get whatsNewWebSearchTitle => 'Search the web for recipes';
+
+  @override
+  String get whatsNewWebSearchBody =>
+      'Search in the app and get the recipe into your cookbook.';
 
   @override
   String get whatsNewTitle => 'What\'s new';
@@ -19608,6 +19658,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guestLogoutConfirm => 'Sign out and delete';
 
   @override
+  String get guestLogoutAnywayBody =>
+      'We got no confirmation from the server that the guest account has been deleted. The deletion may still go through. Anything not yet saved online may already be gone. If you sign out anyway you cannot get back to what you saved, and everything is deleted automatically once the account has not been used for 30 days.';
+
+  @override
   String get guestErasing => 'Deleting the guest account';
 
   @override
@@ -19675,6 +19729,73 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get moderatorContentTypeRecipeLink => 'Recipe link';
+
+  @override
+  String get moderatorDecisionLinkClosed => 'Link closed';
+
+  @override
+  String get motivationLinkClosedRules =>
+      'The open link to your recipe has been closed because the recipe breaks our rules. You still have the recipe.';
+
+  @override
+  String get decisionHeadlineLinkClosed => 'The link has been closed';
+
+  @override
+  String decisionSubjectRecipeLink(String who) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'The link to your recipe',
+        'other': 'A recipe link',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myReportsOutcomeLinkClosed =>
+      'The link to the recipe was closed because the recipe broke the community guidelines.';
+
+  @override
+  String get moderatorChangeConfirmBodyLink =>
+      'The link is released, the warning is removed and the owner is told about the new decision. The link is open again only if the owner has it on.';
+
+  @override
+  String get moderatorLinkCloseEntry => 'Close a recipe link';
+
+  @override
+  String get moderatorLinkField => 'Paste the link';
+
+  @override
+  String get moderatorLinkShowRecipe => 'Show the recipe';
+
+  @override
+  String get moderatorLinkOpen => 'The link is open';
+
+  @override
+  String get moderatorLinkNotOpen => 'The link is closed';
+
+  @override
+  String get moderatorLinkAlreadyClosed =>
+      'A moderator has already closed the link';
+
+  @override
+  String get moderatorLinkCloseButton => 'Close the link';
+
+  @override
+  String get moderatorLinkOwnerTold => 'The owner is told and can appeal.';
+
+  @override
+  String get moderatorLinkNotFound => 'The link does not exist';
+
+  @override
+  String get moderatorLinkInvalid => 'That is not a recipe link';
+
+  @override
+  String get moderatorLinkClosed => 'The link is closed';
 
   @override
   String get moderatorContentTypeImage => 'Image';
@@ -20635,17 +20756,6 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: 'menus',
       one: 'menu',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String groupSharedListsLabel(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'shopping lists',
-      one: 'shopping list',
     );
     return '$_temp0';
   }
@@ -22931,6 +23041,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuSavedWeeksRow => 'Start from a saved week';
 
   @override
+  String get menuSavedWeeksOwnKept => 'What you planned yourself is still here';
+
+  @override
   String get weekTemplateSaveWeekButton => 'Save the week';
 
   @override
@@ -23977,6 +24090,93 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 dish',
     );
     return 'Planned again with $_temp0. Past days stay.';
+  }
+
+  @override
+  String menuTwoWeeksPlaced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    return '$_temp0 over two weeks placed in the calendar.';
+  }
+
+  @override
+  String menuTwoWeeksPlacedWithBoxes(int count, int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes lunchboxes',
+      one: '1 lunchbox',
+    );
+    return '$_temp0 and $_temp1 over two weeks placed in the calendar.';
+  }
+
+  @override
+  String menuTwoWeeksPartial(int found, int requested) {
+    return 'Found $found of $requested dinners over two weeks. What was found is in the calendar.';
+  }
+
+  @override
+  String get menuTwoWeeksAtMost => 'I can fill two weeks at a time.';
+
+  @override
+  String menuTwoWeeksPlacedOne(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes placed.',
+      one: '1 dish placed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuTwoWeeksNotFilled => 'Next week could not be filled.';
+
+  @override
+  String menuTwoWeeksNotFilledWeek(int week) {
+    return 'Week $week could not be filled.';
+  }
+
+  @override
+  String menuTwoWeeksOneWasFull(int full, int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    return 'Week $full was already full. $_temp0 placed in week $week.';
+  }
+
+  @override
+  String get menuTwoWeeksBothFull => 'Both weeks are already full.';
+
+  @override
+  String menuTwoWeeksGuestsKept(String day) {
+    return '$day is already planned, so the number was not changed there.';
+  }
+
+  @override
+  String get menuTwoWeeksOnTrip => 'A trip is filled one week at a time.';
+
+  @override
+  String menuTwoWeeksUndoneOneChanged(int undone, int kept) {
+    return 'Week $undone is as before. Week $kept has changed since then and stays.';
+  }
+
+  @override
+  String menuTwoWeeksUndoneOneFailed(int undone, int kept) {
+    return 'Week $undone is as before. Week $kept could not be saved and stays.';
   }
 
   @override
@@ -25850,6 +26050,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hemWeekReviewUndone => 'The deduction was undone';
 
   @override
+  String get hemWeekReviewBandNothingTaken =>
+      'Last week\'s dinners are settled';
+
+  @override
+  String get hemWeekReviewUndoneNothingTaken => 'The week review was undone';
+
+  @override
   String get hemWeekReviewUndoFailed => 'It could not be undone. Try again.';
 
   @override
@@ -27127,5 +27334,594 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String adaptIdle(String swap) {
+    return '$swap is not used';
+  }
+
+  @override
+  String get adaptIdleWhy =>
+      'The swap is for some of the portions only and is not made at this meal.';
+
+  @override
+  String get a11yAdaptRemoveIdle => 'Remove the swap that is not used';
+
+  @override
+  String portionWhoAnother(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count other people in the household',
+      one: 'another person in the household',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String portionWhoNth(String who, int nth) {
+    return '$who ($nth)';
+  }
+
+  @override
   String get adaptNothing => 'There is nothing to swap in this recipe.';
+
+  @override
+  String a11yLeftoverEveningOpen(String day) {
+    return 'Change the leftovers on $day';
+  }
+
+  @override
+  String leftoverEveningFrom(String day) {
+    return 'Leftovers from $day';
+  }
+
+  @override
+  String leftoverSheetTitle(String dish) {
+    return 'Leftovers: $dish';
+  }
+
+  @override
+  String leftoverSheetAsked(String day, String fromDay) {
+    return 'You asked for leftovers on $day, so a bigger batch is cooked on $fromDay.';
+  }
+
+  @override
+  String leftoverSheetSuggested(String day, String fromDay) {
+    return 'The recipe lasts one more evening, so what is cooked on $fromDay also covers $day.';
+  }
+
+  @override
+  String get leftoverSheetCookOther => 'Cook something else';
+
+  @override
+  String leftoverReplaced(String day, String dish) {
+    return '$day: $dish.';
+  }
+
+  @override
+  String get leftoverDinnersSwitch => 'Leftovers for dinner';
+
+  @override
+  String get leftoverDinnersOnHint => 'When a recipe lasts one more evening';
+
+  @override
+  String get leftoverDinnersOffHint => 'Every evening gets its own dish';
+
+  @override
+  String menuAutoPlacedLeftoversToast(int count, int evenings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      evenings,
+      locale: localeName,
+      other: '$evenings evenings',
+      one: '1 evening',
+    );
+    return '$_temp0 and $_temp1 of leftovers placed in the calendar.';
+  }
+
+  @override
+  String menuAutoPlacedLeftoversExtra(int evenings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      evenings,
+      locale: localeName,
+      other: '$evenings evenings',
+      one: '1 evening',
+    );
+    return 'Plus $_temp0 of leftovers.';
+  }
+
+  @override
+  String menuAutoPlacedLeftoversAmong(int evenings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      evenings,
+      locale: localeName,
+      other: '$evenings evenings',
+      one: '1 evening',
+    );
+    return 'Including $_temp0 of leftovers.';
+  }
+
+  @override
+  String menuLeftoversMissedDays(String days) {
+    return 'Leftovers could not be placed on $days.';
+  }
+
+  @override
+  String get menuLeftoversMissed =>
+      'Not every evening of leftovers could be placed.';
+
+  @override
+  String get nextWeekAdd => 'Include next week';
+
+  @override
+  String get nextWeekMarked => 'Included next week';
+
+  @override
+  String get nextWeekAppPicksDay => 'The app picks the day';
+
+  @override
+  String get nextWeekTapToRemove => 'Tap to remove';
+
+  @override
+  String get nextWeekRemoved => 'Not included next week';
+
+  @override
+  String get nextWeekFailed => 'Your choice could not be saved';
+
+  @override
+  String get nextWeekOffline =>
+      'Including a dish for the household needs a connection';
+
+  @override
+  String get nextWeekRow => 'Next week';
+
+  @override
+  String nextWeekTaken(String dish) {
+    return '$dish is included next week';
+  }
+
+  @override
+  String nextWeekStillMarked(String dish) {
+    return 'The dinner is back, but $dish is still included next week';
+  }
+
+  @override
+  String nextWeekWaiting(String dish) {
+    return '$dish did not fit and is waiting';
+  }
+
+  @override
+  String nextWeekUnsuited(String dish) {
+    return '$dish does not suit everyone who is eating';
+  }
+
+  @override
+  String nextWeekUnchecked(String dish) {
+    return '$dish could not be checked and is waiting';
+  }
+
+  @override
+  String get nextWeekPageExplanation =>
+      'These dishes come along in the next suggestion. Then they leave this list.';
+
+  @override
+  String nextWeekRemove(String dish) {
+    return 'Remove $dish';
+  }
+
+  @override
+  String portionApartLine(String kind, String owner) {
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'self': 'Cook your portion separately, use clean utensils',
+        'named': 'Cook $owner portion separately, use clean utensils',
+        'other':
+            'Cook the portion with the swap separately, use clean utensils',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String portionApartNotice(String kind, String owner) {
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'self': 'Cook your portion separately. Use clean utensils.',
+        'named': 'Cook $owner portion separately. Use clean utensils.',
+        'other':
+            'Cook the portion with the swap separately. Use clean utensils.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String portionLineFor(String who) {
+    return 'for $who';
+  }
+
+  @override
+  String portionCountWord(String key, String number) {
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'n1': 'one',
+        'n2': 'two',
+        'n3': 'three',
+        'n4': 'four',
+        'n5': 'five',
+        'n6': 'six',
+        'n7': 'seven',
+        'n8': 'eight',
+        'n9': 'nine',
+        'n10': 'ten',
+        'n11': 'eleven',
+        'n12': 'twelve',
+        'other': '$number',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adaptFoodFor(String food, String who) {
+    return '$food for $who';
+  }
+
+  @override
+  String get adaptToHeading => 'For';
+
+  @override
+  String adaptToOnly(String who) {
+    return 'Only $who';
+  }
+
+  @override
+  String get adaptToAll => 'Everyone';
+
+  @override
+  String get mealFitHeading => 'When someone doesn\'t eat the same';
+
+  @override
+  String get mealFitAllTitle => 'Everything should suit everyone';
+
+  @override
+  String get mealFitAllSubtitle =>
+      'The app only picks dishes everyone at home can eat.';
+
+  @override
+  String get mealFitPersonTitle => 'A swap for that person';
+
+  @override
+  String get mealFitPersonSubtitle =>
+      'Everyone gets ordinary dishes. Whoever eats differently gets a swap on their own portion.';
+
+  @override
+  String get mealFitConfirmTitle => 'Swap for that person only?';
+
+  @override
+  String get mealFitConfirmBody =>
+      'A dish that someone at home cannot have may then be planned, if that person\'s portion can be cooked on its own with a swap. The app reminds you to cook it separately with clean utensils. If the allergy is serious, keep “Everything should suit everyone”.';
+
+  @override
+  String get mealFitConfirmButton => 'Turn on';
+
+  @override
+  String get mealFitAdultOnly => 'An adult in the household changes this.';
+
+  @override
+  String get mealFitSaveFailed => 'Could not change it. Try again.';
+
+  @override
+  String partyTitle(String day) {
+    return 'Dinner party on $day';
+  }
+
+  @override
+  String get partyRow => 'Dinner party';
+
+  @override
+  String get partyMakeRow => 'Make it a dinner party';
+
+  @override
+  String get partyPlanRow => 'Plan a dinner party';
+
+  @override
+  String get partyMakeSubtitle => 'More dishes and guests';
+
+  @override
+  String get partyDayQuestion => 'Which day is the dinner party?';
+
+  @override
+  String partyGuests(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'of which $count guests',
+      one: 'of which 1 guest',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partyNeedsRow => 'The food must be';
+
+  @override
+  String get partyNeedsChoose => 'Choose';
+
+  @override
+  String partyNeedsIntro(String day) {
+    return 'Applies to every dish on $day. The app never saves who it is for.';
+  }
+
+  @override
+  String partyNeedName(String key) {
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'gluten': 'Gluten free',
+        'milk': 'Milk free',
+        'egg': 'Egg free',
+        'fish': 'Fish free',
+        'crustacean': 'Crustacean free',
+        'mollusc': 'Mollusc free',
+        'treeNut': 'Tree nut free',
+        'peanut': 'Peanut free',
+        'soy': 'Soy free',
+        'sesame': 'Sesame free',
+        'celery': 'Celery free',
+        'mustard': 'Mustard free',
+        'lupin': 'Lupin free',
+        'sulphites': 'Sulphite free',
+        'lactose': 'Lactose free',
+        'shellfish': 'Shellfish free',
+        'nuts': 'Nut free',
+        'vegetarian': 'Vegetarian',
+        'vegan': 'Vegan',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partyNeedsShowMore => 'Show more';
+
+  @override
+  String get partyDishes => 'Dishes';
+
+  @override
+  String get partyCourseStarter => 'Starter';
+
+  @override
+  String get partyCourseMain => 'Main course';
+
+  @override
+  String get partyCourseSide => 'Side';
+
+  @override
+  String get partyCourseDessert => 'Dessert';
+
+  @override
+  String partyAddCourse(String course) {
+    return 'Add $course';
+  }
+
+  @override
+  String partyContains(String names) {
+    return 'Contains $names';
+  }
+
+  @override
+  String get partyContainsVegetarian => 'meat or fish';
+
+  @override
+  String get partyContainsVegan => 'something from animals';
+
+  @override
+  String get partyUnchecked => 'Not checked';
+
+  @override
+  String partyWithFood(String food) {
+    return 'With $food';
+  }
+
+  @override
+  String partyFree(String needs) {
+    return '$needs according to the ingredient lists';
+  }
+
+  @override
+  String get partyReadPackage => 'Always read the packaging.';
+
+  @override
+  String get partyMore => 'More choices for the dinner party';
+
+  @override
+  String get partyMove => 'Move to another day';
+
+  @override
+  String get partyEnd => 'Remove the dinner party';
+
+  @override
+  String get partyEndSubtitle => 'The main course stays';
+
+  @override
+  String get partyEnded => 'The dinner party was removed';
+
+  @override
+  String get partyGone => 'There is no dinner party here any more.';
+
+  @override
+  String partyAdded(String title, String day) {
+    return '$title is on for $day';
+  }
+
+  @override
+  String partyAddedMany(int count, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes are on for $day',
+      one: '1 dish is on for $day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String partyAlreadyThere(String title) {
+    return '$title is already part of the dinner party';
+  }
+
+  @override
+  String get partyNoSafeSuggestions =>
+      'None of your recipes is safe to suggest. Search yourself, or change what the food must be.';
+
+  @override
+  String get partySuggestionsFailed => 'The suggestions could not be loaded';
+
+  @override
+  String partyUncheckedDiet(String recipe) {
+    return 'The diet is not checked for $recipe.';
+  }
+
+  @override
+  String get usualWeeksMore => 'More usual weeks';
+
+  @override
+  String get usualWeeksMoreSubtitle => 'For example children every other week';
+
+  @override
+  String get usualWeeksTitle => 'Usual weeks';
+
+  @override
+  String get usualWeeksSwitches => 'Changes';
+
+  @override
+  String usualWeeksEveryOtherOn(String day) {
+    return 'Every other week, on ${day}s';
+  }
+
+  @override
+  String get usualWeeksByHand => 'You change it yourself';
+
+  @override
+  String get usualWeeksNewWeek => 'New week';
+
+  @override
+  String get usualWeeksTwoTitle => 'Two usual weeks';
+
+  @override
+  String get usualWeeksCurrentLabel => 'The week you have now';
+
+  @override
+  String get usualWeeksOtherLabel => 'The other week';
+
+  @override
+  String get usualWeeksDefaultFirst => 'Week with children';
+
+  @override
+  String get usualWeeksDefaultSecond => 'Own week';
+
+  @override
+  String get usualWeeksNext => 'Continue';
+
+  @override
+  String get usualWeeksSharedNotice =>
+      'Everyone in the household sees the usual weeks.';
+
+  @override
+  String get usualWeeksNameHint => 'For example Holiday week';
+
+  @override
+  String get usualWeeksNameLabel => 'Name';
+
+  @override
+  String get usualWeeksWhoEats => 'Who is eating';
+
+  @override
+  String get usualWeeksCountRow => 'Number eating';
+
+  @override
+  String get usualWeeksDone => 'Done';
+
+  @override
+  String get usualWeeksSaveName => 'Save';
+
+  @override
+  String get usualWeeksRename => 'Rename';
+
+  @override
+  String get usualWeeksRemove => 'Remove the week';
+
+  @override
+  String usualWeeksRemoved(String name) {
+    return '$name is removed';
+  }
+
+  @override
+  String get usualWeeksWhenTitle => 'When do you change week?';
+
+  @override
+  String get usualWeeksEveryOther => 'Every other week';
+
+  @override
+  String get usualWeeksISwitch => 'I change it myself';
+
+  @override
+  String get usualWeeksChangeDay => 'Change day';
+
+  @override
+  String usualWeeksStarts(String date) {
+    return 'Starts $date';
+  }
+
+  @override
+  String get usualWeeksFromDinner => 'The change applies from dinner.';
+
+  @override
+  String get usualWeeksPickTitle => 'Which week is it?';
+
+  @override
+  String get usualWeeksEveryoneEats => 'Everyone eats';
+
+  @override
+  String usualWeeksNamesEat(String names) {
+    return '$names eating';
+  }
+
+  @override
+  String usualWeeksCountEats(int count) {
+    return '$count eating';
+  }
+
+  @override
+  String usualWeeksDinnerOn(String days) {
+    return 'dinner $days';
+  }
+
+  @override
+  String usualWeeksFrom(String name, String day) {
+    return '$name from $day';
+  }
+
+  @override
+  String get usualWeeksSwap => 'Change';
+
+  @override
+  String get usualWeeksChangedMeanwhile =>
+      'Someone else changed the usual weeks. Save again to keep your change.';
+
+  @override
+  String get usualWeeksSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String get usualWeeksOwnReturn =>
+      'If you remove a week the household stops sharing, and your own saved weeks apply again.';
 }

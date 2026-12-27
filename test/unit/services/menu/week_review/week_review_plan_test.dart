@@ -102,7 +102,8 @@ List<WeekReviewPantryTake> _takes(
   List<Recipe> recipes,
   List<PantryItem> pantry,
 ) => weekReviewTakes([
-  for (final recipe in recipes) (recipe: recipe, variants: const []),
+  for (final recipe in recipes)
+    (recipe: recipe, variants: const [], portions: null),
 ], pantry);
 
 void main() {
@@ -288,6 +289,20 @@ void main() {
   });
 
   group('weekReviewTakes', () {
+    test('a dish cooked for two evenings takes that many portions '
+        '(BUT-2540)', () {
+      final recipe = _recipe('a', [_ing(2, 'dl', 'grädde')]);
+      final pantry = [_item('cream', 'grädde', 50, 'dl')];
+      double taken(int? portions) => weekReviewTakes([
+        (recipe: recipe, variants: const [], portions: portions),
+      ], pantry).single.amount;
+
+      expect(
+        taken(recipe.portions! * 2),
+        closeTo(taken(null) * 2, 1e-9),
+      );
+    });
+
     test('a dinner cooked with a swap takes the substitute, not what the '
         'recipe says', () {
       final recipe = _recipe('a', [_ing(2, 'dl', 'grädde')]);
@@ -295,6 +310,7 @@ void main() {
       final takes = weekReviewTakes(
         [
           (
+            portions: null,
             recipe: recipe,
             variants: [
               EntryVariant(
@@ -572,6 +588,44 @@ void main() {
       expect(c[0].eventId, weekReviewEventId('2026-W51', 'a'));
       expect(c[1].eventId, weekReviewEventId('2026-W51', 'b'));
       expect(c[0].eventId, isNot(c[1].eventId));
+    });
+  });
+
+  // BUT-2546: a party's starter and dessert are stored as övrigt rows and are
+  // part of that evening's dinner.
+  group('a party evening', () {
+    WeeklyMenuPlanEntry course(String id, PartyCourse part) =>
+        _entry(id, DayOfWeek.sat, id, slot: MealSlot.ovrigt).withCourse(part);
+
+    final plan = _plan([
+      course('cake', PartyCourse.dessert),
+      _entry('snack', DayOfWeek.sat, 'bun', slot: MealSlot.ovrigt),
+      _entry('roast', DayOfWeek.sat, 'roast'),
+      course('soup', PartyCourse.starter),
+    ]);
+
+    test('every dish of the party is asked about, the main one first, and an '
+        'ordinary övrigt dish is not', () {
+      final dinners = weekReviewDinners(plan, const []);
+
+      expect([for (final d in dinners) d.entry.id], ['roast', 'soup', 'cake']);
+    });
+
+    test('each ticked dish of the party is one cook event, though an ordinary '
+        'day gives only one', () {
+      final cooks = weekReviewCooks(
+        weekKey: '2026-W51',
+        ticked: weekReviewDinners(plan, const []),
+        now: DateTime(2026, 12, 27),
+        libraryRecipe: (_) => null,
+      );
+
+      expect([for (final c in cooks) c.recipeId], ['roast', 'soup', 'cake']);
+      expect({for (final c in cooks) c.eventId}, hasLength(3));
+      expect(
+        {for (final c in cooks) c.cookedAt},
+        {DateTime(2026, 12, 19, kWeekReviewDinnerHour)},
+      );
     });
   });
 }

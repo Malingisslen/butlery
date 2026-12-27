@@ -27,7 +27,7 @@ import { appealRef, canHoldAppeal, isSafeDocId } from "./appeals";
 import { revisionOf, roundOf, stageModerationAudit } from "./decision-revision";
 import { MODERATION_DECISIONS, MODERATOR_ACTIONS } from "./report-decision";
 import { captureReportEvidence, isFrozenEvidence, REPORT_EVIDENCE } from "./report-evidence";
-import { isClosedReportStatus, REPORTS } from "./report-status";
+import { isClosedReportStatus, isModeratedLinkReport, REPORTS } from "./report-status";
 import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
 
 export const RATE_LIMIT_KEY = "reopenReport";
@@ -91,7 +91,14 @@ export function reopenBlock(
   if (!isClosedReportStatus(report.get("status"))) return "not_closed";
   if (appealExists) return "appealed";
   const reporterId = report.get("reporterId");
-  if (typeof reporterId !== "string" || reporterId.length === 0) return "reporter_erased";
+  // A moderator who closed the wrong link has this way back: nobody filed that
+  // case, so there is no erased reporter to keep it for.
+  if (
+    (typeof reporterId !== "string" || reporterId.length === 0) &&
+    !isModeratedLinkReport(report.data())
+  ) {
+    return "reporter_erased";
+  }
   const ownerId = report.get("contentOwnerId");
   if (typeof ownerId !== "string" || ownerId.length === 0) return "owner_erased";
   // A record behind the report's round means the last close is not recorded

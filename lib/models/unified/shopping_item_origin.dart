@@ -4,10 +4,10 @@ import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
+import 'package:butlery/models/unified/shopping_dish_origin.dart';
+import 'package:butlery/models/unified/shopping_weeks.dart';
 
-/// Which meal of the week a dish was planned for. [lunchbox] is a box cooked
-/// as its own dish (BUT-2486), not leftovers from a middag.
-enum ShoppingOriginMeal { lunch, middag, ovrigt, lunchbox }
+export 'package:butlery/models/unified/shopping_dish_origin.dart';
 
 /// How the pantry marked a row the week menu wrote (BUT-2485). Kept as its
 /// own field rather than in the note, which is the user's.
@@ -19,77 +19,7 @@ enum ShoppingRowPantryMark {
   checkDate,
 }
 
-/// One dish a shopping row is for: which recipe, on which day and meal, and
-/// how much of the row that dish asks for, in the unit its recipe wrote.
-///
-/// Holds no user id and no display name. On a shared list the row sits in a
-/// document every member reads, and the GDPR export and the erasure cascade
-/// only scrub the named attribution fields of each row.
-@immutable
-class ShoppingItemOrigin {
-  const ShoppingItemOrigin({
-    required this.recipeId,
-    required this.recipeName,
-    this.day,
-    this.meal,
-    this.amount,
-    this.unit = '',
-    this.insteadOf,
-  });
-
-  final String recipeId;
-  final String recipeName;
-
-  /// Null for a dish not placed on a day: the generated menu in list mode,
-  /// or a recipe added from its own page.
-  final DayOfWeek? day;
-  final ShoppingOriginMeal? meal;
-
-  /// Null when the recipe line states no amount ("salt").
-  final double? amount;
-  final String unit;
-
-  /// What the recipe names first where the dish has another alternative
-  /// chosen ("smör" on a margarine row), null when this row is what the recipe
-  /// asks for. States the swap only: never why, or for whom.
-  final String? insteadOf;
-
-  ShoppingItemOrigin withoutSwap() => insteadOf == null
-      ? this
-      : ShoppingItemOrigin(
-          recipeId: recipeId,
-          recipeName: recipeName,
-          day: day,
-          meal: meal,
-          amount: amount,
-          unit: unit,
-        );
-
-  Map<String, dynamic> toMap() => {
-    'recipeId': recipeId,
-    'recipeName': recipeName,
-    'day': day?.name,
-    'meal': meal?.name,
-    'amount': amount,
-    'unit': unit,
-    'insteadOf': ?insteadOf,
-  };
-
-  @override
-  bool operator ==(Object other) =>
-      other is ShoppingItemOrigin &&
-      other.recipeId == recipeId &&
-      other.recipeName == recipeName &&
-      other.day == day &&
-      other.meal == meal &&
-      other.amount == amount &&
-      other.unit == unit &&
-      other.insteadOf == insteadOf;
-
-  @override
-  int get hashCode =>
-      Object.hash(recipeId, recipeName, day, meal, amount, unit, insteadOf);
-}
+typedef _RowWeeks = ({String? week, String? lastWeek, ShoppingWeeks? sent});
 
 /// The dishes a shopping row is for, bounded so a row stays small: shared
 /// lists keep every row inside the one list document (BUT-2485).
@@ -106,6 +36,9 @@ class ShoppingItemOrigins {
     required this.dishCount,
     required this.extraAmounts,
     this.week,
+    this.lastWeek,
+    this.sent,
+    this.part = 1,
   });
 
   static const int maxEntries = 8;
@@ -133,13 +66,36 @@ class ShoppingItemOrigins {
   /// after scaling and the pantry.
   final List<({double amount, String unit})> extraAmounts;
 
-  /// The ISO week (`2026-W51`) a row on the household's list was written
-  /// for. The household has one list for every week, so a week's follow
-  /// tells its own rows from another week's by this; null on a person's own
-  /// list, where the list itself carries the week.
+  /// The ISO week (`2026-W51`) the row was written for, the first of them
+  /// when it is for more than one. On the household's list, which holds every
+  /// week, and on rows for weeks sent together (BUT-2548). Null on other rows
+  /// of a person's own list, where the list itself carries the week.
   final String? week;
 
+  /// The last week the row is for, when that is after [week].
+  final String? lastWeek;
+
+  /// The weeks sent to the list together. They are kept in step together
+  /// until they have passed. Null when [week] was sent on its own.
+  final ShoppingWeeks? sent;
+
+  /// Which purchase of a fresh food the row is, when the food does not keep
+  /// for every dish of the week (BUT-2545). A row stored without one is 1.
+  final int part;
+
+  static const int maxPart = 14;
+
   static final _weekKey = RegExp(r'^\d{4}-W\d{2}$');
+
+  /// The weeks a row with [origins] buys for; [listWeek] is the week of the
+  /// list it is on, for a row that does not say itself.
+  static ShoppingWeeks? weeksOf(
+    ShoppingItemOrigins? origins, {
+    String? listWeek,
+  }) {
+    final week = origins?.week ?? listWeek;
+    return ShoppingWeeks.of(week, origins?.lastWeek ?? week);
+  }
 
   /// What the whole row is bought instead of: set only when every dish on it
   /// swapped away from the same thing. A row that is also bought as itself,
@@ -154,22 +110,80 @@ class ShoppingItemOrigins {
 
   /// This with no dish marked as a swap, for a row that now also holds
   /// something the dishes did not ask for.
-  ShoppingItemOrigins withoutSwaps() => ShoppingItemOrigins._(
-    entries: List.unmodifiable([for (final e in entries) e.withoutSwap()]),
-    more: more,
-    dishCount: dishCount,
-    extraAmounts: extraAmounts,
-    week: week,
+  ShoppingItemOrigins withoutSwaps() =>
+      _with(entries: [for (final e in entries) e.withoutSwap()]);
+
+  /// This with [week] as the row's only week; a value that is not a week key
+  /// is dropped.
+  ShoppingItemOrigins withWeek(String? week) => withWeeks(week: week);
+
+  /// This for [week] to [lastWeek], [sent] with others. The dishes keep the
+  /// weeks they had, stored only where they differ from the row's.
+  ShoppingItemOrigins withWeeks({
+    required String? week,
+    String? lastWeek,
+    ShoppingWeeks? sent,
+  }) {
+    final weeks = _weeksOf(week, lastWeek, sent);
+    return _with(
+      weeks: weeks,
+      entries: _inWeek(_entriesWithWeeks, weeks.week),
+    );
+  }
+
+  /// This naming no week, for a list that follows none.
+  ShoppingItemOrigins withoutWeeks() => _with(
+    weeks: _noWeeks,
+    entries: [for (final e in entries) e.withWeek(null)],
   );
 
-  /// This with [week] set; a value that is not a week key is dropped.
-  ShoppingItemOrigins withWeek(String? week) => ShoppingItemOrigins._(
-    entries: entries,
-    more: more,
-    dishCount: dishCount,
-    extraAmounts: extraAmounts,
-    week: week != null && _weekKey.hasMatch(week) ? week : null,
-  );
+  /// This as purchase number [part]; a number out of bounds reads as 1.
+  ShoppingItemOrigins withPart(int part) => _with(part: _boundedPart(part));
+
+  static const _RowWeeks _noWeeks = (week: null, lastWeek: null, sent: null);
+
+  _RowWeeks get _weeks => (week: week, lastWeek: lastWeek, sent: sent);
+
+  static _RowWeeks _weeksOf(
+    Object? week,
+    Object? lastWeek,
+    ShoppingWeeks? sent,
+  ) {
+    if (week is! String || !_weekKey.hasMatch(week)) return _noWeeks;
+    final weeks = lastWeek is String ? ShoppingWeeks.of(week, lastWeek) : null;
+    return (
+      week: week,
+      lastWeek: weeks == null || weeks.to == week ? null : weeks.to,
+      sent: sent,
+    );
+  }
+
+  List<ShoppingItemOrigin> get _entriesWithWeeks => [
+    for (final e in entries) e.withWeek(e.week ?? week),
+  ];
+
+  static List<ShoppingItemOrigin> _inWeek(
+    List<ShoppingItemOrigin> entries,
+    String? week,
+  ) => [for (final e in entries) e.week == week ? e.withWeek(null) : e];
+
+  ShoppingItemOrigins _with({
+    List<ShoppingItemOrigin>? entries,
+    _RowWeeks? weeks,
+    int? part,
+  }) {
+    final (:week, :lastWeek, :sent) = weeks ?? _weeks;
+    return ShoppingItemOrigins._(
+      entries: entries == null ? this.entries : List.unmodifiable(entries),
+      more: more,
+      dishCount: dishCount,
+      extraAmounts: extraAmounts,
+      week: week,
+      lastWeek: lastWeek,
+      sent: sent,
+      part: part ?? this.part,
+    );
+  }
 
   /// [all] bounded. When there are more than [maxEntries], every dish gets
   /// one entry before any dish gets a second, so the names a row can show are
@@ -236,7 +250,11 @@ class ShoppingItemOrigins {
     final storedDishes = raw['dishes'];
     final more = storedMore is int ? storedMore : 0;
     final dishes = storedDishes is int ? storedDishes : 0;
-    final week = raw['week'];
+    final weeks = _weeksOf(
+      raw['week'],
+      raw['lastWeek'],
+      ShoppingWeeks.fromMap(raw['sent']),
+    );
     return ShoppingItemOrigins._(
       entries: bounded.entries,
       more: _count(bounded.more + more),
@@ -244,7 +262,10 @@ class ShoppingItemOrigins {
         dishes < bounded.dishCount ? bounded.dishCount : dishes,
       ),
       extraAmounts: bounded.extraAmounts,
-      week: week is String && _weekKey.hasMatch(week) ? week : null,
+      week: weeks.week,
+      lastWeek: weeks.lastWeek,
+      sent: weeks.sent,
+      part: _boundedPart(raw['part']),
     );
   }
 
@@ -254,12 +275,13 @@ class ShoppingItemOrigins {
   /// left out counts as a dish of its own, since its id is not kept.
   /// [extraAmounts] in one unit are summed. A side that does not know its
   /// dishes may be bought as itself, so the other side's swaps are dropped.
+  /// [part] is kept when both sides have the same one.
   static ShoppingItemOrigins? join(
     ShoppingItemOrigins? a,
     ShoppingItemOrigins? b,
   ) {
-    if (a == null) return b?.withoutSwaps();
-    if (b == null) return a.withoutSwaps();
+    if (a == null) return b?.withoutSwaps().withPart(1);
+    if (b == null) return a.withoutSwaps().withPart(1);
     final extras = <String, double>{};
     for (final extra in [...a.extraAmounts, ...b.extraAmounts]) {
       extras.update(
@@ -268,8 +290,9 @@ class ShoppingItemOrigins {
         ifAbsent: () => extra.amount,
       );
     }
+    final weeks = a.week != null ? a._weeks : b._weeks;
     final joined = ShoppingItemOrigins.of(
-      [...a.entries, ...b.entries],
+      _inWeek([...a._entriesWithWeeks, ...b._entriesWithWeeks], weeks.week),
       extraAmounts: [
         for (final MapEntry(key: unit, value: amount) in extras.entries)
           (amount: amount, unit: unit),
@@ -280,7 +303,10 @@ class ShoppingItemOrigins {
       more: _count(joined.more + a.more + b.more),
       dishCount: _count(joined.dishCount + a._leftOutDishes + b._leftOutDishes),
       extraAmounts: joined.extraAmounts,
-      week: a.week ?? b.week,
+      week: weeks.week,
+      lastWeek: weeks.lastWeek,
+      sent: weeks.sent,
+      part: a.part == b.part ? a.part : 1,
     );
   }
 
@@ -298,6 +324,9 @@ class ShoppingItemOrigins {
         {'amount': extra.amount, 'unit': extra.unit},
     ],
     'week': ?week,
+    'lastWeek': ?lastWeek,
+    'sent': ?sent?.toMap(),
+    if (part > 1) 'part': part,
   };
 
   static ShoppingItemOrigin? _parseEntry(Object? raw) {
@@ -342,6 +371,10 @@ class ShoppingItemOrigins {
         final String name => name,
         _ => null,
       },
+      week: switch (raw['week']) {
+        final String week when _weekKey.hasMatch(week) => week,
+        _ => null,
+      },
     );
   }
 
@@ -371,6 +404,7 @@ class ShoppingItemOrigins {
             amount: origin.amount,
             unit: origin.unit,
             insteadOf: insteadOf,
+            week: origin.week,
           );
   }
 
@@ -389,6 +423,9 @@ class ShoppingItemOrigins {
 
   static bool _isAmount(double? amount) =>
       amount == null || (amount.isFinite && amount >= 0 && amount <= maxAmount);
+
+  static int _boundedPart(Object? part) =>
+      part is int && part >= 1 && part <= maxPart ? part : 1;
 
   static int _count(int n) => n < 0 ? 0 : (n > maxCount ? maxCount : n);
 
@@ -410,7 +447,8 @@ class ShoppingItemOrigins {
       other is ShoppingItemOrigins &&
       other.more == more &&
       other.dishCount == dishCount &&
-      other.week == week &&
+      other._weeks == _weeks &&
+      other.part == part &&
       listEquals(other.entries, entries) &&
       listEquals(other.extraAmounts, extraAmounts);
 
@@ -418,7 +456,8 @@ class ShoppingItemOrigins {
   int get hashCode => Object.hash(
     more,
     dishCount,
-    week,
+    _weeks,
+    part,
     Object.hashAll(entries),
     Object.hashAll(extraAmounts),
   );

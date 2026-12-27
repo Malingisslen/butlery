@@ -9,6 +9,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/repositories/interfaces/household_meaning_repository.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
+import 'package:butlery/services/family/own_households.dart';
 import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/services/tagging/household_answers.dart';
 import 'package:butlery/services/tagging/household_meaning_key.dart';
@@ -50,7 +51,7 @@ class HouseholdLineState {
   bool get canAnswer => key != null;
 }
 
-/// The household's answers to "what is this ingredient" (BUT-2483): follows
+/// The household's answers to "what is this ingredient" (BUT-2483): reads
 /// them for whoever is signed in, gives them to tagging and to the verdicts,
 /// and stores a new one.
 class HouseholdMeaningService extends BaseService
@@ -58,10 +59,8 @@ class HouseholdMeaningService extends BaseService
   HouseholdMeaningService({
     required HouseholdMeaningRepository repository,
     required IngredientRepository ingredients,
-    required HomeHouseholdLookup homeHouseholdFor,
+    required OwnHouseholds households,
     required Future<String> Function(String userId) ensureHousehold,
-    required String? Function() currentUserId,
-    required Stream<String?> accountChanges,
     required IngredientLookupService? Function() lookup,
     required TaggingService? Function() tagging,
     required List<Recipe> Function() ownRecipes,
@@ -69,10 +68,8 @@ class HouseholdMeaningService extends BaseService
     Future<void> Function(String name, String ingredientId)? onAnswered,
   }) : _repository = repository,
        _ingredients = ingredients,
-       _homeHouseholdFor = homeHouseholdFor,
+       _own = households,
        _ensureHousehold = ensureHousehold,
-       _currentUserId = currentUserId,
-       _accountChanges = accountChanges,
        _lookup = lookup,
        _tagging = tagging,
        _ownRecipes = ownRecipes,
@@ -88,10 +85,8 @@ class HouseholdMeaningService extends BaseService
 
   final HouseholdMeaningRepository _repository;
   final IngredientRepository _ingredients;
-  final HomeHouseholdLookup _homeHouseholdFor;
+  final OwnHouseholds _own;
   final Future<String> Function(String userId) _ensureHousehold;
-  final String? Function() _currentUserId;
-  final Stream<String?> _accountChanges;
   final IngredientLookupService? Function() _lookup;
   final TaggingService? Function() _tagging;
   final List<Recipe> Function() _ownRecipes;
@@ -100,12 +95,8 @@ class HouseholdMeaningService extends BaseService
   /// Told of every stored answer; never waited for and never throws.
   final Future<void> Function(String name, String ingredientId)? _onAnswered;
 
-  StreamSubscription<String?>? _accountSub;
-  StreamSubscription<List<Household>>? _householdsSub;
-
   /// Whose household everything below belongs to.
   String? _account;
-  List<Household> _households = const [];
   Household? _active;
   Map<String, String> _ids = const {};
   Map<String, IngredientData> _live = const {};
@@ -127,12 +118,14 @@ class HouseholdMeaningService extends BaseService
   @override
   Future<void> onInitialize() async {
     HouseholdAnswers.readAs(this);
-    _follow(_currentUserId());
-    _accountSub = _accountChanges.listen(_follow);
+    _own
+      ..start()
+      ..addListener(_householdsMoved);
+    _householdsMoved();
   }
 
   bool get _isCurrentAccount =>
-      _account != null && _account == _currentUserId();
+      _account == _own.account && _own.isCurrentAccount;
 
   @override
   String? currentStamp(String key) => _isCurrentAccount ? _stamps[key] : null;
@@ -242,11 +235,6 @@ class HouseholdMeaningService extends BaseService
         return _store(account, key, null);
       });
 
-  /// The person's "Mitt hem" is another household than before.
-  void homeHouseholdChanged() {
-    if (_isCurrentAccount && _read.isCompleted) unawaited(_take(_households));
-  }
-
   /// Completes when the retagging asked for so far is done.
   Future<void> get retaggingDone => _retagQueue;
 
@@ -285,10 +273,9 @@ class HouseholdMeaningService extends BaseService
   /// Asked of the server first: offline an empty cache looks like having no
   /// household, and a second one would be made.
   Future<String> _householdFor(String account) async {
-    final stored = Household.pickActive(
+    final stored = _own.pick(
       await _repository.readForUserFromServer(account),
       account,
-      homeHouseholdId: _homeHouseholdFor(account),
     );
     if (stored != null) return stored.id;
     try {
@@ -330,33 +317,21 @@ class HouseholdMeaningService extends BaseService
     return found == null || found.status == 'deleted' ? null : found;
   }
 
-  void _follow(String? userId) {
-    if (userId == _account && _householdsSub != null) return;
-    unawaited(_householdsSub?.cancel());
-    _householdsSub = null;
-    _account = userId;
-    _forget();
-    if (userId == null) return;
-    _householdsSub = _repository
-        .watchForUser(userId)
-        .listen(
-          (households) {
-            if (_account == userId) unawaited(_take(households));
-          },
-          onError: (Object e) {
-            AppLogger.warning('Household answers not read (${e.runtimeType})');
-            if (_account != userId) return;
-            // An error ends the stream; the next account event reads again.
-            _householdsSub = null;
-            _forget();
-          },
-        );
+  void _householdsMoved() {
+    if (_account != _own.account) {
+      _account = _own.account;
+      _forget();
+    }
+    if (_own.hasSnapshot) {
+      unawaited(_take(_own.active));
+    } else if (_hasSnapshot) {
+      _forget();
+    }
   }
 
   void _forget() {
     _generation++;
     _hasSnapshot = false;
-    _households = const [];
     _active = null;
     _ids = const {};
     _live = const {};
@@ -366,15 +341,10 @@ class HouseholdMeaningService extends BaseService
     CorrectionTrust.notifyChanged();
   }
 
-  Future<void> _take(List<Household> households) async {
+  Future<void> _take(Household? active) async {
     final account = _account;
     if (account == null) return;
-    _households = households;
-    _active = Household.pickActive(
-      households,
-      account,
-      homeHouseholdId: _homeHouseholdFor(account),
-    );
+    _active = active;
     _hasSnapshot = true;
     final wasRead = _read.isCompleted;
     final before = _stamps;
@@ -452,6 +422,7 @@ class HouseholdMeaningService extends BaseService
       final due = <Recipe>[];
       for (final recipe in _ownRecipes()) {
         if (_account != account || due.length >= limit) break;
+        if (recipe.core.tagResult?.isFromNewerTagger ?? false) continue;
         if (recipe.core.ingredients.any(
               (l) => keys.contains(HouseholdMeaningKey.of(l)),
             ) &&
@@ -484,8 +455,7 @@ class HouseholdMeaningService extends BaseService
 
   @override
   Future<void> onDispose() async {
-    await _accountSub?.cancel();
-    await _householdsSub?.cancel();
+    _own.removeListener(_householdsMoved);
     HouseholdAnswers.readAs(null);
   }
 }

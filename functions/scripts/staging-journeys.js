@@ -25,6 +25,8 @@ function stagingWebApiKey() {
   return m[1];
 }
 const STAGING_REFERER = "https://butlery-app-staging.firebaseapp.com/";
+/** One dark green pixel. */
+const PIXEL_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNQsdABAAEMAImsdC/PAAAAAElFTkSuQmCC";
 const EMULATOR_HOST_VARS = [
   "FIRESTORE_EMULATOR_HOST",
   "FIREBASE_AUTH_EMULATOR_HOST",
@@ -635,20 +637,85 @@ async function journeyTeenProfile({ db, uid, verifyAge, releaseGrownUps, hashUid
  * a cache, so it applies to the next recipe published.
  */
 async function withPublishedFeedOn(db, body) {
+  return withSwitchOn(db, "publishedFeedEnabled", "feed switch", body);
+}
+
+/** Turns a `system/config` switch on in staging for [body], then puts it back. */
+async function withSwitchOn(db, name, label, body) {
   if (db.projectId !== STAGING_PROJECT) {
-    throw new Error(`REFUSED: the feed switch is only changed in ${STAGING_PROJECT}, not in ${db.projectId}`);
+    throw new Error(`REFUSED: the ${label} is only changed in ${STAGING_PROJECT}, not in ${db.projectId}`);
   }
   const { FieldValue } = require("firebase-admin/firestore");
   const config = db.doc("system/config");
   const snap = await config.get();
   if (!snap.exists) throw new Error("system/config is missing in staging");
-  const before = snap.data().publishedFeedEnabled;
+  const before = snap.data()[name];
   try {
-    await config.update({ publishedFeedEnabled: true });
+    await config.update({ [name]: true });
     return { before, result: await body() };
   } finally {
-    await config.update({ publishedFeedEnabled: before === undefined ? FieldValue.delete() : before });
+    await config.update({ [name]: before === undefined ? FieldValue.delete() : before });
   }
+}
+
+/**
+ * BUT-681: the deployed page behind an open recipe link, asked for as a
+ * stranger's browser does: the recipe, its photo made small by the deployed
+ * image library, the clean address, and nothing once the owner has closed it.
+ * The page keeps the switch for a minute, hence the wait for the first answer.
+ */
+async function journeyRecipeLinkPage({ db, storage, uid, fetchFn, links, pollMs, maxPolls }) {
+  const name = "recipe-link-page";
+  const problems = [];
+  const base = `https://europe-west1-${STAGING_PROJECT}.cloudfunctions.net/recipePage`;
+  const visit = (path) => fetchFn(`${base}${path}`, { redirect: "manual" });
+  const profile = db.collection("public_profiles").doc(uid);
+  const file = storage.bucket(STORAGE_BUCKET).file(`users/${uid}/recipes/e2e.png`);
+  let code;
+  try {
+    await file.save(Buffer.from(PIXEL_PNG, "base64"), { contentType: "image/png", resumable: false });
+    await profile.set({ displayName: "e2e-secret-name" });
+    await db.collection("users").doc(uid).set({ createdAt: new Date() });
+    const url = `https://firebasestorage.googleapis.com/v0/b/${STORAGE_BUCKET}/o/${encodeURIComponent(file.name)}?alt=media&token=x`;
+    await db.collection("users").doc(uid).collection("recipes").doc("r1").set({
+      type: 0,
+      socialData: null,
+      core: { title: "E2E <b>bullar</b>", ingredients: ["5 dl mjöl"], instructions: ["Baka"], portions: 4, imageUrls: [url] },
+    });
+    await withSwitchOn(db, "recipeLinksEnabled", "recipe link switch", async () => {
+      const opened = await links.open(db, uid, "r1", null);
+      code = opened.code;
+      if (!code) throw new Error(`the link was refused: ${opened.refusal}`);
+      let page = await visit(`/r/${code}`);
+      for (let i = 0; page.status !== 200 && i < maxPolls; i++) {
+        await new Promise((r) => setTimeout(r, pollMs));
+        page = await visit(`/r/${code}`);
+      }
+      const html = await page.text();
+      if (page.status !== 200) problems.push(`the page answered ${page.status}`);
+      if (!html.includes("E2E &lt;b&gt;bullar&lt;/b&gt;")) problems.push("the title is missing or not escaped");
+      if (html.includes(uid) || html.includes("e2e-secret-name")) problems.push("the page names the owner");
+      const photo = await visit(`/r/${code}/bild`);
+      if (photo.status !== 200 || photo.headers.get("content-type") !== "image/jpeg") {
+        problems.push(`the photo answered ${photo.status} ${photo.headers.get("content-type")}`);
+      }
+      const tracked = await visit(`/r/${code}?fbclid=x`);
+      if (tracked.status !== 302 || !(tracked.headers.get("location") || "").endsWith(`/r/${code}`)) {
+        problems.push(`an address with a query answered ${tracked.status}`);
+      }
+      await links.close(db, uid, "r1");
+      const closed = await visit(`/r/${code}`);
+      const unknown = await visit(`/r/${"x".repeat(22)}`);
+      if (closed.status !== 404 || unknown.status !== 404 || (await closed.text()) !== (await unknown.text())) {
+        problems.push(`closed answered ${closed.status}, a made-up code ${unknown.status}, or their pages differ`);
+      }
+    });
+  } finally {
+    if (code) await db.collection("recipe_links").doc(code).delete().catch(() => {});
+    await profile.delete().catch(() => {});
+    await file.delete().catch(() => {});
+  }
+  return { name, ok: problems.length === 0, detail: problems.join("; ") || "shown, photo shrunk, cleaned address, closed" };
 }
 
 /**
@@ -873,6 +940,10 @@ async function runJourneys({ db, auth, storage, runId, injectFailure, deletion, 
         journeyFoodCounting({ ...common, sender, refuser, food: sessions.food }));
     }
   }
+  if (sessions?.links) {
+    await run("recipe-link-page", (uid) =>
+      journeyRecipeLinkPage({ db, storage, uid, fetchFn: sessions.fetchFn, links: sessions.links, pollMs: 5000, maxPolls: 15 }));
+  }
   if (injectFailure) {
     results.push({ name: "injected-failure", ok: false, detail: "requested with --inject-failure" });
   }
@@ -924,6 +995,10 @@ async function main() {
       revoke: require("../lib/account/revoke-other-sessions").runRevokeOtherSessions,
       writePass: require("../lib/account/sign-in-pass").writeSignInPass,
       reopen: require("../lib/moderation/reopen-report").runReopenReportWithDb,
+      links: {
+        open: require("../lib/recipes/recipe-link-store").openRecipeLink,
+        close: require("../lib/recipes/recipe-link-store").closeOwnRecipeLink,
+      },
       food: {
         submit: require("../lib/analytics/food-corrections").handleSubmit,
         correctionId: require("../lib/analytics/food-corrections").correctionId,
@@ -950,4 +1025,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyUnverifiedReauth, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyClosedReportExpiry, journeyMenuForgedCreator, journeyPublishedRecipe, journeyFoodCounting, journeyTeenProfile, isoWeekKey, restValue, syntheticEmail, parseArgs };
+module.exports = { runJourneys, journeyDeletionGrace, journeyErasure, journeyRevokeOtherSessions, journeyUnverifiedReauth, journeyHouseholdRecipeGrant, journeyReportCloseModerator, journeyClosedReportExpiry, journeyMenuForgedCreator, journeyPublishedRecipe, journeyRecipeLinkPage, journeyFoodCounting, journeyTeenProfile, isoWeekKey, restValue, syntheticEmail, parseArgs };

@@ -123,6 +123,7 @@ function itemBody(
       more: 0,
       dishes: 1,
       extraAmounts: [],
+      part: 2,
     },
     pantryMark: null,
     updatedAt: serverTime(),

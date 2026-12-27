@@ -101,7 +101,14 @@ typedef ConfigBackedPhases = ({
 /// rye, stout, porter, julmust and cornflakes hold gluten, krill is a
 /// crustacean, and puffed rice is never free of gluten (BUT-2700).
 /// 2.4.25: the English "asparagus" is not the fish "asp" (BUT-2702).
-const String kTagGeneratorVersion = '2.4.25';
+/// 2.4.26: "indonesian soy", "breaded shrimp", "monterey jack", roe and other
+/// rows read as a food that lacks what they hold prove nothing free (BUT-2719).
+/// 2.4.27: fresh pasta of every shape leaves egg open, and gnocchi milk
+/// (BUT-2720).
+/// 2.4.28: more English words no longer split as a Swedish food (BUT-2717).
+/// 2.4.29: "blood orange" and other English names are not read as meat
+/// or rum (BUT-2722).
+const String kTagGeneratorVersion = '2.4.29';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

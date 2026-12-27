@@ -155,6 +155,13 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
   String? _placedSignature;
 
   @override
+  bool get suggestionIsPlaced =>
+      _placedSignature == menuSignature(context.read<MenuViewModel>().menu);
+
+  @override
+  bool isFilledTwoWeekWish(String text) => twoWeekPair?.text == text;
+
+  @override
   void markSuggestionPlaced(bool placed) {
     if (!mounted) return;
     final menu = context.read<MenuViewModel>().menu;
@@ -321,7 +328,6 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
   // already made is never replaced by the controller.
   void _offerDish(WeeklyMenuPlanViewModel planVm) {
     final pane = DetailPaneScope.maybeOf(context);
-    WeekRecipeRoute.refreshPane(pane, planVm.plan);
     final entry = planVm.dishToOffer;
     final household = context.read<HouseholdWeekViewModel?>();
     if (pane == null ||
@@ -344,6 +350,7 @@ class _VeckomenyViewContentState extends State<_VeckomenyViewContent>
             entryId: entry.id,
             household: household,
           ),
+          cookedPortions: planVm.cookedPortionsOf(entry, recipe),
         ),
         key: recipe.id,
       );

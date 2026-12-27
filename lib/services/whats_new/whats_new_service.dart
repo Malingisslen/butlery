@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/services/whats_new/whats_new_catalog.dart';
@@ -7,9 +8,29 @@ class WhatsNewService {
     required SharedPreferences prefs,
     required String currentVersion,
     List<WhatsNewRelease> catalog = whatsNewReleases,
+    bool onWeb = kIsWeb,
   }) : _prefs = prefs,
        _currentVersion = currentVersion,
-       _catalog = catalog;
+       _catalog = forPlatform(catalog, onWeb: onWeb);
+
+  /// [catalog] without the news the platform has no use for.
+  static List<WhatsNewRelease> forPlatform(
+    List<WhatsNewRelease> catalog, {
+    bool onWeb = kIsWeb,
+  }) {
+    if (!onWeb) return catalog;
+    return [
+      for (final release in catalog)
+        if (release.items.any((item) => !item.appOnly))
+          WhatsNewRelease(
+            version: release.version,
+            items: [
+              for (final item in release.items)
+                if (!item.appOnly) item,
+            ],
+          ),
+    ];
+  }
 
   static const String lastSeenKey = 'whats_new_last_seen_version_v1';
   static const int maxItems = 5;
@@ -75,7 +96,7 @@ class WhatsNewService {
   }
 
   static List<int>? _parse(String version) {
-    final parts = version.split('+').first.trim().split('.');
+    final parts = version.split(RegExp(r'[+-]')).first.trim().split('.');
     if (parts.isEmpty || parts.length > 3) return null;
     final numbers = <int>[];
     for (final part in parts) {

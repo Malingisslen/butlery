@@ -1303,6 +1303,124 @@ void main() {
       );
     });
 
+    test('a table with every cell on a line of its own', () {
+      expect(
+        HtmlSanitizer.stripToPlainText(
+          '<table>\n<tr>\n<th>\n Ingrediens </th>\n<th>Mängd</th>\n</tr>\n'
+          '<tr>\n<td><b>Salt</b></td>\n<td>1 tsk</td>\n</tr>\n'
+          '<tr>\n<td>Olja</td>\n<td>2 msk</td>\n</tr>\n</table>',
+        ).split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty),
+        ['Ingrediens Mängd', 'Salt 1 tsk', 'Olja 2 msk'],
+      );
+    });
+
+    test('but not two lists side by side', () {
+      for (final cells in [
+        ['2 dl mjölk', '1 msk jordnötssmör', '3 ägg', '1 dl olja'],
+        ['Salt', 'Sesamfrön', 'Olja', 'Räkor'],
+        ['Salt', '2 msk jordnötssmör', 'Olja', '2 dl mjölk'],
+      ]) {
+        expect(
+          HtmlSanitizer.stripToPlainText(
+            '<table>\n<tr>\n<td>${cells[0]}</td>\n<td>${cells[1]}</td>\n</tr>\n'
+            '<tr>\n<td>${cells[2]}</td>\n<td>${cells[3]}</td>\n</tr></table>',
+          ).split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty),
+          cells,
+        );
+      }
+    });
+
+    test('a word for how much joins the rows of an amount table', () {
+      expect(
+        HtmlSanitizer.stripToPlainText(
+          '<table><tr>\n<td>Olja</td>\n<td>&frac12;&nbsp;dl</td></tr>'
+          '<tr>\n<td>Chili</td>\n<td>Efter smak</td></tr>'
+          '<tr>\n<td>2</td>\n<td>dl</td>\n<td>mjölk</td></tr></table>',
+        ).split('\n').map((l) => l.trim().replaceAll('\u00a0', ' ')),
+        ['Olja ½ dl', 'Chili Efter smak', '2 dl mjölk'],
+      );
+    });
+
+    List<String> items(String html) => HtmlSanitizer.stripToPlainText(html)
+        .split('\n')
+        .map((line) => line.trim())
+        .where((line) => line.isNotEmpty)
+        .toList();
+
+    test('a list row with its amount, unit and food in boxes', () {
+      expect(
+        items(
+          '<ul><li><div class="row">\n<span>1 </span>\n<span>st</span>\n'
+          '<span>\ngul lök</span></div></li>'
+          '<li>\n<span>2</span>\n<span>burkar à 400 g</span>\n'
+          '<span>kikärter</span></li></ul>',
+        ),
+        ['1 st gul lök', '2 burkar à 400 g kikärter'],
+      );
+    });
+
+    test('nor a step with its number in a box', () {
+      expect(
+        items(
+          '<ol><li>\n<span>1</span>\n<span>Skala löken.</span></li>'
+          '<li>\n<span>2</span>\n<span>Koka linserna</span></li></ol>',
+        ),
+        ['1', 'Skala löken.', '2', 'Koka linserna'],
+      );
+    });
+
+    test('a row the source breaks after its amount', () {
+      expect(
+        items('<p>· </p><p>2\n\t\tmsk socker</p><p>3 st\n  Räkor</p>'),
+        ['·', '2 msk socker', '3 st', 'Räkor'],
+      );
+      expect(items('<p>Salt\npeppar</p>'), ['Salt', 'peppar']);
+    });
+
+    test('but not a list row that holds two foods', () {
+      expect(
+        items(
+          '<ul><li><span>2 dl</span>\n<span>mjölk</span>\n<span>1 msk</span>\n'
+          '<span>jordnötssmör</span></li>'
+          '<li><span>Mjölk</span>\n<span>Räkor</span></li>'
+          '<li><span>1</span>\n<span>Sojasås</span>\n<span>Jordnötter</span>'
+          '</li></ul>',
+        ),
+        [
+          ...['2 dl', 'mjölk', '1 msk', 'jordnötssmör', 'Mjölk', 'Räkor'],
+          ...['1', 'Sojasås', 'Jordnötter'],
+        ],
+      );
+    });
+
+    test('two foods on one row of an amount table stay apart', () {
+      expect(
+        HtmlSanitizer.stripToPlainText(
+          '<table>\n<tr>\n<td>Salt</td>\n<td>1 tsk</td>\n</tr>\n'
+          '<tr>\n<td>2 dl mjölk</td>\n<td>1 msk jordnötssmör</td>\n</tr></table>',
+        ).split('\n').map((line) => line.trim()).where((line) => line.isNotEmpty),
+        ['Salt 1 tsk', '2 dl mjölk', '1 msk jordnötssmör'],
+      );
+    });
+
+    test('a cell the page never closed is not lost', () {
+      expect(
+        HtmlSanitizer.stripToPlainText(
+          '<table><tr><td>1 dl</td>\n<td>olja</td>\n<td>jordnötter</tr></table>',
+        ),
+        contains('jordnötter'),
+      );
+    });
+
+    test('but not a cell that holds a list of its own', () {
+      expect(
+        HtmlSanitizer.stripToPlainText(
+          '<table><tr><td>1 dl mjölk<br>2 ägg</td>\n<td>Vispa.</td></tr></table>',
+        ).split('\n').map((l) => l.trim()),
+        ['1 dl mjölk', '2 ägg', 'Vispa.'],
+      );
+    });
+
     test('a "<" that is no tag', () {
       expect(
         HtmlSanitizer.stripToPlainText('<p>räkor, vikt < 200 g</p><p>dill</p>'),

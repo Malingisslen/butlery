@@ -9,6 +9,7 @@ import 'package:butlery/models/search/search_result.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/menu/usual_weeks_serialization.dart';
 import 'package:butlery/models/nutrition/portion_size.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/user_repository.dart'
@@ -170,6 +171,9 @@ abstract interface class OwnProfileEditor {
 
   /// See `UserSettingsWriter.setRecurringDayRules`.
   Future<bool> setRecurringDayRules(List<RecurringDayRule> rules);
+
+  /// See `UserSettingsWriter.usualWeeksSaved`.
+  void usualWeeksSaved(String userId, SavedUsualWeeks saved);
 
   /// See `UserSettingsWriter.setSavedMenuWishes`.
   Future<bool> setSavedMenuWishes(List<MenuWish> wishes);

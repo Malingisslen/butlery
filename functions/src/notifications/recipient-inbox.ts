@@ -8,7 +8,7 @@
 import { Firestore, Timestamp, Transaction, getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
 
-const NOTIFICATION_HISTORY = "notification_history";
+export const NOTIFICATION_HISTORY = "notification_history";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const INBOX_RETENTION_DAYS = 90;

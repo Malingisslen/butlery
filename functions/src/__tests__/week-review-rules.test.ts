@@ -72,9 +72,9 @@ function bigWeek(extra: Record<string, unknown> = {}): Record<string, unknown> {
     contributorUserIds: [ADULT, ...Array.from({ length: 199 }, (_, i) => `c${i}`)],
     presenceBySlot: { mon: { middag: [ADULT, TEEN] } },
     awayBySlot: { tue: { lunch: [TEEN] } },
-    variants: Array.from({ length: 8 }, (_, i) => ({
-      entryId: entryId(i), ingredientIndex: i, lineHash: "h", chosen: "margarin",
-      kind: "choice", reasonKey: "mjölk", auto: true,
+    variants: Array.from({ length: 10 }, (_, i) => ({
+      entryId: entryId(i), ingredientIndex: i, lineHash: "a".repeat(16), chosen: "x".repeat(60),
+      kind: "portionSwap", reasonKey: "aip-vänlig", auto: true, personId: null,
     })),
     lunchboxes: Object.fromEntries(DAYS.flatMap((d) => [
       [d, { source: "leftover" }], [`${d}_middag`, { source: "leftover" }],

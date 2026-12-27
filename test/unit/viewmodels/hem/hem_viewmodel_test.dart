@@ -1,5 +1,7 @@
 // HEM-HERO: what Hem shows above the library.
 
+import 'package:fake_async/fake_async.dart';
+import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +17,7 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/services/tagging/tag_generator.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
@@ -106,7 +109,10 @@ class _MockUserService extends Mock implements UserService {}
 
 class _MockProfile extends Mock implements UserProfile {}
 
-class _PlanService extends Mock implements WeeklyMenuPlanService {}
+class _PlanService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _PlanRepo extends Mock implements WeeklyMenuPlanRepository {}
 
@@ -300,7 +306,7 @@ void main() {
   group('hemHouseholdPrefs', () {
     final user = _MockUserService();
     Future<(UserAllergenPreferences, MenuPrefSource)> complete(
-      UserService _,
+      OwnProfileReader _,
     ) async => (_glutenAllergy, MenuPrefSource.household);
 
     test('no profile loaded gives nothing', () async {
@@ -796,5 +802,35 @@ void main() {
         h.vm.dispose();
       },
     );
+  });
+
+  test('a week saved elsewhere is read again, once for a burst', () {
+    fakeAsync((async) {
+      final saved = StreamController<void>.broadcast();
+      var reads = 0;
+      final vm = HemViewModel(
+        readWeek: (_) async {
+          reads++;
+          return _emptyWeek();
+        },
+        recipeById: (_) => null,
+        pantry: () async => const [],
+        isOnline: () => true,
+        weekSaved: saved.stream,
+      );
+      saved.add(null);
+      async.elapse(const Duration(seconds: 2));
+      expect(reads, 0, reason: 'nothing is read before the first load');
+
+      vm.load();
+      async.flushMicrotasks();
+      saved
+        ..add(null)
+        ..add(null);
+      async.elapse(const Duration(seconds: 2));
+      expect(reads, 2);
+      vm.dispose();
+      saved.close();
+    });
   });
 }

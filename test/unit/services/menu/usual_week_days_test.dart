@@ -52,6 +52,47 @@ void main() {
     expect(await store.read('a'), {DayOfWeek.thu});
   });
 
+  group('evenings of leftovers (BUT-2540)', () {
+    test('turned off is saved, shown at once and read back', () async {
+      expect(days.leftoverDinners, isTrue);
+      await days.ensureLoaded();
+      var calls = 0;
+      days.addListener(() => calls++);
+
+      days.setLeftoverDinners(false);
+      await pumpEventQueue();
+
+      expect(days.leftoverDinners, isFalse);
+      expect(calls, 1);
+      expect(await store.readLeftoverDinners('a'), isFalse);
+      final next = UsualWeekDays(currentUserId: () => uid);
+      addTearDown(next.dispose);
+      await next.ensureLoaded();
+      expect(next.leftoverDinners, isFalse);
+    });
+
+    test('a tap while the read is out wins over the stored choice', () async {
+      final load = days.ensureLoaded();
+
+      days.setLeftoverDinners(false);
+      await load;
+
+      expect(days.leftoverDinners, isFalse);
+    });
+
+    test('the next account starts with them on', () async {
+      await days.ensureLoaded();
+      days.setLeftoverDinners(false);
+      await pumpEventQueue();
+
+      uid = 'b';
+
+      expect(days.leftoverDinners, isTrue);
+      await days.ensureLoaded();
+      expect(days.leftoverDinners, isTrue);
+    });
+  });
+
   test('a tap while the read is out wins over the stored choice', () async {
     await store.write('a', {DayOfWeek.tue});
     final load = days.ensureLoaded();

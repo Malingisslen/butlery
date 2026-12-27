@@ -81,7 +81,7 @@ const toMap = week.slice(week.indexOf("toMap() =>"), week.indexOf("};", week.ind
 const entryKeys = [...toMap.matchAll(/'(\w+)':/g)].map((m) => m[1]).sort().join();
 const spec = SHARE_SENT_KEYS.templateEntries;
 check(
-  "template entries carry the app's four fields",
+  "template entries carry every field the app writes",
   typeof spec === "object" && "list" in spec && Object.keys(spec.list).sort().join() === entryKeys,
   entryKeys,
 );

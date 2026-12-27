@@ -18,6 +18,7 @@ import 'package:clock/clock.dart';
 import 'package:butlery/core/types/app_timestamp.dart';
 import 'package:butlery/core/utils/serialization_utils.dart';
 import 'package:butlery/models/ingredient_meanings.dart';
+import 'package:butlery/models/menu/usual_weeks_serialization.dart';
 import 'package:butlery/models/nutrition/nutrition_amount_choice.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart'
     show SharedListPermission;
@@ -101,6 +102,18 @@ class HouseholdMember {
   int get hashCode => Object.hash(userId, permission);
 }
 
+/// How the household's menu treats someone who does not eat the same as the
+/// others (BUT-2488 del 5): every dish fits everyone, or that person gets a
+/// swap on their own portion where the dish can be cooked apart.
+enum MealFit {
+  allFit,
+  personSwap;
+
+  /// Anything not understood is the cautious one.
+  static MealFit read(Object? raw) =>
+      raw == personSwap.name ? personSwap : allFit;
+}
+
 /// A shared household — a top-level document scoping the family's diner
 /// profiles and family ratings.
 class Household {
@@ -134,6 +147,15 @@ class Household {
   /// Read-only here for the same reason as [nutritionFoodChoices].
   final Map<String, String> ingredientMeanings;
 
+  /// Read-only here for the same reason as [nutritionFoodChoices]; any adult
+  /// member changes it.
+  final MealFit mealFit;
+
+  /// The household's shared usual weeks (BUT-2539). Read-only here for the
+  /// same reason as [nutritionFoodChoices], and from [Household.fromMap] only:
+  /// a copy from the device's cache may be older than what a save must name.
+  final SavedUsualWeeks usualWeeks;
+
   /// When `startHouseholdWeek` moved the group's coming weeks into the
   /// household's week (BUT-2561), or null before it has. Written only by that
   /// callable; read here, never written by [toFirestore].
@@ -157,6 +179,8 @@ class Household {
     this.nutritionFoodChoices = const {},
     this.nutritionAmountChoices = const {},
     this.ingredientMeanings = const {},
+    this.mealFit = MealFit.allFit,
+    this.usualWeeks = SavedUsualWeeks.none,
     this.householdWeekStartedAt,
     this.recipeSharerIds = const [],
   });
@@ -333,6 +357,8 @@ class Household {
       nutritionFoodChoices: nutritionFoodChoices,
       nutritionAmountChoices: nutritionAmountChoices,
       ingredientMeanings: ingredientMeanings,
+      mealFit: mealFit,
+      usualWeeks: usualWeeks,
       householdWeekStartedAt: householdWeekStartedAt,
       recipeSharerIds: recipeSharerIds,
     );
@@ -384,6 +410,8 @@ class Household {
       nutritionFoodChoices: _readChoices(data['nutritionFoodChoices']),
       nutritionAmountChoices: _readAmounts(data['nutritionAmountChoices']),
       ingredientMeanings: IngredientMeanings.read(data['ingredientMeanings']),
+      mealFit: MealFit.read(data['mealFit']),
+      usualWeeks: SavedUsualWeeks.of(data),
       householdWeekStartedAt: SerializationUtils.safeDateTime(
         data,
         'householdWeekStartedAt',
@@ -437,6 +465,7 @@ class Household {
         for (final e in nutritionAmountChoices.entries) e.key: e.value.toMap(),
       },
     if (ingredientMeanings.isNotEmpty) 'ingredientMeanings': ingredientMeanings,
+    if (mealFit != MealFit.allFit) 'mealFit': mealFit.name,
   };
 
   factory Household.fromJson(Map<String, dynamic> json) {
@@ -473,6 +502,7 @@ class Household {
       nutritionFoodChoices: _readChoices(json['nutritionFoodChoices']),
       nutritionAmountChoices: _readAmounts(json['nutritionAmountChoices']),
       ingredientMeanings: IngredientMeanings.read(json['ingredientMeanings']),
+      mealFit: MealFit.read(json['mealFit']),
     );
   }
 

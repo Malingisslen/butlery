@@ -58,7 +58,7 @@ ShoppingItemOrigins _largest({
     extraAmounts: [
       for (var i = 0; i < 4; i++) (amount: 99999.123456789, unit: unit),
     ],
-  );
+  ).withPart(2);
 }
 
 /// Firestore's documented storage size of a value
@@ -451,6 +451,46 @@ void main() {
     });
   });
 
+  group('which purchase of a fresh food the row is (BUT-2545)', () {
+    final base = ShoppingItemOrigins.of(const [
+      ShoppingItemOrigin(recipeId: 'a', recipeName: 'Rätt a'),
+    ]);
+
+    test('survives a write and a read, and only a later part is stored', () {
+      expect(base.part, 1);
+      expect(base.toMap().containsKey('part'), isFalse);
+      expect(ShoppingItemOrigins.fromMap(base.toMap())!.part, 1);
+
+      final second = base.withPart(2);
+      expect(second.toMap()['part'], 2);
+      expect(ShoppingItemOrigins.fromMap(second.toMap()), second);
+      expect(second, isNot(base));
+    });
+
+    test('a value out of bounds reads as the first', () {
+      for (final bad in <Object?>[0, -1, 15, 2.5, '2', null]) {
+        final read = ShoppingItemOrigins.fromMap({
+          ...base.toMap(),
+          'part': bad,
+        })!;
+        expect(read.part, 1, reason: '$bad');
+      }
+      expect(base.withPart(14).part, 14);
+      expect(base.withPart(15).part, 1);
+    });
+
+    test('follows the row, and a joined row keeps it only when both have '
+        'it', () {
+      final second = base.withPart(2);
+      expect(second.withWeek('2026-W51').part, 2);
+      expect(second.withoutSwaps().part, 2);
+      expect(ShoppingItemOrigins.join(second, second)!.part, 2);
+      expect(ShoppingItemOrigins.join(second, base)!.part, 1);
+      expect(ShoppingItemOrigins.join(second, null)!.part, 1);
+      expect(ShoppingItemOrigins.join(null, second)!.part, 1);
+    });
+  });
+
   group('size of a shared list (BUT-2485 villkor 4)', () {
     UnifiedShoppingList listOf(
       ShoppingItemOrigins origins,
@@ -478,8 +518,8 @@ void main() {
       ],
     );
 
-    // Measured 2026-12-21 with this test: 969 097 B at every bound,
-    // 586 697 B with 20-character recipe ids and no swaps, 120 297 B without
+    // Measured 2026-12-26 with this test: 971 697 B at every bound,
+    // 589 297 B with 20-character recipe ids and no swaps, 120 297 B without
     // dishes.
     test('200 rows with eight dishes each fit in one document', () {
       final worst = listOf(_largest(swaps: 8));

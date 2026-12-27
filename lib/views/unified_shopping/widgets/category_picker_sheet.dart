@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
@@ -47,9 +48,10 @@ class CategoryPickerSheet extends StatelessWidget {
           ),
           Flexible(
             child: ButlerySheetListCard(
-              child: ListView.builder(
+              child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: ShoppingCategory.all.length,
+                separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
                 itemBuilder: (context, index) {
                   final category = ShoppingCategory.all[index];
                   final isSelected = category == currentCategory;

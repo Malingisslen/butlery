@@ -110,29 +110,9 @@ class PresentDinerPrefsResolver {
     Set<String> awayIds, {
     Iterable<String> householdAccountIds = const [],
   }) async {
-    final rosterService = _links.roster();
-    final householdRepo = _links.households();
-    final householdService = _links.householdService();
-    final uid = _links.currentUserId();
-    if (rosterService == null ||
-        householdRepo == null ||
-        householdService == null ||
-        uid == null) {
-      return null;
-    }
-
-    final List<HouseholdRosterMember>? roster;
-    try {
-      // Read-only: never `ensureForUser`.
-      final households = await householdRepo.eatingHouseholdsFor(uid);
-      roster = households.isEmpty
-          ? const []
-          : await rosterService.tryGetRosters(households.map((h) => h.id));
-    } catch (e) {
-      AppLogger.warning('Meal allergen roster read failed (${e.runtimeType})');
-      return null;
-    }
-    if (roster == null) return null;
+    final home = await _rosterForAll();
+    if (home == null) return null;
+    final (:uid, :service, :roster) = home;
 
     final accounts = {
       uid,
@@ -148,13 +128,68 @@ class PresentDinerPrefsResolver {
 
     var base = UserAllergenPreferences.none;
     if (accounts.isNotEmpty) {
-      final aggregate = await householdService.aggregateAllergenPreferencesFor(
-        accounts,
-      );
+      final aggregate = await service.aggregateAllergenPreferencesFor(accounts);
       if (!aggregate.isRosterComplete) return null;
       base = aggregate.preferences;
     }
     return _foldDiners(base, diners.map((d) => d.allergenPreferences)).prefs;
+  }
+
+  /// What each person the household filter counts avoids, by member id, over
+  /// the same people as [resolveAllExcept]. An account whose list could not be
+  /// read has the common allergens in it. Null when nobody could be read.
+  Future<Map<String, UserAllergenPreferences>?> everyone({
+    Iterable<String> householdAccountIds = const [],
+  }) async {
+    final home = await _rosterForAll();
+    if (home == null) return null;
+    final (:uid, :service, :roster) = home;
+    return {
+      ...await service.allergenPreferencesByMember({
+        uid,
+        ...householdAccountIds,
+        ...service.getHouseholdMemberIds(),
+        for (final m in roster)
+          if (m.isUser) m.memberId,
+      }),
+      for (final m in roster)
+        if (!m.isUser)
+          m.memberId: m.allergenPreferences ?? UserAllergenPreferences.none,
+    };
+  }
+
+  /// Who is signed in and everyone on their households' rosters; null when
+  /// that is not certain. Read-only: never `ensureForUser`.
+  Future<
+    ({
+      String uid,
+      HouseholdService service,
+      List<HouseholdRosterMember> roster,
+    })?
+  >
+  _rosterForAll() async {
+    final rosterService = _links.roster();
+    final householdRepo = _links.households();
+    final service = _links.householdService();
+    final uid = _links.currentUserId();
+    if (rosterService == null ||
+        householdRepo == null ||
+        service == null ||
+        uid == null) {
+      return null;
+    }
+    try {
+      final households = await householdRepo.eatingHouseholdsFor(uid);
+      final roster = households.isEmpty
+          ? const <HouseholdRosterMember>[]
+          : await rosterService.tryGetRosters(households.map((h) => h.id));
+      return roster == null
+          ? null
+          : (uid: uid, service: service, roster: roster);
+    } catch (e) {
+      AppLogger.warning('Household roster read failed (${e.runtimeType})');
+      return null;
+    }
   }
 
   /// [base] with every diner's preferences folded in: allergens and diets

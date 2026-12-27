@@ -229,6 +229,19 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     refillRate: 20,
     refillIntervalMs: 60000,
   },
+  // BUT-681. One call per link.
+  createRecipeLink: {
+    maxTokens: 10,
+    refillRate: 10,
+    refillIntervalMs: 60000,
+    dailyLimit: 50,
+  },
+  // No daily cap: turning a link off must not run out.
+  closeRecipeLink: {
+    maxTokens: 20,
+    refillRate: 20,
+    refillIntervalMs: 60000,
+  },
   // BUT-2267. Joining is idempotent and writes one household document, so a
   // burst bucket without a daily cap.
   joinGroupHousehold: {
@@ -388,6 +401,13 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     refillRate: 60,
     refillIntervalMs: 3600000, // 1 hour
     dailyLimit: 400,
+  },
+  // BUT-681: each closed link takes a look-up and a close.
+  closeReportedRecipeLink: {
+    maxTokens: 30,
+    refillRate: 30,
+    refillIntervalMs: 3600000, // 1 hour
+    dailyLimit: 200,
   },
   reopenReport: {
     maxTokens: 30,

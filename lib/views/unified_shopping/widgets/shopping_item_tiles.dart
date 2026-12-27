@@ -56,6 +56,7 @@ class ShoppingItemTiles {
     Function(UnifiedShoppingItem) onDeleteItem, {
     VoidCallback? onMoveToCategory,
     int? visualIndex,
+    String? week,
     bool showBoughtBy = false,
     ShoppingRowClaim? claim,
     Future<void> Function()? onHaveAtHome,
@@ -69,6 +70,7 @@ class ShoppingItemTiles {
       onDeleteItem: onDeleteItem,
       onMoveToCategory: onMoveToCategory,
       visualIndex: visualIndex,
+      week: week,
       showBoughtBy: showBoughtBy,
       claim: claim,
       onHaveAtHome: onHaveAtHome,
@@ -126,6 +128,7 @@ class ShoppingItemTile extends StatelessWidget {
     required this.onDeleteItem,
     this.onMoveToCategory,
     this.visualIndex,
+    this.week,
     this.showBoughtBy = false,
     this.claim,
     this.onHaveAtHome,
@@ -141,6 +144,9 @@ class ShoppingItemTile extends StatelessWidget {
   /// BUT-403 — 0-based row index within the visible list, used to build
   /// stable a11y identifiers (`item-toggle-{index}`).
   final int? visualIndex;
+
+  /// The week the row is for; null where "buy later" is never said.
+  final String? week;
 
   /// The household list names who bought a ticked row, last in the grey line.
   final bool showBoughtBy;
@@ -161,6 +167,7 @@ class ShoppingItemTile extends StatelessWidget {
     final extras = ShoppingRowExtras.of(
       context,
       item,
+      week: week,
       showBoughtBy: showBoughtBy && isCompleted,
     );
     final hasOrigins = item.origins?.entries.isNotEmpty == true;
@@ -169,7 +176,7 @@ class ShoppingItemTile extends StatelessWidget {
       extras: extras,
       onShowDetails: extras == null || !hasOrigins
           ? null
-          : () => showShoppingOriginsSheet(context, item),
+          : () => showShoppingOriginsSheet(context, item, week: week),
       name: item.name,
       amount: item.quantityText,
       note: item.note,
@@ -272,7 +279,7 @@ class ShoppingItemTile extends StatelessWidget {
     if (action == null || !context.mounted) return;
     switch (action) {
       case ShoppingItemAction.showOrigins:
-        await showShoppingOriginsSheet(context, item);
+        await showShoppingOriginsSheet(context, item, week: week);
       case ShoppingItemAction.release:
         claim?.onRelease?.call();
       case ShoppingItemAction.edit:

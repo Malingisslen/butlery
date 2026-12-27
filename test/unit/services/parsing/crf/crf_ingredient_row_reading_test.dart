@@ -162,4 +162,13 @@ void main() {
     );
     expect(parsed.quantity, '4-6');
   });
+
+  test('a purpose after a comma leaves no comma on the name', () {
+    final parsed = CrfIngredientParser.assembleFromLabels(
+      ['neutral', 'olja', ','],
+      [BioLabel.other, BioLabel.other, BioLabel.other],
+      'neutral olja, till stekning',
+    );
+    expect(parsed.name, 'neutral olja');
+  });
 }

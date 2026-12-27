@@ -113,7 +113,8 @@
         "amount": 99999.123456789,
         "unit": "xxxxxxxxxxxxxxxxxxxxxxxx"
       }
-    ]
+    ],
+    "part": 2
   },
   "pantryMark": "maybeAtHome"
 }

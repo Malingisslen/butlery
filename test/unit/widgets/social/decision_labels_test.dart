@@ -4,10 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/l10n/app_localizations_en.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/social/content_report.dart';
 import 'package:butlery/models/social/content_type.dart';
 import 'package:butlery/models/social/moderation_motivation.dart';
 import 'package:butlery/services/moderation/moderation_appeals_service.dart';
 import 'package:butlery/widgets/social/decision_labels.dart';
+import 'package:butlery/widgets/social/report_outcome_labels.dart';
 
 void main() {
   final sv = AppLocalizationsSv();
@@ -53,6 +55,30 @@ void main() {
       expect(reporter, isNot(owner));
     }
     expect(decisionSubject(sv, ContentType.recipe, owner: true), 'Ditt recept');
+  });
+
+  test('a closed recipe link reads as the link, not the recipe', () {
+    expect(
+      motivationText(sv, ModerationMotivation.linkClosedRules),
+      'Den öppna länken till ditt recept är stängd, eftersom receptet bryter '
+      'mot våra regler. Receptet finns kvar hos dig.',
+    );
+    expect(
+      decisionHeadline(sv, ModeratorDecision.linkClosed),
+      'Länken har stängts',
+    );
+    expect(
+      decisionSubject(sv, ContentType.recipeLink, owner: true),
+      'Länken till ditt recept',
+    );
+    expect(
+      reportOutcomeText(
+        sv,
+        ReportStatus.closed,
+        ModeratorDecision.linkClosed,
+      ),
+      sv.myReportsOutcomeLinkClosed,
+    );
   });
 
   test('every appeal failure has a message', () {

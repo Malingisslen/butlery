@@ -12,6 +12,7 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/viewmodels/onboarding_viewmodel.dart';
 import 'package:butlery/views/onboarding/onboarding_view.dart';
+import 'package:butlery/views/onboarding/onboarding_welcome_page.dart';
 
 import '../../../infrastructure/helpers/widget_test_app.dart';
 
@@ -61,6 +62,32 @@ void main() {
     unawaited(navigator.maybePop());
     await tester.pumpAndSettle();
     expect(vmOf(tester).currentPage, 0);
+  });
+
+  // A slide of zero length asserts in debug, so the step is jumped to.
+  testWidgets('with reduced motion back changes the step at once', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(
+      tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+    );
+    await tester.binding.setSurfaceSize(const Size(800, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        wrapInScaffold: false,
+        child: const OnboardingView(initialPage: 2),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('onboarding.back')));
+    await tester.pumpAndSettle();
+
+    expect(vmOf(tester).currentPage, 1);
+    expect(find.byType(OnboardingWelcomePage).hitTestable(), findsOneWidget);
   });
 
   testWidgets('step text is written out and Tillbaka stands top left with '

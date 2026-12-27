@@ -15,15 +15,17 @@ class RecipeSerialization {
   }
 
   /// Serialize complete realtime recipe content. Other people read it, so the
-  /// reading made with the household's own answers stays out (BUT-2483).
+  /// reading made with the household's own answers stays out (BUT-2483), and
+  /// so does the owner's "Ta med nästa vecka" (BUT-2541).
   static Map<String, dynamic> serializeRealtimeContent(Recipe recipe) {
     final tags = recipe.tagResult;
     return {
       'recipe': serializeRecipe(
-        tags?.household == null
+        tags?.household == null && recipe.nextWeekAt == null
             ? recipe
             : recipe.copyWith(
-                tagResult: tags!.withoutHousehold(),
+                tagResult: tags?.withoutHousehold(),
+                nextWeekAt: null,
                 updatedAt: recipe.updatedAt,
               ),
       ),

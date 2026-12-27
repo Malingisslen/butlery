@@ -113,7 +113,7 @@ void main() {
     }
   }
 
-  TagResult tagged(DateTime at, {String version = 'current'}) => TagResult(
+  TagResult tagged(DateTime at, {String version = '2.4.24'}) => TagResult(
     tags: const {},
     allergenStatus: const {},
     dietaryStatus: const {},
@@ -287,7 +287,7 @@ void main() {
         await save(personal(content('Gryta', tagResult: tagged(_t1))));
 
         final result = (await core())['tagResult'];
-        expect(result['generatorVersion'], 'current');
+        expect(result['generatorVersion'], '2.4.24');
         expect(result['generatedAt'], Timestamp.fromDate(_t1));
       });
 

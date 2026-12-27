@@ -308,6 +308,7 @@ const cases: UnitCase[] = [
         syncPublicCopy: async () => void order.push("sync"),
         syncMemberCopy: async () => undefined,
         syncInvitedCopies: async () => "none" as const,
+        endLink: async () => undefined,
         endInvitedSeats: async () => undefined,
         recountSaves: async () => undefined,
       }, "o", "r1", recipe(), after);
@@ -338,6 +339,7 @@ const cases: UnitCase[] = [
           },
           syncMemberCopy: async () => undefined,
           syncInvitedCopies: async () => "none" as const,
+          endLink: async () => undefined,
           endInvitedSeats: async () => undefined,
           recountSaves: async () => undefined,
         }, "o", "r1", null, shown);
@@ -362,6 +364,7 @@ const cases: UnitCase[] = [
             syncPublicCopy: async () => void order.push("sync"),
             syncMemberCopy: async () => undefined,
             syncInvitedCopies: async () => "none" as const,
+            endLink: async () => undefined,
             endInvitedSeats: async () => undefined,
             recountSaves: async () => undefined,
           }, "o", "r1", null, shown);

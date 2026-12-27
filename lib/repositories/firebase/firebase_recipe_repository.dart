@@ -9,7 +9,9 @@ import 'package:butlery/models/recipe_window.dart';
 import 'package:butlery/models/recipe_change.dart';
 import 'package:butlery/models/permissions/resource_permission.dart';
 import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/firebase/next_week_mark_write.dart';
 import 'package:butlery/repositories/firebase/public_recipe_mapper.dart';
+import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/firebase/modules/member_recipe_reader.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_gdpr_export_operations.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_legacy_validator.dart';
@@ -352,11 +354,13 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
     // opened the mixin and disproved it.
     // Steg 10E: a recipe is born private. A fork or a static copy of a
     // shared recipe builds on a recipe that may be on the profile; showing the
-    // new one is a separate update.
+    // new one is a separate update. "Ta med nästa vecka" was said of the recipe
+    // it builds on, not of the new one (BUT-2541).
     Recipe recipeToSave = sanitizeRecipeText(
       entity.copyWith(
         showOnProfile: false,
         showOnProfileChangedAt: null,
+        nextWeekAt: null,
         updatedAt: entity.updatedAt,
       ),
     );
@@ -823,6 +827,15 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
     });
   }
 
+  @override
+  Future<void> setNextWeekAt(String recipeId, DateTime? at) =>
+      awaitOrLeaveQueued(
+        getCollectionForUser(
+          requireCurrentUserId(),
+        ).doc(recipeId).update(NextWeekMarkWrite.fields(at)),
+        what: 'next week mark on a recipe',
+      );
+
   /// Adds the owner's latest stars after a cooking to [batch], for
   /// FirebaseCookEventRepository.updateCookEventDetails. `core.updatedAt` is
   /// left alone, as a family rating leaves it.
@@ -871,6 +884,7 @@ class FirebaseRecipeRepository extends BaseFirebaseRepository<Recipe>
         r.copyWith(
           showOnProfile: false,
           showOnProfileChangedAt: null,
+          nextWeekAt: null,
           updatedAt: r.updatedAt,
         ),
     ]);

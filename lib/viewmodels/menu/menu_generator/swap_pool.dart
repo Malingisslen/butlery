@@ -95,12 +95,25 @@ class SwapPool {
     for (final r in candidates.take(maxTried)) {
       stopIfCancelled();
       try {
-        final swap = await adaptations.automaticFor(
-          r,
-          avoided: avoided,
-          pickedFor: shared,
-          pantry: atHome,
-        );
+        final portions = admission.portions;
+        final swap =
+            (portions == null
+                ? null
+                : await adaptations.automaticPortions(
+                    r,
+                    household: portions,
+                    dishWide: {
+                      ...parsed.globalAllergenAvoid,
+                      ...parsed.globalDietaryRequire,
+                    },
+                    pantry: atHome,
+                  )) ??
+            await adaptations.automaticFor(
+              r,
+              avoided: avoided,
+              pickedFor: shared,
+              pantry: atHome,
+            );
         if (swap == null || swap.variants.length > admission.swapRoom) continue;
         recipes[r.id] = r;
         swaps[r.id] = swap.inWeekOf(admission.householdId);

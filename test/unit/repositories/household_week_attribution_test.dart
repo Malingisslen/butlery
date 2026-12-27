@@ -18,6 +18,7 @@ WeeklyMenuPlanEntry _dish(
   String recipeId = 'r1',
   DayOfWeek day = DayOfWeek.mon,
   MealSlot slot = MealSlot.middag,
+  PartyCourse? course,
   ChangeStamp? changed,
 }) => WeeklyMenuPlanEntry(
   id: id,
@@ -25,6 +26,7 @@ WeeklyMenuPlanEntry _dish(
   slot: slot,
   recipeId: recipeId,
   recipeTitle: 'Rätt $recipeId',
+  course: course,
   changed: changed,
 );
 
@@ -62,6 +64,24 @@ void main() {
       _dish('day', day: DayOfWeek.tue, changed: bobEarlier),
       _dish('meal', slot: MealSlot.lunch, changed: bobEarlier),
     ];
+
+    test('a starter made a dessert is stamped by the saver', () {
+      WeeklyMenuPlanEntry soup(PartyCourse course) => _dish(
+        'soup',
+        slot: MealSlot.ovrigt,
+        course: course,
+        changed: bobEarlier,
+      );
+      WeeklyMenuPlan save(PartyCourse course) => _stamp(
+        _week([
+          soup(course),
+        ]).copyWith(parties: {DayOfWeek.mon: const {}}),
+        [soup(PartyCourse.starter)],
+      );
+
+      expect(_stampOf(save(PartyCourse.dessert), 'soup'), aliceNow);
+      expect(_stampOf(save(PartyCourse.starter), 'soup'), bobEarlier);
+    });
 
     test('a new dish, another recipe, day or meal is stamped by the saver '
         'now; an unchanged dish keeps the stored stamp', () {

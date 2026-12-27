@@ -174,6 +174,24 @@
   ],
   "nodes": [
     {
+      "id": "cf-recipe-page",
+      "label": "recipePage (butlery.se/r/{kod})",
+      "context": "cloud-function",
+      "path": "functions/src/recipes/recipe-page.ts, functions/src/recipes/recipe-link-view.ts, functions/src/recipes/recipe-link-html.ts, functions/src/recipes/recipe-link-photo.ts, functions/src/recipes/recipe-link-store.ts"
+    },
+    {
+      "id": "ds-recipe-links",
+      "label": "recipe_links/{kod}",
+      "context": "datastore",
+      "path": "Firestore"
+    },
+    {
+      "id": "ext-recipe-link-reader",
+      "label": "Webbläsare eller chatt som öppnar en receptlänk",
+      "context": "external",
+      "path": "firebase.json"
+    },
+    {
       "id": "v-mina-recept",
       "label": "Mina recept (lista/rutnät)",
       "context": "view",
@@ -219,7 +237,7 @@
       "id": "v-recurring-day-rules",
       "label": "Fasta dagar (fält + tabell + cellark)",
       "context": "view",
-      "path": "lib/views/recurring_day_rules/recurring_day_rules_view.dart, lib/views/recurring_day_rules/recurring_day_rule_sheet.dart, lib/widgets/menu/fixed_days/fixed_day_field.dart, lib/widgets/menu/fixed_days/fixed_day_grid.dart, lib/widgets/menu/fixed_days/fixed_day_cell_sheet.dart, lib/widgets/menu/fixed_days/fixed_day_label.dart, lib/widgets/menu/recurring_rules_entry_band.dart, lib/widgets/menu/usual_week_section.dart"
+      "path": "lib/views/recurring_day_rules/recurring_day_rules_view.dart, lib/views/recurring_day_rules/recurring_day_rule_sheet.dart, lib/widgets/menu/fixed_days/fixed_day_field.dart, lib/widgets/menu/fixed_days/fixed_day_grid.dart, lib/widgets/menu/fixed_days/fixed_day_cell_sheet.dart, lib/widgets/menu/fixed_days/fixed_day_label.dart, lib/widgets/menu/recurring_rules_entry_band.dart, lib/widgets/menu/usual_week_section.dart, lib/widgets/menu/usual_weeks/usual_weeks_section.dart"
     },
     {
       "id": "v-lunchbox-sheet",
@@ -732,10 +750,28 @@
       "path": "lib/viewmodels/family/household_dish_wishes_viewmodel.dart"
     },
     {
+      "id": "v-next-week",
+      "label": "Ta med nästa vecka — dagväljaren, Hem ”Inte i kväll”, ”Hur gick veckan” och sidan utan hushåll",
+      "context": "view",
+      "path": "lib/views/recipe_detail/handlers/recipe_menu_handler.dart, lib/widgets/common/dialogs/slot_picker_dialog.dart, lib/views/hem/hem_not_tonight.dart, lib/views/hem/week_review_sheet.dart, lib/widgets/menu/next_week/next_week_page.dart"
+    },
+    {
+      "id": "svc-next-week",
+      "label": "NextWeekService",
+      "context": "service",
+      "path": "lib/services/menu/next_week_service.dart, lib/services/menu/next_week_takes.dart"
+    },
+    {
       "id": "vm-dish-wish-placement",
-      "label": "DishWishPlacement — önskade rätter på lediga middagsplatser",
+      "label": "DishWishPlacement — önskade och ”nästa vecka”-märkta rätter på lediga middagsplatser",
       "context": "viewmodel",
       "path": "lib/viewmodels/menu/menu_generator/dish_wish_placement.dart"
+    },
+    {
+      "id": "vm-two-week-run",
+      "label": "TwoWeekRun och TwoWeekRewind — ett önskemål över två veckor",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/menu/two_week_run.dart, lib/viewmodels/menu/two_week_rewind.dart, lib/viewmodels/menu/week_pass.dart, lib/views/veckomeny_view/veckomeny_week_pass.dart, lib/widgets/menu/two_week_receipt_text.dart"
     },
     {
       "id": "svc-household-dish-wish",
@@ -1449,13 +1485,13 @@
       "id": "svc-menu-shopping-generator",
       "label": "Inköpslista från veckomeny",
       "context": "service",
-      "path": "lib/services/shopping/menu_shopping_list_generator.dart, lib/services/shopping/menu_shopping_source_reader.dart, lib/services/shopping/menu_shopping_list_writer.dart, lib/services/shopping/shopping_origin_parts.dart"
+      "path": "lib/services/shopping/menu_shopping_list_generator.dart, lib/services/shopping/menu_shopping_source_reader.dart, lib/services/shopping/menu_shopping_list_writer.dart, lib/services/shopping/shopping_origin_parts.dart, lib/services/shopping/week_lists.dart, lib/services/shopping/week_list_sync.dart, lib/services/shopping/other_week_lists.dart, lib/services/shopping/sent_weeks.dart, lib/services/shopping/two_week_source.dart"
     },
     {
       "id": "svc-menu-shopping-aggregator",
       "label": "Ingrediensaggregering (städar raden så samma vara slås ihop, valda alternativ och byten ur veckans variants)",
       "context": "service",
-      "path": "lib/services/shopping/menu_shopping_aggregator.dart, lib/services/shopping/shopping_line_cleaner.dart, lib/services/shopping/shopping_origin_parts.dart, lib/models/unified/shopping_item_origin.dart, lib/services/tagging/swapped_rows.dart"
+      "path": "lib/services/shopping/menu_shopping_aggregator.dart, lib/services/shopping/fresh_row_split.dart, lib/services/shopping/week_buckets.dart, lib/services/shopping/buy_later.dart, lib/services/shopping/shopping_line_cleaner.dart, lib/services/shopping/shopping_origin_parts.dart, lib/models/unified/shopping_item_origin.dart, lib/services/tagging/swapped_rows.dart"
     },
     {
       "id": "svc-unified-shopping",
@@ -1905,7 +1941,7 @@
       "id": "cf-sync-public-recipe",
       "label": "syncPublicRecipe",
       "context": "cloud-function",
-      "path": "functions/src/recipes/sync-public-recipe.ts, functions/src/recipes/public-recipe-copy.ts, functions/src/recipes/published-activity.ts, functions/src/recipes/public-recipe-saves.ts, functions/src/recipes/public-recipe-images.ts, functions/src/recipes/sync-member-recipe.ts, functions/src/recipes/member-recipe-copy.ts, functions/src/recipes/sync-invited-recipes.ts, functions/src/recipes/invited-recipe-copy.ts"
+      "path": "functions/src/recipes/sync-public-recipe.ts, functions/src/recipes/public-recipe-copy.ts, functions/src/recipes/published-activity.ts, functions/src/recipes/public-recipe-saves.ts, functions/src/recipes/public-recipe-images.ts, functions/src/recipes/sync-member-recipe.ts, functions/src/recipes/member-recipe-copy.ts, functions/src/recipes/sync-invited-recipes.ts, functions/src/recipes/invited-recipe-copy.ts, functions/src/recipes/recipe-link-store.ts"
     },
     {
       "id": "ds-recipe-comments",
@@ -3135,7 +3171,7 @@
       "id": "svc-household-meaning",
       "label": "HouseholdMeaningService",
       "context": "service",
-      "path": "lib/services/tagging/household_meaning_service.dart"
+      "path": "lib/services/tagging/household_meaning_service.dart, lib/services/family/own_households.dart"
     },
     {
       "id": "vm-nutrition",
@@ -3205,6 +3241,60 @@
     }
   ],
   "actions": [
+    {
+      "id": "flow-soc-recipe-link-page",
+      "label": "öppna en delad receptlänk",
+      "description": "Vem som helst öppnar butlery.se/r/{kod} och ser receptet utan konto. Avstängt tills spaken recipeLinksEnabled slås på.",
+      "features": [
+        "SOC-06",
+        "SOC-21"
+      ],
+      "steps": [
+        {
+          "from": "ext-recipe-link-reader",
+          "to": "cf-recipe-page",
+          "payload": "GET /r/{kod} eller /r/{kod}/bild",
+          "transport": "HTTP via Firebase Hosting",
+          "verified": true
+        },
+        {
+          "from": "cf-recipe-page",
+          "to": "ds-recipe-links",
+          "payload": "är länken öppen och inte spärrad?",
+          "transport": "Admin SDK read",
+          "verified": true
+        },
+        {
+          "from": "cf-recipe-page",
+          "to": "ds-recipes",
+          "payload": "receptet självt, bara de tillåtna fälten går vidare",
+          "transport": "Admin SDK read",
+          "verified": true
+        },
+        {
+          "from": "cf-recipe-page",
+          "to": "ds-public-profiles",
+          "payload": "profilen finns och är inte dold",
+          "transport": "Admin SDK read",
+          "verified": true
+        },
+        {
+          "from": "cf-recipe-page",
+          "to": "ext-firebase-storage",
+          "payload": "ägarens eget foto, förminskat och utan platsdata",
+          "transport": "Admin SDK read",
+          "verified": true
+        },
+        {
+          "from": "cf-recipe-page",
+          "to": "ext-recipe-link-reader",
+          "payload": "HTML utan skript, 5 minuters cache",
+          "transport": "HTTP via Firebase Hosting",
+          "verified": true
+        }
+      ],
+      "area": "socialt"
+    },
     {
       "id": "flow1",
       "label": "importera recept (URL)",
@@ -3459,7 +3549,7 @@
     {
       "id": "flow2",
       "label": "generera veckomeny",
-      "description": "Svensk prompt → deterministisk parser → viktad slumpdragning. Sedan BUT-1464 (2026-07-02) är poolen allergensäker på riktigt: hushållsunionen filtrerar som STANDARD när ett hushåll finns, manuella taggkorrigeringar respekteras via MenuAllergenTrust (stale FREE nedgraderas till UNKNOWN; samma sak när ett inbakat delrecept saknas, och för ett veckoomfattande ”utan X” vägrar MenuService en sådan rätt även utan tagResult), och UI:t förklarar en krympt pool med hint-rad + ”allergener okända”-chips. Omslag (swap) och sektions-omgenerering drar från samma säkra pool. BUT-1465 (2026-07-11): hushållsunionen går nu att stänga av per användare (Inställningar > household_allergen_filter_tile.dart), med ett child-safety-bekräftelsesteg som namnger allergenerna som slutar filtreras — av faller tillbaka till den egna användarens preferenser, aldrig ofiltrerat. BUT-1594 (samma sprint) tog bort kök/skicklighet som viktningssignaler i poängsättningen — se flow-menu-1 för den nuvarande formeln. Röstinmatning (MENU-16, kb-whisper-planen 2026-07-12): en mikrofonknapp i promptfältet (VoicePromptButton → VoiceCaptureService, lib/services/voice/) spelar in push-to-talk, transkriberar PÅ ENHETEN med KB-Whisper (GGML via whisper.cpp, modellen OTA-levererad + SHA-256-fail-closed av WhisperModelManager) och lägger texten REDIGERBAR i samma fält — därefter identisk väg som skriven text. Ljudet raderas efter transkribering och laddas aldrig upp; nekad mikrofon lämnar skrivvägen orörd. Talspråksstöd i parsern: utfyllnadsord strippas och självrättelser (”tre, nej fyra middagar”) löses sist-vinner i text_normalizer.dart, pinnat av spoken_prompt_golden_test.dart. BUT-1668 (2026-07-25): en fastnålad rätt placeras aldrig på en veckodag som redan passerat — i innevarande vecka hoppas dagar före dagens ankardag över och receptet faller igenom till den kronologiska fyllningen i stället för att tappas. BUT-1663 (2026-07-25): hushållsunionen skiljer nu på fyra fall i stället för två — deklarerade allergener, ett medvetet tomt allergiformulär (räknas som INGA allergener, bara för den inloggade själv), en medlem vars allergener inte FÅR läsas (annan kontoinnehavare — privat settings-dokument, owner-read-only; behåller vanlig-allergen-golvet) och en LÄSNING SOM MISSLYCKADES (försiktigt läge: golvet plus includeUnknownInMenu=false plus ofullständig roster). En medlem vars profil inte finns kvar (raderat konto) degraderar inte längre för alltid. BUT-2523: varje genererad rätt får ett ”Varför?” (MenuPickReasons, bara skäl som signalerna belägger; ”Billig” i en billig vecka och ”Delar X med Y” räknat på menyn som den är nu; inte för bytta rätter), och en mjuk önskan som saknar träff och tyst föll tillbaka räknas och visas som en rad överst. BUT-2529: på en tom vecka fyller chip-raden ”Färdiga önskemål” promptfältet, och efter en lyckad generering kan önskemålet sparas — se flow2-menu-wishes. BUT-2532: en ny meny i innevarande vecka ersätter bara dagar från i dag (WeeklyMenuPlan.withoutEntriesFromToday), dagar som varit står kvar; kommande veckor ersätts hela. BUT-2530: ”Föreslå veckomeny” fyller veckan på skärmen direkt, utan bekräftelsedialog, och bara på en tom vecka; på en delvis fylld vecka heter huvudknappen i bottenraden (VeckomenyFooterRow, bredvid den runda varukorgen) ”Fyll i resten av veckan” och fyller bara tomma platser från i dag (WeekFillRest.scopeFor), och ”Börja planera om” (ersätter ”Generera ny meny” och dess dialog) tar bort rätterna från i dag och föreslår nya. Båda ger ett kvitto med Ångra som lämnar veckan som den var (WeeklyMenuPlanViewModel.rewindWeek; gör inget om veckan hunnit ändras). BUT-2628: ett bart ”vegetariskt” eller ”snabbt” gäller hela veckan (parser/week_wide.dart), ”något vegetariskt” eller ett antal bara så många rätter, och veckans önskemål sparas på telefonen (svc-week-wishes) så att senare bytesförslag följer det. BUT-2540 (2026-12-25), avstängt med enable_leftover_dinners: när förslaget läggs i veckan kan en kväll bli rester av en tidigare middag (ReheatRule och LeftoverDinnerPlanner), om den är säker för dem som äter då. BUT-2488 del 3 (2026-12-26, flaggan enable_dish_swaps): förslaget kan ta med rätter som passar först efter ett byte (SwapPool), och bytet skrivs på rätten i veckan (SuggestedSwapFill). En rätt som passar som den är går före vid samma vikt.",
+      "description": "Svensk prompt → deterministisk parser → viktad slumpdragning. Sedan BUT-1464 (2026-07-02) är poolen allergensäker på riktigt: hushållsunionen filtrerar som STANDARD när ett hushåll finns, manuella taggkorrigeringar respekteras via MenuAllergenTrust (stale FREE nedgraderas till UNKNOWN; samma sak när ett inbakat delrecept saknas, och för ett veckoomfattande ”utan X” vägrar MenuService en sådan rätt även utan tagResult), och UI:t förklarar en krympt pool med hint-rad + ”allergener okända”-chips. Omslag (swap) och sektions-omgenerering drar från samma säkra pool. BUT-1465 (2026-07-11): hushållsunionen går nu att stänga av per användare (Inställningar > household_allergen_filter_tile.dart), med ett child-safety-bekräftelsesteg som namnger allergenerna som slutar filtreras — av faller tillbaka till den egna användarens preferenser, aldrig ofiltrerat. BUT-1594 (samma sprint) tog bort kök/skicklighet som viktningssignaler i poängsättningen — se flow-menu-1 för den nuvarande formeln. Röstinmatning (MENU-16, kb-whisper-planen 2026-07-12): en mikrofonknapp i promptfältet (VoicePromptButton → VoiceCaptureService, lib/services/voice/) spelar in push-to-talk, transkriberar PÅ ENHETEN med KB-Whisper (GGML via whisper.cpp, modellen OTA-levererad + SHA-256-fail-closed av WhisperModelManager) och lägger texten REDIGERBAR i samma fält — därefter identisk väg som skriven text. Ljudet raderas efter transkribering och laddas aldrig upp; nekad mikrofon lämnar skrivvägen orörd. Talspråksstöd i parsern: utfyllnadsord strippas och självrättelser (”tre, nej fyra middagar”) löses sist-vinner i text_normalizer.dart, pinnat av spoken_prompt_golden_test.dart. BUT-1668 (2026-07-25): en fastnålad rätt placeras aldrig på en veckodag som redan passerat — i innevarande vecka hoppas dagar före dagens ankardag över och receptet faller igenom till den kronologiska fyllningen i stället för att tappas. BUT-1663 (2026-07-25): hushållsunionen skiljer nu på fyra fall i stället för två — deklarerade allergener, ett medvetet tomt allergiformulär (räknas som INGA allergener, bara för den inloggade själv), en medlem vars allergener inte FÅR läsas (annan kontoinnehavare — privat settings-dokument, owner-read-only; behåller vanlig-allergen-golvet) och en LÄSNING SOM MISSLYCKADES (försiktigt läge: golvet plus includeUnknownInMenu=false plus ofullständig roster). En medlem vars profil inte finns kvar (raderat konto) degraderar inte längre för alltid. BUT-2523: varje genererad rätt får ett ”Varför?” (MenuPickReasons, bara skäl som signalerna belägger; ”Billig” i en billig vecka och ”Delar X med Y” räknat på menyn som den är nu; inte för bytta rätter), och en mjuk önskan som saknar träff och tyst föll tillbaka räknas och visas som en rad överst. BUT-2529: på en tom vecka fyller chip-raden ”Färdiga önskemål” promptfältet, och efter en lyckad generering kan önskemålet sparas — se flow2-menu-wishes. BUT-2532: en ny meny i innevarande vecka ersätter bara dagar från i dag (WeeklyMenuPlan.withoutEntriesFromToday), dagar som varit står kvar; kommande veckor ersätts hela. BUT-2530: ”Föreslå veckomeny” fyller veckan på skärmen direkt, utan bekräftelsedialog, och bara på en tom vecka; på en delvis fylld vecka heter huvudknappen i bottenraden (VeckomenyFooterRow, bredvid den runda varukorgen) ”Fyll i resten av veckan” och fyller bara tomma platser från i dag (WeekFillRest.scopeFor), och ”Börja planera om” (ersätter ”Generera ny meny” och dess dialog) tar bort rätterna från i dag och föreslår nya. Båda ger ett kvitto med Ångra som lämnar veckan som den var (WeeklyMenuPlanViewModel.rewindWeek; gör inget om veckan hunnit ändras). BUT-2628: ett bart ”vegetariskt” eller ”snabbt” gäller hela veckan (parser/week_wide.dart), ”något vegetariskt” eller ett antal bara så många rätter, och veckans önskemål sparas på telefonen (svc-week-wishes) så att senare bytesförslag följer det. BUT-2540 (2026-12-25, påslaget med enable_leftover_dinners): när förslaget läggs i veckan kan en kväll bli rester av en tidigare middag (ReheatRule och LeftoverDinnerPlanner), om den är säker för dem som äter då och strömbrytaren ”Rester som middag” i Vanlig vecka är på eller önskemålet ber om rester. Kvittot räknar restkvällarna, och de rätter en restkväll ersatte räknas inte mot önskemålet. BUT-2488 del 3 (2026-12-26, flaggan enable_dish_swaps): förslaget kan ta med rätter som passar först efter ett byte (SwapPool), och bytet skrivs på rätten i veckan (SuggestedSwapFill). En rätt som passar som den är går före vid samma vikt. BUT-2548 B2 (bakom flagga, avstängd): ett önskemål som parsern läser som två veckor fyller veckan på skärmen och veckan efter med samma genereringsväg, en vecka i taget och var och en med sina egna fasta dagar, resor, ätande och allergier. Bara lediga platser fylls, kvittot gäller båda veckorna och Ångra lägger tillbaka varje vecka för sig. ”Börja planera om” och en resa fyller bara en vecka.",
       "steps": [
         {
           "from": "v-veckomeny",
@@ -3576,7 +3666,7 @@
         {
           "from": "svc-menu",
           "to": "svc-recurring-rule-pins",
-          "payload": "MenuConstraintParser (lexikon, ej LLM) tolkar prompten, sedan slår _withRules ihop regelpinnarna med den tolkade förfrågan (BUT-2490): varje aktiv regel (veckodag + måltid + slag och värde, t.ex. en matkategori) blir en fastnålad dag för en måltid som prompten ber om, och en dag + måltid som prompten själv fastnålat vinner över regeln. Pinnarna placeras av day_pin_placement; en regel vars recept-pool är tom hoppas över och dess id returneras som omatchad. Ett önskemål utan antal (t.ex. ”utan nötter”) får en middag per vanlig middagsdag kvar via UsualWeek.withDinnersIfNoneAsked, en delad levande meny använder alla dagar kvar. Meny-inkop 3d: sedan lägger UsualWeek.apply den vanliga veckan över förfrågan (middagsdagar minus dagar önskemålet tar bort, t.ex. ”ingen middag på fredag”; antalet middagar kapas till middagsdagarna kvar från i dag) och en middagsregel på en dag utan middag ger ingen pinne",
+          "payload": "MenuConstraintParser (lexikon, ej LLM) tolkar prompten (bjudningar som \"bjudning på lördag för 10\" bara med enable_party_dinner på, BUT-2546), sedan slår _withRules ihop regelpinnarna med den tolkade förfrågan (BUT-2490): varje aktiv regel (veckodag + måltid + slag och värde, t.ex. en matkategori) blir en fastnålad dag för en måltid som prompten ber om, och en dag + måltid som prompten själv fastnålat vinner över regeln. Pinnarna placeras av day_pin_placement; en regel vars recept-pool är tom hoppas över och dess id returneras som omatchad. Ett önskemål utan antal (t.ex. ”utan nötter”) får en middag per vanlig middagsdag kvar via UsualWeek.withDinnersIfNoneAsked, en delad levande meny använder alla dagar kvar. Meny-inkop 3d: sedan lägger UsualWeek.apply den vanliga veckan över förfrågan (middagsdagar minus dagar önskemålet tar bort, t.ex. ”ingen middag på fredag”; antalet middagar kapas till middagsdagarna kvar från i dag) och en middagsregel på en dag utan middag ger ingen pinne",
           "transport": "method call",
           "verified": true
         },
@@ -3618,7 +3708,7 @@
         {
           "from": "vm-menu-generator",
           "to": "vm-dish-wish-placement",
-          "payload": "hushållet 6b: efter dragningen, när den som ber om förslag är vuxen och veckan är hushållets egen, läggs hushållets önskningar på lediga middagsplatser innan menyn lämnas vidare; mot fasta dagar och veckans önskemål respekteras som för övriga rätter",
+          "payload": "hushållet 6b: efter dragningen, när den som ber om förslag är vuxen och veckan är den personen planerar i och en senare vecka eller tom (aldrig fillRest), läggs hushållets önskningar och egna recept märkta ”Ta med nästa vecka” (core.nextWeekAt, ur minnet) på lediga middagsplatser innan menyn lämnas vidare; mot fasta dagar och veckans önskemål respekteras som för övriga rätter",
           "transport": "method call (DishWishPlacement.place)",
           "verified": true
         },
@@ -3646,21 +3736,21 @@
         {
           "from": "vm-dish-wish-placement",
           "to": "svc-household-recipe-pool",
-          "payload": "en önskan vars recept tillhör en annan medlem prövas mot SharedHouseholdPool.admit (samma allergen- och kostkrav som de delade recepten) och markeras sedan utdelad (markHandedOut), så en meny som sparas får receptläsrätt; en önskan som inte släpps in hoppas över",
-          "transport": "method call (SharedHouseholdPool.admit, markHandedOut)",
+          "payload": "en önskan vars recept tillhör en annan medlem prövas mot SharedHouseholdPool.suits (samma allergen- och kostkrav som de delade recepten; nej skiljs från osäkert) och markeras sedan utdelad (markHandedOut), så en meny som sparas får receptläsrätt; en önskan som inte släpps in hoppas över och namnges i raden under förslaget",
+          "transport": "method call (SharedHouseholdPool.suits, markHandedOut)",
           "verified": true
         },
         {
           "from": "vm-dish-wish-placement",
           "to": "vm-menu-generator",
-          "payload": "menyn med placerade önskerätter + DishWishPlacementResult (antal som kommer med; stampPlaced stämplar proposedBy/votedInBy på de placerade rätterna)",
+          "payload": "menyn med placerade önskerätter + DishWishPlacementResult (antal som kommer med och titlarna som väntar, inte passar eller inte kunde prövas; stampPlaced stämplar proposedBy/votedInBy på de placerade rätterna)",
           "transport": "in-memory return",
           "verified": true
         },
         {
           "from": "vm-menu",
           "to": "v-dish-wishes-coming-along",
-          "payload": "WeeklyMenuPlanViewModel.dishWishesPlaced (bara på veckan förslaget lades i) → raden ”N önskningar kommer med” i veckomenyns kropp (0 = ingen rad)",
+          "payload": "WeeklyMenuPlanViewModel.dishWishesPlaced (bara på veckan förslaget lades i) → raden ”N önskningar kommer med” och rätterna som inte kom med i veckomenyns kropp (ingenting att säga eller tom vecka = ingen rad)",
           "transport": "in-memory return",
           "verified": true
         },
@@ -3674,7 +3764,7 @@
         {
           "from": "v-veckomeny",
           "to": "vm-weekly-plan",
-          "payload": "hushållets vecka (del 5b): veckomeny_placement_flow.dart läser resorna efter loadWeek och före förslaget (refreshTrips, kort A1); ingen läsning när veckan öppnas",
+          "payload": "hushållets vecka (del 5b): veckomeny_week_pass.dart läser resorna efter loadWeek och före förslaget (refreshTrips, kort A1); ingen läsning när veckan öppnas",
           "transport": "method call (refreshTrips)",
           "verified": true
         },
@@ -3740,6 +3830,62 @@
           "payload": "Slumpa om en sektion (regenerateSection): hittas inget nytt recept står de rätter kvar som klarar allergi- och kostfiltret och de andra tas bort, och antalet visas. På en levande meny avgör inte det egna önskemålet vad som tas bort (BUT-2553)",
           "transport": "method call",
           "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-menu",
+          "payload": "readTwoWeekWish(text) när readsWeeks är på: parsedRequest.weeks ≥ 2 ger tvåveckorsvägen och knappen ”Föreslå veckomeny” i stället för ”Se ändringen”",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-two-week-run",
+          "payload": "TwoWeekRun.fill(första veckan, önskemålet, ev. tidigare delning) inne i MenuViewModel.whilePlanning, så att väntan syns som en och kan avbrytas",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-two-week-run",
+          "to": "svc-weekly-plan",
+          "payload": "readWeek(andra veckan) före förslaget; är båda veckorna fulla genereras inget",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-two-week-run",
+          "to": "vm-menu",
+          "payload": "per vecka med lediga platser: samma runPass som för en vecka, med veckans del av önskemålet (MenuWeekPass) och den andra veckans rätter som upprepningar att undvika; förslaget på skärmen hålls kvar (keepScreen) medan vecka två görs",
+          "transport": "method call (runPass)",
+          "verified": true
+        },
+        {
+          "from": "v-veckomeny",
+          "to": "vm-two-week-run",
+          "payload": "Ångra på kvittot: TwoWeekRewind.undo() över båda veckorna; en vecka som ändrats efter förslaget lämnas orörd och det sägs",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-two-week-run",
+          "to": "vm-weekly-plan",
+          "payload": "Ångra för veckan på skärmen: rewindWeek",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-two-week-run",
+          "to": "svc-weekly-plan",
+          "payload": "Ångra för veckan utanför skärmen: readWeek och saveRevision, så att uttagna lådor ges tillbaka i samma sparning",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-two-week-run",
+          "to": "svc-week-wishes",
+          "payload": "undo(vecka) först när återställningen är sparad",
+          "transport": "method call",
+          "verified": true
         }
       ],
       "area": "meny & inköp",
@@ -3764,7 +3910,7 @@
         {
           "from": "v-recurring-day-rules",
           "to": "svc-usual-week",
-          "payload": "meny-inkop 3d: ”Vanlig vecka” överst i den egna listan (inte för grupper): raden Middag och, med matlådor på, raden Matlåda; ett tryck växlar en dag direkt och sparas för kontot bara på enheten (SharedPreferences menu_dinner_days_v1_<uid> och matlådedagarna), rensas vid uttrycklig utloggning",
+          "payload": "meny-inkop 3d: ”Vanlig vecka” överst i den egna listan (inte för grupper): raden Middag och, med matlådor på, raden Matlåda; ett tryck växlar en dag direkt och sparas för kontot bara på enheten (SharedPreferences menu_dinner_days_v1_<uid> och matlådedagarna), rensas vid uttrycklig utloggning. BUT-2540: under Middag finns strömbrytaren ”Rester som middag” (på från början, sparas för kontot bara på enheten, menu_leftover_dinners_v1_<uid>)",
           "transport": "method call (toggleDinnerDay / toggleLunchboxDay)",
           "verified": true
         },
@@ -4539,7 +4685,7 @@
     {
       "id": "flow6",
       "label": "radera konto",
-      "description": "Sedan BUT-950 schemaläggs raderingen 7 dagar fram: claimet deletionScheduledFor sätts, alla enheter loggas ut, och inloggning under fristen visar sidan Kontot raderas (Ångra raderingen / Radera nu / Logga ut). runDueAccountDeletions kör varje timme samma serversidiga kaskad (BUT-788) när fristen gått ut; Radera nu och äldre appversioner anropar requestAccountDeletion direkt. BUT-2660 (2026-12-23): stegen recipe_invite_seats och recipe_invitations_owned avslutar receptinbjudningar åt båda håll före tier 1, så att ingen trigger hinner göra om en läskopia till ett eget recept; en plats som inte gick att avsluta ligger kvar och prövas igen av onUserDeleted. Steget recipe_copied_from tar bort användarens id (copiedFromUserId) från recept andra behållit efter en inbjudan, även i deras papperskorg; receptet står kvar.",
+      "description": "Sedan BUT-950 schemaläggs raderingen 7 dagar fram: claimet deletionScheduledFor sätts, alla enheter loggas ut, och inloggning under fristen visar sidan Kontot raderas (Ångra raderingen / Radera nu / Logga ut). runDueAccountDeletions kör varje timme samma serversidiga kaskad (BUT-788) när fristen gått ut; Radera nu och äldre appversioner anropar requestAccountDeletion direkt. BUT-2660 (2026-12-23): stegen recipe_invite_seats och recipe_invitations_owned avslutar receptinbjudningar åt båda håll före tier 1, så att ingen trigger hinner göra om en läskopia till ett eget recept; en plats som inte gick att avsluta ligger kvar och prövas igen av onUserDeleted. Steget recipe_copied_from tar bort användarens id (copiedFromUserId) från recept andra behållit efter en inbjudan, även i deras papperskorg; receptet står kvar. BUT-681 (2026-12-26): de öppna länkarna till användarens recept stängs när raderingen begärs (onAccountClosingStopLinks), öppnas igen om den ångras och tas bort av steget recipe_links; onUserDeleted tar bort dem för ett konto som raderats direkt i Auth.",
       "steps": [
         {
           "from": "v-settings",
@@ -4691,7 +4837,7 @@
     {
       "id": "flow-auth-1",
       "label": "skapa konto",
-      "description": "Registrering med e-post och lösenord i samma vy som inloggningen (e-postformuläret ligger bakom \"Använd e-post i stället\" när Google eller Apple erbjuds), en mjuk e-postverifieringsspärr (med länkar för att byta e-postadress och logga ut; utloggningen frågar först om osparade ändringar), och den serverautoritativa åldersgrinden (15 år) som körs när användaren lämnar ålderssidan i onboarding-guiden.",
+      "description": "Registrering med e-post och lösenord i samma vy som inloggningen (e-postformuläret ligger bakom \"Använd e-post i stället\" när Google eller Apple erbjuds), en mjuk e-postverifieringsspärr (med länkar för att byta e-postadress och logga ut; utloggningen frågar först om osparade ändringar), och den serverautoritativa åldersgrinden (15 år) som körs när användaren lämnar ålderssidan i onboarding-guiden. Får ålderskontrollen eller slutförandet inget svar erbjuder guiden \"Logga ut\", en gäst får först frågan att allt raderas (BUT-2727).",
       "features": [
         "AUTH-02",
         "AUTH-05",
@@ -5818,7 +5964,7 @@
     {
       "id": "flow-imp-2",
       "label": "Text/klistra in-import",
-      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas. Hittar reglerna högst två ingredienser i texten läser AI den en gång, och svaret används bara om det har fler ingredienser och täcker varje mat reglerna hittade, om användaren har samtyckt till AI (BUT-2625); saknas samtycket frågar vyn (ai_not_read_dialog.dart) och läser om texten efter ett ja (BUT-2609). Innan ett importerat recept öppnas eller sparas frågar appen om det redan finns (ImportResultHandler, DuplicateRecipeFinder), även för flera ikryssade recept (BUT-2552).",
+      "description": "Inklistrad text (från extern app, klippbord eller efter social/URL-extraktion) körs genom samma regelbaserade textparser som fotoimporten — ingen skillnad mot foto-vägens parsning bortsett från att OCR-steget saknas. En kopierad receptsida städas först (PastedPageText.clean): mängder på egna rader förs tillbaka till sin vara, och sajtens knappar, menyer och kommentarer följer inte med. Är det oklart vad som hör ihop lämnas texten orörd. Hittar reglerna högst två ingredienser i texten läser AI den en gång, och svaret används bara om det har fler ingredienser och täcker varje mat reglerna hittade, om användaren har samtyckt till AI (BUT-2625); saknas samtycket frågar vyn (ai_not_read_dialog.dart) och läser om texten efter ett ja (BUT-2609). Innan ett importerat recept öppnas eller sparas frågar appen om det redan finns (ImportResultHandler, DuplicateRecipeFinder), även för flera ikryssade recept (BUT-2552).",
       "features": [
         "IMP-05"
       ],
@@ -5840,7 +5986,7 @@
         {
           "from": "svc-import-manager",
           "to": "svc-multi-recipe-splitter",
-          "payload": "Dela text i receptblock (kokboks-separatorer)",
+          "payload": "Dela text i receptblock (kokboks-separatorer); en städad receptsida är ett block och delas inte",
           "transport": "method-call",
           "verified": true
         },
@@ -6331,7 +6477,7 @@
     {
       "id": "flow-menu-1",
       "label": "Redigera veckomenyn",
-      "description": "Byter ut ett recept mot ett poängsatt alternativ, placerar det genererade förslaget manuellt i kalendern, lägger till/drar/tar bort recept i celler, flyttar flera markerade i klump och kopierar hela veckan till nästa. BUT-1611: närvaro (”vem är hemma”) sätts nu PER PASS — lunch och middag var för sig — direkt i kalendern (ansikten + portionsantal på varje cell, plus en hopfällbar medlem×dag-veckoöversikt); tryck på en planerad rätt öppnar ett val-ark (meal_actions.dart: Visa receptet, Vilka äter? för hushåll med flera, Byt rätt (replaceEntryRecipe, en sparning, behåller id, dag och måltid), Flytta till annan dag eller måltid, Ta bort (removeEntry) — alla tre med Ångra (flytt tillbaka, byt tillbaka, restoreEntry, som också ställer tillbaka resterlådorna från den borttagna middagen där deras måltid är ledig eller lådan bara fått en annan middag); varje skrivning ger true bara när veckan verkligen ändrats), och Vilka äter? öppnar Vilka äter-arket (eaters_sheet.dart, openEatersForMeal → showEatersSheet; det gamla närvaroläget i who_is_eating_sheet är borta) där man sätter hur många som äter (1–20, sparas som eaterCounts per pass på veckodokumentet) och vilka hushållsmedlemmar; att öppna menyn skapar aldrig ett hushåll. Med en rätt på passet visar arket per ikryssad person om rätten krockar med deras allergi (meal_eater_allergens.dart; barn och den inloggade läses, andra vuxna är okända tills nytt samtycke finns, aldrig 'inget krockar' för en okänd). setSlotPresence/setDayPresence(count:) sparar via WeeklyMenuPlanService.withEaters (”Hela dagen” sätter båda passen) och copyWeek bär närvaron och antalet vidare. Närvaron styr DISPLAY, portioner, vem-åt-loggen och — sedan BUT-1625 — var en rätt som någon hemma ogillar placeras och hur tungt den vägs vid generering; allergifiltret scope:ar den avsiktligt INTE (accepted-deviation BUT-1611 → BUT-1625); en diskret notis visas om närvaron ändras efter att menyn genererats. BUT-1939: kalendern och den manuella placeringen skiljer nu på \"veckan är tom\" och \"veckan gick inte att LÄSA\" — en misslyckad läsning publicerar ingen plan alls och visar \"Kunde inte läsa in veckan — försök igen\". BUT-1961 (2026-08-27) mjukar upp den vägran: en vecka som enheten har hämtat någon gång tidigare får planeras igen, eftersom ett cachat \"veckan är tom\" accepteras när serverläsningen misslyckas. En vecka enheten aldrig sett vägrar fortfarande. Skyddet mot att den tomma planen skriver över en sparad vecka ligger i firestore.rules (ett ändrat createdAt nekas) och är sedan samma dag pinnat av W2/G1 i functions/src/__tests__/weekly-menu-plans-rules.test.ts. BUT-2486 (matlådor): en lunchplats kan vara en MATLÅDA i stället för en rätt — rester från gårdagens middag (följer middagen live), lagardag eller ett förslag, med antal lådor och vilka som tar en. Lådan sparas på veckodokumentet (lunchboxes per dag) och är dagens lunch: tjänstevakterna (addEntry, moveEntry, placering på flera mål, copyWeek, mallapplicering, genereringens fastnålning och kronologiska fyllning, manuell placering) lägger aldrig en lunchrätt på en låddag. Kalendern märker lådan säker, osäker eller ”ej bedömd” (lunchboxVerdict) mot de som tar den. Matlåda till middag och övrigt (2026-11-30): veckans lunchboxes nycklas per dag och måltid (bar veckodag = lunch, <dag>_middag, <dag>_ovrigt); moveBox flyttar en låda till valfri måltid och byter plats med en låda eller rätt där; allergikollen gäller måltidens eget filter plus de som tar lådan; uttag ur kyl och frys summeras per låda och datum. Steg 3c (2026-11-30): en låda av veckans middag följer middagen när den flyttas, tas bort eller byts (LunchboxFollow, i vymodellen runt addEntry/moveEntry/removeEntry/bulkMoveEntries), får annars närmaste middag märkt meal-prep högst tre dagar före eller middagen dagen före, och flyttas själv mellan luncher med moveLunchbox; förslaget fyller valda matlådedagar som kyl och frys inte täcker med rester (LeftoverLunchFill). BUT-2550 (2026-12-06): kalendern skiljer en rätt som innehåller en spårad allergen (varningen) från en rätt som stoppas bara för att en ingrediens inte är bedömd (”Ej bedömd för allergier”, isAllergenUnchecked), i rättens cell, Övrigt-cellen och teckenförklaringen. BUT-2540 (2026-12-25): ändras rätten som en restkväll kommer från, eller vilka som äter, prövas kvällen igen och får annars en säker rätt eller blir tom (LeftoverEvenings.settle).",
+      "description": "Byter ut ett recept mot ett poängsatt alternativ, placerar det genererade förslaget manuellt i kalendern, lägger till/drar/tar bort recept i celler, flyttar flera markerade i klump och kopierar hela veckan till nästa. BUT-1611: närvaro (”vem är hemma”) sätts nu PER PASS — lunch och middag var för sig — direkt i kalendern (ansikten + portionsantal på varje cell, plus en hopfällbar medlem×dag-veckoöversikt); tryck på en planerad rätt öppnar ett val-ark (meal_actions.dart: Visa receptet, Vilka äter? för hushåll med flera, Byt rätt (replaceEntryRecipe, en sparning, behåller id, dag och måltid), Flytta till annan dag eller måltid, Ta bort (removeEntry) — alla tre med Ångra (flytt tillbaka, byt tillbaka, restoreEntry, som också ställer tillbaka resterlådorna från den borttagna middagen där deras måltid är ledig eller lådan bara fått en annan middag); varje skrivning ger true bara när veckan verkligen ändrats), och Vilka äter? öppnar Vilka äter-arket (eaters_sheet.dart, openEatersForMeal → showEatersSheet; det gamla närvaroläget i who_is_eating_sheet är borta) där man sätter hur många som äter (1–20, sparas som eaterCounts per pass på veckodokumentet) och vilka hushållsmedlemmar; att öppna menyn skapar aldrig ett hushåll. Med en rätt på passet visar arket per ikryssad person om rätten krockar med deras allergi (meal_eater_allergens.dart; barn och den inloggade läses, andra vuxna är okända tills nytt samtycke finns, aldrig 'inget krockar' för en okänd). setSlotPresence/setDayPresence(count:) sparar via WeeklyMenuPlanService.withEaters (”Hela dagen” sätter båda passen) och copyWeek bär närvaron och antalet vidare. Närvaron styr DISPLAY, portioner, vem-åt-loggen och — sedan BUT-1625 — var en rätt som någon hemma ogillar placeras och hur tungt den vägs vid generering; allergifiltret scope:ar den avsiktligt INTE (accepted-deviation BUT-1611 → BUT-1625); en diskret notis visas om närvaron ändras efter att menyn genererats. BUT-1939: kalendern och den manuella placeringen skiljer nu på \"veckan är tom\" och \"veckan gick inte att LÄSA\" — en misslyckad läsning publicerar ingen plan alls och visar \"Kunde inte läsa in veckan — försök igen\". BUT-1961 (2026-08-27) mjukar upp den vägran: en vecka som enheten har hämtat någon gång tidigare får planeras igen, eftersom ett cachat \"veckan är tom\" accepteras när serverläsningen misslyckas. En vecka enheten aldrig sett vägrar fortfarande. Skyddet mot att den tomma planen skriver över en sparad vecka ligger i firestore.rules (ett ändrat createdAt nekas) och är sedan samma dag pinnat av W2/G1 i functions/src/__tests__/weekly-menu-plans-rules.test.ts. BUT-2486 (matlådor): en lunchplats kan vara en MATLÅDA i stället för en rätt — rester från gårdagens middag (följer middagen live), lagardag eller ett förslag, med antal lådor och vilka som tar en. Lådan sparas på veckodokumentet (lunchboxes per dag) och är dagens lunch: tjänstevakterna (addEntry, moveEntry, placering på flera mål, copyWeek, mallapplicering, genereringens fastnålning och kronologiska fyllning, manuell placering) lägger aldrig en lunchrätt på en låddag. Kalendern märker lådan säker, osäker eller ”ej bedömd” (lunchboxVerdict) mot de som tar den. Matlåda till middag och övrigt (2026-11-30): veckans lunchboxes nycklas per dag och måltid (bar veckodag = lunch, <dag>_middag, <dag>_ovrigt); moveBox flyttar en låda till valfri måltid och byter plats med en låda eller rätt där; allergikollen gäller måltidens eget filter plus de som tar lådan; uttag ur kyl och frys summeras per låda och datum. Steg 3c (2026-11-30): en låda av veckans middag följer middagen när den flyttas, tas bort eller byts (LunchboxFollow, i vymodellen runt addEntry/moveEntry/removeEntry/bulkMoveEntries), får annars närmaste middag märkt meal-prep högst tre dagar före eller middagen dagen före, och flyttas själv mellan luncher med moveLunchbox; förslaget fyller valda matlådedagar som kyl och frys inte täcker med rester (LeftoverLunchFill). BUT-2550 (2026-12-06): kalendern skiljer en rätt som innehåller en spårad allergen (varningen) från en rätt som stoppas bara för att en ingrediens inte är bedömd (”Ej bedömd för allergier”, isAllergenUnchecked), i rättens cell, Övrigt-cellen och teckenförklaringen. BUT-2540 (2026-12-25): ändras rätten som en restkväll kommer från, eller vilka som äter, prövas kvällen igen och får annars en säker rätt eller blir tom (LeftoverEvenings.settle). En restkväll syns i veckolistan, kalendern, på Hem och i kvittona, kan bytas mot en annan rätt eller öppnas, och den lagade rättens portioner räcker till båda kvällarna.",
       "features": [
         "MENU-02",
         "MENU-03",
@@ -6412,7 +6558,7 @@
         {
           "from": "vm-weekly-plan-tray",
           "to": "svc-weekly-plan",
-          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring",
+          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring; flyttas en bjudnings huvudrätt till en annan middag följer bjudningen med, till lunch eller övrigt upphör den (BUT-2546, bakom enable_party_dinner)",
           "transport": "method call",
           "verified": true
         },
@@ -6447,7 +6593,7 @@
         {
           "from": "vm-weekly-plan",
           "to": "vm-week-conflicts",
-          "payload": "BUT-2561 del 2b: varje sparning går via WeekConflictManager.save, en nekad (WeekPlanConflictException) till onConflict. Egen vecka: serverns vecka visas med ”Behåll min” (BUT-2215). Hushållets vecka: min ändring läggs på deras (HouseholdWeekMerge, trevägs mot revisionen jag byggde på) och sparas på den, högst maxAttempts gånger inom retryBudget, sedan ”Veckan kunde inte sparas”. Ångra efter Rensa veckan nekas när en sparning som hann före lagt något på en rensad måltid; då erbjuds ”Lägg tillbaka” (HouseholdPutBack.onTop: en ledig måltid får tillbaka sin rätt, en upptagen lägger den i brickan, ingen rätt två gånger)",
+          "payload": "BUT-2561 del 2b: varje sparning går via WeekConflictManager.save, en nekad (WeekPlanConflictException) till onConflict. Egen vecka: serverns vecka visas med ”Behåll min” (BUT-2215). Hushållets vecka: min ändring läggs på deras (HouseholdWeekMerge, trevägs mot revisionen jag byggde på) och sparas på den, högst maxAttempts gånger inom retryBudget, sedan ”Veckan kunde inte sparas”. Ångra efter Rensa veckan nekas när en sparning som hann före lagt något på en rensad måltid; då erbjuds ”Lägg tillbaka” (HouseholdPutBack.onTop: en ledig måltid får tillbaka sin rätt, en upptagen lägger den i brickan, ingen rätt två gånger); Rensa veckan tar bort veckans bjudningar och Ångra lägger tillbaka dem, och två ändringar av samma bjudning slås ihop av PartyMerge (BUT-2546)",
           "transport": "method call",
           "verified": true
         },
@@ -6510,7 +6656,7 @@
         {
           "from": "v-eaters-sheet",
           "to": "vm-weekly-plan",
-          "payload": "setSlotPresence/setDayPresence(count:) → WeeklyMenuPlanService.withEaters (eaterCounts per pass)",
+          "payload": "setSlotPresence/setDayPresence(count:) → WeeklyMenuPlanService.withEaters (eaterCounts per pass); med enable_party_dinner på går \"Gör till bjudning\" på en middag vidare till bjudningens sida (makeAndOpenParty), och då väntar skrivningen bara tills den syns, så det fungerar offline",
           "transport": "method call",
           "verified": true
         },
@@ -6559,7 +6705,7 @@
         {
           "from": "vm-weekly-plan",
           "to": "svc-weekly-plan",
-          "payload": "copyWeek: kopierar varje post med nytt id (en kopierad rätt får ett nytt val för ”eller”-rader mot personens egna allergener och kosthållning ur minnet, OwnWeekChoices, ingen läsning — aldrig det den hade på källveckan; samma gäller assignRecipeToTargets och bulkAssignRecipes), hoppar över redan befintliga dubbletter, och bär per-pass-närvaron och antalet som äter (eaterCounts) vidare (även från en närvaro-endast källvecka) — BUT-1611. BUT-1993 (2026-09-02): utloggad KASTAR nu i stället för att returnera 0 — 0 betyder ”inget att kopiera” och renderades som ”allt finns redan nästa vecka”, alltså ett lyckat-meddelande för en vecka som aldrig lästes. En äkta tom källvecka ger fortfarande 0 och framgångsrutan.",
+          "payload": "copyWeek: kopierar varje post med nytt id (en kopierad rätt får ett nytt val för ”eller”-rader mot personens egna allergener och kosthållning ur minnet, OwnWeekChoices, ingen läsning — aldrig det den hade på källveckan; samma gäller assignRecipeToTargets och bulkAssignRecipes), hoppar över redan befintliga dubbletter, och bär per-pass-närvaron och antalet som äter (eaterCounts) vidare (även från en närvaro-endast källvecka) — BUT-1611. BUT-1993 (2026-09-02): utloggad KASTAR nu i stället för att returnera 0 — 0 betyder ”inget att kopiera” och renderades som ”allt finns redan nästa vecka”, alltså ett lyckat-meddelande för en vecka som aldrig lästes. En äkta tom källvecka ger fortfarande 0 och framgångsrutan.. BUT-2540: en restkväll följer med när dess middag kopierades och den håller för dem som äter i målveckan (LeftoverEveningCopy); annars lämnas kvällen tom",
           "transport": "method call",
           "verified": true
         },
@@ -6594,7 +6740,7 @@
         {
           "from": "vm-week-template",
           "to": "svc-weekly-plan",
-          "payload": "apply(): rätterna som läggs på får sitt valda alternativ för ”eller”-rader mot omfånget som förhandsvisningen läste för veckan, sedan saveRevisionQueued(plan.nextRevision()) — en vecka som ändrats på en annan enhet nekas i stället för att skrivas över; Ångra tar bort det som lades på och lägger tillbaka det som ersattes, om platsen inte fyllts igen",
+          "payload": "apply(): rätterna som läggs på får sitt valda alternativ för ”eller”-rader mot omfånget som förhandsvisningen läste för veckan, sedan saveRevisionQueued(plan.nextRevision()) — en vecka som ändrats på en annan enhet nekas i stället för att skrivas över; Ångra tar bort det som lades på och lägger tillbaka det som ersattes, om platsen inte fyllts igen. BUT-2540: mallens restkvällar läggs till efter samma prövning (LeftoverEveningCopy), bara när Rester som middag är på, och förhandsvisningen visar dem",
           "transport": "method call",
           "verified": true
         },
@@ -6643,7 +6789,7 @@
         {
           "from": "v-veckomeny",
           "to": "v-recipe-detail",
-          "payload": "BUT-2483: receptsidan bredvid veckan byggs om när rättens val ändras — WeekRecipeRoute.refreshPane läser veckoplanen och anropar DetailPaneController.replaceShown med nya weekVariants; en rätt som nu öppnar ett annat recept lämnar den visade sidan utan val",
+          "payload": "BUT-2483/BUT-2714: receptsidan bredvid veckan följer rättens val på stället — WeekDishFollower lyssnar på veckans ViewModel och anropar showWeekVariants utan att sidan byggs om; en rätt som nu öppnar ett annat recept lämnar den visade sidan utan val",
           "transport": "method call",
           "verified": true
         },
@@ -6657,7 +6803,7 @@
         {
           "from": "svc-weekly-plan",
           "to": "svc-household-dish-wish",
-          "payload": "saveRevision på en hushållsvecka skickar den sparade veckan på savedHouseholdWeeks; HouseholdDishWishService.followSavedWeeks (kopplad i week_plan_registrations) raderar önskningar vars rätt nu står i den sparade veckan, utan att fördröja sparningen",
+          "payload": "saveRevision på en hushållsvecka skickar den sparade veckan på savedHouseholdWeeks; HouseholdDishWishService.followSavedWeeks (kopplad i week_plan_registrations) raderar 30 s efter sparningen önskningar vars rätt den sparningen lade i veckan och som fortfarande står där (BUT-2541: en rätt som redan stod där rör inte önskan), utan att fördröja sparningen",
           "transport": "Dart-ström (savedHouseholdWeeks)",
           "verified": true
         },
@@ -6676,9 +6822,37 @@
           "verified": true
         },
         {
+          "from": "v-next-week",
+          "to": "svc-next-week",
+          "payload": "markera rätten för nästa vecka (dagväljaren, Hem ”Inte i kväll”, ”Hur gick veckan”, sidan utan hushåll) och Ångra",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-next-week",
+          "to": "svc-household-dish-wish",
+          "payload": "med hushåll: en önskan med eget hjärta (create / removeMyHeart / wishFor)",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-next-week",
+          "to": "repo-recipe",
+          "payload": "utan hushåll: core.nextWeekAt på det egna receptet (UnifiedRecipeService.setNextWeekAt), bara ägaren",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-weekly-plan",
+          "to": "repo-weekly-plan",
+          "payload": "en sparning som lägger ett märkt eget recept i en vecka tar bort märket i samma batch (saveWithNextWeekMarks); nekas märket sparas veckan utan det",
+          "transport": "method call",
+          "verified": true
+        },
+        {
           "from": "v-veckomeny",
           "to": "v-household-dish-wishes",
-          "payload": "⋮ ”Önskat till nästa vecka” (bara på en hushållsvecka, inte en live-meny) öppnar önskesidan; ett konto som inte kan planera veckan ser ”Önska en rätt” i den tomma veckan; båda öppnar arket för en ny önskan",
+          "payload": "⋮ ”Önskat till nästa vecka” (inte en live-meny; utan hushåll öppnas NextWeekPage med egna märkta recept) öppnar önskesidan; ett konto som inte kan planera veckan ser ”Önska en rätt” i den tomma veckan; båda öppnar arket för en ny önskan",
           "transport": "onTap (veckomeny_root_actions / veckomeny_footer_row)",
           "verified": true
         },
@@ -6829,14 +7003,14 @@
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-menu-shopping-aggregator",
-          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter; räkneord summeras ihop, så \"3 ägg\" och \"2 st ägg\" blir en rad, och \"citron, finrivet skal\" blir citron (BUT-2639), dra av skafferiet: färskt räknas i 5 dagar, hållbart tills det tar slut, vid känd brist köps skillnaden (MenuShoppingPantryDeduction, FoodKeeping, BUT-2491)); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning; en rätt där veckan valt ett annat alternativ än det receptet nämner först bär insteadOf i sin origins-post, och raden visar ”I stället för smör” när alla dess rätter bytt bort samma sak (ShoppingItemOrigins.insteadOf → ShoppingRowExtras)",
+          "payload": "aggregera receptens ingredienser till rader (summera kompatibla enheter; räkneord summeras ihop, så \"3 ägg\" och \"2 st ägg\" blir en rad, och \"citron, finrivet skal\" blir citron (BUT-2639), dra av skafferiet: färskt räknas i 5 dagar, hållbart tills det tar slut, vid känd brist köps skillnaden (MenuShoppingPantryDeduction, FoodKeeping, BUT-2491)); varje rad får origins (vilka rätter, dagar och mål som kräver den, ShoppingOriginParts) och pantryMark som egna fält, inte i radens anteckning; en rätt där veckan valt ett annat alternativ än det receptet nämner först bär insteadOf i sin origins-post, och raden visar ”I stället för smör” när alla dess rätter bytt bort samma sak (ShoppingItemOrigins.insteadOf → ShoppingRowExtras). BUT-2545: efter skafferiavdraget blir färsk mat som inte håller till alla veckans rätter en rad per inköp (FreshRowSplit, origins.part), och en rad vars mat inte håller från i dag till sin dag visar \"Köp senare, till <dag>\" (BuyLater, räknas när raden ritas och sparas inte; inte på listor delade med vänner)",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "svc-menu-shopping-generator",
           "to": "svc-unified-shopping",
-          "payload": "skapa ny lista eller synka veckans redan genererade lista (markör generatedForWeek): orörda rader uppdateras, rader användaren ändrat eller bockat av och handskrivna rader lämnas (origins och pantryMark jämförs separat från anteckningen, så en ändrad ursprungsrad räknas inte som användarens ändring), en rätt som tagits bort ur menyn tar sina orörda rader med sig (WeekListReconciler), och Ångra lägger tillbaka överskrivna rader. Därefter följer listan varje sparning av veckan, 2 s efter den sista (WeekListFollower), men bara en lista som redan har rader från veckoplanen",
+          "payload": "skapa ny lista eller synka veckans redan genererade lista (markör generatedForWeek): orörda rader uppdateras, rader användaren ändrat eller bockat av och handskrivna rader lämnas (origins och pantryMark jämförs separat från anteckningen, så en ändrad ursprungsrad räknas inte som användarens ändring), en rätt som tagits bort ur menyn tar sina orörda rader med sig (WeekListReconciler), och Ångra lägger tillbaka överskrivna rader. BUT-2548: raderna som skrivs räknas om från listans rader vid skrivningen (WeekListSync), så en vara som bockats av under tiden räknas med. Därefter följer listan varje sparning av veckan, 2 s efter den sista (WeekListFollower), men bara en lista som redan har rader från veckoplanen",
           "transport": "method call",
           "verified": true
         },
@@ -8039,7 +8213,7 @@
     {
       "id": "flow-soc-6",
       "label": "rapportera & moderering",
-      "description": "Rapportera innehåll (kommentar/recept/meddelande/cook-snap/grupp/profil/rätt i delad meny/receptförslag) från flera ytor via samma dialog, plus ”Det här är inte min rätt” på raden ”Recept av …” (BUT-2339), se sina egna rapporters status, och en admin-granskningskö som kan eskalera status eller ta bort/dölja innehåll. Modereringströskeln (5 rapporter) larmar automatiskt. BUT-1609: granskningskön märker nu innehåll vars ägare är ett minderårigt konto med en ”Minderårigt konto”-badge så moderatorn tar extra hänsyn (GDPR/barnsäkerhet) innan åtgärd — ReportService.isMinorAccount läses serverauktoritativt (isMinor skrivs bara av verifySignupAge), admin-gated i firestore.rules, cachas 30 min och fail-closar (null vid misslyckad slagning döljer aldrig ett verkligt minderårigt konto). ViewModel:en löser ägarna parallellt, memoiserar bara lösta träffar och ritar bara om när en minderårig faller ut. Samma ticket fixade en bugg där moderatorskärmen fastnade i en spinner för varje icke-admin (watchIsAdmin emittar nu false, fail-closed).",
+      "description": "Rapportera innehåll (kommentar/recept/meddelande/cook-snap/grupp/profil/rätt i delad meny/receptförslag) från flera ytor via samma dialog, plus ”Det här är inte min rätt” på raden ”Recept av …” (BUT-2339), se sina egna rapporters status, och en admin-granskningskö som kan eskalera status eller ta bort/dölja innehåll. Modereringströskeln (5 rapporter) larmar automatiskt. BUT-1609: granskningskön märker nu innehåll vars ägare är ett minderårigt konto med en ”Minderårigt konto”-badge så moderatorn tar extra hänsyn (GDPR/barnsäkerhet) innan åtgärd — ReportService.isMinorAccount läses serverauktoritativt (isMinor skrivs bara av verifySignupAge), admin-gated i firestore.rules, cachas 30 min och fail-closar (null vid misslyckad slagning döljer aldrig ett verkligt minderårigt konto). ViewModel:en löser ägarna parallellt, memoiserar bara lösta träffar och ritar bara om när en minderårig faller ut. Samma ticket fixade en bugg där moderatorskärmen fastnade i en spinner för varje icke-admin (watchIsAdmin emittar nu false, fail-closed). BUT-681: menyn ⋮ → ”Stäng en receptlänk” tar en inklistrad länk som någon mejlat om, visar receptets titel och stänger den via callable closeReportedRecipeLink, som skapar ett redan stängt ärende utan anmälare (onReportCreated hoppar över det), ger en varning och meddelar ägaren.",
       "features": [
         "SOC-18",
         "SET-13",
@@ -9735,7 +9909,7 @@
         {
           "from": "cf-ingredient-props-changed",
           "to": "ds-recipes",
-          "payload": "paginerad batch-update över collectionGroup('recipes'), dvs. users/{uid}/recipes hos ALLA användare: sätter tagResult.generatorVersion='stale-properties' på varje recept som innehåller ingrediensen. BUT-1781 (2026-08-01): läste tidigare en top-level recipes-collection som aldrig funnits — noll träffar, inget fel, kaskaden var död. Kräver ett COLLECTION_GROUP-index på core.ingredientsNormalized (firestore.indexes.json). BUT-1794 (2026-08-01): frågan matchade inget för ingredienser med å/ä/ö — den sökte på diakritstrippad text medan Dart-sidan sparar originalstavningen. Frågar nu med array-contains-any över BÅDA stavningarna (ingredientMatchVariants i shared/swedish-normalize.ts), eftersom korpusen innehåller båda. 8 av 14 EU-allergener har å/ä/ö i sina svenska namn. Kör med timeoutSeconds 540 + retry:true och en åldersgräns på 1h, så ett avbrott mitt i utrullningen görs om i stället för att tyst lämna resten av recepten med allergentaggar från ingrediensens GAMLA egenskaper. (Obs: täcker bara ingredients-collectionen — en ändring i fjärrstyrd tag_configs saknar helt en trigger, se RECIPE_PIPELINE.md 'MISSING LINK')",
+          "payload": "paginerad batch-update över collectionGroup('recipes'), dvs. users/{uid}/recipes hos ALLA användare: sätter tagResult.generatorVersion='stale-properties@<version>' och staleAt = ingrediensens updatedAt på varje recept som innehåller ingrediensen, även via alias (shared/stale-tags.ts). BUT-2709: versionen står kvar så att en äldre app inte taggar om en nyares recept. BUT-1781 (2026-08-01): läste tidigare en top-level recipes-collection som aldrig funnits — noll träffar, inget fel, kaskaden var död. Kräver ett COLLECTION_GROUP-index på core.ingredientsNormalized (firestore.indexes.json). BUT-1794 (2026-08-01): frågan matchade inget för ingredienser med å/ä/ö — den sökte på diakritstrippad text medan Dart-sidan sparar originalstavningen. Frågar nu med array-contains-any över BÅDA stavningarna (ingredientMatchVariants i shared/swedish-normalize.ts), eftersom korpusen innehåller båda. 8 av 14 EU-allergener har å/ä/ö i sina svenska namn. Kör med timeoutSeconds 540 + retry:true och en åldersgräns på 1h, så ett avbrott mitt i utrullningen görs om i stället för att tyst lämna resten av recepten med allergentaggar från ingrediensens GAMLA egenskaper. (Obs: täcker bara ingredients-collectionen — en ändring i fjärrstyrd tag_configs saknar helt en trigger, se RECIPE_PIPELINE.md 'MISSING LINK')",
           "transport": "Firestore batch write",
           "verified": true
         },
@@ -9749,14 +9923,14 @@
         {
           "from": "cf-ingredient-soft-deleted",
           "to": "ds-recipes",
-          "payload": "samma kaskad, samma collectionGroup('recipes')-fråga, samma index, timeout och retry — sätter generatorVersion='stale-ingredient'. Delar även BUT-1794-fixen: samma array-contains-any över båda stavningarna via ingredientMatchVariants",
+          "payload": "samma kaskad, samma collectionGroup('recipes')-fråga, samma index, timeout och retry — sätter generatorVersion='stale-ingredient@<version>' och staleAt. Delar även BUT-1794-fixen: samma array-contains-any över båda stavningarna via ingredientMatchVariants",
           "transport": "Firestore batch write",
           "verified": true
         },
         {
           "from": "ds-recipes",
           "to": "svc-retag-scheduler",
-          "payload": "generatorVersion ≠ kTagGeneratorVersion → needsRetagging blir true → plockas upp vid nästa periodiska skanning. BUT-1781: klientens _needsRetagging (offline_user_storage.dart) kände tidigare bara igen 'stale-ingredient', så egenskapskaskadens 'stale-properties' markerade recept som sedan aldrig taggades om; båda markörerna räknas nu, och samma par ligger i STALE_TAG_MARKERS på serversidan",
+          "payload": "generatorVersion ≠ kTagGeneratorVersion → needsRetagging blir true → plockas upp vid nästa periodiska skanning. BUT-1781: klientens _needsRetagging (offline_user_storage.dart) kände tidigare bara igen 'stale-ingredient', så egenskapskaskadens 'stale-properties' markerade recept som sedan aldrig taggades om; båda markörerna räknas nu, och samma lista ligger i STALE_TAG_MARKERS på serversidan. BUT-2710: när registret är nyare än receptet senast prövades mot kör telefonen taggaren i minnet och sparar bara ett annat svar, så ett recept som servern inte nådde rättas ändå; recept från en nyare app lämnas",
           "transport": "client-side omvärdering vid läsning",
           "verified": true
         }
@@ -10578,7 +10752,7 @@
         {
           "from": "v-veckomeny",
           "to": "vm-weekly-plan",
-          "payload": "Få förslag: veckomeny_placement_flow.dart kör refreshTrips före genereringen (se generera veckomeny)",
+          "payload": "Få förslag: veckomeny_week_pass.dart kör refreshTrips före genereringen (se generera veckomeny)",
           "transport": "method call (refreshTrips)",
           "verified": true
         },
@@ -10606,7 +10780,7 @@
         {
           "from": "v-week-trip-tabs",
           "to": "vm-weekly-plan",
-          "payload": "\"Min resa\": veckan laddas som personens egen, bara resedagarna visas och fylls, \"Föreslå veckomeny\" fyller bara resedagarna",
+          "payload": "\"Min resa\": veckan laddas som personens egen, bara resedagarna visas och fylls, \"Föreslå veckomeny\" fyller bara resedagarna; bjudningar på dagar utanför resan står kvar orörda (BUT-2546)",
           "transport": "method call",
           "verified": true
         },
@@ -10743,7 +10917,7 @@
     {
       "id": "flow-adapt-dish",
       "label": "byt en vara i en rätt",
-      "description": "BUT-2488: en rätt i veckan kan få en vara utbytt, till exempel havregrädde i stället för vispgrädde. Bytet sparas på rätten i veckan, receptet rörs inte. Allergier, näring, laga-läget, inköpslistan och matlådan läser rätten som den lagas. Bakom flaggan enable_dish_swaps: är den av erbjuds inget nytt, men ett byte som redan finns visas.",
+      "description": "BUT-2488: en rätt i veckan kan få en vara utbytt, till exempel havregrädde i stället för vispgrädde. Bytet sparas på rätten i veckan, receptet rörs inte. Allergier, näring, laga-läget, inköpslistan och matlådan läser rätten som den lagas. Bakom flaggan enable_dish_swaps: är den av erbjuds inget nytt, men ett byte som redan finns visas. Med hushållets val \"Byte för den personen\" (flaggan enable_portion_swaps) kan bytet gälla bara en persons portion: telefonen räknar ut vems, och receptet, laga-läget, inköpslistan och skafferiet får originalet till de andra och bytet till en. Kan hushållet inte läsas räknas bytet ändå som en portion.",
       "steps": [
         {
           "from": "v-veckomeny",
@@ -10790,7 +10964,7 @@
         {
           "from": "v-adapt-dish",
           "to": "vm-weekly-plan",
-          "payload": "swapRows / removeSwaps på rätten i veckan, med Ångra (restoreSwaps)",
+          "payload": "swapRows / removeSwaps på rätten i veckan, med Ångra (restoreSwaps); ett byte som inte används vid måltiden visas med en egen rad att ta bort",
           "transport": "method call",
           "verified": true
         },

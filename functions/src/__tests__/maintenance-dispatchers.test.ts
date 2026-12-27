@@ -115,6 +115,7 @@ async function testRegistryMembership(): Promise<void> {
   // the right task to lose — a week's missed reconciliation is recoverable by
   // the next pass, whereas the reports are the chain's reason to exist.
   const expectedWeekly = [
+    "purgePassedPartyNeeds",
     "weeklyActivityDigest",
     "northStarWeekly",
     "importTierWeekly",
@@ -124,7 +125,7 @@ async function testRegistryMembership(): Promise<void> {
   ];
   const actualWeekly = WEEKLY_REPORT_TASKS.map((t) => t.name);
   record(
-    "WEEKLY_REPORT_TASKS holds the digest, the reports, then the sweeps",
+    "WEEKLY_REPORT_TASKS holds the purge, the digest, the reports, then the sweeps",
     JSON.stringify(actualWeekly) === JSON.stringify(expectedWeekly),
     `got ${JSON.stringify(actualWeekly)}`,
   );

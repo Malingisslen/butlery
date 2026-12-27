@@ -13,8 +13,44 @@ import 'package:butlery/widgets/common/list/butlery_chevron.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/list/card_row.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_cards.dart';
+import 'package:butlery/widgets/menu/adapt/adapt_labels.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_own_rows.dart';
 import 'package:butlery/widgets/menu/adapt/entry_swaps.dart';
+import 'package:butlery/widgets/menu/adapt/portion_labels.dart';
+
+/// [idle], stored on the dish but not made at its meal, each told to be unused,
+/// and with [onRemove] a row that takes these off.
+List<Widget> idleSwapRows(
+  BuildContext context,
+  List<ShownSwap> idle, {
+  VoidCallback? onRemove,
+}) {
+  if (idle.isEmpty) return const [];
+  final l10n = context.l10n;
+  return [
+    for (final swap in idle)
+      ButleryItemRow(
+        key: ValueKey('dish-sheet-idle-swap-${swap.index}-${swap.name}'),
+        leadingIcon: ButleryIcons.swapHorizontal,
+        muted: true,
+        title: l10n.adaptIdle(
+          capitalised(
+            l10n.weeklyMenuChoiceNote(swap.name, lowered(swap.original)),
+          ),
+        ),
+        subtitle: l10n.adaptIdleWhy,
+      ),
+    if (onRemove != null)
+      ButleryItemRow(
+        key: const ValueKey('dish-sheet-removeIdleSwaps'),
+        leadingIcon: ButleryIcons.undo,
+        title: l10n.adaptRemove,
+        semanticLabel: l10n.a11yAdaptRemoveIdle,
+        excludeTitleSemantics: true,
+        onTap: onRemove,
+      ),
+  ];
+}
 
 /// "Havregrädde i stället för grädde, och 1 till". With [vm] a tap opens
 /// "Välj själv" under it; without one the row only tells.
@@ -45,6 +81,7 @@ class _DishSwapSummaryRowState extends State<DishSwapSummaryRow> {
     final row = ButleryItemRow(
       key: const ValueKey('dish-sheet-swaps'),
       leadingIcon: ButleryIcons.swapHorizontal,
+      subtitle: apartLine(l10n, widget.swaps),
       title: widget.swaps.length == 1
           ? first
           : l10n.adaptAndMore(first, widget.swaps.length - 1),
@@ -74,7 +111,11 @@ class _DishSwapSummaryRowState extends State<DishSwapSummaryRow> {
                 alignment: AlignmentDirectional.centerEnd,
                 child: ButleryTextButton(
                   key: const ValueKey('adapt-use-own'),
-                  onPressed: () => widget.onUse(vm.ownSwaps, vm.ownBack),
+                  onPressed: () => widget.onUse(
+                    vm.ownSwaps,
+                    vm.ownBack,
+                    portionFor: vm.ownPortionFor,
+                  ),
                   label: l10n.adaptUse,
                   semanticLabel: l10n.a11yAdaptUseOwn,
                 ),

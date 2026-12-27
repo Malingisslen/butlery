@@ -6,16 +6,17 @@ import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
-import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/repositories/interfaces/shopping_repository.dart'
-    show PersonalMergeRequest, PersonalMergeWrite;
+    show PersonalMergeRequest, PersonalMergeResult, PersonalMergeWrite;
 import 'package:butlery/services/shopping/menu_shopping_links.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
+import 'package:butlery/services/shopping/other_week_lists.dart';
 import 'package:butlery/services/shopping/week_list_follower.dart'
     show MenuShoppingOptionsMemory;
-import 'package:butlery/services/shopping/week_list_reconciler.dart';
+import 'package:butlery/services/shopping/week_list_sync.dart';
+import 'package:butlery/services/shopping/week_lists.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 
 /// The lists the merge sheet can write a week into.
@@ -38,39 +39,44 @@ class MenuShoppingListTargets {
   final List<UnifiedShoppingList> others;
 }
 
+/// What Ångra is to take back on [list], given all the person's [lists] as
+/// they are now.
+typedef UndoReceipt =
+    MenuShoppingMergeReceipt Function(
+      UnifiedShoppingList list,
+      List<UnifiedShoppingList> lists,
+    );
+
 /// The write half of `MenuShoppingListGenerator`: the merge into a list and
 /// its Ångra. Callers wrap each call in the service's operation guard.
 class MenuShoppingListWriter {
-  MenuShoppingListWriter(this._links, this._optionsMemory);
+  MenuShoppingListWriter(this._links, this._optionsMemory)
+    : lists = WeekLists(_links);
 
   final MenuShoppingLinks _links;
   final MenuShoppingOptionsMemory _optionsMemory;
+  final WeekLists lists;
 
-  /// [ownWeek]: the person's own week on "Min resa", whose list is their own
-  /// week list even in a household.
-  UnifiedShoppingList? weekList(DateTime week, {bool ownWeek = false}) {
-    final weekKey = IsoWeekUtils.weekKeyOf(week);
-    final household = ownWeek ? null : _household();
-    if (household != null) {
-      final view = _householdWeek(household, weekKey);
-      return view.menuItemIds!.isEmpty ? null : view;
-    }
-    return _links
-        .shopping()
-        .personalLists
-        .where((l) => l.generatedForWeek == weekKey)
-        .firstOrNull;
-  }
+  /// See [WeekLists.household] for [ownWeek].
+  UnifiedShoppingList? weekList(DateTime week, {bool ownWeek = false}) =>
+      lists.listOf([WeekLists.keyOf(week)], ownWeek: ownWeek);
 
   /// Read from the lists in memory, so opening the sheet costs no read.
-  MenuShoppingListTargets targetsFor(DateTime week, {bool ownWeek = false}) {
-    final household = ownWeek ? null : _household();
-    final current = household == null
-        ? weekList(week, ownWeek: ownWeek)
-        : _householdWeek(household, IsoWeekUtils.weekKeyOf(week));
+  /// [alsoWeeks] are sent together with [week].
+  MenuShoppingListTargets targetsFor(
+    DateTime week, {
+    bool ownWeek = false,
+    List<DateTime> alsoWeeks = const [],
+  }) {
+    final household = lists.household(ownWeek: ownWeek);
+    final weeks =
+        lists.sentWeeks([week, ...alsoWeeks], ownWeek: ownWeek)?.weeks ??
+        [WeekLists.keyOf(week)];
     return MenuShoppingListTargets(
-      weekList: current,
-      newWeekListName: household?.name ?? _weekListName(week),
+      weekList: household == null
+          ? lists.ownListOf(weeks)
+          : WeekLists.householdView(household, weeks),
+      newWeekListName: household?.name ?? _weekListName(weeks),
       // The week's own list is stamped, so it is never among them.
       others: List.unmodifiable(
         _links.shopping().personalLists.where(
@@ -80,26 +86,17 @@ class MenuShoppingListWriter {
     );
   }
 
-  /// Del 4: in a household the week's rows go to the household's one list.
-  UnifiedShoppingList? _household() =>
-      _links.shopping().lists.where((l) => l.isHousehold).firstOrNull;
-
-  /// The household list seen as [weekKey]'s list: `menuItemIds` names the
-  /// rows written for that week, so the follow and the sheet treat them as a
-  /// week list's rows and nothing else on the list.
-  static UnifiedShoppingList _householdWeek(
-    UnifiedShoppingList household,
-    String weekKey,
-  ) => household.copyWith(
-    generatedForWeek: weekKey,
-    menuItemIds: [
-      for (final item in household.items)
-        if (item.origins?.week == weekKey) item.id,
-    ],
-  );
-
-  static String _weekListName(DateTime week) => AppLocale.current
-      .menuGeneratedShoppingListName(IsoWeekUtils.isoWeekNumber(week));
+  static String _weekListName(List<String> weeks) {
+    int number(String week) =>
+        IsoWeekUtils.isoWeekNumber(IsoWeekUtils.weekStartOfKey(week)!);
+    final l10n = AppLocale.current;
+    return weeks.length == 2
+        ? l10n.menuGeneratedShoppingListNameTwoWeeks(
+            number(weeks.first),
+            number(weeks.last),
+          )
+        : l10n.menuGeneratedShoppingListName(number(weeks.first));
+  }
 
   /// See `MenuShoppingListGenerator.apply`. Throws when nothing could be
   /// written.
@@ -155,31 +152,27 @@ class MenuShoppingListWriter {
     String? targetListId,
   }) async {
     final shoppingService = _links.shopping();
-    final weekKey = IsoWeekUtils.weekKeyOf(merge.source.week);
-    final household = merge.source.ownWeek ? null : _household();
+    final weeks = WeekLists.weeksOf(merge.source);
+    final household = lists.household(ownWeek: merge.source.ownWeek);
     if (household != null &&
         (targetListId == null || targetListId == household.id)) {
-      return _intoHousehold(household, merge, weekKey, activate: activate);
+      return _intoHousehold(household, merge, weeks, activate: activate);
     }
-    final chosen = targetListId == null
+    // Lookup is by the generatedForWeek marker or the rows, never by name.
+    final existing = lists.ownListOf(weeks);
+    final chosen = targetListId == null || targetListId == existing?.id
         ? null
-        : _chosenList(shoppingService, targetListId, weekKey);
+        : _chosenList(shoppingService, targetListId, weeks);
     if (chosen != null) {
       return _addTo(shoppingService, chosen, merge, activate: activate);
     }
 
-    final date = merge.source.week;
-    final listName = _weekListName(date);
-
-    // Lookup is by the generatedForWeek marker, never by name.
-    final existing = shoppingService.personalLists
-        .where((l) => l.generatedForWeek == weekKey)
-        .toList();
     String listId;
     var createdList = false;
-    if (existing.isNotEmpty) {
-      listId = existing.first.id;
+    if (existing != null) {
+      listId = existing.id;
     } else {
+      final listName = _weekListName(weeks);
       final created = await shoppingService.createPersonalList(listName);
       if (created == null) {
         throw StateError('Could not create shopping list "$listName"');
@@ -192,24 +185,47 @@ class MenuShoppingListWriter {
     final previousMenuIds = list.menuItemIds;
     if (activate) unawaited(_optionsMemory.write(merge.options));
 
-    final origin = merge.source.origin;
-    final fresh = WeekListReconciler.stamp(
-      _rows(shoppingService, merge),
-      origin,
+    // A list keeps the mark it had: its rows without a week count by it.
+    final marker = list.generatedForWeek ?? weeks.first;
+    final others = OtherWeekLists(
+      shoppingService,
+      lists.othersThan(list, merge.source),
+      merge.source.origin,
     );
-    final result = await shoppingService.applyPersonalMerge(
+    Future<PersonalMergeResult> syncBeside(
+      List<UnifiedShoppingItem> otherRows,
+    ) => shoppingService.applyPersonalMerge(
       listId,
       PersonalMergeRequest(
-        sync: (listRows) => WeekListReconciler.reconcile(
-          listRows: listRows,
-          fresh: fresh,
-          origin: origin,
-        ),
-        generatedForWeek: weekKey,
+        sync: WeekListSync(
+          merge,
+          listWeek: marker,
+          rowWeek: marker == weeks.first ? null : weeks.first,
+          otherRows: otherRows,
+          prepare: shoppingService.categoryPreferences.withUserCategory,
+        ).writeFor,
+        generatedForWeek: marker,
       ),
     );
+    final result = await syncBeside(others.counted);
+    final receipt = await others.empty(
+      MenuShoppingMergeReceipt(
+        listId: listId,
+        // The server's name: a reused list may have been renamed, here or on
+        // another device.
+        listName: result.list.name,
+        addedItemIds: List.unmodifiable([
+          for (final item in result.added) item.id,
+        ]),
+        removedItems: List.unmodifiable(result.removed),
+        changedItems: List.unmodifiable(result.changedFrom),
+        previousMenuItemIds: previousMenuIds,
+        createdList: createdList,
+        concurrentChange: result.concurrentChange,
+      ),
+      syncAgain: syncBeside,
+    );
     if (activate) await shoppingService.setActiveList(listId);
-    final addedIds = [for (final item in result.added) item.id];
 
     // BUT-1681: EXACTLY ONE analytics event per merge, and only for a
     // genuine creation. `initial_item_count` carries the volume.
@@ -217,56 +233,34 @@ class MenuShoppingListWriter {
       _links.analytics()?.shopping.logShoppingListCreated(
         listId: listId,
         listType: 'personal',
-        initialItemCount: addedIds.length,
+        initialItemCount: receipt.itemCount,
         source: 'menu_generated',
       );
     }
 
-    return MenuShoppingMergeReceipt(
-      listId: listId,
-      // The server's name: a reused list may have been renamed, here or on
-      // another device.
-      listName: result.list.name,
-      addedItemIds: List.unmodifiable(addedIds),
-      removedItems: List.unmodifiable(result.removed),
-      changedItems: List.unmodifiable(result.changedFrom),
-      previousMenuItemIds: previousMenuIds,
-      createdList: createdList,
-      concurrentChange: result.concurrentChange,
-    );
+    return receipt;
   }
 
-  /// The week's sync into the household's list. The fresh rows carry the
-  /// week before they are compared, so a row the sync wrote reads unchanged.
+  /// The sync into the household's list, whose rows each name their week.
   Future<MenuShoppingMergeReceipt> _intoHousehold(
     UnifiedShoppingList household,
     MenuShoppingMergePreview merge,
-    String weekKey, {
+    List<String> weeks, {
     required bool activate,
   }) async {
     final shoppingService = _links.shopping();
     if (activate) unawaited(_optionsMemory.write(merge.options));
-    final origin = merge.source.origin;
-    final fresh = [
-      for (final item in WeekListReconciler.stamp(
-        _rows(shoppingService, merge),
-        origin,
-      ))
-        item.copyWith(
-          origins: (item.origins ?? ShoppingItemOrigins.of(const [])).withWeek(
-            weekKey,
-          ),
-        ),
-    ];
     final result = await shoppingService.applyPersonalMerge(
       household.id,
       PersonalMergeRequest(
-        sync: (listRows) => WeekListReconciler.reconcile(
-          listRows: listRows,
-          fresh: fresh,
-          origin: origin,
-        ),
-        generatedForWeek: weekKey,
+        sync: WeekListSync(
+          merge,
+          listWeek: weeks.first,
+          rowWeek: weeks.first,
+          prepare: shoppingService.categoryPreferences.withUserCategory,
+        ).writeFor,
+        generatedForWeek: weeks.first,
+        weeks: weeks,
       ),
     );
     if (activate) await shoppingService.setActiveList(household.id);
@@ -278,7 +272,10 @@ class MenuShoppingListWriter {
       ]),
       removedItems: List.unmodifiable(result.removed),
       changedItems: List.unmodifiable(result.changedFrom),
-      previousMenuItemIds: _householdWeek(household, weekKey).menuItemIds,
+      previousMenuItemIds: WeekLists.householdView(
+        household,
+        weeks,
+      ).menuItemIds,
       createdList: false,
       concurrentChange: result.concurrentChange,
     );
@@ -288,7 +285,7 @@ class MenuShoppingListWriter {
   UnifiedShoppingList? _chosenList(
     UnifiedShoppingService shoppingService,
     String listId,
-    String weekKey,
+    List<String> weeks,
   ) {
     final list = shoppingService.personalLists
         .where((l) => l.id == listId)
@@ -296,10 +293,10 @@ class MenuShoppingListWriter {
     if (list == null) {
       throw StateError('Shopping list $listId is not a personal list');
     }
-    if (list.generatedForWeek == weekKey) return null;
+    if (weeks.contains(list.generatedForWeek)) return null;
     if (list.generatedForWeek != null) {
       throw StateError(
-        'Shopping list $listId follows ${list.generatedForWeek}, not $weekKey',
+        'Shopping list $listId follows ${list.generatedForWeek}, not $weeks',
       );
     }
     return list;
@@ -315,7 +312,13 @@ class MenuShoppingListWriter {
     required bool activate,
   }) async {
     if (activate) unawaited(_optionsMemory.write(merge.options));
-    final rows = _rows(shoppingService, merge);
+    final rows = [
+      for (final item in merge.lines.map((line) => line.toWeekItem()))
+        shoppingService.categoryPreferences.withUserCategory(
+          // The list follows no week.
+          item.copyWith(origins: item.origins?.withoutWeeks()),
+        ),
+    ];
     final result = await shoppingService.applyPersonalMerge(
       list.id,
       PersonalMergeRequest(
@@ -340,25 +343,26 @@ class MenuShoppingListWriter {
     );
   }
 
-  static List<UnifiedShoppingItem> _rows(
-    UnifiedShoppingService shoppingService,
-    MenuShoppingMergePreview merge,
-  ) => [
-    for (final line in merge.lines)
-      shoppingService.categoryPreferences.withUserCategory(line.toWeekItem()),
-  ];
-
   /// See `MenuShoppingListGenerator.undo`. False also when the list is as
-  /// before but what "Slut" took out of the pantry could not be put back.
+  /// before but another week list, or what "Slut" took out of the pantry,
+  /// could not be put back.
   Future<bool> undoOn(
     String listId,
-    MenuShoppingMergeReceipt Function(UnifiedShoppingList list) receiptFor,
+    UndoReceipt receiptFor,
   ) async {
     final shoppingService = _links.shopping();
     final list = shoppingService.lists.where((l) => l.id == listId).firstOrNull;
     if (list == null) return false;
-    final receipt = receiptFor(list);
-    return await _undoList(list, receipt) && await _putBack(receipt.usedUp);
+    final receipt = receiptFor(list, shoppingService.lists);
+    if (!await _undoList(list, receipt)) return false;
+    var isBack = true;
+    for (final other in receipt.others) {
+      final emptied = shoppingService.lists
+          .where((l) => l.id == other.listId)
+          .firstOrNull;
+      isBack = emptied != null && await _undoList(emptied, other) && isBack;
+    }
+    return await _putBack(receipt.usedUp) && isBack;
   }
 
   Future<bool> _undoList(

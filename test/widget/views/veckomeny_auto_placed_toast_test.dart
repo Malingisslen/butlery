@@ -19,6 +19,7 @@ import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/dish_shortfall.dart';
 import 'package:butlery/services/menu/wish_tally.dart';
+import 'package:butlery/viewmodels/menu/leftover_outcome.dart';
 import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/viewmodels/menu_viewmodel.dart';
@@ -118,6 +119,7 @@ void main() {
     vm = _MockPlanVm();
     when(() => vm.lastStockLunchCount).thenReturn(0);
     when(() => vm.lastStockLunchReadFailed).thenReturn(false);
+    when(() => vm.lastLeftovers).thenReturn(LeftoverOutcome.none);
     when(() => vm.plan).thenReturn(_published);
     when(() => vm.rewindWeek(any())).thenAnswer((_) async => true);
   });

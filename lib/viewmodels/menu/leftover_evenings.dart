@@ -10,7 +10,6 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/leftover_dinner_follow.dart';
 import 'package:butlery/services/menu/leftover_dinner_planner.dart';
 import 'package:butlery/services/menu/leftover_dinner_rules.dart';
@@ -18,26 +17,23 @@ import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/menu_service.dart';
-import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
+import 'package:butlery/viewmodels/menu/leftover_judge.dart';
+import 'package:butlery/viewmodels/menu/leftover_outcome.dart';
 
 /// The leftover evenings of a week (BUT-2540): places them in a suggestion,
 /// keeps them true after an edit, puts a dish on an evening that no longer
 /// holds, and brings the evening back when the edit is undone.
 class LeftoverEvenings {
   LeftoverEvenings({
-    required this.recipeFor,
+    required this.judge,
     required this.library,
     required this.addMiddag,
-    required this.prefsAt,
-    required this.householdSize,
-    this.dislikesFor,
-    this.overlaid = _asIs,
     this.weekWish,
     this.warmUp,
     Random? random,
   }) : _random = random ?? Random();
 
-  final Recipe? Function(String recipeId) recipeFor;
+  final LeftoverJudge judge;
 
   /// The recipes an opened evening may be filled from.
   final List<Recipe> Function(WeeklyMenuPlan week) library;
@@ -49,20 +45,9 @@ class LeftoverEvenings {
   )
   addMiddag;
 
-  /// What the middag of a day has to avoid; null when that is not known, and
-  /// then nothing is safe.
-  final UserAllergenPreferences? Function(WeeklyMenuPlan week, DayOfWeek day)
-  prefsAt;
-
-  final int? Function(WeeklyMenuPlan week) householdSize;
-  final MealDislikes? Function(WeeklyMenuPlan week)? dislikesFor;
-
-  /// The week with the household's trips laid over it.
-  final WeeklyMenuPlan Function(WeeklyMenuPlan week) overlaid;
-
   final Future<WeekWish> Function(DateTime weekStart)? weekWish;
 
-  /// Reads what [prefsAt] and [dislikesFor] answer from.
+  /// Reads what [judge] answers from.
   final Future<void> Function()? warmUp;
 
   final Random _random;
@@ -71,8 +56,6 @@ class LeftoverEvenings {
   /// wish, since a wish not read may say "utan nötter".
   ({String weekId, WeekWish wish})? _wish;
   final List<_Opened> _opened = [];
-
-  static WeeklyMenuPlan _asIs(WeeklyMenuPlan week) => week;
 
   /// Whether an edit of [week] has to be preceded by [warm].
   bool concern(WeeklyMenuPlan? week) =>
@@ -100,43 +83,11 @@ class LeftoverEvenings {
     _wish = null;
   }
 
-  LeftoverDinnerRules _rules({
-    MealDislikes? Function(WeeklyMenuPlan week)? dislikes,
-    bool Function(Recipe, DayOfWeek, MealSlot)? allowedAt,
-  }) => LeftoverDinnerRules(
-    recipeFor: recipeFor,
-    eatersAt: (week, day) => LeftoverEaters.at(
-      overlaid(week),
-      day,
-      householdSize: householdSize(week),
-    ),
-    isSafeAt: (recipe, week, day) =>
-        (allowedAt?.call(recipe, day, MealSlot.middag) ?? true) &&
-        _isSafe(recipe, week, day, dislikes ?? dislikesFor),
-  );
-
-  bool _isSafe(
-    Recipe recipe,
-    WeeklyMenuPlan week,
-    DayOfWeek day,
-    MealDislikes? Function(WeeklyMenuPlan week)? dislikes,
-  ) {
-    final prefs = prefsAt(week, day);
-    return prefs != null &&
-        StockLunchFill.isRecipeSafe(
-          recipe,
-          day,
-          prefs: prefs,
-          dislikes: dislikes?.call(week) ?? MealDislikes.none,
-          slot: MealSlot.middag,
-        );
-  }
-
   /// [week] with leftover evenings among the new dishes [newIds]. A dish the
   /// wish named, one on a day the wish or a fixed day pinned, and one of
   /// [wishedRecipeIds] is never replaced. [hasOverflow]: dishes were left
   /// over, so every evening has one already.
-  WeeklyMenuPlan place(
+  ({WeeklyMenuPlan plan, LeftoverOutcome outcome}) place(
     WeeklyMenuPlan week, {
     required Set<String> newIds,
     required ParsedMenuRequest? request,
@@ -146,12 +97,14 @@ class LeftoverEvenings {
     required bool Function(Recipe, DayOfWeek, MealSlot)? allowedAt,
     required MealDislikes? Function(WeeklyMenuPlan week) dislikes,
   }) {
-    if (wish.off) return week;
+    if (wish.off) return (plan: week, outcome: LeftoverOutcome.none);
     final novelty = request?.novelty;
     // A dish taken away could be one of those the wish counted.
     final counted =
         novelty != null && (novelty.safeCount != null || novelty.minFresh > 0);
-    if (!wish.asksForSome && (hasOverflow || counted)) return week;
+    if (!wish.asksForSome && (hasOverflow || counted)) {
+      return (plan: week, outcome: LeftoverOutcome.none);
+    }
     final fresh = [
       for (final e in week.entries)
         if (e.slot == MealSlot.middag && newIds.contains(e.id)) e,
@@ -178,14 +131,31 @@ class LeftoverEvenings {
                   !_hasPassed(week, day))
             day,
       },
-      rules: _rules(dislikes: dislikes, allowedAt: allowedAt),
+      rules: judge.rules(dislikes: dislikes, allowedAt: allowedAt),
       wish: wish,
     );
     var next = week;
     for (final MapEntry(key: day, value: box) in boxes.entries) {
       next = next.withBox((day: day, slot: MealSlot.middag), box);
     }
-    return next;
+    final kept = {for (final e in next.entries) e.recipeId};
+    final missing = LeftoverDinnerPlanner.missing(
+      week: week,
+      wish: wish,
+      boxes: boxes,
+    );
+    return (
+      plan: next,
+      outcome: LeftoverOutcome(
+        placed: boxes.keys.toSet(),
+        missingDays: missing.days,
+        missingCount: missing.count,
+        replacedRecipeIds: {
+          for (final e in fresh)
+            if (!kept.contains(e.recipeId)) e.recipeId,
+        },
+      ),
+    );
   }
 
   /// Whether the dish may be one of the few the wish singled out ("varav 1
@@ -197,7 +167,7 @@ class LeftoverEvenings {
           ...slot.subRequests,
     ];
     if (subs.length < 2) return false;
-    final recipe = recipeFor(recipeId);
+    final recipe = judge.recipeFor(recipeId);
     if (recipe == null) return true;
     return subs.any(
       (s) =>
@@ -217,7 +187,7 @@ class LeftoverEvenings {
     Map<DayOfWeek, Lunchbox> opened = const {},
   }) {
     if (opened.isEmpty && !concern(before) && !concern(after)) return after;
-    final rules = _rules();
+    final rules = judge.rules();
     final judged = LeftoverDinnerFollow.apply(
       before: before,
       after: _broughtBack(after, rules),
@@ -266,7 +236,7 @@ class LeftoverEvenings {
         if (!used.contains(r.id) &&
             mapMealTypeToSlot(r.mealType) == MealSlot.middag &&
             wish.wish.fits(r, MealSlot.middag) &&
-            _isSafe(r, week, day, dislikesFor))
+            judge.isSafe(r, week, day))
           r,
     ];
     if (pool.isEmpty) return week;
@@ -284,7 +254,7 @@ class LeftoverEvenings {
   }
 
   bool _nobodyEats(WeeklyMenuPlan week, DayOfWeek day) {
-    final seen = overlaid(week);
+    final seen = judge.overlaid(week);
     final count = seen.eaterCountFor(day, MealSlot.middag);
     if (count != null) return count <= 0;
     return seen.presentMemberIdsFor(day, MealSlot.middag)?.isEmpty ?? false;

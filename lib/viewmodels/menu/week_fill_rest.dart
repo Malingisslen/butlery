@@ -9,6 +9,7 @@ import 'package:butlery/models/menu/thrift_wish.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/menu_draw.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -66,6 +67,9 @@ abstract final class WeekFillRest {
   /// What [action] may fill: the [dinnerDays] from the anchor day on whose
   /// middag is open on [baseFor]'s week, counted from that day, with every
   /// dish left on that week kept out of the pool.
+  ///
+  /// Dishes asked for next week go into a suggestion for a later week, or for
+  /// this one when it holds no dish, never into the rest of a week.
   static MenuWeekScope scopeFor(
     WeekAction action,
     WeeklyMenuPlan plan, {
@@ -86,6 +90,12 @@ abstract final class WeekFillRest {
         for (final e in base.entries)
           if (e.variants.isNotEmpty) e.recipeId: e.variants,
       },
+      takesWishes:
+          action != WeekAction.fillRest &&
+          (plan.isEmpty ||
+              IsoWeekUtils.weekStartOf(
+                plan.weekStartDate,
+              ).isAfter(IsoWeekUtils.weekStartOf(now))),
     );
   }
 
@@ -106,29 +116,19 @@ abstract final class WeekFillRest {
           !plan.isOccupied(DayOfWeek.values[weekday - 1], slot);
     }
 
-    return ParsedMenuRequest(
-      slotRequests: parsed.slotRequests,
-      globalAllergenAvoid: parsed.globalAllergenAvoid,
-      globalDietaryRequire: parsed.globalDietaryRequire,
-      globalExcludedTags: parsed.globalExcludedTags,
+    return parsed.copyWith(
       dayPins: [
         for (final pin in parsed.dayPins)
           if (open(pin.weekdayIndex, pin.mealType)) pin,
       ],
       eaterCounts: [
         for (final count in parsed.eaterCounts)
-          if (open(count.weekdayIndex, count.mealType)) count,
+          // A dish that stands there already is the party's main one.
+          if (count.isParty
+              ? count.weekdayIndex >= scope.fromWeekday
+              : open(count.weekdayIndex, count.mealType))
+            count,
       ],
-      dinnerDaysOff: parsed.dinnerDaysOff,
-      lunchboxDayChange: parsed.lunchboxDayChange,
-      dinnerDays: parsed.dinnerDays,
-      weekMaxTimeMinutes: parsed.weekMaxTimeMinutes,
-      fillsWeek: parsed.fillsWeek,
-      novelty: parsed.novelty,
-      cheapWeek: parsed.cheapWeek,
-      leftovers: parsed.leftovers,
-      trace: parsed.trace,
-      rawPrompt: parsed.rawPrompt,
     );
   }
 
@@ -168,7 +168,15 @@ abstract final class WeekFillRest {
 /// Ångra for a suggestion: the week as it was before it, while the week on
 /// screen is still the revision the suggestion published.
 class WeekRewind {
-  const WeekRewind({required this.before, required this.publishedRevId});
+  const WeekRewind({
+    required this.before,
+    required this.publishedRevId,
+    this.ofOneDish = false,
+  });
+
+  /// Ångra for an edit of one dish: the overflow tray and the marks of the
+  /// latest suggestion are not that edit's, so they stay.
+  final bool ofOneDish;
 
   final WeeklyMenuPlan before;
   final String? publishedRevId;
@@ -184,22 +192,37 @@ class WeekRewind {
 
 /// What a suggestion added to the week, for its receipt.
 class ReceiptCounts {
-  const ReceiptCounts({required this.dishes, required this.boxes});
+  const ReceiptCounts({
+    required this.dishes,
+    required this.boxes,
+    this.leftoverEvenings = 0,
+  });
 
-  /// Dishes and boxes in [published] that [before] did not have.
+  /// Dishes, boxes and evenings of leftovers in [published] that [before]
+  /// did not have.
   factory ReceiptCounts.between(
     WeeklyMenuPlan before,
     WeeklyMenuPlan published,
   ) {
     final oldIds = {for (final e in before.entries) e.id};
+    final oldEvenings = before.leftoverEvenings.keys.toSet();
+    final evenings = published.leftoverEvenings.keys;
     return ReceiptCounts(
       dishes: published.entries.where((e) => !oldIds.contains(e.id)).length,
       boxes: published.lunchboxes.keys
-          .where((at) => !before.lunchboxes.containsKey(at))
+          .where(
+            (at) =>
+                !before.lunchboxes.containsKey(at) &&
+                !(at.slot == MealSlot.middag && evenings.contains(at.day)),
+          )
           .length,
+      leftoverEvenings: evenings.where((d) => !oldEvenings.contains(d)).length,
     );
   }
 
   final int dishes;
+
+  /// Lunchboxes, the evenings of leftovers left out.
   final int boxes;
+  final int leftoverEvenings;
 }

@@ -60,6 +60,7 @@ first and Malin kept it on the second date.
 | 38 | 2026-12-23 | BUT-2660 | `social_requests` received (`viaGroupOwnerId`) | The uid of the owner of the group a recipe invitation came through, as stored; the requester is a member of that group and can read its owner in the app | To the group's owner: that other people's invitations name them (as row 22). To the sender: nothing beyond row 36 | Default taken, awaiting Malin | ACCEPTED_DEVIATIONS: "a group invitation goes through the social group (BUT-2660)" |
 | 39 | 2026-12-24 | BUT-2660 | `shared_recipes_received`, `recipe_copies_sent` | On a recipe sent to the requester as a copy: its title, description, time, portions and picture link, its recipe id, the sender's uid, name and message, the id of the group it came through, and when it was sent. On copies the requester sent: recipe id, title, message and time | The ingredients and steps of a received copy, which are the sender's (a saved one is among the requester's own recipes). To the sender: who has a copy and that some were left out | Received: the reasoning of row 36. Sent: Malin's decision card "Bara antalet" (2026-12-23), applied to copies. Default taken, awaiting Malin | ACCEPTED_DEVIATIONS: "a recipe shared as a copy is frozen (BUT-2660)" |
 | 40 | 2026-12-24 | BUT-2525 | `recipes` (`copiedFromRecipeId`), `public_recipe_stats` | To the saver: the id of the recipe on another person's profile their copy was saved from, as stored. To the owner: how many have saved each recipe they show | To the owner: who saved it, which is not stored with them | Malin (the approved plan, 2026-12-24) | ACCEPTED_DEVIATIONS: "The feed row for a published recipe, and "Sparat av" (BUT-2525, 2026-12-24)" |
+| 41 | 2026-12-26 | BUT-2539 | Usual weeks (`family.usual_weeks`, every household the requester is a member of) | Who is away in which usual week: other members' uids and children's diner profile ids, as the household sees them in the app | — (a household the requester left is not exported, as row 30) | Default taken on the reasoning of row 25, awaiting Malin | ACCEPTED_DEVIATIONS: "several usual weeks leave the device (BUT-2539)" |
 
 ## Superseded
 
@@ -82,7 +83,8 @@ audit write), BUT-2106 (rating review text), BUT-1850, BUT-2110 and BUT-2648 (re
 BUT-2115, BUT-2318 and BUT-2398 (own likes and reactions), BUT-2330 (the moderation decision
 record; an emailed request is answered from it), ADR-0038 (AI samples), BUT-2651 (the members'
 copy of the requester's own shared recipe), BUT-2659 (the requester's own fields on a share they sent), BUT-2483 (the
-requester's own stored `showNutritionStrip`), and BUT-2414's `storage_files`.
+requester's own stored `showNutritionStrip`), BUT-2545 (which purchase of a fresh food a list row is),
+and BUT-2414's `storage_files`.
 
 ## Keeping this register current
 

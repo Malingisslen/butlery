@@ -3,7 +3,7 @@
 /// wishes whose dish stands in it; a person's own week deletes none.
 library;
 
-import 'package:clock/clock.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
@@ -116,20 +116,41 @@ void main() {
       ..registerSingleton<MenuShoppingListGenerator>(_MockShopping())
       ..registerSingleton<HouseholdDishWishRepository>(wishRepo);
 
-    await withClock(
-      Clock.fixed(DateTime(2026, 4, 6)),
-      () => container<HouseholdDishWishService>().list('hh1'),
-    );
-    final weeks = container<WeeklyMenuPlanService>();
-    await weeks.saveRevision(_week().nextRevision());
-    await pumpEventQueue();
-    verifyNever(() => wishRepo.deleteWishes(any(), any()));
+    WeeklyMenuPlan before(String? householdId) =>
+        _week(householdId: householdId).copyWith(entries: const []);
+    WeeklyMenuPlan? stored;
+    when(
+      () => repo.fetchForWeek(
+        userId: any(named: 'userId'),
+        weekStart: any(named: 'weekStart'),
+      ),
+    ).thenAnswer((_) async => stored);
 
-    await weeks.saveRevision(_week(householdId: 'hh1').nextRevision());
-    await pumpEventQueue();
-    final ids =
-        verify(() => wishRepo.deleteWishes('hh1', captureAny())).captured.single
-            as Iterable<String>;
-    expect(ids.toSet(), {'u_r1'});
+    fakeAsync((async) {
+      container<HouseholdDishWishService>().list('hh1');
+      final weeks = container<WeeklyMenuPlanService>();
+      async.flushMicrotasks();
+
+      void saveDishIn(String? householdId) {
+        final week = stored = before(householdId).nextRevision();
+        weeks.readWeek(DateTime(2026, 4, 6));
+        async.flushMicrotasks();
+        weeks.saveRevision(
+          week.copyWith(entries: _week().entries).nextRevision(),
+        );
+        async.elapse(const Duration(minutes: 1));
+      }
+
+      saveDishIn(null);
+      verifyNever(() => wishRepo.deleteWishes(any(), any()));
+
+      saveDishIn('hh1');
+      final ids =
+          verify(
+                () => wishRepo.deleteWishes('hh1', captureAny()),
+              ).captured.single
+              as Iterable<String>;
+      expect(ids.toSet(), {'u_r1'});
+    }, initialTime: DateTime(2026, 4, 6));
   });
 }

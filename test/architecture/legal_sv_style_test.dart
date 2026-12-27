@@ -248,6 +248,64 @@ void main() {
     );
   });
 
+  test('the privacy policy says when diner profiles are deleted (BUT-2721)', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(
+      sv,
+      contains(
+        'tills ingen i hushållet har använt appen på två år. Då varnar vi alla i '
+        'hushållet i appen, och matprofilerna raderas tidigast 30 dagar senare.',
+      ),
+    );
+    expect(
+      en,
+      contains(
+        'until nobody in the household has used the app for two years. We then '
+        'warn everyone in the household in the app, and the diner profiles are '
+        'deleted 30 days later at the earliest.',
+      ),
+    );
+  });
+
+  test('the privacy policy says a guest account can outlive a sign-out the '
+      'server did not confirm (BUT-2727)', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(
+      sv,
+      contains(
+        'Får appen ingen bekräftelse från servern på att det är raderat, och du '
+        'loggar ut ändå, kan gästkontot finnas kvar tills det inte har använts '
+        'på 30 dagar.',
+      ),
+    );
+    expect(
+      sv,
+      contains(
+        'De 30 dagarna gäller också om servern inte bekräftade raderingen när '
+        'du loggade ut | Fullgörande av avtal |',
+      ),
+    );
+    expect(
+      en,
+      contains(
+        'If the app gets no confirmation from the server that it has been '
+        'deleted, and you sign out anyway, the guest account can remain until '
+        'it has not been used for 30 days.',
+      ),
+    );
+    expect(
+      en,
+      contains(
+        'The 30 days also apply if the server did not confirm the deletion '
+        'when you signed out | Performance of contract |',
+      ),
+    );
+  });
+
   test('the privacy policy names the household weeks and their two years', () {
     final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
     final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
@@ -576,5 +634,17 @@ void main() {
         'The app can also make the swap itself when it suggests a weekly menu',
       ),
     );
+  });
+
+  test('the policy names the diet and allergies of a child or guest', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(sv, contains('**Barns och gästers matprofiler'));
+    expect(sv, contains('kan säga något om personens hälsa eller tro'));
+    expect(sv, contains('raderas allergierna och kostvalen direkt'));
+    expect(en, contains("**Children's and guests' diner profiles"));
+    expect(en, contains("about the person's health or beliefs"));
+    expect(en, contains('dietary choices are then deleted at once'));
   });
 }

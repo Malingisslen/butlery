@@ -50,6 +50,11 @@ class ParsedMenuRequest {
 
   /// Evenings with leftovers from an earlier middag (BUT-2540).
   final LeftoverWish leftovers;
+
+  /// How many weeks the wish asks to fill, 1 or 2 (BUT-2548), and the number
+  /// it named when that was more.
+  final int weeks;
+  final int? weeksAsked;
   final ExtractionTrace trace;
   final String rawPrompt;
 
@@ -68,6 +73,8 @@ class ParsedMenuRequest {
     this.novelty = NoveltyWish.none,
     this.cheapWeek = false,
     this.leftovers = LeftoverWish.none,
+    this.weeks = 1,
+    this.weeksAsked,
     required this.trace,
     required this.rawPrompt,
   });
@@ -75,8 +82,11 @@ class ParsedMenuRequest {
   ParsedMenuRequest copyWith({
     List<SlotRequest>? slotRequests,
     List<DayPin>? dayPins,
+    List<EaterCountPin>? eaterCounts,
     Set<int>? dinnerDays,
     bool? fillsWeek,
+    int? weeks,
+    int? weeksAsked,
     ExtractionTrace? trace,
     String? rawPrompt,
   }) => ParsedMenuRequest(
@@ -85,7 +95,7 @@ class ParsedMenuRequest {
     globalDietaryRequire: globalDietaryRequire,
     globalExcludedTags: globalExcludedTags,
     dayPins: dayPins ?? this.dayPins,
-    eaterCounts: eaterCounts,
+    eaterCounts: eaterCounts ?? this.eaterCounts,
     dinnerDaysOff: dinnerDaysOff,
     lunchboxDayChange: lunchboxDayChange,
     dinnerDays: dinnerDays ?? this.dinnerDays,
@@ -94,6 +104,8 @@ class ParsedMenuRequest {
     novelty: novelty,
     cheapWeek: cheapWeek,
     leftovers: leftovers,
+    weeks: weeks ?? this.weeks,
+    weeksAsked: weeksAsked ?? this.weeksAsked,
     trace: trace ?? this.trace,
     rawPrompt: rawPrompt ?? this.rawPrompt,
   );
@@ -142,11 +154,12 @@ class ParsedMenuRequest {
 
   /// Whether the wish asks for something without saying how many dishes:
   /// "utan nötter", "vi blir 8 på lördag", "ingen middag på fredag", "max 20
-  /// min", "säkra kort". Such a wish gets the usual week with that change, not "Inga
-  /// recept matchar".
+  /// min", "säkra kort", "två veckor". Such a wish gets the usual week with that
+  /// change, not "Inga recept matchar".
   bool get onlyChangesTheWeek =>
       isEmpty &&
-      (globalAllergenAvoid.isNotEmpty ||
+      (weeks > 1 ||
+          globalAllergenAvoid.isNotEmpty ||
           globalDietaryRequire.isNotEmpty ||
           globalExcludedTags.isNotEmpty ||
           eaterCounts.isNotEmpty ||
@@ -361,12 +374,23 @@ class EaterCountPin {
 
   /// 'lunch' or 'middag'.
   final String mealType;
-  final int count;
+
+  /// Null only for a [isParty] nobody said how many come to: the household's
+  /// own number then.
+  final int? count;
+
+  /// The meal is a party (BUT-2546).
+  final bool isParty;
+
+  /// [count] are guests, who come to those who live there.
+  final bool besideHousehold;
 
   const EaterCountPin({
     required this.weekdayIndex,
     required this.mealType,
     required this.count,
+    this.isParty = false,
+    this.besideHousehold = false,
   });
 }
 

@@ -209,7 +209,8 @@
         "more": 0,
         "dishes": 0,
         "extraAmounts": [],
-        "week": "2026-W51"
+        "week": "2026-W51",
+        "part": 1
       },
       "pantryMark": null,
       "updatedAt": {

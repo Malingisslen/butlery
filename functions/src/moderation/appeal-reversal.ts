@@ -3,18 +3,26 @@
  *
  * The strike the report put on the owner (`report_history/{reportId}` and the
  * `totalReports` counter beside it, `feedback/on-report-created.ts`) is taken
- * off, and a hidden profile is shown again. Removed content cannot come back:
+ * off, a hidden profile is shown again and a stopped recipe link is released
+ * (BUT-681), which opens it only if its owner has it open. Removed content cannot come back:
  * the takedown deletes it outright.
  *
  * Split into a read half and a write half because a Firestore transaction must
  * do every read before its first write.
  */
 
-import { DocumentReference, FieldValue, Firestore, Transaction } from "firebase-admin/firestore";
+import { DocumentReference, DocumentSnapshot, FieldValue, Firestore, Transaction } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/logger";
 import { MODERATION_DECISIONS } from "./report-decision";
 import { appealRef, canHoldAppeal } from "./appeals";
 import { isClosedReportStatus, REPORTS } from "./report-status";
+import {
+  isLinkCode,
+  linkRef,
+  moderatorCaseOf,
+  ownerLinkRef,
+  releaseModeratorStop,
+} from "../recipes/recipe-link-store";
 
 const USER_MODERATION = "user_moderation";
 const REPORT_HISTORY = "report_history";
@@ -34,11 +42,14 @@ export interface ReversalPlan {
   totalReports: number;
   profileRef: DocumentReference | null;
   unhide: boolean;
+  /** The two halves of a recipe link this case stopped, or empty. */
+  links: DocumentSnapshot[];
 }
 
 export interface ReversalEffects {
   strikeRemoved: boolean;
   profileUnhidden: boolean;
+  linkReleased: boolean;
 }
 
 export async function readReversal(
@@ -74,6 +85,7 @@ export async function readReversal(
     totalReports: typeof total === "number" ? total : 0,
     profileRef,
     unhide,
+    links: decision === "link_closed" ? await stoppedLinkOf(db, tx, reportId, ownerId) : [],
   };
 }
 
@@ -120,6 +132,24 @@ async function anotherHideStands(
   );
 }
 
+/**
+ * The link [reportId] stopped. A link that a later case has stopped again is
+ * that case's to release, and one that is gone needs nothing.
+ */
+async function stoppedLinkOf(
+  db: Firestore,
+  tx: Transaction,
+  reportId: string,
+  ownerId: string,
+): Promise<DocumentSnapshot[]> {
+  const recipeId = (await tx.get(db.collection(REPORTS).doc(reportId))).get("contentId");
+  if (typeof recipeId !== "string" || recipeId.length === 0) return [];
+  const row = await tx.get(ownerLinkRef(db, ownerId, recipeId));
+  if (moderatorCaseOf(row.data()) !== reportId) return [];
+  const code = row.get("code");
+  return isLinkCode(code) ? [row, await tx.get(linkRef(db, code))] : [row];
+}
+
 export function applyReversal(
   tx: Transaction,
   plan: ReversalPlan,
@@ -135,5 +165,10 @@ export function applyReversal(
   if (plan.unhide && plan.profileRef) {
     tx.update(plan.profileRef, { isHidden: false, hiddenAt: null });
   }
-  return { strikeRemoved: plan.historyExists, profileUnhidden: plan.unhide && !!plan.profileRef };
+  releaseModeratorStop(tx, plan.links);
+  return {
+    linkReleased: plan.links.length > 0,
+    strikeRemoved: plan.historyExists, 
+    profileUnhidden: plan.unhide && !!plan.profileRef,
+  };
 }

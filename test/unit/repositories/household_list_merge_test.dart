@@ -126,6 +126,74 @@ void main() {
       );
     });
 
+    test('weeks sent together hand the sync the rows of each, and a new row '
+        'keeps the week it names, in its id too (BUT-2548)', () async {
+      List<UnifiedShoppingItem>? seen;
+      final result = await HouseholdListMerge.apply(
+        repository,
+        _list([
+          _row('typed'),
+          _row('before', week: '2026-W50'),
+          _row('first', week: _week),
+          _row('second', week: '2026-W52'),
+        ]),
+        PersonalMergeRequest(
+          generatedForWeek: _week,
+          weeks: const [_week, '2026-W52'],
+          sync: (rows) {
+            seen = rows;
+            return PersonalMergeWrite(
+              add: [_row('new', week: '2026-W52', generatedFrom: 'plan')],
+            );
+          },
+        ),
+      );
+
+      expect([for (final r in seen!) r.id], ['first', 'second']);
+      expect(result.added.single.origins!.week, '2026-W52');
+      expect(
+        result.added.single.id,
+        HouseholdListRowPayload.generatedId('2026-W52', 'plan', 'Mjölk new'),
+      );
+    });
+
+    test('a second purchase of a food has an id of its own, the same on a '
+        'phone that never saw the first (BUT-2545)', () async {
+      UnifiedShoppingItem part(int part) => UnifiedShoppingItem(
+        id: 'random$part',
+        name: 'Kycklingfilé',
+        amount: 600,
+        unit: 'g',
+        generatedFrom: 'plan',
+        generatedAs: 'kycklingfile|g|600|meat|',
+        origins: ShoppingItemOrigins.of(const []).withPart(part),
+      );
+      Future<List<UnifiedShoppingItem>> send(List<int> parts) async =>
+          (await HouseholdListMerge.apply(
+            repository,
+            _list(const []),
+            PersonalMergeRequest(
+              generatedForWeek: _week,
+              sync: (_) => PersonalMergeWrite(
+                add: [for (final p in parts) part(p)],
+              ),
+            ),
+          )).added;
+
+      final both = await send([1, 2]);
+      final onlySecond = await send([2]);
+
+      expect(
+        both.first.id,
+        HouseholdListRowPayload.generatedId(_week, 'plan', 'kycklingfile|g'),
+        reason: 'the first purchase keeps the id rows had before parts',
+      );
+      expect(both.last.id, isNot(startsWith(both.first.id)));
+      expect(onlySecond.single.id, both.last.id);
+      expect(onlySecond.single.origins!.part, 2);
+      expect(onlySecond.single.origins!.week, _week);
+    });
+
     test('two new rows that compute the same id are told apart', () async {
       final result = await HouseholdListMerge.apply(
         repository,

@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -30,16 +31,43 @@ class _MockDoc extends Mock
 
 class _MockQuery extends Mock implements Query<Map<String, dynamic>> {}
 
+class _MockSnapshot extends Mock
+    implements QuerySnapshot<Map<String, dynamic>> {}
+
+class _MockMetadata extends Mock implements SnapshotMetadata {}
+
+class _MockFunctions extends Mock implements FirebaseFunctions {}
+
+class _MockCallable extends Mock implements HttpsCallable {}
+
+/// What a query answers when the server cannot be reached and the phone has
+/// nothing stored.
+QuerySnapshot<Map<String, dynamic>> _emptyFromCache() {
+  final metadata = _MockMetadata();
+  when(() => metadata.isFromCache).thenReturn(true);
+  final snapshot = _MockSnapshot();
+  when(() => snapshot.docs).thenReturn([]);
+  when(() => snapshot.metadata).thenReturn(metadata);
+  return snapshot;
+}
+
 const _me = 'me';
 
-FirebaseUserRepository _repo(FirebaseFirestore firestore) {
+FirebaseUserRepository _repo(
+  FirebaseFirestore firestore, {
+  FirebaseFunctions? functions,
+}) {
   final auth = FakeAuthRepository()
     ..setAuthState(
       user: FakeUser(uid: _me),
       userId: _me,
       isAuthenticated: true,
     );
-  return FirebaseUserRepository(firestore: firestore, authRepository: auth);
+  return FirebaseUserRepository(
+    firestore: firestore,
+    authRepository: auth,
+    functions: functions,
+  );
 }
 
 UserProfile _profile(String uid, String name) => UserProfile(
@@ -178,7 +206,13 @@ void main() {
     late _MockQuery later;
     late FirebaseUserRepository counted;
 
-    Future<void> build({required int startHits, Object? laterError}) async {
+    Future<void> build({
+      required int startHits,
+      Object? laterError,
+      Object? startError,
+      bool offline = false,
+      Object? emailError,
+    }) async {
       for (var i = 0; i < startHits; i++) {
         await _seed(db, 'sven$i', 'Sven Nr$i');
       }
@@ -207,7 +241,14 @@ void main() {
         ),
       ).thenReturn(start);
       when(() => start.limit(any())).thenReturn(start);
-      when(() => start.get()).thenAnswer((_) async => startSnapshot);
+      when(() => start.get()).thenAnswer((_) async {
+        if (startError != null) throw startError;
+        return offline ? _emptyFromCache() : startSnapshot;
+      });
+      // The slower search tried after an error: it answers, with nobody.
+      final slow = _MockQuery();
+      when(() => searchable.limit(any())).thenReturn(slow);
+      when(() => slow.get()).thenAnswer((_) async => emptySnapshot);
       when(
         () => searchable.where(
           'displayNameWordPrefixes',
@@ -219,7 +260,13 @@ void main() {
         if (laterError != null) throw laterError;
         return emptySnapshot;
       });
-      counted = _repo(firestore);
+      final functions = _MockFunctions();
+      final callable = _MockCallable();
+      when(() => functions.httpsCallable(any())).thenReturn(callable);
+      when(
+        () => callable.call<Map<dynamic, dynamic>>(any()),
+      ).thenAnswer((_) async => throw emailError ?? StateError('not set'));
+      counted = _repo(firestore, functions: functions);
     }
 
     test('the search on later names asks only for the places left', () async {
@@ -258,6 +305,53 @@ void main() {
       verify(() => later.get()).called(1);
       expect(result.hits, hasLength(2));
       expect(result.failed, isFalse);
+    });
+
+    // BUT-2723: "nobody matched" is only said when the whole search was
+    // answered.
+    group('found nobody', () {
+      final refused = FirebaseException(
+        plugin: 'cloud_firestore',
+        code: 'permission-denied',
+      );
+      FirebaseFunctionsException emailRefused(String code) =>
+          FirebaseFunctionsException(message: code, code: code);
+
+      Future<bool> failed(String query) async {
+        final result = await counted.searchProfilesResult(query);
+        expect(result.hits, isEmpty);
+        return result.failed;
+      }
+
+      test('with every part answered it is a plain empty answer', () async {
+        await build(startHits: 0);
+        expect(await failed('sven'), isFalse);
+      });
+
+      test('while the search on later names was refused, it failed', () async {
+        await build(startHits: 0, laterError: refused);
+        expect(await failed('sven'), isTrue);
+      });
+
+      test('while only the slower search answered, it failed', () async {
+        await build(startHits: 0, startError: refused);
+        expect(await failed('sven'), isTrue);
+      });
+
+      test('from the phone alone, it failed', () async {
+        await build(startHits: 0, offline: true);
+        expect(await failed('sven'), isTrue);
+      });
+
+      test('while the address search was refused, it failed', () async {
+        await build(startHits: 0, emailError: emailRefused('unauthenticated'));
+        expect(await failed('anna@example.com'), isTrue);
+      });
+
+      test('for a half-typed address it is a plain empty answer', () async {
+        await build(startHits: 0, emailError: emailRefused('invalid-argument'));
+        expect(await failed('anna@'), isFalse);
+      });
     });
 
     // The fake answers a query whose index is missing; production refuses it.

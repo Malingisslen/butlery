@@ -91,6 +91,12 @@ WeeklyMenuPlan _week() {
     eaterCounts: const {
       DayOfWeek.mon: {MealSlot.middag: 3},
     },
+    usualEaters: {
+      DayOfWeek.wed: {
+        MealSlot.lunch: const MealEaters.count(2),
+        MealSlot.middag: MealEaters.members([_writer]),
+      },
+    },
     lunchboxes: const {
       (day: DayOfWeek.tue, slot: MealSlot.lunch): Lunchbox(
         source: LunchboxSource.leftovers,

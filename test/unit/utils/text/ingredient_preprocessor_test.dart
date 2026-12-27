@@ -21,6 +21,13 @@ void main() {
         expect(result.hadBullet, isTrue);
       });
 
+      test('should remove middle dot bullet', () {
+        expect(
+          IngredientPreprocessor.preprocess('· 2 msk socker').cleaned,
+          '2 msk socker',
+        );
+      });
+
       test('should remove dash bullet', () {
         final result = IngredientPreprocessor.preprocess('- 3 ägg');
         expect(result.cleaned, '3 ägg');
@@ -43,6 +50,18 @@ void main() {
         final result = IngredientPreprocessor.preprocess('2) 100 g smör');
         expect(result.cleaned, '100 g smör');
         expect(result.hadBullet, isTrue);
+      });
+
+      test('a decimal point is not the number of a row', () {
+        expect(
+          IngredientPreprocessor.preprocess('1.5 dl socker').cleaned,
+          '1.5 dl socker',
+        );
+        expect(
+          IngredientPreprocessor.preprocess('2. 3 dl mjölk').cleaned,
+          '3 dl mjölk',
+        );
+        expect(IngredientPreprocessor.preprocess('1.mjölk').cleaned, 'mjölk');
       });
 
       test('should not set hadBullet when no bullet present', () {

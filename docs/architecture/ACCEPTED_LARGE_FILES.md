@@ -29,6 +29,7 @@ Domain models with serialization, factory methods, schema migration. Splitting f
 |------|-------|--------|
 | `recipe_unified.dart` | 2023 | Core recipe model — serialization, factories, copyWith, type variants. Cohesive growth from family-rating fields; future option is to extract `recipe_unified_serialization.dart` if drift exceeds +25%. |
 | `tag_result.dart` | 1009 | Auto-tagging result — serialization, schema migration, 20+ query helpers |
+| `household.dart` | 519 | Household model: members, roles, choices and their serialization. The meal choice (BUT-2488) took it over the limit |
 | `unified_shopping_list.dart` | 906 | Shopping list model — serialization, member permissions, sync status |
 | `conversation.dart` | 510 | Conversation model — serialization, participant and read-status tracking, plus the BUT-1838 history cut-off the list row and search filter both go through. Sat at exactly 500 until BUT-1854 (2026-09-11) made the cut-off's comparison shared with the Art. 15 export; that comparison was moved OUT to `history_cutoff.dart` rather than kept here, so what remains over the limit is the delegation and its import. Splitting further would separate `canReadMessageAt`, `historyQueryStartFor` and `joinedLaterAt` — three questions about one stamp that are only correct read together. |
 | `recipe_form_state.dart` | 1333 | Recipe form state — validation, field tracking, error handler extracted. Row refreshed 2026-08-14: recorded 802, measured 935 before BUT-1845 touched it (+133 pre-existing drift, not this change) and 989 after it added `mealTypeOptions`. Refreshed 2026-10-08: measured 1011 before BUT-2158 and 1021 after it added `importReviewRows`. Refreshed 2026-12-05: 1170 before BUT-2518 del 4 and 1218 after it moved baked-in parts to `EmbeddedPartFormState`. Refreshed 2026-12-09: 1251 before the källtext follow-ups and 1264 after they added `storedSourceText` and `forgetSourceText`. Refreshed 2026-12-21: 1362 before the save-blocker change and 1312 after it moved the save check to `recipe_save_blockers.dart`. Refreshed 2026-12-21: 1332 measured with `wc -l` after the text check also covers a recipe shared with someone else. |
@@ -40,7 +41,7 @@ Domain models with serialization, factory methods, schema migration. Splitting f
 | `realtime_recipe.dart` | 591 | Realtime collaboration recipe model |
 | `ingredient_data.dart` | 530 | Ingredient data model — nutritional properties, Swedish/English names |
 | `shared_recipe.dart` | 592 | Shared recipe model with denormalized metadata and copy-on-write mixins |
-| `user_profile.dart` | 943 | Core user profile model — social fields, settings, notification prefs, serialization. Row refreshed 2026-12-20 (was recorded at 927). |
+| `user_profile.dart` | 955 | Core user profile model — social fields, settings, notification prefs, serialization. Row refreshed 2026-12-20 (was recorded at 927). |
 
 ## Infrastructure Mixins
 
@@ -65,9 +66,10 @@ Tightly coupled to base classes. Extraction yields only 15-25% reduction while a
 | `firebase_recipe_repository.dart` | 1131 | Recipe CRUD + sync/caching — module-extracted (tag/query/gdpr-export ops) per BUT-536 (was 931, drifted to 1104, now 998). Refreshed 2026-12-09: 978 before the källtext follow-ups and 983 after they added `deleteSourceText`. |
 | `base_shared_content_repository.dart` | 834 | Base class for shared content metadata |
 | `firebase_storage_repository.dart` | 682 | Storage operations — upload, resize, cache |
-| `firebase_user_repository.dart` | 1426 | User profile CRUD + settings + GDPR cascade methods (BUT-498). Row refreshed 2026-12-24 (was recorded at 1337). |
+| `firebase_user_repository.dart` | 1449 | User profile CRUD + settings + GDPR cascade methods (BUT-498). Row refreshed 2026-12-24 (was recorded at 1337). |
 | `firebase_household_allergen_share_repository.dart` | 518 | Allergen shares under consent, so the guards stay in one file (BUT-2569) |
-| `firebase_ingredient_repository.dart` | 892 | Ingredient CRUD + batch operations + the in-memory name match, one index shared by every step. Refreshed 2026-12-24 (BUT-2683): 847 before |
+| `firebase_household_repository.dart` | 516 | One household document, each write with its own permission check and audit row; splitting would part the checks from the writes (BUT-2488) |
+| `firebase_ingredient_repository.dart` | 963 | Ingredient CRUD + batch operations + the in-memory name match, one index shared by every step. Refreshed 2026-12-26 (BUT-2709): what the registry was read at and who hears of a change; 892 before |
 | `firebase_friends_repository.dart` | 522 | Explicit facade coordinating three focused sub-repositories |
 | `firebase_data_export_repository.dart` | 1412 | Read-only GDPR export gateway — funnels residual-collection reads through one ownership-guarded query helper (`_guardSelfExport`/`_queryList`). Transitional-by-design per BUT-501 (shrinks as typed `exportXxxByUser` repos grow); cohesive one-method-per-collection, splitting would scatter the single ownership choke-point. +80 from BUT-1450 notification analytics. +94 from BUT-1774/1775/1798 (shared_content legs repointed, and the shopping-list leg that had never been exported at all). +69 from BUT-1832 (the per-poll vote probe, its read budget and its failure logging). +26 from BUT-1957 (the `users/{uid}/notifications` export leg). +72 from BUT-1992 (three `users/{uid}` export legs the deletion cascade already erased, and the settings read widened from one document to its collection). Row refreshed 2026-09-16 (BUT-1693 added the household-allergen-share export leg). Row refreshed 2026-10-09 (BUT-1701 `countConversations`, BUT-2114 `exportLikesByUser`). +18 from BUT-907 (the `users/{uid}/trash` export leg). Row refreshed 2026-10-09 (BUT-2082 `exportRecipeTitles`). Row refreshed 2026-10-19 (BUT-2413 replaced the per-poll vote probe with `exportPollVotesByUser`). +18 from BUT-2486 part 5 (the `users/{uid}/meal_boxes` export leg). |
 | `firebase_social_request_repository.dart` | 515 | Single unified social-request collection; clean extension of base repo class |
@@ -88,15 +90,15 @@ Already modular services or well-organized modules within service facades. Furth
 
 | File | Lines | Reason |
 |------|-------|--------|
-| `ingredient_lookup_service.dart` (`lib/services/tagging/`) | 590 | One lookup pipeline over one LRU cache; the judging of a match is already split out (`certified_lookup.dart`, `match_certainty.dart`, `rival_name.dart`, `free_of_claim.dart`). 493 before BUT-2608. 2026-12-22 |
+| `ingredient_lookup_service.dart` (`lib/services/tagging/`) | 618 | One lookup pipeline over one LRU cache; the judging of a match is already split out (`certified_lookup.dart`, `match_certainty.dart`, `rival_name.dart`, `free_of_claim.dart`). 493 before BUT-2608. 2026-12-22 |
 | `personal_recipe_module.dart` | 1,063 | Recipe CRUD + tagging + sync — methods deeply coupled via shared state |
-| `unified_recipe_service.dart` | 1227 | Service facade coordinating 4 modules. Refreshed 2026-12-09: 1194 before the källtext follow-ups and 1212 after they added `deleteSourceText` and the read event. |
+| `unified_recipe_service.dart` | 1462 | Service facade coordinating 4 modules. Refreshed 2026-12-09: 1194 before the källtext follow-ups and 1212 after they added `deleteSourceText` and the read event. |
 | `import_manager.dart` | 1287 | Import pipeline orchestrator — multi-format, multi-tier |
 | `social_recipe_coordinator.dart` | 680 | Social recipe sharing/rating coordinator |
 | `unified_menu_service.dart` | 665 | Menu service facade |
 | `recipe_discovery_service.dart` | 655 | Focused discovery/recommendation module; explicit "does not contain" SRP comment |
 | `friends_state_manager.dart` | 657 | Friends list state + stream management |
-| `tagging_service.dart` | 565 | Auto-tagging orchestrator (BUT-553: per-phase budget runner extracted to `tagging_pipeline_runner.dart`) |
+| `tagging_service.dart` | 642 | Auto-tagging orchestrator (BUT-553: per-phase budget runner extracted to `tagging_pipeline_runner.dart`) |
 | `messaging_service.dart` | 871 | Chat/messaging service. Poll close and winner resolution live in `messaging/poll_resolution_operations.dart` (BUT-1923). |
 | `text_import_strategy.dart` | 1980 | Text-based recipe import strategy. Row refreshed 2026-10-30, re-measured 2026-12-22. |
 | `friends_management_operations.dart` | 809 | Add/remove/block friends operations |
@@ -109,6 +111,8 @@ Already modular services or well-organized modules within service facades. Furth
 | `deep_link_service.dart` | 566 | Deep link routing service |
 | `llm_tier.dart` | 732 | LLM-based recipe parsing tier |
 | `unified_shopping_service.dart` | 1000 | Shopping service facade. BUT-2140 added the restore module's wiring and two delegates; the restore logic lives in `shopping_restore_module.dart`. BUT-2561 del 4 added the household list's wiring and one delegate; that logic lives in `shopping_household_list_module.dart`. V-170 added the delegates that act on a list by id. |
+| `cooking_mode_viewmodel.dart` | 538 | Cooking mode state: steps, timers, portions, week swaps. The split rows live in `viewmodels/cooking/` (BUT-2488) |
+| `household_service.dart` | 520 | Household service facade; reading each member's preferences took it over the limit (BUT-2488) |
 | `shopping_item_management_module.dart` | 647 | Per-item facade over the active list (add, merge-add, edit, remove, tick), each with its optimistic local change and rollback. Was 556 with no row when BUT-2140 PR 3 added the two copies the repository needs for the 30-day restore (`before`, `removed`); the bulk actions already went to `shopping_bulk_item_module.dart`. V-170: add and tick also work on a named list, and so do edit and merge-add. |
 | `realtime_menu_service.dart` | 534 | Explicit facade; delegates to MenuOperations + MenuParticipants modules |
 | `search_service.dart` | 538 | Recipe/content search service |
@@ -127,9 +131,10 @@ Already modular services or well-organized modules within service facades. Furth
 | `recipe_member_manager.dart` | 652 | Focused module for collaborative membership only. The grant algebra behind BUT-1797's real group revoke lives in its own file (`recipe_share_grants.dart`) rather than here, so the decided behaviour is testable without this module's five injected seams. |
 | `weekly_menu_plan_service.dart` | 1516 | Single-algorithm service: today-anchored menu auto-distribution; coherent domain |
 | `analytics_service.dart` | 605 | Explicit facade delegating to 7 specialized tracker modules. Refreshed 2026-12-09: 578 before the källtext follow-ups added `logRecipeOriginalTextRead` and the merge with the redesign branch, 605 after. |
+| `week_review_service.dart` | 608 | One flow, from finding the week to closing it: read, silent deduction, the card's answer and undo share the same guards against closing a week twice. Plan, store, window and quantities already live in their own files under `week_review/` (BUT-2725) |
 | `cache_optimization.dart` | 527 | Single-concern LRU + periodic cache cleanup utility |
-| `menu_service.dart` | 701 | Single-algorithm service for Swedish NLP menu generation; coherent domain; the weighted draw and the variety pass live in `menu_draw.dart` (BUT-2537) |
-| `menu_constraint_parser.dart` | 538 | One pass over the wish whose steps depend on the order they run in; each reader (`novelty_reader.dart`, `thrift_reader.dart`, `leftover_reader.dart`, `fish_wish.dart`) is already its own file, and what is left is the order (BUT-2540) |
+| `menu_service.dart` | 714 | Single-algorithm service for Swedish NLP menu generation; coherent domain; the weighted draw and the variety pass live in `menu_draw.dart` (BUT-2537) |
+| `menu_constraint_parser.dart` | 588 | One pass over the wish whose steps depend on the order they run in; each reader (`novelty_reader.dart`, `thrift_reader.dart`, `leftover_reader.dart`, `two_week_reader.dart`, `fish_wish.dart`) is already its own file, and what is left is the order (BUT-2540) |
 | `persistence_service.dart` | 693 | SharedPreferences local persistence service; large due to many recipe+menu fields across platforms |
 | `personal_tag_crud_service.dart` | 750 | CRUD service extracted from PersonalTagService to keep each service under 500 lines | <!-- claim-lint:ok the 500 is the file-size limit, not a repo count; only the Lines figure was recounted -->
 | `universal_share_dialog_viewmodel.dart` | 566 | Dialog VM for multi-content sharing (recipes, menus, lists); single dialog scope |
@@ -220,7 +225,7 @@ UI files that are already extracted or represent cohesive single-screen implemen
 | `selection_app_bar.dart` | 523 | Single-purpose bulk-selection app bar extracted from `mina_recept_view` |
 | `shared_content_actions.dart` | 483 | Static action helper with one responsibility: import/dismiss shared content |
 | `upload_progress_widgets.dart` | 490 | Focused static widget for upload progress UI |
-| `family_member_form_view.dart` | 534 | Form view with two-tier GDPR consent; consent + allergen logic tightly coupled by legal design. BUT-2494 added the shopping-list consent renewal tick |
+| `family_member_form_view.dart` | 610 | Form view with two-tier GDPR consent; consent + allergen logic tightly coupled by legal design. BUT-2494 added the shopping-list consent renewal tick |
 | `unified_shopping_view.dart` | 849 | Facade pattern per doc comment; delegates to focused sub-widgets (AppBar, Header, Content, Dialogs) |
 | `recipe_detail_comments.dart` | 529 | Extracted sub-widget for comments section; single cohesive concern |
 | `collection_stats_view.dart` | 185 | **candidate**: stats view splittable into section sub-widgets (_HeroBanner, _SectionHeader, etc.) |

@@ -125,10 +125,15 @@ export function weekStoppedFor(
   return now === null || !householdWeekCanApply(now.data, uid);
 }
 
-/** A dish through the allowlist, or null when it lacks what the app reads. */
+/**
+ * A dish through the allowlist, or null when it lacks what the app reads or is
+ * one of a party's dishes beside the main one: the party stays with the
+ * household, and without it that row would be a dish of its own.
+ */
 export function copiedEntry(raw: unknown): Record<string, string> | null {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
   const e = raw as Record<string, unknown>;
+  if (typeof e.course === "string") return null;
   const out: Record<string, string> = {};
   for (const key of COPIED_ENTRY_KEYS) {
     const v = e[key];
@@ -142,13 +147,16 @@ export function copiedEntry(raw: unknown): Record<string, string> | null {
  * household planned: without its swap an oat cream dish would read as free of
  * gluten. Any row that is not a choice comes along, also a kind this code
  * does not know. The reason and the person stay with the household, and so do
- * the choices, which the app makes again for the person's own allergies.
+ * the choices, which the app makes again for the person's own allergies, and
+ * the swaps on somebody's own portion (`portionSwap`), which say what a person
+ * who stays behind cannot eat.
  */
 function copiedSwaps(raw: unknown, entries: Record<string, string>[]): DocumentData[] {
   const ids = new Set(entries.map((e) => e.id));
   return (Array.isArray(raw) ? raw : [])
     .filter((row): row is DocumentData =>
-      row !== null && typeof row === "object" && row.kind !== "choice" && ids.has(row.entryId))
+      row !== null && typeof row === "object" && row.kind !== "choice" &&
+      row.kind !== "portionSwap" && ids.has(row.entryId))
     .map((row) => ({ ...row, reasonKey: null, personId: null }));
 }
 

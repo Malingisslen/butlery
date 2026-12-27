@@ -1,4 +1,5 @@
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
+import 'package:butlery/services/parsing/yield_portions.dart' as yields;
 
 /// The cookbook layout where each recipe carries a yield line ("Till 4
 /// portioner behövs:") and where a two-recipe page may print both ingredient
@@ -29,7 +30,9 @@ class YieldLayout {
   );
 
   static bool isYieldLine(String line) =>
-      _yieldLine.hasMatch(line.trim()) || _pieceYieldLine.hasMatch(line.trim());
+      _yieldLine.hasMatch(line.trim()) ||
+      _pieceYieldLine.hasMatch(line.trim()) ||
+      yields.isYieldHeading(line);
 
   static bool isMethodHeader(String line) =>
       _methodHeader.hasMatch(line.trim());

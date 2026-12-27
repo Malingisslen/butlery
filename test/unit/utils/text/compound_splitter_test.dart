@@ -271,4 +271,38 @@ void main() {
       expect(CompoundSplitter.dishIngredient('qqqsallad', null), isNull);
     });
   });
+
+  group('an English word is not split inside (BUT-2717)', () {
+    const known = {
+      'gin', 'mac', 'ost', 'rom', 'port', 'vin', 'asp', 'fil', 'mulle', //
+      'glass', 'ginger', 'ren', 'ägg', 'her',
+    };
+    for (final word in [
+      'ginger root', 'ginger powder', 'gingersnaps', 'mackerel', 'herring', //
+      'portobello', 'ostrich', 'roma tomato', 'romaine lettuce', 'romano',
+      'vine tomato', 'vinegar brine', 'mulled wine', 'aspen bolete',
+      'fillet steak', 'filberts', 'glasswort', 'glass noodles',
+      'roman beans', 'roman cauliflower', 'roman cauliflow',
+    ]) {
+      test(word, () {
+        final withoutGinger = known.difference({'ginger'});
+        expect(CompoundSplitter.extractBase(word, withoutGinger), word);
+      });
+    }
+
+    for (final (word, base) in [
+      ('ginlikör', 'gin'),
+      ('romkula', 'rom'),
+      ('romarom', 'rom'),
+      ('ostkaka', 'ost'),
+      ('vinsås', 'vin'),
+      ('glasspinnar', 'glass'),
+      ('ginger ale', 'ginger'),
+      ('gingerbread cookies', 'ginger'),
+    ]) {
+      test('$word is still $base', () {
+        expect(CompoundSplitter.extractBase(word, known), base);
+      });
+    }
+  });
 }

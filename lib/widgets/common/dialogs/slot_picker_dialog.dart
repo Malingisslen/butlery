@@ -7,6 +7,7 @@
 // toggle checkbox-style and a pinned confirm button returns ALL selected
 // (day, slot) targets for the visible week in one go.
 
+import 'package:butlery/widgets/menu/next_week/next_week_choice_card.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_opacity.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cell_frame.dart';
@@ -70,10 +71,21 @@ Future<SlotSelection?> showSlotPickerDialog(
 /// BUT-999: multi-select entry point. Cells toggle on tap; the pinned
 /// confirm button returns all selected targets at once. Returns null on
 /// cancel / dismiss / empty selection.
-Future<MultiSlotSelection?> showMultiSlotPickerDialog(BuildContext context) {
+///
+/// With [nextWeekRecipe], "Ta med nästa vecka" lies on top; picking it closes
+/// the sheet with null after [onNextWeek] was told whether to mark or unmark.
+Future<MultiSlotSelection?> showMultiSlotPickerDialog(
+  BuildContext context, {
+  Recipe? nextWeekRecipe,
+  ValueChanged<bool>? onNextWeek,
+}) {
   return showButlerySheet<MultiSlotSelection>(
     context: context,
-    builder: (_) => const SlotPickerDialog(multiSelect: true),
+    builder: (_) => SlotPickerDialog(
+      multiSelect: true,
+      nextWeekRecipe: nextWeekRecipe,
+      onNextWeek: onNextWeek,
+    ),
   );
 }
 
@@ -86,10 +98,18 @@ class SlotPickerDialog extends StatefulWidget {
   /// Single-select only: the recipes to be placed from the tapped cell.
   final List<String> recipeTitles;
 
+  /// The recipe "Ta med nästa vecka" is offered for; null draws no row.
+  final Recipe? nextWeekRecipe;
+
+  /// Told true when the row was picked to mark, false to unmark.
+  final ValueChanged<bool>? onNextWeek;
+
   const SlotPickerDialog({
     super.key,
     this.multiSelect = false,
     this.recipeTitles = const [],
+    this.nextWeekRecipe,
+    this.onNextWeek,
   });
 
   /// The days a run starting at [day] fills, in order: free cells from
@@ -312,6 +332,15 @@ class _SlotPickerDialogState extends State<SlotPickerDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (widget.nextWeekRecipe case final recipe?
+              when widget.onNextWeek != null)
+            NextWeekChoiceCard(
+              recipe: recipe,
+              onPick: (mark) {
+                widget.onNextWeek!(mark);
+                Navigator.of(context).pop();
+              },
+            ),
           for (final slot in MealSlot.values) ...[
             if (slot != MealSlot.values.first)
               const ButleryDivider(spacing: AppDimensions.space24),

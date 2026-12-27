@@ -17,6 +17,8 @@ import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -72,6 +74,7 @@ Future<_Harness> _open(
   int unresolvedRecipes = 0,
   int lunchboxPortions = 0,
   MenuShoppingListTargets? targets,
+  MenuShoppingSource? source,
 }) async {
   final harness = _Harness();
   tester.view.physicalSize = const Size(1200, 2400);
@@ -89,13 +92,15 @@ Future<_Harness> _open(
             onPressed: () async {
               harness.result = await showShoppingMergeSheet(
                 context,
-                source: MenuShoppingSource(
-                  week: _source.week,
-                  placements: emptyWeek ? const [] : _source.placements,
-                  recipeCount: _source.recipeCount,
-                  unresolvedRecipes: unresolvedRecipes,
-                  lunchboxPortions: lunchboxPortions,
-                ),
+                source:
+                    source ??
+                    MenuShoppingSource(
+                      week: _source.week,
+                      placements: emptyWeek ? const [] : _source.placements,
+                      recipeCount: _source.recipeCount,
+                      unresolvedRecipes: unresolvedRecipes,
+                      lunchboxPortions: lunchboxPortions,
+                    ),
                 pantry: pantry,
                 retryPantry: () async {
                   harness.retries++;
@@ -551,6 +556,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(harness.result!.targetListId, 'coop');
       expect(harness.result!.merge.itemCount, 3);
+    });
+
+    testWidgets('fresh food for two ends of the week is two rows in the week '
+        'list and one in another list (BUT-2545)', (tester) async {
+      final dish = _recipe('gryta', [_ing(600, 'g', 'kycklingfilé')]);
+      final harness = await _open(
+        tester,
+        source: MenuShoppingSource(
+          week: _source.week,
+          placements: [
+            (recipe: dish, factor: 1),
+            (recipe: dish, factor: 1),
+          ],
+          slots: const [
+            (day: DayOfWeek.tue, meal: ShoppingOriginMeal.middag),
+            (day: DayOfWeek.sun, meal: ShoppingOriginMeal.middag),
+          ],
+          recipeCount: 1,
+        ),
+        targets: MenuShoppingListTargets(
+          weekList: weekList,
+          newWeekListName: 'Inköpslista vecka 24',
+          others: [coop],
+        ),
+      );
+      expect(_hero('Lägg till 2 varor'), findsOneWidget);
+
+      await tester.tap(find.byKey(ShoppingMergeSheet.targetKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ShoppingMergeSheet.targetOptionKey('coop')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ShoppingMergeSheet.confirmKey));
+      await tester.pumpAndSettle();
+
+      final line = harness.result!.merge.lines.single;
+      expect((line.amount, line.unit, line.part), (1.2, 'kg', 1));
     });
 
     testWidgets('a missing week list shows as the list the merge creates, and '

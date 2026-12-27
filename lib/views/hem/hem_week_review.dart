@@ -15,6 +15,7 @@ import 'package:butlery/viewmodels/hem/hem_week_review_controller.dart';
 import 'package:butlery/views/hem/week_review_band.dart';
 import 'package:butlery/views/hem/week_review_card.dart';
 import 'package:butlery/views/hem/week_review_sheet.dart';
+import 'package:butlery/widgets/menu/next_week/next_week_messages.dart';
 
 class HemWeekReview extends StatefulWidget {
   const HemWeekReview({this.hem, this.controller, super.key})
@@ -82,14 +83,33 @@ class _HemWeekReviewState extends State<HemWeekReview>
 
   Future<void> _change(WeekReviewCard card) async {
     final controller = _controller!;
-    final ids = await showWeekReviewSheet(context, card);
-    if (ids != null) await controller.answer(card, ids);
+    final answer = await showWeekReviewSheet(
+      context,
+      card,
+      canTakeNextWeek: (d) => controller.canTakeNextWeek(card, d),
+    );
+    if (answer == null) return;
+    final marks = await controller.answer(
+      card,
+      answer.cooked,
+      nextWeekEntryIds: answer.nextWeek,
+    );
+    if (mounted) showNextWeekMarks(context, marks);
   }
 
-  Future<void> _undo(HemWeekReviewController controller) async {
+  Future<void> _undo(
+    HemWeekReviewController controller,
+    WeekReviewBand band,
+  ) async {
     final done = await controller.undo();
     if (done && mounted) {
-      SnackBarUtils.showSuccess(context, context.l10n.hemWeekReviewUndone);
+      final l10n = context.l10n;
+      SnackBarUtils.showSuccess(
+        context,
+        band.groceriesTaken
+            ? l10n.hemWeekReviewUndone
+            : l10n.hemWeekReviewUndoneNothingTaken,
+      );
     }
   }
 
@@ -115,10 +135,11 @@ class _HemWeekReviewState extends State<HemWeekReview>
           ),
           WeekReviewBand() => WeekReviewBandView(
             canUndo: state.canUndo,
+            groceriesTaken: state.groceriesTaken,
             retryLater: controller.retryLater,
             failed: controller.failed,
             busy: controller.busy,
-            onUndo: () => _undo(controller),
+            onUndo: () => _undo(controller, state),
             onClose: () => controller.closeBand(state),
           ),
         };

@@ -52,6 +52,11 @@ UnifiedShoppingItem _listRow(
         ]),
 );
 
+extension on UnifiedShoppingItem {
+  UnifiedShoppingItem withPartForTest(int part) =>
+      copyWith(origins: origins!.withPart(part));
+}
+
 PantryRowChange? _checkOff(UnifiedShoppingItem item, List<PantryItem> pantry) =>
     _now(() => PantryPurchase.checkOff(item, pantry, kPantryNow));
 
@@ -297,6 +302,100 @@ void main() {
 
       expect(changes.single.after!.quantity, isNull);
       expect(_nextList('mjölk', 5, 'dl', changes).lines, isEmpty);
+    });
+
+    group('with another part of the food on the list (BUT-2545)', () {
+      UnifiedShoppingItem part(
+        int part,
+        double asked, {
+        double? shown,
+        bool bought = false,
+      }) => _listRow(
+        'kycklingfilé',
+        amount: shown ?? asked,
+        unit: 'g',
+        asked: [(asked, 'g')],
+      ).copyWith(bought: bought).withPartForTest(part);
+      List<PantryRowChange> confirm(
+        UnifiedShoppingItem item,
+        List<UnifiedShoppingItem> others,
+        List<PantryItem> pantry,
+      ) => _now(
+        () => PantryPurchase.confirm(
+          item,
+          pantry,
+          kPantryNow,
+          otherParts: others,
+        ),
+      );
+      double left(List<PantryRowChange> changes) => _nextList(
+        'kycklingfilé',
+        1400,
+        'g',
+        changes,
+      ).lines.fold(0, (total, line) => total + line.amount!);
+
+      test('food without an amount takes the row\'s, so the other row is '
+          'still to buy', () {
+        final changes = confirm(
+          part(2, 800),
+          [part(1, 600)],
+          [
+            agedRow('kycklingfilé'),
+          ],
+        );
+        expect(changes.single.after!.quantity, 800);
+        expect(changes.single.after!.unit, 'g');
+        expect(left(changes), 600);
+      });
+
+      test('what was bought for a ticked part is not this row\'s', () {
+        final changes = confirm(
+          part(2, 800),
+          [part(1, 600, bought: true)],
+          [agedRow('kycklingfilé', quantity: 600, unit: 'g')],
+        );
+        expect(changes.single.after!.quantity, 1400);
+        expect(left(changes), 0);
+      });
+
+      test('nor is what already lessened an open part', () {
+        final changes = confirm(
+          part(2, 800),
+          [part(1, 600, shown: 300)],
+          [agedRow('kycklingfilé', quantity: 300, unit: 'g')],
+        );
+        expect(changes.single.after!.quantity, 1100);
+        expect(left(changes), 300);
+      });
+
+      test('food in a unit that does not convert is left alone, and the '
+          'service then adds a row with the amount', () {
+        final item = part(2, 800);
+        expect(
+          confirm(
+            item,
+            [part(1, 600)],
+            [
+              agedRow('kycklingfilé', quantity: 2),
+            ],
+          ),
+          isEmpty,
+        );
+        expect(PantryPurchase.hasOwnAmount(item, [part(1, 600)]), isTrue);
+        expect(PantryPurchase.hasOwnAmount(item, const []), isFalse);
+      });
+
+      test('a row with a second unit has no amount of its own', () {
+        final item = part(2, 800);
+        final twoUnits = item.copyWith(
+          origins: ShoppingItemOrigins.of(
+            item.origins!.entries,
+            extraAmounts: const [(amount: 1, unit: 'st')],
+          ).withPart(2),
+        );
+        expect(PantryPurchase.hasOwnAmount(twoUnits, [part(1, 600)]), isFalse);
+      });
     });
 
     test('an item not in the pantry has no rows to confirm', () {

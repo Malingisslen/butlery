@@ -8,6 +8,7 @@ library;
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tag_result_choice.dart';
 import 'package:butlery/models/trash_item.dart';
 import 'package:butlery/repositories/interfaces/trash_repository.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
@@ -62,14 +63,22 @@ class TrashRestore {
 
   /// New tags when the stored ones are missing or stale, made the way a
   /// save makes them (`PersonalRecipeModule._applyTagging`): a failure is
-  /// stored as a failed result, which the retagging paths pick up. Null
+  /// stored as a failed result, which the retagging paths pick up, unless the
+  /// stored tags say more ([keptTagResult]). Null
   /// keeps the stored tags.
   Future<TagResult?> _tagsFor(Recipe recipe) async {
     final tagging = _taggingService();
     if (tagging == null || !tagging.needsRetagging(recipe)) return null;
     final generated = await tagging.generateTags(recipe);
-    if (generated != null) return generated;
-    AppLogger.warning('Tagging failed for restored recipe ${recipe.id}');
-    return TagResult.failed(reason: 'Tagging failed on restore');
+    if (generated == null) {
+      AppLogger.warning('Tagging failed for restored recipe ${recipe.id}');
+    }
+    final stored = recipe.core.tagResult;
+    final kept = keptTagResult(
+      stored: stored,
+      fresh: generated ?? TagResult.failed(reason: 'Tagging failed on restore'),
+      sameRows: true,
+    );
+    return identical(kept, stored) ? null : kept;
   }
 }

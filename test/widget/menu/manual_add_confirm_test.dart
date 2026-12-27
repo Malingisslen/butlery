@@ -117,4 +117,26 @@ void main() {
     expect(result, isTrue);
     expect(find.text('Lägg till ändå?'), findsNothing);
   });
+
+  testWidgets('a broken or unchecked diet of the guests is asked about', (
+    tester,
+  ) async {
+    await run(
+      tester,
+      (_) async => [
+        ManualAddFinding(
+          recipe: bread,
+          containsAllergens: const [],
+          uncheckedAllergens: const [],
+          brokenDiets: const ['vegetarisk'],
+          uncheckedDiets: const ['vegansk'],
+          disliked: false,
+        ),
+      ],
+    );
+
+    expect(find.text('Lägg till ändå?'), findsOneWidget);
+    expect(find.textContaining('Bröd innehåller'), findsOneWidget);
+    expect(find.textContaining('kött eller fisk'), findsOneWidget);
+  });
 }

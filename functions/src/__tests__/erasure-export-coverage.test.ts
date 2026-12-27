@@ -67,6 +67,7 @@ const COVERAGE: Record<string, Coverage[]> = {
   cook_snaps: [{ client: "cook_snaps" }],
   activity_events: [{ client: "activity_events" }],
   deep_links: [{ residue: ["deep_links"] }],
+  recipe_links: [{ client: "account_subcollections" }],
   ingredient_suggestions: [{ client: "ingredient_suggestions" }],
   household_allergen_shares: [{ client: "household_allergen_shares" }],
   recipe_suggestions: [{ client: "recipe_suggestions" }],
@@ -176,6 +177,9 @@ const COVERAGE: Record<string, Coverage[]> = {
     { decided: "Household meal boxes (BUT-2561, BUT-2486, del 4 matlådor, 2026-12-18)" },
   ],
   others_weekly_menu_plans: [
+    { decided: "does not show where the requester's uid sits on other people's documents" },
+  ],
+  usual_weeks: [
     { decided: "does not show where the requester's uid sits on other people's documents" },
   ],
   conversation_identity: [

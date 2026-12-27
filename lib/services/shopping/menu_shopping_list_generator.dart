@@ -11,6 +11,7 @@ import 'package:butlery/services/shopping/menu_shopping_links.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_writer.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
 import 'package:butlery/services/shopping/menu_shopping_source_reader.dart';
+import 'package:butlery/services/shopping/two_week_source.dart';
 import 'package:butlery/services/shopping/week_list_follow_notice.dart';
 import 'package:butlery/services/shopping/week_list_follower.dart';
 import 'package:butlery/services/shopping/week_list_reconciler.dart';
@@ -94,7 +95,7 @@ class MenuShoppingListGenerator extends BaseService {
   /// Kept for the onboarding sample week: the week's rows replace the week's
   /// recipe rows, with every other switch at its drawn default.
   Future<MenuShoppingGenerationResult?> generateForWeek(DateTime date) async {
-    final source = await _readSource(date);
+    final source = await _readSource([date]);
     if (source == null) return null;
     if (source.isEmpty) return MenuShoppingGenerationResult.nothingToGenerate;
     final pantry = await readPantry();
@@ -120,30 +121,52 @@ class MenuShoppingListGenerator extends BaseService {
   /// del 5b, [MenuShoppingSourceReader.readWeek]). It is kept for the week,
   /// so the follow of a later save lays the trips last read over it rather
   /// than buying for a traveller again; the follow reads no trips itself.
+  ///
+  /// [alsoWeeks] are sent together with [date] (BUT-2548). They, and weeks
+  /// sent together with one of them earlier, are read into the same source,
+  /// so the list has one row for food that keeps. When one of the weeks cannot
+  /// be read the answer is null for them all.
   Future<MenuShoppingSource?> sourceForWeek(
     DateTime date, {
     bool ownWeek = false,
     MenuWeekOverlay? overlay,
+    List<DateTime> alsoWeeks = const [],
   }) {
+    final asked = [date, ...alsoWeeks];
     if (!ownWeek) {
-      final key = IsoWeekUtils.weekKeyOf(date);
-      if (overlay == null) {
-        _tripOverlays.remove(key);
-      } else {
-        _tripOverlays[key] = overlay;
+      for (final week in _writer.lists.sentWeeks(asked)?.mondays ?? asked) {
+        final key = IsoWeekUtils.weekKeyOf(week);
+        if (overlay == null) {
+          _tripOverlays.remove(key);
+        } else {
+          _tripOverlays[key] = overlay;
+        }
       }
     }
-    return _readSource(date, ownWeek: ownWeek, overlay: overlay);
+    return _readSource(asked, ownWeek: ownWeek);
   }
 
   final Map<String, MenuWeekOverlay> _tripOverlays = {};
 
   Future<MenuShoppingSource?> _readSource(
-    DateTime date, {
+    List<DateTime> asked, {
     bool ownWeek = false,
-    MenuWeekOverlay? overlay,
   }) => executeServiceOperation<MenuShoppingSource?>(
-    () => _reader.readWeek(date, ownWeek: ownWeek, overlay: overlay),
+    () async {
+      Future<MenuShoppingSource> read(DateTime week) => _reader.readWeek(
+        week,
+        ownWeek: ownWeek,
+        overlay: ownWeek ? null : _tripOverlays[IsoWeekUtils.weekKeyOf(week)],
+      );
+      final sent = _writer.lists.sentWeeks(asked, ownWeek: ownWeek);
+      return _writer.lists.withRowsOnList(
+        sent == null
+            ? await read(asked.first)
+            : TwoWeekSource.join([
+                for (final week in sent.mondays) await read(week),
+              ], sent),
+      );
+    },
     operationName: 'sourceForWeek',
   );
 
@@ -167,11 +190,13 @@ class MenuShoppingListGenerator extends BaseService {
     MenuShoppingPantry pantry,
     MenuShoppingMergeOptions options, {
     Set<String> ranOut = const {},
+    bool splitFresh = true,
   }) => MenuShoppingMergePlanner.preview(
     source,
     pantry,
     options,
     ranOut: ranOut,
+    splitFresh: splitFresh,
   );
 
   /// Whether the week's list already holds rows from [origin], so the sheet
@@ -192,9 +217,13 @@ class MenuShoppingListGenerator extends BaseService {
   bool weekHasList(DateTime week, {bool ownWeek = false}) =>
       _writer.weekList(week, ownWeek: ownWeek) != null;
 
-  /// The lists the merge sheet offers for [week]'s rows.
-  MenuShoppingListTargets listTargets(DateTime week, {bool ownWeek = false}) =>
-      _writer.targetsFor(week, ownWeek: ownWeek);
+  /// The lists the merge sheet offers for [week]'s rows, sent together with
+  /// [alsoWeeks].
+  MenuShoppingListTargets listTargets(
+    DateTime week, {
+    bool ownWeek = false,
+    List<DateTime> alsoWeeks = const [],
+  }) => _writer.targetsFor(week, ownWeek: ownWeek, alsoWeeks: alsoWeeks);
 
   /// Writes [merge] into the week's generated list, creating it when it is
   /// missing (produktbeslut PQ-10 = A), and makes that list the active one
@@ -233,12 +262,9 @@ class MenuShoppingListGenerator extends BaseService {
   /// another device, are left alone. A list the merge created that is empty
   /// again is deleted. Returns whether the list is back.
   Future<bool> undo(MenuShoppingMergeReceipt receipt) =>
-      _undoOn(receipt.listId, (_) => receipt);
+      _undoOn(receipt.listId, (_, _) => receipt);
 
-  Future<bool> _undoOn(
-    String listId,
-    MenuShoppingMergeReceipt Function(UnifiedShoppingList list) receiptFor,
-  ) async {
+  Future<bool> _undoOn(String listId, UndoReceipt receiptFor) async {
     final result = await executeServiceOperation<bool>(
       () => _writer.undoOn(listId, receiptFor),
       operationName: 'undoMerge',
@@ -256,6 +282,9 @@ class MenuShoppingListGenerator extends BaseService {
     _follower ??= WeekListFollower(
       savedWeeks: savedWeeks,
       sync: syncFollowedWeek,
+      groupOf: (week) =>
+          _writer.lists.sentWeeks([week])?.weeks.last ??
+          IsoWeekUtils.weekKeyOf(week),
     );
   }
 
@@ -272,10 +301,7 @@ class MenuShoppingListGenerator extends BaseService {
       return null;
     }
 
-    final source = await _readSource(
-      week,
-      overlay: _tripOverlays[IsoWeekUtils.weekKeyOf(week)],
-    );
+    final source = await _readSource([week]);
     // A recipe that could not be read (not loaded yet, or deleted) would read
     // as a dish taken off the week, and its rows would come off unasked.
     if (source == null || source.unresolvedRecipes > 0) return null;
@@ -307,8 +333,10 @@ class MenuShoppingListGenerator extends BaseService {
 
   /// Ångra for [notice]: the rows the follows wrote go back to how they were,
   /// except rows changed or ticked since. Returns whether the list is back.
-  Future<bool> undoFollow(WeekListFollowNotice notice) =>
-      _undoOn(notice.listId, notice.undoAgainst);
+  Future<bool> undoFollow(WeekListFollowNotice notice) => _undoOn(
+    notice.listId,
+    (list, lists) => notice.undoAgainst(list, lists: lists),
+  );
 
   var _disposed = false;
 

@@ -66,6 +66,7 @@
   "rowsOnPaper": {
     "lib/views/admin/moderator_appeals_tab.dart": 1,
     "lib/views/admin/moderator_closed_tab.dart": 1,
+    "lib/views/hem/hem_not_tonight.dart": 1,
     "lib/views/more/account_sign_in_methods_sheet.dart": 3,
     "lib/views/recipe_detail/recipe_detail_comments.dart": 1,
     "lib/views/unified_shopping/widgets/category_order_sheet.dart": 1,
@@ -93,6 +94,9 @@
     "lib/widgets/cooking/substitution_bottom_sheet.dart": 1
   },
   "pictures": {
+    "lib/widgets/menu/usual_weeks/usual_weeks_sheets.dart": ["usual_ark_vecka", "usual_ark_vilken_vecka"],
+    "lib/views/admin/moderator_link_close_sheet.dart": ["ark_receptlank"],
+    "lib/widgets/menu/next_week/next_week_page.dart": ["ark_onska_nasta_vecka"],
     "lib/views/recipe_detail/handlers/recipe_adapt_handler.dart": ["ark_anpassa_recept"],
     "lib/widgets/menu/adapt/by_food_sheet.dart": ["ark_byt_vara"],
     "lib/views/mina_recept/recipe_actions_sheet.dart": [
@@ -135,6 +139,9 @@
     "lib/widgets/menu/calendar/eaters_sheet.dart": [
       "ark_vilka_ater"
     ],
+    "lib/widgets/menu/calendar/leftover_evening_sheet.dart": [
+      "ark_rester"
+    ],
     "lib/widgets/menu/household_week_notices.dart": [
       "hushall_kom_inte_med"
     ],
@@ -146,7 +153,9 @@
     ],
     "lib/widgets/tagging/tag_result_display/tag_decision_sheet.dart": [
       "ark_varfor"
-    ]
+    ],
+    "lib/widgets/menu/party/party_day_sheet.dart": ["ark_bjudning_dag"],
+    "lib/widgets/menu/party/party_needs_sheet.dart": ["ark_bjudning_mat"]
   },
   "noPictureYet": {
     "lib/app/auth/auth_wrapper.dart": 1,

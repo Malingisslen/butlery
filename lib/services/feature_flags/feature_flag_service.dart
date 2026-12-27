@@ -69,9 +69,8 @@ class FeatureFlagService {
     // frysen". Gates the app only. On, so it can be switched off remotely.
     'enable_meal_boxes': true,
 
-    // BUT-2540: the suggested week may make an evening of leftovers. OFF until
-    // Hem and the week's views can show one; Hem reads only the dishes.
-    'enable_leftover_dinners': false,
+    // BUT-2540: the suggested week may make an evening of leftovers.
+    'enable_leftover_dinners': true,
 
     // Safety Flags (kill switches)
     'enable_social_features': true,
@@ -298,6 +297,20 @@ class FeatureFlagService {
     // whatever carries an existing one (a move, a box, a save) ignores this
     // too. On, so it can be switched off remotely.
     'enable_dish_swaps': true,
+
+    // BUT-2488 del 5: the household's setting for swaps on one person's
+    // portion, and new such swaps. Off until the privacy policy names them.
+    'enable_portion_swaps': false,
+
+    // BUT-2546: making a party, by hand or in a wish. Off until its views
+    // exist and the privacy policy names guests' needs. A party already in a
+    // week is judged whatever this says.
+    'enable_party_dinner': false,
+
+    // BUT-2539: several usual weeks ("Barnvecka", "Egen vecka") that take
+    // turns. Off until the suggestion and the views use them and the privacy
+    // policy names them.
+    'enable_usual_weeks': false,
 
     // "Inte i kväll" on Hem moves tonight's dinner to another day.
     'enable_not_tonight': true,
@@ -583,6 +596,9 @@ abstract final class FeatureFlags {
   // Local reminder to plan next week, and the offer shown after the first menu.
   static const enablePlanningReminder = 'enable_planning_reminder';
   static const enableDishSwaps = 'enable_dish_swaps';
+  static const enablePortionSwaps = 'enable_portion_swaps';
+  static const enablePartyDinner = 'enable_party_dinner';
+  static const enableUsualWeeks = 'enable_usual_weeks';
   static const enableThawReminder = 'enable_thaw_reminder';
   static const enableNotTonight = 'enable_not_tonight';
 

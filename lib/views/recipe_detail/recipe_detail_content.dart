@@ -11,6 +11,10 @@ import 'package:butlery/views/recipe_detail/handlers/recipe_adapt_handler.dart';
 import 'package:butlery/widgets/menu/adapt/scale_lines.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/menu/adapt/swap_notes.dart';
+import 'package:butlery/widgets/menu/adapt/portion_apart_note.dart';
+import 'package:butlery/widgets/menu/adapt/portion_labels.dart';
+import 'package:butlery/viewmodels/cooking/portion_lines.dart';
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/services/menu/entry_choices.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -105,7 +109,8 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
   final Set<int> _completedSteps = {};
 
   /// Ingredient rows ticked off while cooking (local state, not persisted).
-  final Set<int> _checkedIngredients = {};
+  /// The second number is the line of a row split between portions.
+  final Set<(int, int)> _checkedIngredients = {};
 
   _RecipeTab _tab = _RecipeTab.ingredients;
 
@@ -163,6 +168,12 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
   /// The swapped lines and the written ones at the amounts on screen.
   late List<String> _swappedLines;
 
+  /// Every swap, those on one person's portion included.
+  late List<ShownSwap> _allSwaps;
+
+  /// The rows written once for each portion's food, by ingredient row.
+  late Map<int, List<PortionLine>> _portionLines;
+
   /// Which steps name a swapped food.
   late ({List<List<ShownSwap>> bySteps, List<ShownSwap> unplaced}) _stepSwaps;
 
@@ -173,12 +184,18 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
   }
 
   void _readSwaps() {
-    final shown = ShownSwaps.of(
+    final variants = viewModel.weekVariants ?? const <EntryVariant>[];
+    _allSwaps = ShownSwaps.all(viewModel.recipe, variants);
+    _swaps = {
+      for (final swap in _allSwaps)
+        if (!swap.onPortion) swap.index: swap,
+    };
+    _portionLines = PortionLines.of(
       viewModel.recipe,
-      viewModel.weekVariants ?? const [],
+      variants,
+      portions: currentPortions,
     );
-    _swaps = {for (final swap in shown) swap.index: swap};
-    _stepSwaps = ShownSwaps.inSteps(viewModel.recipe.instructions, shown);
+    _stepSwaps = ShownSwaps.inSteps(viewModel.recipe.instructions, _allSwaps);
     _swappedLines = _swaps.isEmpty
         ? const []
         : scaleLines(
@@ -340,15 +357,42 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     // visual separation, so no divider immediately below one (or at the top).
     final prevIsLine =
         index > 0 && _ingredientRows[index - 1] is IngredientLineRow;
-    return _buildIngredientRow(
-      context,
-      index,
-      line.text,
-      ingredientIndex: line.ingredientIndex,
-      showDivider: prevIsLine,
-      weekPick: _weekPicks[line.ingredientIndex],
+    final parts = _portionLines[line.ingredientIndex];
+    if (parts == null) {
+      return _buildIngredientRow(
+        context,
+        index,
+        line.text,
+        ingredientIndex: line.ingredientIndex,
+        showDivider: prevIsLine,
+        weekPick: _weekPicks[line.ingredientIndex],
+      );
+    }
+    return Column(
+      children: [
+        for (final (n, part) in parts.indexed)
+          _buildIngredientRow(
+            context,
+            index,
+            part.text,
+            ingredientIndex: line.ingredientIndex,
+            showDivider: prevIsLine || n > 0,
+            weekPick: part.share == null
+                ? _weekPicks[line.ingredientIndex]
+                : null,
+            part: part,
+            partIndex: n,
+          ),
+      ],
     );
   }
+
+  /// The needs the swaps on [ingredientIndex] were made for: a person's own
+  /// food is not said to hold what it was swapped to be without.
+  Set<String> _swappedFor(int ingredientIndex) => {
+    for (final v in viewModel.weekVariants ?? const <EntryVariant>[])
+      if (v.isPortionSwap && v.ingredientIndex == ingredientIndex) ?v.reasonKey,
+  };
 
   /// An ingredient heading; a baked-in part's also says where it came from
   /// and opens the original when it is loaded (BUT-2519).
@@ -375,16 +419,27 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     required int ingredientIndex,
     required bool showDivider,
     String? weekPick,
+    PortionLine? part,
+    int partIndex = 0,
   }) {
+    final own = part?.share != null;
     final swapped =
+        !own &&
         _swaps.containsKey(ingredientIndex) &&
         ingredientIndex < _swappedLines.length;
-    final ingredient = swapped ? _swappedLines[ingredientIndex] : written;
+    // A split row is already written in the amount its portions need.
+    final ingredient = part == null && swapped
+        ? _swappedLines[ingredientIndex]
+        : written;
     final cs = Theme.of(context).colorScheme;
     final parsed = IngredientParser.parseIngredient(ingredient);
-    final allergen = _matchedAllergen(parsed.name);
+    final matched = _matchedAllergen(parsed.name);
+    final allergen = own && _swappedFor(ingredientIndex).contains(matched)
+        ? null
+        : matched;
     final isAllergen = allergen != null;
-    final isChecked = _checkedIngredients.contains(index);
+    final tick = (index, partIndex);
+    final isChecked = _checkedIngredients.contains(tick);
     return Column(
       children: [
         if (showDivider)
@@ -408,7 +463,7 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
           child: PressFill(
             surface: PressSurface.base,
             child: InkWell(
-              onTap: () => _toggleIngredient(index),
+              onTap: () => _toggleIngredient(tick),
               // BUT-948 exception: long-press opens the ingredient's
               // substitution sheet (Malin 2026-12), not multi-select.
               onLongPress: () => _showSubstitutionSheet(context, parsed.name),
@@ -510,10 +565,32 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
                                         color: cs.error,
                                       ),
                                     ),
+                                  if (part != null)
+                                    Text(
+                                      context.l10n.portionLineFor(
+                                        part.share == null
+                                            ? portionCount(
+                                                context.l10n,
+                                                part.portions,
+                                              )
+                                            : shareWho(
+                                                context.l10n,
+                                                part.share,
+                                              ),
+                                      ),
+                                      style: AppTextStyles.bodySmall.copyWith(
+                                        color: cs.onSurfaceVariant,
+                                      ),
+                                    ),
                                   if (swapped)
                                     Text(
                                       context.l10n.adaptInsteadOf(
-                                        lowered(written),
+                                        lowered(
+                                          part == null
+                                              ? written
+                                              : _swaps[ingredientIndex]!
+                                                    .original,
+                                        ),
                                       ),
                                       style: AppTextStyles.bodySmall.copyWith(
                                         color: cs.onSurfaceVariant,
@@ -541,7 +618,10 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
             ),
           ),
         ),
-        if (_canSuggestSwap && _lineCanBeSwapped(ingredientIndex))
+        // Saving a swap into a split row would lapse the portion's own.
+        if (part == null &&
+            _canSuggestSwap &&
+            _lineCanBeSwapped(ingredientIndex))
           IngredientSuggestionRow(
             ingredientName: parsed.name,
             allergenKeys: userAllergenPrefs!,
@@ -623,12 +703,18 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     if (instructions.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(AppDimensions.space16),
-        child: Text(
-          context.l10n.recipeNoInstructions,
-          style: AppTextStyles.bodyMedium.copyWith(
-            color: cs.onSurfaceVariant,
-            fontStyle: FontStyle.italic,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PortionApartNote(_allSwaps),
+            Text(
+              context.l10n.recipeNoInstructions,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: cs.onSurfaceVariant,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -649,13 +735,21 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_allSwaps.any((s) => s.onPortion))
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppDimensions.space12),
+              child: PortionApartNote(_allSwaps),
+            ),
           if (_stepSwaps.unplaced.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: AppDimensions.space12),
               child: SwapNotes(_stepSwaps.unplaced),
             ),
           _buildStepRows(context, rows, instructions, activeIndex),
-          if (_adjust case final adjust? when _swaps.isNotEmpty)
+          // The version of one's own holds nobody's portion swap, and it takes
+          // this dish's place in the week.
+          if (_adjust case final adjust?
+              when _swaps.isNotEmpty && !_allSwaps.any((s) => s.onPortion))
             Align(
               child: ButleryTextButton(
                 key: const ValueKey('adapt-adjust-steps'),
@@ -799,9 +893,9 @@ class _RecipeDetailContentState extends State<RecipeDetailContent> {
     );
   }
 
-  void _toggleIngredient(int index) {
+  void _toggleIngredient((int, int) tick) {
     setState(() {
-      if (!_checkedIngredients.remove(index)) _checkedIngredients.add(index);
+      if (!_checkedIngredients.remove(tick)) _checkedIngredients.add(tick);
     });
   }
 

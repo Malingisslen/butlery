@@ -5,6 +5,9 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/services/menu/next_week_service.dart';
+import 'package:butlery/widgets/menu/next_week/next_week_page.dart';
 import 'package:butlery/viewmodels/family/household_dish_wishes_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -35,12 +38,34 @@ class VeckomenyDishWishes {
     );
   }
 
-  /// The ⋮ row is offered on a household week.
-  static bool offered(BuildContext context, WeeklyMenuPlanViewModel planVm) =>
-      planVm.plan?.householdId != null &&
-      (context.read<HouseholdWeekViewModel?>()?.active ?? false);
+  /// The ⋮ row is offered on a household week and, without a household, on
+  /// the person's own.
+  static bool offered(BuildContext context, WeeklyMenuPlanViewModel planVm) {
+    final plan = planVm.plan;
+    if (plan == null) return false;
+    if (plan.householdId == null) {
+      return ServiceLocator.tryGet<NextWeekService>() != null;
+    }
+    return context.read<HouseholdWeekViewModel?>()?.active ?? false;
+  }
 
   static void openPage(BuildContext context, WeeklyMenuPlanViewModel planVm) {
+    if (planVm.plan?.householdId == null) {
+      unawaited(
+        Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => NextWeekPage(
+              service: ServiceLocator.get<NextWeekService>(),
+              plannedRecipeIds: {
+                for (final e in planVm.plan?.entries ?? const [])
+                  e.recipeId as String,
+              },
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     final vm = _viewModel(context, planVm);
     if (vm == null) return;
     unawaited(

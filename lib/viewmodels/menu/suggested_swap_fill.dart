@@ -2,8 +2,10 @@ import 'package:butlery/models/menu/week_admission.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/cooking/dish_adaptations.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/menu/entry_choice_writer.dart';
 import 'package:butlery/services/tagging/swapped_dish.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 
 /// The swaps a suggestion was made with, on their way into the week
 /// (BUT-2488).
@@ -14,14 +16,21 @@ class SuggestedSwapFill {
     Map<String, SuggestedSwap> made, {
     required String? householdId,
     required bool on,
+    this.portions,
   }) : _swaps = {
          for (final MapEntry(:key, :value) in made.entries)
-           if (on && value.householdId == householdId) key: value,
+           if (on &&
+               value.householdId == householdId &&
+               (!value.onPortion || (portions?.on ?? false)))
+             key: value,
        },
        _made = made.keys.toSet();
 
   final Map<String, SuggestedSwap> _swaps;
   final Set<String> _made;
+
+  /// Who may get a swap on their own portion in this week.
+  final PortionHousehold? portions;
 
   Set<String> get ids => _swaps.keys.toSet();
 
@@ -44,7 +53,18 @@ class SuggestedSwapFill {
     if (_swaps.isEmpty) return;
     for (final r in menu.values.expand((l) => l)) {
       final swap = _swaps[r.id];
-      if (swap != null) await SwappedDish.whenRead(r, swap.variants);
+      if (swap == null) continue;
+      await SwappedDish.whenRead(r, swap.variants);
+      if (!swap.onPortion) continue;
+      for (final eater in portions?.eaters ?? const <PortionEater>[]) {
+        await SwappedDish.whenRead(
+          r,
+          SwappedRows.withPortion(swap.variants, [
+            for (final v in swap.variants)
+              if (eater.avoids(v.reasonKey)) v,
+          ]),
+        );
+      }
     }
   }
 
@@ -103,6 +123,15 @@ class SuggestedSwapFill {
       if (swap == null || !newIds.contains(e.id)) return true;
       final recipe = recipeFor(e.recipeId);
       if (recipe == null || e.variants.isEmpty) return false;
+      if (swap.onPortion) {
+        return DishPortionRules.portionsFit(
+          plan,
+          e,
+          recipe,
+          portions!,
+          swap.freeOf,
+        );
+      }
       return DishAdaptations.judgeCooked(
             SwappedDish.asCooked(recipe, e.variants),
             e.variants,

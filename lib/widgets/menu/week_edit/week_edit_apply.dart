@@ -11,6 +11,7 @@ import 'package:butlery/viewmodels/menu/week_edit_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/undo_or_offer.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
+import 'package:butlery/widgets/menu/party/party_entry.dart';
 import 'package:butlery/widgets/menu/week_edit/week_edit_labels.dart';
 
 /// The tap on Byt, Byt ändå, Ta bort or Ändra: the manual-add check when the
@@ -28,6 +29,14 @@ Future<bool> applyWeekEdit(
     if (!await confirmManualAdd(
           context,
           [recipe],
+          guestNeeds: switch (field.preview) {
+            SwapPreview(:final entry) => guestNeedsAt(
+              week,
+              entry.day,
+              entry.meal,
+            ),
+            _ => const {},
+          },
           findingsFor: findingsFor,
         ) ||
         !context.mounted) {
@@ -85,7 +94,7 @@ Future<void> _undo(
   }
 
   final old = applied.old;
-  if (old != null) {
+  if (old != null && applied.rewind == null) {
     await undoOrOffer(
       context,
       week,
@@ -95,15 +104,16 @@ Future<void> _undo(
     );
     return;
   }
-  // A count has no dish to lay back: on a household week a refused Ångra
-  // only says the week had changed.
+  // A count or an evening of leftovers has no dish to lay back: a refused
+  // Ångra only says the week had changed. A count on the person's own week is
+  // written whatever was changed since.
   final plan = week.plan;
-  final household = plan?.householdId != null;
-  if (household && (plan == null || !applied.leftAsIs(plan))) {
+  final guarded = applied.rewind != null || plan?.householdId != null;
+  if (guarded && (plan == null || !applied.leftAsIs(plan))) {
     _announceChanged(context);
     return;
   }
-  if (!await run() && household && week.error == null && context.mounted) {
+  if (!await run() && guarded && week.error == null && context.mounted) {
     _announceChanged(context);
   }
 }

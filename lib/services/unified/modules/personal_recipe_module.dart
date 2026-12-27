@@ -23,6 +23,7 @@ import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/realtime_sync_service.dart';
 import 'package:butlery/models/tagging/tag_result.dart';
+import 'package:butlery/models/tagging/tag_result_choice.dart';
 import 'package:butlery/models/tagging/recipe_personal_tag.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -365,7 +366,6 @@ class PersonalRecipeModule {
 
           editedRecipe = await _withIngredientIds(editedRecipe);
 
-          // Regenerate tags if ingredients changed
           editedRecipe = await _applyTagging(editedRecipe);
 
           // Apply personal tag rules (auto-apply based on user-defined rules)
@@ -854,6 +854,19 @@ class PersonalRecipeModule {
     return recipe.copyWith(structuredIngredients: linked);
   }
 
+  /// [fresh], unless the recipe as this phone has it is tagged better and holds
+  /// the same food ([keptTagResult]).
+  TagResult _keptOver(Recipe recipe, TagResult fresh) {
+    final before = _getRecipes().where((r) => r.id == recipe.id).firstOrNull;
+    return keptTagResult(
+      stored: before?.core.tagResult,
+      fresh: fresh,
+      sameRows:
+          before != null &&
+          isSameFood(recipe.core.toJson(), before.core.toJson()),
+    );
+  }
+
   /// Applies automatic tagging to a recipe if tagging service is available.
   ///
   /// Returns the recipe with tagResult populated. If tagging fails, returns
@@ -872,7 +885,8 @@ class PersonalRecipeModule {
     final previousTagResult = recipe.core.tagResult;
 
     try {
-      final tagResult = await _taggingService.generateTags(recipe);
+      final fresh = await _taggingService.generateTags(recipe);
+      final tagResult = fresh == null ? null : _keptOver(recipe, fresh);
 
       if (tagResult != null) {
         AppLogger.debug(
@@ -916,15 +930,7 @@ class PersonalRecipeModule {
     // Return recipe with explicit "needs retagging" marker
     return Recipe(
       core: recipe.core.copyWith(
-        tagResult: TagResult(
-          tags: {},
-          allergenStatus: {},
-          dietaryStatus: {},
-          coverage: 0.0, // Explicit 0 = needs retagging
-          unknownIngredients: [],
-          generatedAt: clock.now(),
-          generatorVersion: 'failed',
-        ),
+        tagResult: _keptOver(recipe, TagResult.failed()),
       ),
       type: recipe.type,
       socialData: recipe.socialData,

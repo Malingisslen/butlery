@@ -2,11 +2,14 @@
 // delete, convert, share-with-friends or restore, names who bought a ticked
 // row, and says what lands in it when empty.
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations_sv.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/shopping_row_snapshot.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
@@ -246,6 +249,115 @@ void main() {
       expect(find.textContaining('Köpt av'), findsNothing);
     });
   });
+
+  testWidgets('the earlier purchase of a food stands above the later', (
+    tester,
+  ) async {
+    UnifiedShoppingItem chicken(String id, String dish, int part) =>
+        _item(id, 'Kycklingfilé').copyWith(
+          origins: ShoppingItemOrigins.of([
+            ShoppingItemOrigin(
+              recipeId: dish,
+              recipeName: dish,
+              amount: 1,
+              unit: 'st',
+            ),
+          ]).withWeek('2026-W53').withPart(part),
+        );
+    await _pumpContent(
+      tester,
+      _household([
+        chicken('a', 'Lördagsgrytan', 2),
+        _item('b', 'Smör'),
+        chicken('c', 'Tisdagswoken', 1),
+      ]),
+    );
+    double top(String text) => tester.getTopLeft(find.textContaining(text)).dy;
+    expect(top('Tisdagswoken'), lessThan(top('Smör')));
+    expect(top('Smör'), lessThan(top('Lördagsgrytan')));
+  });
+
+  testWidgets('on a person\'s own list a purchase for the list\'s own week '
+      'stands above the one for the next', (tester) async {
+    UnifiedShoppingItem chicken(String id, String dish, String? week) =>
+        _item(id, 'Kycklingfilé').copyWith(
+          origins: ShoppingItemOrigins.of([
+            ShoppingItemOrigin(
+              recipeId: dish,
+              recipeName: dish,
+              amount: 1,
+              unit: 'st',
+            ),
+          ]).withWeek(week),
+        );
+    await _pumpContent(
+      tester,
+      UnifiedShoppingList(
+        id: 'l',
+        name: 'l',
+        ownerId: 'me',
+        ownerDisplayName: '',
+        items: [
+          chicken('a', 'Lördagsgrytan', '2027-W01'),
+          chicken('b', 'Tisdagswoken', null),
+        ],
+        menuItemIds: const ['a', 'b'],
+        generatedForWeek: '2026-W53',
+      ),
+    );
+    double top(String text) => tester.getTopLeft(find.textContaining(text)).dy;
+    expect(top('Tisdagswoken'), lessThan(top('Lördagsgrytan')));
+  });
+
+  for (final (type, shown) in [
+    (ListType.personal, true),
+    (ListType.household, true),
+    (ListType.collaborative, false),
+  ]) {
+    testWidgets('"Köp senare" on a ${type.name} list: '
+        '${shown ? 'on the row' : 'never'}', (tester) async {
+      final salmon = UnifiedShoppingItem(
+        id: 'lax',
+        name: 'Laxfilé',
+        amount: 600,
+        unit: 'g',
+        category: 'Mejeri',
+        origins: ShoppingItemOrigins.of(const [
+          ShoppingItemOrigin(
+            recipeId: 'b',
+            recipeName: 'Ugnslax',
+            day: DayOfWeek.sat,
+            meal: ShoppingOriginMeal.middag,
+            amount: 600,
+            unit: 'g',
+          ),
+          // Only the household's rows carry the week themselves.
+        ]).withWeek(type == ListType.household ? '2026-W51' : null),
+      );
+      // Monday of the week the row is for.
+      await withClock(
+        Clock.fixed(DateTime(2026, 12, 14, 12)),
+        () => _pumpContent(
+          tester,
+          UnifiedShoppingList(
+            id: 'l',
+            name: 'l',
+            ownerId: 'me',
+            ownerDisplayName: '',
+            type: type,
+            items: [salmon],
+            menuItemIds: [salmon.id],
+            generatedForWeek: type == ListType.household ? null : '2026-W51',
+          ),
+        ),
+      );
+      expect(find.textContaining('Ugnslax'), findsOneWidget);
+      expect(
+        find.text('Köp senare, till lördag'),
+        shown ? findsOneWidget : findsNothing,
+      );
+    });
+  }
 
   testWidgets('an empty household list says what lands in it', (tester) async {
     await _pumpContent(tester, _household([]));

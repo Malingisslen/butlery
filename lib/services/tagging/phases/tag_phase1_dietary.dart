@@ -142,9 +142,12 @@ class Phase1DietaryCalculator {
   }) {
     final rows = UnsaidAnimal.rowsIn(lookup.matched);
     if (rows.isEmpty) return;
+    final open = {
+      for (final row in lookup.matched) ...UnsaidAnimal.openFor(row),
+    };
     for (final entry in excludedByKey.entries) {
       final key = entry.key;
-      if (!entry.value.any(UnsaidAnimal.animals.contains)) continue;
+      if (!entry.value.any(open.contains)) continue;
       if (status[key] != TriState.free) continue;
       status[key] = TriState.unknown;
       decisions.removeWhere((d) => d.type == 'dietary' && d.key == key);

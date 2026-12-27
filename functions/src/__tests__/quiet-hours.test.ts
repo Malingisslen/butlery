@@ -83,7 +83,11 @@ function record(name: string, ok: boolean, detail?: string): void {
 }
 
 function testBut2400AppTypes(): void {
-  const high = ["recipe_share_request", "collaboration_invite", "comment_mention"];
+  const high = [
+    "recipe_share_request", "collaboration_invite", "comment_mention",
+    // BUT-2721: sent by a night job, so a drop would lose nearly every one.
+    "family_data_retention",
+  ];
   const notHigh = high.filter((t) => classifyImportance(t) !== "high");
   record("BUT-2400 app-sent types are delayed, not dropped", notHigh.length === 0, `low=${notHigh.join(",")}`);
   record("BUT-2400 a chat message is dropped, not queued", classifyImportance("new_message") === "low");

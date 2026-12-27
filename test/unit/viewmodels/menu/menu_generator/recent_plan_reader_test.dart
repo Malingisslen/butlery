@@ -5,7 +5,10 @@ import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-class _MockPlans extends Mock implements WeeklyMenuPlanService {}
+class _MockPlans extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 void main() {
   // A Wednesday.

@@ -9954,6 +9954,10 @@ Malin, 2026-12-25, decision card "Ta bort den gamla listdelningen under 'Delat m
 - **Kept.** The group page's count of shared lists (MS-15) still reads `shared_content`, so it counts old rows only.
 - **How a list is shared.** By invitation to the live list (BUT-2089, BUT-2399); unchanged.
 
+## The group page no longer counts shared lists (2026-12-26)
+
+SUPERSEDES the bullet "**Kept.** The group page's count of shared lists (MS-15) still reads `shared_content`". Malin chose "Ta bort rutan" on the card "Ta bort gruppsidans listruta, så att två rutor blir kvar?". The box and the service's list reads are removed. `firestore.rules` is unchanged, and no stored row is deleted.
+
 ## "Anpassa", the views (BUT-2488 part 2, 2026-12-26, default taken)
 
 - **What a card promises.** "Mjölkfri" on a card is the recipe read again with the swaps made (`DishAdaptations` through
@@ -10005,6 +10009,24 @@ scope limits below are defaults taken. Swaps are behind `enable_dish_swaps`; the
   suggestion still never makes a choice for the wish (H-82).
 - Default taken by the coordinator, not decided by Malin.
 
+### 2026-12-26: which tagging of a recipe stands when apps differ (BUT-2709, BUT-2710)
+
+Defaults taken, not asked. The rule is one function, `keptTagResult`, asked on every path that saves a recipe.
+
+- **A newer tagger's result stands** over an older app's for the same ingredient rows. Changed rows let the older app's
+  result through: tags for other food are worse than tags by an older rule, and the newer app tags the recipe again.
+- **An older app may only take a "free" away.** With newer ingredients than the stored result was made from, it withdraws
+  a "free" its own run contradicts by marking the result, never by writing its own.
+- **A mark keeps the version and the time of the change.** `staleAt` is cleared only by a result whose `ingredientsAt` is at
+  least as new, so a phone with an old registry cannot clear it.
+- **The phone does not rely on the server's mark.** The server finds recipes by name, which misses compounds and removed
+  aliases. The phone runs the tagger in memory when the registry has changed and writes only a different answer, so
+  an ingredient change costs no writes for recipes it does not touch.
+- **Accepted gaps.** An older app that finds an allergen a newer result calls unknown leaves it unknown until the newer app
+  tags again. A shared copy waits for the owner's app or the server's mark. Two phones saving at the same moment can
+  leave the older answer until the next try, and the second can show the "changed on another device" notice. An app from before this change follows none of this. A change in the remote
+  `tag_configs` retags nothing, as before.
+
 ### 2026-12-26: swaps are switched on (BUT-2488)
 
 **Supersedes** "holds back new swaps until the views, the rules and the functions are in" (part 2, 2026-12-25) and "Swaps are
@@ -10039,3 +10061,209 @@ substitute then breaks an unshared need is left out, rather than given another f
 - **Why only this word.** Taking a warning away is Malin's decision, and she decided this one ("Ta bort varning om asparagus").
   Over every English name in the registry only the asparagus rows changed. Other English words have the same fault, such as
   "ginger" (gin) and "mackerel" (macaroni); they are listed in their own ticket and keep their warning until she decides.
+
+## Rows read as a food that lacks what they hold (BUT-2719, 2026-12-26)
+
+- **What.** `kTagGeneratorVersion` is 2.4.26. A row now proves nothing free when it goes by a second name of the match that
+  another registry food shares and that food holds more ("Indonesian soy" is both tempeh and sweet soy sauce), when it says
+  breaded, battered, coated or stuffed and the match has no such name, and for "monterey jack" (read as the mushroom slippery
+  jack) and "gingersnaps" (read as snaps). "Rom" leaves fish open unless the row says cl or a kind of rum, since it is also roe.
+  Fresh pasta leaves egg open, bone broth and patties meat. Ägghalvor, tartarsås, speculoos, cookie butter, wonton wrappers and
+  fiskfrikadeller leave open what many makers add.
+- **Left as it was.** What a count of products calls usual still reads as free, also over a shared name.
+- **Why.** Found by reading every registry name and a list of English foods. Compared before and after over all of them: no row
+  became free of anything it was not free of, and no warning was lost.
+- Default taken by the coordinator, not decided by Malin.
+
+## Fresh pasta leaves egg open (BUT-2720, 2026-12-26)
+
+- **What.** `kTagGeneratorVersion` is 2.4.27. A row that calls a pasta fresh ("färsk fusilli", "fusilli, färsk", "färskpasta")
+  leaves egg open for every shape the registry has as dried. How a row was written wins over a count of the food, so fresh
+  gluten-free pasta leaves egg open too. Dried pasta reads as before. Gnocchi leaves milk and lactose open.
+- **Why.** Malin's limit is that at most one product in five may have it (2026-12-25). Read 2026-12-26: ICA's fettuccine and
+  fusilloni, Garant's lasagna sheets and Rana's tagliatelle, all four with egg (Rana's sheet is from 2013). Few, but one-sided.
+  Of plain potato gnocchi, Eldorado's and ICA's have milk and Nonna Elide's has not; none has egg.
+- Default taken by the coordinator, not decided by Malin.
+
+## Open recipe links (BUT-681, 2026-12-26)
+
+- People aged 15 to 17 may open a recipe to anyone with the link, although they may not show a
+  recipe on their profile. Malin chose it on a card 2026-12-26, against the recommendation. It
+  holds on these terms, checked before the switch goes on: the app says "Alla som har länken kan se
+  receptet" before the first tap, the page shows no name and is kept out of search engines, own
+  photos carry no location, the link can be closed at once, and the policy and the DPIA say so.
+- A closed or stopped `recipe_links` document has no end date while its recipe exists. It holds
+  no recipe text. The owner's row is what makes Ångra give the same link and what keeps a
+  moderator's stop in force; a stopped one also stays while the recipe lies in the trash, or
+  delete and restore would lift the stop.
+- `closeRecipeLink` asks for neither age, account age nor the switch: taking a link back must
+  always work. App Check, sign-in and a rate limit remain.
+- A moderator who closes a reported recipe link (`closeReportedRecipeLink`, 2026-12-26, default taken) files a
+  closed case with no reporter. It counts as a strike like any other decision, since the owner can appeal it like
+  any other. `reopenReport` normally needs both people on the case; it accepts this one without a reporter, because
+  reopening is the moderator's way to undo a link closed by mistake. The person who wrote the mail is answered by
+  hand and stored nowhere. The case is deleted 12 months after the decision like any other, but the stop stays on
+  the link: from then on it can be neither appealed nor reopened, and that recipe gets no open link again.
+
+## English words are not split as a Swedish food (BUT-2717, 2026-12-26)
+
+- **What.** `kTagGeneratorVersion` is 2.4.28. `CompoundSplitter` no longer splits inside the English words listed in
+  `_englishOpener` (ginger, mackerel, herring, portobello, ostrich, roma, romaine, vine, vinegar, mulled wine, fillet steak
+  and a few more), so they no longer warn for gin, macaroni, cheese, rum or wine. What the food itself holds still warns.
+- **Kept with a warning on purpose.** "rennet" can come from an animal; "aspen" alone is the fish in Swedish;
+  "gingerbread" is often baked with egg and milk; "fillet" alone would be read as fish and free of meat.
+- **Still wrong, too strict.** "1 blood orange" (pork), "herring roe", "yellowtail fillet" and "roman cauliflower".
+- Decided by Malin 2026-12-26, card "Ja, ta bort de säkra": the words that were tried and are safe stop warning, unsure ones keep it.
+
+### 2026-12-26: a diet on a diner profile rides on the allergen consent (BUT-2488 del 4)
+
+The form for a child or a guest now offers the same diets as Allergener & kost. Malin approved that with the plan
+(2026-12-25, rule 26: "Samma samtycke: texten nämner redan "allergi- och kostuppgifter"").
+
+- Both stored wordings, `v1` and `v2`, name "allergi- och kostuppgifter", so a diet added to a profile with a consent asks
+  no new question, and the consent keeps its date and version. Raising the version would ask again for something already given.
+- The wording says "(hälsouppgifter)". Halal and kosher can also hint at a belief, which Art. 9 covers as well. The note above
+  the tick and the policy name it; the consent sentence is left as it was. Default taken; it goes with the other questions
+  for the lawyer before open launch (BUT-2575).
+- An app from before this change writes an empty diet list whenever it saves a profile, so the diet is lost there.
+  There are no users before launch, so nothing guards against it.
+- "Vilka äter?" and the calendar's mark judge allergens only, as they do for account holders. The diet steers the suggested
+  week, the swap suggestions and the household week's choices.
+- SUPERSEDES "wishes still standing in a saved week are deleted after `saveRevision` only" in the BUT-2561 del 6b line: they are also deleted after any other save that puts a wished dish on the household week, 30 seconds later so that Ångra keeps them (`HouseholdDishWishService.followSavedWeeks`); the rest of that line stands (BUT-2541, 2026-12-26)
+
+### The last false warnings on English names (BUT-2722, 2026-12-26)
+
+- **What.** `kTagGeneratorVersion` is 2.4.29. "blood orange" and "navel orange" keep the word orange in `IngredientNormalizer`
+  and are the fruit; "herring roe" is fish roe, "yellowtail fillet" the fish and "roman cauliflower" romanesco. This retires the
+  "Still wrong, too strict" line of BUT-2717. "blood orange juice" is not checked, where it warned for pork before.
+- **Not done.** Stopping "ring" from being found inside "herring" for every English name also took true warnings away
+  ("crayfish roe" lost fish), so the names were added to the registry instead.
+- Under Malin's yes 2026-12-26 for safe words, card "Ja, ta bort de säkra".
+- A household week holds at most 10 `variants` rows, not 8: measured against the rules' 1000-expression cap with every row filled, 10 passes in each kind of save and 11 does not (`household-weeks-rules.test.ts`). A full week takes no further choice or swap. SUPERSEDES "at most 8 rows" in the household-week `variants` line (BUT-2488 del 5, 2026-12-26)
+- A swap on one person's portion (`EntryVariantKind.portionSwap`) stores the allergen or diet it is for, also when a person makes it by hand, where a swap for the whole dish stores none: the phone needs the key to work out whose portion it is. It names no person; every member of the household reads it, teens included; DPIA R13. Whose portion it is, how many and the name are worked out on the phone and never stored (BUT-2488 del 5, plan approved by Malin 2026-12-25)
+- A portion is judged with every need of the person who eats it, whatever the "ta hänsyn till hushållets allergier" switch says, and a dish with a portion swap is safe only when both the dish the others eat and the portion are. A household that cannot be read makes the dish unknown, never safe. A lunchbox or a box in the freezer from such a dish reads "Ej kontrollerat", since nobody knows which portion went into it (BUT-2488 del 5, 2026-12-26, default taken)
+- When the week holds a portion swap and the household cannot be read, the shopping list is refused with its ordinary error rather than made without the swap, so a list already made loses no rows (BUT-2488 del 5, 2026-12-26, default taken)
+- The app offers a portion swap only where a written rule finds that the food is laid on, folded in or served beside in the recipe's own steps (`DivisibleDish`); unsure is no. In 285 everyday recipes that lets about seven through, and none of 124 one-pot dishes. Do not loosen it to get more: a wrong yes is food cooked in the same pot (BUT-2488 del 5, rule 17, Malin 2026-12-25 "Ja")
+- "Välj själv" on a row that is already swapped for one person stays on that person's portion, also when the new food is one the table does not cook apart, or none it knows. The dish is judged with the food chosen, so a food that holds the need still warns. Built as "always the whole dish" first, changing the amount silently made one person's swap everyone's. A swap from the cards is still offered for one person only while every picked food is cooked apart (BUT-2488 del 5, 2026-12-26, default taken, awaiting Malin)
+
+### 2026-12-26: two rows for one fresh food (BUT-2545)
+
+A week's fresh food that does not keep for all its dishes becomes one row per purchase on the week's own list and the
+household's (`FreshRowSplit`). Built under the product plan Malin approved 2026-12-26 ("Ja, bygg så"); the three choices
+below are defaults taken in the build plan.
+
+- **`origins.part`.** 1 to 14, stored only above 1, and a missing or impossible number reads as 1. Nothing is migrated: a row
+  ticked in full before this change can get a part 2 beside it once. It is not in `WeekListReconciler.fingerprint`, since
+  that is stored on every row and would read as the user's edit. `firestore.rules` checks only that `origins` is a map. The
+  number is in the household row's id above 1, so two phones write the same row, and in `ORIGINS_EXPORT_KEYS`.
+- **Fixed windows.** The part comes from the dish's day and the days the food keeps, never from which other dishes there are.
+  Counting from the first uncovered day would renumber a row when another dish moves. The cost: food that keeps one day
+  (mussels, oysters) can get one row more.
+- **The pantry's order.** Counted once on the whole food, then given to the ticked parts whose purchase reached the pantry,
+  and then to the earliest part still to buy. A purchase has reached it when a pantry row of the food is at least as new as
+  the tick, since the ticking phone stamps both; with "Lägg köpta varor i skafferiet" off nothing is taken for it. "Har hemma" also
+  renews the row, so after such a tick it can read as the purchase and the other row can come back. After "Har hemma" on Sunday's 800 g, with Tuesday's 600 g open, the next
+  change of the week takes Tuesday's row off and brings Sunday's back at 600 g: the right amount, on the other row. Food at
+  home without a countable amount counts as the purchase when such a part is ticked, and otherwise covers every part, as before.
+- **Another list.** Rows sent to another own list are not split: that list does not carry the week, so it could not say why
+  there are two.
+
+Amendment (code review, same day): food at home without a countable amount covers every part only while every part is open on the list. With one part ticked and no countable amount on the answered one, the answered row returns: a row too many, never a missing one. "Har hemma" with no pantry row also records the ticked part's amount.
+- A guest stuck in onboarding, or on the screen where the profile could not be loaded (`AuthWrapper`), may sign out even when the server has not confirmed that the guest account is erased, because it gave no answer within 30 seconds or refused. The app asks a second time first (`guestLogoutAnywayBody`), and Avbryt keeps the guest signed in. The account and what was saved in it may then remain, out of the guest's reach, until `cleanupInactiveGuests` erases it after 30 days unused (`GUEST_INACTIVE_DAYS`). Privacy policy 1.88, section 3.4 and the retention table, says so. Without this neither screen had a way out for a guest while the server was silent. Sign-out from Mer is not changed: a failed erasure there keeps the guest signed in, so do not make the two alike (BUT-2727, Malin 2026-12-26, decision card "Får en gäst logga ut även när kontot inte går att radera direkt?", answer "Ja, radera efter 30 dagar")
+
+### A party in the week: what the rules do not check (BUT-2546, 2026-12-26)
+- **What.** `parties` and `partyNeeds` on `weekly_menu_plans` and `households/{hid}/weeks` are two texts, so that one `matches` each bounds them under the 1000-expression cap that a full household week is close to. The rules accept weekdays and `PartyNeeds.keys` only and refuse a save that drops a stored `parties` (an app that does not know the field would). They do not check a dish's `course`, how many dishes a party has or that a need's day is still to come: rules cannot loop over `entries`. The model reader turns a stray `course` into an ordinary dish.
+- **Who sees it.** Every member of the household, teens and members who join later included. No name can be written.
+- **How long.** The phone stops counting a need when its day is over. It is stored for two days more, so that a phone with the wrong date does not take tonight's needs from the whole household. `purgePassedPartyNeeds` deletes it on the first Monday after, with a new `revId` and `updatedAt` left as it was.
+- **How strict.** A guest's need holds for the whole dish, since the app does not know which portion is the guest's. The setting that lets unchecked recipes into the menu does not loosen it.
+- Plan approved by Malin 2026-12-26 ("Ja, bygg så"); the two days are a default taken.
+
+### 2026-12-26: weeks sent to the shopping list together (BUT-2548)
+
+Extends the BUT-2545 entry above. The rules and the storage are built; nothing in the app sends two weeks yet. The choices
+are defaults taken in the build plan, and the second one is the project coordinator's, not Malin's.
+
+- **The week fields.** `origins.week` and `origins.lastWeek` are the first and last week a row is for, `origins.sent`
+  (`from`, `to`) the weeks sent together, and a dish has its own `week` only where it differs from the row's. A row for one
+  week sent on its own is stored as before. At most 8 weeks; a range that is backwards, unreal or longer reads as none
+  (`ShoppingWeeks`). `firestore.rules` checks only that `origins` is a map, so a household member's hand-rolled client can
+  write a wider `sent`, and the next sync then reads up to 8 weeks.
+- **Sent together until they have passed.** A sync of one week takes along every week the list's rows say it was sent with
+  (`SentWeeks`). Otherwise sending one of them would take the other's food off the list. Ended weeks are left out, and their
+  rows are neither changed nor removed. The rule is in that one file.
+- **What a tick answers for.** A ticked row, or one changed by hand, answers only for the weeks it is for, the ticked one
+  first; the rest is bought beside it (`WeekBuckets`). Food at home without a countable amount covers every week of food that
+  keeps, so a jar ticked for one week is not bought again for the next.
+- **Computed from the rows the write reads.** What is left to buy is computed again from the list's rows at the write
+  (`WeekListSync`), for one week too, so a tick made while the sheet was open counts.
+- **Other lists.** Rows put on another own list, or on a list made shared, lose the week fields, since those lists follow no
+  week.
+- **Two lists written one after the other (BUT-2732, 2026-12-26, default taken).** When a row on the person's other week list
+  was ticked or changed by hand after the first write was computed, that write is made once more beside it. If the second try
+  fails, the food is on both lists until the next sync. A row that counted as bought stays on the other list also when its
+  tick was taken back in between, so the food is never on neither (`OtherWeekLists`).
+- **A tick on the other list with "Slå samman dubbletter" off (BUT-2732, 2026-12-26, default taken).** It answers for its own
+  dish: recipe, week, day, meal and amount. When that dish is no longer on the menu, it answers for one other of the same
+  recipe that needs no more than was bought. A dish that grew after the tick is therefore bought again in full: too much is
+  the lesser error (`FreshRowSplit`).
+
+### 2026-12-26: several usual weeks leave the device (BUT-2539)
+
+SUPERSEDES, in "The usual week's middag days (meny-inkop step 3d, 2026-11-30)": "**The middag days live on the device only**"
+and "No cloud field, no Art. 15 export section, no erasure step and no policy line", for the named usual weeks. The
+one unnamed usual week of today stays on the device. Nothing in the app saves a named one yet, and `enable_usual_weeks`
+is off; the policy sentence goes to Malin on a card before it is turned on.
+
+- **Where.** `usualWeeks` on `users/{uid}/settings/preferences`, or on `households/{hid}` when the household's week
+  applies to the person and two or more are saved there. Bringing a household's down to one ends the sharing; the last
+  one goes to the person's own account unless they have some there.
+- **Who.** Every member reads a household's, teens and members who join later included; an adult member writes, `view`
+  included. No author is stored. The last save wins, except that a pick for one calendar week is written alone.
+- **What the rules do not check.** They join values and match them as one text, because a check per value does not fit
+  the 1000-expression budget. A hand-rolled client can store a number where a text belongs, and the model reader then
+  drops that week. A household week has 21 expressions left, so `usualEaters` has no check, as `presenceBySlot`,
+  `awayBySlot` and `eaterCounts` have none. No allergen check reads `usualWeeks` or `usualEaters`.
+- **Leaving and erasure.** The person comes out of `away`, `people` and `usualEaters`, and the server raises
+  `usualWeeksEpoch` beside the field. A save names the epoch its copy was read with and is refused when that is older.
+- **What stays open.** A save queued on another account whose weeks did not name the person when they were erased can
+  bring the id in (BUT-1971's shape). A deleted diner profile's id stays until the next whole save, which keeps only ids
+  in the household. `usualEaters` naming a leaver outside `contributorUserIds` is found by neither erasure nor the probe,
+  as `presenceBySlot`.
+- **Art. 15.** The whole field, other members' ids included, for every household the requester is a member of; none for a
+  household they left, as for the weeks (default taken). The account's own comes with its settings.
+- Malin 2026-12-26: "Ja, bygg så" and "Ja, hushållet delar".
+
+### The page behind an open recipe link (BUT-681 part 2, 2026-12-26)
+
+Plan approved by Malin 2026-12-26 ("Ja, bygg så"); the read count is a default taken.
+
+- **Public by design.** `recipePage` answers a plain browser and a chat's preview robot, so it has no App Check, no sign-in
+  and no rate limit. A code is 22 random characters, a wrong form costs no read and an unknown code one. The instance
+  ceiling is the shared one. "Anmäl" is a mail to support, so a stranger can write nothing to the database.
+- **Five reads, not two.** The plan said two per visit outside the cache. The review of part 1 asked for the page to check a
+  hidden profile and a waiting or running erasure itself, since the link's own `blockedBy` depends on triggers that can be
+  late. The switch is read besides, at most once a minute per instance.
+- **A few minutes after closing.** Page and photo are cached for five minutes in Google's network and for five in the
+  browser, so at worst about ten for someone who already had the page open. Nothing empties the cache early.
+- **Photos an instance cannot unpack safely** (over 25 million pixels or 150 MB unpacked), and any
+  file that is not JPEG, PNG or WebP (HEIC and SVG included), are left out; the app scales photos down before upload.
+- **One answer for every closed door.** Closed, stopped, deleted, made up and mistyped give the same status, headers and
+  page, so the page never says that a recipe once existed.
+- **Photos.** Only a file directly in the owner's `users/{uid}/recipes/`, never `shared_*`, a scanned page or an heirloom,
+  written anew without what the camera stored. A site's photo that the owner saved and uploaded cannot be recognised.
+
+### 2026-12-26: a portion swap while the household cannot be read (BUT-2725)
+
+Extends the BUT-2488 del 5 entries. Defaults taken by the project coordinator, not Malin's decisions.
+
+- **The week's deduction waits, and may never be made.** `WeekReviewService._settle` throws when a dish it is to take
+  carries a swap on one portion that still stands (`SwappedRows.portionsIn`) and the household is null, whether it could
+  not be read or no reader is wired. Nothing is written and the week stays open, so the next check tries again. If it is
+  still unread when the next week's card takes over on Sunday evening, the week is never deducted. Taking the recipe's own
+  food would remove what was not used and leave what was. A week without such a swap closes as before.
+- **"Lagad" counts one portion.** The box after cooking (`CookedPantryPlan.of`) takes the swap as one portion and the rest
+  as the recipe says (`SwappedRows.unreadAsOne`), as the recipe page does. There the person sees each row and decides.
+- **Hem says less.** Such a dish is never "allt i skafferiet" (`HemDishRead`).
+- **Two people without a name.** Groups are ordered by the rows of the dish they swap, never by person, and the second
+  nameless one is "en annan i hushållet" (`PortionShare.nth`, worked out on the phone, never stored or logged). The cost:
+  two rows of one dish can be seen to belong to the same nameless person.

@@ -1,10 +1,13 @@
 import 'dart:ui' show CheckedState;
 import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/unified/shopping_item_origin.dart';
+import 'package:butlery/models/unified/shopping_weeks.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_item_tiles.dart';
+import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/shopping/shopping_row.dart';
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -58,6 +61,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester,
     UnifiedShoppingItem item, {
+    String? week,
     VoidCallback? onTap,
     ThemeData? theme,
     double width = 360,
@@ -76,6 +80,7 @@ void main() {
         child: createLocalizedTestApp(
           child: ShoppingItemTile(
             item: item,
+            week: week,
             isCompleted: item.bought,
             onItemTap: (_) => log?.add('tick'),
             onEditItem: (_) {},
@@ -229,6 +234,37 @@ void main() {
       expect(find.text('Till de här rätterna'), findsOneWidget);
     });
 
+    testWidgets('a dish in the later of two weeks is named by its date '
+        '(BUT-2548)', (tester) async {
+      final item = _item([_o('a', 'Tacos'), _o('b', 'Gryta')]);
+      ShoppingItemOrigin inWeek(int i, String week, DayOfWeek day) =>
+          ShoppingItemOrigin(
+            recipeId: '$i',
+            recipeName: 'Rätt $i',
+            day: day,
+            meal: ShoppingOriginMeal.middag,
+            week: week,
+          );
+      await pump(
+        tester,
+        item.copyWith(
+          origins:
+              ShoppingItemOrigins.of([
+                inWeek(1, '2026-W53', DayOfWeek.wed),
+                inWeek(2, '2027-W01', DayOfWeek.wed),
+              ]).withWeeks(
+                week: '2026-W53',
+                lastWeek: '2027-W01',
+                sent: ShoppingWeeks.of('2026-W53', '2027-W01'),
+              ),
+        ),
+      );
+      await tester.tap(find.byKey(ShoppingRow.detailsTapKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Onsdag · Middag'), findsOneWidget);
+      expect(find.text('Ons 6 jan · Middag'), findsOneWidget);
+    });
+
     testWidgets('the badge row is the same target', (tester) async {
       final log = <String>[];
       await pump(
@@ -331,6 +367,18 @@ void main() {
   });
 
   group('sheet', () {
+    testWidgets('names the item with a capital, as its row does', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        _item([_o('a', 'Tacos')]).copyWith(name: 'kycklingfilé'),
+      );
+      await tester.tap(find.byKey(ShoppingRow.detailsTapKey));
+      await tester.pumpAndSettle();
+      expect(find.text('Kycklingfilé · 1 rätt'), findsOneWidget);
+    });
+
     testWidgets('lists entries, extras, more; a dish counts once', (
       tester,
     ) async {
@@ -437,5 +485,110 @@ void main() {
         });
       }
     }
+  });
+
+  group('buy later (BUT-2545)', () {
+    // Monday of 2026-W53.
+    final monday = Clock.fixed(DateTime(2026, 12, 28));
+    const later = 'Köp senare, till lördag';
+
+    UnifiedShoppingItem salmon({
+      DayOfWeek day = DayOfWeek.sat,
+      bool bought = false,
+      String? insteadOf,
+      ShoppingRowPantryMark? mark,
+    }) => UnifiedShoppingItem(
+      id: 'i1',
+      name: 'Laxfilé',
+      amount: 600,
+      unit: 'g',
+      category: 'Kött & fisk',
+      bought: bought,
+      pantryMark: mark,
+      origins: ShoppingItemOrigins.of([
+        _o('a', 'Ugnsbakad lax', day: day, insteadOf: insteadOf),
+      ]),
+    );
+
+    testWidgets('the badge has no glyph, and a screen reader hears it', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await withClock(
+        monday,
+        () => pump(tester, salmon(), week: '2026-W53'),
+      );
+      expect(find.text(later), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(later)), findsOneWidget);
+      final row3 = find.ancestor(
+        of: find.text(later),
+        matching: find.byType(Row),
+      );
+      expect(
+        find.descendant(of: row3.first, matching: find.byType(ButleryIcon)),
+        findsNothing,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a week away is named with its date', (tester) async {
+      await withClock(
+        Clock.fixed(DateTime(2026, 12, 26)),
+        () => pump(tester, salmon(), week: '2026-W53'),
+      );
+      expect(find.text('Köp senare, till lör 2 jan'), findsOneWidget);
+    });
+
+    testWidgets('gives way to the swap and the date mark', (tester) async {
+      await withClock(
+        monday,
+        () => pump(tester, salmon(insteadOf: 'torsk'), week: '2026-W53'),
+      );
+      expect(find.text(later), findsNothing);
+      await withClock(
+        monday,
+        () => pump(
+          tester,
+          salmon(mark: ShoppingRowPantryMark.checkDate),
+          week: '2026-W53',
+        ),
+      );
+      expect(find.text(later), findsNothing);
+      expect(find.text('Kolla datum'), findsOneWidget);
+    });
+
+    testWidgets('no badge on a bought row or a list without a week', (
+      tester,
+    ) async {
+      await withClock(
+        monday,
+        () => pump(tester, salmon(bought: true), week: '2026-W53'),
+      );
+      expect(find.textContaining('Köp senare'), findsNothing);
+      await withClock(monday, () => pump(tester, salmon()));
+      expect(find.textContaining('Köp senare'), findsNothing);
+    });
+
+    testWidgets('the sheet says how long and from when', (tester) async {
+      await withClock(monday, () async {
+        await pump(
+          tester,
+          salmon(),
+          week: '2026-W53',
+          width: 320,
+          textScale: 2,
+        );
+        await tester.tap(find.byKey(ShoppingRow.detailsTapKey));
+        await tester.pumpAndSettle();
+      });
+      expect(
+        find.textContaining(
+          RegExp(r'^Håller ungefär \d dagar i kylen\. Köp på '),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('eller köp nu och frys in'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

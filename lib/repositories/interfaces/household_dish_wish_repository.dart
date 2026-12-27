@@ -21,6 +21,20 @@ enum DishWishHeartOutcome {
   unchanged,
 }
 
+/// A wished dish as it stands in a saved household week.
+typedef StandingDish = ({
+  /// The wish id its recipe has (`{recipeOwnerId}_{recipeId}`).
+  String wishId,
+  DateTime weekStart,
+
+  /// Whose wish the entry was placed from; null when placed by hand.
+  String? proposedBy,
+
+  /// When the entry last changed. Null once that is two days old, or never
+  /// known.
+  DateTime? changedAt,
+});
+
 /// A heart or a new wish needs the server: the write runs in a transaction,
 /// which Firestore does not queue offline.
 class DishWishOfflineException implements Exception {
@@ -64,6 +78,23 @@ abstract class HouseholdDishWishRepository {
     DishWishRecipe recipe,
   );
 
+  /// The signed-in user's heart off the wish for [recipe], deleting the wish
+  /// when it was the last one. Never adds a heart: a wish without theirs, or
+  /// none at all, is [DishWishHeartOutcome.unchanged]. Throws
+  /// [DishWishOfflineException] offline.
+  Future<DishWishHeartOutcome> removeMyHeart(
+    String householdId,
+    DishWishRecipe recipe,
+  );
+
+  /// The household's wish for the recipe [recipeId] of [recipeOwnerId], or
+  /// null when there is none. One document read.
+  Future<HouseholdDishWish?> wishFor(
+    String householdId, {
+    required String recipeOwnerId,
+    required String recipeId,
+  });
+
   /// An adult's heart for the child behind diner profile [profileId] on
   /// [recipe]'s wish, creating the wish when there is none. The rules refuse
   /// it for anyone who is not an adult. Throws as [toggleMyHeart].
@@ -77,10 +108,9 @@ abstract class HouseholdDishWishRepository {
   /// any wish.
   Future<void> deleteWishes(String householdId, Iterable<String> wishIds);
 
-  /// The wish ids (`{recipeOwnerId}_{recipeId}`) of the dishes that stand in
-  /// [householdId]'s saved weeks from week key [fromWeekKey] on, at most
+  /// The dishes that stand in [householdId]'s saved weeks from week key [fromWeekKey] on, at most
   /// [maxWeeks] weeks. A dish saved without a recipe owner is not matched.
-  Future<Set<String>> dishesInSavedWeeksFrom(
+  Future<List<StandingDish>> dishesInSavedWeeksFrom(
     String householdId,
     String fromWeekKey, {
     int maxWeeks,

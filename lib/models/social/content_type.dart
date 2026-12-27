@@ -25,7 +25,11 @@ enum ContentType {
 
   // contentId is the recipe_suggestions id; contentOwnerId is who suggested
   // the change, not the recipe's owner.
-  recipeSuggestion('recipe_suggestion');
+  recipeSuggestion('recipe_suggestion'),
+
+  // An open recipe link a moderator closed; only the server files one, and
+  // contentId is the recipe id.
+  recipeLink('recipe_link');
 
   const ContentType(this.wireName);
 

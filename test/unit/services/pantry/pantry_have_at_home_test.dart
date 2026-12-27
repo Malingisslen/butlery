@@ -7,6 +7,7 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/pantry/pantry_checkoff_receipt.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
+import 'package:butlery/models/unified/shopping_item_origin.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/pantry_repository.dart';
@@ -85,6 +86,24 @@ void main() {
     ).called(1);
     expect(receipt.rows.single.before, isNull);
     expect(receipt.rows.single.itemId, 'added');
+  });
+
+  test('adds its own amount when another part of the food is on the list '
+      '(BUT-2545)', () async {
+    UnifiedShoppingItem part(String id, int part) => UnifiedShoppingItem(
+      id: id,
+      name: 'mjölk',
+      amount: 2,
+      unit: 'l',
+      generatedFrom: 'plan',
+      origins: ShoppingItemOrigins.of(const []).withPart(part),
+    );
+    final sunday = part('b', 2);
+    await service.haveAtHome('u1', sunday, rows: [part('a', 1), sunday]);
+
+    verify(
+      () => pantry.addFromShoppingItem('u1', sunday, withAmount: true),
+    ).called(1);
   });
 
   test('confirms the row that is there instead of adding one', () async {

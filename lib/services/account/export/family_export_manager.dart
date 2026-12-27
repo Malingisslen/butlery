@@ -2,6 +2,7 @@
 
 import 'package:butlery/core/utils/logger.dart' as app_logger;
 import 'package:butlery/models/household.dart';
+import 'package:butlery/models/menu/usual_weeks_serialization.dart';
 import 'package:butlery/repositories/firebase/firebase_data_export_repository.dart';
 import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
 import 'package:butlery/repositories/interfaces/family_rating_repository.dart';
@@ -213,6 +214,19 @@ class FamilyExportManager {
       // BUT-2483: what the household says its unknown ingredients are, the
       // whole map for the same reason.
       'ingredient_meanings': household.ingredientMeanings,
+      // BUT-2488: whether one person may get a swap on their portion.
+      'meal_fit': household.mealFit.name,
+      // BUT-2539: the usual weeks the household shares, whole. They carry no
+      // author; the ids of those who are away stay, as in the weeks below.
+      if (household.usualWeeks.usual case final usual?) ...{
+        'usual_weeks_note':
+            'away and people are the ids of those in the household who are '
+            'away in a usual week, others than the requester included.',
+        'usual_weeks': usualWeeksToFirestore(
+          usual,
+          epoch: household.usualWeeks.epoch,
+        ),
+      },
       // Hushållet del 1: the household's shared weeks, every one. Other
       // members' names on dishes, who eats and who is away stay, as the
       // household sees them in the app; `contributorUserIds` is withheld as

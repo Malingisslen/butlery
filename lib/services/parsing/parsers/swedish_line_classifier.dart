@@ -4,6 +4,7 @@ import 'package:butlery/constants/preparation_words.dart';
 import 'package:butlery/services/parsing/swedish_units.dart';
 import 'package:butlery/services/parsing/parsers/ingredient_block.dart';
 import 'package:butlery/services/parsing/parsers/viterbi_context_processor.dart';
+import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
 
@@ -108,9 +109,16 @@ class SwedishLineClassifier {
 
   /// Patterns for instruction section headers.
   static final _instructionHeaders = [
-    RegExp(r'^(gör\s+så\s+här|så\s+gör\s+du):?\s*$', caseSensitive: false),
+    RegExp(
+      // Also "Gör såsen så här:", over the steps of one part.
+      r'^(gör\s+(?:\p{L}+\s+)?så\s*här|så\s+gör\s+du|så\s*här\s+gör\s+du|'
+      r'så\s*(?:här\s+)?gjorde\s+(?:jag|vi))'
+      r'\s*:?\s*$',
+      caseSensitive: false,
+      unicode: true,
+    ),
     RegExp(r'^instruktion(er)?:?\s*$', caseSensitive: false),
-    RegExp(r'^tillagnin(g|gssätt):?\s*$', caseSensitive: false),
+    RegExp(r'^tillagnin(g|gssätt)[:.]?\s*$', caseSensitive: false),
     RegExp(r'^framställning:?\s*$', caseSensitive: false),
     RegExp(r'^steg:?\s*$', caseSensitive: false),
     RegExp(r'^metod:?\s*$', caseSensitive: false),
@@ -157,10 +165,22 @@ class SwedishLineClassifier {
     caseSensitive: false,
   );
 
+  /// "4 port." or "Ingredienser till 4 portioner.": a full stop also ends a
+  /// step ("Dela degen i 16 portioner."), so nothing else may stand there.
+  static final _portionsWithFullStop = RegExp(
+    r'^(?:ingredienser\s+)?(?:(?:ca\.?|cirka|för|till|ger)\s+)*'
+    r'(\d+)(?:\s*[-–]\s*\d+)?\s*(?:port(?:ion(?:er)?)?|pers(?:on(?:er)?)?)\.$',
+    caseSensitive: false,
+  );
+
+  static Match? _portionsMatch(String text) =>
+      _portionsPattern.firstMatch(text) ??
+      _portionsWithFullStop.firstMatch(text.trim());
+
   /// Where [text] states a time or a yield, whichever comes first.
   static Match? firstTimeOrYield(String text) {
     final time = _timePattern.firstMatch(text);
-    final servings = _portionsPattern.firstMatch(text);
+    final servings = _portionsMatch(text);
     if (time == null || servings == null) return time ?? servings;
     return time.start < servings.start ? time : servings;
   }
@@ -300,6 +320,12 @@ class SwedishLineClassifier {
     final lines = [for (final section in sections) ...section.lines];
     final pageText = PageTextRows.find([for (final line in lines) line.text]);
     final listRows = IngredientBlock.rows(lines, pageText);
+    final sentences = _sentencesBetweenSteps(lines);
+    final prose = {
+      for (final i in _introduction(lines, listRows)) i: LineType.noise,
+      for (final i in _talkBelowSteps(lines))
+        if (!listRows.contains(i)) i: LineType.noise,
+    };
     var lineIndex = -1;
     final classifierRows = <String>[];
 
@@ -311,9 +337,20 @@ class SwedishLineClassifier {
       }
       for (final line in section.lines) {
         lineIndex++;
+        final numberedStep =
+            sentences.contains(lineIndex) &&
+            _numbered.hasMatch(line.text.trim());
         final rescued =
-            line.type != LineType.ingredient && listRows.contains(lineIndex);
-        final type = rescued ? LineType.ingredient : line.type;
+            line.type != LineType.ingredient &&
+            listRows.contains(lineIndex) &&
+            !numberedStep;
+        final type =
+            prose[lineIndex] ??
+            (rescued
+                ? LineType.ingredient
+                : sentences.contains(lineIndex)
+                ? LineType.instruction
+                : line.type);
         switch (type) {
           case LineType.title:
             title ??= line.text.trim();
@@ -335,6 +372,10 @@ class SwedishLineClassifier {
             // only removes a phantom "deg" row. The detector must err toward
             // "it's an ingredient" so a real allergen-bearing line is never
             // dropped from tagging input.
+            // "Portioner:" beside its buttons heads no part.
+            if (_portionsLabel.hasMatch(text) || _headsNoPart.hasMatch(text)) {
+              break;
+            }
             final role = LineRoles.of(text);
             if (role.kind == LineRoleKind.ingredient) {
               // BUT-1714: the colon-stripped label, so lookup can resolve it.
@@ -358,7 +399,9 @@ class SwedishLineClassifier {
             }
             break;
           case LineType.instruction:
-            instructions.add(line.text.trim());
+            final step = line.text.trim();
+            // "Såsen kommer här:" is a heading over steps, not one.
+            if (!_headsSteps(step)) instructions.add(step);
             break;
           case LineType.metadata:
             portions = _portionsIn(line.text) ?? portions;
@@ -408,15 +451,306 @@ class SwedishLineClassifier {
       title: title,
       ingredients: ingredients,
       ingredientSections: ingredientSections,
-      instructions: instructions,
+      instructions: _once(instructions),
       portions: portions,
       totalTime: totalTime,
       classifierRows: classifierRows,
     );
   }
 
+  /// Whole sentences the scoring knew no cooking verb in ("Ha i vattnet och
+  /// smöret."), when they stand between two steps under a method heading.
+  /// Without the heading they stand below a row and a step, and open on a verb.
+  static Set<int> _sentencesBetweenSteps(List<ClassifiedLine> lines) {
+    final found = <int>{};
+    var waiting = <int>[];
+    var underHeading = false;
+    var belowRow = false;
+    var amongSteps = false;
+    for (final (i, line) in lines.indexed) {
+      final text = line.text.trim();
+      bool saysWhatToDo() =>
+          (underHeading || amongSteps) &&
+          _sentence.hasMatch(text) &&
+          text.split(_whitespaceSplit).length >= 3 &&
+          IngredientRowJudge.opensOnVerb(text);
+      switch (line.type) {
+        case LineType.sectionHeader:
+          underHeading = _instructionHeaders.any((h) => h.hasMatch(text));
+          amongSteps = false;
+          waiting = [];
+        case LineType.instruction:
+          found.addAll(waiting);
+          waiting = [];
+          amongSteps = belowRow;
+        case LineType.noise || LineType.title:
+          if (saysWhatToDo() ||
+              underHeading && _seasonsOrServes.hasMatch(text) ||
+              underHeading &&
+                  _sentence.hasMatch(text) &&
+                  text.split(_whitespaceSplit).length >= 3) {
+            waiting.add(i);
+          }
+        case LineType.ingredient:
+          belowRow = true;
+          // "Strimla vitkålen, skiva löken och hacka chilin." is full of food,
+          // which its neighbours can make a row of. Without a method heading it
+          // stays one: steps are not read for allergens.
+          if (underHeading && saysWhatToDo()) {
+            waiting.add(i);
+          }
+        case LineType.metadata:
+          // "Grädda i ugnen i 30–35 min." is a step, not the page's time.
+          if (saysWhatToDo() ||
+              underHeading &&
+                  text.split(_whitespaceSplit).length >= 3 &&
+                  IngredientRowJudge.opensOnVerb(text)) {
+            found.add(i);
+          }
+        case LineType.empty:
+      }
+    }
+    // "Bred röran på brödet." with nothing but talk below it is the last step.
+    // One read as a row stays a row: steps are not read for allergens.
+    final last = lines.lastIndexWhere((l) => l.type == LineType.instruction);
+    if (last >= 0) {
+      for (var i = last + 1; i < lines.length; i++) {
+        final text = lines[i].text.trim();
+        if (text.isEmpty) continue;
+        if (lines[i].type == LineType.ingredient) break;
+        if (!_seasonsOrServes.hasMatch(text) &&
+            (!_sentence.hasMatch(text) ||
+                !_cooksInOven(text) &&
+                    (!IngredientRowJudge.opensOnVerb(text) ||
+                        !PageTextRows.namesFood(text)))) {
+          break;
+        }
+        found.add(i);
+      }
+    }
+    // "8. Avsluta med en skvätt grädde" right under "7." is the eighth step,
+    // whatever food it names.
+    // "1." right over a step that says "2." is the first one.
+    ({int number, bool step})? above;
+    int? first;
+    for (final (i, line) in lines.indexed) {
+      final text = line.text.trim();
+      if (text.isEmpty) continue;
+      final match = _numbered.firstMatch(text);
+      if (match == null) {
+        above = null;
+        first = null;
+        continue;
+      }
+      final number = int.parse(match.group(1)!);
+      if (first != null && number == 2 && line.type == LineType.instruction) {
+        found.add(first);
+      }
+      first = number == 1 && line.type != LineType.ingredient ? i : null;
+      final next =
+          above != null &&
+          above.step &&
+          above.number > 1 &&
+          number == above.number + 1;
+      if (next) found.add(i);
+      above = (
+        number: number,
+        step: next || line.type == LineType.instruction || found.contains(i),
+      );
+    }
+    return found;
+  }
+
+  /// "Salt och peppar" and "Serveras med ris" among the steps.
+  static final _seasonsOrServes = RegExp(
+    r'^(?:salta?|peppar|peppra|krydda|smaka av|serveras?)(?!\p{L})',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// "När degen har jäst formar du bullar. Grädda dem i 180 grader."
+  static bool _cooksInOven(String text) => text
+      .split(_sentenceEnd)
+      .any((s) => _heat.hasMatch(s) && IngredientRowJudge.opensOnVerb(s));
+
+  static final _sentenceEnd = RegExp(r'(?<=[.!?])\s+');
+  static final _heat = RegExp(r'\d\s*(?:°|grader)', caseSensitive: false);
+
+  /// "3. Rör om i grytan": a number and at least three words, no amount.
+  static final _numbered = RegExp(
+    r'^(\d{1,2})[.)]\s+(?=\p{Lu}\p{L}*(?:\s+\S+){2})',
+    unicode: true,
+  );
+
+  static final _sentence = RegExp(r'^\p{Lu}.*\.$', unicode: true);
+
+  /// The blogger's introduction above the list, which has verbs and foods in
+  /// it and so reads as steps and rows.
+  ///
+  /// **Safety hinge.** Steps and page text are not read for allergens. A line
+  /// that reads as a row is taken for introduction only when it is a whole
+  /// paragraph, states no amount and stands above everything that says a list
+  /// has begun. A sentence among the rows stays a row.
+  static Iterable<int> _introduction(
+    List<ClassifiedLine> lines,
+    Set<int> listRows,
+  ) {
+    final texts = [for (final line in lines) line.text.trim()];
+    bool isRow(int i) =>
+        lines[i].type == LineType.ingredient || listRows.contains(i);
+    bool isStep(int i) => lines[i].type == LineType.instruction;
+
+    final first = texts.indexWhere(
+      (text) =>
+          _ingredientHeaders.any((h) => h.hasMatch(text)) ||
+          PageTextRows.opensWithAmountOfFood(text),
+    );
+    if (first < 1) return const [];
+    if ([for (var i = first; i < lines.length; i++) i].where(isStep).length <
+        2) {
+      return const [];
+    }
+    final above = [for (var i = 0; i < first; i++) i];
+    // A page can also put its method above the list.
+    if (above.any(
+      (i) =>
+          _instructionHeaders.any((h) => h.hasMatch(texts[i])) ||
+          isStep(i) && IngredientRowJudge.opensOnVerb(texts[i]),
+    )) {
+      return const [];
+    }
+    return above.where((i) {
+      final words = texts[i].split(_whitespaceSplit).length;
+      return _proseSentence.hasMatch(texts[i]) &&
+          IngredientRowJudge.judge(texts[i]) == RowVerdict.step &&
+          (isRow(i)
+              ? words >= 20 && !_statedAmount.hasMatch(texts[i])
+              : isStep(i) && words >= 6);
+    });
+  }
+
+  static final _statedAmount = RegExp(
+    r'[\d½¼¾⅓⅔⅛]\s*(?:kg|hg|g|gram|dl|cl|ml|l|liter|msk|tsk|krm|st|burk|'
+    r'paket|pkt)(?!\p{L})',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// What a blogger writes under the last step ("Klicka här", a row of
+  /// hearts): lines that are steps only because they stand below some.
+  static Iterable<int> _talkBelowSteps(List<ClassifiedLine> lines) {
+    final steps = [
+      for (final (i, line) in lines.indexed)
+        if (line.type == LineType.instruction) i,
+    ];
+    bool isLink(int i) => _recipeElsewhere.hasMatch(lines[i].text.trim());
+    final firstStep = steps.where((i) => !isLink(i)).firstOrNull;
+    final links = {
+      if (firstStep != null)
+        for (var i = firstStep; i < lines.length; i++)
+          if (lines[i].type != LineType.ingredient && isLink(i)) i,
+    };
+    final fromFirstLink = links.isEmpty
+        ? const <int>{}
+        : {...links, ...steps.where((i) => i > links.first)};
+    if (links.length > 2 && links.length * 2 > fromFirstLink.length) {
+      return fromFirstLink;
+    }
+    final found = <int>[];
+    for (final i in steps.reversed) {
+      final text = lines[i].text.trim();
+      final isStep =
+          instance.classifyLine(text).type == LineType.instruction ||
+          IngredientRowJudge.opensOnVerb(text) ||
+          _cooksInOven(text) ||
+          _tip.hasMatch(text) ||
+          _seasonsOrServes.hasMatch(text) ||
+          text.split(_whitespaceSplit).length <= 12 &&
+              PageTextRows.namesFood(text);
+      if (isStep) return found;
+      found.add(i);
+    }
+    return const [];
+  }
+
+  /// "Pannkakor är ju en klassiker! Receptet hittar ni här."
+  static final _recipeElsewhere = RegExp(
+    r'(?<!\p{L})recept(?:et)?(?:\s+(?:hittar|finns|ser|får)(?:\s+(?:du|ni|man))?)?'
+    r'\s+här\s*[.!]?$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final _tip = RegExp(
+    r'^tips?(?!\p{L})',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final _proseSentence = RegExp(
+    // A blogger ends on hearts and faces.
+    r'^\p{Lu}.*[.!?…](?:\s*[\p{So}\p{Sk}\uFE0F\u200D])*$',
+    unicode: true,
+  );
+
+  static final _portionsLabel = RegExp(
+    r'^(?:antal )?portioner\s*:?$',
+    caseSensitive: false,
+  );
+
+  /// "Så här gör jag mina bullar" over the list, "Ugn: 200 grader" in it.
+  static final _headsNoPart = RegExp(
+    r'^(?:så här (?:gör|bakar|lagar) (?:jag|vi|du|man)'
+    r'(?: (?:min|mitt|mina|vår|vårt|våra|den|det|de)(?: [a-zåäöé]+){1,3})?:?'
+    r'|ugn(?:en|svärme|stemperatur)?\s*:?\s*\d{2,3}\s*(?:°\s*c?|grader))$',
+    caseSensitive: false,
+  );
+
+  static final _asFollows = RegExp(
+    r'^\p{L}+(?: \p{L}+)? på följande sätt\s*[:.]?$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static bool _headsSteps(String text) =>
+      _asFollows.hasMatch(text) ||
+      text.endsWith(':') &&
+          text.split(_whitespaceSplit).length <= 4 &&
+          !IngredientRowJudge.opensOnVerb(text);
+
+  /// A page built for both phone and computer, or with tabs, can hold its
+  /// method twice. Two steps alike are the cook's own ("Vispa väl.").
+  static List<String> _once(List<String> steps) {
+    final kept = <String>[];
+    var i = 0;
+    while (i < steps.length) {
+      final again = _repeatedFrom(steps, i, kept);
+      if (again >= 3 || again >= 2 && again * 2 == steps.length) {
+        i += again;
+      } else {
+        kept.add(steps[i++]);
+      }
+    }
+    return kept;
+  }
+
+  /// How many steps from [i] on stand in the same order in [kept].
+  static int _repeatedFrom(List<String> steps, int i, List<String> kept) {
+    var longest = 0;
+    for (var start = 0; start < kept.length; start++) {
+      var n = 0;
+      while (start + n < kept.length &&
+          i + n < steps.length &&
+          kept[start + n] == steps[i + n]) {
+        n++;
+      }
+      if (n > longest) longest = n;
+    }
+    return longest;
+  }
+
   static int? _portionsIn(String text) =>
-      int.tryParse((_portionsPattern.firstMatch(text)?.group(1)).orEmpty());
+      int.tryParse((_portionsMatch(text)?.group(1)).orEmpty());
 
   static final _onePortionOf = RegExp(
     r'1\s*port(?:ion)?(?!\p{L})',
@@ -429,6 +763,8 @@ class SwedishLineClassifier {
     if (match == null) return null;
     final value = int.tryParse(match.group(1).orEmpty()) ?? 0;
     final unit = match.group(2).orEmpty().toLowerCase();
+    // "499 SEK" is a price, and no recipe is done in seconds.
+    if (unit.startsWith('sek')) return null;
     return unit.startsWith('tim') || unit.startsWith('h')
         ? Duration(hours: value)
         : Duration(minutes: value);
@@ -447,7 +783,7 @@ class SwedishLineClassifier {
   bool _isMetadata(String text) {
     // Short line with time or portions info
     if (text.length > 50) return false;
-    return _timePattern.hasMatch(text) || _portionsPattern.hasMatch(text);
+    return _timePattern.hasMatch(text) || _portionsMatch(text) != null;
   }
 
   double _scoreAsIngredient(

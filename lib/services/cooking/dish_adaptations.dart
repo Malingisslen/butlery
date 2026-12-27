@@ -2,6 +2,7 @@ import 'package:butlery/core/base/base_service.dart';
 import 'package:butlery/models/cooking/ingredient_substitution.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/week_admission.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
@@ -9,8 +10,10 @@ import 'package:butlery/models/tagging/ingredient_line.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/cooking/dish_adaptation.dart';
+import 'package:butlery/services/cooking/divisible_dish.dart';
 import 'package:butlery/services/cooking/substitution_safety_filter.dart';
 import 'package:butlery/services/cooking/substitutions.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/menu/entry_choice_writer.dart';
 import 'package:butlery/services/shopping/recipe_pantry_check.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
@@ -23,6 +26,8 @@ import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/utils/text/ingredient_swap.dart';
 
 export 'package:butlery/services/cooking/dish_adaptation.dart';
+
+part 'portion_adaptations.dart';
 
 /// The ready-made swaps for one dish (BUT-2488), from the substitution table
 /// and the tagger's own judgement; no AI and no read of its own. The table
@@ -158,6 +163,19 @@ class DishAdaptations extends BaseService {
         ? SuggestedSwap(variants: variants, freeOf: keys)
         : null;
   }
+
+  static bool _free(
+    Recipe recipe,
+    List<EntryVariant> variants,
+    Set<String> keys,
+  ) =>
+      judgeCooked(SwappedDish.asCooked(recipe, variants), variants, keys) ==
+      AdaptedVerdict.free;
+
+  static Set<String> _keysOf(UserAllergenPreferences prefs) => {
+    ...prefs.trackedAllergens,
+    ...prefs.trackedDietary.difference(DietaryConfig.hiddenFromUsers),
+  };
 
   /// What the swaps in [variants] made [recipe] free of, for the name of a
   /// recipe of its own: only what the written recipe holds and the dish now is
@@ -369,7 +387,8 @@ class DishAdaptations extends BaseService {
 
   /// The other foods the row itself offers, then the table's, that keep
   /// [keys] and hold nothing in [avoided]; what is at home goes first.
-  /// [fromTableOnly] leaves out what the table does not offer.
+  /// [fromTableOnly] leaves out what the table does not offer, [apartOnly] what
+  /// it does not say can be cooked for one portion.
   Future<List<SwapOption>> _options(
     Recipe recipe,
     _Row row,
@@ -377,15 +396,19 @@ class DishAdaptations extends BaseService {
     UserAllergenPreferences avoided,
     List<PantryItem> pantry, {
     bool fromTableOnly = false,
+    bool apartOnly = false,
   }) async {
     final alternatives = row.line?.choice ?? const <ChoiceNames>[];
     final candidates = <String, IngredientSubstitution>{
       for (final a in alternatives)
-        if (a.names.length == 1)
+        if (a.names.length == 1 && !apartOnly)
           a.label: IngredientSubstitution(name: a.label, ratio: 1),
     };
+    final apart = <String>{};
     for (final food in row.line?.ingredients ?? const <IngredientData>[]) {
       for (final s in Substitutions.forFood(food.id)) {
+        if (s.cookedApart) apart.add(s.name);
+        if (apartOnly && !s.cookedApart) continue;
         candidates.putIfAbsent(s.name, () => s.suggestion);
       }
     }
@@ -417,6 +440,7 @@ class DishAdaptations extends BaseService {
           name: c.name,
           row: text,
           note: c.context,
+          apart: apart.contains(c.name),
           atHome: RecipePantryCheck.allAtHome(
             recipe.copyWith(
               ingredients: [text],

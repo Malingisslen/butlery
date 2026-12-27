@@ -40449,6 +40449,9 @@ part blames no line" (red when written).
   (ensureReady is what sets it): initialise the timezone in the test, or it "schedules nothing".
 - A swap fixture read back from storage needs a 16-character `lineHash`, or `BoxSwaps` reads it as unreadable.
 
+### 2026-12-26 — [widget, fake-async, harness] leftover_views_test
+`LeftoverVmHarness.open` awaited directly in a `testWidgets` body hung until the 500 s shell
+timeout; `await tester.runAsync(() => h.open(...))` plus `addTearDown(h.close)` ran 20 tests in 2 s.
 ### 2026-12-26 — BUT-2707 module wiring of the library completion [services, async, cancel]
 `recipe_cache_module_test.dart`, group "a page of older recipes on its way": the older-page stream is held on a Completer and sign-out/in, a live change, a removal or a second start happens before it lands. Seven wiring mutants in `recipe_cache_module.dart` (both `cancel()` calls, both `touch`, `waitFor`, `hasUnsentWrite:`, the no-callback notify) each reddened a test.
 
@@ -40481,3 +40484,56 @@ Trigger: `addStore` minted `store_<microseconds>`; two adds in one clock tick sh
 map-shaped merge write kept one. Test "two stores added in the same clock tick are both kept"
 (`firebase_category_preferences_repository_test.dart`) pins the clock and reads both back; the lead
 reports it red before the random suffix was added.
+### 2026-12-26 — marked save resent after a lost answer conflicts (BUT-2709, firestore, resend, fake-merge)
+
+`RecipeRevisionOperations.writeAtRevision` adds the server's `staleAt` mark to an older tagging
+(`_withMark`, new `generatedAt`). Sending the same edit again at the same `expectedRev` threw
+`RecipeRevisionConflictException(r1 at rev 1)`: `_sameContent` compares the unmarked send with the
+marked server copy. Found by a new test ("a marked save sent again after its answer was lost counts
+as done"); fixed by keeping the sent `generatedAt` on the marked map. Also: `fake_cloud_firestore` kept `staleAt`
+after a write whose map lacked it, so "cleared" was asserted on `contentPatch`.
+
+### 2026-12-26 — onboarding age step could be left without the server check (BUT-2726)
+Trigger: a PageView wizard with a step that only a button may leave. `onboarding_age_gate_bypass_test.dart` goes red without `NeverScrollableScrollPhysics` on the step (7 of 8, measured by the code reviewer). `verifyNever(markStepComplete)` pins that the step is not stored as done.
+
+Retired verbatim from the widgets-ui chapter in the same edit (size cap):
+
+- `SemanticsService.announce` in a fire-and-forget handler is skippable UNTIL the view gains a DI
+  seam — dated, not permanent. **A comment-only CORRECTION owes a grep of the CORRECTED SENTENCE
+  across `test/`**: a covering suite's group header quotes production prose, so the false claim has a
+  third copy there (BUT-1883). **That grep's HITS are not automatically findings — grade each
+  copy by the SCOPE it sits at.** A claim about a pure helper's ARGUMENT can be false on the
+  helper's doc and true verbatim at the `build()` line that chooses the argument, and true again
+  in the test header that drives that line; strike only the copy whose subject cannot carry it
+  (BUT-1864: `unitOptions`/`mealTypeOptions` are keyed identically, the divergence is entirely in
+  the two call sites). **A premise ANOTHER gate measured false mid-round gets the same
+  concept sweep, and it is the one that gets skipped** — the fix lands on the copy that gate
+  quoted while paraphrases survive in sibling comments and in a TEST NAME the same round wrote,
+  leaving one file carrying both verdicts (BUT-1922: "scope pop"/"Reachable"/"signing out"
+  against an APP-scope singleton `popUserScope()` never disposes).
+## 2026-12-26 [order-dependent match, per call site] BUT-2545 gate review
+Removing `neededParts: merge.neededParts` from the personal write in `menu_shopping_list_writer.dart`
+left `test/unit/services/shopping/` green (846). The check-off suite only ticked the LATE part, whose
+row stands second, so "first row answers" gave the right answer by luck. Added cases that tick
+Tuesday's (first) row: each call-site mutant (personal, household) now reddens its own case, with
+pantry filling on. Filling off does not discriminate.
+
+## 2026-12-26 [undo after follow, suggestion pool vacuity] BUT-2546 gate, PR 1
+`PartyDinnerView._following` follows the party to its new day only while `moveDishWithUndo` is awaited;
+Ångra on that notice moves the party back and the open page says `partyGone`. Caught by
+`party_page_actions_test.dart`. The same file's suggestion cases first returned an empty pool even with
+no guest needs (no `OwnProfileReader` preferences, safety floor on), which the findsNothing half alone
+would have passed.
+
+### 2026-12-26 — BUT-2546 re-check: the eaters sheet cannot lead to a party offline [widgets, offline]
+`openEatersForMeal` awaits `setSlotPresence` (answers on server ack) before `makeAndOpenParty`, so with an
+unanswered save "Gör till bjudning" after raising the count opens nothing. Party writes themselves answer when
+shown. Test: `test/widget/views/party/party_offline_test.dart`; the same test passes with the save answered.
+
+### 2026-12-27 — BUT-2539 del 3: usual weeks views, bugs the new tests caught [widgets, async]
+(1) `retryIfUnreadable` from `initState` reached `OwnHouseholds.retry` synchronously, which notified the
+mounted week-menu row: "setState() or markNeedsBuild() called during build". (2) A new pair took the
+current week's days from an older saved week, not from the phone's days that "Fasta dagar" shows.
+(3) Ångra after removing a week failed silently. Tests: `test/widget/widgets/menu/usual_weeks_test.dart`,
+harness `usual_weeks_harness.dart`. The goldens showed two more: a `ButleryItemRow` indented against the
+rows above it (needs `padded: false` on a bare page), and a switch not gated by its feature flag.

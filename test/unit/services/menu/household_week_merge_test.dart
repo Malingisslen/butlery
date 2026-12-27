@@ -543,7 +543,7 @@ void main() {
     ], rev: 'rev-$id');
     final r = _merge(
       _base,
-      swapped('d-mon', swaps(0, 4)),
+      swapped('d-mon', swaps(0, 6)),
       swapped('d-tue', swaps(4, 5)),
     );
     final byId = {for (final e in r.plan.entries) e.id: e};
@@ -554,10 +554,13 @@ void main() {
 
     final fits = _merge(
       _base,
-      swapped('d-mon', swaps(0, 3)),
+      swapped('d-mon', swaps(0, 5)),
       swapped('d-tue', swaps(4, 5)),
     );
-    expect(fits.plan.entries.expand((e) => e.variants), hasLength(8));
+    expect(
+      fits.plan.entries.expand((e) => e.variants),
+      hasLength(kMaxHouseholdWeekVariants),
+    );
     expect(fits.lost, isEmpty);
   });
 
@@ -585,7 +588,7 @@ void main() {
           DayOfWeek.values.last,
           _middag,
           'paj',
-        ).copyWith(variants: swaps(0, 4)),
+        ).copyWith(variants: swaps(0, 6)),
       ]),
       theirs,
     );
@@ -603,7 +606,7 @@ void main() {
               _mon,
               _middag,
               'paj',
-            ).copyWith(variants: swaps(0, 4)),
+            ).copyWith(variants: swaps(0, 6)),
           },
         ),
       ),
@@ -613,5 +616,172 @@ void main() {
     expect(monday.recipeId, before.recipeId);
     expect(monday.variants, before.variants);
     expect(replaced.lost.map((e) => e.id), ['d-mon']);
+  });
+
+  group('two members change the same party (BUT-2546, H-122)', () {
+    const sat = DayOfWeek.sat;
+    const sun = DayOfWeek.sun;
+    final base = _week(
+      [
+        _dish('main', sat, _middag, 'stek'),
+        _dish('cake', sat, _ovrigt, 'tarta').withCourse(PartyCourse.dessert),
+      ],
+    ).copyWith(parties: {sat: const {}});
+
+    WeeklyMenuPlan edit({
+      WeekParties? parties,
+      List<WeeklyMenuPlanEntry>? entries,
+    }) => _edit(
+      entries ?? base.entries,
+      from: base,
+    ).copyWith(parties: parties ?? base.parties);
+
+    test('both needs hold', () {
+      final r = _merge(
+        base,
+        edit(
+          parties: {
+            sat: {'nötter'},
+          },
+        ),
+        edit(
+          parties: {
+            sat: {'gluten'},
+          },
+        ),
+      );
+
+      expect(r.plan.parties, {
+        sat: {'nötter', 'gluten'},
+      });
+    });
+
+    test('a need only one added holds, whoever saved last', () {
+      final needs = edit(
+        parties: {
+          sat: {'nötter'},
+        },
+      );
+
+      expect(_merge(base, needs, edit()).plan.parties, needs.parties);
+      expect(_merge(base, edit(), needs).plan.parties, needs.parties);
+    });
+
+    test('a removed party goes when the other left it alone, and stays when '
+        'the other changed it', () {
+      final removed = base.withoutParty(sat);
+      final gone = _merge(base, removed, edit());
+      expect(gone.plan.parties, isEmpty);
+      expect(gone.plan.entries.map((e) => e.id), ['main']);
+
+      final kept = _merge(
+        base,
+        removed,
+        edit(
+          parties: {
+            sat: {'ägg'},
+          },
+        ),
+      );
+      expect(kept.plan.parties, {
+        sat: {'ägg'},
+      });
+    });
+
+    test('a need added to a party the other moved goes with it, and stays on '
+        'the old day too', () {
+      final moved = edit(
+        entries: [
+          for (final e in base.entries) e.copyWith(day: sun),
+        ],
+        parties: {sun: const {}},
+      );
+      final added = edit(
+        parties: {
+          sat: {'nötter'},
+        },
+      );
+
+      for (final r in [
+        _merge(base, moved, added),
+        _merge(base, added, moved),
+      ]) {
+        expect(r.plan.storedNeedsOn(sun), {'nötter'});
+        expect(r.plan.storedNeedsOn(sat), {'nötter'});
+      }
+    });
+
+    test('without a shared start my guests\' needs are not dropped', () {
+      final mine =
+          edit(
+            parties: {
+              sat: {'nötter'},
+            },
+          ).copyWith(
+            eaterCounts: {
+              sat: {_middag: 9},
+            },
+          );
+
+      final r = _merge(null, mine, _week([_dish('x', _mon, _middag, 'paj')]));
+
+      expect(r.plan.parties, {
+        sat: {'nötter'},
+      });
+      expect(r.plan.eaterCountFor(sat, _middag), 9);
+    });
+
+    test('without a shared start a party their box took the evening of is '
+        'reported lost', () {
+      final mine = edit(entries: const [], parties: {sat: const {}});
+      final r = _merge(
+        null,
+        mine,
+        _edit(
+          const [],
+          from: base,
+          boxes: {(day: sat, slot: _middag): _leftovers(_mon)},
+        ).copyWith(parties: const {}),
+      );
+
+      expect(r.plan.isPartyOn(sat), isFalse);
+      expect(r.outcome, HouseholdMergeOutcome.lost);
+      expect(r.lost, isEmpty);
+    });
+
+    test('a party\'s middag never ends up as a box', () {
+      final boxed = _edit(
+        base.entries,
+        from: base,
+        boxes: {(day: sun, slot: _middag): _leftovers(_mon)},
+      );
+      final party = edit(parties: {sat: const {}, sun: const {}});
+
+      final r = _merge(base, party, boxed);
+
+      expect(r.plan.lunchboxes, isEmpty);
+    });
+
+    test('a changed need or part is a changed week', () {
+      expect(HouseholdWeekMerge.sameContent(base, edit()), isTrue);
+      expect(
+        HouseholdWeekMerge.sameContent(
+          base,
+          edit(
+            parties: {
+              sat: {'soja'},
+            },
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        HouseholdWeekMerge.sameEntry(
+          base.entries.last,
+          base.entries.last.withCourse(PartyCourse.side),
+        ),
+        isFalse,
+      );
+    });
   });
 }

@@ -35,7 +35,10 @@ class _Reminders extends Mock implements LocalReminderService {}
 
 class _Flags extends Mock implements FeatureFlagService {}
 
-class _Plans extends Mock implements WeeklyMenuPlanService {}
+class _Plans extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _Pantry extends Mock implements PantryService {}
 

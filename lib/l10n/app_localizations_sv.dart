@@ -1514,6 +1514,15 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String menuGeneratedShoppingListNameTwoWeeks(int first, int second) {
+    return 'Inköpslista vecka $first och $second';
+  }
+
+  @override
+  String get menuShoppingNobodyHome =>
+      'Ingen är hemma till veckans rätter, så det finns inget att handla';
+
+  @override
   String get menuShoppingListGenerationEmpty =>
       'Veckomenyn har inga recept med ingredienser ännu';
 
@@ -2023,7 +2032,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get householdAllergenShareConfirmBody =>
-      'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.';
+      'Alla i hushållet får se vilka allergier och kostval du har angett, och att de är dina. Ditt namn visas tillsammans med dem.\n\nDet används så här: veckomenyn planeras runt dem, ”Vilka äter?” visar när en rätt innehåller något du inte tål, och inköpslistan påminner om varor som ofta innehåller något du undviker. I dag gissar Butlery åt dig – den räknar med fyra vanliga allergier och missar resten.\n\nAlla som är med i hushållet ser det, även de som är under 18 och de som går med senare. Påminnelserna på inköpslistan visas bara för hushållets medlemmar, aldrig för andra som har tillgång till listan.\n\nKostval räknas som ett krav: delar du ”vegansk” planeras hela hushållets meny vegansk, eller så får du byten på din egen portion om hushållet har valt det.\n\nDu kan sluta dela när som helst med ett tryck under Mitt hushåll. Då tas listan bort direkt, och menyn går tillbaka till att vara försiktig åt dig.';
 
   @override
   String get householdAllergenNoneTitle => 'Har du inga allergier?';
@@ -3529,9 +3538,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get groupContentTypeRecipe => 'Recept';
 
   @override
-  String get groupContentTypeShoppingList => 'Inköpslista';
-
-  @override
   String get groupCouldNotFetchMenu => 'Kunde inte hämta meny från servern';
 
   @override
@@ -3586,13 +3592,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get groupNoRecipesSharedSubtitle =>
       'Dela recept med gruppen för att inspirera varandra';
-
-  @override
-  String get groupNoShoppingListsShared => 'Inga inköpslistor delade';
-
-  @override
-  String get groupNoShoppingListsSharedSubtitle =>
-      'Dela inköpslistor med gruppen för att samarbeta';
 
   @override
   String groupOnlyMember(String name) {
@@ -11620,9 +11619,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get labelUntitledMenu => 'Namnlös meny';
 
   @override
-  String get labelUntitledList => 'Namnlös lista';
-
-  @override
   String get labelUntitledRecipe => 'Namnlöst recept';
 
   @override
@@ -13621,6 +13617,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get weeklyMenuBoxPlaceFreezer => 'frysen';
 
   @override
+  String get weeklyMenuLegendLeftovers => 'rester';
+
+  @override
+  String get weeklyMenuLegendLeftoverEdge =>
+      'Rester har en kant i samma färg som middagen de kommer från.';
+
+  @override
   String get weeklyMenuLegendBoxEdge =>
       'Kant till vänster betyder matlåda. Grå kant är ur kyl eller frys, färgad kant har samma färg som middagen den kommer från.';
 
@@ -14713,7 +14716,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get familyAllergenSectionTitle => 'Allergener';
+  String get familyAllergenSectionTitle => 'Allergener och specialkost';
 
   @override
   String get familyOptionalBadge => 'Valfritt';
@@ -14732,7 +14735,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get familyAllergenHealthNote =>
-      'Allergiuppgifter räknas som känsliga hälsouppgifter. Du kan spara profilen utan dem och lägga till senare.';
+      'Allergier och specialkost räknas som känsliga uppgifter, för de kan säga något om hälsa eller tro. Du kan spara profilen utan dem och lägga till dem senare.';
 
   @override
   String familyAllergenConsentText(String name) {
@@ -14744,7 +14747,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get familyWithdrawAllergenConsent =>
-      'Ta tillbaka samtycke och radera allergener';
+      'Ta tillbaka samtycke och radera allergener och specialkost';
 
   @override
   String get familyDeleteMember => 'Radera matgäst';
@@ -16092,6 +16095,32 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get shoppingMergeUndoFailedKept => 'Varorna finns kvar i listan.';
+
+  @override
+  String shoppingRowBuyLater(String day) {
+    return 'Köp senare, till $day';
+  }
+
+  @override
+  String shoppingOriginsKeeps(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dagar',
+      one: '1 dag',
+    );
+    return 'Håller ungefär $_temp0 i kylen.';
+  }
+
+  @override
+  String shoppingOriginsBuyFrom(String day) {
+    return 'Köp på $day eller senare. Datumet på förpackningen går före.';
+  }
+
+  @override
+  String shoppingOriginsBuyFromOrFreeze(String day) {
+    return 'Köp på $day eller senare, eller köp nu och frys in. Datumet på förpackningen går före.';
+  }
 
   @override
   String shoppingRowInsteadOf(String original) {
@@ -17742,6 +17771,27 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get pantryRestorePreviousFailed =>
       'Kunde inte återställa förra versionen';
+
+  @override
+  String get whatsNewLeftoversTitle => 'Rester blir middag';
+
+  @override
+  String get whatsNewLeftoversBody =>
+      'Räcker ett recept till en kväll till kan veckomenyn lägga in det som rester. Du kan alltid laga något annat.';
+
+  @override
+  String get whatsNewDishSwapTitle => 'Byt i veckans rätt';
+
+  @override
+  String get whatsNewDishSwapBody =>
+      'Byt ut en ingrediens i en rätt för veckan, direkt från receptet.';
+
+  @override
+  String get whatsNewWebSearchTitle => 'Sök recept på nätet';
+
+  @override
+  String get whatsNewWebSearchBody =>
+      'Sök i appen och hämta receptet till din kokbok.';
 
   @override
   String get whatsNewTitle => 'Det här är nytt';
@@ -19434,6 +19484,10 @@ class AppLocalizationsSv extends AppLocalizations {
   String get guestLogoutConfirm => 'Logga ut och radera';
 
   @override
+  String get guestLogoutAnywayBody =>
+      'Vi fick ingen bekräftelse från servern på att gästkontot är raderat. Raderingen kan gå igenom ändå. Sådant som inte hunnit sparas online kan redan vara borta. Loggar du ut ändå kommer du inte åt det du sparat igen, och allt raderas automatiskt när kontot inte har använts på 30 dagar.';
+
+  @override
   String get guestErasing => 'Raderar gästkontot';
 
   @override
@@ -19501,6 +19555,73 @@ class AppLocalizationsSv extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get moderatorContentTypeRecipeLink => 'Receptlänk';
+
+  @override
+  String get moderatorDecisionLinkClosed => 'Länken stängd';
+
+  @override
+  String get motivationLinkClosedRules =>
+      'Den öppna länken till ditt recept är stängd, eftersom receptet bryter mot våra regler. Receptet finns kvar hos dig.';
+
+  @override
+  String get decisionHeadlineLinkClosed => 'Länken har stängts';
+
+  @override
+  String decisionSubjectRecipeLink(String who) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'owner': 'Länken till ditt recept',
+        'other': 'En receptlänk',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get myReportsOutcomeLinkClosed =>
+      'Länken till receptet har stängts eftersom receptet bröt mot gemenskapsreglerna.';
+
+  @override
+  String get moderatorChangeConfirmBodyLink =>
+      'Länken släpps, varningen tas bort och ägaren får besked om det nya beslutet. Länken är öppen igen bara om ägaren har den på.';
+
+  @override
+  String get moderatorLinkCloseEntry => 'Stäng en receptlänk';
+
+  @override
+  String get moderatorLinkField => 'Klistra in länken';
+
+  @override
+  String get moderatorLinkShowRecipe => 'Visa receptet';
+
+  @override
+  String get moderatorLinkOpen => 'Länken är öppen';
+
+  @override
+  String get moderatorLinkNotOpen => 'Länken är stängd';
+
+  @override
+  String get moderatorLinkAlreadyClosed =>
+      'Länken är redan stängd av en moderator';
+
+  @override
+  String get moderatorLinkCloseButton => 'Stäng länken';
+
+  @override
+  String get moderatorLinkOwnerTold => 'Ägaren får besked och kan överklaga.';
+
+  @override
+  String get moderatorLinkNotFound => 'Länken finns inte';
+
+  @override
+  String get moderatorLinkInvalid => 'Det där är ingen receptlänk';
+
+  @override
+  String get moderatorLinkClosed => 'Länken är stängd';
 
   @override
   String get moderatorContentTypeImage => 'Bild';
@@ -20451,17 +20572,6 @@ class AppLocalizationsSv extends AppLocalizations {
       locale: localeName,
       other: 'menyer',
       one: 'meny',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String groupSharedListsLabel(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'inköpslistor',
-      one: 'inköpslista',
     );
     return '$_temp0';
   }
@@ -22723,6 +22833,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get menuSavedWeeksRow => 'Börja från en sparad vecka';
 
   @override
+  String get menuSavedWeeksOwnKept => 'Det du planerat själv ligger kvar här';
+
+  @override
   String get weekTemplateSaveWeekButton => 'Spara veckan';
 
   @override
@@ -23767,6 +23880,93 @@ class AppLocalizationsSv extends AppLocalizations {
       one: '1 rätt',
     );
     return 'Planerat om med $_temp0. Dagarna som varit står kvar.';
+  }
+
+  @override
+  String menuTwoWeeksPlaced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter på två veckor placerade',
+      one: '1 rätt på två veckor placerad',
+    );
+    return '$_temp0 i kalendern.';
+  }
+
+  @override
+  String menuTwoWeeksPlacedWithBoxes(int count, int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter',
+      one: '1 rätt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes matlådor',
+      one: '1 matlåda',
+    );
+    return '$_temp0 och $_temp1 på två veckor placerade i kalendern.';
+  }
+
+  @override
+  String menuTwoWeeksPartial(int found, int requested) {
+    return 'Hittade $found av $requested middagar på två veckor. Det som hittades är inlagt i kalendern.';
+  }
+
+  @override
+  String get menuTwoWeeksAtMost => 'Jag kan fylla två veckor åt gången.';
+
+  @override
+  String menuTwoWeeksPlacedOne(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter placerade.',
+      one: '1 rätt placerad.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuTwoWeeksNotFilled => 'Nästa vecka gick inte att fylla.';
+
+  @override
+  String menuTwoWeeksNotFilledWeek(int week) {
+    return 'Vecka $week gick inte att fylla.';
+  }
+
+  @override
+  String menuTwoWeeksOneWasFull(int full, int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter placerade',
+      one: '1 rätt placerad',
+    );
+    return 'Vecka $full var redan fylld. $_temp0 i vecka $week.';
+  }
+
+  @override
+  String get menuTwoWeeksBothFull => 'Båda veckorna är redan fyllda.';
+
+  @override
+  String menuTwoWeeksGuestsKept(String day) {
+    return '$day är redan planerad, så antalet ändrades inte där.';
+  }
+
+  @override
+  String get menuTwoWeeksOnTrip => 'En resa fylls en vecka åt gången.';
+
+  @override
+  String menuTwoWeeksUndoneOneChanged(int undone, int kept) {
+    return 'Vecka $undone är som förut. Vecka $kept har ändrats sedan dess och ligger kvar.';
+  }
+
+  @override
+  String menuTwoWeeksUndoneOneFailed(int undone, int kept) {
+    return 'Vecka $undone är som förut. Vecka $kept kunde inte sparas och ligger kvar.';
   }
 
   @override
@@ -25610,6 +25810,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get hemWeekReviewUndone => 'Avdraget är ångrat';
 
   @override
+  String get hemWeekReviewBandNothingTaken =>
+      'Förra veckans middagar är avstämda';
+
+  @override
+  String get hemWeekReviewUndoneNothingTaken => 'Avstämningen är ångrad';
+
+  @override
   String get hemWeekReviewUndoFailed => 'Det gick inte att ångra. Försök igen.';
 
   @override
@@ -26857,5 +27064,592 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String adaptIdle(String swap) {
+    return '$swap används inte';
+  }
+
+  @override
+  String get adaptIdleWhy =>
+      'Bytet gäller bara en del av portionerna och görs inte vid den här måltiden.';
+
+  @override
+  String get a11yAdaptRemoveIdle => 'Ta bort bytet som inte används';
+
+  @override
+  String portionWhoAnother(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count andra i hushållet',
+      one: 'en annan i hushållet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String portionWhoNth(String who, int nth) {
+    return '$who ($nth)';
+  }
+
+  @override
   String get adaptNothing => 'Det finns inget att byta i det här receptet.';
+
+  @override
+  String a11yLeftoverEveningOpen(String day) {
+    return 'Ändra resterna på $day';
+  }
+
+  @override
+  String leftoverEveningFrom(String day) {
+    return 'Rester från $day';
+  }
+
+  @override
+  String leftoverSheetTitle(String dish) {
+    return 'Rester: $dish';
+  }
+
+  @override
+  String leftoverSheetAsked(String day, String fromDay) {
+    return 'Du bad om rester på $day. Därför lagas en större sats på $fromDay.';
+  }
+
+  @override
+  String leftoverSheetSuggested(String day, String fromDay) {
+    return 'Receptet räcker till en kväll till, så det som lagas på $fromDay räcker till $day också.';
+  }
+
+  @override
+  String get leftoverSheetCookOther => 'Laga något annat';
+
+  @override
+  String leftoverReplaced(String day, String dish) {
+    return '$day: $dish.';
+  }
+
+  @override
+  String get leftoverDinnersSwitch => 'Rester som middag';
+
+  @override
+  String get leftoverDinnersOnHint =>
+      'När ett recept räcker till en kväll till';
+
+  @override
+  String get leftoverDinnersOffHint => 'Varje kväll får en egen rätt';
+
+  @override
+  String menuAutoPlacedLeftoversToast(int count, int evenings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter',
+      one: '1 rätt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      evenings,
+      locale: localeName,
+      other: '$evenings kvällar',
+      one: '1 kväll',
+    );
+    return '$_temp0 och $_temp1 med rester placerade i kalendern.';
+  }
+
+  @override
+  String menuAutoPlacedLeftoversExtra(int evenings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      evenings,
+      locale: localeName,
+      other: '$evenings kvällar',
+      one: '1 kväll',
+    );
+    return 'Plus $_temp0 med rester.';
+  }
+
+  @override
+  String menuAutoPlacedLeftoversAmong(int evenings) {
+    String _temp0 = intl.Intl.pluralLogic(
+      evenings,
+      locale: localeName,
+      other: '$evenings kvällar',
+      one: '1 kväll',
+    );
+    return 'Varav $_temp0 med rester.';
+  }
+
+  @override
+  String menuLeftoversMissedDays(String days) {
+    return 'Det gick inte att lägga rester på $days.';
+  }
+
+  @override
+  String get menuLeftoversMissed =>
+      'Alla kvällar med rester gick inte att lägga in.';
+
+  @override
+  String get nextWeekAdd => 'Ta med nästa vecka';
+
+  @override
+  String get nextWeekMarked => 'Tas med nästa vecka';
+
+  @override
+  String get nextWeekAppPicksDay => 'Appen väljer dag';
+
+  @override
+  String get nextWeekTapToRemove => 'Tryck för att ta bort';
+
+  @override
+  String get nextWeekRemoved => 'Tas inte med nästa vecka';
+
+  @override
+  String get nextWeekFailed => 'Valet kunde inte sparas';
+
+  @override
+  String get nextWeekOffline => 'Det kräver nät att ta med en rätt i hushållet';
+
+  @override
+  String get nextWeekRow => 'Nästa vecka';
+
+  @override
+  String nextWeekTaken(String dish) {
+    return '$dish tas med nästa vecka';
+  }
+
+  @override
+  String nextWeekStillMarked(String dish) {
+    return 'Middagen är tillbaka, men $dish tas fortfarande med nästa vecka';
+  }
+
+  @override
+  String nextWeekWaiting(String dish) {
+    return '$dish fick inte plats och väntar';
+  }
+
+  @override
+  String nextWeekUnsuited(String dish) {
+    return '$dish passar inte alla som äter';
+  }
+
+  @override
+  String nextWeekUnchecked(String dish) {
+    return '$dish kunde inte kontrolleras och väntar';
+  }
+
+  @override
+  String get nextWeekPageExplanation =>
+      'Rätterna kommer med i nästa förslag. Sedan försvinner de härifrån.';
+
+  @override
+  String nextWeekRemove(String dish) {
+    return 'Ta bort $dish';
+  }
+
+  @override
+  String portionApartLine(String kind, String owner) {
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'self': 'Laga din portion separat, använd rena redskap',
+        'named': 'Laga $owner portion separat, använd rena redskap',
+        'other': 'Laga portionen med bytet separat, använd rena redskap',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String portionApartNotice(String kind, String owner) {
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'self': 'Laga din portion separat. Använd rena redskap.',
+        'named': 'Laga $owner portion separat. Använd rena redskap.',
+        'other': 'Laga portionen med bytet separat. Använd rena redskap.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String portionLineFor(String who) {
+    return 'till $who';
+  }
+
+  @override
+  String portionCountWord(String key, String number) {
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'n1': 'en',
+        'n2': 'två',
+        'n3': 'tre',
+        'n4': 'fyra',
+        'n5': 'fem',
+        'n6': 'sex',
+        'n7': 'sju',
+        'n8': 'åtta',
+        'n9': 'nio',
+        'n10': 'tio',
+        'n11': 'elva',
+        'n12': 'tolv',
+        'other': '$number',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String adaptFoodFor(String food, String who) {
+    return '$food till $who';
+  }
+
+  @override
+  String get adaptToHeading => 'Till';
+
+  @override
+  String adaptToOnly(String who) {
+    return 'Bara $who';
+  }
+
+  @override
+  String get adaptToAll => 'Alla';
+
+  @override
+  String get mealFitHeading => 'När någon inte äter samma';
+
+  @override
+  String get mealFitAllTitle => 'Allt ska passa alla';
+
+  @override
+  String get mealFitAllSubtitle =>
+      'Appen väljer bara rätter som alla hemma kan äta.';
+
+  @override
+  String get mealFitPersonTitle => 'Byte för den personen';
+
+  @override
+  String get mealFitPersonSubtitle =>
+      'Alla får vanliga rätter. Den som äter annat får ett byte på sin portion.';
+
+  @override
+  String get mealFitConfirmTitle => 'Byta bara för den personen?';
+
+  @override
+  String get mealFitConfirmBody =>
+      'Då kan en rätt som någon hemma inte tål planeras in, om den personens portion går att laga för sig med ett byte. Appen påminner om att laga separat med rena redskap. Är allergin allvarlig, behåll ”Allt ska passa alla”.';
+
+  @override
+  String get mealFitConfirmButton => 'Slå på';
+
+  @override
+  String get mealFitAdultOnly => 'En vuxen i hushållet ändrar det här.';
+
+  @override
+  String get mealFitSaveFailed => 'Det gick inte att ändra. Försök igen.';
+
+  @override
+  String partyTitle(String day) {
+    return 'Bjudning på $day';
+  }
+
+  @override
+  String get partyRow => 'Bjudning';
+
+  @override
+  String get partyMakeRow => 'Gör till bjudning';
+
+  @override
+  String get partyPlanRow => 'Planera en bjudning';
+
+  @override
+  String get partyMakeSubtitle => 'Fler rätter och gäster';
+
+  @override
+  String get partyDayQuestion => 'Vilken dag är bjudningen?';
+
+  @override
+  String partyGuests(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'varav $count gäster',
+      one: 'varav 1 gäst',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partyNeedsRow => 'Maten ska vara';
+
+  @override
+  String get partyNeedsChoose => 'Välj';
+
+  @override
+  String partyNeedsIntro(String day) {
+    return 'Gäller alla rätter på $day. Appen sparar aldrig vem det gäller.';
+  }
+
+  @override
+  String partyNeedName(String key) {
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'gluten': 'Glutenfri',
+        'milk': 'Mjölkfri',
+        'egg': 'Äggfri',
+        'fish': 'Fiskfri',
+        'crustacean': 'Kräftdjursfri',
+        'mollusc': 'Blötdjursfri',
+        'treeNut': 'Trädnötsfri',
+        'peanut': 'Jordnötsfri',
+        'soy': 'Sojafri',
+        'sesame': 'Sesamfri',
+        'celery': 'Sellerifri',
+        'mustard': 'Senapsfri',
+        'lupin': 'Lupinfri',
+        'sulphites': 'Sulfitfri',
+        'lactose': 'Laktosfri',
+        'shellfish': 'Skaldjursfri',
+        'nuts': 'Nötfri',
+        'vegetarian': 'Vegetarisk',
+        'vegan': 'Vegansk',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partyNeedsShowMore => 'Visa fler';
+
+  @override
+  String get partyDishes => 'Rätter';
+
+  @override
+  String get partyCourseStarter => 'Förrätt';
+
+  @override
+  String get partyCourseMain => 'Varmrätt';
+
+  @override
+  String get partyCourseSide => 'Tillbehör';
+
+  @override
+  String get partyCourseDessert => 'Efterrätt';
+
+  @override
+  String partyAddCourse(String course) {
+    return 'Lägg till $course';
+  }
+
+  @override
+  String partyContains(String names) {
+    return 'Innehåller $names';
+  }
+
+  @override
+  String get partyContainsVegetarian => 'kött eller fisk';
+
+  @override
+  String get partyContainsVegan => 'något från djur';
+
+  @override
+  String get partyUnchecked => 'Ej kontrollerat';
+
+  @override
+  String partyWithFood(String food) {
+    return 'Med $food';
+  }
+
+  @override
+  String partyFree(String needs) {
+    return '$needs enligt ingredienslistorna';
+  }
+
+  @override
+  String get partyReadPackage => 'Läs alltid förpackningen.';
+
+  @override
+  String get partyMore => 'Fler val för bjudningen';
+
+  @override
+  String get partyMove => 'Flytta till en annan dag';
+
+  @override
+  String get partyEnd => 'Ta bort bjudningen';
+
+  @override
+  String get partyEndSubtitle => 'Varmrätten står kvar';
+
+  @override
+  String get partyEnded => 'Bjudningen är borttagen';
+
+  @override
+  String get partyGone => 'Det finns ingen bjudning här längre.';
+
+  @override
+  String partyAdded(String title, String day) {
+    return '$title är med på $day';
+  }
+
+  @override
+  String partyAddedMany(int count, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter är med på $day',
+      one: '1 rätt är med på $day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String partyAlreadyThere(String title) {
+    return '$title är redan med på bjudningen';
+  }
+
+  @override
+  String get partyNoSafeSuggestions =>
+      'Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.';
+
+  @override
+  String get partySuggestionsFailed => 'Förslagen gick inte att läsa';
+
+  @override
+  String partyUncheckedDiet(String recipe) {
+    return 'Kosten är inte kontrollerad för $recipe.';
+  }
+
+  @override
+  String get usualWeeksMore => 'Fler vanliga veckor';
+
+  @override
+  String get usualWeeksMoreSubtitle => 'Till exempel barn varannan vecka';
+
+  @override
+  String get usualWeeksTitle => 'Vanliga veckor';
+
+  @override
+  String get usualWeeksSwitches => 'Byter';
+
+  @override
+  String usualWeeksEveryOtherOn(String day) {
+    return 'Varannan vecka, på ${day}ar';
+  }
+
+  @override
+  String get usualWeeksByHand => 'Du byter själv';
+
+  @override
+  String get usualWeeksNewWeek => 'Ny vecka';
+
+  @override
+  String get usualWeeksTwoTitle => 'Två vanliga veckor';
+
+  @override
+  String get usualWeeksCurrentLabel => 'Veckan du har nu';
+
+  @override
+  String get usualWeeksOtherLabel => 'Den andra veckan';
+
+  @override
+  String get usualWeeksDefaultFirst => 'Barnvecka';
+
+  @override
+  String get usualWeeksDefaultSecond => 'Egen vecka';
+
+  @override
+  String get usualWeeksNext => 'Fortsätt';
+
+  @override
+  String get usualWeeksSharedNotice =>
+      'Alla i hushållet ser de vanliga veckorna.';
+
+  @override
+  String get usualWeeksNameHint => 'Till exempel Semestervecka';
+
+  @override
+  String get usualWeeksNameLabel => 'Namn';
+
+  @override
+  String get usualWeeksWhoEats => 'Vilka äter';
+
+  @override
+  String get usualWeeksCountRow => 'Antal som äter';
+
+  @override
+  String get usualWeeksDone => 'Klar';
+
+  @override
+  String get usualWeeksSaveName => 'Spara';
+
+  @override
+  String get usualWeeksRename => 'Byt namn';
+
+  @override
+  String get usualWeeksRemove => 'Ta bort veckan';
+
+  @override
+  String usualWeeksRemoved(String name) {
+    return '$name är borttagen';
+  }
+
+  @override
+  String get usualWeeksWhenTitle => 'När byter ni vecka?';
+
+  @override
+  String get usualWeeksEveryOther => 'Varannan vecka';
+
+  @override
+  String get usualWeeksISwitch => 'Jag byter själv';
+
+  @override
+  String get usualWeeksChangeDay => 'Bytesdag';
+
+  @override
+  String usualWeeksStarts(String date) {
+    return 'Börjar $date';
+  }
+
+  @override
+  String get usualWeeksFromDinner => 'Bytet gäller från middagen.';
+
+  @override
+  String get usualWeeksPickTitle => 'Vilken vecka är det?';
+
+  @override
+  String get usualWeeksEveryoneEats => 'Alla äter';
+
+  @override
+  String usualWeeksNamesEat(String names) {
+    return '$names äter';
+  }
+
+  @override
+  String usualWeeksCountEats(int count) {
+    return '$count äter';
+  }
+
+  @override
+  String usualWeeksDinnerOn(String days) {
+    return 'middag $days';
+  }
+
+  @override
+  String usualWeeksFrom(String name, String day) {
+    return '$name från $day';
+  }
+
+  @override
+  String get usualWeeksSwap => 'Byt';
+
+  @override
+  String get usualWeeksChangedMeanwhile =>
+      'Någon annan hann ändra de vanliga veckorna. Spara igen för att behålla din ändring.';
+
+  @override
+  String get usualWeeksSaveFailed => 'Det gick inte att spara. Försök igen.';
+
+  @override
+  String get usualWeeksOwnReturn =>
+      'Tar du bort en vecka slutar hushållet dela, och dina egna sparade veckor gäller igen.';
 }

@@ -421,12 +421,19 @@ void main() {
       recipeId: 'kaka',
       recipeTitle: 'kaka',
     ).copyWith(variants: [_margarin]);
+    final plan = WeeklyMenuPlan.empty(
+      userId: 'u',
+      date: DateTime(2026, 12, 7),
+    ).copyWith(entries: [entry]);
     expect(
-      scope.entrySafeWith(kaka, entry, {'mjölk'}),
+      scope.entrySafeWith(kaka, entry, {'mjölk'}, plan: plan),
       isTrue,
       reason: 'control: the stored margarine frees mjölk',
     );
     // kaka's tag result says nothing about gluten: unknown.
-    expect(scope.entrySafeWith(kaka, entry, {'mjölk', 'gluten'}), isFalse);
+    expect(
+      scope.entrySafeWith(kaka, entry, {'mjölk', 'gluten'}, plan: plan),
+      isFalse,
+    );
   });
 }

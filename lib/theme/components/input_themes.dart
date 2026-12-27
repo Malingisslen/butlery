@@ -183,13 +183,13 @@ class InputThemes {
   /// Light mode: a resting chip has a 1 px
   /// border-control edge (#7D897C), a disabled one a 1 px surface.disabled
   /// edge, no fill and a text.secondary label, and the chosen ink fill carries no edge of its
-  /// own. Light sets no check colour.
+  /// own. Its check is paper.
   static ChipThemeData chipTheme(ColorScheme cs) {
     final dark = cs.brightness == Brightness.dark;
     return ChipThemeData(
       backgroundColor: cs.surfaceContainerHighest,
       selectedColor: cs.primary,
-      checkmarkColor: dark ? cs.onSurface : null,
+      checkmarkColor: dark ? cs.onSurface : cs.onPrimary,
       iconTheme: dark ? IconThemeData(color: cs.onSurface) : null,
       deleteIconColor: dark ? cs.onSurface : null,
       side: dark ? _darkChipSide(cs) : _lightChipSide(cs),

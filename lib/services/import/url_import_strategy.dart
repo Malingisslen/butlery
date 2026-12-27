@@ -30,6 +30,7 @@ import 'package:butlery/services/import/extractors/schema_org_recipe_extractor.d
 import 'package:butlery/services/import/utilities/html_utilities.dart';
 import 'package:butlery/services/import/heuristics/ingredient_line_detector.dart';
 import 'package:butlery/services/import/parsers/recipe_evidence.dart';
+import 'package:butlery/services/parsing/recipe_page_content.dart';
 import 'package:butlery/services/parsing/sanitizers/html_sanitizer.dart';
 import 'package:butlery/services/import/fetchers/http_content_fetcher.dart';
 import 'package:butlery/services/import/fallbacks/llm_extraction_fallback.dart';
@@ -157,16 +158,21 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     final result = await _importFromPage(input, options);
     final read = result.recipe;
     if (read == null) return result;
-    final cleanTitle = RecipeTitlePicker.cleanedTitle(read.title);
+    final cleanTitle = RecipeTitlePicker.withoutSiteName(
+      RecipeTitlePicker.cleanedTitle(read.title),
+      input,
+    );
     final recipe = recipeWithStepsSplit(
       cleanTitle == read.title ? read : read.copyWith(title: cleanTitle),
     );
     final pageText = result.metadata?['pageText'];
     final sourceText = pageText is String ? captureSourceText(pageText) : null;
-    if (sourceText == null) {
-      return identical(recipe, read) ? result : result.withRecipe(recipe);
-    }
-    return result.withRecipe(recipe.copyWith(sourceText: sourceText));
+    return _keptForReview(
+      result.withRecipe(
+        sourceText == null ? recipe : recipe.copyWith(sourceText: sourceText),
+      ),
+      input.trim(),
+    );
   }
 
   Future<ImportResult> _importFromPage(
@@ -225,7 +231,10 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       // Tier 1: Enhanced parser on HTTP HTML
       final parserOutcome = await _tryEnhancedParser(url, httpHtml, options);
       if (parserOutcome != null) {
-        final read = _readFrom(parserOutcome.result, httpHtml);
+        final read = _readFrom(
+          _withPageImage(parserOutcome.result, httpHtml, url),
+          httpHtml,
+        );
         if (parserOutcome.quality >= defaultQualityThreshold) return read;
         belowThresholdEnhanced ??= read;
       }
@@ -234,10 +243,12 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       if (httpHtml != null) {
         final structuredResult = _tryStructuredExtraction(httpHtml, url);
         if (structuredResult != null) {
-          return _atTier(
+          final read = _atTier(
             _readFrom(structuredResult, httpHtml),
             'StructuredExtraction',
           );
+          if (_hasIngredients(read)) return read;
+          belowThresholdEnhanced ??= read;
         }
       }
 
@@ -273,7 +284,10 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
           options,
         );
         if (scraperParserOutcome != null) {
-          final read = _readFrom(scraperParserOutcome.result, scraperHtml);
+          final read = _readFrom(
+            _withPageImage(scraperParserOutcome.result, scraperHtml, url),
+            scraperHtml,
+          );
           if (scraperParserOutcome.quality >= defaultQualityThreshold) {
             return read;
           }
@@ -285,11 +299,48 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
           url,
         );
         if (scraperStructuredResult != null) {
-          return _atTier(
+          final read = _atTier(
             _readFrom(scraperStructuredResult, scraperHtml),
             'StructuredExtraction',
           );
+          if (_hasIngredients(read)) return read;
+          belowThresholdEnhanced ??= read;
         }
+      }
+
+      // Use best available HTML for remaining tiers
+      final bestHtml = scraperHtml ?? httpHtml;
+      final post = bestHtml != null && bestHtml.length > 100
+          ? recipePostHtml(bestHtml) ?? readRecipePage(bestHtml).html
+          : null;
+      // Tiers 5 and 6 read the same text: the page with its markup stripped.
+      // On a blog, only the post, and never what could be told apart from the
+      // recipe.
+      final pageText = bestHtml != null && bestHtml.length > 100
+          ? HtmlSanitizer.stripToPlainText(post ?? bestHtml)
+          : null;
+
+      // Tier 5: HTML text parse
+      Future<ImportResult?> readHtmlText() async {
+        if (bestHtml == null || pageText == null) return null;
+        final textResult = await _tryHtmlTextParse(bestHtml, pageText, url);
+        return textResult == null
+            ? null
+            : _atTier(
+                _withPageImage(
+                  textResult.withMetadata({'pageText': pageText}),
+                  bestHtml,
+                  url,
+                ),
+                'HtmlTextParse',
+              );
+      }
+
+      // What the page shows holds its other articles too, so a recipe that
+      // could be told apart from them is read first.
+      if (post != null) {
+        final postResult = await readHtmlText();
+        if (postResult != null) return postResult;
       }
 
       // Tier 4: Web scraper text extraction fallback
@@ -299,31 +350,14 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
           : null;
       if (scraperResult != null) {
         return _atTier(
-          _withPageImage(scraperResult, scraperHtml ?? httpHtml, url),
+          _withPageImage(scraperResult, bestHtml, url),
           'WebScraper',
         );
       }
 
-      // Use best available HTML for remaining tiers
-      final bestHtml = scraperHtml ?? httpHtml;
-      // Tiers 5 and 6 read the same text: the page with its markup stripped.
-      final pageText = bestHtml != null && bestHtml.length > 100
-          ? HtmlSanitizer.stripToPlainText(bestHtml)
-          : null;
-
-      // Tier 5: HTML text parse
-      if (bestHtml != null && pageText != null) {
-        final textResult = await _tryHtmlTextParse(bestHtml, pageText, url);
-        if (textResult != null) {
-          return _atTier(
-            _withPageImage(
-              textResult.withMetadata({'pageText': pageText}),
-              bestHtml,
-              url,
-            ),
-            'HtmlTextParse',
-          );
-        }
+      if (post == null) {
+        final textResult = await readHtmlText();
+        if (textResult != null) return textResult;
       }
 
       // Tier 6: LLM extraction, unless the user chose to go on without AI.
@@ -407,6 +441,9 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       url: url,
       htmlContent: htmlContent,
       useLlm: false,
+      // The page is fetched anyway, and a kept parse gives back what an older
+      // version of the app read (BUT-2609).
+      useCache: false,
     );
     if (!parseResult.success || parseResult.recipe == null) return null;
 
@@ -418,6 +455,26 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
       quality: parseResult.recipe!.overallQuality,
     );
   }
+
+  /// The form shows an import for review when a snapshot of it was kept. The
+  /// enhanced parser keeps its own, which says more. The text strategy's own
+  /// snapshot is tagged as pasted text (BUT-1469); the last write wins.
+  ImportResult _keptForReview(ImportResult result, String url) {
+    if (result.metadata?['extraction_method'] != 'enhanced_parser') {
+      ImportCorrectionSnapshot.capture(
+        result.recipe!,
+        source: ImportSource.url,
+        domain: _extractDomain(url),
+        cache: _lookUpParsedRecipeCache(),
+      );
+    }
+    return result;
+  }
+
+  /// Some sites leave the rows out of their recipe data and show them on the
+  /// page only, so the tiers that read the page get their turn.
+  static bool _hasIngredients(ImportResult result) =>
+      result.recipe?.core.ingredients.isNotEmpty ?? false;
 
   ImportResult? _tryStructuredExtraction(String html, String url) {
     final siteParser = SiteParserRegistry.getParser(url);
@@ -483,17 +540,6 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
         fetchedAt: clock.now(),
       ),
     );
-    // BUT-1469: the inner TextImportStrategy already stored a correction
-    // snapshot tagged ImportSource.text with no domain. Re-tag it url+domain
-    // (same recipe id, last write wins) — mirrors the photo override — so
-    // corrections from a URL never pollute the pasted-text training bucket and
-    // keep their domain attribution for URL alias-learning.
-    ImportCorrectionSnapshot.capture(
-      recipe,
-      source: ImportSource.url,
-      domain: _extractDomain(url),
-      cache: _lookUpParsedRecipeCache(),
-    );
     return ImportResult.success(
       recipe,
       warnings: [
@@ -545,14 +591,6 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
         payload: url,
         fetchedAt: clock.now(),
       ),
-    );
-    // BUT-1469: re-tag the inner text snapshot as url+domain (see
-    // _tryShownText) — same recipe id, last write wins.
-    ImportCorrectionSnapshot.capture(
-      recipe,
-      source: ImportSource.url,
-      domain: _extractDomain(url),
-      cache: _lookUpParsedRecipeCache(),
     );
     return ImportResult.success(
       recipe,
@@ -731,7 +769,7 @@ class UrlImportStrategy extends ImportStrategy with ImportValidationMixin {
     if (html == null || recipe == null || recipe.imageUrls.isNotEmpty) {
       return result;
     }
-    final image = HtmlUtilities.extractOgImage(html, url);
+    final image = HtmlUtilities.extractPageImage(html, url);
     if (image == null) return result;
     return ImportResult.success(
       recipe.copyWith(imageUrls: [image]),

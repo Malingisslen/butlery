@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/unified/unified_shopping_item.dart';
+import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/collaborative_shopping_viewmodel.dart';
 import 'package:butlery/viewmodels/collaborative_shopping/shopping_item_operations_manager.dart';
@@ -49,6 +50,9 @@ class _FakeCollaborativeShoppingViewModel extends ChangeNotifier
 
   @override
   bool get canView => true;
+
+  @override
+  UnifiedShoppingList? get currentList => null;
 
   @override
   List<Map<String, dynamic>> get activeShoppers =>

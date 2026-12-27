@@ -7,6 +7,9 @@
   before reaching the collaborator; a sibling method in the same suite usually already has that
   case to copy. Same shape as the guard-POSITION rule above, wearing an error-reporting costume
   (BUT-1718).
+- **A retry or refresh called from `initState` can notify a SHARED source synchronously, during
+  build.** Pin it with the other listener already mounted underneath; a view pumped alone never
+  sees it (BUT-2539).
 - **A test asserting that a value SURVIVES a rebuild cannot tell "carried through" from "never
   rebuilt"** — the fixture REACHING the branch is a separate fact from the assertion
   DISCRIMINATING it. Pin the rebuild itself beside the carry (BUT-1971).
@@ -160,3 +163,7 @@
 - A fact that makes a dish on screen safe for the wish but lives only in memory (swaps) needs a
   RESTORE test: the draft keeps recipe ids, and the restore filters by the household, not by the
   week's wish. Use a person who tracks nothing, or the household filter drops the dish and hides it.
+- **A matcher with an optional discriminator ("which part answers for which row") needs the fixture
+  where list order would pick the WRONG row** (the ticked one standing first), once per call site that
+  passes the argument: dropping `neededParts` from either write in `MenuShoppingListWriter` takes a
+  food's open row off only in that order (BUT-2545).

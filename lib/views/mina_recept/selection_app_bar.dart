@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
+import 'package:butlery/widgets/menu/party/party_entry.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -176,7 +177,31 @@ Future<void> minaReceptBulkAddToMenu(
     recipeTitles: [for (final r in recipes) r.title],
   );
   if (selection == null || !context.mounted) return;
-  if (!await confirmManualAdd(context, recipes) || !context.mounted) return;
+  // Which days they land on is not known yet: every party from the start on.
+  var needs = await guestNeedsInWeek(selection.weekStart, [
+    for (final day in DayOfWeek.values)
+      if (day.index >= selection.day.index) (day: day, slot: selection.slot),
+  ]);
+  // What does not fit spills over, so that week's parties are asked about too.
+  if (needs != null && selection.spill == SlotSpill.nextWeek) {
+    final next = await guestNeedsInWeek(
+      selection.weekStart.add(const Duration(days: 7)),
+      [for (final day in DayOfWeek.values) (day: day, slot: selection.slot)],
+    );
+    needs = next == null ? null : {...needs, ...next};
+  }
+  if (!context.mounted) return;
+  if (needs == null) {
+    SnackBarUtils.showFailure(
+      context,
+      what: context.l10n.weekTemplatePreviewFailed,
+    );
+    return;
+  }
+  if (!await confirmManualAdd(context, recipes, guestNeeds: needs) ||
+      !context.mounted) {
+    return;
+  }
 
   await _runBulkAddToMenu(context, viewModel, recipes, selection);
 }

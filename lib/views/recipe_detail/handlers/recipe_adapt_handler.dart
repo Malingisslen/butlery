@@ -71,7 +71,7 @@ class RecipeAdapt {
     void read() {
       final entry = dish.entry;
       if (entry != null && entry.recipeId == viewModel.recipe.id) {
-        viewModel.showWeekVariants(entry.variants);
+        viewModel.showWeekVariants(dish.variantsFor(viewModel.recipe));
       }
     }
 
@@ -94,14 +94,19 @@ class RecipeAdapt {
       recipe: recipe,
       variants: variants,
       avoided: _avoided,
+      meal: entry == null
+          ? null
+          : () => link!.week.portionMealAt(entry, recipe),
     );
     if (adapt == null) return;
+    final idle = entry == null ? null : idleSwaps(link!.week, entry, recipe);
     final result = await showButlerySheet<DishSheetResult>(
       context: context,
       builder: (_) => AdaptRecipeSheet(
         title: recipe.title,
         vm: adapt,
-        swaps: ShownSwaps.of(recipe, variants),
+        swaps: ShownSwaps.all(recipe, link?.variantsFor(recipe) ?? variants),
+        idleSwaps: idle?.shown ?? const [],
         forWeek: entry != null,
       ),
     );
@@ -141,7 +146,9 @@ class RecipeAdapt {
     _follow(viewModel);
     final week = link!.week;
     if (result.action == DishAction.removeSwaps) {
-      await removeDishSwaps(context, week, entry);
+      await removeDishSwaps(context, week, entry, keep: idle!.stored);
+    } else if (result.action == DishAction.removeIdleSwaps) {
+      await removeDishSwaps(context, week, entry, only: idle!.stored);
     } else {
       await useDishSwaps(
         context,
@@ -150,6 +157,7 @@ class RecipeAdapt {
         recipe,
         swaps: result.swaps,
         back: result.back,
+        portionFor: result.portionFor,
       );
     }
   }
@@ -203,11 +211,15 @@ class RecipeAdapt {
 
   void _showOwnVersion(BuildContext context, Recipe saved) {
     final dish = link!;
+    final entry = dish.entry;
     final arguments = WeekRecipeRoute.args(
       saved,
-      entry: dish.entry,
+      entry: entry,
       presentServings: presentServings,
       week: dish,
+      cookedPortions: entry == null
+          ? null
+          : dish.week.cookedPortionsOf(entry, saved),
     );
     final pane = DetailPaneScope.maybeOf(context);
     if (pane != null && DetailPane.isInside(context)) {

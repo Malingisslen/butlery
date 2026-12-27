@@ -662,6 +662,54 @@ test("diner_profiles: tracked allergen with allergen consent is allowed", async 
   );
 });
 
+// D5b (BUT-2488): a diet present but includesAllergenConsent=false => denied (Art. 9).
+test("diner_profiles: a diet alone without allergen consent is denied", async () => {
+  const ctx = env.authenticatedContext(ADMIN_MEMBER);
+  await assertFails(
+    ctx
+      .firestore()
+      .doc(`diner_profiles/d-diet-noconsent-${RUN}`)
+      .set(
+        validDinerBody({
+          allergenPreferences: {
+            trackedAllergens: [],
+            trackedDietary: ["vegetarisk"],
+          },
+          guardianConsent: {
+            byUid: ADMIN_MEMBER,
+            at: new Date(),
+            consentVersion: "1.0",
+            includesAllergenConsent: false,
+          },
+        })
+      )
+  );
+});
+
+// D6b (BUT-2488): a diet present WITH includesAllergenConsent=true => allowed.
+test("diner_profiles: a diet alone with allergen consent is allowed", async () => {
+  const ctx = env.authenticatedContext(ADMIN_MEMBER);
+  await assertSucceeds(
+    ctx
+      .firestore()
+      .doc(`diner_profiles/d-diet-consent-${RUN}`)
+      .set(
+        validDinerBody({
+          allergenPreferences: {
+            trackedAllergens: [],
+            trackedDietary: ["vegetarisk"],
+          },
+          guardianConsent: {
+            byUid: ADMIN_MEMBER,
+            at: new Date(),
+            consentVersion: "1.0",
+            includesAllergenConsent: true,
+          },
+        })
+      )
+  );
+});
+
 // D7: adult ageBand with no consent at all => allowed (consent only gates minors
 // and allergen data).
 test("diner_profiles: adult with no consent is allowed", async () => {

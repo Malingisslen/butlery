@@ -121,6 +121,7 @@ void main() {
       familyRatingCount: 2,
       familyLowest: 2,
       ownLatestStars: 3,
+      nextWeekAt: _at,
       sourceArtefact: SourceArtefact(
         type: SourceArtefactType.url,
         payload: 'https://example.com',

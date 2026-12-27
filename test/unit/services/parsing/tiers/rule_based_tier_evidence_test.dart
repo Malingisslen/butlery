@@ -51,4 +51,12 @@ void main() {
     expect(fromUrl.recipe, isNull);
     expect(fromText.recipe, isNotNull);
   });
+
+  test('a step number in a box of its own is no step', () {
+    final steps = RuleBasedTier(
+      getFeatureFlags: () => null,
+    ).parseInstructionLines(['1', 'Koka linserna.', '2.', '3. Servera.']);
+
+    expect(steps.value, ['Koka linserna.', 'Servera.']);
+  });
 }

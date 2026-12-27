@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,6 +18,7 @@ Future<WhatsNewService> _service({
   required String current,
   String? stored,
   List<WhatsNewRelease> catalog = const [],
+  bool onWeb = false,
 }) async {
   SharedPreferences.setMockInitialValues({
     WhatsNewService.lastSeenKey: ?stored,
@@ -24,6 +27,7 @@ Future<WhatsNewService> _service({
     prefs: await SharedPreferences.getInstance(),
     currentVersion: current,
     catalog: catalog,
+    onWeb: onWeb,
   );
 }
 
@@ -143,5 +147,70 @@ void main() {
     );
     expect(WhatsNewService.latestReleaseUpTo(catalog, '1.1.0'), isNull);
     expect(WhatsNewService.latestReleaseUpTo(catalog, 'unknown'), isNull);
+  });
+
+  test('the shipped catalog reaches someone updating from 0.9.0', () async {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final current = RegExp(
+      r'^version: (\S+)',
+      multiLine: true,
+    ).firstMatch(pubspec)!.group(1)!;
+    final service = await _service(
+      current: current,
+      stored: '0.9.0',
+      catalog: whatsNewReleases,
+    );
+
+    final shown = await service.releasesToShow();
+
+    expect(shown, isNotEmpty);
+  });
+
+  test('a version name with a suffix is read as its numbers', () async {
+    final service = await _service(
+      current: '1.4.0-staging',
+      stored: '1.3.0',
+      catalog: [_release('1.4.0', 1)],
+    );
+
+    expect((await service.releasesToShow()).map((r) => r.version), ['1.4.0']);
+  });
+
+  test(
+    'the launch sheet on the web leaves out what only the app has',
+    () async {
+      final service = await _service(
+        current: '1.4.0',
+        stored: '1.3.0',
+        onWeb: true,
+        catalog: [
+          WhatsNewRelease(
+            version: '1.4.0',
+            items: [
+              WhatsNewItem(
+                title: (_) => 'app',
+                body: (_) => 'app',
+                appOnly: true,
+              ),
+              _item('both'),
+            ],
+          ),
+        ],
+      );
+
+      final shown = await service.releasesToShow();
+
+      expect(shown.single.items.map((i) => i.appOnly), [false]);
+    },
+  );
+
+  test('the web app is not told about what only the app has', () {
+    final shown = WhatsNewService.forPlatform(whatsNewReleases, onWeb: true);
+
+    expect(shown.expand((r) => r.items).where((i) => i.appOnly), isEmpty);
+    expect(
+      WhatsNewService.forPlatform(whatsNewReleases, onWeb: false),
+      whatsNewReleases,
+    );
   });
 }

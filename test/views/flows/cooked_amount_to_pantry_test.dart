@@ -227,6 +227,7 @@ void main() {
     WidgetTester tester,
     Recipe recipe, {
     int? presentServings,
+    int? cookedPortions,
   }) async {
     recipes.setRecipeState(recipes: [recipe], isInitialized: true);
     tester.view.physicalSize = const Size(420, 900);
@@ -247,6 +248,7 @@ void main() {
         home: RecipeDetailView(
           recipe: recipe,
           presentServings: presentServings,
+          cookedPortions: cookedPortions,
         ),
       ),
     );
@@ -321,6 +323,40 @@ void main() {
     expect(find.textContaining('för 4 portioner'), findsOneWidget);
   });
 
+  group('a dish cooked for two evenings (BUT-2540)', () {
+    testWidgets('"Lagat idag" takes the food for both', (tester) async {
+      await open(
+        tester,
+        _recipe(portions: 2),
+        presentServings: 2,
+        cookedPortions: 5,
+      );
+      await press(
+        tester,
+        find.byKey(const ValueKey('test-recipe-detail-mark-cooked')),
+      );
+      await skipDetails(tester);
+
+      expect(amount(5), findsOneWidget);
+      expect(find.textContaining('för 5 portioner'), findsOneWidget);
+    });
+
+    testWidgets('cooking mode from the page opens at both, not at those '
+        'eating the first evening', (tester) async {
+      await open(
+        tester,
+        _recipe(portions: 2),
+        presentServings: 2,
+        cookedPortions: 5,
+      );
+      await startCooking(tester);
+      await press(tester, find.text(sv.cookingDone));
+      await skipDetails(tester);
+
+      expect(amount(5), findsOneWidget);
+    });
+  });
+
   testWidgets('Klart takes the batches chosen on the recipe page', (
     tester,
   ) async {
@@ -374,7 +410,7 @@ void main() {
   });
 
   testWidgets('Klart from a week dish outside the recipe page takes the '
-      'swapped food from the pantry', (tester) async {
+      'swapped food, for both evenings, from the pantry', (tester) async {
     final recipe = _recipe(portions: 2);
     recipes.setRecipeState(recipes: [recipe], isInitialized: true);
     tester.view.physicalSize = const Size(420, 900);
@@ -398,6 +434,7 @@ void main() {
               onPressed: () => CookedFinishFlow.cook(
                 context,
                 recipe,
+                portions: 4,
                 variants: [
                   EntryVariant(
                     kind: EntryVariantKind.swap,
@@ -423,5 +460,6 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining(RegExp('^Mjöl')), findsNothing);
+    expect(amount(4), findsOneWidget);
   });
 }

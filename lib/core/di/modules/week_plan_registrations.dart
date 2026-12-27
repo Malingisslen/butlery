@@ -6,6 +6,7 @@ library;
 import 'package:get_it/get_it.dart';
 
 import 'package:butlery/core/di/home_household_from_locator.dart';
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/repositories/firebase/firebase_audit_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_dish_wish_repository.dart';
 import 'package:butlery/repositories/firebase/firebase_household_trip_repository.dart';
@@ -22,15 +23,18 @@ import 'package:butlery/repositories/interfaces/own_upcoming_weeks_reader.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/week_plan_router.dart';
 import 'package:butlery/services/family/household_dish_wish_service.dart';
+import 'package:butlery/services/family/household_recipe_pool_service.dart';
 import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/services/family/own_trip_store.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/household_week_live_service.dart';
+import 'package:butlery/services/menu/next_week_service.dart';
 import 'package:butlery/services/menu/week_review/week_review_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 abstract final class WeekPlanRegistrations {
@@ -83,6 +87,25 @@ abstract final class WeekPlanRegistrations {
       }
       return service;
     });
+    // "Ta med nästa vecka" (BUT-2541), with a household and without.
+    container.registerLazySingleton<NextWeekService>(
+      () => NextWeekService(
+        currentUserId: () => container.isRegistered<PermissionService>()
+            ? container<PermissionService>().currentUserId
+            : null,
+        isAdult: () =>
+            container<OwnProfileReader>().currentUserProfile?.isAccountAdult ??
+            false,
+        householdIdFor: (userId) =>
+            container<HouseholdWeekScope>().householdIdFor(userId),
+        wishes: () => container<HouseholdDishWishService>(),
+        recipes: () => container<UnifiedRecipeService>(),
+        sharedRecipesFor: (userId) async =>
+            container.isRegistered<HouseholdRecipePoolService>()
+            ? container<HouseholdRecipePoolService>().sharedRecipesFor(userId)
+            : const [],
+      ),
+    );
     // Hushållet del 5b: the members' trips, and the person's own trip kept
     // on the device. The uid only keys that copy and names the traveller.
     container.registerLazySingleton<OwnTripStore>(() => const OwnTripStore());
@@ -163,6 +186,10 @@ abstract final class WeekPlanRegistrations {
             ? container<HouseholdPantryScope>().householdIdFor(userId)
             : null,
         readPantry: (userId) => container<PantryService>().getAll(userId),
+        householdSize: leftoverHouseholdSize,
+        portionHousehold: (week) =>
+            container<PortionHouseholdReader>().forPlan(week),
+        nextWeek: () => container<NextWeekService>(),
         libraryRecipe: (recipeId) =>
             container<UnifiedRecipeService>().libraryRecipeById(recipeId),
         otherRecipe: (ownerId, recipeId) => container<UnifiedRecipeService>()

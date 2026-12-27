@@ -11,6 +11,11 @@
   `onUserDeleted` is gcfv1 (own `.region().runWith()`) and others pin their own
   region — grep `\.region(|region: "` and exclude every hit from an "every
   function" claim, rather than trusting a roster written here.
+- **A new public `onRequest` export runs an owner's hostile document for any visitor** — cap
+  every raw field's LENGTH before `new URL` or a `searchParams.delete` loop (quadratic), and size
+  `memory` for `sharp` by DECODED bytes (16-bit, interlaced, progressive and EXIF-rotated files
+  are held whole), plus the RSS of the whole `index.js`, never by pixels alone.
+  Allow only jpeg/png/webp by `metadata().format` first: an SVG declares its own size and unpacks what it embeds.
 
 ### CI / test wiring / ops
 - **A cross-language pinned literal has a POINTER on each side, and MOVING one

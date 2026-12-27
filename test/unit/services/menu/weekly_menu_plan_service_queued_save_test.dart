@@ -204,6 +204,24 @@ void main() {
     });
   });
 
+  // What Hem listens to: a save through either of the two streams reaches it.
+  test('savedOrWritten passes on both weekWrites and savedWeeks', () async {
+    when(() => repo.save(any())).thenAnswer((_) async {});
+    var events = 0;
+    final sub = service.savedOrWritten.listen((_) => events++);
+
+    // The week menu's own edit: savedWeeks only.
+    await service.saveRevision(_week('rev-1').nextRevision());
+    await pumpEventQueue();
+    expect(events, 1);
+
+    // A save from elsewhere: savedWeeks and weekWrites.
+    await service.save(_week('rev-2'));
+    await pumpEventQueue();
+    expect(events, 3);
+    await sub.cancel();
+  });
+
   group('savedHouseholdWeeks (hushållet del 6b: the saved week takes its '
       'wished dishes)', () {
     WeeklyMenuPlan household(String revId) => WeeklyMenuPlan(
@@ -220,20 +238,20 @@ void main() {
     test('saveRevision tells the household week it saved, once the server '
         'has it', () async {
       when(() => repo.save(any())).thenAnswer((_) async {});
-      final saved = <WeeklyMenuPlan>[];
+      final saved = <SavedHouseholdWeek>[];
       final sub = service.savedHouseholdWeeks.listen(saved.add);
 
       final week = household('rev-1').nextRevision();
       await service.saveRevision(week);
       await pumpEventQueue();
 
-      expect(saved, [week]);
+      expect(saved.single.week, week);
       await sub.cancel();
     });
 
     test('a person\'s own week, a refused save and a queued save tell '
         'nobody', () async {
-      final saved = <WeeklyMenuPlan>[];
+      final saved = <SavedHouseholdWeek>[];
       final sub = service.savedHouseholdWeeks.listen(saved.add);
 
       when(() => repo.save(any())).thenAnswer((_) async {});

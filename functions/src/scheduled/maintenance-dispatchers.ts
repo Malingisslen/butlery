@@ -52,6 +52,7 @@ import { updateRecipeRatingStats } from "../ratings/update-recipe-rating-stats";
 import { recordRatingReads } from "../ratings/rating-read-counter";
 import { updatePooledRatingStats } from "../ratings/update-pooled-rating-stats";
 import { runReleaseGrownUpMinors } from "../account/release-grown-up-minors";
+import { runPurgePassedPartyNeeds } from "../family/purge-passed-party-needs";
 import { runQuarantineSweep } from "../storage/quarantine-restore";
 import { refreshDirtyIndexes } from "../family/household-recipe-index-store";
 import { getFirestore } from "firebase-admin/firestore";
@@ -138,9 +139,8 @@ export const SNAPSHOT_PRODUCER_TASKS = [
 /**
  * Weekly reports chain, Monday 08:00 UTC.
  *
- * `weeklyActivityDigest` is FIRST and the chain fires at 08:00 rather than the
- * former 06:00 of `northStarWeekly`, because the digest is user-facing — its
- * send time is preserved to the minute. The report moves two hours later.
+ * The chain fires at 08:00 because the digest is user-facing. Only the purge
+ * runs before it, which stops itself after its own time budget.
  *
  * ACCEPTED COUPLING: the digest pages 100 users at a time with a per-user push
  * and has no internal wall-clock cap. If it races out, the chain aborts by
@@ -152,6 +152,13 @@ export const SNAPSHOT_PRODUCER_TASKS = [
  * idempotently by week), tracked separately.
  */
 export const WEEKLY_REPORT_TASKS: MaintenanceTask[] = [
+  // BUT-2546: first, so that a slow task before it cannot put it off a week.
+  // What it deletes may concern a guest's health.
+  {
+    name: "purgePassedPartyNeeds",
+    run: () => runPurgePassedPartyNeeds(),
+    timeoutMs: TASK_TIMEOUT_MS,
+  },
   { name: "weeklyActivityDigest", run: () => runWeeklyActivityDigest(), timeoutMs: TASK_TIMEOUT_MS },
   { name: "northStarWeekly", run: () => runNorthStarWeekly(), timeoutMs: TASK_TIMEOUT_MS },
   { name: "importTierWeekly", run: () => runImportTierWeekly(), timeoutMs: TASK_TIMEOUT_MS },

@@ -24,7 +24,10 @@ import '../../../test_support/base_unit_test.dart';
 import '../../repositories/fake_week_plan_watcher.dart';
 import '../../../test_support/own_recipes_only.dart';
 
-class _MockService extends Mock implements WeeklyMenuPlanService {}
+class _MockService extends Mock implements WeeklyMenuPlanService {
+  @override
+  Stream<void> get savedOrWritten => const Stream<void>.empty();
+}
 
 class _MockRecipes extends Mock
     with OwnRecipesOnly
@@ -356,6 +359,73 @@ void main() {
       // Replacing clears the trip days from today on, never Monday's dish.
       expect(existing!.entries.map((e) => e.id), ['own-mon']);
       expect(saved.single.householdId, isNull);
+    });
+
+    void ownWeekWithParties() {
+      when(() => service.readOwnWeek(any())).thenAnswer(
+        (inv) async => WeeklyMenuPlanRead(
+          plan: _own(inv.positionalArguments.first as DateTime).copyWith(
+            parties: {
+              DayOfWeek.mon: {'nötter'},
+              DayOfWeek.wed: {'laktos'},
+            },
+          ),
+          readFailed: false,
+        ),
+      );
+    }
+
+    run('clearing the week keeps the party on a day not shown', () async {
+      ownWeekWithParties();
+      // The real clear takes the parties with the dishes.
+      when(() => service.clearWeek(any())).thenAnswer(
+        (inv) => (inv.positionalArguments.first as WeeklyMenuPlan).copyWith(
+          entries: const [],
+          parties: const {},
+        ),
+      );
+      await openOnTrip();
+
+      expect(await vm.clearWeek(), isTrue);
+
+      expect(saved.single.parties, {
+        DayOfWeek.mon: {'nötter'},
+      });
+    });
+
+    run('a replacing suggestion keeps the party on a day not shown', () async {
+      ownWeekWithParties();
+      await openOnTrip();
+      when(
+        () => service.distributeFromGeneratedMenu(
+          generated: any(named: 'generated'),
+          weekStart: any(named: 'weekStart'),
+          existing: any(named: 'existing'),
+          now: any(named: 'now'),
+          dayPins: any(named: 'dayPins'),
+          dislikes: any(named: 'dislikes'),
+          allowedAt: any(named: 'allowedAt'),
+          dinnerDays: any(named: 'dinnerDays'),
+          fillDays: any(named: 'fillDays'),
+        ),
+      ).thenAnswer(
+        (inv) => WeeklyMenuDistributionResult(
+          plan: inv.namedArguments[#existing] as WeeklyMenuPlan,
+          overflow: const <Recipe>[],
+          overflowMealTypes: const {},
+        ),
+      );
+
+      await vm.applyGeneratedMenu(
+        const {},
+        now: _now,
+        replaceExisting: true,
+      );
+
+      // Monday is today, so only its being hidden keeps that party.
+      expect(saved.single.parties, {
+        DayOfWeek.mon: {'nötter'},
+      });
     });
 
     run('copy to next week and multi-select are off', () async {

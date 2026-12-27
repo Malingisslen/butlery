@@ -11,6 +11,7 @@ import 'package:butlery/models/acquisition_attribution.dart';
 import 'package:butlery/models/family/household_trip.dart';
 import 'package:butlery/models/admin/signup_invite.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/usual_weeks_serialization.dart';
 import 'package:butlery/models/realtime/menu_ballot.dart';
 import 'package:butlery/models/realtime/overwritten_version.dart';
 import 'package:butlery/models/recipe_suggestion.dart';
@@ -36,6 +37,7 @@ import 'package:butlery/services/import/models/rate_limit_models.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 
 import '../../infrastructure/mocks/production_mocks.dart';
+import '../models/menu/full_usual_weeks.dart';
 
 /// One `hasOnly([...])` list, located by the text that uniquely precedes it.
 class Allowlist {
@@ -96,7 +98,7 @@ const allowlists = <Allowlist>[
   Allowlist(
     label: 'households/{hid}/weeks: variants row',
     mustContain: 'ingredientIndex',
-    anchor: 'function _householdVariantRowOk',
+    anchor: 'function householdWeekVariantsOk',
     writer: 'lib/models/menu/entry_variant.dart EntryVariant.toFirestore',
   ),
   Allowlist(
@@ -265,6 +267,21 @@ const allowlists = <Allowlist>[
     anchor: 'function invitedMineAllowed(',
     writer:
         'lib/repositories/firebase/invited_mine_write.dart InvitedMineWrite',
+  ),
+  // BUT-2539: the same map on an account's settings and on a household.
+  Allowlist(
+    label: 'usualWeeks',
+    mustContain: 'picks',
+    anchor: 'function usualWeeksOk(',
+    writer:
+        'lib/models/menu/usual_weeks_serialization.dart usualWeeksToFirestore',
+  ),
+  Allowlist(
+    label: 'usualWeeks.weeks[]',
+    mustContain: 'lunchboxes',
+    anchor: 'function usualWeekOk(',
+    writer:
+        'lib/models/menu/usual_weeks_serialization.dart usualWeeksToFirestore',
   ),
   // Källtext: the owner-only page text of a link-imported recipe.
   Allowlist(
@@ -624,6 +641,11 @@ Map<String, Set<String>> writtenKeys() => {
       for (final path in write.keys)
         path.startsWith('mine.') ? path.substring(5) : 'outside mine: $path',
   },
+  'usualWeeks': _usualWeeksFixture.keys.toSet(),
+  'usualWeeks.weeks[]': {
+    for (final week in _usualWeeksFixture['weeks'] as List)
+      ...(week as Map<String, dynamic>).keys,
+  },
   // The one map the page text is written with.
   'users/{uid}/recipe_source_texts': RecipeSourceTextOperations.writeMap(
     'x',
@@ -671,6 +693,8 @@ Map<String, Set<String>> writtenKeys() => {
     for (final c in IngredientColumn.values) c.csvName,
   },
 };
+
+final _usualWeeksFixture = usualWeeksToFirestore(fullUsualWeeks(), epoch: 1);
 
 const _nutritionEditFixture = NutritionRowEdit(
   foodId: '200',

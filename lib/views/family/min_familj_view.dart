@@ -107,6 +107,7 @@ class _MinFamiljContentState extends State<_MinFamiljContent> {
                 const SizedBox(height: AppDimensions.space16),
                 const HomeHouseholdSection(),
                 FamilyMealsSection(
+                  householdId: vm.householdId,
                   expanded: _mealsOpen,
                   onToggle: () => setState(() => _mealsOpen = !_mealsOpen),
                 ),

@@ -287,6 +287,21 @@ void main() {
       expect(changes, 1);
     });
 
+    test('are left alone when a newer app has marked them', () async {
+      module.watch('me');
+      copies.deliver([
+        invitedRecipe(
+          'r1',
+          allergens: const {'gluten': TriState.contains},
+          version: 'stale-properties@99.0.0',
+        ),
+      ]);
+      await pumpEventQueue();
+
+      verifyNever(() => tagging.generateTags(any()));
+      expect(gluten('r1'), TriState.contains);
+    });
+
     test('are left alone when they are from this tagger', () async {
       module.watch('me');
       copies.deliver([fresh('r1')]);

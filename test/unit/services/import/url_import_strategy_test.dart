@@ -404,6 +404,24 @@ void main() {
       expect(sourceText, isNot(contains('<')));
     });
 
+    test('only the post is kept as the text of a blog page', () async {
+      final result = await _strategyWith(
+        (req) async => _htmlResponse(
+          '<html><head><title>Linsgryta - Matbloggen</title></head><body>'
+          '<h1>Linsgryta</h1><div class="entry-content">'
+          '<p>Ingredienser</p><p>2 dl linser</p><p>1 gul lök</p>'
+          '<p>4 dl vatten</p><p>Gör så här</p>'
+          '<p>Skölj linserna i kallt vatten och låt dem rinna av.</p>'
+          '<p>Koka linserna i vattnet i 20 minuter under lock.</p></div>'
+          '<div class="etiketter">Vardagsmat Soppor</div></body></html>',
+        ),
+      ).import('http://8.8.8.8/recipe');
+
+      final pageText = result.metadata?['pageText'] as String;
+      expect(pageText, contains('2 dl linser'));
+      expect(pageText, isNot(contains('Vardagsmat')));
+    });
+
     /// BUT-1077: pure prose (no ingredients, no instructions detectable) must
     /// NOT produce a Tier 5 success — that would present a garbage recipe to
     /// the user. BUT-2237: with no ingredient line to finish by hand, Tier 7
@@ -530,6 +548,34 @@ void main() {
       expect(sourceText, isNot(contains('anna@blogg.se')));
       expect(sourceText, isNot(contains('070-123 45 67')));
       expect(sourceText, contains('3 dl vetemjöl'));
+    });
+
+    group('recipe data without a single ingredient', () {
+      Future<ImportResult> import(String body) => _strategyWith(
+        (req) async => _htmlResponse(
+          _jsonLdRecipeHtml(
+            ingredients: const [],
+          ).replaceFirst('</body>', '$body</body>'),
+        ),
+      ).import('http://8.8.8.8/pannkakor', options: {'skipLlm': true});
+
+      test('gives way to the list the page shows', () async {
+        final result = await import(
+          '<p>Ingredienser</p><p>3 ägg</p><p>5 dl mjölk</p>'
+          '<p>3 dl vetemjöl</p><p>1 krm salt</p><p>Gör så här</p>'
+          '<p>Vispa ihop ägg och mjölk.</p><p>Stek pannkakorna i smör.</p>',
+        );
+
+        expect(result.recipe!.core.ingredients, contains('5 dl mjölk'));
+      });
+
+      test('is still kept when the page shows no list', () async {
+        final result = await import('<p>Välkommen hit.</p>');
+
+        expect(result.recipe!.core.title, 'Pannkakor');
+        expect(result.recipe!.core.instructions, hasLength(3));
+        expect(result.metadata?['successfulTier'], 'StructuredExtraction');
+      });
     });
 
     test('BUT-2501: a text-tier recipe takes the page\'s og:image only when '
@@ -1031,6 +1077,36 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       },
     );
 
+    test('a recipe from the page\'s own data is kept for the review', () async {
+      final result = await _strategyWith(
+        (req) async =>
+            _htmlResponse(_jsonLdRecipeHtml(title: 'Pannkakor &amp; sylt')),
+      ).import(' http://8.8.8.8/recipe');
+
+      expect(result.metadata?['successfulTier'], 'StructuredExtraction');
+      final snapshot = cache.retrieve(result.recipe!.id);
+      expect(snapshot!.metadata.source, ImportSource.url);
+      expect(snapshot.metadata.domain, '8.8.8.8');
+      expect(
+        snapshot.ingredients.value,
+        hasLength(result.recipe!.core.ingredients.length),
+      );
+      expect(snapshot.title.value, result.recipe!.core.title);
+      expect(snapshot.instructions.value, result.recipe!.core.instructions);
+    });
+
+    test('a recipe the AI read is kept for the review', () async {
+      _linkedLlm = _AnsweringLlm();
+      addTearDown(() => _linkedLlm = null);
+
+      final result = await _strategyWith(
+        (req) async => _htmlResponse(_unstructuredHtml()),
+      ).import('http://8.8.8.8/blog');
+
+      expect(result.metadata?['successfulTier'], 'LLM');
+      expect(cache.retrieve(result.recipe!.id), isNotNull);
+    });
+
     /// Positive/negative pairing: a prose page produces no recipe, so there
     /// is no `url`-tagged anchor to retrieve. Pins that the capture rides on
     /// a produced recipe, not on every import attempt.
@@ -1456,6 +1532,38 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
       ).thenAnswer((_) async => build());
     }
 
+    test('a page is read anew and never from a kept parse', () async {
+      stubParse(() => parseWithQuality(aboveThreshold: true));
+
+      await _strategyWith(
+        (req) async => _htmlResponse(_jsonLdRecipeHtml()),
+      ).import('http://8.8.8.8/recipe');
+
+      verify(
+        () => parser.parseFromUrl(
+          url: any(named: 'url'),
+          htmlContent: any(named: 'htmlContent'),
+          useLlm: false,
+          useCache: false,
+        ),
+      ).called(greaterThan(0));
+    });
+
+    test('a recipe the parser reads at once gets the page\'s photo', () async {
+      stubParse(() => parseWithQuality(aboveThreshold: true));
+
+      final result = await _strategyWith(
+        (req) async => _htmlResponse(
+          '<html><body><div class="entry-content">'
+          '<img src="https://cdn.example.se/gryta.jpg">'
+          '<p>${'En gryta på linser. ' * 10}</p></div></body></html>',
+        ),
+      ).import('http://8.8.8.8/recipe');
+
+      expect(result.metadata?['extraction_method'], 'enhanced_parser');
+      expect(result.recipe!.imageUrls, ['https://cdn.example.se/gryta.jpg']);
+    });
+
     test('what the page says the recipe makes reaches the recipe', () async {
       final good = parseWithQuality(aboveThreshold: true);
       stubParse(
@@ -1667,7 +1775,11 @@ tempor incididunt ut labore et dolore magna aliqua.</p>
         (req) async => _htmlResponse(_jsonLdRecipeHtml()),
       ).import('http://8.8.8.8/recipe');
 
-      expect(linked.retrieve(result.recipe!.id), isNotNull);
+      // Its own parse, not the lighter snapshot of the other tiers.
+      expect(
+        linked.retrieve(result.recipe!.id)!.metadata.parserVersion,
+        'test',
+      );
       expect(decoy.retrieve(result.recipe!.id), isNull);
     });
 

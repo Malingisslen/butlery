@@ -210,6 +210,9 @@ class ReportTakedowns {
       case ContentType.image:
         // The server removed it before filing the report.
         return null;
+      case ContentType.recipeLink:
+        // The server stops the link; the recipe stays.
+        return null;
     }
   }
 }
