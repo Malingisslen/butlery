@@ -1,5 +1,6 @@
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/import/post_text/post_food_words.dart';
+import 'package:butlery/services/import/post_text/run_together_signs.dart';
 import 'package:butlery/services/tagging/describing_words.dart';
 import 'package:butlery/utils/text/swedish_pluralization.dart';
 import 'package:butlery/utils/text/unit_definitions.dart';
@@ -15,10 +16,17 @@ abstract final class MeasuredFoods {
   );
   static final _letter = RegExp(r'^\p{L}', unicode: true);
 
-  /// "1 msk. smör" goes on after the stop.
+  /// "1 msk. smör" and "ca. 2 dl" go on after the stop.
   static final _sentenceEnd = RegExp(
-    r'(?<=[;:!?])\s+|(?<=\.)\s+(?=\p{Lu}|\p{N})',
+    r'(?<=[;:!?])\s+|(?<=\.)(?<!(?<!\p{L})(?:[Cc]a|[Cc]irca|[Aa]pprox|[Uu]ngef)\.)'
+    r'\s+(?=\p{Lu}|\p{N})',
     unicode: true,
+  );
+
+  /// "Cirka", "about": says nothing of what stands between an amount and its
+  /// food.
+  static final _about = RunTogetherSigns.signOf(
+    '^${RunTogetherSigns.about}\$',
   );
 
   /// "1.6.2 Gräddsås" is numbered and not measured.
@@ -205,7 +213,12 @@ abstract final class MeasuredFoods {
       );
       if (after == null || after.at - amount.end > _maxGap) {
         final before = _foodsIn(words, free, amount.start).lastOrNull;
-        if (before != null && amount.start - before.end < _maxGap) {
+        if (before != null &&
+            words
+                    .sublist(before.end, amount.start)
+                    .where((word) => !_about.hasMatch('$word '))
+                    .length <
+                _maxGap) {
           // "Jordnötter (1 dl)": the amount goes first, as the app reads a row.
           found.add(
             '$said ${text.substring(
