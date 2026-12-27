@@ -103,6 +103,36 @@ abstract final class PageNoiseLines {
         _isDishItself(dish, PostFoodWords.wordsOf(reading.title));
   }
 
+  /// "40 gram köttbullar", read from "Forma köttbullar på 40 gram styck" in
+  /// [line] of the recipe itself: how much one piece of the dish weighs. Only
+  /// for what is shaped and what the title opens on: "Toppa med pesto, 50 g
+  /// vardera" adds a food, also to "Pasta med pesto".
+  static bool weighsDish(String measured, String line, PointedReading reading) {
+    final said = _weighed.firstMatch(measured);
+    if (said == null) return false;
+    final dish = said.group(2)!;
+    final titleOpens = reading.title.toLowerCase().split(_titleGoesOn).first;
+    return _isDishItself(dish, PostFoodWords.wordsOf(titleOpens)) &&
+        RegExp(
+          '$_shape${RegExp.escape(dish)}[^.!?\\d]{0,40}'
+          '${RegExp.escape(said.group(1)!)}$_aPiece',
+          caseSensitive: false,
+          unicode: true,
+        ).hasMatch(line);
+  }
+
+  static final _titleGoesOn = RegExp(
+    r'[,:;(&+/–-]|\s(?:med|i|på|och|till|with|in|on|and|for)\s',
+  );
+  static final _weighed = RegExp(
+    r'^(\d[\d\s.,/–-]*(?:g|gram|grams|oz|ounces?))\s+(\D+)$',
+    caseSensitive: false,
+  );
+  static const _shape =
+      r'(?<!\p{L})(?:forma|rulla|shape|roll|form)\s+(?:(?!och\s|and\s)\p{L}+\s+){0,3}';
+  static const _aPiece =
+      r'\s+(?:styck(?:et)?|per\s+styck|vardera|each|apiece|per\s+piece)(?!\p{L})';
+
   /// Whether [text] names the dish and nothing beside it: "lussekatter", or the
   /// title with a number before it.
   static bool isDish(String text, String title) {

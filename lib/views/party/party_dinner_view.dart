@@ -36,6 +36,7 @@ import 'package:butlery/widgets/menu/party/party_dish_adding.dart';
 import 'package:butlery/widgets/menu/party/party_dish_status.dart';
 import 'package:butlery/widgets/menu/party/party_entry.dart';
 import 'package:butlery/widgets/menu/party/party_labels.dart';
+import 'package:butlery/widgets/menu/party/party_last_time.dart';
 import 'package:butlery/widgets/menu/party/party_needs_sheet.dart';
 import 'package:butlery/widgets/menu/party/party_recipe_opening.dart';
 
@@ -353,6 +354,12 @@ class _PartyDinnerViewState extends State<PartyDinnerView> {
           Padding(
             padding: const EdgeInsets.only(top: AppDimensions.space8),
             child: Text(l10n.partyReadPackage, style: note),
+          ),
+        if (mayChange && plan.partyExtrasOn(day).isEmpty)
+          PartyLastTime(
+            vm: _vm,
+            day: day,
+            onUse: (last) => useLastParty(context, _vm, day, last),
           ),
       ],
     );

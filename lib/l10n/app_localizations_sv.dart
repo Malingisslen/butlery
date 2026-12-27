@@ -21743,6 +21743,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Appen hittade inget helt recept på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.';
 
   @override
+  String get textAiConsentBodyAiLinks =>
+      'Appen kunde inte läsa hela receptet säkert på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.';
+
+  @override
   String get textAiConsentAccept => 'Ja, läs texten';
 
   @override
@@ -27727,6 +27731,30 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String partyAlreadyThere(String title) {
     return '$title är redan med på bjudningen';
+  }
+
+  @override
+  String get partyLastTitle => 'Senast ni bjöd';
+
+  @override
+  String partyLastAte(int count) {
+    return '$count åt';
+  }
+
+  @override
+  String get partyLastUse => 'Använd igen';
+
+  @override
+  String get partyLastUsed => 'Rätterna från förra gången är inlagda';
+
+  @override
+  String partyLastUsedWithout(String names) {
+    return 'Rätterna från förra gången är inlagda, utom $names som inte gick att hämta';
+  }
+
+  @override
+  String partyLastMissing(String names) {
+    return 'Gick inte att hämta: $names';
   }
 
   @override

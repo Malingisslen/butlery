@@ -12142,3 +12142,10 @@ retention promises rest on no code: the report mail is deleted by hand after 12 
 `onDinerProfileDeleted`), also when an account is erased: the cascade has no step or probe for it, unlike
 `others_weekly_menu_plans`, and `ERASURE_NOT_COVERED` names only `allergy_reasons_in_others_weeks`. The app picks
 who ate from the cook's own household roster, so the triggers reach the ids it writes. Raised as Medium.
+
+## 2026-12-27 - BUT-2546 part 3, "Senast ni bjöd" (gate review)
+
+`WeekPlanRouter.fetchFreshWeek` stamps an absent household week as `fetchForWeek` does, passes `fromServer` on, and
+a refusal still drops the scope. Raised as Medium: `PartyAgain._laidIn` puts the earlier row's `recipeOwnerId` on the
+recipe `libraryRecipeById` found, which can be the kept copy of an ended invitation under another id. No access is
+widened: `on-household-week-written.ts` grants only on the recipe owner's own write.

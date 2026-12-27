@@ -16,6 +16,10 @@ För Malin: appen trodde att den kände igen en okänd vara när raden innehöll
 eller "plus", och kunde då visa receptet som fritt. Nu visas det som ej kontrollerat. Den varnar inte
 längre för falukorv på rader som bara säger "till servering".
 
+# Aktiv plan (2026-12-27): skarpare andra fråga om överhoppade matrader (BUT-2609)
+
+Se `tasks/skipped-lines-plan.md`.
+
 # Aktiv plan (2026-12-27): en okänd vara efter "och" ska göra receptet osäkert (BUT-2771)
 
 - [x] `foods_beside_amount.dart`: ett okänt ord direkt efter en känd vara med mängd blir en rad, också

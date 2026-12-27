@@ -33520,6 +33520,12 @@ abstract class AppLocalizations {
   /// **'Appen hittade inget helt recept på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.'**
   String get textAiConsentBody;
 
+  /// BUT-2609: textAiConsentBody while AI reads recipe links (enable_ai_page_lines). The rules may then have read some of the recipe.
+  ///
+  /// In sv, this message translates to:
+  /// **'Appen kunde inte läsa hela receptet säkert på egen hand. Säger du ja skickas texten till Google för att läsas. Ditt ja gäller AI-tolkning i appen tills du ändrar det under Integritet.'**
+  String get textAiConsentBodyAiLinks;
+
   /// BUT-2609: an import whose text AI did not read.
   ///
   /// In sv, this message translates to:
@@ -41969,6 +41975,42 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'{title} är redan med på bjudningen'**
   String partyAlreadyThere(String title);
+
+  /// section heading over the dishes of the latest dinner party
+  ///
+  /// In sv, this message translates to:
+  /// **'Senast ni bjöd'**
+  String get partyLastTitle;
+
+  /// how many the latest dinner party was for
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} åt'**
+  String partyLastAte(int count);
+
+  /// button that puts the latest dinner party's dishes on this one
+  ///
+  /// In sv, this message translates to:
+  /// **'Använd igen'**
+  String get partyLastUse;
+
+  /// notice with undo
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätterna från förra gången är inlagda'**
+  String get partyLastUsed;
+
+  /// notice with undo; names is one or more dishes
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätterna från förra gången är inlagda, utom {names} som inte gick att hämta'**
+  String partyLastUsedWithout(String names);
+
+  /// notice when no dish of the latest dinner party could be used
+  ///
+  /// In sv, this message translates to:
+  /// **'Gick inte att hämta: {names}'**
+  String partyLastMissing(String names);
 
   /// no suggestion for a party dish
   ///
