@@ -17,6 +17,7 @@ class MenuWeekScope {
     this.admits,
     this.takesWishes = true,
     this.pass,
+    this.repeatRecipeIds = const {},
   });
 
   /// ISO weekdays that get a middag. Empty means none, not every day: a week
@@ -51,26 +52,35 @@ class MenuWeekScope {
   /// Which week of a wish for two this is; null when one week is filled.
   final MenuWeekPass? pass;
 
-  MenuWeekScope admitting(bool Function(Recipe recipe) admits) => MenuWeekScope(
-    dinnerDays: dinnerDays,
-    fromWeekday: fromWeekday,
-    excludeRecipeIds: excludeRecipeIds,
-    variantsById: variantsById,
-    choiceAllergens: choiceAllergens,
-    admits: admits,
-    takesWishes: takesWishes,
-    pass: pass,
-  );
+  /// The dishes the other week of a wish for two holds: they stay in the pool,
+  /// so a small one still fills the week, but every other dish goes first.
+  final Set<String> repeatRecipeIds;
 
-  MenuWeekScope withChoiceAllergens(Set<String> allergens) => MenuWeekScope(
+  MenuWeekScope admitting(bool Function(Recipe recipe) admits) =>
+      _copy(admits: admits);
+
+  MenuWeekScope withChoiceAllergens(Set<String> allergens) =>
+      _copy(choiceAllergens: allergens);
+
+  /// This week as [pass] of a wish for two, beside one that holds [repeats].
+  MenuWeekScope besideWeek(MenuWeekPass? pass, Set<String> repeats) =>
+      _copy(pass: pass, repeatRecipeIds: repeats);
+
+  MenuWeekScope _copy({
+    bool Function(Recipe recipe)? admits,
+    Set<String>? choiceAllergens,
+    MenuWeekPass? pass,
+    Set<String>? repeatRecipeIds,
+  }) => MenuWeekScope(
     dinnerDays: dinnerDays,
     fromWeekday: fromWeekday,
     excludeRecipeIds: excludeRecipeIds,
     variantsById: variantsById,
-    choiceAllergens: allergens,
-    admits: admits,
+    choiceAllergens: choiceAllergens ?? this.choiceAllergens,
+    admits: admits ?? this.admits,
     takesWishes: takesWishes,
-    pass: pass,
+    pass: pass ?? this.pass,
+    repeatRecipeIds: repeatRecipeIds ?? this.repeatRecipeIds,
   );
 
   List<Recipe> poolOf(List<Recipe> recipes) => [

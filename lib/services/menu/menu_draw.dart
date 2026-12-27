@@ -59,6 +59,8 @@ class MenuDraw {
   static const int _overAskedCap = 25;
   static const int _unwanted = 30;
   static const int _notPreferred = 100;
+  // Above every sum of the tiers, so the group decides first.
+  static const int _perGroup = 1000;
 
   static const int _recentlyCookedDays = 30;
 
@@ -97,19 +99,30 @@ class MenuDraw {
     return true;
   }
 
+  /// Beside another week of the same wish (BUT-2548) a dish not in it goes
+  /// before one that is, whatever else was wished, and one someone dislikes
+  /// last. Zero for every dish when only one week is filled.
+  int _groupOf(Recipe r) {
+    final repeats = _context.repeatRecipeIds;
+    if (repeats.isEmpty) return 0;
+    if (_isUnwanted(r)) return 2;
+    return repeats.contains(r.id) ? 1 : 0;
+  }
+
+  bool _isUnwanted(Recipe r) =>
+      _kindOf(r) == DishFamiliarity.disliked ||
+      _context.dislikedRecipeIds.contains(r.id);
+
   int _tierOf(Recipe r, {required int freshDrawn, required bool cheap}) {
     final tier = _noveltyTier(r, freshDrawn);
-    return (cheap ? _cheapTier(tier, r) : tier) +
+    return _groupOf(r) * _perGroup +
+        (cheap ? _cheapTier(tier, r) : tier) +
         (_isPreferred(r) ? 0 : _notPreferred);
   }
 
   int _noveltyTier(Recipe r, int freshDrawn) {
-    final kind = _kindOf(r);
-    if (kind == DishFamiliarity.disliked ||
-        _context.dislikedRecipeIds.contains(r.id)) {
-      return _unwanted;
-    }
-    final isFresh = kind == DishFamiliarity.fresh;
+    if (_isUnwanted(r)) return _unwanted;
+    final isFresh = _isFresh(r);
     final inWeek = _context.freshInWeek + _context.freshInMenu + freshDrawn;
     if (isFresh &&
         (_wish.preferFresh ||
@@ -341,6 +354,7 @@ class MenuDraw {
   /// Whether swapping [outgoing] for [candidate] leaves the week within the
   /// limit on brand new dishes and as close to the wish as it was.
   bool _keepsNovelty(Recipe outgoing, Recipe candidate) {
+    if (_groupOf(candidate) > _groupOf(outgoing)) return false;
     if (_isPreferred(outgoing) && !_isPreferred(candidate)) return false;
     if (_cheapAsked && isCheap(outgoing) && !isCheap(candidate)) return false;
     final before = _noveltyTier(outgoing, _freshDrawn - _freshOf(outgoing));

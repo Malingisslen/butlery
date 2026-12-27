@@ -812,6 +812,7 @@ class ContentModule implements DIModule {
               ? container<PermissionService>().currentUserId
               : null,
           loadLexicon: () => container<LexiconProvider>().load(),
+          readsWeeks: () => container<MenuService>().readsWeeks ?? false,
         ),
       );
 

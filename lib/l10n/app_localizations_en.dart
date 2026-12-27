@@ -24093,6 +24093,93 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String menuTwoWeeksPlaced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    return '$_temp0 over two weeks placed in the calendar.';
+  }
+
+  @override
+  String menuTwoWeeksPlacedWithBoxes(int count, int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes lunchboxes',
+      one: '1 lunchbox',
+    );
+    return '$_temp0 and $_temp1 over two weeks placed in the calendar.';
+  }
+
+  @override
+  String menuTwoWeeksPartial(int found, int requested) {
+    return 'Found $found of $requested dinners over two weeks. What was found is in the calendar.';
+  }
+
+  @override
+  String get menuTwoWeeksAtMost => 'I can fill two weeks at a time.';
+
+  @override
+  String menuTwoWeeksPlacedOne(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes placed.',
+      one: '1 dish placed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuTwoWeeksNotFilled => 'Next week could not be filled.';
+
+  @override
+  String menuTwoWeeksNotFilledWeek(int week) {
+    return 'Week $week could not be filled.';
+  }
+
+  @override
+  String menuTwoWeeksOneWasFull(int full, int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes',
+      one: '1 dish',
+    );
+    return 'Week $full was already full. $_temp0 placed in week $week.';
+  }
+
+  @override
+  String get menuTwoWeeksBothFull => 'Both weeks are already full.';
+
+  @override
+  String menuTwoWeeksGuestsKept(String day) {
+    return '$day is already planned, so the number was not changed there.';
+  }
+
+  @override
+  String get menuTwoWeeksOnTrip => 'A trip is filled one week at a time.';
+
+  @override
+  String menuTwoWeeksUndoneOneChanged(int undone, int kept) {
+    return 'Week $undone is as before. Week $kept has changed since then and stays.';
+  }
+
+  @override
+  String menuTwoWeeksUndoneOneFailed(int undone, int kept) {
+    return 'Week $undone is as before. Week $kept could not be saved and stays.';
+  }
+
+  @override
   String get menuUndoWeekChanged =>
       'The week had changed, so Undo did not run.';
 

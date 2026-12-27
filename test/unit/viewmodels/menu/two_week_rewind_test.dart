@@ -1,0 +1,347 @@
+/// BUT-2548 B2: Ångra after a wish for two weeks. The view model and the plan
+/// service are the real ones over an in-memory store with the lineage rule of
+/// `firestore.rules`; [_Repo] is the Firestore edge.
+library;
+
+import 'dart:async';
+
+import 'package:clock/clock.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:butlery/core/utils/iso_week_utils.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/meal_box.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/repositories/interfaces/auth_repository.dart';
+import 'package:butlery/services/menu/week_wish_store.dart';
+import 'package:butlery/services/menu/week_wishes.dart';
+import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
+import 'package:butlery/viewmodels/menu/two_week_rewind.dart';
+import 'package:butlery/viewmodels/menu/week_fill_rest.dart';
+import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+
+import '../../../infrastructure/di/test_service_locator.dart';
+import '../../../infrastructure/factories/user_profile_factory.dart';
+import '../../../infrastructure/mocks/production_mocks.dart';
+import '../../../test_support/base_unit_test.dart';
+import '../../../test_support/own_recipes_only.dart';
+import '../../../views/flows/veckomeny_flow_harness.dart'
+    show MemoryPlanRepository;
+
+class _MockRecipes extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
+
+class _MockShopping extends Mock implements MenuShoppingListGenerator {}
+
+class _MockProfile extends Mock implements OwnProfileReader {}
+
+class _Repo extends MemoryPlanRepository {
+  final List<MealBoxTake> takes = [];
+
+  /// Held back until the test answers it, as offline.
+  Completer<void>? hold;
+
+  @override
+  Future<void> saveWithMealBoxTakes(
+    WeeklyMenuPlan plan,
+    List<MealBoxTake> takes,
+  ) async {
+    await hold?.future;
+    this.takes.addAll(takes);
+    await save(plan);
+  }
+
+  @override
+  Future<void> save(WeeklyMenuPlan plan) async {
+    await hold?.future;
+    await super.save(plan);
+  }
+}
+
+final _now = DateTime(2026, 12, 28, 9);
+final _first = DateTime(2026, 12, 28);
+final _second = DateTime(2027, 1, 4);
+
+WeeklyMenuPlanEntry _dish(
+  String id,
+  DayOfWeek day, {
+  MealSlot slot = MealSlot.middag,
+  PartyCourse? course,
+}) => WeeklyMenuPlanEntry(
+  id: id,
+  day: day,
+  slot: slot,
+  recipeId: 'r-$id',
+  recipeTitle: id,
+  course: course,
+);
+
+/// A party on Saturday with a dessert, and an open rest of the week.
+WeeklyMenuPlan _before(DateTime week) => WeeklyMenuPlan(
+  id: IsoWeekUtils.weekIdFor('u1', week),
+  userId: 'u1',
+  weekStartDate: week,
+  entries: [
+    _dish('main', DayOfWeek.sat),
+    _dish(
+      'dessert',
+      DayOfWeek.sat,
+      slot: MealSlot.ovrigt,
+      course: PartyCourse.dessert,
+    ),
+  ],
+  parties: const {
+    DayOfWeek.sat: {'gluten'},
+  },
+  eaterCounts: const {
+    DayOfWeek.sat: {MealSlot.middag: 8},
+  },
+  createdAt: DateTime(2026, 12),
+  updatedAt: DateTime(2026, 12),
+  revId: 'rev-0',
+);
+
+void main() {
+  late _Repo repo;
+  late WeeklyMenuPlanService service;
+  late WeeklyMenuPlanViewModel vm;
+  late WeekWishes wishes;
+  late List<WeekRewind> rewinds;
+  late List<(WeekRewind, WeekRewindEnd)> late_;
+
+  // The service's sign-in check reads the production locator.
+  setUpAll(BaseUnitTest.setupUnitWithProductionLocator);
+
+  tearDownAll(() async {
+    await TestServiceLocator.reset();
+    await BaseUnitTest.teardownUnit();
+  });
+
+  Future<T> at<T>(Future<T> Function() body) =>
+      withClock(Clock.fixed(_now), body);
+
+  Future<List<String>> wishOf(DateTime week) =>
+      const WeekWishStore().read('u1', week);
+
+  WeeklyMenuPlan stored(DateTime week) =>
+      repo.plans[IsoWeekUtils.weekIdFor('u1', week)]!;
+
+  /// The suggestion: one more middag and a box from the freezer in each week.
+  WeekRewind suggest(DateTime week) {
+    final before = _before(week);
+    final published = before
+        .copyWith(
+          entries: [...before.entries, _dish('new', DayOfWeek.mon)],
+          parties: {...?before.parties, DayOfWeek.sun: const {}},
+          lunchboxes: {
+            BoxSlots.lunch(DayOfWeek.tue): Lunchbox.fromStock(
+              MealBox(
+                id: 'box-1',
+                recipeId: 'r-box',
+                recipeTitle: 'Lasagne',
+                location: MealBoxLocation.freezer,
+                storedOn: DateTime(2026, 12),
+                count: 4,
+              ),
+            ),
+          },
+        )
+        .nextRevision();
+    repo.plans[published.id] = published;
+    return WeekRewind(before: before, publishedRevId: published.revId);
+  }
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    repo = _Repo();
+    (TestServiceLocator.get<AuthRepository>() as FakeAuthRepository)
+        .setAuthState(userId: 'u1');
+    final profile = _MockProfile();
+    when(
+      () => profile.currentUserProfile,
+    ).thenReturn(UserProfileFactory.build(uid: 'u1'));
+    service = WeeklyMenuPlanService(repository: repo, userService: profile);
+    final recipes = _MockRecipes();
+    when(() => recipes.stateStream).thenAnswer((_) => const Stream.empty());
+    when(() => recipes.recipes).thenReturn(const []);
+    when(() => recipes.getRecipeById(any())).thenReturn(null);
+    vm = WeeklyMenuPlanViewModel(
+      service: service,
+      recipeService: recipes,
+      shoppingListGenerator: _MockShopping(),
+      readDislikes: () async => const {},
+    );
+    wishes = WeekWishes(
+      currentUserId: () => 'u1',
+      loadLexicon: () async => null,
+    );
+    late_ = [];
+    await at(() async {
+      rewinds = [suggest(_first), suggest(_second)];
+      for (final week in [_first, _second]) {
+        await wishes.record(week, 'två veckor', adds: false);
+      }
+      vm.adoptPlan(stored(_first));
+    });
+  });
+
+  tearDown(() => vm.dispose());
+
+  Future<List<WeekRewindEnd>> undo({Duration? patience}) => at(
+    TwoWeekRewind(
+      rewinds: rewinds,
+      planVm: vm,
+      service: service,
+      wishes: wishes,
+      onLateRefusal: (rewind, end) => late_.add((rewind, end)),
+      savePatience: patience ?? const Duration(seconds: 2),
+    ).undo,
+  );
+
+  void expectBefore(DateTime week) {
+    final plan = stored(week);
+    expect(plan.entries.map((e) => e.id), ['main', 'dessert']);
+    expect(plan.entries.last.course, PartyCourse.dessert);
+    expect(plan.entries.last.meal, MealSlot.middag);
+    expect(plan.parties, {
+      DayOfWeek.sat: {'gluten'},
+    });
+    expect(plan.eaterCountFor(DayOfWeek.sat, MealSlot.middag), 8);
+    expect(plan.lunchboxes, isEmpty);
+  }
+
+  test('both weeks come back whole, parties and their dishes too, and the '
+      'boxes go back to the freezer', () async {
+    expect(await undo(), [WeekRewindEnd.restored, WeekRewindEnd.restored]);
+
+    expectBefore(_first);
+    expectBefore(_second);
+    expect(repo.saves, hasLength(2));
+    expect(vm.plan!.entries, hasLength(2), reason: 'the week on screen');
+    expect(
+      repo.takes.map((t) => (t.boxId, t.portions)),
+      [('box-1', null), ('box-1', null)],
+      reason: 'each week gives its box back',
+    );
+    expect(await wishOf(_first), isEmpty);
+    expect(await wishOf(_second), isEmpty);
+  });
+
+  test('a week that was not planned at all is emptied', () async {
+    final empty = WeeklyMenuPlan(
+      id: rewinds.last.before.id,
+      userId: 'u1',
+      weekStartDate: _second,
+      entries: const [],
+      createdAt: rewinds.last.before.createdAt,
+      updatedAt: rewinds.last.before.updatedAt,
+    );
+    rewinds.last = WeekRewind(
+      before: empty,
+      publishedRevId: rewinds.last.publishedRevId,
+    );
+    await undo();
+
+    expect(stored(_second).entries, isEmpty);
+    expect(stored(_second).lunchboxes, isEmpty);
+    expect(stored(_second).parties, isEmpty);
+  });
+
+  test(
+    'a week changed after the suggestion stays, the other comes back',
+    () async {
+      final edited = stored(_second)
+          .copyWith(
+            entries: [...stored(_second).entries, _dish('own', DayOfWeek.wed)],
+          )
+          .nextRevision();
+      repo.plans[edited.id] = edited;
+
+      expect(await undo(), [WeekRewindEnd.restored, WeekRewindEnd.changed]);
+
+      expectBefore(_first);
+      expect(stored(_second), same(edited));
+      expect(await wishOf(_first), isEmpty);
+      expect(await wishOf(_second), ['två veckor']);
+    },
+  );
+
+  test(
+    'a change to the week on screen keeps that one, not the other',
+    () async {
+      final edited = stored(_first).copyWith(entries: const []).nextRevision();
+      repo.plans[edited.id] = edited;
+      vm.adoptPlan(edited);
+
+      expect(await undo(), [WeekRewindEnd.changed, WeekRewindEnd.restored]);
+      expect(stored(_first), same(edited));
+      expectBefore(_second);
+    },
+  );
+
+  test('with another week on screen both are read and put back', () async {
+    vm.adoptPlan(_before(DateTime(2027, 2)));
+
+    expect(await undo(), [WeekRewindEnd.restored, WeekRewindEnd.restored]);
+    expectBefore(_first);
+    expectBefore(_second);
+  });
+
+  test('a week that cannot be read stays and is called failed', () async {
+    final before = stored(_second);
+    repo.fetchError = StateError('unreachable');
+
+    expect(await undo(), [WeekRewindEnd.restored, WeekRewindEnd.failed]);
+    expect(stored(_second), same(before));
+  });
+
+  test('refused saves leave both weeks and the wish, and no error in place '
+      'of the calendar', () async {
+    repo.saveError = StateError('denied');
+
+    expect(await undo(), [WeekRewindEnd.failed, WeekRewindEnd.failed]);
+    expect(stored(_first).entries, hasLength(3));
+    expect(stored(_second).entries, hasLength(3));
+    expect(vm.error, isNull);
+    expect(vm.plan!.entries, hasLength(3), reason: 'back on screen');
+    expect(await wishOf(_first), ['två veckor']);
+  });
+
+  test('a save nobody answers counts as restored, keeps the wish until it '
+      'stands, and tells of a later refusal', () async {
+    repo.hold = Completer<void>();
+
+    final ends = await undo(patience: const Duration(milliseconds: 10));
+    expect(ends, everyElement(WeekRewindEnd.restored));
+    expect(await wishOf(_second), ['två veckor']);
+
+    repo.saveError = StateError('denied');
+    repo.hold!.complete();
+    await pumpEventQueue();
+
+    expect(late_.map((l) => l.$2), everyElement(WeekRewindEnd.failed));
+    expect(
+      late_.map((l) => l.$1.before.weekStartDate).toSet(),
+      {_first, _second},
+    );
+    expect(await wishOf(_second), ['två veckor']);
+  });
+
+  test('a save answered late without a refusal takes the wish then', () async {
+    repo.hold = Completer<void>();
+    await undo(patience: const Duration(milliseconds: 10));
+
+    repo.hold!.complete();
+    await pumpEventQueue();
+
+    expect(late_, isEmpty);
+    expectBefore(_second);
+    expect(await wishOf(_second), isEmpty);
+  });
+}

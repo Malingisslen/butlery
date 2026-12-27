@@ -23883,6 +23883,93 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String menuTwoWeeksPlaced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter på två veckor placerade',
+      one: '1 rätt på två veckor placerad',
+    );
+    return '$_temp0 i kalendern.';
+  }
+
+  @override
+  String menuTwoWeeksPlacedWithBoxes(int count, int boxes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter',
+      one: '1 rätt',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      boxes,
+      locale: localeName,
+      other: '$boxes matlådor',
+      one: '1 matlåda',
+    );
+    return '$_temp0 och $_temp1 på två veckor placerade i kalendern.';
+  }
+
+  @override
+  String menuTwoWeeksPartial(int found, int requested) {
+    return 'Hittade $found av $requested middagar på två veckor. Det som hittades är inlagt i kalendern.';
+  }
+
+  @override
+  String get menuTwoWeeksAtMost => 'Jag kan fylla två veckor åt gången.';
+
+  @override
+  String menuTwoWeeksPlacedOne(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter placerade.',
+      one: '1 rätt placerad.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get menuTwoWeeksNotFilled => 'Nästa vecka gick inte att fylla.';
+
+  @override
+  String menuTwoWeeksNotFilledWeek(int week) {
+    return 'Vecka $week gick inte att fylla.';
+  }
+
+  @override
+  String menuTwoWeeksOneWasFull(int full, int count, int week) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rätter placerade',
+      one: '1 rätt placerad',
+    );
+    return 'Vecka $full var redan fylld. $_temp0 i vecka $week.';
+  }
+
+  @override
+  String get menuTwoWeeksBothFull => 'Båda veckorna är redan fyllda.';
+
+  @override
+  String menuTwoWeeksGuestsKept(String day) {
+    return '$day är redan planerad, så antalet ändrades inte där.';
+  }
+
+  @override
+  String get menuTwoWeeksOnTrip => 'En resa fylls en vecka åt gången.';
+
+  @override
+  String menuTwoWeeksUndoneOneChanged(int undone, int kept) {
+    return 'Vecka $undone är som förut. Vecka $kept har ändrats sedan dess och ligger kvar.';
+  }
+
+  @override
+  String menuTwoWeeksUndoneOneFailed(int undone, int kept) {
+    return 'Vecka $undone är som förut. Vecka $kept kunde inte sparas och ligger kvar.';
+  }
+
+  @override
   String get menuUndoWeekChanged => 'Veckan hade ändrats, så Ångra gick inte.';
 
   @override

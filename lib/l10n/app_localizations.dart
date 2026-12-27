@@ -36462,6 +36462,84 @@ abstract class AppLocalizations {
   /// **'Planerat om med {count, plural, =1{1 rätt} other{{count} rätter}}. Dagarna som varit står kvar.'**
   String menuReplanDoneKeptPast(int count);
 
+  /// BUT-2548: receipt when a wish for two weeks filled both; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt på två veckor placerad} other{{count} rätter på två veckor placerade}} i kalendern.'**
+  String menuTwoWeeksPlaced(int count);
+
+  /// BUT-2548: menuTwoWeeksPlaced when lunchboxes came along.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt} other{{count} rätter}} och {boxes, plural, =1{1 matlåda} other{{boxes} matlådor}} på två veckor placerade i kalendern.'**
+  String menuTwoWeeksPlacedWithBoxes(int count, int boxes);
+
+  /// BUT-2548: menuTwoWeeksPlaced when fewer dinners were found than asked for, both weeks counted together.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hittade {found} av {requested} middagar på två veckor. Det som hittades är inlagt i kalendern.'**
+  String menuTwoWeeksPartial(int found, int requested);
+
+  /// BUT-2548: first in the receipt when the wish asked for three weeks or more.
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag kan fylla två veckor åt gången.'**
+  String get menuTwoWeeksAtMost;
+
+  /// BUT-2548: receipt when only the first of two weeks got dishes; menuTwoWeeksNotFilled follows.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt placerad.} other{{count} rätter placerade.}}'**
+  String menuTwoWeeksPlacedOne(int count);
+
+  /// BUT-2548: the second week could not be read, filled or saved; the first week is this week.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nästa vecka gick inte att fylla.'**
+  String get menuTwoWeeksNotFilled;
+
+  /// BUT-2548: menuTwoWeeksNotFilled when both weeks lie ahead, so next week would be the wrong one.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {week} gick inte att fylla.'**
+  String menuTwoWeeksNotFilledWeek(int week);
+
+  /// BUT-2548: receipt when one of the two weeks had nothing open; carries Ångra.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {full} var redan fylld. {count, plural, =1{1 rätt placerad} other{{count} rätter placerade}} i vecka {week}.'**
+  String menuTwoWeeksOneWasFull(int full, int count, int week);
+
+  /// BUT-2548: a wish for two weeks where neither had an open meal; nothing was changed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Båda veckorna är redan fyllda.'**
+  String get menuTwoWeeksBothFull;
+
+  /// BUT-2548: the wish named guests on a day whose meal was planned already. day is a weekday with a capital letter.
+  ///
+  /// In sv, this message translates to:
+  /// **'{day} är redan planerad, så antalet ändrades inte där.'**
+  String menuTwoWeeksGuestsKept(String day);
+
+  /// BUT-2548: a wish for two weeks typed on Min resa, which filled the week on screen.
+  ///
+  /// In sv, this message translates to:
+  /// **'En resa fylls en vecka åt gången.'**
+  String get menuTwoWeeksOnTrip;
+
+  /// BUT-2548: Ångra over two weeks when one of them was changed after the suggestion.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {undone} är som förut. Vecka {kept} har ändrats sedan dess och ligger kvar.'**
+  String menuTwoWeeksUndoneOneChanged(int undone, int kept);
+
+  /// BUT-2548: Ångra over two weeks when one of them could not be read or saved.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {undone} är som förut. Vecka {kept} kunde inte sparas och ligger kvar.'**
+  String menuTwoWeeksUndoneOneFailed(int undone, int kept);
+
   /// BUT-2530: notice when Ångra after Fyll i resten or Börja planera om did nothing because the week had changed since; nothing was saved.
   ///
   /// In sv, this message translates to:

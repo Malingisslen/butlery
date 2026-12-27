@@ -19993,6 +19993,71 @@
       }
     }
   },
+  "menuTwoWeeksPlaced": "{count, plural, =1{1 rätt på två veckor placerad} other{{count} rätter på två veckor placerade}} i kalendern.",
+  "@menuTwoWeeksPlaced": {
+    "description": "BUT-2548: receipt when a wish for two weeks filled both; carries Ångra.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "menuTwoWeeksPlacedWithBoxes": "{count, plural, =1{1 rätt} other{{count} rätter}} och {boxes, plural, =1{1 matlåda} other{{boxes} matlådor}} på två veckor placerade i kalendern.",
+  "@menuTwoWeeksPlacedWithBoxes": {
+    "description": "BUT-2548: menuTwoWeeksPlaced when lunchboxes came along.",
+    "placeholders": {"count": {"type": "int"}, "boxes": {"type": "int"}}
+  },
+  "menuTwoWeeksPartial": "Hittade {found} av {requested} middagar på två veckor. Det som hittades är inlagt i kalendern.",
+  "@menuTwoWeeksPartial": {
+    "description": "BUT-2548: menuTwoWeeksPlaced when fewer dinners were found than asked for, both weeks counted together.",
+    "placeholders": {"found": {"type": "int"}, "requested": {"type": "int"}}
+  },
+  "menuTwoWeeksAtMost": "Jag kan fylla två veckor åt gången.",
+  "@menuTwoWeeksAtMost": {
+    "description": "BUT-2548: first in the receipt when the wish asked for three weeks or more."
+  },
+  "menuTwoWeeksPlacedOne": "{count, plural, =1{1 rätt placerad.} other{{count} rätter placerade.}}",
+  "@menuTwoWeeksPlacedOne": {
+    "description": "BUT-2548: receipt when only the first of two weeks got dishes; menuTwoWeeksNotFilled follows.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "menuTwoWeeksNotFilled": "Nästa vecka gick inte att fylla.",
+  "@menuTwoWeeksNotFilled": {
+    "description": "BUT-2548: the second week could not be read, filled or saved; the first week is this week."
+  },
+  "menuTwoWeeksNotFilledWeek": "Vecka {week} gick inte att fylla.",
+  "@menuTwoWeeksNotFilledWeek": {
+    "description": "BUT-2548: menuTwoWeeksNotFilled when both weeks lie ahead, so next week would be the wrong one.",
+    "placeholders": {"week": {"type": "int"}}
+  },
+  "menuTwoWeeksOneWasFull": "Vecka {full} var redan fylld. {count, plural, =1{1 rätt placerad} other{{count} rätter placerade}} i vecka {week}.",
+  "@menuTwoWeeksOneWasFull": {
+    "description": "BUT-2548: receipt when one of the two weeks had nothing open; carries Ångra.",
+    "placeholders": {
+      "full": {"type": "int"},
+      "count": {"type": "int"},
+      "week": {"type": "int"}
+    }
+  },
+  "menuTwoWeeksBothFull": "Båda veckorna är redan fyllda.",
+  "@menuTwoWeeksBothFull": {
+    "description": "BUT-2548: a wish for two weeks where neither had an open meal; nothing was changed."
+  },
+  "menuTwoWeeksGuestsKept": "{day} är redan planerad, så antalet ändrades inte där.",
+  "@menuTwoWeeksGuestsKept": {
+    "description": "BUT-2548: the wish named guests on a day whose meal was planned already. day is a weekday with a capital letter.",
+    "placeholders": {"day": {"type": "String"}}
+  },
+  "menuTwoWeeksOnTrip": "En resa fylls en vecka åt gången.",
+  "@menuTwoWeeksOnTrip": {
+    "description": "BUT-2548: a wish for two weeks typed on Min resa, which filled the week on screen."
+  },
+  "menuTwoWeeksUndoneOneChanged": "Vecka {undone} är som förut. Vecka {kept} har ändrats sedan dess och ligger kvar.",
+  "@menuTwoWeeksUndoneOneChanged": {
+    "description": "BUT-2548: Ångra over two weeks when one of them was changed after the suggestion.",
+    "placeholders": {"undone": {"type": "int"}, "kept": {"type": "int"}}
+  },
+  "menuTwoWeeksUndoneOneFailed": "Vecka {undone} är som förut. Vecka {kept} kunde inte sparas och ligger kvar.",
+  "@menuTwoWeeksUndoneOneFailed": {
+    "description": "BUT-2548: Ångra over two weeks when one of them could not be read or saved.",
+    "placeholders": {"undone": {"type": "int"}, "kept": {"type": "int"}}
+  },
   "menuUndoWeekChanged": "Veckan hade ändrats, så Ångra gick inte.",
   "@menuUndoWeekChanged": {
     "description": "BUT-2530: notice when Ångra after Fyll i resten or Börja planera om did nothing because the week had changed since; nothing was saved."
