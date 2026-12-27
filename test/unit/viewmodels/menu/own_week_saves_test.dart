@@ -11,6 +11,7 @@ import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/household_week_removed_people.dart';
+import 'package:butlery/viewmodels/menu/own_week_saves.dart';
 
 import '../../services/menu/household_week_merge_fixtures.dart';
 import 'week_conflict_manager_harness.dart';
@@ -132,6 +133,54 @@ void main() {
     expect(refusals, 3);
     expect(storedMonday(), ['anna']);
     expectQuiet();
+  });
+
+  group('a save on top refused every time', () {
+    // An endless run of refusals is microtasks alone, which no test timeout
+    // gets to stop, so the server ends it.
+    void refuseAtMost(int saves, {void Function()? onTop}) {
+      var arrived = 0;
+      screen.server.beforeSave = (_) {
+        if (++arrived > saves) throw StateError('no bound');
+        if (arrived > 1) onTop?.call();
+      };
+    }
+
+    Future<void> expectTold(int saves) async {
+      await expectLater(
+        screen.edit([_soup, _tuesday]),
+        throwsA(isA<WeekPlanConflictException>()),
+      );
+      expect(screen.server.saves, hasLength(saves));
+      expect(screen.plan, same(screen.server.stored));
+      final told = screen.conflicts.single;
+      expect(told.remote, same(screen.server.stored));
+      expect(dishesOf(told.local), dishesOf(ownWeek([_soup, _tuesday])));
+      expect(screen.errors, isEmpty);
+
+      screen.server
+        ..beforeSave = null
+        ..failure = null;
+      expect(await screen.manager.keepMine(told), isTrue);
+      expect(
+        dishesOf(screen.server.stored),
+        dishesOf(ownWeek([_soup, _tuesday])),
+      );
+      expect(storedMonday(), ['anna', 'bo']);
+    }
+
+    test('though the stored week is the same is told at once', () async {
+      scrub();
+      screen.server.failure = WeekPlanConflictException(screen.server.stored!);
+      refuseAtMost(50);
+      await expectTold(2);
+    });
+
+    test('by a week written again each time is told after a few', () async {
+      scrub();
+      refuseAtMost(50, onTop: scrub);
+      await expectTold(1 + OwnWeekSaves.maxAttempts);
+    });
   });
 
   test('a save on top that fails shows the stored week and says so', () async {

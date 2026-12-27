@@ -18,6 +18,8 @@ class OwnWeekSaves {
        _host = host,
        _report = report;
 
+  static const int maxAttempts = 3;
+
   final WeeklyMenuPlanService _service;
   final WeekConflictHost _host;
   final void Function(WeekConflict conflict) _report;
@@ -45,12 +47,15 @@ class OwnWeekSaves {
 
   /// [sent] was refused because [remote] is stored. When only the server wrote
   /// [remote], [sent]'s edit is saved on top without a word; true when that
-  /// save stands. Otherwise [remote] is shown and reported.
+  /// save stands. Otherwise the stored week is shown and reported, also when
+  /// [maxAttempts] saves on top were refused, or one was though nothing had
+  /// been stored since: trying again would then go on for ever.
   Future<bool> onConflict(
     WeeklyMenuPlan sent,
-    WeeklyMenuPlan remote,
-  ) async {
-    final onTop = onServersWrite(sent, remote);
+    WeeklyMenuPlan remote, {
+    int attempt = 1,
+  }) async {
+    final onTop = attempt > maxAttempts ? null : onServersWrite(sent, remote);
     _bases.forget(sent);
     if (onTop == null) {
       _adopt(sent, remote);
@@ -66,7 +71,12 @@ class OwnWeekSaves {
       await save(merged, remote);
       return true;
     } on WeekPlanConflictException catch (again) {
-      return onConflict(merged, again.remote);
+      final sameWeek = again.remote.revId == remote.revId;
+      return onConflict(
+        merged,
+        again.remote,
+        attempt: sameWeek ? maxAttempts + 1 : attempt + 1,
+      );
     } catch (e) {
       AppLogger.warning('Own week merge not saved: ${e.runtimeType}');
       if (!_host.isDisposed()) {

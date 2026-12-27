@@ -713,4 +713,55 @@ void main() {
       expect(tags.allergenStatus['gluten'], isNot(TriState.contains));
     });
   });
+
+  group('a bottle is not pork', () {
+    for (final (row, food) in [
+      ('rapsolja i sprayflaska', 'rapeseed-oil'),
+      ('olivolja i sprayflaska', 'olive-oil'),
+      ('rapsolja i pumpflaska', 'rapeseed-oil'),
+    ]) {
+      test('$row is not known to be free of anything', () async {
+        final (result, tags) = await read(row);
+        expect(result.matched.map((i) => i.id), [food]);
+        expect(tags.tags, isNot(contains('fläskkött')));
+        expect(tags.allergenStatus.values.toSet(), {TriState.unknown});
+        expect(tags.dietaryStatus.values, isNot(contains(TriState.free)));
+      });
+    }
+
+    test('nor a soft drink that is free of everything', () async {
+      final (_, tags) = await read('ölflaska');
+      expect(tags.allergenStatus['gluten'], TriState.unknown);
+    });
+
+    test('pork still warns, spelled with or without its dots', () async {
+      for (final row in [
+        '300 g fläsk',
+        'fläsket',
+        'rimmat flask',
+        'sidflask',
+        'flaskfile',
+      ]) {
+        final (_, tags) = await read(row);
+        expect(
+          tags.allergenStatus['fläsk'],
+          TriState.contains,
+          reason: row,
+        );
+      }
+    });
+  });
+
+  test('English metric units give the verdict of the Swedish ones', () async {
+    for (final (english, swedish) in [
+      ('500 milliliters vegetable stock', '500 ml vegetable stock'),
+      ('1 liters milk', '1 l milk'),
+      ('200 grams almond milk', '200 g almond milk'),
+    ]) {
+      final (_, a) = await read(english);
+      final (_, b) = await read(swedish);
+      expect(a.allergenStatus, b.allergenStatus, reason: english);
+      expect(a.dietaryStatus, b.dietaryStatus, reason: english);
+    }
+  });
 }

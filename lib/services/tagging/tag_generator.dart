@@ -110,9 +110,11 @@ typedef ConfigBackedPhases = ({
 /// or rum (BUT-2722).
 /// 2.4.30: dried lasagne sheets are not meat (BUT-2743).
 /// 2.4.31: cuisine tags (BUT-2745).
-/// 2.4.32: malt powder is never free of milk, and "räksmörgås" holds shellfish
+/// 2.4.32: a bottle ("sprayflaska") is not read as pork, and English metric
+/// units are read as units.
+/// 2.4.33: malt powder is never free of milk, and "räksmörgås" holds shellfish
 /// and gluten (BUT-2702).
-const String kTagGeneratorVersion = '2.4.32';
+const String kTagGeneratorVersion = '2.4.33';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

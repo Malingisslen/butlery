@@ -329,6 +329,14 @@ typedef SavedHouseholdWeek = ({
   List<WeeklyMenuPlanEntry> added,
 });
 
+/// One [WeeklyMenuPlanService.saveRevision]: [to] stands where [from] did.
+/// [takenBack] when the save was refused and [to] is the week before it.
+typedef WeekRevision = ({
+  WeeklyMenuPlan from,
+  WeeklyMenuPlan to,
+  bool takenBack,
+});
+
 class WeeklyMenuPlanService extends BaseService {
   final WeeklyMenuPlanRepository _repository;
   final OwnProfileReader _userService;
@@ -404,6 +412,22 @@ class WeeklyMenuPlanService extends BaseService {
     };
   });
 
+  final StreamController<WeekRevision> _revisions =
+      StreamController<WeekRevision>.broadcast();
+
+  /// The weeks [saveRevision] is saving, told before the server answers, so
+  /// another screen showing the same week follows without reading it again.
+  Stream<WeekRevision> get revisions => _revisions.stream;
+
+  void _tellRevision(
+    WeeklyMenuPlan from,
+    WeeklyMenuPlan to, {
+    bool takenBack = false,
+  }) {
+    if (_revisions.isClosed) return;
+    _revisions.add((from: from, to: to, takenBack: takenBack));
+  }
+
   final StreamController<SavedHouseholdWeek> _savedHouseholdWeeks =
       StreamController<SavedHouseholdWeek>.broadcast();
 
@@ -438,6 +462,7 @@ class WeeklyMenuPlanService extends BaseService {
   Future<void> onDispose() async {
     await _weekWrites.close();
     await _savedWeeks.close();
+    await _revisions.close();
     await _savedHouseholdWeeks.close();
     await _plannedWeeks.close();
     await _lateConflicts.close();
@@ -620,7 +645,14 @@ class WeeklyMenuPlanService extends BaseService {
     WeeklyMenuPlan plan, {
     WeeklyMenuPlan? previous,
   }) async {
-    final added = await _write(plan, previous: previous);
+    if (previous != null) _tellRevision(previous, plan);
+    final List<WeeklyMenuPlanEntry> added;
+    try {
+      added = await _write(plan, previous: previous);
+    } catch (_) {
+      if (previous != null) _tellRevision(plan, previous, takenBack: true);
+      rethrow;
+    }
     _announceSaved(plan);
     if (plan.householdId != null && !_savedHouseholdWeeks.isClosed) {
       _savedHouseholdWeeks.add((week: plan, added: added));

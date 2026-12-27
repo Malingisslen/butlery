@@ -81,6 +81,9 @@ class ParsedMenuRequest {
 
   ParsedMenuRequest copyWith({
     List<SlotRequest>? slotRequests,
+    Set<String>? globalAllergenAvoid,
+    Set<String>? globalDietaryRequire,
+    Set<String>? globalExcludedTags,
     List<DayPin>? dayPins,
     List<EaterCountPin>? eaterCounts,
     Set<int>? dinnerDays,
@@ -91,9 +94,9 @@ class ParsedMenuRequest {
     String? rawPrompt,
   }) => ParsedMenuRequest(
     slotRequests: slotRequests ?? this.slotRequests,
-    globalAllergenAvoid: globalAllergenAvoid,
-    globalDietaryRequire: globalDietaryRequire,
-    globalExcludedTags: globalExcludedTags,
+    globalAllergenAvoid: globalAllergenAvoid ?? this.globalAllergenAvoid,
+    globalDietaryRequire: globalDietaryRequire ?? this.globalDietaryRequire,
+    globalExcludedTags: globalExcludedTags ?? this.globalExcludedTags,
     dayPins: dayPins ?? this.dayPins,
     eaterCounts: eaterCounts ?? this.eaterCounts,
     dinnerDaysOff: dinnerDaysOff,

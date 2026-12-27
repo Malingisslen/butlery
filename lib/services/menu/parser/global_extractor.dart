@@ -267,6 +267,11 @@ String extractAllergenNegations(
       while (cursor < result.length) {
         final tok = readWord(result, cursor);
         if (tok == null) break;
+        // "Utan ägg, och nötfritt": the "och" is no food to leave out.
+        if (sep == ',' && (_andWords.contains(tok) || tok == 'eller')) {
+          cursor = skipSpaces(result, cursor + tok.length);
+          continue;
+        }
         // Check allergen nouns first, then format/theme tags
         final nounKey = nouns[tok] ?? inflectedAllergenNoun(tok, lexicon);
         final freeKey = nounKey == null ? allergenFreeKey(tok, lexicon) : null;
