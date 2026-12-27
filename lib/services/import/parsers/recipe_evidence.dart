@@ -1,6 +1,7 @@
 import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
+import 'package:butlery/services/import/post_text/run_on_sentence.dart';
 
 /// Whether a web page read as plain text holds a recipe at all (BUT-2629).
 /// The text readers find a row or a step in almost any prose: "Gör en
@@ -14,7 +15,20 @@ abstract final class RecipeEvidence {
     required List<String> ingredients,
     required List<String> steps,
   }) {
-    if (ingredients.where(PageTextRows.isMeasuredRow).length >= 2) return true;
+    var measured = 0;
+    for (final row in ingredients) {
+      // A sentence that lists several amounts is one row where it could not be
+      // cut.
+      final listed = RunOnSentence.opensOnLead(row)
+          ? RunOnSentence.amountsOfFoodIn(row)
+          : 0;
+      if (listed > 1) {
+        measured += listed;
+      } else if (PageTextRows.isMeasuredRow(row)) {
+        measured++;
+      }
+    }
+    if (measured >= 2) return true;
     if (steps.isEmpty) return false;
 
     final lines = [

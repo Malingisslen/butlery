@@ -304,7 +304,7 @@ abstract final class RunOnRecipeText {
       }
       if (pieces.any(_isAmountOnly)) continue;
       return sign == RunOnHeadings.comma
-          ? [for (final p in pieces) ..._withoutTail(p)]
+          ? [for (final p in pieces) ...withoutTail(p)]
           : pieces;
     }
     return [text];
@@ -321,7 +321,7 @@ abstract final class RunOnRecipeText {
 
   /// "1 tsk socker, salt" in a list with commas between its rows is two rows;
   /// "1 lök, hackad" is one, and so is "2 dl grädde, helst vispgrädde".
-  static List<String> _withoutTail(String piece) {
+  static List<String> withoutTail(String piece) {
     final rows = <String>[];
     for (final part in _cutAt(piece, _anyComma)) {
       final words = part.toLowerCase().split(' ');
