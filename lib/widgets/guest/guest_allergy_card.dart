@@ -12,7 +12,7 @@ import 'package:butlery/widgets/common/buttons/butlery_close_button.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
-/// Hem's "Har någon i hushållet allergier?" card, for a guest who has not yet
+/// Hem's "Har du allergier?" card, for a guest who has not yet
 /// opened the allergen settings or closed it.
 class GuestAllergyCard extends StatelessWidget {
   const GuestAllergyCard({

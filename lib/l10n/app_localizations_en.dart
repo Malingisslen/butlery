@@ -8720,15 +8720,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'The account you started creating is deleted. Nothing is saved.';
 
   @override
-  String get onboardingWelcomeQuestionAllergens =>
-      'What the household can\'t eat';
+  String get onboardingWelcomeQuestionAllergens => 'What you can\'t eat';
 
   @override
   String get onboardingWelcomeQuestionRecipe => 'A recipe you already cook';
 
   @override
   String get onboardingAllergenNote =>
-      'This applies to you. You can add allergies for others in the household later. If you choose any, recipes with unknown allergen content are never planned automatically.';
+      'This applies to you. You add children\'s allergies later under My household. Other adults share theirs from their own account. If you choose any, recipes with unknown allergen content are never planned automatically.';
 
   @override
   String get onboardingImportLinkHeld =>
@@ -17794,7 +17793,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hemEmptyAllergyNote =>
-      'Does the household have allergies? Set them first, and Butlery will filter them out of the weekly menu. Always check the packaging as well.';
+      'Do you have allergies? Set them first, and Butlery will filter them out of the weekly menu. You add children\'s allergies under My household. Always check the packaging as well.';
 
   @override
   String get hemEmptyAllergyLink => 'Set allergens';
@@ -19671,12 +19670,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guestNotNow => 'Not now';
 
   @override
-  String get guestAllergyTitle =>
-      'Does anyone in the household have allergies?';
+  String get guestAllergyTitle => 'Do you have allergies?';
 
   @override
   String get guestAllergyBody =>
-      'Set them up and Butlery will filter them out of recipes and the weekly menu. Always check the packaging as well.';
+      'Set them up and Butlery will filter them out of recipes and the weekly menu. You can add children\'s allergies once you have an account. Always check the packaging as well.';
 
   @override
   String get guestAllergyAction => 'Set up';
