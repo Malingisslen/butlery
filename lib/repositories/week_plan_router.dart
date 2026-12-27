@@ -139,6 +139,8 @@ class WeekPlanRouter
   }
 
   /// A store that cannot say where its answer came from is taken for a copy.
+  /// A household week nobody has planned comes back empty and stamped, as from
+  /// [fetchForWeek]: a null would be taken for the person's own empty week.
   @override
   Future<FreshWeek> fetchFreshWeek({
     required String userId,
@@ -160,7 +162,7 @@ class WeekPlanRouter
         ),
       };
     }
-    return _refusalDropsScope(
+    final (:week, :fromServer) = await _refusalDropsScope(
       () async => switch (_household) {
         final FreshWeekReader shared => await shared.fetchFreshWeek(
           userId: householdId,
@@ -175,6 +177,15 @@ class WeekPlanRouter
           fromServer: false,
         ),
       },
+    );
+    return (
+      week:
+          week ??
+          WeeklyMenuPlan.emptyHousehold(
+            householdId: householdId,
+            date: weekStart,
+          ),
+      fromServer: fromServer,
     );
   }
 

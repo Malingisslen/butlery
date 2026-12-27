@@ -27730,6 +27730,30 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get partyLastTitle => 'Senast ni bjöd';
+
+  @override
+  String partyLastAte(int count) {
+    return '$count åt';
+  }
+
+  @override
+  String get partyLastUse => 'Använd igen';
+
+  @override
+  String get partyLastUsed => 'Rätterna från förra gången är inlagda';
+
+  @override
+  String partyLastUsedWithout(String names) {
+    return 'Rätterna från förra gången är inlagda, utom $names som inte gick att hämta';
+  }
+
+  @override
+  String partyLastMissing(String names) {
+    return 'Gick inte att hämta: $names';
+  }
+
+  @override
   String get partyNoSafeSuggestions =>
       'Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.';
 
