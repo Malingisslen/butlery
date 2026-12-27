@@ -62,10 +62,12 @@ export const MARK_WORDS = new Map<string, string>([
   ["laktosreducerat", "laktosreducerad"], ["laktosreducerade", "laktosreducerad"],
   ["laktosbefriad", "laktosfri"], ["laktosbefriat", "laktosfri"], ["laktosbefriade", "laktosfri"],
   ["lmärkt", "lmärkt"], ["gmärkt", "gmärkt"], ["mmärkt", "mmärkt"],
+  ["lbokstav", "lbokstav"], ["gbokstav", "gbokstav"], ["mbokstav", "mbokstav"],
+  ["ejlbokstav", "ejlbokstav"], ["ejgbokstav", "ejgbokstav"], ["ejmbokstav", "ejmbokstav"],
 ]);
 
-export const LETTER_MARKS = new Map<string, string>([
-  ["l", "laktosfri"], ["g", "glutenfri"], ["m", "mjölkfri"], ["v", "v"],
+export const LETTER_FREE_FROM = new Map<string, string>([
+  ["l", "laktosfri"], ["g", "glutenfri"], ["m", "mjölkfri"],
 ]);
 
 export const NOT_LETTER_CODES = new Set(["ml", "mg", "vl", "vg", "v"]);
@@ -112,7 +114,7 @@ const ENGLISH_FREE = new RegExp(
 const WITHOUT_ENGLISH = new RegExp(
   `(?<![a-zåäöéü])(?:non|no|without|free from|free of)[ -]?(${ENGLISH_FOOD})s?(?![a-zåäöéü])`, "g");
 const MARK_AHEAD = new RegExp(
-  "(?<![a-zåäöéü0-9])(?:([a-zåäöéü]{2,}(?:fritt|fria|fri))-(?=[a-zåäöéü]{2})|" +
+  "(?<![a-zåäöéü0-9])(?:([a-zåäöéü]{2,}(?:fritt|fria|fri)|(?:ej)?[lgm]bokstav)-(?=[a-zåäöéü]{2})|" +
   "([a-zåäöéü]{2,}(?:fritt|fria|fri|baserade|baserad|baserat)|" +
   `${[...MARK_WORDS.keys()].join("|")})[,;/&+.](?=[a-zåäöéü])|` +
   "(lf|gf|df|mf|nf|vgn)-?(?=[a-zåäöéü]{3})|(vegan|vl|vg|ve|ef|v)-(?=[a-zåäöéü]{3}))", "g");
@@ -145,22 +147,23 @@ function isLetterMark(code: string, text: string, start: number): boolean {
   return true;
 }
 
-/** "med", milk-free, or a mark that is neither: `FreeFromMarks._loneM`. */
+/** "med", the letter, or a mark that can be either: `FreeFromMarks._loneM`. */
 function loneM(before: string, after: string): string {
   if (/(?<![a-zåäöéü])m\. ?$/.test(before)) return "m";
-  if (before.trim() === "" || M_ENDS_PART.test(after)) return "mjölkfri";
+  if (before.trim() === "" || M_ENDS_PART.test(after)) return "mbokstav";
   const said = after.split(/[;)\]]/)[0].trim().split(" ");
-  if (said.every((w) => SAID_AFTER_M.has(w) || REMOVABLE_WORDS.has(w))) return "mjölkfri";
+  if (said.every((w) => SAID_AFTER_M.has(w) || REMOVABLE_WORDS.has(w))) return "mbokstav";
   return REMOVABLE_WORDS.has(/^ ([a-zåäöéü]+)/.exec(after)?.[1] ?? "") ? "mmärkt" : "m";
 }
 
+/** A letter by itself is neither the ordinary product nor the free one: "(l)" can be litres. */
 function lettersSpelled(text: string): string {
-  const spell = (letters: string) => [...letters].map((c) => LETTER_MARKS.get(c)).join(" ");
-  return text.replace(LETTER_JOINED, "$1märkt ").replace(LETTER_FREE, (_, letter: string) => spell(letter))
+  return text.replace(LETTER_JOINED, "$1märkt ")
+    .replace(LETTER_FREE, (_, letter: string) => LETTER_FREE_FROM.get(letter) ?? "")
     .replace(LETTER_CODE, (code: string, _, start: number, whole: string) =>
       !isLetterMark(code, whole, start) ? code
         : code === "m" ? loneM(whole.substring(0, start), whole.substring(start + 1))
-          : spell(code));
+          : [...code].map((c) => c === "v" ? c : `${c}bokstav`).join(" "));
 }
 
 const swedishFree = (of: string) => `${ENGLISH_FREE_OF.get(of) ?? of}fri`;
@@ -185,7 +188,7 @@ export function freeFromMarks(name: string): { words: string[]; marks: string[] 
     .replace(ENGLISH_FREE, (_, spaced?: string, joined?: string) =>
       swedishFree(spaced ?? joined ?? ""))
     .replace(/(?<![a-zåäöéü])plant[ -]?based-?/g, "växtbaserad ")
-    .replace(/(?<![a-zåäöéü])(?:ej|inte|icke) ([a-zåäöéü]+(?:fritt|fria|fri))(?![a-zåäöéü])/g, "ej$1")
+    .replace(/(?<![a-zåäöéü])(?:ej|inte|icke) ([a-zåäöéü]+(?:fritt|fria|fri)|[lgm]bokstav)(?![a-zåäöéü])/g, "ej$1")
     .replace(MARK_AHEAD, (_, ...m: (string | undefined)[]) => `${m[0] ?? m[1] ?? m[2] ?? m[3]} `)
     .replace(BEFORE_MARK, " ");
 
@@ -211,6 +214,9 @@ export function freeFromMarks(name: string): { words: string[]; marks: string[] 
     words = words.filter((w) => w.replace(EDGES, "") !== "").map((w) => w.replace(/[,;:]+$/, ""));
   }
   if (marks.has("laktosfri")) marks.delete("valio");
+  for (const [letter, free] of LETTER_FREE_FROM) {
+    if (marks.has(free)) marks.delete(`${letter}bokstav`);
+  }
   if (words.some((w) => PLANT.test(w))) {
     for (const brand of PLANT_BRANDS) marks.delete(brand);
   }

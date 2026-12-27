@@ -77,7 +77,8 @@ class WeeklyAllergenMarks {
       boxVerdict(plan, BoxSlots.lunch(day));
 
   /// The verdict on the box at [at], or null when there is none. Until the
-  /// week's scope is read it is [LunchboxVerdict.unjudged], never safe.
+  /// week's scope is read it is never safe: [LunchboxVerdict.unsafe] when it
+  /// breaks a guest's need (BUT-2546), else [LunchboxVerdict.unjudged].
   LunchboxVerdict? boxVerdict(WeeklyMenuPlan? plan, BoxSlot at) {
     if (plan?.lunchboxes[at] == null) return null;
     if (_unsafeBoxes.contains(at)) return LunchboxVerdict.unsafe;
@@ -148,7 +149,7 @@ class WeeklyAllergenMarks {
       _unsafeBoxes = verdicts.unsafe;
       _unjudgedBoxes = verdicts.unjudged;
     } else {
-      _unsafeBoxes = const {};
+      _unsafeBoxes = PartyNeedsVerdict.boxMarks(plan, _recipeFor).unsafe;
       _unjudgedBoxes = plan.lunchboxes.keys.toSet();
     }
   }

@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/week_edit_request.dart';
 import 'package:butlery/models/menu/week_template_entry.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -194,6 +195,48 @@ void main() {
       addTearDown(() => _recipes.remove('unread-diet'));
 
       expect((await preview('unread-diet')).isUnchecked, isTrue);
+    });
+
+    test('warns for a dinner that becomes the box at a later party', () async {
+      stored = partyWeek(parties: {_sat: nutFree}).copyWith(
+        lunchboxes: {
+          BoxSlots.lunch(_sat): const Lunchbox(
+            source: LunchboxSource.leftovers,
+            fromDay: DayOfWeek.fri,
+          ),
+        },
+      );
+      final vm = WeekTemplateViewModel(
+        calendar: calendar(),
+        weekService: service,
+        recipes: recipes,
+        currentUserId: () => 'u',
+        allergenScope: (_) async => _scope,
+        readDislikes: () async => const {},
+      );
+      addTearDown(vm.dispose);
+
+      await vm.preview([
+        for (final (day, id) in [
+          (DayOfWeek.thu, 'nut'),
+          (DayOfWeek.fri, 'nut'),
+        ])
+          WeekTemplateEntry(
+            day: day,
+            slot: _middag,
+            recipeId: id,
+            recipeTitle: id,
+          ),
+      ], partyMonday);
+
+      // Thursday's dinner feeds no box, so the same dish says nothing there.
+      expect(
+        [for (final row in vm.rows) row.finding?.containsAllergens ?? const []],
+        [
+          <String>[],
+          ['nötter'],
+        ],
+      );
     });
   });
 

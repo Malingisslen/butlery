@@ -14,6 +14,8 @@ import 'package:butlery/services/import/llm/llm_enhancement_service.dart';
 import 'package:butlery/services/import/models/ai_not_read.dart';
 import 'package:butlery/services/import/page_lines/left_out_food.dart';
 import 'package:butlery/services/import/page_lines/page_lines_reading.dart';
+import 'package:butlery/services/import/page_lines/page_noise_lines.dart';
+import 'package:butlery/services/import/page_lines/pointed_recipe.dart';
 import 'package:butlery/services/llm/llm_models.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
@@ -535,6 +537,82 @@ void main() {
         expect(outcome.result!.recipe!.hasMissingParts, isFalse);
       },
     );
+
+    test('what one piece of the dish weighs is not asked about', () async {
+      Future<int> questions(String title, String step) async {
+        final llm = _Llm(
+          (_) => _recipe(
+            [
+              _rows([1, 2]),
+            ],
+            steps: const [
+              PointedRow([3]),
+            ],
+          ),
+          _verdict(const {3: SkippedKind.recipe}),
+        );
+        await _read([title, '1 dl ströbröd', '1 krm salt', step], llm);
+        return llm.asked.length;
+      }
+
+      const dish = 'Köttbullar med gräddsås';
+      for (final step in [
+        'Forma små köttbullar på cirka 40 gram styck.',
+        'Forma köttbullar, 40-50 g vardera, och stek dem.',
+      ]) {
+        expect(await questions(dish, step), 1, reason: step);
+      }
+      // An amount that goes in, another food, and a page about something else.
+      for (final (title, step) in [
+        (dish, 'Lägg i 500 gram köttbullar i såsen.'),
+        (dish, 'Lägg till lax på 150 gram styck.'),
+        ('Pasta med tomatsås', 'Forma köttbullar på 40 gram styck.'),
+        // A food of the title that goes on each of something.
+        ('Pasta med pesto', 'Toppa tallrikarna med pesto, 2 msk vardera.'),
+        ('Pizza med pesto', 'Fördela pesto, 50 g vardera.'),
+        ('Tårta med vaniljkräm', 'Bred på vaniljkräm, 2 dl vardera.'),
+        ('Tårta med marsipan', 'Forma marsipan, 20 g vardera.'),
+        ('Pesto', 'Fördela pesto, 50 g vardera.'),
+      ]) {
+        expect(await questions(title, step), 2, reason: '$title: $step');
+      }
+    });
+
+    test('each condition for what a piece of the dish weighs is needed', () {
+      bool weighs(String title, String measured, String line) =>
+          PageNoiseLines.weighsDish(
+            measured,
+            line,
+            PointedReading.of(
+              const PointedRecipe(title: [0], groups: [], steps: []),
+              [title],
+            ),
+          );
+
+      const dish = 'Köttbullar med gräddsås';
+      const said = '40 gram köttbullar';
+      for (final (title, measured, line) in [
+        (dish, said, 'Forma köttbullar på 40 gram styck.'),
+        (dish, said, 'Rulla små runda köttbullar, 40 gram vardera.'),
+        ('Pancakes', '40 g pancakes', 'Shape the pancakes, 40 g each.'),
+      ]) {
+        expect(weighs(title, measured, line), isTrue, reason: line);
+      }
+      for (final (title, measured, line) in [
+        // An amount that goes in.
+        (dish, said, 'Forma köttbullar av 40 gram färs.'),
+        // Not shaped, or something else is.
+        (dish, said, 'Lägg i köttbullar, 40 gram styck.'),
+        (dish, said, 'Rulla ut och bred köttbullar, 40 gram styck.'),
+        // Not a weight.
+        (dish, '2 msk köttbullar', 'Forma köttbullar, 2 msk vardera.'),
+        // Not the dish, or only what goes with it.
+        (dish, '150 gram lax', 'Forma lax på 150 gram styck.'),
+        ('Pasta med köttbullar', said, 'Forma köttbullar på 40 gram styck.'),
+      ]) {
+        expect(weighs(title, measured, line), isFalse, reason: line);
+      }
+    });
 
     test('a comment\'s amount is asked about, and a no keeps it out', () async {
       const page = [

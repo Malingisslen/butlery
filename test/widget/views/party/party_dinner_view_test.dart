@@ -153,23 +153,70 @@ void main() {
       });
     }
 
-    testWidgets('a box at the lunch is not checked, so nothing is said to be '
-        'free', (tester) async {
-      await pump(
-        tester,
-        saturdayParty(needs: nutFree).copyWith(
-          lunchboxes: {
-            (day: _sat, slot: MealSlot.lunch): const Lunchbox(
-              source: LunchboxSource.leftovers,
-              fromDay: DayOfWeek.fri,
-              portions: 2,
-            ),
-          },
-        ),
+    group('a box at the lunch', () {
+      const row = ValueKey('party-box-lunch');
+      WeeklyMenuPlan withBox(Lunchbox box) => saturdayParty(
+        needs: nutFree,
+      ).copyWith(lunchboxes: {(day: _sat, slot: MealSlot.lunch): box});
+      Lunchbox of(String id) => Lunchbox(
+        source: LunchboxSource.prepDay,
+        recipeId: id,
+        recipeTitle: id,
       );
 
-      expect(find.textContaining('enligt ingredienslistorna'), findsNothing);
-      expect(find.text('Läs alltid förpackningen.'), findsOneWidget);
+      testWidgets('that is known to be free is not in the way of saying so', (
+        tester,
+      ) async {
+        await pump(tester, withBox(of('safe')));
+
+        expect(find.byKey(row), findsNothing);
+        expect(find.text('Nötfri enligt ingredienslistorna'), findsOneWidget);
+      });
+
+      for (final (name, box, line) in [
+        ('with nuts', of('nut'), 'Innehåller nötter'),
+        ('nobody has checked', of('unknown'), 'Ej kontrollerat'),
+        ('whose recipe is not here', of('gone'), 'Ej kontrollerat'),
+        (
+          'of an evening without a dinner',
+          const Lunchbox(
+            source: LunchboxSource.leftovers,
+            fromDay: DayOfWeek.fri,
+            portions: 2,
+          ),
+          'Ej kontrollerat',
+        ),
+      ]) {
+        testWidgets('$name has its row, which a screen reader hears, and '
+            'nothing is said to be free', (tester) async {
+          final handle = tester.ensureSemantics();
+          await pump(tester, withBox(box));
+
+          expect(
+            find.descendant(of: find.byKey(row), matching: find.text(line)),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: find.byKey(row),
+              matching: find.textContaining(
+                RegExp('^Lunch · Matlåda\$', caseSensitive: false),
+              ),
+            ),
+            findsOneWidget,
+          );
+          expect(find.bySemanticsLabel(RegExp(line)), findsOneWidget);
+          expect(
+            find.textContaining('enligt ingredienslistorna'),
+            findsNothing,
+          );
+          await tester.scrollUntilVisible(
+            find.text('Läs alltid förpackningen.'),
+            100,
+          );
+          handle.dispose();
+        });
+      }
     });
 
     testWidgets('without needs a lunch is nobody\'s business here', (

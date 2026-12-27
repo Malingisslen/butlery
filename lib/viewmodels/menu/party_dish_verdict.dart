@@ -2,8 +2,10 @@
 /// dish nobody could check is never [PartyDishState.fine].
 library;
 
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/party_needs_verdict.dart';
+import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 
 enum PartyDishState { fine, unchecked, unsafe }
@@ -28,18 +30,46 @@ PartyDishVerdict partyDishVerdict(
       : recipe == null
       ? {for (final need in needs) need: PartyNeedState.unchecked}
       : PartyNeedsVerdict.of(plan, entry, recipe);
+  return _joined(
+    states,
+    unsafe: vm.isAllergenUnsafe(entry.id),
+    unchecked: vm.isAllergenUnchecked(entry.id),
+  );
+}
+
+/// [partyDishVerdict] for the box at [at]. One the week has not judged yet is
+/// not [PartyDishState.fine].
+PartyDishVerdict partyBoxVerdict(WeeklyMenuPlanViewModel vm, BoxSlot at) {
+  final plan = vm.plan;
+  final box = plan?.lunchboxes[at];
+  if (plan == null || box == null) {
+    return (state: PartyDishState.unchecked, broken: const {});
+  }
+  final marked = vm.boxVerdict(at.day, at.slot);
+  return _joined(
+    PartyNeedsVerdict.ofBox(plan, at, box, vm.resolveForNavigation),
+    unsafe: marked == LunchboxVerdict.unsafe,
+    unchecked: marked != LunchboxVerdict.safe,
+  );
+}
+
+PartyDishVerdict _joined(
+  Map<String, PartyNeedState> states, {
+  required bool unsafe,
+  required bool unchecked,
+}) {
   final broken = {
     for (final MapEntry(key: need, value: state) in states.entries)
       if (state == PartyNeedState.contains) need,
   };
-  if (broken.isNotEmpty || vm.isAllergenUnsafe(entry.id)) {
-    return (state: PartyDishState.unsafe, broken: broken);
-  }
-  if (states.values.contains(PartyNeedState.unchecked) ||
-      vm.isAllergenUnchecked(entry.id)) {
-    return (state: PartyDishState.unchecked, broken: broken);
-  }
-  return (state: PartyDishState.fine, broken: broken);
+  return (
+    state: unsafe || broken.isNotEmpty
+        ? PartyDishState.unsafe
+        : unchecked || states.values.contains(PartyNeedState.unchecked)
+        ? PartyDishState.unchecked
+        : PartyDishState.fine,
+    broken: broken,
+  );
 }
 
 /// The main dish and the other dishes of the party on [day], as served.
@@ -60,15 +90,22 @@ List<WeeklyMenuPlanEntry> otherDishesOn(WeeklyMenuPlan plan, DayOfWeek day) => [
     if (e.day == day && e.meal != MealSlot.middag) e,
 ]..sort((a, b) => a.meal.index.compareTo(b.meal.index));
 
+/// The boxes eaten on [day], which must be what its guests need as well.
+List<BoxSlot> boxesOn(WeeklyMenuPlan plan, DayOfWeek day) => [
+  for (final at in BoxSlots.all)
+    if (at.day == day && plan.lunchboxes.containsKey(at)) at,
+];
+
 /// Whether "… enligt ingredienslistorna" may be said: there are needs, the
-/// party has dishes, and every dish of the day is checked and passes.
+/// party has dishes, and every dish and box of the day is checked and passes.
 bool partyVerifiedFree(WeeklyMenuPlanViewModel vm, DayOfWeek day) {
   final plan = vm.plan;
   if (plan == null || plan.needsOn(day).isEmpty) return false;
-  // A box is food this check does not read.
-  if (plan.lunchboxes.keys.any((at) => at.day == day)) return false;
   final dishes = partyDishesOn(plan, day);
   return dishes.isNotEmpty &&
+      boxesOn(plan, day).every(
+        (at) => partyBoxVerdict(vm, at).state == PartyDishState.fine,
+      ) &&
       [...dishes, ...otherDishesOn(plan, day)].every(
         (e) => partyDishVerdict(vm, e).state == PartyDishState.fine,
       );

@@ -28,6 +28,7 @@ import 'package:provider/provider.dart';
 
 import 'package:butlery/models/messaging/conversation.dart';
 import 'package:butlery/models/messaging/message.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart' show DayOfWeek;
 import 'package:butlery/models/messaging/poll.dart';
 import 'package:butlery/services/messaging_service.dart';
 import 'package:butlery/viewmodels/chat_viewmodel.dart';
@@ -262,6 +263,32 @@ void main() {
       findsOneWidget,
     );
     expect(alert, findsNothing);
+  });
+
+  testWidgets('a winner put on another day because of a party is told as '
+      'information, with the day', (tester) async {
+    await closeAsCreator(
+      tester,
+      const PollWinnerMovedException(DayOfWeek.fri),
+    );
+
+    expect(
+      find.text(AppLocalizationsSv().pollWinnerMovedForParty('fredag')),
+      findsOneWidget,
+    );
+    expect(alert, findsNothing);
+  });
+
+  testWidgets('a winner with no day it suits is told as a failure', (
+    tester,
+  ) async {
+    await closeAsCreator(tester, const PollWinnerNoPlaceException());
+
+    expect(
+      find.text(AppLocalizationsSv().pollClosedWithoutPlan),
+      findsOneWidget,
+    );
+    expect(alert, findsOneWidget);
   });
 
   testWidgets('a close that failed is told as a failure', (tester) async {

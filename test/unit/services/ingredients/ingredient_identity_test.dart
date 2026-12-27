@@ -39,9 +39,11 @@ void main() {
       ('salt (till mandelmassan)', 'salt'),
       ('grädde (valfri sort)', 'grädde'),
       ('mjölk (Arla)', 'mjölk'),
-      ('grädde (L)', 'laktosfri grädde'),
       ('grädde, L', 'grädde (L)'),
-      ('pasta (L, G)', 'pasta (glutenfri, laktosfri)'),
+      ('grädde (l)', 'grädde (L)'),
+      ('pasta (L, G)', 'pasta G/L'),
+      ('mjölk (L-fri)', 'laktosfri mjölk'),
+      ('laktosfri mjölk (L)', 'laktosfri mjölk'),
       ('korv (VE)', 'vegansk korv'),
       // An amount, a size, "med" and "med mera" are not marks.
       ('mjölk (1 l)', 'mjölk'),
@@ -286,7 +288,7 @@ void main() {
       }
     });
 
-    test('M before words about the food is milk-free, before a food "med"', () {
+    test('M before words about the food is a mark, before a food "med"', () {
       for (final name in [
         'glass M ekologisk',
         'glass M eko krav',
@@ -294,7 +296,7 @@ void main() {
         'glass M ekologisk; fryst',
         'glass M ekologisk riven',
       ]) {
-        expect(FreeFromMarks.of(name).marks, ['mjölkfri'], reason: name);
+        expect(FreeFromMarks.of(name).marks, ['mbokstav'], reason: name);
       }
       for (final (name, free) in [
         ('glass m ekologisk, mörk choklad', 'mjölkfri glass'),
@@ -324,15 +326,62 @@ void main() {
       }
     });
 
-    test('a lone (MG) is milk-free and gluten-free', () {
+    test('a lone (MG) is two letters, not an amount', () {
       for (final name in [
         ...['pasta (MG)', 'pasta (mg)', 'pasta [MG]', 'pasta (MG.)'],
         ...['pasta (MG, eko)', 'pasta (GM)', '(MG) pasta', 'pasta (MG'],
       ]) {
         expect(
           FreeFromMarks.of(name).marks,
-          ['glutenfri', 'mjölkfri'],
+          ['gbokstav', 'mbokstav'],
           reason: name,
+        );
+      }
+    });
+
+    // "(l)" and "(g)" can be litres and grams, "(L)" and "(M)" sizes.
+    test('a letter by itself is neither the ordinary nor the free product', () {
+      const free = {'L': 'laktosfri', 'G': 'glutenfri', 'M': 'mjölkfri'};
+      for (final food in ['mjölk', 'grädde', 'mjöl', 'sojasås', 'tortilla']) {
+        for (final MapEntry(key: capital, value: word) in free.entries) {
+          for (final letter in [capital, capital.toLowerCase()]) {
+            for (final name in [
+              ...['$food ($letter)', '$food [$letter]', '$food ($letter.)'],
+              ...['$food $letter', '$food, $letter', '$food/$letter'],
+              ...['($letter) $food', '$letter-$food', '$food $letter, kall'],
+              ...['$food (500 g, $letter)', '2 dl $food ($letter)'],
+              ...['$food (ej $letter)', '$food ($letter/V)'],
+            ]) {
+              expect(
+                FreeFromMarks.of(name).marks,
+                allOf(isNotEmpty, isNot(contains(word))),
+                reason: name,
+              );
+              for (final other in [food, '$word $food']) {
+                expect(
+                  IngredientIdentity.sameItem(name, 'x', other, 'x'),
+                  isFalse,
+                  reason: '$name / $other',
+                );
+              }
+            }
+          }
+        }
+      }
+    });
+
+    test('two uncertain spellings are not one product', () {
+      for (final (a, b) in [
+        // "1 lmjölk" can be a litre of ordinary milk.
+        ('mjölk (L)', '1 lmjölk'),
+        ('glass M', 'glass m mörk choklad'),
+        ('grädde (L)', 'grädde (ej L)'),
+        ('L-grädde', 'ej L-grädde'),
+      ]) {
+        expect(
+          IngredientIdentity.sameItem(a, 'x', b, 'x'),
+          isFalse,
+          reason: '$a / $b',
         );
       }
     });

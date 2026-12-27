@@ -299,6 +299,7 @@ class WeekConflictManager {
         mine: m,
         theirs: t,
         suitsLunchbox: _host.suitsLunchbox,
+        recipeFor: _host.recipeFor,
         gone: removed.gone,
       );
       if (HouseholdWeekMerge.sameContent(result.plan, t)) {

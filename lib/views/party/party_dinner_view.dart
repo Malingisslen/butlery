@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/slot_count_map.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/party_edits.dart';
@@ -35,6 +36,7 @@ import 'package:butlery/widgets/menu/party/party_dish_adding.dart';
 import 'package:butlery/widgets/menu/party/party_dish_status.dart';
 import 'package:butlery/widgets/menu/party/party_entry.dart';
 import 'package:butlery/widgets/menu/party/party_labels.dart';
+import 'package:butlery/widgets/menu/party/party_last_time.dart';
 import 'package:butlery/widgets/menu/party/party_needs_sheet.dart';
 import 'package:butlery/widgets/menu/party/party_recipe_opening.dart';
 
@@ -353,6 +355,12 @@ class _PartyDinnerViewState extends State<PartyDinnerView> {
             padding: const EdgeInsets.only(top: AppDimensions.space8),
             child: Text(l10n.partyReadPackage, style: note),
           ),
+        if (mayChange && plan.partyExtrasOn(day).isEmpty)
+          PartyLastTime(
+            vm: _vm,
+            day: day,
+            onUse: (last) => useLastParty(context, _vm, day, last),
+          ),
       ],
     );
   }
@@ -369,26 +377,35 @@ class _PartyDinnerViewState extends State<PartyDinnerView> {
     final box = plan.hasBoxAt(day, MealSlot.middag);
     final full = extras.length >= kMaxPartyExtras;
 
-    Widget dish(String course, WeeklyMenuPlanEntry entry) {
-      final unsafe =
-          partyDishVerdict(_vm, entry).state == PartyDishState.unsafe;
-      return ButleryItemRow(
-        key: ValueKey('party-dish-${entry.id}'),
-        overline: course,
-        title: _vm.entryTitle(entry),
-        subtitleWidget: partyDishStatus(context, _vm, entry),
-        trailing: unsafe
-            ? ExcludeSemantics(
-                child: ButleryIcon(
-                  ButleryIcons.triangleAlert,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-              )
-            : null,
-        showChevron: true,
-        onTap: () => unawaited(_openDish(entry)),
-      );
-    }
+    Widget? alert(PartyDishVerdict verdict) =>
+        verdict.state == PartyDishState.unsafe
+        ? ExcludeSemantics(
+            child: ButleryIcon(
+              ButleryIcons.triangleAlert,
+              color: Theme.of(context).colorScheme.error,
+            ),
+          )
+        : null;
+
+    Widget dish(String course, WeeklyMenuPlanEntry entry) => ButleryItemRow(
+      key: ValueKey('party-dish-${entry.id}'),
+      overline: course,
+      title: _vm.entryTitle(entry),
+      subtitleWidget: partyDishStatus(context, _vm, entry),
+      trailing: alert(partyDishVerdict(_vm, entry)),
+      showChevron: true,
+      onTap: () => unawaited(_openDish(entry)),
+    );
+
+    Widget boxRow(String label, BoxSlot at) => ButleryItemRow(
+      key: ValueKey('party-box-${at.slot.name}'),
+      overline: label,
+      title: _vm.boxTitle(at.day, at.slot) ?? l10n.lunchboxNoDish,
+      subtitleWidget: partyBoxLine(context, _vm, at),
+      trailing: plan.needsOn(day).isEmpty
+          ? null
+          : alert(partyBoxVerdict(_vm, at)),
+    );
 
     Widget add(String course, String key, Future<void> Function() onTap) =>
         ButleryItemRow(
@@ -410,12 +427,7 @@ class _PartyDinnerViewState extends State<PartyDinnerView> {
         if (main != null) {
           rows.add(dish(label, main));
         } else if (box) {
-          rows.add(
-            ButleryItemRow(
-              overline: label,
-              title: _vm.boxTitle(day, MealSlot.middag) ?? label,
-            ),
-          );
+          rows.add(boxRow(label, (day: day, slot: MealSlot.middag)));
         } else if (mayChange) {
           rows.add(add(label, 'main', () => addPartyMain(context, _vm, day)));
         }
@@ -439,6 +451,14 @@ class _PartyDinnerViewState extends State<PartyDinnerView> {
       for (final e in otherDishesOn(plan, day)) {
         if (partyDishVerdict(_vm, e).state == PartyDishState.fine) continue;
         rows.add(dish(capitalised(mealName(context, e.meal)), e));
+      }
+      for (final at in boxesOn(plan, day)) {
+        if (at.slot == MealSlot.middag ||
+            partyBoxVerdict(_vm, at).state == PartyDishState.fine) {
+          continue;
+        }
+        final meal = capitalised(mealName(context, at.slot));
+        rows.add(boxRow('$meal · ${l10n.lunchboxMark}', at));
       }
     }
     return rows;

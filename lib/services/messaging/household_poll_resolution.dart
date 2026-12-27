@@ -1,10 +1,11 @@
 import 'package:clock/clock.dart';
 
 import 'package:butlery/core/utils/logger.dart';
-import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/messaging/conversation.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/messaging/poll_meal_slot.dart';
 
 /// The two lookups a menu poll needs to land in a household's week
 /// (BUT-2561): which household's week the closer plans in (the week scope,
@@ -61,11 +62,6 @@ Future<HouseholdPollPlan> prepareWinnerForHouseholdWeek({
   required Recipe winnerRecipe,
   required String proposedBy,
   required List<String> votedInBy,
-  required ({DayOfWeek day, MealSlot slot}) Function(
-    DateTime anchor,
-    bool Function(DayOfWeek day, MealSlot slot) isOccupied,
-  )
-  pickSlot,
 }) async {
   final householdId = conversation.householdId;
   if (householdId == null) return notHouseholdWeek;
@@ -99,7 +95,15 @@ Future<HouseholdPollPlan> prepareWinnerForHouseholdWeek({
     );
   }
 
-  final slot = pickSlot(now, plan.isOccupied);
+  final slot = pollMealSlot(
+    now,
+    plan.isOccupied,
+    allows: (day, slot) =>
+        PartyNeedsVerdict.allows(plan, winnerRecipe, day, slot),
+  );
+  if (slot == null) {
+    return (applies: true, commit: pollWinnerHasNoPlace, leftForAdult: false);
+  }
   final added = planService.addEntry(
     plan: plan,
     day: slot.day,
@@ -118,16 +122,10 @@ Future<HouseholdPollPlan> prepareWinnerForHouseholdWeek({
           ? e
           : e.copyWith(proposedBy: proposer, votedInBy: voters),
   ];
-  // A box at the picked place: the dish is not put over it, so the poll
-  // closes with nothing planned, as the personal path does.
-  if (entries.every((e) => before.contains(e.id))) {
-    return (applies: true, commit: null, leftForAdult: false);
-  }
-
   final updated = added.copyWith(entries: entries);
   return (
     applies: true,
-    commit: () => planService.save(updated),
+    commit: pollWinnerSave(slot, () => planService.save(updated)),
     leftForAdult: false,
   );
 }

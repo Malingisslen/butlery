@@ -41,7 +41,7 @@ void main() {
         toDay: any(named: 'toDay'),
         toSlot: any(named: 'toSlot'),
       ),
-    ).thenReturn(const {});
+    ).thenReturn(const []);
     soup = WeeklyMenuPlanEntry.create(
       day: DayOfWeek.mon,
       slot: MealSlot.middag,

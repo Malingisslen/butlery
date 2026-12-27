@@ -22,6 +22,7 @@ import 'package:butlery/services/tagging/tag_generator.dart'
 import 'package:butlery/viewmodels/menu/stock_lunch_fill.dart';
 
 import '../../../infrastructure/factories/recipe_factory.dart';
+import '../../../test_support/party_fixtures.dart';
 
 final _weekStart = DateTime(2026, 4, 13);
 final _monday = DateTime(2026, 4, 13, 9);
@@ -483,5 +484,37 @@ void main() {
 
       expect(result.boxes.values.map((l) => l.mealBoxId), ['b']);
     });
+  });
+
+  test('a box goes on a party\'s day only when its dish is known to be what '
+      'the guests need', () async {
+    recipes = {
+      for (final r in [safeDish, nutDish, unknownDish]) r.id: r,
+    };
+    Future<Set<DayOfWeek>> placed(String recipeId) async {
+      final result =
+          await fill(
+            readBoxes: () async => [
+              MealBox(
+                id: 'a',
+                recipeId: recipeId,
+                recipeTitle: recipeId,
+                location: MealBoxLocation.fridge,
+                storedOn: DateTime(2099, 1, 9),
+                count: 1,
+              ),
+            ],
+          ).plan(
+            week: partyWeek(parties: {DayOfWeek.sat: nutFree}),
+            days: const {DayOfWeek.sat},
+            now: DateTime(2099, 1, 9, 9),
+            recipeFor: recipeFor,
+          );
+      return {...result.boxes.keys};
+    }
+
+    expect(await placed('safe'), {DayOfWeek.sat});
+    expect(await placed('nut'), isEmpty);
+    expect(await placed('unknown'), isEmpty);
   });
 }

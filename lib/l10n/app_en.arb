@@ -18252,6 +18252,10 @@
   "@textAiConsentBody": {
     "description": "BUT-2609: an import whose text AI did not read."
   },
+  "textAiConsentBodyAiLinks": "The app could not read the whole recipe reliably on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.",
+  "@textAiConsentBodyAiLinks": {
+    "description": "BUT-2609: textAiConsentBody while AI reads recipe links (enable_ai_page_lines). The rules may then have read some of the recipe."
+  },
   "textAiConsentAccept": "Yes, read the text",
   "@textAiConsentAccept": {
     "description": "BUT-2609: an import whose text AI did not read."
@@ -21270,6 +21274,15 @@
   "@pollWinnerLeftForAdult": {
     "description": "Shown when a teen closes a menu poll in the household chat: only adults change the household week."
   },
+  "pollWinnerMovedForParty": "The poll is closed. The dish may not suit the dinner party, so it is on {day}.",
+  "@pollWinnerMovedForParty": {
+    "description": "Shown to the one who closes a menu poll when the winning dish was put elsewhere because it is not surely what a dinner party's guests need. Never names an allergy or a person. day is a weekday name.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "shoppingAddedToPantry": "Added to the pantry",
   "@shoppingAddedToPantry": {
     "description": "Snackbar with Ångra after a check-off put the item in the own pantry."
@@ -23187,6 +23200,18 @@
   "@partyAddedMany": {"description": "notice after adding several sides", "placeholders": {"count": {"type": "int"}, "day": {"type": "String"}}},
   "partyAlreadyThere": "{title} is already part of the dinner party",
   "@partyAlreadyThere": {"description": "notice", "placeholders": {"title": {"type": "String"}}},
+  "partyLastTitle": "Last time you had guests",
+  "@partyLastTitle": {"description": "section heading over the dishes of the latest dinner party"},
+  "partyLastAte": "{count} ate",
+  "@partyLastAte": {"description": "how many the latest dinner party was for", "placeholders": {"count": {"type": "int"}}},
+  "partyLastUse": "Use again",
+  "@partyLastUse": {"description": "button that puts the latest dinner party's dishes on this one"},
+  "partyLastUsed": "The dishes from last time are in",
+  "@partyLastUsed": {"description": "notice with undo"},
+  "partyLastUsedWithout": "The dishes from last time are in, except {names}, which could not be fetched",
+  "@partyLastUsedWithout": {"description": "notice with undo; names is one or more dishes", "placeholders": {"names": {"type": "String"}}},
+  "partyLastMissing": "Could not be fetched: {names}",
+  "@partyLastMissing": {"description": "notice when no dish of the latest dinner party could be used", "placeholders": {"names": {"type": "String"}}},
   "partyNoSafeSuggestions": "None of your recipes is safe to suggest. Search yourself, or change what the food must be.",
   "@partyNoSafeSuggestions": {"description": "no suggestion for a party dish"},
   "partySafeAllInWeek": "What is safe is already in the week. Search yourself, or change what the food must be.",

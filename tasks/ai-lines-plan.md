@@ -115,16 +115,16 @@ citat som inte står på sidan släpps inte av servern utan lämnas utan rad, s�
 - [x] Nya rader i `docs/loften/formularet.md` (FO-80 till FO-83): AI läser länkar utan receptdata; text ur sidan, aldrig AI:ns ord;
       överhoppad matrad tappas aldrig tyst; appen ska på sikt klara sig utan AI (mått och gräns). Raderna FO-35 och FO-77 ändras i del 2, när appens läsning ändras.
 
-Samtyckestexten i dialogen är INTE ändrad: den nya lydelsen ligger på ett kort till Malin och måste in (eller avslås)
-innan `enable_ai_page_lines` slås på.
+Samtyckestexten i dialogen: Malin valde "Byt till den nya" på kort 2026-12-27 17:48 UTC. Den nya lydelsen visas när
+`enable_ai_page_lines` är på, annars den gamla. Ingen ny samtyckesversion.
 
 ## Klart när
 - [ ] `flutter analyze`, berörda tester och funktionstester gröna.
-- [ ] Hela kedjan i Dart mot riktig modell på de låsta sidorna: ingen tappad vara, ingen falskt fri, minst lika många rätt som i provet.
+- [x] Hela kedjan i Dart mot riktig modell på de låsta sidorna: ingen tappad vara, ingen falskt fri, minst lika många rätt som i provet.
 - [x] Prov 14:s nya sidor: kört 2026-12-27. En sida utan ingredienslista tappade riset för att citatet var omböjt;
       därav regeln om böjd form i steg 3.
-- [ ] Samma sidor genom den byggda appvägen: ingen tappad vara, ingen falskt fri. Kört 2026-12-27 med modellens
-      inspelade svar på första frågan (den andra har inga inspelade svar): ingen vara tappad, ingen falskt fri. Kvar: riktig modell.
+- [x] Samma sidor genom den byggda appvägen: ingen tappad vara, ingen falskt fri. Kört 2026-12-27 med modellens
+      inspelade svar på första frågan (den andra har inga inspelade svar): ingen vara tappad, ingen falskt fri. Samma dag med riktiga svar på båda frågorna, se `tasks/skipped-lines-plan.md`.
 - [ ] Från importtråden, prov 14: sidor med receptdata där sidans egen lista har fler varor än datan läses som ofullständiga
       (steg 1), och steg som bryts mitt i en mening mäts i varje prov.
 - [x] Reglernas väg oförändrad utan samtycke: samma svar som före på de låsta sidorna.

@@ -206,6 +206,7 @@ Future<HemDishWrite> hemReplaceDish(
       final recipe = recipeById(id);
       return recipe != null && ReheatRule.suits(recipe);
     },
+    recipeFor: recipeById,
   );
   await service.save(
     await hemSettled(

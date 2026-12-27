@@ -12,6 +12,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/meal_box_service.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/services/menu/stock_lunch_planner.dart';
 import 'package:butlery/services/tagging/swapped_dish.dart';
 import 'package:butlery/viewmodels/menu/manual_add_check.dart';
@@ -90,13 +91,23 @@ class StockLunchFill {
         boxes: boxes,
         days: days,
         today: now,
-        isSafe: (box, day) => isSafe(
-          box,
-          day,
-          prefs: prefs,
-          dislikes: dislikes ?? noDislikes,
-          recipeFor: recipeFor,
-        ),
+        isSafe: (box, day) =>
+            isSafe(
+              box,
+              day,
+              prefs: prefs,
+              dislikes: dislikes ?? noDislikes,
+              recipeFor: recipeFor,
+            ) &&
+            PartyNeedsVerdict.worst(
+                  PartyNeedsVerdict.ofBox(
+                    week,
+                    BoxSlots.lunch(day),
+                    Lunchbox.fromStock(box),
+                    recipeFor,
+                  ),
+                ) ==
+                PartyNeedState.free,
       ),
       readFailed: false,
       prefs: prefs,
