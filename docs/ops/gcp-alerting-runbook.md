@@ -31,7 +31,7 @@ activation:
 | `Cloud Functions - High Latency` | LIVE, enabled, routed to channel | `policies list --project=butlery-prod` 2026-11-03: enabled=True |
 | Moderation x2, Import tier shift | LIVE, enabled, routed to channel | same listing, 3 more policies from the script |
 | `Account erasure incomplete` (BUT-2512) | LIVE, enabled, routed to channel | `policies list --project=butlery-prod` 2026-11-21: enabled=True. The log line could not match it until BUT-2753 (2026-12-27); needs that functions deploy, and no mail has been seen from it |
-| `Cleanup gave up` (BUT-2753) | IN THE SCRIPT, NOT CREATED: run the script once (section 4) | no listing yet; until then nobody is told |
+| `Cleanup gave up` (BUT-2753) | CREATED 2026-12-27, routed to channel | `projects/butlery-prod/alertPolicies/12386286316609463625`; test lines written 09:58 UTC, no mail confirmed yet |
 | Firestore read-rate alert | NOT SHIPPED | metric/resource-type schema churn — see "Deferred policies" below |
 | Firebase Auth failure-rate alert | NOT SHIPPED | legacy metric retired — see "Deferred policies" below |
 | Budget alerts (separate flow) | TODO | GCP Console > Billing > Budgets |
