@@ -116,6 +116,11 @@ Future<HemDishWrite> hemMoveDinner(
       entry.slot != MealSlot.middag) {
     return HemDishWrite.changed;
   }
+  final leavesParty = move.leavesParty && before.isPartyOn(move.from);
+  // The two would trade places, and guests are never served leftovers.
+  if (leavesParty && before.hasBoxAt(move.to, MealSlot.middag)) {
+    return HemDishWrite.changed;
+  }
   var moved = service.moveEntry(
     plan: before,
     entryId: move.entryId,
@@ -124,7 +129,7 @@ Future<HemDishWrite> hemMoveDinner(
   );
   if (identical(moved, before)) return HemDishWrite.changed;
   // A move takes a party along with its main dish; this one was there first.
-  if (move.leavesParty && before.isPartyOn(move.from)) {
+  if (leavesParty) {
     moved = moved.withPartiesSwapped(move.from, move.to);
   }
   final followed = LunchboxFollow.apply(

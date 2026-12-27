@@ -24,6 +24,7 @@ import 'package:butlery/views/recipe_detail/cook_snap_visibility.dart';
 import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/viewmodels/social_recipe_viewmodel.dart';
 import 'package:butlery/views/recipe_detail/fork_placement.dart';
+import 'package:butlery/views/recipe_detail/recipe_guest_lookup.dart';
 import 'package:butlery/views/recipe_detail/recipe_menu_role.dart';
 import 'package:butlery/views/recipe_detail/recipe_profile_visibility.dart';
 import 'package:butlery/views/cooking_mode_view.dart' show CookingModeExit;
@@ -175,6 +176,9 @@ class RecipeDetailView extends StatefulWidget {
   /// See [RecipeDetailRouteArgs.guestNeeds].
   final GuestNeeds? guestNeeds;
 
+  /// See [RecipeDetailRouteArgs.findGuestNeeds].
+  final bool findGuestNeeds;
+
   /// See [RecipeDetailRouteArgs.receivedCopy].
   final SharedRecipe? receivedCopy;
 
@@ -195,6 +199,7 @@ class RecipeDetailView extends StatefulWidget {
     this.weekVariants,
     this.weekDish,
     this.guestNeeds,
+    this.findGuestNeeds = false,
     this.receivedCopy,
   });
 
@@ -218,6 +223,7 @@ class RecipeDetailView extends StatefulWidget {
             ? args.weekDish! as WeekDishLink
             : null,
         guestNeeds: args.guestNeeds,
+        findGuestNeeds: args.findGuestNeeds,
         receivedCopy: args.receivedCopy,
       );
 
@@ -294,6 +300,7 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
           cookbookNote: widget.cookbookNote,
           householdRecipe: widget.householdRecipe,
           householdOwnerName: widget.householdOwnerName,
+          findGuestNeeds: widget.findGuestNeeds,
         ),
       ),
     );
@@ -321,6 +328,7 @@ class _RecipeDetailViewContent extends StatefulWidget {
   final bool householdRecipe;
   final String? householdOwnerName;
   final SharedRecipe? receivedCopy;
+  final bool findGuestNeeds;
 
   const _RecipeDetailViewContent({
     required this.recipe,
@@ -337,6 +345,7 @@ class _RecipeDetailViewContent extends StatefulWidget {
     this.householdRecipe = false,
     this.householdOwnerName,
     this.receivedCopy,
+    this.findGuestNeeds = false,
   });
 
   @override
@@ -344,7 +353,8 @@ class _RecipeDetailViewContent extends StatefulWidget {
       _RecipeDetailViewContentState();
 }
 
-class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
+class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
+    with RecipeGuestLookup {
   late RecipeDetailActions _actions;
   StepTimerService? _timerService;
   UserService? _userService;
@@ -358,6 +368,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
   late final RecipePantryWatcher _pantry;
 
   bool _savingCopy = false;
+  bool _waitingToCook = false;
 
   // Where the waiting sheet scrolls to for the comments.
   final _commentsKey = GlobalKey();
@@ -401,8 +412,24 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
 
     // LA-08: a step left on before the app was closed arrives from the device.
     CookingStepMemory.load(widget.recipe.id).then((_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      _findGuestsForResume();
+      setState(() {});
     });
+    if (widget.findGuestNeeds) findGuests(context.read());
+  }
+
+  bool _offersResume(Recipe recipe) {
+    final step = CookingStepMemory.recall(recipe.id);
+    return step > 0 && step < recipe.instructions.length;
+  }
+
+  /// "Fortsätt laga" goes on with a dish that may be a party's. A page opened
+  /// from the week has been told.
+  void _findGuestsForResume() {
+    final page = context.read<RecipeDetailViewModel>();
+    if (recipeAdaptOf(context)?.fromWeek ?? false) return;
+    if (_offersResume(page.recipe)) findGuests(page);
   }
 
   /// Q4-03 = A (produktbeslut 2026-09-24; content-style-guide.md:76,
@@ -489,6 +516,12 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
           // A web or screen-reader tap sends no pointer, so the pane's default
           // page is kept here, or a new default would replace it mid-cook.
           DetailPaneScope.maybeOf(context)?.keep();
+          if (findingGuests case final finding?) {
+            if (_waitingToCook) return;
+            _waitingToCook = true;
+            await finding.whenComplete(() => _waitingToCook = false);
+            if (!context.mounted) return;
+          }
           // The week may change the page's choices while cooking.
           final cookedWith = viewModel.weekVariants;
           final exit =
@@ -517,6 +550,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
           if (!context.mounted) return;
           // The step cooking mode left on, or none after Klart.
           setState(() {});
+          _findGuestsForResume();
           switch (exit) {
             // "Klart": who ate, record the cook, pantry, then a snackbar with
             // Ångra. The per-day debounce stays in the flow. A dish in the
@@ -580,8 +614,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
 
         // Only a step that still exists in the recipe is offered.
         final resumeIndex = CookingStepMemory.recall(recipe.id);
-        final resumeValid =
-            resumeIndex > 0 && resumeIndex < recipe.instructions.length;
+        final resumeValid = _offersResume(recipe);
 
         final navItems = ButleryAdaptiveNavigation.getNavigationItems(context);
         void openDestination(int index) => navItems[index].route == Routes.home
