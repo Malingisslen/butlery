@@ -14,10 +14,8 @@
 
 const PRODUCT_STATES = new Set([
   "rökt", "rökta", "rökte",
-  "torkad", "torkat", "torkade",
-  "frystorkad", "frystorkat", "frystorkade",
-  "krossad", "krossat", "krossade",
-  "passerad", "passerat", "passerade",
+  "torkad", "torkat", "torkade", "frystorkad", "frystorkat", "frystorkade",
+  "krossad", "krossat", "krossade", "passerad", "passerat", "passerade",
   "rimmad", "rimmat", "rimmade",
   "saltad", "saltat", "saltade",
   "sötad", "sötat", "sötade",
@@ -45,9 +43,7 @@ const COLOUR_STEMS = new Map<string, string>([
 ]);
 
 const SAME_PRODUCT = new Map<string, string>([
-  ["gullok", "lok"],
-  ["matlok", "lok"],
-  ["svartpeppar", "peppar"],
+  ["gullok", "lok"], ["matlok", "lok"], ["svartpeppar", "peppar"],
 ]);
 
 const NOT_JOINED = new Set(["vitlök"]);
@@ -217,35 +213,24 @@ function joinColours(words: string[]): string[] {
 }
 
 // FreeFromMarks (BUT-2631).
-
 const MARK_WORDS = new Map<string, string>([
-  ["vegan", "vegansk"],
-  ["vegansk", "vegansk"],
-  ["veganskt", "vegansk"],
-  ["veganska", "vegansk"],
-  ["vegetarisk", "vegetarisk"],
-  ["vegetariskt", "vegetarisk"],
-  ["vegetariska", "vegetarisk"],
-  ["vegetabilisk", "vegetabilisk"],
-  ["vegetabiliskt", "vegetabilisk"],
-  ["vegetabiliska", "vegetabilisk"],
-  ["vego", "vego"],
-  ["lf", "laktosfri"],
-  ["gf", "glutenfri"],
-  ["alpro", "alpro"],
-  ["valio", "valio"],
-  ["oatly", "oatly"],
-  ["planti", "planti"],
-  ["violife", "violife"],
-  ["naturli", "naturli"],
-  ["låglaktos", "låglaktos"],
-  ["laktosreducerad", "laktosreducerad"],
-  ["laktosreducerat", "laktosreducerad"],
-  ["laktosreducerade", "laktosreducerad"],
-  ["laktosbefriad", "laktosfri"],
-  ["laktosbefriat", "laktosfri"],
-  ["laktosbefriade", "laktosfri"],
+  ["vegan", "vegansk"], ["vegansk", "vegansk"], ["veganskt", "vegansk"], ["veganska", "vegansk"],
+  ["vegetarisk", "vegetarisk"], ["vegetariskt", "vegetarisk"], ["vegetariska", "vegetarisk"],
+  ["vegetabilisk", "vegetabilisk"], ["vegetabiliskt", "vegetabilisk"],
+  ["vegetabiliska", "vegetabilisk"], ["vego", "vego"], ["lf", "laktosfri"], ["gf", "glutenfri"],
+  ["df", "mejerifri"], ["mf", "mjölkfri"], ["ef", "äggfri"], ["nf", "nötfri"], ["vl", "låglaktos"],
+  ["ve", "vegansk"], ["vgn", "vegansk"], ["v", "v"], ["vg", "vg"], ["alpro", "alpro"],
+  ["valio", "valio"], ["oatly", "oatly"], ["planti", "planti"], ["violife", "violife"],
+  ["naturli", "naturli"], ["låglaktos", "låglaktos"], ["laktosreducerad", "laktosreducerad"],
+  ["laktosreducerat", "laktosreducerad"], ["laktosreducerade", "laktosreducerad"],
+  ["laktosbefriad", "laktosfri"], ["laktosbefriat", "laktosfri"], ["laktosbefriade", "laktosfri"],
 ]);
+
+const LETTER_MARKS = new Map<string, string>([
+  ["l", "laktosfri"], ["g", "glutenfri"], ["m", "mjölkfri"], ["v", "v"],
+]);
+
+const NOT_LETTER_CODES = new Set(["ml", "mg", "vl", "vg", "v"]);
 
 const PLANT_BRANDS = new Set(["alpro", "oatly", "planti", "violife", "naturli"]);
 
@@ -254,48 +239,69 @@ const ANY_SORT = new Set(["valfri", "valfritt", "valfria"]);
 const PURPOSE = new Set(["till", "för"]);
 
 const SAYS_WHICH = new Set([
-  "gluten",
-  "laktos",
-  "mjölk",
-  "mjölkprotein",
-  "mejeri",
-  "ägg",
-  "nöt",
-  "nötter",
-  "jordnöt",
-  "jordnötter",
-  "hasselnötter",
-  "valnötter",
-  "vete",
-  "råg",
-  "korn",
-  "sesam",
-  "fisk",
-  "skaldjur",
-  "selleri",
-  "senap",
-  "lupin",
-  "quorn",
-  "tofu",
-  "soy",
-  "oat",
-  "almond",
-  "coconut",
+  "gluten", "laktos", "mjölk", "mjölkprotein", "mejeri", "ägg", "nöt", "nötter", "jordnöt",
+  "jordnötter", "hasselnötter", "valnötter", "vete", "råg", "korn", "sesam", "fisk", "skaldjur",
+  "selleri", "senap", "lupin", "quorn", "tofu", "soy", "oat", "almond", "coconut", "lactose",
+  "milk", "dairy", "egg", "eggs", "nut", "nuts", "peanut", "peanuts", "wheat",
 ]);
 
 const ENGLISH_FREE_OF = new Map<string, string>([
-  ["lactose", "laktos"],
-  ["dairy", "mejeri"],
-  ["milk", "mjölk"],
-  ["egg", "ägg"],
-  ["nut", "nöt"],
-  ["soy", "soja"],
-  ["sugar", "socker"],
+  ["lactose", "laktos"], ["dairy", "mejeri"], ["milk", "mjölk"], ["egg", "ägg"],
+  ["nut", "nöt"], ["soy", "soja"], ["sugar", "socker"],
 ]);
 
 const PLANT = /^(?:soja|havre|mandel|kokos|cashew|hampa|vego|växt|ärt(?!stor)|ris(?:$|dryck|mjöl|grädd|yoghurt|nudl|pasta))/;
 const EDGES = /^[^a-zåäöéü0-9]+|[^a-zåäöéü0-9]+$/g;
 const PARENTHETICAL = /\([^)]*\)/g;
+
+// BUT-2760: letters for what a food is free from, "grädde (L)".
+const ENGLISH_FOOD = "lactose|gluten|dairy|milk|egg|peanut|nut|soy|wheat";
+const ENGLISH_FREE = new RegExp(
+  `(?:([a-z]+)[ -]|(?<![a-zåäöéü])(${ENGLISH_FOOD}))free(?![a-zåäöéü])`, "g");
+const WITHOUT_ENGLISH = new RegExp(
+  `(?<![a-zåäöéü])(?:non|no|without|free from|free of)[ -]?(${ENGLISH_FOOD})s?(?![a-zåäöéü])`, "g");
+const MARK_AHEAD = new RegExp(
+  "(?<![a-zåäöéü0-9])(?:([a-zåäöéü]{2,}(?:fritt|fria|fri))-(?=[a-zåäöéü]{2})|" +
+  "([a-zåäöéü]{2,}(?:fritt|fria|fri|baserade|baserad|baserat)|" +
+  `${[...MARK_WORDS.keys()].join("|")})[,;/&+.](?=[a-zåäöéü])|` +
+  "(lf|gf|df|mf|nf|vgn)-?(?=[a-zåäöéü]{3})|(vegan|vl|vg|ve|ef|v)-(?=[a-zåäöéü]{3}))", "g");
+const BEFORE_MARK = new RegExp(
+  "(?<=[a-zåäöéü])[,;/&+.-](?=(?:[a-zåäöéü]{2,}(?:fritt|fria|fri|baserade|baserad|baserat)|" +
+  `${[...MARK_WORDS.keys()].join("|")})(?![a-zà-öø-ÿ0-9_]))`, "g");
+const LETTER_FREE = /(?<![a-zåäöéü0-9])([lgm])[ -](?:fritt|fria|fri|free)(?![a-zåäöéü])/g;
+const LETTER_CODE = /(?<![a-zà-öø-ÿ0-9_'’])([lgmv]{1,4})(?![a-zà-öø-ÿ0-9_'’])/g;
+const SAYS_AMOUNT = new RegExp("(?:[0-9½¼¾⅓⅔⅛⅜⅝⅞](?: ?[a-zåäö]{1,4}/)?|" +
+  "(?<![a-zåäöéü])(?:en|ett|två|tre|fyra|fem|halv|halvt|halva|hel|par|" +
+  "några|ca|cirka|kr|per|strl|stl|storlek|size)[.:/]?|(?<![a-zåäöéü])[eo][.]|" +
+  "(?:strl|stl|storlek|size)[.:]? ?(?:[sml](?: ?[/-] ?| eller ))+)[ (\\[-]*$");
+const EGG_BEFORE = new RegExp("^(?:[0-9]+ )?(?:st )?" +
+  "(?:(?:ekologiska|frigående|stora|svenska|färska) )*" +
+  "(?:ägg|äggen|äggul(?:a|or)|äggvit(?:a|or)|eggs?)" +
+  "[ ,(\\[]+(?:[sml](?: ?[/-] ?|, ?| eller ))*$");
+const M_ENDS_PART = /^\.? *(?:$|[,;/&+)\](\[*}-]|och |and |[lgv](?![a-zåäöéü0-9]))/;
+
+function isLetterMark(code: string, text: string, start: number): boolean {
+  if (NOT_LETTER_CODES.has(code) || new Set(code).size < code.length) return false;
+  const before = text.substring(0, start);
+  const after = text.substring(start + code.length);
+  if (SAYS_AMOUNT.test(before.slice(-24)) || /^-?(?:storlek|size)/.test(after) ||
+    /(?:innehåll|contains)[^()[\]]*$/.test(before)) return false;
+  if ((code === "l" || code === "m") && (EGG_BEFORE.test(before) ||
+    (/^(?:[0-9]+ )?(?:st )?$/.test(before) && /^[ -]ägg(?![a-zåäöéü])/.test(after)))) return false;
+  if (code !== "m") return true;
+  if (/(?<![a-zåäöéü])m\. ?$/.test(before)) return false;
+  if (before.trim() === "" || M_ENDS_PART.test(after)) return true;
+  return REMOVABLE_WORDS.has(/^ ([a-zåäöéü]+)/.exec(after)?.[1] ?? "");
+}
+
+function lettersSpelled(text: string): string {
+  const spell = (letters: string) => [...letters].map((c) => LETTER_MARKS.get(c)).join(" ");
+  return text.replace(LETTER_FREE, (_, letter: string) => spell(letter))
+    .replace(LETTER_CODE, (code: string, _, start: number, whole: string) =>
+      isLetterMark(code, whole, start) ? spell(code) : code);
+}
+
+const swedishFree = (of: string) => `${ENGLISH_FREE_OF.get(of) ?? of}fri`;
 
 function markOf(word: string): string | null {
   if (ANY_SORT.has(word)) return null;
@@ -308,15 +314,18 @@ function markOf(word: string): string | null {
 
 /** `FreeFromMarks.of`. */
 function freeFromMarks(name: string): { words: string[]; marks: string[] } {
-  const text = name.toLowerCase().replace(/\s+/g, " ").trim()
+  const text = lettersSpelled(name.toLowerCase().replace(/\s+/g, " ").trim()
+    .replace(/(?<![a-zåäöéü])minus l(?![a-zåäöéü])/g, "laktosfri"))
+    .replace(WITHOUT_ENGLISH, (_, of: string) => swedishFree(of))
     .replace(/(?<![a-zåäöéü])(?:fritt|fria|fri) från ([a-zåäöéü]+)/g, "$1fri")
     .replace(/(?<![a-zåäöéü])utan (gluten|laktos|mjölkprotein|mjölk|mejeriprodukter|mejeri|ägg|jordnötter|nötter|mandel|soja|vete|sesam|fisk|skaldjur)(?![a-zåäöéü])/g, "$1fri")
-    .replace(/(?<![a-zåäöéü])(gluten|laktos|mjölkprotein|mjölk|mejeri|ägg|jordnöt|nöt|soja|vete)[ -](?:fritt|fria|fri)(?![a-zåäöéü])/g, "$1fri")
-    .replace(/([a-z]+)[ -]free(?![a-zåäöéü])/g,
-      (_, of: string) => `${ENGLISH_FREE_OF.get(of) ?? of}fri`)
-    .replace(/(?<![a-zåäöéü])minus l(?![a-zåäöéü])/g, "laktosfri")
-    .replace(/(?<![a-zåäöéü])plant[ -]?based/g, "växtbaserad")
-    .replace(/(?<![a-zåäöéü])(?:ej|inte|icke) ([a-zåäöéü]+(?:fritt|fria|fri))(?![a-zåäöéü])/g, "ej$1");
+    .replace(/(?<![a-zåäöéü])(gluten|laktos|mjölkprotein|mjölk|mejeri|ägg|jordnöt|nöt|soja|vete|råg|korn|sesam|senap|selleri|lupin|fisk|skaldjur)[ -](?:fritt|fria|fri)(?![a-zåäöéü])/g, "$1fri")
+    .replace(ENGLISH_FREE, (_, spaced?: string, joined?: string) =>
+      swedishFree(spaced ?? joined ?? ""))
+    .replace(/(?<![a-zåäöéü])plant[ -]?based-?/g, "växtbaserad ")
+    .replace(/(?<![a-zåäöéü])(?:ej|inte|icke) ([a-zåäöéü]+(?:fritt|fria|fri))(?![a-zåäöéü])/g, "ej$1")
+    .replace(MARK_AHEAD, (_, ...m: (string | undefined)[]) => `${m[0] ?? m[1] ?? m[2] ?? m[3]} `)
+    .replace(BEFORE_MARK, " ");
 
   const marks = new Set<string>();
   for (const parenthesis of text.match(PARENTHETICAL) ?? []) {
@@ -470,6 +479,8 @@ export const LISTS = {
   COLOUR_STEMS: COLOUR_STEMS as ReadonlyMap<string, string>,
   SAME_PRODUCT: SAME_PRODUCT as ReadonlyMap<string, string>,
   MARK_WORDS: MARK_WORDS as ReadonlyMap<string, string>,
+  LETTER_MARKS: LETTER_MARKS as ReadonlyMap<string, string>,
+  NOT_LETTER_CODES: NOT_LETTER_CODES as ReadonlySet<string>,
   ANY_SORT: ANY_SORT as ReadonlySet<string>,
   PLANT_BRANDS: PLANT_BRANDS as ReadonlySet<string>,
   PURPOSE: PURPOSE as ReadonlySet<string>,
