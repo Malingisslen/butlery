@@ -40517,3 +40517,15 @@ left `test/unit/services/shopping/` green (846). The check-off suite only ticked
 row stands second, so "first row answers" gave the right answer by luck. Added cases that tick
 Tuesday's (first) row: each call-site mutant (personal, household) now reddens its own case, with
 pantry filling on. Filling off does not discriminate.
+
+## 2026-12-26 [undo after follow, suggestion pool vacuity] BUT-2546 gate, PR 1
+`PartyDinnerView._following` follows the party to its new day only while `moveDishWithUndo` is awaited;
+Ångra on that notice moves the party back and the open page says `partyGone`. Caught by
+`party_page_actions_test.dart`. The same file's suggestion cases first returned an empty pool even with
+no guest needs (no `OwnProfileReader` preferences, safety floor on), which the findsNothing half alone
+would have passed.
+
+### 2026-12-26 — BUT-2546 re-check: the eaters sheet cannot lead to a party offline [widgets, offline]
+`openEatersForMeal` awaits `setSlotPresence` (answers on server ack) before `makeAndOpenParty`, so with an
+unanswered save "Gör till bjudning" after raising the count opens nothing. Party writes themselves answer when
+shown. Test: `test/widget/views/party/party_offline_test.dart`; the same test passes with the save answered.

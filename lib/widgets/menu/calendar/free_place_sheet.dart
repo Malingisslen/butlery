@@ -58,7 +58,16 @@ class FreePlaceSheet extends StatefulWidget {
     required this.loadPool,
     required this.picks,
     required this.readWish,
+    this.emptyText,
+    this.failedText,
   });
+
+  /// Said when the pool gives no suggestion at all; null says nothing.
+  final String? emptyText;
+
+  /// Said with "Försök igen" when the pool cannot be read, instead of an
+  /// empty list; null leaves the list empty.
+  final String? failedText;
 
   final String title;
   final String subtitle;
@@ -80,10 +89,15 @@ class _FreePlaceSheetState extends State<FreePlaceSheet> {
   List<Recipe>? _pool;
   List<Recipe> _shown = const [];
   String? _notice;
+  bool _failed = false;
 
   @override
   void initState() {
     super.initState();
+    _load();
+  }
+
+  void _load() {
     widget
         .loadPool()
         .then((pool) {
@@ -95,7 +109,11 @@ class _FreePlaceSheetState extends State<FreePlaceSheet> {
         })
         .catchError((Object _) {
           // No pool means no suggestions; search and lunchbox still work.
-          if (mounted) setState(() => _pool = const []);
+          if (!mounted) return;
+          setState(() {
+            _pool = const [];
+            _failed = widget.failedText != null;
+          });
         });
   }
 
@@ -163,6 +181,41 @@ class _FreePlaceSheetState extends State<FreePlaceSheet> {
                 onSubmitted: _submit,
               ),
             ),
+            if (_failed)
+              ButlerySheetCard(
+                rows: [
+                  ButleryItemRow(
+                    leadingIcon: ButleryIcons.refreshCw,
+                    title: widget.failedText!,
+                    subtitle: l10n.commonRetry,
+                    onTap: () {
+                      setState(() {
+                        _failed = false;
+                        _pool = null;
+                      });
+                      _load();
+                    },
+                  ),
+                ],
+              )
+            else if (_pool != null &&
+                _shown.isEmpty &&
+                _notice == null &&
+                widget.emptyText != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppDimensions.space16,
+                  AppDimensions.space8,
+                  AppDimensions.space16,
+                  0,
+                ),
+                child: Text(
+                  widget.emptyText!,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+              ),
             if (_notice case final notice?)
               Padding(
                 padding: const EdgeInsets.fromLTRB(

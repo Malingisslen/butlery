@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/logger.dart';
+import 'package:butlery/widgets/menu/party/party_labels.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/viewmodels/menu/manual_add_check.dart';
 import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
@@ -14,11 +15,14 @@ import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
 Future<bool> confirmManualAdd(
   BuildContext context,
   List<Recipe> recipes, {
+  Set<String> guestNeeds = const {},
   Future<List<ManualAddFinding>> Function(List<Recipe>)? findingsFor,
 }) async {
   final List<ManualAddFinding> findings;
   try {
-    findings = await (findingsFor ?? const ManualAddCheck().check)(recipes);
+    findings = await (findingsFor != null
+        ? findingsFor(recipes)
+        : const ManualAddCheck().check(recipes, guestNeeds: guestNeeds));
   } catch (e) {
     AppLogger.error('Manual add check failed', e);
     return true;
@@ -29,11 +33,19 @@ Future<bool> confirmManualAdd(
   final l = context.l10n;
   final lines = <String>[
     for (final f in blocking) ...[
-      if (f.containsAllergens.isNotEmpty)
-        l.menuManualAddContains(f.recipe.title, f.containsAllergens.join(', ')),
+      if (f.containsAllergens.isNotEmpty || f.brokenDiets.isNotEmpty)
+        l.menuManualAddContains(
+          f.recipe.title,
+          [
+            ...f.containsAllergens,
+            for (final diet in f.brokenDiets) brokenDietPhrase(l, diet),
+          ].join(', '),
+        ),
       if (f.disliked) l.menuManualAddDislikes(f.recipe.title),
       if (f.uncheckedAllergens.isNotEmpty)
-        l.menuManualAddUnchecked(f.recipe.title),
+        l.menuManualAddUnchecked(f.recipe.title)
+      else if (f.uncheckedDiets.isNotEmpty)
+        l.partyUncheckedDiet(f.recipe.title),
     ],
   ];
   return ConfirmationDialogs.showConfirmationDialog(
