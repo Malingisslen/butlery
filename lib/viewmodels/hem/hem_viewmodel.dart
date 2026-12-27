@@ -157,7 +157,7 @@ class HemViewModel extends BaseViewModel {
 
   final bool Function() _partyEnabled;
 
-  /// Set when the shown dish is the main one of tonight's party.
+  /// Tonight's party, also when no main dish is planned for it.
   HemParty? get party => hemPartyTonight(
     _plan,
     _hero,

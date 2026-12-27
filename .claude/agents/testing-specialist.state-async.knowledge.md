@@ -167,3 +167,4 @@
   where list order would pick the WRONG row** (the ticked one standing first), once per call site that
   passes the argument: dropping `neededParts` from either write in `MenuShoppingListWriter` takes a
   food's open row off only in that order (BUT-2545).
+- **A `HemViewModel` fixture without `replaceDish` never reads the suggestion pool while a dish is on the card**, so a test that strikes or moves tonight's dinner sees no suggestion, unlike the app. Pass `replaceDish` (BUT-2761).

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/next_week_service.dart';
 import 'package:butlery/services/menu/seen_changes_store.dart';
@@ -210,6 +211,335 @@ void main() {
       });
     });
   }
+
+  group('tonight\'s party without a main dish', () {
+    /// Only a dessert, for guests who avoid nuts. [later] plans Friday, which
+    /// is then the dinner on the card.
+    WeeklyMenuPlan noMain({
+      String dessert = 'cake',
+      bool later = false,
+      bool main = false,
+    }) => partyWeek(
+      entries: [
+        if (main) partyDish('e-main', _thu, recipeId: 'roast'),
+        partyDish(
+          'e-end',
+          _thu,
+          recipeId: dessert,
+          course: PartyCourse.dessert,
+        ),
+        if (later) partyDish('e-fri', DayOfWeek.fri, recipeId: 'soup'),
+      ],
+      parties: {_thu: nutFree},
+      counts: {_thu: 8},
+    );
+
+    final row = find.byKey(HemTonightCard.partyKey);
+    final card = find.byKey(HemTonightCard.cardKey);
+    Finder said(String text) =>
+        find.descendant(of: row, matching: find.text(text));
+
+    for (final later in [false, true]) {
+      for (final (dessert, line) in [
+        ('nut', unsafeLine),
+        ('unknown', uncheckedLine),
+        ('gone', uncheckedLine),
+        ('cake', null),
+      ]) {
+        testWidgets('has its row, says ${line ?? 'nothing'} for $dessert, '
+            'later dinner $later', (tester) async {
+          await atNow(tester, () async {
+            final vm = await _World(
+              noMain(dessert: dessert, later: later),
+            ).vm();
+            await tester.pumpWidget(_section(vm));
+            await tester.pumpAndSettle();
+
+            expect(row, findsOneWidget);
+            expect(said('Bjudning'), findsOneWidget);
+            expect(said('Ikväll · 1 rätt · 8 äter'), findsOneWidget);
+            for (final text in [unsafeLine, uncheckedLine]) {
+              expect(said(text), text == line ? findsOneWidget : findsNothing);
+            }
+            expect(card, later ? findsOneWidget : findsNothing);
+          });
+        });
+      }
+    }
+
+    testWidgets('stands above the card of a later day, which stays as it was', (
+      tester,
+    ) async {
+      await atNow(tester, () async {
+        final vm = await _World(noMain(later: true)).vm();
+        await tester.pumpWidget(_section(vm));
+        await tester.pumpAndSettle();
+
+        expect(find.descendant(of: card, matching: row), findsNothing);
+        expect(
+          tester.getBottomLeft(row).dy,
+          lessThan(tester.getTopLeft(card).dy),
+        );
+        expect(
+          find.descendant(of: card, matching: find.textContaining('FREDAG')),
+          findsOneWidget,
+        );
+        expect(find.byKey(HemTonightCard.notTonightKey), findsNothing);
+      });
+    });
+
+    testWidgets('warns of what the library says once it is read', (
+      tester,
+    ) async {
+      await atNow(tester, () async {
+        final world = _World(noMain(dessert: 'nut'))..libraryLoaded = false;
+        final vm = await world.vm();
+        await tester.pumpWidget(_section(vm));
+        await tester.pumpAndSettle();
+        expect(said(uncheckedLine), findsOneWidget);
+
+        world.libraryLoaded = true;
+        await vm.resolveRecipe();
+        await tester.pumpAndSettle();
+
+        expect(said(unsafeLine), findsOneWidget);
+      });
+    });
+
+    testWidgets('has its row and no verdict with no dishes at all', (
+      tester,
+    ) async {
+      await atNow(tester, () async {
+        final vm = await _World(
+          partyWeek(parties: {_thu: nutFree}, counts: {_thu: 8}),
+        ).vm();
+        await tester.pumpWidget(_section(vm));
+        await tester.pumpAndSettle();
+
+        expect(row, findsOneWidget);
+        expect(said(unsafeLine), findsNothing);
+        expect(said(uncheckedLine), findsNothing);
+      });
+    });
+
+    /// Hem over [week] with a library to suggest from, for a household that
+    /// avoids nothing itself.
+    Future<HemViewModel> suggesting(
+      PartyWeek week,
+      List<Recipe> library,
+    ) async {
+      addTearDown(week.dispose);
+      final vm = HemViewModel(
+        readWeek: week.service.readWeek,
+        recipeById: (id) => partyRecipes[id],
+        pantry: () async => const [],
+        isOnline: () => true,
+        library: () => library,
+        householdPrefs: () async => UserAllergenPreferences.none,
+        // With a swap the pool is read while a dish is still on the card.
+        replaceDish: (_) async => HemDishWrite.saved,
+        moveDinner: (_) async => HemDishWrite.saved,
+        strikeDinner: (strike, {required undo}) => hemStrikeDinner(
+          week.service,
+          strike,
+          undo: undo,
+          recipeById: (id) => partyRecipes[id],
+          profile: () => null,
+        ),
+        moveEnabled: () => true,
+        fixedDinnerDays: () => DayOfWeek.values.toSet(),
+        isAdult: () => true,
+        partyEnabled: () => true,
+      );
+      await vm.load();
+      return vm;
+    }
+
+    for (final (needs, suggested) in [
+      (nutFree, 'safe'),
+      (const <String>{}, 'nut'),
+    ]) {
+      testWidgets('the suggestion under it follows the guests, needs $needs', (
+        tester,
+      ) async {
+        await atNow(tester, () async {
+          final vm = await suggesting(
+            PartyWeek(partyWeek(parties: {_thu: needs})),
+            needs.isEmpty ? [nutDish] : [nutDish, safeDish],
+          );
+          await tester.pumpWidget(_section(vm));
+          await tester.pumpAndSettle();
+
+          expect(row, findsOneWidget);
+          expect(vm.hero?.recipe?.id, suggested);
+        });
+      });
+    }
+
+    testWidgets('has no suggestion under it when nothing suits the guests', (
+      tester,
+    ) async {
+      await atNow(tester, () async {
+        final vm = await suggesting(
+          PartyWeek(partyWeek(parties: {_thu: nutFree})),
+          [nutDish, unknownDish],
+        );
+        await tester.pumpWidget(_section(vm));
+        await tester.pumpAndSettle();
+
+        expect(row, findsOneWidget);
+        expect(card, findsNothing);
+      });
+    });
+
+    testWidgets('is still there after "Stryk" took the main dish, and goes '
+        'back on the card with Ångra', (tester) async {
+      await atNow(tester, () async {
+        final week = PartyWeek(noMain(dessert: 'nut', main: true));
+        final vm = await suggesting(week, [safeDish]);
+        await tester.pumpWidget(_section(vm));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(HemTonightCard.notTonightKey));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(HemDinnerMovedBand.strikeKey));
+        await tester.pumpAndSettle();
+
+        expect(week.stored.entryAt(_thu, MealSlot.middag), isNull);
+        expect(vm.hero?.recipe?.id, 'safe');
+        expect(find.descendant(of: card, matching: row), findsNothing);
+        expect(said('Ikväll · 1 rätt · 8 äter'), findsOneWidget);
+        expect(said(unsafeLine), findsOneWidget);
+
+        await tester.tap(find.byKey(HemDinnerMovedBand.undoKey));
+        await tester.pumpAndSettle();
+
+        expect(find.descendant(of: card, matching: row), findsOneWidget);
+        expect(said('2 rätter · 8 äter'), findsOneWidget);
+      });
+    });
+
+    testWidgets('opens its page', (tester) async {
+      await atNow(tester, () async {
+        final week = PartyWeek(noMain());
+        addTearDown(week.service.onDispose);
+        final vm = await _World(noMain()).vm();
+        await tester.pumpWidget(
+          _section(
+            vm,
+            opener: () => HemPartyOpener(
+              week: () => week.vm,
+              household: () => HouseholdWeekViewModel(
+                loadRoster: () async => const [],
+                currentUserId: () => 'u',
+                isAdult: () => true,
+                seen: SeenChangesStore(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(PartyDinnerView), findsOneWidget);
+        expect(find.text('Kaka'), findsOneWidget);
+      });
+    });
+
+    for (final (name, plan, on) in [
+      ('with the flag off', noMain(), false),
+      ('on another day', _openParty(), true),
+      (
+        'when a stored week has a box at the middag, as in the week',
+        // withBox refuses it, so only a stored week can hold one.
+        noMain().copyWith(
+          lunchboxes: const {
+            (day: _thu, slot: MealSlot.middag): Lunchbox(
+              source: LunchboxSource.suggestion,
+              recipeId: 'soup',
+              recipeTitle: 'soup',
+            ),
+          },
+        ),
+        true,
+      ),
+    ]) {
+      testWidgets('has no row $name', (tester) async {
+        await atNow(tester, () async {
+          final vm = await _World(plan).vm(partyOn: on);
+          await tester.pumpWidget(_section(vm));
+          await tester.pumpAndSettle();
+
+          expect(row, findsNothing);
+        });
+      });
+    }
+
+    testWidgets('is still there after "Nästa vecka" took the main dish, and '
+        'goes back on the card with Ångra', (tester) async {
+      await atNow(tester, () async {
+        final week = PartyWeek(noMain(dessert: 'nut', main: true));
+        addTearDown(week.dispose);
+        final nextWeek = _MockNextWeek();
+        const mark = NextWeekMark(
+          outcome: NextWeekMarkOutcome.marked,
+          recipeId: 'roast',
+          title: 'Stek',
+          ownerId: 'u',
+        );
+        registerFallbackValue(week.stored);
+        registerFallbackValue(week.stored.entries.first);
+        registerFallbackValue(mark);
+        when(() => nextWeek.canMarkEntry(any(), any())).thenReturn(true);
+        when(
+          () => nextWeek.markEntry(any(), any()),
+        ).thenAnswer((_) async => mark);
+        when(
+          () => nextWeek.undo(any()),
+        ).thenAnswer((_) async => NextWeekUndo.undone);
+        final vm = HemViewModel(
+          readWeek: week.service.readWeek,
+          recipeById: (id) => partyRecipes[id],
+          pantry: () async => const [],
+          isOnline: () => true,
+          moveDinner: (_) async => HemDishWrite.saved,
+          strikeDinner: (strike, {required undo}) => hemStrikeDinner(
+            week.service,
+            strike,
+            undo: undo,
+            recipeById: (id) => partyRecipes[id],
+            profile: () => null,
+          ),
+          moveEnabled: () => true,
+          fixedDinnerDays: () => DayOfWeek.values.toSet(),
+          isAdult: () => true,
+          partyEnabled: () => true,
+          nextWeek: () => nextWeek,
+        );
+        await vm.load();
+        await tester.pumpWidget(_section(vm));
+        await tester.pumpAndSettle();
+        expect(find.descendant(of: card, matching: row), findsOneWidget);
+
+        await tester.tap(find.byKey(HemTonightCard.notTonightKey));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(HemDinnerMovedBand.nextWeekKey));
+        await tester.pumpAndSettle();
+
+        expect(week.stored.entryAt(_thu, MealSlot.middag), isNull);
+        expect(card, findsNothing);
+        expect(said('Ikväll · 1 rätt · 8 äter'), findsOneWidget);
+        expect(said(unsafeLine), findsOneWidget);
+
+        await tester.tap(find.byKey(HemDinnerMovedBand.undoKey));
+        await tester.pumpAndSettle();
+
+        expect(find.descendant(of: card, matching: row), findsOneWidget);
+        expect(said('2 rätter · 8 äter'), findsOneWidget);
+      });
+    });
+  });
 
   testWidgets('the card warns of what the library says once it is read', (
     tester,
