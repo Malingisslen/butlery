@@ -89,6 +89,7 @@ class PartyWeek {
     service = WeeklyMenuPlanService(repository: repo, userService: userService);
     final recipes = _MockRecipes();
     when(() => recipes.stateStream).thenAnswer((_) => const Stream.empty());
+    when(() => recipes.recipes).thenReturn([...partyRecipes.values]);
     when(() => recipes.getRecipeById(any())).thenAnswer(
       (inv) => partyRecipes[inv.positionalArguments.single],
     );

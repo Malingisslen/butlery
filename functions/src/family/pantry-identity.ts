@@ -13,7 +13,7 @@
  */
 
 import {
-  ANY_SORT, ENGLISH_FREE_OF, JOINED_FOODS, LETTER_MARKS, MARK_WORDS, NOT_LETTER_CODES,
+  ANY_SORT, ENGLISH_FREE_OF, JOINED_FOODS, LETTER_FREE_FROM, MARK_WORDS, NOT_LETTER_CODES,
   PLANT_BRANDS, PURPOSE, REMOVABLE_WORDS, SAID_AFTER_M, SAYS_WHICH, freeFromMarks,
 } from "./free-from-marks";
 
@@ -295,7 +295,7 @@ export const LISTS = {
   COLOUR_STEMS: COLOUR_STEMS as ReadonlyMap<string, string>,
   SAME_PRODUCT: SAME_PRODUCT as ReadonlyMap<string, string>,
   MARK_WORDS: MARK_WORDS as ReadonlyMap<string, string>,
-  LETTER_MARKS: LETTER_MARKS as ReadonlyMap<string, string>,
+  LETTER_FREE_FROM: LETTER_FREE_FROM as ReadonlyMap<string, string>,
   NOT_LETTER_CODES: NOT_LETTER_CODES as ReadonlySet<string>,
   JOINED_FOODS: JOINED_FOODS as ReadonlySet<string>,
   SAID_AFTER_M: SAID_AFTER_M as ReadonlySet<string>,

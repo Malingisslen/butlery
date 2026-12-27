@@ -14,18 +14,19 @@ import 'package:butlery/models/menu/box_swaps.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/services/tagging/swapped_dish.dart';
+import 'package:butlery/viewmodels/menu/manual_add_check.dart';
 import 'package:butlery/viewmodels/menu/weekly_lunchboxes.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/menu/calendar/lunchbox_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/lunchbox_stock_section.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
+import 'package:butlery/widgets/menu/party/party_entry.dart';
 
 /// Shows the sheet of the box at [day]'s [slot] and saves or removes the
 /// box it answers with. A dish picked by hand gets the same allergy and
 /// dislike question as a dish placed by hand; leftovers from the week's own middag already had
-/// it when the middag was placed.
+/// it when the middag was placed, except for guests of another day's party.
 Future<void> openLunchboxFlow(
   BuildContext context, {
   required WeeklyMenuPlanViewModel vm,
@@ -70,16 +71,17 @@ Future<void> openLunchboxFlow(
             box = box.withSwaps(await vm.swapsOfPreviousWeek(recipe));
             if (!context.mounted) return;
           }
-          final cooked = SwappedDish.asCooked(
-            recipe,
-            box.swaps,
-            alreadyCooked: true,
-          );
-          if (!await confirmManualAdd(context, [cooked.recipe])) return;
         } else if (_isNewPreviousWeekDish(box, previous)) {
           // How it was cooked cannot be read without its recipe.
           box = box.withSwaps(const [BoxSwaps.unreadable]);
         }
+      }
+      final needs = guestNeedsAt(vm, day, slot);
+      if ((!box.followsMiddag || needs.isNotEmpty) &&
+          !await confirmPlacedDishes(context, [
+            PlacedDish.ofBox(box, vm.plan ?? plan, vm.resolveForNavigation),
+          ], guestNeeds: needs)) {
+        return;
       }
       await vm.setBox(at, box);
     case LunchboxSheetRemove():

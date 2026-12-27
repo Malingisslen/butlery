@@ -1,6 +1,7 @@
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/household_week_merge.dart';
 import 'package:butlery/services/menu/household_week_removed_people.dart';
@@ -42,7 +43,12 @@ class OwnWeekSaves {
   /// on screen any more: a later edit then reports for itself.
   WeeklyMenuPlan? onServersWrite(WeeklyMenuPlan sent, WeeklyMenuPlan remote) {
     if (_host.isDisposed() || !identical(_host.shown(), sent)) return null;
-    return _bases.onTopOf(remote, sent, suitsLunchbox: _host.suitsLunchbox);
+    return _bases.onTopOf(
+      remote,
+      sent,
+      suitsLunchbox: _host.suitsLunchbox,
+      recipeFor: _host.recipeFor,
+    );
   }
 
   /// [sent] was refused because [remote] is stored. When only the server wrote
@@ -167,6 +173,7 @@ class OwnWeekBases {
     WeeklyMenuPlan remote,
     WeeklyMenuPlan sent, {
     required bool Function(String recipeId) suitsLunchbox,
+    Recipe? Function(String recipeId)? recipeFor,
   }) {
     final base = _byRevision[sent.revId];
     if (base == null ||
@@ -181,6 +188,7 @@ class OwnWeekBases {
       mine: sent,
       theirs: remote,
       suitsLunchbox: suitsLunchbox,
+      recipeFor: recipeFor,
       gone: HouseholdWeekRemovedPeople.candidates(base: base, theirs: remote),
     ).plan;
   }

@@ -2,6 +2,21 @@
 
 Se `tasks/skipped-lines-plan.md`.
 
+# Aktiv plan (2026-12-27): en okänd vara efter "och" ska göra receptet osäkert (BUT-2771)
+
+- [x] `foods_beside_amount.dart`: ett okänt ord direkt efter en känd vara med mängd blir en rad, också
+  med egen mängd; steg, redskap och beskrivningar (`words_beside_amount.dart`) blir ingen rad
+- [x] Mätt på 121 recepttexter och deras steg utan lista: ingen ny varning
+- [x] Tester genom import och taggning, FO-84 uppdaterad
+- [ ] Granskning, PR, koordinatorns klartecken
+
+För Malin: i "1 msk senap och zhoug" lästes zhoug inte, så receptet kunde visas som fritt. Nu visas
+det som ej kontrollerat.
+
+# Aktiv plan (2026-12-27): matlådor, laghistoriken och omröstningen på en bjudningsdag (BUT-2546, BUT-2761)
+
+Se `tasks/but-2761b-plan.md`.
+
 # Aktiv plan (2026-12-27): en rad med en mängd tappar de andra varorna (BUT-2754)
 
 Se `tasks/but-2754-plan.md`.

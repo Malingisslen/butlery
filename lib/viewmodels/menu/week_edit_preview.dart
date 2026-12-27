@@ -332,7 +332,8 @@ abstract final class WeekEditPreviewer {
       containsAllergens: finding.containsAllergens,
       brokenDiets: finding.brokenDiets,
       uncheckedDiets: finding.uncheckedDiets,
-      uncheckedAllergens: PartyNeedsVerdict.needsAt(plan, day, slot).isEmpty
+      uncheckedAllergens:
+          PartyNeedsVerdict.needsToPlace(plan, day, slot).isEmpty
           ? const []
           : finding.uncheckedAllergens,
     );
@@ -352,7 +353,7 @@ abstract final class WeekEditPreviewer {
     dislikes: MealDislikes.none,
     day: day,
     slot: slot,
-    guestNeeds: PartyNeedsVerdict.needsAt(plan, day, slot),
+    guestNeeds: PartyNeedsVerdict.needsToPlace(plan, day, slot),
   );
 
   // The StrictSafePool rule over memory: safe at the meal, no tracked

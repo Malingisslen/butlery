@@ -19,9 +19,10 @@ class GuestDishVerdict {
   /// what else the guests may need.
   final bool isRead;
 
-  /// The needs of [entry]'s meal in [plan], the week it was opened from. Null
-  /// when there are none, and with the party switch off ([on]). Without a
-  /// week, no dish is known to have none.
+  /// The needs of [entry]'s meal in [plan], the week it was opened from, and
+  /// of the party days where boxes made from it are eaten. Null when there
+  /// are none, and with the party switch off ([on]). Without a week, no dish
+  /// is known to have none.
   static GuestNeeds? needsOf(
     WeeklyMenuPlan? plan,
     WeeklyMenuPlanEntry entry, {
@@ -29,32 +30,44 @@ class GuestDishVerdict {
   }) {
     if (!on) return null;
     if (plan == null) return const GuestNeeds.unread();
-    final needs = PartyNeedsVerdict.needsAt(plan, entry.day, entry.meal);
+    // By the slot: a course is an övrigt dish, and no box is made from one.
+    final needs = PartyNeedsVerdict.needsToPlace(plan, entry.day, entry.slot);
     return needs.isEmpty ? null : GuestNeeds(needs, variants: entry.variants);
   }
 
   /// [needsOf] for a recipe opened outside [plan], which may name it by any of
-  /// [recipeIds], by the party days it stands on: all their needs together,
-  /// and the first one's choices.
+  /// [recipeIds], by the party days it stands on, as a dish or in a box: all
+  /// their needs together, and every way it is swapped there.
   static GuestNeeds? needsOfRecipe(WeeklyMenuPlan plan, Set<String> recipeIds) {
-    final dishes =
-        plan.entries
-            .where(
-              (e) =>
-                  recipeIds.contains(e.recipeId) &&
-                  PartyNeedsVerdict.needsAt(plan, e.day, e.meal).isNotEmpty,
-            )
-            .toList()
-          ..sort((a, b) => a.day.index.compareTo(b.day.index));
-    if (dishes.isEmpty) return null;
-    return GuestNeeds({
-      for (final e in dishes) ...PartyNeedsVerdict.needsAt(plan, e.day, e.meal),
-    }, variants: dishes.first.variants);
+    final keys = <String>{};
+    final swaps = <ServedSwaps>{};
+    void serve(Set<String> needs, ServedSwaps as) {
+      if (needs.isEmpty) return;
+      keys.addAll(needs);
+      if (as.variants.isNotEmpty) swaps.add(as);
+    }
+
+    for (final e in plan.entries) {
+      if (!recipeIds.contains(e.recipeId)) continue;
+      serve(
+        PartyNeedsVerdict.needsAt(plan, e.day, e.meal),
+        ServedSwaps(e.variants),
+      );
+    }
+    for (final MapEntry(key: at, value: box) in plan.lunchboxes.entries) {
+      if (!recipeIds.contains(box.recipeIdIn(plan))) continue;
+      serve(
+        PartyNeedsVerdict.needsAt(plan, at.day, at.slot),
+        ServedSwaps(box.variantsIn(plan), alreadyCooked: true),
+      );
+    }
+    return keys.isEmpty ? null : GuestNeeds(keys, served: swaps);
   }
 
   /// [recipe], the recipe as written, for [needs]. [shown] is what the page
-  /// cooks it with, which may be older than the week's own: the worse of the
-  /// two counts. Null when every need is known to be met.
+  /// cooks it with, which may be older than the week's own: the worst of that
+  /// and of every way the week serves it counts. Null when every need is known
+  /// to be met.
   static GuestDishVerdict? of(
     Recipe recipe,
     GuestNeeds? needs, {
@@ -62,8 +75,17 @@ class GuestDishVerdict {
   }) {
     if (needs == null) return null;
     final readings = [
-      for (final variants in [needs.variants, shown])
-        PartyNeedsVerdict.judge(recipe, needs: needs.keys, variants: variants),
+      for (final as in [
+        ServedSwaps(needs.variants),
+        ServedSwaps(shown),
+        ...needs.served,
+      ])
+        PartyNeedsVerdict.judge(
+          recipe,
+          needs: needs.keys,
+          variants: as.variants,
+          alreadyCooked: as.alreadyCooked,
+        ),
     ];
     Set<String> keysAt(PartyNeedState state) => {
       for (final key in needs.keys)
