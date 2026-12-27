@@ -28,6 +28,7 @@ class UnderlineTabs<T> extends StatelessWidget {
     this.textTabs = false,
     this.asChoice = false,
     this.enabledOf,
+    this.fitAll = false,
     super.key,
   });
 
@@ -56,6 +57,11 @@ class UnderlineTabs<T> extends StatelessWidget {
   /// False for a tab that cannot be picked right now; all can when null.
   final bool Function(T value)? enabledOf;
 
+  /// True where every tab has to be in sight: tabs too wide for an equal
+  /// share get widths by their words, and under large text the labels shrink
+  /// until they fit side by side.
+  final bool fitAll;
+
   static const double _bar = 2.5;
   static const double _tabPadding = AppDimensions.space24;
 
@@ -73,6 +79,27 @@ class UnderlineTabs<T> extends StatelessWidget {
             : widestWord(context, labels, AppTextStyles.labelLarge) +
                       _tabPadding <=
                   share;
+        // Each label's room on one line, padding included.
+        // A Text merges its style over the ambient one, so the measure does.
+        final drawn = DefaultTextStyle.of(
+          context,
+        ).style.merge(AppTextStyles.labelLarge);
+        final needs = !fitAll
+            ? const <double>[]
+            : [
+                for (final label in labels)
+                  singleLineWidth(context, label, drawn) + _tabPadding + 1,
+              ];
+        final crowded = needs.any((width) => width > share);
+        final needed = needs.fold(0.0, (sum, width) => sum + width);
+        final padding = values.length * (_tabPadding + 1);
+        // The factor at the labels' own size: system text scaling need not be
+        // linear.
+        final size = AppTextStyles.labelLarge.fontSize!;
+        final scale = MediaQuery.textScalerOf(context).scale(size) / size;
+        final fitted = needs.isEmpty || needed <= constraints.maxWidth
+            ? scale
+            : scale * (constraints.maxWidth - padding) / (needed - padding);
         // The hairline sits under the chosen tab's bar rather than beside
         // it, so the two never read as a pair of stacked lines.
         Widget withHairline(Widget tabs) => Stack(
@@ -113,6 +140,32 @@ class UnderlineTabs<T> extends StatelessWidget {
                       child: _tab(context, cs, value, wrap: false),
                     ),
                 ],
+              ),
+            ),
+          );
+        }
+        // Never below the unscaled size.
+        if (crowded && fitted >= 1) {
+          return MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(fitted)),
+            child: tabBar(
+              withHairline(
+                Row(
+                  children: [
+                    for (final (i, value) in values.indexed)
+                      Expanded(
+                        // The words shrink, the padding does not.
+                        flex:
+                            ((needs[i] - _tabPadding - 1) * fitted / scale +
+                                    _tabPadding +
+                                    1)
+                                .round(),
+                        child: _tab(context, cs, value, wrap: false),
+                      ),
+                  ],
+                ),
               ),
             ),
           );

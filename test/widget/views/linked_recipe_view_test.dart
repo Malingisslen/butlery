@@ -325,6 +325,56 @@ void main() {
     expectWhole();
   });
 
+  testWidgets('at 200 % text a long word in the title stays whole', (
+    tester,
+  ) async {
+    await loadButlerySans();
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    opens(answer({'title': 'Janssonsfrestelse'}));
+    await pumpLink(tester, size: const Size(360, 800));
+
+    int lines(String word) {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(RecipeHeroHeader),
+          matching: find.text(word),
+        ),
+      );
+      return paragraph
+          .getBoxesForSelection(
+            TextSelection(baseOffset: 0, extentOffset: word.length),
+          )
+          .map((box) => box.top)
+          .toSet()
+          .length;
+    }
+
+    expect(lines('Janssonsfrestelse'), 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('at 200 % text both recipe tabs show whole', (tester) async {
+    await loadButlerySans();
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    opens(answer());
+    await pumpLink(tester, size: const Size(360, 800));
+
+    for (final label in [_sv.recipeIngredients, _sv.recipeInstructions]) {
+      final tab = tester.getRect(find.text(label));
+      expect(tab.left, greaterThanOrEqualTo(16), reason: label);
+      expect(tab.right, lessThanOrEqualTo(344), reason: label);
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+      expect(
+        paragraph.getMaxIntrinsicWidth(double.infinity),
+        lessThanOrEqualTo(paragraph.size.width + 0.5),
+        reason: label,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a missing part is named, with nothing to do about it', (
     tester,
   ) async {

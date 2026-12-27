@@ -20,7 +20,6 @@
     "lib/views/recipe_detail/cook_snap_visibility_dialog.dart": 1,
     "lib/views/recipe_detail/recipe_detail_comments.dart": 1,
     "lib/views/recipe_detail/recipe_detail_metadata.dart": 1,
-    "lib/views/recipe_detail/recipe_detail_shared_widgets.dart": 1,
     "lib/views/recipe_detail/recipe_related_recipes_section.dart": 1,
     "lib/views/settings/decision_detail_view.dart": 1,
     "lib/views/settings/mfa_enrollment_forms.dart": 1,
