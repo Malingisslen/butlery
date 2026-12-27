@@ -11,7 +11,9 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/menu_week_scope.dart';
+import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/week_admission.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/cooking/dish_adaptations.dart';
@@ -80,6 +82,7 @@ void main() {
     List<Recipe> recipes, {
     UserAllergenPreferences prefs = _milk,
     List<Recipe>? library,
+    List<RecurringDayRule> rules = const [],
   }) {
     final users = MockUserService();
     stubOwnPreferences(users, prefs, useHouseholdAllergens: false);
@@ -90,6 +93,7 @@ void main() {
       menuService: MenuService(
         lexiconProvider: const CodeLexiconProvider(),
         random: Random(7),
+        recurringRules: () => rules,
       ),
       recipeService: service,
       userService: users,
@@ -384,6 +388,44 @@ void main() {
       expect(g.lastDishSwaps['chicken']!.freeOf, contains('vegetarisk'));
     },
   );
+
+  // BUT-2768: the fixed day now asks for the week's diet, which its swapped
+  // dish keeps only as cooked.
+  test('dishes asked for next week never take a fixed day\'s swapped '
+      'dish', () async {
+    final chicken = await rig.dish('chicken', ['500 g kycklingfilé', '1 lök']);
+    chicken.core.timeMinutes = 15;
+    for (final slow in [rice, soup]) {
+      slow.core.timeMinutes = 90;
+    }
+    // Only the person's own recipes take a mark.
+    Recipe marked(Recipe r) => r.copyWith(createdBy: 'u1', nextWeekAt: _monday);
+    final g = generator(
+      [chicken, marked(rice), marked(soup)],
+      prefs: const UserAllergenPreferences(
+        trackedAllergens: {},
+        trackedDietary: {},
+      ),
+      rules: const [
+        RecurringDayRule(
+          day: DayOfWeek.fri,
+          meal: MealSlot.middag,
+          text: 'Under 30 min',
+        ),
+      ],
+    )..includeHouseholdShared = true;
+
+    final dishes = await generate(g, prompt: '1 middag, vegetariskt');
+
+    expect(g.lastDishWishes.placedMarks, isNotEmpty, reason: 'premise');
+    expect(ids(dishes), contains('chicken'));
+    expect(g.lastDishSwaps.keys, ['chicken']);
+    expect(
+      dishes.firstWhere((r) => r.id == 'chicken').core.ingredients,
+      chicken.core.ingredients,
+      reason: 'the menu holds the recipe as written',
+    );
+  });
 
   test('dishes needing more rows than the week has room for are drawn again '
       'within the room', () async {

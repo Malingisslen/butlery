@@ -31,6 +31,7 @@ import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/meal_box.dart';
+import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -282,12 +283,15 @@ class VeckomenyFlowHarness {
   ///
   /// [householdTrips] is the trip service the view model and the trip sheet
   /// use (hushållet del 5b); left out, the view model has none.
+  ///
+  /// [rules] are the fixed days on the profile; [menu] does not read them.
   Future<void> setUp({
     List<Recipe>? library,
     Future<Map<String, Set<String>>> Function()? readDislikes,
     StockLunchFill stockLunchFill = const StockLunchFill(),
     WeeklyMenuPlanRepository Function(MemoryPlanRepository own)? weekRepository,
     HouseholdTripService? householdTrips,
+    List<RecurringDayRule> rules = const [],
   }) async {
     SharedPreferences.setMockInitialValues({});
     weekPairs = TwoWeekPairStore(
@@ -310,7 +314,7 @@ class VeckomenyFlowHarness {
     // UNKNOWN shut and drop every untagged flow recipe.
     user = UserProfileFactory.build(
       uid: flowUserId,
-    ).copyWith(settingsMerged: true);
+    ).copyWith(settingsMerged: true, recurringDayRules: rules);
     final users = _Users(user);
     TestServiceLocator.registerMock<UserService>(users);
     wishProfile = FakeMenuWishProfile(base: user);

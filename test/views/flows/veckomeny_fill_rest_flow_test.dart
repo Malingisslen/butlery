@@ -14,6 +14,9 @@ import 'package:butlery/widgets/menu/week_edit/week_edit_composer.dart';
 import 'package:butlery/core/utils/iso_week_utils.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/models/unified/unified_shopping_list.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -23,6 +26,7 @@ import 'package:butlery/widgets/common/buttons/butlery_cart_fab.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/week_wish_store.dart';
 import 'package:butlery/services/menu/week_wishes.dart';
+import 'package:butlery/services/menu_service.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
@@ -621,6 +625,11 @@ void main() {
           safeVeg(),
         ]);
         expect([for (final r in pool) r.id], admitted);
+        expect(
+          h.menu.lastScope!.wishDiets,
+          typed.isEmpty ? {'vegetarisk'} : isEmpty,
+          reason: 'what is typed wins over the diet of the week',
+        );
         expect(await wished(), [
           'vegetariskt',
           'utan nötter',
@@ -628,6 +637,57 @@ void main() {
         ], reason: 'an empty field is no wish to remember');
       });
     }
+
+    // BUT-2768
+    testWidgetsOnMonday('a fixed day without a dish that keeps the diet says '
+        'so', (tester) async {
+      const rules = [
+        RecurringDayRule(
+          day: DayOfWeek.fri,
+          meal: MealSlot.middag,
+          text: 'Tacos',
+        ),
+      ];
+      await h.tearDown();
+      h = VeckomenyFlowHarness();
+      await h.setUp(
+        rules: rules,
+        library: [
+          wishRecipe('taco', tags: {'taco'}, vegetarian: TriState.contains),
+          for (var i = 0; i < 6; i++) safeVeg('veg$i'),
+        ],
+      );
+      TestServiceLocator.registerMock<MenuService>(
+        MenuService(
+          lexiconProvider: const CodeLexiconProvider(),
+          recurringRules: () => rules,
+        ),
+      );
+      h.seedWeek(3);
+      await register(['vegetariskt']);
+      await open(tester);
+
+      await tapMain(tester);
+      // The receipt goes first.
+      final notice = find.text(
+        'Fast fredag middag blev inte av: Tacos. '
+        'Vi hittade inget vegetariskt recept som passar.',
+      );
+      for (var i = 0; i < 30 && notice.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      expect(notice, findsOneWidget);
+      expect(find.text(_sv.recurringRuleShow), findsOneWidget);
+      expect(savedIds(), isNot(contains('taco')));
+      expect(
+        h.repository.plans[weekId()]!.entries.map((e) => e.day),
+        contains(DayOfWeek.fri),
+        reason: 'the day gets another dish that keeps the diet',
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+    });
 
     testWidgetsOnMonday('a refused save puts the earlier wish back', (
       tester,

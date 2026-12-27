@@ -118,6 +118,7 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 | V-70 | Önskemål som "ingen middag på fredag", "matlåda bara måndag" tolkas med fasta regler | S3D beslut 4 | BYGGT | lib/services/menu/parser/usual_week_extractor.dart (fil finns); menu_constraint_parser.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-71 | Antalet middagar kapas till kvarvarande middagsdagar | S3D beslut 5 | BYGGT | Förslaget kapas till kvarvarande middagsdagar (week_fill_rest.dart:37,63-76); test week_fill_rest_test.dart finns, raden ej öppnad | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
 | V-72 | Fast dag på dag utan middag lagas inte den veckan; regeln finns kvar | S3D beslut 5 | BYGGT | Malin 20 dec: behåll den fasta dagen och hoppa över (recurring_rule_pins.dart:68-70); test recurring_day_rules_test.dart "a fixed day on a day without middag this week is skipped" | <!-- claim-lint:ok ögonblicksbild 2026-12-19, raden skrivs om när koden ändras -->
+| V-296 | Veckans kost ("veganskt") gäller även de fasta dagarna. Får en fast dag ingen rätt för att inget recept säkert följer kosten säger appen det: "Fast tisdag middag blev inte av: Tacos. Vi hittade inget veganskt recept som passar." Dagen kan få en annan rätt som följer kosten. Den fasta dagen ligger kvar | BUT-2768, koordinatorns beslut 2026-12-27, inte Malins; texten är ett förval | BYGGT | `RecurringRulePins.merge` och `lostToDiet` i `lib/services/menu/recurring_rule_pins.dart`, `recurringRuleUnmatchedNotice` i `lib/views/veckomeny_view/veckomeny_notices.dart`; test `recurring_day_rules_test.dart` ("a week asked to be vegan"), `recurring_rule_unmatched_notice_test.dart`, `veckomeny_fill_rest_flow_test.dart` (även "Fyll i resten"). Gruppers fasta dagar visas bara och väljs för hand, så de ändras inte. Inte provat i körande app |
 | V-73 | Gruppens Fasta dagar får inga dagknappar | S3D beslut 7 | BYGGT | recurring_day_rules_view.dart döljer UsualWeekSection för gruppscope; test/widget/views/recurring_day_rules/recurring_day_rules_views_test.dart V-73 (admin och medlem) <!-- claim-lint:ok ögonblicksbild 2026-12-20, raden skrivs om när koden ändras -->
 | V-74 | Sammanfattning på raden Fasta dagar på startskärmen | S3D, S5 | BYGGT | raden Fasta dagar på tom vecka: recurring_rules_entry_band.dart usualWeekSummary; test recurring_rules_summary_test.dart | <!-- claim-lint:ok ögonblicksbild 2026-12-21, raden skrivs om när koden ändras -->
 | V-274 | Flera vanliga veckor med egna namn, högst fyra | but-2539/plan.md, Malin 2026-12-26 "Ja, bygg så" | BYGGT | `usual_weeks.dart`, `usual_weeks_sheets.dart`; test `usual_weeks_test.dart`, `test/widget/widgets/menu/usual_weeks_test.dart`. Flaggan av, `golden:usual_fasta_tva_veckor*` |
@@ -368,8 +369,8 @@ Källor (förkortningar): M = meny-inkop-genomgang/plan.md, S3 = steg3-plan.md, 
 
 ## Summering
 
-- Antal rader: 284 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
-- BYGGT: 254 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
+- Antal rader: 285 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
+- BYGGT: 255 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
 - DELVIS: 16 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
 - EJ BYGGT: 6 <!-- claim-lint:ok ögonblicksbild 2026-12-27, raden skrivs om när koden ändras -->
 - EJ BEVISAT: 0 <!-- claim-lint:ok ögonblicksbild 2026-12-23, raden skrivs om när koden ändras -->

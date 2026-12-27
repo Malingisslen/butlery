@@ -19197,6 +19197,16 @@
     "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}, "label": {"type": "String"}}
   },
   "recurringRuleUnmatchedSeveral": "Några fasta dagar fick inget recept den här veckan",
+  "recurringRuleUnmatchedDiet": "Vi hittade inget {diet} recept som passar.",
+  "@recurringRuleUnmatchedDiet": {
+    "description": "BUT-2768: follows recurringRuleUnmatched when the week's diet is why the fixed day got no dish. diet is the neuter form from choiceAdjective.",
+    "placeholders": {"diet": {"type": "String"}}
+  },
+  "recurringRuleUnmatchedDietDays": "Vi hittade inget {diet} recept till {days}.",
+  "@recurringRuleUnmatchedDietDays": {
+    "description": "BUT-2768: follows recurringRuleUnmatchedSeveral. days is one weekday or a list from choiceListAnd.",
+    "placeholders": {"diet": {"type": "String"}, "days": {"type": "String"}}
+  },
   "recurringRulesTitle": "Fasta dagar",
   "recurringRulesBandCount": "{count, plural, =1{1 fast dag} other{{count} fasta dagar}}",
   "@recurringRulesBandCount": {"placeholders": {"count": {"type": "int"}}},

@@ -9,6 +9,7 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/realtime/realtime_types.dart';
 import 'package:butlery/services/realtime_sync_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
@@ -20,7 +21,9 @@ import 'package:butlery/widgets/common/feedback/partial_outcome.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
 import 'package:butlery/widgets/menu/dish_shortfall_text.dart';
 import 'package:butlery/widgets/menu/menu_view_helpers.dart';
+import 'package:butlery/widgets/menu/usual_weeks/usual_week_text.dart';
 import 'package:butlery/widgets/realtime/conflict_snackbar.dart';
+import 'package:butlery/widgets/tagging/choice_text.dart';
 
 /// Instead of looking complete, the result says
 /// what it is. The way on is the view's own Generera, which stays.
@@ -288,17 +291,40 @@ void showWeekShoppingListFailure(
 /// The notice for saved weekly rules (BUT-2490) that found no recipe at all,
 /// or null when there is nothing to say. A rule on a day of this week that
 /// has already passed is left out: the week could not have used it anyway.
+/// [lostToDiet] adds that the week's diet is why, for the days it is about.
 String? recurringRuleUnmatchedNotice(
   AppLocalizations l,
   List<RecurringDayRule> unmatched,
-  DayOfWeek today,
-) {
+  DayOfWeek today, {
+  RulesLostToDiet? lostToDiet,
+}) {
   final ahead = [
     for (final rule in unmatched)
       if (rule.day.index >= today.index) rule,
   ];
   if (ahead.isEmpty) return null;
-  if (ahead.length > 1) return l.recurringRuleUnmatchedSeveral;
-  final rule = ahead.single;
-  return l.recurringRuleUnmatched(rule.day.name, rule.meal.name, rule.text);
+  final one = ahead.length == 1 ? ahead.single : null;
+  final notice = one == null
+      ? l.recurringRuleUnmatchedSeveral
+      : l.recurringRuleUnmatched(one.day.name, one.meal.name, one.text);
+
+  final days = {
+    for (final rule in ahead)
+      if (lostToDiet?.ruleIds.contains(rule.id) ?? false) rule.day,
+  }.toList()..sort((a, b) => a.index.compareTo(b.index));
+  final ids = [
+    for (final diet in lostToDiet?.diets ?? const <String>{})
+      choiceAdjectiveIds[diet],
+  ];
+  if (days.isEmpty || ids.contains(null)) return notice;
+  final diet = choiceList(l, [for (final id in ids) l.choiceAdjective(id!)]);
+  final why = one != null
+      ? l.recurringRuleUnmatchedDiet(diet)
+      : l.recurringRuleUnmatchedDietDays(
+          diet,
+          choiceList(l, [
+            for (final day in days) usualWeekdayName(day, l.localeName),
+          ]),
+        );
+  return '$notice. $why';
 }
