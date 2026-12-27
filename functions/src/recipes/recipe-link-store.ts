@@ -62,6 +62,11 @@ export function linkUrl(code: string): string {
   return `${LINK_BASE}${code}`;
 }
 
+/** The recipe's photo as `recipePage` serves it. */
+export function linkPhotoUrl(code: string): string {
+  return `${linkUrl(code)}/bild`;
+}
+
 export function linkRef(db: Firestore, code: string): DocumentReference {
   return db.collection(Collections.recipeLinks).doc(code);
 }

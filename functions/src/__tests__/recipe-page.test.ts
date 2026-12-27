@@ -11,7 +11,9 @@ import sharp from "sharp";
 import { recipeLinkHtml } from "../recipes/recipe-link-html";
 import { PHOTO_HEIGHT, PHOTO_WIDTH, shrinkPhoto } from "../recipes/recipe-link-photo";
 import { recipePage } from "../recipes/recipe-page";
-import { buildLinkView, ingredientRow, linkPhoto, sourceOf } from "../recipes/recipe-link-view";
+import {
+  buildLinkAnswer, buildLinkView, ingredientRow, LinkedRecipeAnswer, linkPhoto, sourceOf,
+} from "../recipes/recipe-link-view";
 import { assertEqual, runTests, UnitCase } from "./_unit-runner";
 
 const UID = "owner1";
@@ -28,6 +30,9 @@ function html(core: Record<string, unknown>, top: Record<string, unknown> = {}):
   const recipe = { type: 0, core, ...top };
   const photo = linkPhoto(UID, "r1", recipe, BUCKET);
   return recipeLinkHtml(buildLinkView(UID, "r1", recipe), CODE, photo !== null);
+}
+function answer(core: Record<string, unknown>, top: Record<string, unknown> = {}): LinkedRecipeAnswer {
+  return buildLinkAnswer({ ownerId: UID, recipeId: "r1", recipe: { type: 0, core, ...top } }, CODE, BUCKET);
 }
 function has(page: string, text: string, msg: string): void {
   if (!page.includes(text)) throw new Error(`${msg}: missing ${text}`);
@@ -85,21 +90,64 @@ const FULL = {
   socialData: null,
 };
 
+function onlyAllowed(sent: string): void {
+  for (const shown of ["title", "flour", "salt", "dough", "step1", "step2", "bake", "missing"]) {
+    has(sent, `SHOWN${shown}`, "a shown field");
+  }
+  has(sent, "https://www.shown-site.se/recept?id=7\"", "the source without tracking");
+  lacks(sent, "SECRET", "a private field");
+  lacks(sent, "SECRET".toLowerCase(), "a private field in a host name");
+  lacks(sent, UID, "the owner's id");
+  lacks(sent, "r1", "the recipe's id");
+  lacks(sent, "firebasestorage", "the storage address");
+  for (const n of [7001, 7002, 7003, 7004, 7005]) lacks(sent, String(n), "a private number");
+}
+
 const cases: UnitCase[] = [
   {
     name: "only the allowed fields reach the page",
     fn: () => {
       const page = html(FULL.core, { ...FULL, core: FULL.core });
-      for (const shown of ["title", "flour", "salt", "dough", "step1", "step2", "bake", "missing"]) {
-        has(page, `SHOWN${shown}`, "a shown field");
-      }
+      onlyAllowed(page);
       has(page, "1 h 20 min · 4 portioner", "time and portions");
-      has(page, "https://www.shown-site.se/recept?id=7\"", "the source without tracking");
-      lacks(page, "SECRET", "a private field");
-      lacks(page, "SECRET".toLowerCase(), "a private field in a host name");
-      lacks(page, UID, "the owner's id");
-      lacks(page, "firebasestorage", "the storage address");
-      for (const n of [7001, 7002, 7003, 7004, 7005]) lacks(page, String(n), "a private number");
+    },
+  },
+  {
+    name: "only the allowed fields reach the app",
+    fn: () => {
+      const sent = answer(FULL.core, { ...FULL, core: FULL.core });
+      onlyAllowed(JSON.stringify(sent));
+      assertEqual(JSON.stringify(sent), JSON.stringify({
+        title: "SHOWNtitle",
+        timeMinutes: 80,
+        portions: 4,
+        yieldText: null,
+        source: { site: "shown-site.se", url: "https://www.shown-site.se/recept?id=7" },
+        ingredients: [{ heading: "SHOWNdough", rows: ["5 dl SHOWNflour", "SHOWNsalt"] }],
+        steps: [{ heading: "SHOWNbake", rows: ["SHOWNstep1", "SHOWNstep2"] }],
+        missingParts: ["SHOWNmissing"],
+        photoUrl: `https://butlery.se/r/${CODE}/bild`,
+      }), "the whole answer");
+    },
+  },
+  {
+    name: "a recipe with nothing but a name still answers every field",
+    fn: () => {
+      assertEqual(JSON.stringify(answer({ title: "  ", yieldText: " Ger 20 bullar ", sourceUrl: "http://gammal.se/x",
+        portions: 0, timeMinutes: 0, imageUrls: ["https://www.ica.se/bild.jpg"] })), JSON.stringify({
+        title: "Recept", timeMinutes: null, portions: null, yieldText: "Ger 20 bullar",
+        source: { site: "gammal.se", url: null }, ingredients: [], steps: [], missingParts: [], photoUrl: null,
+      }), "the answer");
+    },
+  },
+  {
+    name: "ingredients the copy has no room for are said to be missing",
+    fn: () => {
+      const rows = (n: number) => Array.from({ length: n }, (_, i) => `${i} dl mjöl`);
+      assertEqual(answer({ title: "A", ingredients: rows(200) }).missingParts.length, 0, "200 rows");
+      assertEqual(answer({ title: "A", ingredients: rows(201) }).missingParts.length, 1, "201 rows");
+      assertEqual(answer({ title: "A", ingredients: ["x".repeat(2001)] }).missingParts.length, 1, "a cut row");
+      has(html({ title: "A", ingredients: rows(201) }), "class=\"missing\"", "the page says so too");
     },
   },
   {

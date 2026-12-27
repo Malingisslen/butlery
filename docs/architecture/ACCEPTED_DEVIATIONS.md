@@ -10267,3 +10267,9 @@ Extends the BUT-2488 del 5 entries. Defaults taken by the project coordinator, n
 - **Two people without a name.** Groups are ordered by the rows of the dish they swap, never by person, and the second
   nameless one is "en annan i hushållet" (`PortionShare.nth`, worked out on the phone, never stored or logged). The cost:
   two rows of one dish can be seen to belong to the same nameless person.
+
+### 2026-12-27: the app's read of an open recipe link (BUT-681 part 3)
+
+Default taken, not Malin's decision.
+
+- `getLinkedRecipe` (the app's read of an open recipe link) asks for sign-in, App Check and a rate limit but neither age nor account age, and guests may call it: the public page shows the same fields to anyone (BUT-681 part 3, 2026-12-27, default taken)

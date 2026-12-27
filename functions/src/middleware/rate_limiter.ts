@@ -236,6 +236,13 @@ export const RATE_LIMIT_CONFIGS: Record<string, RateLimitConfig> = {
     refillIntervalMs: 60000,
     dailyLimit: 50,
   },
+  // One call per opened link, six reads each.
+  getLinkedRecipe: {
+    maxTokens: 20,
+    refillRate: 20,
+    refillIntervalMs: 60000,
+    dailyLimit: 200,
+  },
   // No daily cap: turning a link off must not run out.
   closeRecipeLink: {
     maxTokens: 20,
