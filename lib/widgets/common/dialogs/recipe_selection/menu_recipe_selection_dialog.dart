@@ -1,9 +1,8 @@
 // lib/widgets/common/dialogs/recipe_selection/menu_recipe_selection_dialog.dart
 
 import 'package:flutter/material.dart';
-import 'package:butlery/widgets/recipe/recipe_row_facts.dart';
+import 'package:butlery/widgets/common/dialogs/recipe_selection/recipe_share_list_item.dart';
 import 'package:butlery/widgets/recipe/recipe_picker_body.dart';
-import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/search_note_row.dart';
@@ -12,9 +11,7 @@ import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/widgets/common/navigation/add_sheet.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
-import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/viewmodels/recipe_list_viewmodel.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/search_filter_widget.dart';
 import 'package:butlery/widgets/common/state_widget.dart';
@@ -22,8 +19,6 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/core/providers/application_provider.dart';
-import 'package:butlery/widgets/image/simple_image_widget.dart';
-import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/services/search/recipe_search_matcher.dart';
 
 /// Dialog for selecting recipes for menu categories
@@ -187,7 +182,7 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
                   unifiedRecipe.id,
                 );
 
-                return MenuRecipeListItem(
+                return RecipeShareListItem(
                   key: ValueKey(unifiedRecipe.id),
                   recipe: unifiedRecipe,
                   isSelected: isSelected,
@@ -256,104 +251,5 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
         .toList();
 
     Navigator.pop(context, selectedUnifiedRecipes);
-  }
-}
-
-/// Recipe list item for menu category selection
-class MenuRecipeListItem extends StatelessWidget {
-  final Recipe recipe;
-  final bool isSelected;
-  final ValueChanged<bool> onSelectionChanged;
-
-  const MenuRecipeListItem({
-    super.key,
-    required this.recipe,
-    required this.isSelected,
-    required this.onSelectionChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      // The card under the rows is the surface.
-      tileColor: Colors.transparent,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.space12,
-        vertical: AppDimensions.space8,
-      ),
-      horizontalTitleGap: AppDimensions.space12,
-      // The words come before the thumbnail where the row is tight.
-      leading: dropsRowThumbnail(context)
-          ? null
-          : recipe.imageUrls.isNotEmpty
-          ? NetworkImageWidget(
-              imageUrl: recipe.imageUrls.first,
-              width: AppDimensions.iconSizeXl,
-              height: AppDimensions.iconSizeXl,
-              fit: BoxFit.contain,
-              borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-              errorWidget: _buildPlaceholder(context),
-            )
-          : _buildPlaceholder(context),
-      title: WholeWordText(
-        recipe.title,
-        style: AppTextStyles.titleMedium,
-        maxLines: 2,
-      ),
-      subtitle: _buildSubtitle(context),
-      trailing: ButleryCheckbox(
-        value: isSelected,
-        onChanged: onSelectionChanged,
-      ),
-      onTap: () => onSelectionChanged(!isSelected),
-    );
-  }
-
-  Widget _buildSubtitle(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          recipe.mealType,
-          style: AppTextStyles.labelMedium.copyWith(
-            color: cs.onSurface,
-          ),
-        ),
-        if (recipe.description.isNotEmpty) ...[
-          const SizedBox(height: AppDimensions.space4),
-          Text(
-            recipe.description,
-            style: AppTextStyles.bodySmall,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-        const SizedBox(height: AppDimensions.space4),
-        RecipeRowFacts(
-          minutes: recipe.timeMinutes,
-          portions: recipe.portions,
-          dotGap: AppDimensions.space4,
-          style: AppTextStyles.labelSmall,
-          iconColor: cs.onSurfaceVariant,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPlaceholder(BuildContext context) {
-    return Container(
-      width: AppDimensions.iconSizeXl,
-      height: AppDimensions.iconSizeXl,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusControl),
-      ),
-      child: ButleryIcon(
-        ButleryIcons.utensils,
-        color: Theme.of(context).colorScheme.onSurface,
-        size: AppDimensions.iconSizeM,
-      ),
-    );
   }
 }

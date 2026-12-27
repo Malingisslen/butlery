@@ -1,7 +1,6 @@
 /// Widget tests for the `recipe_selection_dialogs` family.
 ///
-/// Covers the list items inside the two dialogs, [RecipeShareListItem] and
-/// [MenuRecipeListItem]: recipe metadata, the Swedish "Delad" badge and the
+/// Covers the row the picking dialogs share, [RecipeShareListItem]: recipe metadata, the Swedish "Delad" badge and the
 /// tap/checkbox callbacks.
 library;
 
@@ -404,11 +403,11 @@ void main() {
     );
   });
 
-  group('MenuRecipeListItem rendering', () {
+  group('a row in the menu picker', () {
     testWidgets('renders title, mealType, time, and portions', (tester) async {
       await tester.pumpWidget(
         _wrap(
-          MenuRecipeListItem(
+          RecipeShareListItem(
             recipe: _recipe(),
             isSelected: false,
             onSelectionChanged: (_) {},
@@ -426,7 +425,7 @@ void main() {
     testWidgets('checkbox reflects isSelected=true', (tester) async {
       await tester.pumpWidget(
         _wrap(
-          MenuRecipeListItem(
+          RecipeShareListItem(
             recipe: _recipe(),
             isSelected: true,
             onSelectionChanged: (_) {},
@@ -445,7 +444,7 @@ void main() {
       bool? lastValue;
       await tester.pumpWidget(
         _wrap(
-          MenuRecipeListItem(
+          RecipeShareListItem(
             recipe: _recipe(),
             isSelected: true,
             onSelectionChanged: (v) => lastValue = v,
@@ -466,7 +465,7 @@ void main() {
       bool? lastValue;
       await tester.pumpWidget(
         _wrap(
-          MenuRecipeListItem(
+          RecipeShareListItem(
             recipe: _recipe(),
             isSelected: false,
             onSelectionChanged: (v) => lastValue = v,
@@ -485,7 +484,7 @@ void main() {
       bool? lastValue;
       await tester.pumpWidget(
         _wrap(
-          MenuRecipeListItem(
+          RecipeShareListItem(
             recipe: _recipe(),
             isSelected: false,
             onSelectionChanged: (v) => lastValue = v,
@@ -503,7 +502,7 @@ void main() {
     testWidgets('empty description hides the description Text', (tester) async {
       await tester.pumpWidget(
         _wrap(
-          MenuRecipeListItem(
+          RecipeShareListItem(
             recipe: _recipe(description: ''),
             isSelected: false,
             onSelectionChanged: (_) {},
@@ -520,7 +519,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         _wrap(
-          MenuRecipeListItem(
+          RecipeShareListItem(
             recipe: _recipe(timeMinutes: null),
             isSelected: false,
             onSelectionChanged: (_) {},
@@ -536,7 +535,7 @@ void main() {
     testWidgets('null portions hides the people icon and text', (tester) async {
       await tester.pumpWidget(
         _wrap(
-          MenuRecipeListItem(
+          RecipeShareListItem(
             recipe: _recipe(portions: null),
             isSelected: false,
             onSelectionChanged: (_) {},
@@ -554,7 +553,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(
           _wrap(
-            MenuRecipeListItem(
+            RecipeShareListItem(
               recipe: _recipe(),
               isSelected: false,
               onSelectionChanged: (_) {},
@@ -636,7 +635,7 @@ void main() {
       ) async {
         await tester.pumpWidget(
           _wrapThemed(
-            MenuRecipeListItem(
+            RecipeShareListItem(
               recipe: _recipe(),
               isSelected: false,
               onSelectionChanged: (_) {},

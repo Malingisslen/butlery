@@ -12,8 +12,8 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/image/simple_image_widget.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 
-/// One recipe in the friend and group sharing dialogs: tap or tick to
-/// select it; a recipe already shared shows the success badge.
+/// One recipe to tick in a picking dialog: tap the row or the box. A recipe
+/// already shared with the receiver shows the success badge.
 class RecipeShareListItem extends StatelessWidget {
   final Recipe recipe;
   final bool isSelected;
@@ -24,7 +24,7 @@ class RecipeShareListItem extends StatelessWidget {
     super.key,
     required this.recipe,
     required this.isSelected,
-    required this.isAlreadyShared,
+    this.isAlreadyShared = false,
     required this.onSelectionChanged,
   });
 
