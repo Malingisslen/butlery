@@ -16,6 +16,8 @@ import {
 } from "./_gemini-test-seams";
 import {
   getGeminiClient,
+  getPageLinesFallbackModel,
+  getPageLinesModel,
   getTextModel,
   getVisionClient,
   getVisionModel,
@@ -106,6 +108,39 @@ const cases: UnitCase[] = [
         "MINIMAL",
         "thinkingLevel in the request body",
       );
+    },
+  },
+  {
+    name: "a page's lines go to the EU multi-region first and to europe-west4 as fallback",
+    fn: async () => {
+      process.env.GOOGLE_CLOUD_PROJECT = PROJECT;
+      const first = await requestTheModelSends(getVisionClient(), getPageLinesModel);
+      const second = await requestTheModelSends(getGeminiClient(), getPageLinesFallbackModel);
+      assertEqual(first.url.host, "aiplatform.eu.rep.googleapis.com", "first host");
+      assertEqual(
+        first.url.pathname,
+        `/v1/projects/${PROJECT}/locations/eu/publishers/google/models/${VISION_MODEL}:generateContent`,
+        "first path",
+      );
+      assertEqual(second.url.host, "europe-west4-aiplatform.googleapis.com", "fallback host");
+      assertEqual(
+        second.url.pathname,
+        `/v1/projects/${PROJECT}/locations/europe-west4/publishers/google/models/${TEXT_MODEL}:generateContent`,
+        "fallback path",
+      );
+      // As measured: temperature 0, plain JSON without a schema.
+      for (const { body } of [first, second]) {
+        const { thinkingConfig: _thinking, ...cfg } = body.generationConfig as Record<string, unknown>;
+        assertEqual(
+          JSON.stringify(Object.entries(cfg).sort()),
+          JSON.stringify([
+            ["maxOutputTokens", 6000],
+            ["responseMimeType", "application/json"],
+            ["temperature", 0],
+          ]),
+          "config",
+        );
+      }
     },
   },
   {
