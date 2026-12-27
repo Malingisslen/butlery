@@ -1663,7 +1663,7 @@
     },
     {
       "id": "v-min-familj",
-      "label": "Min familj (hushållsdelning av allergier, barn-/gästprofiler)",
+      "label": "Min familj (hushållsdelning av allergier, barnprofiler)",
       "context": "view",
       "path": "lib/views/family/min_familj_view.dart, lib/views/settings/widgets/household_allergen_sharing_tile.dart"
     },
@@ -7524,7 +7524,7 @@
     {
       "id": "flow-menu-shopping-allergy-reminders",
       "label": "Allergipåminnelser i inköpslistan",
-      "description": "BUT-2494 (2026-11-24): under en öppen rad i den egna och den delade inköpslistan visas en ruta, t.ex. \"Laktos i hushållet, välj laktosfri\" eller \"Innehåller ofta X, kolla innehållet\", när varans ingrediensdata kan innehålla något hushållet undviker. Allt räknas ut på telefonen och sparas aldrig på listan. Hushållets val är användarens egna inställningar, andras delade allergier under samtycke v2 (utan namn) eller v3 (med medlemmens namn) och barn-/gästprofiler under vårdnadshavarsamtycke v2; ingen golvnivå och en källa som inte kan läsas lägger inte till något. Rutan avfärdas med bock och Ångra; avfärdade påminnelser sparas per konto på enheten och rensas vid utloggning. När en ruta syns står \"Påminnelser kan saknas. Läs alltid innehållet.\" överst.",
+      "description": "BUT-2494 (2026-11-24): under en öppen rad i den egna och den delade inköpslistan visas en ruta, t.ex. \"Laktos i hushållet, välj laktosfri\" eller \"Innehåller ofta X, kolla innehållet\", när varans ingrediensdata kan innehålla något hushållet undviker. Allt räknas ut på telefonen och sparas aldrig på listan. Hushållets val är användarens egna inställningar, andras delade allergier under samtycke v2 (utan namn) eller v3 (med medlemmens namn) och barnprofiler under vårdnadshavarsamtycke v2; ingen golvnivå och en källa som inte kan läsas lägger inte till något. Rutan avfärdas med bock och Ångra; avfärdade påminnelser sparas per konto på enheten och rensas vid utloggning. När en ruta syns står \"Påminnelser kan saknas. Läs alltid innehållet.\" överst.",
       "features": [
         "MENU-11",
         "MENU-13"
@@ -7569,7 +7569,7 @@
         {
           "from": "vm-household-shopping-choices",
           "to": "svc-household",
-          "payload": "delade allergier (v2 utan namn, v3 med showsMemberName) och barn-/gästprofiler (vårdnadshavarsamtycke v2) via HouseholdLinks",
+          "payload": "delade allergier (v2 utan namn, v3 med showsMemberName) och barnprofiler (vårdnadshavarsamtycke v2) via HouseholdLinks",
           "transport": "method call",
           "verified": true
         },
