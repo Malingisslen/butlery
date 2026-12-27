@@ -5,7 +5,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/household.dart';
 import 'package:butlery/models/menu/usual_weeks.dart';
 import 'package:butlery/models/menu/usual_weeks_serialization.dart';
-import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/firebase/household_field_repository.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/interfaces/usual_weeks_repository.dart';
 
@@ -13,7 +13,7 @@ import 'package:butlery/repositories/interfaces/usual_weeks_repository.dart';
 /// `users/{uid}/settings/preferences.usualWeeks`. The checks here are
 /// membership and whose settings; `firestore.rules` decides who is adult and
 /// refuses a save built on an old copy.
-class FirebaseUsualWeeksRepository extends BaseFirebaseRepository<Household>
+class FirebaseUsualWeeksRepository extends HouseholdFieldRepository
     implements UsualWeeksRepository {
   FirebaseUsualWeeksRepository({
     super.firestore,
@@ -22,45 +22,6 @@ class FirebaseUsualWeeksRepository extends BaseFirebaseRepository<Household>
   });
 
   static const String _resource = 'usualWeeks';
-
-  @override
-  String get collectionName => FirestoreCollections.households;
-
-  @override
-  Household fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) =>
-      Household.fromMap(doc.id, doc.data() ?? const {});
-
-  @override
-  Map<String, dynamic> toFirestore(Household entity) => entity.toFirestore();
-
-  @override
-  String getId(Household entity) => entity.id;
-
-  @override
-  Future<bool> validateCreatePermission(
-    String userId,
-    Household entity,
-  ) async => false;
-
-  @override
-  Future<bool> validateReadPermission(
-    String userId,
-    String resourceId,
-    Household? entity,
-  ) async => false;
-
-  @override
-  Future<bool> validateUpdatePermission(
-    String userId,
-    String resourceId,
-    Household entity,
-  ) async => entity.isMember(userId);
-
-  @override
-  Future<bool> validateDeletePermission(
-    String userId,
-    String resourceId,
-  ) async => false;
 
   DocumentReference<Map<String, dynamic>> _settingsOf(String userId) =>
       firestore

@@ -2,10 +2,9 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/models/household.dart';
 import 'package:butlery/models/ingredient_meanings.dart';
-import 'package:butlery/repositories/firebase/base_firebase_repository.dart';
+import 'package:butlery/repositories/firebase/household_field_repository.dart';
 import 'package:butlery/repositories/firebase/modules/firestore_transaction_boundary.dart';
 import 'package:butlery/repositories/interfaces/household_meaning_repository.dart';
 
@@ -14,8 +13,7 @@ import 'package:butlery/repositories/interfaces/household_meaning_repository.dar
 /// here are membership, the shapes and the bound, so a bad answer is refused
 /// before it is sent. Creating, deleting and every other household write
 /// belong to `FirebaseHouseholdRepository`.
-class FirebaseHouseholdMeaningRepository
-    extends BaseFirebaseRepository<Household>
+class FirebaseHouseholdMeaningRepository extends HouseholdFieldRepository
     implements HouseholdMeaningRepository {
   FirebaseHouseholdMeaningRepository({
     super.firestore,
@@ -27,46 +25,6 @@ class FirebaseHouseholdMeaningRepository
   static const int _maxHouseholdsPerUser = 50;
   static const Duration _budget = Duration(seconds: 10);
   static const Set<String> _offlineCodes = {'unavailable', 'deadline-exceeded'};
-
-  @override
-  String get collectionName => FirestoreCollections.households;
-
-  @override
-  Household fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) =>
-      Household.fromMap(doc.id, doc.data() ?? const {});
-
-  @override
-  Map<String, dynamic> toFirestore(Household entity) => entity.toFirestore();
-
-  @override
-  String getId(Household entity) => entity.id;
-
-  @override
-  Future<bool> validateCreatePermission(
-    String userId,
-    Household entity,
-  ) async => false;
-
-  @override
-  Future<bool> validateReadPermission(
-    String userId,
-    String resourceId,
-    Household? entity,
-  ) async => entity?.isMember(userId) ?? false;
-
-  /// [entity] is the stored household, never one the caller supplies.
-  @override
-  Future<bool> validateUpdatePermission(
-    String userId,
-    String resourceId,
-    Household entity,
-  ) async => entity.isMember(userId);
-
-  @override
-  Future<bool> validateDeletePermission(
-    String userId,
-    String resourceId,
-  ) async => false;
 
   Query<Map<String, dynamic>> _ownQuery(String userId) => collection
       .where('memberUserIds', arrayContains: userId)
