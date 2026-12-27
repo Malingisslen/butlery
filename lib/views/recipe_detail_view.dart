@@ -781,25 +781,31 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent> {
                       if (isOthersRecipe && !invited)
                         Padding(
                           padding: AppDimensions.paddingVertical4,
-                          child: Semantics(
-                            identifier: 'btn-save-copy',
-                            button: true,
-                            child: FormButton(
-                              key: const ValueKey(
-                                'test-recipe-detail-save-copy',
-                              ),
-                              label: context.l10n.commonSave,
-                              busy: _savingCopy,
-                              semanticLabel: context.l10n.recipeSaveToMyKitchen,
-                              minimumSize: const Size(
-                                0,
-                                AppDimensions.buttonVisualHeight,
-                              ),
-                              onPressed: () => _handleMenuAction(
-                                context,
-                                _MenuAction.fork,
-                                viewModel,
-                                recipe,
+                          // The bar's height is fixed, so the label stops
+                          // growing before the button is taller than the bar.
+                          child: MediaQuery.withClampedTextScaling(
+                            maxScaleFactor: 1.3,
+                            child: Semantics(
+                              identifier: 'btn-save-copy',
+                              button: true,
+                              child: FormButton(
+                                key: const ValueKey(
+                                  'test-recipe-detail-save-copy',
+                                ),
+                                label: context.l10n.commonSave,
+                                busy: _savingCopy,
+                                semanticLabel:
+                                    context.l10n.recipeSaveToMyKitchen,
+                                minimumSize: const Size(
+                                  0,
+                                  AppDimensions.buttonVisualHeight,
+                                ),
+                                onPressed: () => _handleMenuAction(
+                                  context,
+                                  _MenuAction.fork,
+                                  viewModel,
+                                  recipe,
+                                ),
                               ),
                             ),
                           ),
