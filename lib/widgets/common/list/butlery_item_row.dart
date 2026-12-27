@@ -52,6 +52,7 @@ class ButleryItemRow extends StatelessWidget with ButleryFullBleedRow {
     this.expanded,
     this.stackTrailingAtLargeText = false,
     this.alignTop = false,
+    this.overline,
     super.key,
   }) : assert(
          leading == null || leadingIcon == null,
@@ -68,6 +69,9 @@ class ButleryItemRow extends StatelessWidget with ButleryFullBleedRow {
 
   final String title;
   final String? subtitle;
+
+  /// A small label over the title, such as which course a dish is.
+  final String? overline;
 
   /// An avatar, a colour swatch or any widget at the start.
   final Widget? leading;
@@ -175,6 +179,13 @@ class ButleryItemRow extends StatelessWidget with ButleryFullBleedRow {
     final textColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (overline != null)
+          Text(
+            overline!,
+            style: AppTextStyles.labelSmallBold.copyWith(
+              color: cs.onSurfaceVariant,
+            ),
+          ),
         ExcludeSemantics(
           excluding: excludeTitleSemantics,
           child: titleSuffix == null

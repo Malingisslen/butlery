@@ -122,6 +122,7 @@ void main() {
       );
 
     vm = _MockVm();
+    when(() => vm.onTrip).thenReturn(false);
     when(() => vm.portionMealAt(any(), any())).thenAnswer((_) async => null);
     when(
       () => vm.variantsToShow(any(), recipe: any(named: 'recipe')),

@@ -17,13 +17,14 @@ import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
 import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/menu/party/party_entry.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 import 'package:butlery/widgets/menu/calendar/leftover_evening_labels.dart';
-import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
+import 'package:butlery/widgets/menu/calendar/meal_swap_suggestions.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
@@ -77,7 +78,14 @@ Future<void> _cookSomethingElse(
     if (!context.mounted || picked == null || picked.isEmpty) return;
     recipe = picked.first;
   }
-  if (!await confirmManualAdd(context, [recipe]) || !context.mounted) return;
+  if (!await confirmManualAdd(
+        context,
+        [recipe],
+        guestNeeds: guestNeedsAt(vm, day, MealSlot.middag),
+      ) ||
+      !context.mounted) {
+    return;
+  }
   final rewind = await vm.replaceLeftoverEvening(day, recipe);
   if (rewind == null || !context.mounted) return;
   final l10n = context.l10n;

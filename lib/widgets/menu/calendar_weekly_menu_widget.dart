@@ -430,6 +430,7 @@ class _CalendarWeeklyMenuWidgetState extends State<CalendarWeeklyMenuWidget> {
     day: day,
     slot: slot,
     perMealAllergens: _perMealAllergens,
+    household: _household,
     openRecipe: (entry, servings) => _navigateToRecipe(
       context,
       entry.recipeId,

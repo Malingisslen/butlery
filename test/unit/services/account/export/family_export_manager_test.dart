@@ -12,6 +12,8 @@ import 'package:butlery/repositories/firebase/firebase_data_export_repository.da
 
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/models/diner_profile.dart';
+import 'package:butlery/models/menu/usual_weeks.dart';
+import 'package:butlery/models/menu/usual_weeks_serialization.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/family_rating.dart';
 import 'package:butlery/models/household.dart';
@@ -208,6 +210,31 @@ void main() {
   test('exports what the household says its ingredients are', () async {
     final out = await manager.exportFamily(_malin);
     expect(out['ingredient_meanings'], {'zhoug': 'koriander'});
+  });
+
+  test('exports the usual weeks the household shares, and no key when it has '
+      'none', () async {
+    expect(
+      (await manager.exportFamily(_malin)).containsKey('usual_weeks'),
+      isFalse,
+    );
+    final usual = UsualWeeks(
+      weeks: const [
+        NamedUsualWeek(id: 'a', name: 'Barnvecka', dinnerDays: {}),
+        NamedUsualWeek(
+          id: 'b',
+          name: 'Egen vecka',
+          dinnerDays: {},
+          away: {'c'},
+        ),
+      ],
+    );
+    final stored = usualWeeksToFirestore(usual, epoch: 1);
+    await fs.collection(FirestoreCollections.households).doc(_hh).update({
+      'usualWeeks': stored,
+      'usualWeeksEpoch': 1,
+    });
+    expect((await manager.exportFamily(_malin))['usual_weeks'], stored);
   });
 
   test('exports the household nutrition amounts', () async {

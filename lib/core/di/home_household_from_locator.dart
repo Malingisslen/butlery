@@ -4,7 +4,7 @@ import 'package:butlery/models/household.dart';
 import 'package:butlery/repositories/home_household_scope_sync.dart';
 import 'package:butlery/repositories/household_pantry_scope.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
-import 'package:butlery/services/tagging/household_meaning_service.dart';
+import 'package:butlery/services/family/own_households.dart';
 import 'package:butlery/services/user_service/user_service_roles.dart';
 
 /// "Mitt hem" for the household repositories (BUT-2561 del 5c): the signed-in
@@ -48,8 +48,8 @@ void registerHomeHouseholdScopeSync(GetIt container) {
         if (container.isRegistered<HouseholdWeekScope>()) {
           container<HouseholdWeekScope>().invalidate();
         }
-        if (container.isRegistered<HouseholdMeaningService>()) {
-          container<HouseholdMeaningService>().homeHouseholdChanged();
+        if (container.isRegistered<OwnHouseholds>()) {
+          container<OwnHouseholds>().homeHouseholdChanged();
         }
       },
     ),

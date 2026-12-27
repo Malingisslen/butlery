@@ -1,6 +1,9 @@
 # Aktiv plan (2026-12-26): tre fel i inköpslistan för två veckor (BUT-2732)
 
 Se `tasks/but-2548-plan.md`.
+# Aktiv plan (2026-12-26): sidan bakom receptlänken (BUT-681 del 2)
+
+Se `tasks/but-681-del2-plan.md`.
 
 # Aktiv plan (2026-12-26): öppen receptlänk, servern (BUT-681 del 1)
 

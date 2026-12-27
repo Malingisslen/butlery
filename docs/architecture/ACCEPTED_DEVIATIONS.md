@@ -10206,3 +10206,48 @@ are defaults taken in the build plan, and the second one is the project coordina
   dish: recipe, week, day, meal and amount. When that dish is no longer on the menu, it answers for one other of the same
   recipe that needs no more than was bought. A dish that grew after the tick is therefore bought again in full: too much is
   the lesser error (`FreshRowSplit`).
+
+### 2026-12-26: several usual weeks leave the device (BUT-2539)
+
+SUPERSEDES, in "The usual week's middag days (meny-inkop step 3d, 2026-11-30)": "**The middag days live on the device only**"
+and "No cloud field, no Art. 15 export section, no erasure step and no policy line", for the named usual weeks. The
+one unnamed usual week of today stays on the device. Nothing in the app saves a named one yet, and `enable_usual_weeks`
+is off; the policy sentence goes to Malin on a card before it is turned on.
+
+- **Where.** `usualWeeks` on `users/{uid}/settings/preferences`, or on `households/{hid}` when the household's week
+  applies to the person and two or more are saved there. Bringing a household's down to one ends the sharing; the last
+  one goes to the person's own account unless they have some there.
+- **Who.** Every member reads a household's, teens and members who join later included; an adult member writes, `view`
+  included. No author is stored. The last save wins, except that a pick for one calendar week is written alone.
+- **What the rules do not check.** They join values and match them as one text, because a check per value does not fit
+  the 1000-expression budget. A hand-rolled client can store a number where a text belongs, and the model reader then
+  drops that week. A household week has 21 expressions left, so `usualEaters` has no check, as `presenceBySlot`,
+  `awayBySlot` and `eaterCounts` have none. No allergen check reads `usualWeeks` or `usualEaters`.
+- **Leaving and erasure.** The person comes out of `away`, `people` and `usualEaters`, and the server raises
+  `usualWeeksEpoch` beside the field. A save names the epoch its copy was read with and is refused when that is older.
+- **What stays open.** A save queued on another account whose weeks did not name the person when they were erased can
+  bring the id in (BUT-1971's shape). A deleted diner profile's id stays until the next whole save, which keeps only ids
+  in the household. `usualEaters` naming a leaver outside `contributorUserIds` is found by neither erasure nor the probe,
+  as `presenceBySlot`.
+- **Art. 15.** The whole field, other members' ids included, for every household the requester is a member of; none for a
+  household they left, as for the weeks (default taken). The account's own comes with its settings.
+- Malin 2026-12-26: "Ja, bygg så" and "Ja, hushållet delar".
+
+### The page behind an open recipe link (BUT-681 part 2, 2026-12-26)
+
+Plan approved by Malin 2026-12-26 ("Ja, bygg så"); the read count is a default taken.
+
+- **Public by design.** `recipePage` answers a plain browser and a chat's preview robot, so it has no App Check, no sign-in
+  and no rate limit. A code is 22 random characters, a wrong form costs no read and an unknown code one. The instance
+  ceiling is the shared one. "Anmäl" is a mail to support, so a stranger can write nothing to the database.
+- **Five reads, not two.** The plan said two per visit outside the cache. The review of part 1 asked for the page to check a
+  hidden profile and a waiting or running erasure itself, since the link's own `blockedBy` depends on triggers that can be
+  late. The switch is read besides, at most once a minute per instance.
+- **A few minutes after closing.** Page and photo are cached for five minutes in Google's network and for five in the
+  browser, so at worst about ten for someone who already had the page open. Nothing empties the cache early.
+- **Photos an instance cannot unpack safely** (over 25 million pixels or 150 MB unpacked), and any
+  file that is not JPEG, PNG or WebP (HEIC and SVG included), are left out; the app scales photos down before upload.
+- **One answer for every closed door.** Closed, stopped, deleted, made up and mistyped give the same status, headers and
+  page, so the page never says that a recipe once existed.
+- **Photos.** Only a file directly in the owner's `users/{uid}/recipes/`, never `shared_*`, a scanned page or an heirloom,
+  written anew without what the camera stored. A site's photo that the owner saved and uploaded cannot be recognised.

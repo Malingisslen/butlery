@@ -436,6 +436,37 @@ void main() {
       expect(saved.eaterCountFor(DayOfWeek.sat, MealSlot.lunch), 5);
     });
 
+    test('who eats by the usual week is not copied: the new week has its '
+        'own usual week', () async {
+      UsualEaters eats(String who) => {
+        DayOfWeek.sat: {
+          MealSlot.middag: MealEaters.members([who]),
+        },
+      };
+      stubFetch(
+        WeeklyMenuPlan.empty(
+          userId: 'u',
+          date: mon,
+        ).copyWith(
+          entries: [dinner()],
+          usualEaters: {
+            ...eats('from'),
+            DayOfWeek.sun: {
+              MealSlot.middag: MealEaters.members(['from']),
+            },
+          },
+        ),
+        WeeklyMenuPlan.empty(
+          userId: 'u',
+          date: nextMon,
+        ).copyWith(usualEaters: eats('to')),
+      );
+
+      await service.copyWeek(fromWeekStart: mon, toWeekStart: nextMon);
+
+      expect(savedPlan().usualEaters, eats('to'));
+    });
+
     test('a source week holding only counts still copies (saves, returns 0 '
         'new dishes)', () async {
       stubFetch(

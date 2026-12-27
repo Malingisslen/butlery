@@ -194,3 +194,10 @@ the wrong belief and has been corrected in place):**
 - **A `PageView` step that must not be left is left by more than a swipe** — also scroll intents, a
   sideways wheel, the screen reader's scroll action and a drag that crosses the middle and turns back.
   Pin each, plus the one button that may advance and swiping on the unlocked steps (BUT-2726).
+- **A page that follows its subject while it awaits an action must also follow the action's Ångra**,
+  which runs after the await: undo with the page still open, not only from the screen under it.
+  And a "never suggested" test through the real `DaySuggestionSheet.readPool` needs a stubbed
+  `OwnProfileReader` plus a control offering all, or the safety floor empties the pool (BUT-2546).
+- **"Writes answer when shown, so it works offline" is pinned per ENTRY POINT, not per write**: a flow that
+  awaits an ack-bound write (presence, move) and then chains the offline-safe one never gets there. Hold the
+  repo's `save` on a never-completed `Completer` (`PartyWeek.serverAnswer`) and drive each way in (BUT-2546).

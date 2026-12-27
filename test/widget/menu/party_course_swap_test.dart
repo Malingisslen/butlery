@@ -65,6 +65,18 @@ void main() {
         suggestion(nutDish, 'Nötpaj'),
         suggestion(unknownDish, 'Okänd paj'),
         suggestion(safeDish, 'Morotssoppa'),
+        wishRecipe(
+          'ice',
+          title: 'Glass',
+          mealType: 'Dessert',
+          nuts: safeDish.tagResult!.getAllergenStatus('nötter'),
+        ),
+        wishRecipe(
+          'nutcake',
+          title: 'Nötkaka',
+          mealType: 'Dessert',
+          nuts: nutDish.tagResult!.getAllergenStatus('nötter'),
+        ),
       ],
     );
     TestServiceLocator.registerSingleton<HouseholdService>(household);
@@ -73,31 +85,31 @@ void main() {
     TestServiceLocator.registerSingleton<OwnProfileReader>(users);
   });
 
-  Future<void> openSheet(WidgetTester tester, MealSlot slot) async {
+  Future<void> openSheet(
+    WidgetTester tester,
+    MealSlot slot, {
+    int at = 0,
+  }) async {
     final plan = saturdayParty(needs: nutFree);
     final vm = _MockVm();
     when(() => vm.plan).thenReturn(plan);
     when(
       () => vm.entriesAt(DayOfWeek.sat, slot),
     ).thenReturn(plan.entriesAt(DayOfWeek.sat, slot));
-    when(
-      () => vm.entryTitle(plan.entriesAt(DayOfWeek.sat, slot).first),
-    ).thenReturn('Nu');
+    final entry = plan.entriesAt(DayOfWeek.sat, slot)[at];
+    when(() => vm.entryTitle(entry)).thenReturn('Nu');
     when(() => vm.isAllergenUnsafe(any())).thenReturn(false);
     when(() => vm.isAllergenUnchecked(any())).thenReturn(false);
-    when(
-      () => vm.boxesMadeFrom(plan.entriesAt(DayOfWeek.sat, slot).first),
-    ).thenReturn(const {});
+    when(() => vm.boxesMadeFrom(entry)).thenReturn(const {});
 
     await tester.pumpWidget(
       createLocalizedTestApp(
         child: Builder(
           builder: (context) => TextButton(
-            onPressed: () => showMealActions(
+            onPressed: () => showEntryActions(
               context,
               vm: vm,
-              day: DayOfWeek.sat,
-              slot: slot,
+              entry: entry,
               openRecipe: (_) {},
             ),
             child: const Text('open'),
@@ -109,18 +121,30 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final (slot, part) in [
-    (MealSlot.middag, 'the main dish'),
-    (MealSlot.ovrigt, 'a course'),
-  ]) {
-    testWidgets('only a dish known to be free is suggested for $part', (
-      tester,
-    ) async {
-      await openSheet(tester, slot);
+  testWidgets('only a dish known to be free is suggested for the main dish', (
+    tester,
+  ) async {
+    await openSheet(tester, MealSlot.middag);
 
-      expect(find.text('Morotssoppa'), findsOneWidget);
-      expect(find.text('Nötpaj'), findsNothing);
-      expect(find.text('Okänd paj'), findsNothing);
-    });
-  }
+    expect(find.text('Morotssoppa'), findsOneWidget);
+    expect(find.text('Nötpaj'), findsNothing);
+    expect(find.text('Okänd paj'), findsNothing);
+  });
+
+  testWidgets('a starter is offered no swaps, only the search', (tester) async {
+    await openSheet(tester, MealSlot.ovrigt);
+
+    expect(find.text('Morotssoppa'), findsNothing);
+    expect(find.text('Byt mot'), findsNothing);
+  });
+
+  testWidgets('only a dessert known to be free is suggested for the dessert', (
+    tester,
+  ) async {
+    await openSheet(tester, MealSlot.ovrigt, at: 1);
+
+    expect(find.text('Glass'), findsOneWidget);
+    expect(find.text('Nötkaka'), findsNothing);
+    expect(find.text('Morotssoppa'), findsNothing);
+  });
 }

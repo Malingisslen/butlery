@@ -24,6 +24,7 @@ import {
 } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
 import { hasCoarseWord } from "../moderation/coarse-words";
+import { isValidDocId } from "../shared/valid-doc-id";
 import { erasureUnderway } from "../social/hold-shares-on-block";
 import { buildPublicCopy, isSharedWithOthers } from "./public-recipe-copy";
 
@@ -82,6 +83,48 @@ function blocksOf(data: DocumentData | undefined): string[] {
 /** Whether a link document lets anyone in. Anything unreadable keeps them out. */
 export function linkWorks(data: DocumentData | undefined): boolean {
   return data?.open === true && Array.isArray(data.blockedBy) && data.blockedBy.length === 0;
+}
+
+/** The server's own switch, so nothing opens before the page exists. Missing is off. */
+export async function recipeLinksOn(db: Firestore): Promise<boolean> {
+  const config = await db.collection("system").doc("config").get();
+  return config.data()?.recipeLinksEnabled === true;
+}
+
+export interface LinkedRecipe {
+  ownerId: string;
+  recipeId: string;
+  recipe: DocumentData;
+}
+
+/**
+ * The recipe a stranger may read with [code], or null for every reason not to
+ * show one. Asks the live documents and not only the link's own `blockedBy`:
+ * a trigger that is late or failed must not leave a recipe readable.
+ *
+ * One read for a code that leads nowhere, five for one that works.
+ */
+export async function readLinkedRecipe(
+  db: Firestore,
+  code: string,
+  nowMs: number = Date.now(),
+): Promise<LinkedRecipe | null> {
+  if (!isLinkCode(code)) return null;
+  const link = (await linkRef(db, code).get()).data();
+  if (!link || !linkWorks(link)) return null;
+  const { ownerId, recipeId } = link;
+  if (!isValidDocId(ownerId) || !isValidDocId(recipeId)) return null;
+  const [recipe, profile, ...closing] = await db.getAll(
+    db.collection(Collections.users).doc(ownerId).collection(Collections.recipes).doc(recipeId),
+    db.collection(Collections.publicProfiles).doc(ownerId),
+    ...closingRefs(db, ownerId),
+  );
+  const data = recipe.data();
+  if (!data || isSharedWithOthers(data)) return null;
+  if (!profile.exists || profile.get("isHidden") === true) return null;
+  if (accountCloses(closing, nowMs)) return null;
+  if (linkTexts(ownerId, recipeId, data).some(hasCoarseWord)) return null;
+  return { ownerId, recipeId, recipe: data };
 }
 
 /** Every text of the recipe a stranger would read on the page. */

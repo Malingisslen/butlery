@@ -14,6 +14,7 @@ on:
     paths:
       - "functions/src/**"
       - "functions/package.json"
+      - "firebase.json"
       - "functions/package-lock.json"
       - "functions/tsconfig.json"
       - "functions/scripts/**"
@@ -107,6 +108,7 @@ on:
     paths:
       - "functions/src/**"
       - "functions/package.json"
+      - "firebase.json"
       - "functions/package-lock.json"
       - "functions/tsconfig.json"
       - "functions/scripts/**"
