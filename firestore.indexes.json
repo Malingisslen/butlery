@@ -545,6 +545,13 @@
       ]
     },
     {
+      "collectionGroup": "weeks",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "__name__", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "system_events",
       "queryScope": "COLLECTION",
       "fields": [
