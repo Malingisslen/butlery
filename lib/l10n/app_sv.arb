@@ -20793,7 +20793,7 @@
   "@weeklyMealSheetSuggestionsUnreadable": {"description": "Dish sheet: the swap suggestions could not be loaded"},
   "weeklyMealEmptyTitle": "Lägg till i {meal}",
   "@weeklyMealEmptyTitle": {"description": "Empty place sheet title", "placeholders": {"meal": {"type": "String"}}},
-  "weeklyMealEmptyWish": "Vad vill du ha? Till exempel något snabbt med fisk",
+  "weeklyMealEmptyWish": "Vad vill du ha? Till exempel fisk",
   "@weeklyMealEmptyWish": {"description": "Empty place sheet: wish field hint"},
   "weeklyMealEmptyWishMissed": "Inget i dina recept matchade önskemålet. Här är andra förslag.",
   "@weeklyMealEmptyWishMissed": {"description": "Empty place sheet: shown when the wish matched no recipe"},

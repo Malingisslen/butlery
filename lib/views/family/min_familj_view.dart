@@ -98,7 +98,7 @@ class _MinFamiljContentState extends State<_MinFamiljContent> {
                 const SizedBox(height: AppDimensions.space8),
                 Text(
                   l10n.familyIntro,
-                  style: AppTextStyles.bodySmall.copyWith(
+                  style: AppTextStyles.captionBase.copyWith(
                     color: cs.onSurfaceVariant,
                   ),
                 ),

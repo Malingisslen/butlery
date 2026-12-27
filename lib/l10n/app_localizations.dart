@@ -37653,7 +37653,7 @@ abstract class AppLocalizations {
   /// Empty place sheet: wish field hint
   ///
   /// In sv, this message translates to:
-  /// **'Vad vill du ha? Till exempel något snabbt med fisk'**
+  /// **'Vad vill du ha? Till exempel fisk'**
   String get weeklyMealEmptyWish;
 
   /// Empty place sheet: shown when the wish matched no recipe

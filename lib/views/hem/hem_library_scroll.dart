@@ -81,6 +81,19 @@ class HemLibraryScroll extends StatelessWidget {
     ],
   );
 
+  /// A [body] holding one [child] at its own height. For a child that cannot
+  /// report an intrinsic height, as the shared list rows cannot, which
+  /// [boxBody] asks for.
+  static Widget ownHeightBody(
+    Widget child, {
+    List<Widget> leading = const [],
+  }) => sliverBody(
+    slivers: [
+      ...leading,
+      SliverToBoxAdapter(child: child),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final header = this.header;
