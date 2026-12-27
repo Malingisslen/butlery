@@ -66,7 +66,6 @@ class _UsualWeeksSectionState extends State<UsualWeeksSection> {
         final known = _vm.known;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: AppDimensions.space16,
           children: [
             UsualWeekSection(
               usualWeek: _vm.days,
@@ -105,7 +104,6 @@ class _UsualWeeksSectionState extends State<UsualWeeksSection> {
     final mayChange = _vm.known?.mayChange ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppDimensions.space16,
       children: [
         ButleryListSection(
           title: l.usualWeeksTitle,
@@ -151,6 +149,12 @@ class _UsualWeeksSectionState extends State<UsualWeeksSection> {
               key: const ValueKey('usual-weeks-new'),
               label: l.usualWeeksNewWeek,
               icon: ButleryIcons.plus,
+              // The icon lines up with the page margin.
+              style: TextButton.styleFrom(
+                padding: const EdgeInsetsDirectional.only(
+                  end: AppDimensions.space16,
+                ),
+              ),
               onPressed: () => unawaited(
                 showAddUsualWeekSheets(context, _vm, boxes: _boxes),
               ),
