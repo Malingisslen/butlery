@@ -1659,4 +1659,39 @@ Vispa och stek.
       expect(structure.instructions, [first, second]);
     });
   });
+
+  test('a Norwegian or Danish method heading is read as "Metod"', () {
+    final method = classifier.classifyLine('Metod');
+    for (final heading in ['Fremgangsmåte', 'Slik gjør du:', 'Sådan gør du']) {
+      final read = classifier.classifyLine(heading);
+      expect(read.type, method.type, reason: heading);
+      expect(read.confidence, method.confidence, reason: heading);
+    }
+  });
+
+  test('a heading word that goes on with a step or a row is no heading', () {
+    for (final line in [
+      'Tilberedning: Stek fisken i smöret.',
+      'Ingredienser: 2 dl mjölk och jordnötter',
+      'Ingredienser för 4: 2 dl mjölk och jordnötter',
+    ]) {
+      expect(
+        classifier.classifyLine(line).type,
+        isNot(LineType.sectionHeader),
+        reason: line,
+      );
+    }
+  });
+
+  test('an ingredients heading may state the servings', () {
+    final list = classifier.classifyLine('Ingredienser');
+    for (final heading in [
+      'Ingredienser för 4',
+      'Ingredienser till 4-6 personer:',
+    ]) {
+      final read = classifier.classifyLine(heading);
+      expect(read.type, list.type, reason: heading);
+      expect(read.confidence, list.confidence, reason: heading);
+    }
+  });
 }

@@ -97,4 +97,40 @@ void main() {
       }
     });
   });
+
+  group('paragraphs under the method heading', () {
+    List<String> read(String body) =>
+        recipeStepsFromHtml(html.parse('<body>$body</body>'));
+    const steps = '<p>Stek kyllingen.</p><p>&nbsp;</p><p>Tilsett vann.</p>';
+
+    test('are the steps, up to the next heading', () {
+      expect(
+        read('<h3>SLIK GJØR DU</h3><div>$steps</div><h3>Mer</h3><p>Les.</p>'),
+        ['Stek kyllingen.', 'Tilsett vann.'],
+      );
+      expect(
+        read(
+          '<div class="t"><span>fremgangsmåte</span></div>'
+          '<p>Gni kyllingen.</p><p>Ha opp i risen.</p><p>Server.</p>',
+        ),
+        hasLength(3),
+      );
+    });
+
+    test('end at a box with a heading in it', () {
+      expect(
+        read('<h3>Slik gjør du</h3>$steps<div><h4>Mer</h4><p>Les.</p></div>'),
+        ['Stek kyllingen.', 'Tilsett vann.'],
+      );
+    });
+
+    test('are none under two such headings, or when they are no method', () {
+      expect(read('<h3>Slik gjør du</h3>$steps<h3>Metod</h3>$steps'), isEmpty);
+      expect(read('<h3>Slik gjør du</h3><p>Skriv ut</p>'), isEmpty);
+      expect(
+        read('<h3>Slik gjør du</h3><p>Vi er glade.</p><p>Veldig.</p>'),
+        isEmpty,
+      );
+    });
+  });
 }
