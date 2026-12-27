@@ -8,8 +8,11 @@ import 'package:butlery/repositories/firebase/firebase_recipe_link_repository.da
 import 'package:butlery/repositories/firestore_repository.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_link_repository.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/feature_flags/recipe_links_gate.dart';
 import 'package:butlery/services/offline_service.dart';
 import 'package:butlery/services/recipe/linked_recipe_service.dart';
+import 'package:butlery/services/recipe/own_recipe_link_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 
 abstract final class RecipeLinkRegistrations {
@@ -34,10 +37,29 @@ abstract final class RecipeLinkRegistrations {
             recipeId: recipeId,
           );
         },
-        isOnline: () =>
-            ServiceLocator.tryGet<OfflineService>()?.isOnline ?? true,
+        isOnline: _isOnline,
+      ),
+      dispose: (s) => s.dispose(),
+    );
+
+    container.registerLazySingleton<RecipeLinksGate>(
+      () => RecipeLinksGate(
+        featureFlags: () => container.isRegistered<FeatureFlagService>()
+            ? container<FeatureFlagService>()
+            : null,
+      ),
+    );
+
+    container.registerLazySingleton<OwnRecipeLinkService>(
+      () => OwnRecipeLinkService(
+        repository: container<RecipeLinkRepository>(),
+        gate: container<RecipeLinksGate>(),
+        isOnline: _isOnline,
       ),
       dispose: (s) => s.dispose(),
     );
   }
+
+  static bool _isOnline() =>
+      ServiceLocator.tryGet<OfflineService>()?.isOnline ?? true;
 }

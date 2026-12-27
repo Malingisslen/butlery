@@ -1818,6 +1818,101 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeLinkCopied => 'Länken kopierades';
 
   @override
+  String get recipeShareSheetTitle => 'Dela receptet';
+
+  @override
+  String get recipeShareSendLink => 'Skicka länk';
+
+  @override
+  String get recipeShareAsText => 'Skicka som text';
+
+  @override
+  String get recipeLinkStop => 'Stäng av länken';
+
+  @override
+  String get recipeLinkEveryone => 'Alla som har länken kan se receptet.';
+
+  @override
+  String get recipeLinkIsCopied => 'Länken är kopierad';
+
+  @override
+  String get recipeLinkStopped => 'Länken är avstängd';
+
+  @override
+  String get recipeLinkWorking => 'Arbetar med länken';
+
+  @override
+  String get recipeLinkStateUnknown => 'Det gick inte att se om länken är på.';
+
+  @override
+  String get recipeLinkOnNotHandedOut =>
+      'Länken är på, men den hann inte hämtas. Försök igen.';
+
+  @override
+  String get recipeLinkStillOn => 'Länken är fortfarande på.';
+
+  @override
+  String get recipeLinkCloseUnknown =>
+      'Det gick inte att se om länken stängdes av. Försök igen.';
+
+  @override
+  String get recipeLinkReopenFailed => 'Länken kunde inte slås på igen.';
+
+  @override
+  String get recipeLinkReopenUnknown =>
+      'Det gick inte att se om länken slogs på igen. Öppna Dela för att se.';
+
+  @override
+  String get recipeLinkFailLinksOff => 'Länkar är avstängda just nu.';
+
+  @override
+  String get recipeLinkFailRecipeGone =>
+      'Receptet finns inte sparat online, så det kan inte få en länk.';
+
+  @override
+  String get recipeLinkFailRecipeShared =>
+      'Andra är med i receptet, så det kan inte få en länk.';
+
+  @override
+  String get recipeLinkFailAccountGone =>
+      'Det här kontot kan inte skapa länkar.';
+
+  @override
+  String get recipeLinkFailBlocked =>
+      'Länken har stoppats och kan inte slås på.';
+
+  @override
+  String get recipeLinkFailCoarseWords =>
+      'Receptet har ord som inte får delas med en länk.';
+
+  @override
+  String get recipeLinkFailGuest => 'Skapa ett konto för att dela med en länk.';
+
+  @override
+  String get recipeLinkFailAccountTooNew =>
+      'Kontot är nytt. Bekräfta din e-post eller försök igen om en timme.';
+
+  @override
+  String get recipeLinkFailNotAllowed =>
+      'Ditt konto kan inte dela med en länk.';
+
+  @override
+  String get recipeLinkFailRateLimited =>
+      'Du har skapat många länkar på kort tid. Försök igen senare.';
+
+  @override
+  String get recipeLinkFailOffline =>
+      'Servern svarade inte. Kontrollera uppkopplingen och försök igen.';
+
+  @override
+  String get recipeLinkFailSignedOut =>
+      'Logga in igen för att dela med en länk.';
+
+  @override
+  String get recipeLinkFailOther =>
+      'Det gick inte just nu. Försök igen om en stund.';
+
+  @override
   String recipeSourceFrom(String host) {
     return 'Från $host';
   }

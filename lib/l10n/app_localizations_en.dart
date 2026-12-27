@@ -1855,6 +1855,100 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeLinkCopied => 'Link copied';
 
   @override
+  String get recipeShareSheetTitle => 'Share the recipe';
+
+  @override
+  String get recipeShareSendLink => 'Send link';
+
+  @override
+  String get recipeShareAsText => 'Send as text';
+
+  @override
+  String get recipeLinkStop => 'Turn off the link';
+
+  @override
+  String get recipeLinkEveryone => 'Anyone with the link can see the recipe.';
+
+  @override
+  String get recipeLinkIsCopied => 'The link is copied';
+
+  @override
+  String get recipeLinkStopped => 'The link is turned off';
+
+  @override
+  String get recipeLinkWorking => 'Working on the link';
+
+  @override
+  String get recipeLinkStateUnknown =>
+      'Could not check whether the link is on.';
+
+  @override
+  String get recipeLinkOnNotHandedOut =>
+      'The link is on, but it could not be fetched. Try again.';
+
+  @override
+  String get recipeLinkStillOn => 'The link is still on.';
+
+  @override
+  String get recipeLinkCloseUnknown =>
+      'Could not check whether the link was turned off. Try again.';
+
+  @override
+  String get recipeLinkReopenFailed => 'The link could not be turned on again.';
+
+  @override
+  String get recipeLinkReopenUnknown =>
+      'Could not check whether the link was turned on again. Open Share to see.';
+
+  @override
+  String get recipeLinkFailLinksOff => 'Links are turned off right now.';
+
+  @override
+  String get recipeLinkFailRecipeGone =>
+      'The recipe is not saved online, so it cannot have a link.';
+
+  @override
+  String get recipeLinkFailRecipeShared =>
+      'Others are part of the recipe, so it cannot have a link.';
+
+  @override
+  String get recipeLinkFailAccountGone => 'This account cannot create links.';
+
+  @override
+  String get recipeLinkFailBlocked =>
+      'The link has been stopped and cannot be turned on.';
+
+  @override
+  String get recipeLinkFailCoarseWords =>
+      'The recipe has words that cannot be shared with a link.';
+
+  @override
+  String get recipeLinkFailGuest => 'Create an account to share with a link.';
+
+  @override
+  String get recipeLinkFailAccountTooNew =>
+      'The account is new. Verify your email or try again in an hour.';
+
+  @override
+  String get recipeLinkFailNotAllowed =>
+      'Your account cannot share with a link.';
+
+  @override
+  String get recipeLinkFailRateLimited =>
+      'You have created many links in a short time. Try again later.';
+
+  @override
+  String get recipeLinkFailOffline =>
+      'The server did not answer. Check your connection and try again.';
+
+  @override
+  String get recipeLinkFailSignedOut => 'Sign in again to share with a link.';
+
+  @override
+  String get recipeLinkFailOther =>
+      'That did not work right now. Try again in a while.';
+
+  @override
   String recipeSourceFrom(String host) {
     return 'From $host';
   }

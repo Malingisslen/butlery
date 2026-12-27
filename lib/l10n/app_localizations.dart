@@ -2834,6 +2834,168 @@ abstract class AppLocalizations {
   /// **'Länken kopierades'**
   String get recipeLinkCopied;
 
+  /// No description provided for @recipeShareSheetTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dela receptet'**
+  String get recipeShareSheetTitle;
+
+  /// No description provided for @recipeShareSendLink.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skicka länk'**
+  String get recipeShareSendLink;
+
+  /// No description provided for @recipeShareAsText.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skicka som text'**
+  String get recipeShareAsText;
+
+  /// No description provided for @recipeLinkStop.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stäng av länken'**
+  String get recipeLinkStop;
+
+  /// No description provided for @recipeLinkEveryone.
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla som har länken kan se receptet.'**
+  String get recipeLinkEveryone;
+
+  /// No description provided for @recipeLinkIsCopied.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är kopierad'**
+  String get recipeLinkIsCopied;
+
+  /// No description provided for @recipeLinkStopped.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är avstängd'**
+  String get recipeLinkStopped;
+
+  /// No description provided for @recipeLinkWorking.
+  ///
+  /// In sv, this message translates to:
+  /// **'Arbetar med länken'**
+  String get recipeLinkWorking;
+
+  /// No description provided for @recipeLinkStateUnknown.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att se om länken är på.'**
+  String get recipeLinkStateUnknown;
+
+  /// No description provided for @recipeLinkOnNotHandedOut.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är på, men den hann inte hämtas. Försök igen.'**
+  String get recipeLinkOnNotHandedOut;
+
+  /// No description provided for @recipeLinkStillOn.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är fortfarande på.'**
+  String get recipeLinkStillOn;
+
+  /// No description provided for @recipeLinkCloseUnknown.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att se om länken stängdes av. Försök igen.'**
+  String get recipeLinkCloseUnknown;
+
+  /// No description provided for @recipeLinkReopenFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken kunde inte slås på igen.'**
+  String get recipeLinkReopenFailed;
+
+  /// No description provided for @recipeLinkReopenUnknown.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att se om länken slogs på igen. Öppna Dela för att se.'**
+  String get recipeLinkReopenUnknown;
+
+  /// No description provided for @recipeLinkFailLinksOff.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länkar är avstängda just nu.'**
+  String get recipeLinkFailLinksOff;
+
+  /// No description provided for @recipeLinkFailRecipeGone.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet finns inte sparat online, så det kan inte få en länk.'**
+  String get recipeLinkFailRecipeGone;
+
+  /// No description provided for @recipeLinkFailRecipeShared.
+  ///
+  /// In sv, this message translates to:
+  /// **'Andra är med i receptet, så det kan inte få en länk.'**
+  String get recipeLinkFailRecipeShared;
+
+  /// No description provided for @recipeLinkFailAccountGone.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det här kontot kan inte skapa länkar.'**
+  String get recipeLinkFailAccountGone;
+
+  /// No description provided for @recipeLinkFailBlocked.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken har stoppats och kan inte slås på.'**
+  String get recipeLinkFailBlocked;
+
+  /// No description provided for @recipeLinkFailCoarseWords.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet har ord som inte får delas med en länk.'**
+  String get recipeLinkFailCoarseWords;
+
+  /// No description provided for @recipeLinkFailGuest.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skapa ett konto för att dela med en länk.'**
+  String get recipeLinkFailGuest;
+
+  /// No description provided for @recipeLinkFailAccountTooNew.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kontot är nytt. Bekräfta din e-post eller försök igen om en timme.'**
+  String get recipeLinkFailAccountTooNew;
+
+  /// No description provided for @recipeLinkFailNotAllowed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ditt konto kan inte dela med en länk.'**
+  String get recipeLinkFailNotAllowed;
+
+  /// No description provided for @recipeLinkFailRateLimited.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har skapat många länkar på kort tid. Försök igen senare.'**
+  String get recipeLinkFailRateLimited;
+
+  /// No description provided for @recipeLinkFailOffline.
+  ///
+  /// In sv, this message translates to:
+  /// **'Servern svarade inte. Kontrollera uppkopplingen och försök igen.'**
+  String get recipeLinkFailOffline;
+
+  /// No description provided for @recipeLinkFailSignedOut.
+  ///
+  /// In sv, this message translates to:
+  /// **'Logga in igen för att dela med en länk.'**
+  String get recipeLinkFailSignedOut;
+
+  /// No description provided for @recipeLinkFailOther.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte just nu. Försök igen om en stund.'**
+  String get recipeLinkFailOther;
+
   /// No description provided for @recipeSourceFrom.
   ///
   /// In sv, this message translates to:

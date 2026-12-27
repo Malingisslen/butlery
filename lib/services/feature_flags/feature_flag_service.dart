@@ -135,6 +135,10 @@ class FeatureFlagService {
     // Inviting others to a recipe (BUT-2660). Never read directly: ask
     // `RecipeInvitationsGate`, which also needs the feature to be finished.
     'enable_recipe_invitations': false,
+    // Open recipe links in the share sheet (BUT-681). Never read directly: ask
+    // `RecipeLinksGate`. The server has its own switch,
+    // `system/config.recipeLinksEnabled`.
+    'enable_recipe_links': false,
     // Decides WHICH of the on-device recognizer's two strings the parser sees —
     // the one built from its measured lines, or ML Kit's own assembly — AND
     // whether the page geometry travels with it. The page model is always
@@ -583,6 +587,8 @@ abstract final class FeatureFlags {
   static const enableHouseholdList = 'enable_household_list';
   // Recipe invitations (BUT-2660). Read only by RecipeInvitationsGate.
   static const enableRecipeInvitations = 'enable_recipe_invitations';
+  // Open recipe links (BUT-681). Read only by RecipeLinksGate.
+  static const enableRecipeLinks = 'enable_recipe_links';
   // Fridge and freezer boxes (BUT-2486 part 5). Gates the app's views only.
   static const enableMealBoxes = 'enable_meal_boxes';
   // Leftover evenings in the suggested week (BUT-2540). Gates placing new

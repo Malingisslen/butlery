@@ -407,11 +407,13 @@ class ShareService extends BaseService {
     return formatRecipeComplete(recipe);
   }
 
-  Future<void> shareRecipe(Recipe recipe) async {
+  Future<void> shareRecipe(Recipe recipe, {bool withLink = true}) async {
     await executeServiceOperation(
       () async {
         final text = getSmartFormat(recipe);
-        final textWithLink = await _appendDeepLink(text, recipe.id);
+        final textWithLink = withLink
+            ? await _appendDeepLink(text, recipe.id)
+            : text;
         await SharePlus.instance.share(
           ShareParams(
             text: textWithLink,
@@ -505,9 +507,25 @@ class ShareService extends BaseService {
     final withLink = await _appendDeepLink('', recipe.id);
     final url = withLink.trim();
     if (url.isEmpty) return false;
-    await copyToClipboard(url);
-    await _trackShareAnalytics(recipeId: recipe.id, method: 'link_copy');
+    await shareOpenLink(recipe, url, copy: true);
     return true;
+  }
+
+  /// Copies [url], or sends it with the recipe's title.
+  Future<void> shareOpenLink(
+    Recipe recipe,
+    String url, {
+    required bool copy,
+  }) async {
+    copy
+        ? await copyToClipboard(url)
+        : await SharePlus.instance.share(
+            ShareParams(text: '${recipe.title}\n$url', subject: recipe.title),
+          );
+    await _trackShareAnalytics(
+      recipeId: recipe.id,
+      method: copy ? 'link_copy' : 'link_send',
+    );
   }
 
   Future<void> shareShoppingList(List<UnifiedShoppingItem> items) async {

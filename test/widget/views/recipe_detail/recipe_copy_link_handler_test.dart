@@ -137,6 +137,22 @@ void main() {
       expect(find.textContaining(l10n.contentFilterWarning), findsNothing);
     });
 
+    testWidgets('"as text" is passed on to the service without the link', (
+      tester,
+    ) async {
+      when(
+        () => share.shareRecipe(any(), withLink: any(named: 'withLink')),
+      ).thenAnswer((_) async {});
+
+      await runHandler(
+        tester,
+        (context) =>
+            RecipeManagementHandler.shareRecipe(context, withLink: false),
+      );
+
+      verify(() => share.shareRecipe(recipe, withLink: false)).called(1);
+    });
+
     testWidgets('a grossly rude recipe never reaches the share service', (
       tester,
     ) async {

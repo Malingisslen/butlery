@@ -4,6 +4,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:butlery/core/constants/firestore_collections.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/recipe/linked_recipe.dart';
+import 'package:butlery/models/recipe/own_recipe_link.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/recipe_link_repository.dart';
 import 'package:butlery/repositories/mixins/permission_validation_mixin.dart';
@@ -30,7 +31,30 @@ class FirebaseRecipeLinkRepository
   /// that is not deployed answers `not-found` too, with other words.
   static const String _goneMessage = 'recipe-link-gone';
 
+  /// `LinkRefusal` in `functions/src/recipes/recipe-link-store.ts`, the message
+  /// of a `failed-precondition`.
+  static const Map<String, OwnRecipeLinkFailure> refusals = {
+    'recipe-links-off': OwnRecipeLinkFailure.linksOff,
+    'recipe-gone': OwnRecipeLinkFailure.recipeGone,
+    'recipe-shared': OwnRecipeLinkFailure.recipeShared,
+    'account-gone': OwnRecipeLinkFailure.accountGone,
+    'link-blocked': OwnRecipeLinkFailure.linkBlocked,
+    'coarse-words': OwnRecipeLinkFailure.coarseWords,
+  };
+
+  /// The messages of a `permission-denied` in
+  /// `functions/src/shared/caller-eligibility.ts` that the user can act on.
+  static const Map<String, OwnRecipeLinkFailure> accountRefusals = {
+    'guest-not-allowed': OwnRecipeLinkFailure.guest,
+    'New accounts must verify their email or wait before using this.':
+        OwnRecipeLinkFailure.accountTooNew,
+  };
+
   static const Set<String> _offlineCodes = {'unavailable', 'deadline-exceeded'};
+
+  static const _signedOut = OwnRecipeLinkException(
+    OwnRecipeLinkFailure.signedOut,
+  );
 
   final FirebaseFirestore _firestore;
   final AuthRepository _authRepository;
@@ -40,7 +64,12 @@ class FirebaseRecipeLinkRepository
       _injectedFunctions ??
       FirebaseFunctions.instanceFor(region: 'europe-west1');
 
-  String _signedInUser(String operation) {
+  String _signedInUser(
+    String operation, {
+    Exception refusal = const LinkedRecipeException(
+      LinkedRecipeFailure.signedOut,
+    ),
+  }) {
     final userId = _authRepository.currentUserId;
     if (userId == null || userId.isEmpty) {
       logPermissionCheck(
@@ -50,7 +79,7 @@ class FirebaseRecipeLinkRepository
         granted: false,
         details: 'not signed in',
       );
-      throw const LinkedRecipeException(LinkedRecipeFailure.signedOut);
+      throw refusal;
     }
     return userId;
   }
@@ -72,13 +101,7 @@ class FirebaseRecipeLinkRepository
   Future<LinkedRecipe> readLinkedRecipe(String code) async {
     _signedInUser('read_linked_recipe');
     try {
-      final result = await _functions
-          .httpsCallable(
-            'getLinkedRecipe',
-            options: HttpsCallableOptions(timeout: const Duration(seconds: 30)),
-          )
-          .call<Object?>(<String, dynamic>{_codeField: code});
-      final data = result.data;
+      final data = await _call('getLinkedRecipe', {_codeField: code});
       if (data is! Map) throw const FormatException('linked recipe: answer');
       return LinkedRecipe.fromAnswer(data);
     } on FirebaseFunctionsException catch (e) {
@@ -92,6 +115,86 @@ class FirebaseRecipeLinkRepository
       throw const LinkedRecipeException(LinkedRecipeFailure.other);
     }
   }
+
+  @override
+  Future<OwnRecipeLink?> readOwnLink(String recipeId) async {
+    final userId = _signedInUser('read_own_recipe_link', refusal: _signedOut);
+    try {
+      final row = await _firestore
+          .collection(FirestoreCollections.users)
+          .doc(userId)
+          .collection(FirestoreCollections.userRecipeLinks)
+          .doc(recipeId)
+          .get(const GetOptions(source: Source.server));
+      final data = row.data();
+      return data == null ? null : OwnRecipeLink.fromRow(data);
+    } on FirebaseException catch (e) {
+      AppLogger.warning('Own recipe link not read: ${e.code}');
+      throw OwnRecipeLinkException(
+        _offlineCodes.contains(e.code)
+            ? OwnRecipeLinkFailure.offline
+            : OwnRecipeLinkFailure.other,
+      );
+    }
+  }
+
+  @override
+  Future<OpenedRecipeLink> createRecipeLink(
+    String recipeId, {
+    String? reopenCode,
+  }) => _changeOwnLink(
+    'createRecipeLink',
+    {'recipeId': recipeId, 'reopenCode': ?reopenCode},
+    OpenedRecipeLink.fromAnswer,
+  );
+
+  @override
+  Future<bool> closeRecipeLink(String recipeId) =>
+      _changeOwnLink('closeRecipeLink', {'recipeId': recipeId}, (answer) {
+        final closed = answer is Map ? answer['closed'] : null;
+        if (closed is! bool) throw const FormatException('recipe link: closed');
+        return closed;
+      });
+
+  Future<T> _changeOwnLink<T>(
+    String function,
+    Map<String, dynamic> data,
+    T Function(Object? answer) read,
+  ) async {
+    _signedInUser(function, refusal: _signedOut);
+    try {
+      return read(await _call(function, data));
+    } on FirebaseFunctionsException catch (e) {
+      final failure = ownLinkFailureFor(e);
+      AppLogger.warning('$function refused: ${e.code} ${failure.name}');
+      throw OwnRecipeLinkException(failure);
+    } on FormatException catch (e) {
+      AppLogger.warning('$function answer not readable: ${e.message}');
+      throw const OwnRecipeLinkException(OwnRecipeLinkFailure.other);
+    }
+  }
+
+  Future<Object?> _call(String function, Map<String, dynamic> data) async {
+    final result = await _functions
+        .httpsCallable(
+          function,
+          options: HttpsCallableOptions(timeout: const Duration(seconds: 30)),
+        )
+        .call<Object?>(data);
+    return result.data;
+  }
+
+  static OwnRecipeLinkFailure ownLinkFailureFor(FirebaseFunctionsException e) =>
+      switch (e.code) {
+        'failed-precondition' =>
+          refusals[e.message] ?? OwnRecipeLinkFailure.other,
+        'permission-denied' =>
+          accountRefusals[e.message] ?? OwnRecipeLinkFailure.notAllowed,
+        'resource-exhausted' => OwnRecipeLinkFailure.rateLimited,
+        final code when _offlineCodes.contains(code) =>
+          OwnRecipeLinkFailure.offline,
+        _ => OwnRecipeLinkFailure.other,
+      };
 
   static LinkedRecipeFailure failureFor(FirebaseFunctionsException e) =>
       switch (e.code) {

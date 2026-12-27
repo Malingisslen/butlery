@@ -704,6 +704,10 @@ void main() {
 
         expect(sharedText, contains('permission-svc-id'));
         expect(sharedText, isNot(contains('user-svc-id')));
+
+        await injected.shareRecipe(testRecipe, withLink: false);
+        expect(sharedText, isNot(contains('permission-svc-id')));
+        expect(sharedText, injected.getSmartFormat(testRecipe));
       });
     });
 
@@ -755,6 +759,42 @@ void main() {
         expect(clipboard.single, isNot(contains('Köttbullar')));
         expect(sharedMethods, ['link_copy']);
       });
+
+      test('an open link is copied as it is, tracked as link_copy', () async {
+        await build(userId: 'u').shareOpenLink(
+          testRecipe,
+          'https://butlery.se/r/abc',
+          copy: true,
+        );
+
+        expect(clipboard, ['https://butlery.se/r/abc']);
+        expect(sharedMethods, ['link_copy']);
+      });
+
+      test(
+        'an open link is sent with the title, tracked as link_send',
+        () async {
+          const channel = MethodChannel('dev.fluttercommunity.plus/share');
+          final sent = <String>[];
+          final messenger =
+              TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+          messenger.setMockMethodCallHandler(channel, (call) async {
+            sent.add((call.arguments as Map)['text'] as String);
+            return 'dev.fluttercommunity.plus/share/success';
+          });
+          addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+          await build(userId: 'u').shareOpenLink(
+            testRecipe,
+            'https://butlery.se/r/abc',
+            copy: false,
+          );
+
+          expect(sent, ['${testRecipe.title}\nhttps://butlery.se/r/abc']);
+          expect(clipboard, isEmpty);
+          expect(sharedMethods, ['link_send']);
+        },
+      );
 
       test('signed out: returns false and copies and tracks nothing', () async {
         final copied = await build(userId: null).copyRecipeLink(testRecipe);

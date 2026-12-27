@@ -182,7 +182,10 @@ class RecipeManagementHandler {
   }
 
   /// Share recipe via share service
-  static Future<void> shareRecipe(BuildContext context) async {
+  static Future<void> shareRecipe(
+    BuildContext context, {
+    bool withLink = true,
+  }) async {
     if (!context.mounted) return;
 
     final viewModel = context.read<RecipeDetailViewModel>();
@@ -198,7 +201,7 @@ class RecipeManagementHandler {
     }
 
     try {
-      await shareService.shareRecipe(viewModel.recipe);
+      await shareService.shareRecipe(viewModel.recipe, withLink: withLink);
       if (!context.mounted) return;
       SnackBarUtils.showSuccess(context, context.l10n.recipeShared);
     } catch (e) {
