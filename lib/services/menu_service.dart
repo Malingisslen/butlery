@@ -179,7 +179,7 @@ class MenuService extends BaseService {
   }) async {
     final outcome = await _generateFromPrompt(
       input,
-      scope?.poolOf(allRecipes) ?? allRecipes,
+      allRecipes,
       recentlyUsedRecipeIds,
       scoringContext,
       applyRules: true,
@@ -187,8 +187,12 @@ class MenuService extends BaseService {
       onlyMeal: onlyMeal,
     );
     _lastUnmatchedRuleIds = outcome.unmatchedRuleIds;
+    lastRulesLostToDiet = outcome.lostToDiet;
     return outcome.menu;
   }
+
+  /// Those of [lastUnmatchedRuleIds] the week's diet is the reason for.
+  RulesLostToDiet? lastRulesLostToDiet;
 
   List<String> _lastUnmatchedRuleIds = const [];
 
@@ -243,15 +247,26 @@ class MenuService extends BaseService {
     final request = applyRules ? _withRules(parsed, scope, lexicon) : parsed;
     final menu = await _generateGuarded(
       onlyMeal == null ? request : request.onlyMeal(onlyMeal),
-      allRecipes,
+      scope?.poolOf(allRecipes) ?? allRecipes,
       recentlyUsedRecipeIds,
       scoringContext.within(scope),
       unmatched,
       choiceAllergens: scope?.choiceAllergens,
     );
+    final taken = {
+      ...?scope?.excludeRecipeIds,
+      for (final dishes in menu.values)
+        for (final r in dishes) r.id,
+    };
     return MenuGenerationOutcome(
       menu: menu,
       unmatchedRuleIds: List.unmodifiable({...unmatched}),
+      lostToDiet: RecurringRulePins.lostToDiet(
+        unmatched,
+        request.dayPins,
+        {...request.globalDietaryRequire, ...?scope?.wishDiets},
+        allRecipes.where((r) => !taken.contains(r.id)),
+      ),
     );
   }
 

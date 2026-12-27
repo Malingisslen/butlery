@@ -3,6 +3,7 @@
 import 'dart:math';
 
 import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -35,6 +36,7 @@ Recipe _dish(
   Set<String> tags, {
   int? minutes = 45,
   Map<String, TriState> allergens = const {},
+  Map<String, TriState> diets = const {},
 }) {
   final base = RecipeFactory.build(
     id: id,
@@ -47,7 +49,7 @@ Recipe _dish(
       tagResult: TagResult(
         tags: tags,
         allergenStatus: allergens,
-        dietaryStatus: const {},
+        dietaryStatus: diets,
         coverage: 1.0,
         generatedAt: DateTime(2026, 4, 1),
         generatorVersion: kTagGeneratorVersion,
@@ -368,6 +370,139 @@ void main() {
     test('parsePrompt carries the same rule pins generation used', () async {
       final parsed = await service([_fishMonday()]).parsePrompt('3 middagar');
       expect(parsed!.dayPins.single.ruleId, _fishMonday().id);
+    });
+  });
+
+  // BUT-2768: the week's diet holds for the fixed days too.
+  group('a week asked to be vegan', () {
+    const wish = '3 middagar, allt veganskt';
+    const vegan = {'vegansk': TriState.free};
+    const notVegan = {'vegansk': TriState.contains};
+    final tacoMonday = _rule(DayOfWeek.mon, MealSlot.middag, 'Tacos');
+    final quickMonday = _rule(DayOfWeek.mon, MealSlot.middag, 'Under 30 min');
+    final meatTaco = _dish('meat-taco', {'taco'}, diets: notVegan);
+    final veganDishes = [
+      for (var i = 0; i < 3; i++) _dish('vegan-$i', const {}, diets: vegan),
+    ];
+    final unlabelled = [
+      for (var i = 0; i < 5; i++)
+        RecipeFactory.build(
+          id: 'plain-$i',
+          title: 'plain-$i',
+          mealType: 'middag',
+          timeMinutes: 15,
+        ),
+    ];
+
+    MenuService service(List<RecurringDayRule> rules) => MenuService(
+      lexiconProvider: const CodeLexiconProvider(),
+      random: Random(1),
+      recurringRules: () => rules,
+    );
+
+    /// The dishes of the placed week, by day.
+    Future<Map<DayOfWeek, String>> week(
+      MenuService s,
+      List<Recipe> library,
+    ) async {
+      final userService = _MockUserService();
+      when(() => userService.currentUserProfile).thenReturn(null);
+      final mon = DateTime(2026, 4, 6);
+      final placed =
+          WeeklyMenuPlanService(
+            repository: _MockRepo(),
+            userService: userService,
+          ).distributeFromGeneratedMenu(
+            generated: await s.generateMenuFromPrompt(wish, library),
+            weekStart: mon,
+            existing: WeeklyMenuPlan.empty(userId: 'u', date: mon),
+            now: mon.subtract(const Duration(days: 3)),
+            dayPins: (await s.parsePrompt(wish))!.dayPins,
+          );
+      return {for (final e in placed.plan.entries) e.day: e.recipeId};
+    }
+
+    test('gives a fixed day no unlabelled dish, and says the diet is '
+        'why', () async {
+      final control = service([quickMonday]);
+      final menu = await control.generateMenuFromPrompt(
+        '3 middagar',
+        unlabelled,
+      );
+      expect(
+        menu['middag'],
+        hasLength(4),
+        reason: 'premise: an unlabelled dish meets the fixed day itself',
+      );
+
+      final s = service([quickMonday]);
+      expect(await week(s, unlabelled), isEmpty);
+      expect(s.lastUnmatchedRuleIds, [quickMonday.id]);
+      expect(s.lastRulesLostToDiet!.ruleIds, {quickMonday.id});
+      expect(s.lastRulesLostToDiet!.diets, {'vegansk'});
+    });
+
+    test('fills the emptied day with a dish known to be vegan only', () async {
+      final s = service([quickMonday, tacoMonday.copyWith(paused: true)]);
+      final dishes = await week(s, [...unlabelled, meatTaco, ...veganDishes]);
+      expect(dishes.keys, contains(DayOfWeek.mon));
+      expect(
+        dishes.values.toSet(),
+        {for (final r in veganDishes) r.id},
+      );
+    });
+
+    test('gives the fixed day its vegan dish and no reason', () async {
+      final s = service([tacoMonday]);
+      final dishes = await week(s, [
+        meatTaco,
+        ...veganDishes,
+        _dish('vegan-taco', {'taco'}, diets: vegan),
+      ]);
+      expect(dishes[DayOfWeek.mon], 'vegan-taco');
+      expect(s.lastUnmatchedRuleIds, isEmpty);
+      expect(s.lastRulesLostToDiet, isNull);
+    });
+
+    test('names the diet when every taco is known not to be vegan', () async {
+      final s = service([tacoMonday]);
+      await week(s, [meatTaco, ...veganDishes]);
+      expect(s.lastRulesLostToDiet!.ruleIds, {tacoMonday.id});
+    });
+
+    test('does not name it when there is no taco at all, nor for a text '
+        'it cannot read', () async {
+      final s = service([
+        tacoMonday,
+        _rule(DayOfWeek.tue, MealSlot.middag, 'Blorpfritt'),
+      ]);
+      await week(s, [...unlabelled, ...veganDishes]);
+      expect(s.lastUnmatchedRuleIds, unorderedEquals(['1-middag', '2-middag']));
+      expect(s.lastRulesLostToDiet, isNull);
+    });
+
+    test('a later week without a diet does not repeat the reason', () async {
+      final s = service([tacoMonday]);
+      await week(s, [meatTaco, ...veganDishes]);
+      expect(s.lastRulesLostToDiet, isNotNull, reason: 'premise');
+      await s.generateMenuFromPrompt('3 middagar', veganDishes);
+      expect(s.lastUnmatchedRuleIds, [tacoMonday.id]);
+      expect(s.lastRulesLostToDiet, isNull);
+    });
+
+    test('names it when the week\'s earlier wish is what filters the '
+        'list', () async {
+      final s = service([tacoMonday]);
+      await s.generateMenuFromPrompt(
+        '3 middagar',
+        [meatTaco, ...veganDishes],
+        scope: const MenuWeekScope(
+          dinnerDays: {1, 2, 3, 4},
+          fromWeekday: 1,
+        ).admitting((r) => r.id != 'meat-taco', diets: const {'vegansk'}),
+      );
+      expect(s.lastUnmatchedRuleIds, [tacoMonday.id]);
+      expect(s.lastRulesLostToDiet!.ruleIds, {tacoMonday.id});
     });
   });
 

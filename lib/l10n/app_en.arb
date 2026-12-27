@@ -19192,6 +19192,16 @@
     "placeholders": {"day": {"type": "String"}, "meal": {"type": "String"}, "label": {"type": "String"}}
   },
   "recurringRuleUnmatchedSeveral": "Some fixed days got no recipe this week",
+  "recurringRuleUnmatchedDiet": "We found no {diet} recipe that fits.",
+  "@recurringRuleUnmatchedDiet": {
+    "description": "BUT-2768: follows recurringRuleUnmatched when the week's diet is why the fixed day got no dish. diet is the form from choiceAdjective.",
+    "placeholders": {"diet": {"type": "String"}}
+  },
+  "recurringRuleUnmatchedDietDays": "We found no {diet} recipe for {days}.",
+  "@recurringRuleUnmatchedDietDays": {
+    "description": "BUT-2768: follows recurringRuleUnmatchedSeveral. days is one weekday or a list from choiceListAnd.",
+    "placeholders": {"diet": {"type": "String"}, "days": {"type": "String"}}
+  },
   "recurringRulesTitle": "Fixed days",
   "recurringRulesBandCount": "{count, plural, =1{1 fixed day} other{{count} fixed days}}",
   "@recurringRulesBandCount": {"placeholders": {"count": {"type": "int"}}},

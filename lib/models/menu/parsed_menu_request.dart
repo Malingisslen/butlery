@@ -286,6 +286,21 @@ class RecipeConstraint {
         cheap: cheap,
       );
 
+  /// This constraint without a demand for any of [diets].
+  RecipeConstraint withoutDiets(Set<String> diets) => RecipeConstraint(
+    count: count,
+    dietaryFree: dietaryFree.difference(diets),
+    allergenFree: allergenFree,
+    requiredTags: requiredTags,
+    excludedTags: excludedTags,
+    requiredCuisines: requiredCuisines,
+    maxTimeMinutes: maxTimeMinutes,
+    proteinCategory: proteinCategory,
+    isSoft: isSoft,
+    firm: firm?.withoutDiets(diets),
+    cheap: cheap,
+  );
+
   RecipeConstraint withCount(int count) => RecipeConstraint(
     count: count,
     dietaryFree: dietaryFree,

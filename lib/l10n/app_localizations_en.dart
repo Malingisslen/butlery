@@ -23505,6 +23505,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Some fixed days got no recipe this week';
 
   @override
+  String recurringRuleUnmatchedDiet(String diet) {
+    return 'We found no $diet recipe that fits.';
+  }
+
+  @override
+  String recurringRuleUnmatchedDietDays(String diet, String days) {
+    return 'We found no $diet recipe for $days.';
+  }
+
+  @override
   String get recurringRulesTitle => 'Fixed days';
 
   @override

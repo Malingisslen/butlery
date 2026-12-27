@@ -12,11 +12,16 @@ import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu_service.dart';
 
+/// The rules that got no dish because none is known to keep the week's
+/// [diets].
+typedef RulesLostToDiet = ({Set<String> ruleIds, Set<String> diets});
+
 /// A generated menu plus the rules that found no recipe at all.
 class MenuGenerationOutcome {
   const MenuGenerationOutcome({
     required this.menu,
     this.unmatchedRuleIds = const [],
+    this.lostToDiet,
   });
 
   static const MenuGenerationOutcome empty = MenuGenerationOutcome(menu: {});
@@ -25,12 +30,17 @@ class MenuGenerationOutcome {
 
   /// Ids of active rule pins whose pool was empty, in pin order.
   final List<String> unmatchedRuleIds;
+
+  /// Those of [unmatchedRuleIds] the week's diet left without a dish, null
+  /// when there is none.
+  final RulesLostToDiet? lostToDiet;
 }
 
 abstract final class RecurringRulePins {
   /// [parsed] with a pin for every active rule the reader understands and
   /// whose day and meal no typed pin already claims: what the user wrote
-  /// this week wins over what they saved. Lunch and middag rules need the
+  /// this week wins over what they saved. A diet asked of the whole week is
+  /// demanded of the rule's dish too (BUT-2768). Lunch and middag rules need the
   /// prompt to ask for that meal, and a middag rule on a day outside
   /// [ParsedMenuRequest.dinnerDays] gets none either. An övrigt rule needs
   /// no ask, since övrigt is rarely wished for.
@@ -74,7 +84,10 @@ abstract final class RecurringRulePins {
         DayPin(
           weekdayIndex: rule.day.isoWeekday,
           mealType: reading.mealType,
-          constraint: reading.constraint,
+          constraint: reading.constraint.withWeek(
+            parsed.globalDietaryRequire,
+            null,
+          ),
           fromRule: true,
           ruleId: rule.id,
           holdsSlot: holds,
@@ -95,6 +108,37 @@ abstract final class RecurringRulePins {
     for (final rule in rules)
       if (rule.isActive && !_read(rule, lexicon).isOk) rule.id,
   ];
+
+  /// Those of [unmatchedIds] whose text some of [recipes] meet, though none of
+  /// them is known to keep [diets], what the whole week was asked to be.
+  /// [recipes] are the ones the days could have had if not for the diet.
+  static RulesLostToDiet? lostToDiet(
+    Iterable<String> unmatchedIds,
+    List<DayPin> dayPins,
+    Set<String> diets,
+    Iterable<Recipe> recipes,
+  ) {
+    if (diets.isEmpty || unmatchedIds.isEmpty) return null;
+    final unmatched = unmatchedIds.toSet();
+    final week = RecipeConstraint(count: 1, dietaryFree: diets);
+    bool isLost(DayPin pin) {
+      final own = pin.constraint.withoutDiets(diets);
+      final fitting = recipes.where(
+        (r) =>
+            fitsMealSlot(r.mealType, pin.mealType) &&
+            MenuService.matchesConstraint(r, own),
+      );
+      return fitting.isNotEmpty &&
+          !fitting.any((r) => MenuService.matchesConstraint(r, week));
+    }
+
+    final ids = {
+      for (final pin in dayPins)
+        if (!pin.holdsSlot && unmatched.contains(pin.ruleId) && isLost(pin))
+          pin.ruleId!,
+    };
+    return ids.isEmpty ? null : (ruleIds: ids, diets: diets);
+  }
 
   static FixedDayReading _read(RecurringDayRule rule, Lexicon lexicon) =>
       FixedDayReader.read(

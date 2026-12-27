@@ -15,6 +15,7 @@ class MenuWeekScope {
     this.variantsById = const {},
     this.choiceAllergens,
     this.admits,
+    this.wishDiets = const {},
     this.takesWishes = true,
     this.pass,
     this.repeatRecipeIds = const {},
@@ -45,6 +46,10 @@ class MenuWeekScope {
   /// refuses leaves the pool, as those in the week do. Null admits all.
   final bool Function(Recipe recipe)? admits;
 
+  /// The diets [admits] asks for, so a fixed day they leave without a dish can
+  /// be explained.
+  final Set<String> wishDiets;
+
   /// Whether the suggestion places the dishes asked for next week ("Ta med
   /// nästa vecka" and the household's wishes, BUT-2541).
   final bool takesWishes;
@@ -56,8 +61,10 @@ class MenuWeekScope {
   /// so a small one still fills the week, but every other dish goes first.
   final Set<String> repeatRecipeIds;
 
-  MenuWeekScope admitting(bool Function(Recipe recipe) admits) =>
-      _copy(admits: admits);
+  MenuWeekScope admitting(
+    bool Function(Recipe recipe) admits, {
+    Set<String> diets = const {},
+  }) => _copy(admits: admits, wishDiets: diets);
 
   MenuWeekScope withChoiceAllergens(Set<String> allergens) =>
       _copy(choiceAllergens: allergens);
@@ -68,6 +75,7 @@ class MenuWeekScope {
 
   MenuWeekScope _copy({
     bool Function(Recipe recipe)? admits,
+    Set<String>? wishDiets,
     Set<String>? choiceAllergens,
     MenuWeekPass? pass,
     Set<String>? repeatRecipeIds,
@@ -78,6 +86,7 @@ class MenuWeekScope {
     variantsById: variantsById,
     choiceAllergens: choiceAllergens ?? this.choiceAllergens,
     admits: admits ?? this.admits,
+    wishDiets: wishDiets ?? this.wishDiets,
     takesWishes: takesWishes,
     pass: pass ?? this.pass,
     repeatRecipeIds: repeatRecipeIds ?? this.repeatRecipeIds,

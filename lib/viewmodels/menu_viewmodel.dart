@@ -21,6 +21,7 @@ import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/shared_menu.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
+import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/services/menu/dish_shortfall.dart';
 import 'package:butlery/services/menu/meal_slot_mapper.dart';
@@ -472,6 +473,9 @@ class MenuViewModel extends BaseViewModel {
   /// BUT-2490: the saved weekly rules the last generation found no recipe
   /// for, so the week menu can say which fixed day it skipped.
   List<RecurringDayRule> get unmatchedRules => _generator.lastUnmatchedRules;
+
+  /// Those of [unmatchedRules] the week's diet is the reason for (BUT-2768).
+  RulesLostToDiet? get rulesLostToDiet => _menuService.lastRulesLostToDiet;
 
   /// Soft wishes of the last generation that found no recipe (BUT-2523).
   int get unmetSoftWishCount => hasMenu ? _generator.lastUnmetSoftWishCount : 0;
