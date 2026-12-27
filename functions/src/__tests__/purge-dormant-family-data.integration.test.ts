@@ -402,6 +402,14 @@ async function main(): Promise<void> {
     .set({ name: "Lök" });
   const bare = `hh-bare-${RUN}`;
   await seedBareHousehold(bare, `m-bare-${RUN}`);
+  // BUT-2539: nothing but usual weeks.
+  const usualWeeks = { weeks: [{ name: "Barnvecka" }], people: [], epoch: 0 };
+  const usualElapsed = `hh-usual-elapsed-${RUN}`;
+  await seedBareHousehold(usualElapsed, `m-ue-${RUN}`, ts(-1 * DAY));
+  await db.doc(`households/${usualElapsed}`).update({ usualWeeks, usualWeeksEpoch: 3 });
+  const usualFresh = `hh-usual-fresh-${RUN}`;
+  await seedBareHousehold(usualFresh, `m-uf-${RUN}`);
+  await db.doc(`households/${usualFresh}`).update({ usualWeeks });
   const pantryInUse = `hh-pantry-inuse-${RUN}`;
   await seedHousehold(pantryInUse, { activity: dormant, member: `m-pi-${RUN}` });
   await seedShares(pantryInUse, dormant, recent);
@@ -593,6 +601,18 @@ async function main(): Promise<void> {
   assert(
     (await hhData(bare))?.familyDataPurgeScheduledAt === undefined,
     "no family data, no list or pantry: nothing scheduled"
+  );
+  const purgedUsual = await hhData(usualElapsed);
+  assert(
+    purgedUsual?.usualWeeks === undefined && purgedUsual?.usualWeeksEpoch === 4 &&
+      purgedUsual?.familyDataPurgedAt !== undefined,
+    "usual weeks only, grace elapsed: the usual weeks purged, the epoch raised, the household kept"
+  );
+  const warnedUsual = await hhData(usualFresh);
+  assert(
+    warnedUsual?.usualWeeks !== undefined &&
+      warnedUsual?.familyDataPurgeScheduledAt !== undefined,
+    "usual weeks only, dormant: purge scheduled, nothing deleted yet"
   );
   assert(
     (await exists("family_ratings", `${pantryInUse}|fr`)) &&

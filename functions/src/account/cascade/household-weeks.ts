@@ -39,6 +39,7 @@ import { logLegFailure } from "./core";
 export interface ErasedWeekPatch {
   presenceBySlot?: Record<string, unknown>;
   awayBySlot?: Record<string, unknown>;
+  usualEaters?: Record<string, unknown>;
   lunchboxes?: Record<string, unknown>;
   entries?: Record<string, unknown>[];
   /** True when `contributorUserIds` names the uid. */
@@ -122,6 +123,9 @@ export function planErasedWeekScrub(
       ? { presenceBySlot: roles.presenceBySlot }
       : {}),
     ...(roles?.awayBySlot !== undefined ? { awayBySlot: roles.awayBySlot } : {}),
+    ...(roles?.usualEaters !== undefined
+      ? { usualEaters: roles.usualEaters }
+      : {}),
     ...(roles?.lunchboxes !== undefined ? { lunchboxes: roles.lunchboxes } : {}),
     ...(entries !== null ? { entries } : {}),
     removeContributor,

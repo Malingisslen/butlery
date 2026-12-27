@@ -1029,6 +1029,34 @@ void main() {
       );
     });
 
+    test(
+      'who eats by the usual week never narrows a check (BUT-2539)',
+      () async {
+        Future<List<Set<String>>> prefs(UsualEaters usual) async {
+          final scope = await resolve(
+            plan: withPresence(planWithAway()).copyWith(usualEaters: usual),
+          );
+          return [
+            for (final day in DayOfWeek.values)
+              for (final slot in MealSlot.values)
+                scope.prefsAt(day, slot).trackedAllergens.toSet(),
+          ];
+        }
+
+        final without = await prefs(const {});
+        final one = MealEaters.members(const ['nobody-with-an-allergy']);
+        final withUsual = await prefs({
+          for (final day in DayOfWeek.values)
+            day: {for (final slot in kPresenceSlots) slot: one},
+        });
+
+        expect(
+          withUsual,
+          without,
+        );
+      },
+    );
+
     test('a count equal to the ticked members keeps the meal scoped to who '
         'is home', () async {
       final sameAsTicked = withPresence(planWithAway()).copyWith(

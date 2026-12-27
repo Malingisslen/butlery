@@ -9,6 +9,7 @@ import 'dart:math';
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
@@ -114,6 +115,9 @@ class LeftoverVmHarness {
 
   static Future<void> setUpAll() async {
     await BaseUnitTest.setupUnitWithProductionLocator();
+    // The view model reads the overflow tray without awaiting it; with no
+    // store the read throws after a test has ended and fails it.
+    SharedPreferences.setMockInitialValues({});
     registerFallbackValue(_FakePlan());
     registerFallbackValue(DateTime(2026));
   }

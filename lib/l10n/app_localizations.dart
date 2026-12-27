@@ -2354,6 +2354,12 @@ abstract class AppLocalizations {
   /// **'Inköpslista vecka {first} och {second}'**
   String menuGeneratedShoppingListNameTwoWeeks(int first, int second);
 
+  /// Shown instead of the merge sheet when every dish of the week is at a meal nobody is home for (BUT-2730)
+  ///
+  /// In sv, this message translates to:
+  /// **'Ingen är hemma till veckans rätter, så det finns inget att handla'**
+  String get menuShoppingNobodyHome;
+
   /// BUT-956: warning when generation found no resolvable recipes on the week plan.
   ///
   /// In sv, this message translates to:

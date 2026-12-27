@@ -43,6 +43,8 @@ const _storedPlace = <String, List<String>>{
   ],
   'lib/services/shopping/cooked_portions.dart': [
     r'final extra = entry.slot == MealSlot.middag',
+    // Boxes are taken from the day's middag cell, not from a course beside it.
+    r'entry.slot != MealSlot.middag',
     r'entry.slot == MealSlot.middag &&',
   ],
   'lib/viewmodels/hem/hem_dinner_move.dart': [

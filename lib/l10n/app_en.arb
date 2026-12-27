@@ -1067,6 +1067,10 @@
       }
     }
   },
+  "menuShoppingNobodyHome": "Nobody is home for this week's dishes, so there is nothing to buy",
+  "@menuShoppingNobodyHome": {
+    "description": "Shown instead of the merge sheet when every dish of the week is at a meal nobody is home for (BUT-2730)"
+  },
   "menuShoppingListGenerationEmpty": "This week's plan has no recipes with ingredients yet",
   "menuShoppingListGenerationFailed": "The shopping list could not be created.",
   "@menuShoppingListGenerationFailed": {

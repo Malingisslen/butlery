@@ -307,6 +307,11 @@ class FeatureFlagService {
     // week is judged whatever this says.
     'enable_party_dinner': false,
 
+    // BUT-2539: several usual weeks ("Barnvecka", "Egen vecka") that take
+    // turns. Off until the suggestion and the views use them and the privacy
+    // policy names them.
+    'enable_usual_weeks': false,
+
     // "Inte i kväll" on Hem moves tonight's dinner to another day.
     'enable_not_tonight': true,
 
@@ -593,6 +598,7 @@ abstract final class FeatureFlags {
   static const enableDishSwaps = 'enable_dish_swaps';
   static const enablePortionSwaps = 'enable_portion_swaps';
   static const enablePartyDinner = 'enable_party_dinner';
+  static const enableUsualWeeks = 'enable_usual_weeks';
   static const enableThawReminder = 'enable_thaw_reminder';
   static const enableNotTonight = 'enable_not_tonight';
 
