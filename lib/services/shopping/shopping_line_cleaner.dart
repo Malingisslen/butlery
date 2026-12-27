@@ -20,6 +20,21 @@ abstract final class ShoppingLineCleaner {
     r'(?:[\s,;:]|(?<=\p{L}{3})\.)+$',
     unicode: true,
   );
+  // BUT-2744: what is left of "(500 g)" when the amount has been read. A
+  // "(burk)" says how the food is sold, so it stays.
+  static final _emptyParenthesis = RegExp(
+    r'\(\s*(?:(?:ca|cirka|about)\b\.?)?\s*'
+    r'(?:kg|hg|g|gram|dl|cl|ml|l|msk|tsk|krm|st|oz|lbs?|cups?)?\.?\s*\)',
+    caseSensitive: false,
+  );
+  // "grädde (L)" and "sojasås (G)" can mean laktosfri and glutenfri.
+  static final _freeFromLetter = RegExp(r'\(\s*[LG]\s*\.?\s*\)');
+  static final _leftover = RegExp(
+    r'^(?:(?:of|med)\s+(?!(?:eller|och|utan)\s)|(?:frp|förp)(?:\.\s*|\s+))+'
+    r'(?=\S)',
+    caseSensitive: false,
+  );
+  static final _pack = RegExp(r'\b(?:frp|förp)\b', caseSensitive: false);
   // Not the comma in "1,5%".
   static final _tail = RegExp(r'^(.+?)\s*,(?!\d)\s*(.+)$');
 
@@ -93,17 +108,39 @@ abstract final class ShoppingLineCleaner {
     String unit = '',
     bool hasAmount = true,
   }) {
-    final plain = _saysMoreThanTheKey(name)
-        ? name
+    final (name: whole, :inPacks) = _withoutLeftovers(name);
+    final plain = _saysMoreThanTheKey(whole)
+        ? whole
         : _withoutOrigin(
-            _withoutBrandSource(_withoutPreparation(_withoutMarks(name))),
+            _withoutBrandSource(_withoutPreparation(_withoutMarks(whole))),
           );
     final swedish = englishIngredientNames[plain.toLowerCase()] ?? plain;
     final isPiece = PantryUnitFactor.isCount(unit);
+    // "1 frp tomater" is a pack, not one tomato.
+    if (isPiece && inPacks) {
+      return (name: swedish, unit: hasAmount ? 'förp' : unit);
+    }
     if ((isPiece || unit == 'klyfta') && _isGarlicClove(swedish)) {
       return (name: 'vitlök', unit: hasAmount ? 'klyfta' : unit);
     }
     return (name: swedish, unit: _englishSpoons[unit] ?? unit);
+  }
+
+  /// [name] without an empty parenthesis and the words an amount left in
+  /// front of it: "of butter", "med stora räkor", "frp saffran".
+  static ({String name, bool inPacks}) _withoutLeftovers(String name) {
+    var rest = name.replaceAllMapped(
+      _emptyParenthesis,
+      (m) => _freeFromLetter.hasMatch(m[0]!) ? m[0]! : ' ',
+    );
+    if (rest != name) rest = rest.replaceAll(_whitespace, ' ').trim();
+    if (rest.isEmpty) return (name: name, inPacks: false);
+    final leftover = _leftover.firstMatch(rest)?[0];
+    if (leftover == null) return (name: rest, inPacks: false);
+    return (
+      name: rest.substring(leftover.length),
+      inPacks: _pack.hasMatch(leftover),
+    );
   }
 
   /// [IngredientIdentity.nameKey] drops a parenthesis and a brand, so once
