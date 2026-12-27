@@ -21,6 +21,7 @@ import 'package:butlery/widgets/menu/calendar/leftover_evening_labels.dart';
 import 'package:butlery/widgets/common/chips/butlery_action_chip.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/layout/word_fit.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
@@ -173,8 +174,11 @@ class _WeekMealListState extends State<WeekMealList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // At large text the chip fills its tap area and would touch the line.
+        if (isLargeText(context)) const SizedBox(height: AppDimensions.space8),
         Wrap(
           spacing: AppDimensions.space8,
+          runSpacing: AppDimensions.space8,
           children: [
             for (final slot in _order)
               ButleryChoiceChip(
