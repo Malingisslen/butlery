@@ -29,6 +29,7 @@ import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/interfaces/next_week_mark_store.dart';
+import 'package:butlery/repositories/interfaces/fresh_week_reader.dart';
 import 'package:butlery/repositories/interfaces/own_week_reader.dart';
 import 'package:butlery/repositories/interfaces/week_plan_watcher.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
@@ -497,7 +498,23 @@ class WeeklyMenuPlanService extends BaseService {
   Future<WeeklyMenuPlanRead> readOwnWeek(DateTime date) =>
       _read(date, own: true);
 
-  Future<WeeklyMenuPlanRead> _read(DateTime date, {bool own = false}) async {
+  /// [readWeek] for a caller that must not take this phone's copy for the week
+  /// as it is (BUT-2761): asks the server first, and `readFailed` is true also
+  /// when only a copy answered. The plan is then that copy. Never for a write.
+  Future<WeeklyMenuPlanRead> readWeekFromServer(DateTime date) =>
+      _read(date, fresh: true);
+
+  /// This phone's copy at once, for a caller [readWeekFromServer] did not
+  /// answer in time. `readFailed` is true: a copy never says how the week is.
+  Future<WeeklyMenuPlanRead> readWeekCopy(DateTime date) =>
+      _read(date, fresh: true, copyOnly: true);
+
+  Future<WeeklyMenuPlanRead> _read(
+    DateTime date, {
+    bool own = false,
+    bool fresh = false,
+    bool copyOnly = false,
+  }) async {
     final weekStart = IsoWeekUtils.weekStartOf(date);
     final read = await executeServiceOperation<WeeklyMenuPlanRead>(
       () async {
@@ -505,20 +522,34 @@ class WeeklyMenuPlanService extends BaseService {
         if (userId == null) {
           throw StateError('No authenticated user for readWeek');
         }
-        final saved = switch (_repository) {
-          final OwnWeekReader ownWeeks when own => await ownWeeks.fetchOwnWeek(
+        final (week: saved, :fromServer) = switch (_repository) {
+          final FreshWeekReader weeks when fresh => await weeks.fetchFreshWeek(
             userId: userId,
             weekStart: weekStart,
+            copyOnly: copyOnly,
           ),
-          final weeks => await weeks.fetchForWeek(
-            userId: userId,
-            weekStart: weekStart,
+          final OwnWeekReader ownWeeks when own => (
+            week: await ownWeeks.fetchOwnWeek(
+              userId: userId,
+              weekStart: weekStart,
+            ),
+            fromServer: false,
+          ),
+          final weeks => (
+            week: await weeks.fetchForWeek(
+              userId: userId,
+              weekStart: weekStart,
+            ),
+            fromServer: false,
           ),
         };
         final week =
             saved ?? WeeklyMenuPlan.empty(userId: userId, date: weekStart);
         _nextWeek.know(week);
-        return WeeklyMenuPlanRead(plan: week, readFailed: false);
+        return WeeklyMenuPlanRead(
+          plan: week,
+          readFailed: fresh && !fromServer,
+        );
       },
       operationName: 'readWeek',
     );

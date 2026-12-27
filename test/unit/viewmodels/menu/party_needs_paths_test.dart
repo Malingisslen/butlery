@@ -199,6 +199,32 @@ void main() {
       });
     }
 
+    for (final (key, slot) in [
+      ('lunch', MealSlot.lunch),
+      ('dessert', MealSlot.ovrigt),
+    ]) {
+      test(
+        'puts only a dish known to be free on that day\'s ${slot.name}',
+        () async {
+          for (final dish in [safeDish, nutDish, unknownDish]) {
+            stored = mondayParty();
+            final vm = calendar(scopeOn: true);
+            await vm.loadWeek(partyMonday);
+
+            await vm.applyGeneratedMenu({
+              key: [dish],
+            }, now: partyMonday);
+
+            expect(
+              vm.plan!.entries.any((e) => e.day == _mon && e.slot == slot),
+              dish == safeDish,
+              reason: dish.id,
+            );
+          }
+        },
+      );
+    }
+
     test('leaves the party empty when no dish is known to be free', () async {
       stored = mondayParty();
       final vm = calendar(scopeOn: true);

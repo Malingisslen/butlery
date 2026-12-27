@@ -17,6 +17,7 @@ import 'package:butlery/widgets/menu/adapt/adapt_labels.dart';
 import 'package:butlery/widgets/menu/adapt/entry_swaps.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_choice_note.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_household_cells.dart';
+import 'package:butlery/widgets/menu/party/party_dish_status.dart';
 
 /// The line under a dish in the list: what needs a second look first (an
 /// allergen the household cannot eat, or one nobody has checked), then the
@@ -36,7 +37,10 @@ Widget? weekMealRowMeta(
   final l10n = context.l10n;
   final cs = Theme.of(context).colorScheme;
   final quiet = AppTextStyles.labelSmall.copyWith(color: cs.onSurfaceVariant);
-  final allergen = party ? null : mealAllergenLine(context, vm, entry);
+  final allergen = party
+      ? null
+      : partyDishLine(context, vm, entry) ??
+            mealAllergenLine(context, vm, entry);
   final swappedFrom = previousTitleOf(vm, entry);
   // A warning that someone cannot eat the dish stands alone.
   final unsafe = vm.isAllergenUnsafe(entry.id);

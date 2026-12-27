@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
@@ -97,6 +98,91 @@ void main() {
       expect(find.text('Läs alltid förpackningen.'), findsOneWidget);
     });
   }
+
+  group('the day\'s other food', () {
+    WeeklyMenuPlan withDish(String recipeId, MealSlot slot) {
+      final full = saturdayParty(needs: nutFree);
+      return full.copyWith(
+        entries: [
+          ...full.entries,
+          partyDish('e-other', _sat, slot: slot, recipeId: recipeId),
+        ],
+      );
+    }
+
+    for (final (slot, meal) in [
+      (MealSlot.lunch, 'Lunch'),
+      (MealSlot.ovrigt, 'Övrigt'),
+    ]) {
+      for (final (id, line) in [
+        ('nut', 'Innehåller nötter'),
+        ('unknown', 'Ej kontrollerat'),
+      ]) {
+        testWidgets('$meal with a $id dish has its row, and nothing is said to '
+            'be free', (tester) async {
+          await pump(tester, withDish(id, slot));
+
+          final row = find.byKey(const ValueKey('party-dish-e-other'));
+          expect(
+            find.descendant(
+              of: row,
+              matching: find.textContaining(
+                RegExp('^$meal\$', caseSensitive: false),
+              ),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: row, matching: find.text(line)),
+            findsOneWidget,
+          );
+          expect(
+            find.textContaining('enligt ingredienslistorna'),
+            findsNothing,
+          );
+        });
+      }
+
+      testWidgets('$meal that suits the guests is not on the page', (
+        tester,
+      ) async {
+        await pump(tester, withDish('safe', slot));
+
+        expect(find.byKey(const ValueKey('party-dish-e-other')), findsNothing);
+        expect(find.text('Nötfri enligt ingredienslistorna'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a box at the lunch is not checked, so nothing is said to be '
+        'free', (tester) async {
+      await pump(
+        tester,
+        saturdayParty(needs: nutFree).copyWith(
+          lunchboxes: {
+            (day: _sat, slot: MealSlot.lunch): const Lunchbox(
+              source: LunchboxSource.leftovers,
+              fromDay: DayOfWeek.fri,
+              portions: 2,
+            ),
+          },
+        ),
+      );
+
+      expect(find.textContaining('enligt ingredienslistorna'), findsNothing);
+      expect(find.text('Läs alltid förpackningen.'), findsOneWidget);
+    });
+
+    testWidgets('without needs a lunch is nobody\'s business here', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        withDish('nut', MealSlot.lunch).copyWith(parties: {_sat: const {}}),
+      );
+
+      expect(find.byKey(const ValueKey('party-dish-e-other')), findsNothing);
+    });
+  });
 
   testWidgets('the stepper saves the count', (tester) async {
     final week = await pump(tester, saturdayParty());

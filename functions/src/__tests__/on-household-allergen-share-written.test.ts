@@ -381,13 +381,18 @@ const cases: UnitCase[] = [
       const dessert = start({ slot: "ovrigt", course: "dessert" }, "fri:laktos;");
       await run(dessert, share(["laktos"]), undefined, undefined, before);
       assertEqual(dessert.writes, 0, "a party's other dishes are eaten at the middag");
+      for (const slot of ["lunch", "ovrigt"]) {
+        const sameDay = start({ slot }, "fri:laktos;");
+        await run(sameDay, share(["laktos"]), undefined, undefined, before);
+        assertEqual(sameDay.writes, 0, `the guests' needs hold for the ${slot} that day too`);
+      }
       // The guests avoid milk, and the margarine helps them too.
       const renamed = start({}, "fri:mjolk;");
       await run(renamed, share(["laktos"]), undefined, undefined, before);
       assertEqual(rows(renamed), JSON.stringify([choice("mjolk")]), "the choice stays under the guests' need");
       for (const [label, s, now] of [
         ["another day's party", start({}, "sat:laktos;"), before],
-        ["the lunch the same day", start({ slot: "lunch" }, "fri:laktos;"), before],
+        ["the lunch of another day's party", start({ slot: "lunch" }, "sat:laktos;"), before],
         ["a party that is over", start({}, "fri:laktos;"), new Date("2026-12-26T12:00:00Z")],
       ] as [string, Store, Date][]) {
         await run(s, share(["laktos"]), undefined, undefined, now);

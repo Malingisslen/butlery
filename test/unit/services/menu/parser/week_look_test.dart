@@ -5,9 +5,12 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/models/menu/recurring_day_rule.dart';
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
+import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/menu/usual_week.dart';
 
 void main() {
@@ -183,6 +186,104 @@ void main() {
       final parsed = parse('2 vegetariska, pasta');
       expect(parsed.fillsWeek, isFalse);
       expect(dishes(padded('2 vegetariska, pasta')), dishes(parsed));
+    });
+  });
+
+  group("the week's diet reaches a dish with a day of its own", () {
+    RecipeConstraint pinned(String wish) =>
+        parse(wish).dayPins.single.constraint;
+
+    for (final wish in const [
+      'veganskt, tacos på tisdag',
+      'tacos på tisdag, veganskt',
+      'allt veganskt, tacofredag',
+      '4 middagar, allt veganskt, tisdag tacos',
+    ]) {
+      test('"$wish"', () {
+        final dish = pinned(wish);
+        expect(dish.dietaryFree, {'vegansk'});
+        expect(dish.requiredTags, {'taco'});
+      });
+    }
+
+    test('typed right it reads as after a yes to "Menade du veganskt?"', () {
+      final yes = pinned('tacos på tisdag\nTillägg: veganskt');
+      expect(yes.dietaryFree, {'vegansk'});
+      expect(
+        pinned('veganskt, tacos på tisdag').dietaryFree,
+        yes.dietaryFree,
+      );
+    });
+
+    test('a diet the day has itself is kept beside it', () {
+      expect(pinned('veganskt, vegetariskt på onsdag').dietaryFree, {
+        'vegansk',
+        'vegetarisk',
+      });
+    });
+
+    test('a soft dish keeps the diet as a demand', () {
+      final dish = pinned('veganskt, gärna pasta på fredag');
+      expect(dish.isSoft, isTrue);
+      expect(dish.demanded.dietaryFree, {'vegansk'});
+      expect(dish.demanded.requiredTags, isEmpty);
+    });
+
+    test('the time limit still comes along', () {
+      final dish = pinned('veganskt, max 20 min, tacos på tisdag');
+      expect(dish.dietaryFree, {'vegansk'});
+      expect(dish.maxTimeMinutes, 20);
+    });
+
+    test('a wish for two weeks reads the same', () {
+      final r = MenuConstraintParser.parse(
+        'två veckor, veganskt, tacos på tisdag',
+        lex,
+        readsWeeks: true,
+      );
+      expect(r.weeks, 2);
+      expect(r.dayPins.single.constraint.dietaryFree, {'vegansk'});
+    });
+
+    test('a saved fixed day keeps its own text only', () {
+      final r = RecurringRulePins.merge(
+        parse('4 middagar, allt veganskt'),
+        const [
+          RecurringDayRule(
+            day: DayOfWeek.tue,
+            meal: MealSlot.middag,
+            text: 'Tacos',
+          ),
+        ],
+        lex,
+      );
+      expect(r.dayPins.single.fromRule, isTrue);
+      expect(r.dayPins.single.constraint.dietaryFree, isEmpty);
+    });
+
+    test('a diet about some dishes stays with them', () {
+      final r = parse('2 vegetariska middagar, tacos på tisdag');
+      expect(r.globalDietaryRequire, isEmpty);
+      expect(r.dayPins.single.constraint.dietaryFree, isEmpty);
+    });
+
+    test('a day whose dish was dropped for an allergy is not kept for the '
+        'diet alone', () {
+      final fishy = lex.mergedWith(
+        const Lexicon({
+          LexiconCategory.formatStems: {'fisk': 'fisk'},
+        }),
+      );
+      ParsedMenuRequest read(String wish) =>
+          MenuConstraintParser.parse(wish, fishy);
+      expect(
+        read('allt veganskt, fisk på fredag').dayPins,
+        hasLength(1),
+        reason: 'premise: the day is read when nothing is refused',
+      );
+      final r = read('allt veganskt, fisk på fredag, utan nötter, inte fisk');
+      expect(r.globalDietaryRequire, {'vegansk'});
+      expect(r.dayPins, isEmpty);
     });
   });
 }

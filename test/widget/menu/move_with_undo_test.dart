@@ -35,6 +35,13 @@ void main() {
 
   setUp(() {
     vm = _MockVm();
+    when(
+      () => vm.guestDishesOfMove(
+        any(),
+        toDay: any(named: 'toDay'),
+        toSlot: any(named: 'toSlot'),
+      ),
+    ).thenReturn(const {});
     soup = WeeklyMenuPlanEntry.create(
       day: DayOfWeek.mon,
       slot: MealSlot.middag,

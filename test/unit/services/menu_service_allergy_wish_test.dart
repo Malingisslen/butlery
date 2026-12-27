@@ -347,4 +347,36 @@ void main() {
       expect(_all(perDish), isEmpty);
     },
   );
+
+  // "Billigt" is only a wish, so nothing else keeps an unlabelled dish off
+  // the day.
+  group('"veganskt, billigt på fredag" with an unlabelled dish', () {
+    const wish = 'veganskt, billigt på fredag';
+    final unlabelled = [
+      for (var i = 0; i < 5; i++) _dish('plain$i', untagged: true),
+    ];
+
+    test(
+      'leaves the day without a dish rather than give it that one',
+      () async {
+        expect(
+          (await service().parsePrompt(wish))!.dayPins.single.weekdayIndex,
+          DateTime.friday,
+          reason: 'premise: the wish pins a day',
+        );
+        expect(
+          _all(await service().generateMenuFromPrompt(wish, unlabelled)),
+          isEmpty,
+        );
+      },
+    );
+
+    test('takes the dish known to be vegan', () async {
+      final menu = await service().generateMenuFromPrompt(wish, [
+        ...unlabelled,
+        _dish('vegan', diet: {'vegansk': TriState.free}),
+      ]);
+      expect(_all(menu).map((r) => r.id), ['vegan']);
+    });
+  });
 }

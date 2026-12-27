@@ -18,6 +18,7 @@ import 'package:butlery/repositories/household_week_base_copies.dart';
 import 'package:butlery/repositories/household_week_id.dart';
 import 'package:butlery/repositories/household_week_live.dart';
 import 'package:butlery/repositories/household_week_refusal_triage.dart';
+import 'package:butlery/repositories/interfaces/fresh_week_reader.dart';
 import 'package:butlery/repositories/interfaces/next_week_mark_store.dart';
 import 'package:butlery/repositories/interfaces/week_plan_store.dart';
 import 'package:butlery/repositories/household_week_scope.dart'
@@ -41,7 +42,7 @@ typedef HouseholdWeekOwner = ({String householdId, bool started});
 class FirebaseHouseholdWeekPlanRepository
     extends BaseFirebaseRepository<WeeklyMenuPlan>
     with SavesWithNextWeekMarks
-    implements WeekPlanStore {
+    implements WeekPlanStore, FreshWeekReader {
   FirebaseHouseholdWeekPlanRepository({
     super.firestore,
     required super.authRepository,
@@ -183,13 +184,22 @@ class FirebaseHouseholdWeekPlanRepository
     required String userId,
     required DateTime weekStart,
   }) async {
+    requireCurrentUserId();
+    final weekKey = HouseholdWeekLive.weekKeyOf(weekStart);
+    final watched = await live.read(userId, weekKey);
+    if (watched.answered) return watched.week;
+    return (await fetchFreshWeek(userId: userId, weekStart: weekStart)).week;
+  }
+
+  /// Not from [live], which is not told when the connection is lost.
+  @override
+  Future<FreshWeek> fetchFreshWeek({
+    required String userId,
+    required DateTime weekStart,
+    bool copyOnly = false,
+  }) async {
     final householdId = userId;
     final actorId = requireCurrentUserId();
-    final watched = await live.read(
-      householdId,
-      HouseholdWeekLive.weekKeyOf(weekStart),
-    );
-    if (watched.answered) return watched.week;
     if (!await _mayRead(actorId, householdId, 'fetchForWeek')) {
       throw PermissionDeniedException(
         'Household week read denied',
@@ -199,9 +209,10 @@ class FirebaseHouseholdWeekPlanRepository
     }
     final DocumentSnapshot<Map<String, dynamic>> snapshot;
     try {
+      final source = copyOnly ? Source.cache : Source.serverAndCache;
       snapshot = await _weeks(
         householdId,
-      ).doc(IsoWeekUtils.weekKeyOf(weekStart)).get();
+      ).doc(IsoWeekUtils.weekKeyOf(weekStart)).get(GetOptions(source: source));
     } on FirebaseException catch (e) {
       if (e.code != 'permission-denied') rethrow;
       // The cached household can still list someone who has left; the rules
@@ -220,13 +231,14 @@ class FirebaseHouseholdWeekPlanRepository
         operation: 'read',
       );
     }
-    if (!snapshot.exists) return null;
+    final fromServer = !copyOnly && !snapshot.metadata.isFromCache;
+    if (!snapshot.exists) return (week: null, fromServer: fromServer);
     final week = fromFirestore(snapshot);
     // With pending writes it is this device's own save, recorded when sent.
     if (!snapshot.metadata.hasPendingWrites) {
       baseCopies.recordServer(actorId, week);
     }
-    return week;
+    return (week: week, fromServer: fromServer);
   }
 
   /// The household whose week [userId] plans in: their active household

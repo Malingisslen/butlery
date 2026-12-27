@@ -78,7 +78,7 @@ abstract final class PartyNeedsVerdict {
     return states;
   }
 
-  /// The dishes of [plan] a party's guests cannot eat, and those nobody could
+  /// The dishes on [plan]'s party days the guests cannot eat, and those nobody could
   /// check. A dish whose recipe [recipeFor] cannot find is not checked.
   static ({Set<String> unsafe, Set<String> unchecked}) marks(
     WeeklyMenuPlan plan,
@@ -121,12 +121,13 @@ abstract final class PartyNeedsVerdict {
       worst(judge(recipe, needs: needsAt(plan, day, slot))) ==
           PartyNeedState.free;
 
-  /// What the food at [meal] on [day] must be for the guests.
+  /// What the food at [meal] on [day] must be for the guests: the same at
+  /// every meal of a party day, as the sheet that sets it says (V-250).
   static Set<String> needsAt(
     WeeklyMenuPlan plan,
     DayOfWeek day,
     MealSlot meal,
-  ) => meal == MealSlot.middag ? plan.needsOn(day) : const {};
+  ) => plan.needsOn(day);
 
   /// [people]'s allergens and diets with what the guests at [entry] need.
   static UserAllergenPreferences withGuests(

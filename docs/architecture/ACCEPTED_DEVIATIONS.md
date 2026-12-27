@@ -10471,6 +10471,22 @@ guardian (BUT-2751)" under "Not caught". Malin 2026-12-27, card "Vem ska få god
   this year (only the year is stored), a child entered as an adult guest, and a
   household where only minors remain (BUT-2764).
 
+### 2026-12-27: a party's needs hold for the whole day (BUT-2546, BUT-2761)
+
+Extends "A party in the week: what the rules do not check (BUT-2546, 2026-12-26)". The project coordinator's decisions, not
+Malin's; the sketch she approved says "Gäller alla rätter på lördag".
+
+- **What.** `PartyNeedsVerdict.needsAt` answers the same for every meal of a party day, so its lunch and övrigt are marked,
+  asked about and kept out of suggestions as the party's own dishes are. `guestNeeds` in `week-reason-scrub.ts` counts the
+  same way and has to be deployed before `enable_party_dinner` is turned on.
+- **The price.** A lunch only the household eats warns too.
+- **A lunch that was there first is marked, not asked about**, when a party moves to its day.
+- **Boxes are not judged against the guests.** They are for the household member who takes them. With a box on the day, the
+  party's page never says that the food is free.
+- **A recipe opened outside the week asks the server for the week** (`readWeekFromServer`). An answer from the phone's copy
+  may warn, but never says that there is no party. Offline every such page therefore says that the week could not be read.
+- **Not caught:** "Laga" straight from the cooking history, and a chat poll that places a dish on the day; the week marks
+  the dish.
 ### A bottle is not pork, and English metric units (prov 14, 2026-12-27)
 
 Defaults taken while mending small faults from a chain test, not Malin's decisions. There is no Linear issue.

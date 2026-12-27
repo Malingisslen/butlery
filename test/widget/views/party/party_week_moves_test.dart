@@ -415,6 +415,137 @@ void main() {
     expect(coursesOn(week, _sat), ['soup', 'cake']);
   });
 
+  /// The party with [slot] of the same day, or of [day], holding a nut dish.
+  WeeklyMenuPlan withNutAt(
+    MealSlot slot, {
+    DayOfWeek day = _sat,
+    List<WeeklyMenuPlanEntry> more = const [],
+  }) {
+    final full = saturdayParty(needs: nutFree);
+    return full.copyWith(
+      entries: [
+        ...full.entries,
+        partyDish('nut', day, slot: slot),
+        ...more,
+      ],
+    );
+  }
+
+  for (final slot in [_lunch, MealSlot.ovrigt]) {
+    testWidgets('a dish moved to the party day\'s ${slot.name} is asked about, '
+        'and Avbryt changes nothing', (tester) async {
+      final week = await pump(tester, withNutAt(_lunch, day: _mon));
+
+      await move(tester, week, 'nut', _sat, slot);
+      expect(find.text('Lägg till ändå?'), findsOneWidget);
+      await tapText(tester, 'Avbryt');
+      expect(week.vm.plan!.entryAt(_mon, _lunch)?.recipeId, 'nut');
+      expect(week.saves, 0);
+
+      await move(tester, week, 'nut', _sat, slot);
+      await tapText(tester, 'Lägg till ändå');
+      expect(
+        week.vm.plan!.entries.firstWhere((e) => e.id == 'nut').day,
+        _sat,
+      );
+      expect(week.vm.isAllergenUnsafe('nut'), isTrue);
+    });
+
+    testWidgets('that day\'s ${slot.name} moved to its middag is asked about: '
+        'it stood on the day but was no dish of the party', (tester) async {
+      final week = await pump(tester, withNutAt(slot));
+
+      await move(tester, week, 'nut', _sat, _middag);
+      expect(find.text('Lägg till ändå?'), findsOneWidget);
+      await tapText(tester, 'Avbryt');
+
+      expect(dinnerOn(week, _sat), 'roast');
+      expect(week.saves, 0);
+    });
+
+    testWidgets('"Flytta" of several asks about that day\'s ${slot.name} too', (
+      tester,
+    ) async {
+      final week = await pump(
+        tester,
+        withNutAt(slot, more: [partyDish('safe', _mon, slot: _lunch)]),
+      );
+
+      await moveSelected(tester, week, ['safe', 'nut'], 'Lör · middag');
+      expect(find.text('Lägg till ändå?'), findsOneWidget);
+      await tapText(tester, 'Avbryt');
+
+      expect(dinnerOn(week, _sat), 'roast');
+      expect(week.saves, 0);
+    });
+  }
+
+  testWidgets('the dish a move sends to the party\'s day is asked about', (
+    tester,
+  ) async {
+    final week = await pump(
+      tester,
+      withNutAt(
+        _lunch,
+        day: _mon,
+        more: [partyDish('safe', _sat, slot: _lunch)],
+      ),
+    );
+
+    await move(tester, week, 'safe', _mon, _lunch);
+    expect(find.text('Lägg till ändå?'), findsOneWidget);
+    await tapText(tester, 'Avbryt');
+
+    expect(week.vm.plan!.entryAt(_sat, _lunch)?.recipeId, 'safe');
+    expect(week.saves, 0);
+  });
+
+  testWidgets('a lunch that stays where it is when the party comes to its day '
+      'is marked and not asked about', (tester) async {
+    final week = await pump(tester, withNutAt(_lunch, day: _sun));
+    expect(week.vm.isAllergenUnsafe('nut'), isFalse);
+
+    await move(tester, week, 'e-main', _sun, _middag);
+
+    expect(find.text('Lägg till ändå?'), findsNothing);
+    expect(week.vm.plan!.needsOn(_sun), nutFree);
+    expect(week.vm.isAllergenUnsafe('nut'), isTrue);
+  });
+
+  testWidgets(
+    'a lunch dragged to the party\'s day in the list is asked about',
+    (
+      tester,
+    ) async {
+      final week = await pump(
+        tester,
+        withNutAt(_lunch, day: _mon),
+        child: (c, w) => SingleChildScrollView(
+          child: WeekMealList(
+            vm: w.vm,
+            plan: w.vm.plan!,
+            partyEnabled: () => true,
+            onTapEmptySlot: (_, _) {},
+            onTapMeal: (_, _) {},
+            onTapOvrigt: (_) {},
+          ),
+        ),
+      );
+      await tester.tap(find.textContaining(RegExp('^Lunch')));
+      await tester.pumpAndSettle();
+
+      tester
+          .widget<ReorderableListView>(find.byType(ReorderableListView))
+          .onReorderItem!(_mon.index, _sat.index);
+      await tester.pumpAndSettle();
+      expect(find.text('Lägg till ändå?'), findsOneWidget);
+      await tapText(tester, 'Avbryt');
+
+      expect(week.vm.plan!.entryAt(_mon, _lunch)?.recipeId, 'nut');
+      expect(week.saves, 0);
+    },
+  );
+
   testWidgets('"Flytta" asks nothing when no guest gets the dish', (
     tester,
   ) async {

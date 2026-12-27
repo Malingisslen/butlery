@@ -4,6 +4,7 @@ import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/models/menu/meal_box.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/household_week_scope.dart';
+import 'package:butlery/repositories/interfaces/fresh_week_reader.dart';
 import 'package:butlery/repositories/interfaces/week_plan_store.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/week_plan_router.dart';
@@ -54,6 +55,33 @@ class _FakePersonal implements WeeklyMenuPlanRepository {
   }) async {
     calls.add('export:$userId');
     return const [];
+  }
+}
+
+class _FreshHousehold extends _FakeHousehold implements FreshWeekReader {
+  bool answered = true;
+
+  @override
+  Future<FreshWeek> fetchFreshWeek({
+    required String userId,
+    required DateTime weekStart,
+    bool copyOnly = false,
+  }) async {
+    calls.add(copyOnly ? 'copy:$userId' : 'fresh:$userId');
+    _maybeFail();
+    return (week: stored, fromServer: answered);
+  }
+}
+
+class _FreshPersonal extends _FakePersonal implements FreshWeekReader {
+  @override
+  Future<FreshWeek> fetchFreshWeek({
+    required String userId,
+    required DateTime weekStart,
+    bool copyOnly = false,
+  }) async {
+    calls.add(copyOnly ? 'copy:$userId' : 'fresh:$userId');
+    return (week: null, fromServer: true);
   }
 }
 
@@ -185,6 +213,84 @@ void main() {
       }
       expect(resolveCalls, 1);
       expect(household.calls, hasLength(4));
+    });
+  });
+
+  group('fresh reads (BUT-2761)', () {
+    late _FreshHousehold shared;
+    late _FreshPersonal own;
+    setUp(() {
+      shared = _FreshHousehold();
+      own = _FreshPersonal();
+      router = WeekPlanRouter(
+        personal: own,
+        household: shared,
+        scope: HouseholdWeekScope(
+          enabled: () => enabled,
+          resolve: (u) {
+            resolveCalls++;
+            return resolver(u);
+          },
+        ),
+      );
+    });
+
+    test('five recipes opened ask for the household once', () async {
+      shared.stored = householdPlan();
+      for (var i = 0; i < 5; i++) {
+        final read = await router.fetchFreshWeek(userId: uid, weekStart: feb);
+        expect(read.week!.householdId, hid);
+        expect(read.fromServer, isTrue);
+      }
+      expect(resolveCalls, 1);
+      expect(shared.calls, List.filled(5, 'fresh:$hid'));
+      expect(own.calls, isEmpty);
+    });
+
+    test(
+      'a copy asked for is asked for as one, own week or household',
+      () async {
+        await router.fetchFreshWeek(
+          userId: uid,
+          weekStart: feb,
+          copyOnly: true,
+        );
+        expect(shared.calls, ['copy:$hid']);
+
+        resolver = (_) async => null;
+        final alone = WeekPlanRouter(
+          personal: own,
+          household: shared,
+          scope: HouseholdWeekScope(enabled: () => true, resolve: resolver),
+        );
+        await alone.fetchFreshWeek(userId: uid, weekStart: feb, copyOnly: true);
+        expect(own.calls, ['copy:$uid']);
+      },
+    );
+
+    test('a copy is passed on as a copy', () async {
+      shared.answered = false;
+      final read = await router.fetchFreshWeek(userId: uid, weekStart: feb);
+      expect(read.fromServer, isFalse);
+    });
+
+    test('no household: the person\'s own week', () async {
+      resolver = (_) async => null;
+      final read = await router.fetchFreshWeek(userId: uid, weekStart: feb);
+      expect(read.fromServer, isTrue);
+      expect(own.calls, ['fresh:$uid']);
+      expect(shared.calls, isEmpty);
+    });
+
+    test('a refused read drops the scope and rethrows', () async {
+      shared.failure = PermissionDeniedException('no');
+      for (var i = 0; i < 2; i++) {
+        await expectLater(
+          router.fetchFreshWeek(userId: uid, weekStart: feb),
+          throwsA(isA<PermissionDeniedException>()),
+        );
+      }
+      expect(resolveCalls, 2);
     });
   });
 

@@ -63,10 +63,11 @@ async function reasonsGoWithTheNeeds(run: (from?: typeof db) => Promise<string>)
   const [userId, hid] = [`${RUN}u`, `${RUN}h`];
   const mine = own("u", "2027-W01");
   const ourWeek = shared("h", "2027-W01");
-  const seed = async () => {
+  const seed = async (dish: Record<string, unknown> = {}) => {
     await clear();
-    await mine.set(week("sat:mjölk;", { userId, variants: rows }));
-    await ourWeek.set(week("sat:mjölk;", { userId: hid, variants: rows }));
+    const entries = [{ id: "e1", day: "sat", slot: "ovrigt", course: "dessert", ...dish }];
+    await mine.set(week("sat:mjölk;", { userId, variants: rows, entries }));
+    await ourWeek.set(week("sat:mjölk;", { userId: hid, variants: rows, entries }));
     await db.doc(`households/${hid}`).set({ memberUserIds: [userId] });
     await db.doc(`users/${userId}/settings/preferences`).set({ allergenPreferences: { trackedAllergens: [], trackedDietary: [] } });
   };
@@ -87,6 +88,21 @@ async function reasonsGoWithTheNeeds(run: (from?: typeof db) => Promise<string>)
   await run();
   assert(await kinds(mine) === all && await kinds(ourWeek) === all, "somebody at home has the need: every reason stays");
   assert((await mine.get()).get("partyNeeds") === undefined, "and only the guests' need goes");
+
+  // The needs hold for the whole day, so a lunch or an övrigt dish that is none
+  // of the party's can be chosen for a guest too.
+  for (const slot of ["lunch", "ovrigt"]) {
+    await seed({ slot, course: null });
+    assert(await run() === "", `the run with a reason on the ${slot} finishes`);
+    assert(await kinds(mine) === "choice:null swap:null choice:ägg" &&
+      await kinds(ourWeek) === "swap:null choice:ägg", `the ${slot}: what it was chosen for goes with the need`);
+
+    await seed({ slot, course: null });
+    await db.doc(`diner_profiles/${RUN}k`).set({ householdId: hid, allergenPreferences: { trackedAllergens: ["mjölk"] } });
+    await run();
+    assert(await kinds(mine) === all && await kinds(ourWeek) === all,
+      `the ${slot}: somebody at home has the need, so every reason stays`);
+  }
 
   await seed();
   const blind = new Proxy(db, {

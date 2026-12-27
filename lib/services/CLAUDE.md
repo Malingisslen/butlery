@@ -103,8 +103,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   whether a dish is what its food must be; no async, no Firebase)
 - `lib/services/menu/guest_dish_verdict.dart` (pure function — the guests' verdict on a recipe
   opened from a party; no async, no Firebase)
-- `lib/services/menu/recipe_guest_needs.dart` (top-level lookup that reads the week through the
-  `readWeek` function it is given, for a recipe opened outside the week)
+- `lib/services/menu/recipe_guest_needs.dart` (top-level lookup of the week's guest needs,
+  server first with the device copy as a warning-only fallback, for a recipe opened outside the week)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for
   the weekdays that need a lunchbox or a middag; no Firebase, never throws)
 - `lib/services/menu/dish_familiarity.dart`, `menu_draw.dart` and `wish_tally.dart` beside it, and

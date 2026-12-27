@@ -31,7 +31,6 @@ class RecipeDetailRouteArgs {
     this.weekVariants,
     this.weekDish,
     this.guestNeeds,
-    this.findGuestNeeds = false,
     this.receivedCopy,
   });
 
@@ -75,10 +74,6 @@ class RecipeDetailRouteArgs {
   /// null when it was not.
   final GuestNeeds? guestNeeds;
 
-  /// Opened to be cooked, but not from the week: the page itself finds out
-  /// whether the dish stands on a party.
-  final bool findGuestNeeds;
-
   /// The share [recipe] was read from, when it is a copy somebody sent that
   /// is not saved yet (BUT-2660). The view is then read-only.
   final SharedRecipe? receivedCopy;
@@ -109,7 +104,6 @@ RecipeDetailRouteArgs decodeRecipeDetailRouteArgs(Object? arguments) {
           .toList(growable: false),
       weekDish: arguments['weekDish'],
       guestNeeds: arguments['guestNeeds'] as GuestNeeds?,
-      findGuestNeeds: arguments['findGuestNeeds'] as bool? ?? false,
       receivedCopy: arguments['receivedCopy'] as SharedRecipe?,
     );
   }
