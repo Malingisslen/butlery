@@ -148,3 +148,4 @@
   on a dish with a missing part (BUT-2483).
 - **A thing keyed on a DAY that travels with its main dish (party needs) has an empty-target case.** Move another evening's dish onto it while it has no main dish and assert the needs stay; and after every destructive move, assert Ångra appears with a save that never completes (BUT-2546).
 - **A "keeps every food" suite whose unknown food always sits in the LIST never reaches prose.** Put an unlisted, unmeasured one in a method paragraph beside a clean list and assert not FREE; `PostFoodWords` and the tagger's registry are different word lists (BUT-2749).
+- **A condition in CRF label post-processing is pinned by STUBBING `CrfViterbiDecoder`** with labels that reach only that condition; real-model rows leave most of them deletable-green.

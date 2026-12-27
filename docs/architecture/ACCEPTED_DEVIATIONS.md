@@ -10470,3 +10470,17 @@ guardian (BUT-2751)" under "Not caught". Malin 2026-12-27, card "Vem ska få god
 - **Not caught:** an adult who is not the guardian, a self-declared birth year, someone who turns 18 later
   this year (only the year is stored), a child entered as an adult guest, and a
   household where only minors remain (BUT-2764).
+
+### A bottle is not pork, and English metric units (prov 14, 2026-12-27)
+
+Defaults taken while mending small faults from a chain test, not Malin's decisions. There is no Linear issue.
+
+- **What.** `kTagGeneratorVersion` is 2.4.32, so every recipe is tagged once more.
+- **A bottle is neither pork nor a soft drink.** Without its dots, "fläsk" with the ending "a" is spelled as "flaska", and
+  "läsk" lies in it too. `CompoundHead` no longer finds either in a word that ends in "flaska" or "flaskor". "Rapsolja i
+  sprayflaska" goes from containing pork to unknown. It does not become free, since "sprayflaska" is no known food.
+- **Not covered.** "Sprayflaskor" still reads as pork: the lookup also tries the word without its plural ending. That is a
+  needless warning, not a missed one.
+- **English metric units read as the Swedish ones.** "500 milliliters vegetable stock" gets the verdict of "500 ml vegetable
+  stock". That can be FREE where the row was unknown, because the unit was read as part of the food's name. The line is
+  rewritten before it is read (`UnitDefinitions.withMetric`), since the server mirrors the table of short forms.

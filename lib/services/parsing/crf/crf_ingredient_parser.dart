@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import 'package:butlery/constants/preparation_words.dart';
 import 'package:butlery/models/parsing/field_result.dart';
 import 'package:butlery/models/parsing/parsed_ingredient.dart';
 import 'package:butlery/services/parsing/crf/crf_viterbi_decoder.dart';
@@ -33,6 +34,14 @@ class CrfIngredientParser {
     r'\s+efter\s+(smak|behov|önskan)$',
     caseSensitive: false,
   );
+
+  /// The model finds no name after "4 medelstora", and finds it after "4
+  /// stora".
+  static const _readAs = {
+    'medelstor': 'stor',
+    'medelstort': 'stort',
+    'medelstora': 'stora',
+  };
   static const _freshnessWords = {'färsk', 'färskt', 'färska'};
 
   /// Parses a single ingredient line into a structured ingredient.
@@ -75,11 +84,18 @@ class CrfIngredientParser {
       return ParsedIngredient.simple(line);
     }
 
-    final labels = _decoder.decode(tokens);
+    final labels = _decoder.decode([
+      for (final (i, token) in tokens.indexed)
+        // Nor does it know "skuren i bitar", which it adds to the name.
+        token.startsWith('skur') && tokens.elementAtOrNull(i + 1) == 'i'
+            ? 'skivad'
+            : _readAs[token.toLowerCase()] ?? token,
+    ]);
 
     // Post-processing: "färsk"/"färskt"/"färska" before a NAME token is part
     // of the name (e.g., "färsk basilika"), not a preparation descriptor
     _relabelFreshnessAsName(tokens, labels);
+    _extendColourName(tokens, labels);
 
     return assembleFromLabels(tokens, labels, line);
   }
@@ -109,8 +125,9 @@ class CrfIngredientParser {
 
   /// The amount cleanups both readers share, so a photographed row reads the
   /// same whichever one handles it.
-  static String withReadableAmount(String line) =>
-      withWrittenRange(withoutStrayBracket(line));
+  static String withReadableAmount(String line) => withWrittenRange(
+    withoutStrayBracket(UnitDefinitions.withMetric(line)),
+  );
 
   /// A bracket the camera read where a fraction stood ("1}, dl mjölk") is
   /// dropped, so the amount is not left inside the name.
@@ -428,6 +445,33 @@ class CrfIngredientParser {
           labels[i + 1] = BioLabel.iName;
         }
       }
+    }
+  }
+
+  static final _afterColour = RegExp(
+    r'^(?!(?:och|eller|som|till|med|utan|samt|från)$)\p{L}{3,}$',
+    caseSensitive: false,
+    unicode: true,
+  );
+  static const _dried = {'torkad', 'torkat', 'torkade'};
+
+  /// Mutates [labels] in place: a name that is only a colour ("vita" of "vita
+  /// bönor som du ...") takes the word after it, and "torkade" before it, since
+  /// the shop sells dried and tinned beans apart.
+  void _extendColourName(List<String> tokens, List<BioLabel> labels) {
+    final at = labels.indexOf(BioLabel.bName);
+    if (at < 0 ||
+        at + 1 >= tokens.length ||
+        labels.lastIndexWhere((l) => _spanTypeFor(l) == _SpanType.name) != at ||
+        labels[at + 1] != BioLabel.other ||
+        !PreparationWords.isColorDescriptor(tokens[at]) ||
+        !_afterColour.hasMatch(tokens[at + 1])) {
+      return;
+    }
+    labels[at + 1] = BioLabel.iName;
+    if (at > 0 && _dried.contains(tokens[at - 1].toLowerCase())) {
+      labels[at - 1] = BioLabel.bName;
+      labels[at] = BioLabel.iName;
     }
   }
 
