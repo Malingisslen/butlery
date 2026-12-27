@@ -158,37 +158,10 @@ void main() {
         expect(answer, isTrue);
       });
     });
-  });
 
-  group('a minor acting on the household group', () {
-    test('a child profile warns, also with nobody else in it', () async {
-      final fixture = ChildWarningFixture(adult: false);
-      when(() => fixture.households.getForUser(any())).thenAnswer(
-        (_) async => [
-          warningHousehold(members: const ['me']),
-        ],
-      );
-      expect(await _warning(fixture).forMinorActingOn(_group()), isTrue);
-    });
-
-    test('no child profile does not', () async {
-      final warning = _warning(
-        ChildWarningFixture(adult: false, child: false),
-      );
-      expect(await warning.forMinorActingOn(_group()), isFalse);
-    });
-
-    test('an adult is not warned and nothing is read', () async {
-      final fixture = ChildWarningFixture();
-      expect(await _warning(fixture).forMinorActingOn(_group()), isFalse);
-      verifyNever(() => fixture.households.getForUser(any()));
-    });
-
-    test('an unknown own age is not warned as a minor, but is warned on '
-        'the way out', () async {
+    test('an unknown own age is warned', () async {
       final fixture = ChildWarningFixture();
       when(() => fixture.profiles.currentUserProfile).thenReturn(null);
-      expect(await _warning(fixture).forMinorActingOn(_group()), isFalse);
       expect(await _warning(fixture).forAdultLeaving(_group()), isTrue);
       expect(await _warning(fixture).forAdultLeaving(), isTrue);
     });

@@ -10645,11 +10645,31 @@ Malin 2026-12-27: "Ja" to "ska barnens matprofiler raderas när sista vuxna läm
   is an adult, and telling members would disclose who is a minor, so the sentence is conditional ("Är du den sista vuxna").
 - **A member of unknown age keeps the profiles**, `isMinor` without a birth year included, since nothing clears that flag
   without one. So does a household that lists no members. The log warns. The profiles then stay until the age is known.
-- **A minor who owns the group can cause it** by removing the adult or ending the group, though they may not delete a
-  profile themselves. They are warned; the adult who is removed is not.
+- **A minor who owns the group cannot cause it**: see the next entry.
 - **Somebody who turns 18 later this year counts as an adult**, as in the rules, so the profiles stay.
 - **Adult guests' profiles stay.** They hold no allergies or diets.
 - **What outlives the profile:** the child's ratings until the next sweep (at most 28 days), the child as cook on a week
   (H-86) and on a dish wish for 28 days, all by id only. Also the child's id in a departed adult's own private weeks and cooked dishes, when
   two adults leave in separate writes and the later event runs first, or the run that deleted fails after the delete.
 - **An erasure can report done before the profiles are gone**, since the trigger runs after it.
+
+### A teenager never takes an adult out of the household (BUT-2764, 2026-12-27)
+
+Malin 2026-12-27, decision card "Får en tonåring ta bort den sista vuxna om barns matprofiler då raderas?": "Nej,
+tonåringar tar aldrig bort vuxna", with or without children's profiles. The rest is default taken.
+
+- **What.** In a group marked as the household, an owner who is not an adult by the rules' year count takes out one person
+  at a time, and only a known minor who has them as a friend, or an account that no longer exists. They unmark or delete
+  the group only when nobody else is in it. Ordinary groups are as before, and a member always leaves by themself.
+- **The refusal tells something:** the member is an adult, of unknown age, or a minor without the friendship. The app says
+  only "Bara en vuxen kan ta bort ...". The friend row is required because an owner may add any account id: without it, adding a
+  stranger and taking them out again would tell whether the account belongs to a child.
+- **Who is in the group counts, not who joined the household.** An adult who was added but never pressed "Gå med" stops the
+  teenager from ending it, and cannot receive the group either (`new-owner-not-in-household`). That adult leaves the group
+  or joins.
+- **Blocking an adult does not take them out.** The teenager leaves by handing the group over, if need be to that adult,
+  or erases the account.
+- **An open report on the group stops a handover,** so until a moderator has handled it the teenager cannot leave.
+- **An owner whose account has neither a birth year nor `isMinor`** counts as an adult in the app and not in the rules
+  (`UserProfile.isAccountAdult`), and learns of the limit from the refusal.
+- **An app from before this change** shows the refusal without a reason.

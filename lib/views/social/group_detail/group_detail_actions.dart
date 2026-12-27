@@ -1,7 +1,6 @@
 // lib/views/social/group_detail/group_detail_actions.dart
 
 import 'package:flutter/material.dart';
-import 'package:butlery/core/di/child_profile_warning_from_locator.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/friend_category.dart';
@@ -15,22 +14,11 @@ import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/widgets/social/report_content_dialog.dart';
 import 'package:butlery/core/events/group_events.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/views/social/group_detail/group_member_card.dart';
 
 /// GroupDetailActions - Group action methods
 /// Handles group-related actions like adding/removing members, editing, deleting.
 class GroupDetailActions {
-  static bool _checkingRemoval = false;
-
-  /// Null while an earlier tap is still being checked, so a second one stacks
-  /// no dialog.
-  static Future<bool?> _warnsBeforeRemoval(FriendCategory group) async {
-    if (_checkingRemoval) return null;
-    _checkingRemoval = true;
-    return childProfileWarningFromLocator()
-        .forMinorActingOn(group)
-        .whenComplete(() => _checkingRemoval = false);
-  }
-
   /// Report a member's profile / behavior within a group context.
   ///
   /// BUT-511 (Apple 1.2 / Play UGC): every member surface needs a report
@@ -71,17 +59,13 @@ class GroupDetailActions {
   ) async {
     if (members.isEmpty) return null;
 
-    final warnsChildProfiles = await _warnsBeforeRemoval(group);
-    if (warnsChildProfiles == null || !context.mounted) return null;
-
     final shouldRemove = await CommonDialogActions.showActionConfirmation(
       context: context,
       title: context.l10n.groupRemoveMember,
-      message: [
-        context.l10n.groupRemoveMultipleConfirm(members.length, group.name),
-        // Several can be picked, so the sentence names nobody.
-        if (warnsChildProfiles) context.l10n.childProfilesDeletedIfNoAdultLeft,
-      ].join('\n\n'),
+      message: context.l10n.groupRemoveMultipleConfirm(
+        members.length,
+        group.name,
+      ),
       confirmText: context.l10n.groupRemoveFromGroup,
       isDangerous: true,
     );
@@ -119,9 +103,19 @@ class GroupDetailActions {
           context.l10n.groupMembersRemoved(removed.length),
         );
       } else if (removed.isEmpty) {
+        // One name stands for them all when several were refused.
+        final onlyAdult = failed
+            .where((m) => reasons[m.uid] == MemberRemovalFailure.onlyAdult)
+            .firstOrNull;
         SnackBarUtils.showFailure(
           context,
-          what: context.l10n.groupMembersRemoveNone,
+          what: onlyAdult == null
+              ? context.l10n.groupMembersRemoveNone
+              : GroupMemberCard.removalFailureText(
+                  context,
+                  MemberRemovalFailure.onlyAdult,
+                  name: onlyAdult.displayName,
+                ),
           preserved: context.l10n.selectionFailedKept,
         );
       }
@@ -137,19 +131,13 @@ class GroupDetailActions {
     UserProfile member,
     FriendCategory group,
   ) async {
-    final warnsChildProfiles = await _warnsBeforeRemoval(group);
-    if (warnsChildProfiles == null || !context.mounted) return false;
-
     final shouldRemove = await CommonDialogActions.showActionConfirmation(
       context: context,
       title: context.l10n.groupRemoveMember,
-      message: [
-        context.l10n.groupRemoveMemberConfirm(member.displayName, group.name),
-        if (warnsChildProfiles)
-          context.l10n.memberChildProfilesDeletedIfLastAdult(
-            member.displayName,
-          ),
-      ].join('\n\n'),
+      message: context.l10n.groupRemoveMemberConfirm(
+        member.displayName,
+        group.name,
+      ),
       confirmText: context.l10n.groupRemoveFromGroup,
       isDangerous: true,
     );
@@ -157,13 +145,11 @@ class GroupDetailActions {
     if (shouldRemove == true) {
       try {
         final categoriesService = ServiceLocator.get<FriendsActions>();
-        final success = await categoriesService.categories
-            .removeFriendFromCategory(
-              member.uid,
-              group.id,
-            );
+        final reason = await categoriesService.categories
+            .removeFriendFromCategoryWithReason(member.uid, group.id);
 
-        if (success && context.mounted) {
+        if (!context.mounted) return reason == null;
+        if (reason == null) {
           SnackBarUtils.showSuccess(
             context,
             context.l10n.groupMemberRemoved(member.displayName),
@@ -171,9 +157,19 @@ class GroupDetailActions {
           GroupEventBus.memberRemoved();
           return true;
         }
+        SnackBarUtils.showFailure(
+          context,
+          what: reason == MemberRemovalFailure.onlyAdult
+              ? GroupMemberCard.removalFailureText(
+                  context,
+                  reason,
+                  name: member.displayName,
+                )
+              : context.l10n.groupRemoveMemberFailed,
+        );
       } catch (e) {
+        AppLogger.error('Failed to remove group member', e);
         if (context.mounted) {
-          AppLogger.error('Failed to remove group member', e);
           SnackBarUtils.showFailure(
             context,
             what: context.l10n.groupRemoveMemberFailed,

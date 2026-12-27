@@ -102,7 +102,7 @@ Already modular services or well-organized modules within service facades. Furth
 | `messaging_service.dart` | 871 | Chat/messaging service. Poll close and winner resolution live in `messaging/poll_resolution_operations.dart` (BUT-1923). |
 | `text_import_strategy.dart` | 1980 | Text-based recipe import strategy. Row refreshed 2026-10-30, re-measured 2026-12-22. |
 | `friends_management_operations.dart` | 809 | Add/remove/block friends operations |
-| `friend_categories_operations.dart` | 681 | Friend category CRUD operations |
+| `friend_categories_operations.dart` | 692 | Friend category CRUD operations |
 | `social_menu_coordinator.dart` | 626 | Social menu sharing coordinator |
 | `rating_statistics.dart` | 682 | Recipe rating stats calculations |
 | `personal_shopping_operations.dart` | 621 | Personal shopping list CRUD |

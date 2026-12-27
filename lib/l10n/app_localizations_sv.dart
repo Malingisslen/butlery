@@ -12697,26 +12697,33 @@ class AppLocalizationsSv extends AppLocalizations {
       'Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.';
 
   @override
-  String memberChildProfilesDeletedIfLastAdult(String name) {
-    return 'Är $name den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.';
-  }
-
-  @override
-  String get childProfilesDeletedIfNoAdultLeft =>
-      'Finns ingen vuxen kvar i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.';
-
-  @override
   String get childProfilesDeletedWithAccount =>
       'Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna, när kontot raderas.';
 
   @override
-  String get householdUnmarkTitle => 'Sluta vara hushåll?';
+  String groupMemberRemoveFailedOnlyAdult(String name) {
+    return 'Bara en vuxen kan ta bort $name ur hushållet. $name kan lämna gruppen själv.';
+  }
 
   @override
-  String get householdUnmarkMessage => 'De andra lämnar hushållet.';
+  String get householdCannotEndTitle => 'Du kan inte avsluta hushållet än';
 
   @override
-  String get householdUnmarkConfirm => 'Sluta vara hushåll';
+  String get householdCannotEndMessage =>
+      'Den som är under 18 kan avsluta hushållet först när ingen annan är kvar i gruppen. De andra kan lämna själva. Du kan också lämna över gruppen till någon annan och lämna den.';
+
+  @override
+  String get householdMarkTitle => 'Göra gruppen till ert hushåll?';
+
+  @override
+  String get householdMarkMessage =>
+      'Så länge du är under 18 kan du inte ta bort vuxna ur hushållet, och du kan avsluta det först när ingen annan är kvar.';
+
+  @override
+  String get householdMarkConfirm => 'Gör till hushåll';
+
+  @override
+  String get householdChangeFailed => 'Det gick inte att ändra hushållet.';
 
   @override
   String get householdLeaveWeekCopyNote =>

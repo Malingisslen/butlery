@@ -1,5 +1,6 @@
 // test/unit/services/unified/operations/friend_categories_operations_test.dart
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:get_it/get_it.dart';
@@ -671,6 +672,237 @@ void main() {
 
         expect(reason, MemberRemovalFailure.notSaved);
         expect(plain, isFalse);
+      });
+
+      group('BUT-2764: the household group', () {
+        FriendCategory household({
+          required String id,
+          String ownerId = 'user_123',
+          bool isHousehold = true,
+        }) => FriendCategory(
+          id: id,
+          name: id,
+          ownerId: ownerId,
+          friendUserIds: [ownerId, 'friend_1'],
+          isHousehold: isHousehold,
+        );
+
+        final denied = FirebaseException(
+          plugin: 'cloud_firestore',
+          code: 'permission-denied',
+        );
+
+        void useGroups(List<FriendCategory> groups) =>
+            mockParentService.setFriendsState(
+              categoriesList: groups,
+              currentUserId: 'user_123',
+            );
+
+        void refuseSync([Object? error]) => when(
+          () => mockParentService.syncCategoryToFirebaseInternal(
+            any(),
+            previous: any(named: 'previous'),
+          ),
+        ).thenThrow(error ?? denied);
+
+        void expectNothingApplied() => verifyNever(
+          () => mockParentService.updateCategoryInternal(any(), any()),
+        );
+
+        test('a refused removal is onlyAdult and the member stays', () async {
+          useGroups([household(id: 'home')]);
+          refuseSync();
+
+          final reason = await operations.removeFriendFromCategoryWithReason(
+            'friend_1',
+            'home',
+          );
+
+          expect(reason, MemberRemovalFailure.onlyAdult);
+          expectNothingApplied();
+          expect(
+            operations.getCategoryById('home')?.friendUserIds,
+            contains('friend_1'),
+          );
+        });
+
+        test('a refused leave is notSaved', () async {
+          useGroups([
+            FriendCategory(
+              id: 'home',
+              name: 'home',
+              ownerId: 'friend_1',
+              friendUserIds: const ['friend_1', 'user_123'],
+              isHousehold: true,
+            ),
+          ]);
+          refuseSync();
+
+          expect(
+            await operations.removeFriendFromCategoryWithReason(
+              'user_123',
+              'home',
+            ),
+            MemberRemovalFailure.notSaved,
+          );
+          expectNothingApplied();
+        });
+
+        test('a refused removal from another group is notSaved', () async {
+          useGroups([household(id: 'club', isHousehold: false)]);
+          refuseSync();
+
+          expect(
+            await operations.removeFriendFromCategoryWithReason(
+              'friend_1',
+              'club',
+            ),
+            MemberRemovalFailure.notSaved,
+          );
+        });
+
+        test('a network error is notSaved and the member stays', () async {
+          useGroups([household(id: 'home')]);
+          refuseSync(
+            FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
+          );
+
+          expect(
+            await operations.removeFriendFromCategoryWithReason(
+              'friend_1',
+              'home',
+            ),
+            MemberRemovalFailure.notSaved,
+          );
+          expectNothingApplied();
+        });
+
+        test('a removal is saved before it is applied', () async {
+          useGroups([household(id: 'home')]);
+          final order = <String>[];
+          when(
+            () => mockParentService.syncCategoryToFirebaseInternal(
+              any(),
+              previous: any(named: 'previous'),
+            ),
+          ).thenAnswer((_) async => order.add('server'));
+          when(
+            () => mockParentService.updateCategoryInternal(any(), any()),
+          ).thenAnswer((_) => order.add('cache'));
+
+          await operations.removeFriendFromCategoryWithReason(
+            'friend_1',
+            'home',
+          );
+
+          expect(order, ['server', 'cache']);
+        });
+
+        test('a refused switch changes nothing here', () async {
+          useGroups([household(id: 'home')]);
+          refuseSync();
+
+          expect(await operations.toggleHousehold('home', false), isFalse);
+          expectNothingApplied();
+        });
+
+        test(
+          'a refused unmarking of the old household marks nothing',
+          () async {
+            useGroups([
+              household(id: 'home'),
+              household(id: 'club', isHousehold: false),
+            ]);
+            // Only the old household is refused, so a mark that went first or
+            // skipped it would succeed here.
+            when(
+              () => mockParentService.syncCategoryToFirebaseInternal(
+                any(
+                  that: isA<FriendCategory>().having((c) => c.id, 'id', 'home'),
+                ),
+                previous: any(named: 'previous'),
+              ),
+            ).thenThrow(denied);
+
+            expect(await operations.toggleHousehold('club', true), isFalse);
+            expectNothingApplied();
+            verifyNever(
+              () => mockParentService.syncCategoryToFirebaseInternal(
+                any(
+                  that: isA<FriendCategory>().having((c) => c.id, 'id', 'club'),
+                ),
+                previous: any(named: 'previous'),
+              ),
+            );
+          },
+        );
+
+        test('marking unmarks the old household first, each saved before it '
+            'is applied', () async {
+          useGroups([
+            household(id: 'home'),
+            household(id: 'club', isHousehold: false),
+          ]);
+          final order = <String>[];
+          when(
+            () => mockParentService.syncCategoryToFirebaseInternal(
+              any(),
+              previous: any(named: 'previous'),
+            ),
+          ).thenAnswer((call) async {
+            final c = call.positionalArguments.first as FriendCategory;
+            order.add('server ${c.id} ${c.isHousehold}');
+          });
+          when(
+            () => mockParentService.updateCategoryInternal(any(), any()),
+          ).thenAnswer((call) {
+            final c = call.positionalArguments[1] as FriendCategory;
+            order.add('cache ${c.id} ${c.isHousehold}');
+          });
+
+          expect(await operations.toggleHousehold('club', true), isTrue);
+
+          expect(order, [
+            'server home false',
+            'cache home false',
+            'server club true',
+            'cache club true',
+          ]);
+        });
+
+        test('marking leaves another person\'s household alone', () async {
+          useGroups([
+            household(id: 'theirs', ownerId: 'friend_2'),
+            household(id: 'club', isHousehold: false),
+          ]);
+
+          expect(await operations.toggleHousehold('club', true), isTrue);
+
+          final synced = verify(
+            () => mockParentService.syncCategoryToFirebaseInternal(
+              captureAny(),
+              previous: any(named: 'previous'),
+            ),
+          ).captured.cast<FriendCategory>();
+          expect(synced.map((c) => c.id), ['club']);
+        });
+
+        test('a refused delete keeps the group and its members', () async {
+          useGroups([household(id: 'home')]);
+          mockParentService.friendCategoryRelationshipsInternal['friend_1'] = {
+            'home',
+          };
+          when(
+            () => mockParentService.deleteCategoryFromFirebaseInternal(any()),
+          ).thenThrow(denied);
+
+          expect(await operations.deleteCategory('home'), isFalse);
+          verifyNever(() => mockParentService.removeCategoryInternal(any()));
+          expect(
+            mockParentService.friendCategoryRelationshipsInternal['friend_1'],
+            {'home'},
+          );
+        });
       });
 
       test('should move friend between categories', () async {

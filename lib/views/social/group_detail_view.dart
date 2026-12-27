@@ -145,7 +145,13 @@ class _GroupDetailViewState extends State<GroupDetailView>
             value: value,
           ) &&
           mounted) {
-        await _viewModel.toggleHousehold(value);
+        final saved = await _viewModel.toggleHousehold(value);
+        if (!saved && mounted) {
+          SnackBarUtils.showFailure(
+            context,
+            what: context.l10n.householdChangeFailed,
+          );
+        }
       }
     } finally {
       _changingHousehold = false;

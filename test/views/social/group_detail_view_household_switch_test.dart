@@ -1,5 +1,5 @@
-// BUT-2764: a minor is asked before the household switch unmarks a group that
-// holds a child's diner profile.
+// BUT-2764: what the household switch asks and tells an owner under 18, and
+// what it shows when the change is not saved.
 
 import 'dart:async';
 
@@ -14,7 +14,6 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/group_invitation.dart';
-import 'package:butlery/models/household.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/group_shared_content_service.dart';
@@ -41,11 +40,16 @@ class _MockFlags extends Mock implements FeatureFlagService {}
 
 class _MockSharedContent extends Mock implements GroupSharedContentService {}
 
-FriendCategory _group(String id, {required bool isHousehold}) => FriendCategory(
+FriendCategory _group(
+  String id, {
+  required bool isHousehold,
+  List<String> members = const ['me', 'erik'],
+  String ownerId = 'me',
+}) => FriendCategory(
   id: id,
-  ownerId: 'me',
+  ownerId: ownerId,
   name: 'Hemma',
-  friendUserIds: const ['erik'],
+  friendUserIds: members,
   isHousehold: isHousehold,
 );
 
@@ -93,26 +97,21 @@ void main() {
   });
 
   /// Opens group 'g1' and taps its household switch.
-  Future<void> flip(
+  Future<ChildWarningFixture> flip(
     WidgetTester tester, {
     required bool isHousehold,
     bool adult = false,
-    bool child = true,
+    bool loaded = true,
+    List<String> members = const ['me', 'erik'],
     List<FriendCategory> others = const [],
-    Completer<List<Household>>? held,
   }) async {
-    final group = _group('g1', isHousehold: isHousehold);
+    final group = _group('g1', isHousehold: isHousehold, members: members);
     when(() => friends.getCategoryById('g1')).thenReturn(group);
     when(() => categories.categoriesList).thenReturn([group, ...others]);
-    final fixture = ChildWarningFixture(
-      adult: adult,
-      child: child,
-      groupOwnerId: 'me',
-    )..register(permission: false);
-    if (held != null) {
-      when(
-        () => fixture.households.getForUser(any()),
-      ).thenAnswer((_) => held.future);
+    final fixture = ChildWarningFixture(adult: adult)
+      ..register(permission: false);
+    if (!loaded) {
+      when(() => fixture.profiles.currentUserProfile).thenReturn(null);
     }
     await tester.pumpWidget(
       MaterialApp(
@@ -133,6 +132,7 @@ void main() {
     await tester.tap(find.text(sv.householdToggle));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
+    return fixture;
   }
 
   Future<void> answer(WidgetTester tester, String button) async {
@@ -141,87 +141,121 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  testWidgets('a minor unmarking is asked, and Avbryt changes nothing', (
+  void expectNoQuestion() {
+    expect(find.text(sv.householdCannotEndTitle), findsNothing);
+    expect(find.text(sv.householdMarkTitle), findsNothing);
+  }
+
+  testWidgets('a minor cannot switch off a household others are in', (
     tester,
   ) async {
-    await flip(tester, isHousehold: true);
-    expect(find.text(sv.householdUnmarkTitle), findsOneWidget);
+    final fixture = await flip(tester, isHousehold: true);
+    expect(find.text(sv.householdCannotEndTitle), findsOneWidget);
+    expect(find.text(sv.householdCannotEndMessage), findsOneWidget);
+    await answer(tester, sv.commonClose);
+    verifyNever(() => categories.toggleHousehold(any(), any()));
+    verifyNever(() => fixture.households.getForUser(any()));
+  });
+
+  testWidgets('a minor alone in the household switches it off', (tester) async {
+    await flip(tester, isHousehold: true, members: ['me']);
+    expectNoQuestion();
+    verify(() => categories.toggleHousehold('g1', false)).called(1);
+  });
+
+  testWidgets('a minor is asked before marking a group with others, and '
+      'Avbryt changes nothing', (tester) async {
+    await flip(tester, isHousehold: false);
+    expect(find.text(sv.householdMarkTitle), findsOneWidget);
+    expect(find.text(sv.householdMarkMessage), findsOneWidget);
+    await answer(tester, sv.commonCancel);
+    verifyNever(() => categories.toggleHousehold(any(), any()));
+    await answer(tester, sv.householdToggle);
+    expect(find.text(sv.householdMarkTitle), findsOneWidget);
+    await answer(tester, sv.householdMarkConfirm);
+    verify(() => categories.toggleHousehold('g1', true)).called(1);
+  });
+
+  testWidgets('a second tap while the change is being saved saves once', (
+    tester,
+  ) async {
+    final saving = Completer<bool>();
+    when(
+      () => categories.toggleHousehold(any(), any()),
+    ).thenAnswer((_) => saving.future);
+    await flip(tester, isHousehold: true, adult: true);
+    await tester.tap(find.text(sv.householdToggle));
+    await tester.pump(const Duration(milliseconds: 300));
+    verify(() => categories.toggleHousehold('g1', false)).called(1);
+    saving.complete(true);
+    await tester.pump(const Duration(milliseconds: 300));
+  });
+
+  testWidgets('a minor marking a group with nobody else is not asked', (
+    tester,
+  ) async {
+    await flip(tester, isHousehold: false, members: ['me']);
+    expectNoQuestion();
+    verify(() => categories.toggleHousehold('g1', true)).called(1);
+  });
+
+  testWidgets('a minor cannot mark a group when that would end a household '
+      'others are in', (tester) async {
+    await flip(
+      tester,
+      isHousehold: false,
+      members: ['me'],
+      others: [_group('g2', isHousehold: true)],
+    );
+    expect(find.text(sv.householdCannotEndTitle), findsOneWidget);
+    await answer(tester, sv.commonClose);
+    verifyNever(() => categories.toggleHousehold(any(), any()));
+  });
+
+  for (final (name, other) in [
+    (
+      'their own with nobody else',
+      _group(
+        'g2',
+        isHousehold: true,
+        members: [
+          'me',
+        ],
+      ),
+    ),
+    ('another person\'s', _group('g2', isHousehold: true, ownerId: 'erik')),
+  ]) {
+    testWidgets('a household that is $name does not stop a mark', (
+      tester,
+    ) async {
+      await flip(tester, isHousehold: false, others: [other]);
+      expect(find.text(sv.householdCannotEndTitle), findsNothing);
+      expect(find.text(sv.householdMarkTitle), findsOneWidget);
+    });
+  }
+
+  for (final (name, adult, loaded) in [
+    ('an adult owner', true, true),
+    ('an owner whose profile is not loaded', false, false),
+  ]) {
+    testWidgets('$name is asked nothing', (tester) async {
+      await flip(tester, isHousehold: true, adult: adult, loaded: loaded);
+      expectNoQuestion();
+      verify(() => categories.toggleHousehold('g1', false)).called(1);
+    });
+  }
+
+  testWidgets('a change that is not saved says so and the switch stays on', (
+    tester,
+  ) async {
+    when(
+      () => categories.toggleHousehold(any(), any()),
+    ).thenAnswer((_) async => false);
+    await flip(tester, isHousehold: true, adult: true);
+    expect(find.textContaining(sv.householdChangeFailed), findsOneWidget);
     expect(
-      find.textContaining(sv.childProfilesDeletedIfNoAdultLeft),
+      find.byWidgetPredicate((w) => w is Switch && w.value),
       findsOneWidget,
     );
-    await answer(tester, sv.commonCancel);
-    verifyNever(() => categories.toggleHousehold(any(), any()));
-  });
-
-  testWidgets('after Avbryt the switch asks again', (tester) async {
-    await flip(tester, isHousehold: true);
-    await answer(tester, sv.commonCancel);
-    await answer(tester, sv.householdToggle);
-    expect(find.text(sv.householdUnmarkTitle), findsOneWidget);
-  });
-
-  // The read is held open, so both taps fall inside it.
-  testWidgets('a double tap on the switch asks once', (tester) async {
-    final read = Completer<List<Household>>();
-    await flip(tester, isHousehold: true, held: read);
-    await tester.tap(find.text(sv.householdToggle));
-    read.complete([warningHousehold(groupOwnerId: 'me')]);
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text(sv.householdUnmarkTitle), findsOneWidget);
-  });
-
-  testWidgets('a minor who confirms unmarks', (tester) async {
-    await flip(tester, isHousehold: true);
-    await answer(tester, sv.householdUnmarkConfirm);
-    verify(() => categories.toggleHousehold('g1', false)).called(1);
-  });
-
-  testWidgets('an adult owner sees no dialog', (tester) async {
-    await flip(tester, isHousehold: true, adult: true);
-    expect(find.text(sv.householdUnmarkTitle), findsNothing);
-    verify(() => categories.toggleHousehold('g1', false)).called(1);
-  });
-
-  testWidgets('a minor with no child profile sees no dialog', (tester) async {
-    await flip(tester, isHousehold: true, child: false);
-    expect(find.text(sv.householdUnmarkTitle), findsNothing);
-    verify(() => categories.toggleHousehold('g1', false)).called(1);
-  });
-
-  testWidgets('marking another group asks about the one it unmarks', (
-    tester,
-  ) async {
-    // The fixture's household is linked to 'g1', here the other group.
-    final marked = _group('g2', isHousehold: false);
-    final unmarked = _group('g1', isHousehold: true);
-    when(() => friends.getCategoryById('g2')).thenReturn(marked);
-    when(() => categories.categoriesList).thenReturn([marked, unmarked]);
-    ChildWarningFixture(
-      adult: false,
-      groupOwnerId: 'me',
-    ).register(permission: false);
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('sv', 'SE'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        theme: AppTheme.lightTheme,
-        home: const GroupDetailView(groupId: 'g2'),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.text(sv.householdToggle));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text(sv.householdUnmarkTitle), findsOneWidget);
-    await answer(tester, sv.commonCancel);
-    verifyNever(() => categories.toggleHousehold(any(), any()));
   });
 }

@@ -34,33 +34,20 @@ class ChildProfileWarning {
     if (_isAdult == false || (group != null && !group.isHousehold)) {
       return false;
     }
-    return _childAtRisk(group, needsAnotherMember: true);
+    return _childAtRisk(group);
   }
 
-  /// For a person known not to be an adult who removes a member from [group],
-  /// unmarks it or deletes it.
-  Future<bool> forMinorActingOn(FriendCategory group) async {
-    if (_isAdult != false || !group.isHousehold) return false;
-    return _childAtRisk(group, needsAnotherMember: false);
-  }
-
-  Future<bool> _childAtRisk(
-    FriendCategory? group, {
-    required bool needsAnotherMember,
-  }) async {
+  Future<bool> _childAtRisk(FriendCategory? group) async {
     if (!_isOnline()) return true;
     try {
-      return await _read(
-        group,
-        needsAnotherMember,
-      ).timeout(patience, onTimeout: () => true);
+      return await _read(group).timeout(patience, onTimeout: () => true);
     } catch (e) {
       AppLogger.warning('Could not read the household before warning: $e');
       return true;
     }
   }
 
-  Future<bool> _read(FriendCategory? group, bool needsAnotherMember) async {
+  Future<bool> _read(FriendCategory? group) async {
     final repository = _links.households();
     final diners = _links.dinerProfiles();
     final userId = _links.currentUserId();
@@ -80,8 +67,7 @@ class ChildProfileWarning {
               household.sourceGroupOwnerId == group.ownerId)) {
         continue;
       }
-      if (needsAnotherMember &&
-          !household.members.any((m) => m.userId != userId)) {
+      if (!household.members.any((m) => m.userId != userId)) {
         continue;
       }
       final profiles = await diners.getByHousehold(household.id);

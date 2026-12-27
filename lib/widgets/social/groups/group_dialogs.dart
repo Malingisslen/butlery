@@ -1,7 +1,6 @@
 // lib/widgets/social/groups/group_dialogs.dart
 
 import 'package:flutter/material.dart';
-import 'package:butlery/core/di/child_profile_warning_from_locator.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -14,6 +13,7 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/social/groups/create_group_dialog.dart';
 import 'package:butlery/widgets/social/groups/edit_group_dialog.dart';
+import 'package:butlery/widgets/social/groups/household_switch_flow.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/widgets/common/dialogs/destructive_confirmation_dialog.dart';
@@ -50,30 +50,22 @@ class GroupDialogs {
     );
   }
 
-  static bool _checkingDelete = false;
-
   /// Deletes the group from inside the shared destructive dialog, so a
   /// failure stays in the dialog with Försök igen.
   static Future<bool> showDeleteGroupDialog(
     BuildContext context, {
     required FriendCategory group,
   }) async {
+    if (HouseholdSwitchFlow.keepsHousehold(group)) {
+      await HouseholdSwitchFlow.showCannotEnd(context);
+      return false;
+    }
     final l10n = context.l10n;
-    // A second tap during the read would stack a second dialog.
-    if (_checkingDelete) return false;
-    _checkingDelete = true;
-    final warnsChildProfiles = await childProfileWarningFromLocator()
-        .forMinorActingOn(group)
-        .whenComplete(() => _checkingDelete = false);
-    if (!context.mounted) return false;
     final result = await DestructiveConfirmationDialog.show(
       context,
       title: l10n.groupDeleteConfirmTitle,
       itemName: group.name,
-      warning: [
-        l10n.groupDeleteWarning,
-        if (warnsChildProfiles) l10n.childProfilesDeletedIfNoAdultLeft,
-      ].join('\n\n'),
+      warning: l10n.groupDeleteWarning,
       irreversible: true,
       primaryActionText: l10n.groupDeleteTheGroup,
       onConfirm: () async {
