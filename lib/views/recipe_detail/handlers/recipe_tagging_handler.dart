@@ -86,6 +86,12 @@ class RecipeTaggingHandler {
         return;
       }
 
+      // A newer app's or a better tagging won: nothing to save.
+      if (identical(tagResult, viewModel.recipe.core.tagResult)) {
+        SnackBarUtils.showInfo(context, context.l10n.taggingTagsKept);
+        return;
+      }
+
       // Create updated recipe with new tags
       final updatedRecipe = Recipe(
         core: viewModel.recipe.core.copyWith(tagResult: tagResult),

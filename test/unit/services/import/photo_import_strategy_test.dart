@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 // Production imports
+import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/services/import/photo_import_strategy.dart';
 import 'package:butlery/services/import/text_import_strategy.dart';
 import 'package:butlery/services/import/import_strategy.dart';
@@ -552,6 +553,39 @@ void main() {
         expect(result.recipe!.ingredients, hasLength(2));
         expect(result.recipe!.instructions, hasLength(2));
       });
+
+      test(
+        'a recipe read from a photo is labelled as a photo, not as text',
+        () async {
+          when(() => mockOcrService.extractText(any())).thenAnswer(
+            (_) async => _createOCRResult(
+              text: 'Pannkakor\n3 ägg\nVispa och stek',
+              confidence: 0.88,
+              processingMethod: 'on_device',
+              isSuccessful: true,
+            ),
+          );
+          final fromText = _createTestRecipe(
+            title: 'Pannkakor',
+            ingredients: ['3 ägg'],
+            instructions: ['Vispa och stek'],
+          ).copyWith(sourceUrl: AppLocale.current.textImportSourceUrl);
+          when(
+            () =>
+                mockTextStrategy.import(any(), options: any(named: 'options')),
+          ).thenAnswer((_) async => ImportResult.success(fromText));
+
+          final result = await strategy.import(
+            'photo',
+            options: {'imageBytes': testImageBytes},
+          );
+
+          expect(
+            result.recipe!.sourceUrl,
+            AppLocale.current.photoImportSourceUrl,
+          );
+        },
+      );
 
       test('should handle text parsing failure', () async {
         // Arrange

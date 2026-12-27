@@ -17779,6 +17779,24 @@ abstract class AppLocalizations {
   /// **'Importerat från text'**
   String get textImportSourceUrl;
 
+  /// No description provided for @signOutNotificationsMayContinue.
+  ///
+  /// In sv, this message translates to:
+  /// **'Notiser kan fortsätta komma tills du öppnar appen med nät.'**
+  String get signOutNotificationsMayContinue;
+
+  /// No description provided for @taggingTagsKept.
+  ///
+  /// In sv, this message translates to:
+  /// **'De tidigare taggarna behölls.'**
+  String get taggingTagsKept;
+
+  /// No description provided for @photoImportSourceUrl.
+  ///
+  /// In sv, this message translates to:
+  /// **'Importerat från foto'**
+  String get photoImportSourceUrl;
+
   /// No description provided for @assistedImportSelectInstructionsError.
   ///
   /// In sv, this message translates to:

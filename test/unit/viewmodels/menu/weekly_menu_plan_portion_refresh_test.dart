@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
@@ -86,15 +87,18 @@ void main() {
   tearDownAll(BaseUnitTest.teardownUnit);
 
   /// The week on screen with the household still to be read.
-  Future<void> open({List<EntryVariant>? variants}) async {
+  Future<void> open({
+    List<EntryVariant>? variants,
+    WeeklyMenuPlan Function(WeeklyMenuPlan)? shape,
+  }) async {
     final plans = _Plans();
     when(
       () => plans.fetchForWeek(
         userId: any(named: 'userId'),
         weekStart: any(named: 'weekStart'),
       ),
-    ).thenAnswer(
-      (_) async => WeeklyMenuPlan.empty(userId: 'u', date: _monday).copyWith(
+    ).thenAnswer((_) async {
+      final week = WeeklyMenuPlan.empty(userId: 'u', date: _monday).copyWith(
         entries: [
           WeeklyMenuPlanEntry(
             id: 'e1',
@@ -105,8 +109,9 @@ void main() {
             variants: variants ?? [_swap],
           ),
         ],
-      ),
-    );
+      );
+      return shape?.call(week) ?? week;
+    });
     (TestServiceLocator.get<AuthRepository>() as FakeAuthRepository)
         .setAuthState(userId: 'u');
     final user = _User();
@@ -174,6 +179,34 @@ void main() {
 
     expect(redrawn, greaterThan(0));
     expect(shown(), isEmpty);
+  });
+
+  test('a lunch box cooked with the middag counts, as the shopping list counts '
+      'it, so a swap the list buys is shown', () async {
+    WeeklyMenuPlan oneEats(WeeklyMenuPlan week) => week.copyWith(
+      eaterCounts: {
+        DayOfWeek.mon: {MealSlot.middag: 1},
+      },
+    );
+    known = _home('Elsa');
+    await open(shape: oneEats);
+    expect(shown(), isEmpty, reason: 'premise: one portion, not apart');
+    vm.dispose();
+
+    await open(
+      shape: (week) => oneEats(week).withLunchbox(
+        DayOfWeek.tue,
+        const Lunchbox(
+          source: LunchboxSource.leftovers,
+          fromDay: DayOfWeek.mon,
+          portions: 2,
+        ),
+      ),
+    );
+    addTearDown(vm.dispose);
+
+    expect(shown().single.share!.names, ['Elsa']);
+    expect(shown().single.share!.total, 3);
   });
 
   test('a week without such a swap is not redrawn for that', () async {

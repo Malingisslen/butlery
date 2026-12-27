@@ -164,7 +164,7 @@ This section is the long-form answer pack: every IARC category, the question Pla
 ### 5.4 User-Generated Content (UGC)
 
 - **IARC question (paraphrase):** "Can users post content (text, images, audio, video) that is visible to other users?"
-- **Answer:** **Yes.** Users post recipes (text + photos), recipe comments, ratings, and group chat messages. **Moderation defense:** in-app report on recipe / comment / message / cook snap / profile / rating, 24 h admin action SLA, block on friend profile, hard-delete capability for admins, mandatory Community Guidelines acceptance at sign-up. This satisfies Apple Review Guideline 1.2 and Play UGC Policy.
+- **Answer:** **Yes.** Users post recipes (text + photos), recipe comments, ratings, and group chat messages. **Moderation defense:** in-app report on recipe / comment / message / cook snap / profile / rating, 24 h admin action SLA, block on friend profile, hard-delete capability for admins, mandatory Community Guidelines acceptance at sign-up. This satisfies Apple Review Guideline 1.2 and Play UGC Policy. **Open recipe links (BUT-681):** once `recipeLinksEnabled` is on, a user aged 15 or over can create a link that lets anyone who has it read one recipe on butlery.se without an account. The page has no feed, no search, no comments and no owner name, and is `noindex`; anyone can report it by email, and a moderator can stop the link. The "public feed / discovery" trigger in §5.11 is therefore not met.
 - **Apple equivalent:** "Unrestricted Web Access" → **No**; "User-Generated Content" → **Yes**. App Store Connect requires "Yes" to UGC to push the rating to 12+ when combined with messaging.
 
 ### 5.5 Location sharing
@@ -264,7 +264,10 @@ made for kids" questionnaires. Cross-references:
 5. **UGC + messaging surface targets adult-to-adult communication.**
    Friend graph, group chat and comments are scoped to people
    who passed the 15+ age gate. Block + report flow on every UGC surface
-   (cross-ref §2 / §5.4 above).
+   (cross-ref §2 / §5.4 above). The exception, once `recipeLinksEnabled` is
+   on, is a recipe behind an open link (BUT-681): anyone who has the link can
+   read it, without an account and whatever their age. The page offers no way
+   to contact the owner.
 
 ### Apple App Store Connect — Made for Kids workflow
 

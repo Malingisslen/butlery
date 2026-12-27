@@ -1,7 +1,7 @@
 # COMMUNITY GUIDELINES FOR BUTLERY
 
-Last updated: 2026-10-10
-Version: 2026-10-10
+Last updated: 2026-12-27
+Version: 2026-12-27
 
 ---
 
@@ -78,7 +78,7 @@ If we remove something you posted or hide your profile and you believe the decis
 
 ## 9. Reporting
 
-If you see content or behavior that violates these guidelines, report it through the report function in the app. All reports are treated confidentially.
+If you see content or behavior that violates these guidelines, report it through the report function in the app. You report a recipe behind an open link with "Report" ("Anmäl" on the web page), which creates an email to us. This works without an account too. All reports are treated confidentially.
 
 If your name is on a dish in a shared menu that you did not make, tap "This is not my dish". Your name is then removed from the dish, and a moderator looks at the report. The person who shared the menu gets no warning for it, since anyone in the menu may have added the dish.
 

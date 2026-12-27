@@ -4,8 +4,8 @@
  * This module provides:
  * - Two model profiles, both inside the EU (GDPR Chapter V — EU data residency):
  *   TEXT_PROFILE (VERTEX_LOCATION) and VISION_PROFILE (VISION_LOCATION). Text
- *   calls use the first and photo calls the second; each falls back to the
- *   other when Vertex answers NOT_FOUND
+ *   calls use the first, photo and page-line calls the second; each falls back
+ *   to the other when Vertex answers NOT_FOUND
  * - Vertex AI clients cached per profile, so neither shares the other's
  *   location or endpoint
  * - Service-account auth via Application Default Credentials (no API key)
@@ -176,6 +176,27 @@ export function getIngredientLinesModel(client: GeminiClient): GeminiModel {
 /** As `getTextFallbackModel`, for ingredient line parsing. */
 export function getIngredientLinesFallbackModel(client: GeminiClient): GeminiModel {
   return ingredientLinesModel(client, VISION_PROFILE);
+}
+
+// No responseSchema: the questions were measured without one, and a row takes
+// three shapes. `page-lines.ts` checks the answer instead.
+function pageLinesModel(client: GeminiClient, profile: ModelProfile): GeminiModel {
+  return bindModel(client, profile.id, {
+    temperature: 0,
+    maxOutputTokens: PAGE_LINES_MAX_TOKENS,
+    responseMimeType: "application/json",
+    ...profile.configExtras,
+  });
+}
+
+/** Points out a page's recipe lines. Pass `getVisionClient()`. */
+export function getPageLinesModel(client: GeminiClient): GeminiModel {
+  return pageLinesModel(client, VISION_PROFILE);
+}
+
+/** The page-line call's NOT_FOUND fallback. Pass `getGeminiClient()`. */
+export function getPageLinesFallbackModel(client: GeminiClient): GeminiModel {
+  return pageLinesModel(client, TEXT_PROFILE);
 }
 
 /**
@@ -1048,8 +1069,8 @@ export const MODEL_ID = TEXT_MODEL;
 /**
  * Photo-reading model (Malin's decision 2026-11-11, see
  * `docs/architecture/llm-versions.md`). Pinned snapshot id for the same
- * reason as TEXT_MODEL. Served only on VISION_LOCATION. Also the text call's
- * NOT_FOUND fallback.
+ * reason as TEXT_MODEL. Served only on VISION_LOCATION. Also the page-line
+ * calls' model, and the text call's NOT_FOUND fallback.
  */
 export const VISION_MODEL = "gemini-3.1-flash-lite";
 
@@ -1058,6 +1079,9 @@ export const MAX_TOKENS = 2000;
 
 /** Photo calls only: a page can hold several recipes. */
 export const PHOTO_MAX_TOKENS = 4000;
+
+/** Page-line calls only: numbers for every row and step, and some quotes. */
+export const PAGE_LINES_MAX_TOKENS = 6000;
 
 /** Temperature for recipe extraction (lower = more deterministic) */
 export const TEMPERATURE = 0.3;

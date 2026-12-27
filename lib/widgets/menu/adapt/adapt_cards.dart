@@ -197,7 +197,9 @@ class _AdaptCardsState extends State<AdaptCards> {
     final l10n = context.l10n;
     final a = card.adaptation;
     final name = cardName(l10n, card);
-    final who = card.forAll ? null : offerWho(l10n, card.offer!);
+    final who = card.forAll
+        ? null
+        : offerWho(l10n, card.offer!, nth: _vm.nthOf(card.offer!));
     final foods = capitalised(
       joinedWords(l10n, [
         for (final row in a.rows)

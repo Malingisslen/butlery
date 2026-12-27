@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart'
     as app_provider;
@@ -72,7 +73,7 @@ class _AssistingPhotoStrategy extends PhotoImportStrategy {
 
 class _TextStrategy extends ImportStrategy {
   _TextStrategy(this.recipe);
-  final Recipe recipe;
+  Recipe recipe;
   final List<String> inputs = [];
 
   @override
@@ -187,6 +188,17 @@ void main() {
     expect(spy.events.single.channel, ImportChannel.photo);
     expect(spy.events.single.outcome, 'assistance');
     expect(limiter.recorded, hasLength(1));
+  });
+
+  // BUT-2698: the text parser stamps its own label on what it was handed.
+  test('a recipe read off a photo says so', () async {
+    textStrategy.recipe = textStrategy.recipe.copyWith(
+      sourceUrl: AppLocale.current.textImportSourceUrl,
+    );
+
+    await viewModel.addPageForTesting(imageBytes, 'Pannkakor\n\n3 ägg');
+
+    expect(viewModel.parsedRecipe?.sourceUrl, 'Importerat från foto');
   });
 
   test('adding and reordering pages re-parses the same import', () async {

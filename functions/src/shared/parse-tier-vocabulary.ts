@@ -19,8 +19,7 @@
  */
 
 /**
- * Canonical Dart tier names (CamelCase) — one per real parsing tier, in the
- * order the tiers run. This is the vocabulary log-parse-event.ts validates,
+ * Canonical Dart tier names (CamelCase) — one per real parsing tier. This is the vocabulary log-parse-event.ts validates,
  * because the parse-event logger sends the raw Dart tier name.
  */
 export const DART_TIER_NAMES = [
@@ -33,6 +32,7 @@ export const DART_TIER_NAMES = [
   "WebScraper",
   "HtmlTextParse",
   "UserAssisted",
+  "PageLines",
 ] as const;
 
 /**
@@ -49,6 +49,7 @@ export const SERVER_TIER_IDS = [
   "web_scraper",
   "html_text_parse",
   "user_assisted",
+  "page_lines",
 ] as const;
 
 /**

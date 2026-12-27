@@ -13,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _readers = <String, (int, String)>{
   // Copies and exports the user's own data.
   'lib/services/backup_service.dart': (2, 'a backup holds what the user owns'),
-  'lib/core/bootstrap/stages/content_stage.dart': (
+  'lib/core/bootstrap/retagging_start.dart': (
     2,
     'retagging writes the recipe',
   ),

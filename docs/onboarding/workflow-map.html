@@ -10009,7 +10009,7 @@
         {
           "from": "svc-bootstrap-content-stage",
           "to": "svc-retag-scheduler",
-          "payload": "appstart → scheduleRetaggingCheck efter 5s, sedan startPeriodicChecks var 24:e timme (endast om användarsession finns)",
+          "payload": "startRetagging() (retagging_start.dart) vid appstart och efter ny inloggning (ContentModule) → scheduleRetaggingCheck efter 5s, sedan startPeriodicChecks var 24:e timme (endast om användarsession finns). Schemaläggaren ligger i användarens GetIt-scope: utloggning stoppar den, och inget sparas under ett annat konto",
           "transport": "method call",
           "verified": true
         },

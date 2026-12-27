@@ -23,6 +23,7 @@ import 'package:butlery/models/menu/week_admission.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/shopping/lunchbox_shopping_portions.dart';
 import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/dish_portions.dart';
@@ -387,7 +388,21 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (week == null || dish == null || household == null) {
       return entry.variants;
     }
-    return household.portionsAt(week, entry, dish).shown;
+    // The portions the shopping list buys, the lunch boxes' included, so a
+    // swap the list bought is not called unused.
+    final boxes = LunchboxShoppingPortions.of(
+      week,
+      _recipeService.libraryRecipeById,
+      householdSize: _evenings.judge.householdSize(week),
+    );
+    return household
+        .portionsAt(
+          week,
+          entry,
+          dish,
+          total: cookedPortionsFor(week, entry, dish, boxes),
+        )
+        .shown;
   }
 
   /// Who eats [entry]'s [recipe], for a swap on one person's portion. Null when

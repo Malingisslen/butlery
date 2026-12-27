@@ -77,6 +77,14 @@
   already full (`skipped_cap`). Every no-call skip gets its own outcome value, never the
   one a sent call uses, or a recovered/none ratio counts calls that never happened.
 
+- **An input cap protects only the work done AFTER it.** `scrubPii`'s `EMAIL_REGEX` is quadratic
+  on an unbroken run, so an array input checks its TOTAL raw size before the per-line scrub, not
+  only count and line length. Code that checks a model answer is bounded by quotes x page: a
+  `regex.test(line.slice(0, at))` per occurrence is quadratic, and a timeout after the model
+  answered is a paid call the ledger never records. Cut a string AFTER scrubbing it, never before.
+- **An "unplaced" count is kept in every reader of the same field**: a partly invalid line list
+  counts in the quoted row as in the plain one, or a lost half reads as a whole answer.
+
 ### Ingredient sync, allergen data & admin exports/ETL (admin/ family)
 - `admin/` scripts run `main()` at import — extract pure cores to test.
 - **A hand-run script's delete/keep OVERLAP guard no-ops the WHOLE script in

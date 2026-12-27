@@ -861,4 +861,25 @@ void main() {
       });
     });
   });
+
+  // BUT-2718: signed out while a run is going on.
+  test('a disposed scheduler takes no further batch', () {
+    SharedPreferences.setMockInitialValues({});
+    recipes = [
+      for (var i = 0; i < 25; i++)
+        buildRecipe(id: 'r$i', tagResult: failedTagResult()),
+    ];
+    when(() => mockTaggingService.generateTags(any())).thenAnswer((_) async {
+      scheduler.dispose();
+      return successTagResult();
+    });
+
+    fakeAsync((async) {
+      scheduler.scheduleRetaggingCheck();
+      async.elapse(const Duration(minutes: 5));
+    });
+
+    // The batch already started is finished.
+    verify(() => mockTaggingService.generateTags(any())).called(10);
+  });
 }

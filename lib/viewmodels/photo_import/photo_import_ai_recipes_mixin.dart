@@ -1,5 +1,6 @@
 import 'dart:collection';
 
+import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/providers/application_provider.dart'
     show ServiceLocator;
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -99,15 +100,42 @@ mixin PhotoImportAiRecipesMixin on ImportBaseViewModel, PhotoImportStateMixin {
 /// text-review UX identical to the char-OCR path.
 String recipeToReviewText(Recipe recipe) {
   final buffer = StringBuffer()..writeln(recipe.title);
+  final structured = recipe.structuredIngredients;
   if (recipe.ingredients.isNotEmpty) {
-    buffer
-      ..writeln()
-      ..writeln(recipe.ingredients.join('\n'));
+    buffer.writeln();
+    _writeUnderHeadings(buffer, recipe.ingredients, [
+      if (structured.length == recipe.ingredients.length)
+        for (final row in structured) row.section,
+    ]);
   }
   if (recipe.instructions.isNotEmpty) {
-    buffer
-      ..writeln()
-      ..writeln(recipe.instructions.join('\n'));
+    buffer.writeln();
+    _writeUnderHeadings(
+      buffer,
+      recipe.instructions,
+      recipe.core.alignedInstructionSections ?? const [],
+    );
   }
   return buffer.toString().trim();
+}
+
+/// [rows] one per line, each run of a heading in [headings] opened by it. The
+/// colon makes the text parsers read the line as a heading, not a row.
+void _writeUnderHeadings(
+  StringBuffer buffer,
+  List<String> rows,
+  List<String?> headings,
+) {
+  var current = '';
+  for (var i = 0; i < rows.length; i++) {
+    final heading = i < headings.length ? (headings[i]?.trim()).orEmpty() : '';
+    if (heading.isNotEmpty && heading != current) {
+      buffer.writeln(heading.endsWith(':') ? heading : '$heading:');
+    } else if (heading.isEmpty && current.isNotEmpty) {
+      // A row outside the group above must not read as part of it.
+      buffer.writeln();
+    }
+    current = heading;
+    buffer.writeln(rows[i]);
+  }
 }

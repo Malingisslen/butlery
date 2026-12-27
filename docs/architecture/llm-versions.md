@@ -11,9 +11,11 @@ export const VISION_MODEL = "gemini-3.1-flash-lite";
 ```
 
 Text calls use `TEXT_PROFILE` (`VERTEX_LOCATION`); the recipe-photo call
-(`ocrRecipeImage`) uses `VISION_PROFILE` (`VISION_LOCATION`). Each falls back
+(`ocrRecipeImage`) and the page-line questions (`structureRecipe` in the modes
+`pageLines` and `skippedLines`) use `VISION_PROFILE` (`VISION_LOCATION`). Each falls back
 to the other profile, once, only when Vertex answers NOT_FOUND. The fallbacks
-log `structure_recipe.text_model_not_found` and
+log `structure_recipe.text_model_not_found`,
+`structure_recipe.page_lines_model_not_found` and
 `ocr_recipe_image.vision_model_not_found`.
 
 ## Shutdown dates
@@ -108,3 +110,4 @@ Re-verify on every bump.
 | 2026-10-22 | `gemini-2.5-flash-lite` + region `europe-west1`→`europe-west4` | BUT-2431: `butlery-prod` gets NOT_FOUND for both `gemini-2.5-flash-lite` and `gemini-2.5-flash` in `europe-west1`; both answer in `europe-west4` for `butlery-prod` and `butlery-app-staging` (probed 2026-10-22). Still EU-resident. |
 | 2026-11-11 | Photo call (`ocrRecipeImage`) → `gemini-3.1-flash-lite`, location `eu` via `apiEndpoint` `aiplatform.eu.rep.googleapis.com` | Malin's decision 2026-11-11 ("Byt till 3.1 Flash-Lite"), after a measurement on cookbook pages. Text calls stay on `gemini-2.5-flash-lite` in `europe-west4`. The cost delta (about 3x per photo, list price $0.275/$1.65 per 1M in/out read 2026-11-11) deliberately exceeds the 20 % gate above, by her decision. `thinkingLevel: MINIMAL`. A NOT_FOUND falls back to the text profile once. Google lists shutdown of `gemini-3.1-flash-lite` on 2027-05-07. |
 | 2026-12-22 | No bump. Text calls got a NOT_FOUND fallback to `gemini-3.1-flash-lite` in `eu` | BUT-2596: `gemini-2.5-flash-lite` passed its listed shutdown (2026-10-20) but answered in both projects on 2026-12-21. Claude Haiku read the same recipes about as well at a higher price, so Malin keeps the model until Google closes it. The comparison is run with `.github/workflows/model-compare.yml`; its results are in the ticket. |
+| 2026-12-27 | No bump. New page-line questions on `gemini-3.1-flash-lite` in `eu`, NOT_FOUND falls back to `gemini-2.5-flash-lite` in `europe-west4` | BUT-2609, Malin 2026-12-27: the AI points out the recipe lines on pages without recipe data. 3.1 read more of the measured pages right than 2.5. Temperature 0 and no response schema, as measured; the instructions are in `functions/src/llm/page-lines.ts` and carry their own version. |
