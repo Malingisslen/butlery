@@ -5,6 +5,7 @@ import 'package:butlery/models/tagging/ingredient_line.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/services/tagging/config/dietary_config.dart';
 import 'package:butlery/services/tagging/dried_fruit.dart';
+import 'package:butlery/services/tagging/dried_lasagne_sheets.dart';
 import 'package:butlery/services/tagging/foods_beside.dart';
 import 'package:butlery/services/tagging/free_of_claim.dart';
 import 'package:butlery/services/tagging/household_lookup_reader.dart';
@@ -95,7 +96,11 @@ IngredientLookupResult certifiedLookup(
     final hit = DriedFruit.mark(
       raw,
       part.normalized,
-      UnsaidAnimal.mark(part.parsed, line.ingredients.single, line: raw),
+      UnsaidAnimal.mark(
+        part.parsed,
+        DriedLasagneSheets.mark(raw, line.ingredients.single),
+        line: raw,
+      ),
       others: others,
     );
     final gone = FreeOfClaim.ruledOut(raw, part.normalized, hit);
