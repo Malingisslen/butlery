@@ -21,6 +21,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/constants/routes.dart';
@@ -33,6 +34,7 @@ import 'package:butlery/widgets/common/illustrations/vegetable_illustration.dart
 import 'package:butlery/widgets/recipe/recipe_initial_plate.dart';
 import 'package:butlery/widgets/recipe/related_recipes_editor.dart';
 import '../../test_support/semantics_announcement.dart';
+import '../../views/design_states/state_harness.dart';
 
 // ── Test helpers ─────────────────────────────────────────────────────────────
 
@@ -71,6 +73,33 @@ void main() {
   // ── 1 + 2: Editor chips ────────────────────────────────────────────────────
 
   group('RelatedRecipesEditor', () {
+    testWidgets('the link button keeps its name on one line, without a plus', (
+      tester,
+    ) async {
+      // The test font is wider than the app's, which would wrap on its own.
+      await loadButlerySans();
+      tester.view.physicalSize = const Size(328, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _wrap(
+          RelatedRecipesEditor(
+            relatedRecipes: const [],
+            onLink: (_) async => true,
+            onUnlink: (_) async => true,
+            currentRecipeId: 'r1',
+          ),
+        ),
+      );
+
+      final label = find.text('Länka relaterat recept');
+      final style = tester.renderObject<RenderParagraph>(label).text.style!;
+      expect(
+        tester.getSize(label).height,
+        lessThan(style.fontSize! * (style.height ?? 1.2) * 1.5),
+      );
+    });
+
     testWidgets('shows a chip for each resolved related recipe', (
       tester,
     ) async {
@@ -159,7 +188,7 @@ void main() {
       await tester.pump();
 
       // The button label text confirms the button is rendered and localized.
-      expect(find.text('+ Länka relaterat recept'), findsOneWidget);
+      expect(find.text('Länka relaterat recept'), findsOneWidget);
     });
   });
 

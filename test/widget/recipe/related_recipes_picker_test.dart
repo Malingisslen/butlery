@@ -144,7 +144,7 @@ void main() {
 
       // The link button is present (covered by related_recipes_test.dart but
       // verified here as a precondition so a missing button fails loudly).
-      final linkBtn = find.text('+ Länka relaterat recept');
+      final linkBtn = find.text('Länka relaterat recept');
       expect(linkBtn, findsOneWidget);
 
       // Tap → showDialog → RelatedRecipesPickerDialog.initState resolves the
@@ -244,7 +244,7 @@ void main() {
       await tester.pump();
 
       // Open the picker.
-      await tester.tap(find.text('+ Länka relaterat recept'));
+      await tester.tap(find.text('Länka relaterat recept'));
       await tester.pump();
       await tester.pump();
 
@@ -283,7 +283,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.tap(find.text('+ Länka relaterat recept'));
+      await tester.tap(find.text('Länka relaterat recept'));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(EditableText).first, 'räkfritt');
@@ -313,7 +313,7 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.text('+ Länka relaterat recept'));
+    await tester.tap(find.text('Länka relaterat recept'));
     await tester.pump();
     await tester.pump();
     await tester.tap(find.text('Pastasås'));
@@ -360,7 +360,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.tap(find.text('+ Länka relaterat recept'));
+      await tester.tap(find.text('Länka relaterat recept'));
       await tester.pump();
       await tester.pump();
       expect(find.text('Mammas special'), findsOneWidget);

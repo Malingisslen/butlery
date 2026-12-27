@@ -22969,7 +22969,7 @@ abstract class AppLocalizations {
   /// BUT-1057: button label that opens the related-recipe picker in the edit form.
   ///
   /// In sv, this message translates to:
-  /// **'+ Länka relaterat recept'**
+  /// **'Länka relaterat recept'**
   String get recipeRelatedLinkButton;
 
   /// BUT-1057: title of the dialog for selecting recipes to link.

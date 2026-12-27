@@ -14884,7 +14884,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recipeRelatedLinkButton => '+ Link related recipe';
+  String get recipeRelatedLinkButton => 'Link related recipe';
 
   @override
   String get recipeRelatedPickerTitle => 'Select similar recipes';
