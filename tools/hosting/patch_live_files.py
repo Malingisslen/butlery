@@ -15,6 +15,9 @@ Usage (gcloud must already be signed in to the project):
 `--headers-from-target app` also replaces the response headers with that
 firebase.json target's (the CSP among them); rewrites stay as live.
 
+`--redirects-from-target app` replaces the redirects the same way. Used alone it
+leaves the files, headers and rewrites as live.
+
 Stdlib only; the access token comes from `gcloud`.
 """
 
@@ -58,6 +61,20 @@ def call(token, method, url, body=None, raw=None, content_type=None):
     return json.loads(text) if text else {}
 
 
+def hosting_target(name):
+    with open("firebase.json", encoding="utf-8") as f:
+        matches = [h for h in json.load(f)["hosting"] if h.get("target") == name]
+    if len(matches) != 1:
+        sys.exit(f"expected one hosting target {name!r}")
+    return matches[0]
+
+
+def api_redirect(rule):
+    """firebase.json's spelling of a redirect in the Hosting API's."""
+    pattern = {"regex": rule["regex"]} if "regex" in rule else {"glob": rule["source"]}
+    return {**pattern, "location": rule["destination"], "statusCode": rule["type"]}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--site", required=True)
@@ -67,22 +84,34 @@ def main():
         help="also replace the site's response headers with this firebase.json "
         "hosting target's, leaving its rewrites alone",
     )
+    parser.add_argument(
+        "--redirects-from-target",
+        help="also replace the site's redirects with this firebase.json hosting "
+        "target's, leaving its rewrites alone",
+    )
     parser.add_argument("files", nargs="*", help="/served/path=local/file")
     args = parser.parse_args()
-    if not args.files and not args.headers_from_target:
-        sys.exit("nothing to patch: name files, --headers-from-target, or both")
+    if not (args.files or args.headers_from_target or args.redirects_from_target):
+        sys.exit(
+            "nothing to patch: name files, --headers-from-target or --redirects-from-target"
+        )
 
     headers = None
     if args.headers_from_target:
-        with open("firebase.json", encoding="utf-8") as f:
-            hosting = json.load(f)["hosting"]
-        matches = [h for h in hosting if h.get("target") == args.headers_from_target]
-        if len(matches) != 1:
-            sys.exit(f"expected one hosting target {args.headers_from_target!r}")
         headers = [
             {"glob": rule["source"], "headers": {h["key"]: h["value"] for h in rule["headers"]}}
-            for rule in matches[0].get("headers", [])
+            for rule in hosting_target(args.headers_from_target).get("headers", [])
         ]
+
+    redirects = None
+    if args.redirects_from_target:
+        redirects = [
+            api_redirect(rule)
+            for rule in hosting_target(args.redirects_from_target).get("redirects", [])
+        ]
+        # An empty list would silently clear whatever the live site redirects.
+        if not redirects:
+            sys.exit(f"hosting target {args.redirects_from_target!r} has no redirects")
 
     files = {}
     for spec in args.files:
@@ -101,8 +130,9 @@ def main():
     live = live_version["name"]
     print(f"live version: {live}")
     config = None
-    if headers is not None:
+    if headers is not None or redirects is not None:
         config = dict(live_version.get("config", {}))
+    if headers is not None:
         live_globs = sorted(h["glob"] for h in config.get("headers", []))
         new_globs = sorted(h["glob"] for h in headers)
         # Same rule sources on both sides, so a header set is replaced, never
@@ -115,6 +145,17 @@ def main():
             for key in sorted(set(old["headers"]) | set(rule["headers"])):
                 if old["headers"].get(key) != rule["headers"].get(key):
                     print(f"header {rule['glob']} {key}:\n  - {old['headers'].get(key)}\n  + {rule['headers'].get(key)}")
+    if redirects is not None:
+        old_redirects = config.get("redirects", [])
+        config["redirects"] = redirects
+        for rule in old_redirects:
+            if rule not in redirects:
+                print(f"redirect\n  - {json.dumps(rule, sort_keys=True)}")
+        for rule in redirects:
+            if rule not in old_redirects:
+                print(f"redirect\n  + {json.dumps(rule, sort_keys=True)}")
+        if old_redirects == redirects:
+            print("redirects already as in firebase.json")
     if args.dry_run:
         for served, (digest, _) in files.items():
             print(f"would replace {served} ({digest[:12]})")
@@ -136,7 +177,10 @@ def main():
 
     if config is not None:
         call(token, "PATCH", f"{API}/{version}?update_mask=config", {"config": config})
-        print("replaced headers")
+        if headers is not None:
+            print("replaced headers")
+        if redirects is not None:
+            print("replaced redirects")
 
     if files:
         populated = call(
