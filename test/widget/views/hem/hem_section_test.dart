@@ -13,6 +13,8 @@
 //
 // Each in light and dark, at 320 dp and at 200 % text.
 
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
+import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -990,6 +992,28 @@ void main() {
           vm.dispose();
         });
       }
+
+      testWidgets('the empty state shortcuts share one card, 16 in ($mode)', (
+        tester,
+      ) async {
+        await pumpNarrow(tester, const Scaffold(body: HemEmptyState()), b);
+        await tester.pumpAndSettle();
+
+        final section = find.byType(ButleryListSection);
+        expect(
+          find.descendant(of: section, matching: find.byType(ButleryListRow)),
+          findsNWidgets(4),
+        );
+        final card = tester.getRect(
+          find.descendant(
+            of: section,
+            matching: find.byType(ButleryCardSurface),
+          ),
+        );
+        final screen = tester.getRect(find.byType(HemEmptyState));
+        expect(card.left - screen.left, 16);
+        expect(screen.right - card.right, 16);
+      });
 
       testWidgets('the empty state fits ($mode)', (tester) async {
         await pumpNarrow(tester, const Scaffold(body: HemEmptyState()), b);

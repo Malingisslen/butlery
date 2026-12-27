@@ -69,6 +69,11 @@ class WeekWish {
             MenuService.matchesConstraint(recipe, _sharedAt(r, meal)),
       );
 
+  /// The diets [fits] asks of a dish at [meal].
+  Set<String> dietsAt(MealSlot meal) => {
+    for (final r in requests) ..._sharedAt(r, meal).dietaryFree,
+  };
+
   /// Whether a [recipe] already at [meal] may stay: it passes the week-wide
   /// wish as generation reads it, and the allergens every dish of the meal was
   /// to be free of.

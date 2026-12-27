@@ -98,6 +98,7 @@ extension VeckomenyWeekPass<T extends StatefulWidget>
       }
       scope = scope.admitting(
         (r) => wish.joins(r, MealSlot.middag, asked: asked),
+        diets: asked ? const {} : wish.dietsAt(MealSlot.middag),
       );
     }
     // BUT-2157: a cancelled run places nothing, so the week stays as it was.
@@ -165,6 +166,7 @@ extension VeckomenyWeekPass<T extends StatefulWidget>
             request.week?.isAfter(clock.now()) ?? false
                 ? DayOfWeek.mon
                 : DayOfWeek.fromDateTime(clock.now()),
+            lostToDiet: menuVm.rulesLostToDiet,
           )
         : null;
     // The placement receipt clears the snackbars, so the notice queues

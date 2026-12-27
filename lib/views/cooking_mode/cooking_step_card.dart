@@ -27,6 +27,7 @@ class CookingStepCard extends StatelessWidget {
     this.countdown,
     this.timerChip,
     this.swaps = const [],
+    this.tightTop = false,
     required this.quantityMarks,
     required this.fontScale,
     required this.onTimerTap,
@@ -49,6 +50,9 @@ class CookingStepCard extends StatelessWidget {
 
   /// The swapped foods this step names.
   final List<ShownSwap> swaps;
+
+  /// Gives up the room above the step header, for a low window.
+  final bool tightTop;
 
   /// The step after this one; null on the last step.
   final String? nextInstruction;
@@ -73,7 +77,9 @@ class CookingStepCard extends StatelessWidget {
     );
 
     return ButleryOutlinedBox(
-      padding: const EdgeInsets.all(AppDimensions.space16),
+      padding: const EdgeInsets.all(
+        AppDimensions.space16,
+      ).copyWith(top: tightTop ? AppDimensions.space4 : null),
       color: dark ? AppModeColors.surfaceRaisedOnInk() : null,
       borderColor: dark ? AppModeColors.borderOnInk() : null,
       child: Column(

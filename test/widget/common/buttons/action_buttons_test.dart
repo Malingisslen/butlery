@@ -5,6 +5,7 @@ import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
+import '../../../infrastructure/helpers/android_14_text_scaler.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../test_support/base_unit_test.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
@@ -45,6 +46,36 @@ void main() {
 
         expect(find.byType(ElevatedButton), findsOneWidget);
         expect(find.text('Test Button'), findsOneWidget);
+      });
+
+      testWidgets('the widest button grows with the text on Android 14', (
+        tester,
+      ) async {
+        Future<double> widthAt(TextScaler scaler) async {
+          await tester.pumpWidget(
+            createLocalizedTestApp(
+              child: Builder(
+                builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(textScaler: scaler),
+                  child: Center(
+                    child: Builder(
+                      builder: (context) => ActionButtons.actionButton(
+                        context,
+                        label: _longLabel,
+                        onPressed: () {},
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          expect(find.text(_longLabel), findsOneWidget);
+          return tester.getSize(find.byType(ElevatedButton)).width;
+        }
+
+        expect(await widthAt(TextScaler.noScaling), 200);
+        expect(await widthAt(const Android14TextScaler()), 400);
       });
 
       testWidgets('should render secondary button when specified', (

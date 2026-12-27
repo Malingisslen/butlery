@@ -35796,6 +35796,18 @@ abstract class AppLocalizations {
   /// **'Några fasta dagar fick inget recept den här veckan'**
   String get recurringRuleUnmatchedSeveral;
 
+  /// BUT-2768: follows recurringRuleUnmatched when the week's diet is why the fixed day got no dish. diet is the neuter form from choiceAdjective.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade inget {diet} recept som passar.'**
+  String recurringRuleUnmatchedDiet(String diet);
+
+  /// BUT-2768: follows recurringRuleUnmatchedSeveral. days is one weekday or a list from choiceListAnd.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vi hittade inget {diet} recept till {days}.'**
+  String recurringRuleUnmatchedDietDays(String diet, String days);
+
   /// No description provided for @recurringRulesTitle.
   ///
   /// In sv, this message translates to:
@@ -37707,7 +37719,7 @@ abstract class AppLocalizations {
   /// Empty place sheet: wish field hint
   ///
   /// In sv, this message translates to:
-  /// **'Vad vill du ha? Till exempel något snabbt med fisk'**
+  /// **'Vad vill du ha? Till exempel fisk'**
   String get weeklyMealEmptyWish;
 
   /// Empty place sheet: shown when the wish matched no recipe

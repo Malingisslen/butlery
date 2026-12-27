@@ -245,20 +245,45 @@ void main() {
       expect(r.dayPins.single.constraint.dietaryFree, {'vegansk'});
     });
 
-    test('a saved fixed day keeps its own text only', () {
-      final r = RecurringRulePins.merge(
-        parse('4 middagar, allt veganskt'),
-        const [
+    group('and a saved fixed day (BUT-2768)', () {
+      RecipeConstraint fixed(
+        String wish, {
+        String text = 'Tacos',
+        List<String> need = const [],
+      }) {
+        final pin = RecurringRulePins.merge(parse(wish), [
           RecurringDayRule(
             day: DayOfWeek.tue,
             meal: MealSlot.middag,
-            text: 'Tacos',
+            text: text,
+            need: need,
           ),
-        ],
-        lex,
-      );
-      expect(r.dayPins.single.fromRule, isTrue);
-      expect(r.dayPins.single.constraint.dietaryFree, isEmpty);
+        ], lex).dayPins.single;
+        expect(pin.fromRule, isTrue);
+        return pin.constraint;
+      }
+
+      test('beside its own text', () {
+        final dish = fixed('4 middagar, allt veganskt');
+        expect(dish.dietaryFree, {'vegansk'});
+        expect(dish.requiredTags, {'taco'});
+      });
+
+      test('beside a diet and an allergy of its own', () {
+        final dish = fixed(
+          '4 middagar, allt veganskt',
+          text: 'Vegetariskt, anpassad kost',
+          need: ['gluten'],
+        );
+        expect(dish.dietaryFree, {'vegansk', 'vegetarisk'});
+        expect(dish.allergenFree, {'gluten'});
+      });
+
+      test('but not a diet about some dishes, nor the time limit', () {
+        final some = fixed('4 middagar varav 2 veganska');
+        expect(some.dietaryFree, isEmpty);
+        expect(fixed('4 middagar, max 20 min').maxTimeMinutes, isNull);
+      });
     });
 
     test('a diet about some dishes stays with them', () {
