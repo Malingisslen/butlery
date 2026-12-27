@@ -35,6 +35,7 @@ const Map<String, String> _dartToServerTier = {
   'WebScraper': 'web_scraper',
   'HtmlTextParse': 'html_text_parse',
   'UserAssisted': 'user_assisted',
+  'PageLines': 'page_lines',
 };
 
 /// Per-field correction payload sent to the `logParseCorrection` callable.

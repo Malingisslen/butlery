@@ -50,6 +50,24 @@ void main() {
   }
 
   group('ImportCorrectionSnapshot.build', () {
+    test('a correction of it names the tier that read the recipe', () {
+      final recipe = makeRecipe();
+      final edited = makeRecipe(title: 'Plättar');
+      for (final tier in ['PageLines', null]) {
+        final snapshot = ImportCorrectionSnapshot.build(
+          recipe,
+          source: ImportSource.url,
+          tier: tier,
+        );
+        final correction = calculator.calculateDiff(
+          original: snapshot,
+          corrected: edited,
+          userId: 'u1',
+        );
+        expect(correction!.successfulTier, tier);
+      }
+    });
+
     test('keeps what the recipe makes', () {
       final snapshot = ImportCorrectionSnapshot.build(
         makeRecipe(portions: null).copyWith(yieldText: '20 bullar'),

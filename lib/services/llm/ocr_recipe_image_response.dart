@@ -3,11 +3,12 @@ import 'dart:math' as math;
 import 'package:butlery/services/llm/llm_models.dart';
 
 /// Response from ocrRecipeImage Cloud Function.
-class OcrRecipeImageResponse {
+class OcrRecipeImageResponse implements LlmAnswer {
   /// The server returns at most this many recipes per photo; a longer list
   /// from a misbehaving server is cut here too.
   static const maxRecipes = 6;
 
+  @override
   final bool success;
   final ExtractedRecipe? recipe;
 
@@ -17,6 +18,7 @@ class OcrRecipeImageResponse {
   final int droppedRecipeCount;
   final String? rawText;
   final String? error;
+  @override
   final double estimatedCost;
   final String? promptVersion;
 

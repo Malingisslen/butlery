@@ -161,7 +161,7 @@ class DuplicateMergeResult {
       final rows = listEquals(recipe.ingredients, ingredients);
       final some = steps.isNotEmpty && listEquals(recipe.instructions, steps);
       for (final p in recipe.core.embeddedParts ?? const <EmbeddedPart>[]) {
-        if (p.isMissing) {
+        if (p.withholdsFree) {
           if (rows || some || identical(recipe, existingRecipe)) parts.add(p);
         } else if (rows) {
           parts.add(p);
@@ -174,7 +174,7 @@ class DuplicateMergeResult {
     String key(EmbeddedPart p) => p.heading.trim().toLowerCase();
     final ready = {
       for (final p in parts)
-        if (!p.isMissing) key(p),
+        if (!p.withholdsFree) key(p),
     };
     final seen = <String>{};
     parts.removeWhere(

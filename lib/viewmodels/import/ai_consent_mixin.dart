@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/account/user_consent.dart';
+import 'package:butlery/services/account/ai_reading_no_store.dart';
 import 'package:butlery/services/account/consent_service.dart';
 
 /// The AI-processing consent an import needs before it sends a photo or a text
@@ -13,6 +14,8 @@ mixin AiConsentMixin {
   Future<bool> Function()? hasAiConsentOverride;
   @visibleForTesting
   Future<bool> Function()? grantAiConsentOverride;
+  @visibleForTesting
+  Future<void> Function()? keepAiNoOverride;
 
   @protected
   Future<bool> hasAiConsent() async {
@@ -32,5 +35,13 @@ mixin AiConsentMixin {
     final service = ServiceLocator.tryGet<ConsentService>();
     if (service == null) return false;
     return service.grantPurpose(ConsentPurpose.aiProcessing);
+  }
+
+  /// Keeps the user's no, so a link import does not ask again.
+  @protected
+  Future<void> keepAiNo() async {
+    final override = keepAiNoOverride;
+    if (override != null) return override();
+    await ServiceLocator.tryGet<AiReadingNoStore>()?.saveNo();
   }
 }

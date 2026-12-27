@@ -35,6 +35,17 @@ abstract final class DishNameAllergens {
   static bool mayHoldOne(String word) =>
       _allergens.any((a) => a.named.hasMatch(word));
 
+  /// Whether [word] names a food with an allergen that no row in [rows] has,
+  /// so that leaving it out could let the recipe read as free from it. Aged
+  /// cheese says nothing of lactose.
+  static bool addsOne(String word, Iterable<String> rows) => _allergens.any(
+    (a) =>
+        a.named.hasMatch(word) &&
+        !rows.any((row) => !_agedCheese.hasMatch(row) && _has(row, a.food)),
+  );
+
+  static final _agedCheese = _re('parmesan|prästost|västerbotten|pecorino');
+
   /// [word] without its ending, so that "räka", "räkor" and "räkorna" are one.
   /// "Nötter" is never the "nöt" of beef.
   static String stemOf(String word) {
