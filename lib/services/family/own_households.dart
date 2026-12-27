@@ -83,6 +83,11 @@ class OwnHouseholds extends ChangeNotifier {
     _accountSub = _accountChanges.listen(_follow);
   }
 
+  /// Follows the households again after a failed read.
+  void retry() {
+    if (_failed) _follow(_account);
+  }
+
   /// The person's "Mitt hem" is another household than before.
   void homeHouseholdChanged() {
     final account = _account;

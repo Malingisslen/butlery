@@ -41561,6 +41561,240 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Kosten är inte kontrollerad för {recipe}.'**
   String partyUncheckedDiet(String recipe);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler vanliga veckor'**
+  String get usualWeeksMore;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Till exempel barn varannan vecka'**
+  String get usualWeeksMoreSubtitle;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vanliga veckor'**
+  String get usualWeeksTitle;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byter'**
+  String get usualWeeksSwitches;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Varannan vecka, på {day}ar'**
+  String usualWeeksEveryOtherOn(String day);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du byter själv'**
+  String get usualWeeksByHand;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ny vecka'**
+  String get usualWeeksNewWeek;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Två vanliga veckor'**
+  String get usualWeeksTwoTitle;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckan du har nu'**
+  String get usualWeeksCurrentLabel;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Den andra veckan'**
+  String get usualWeeksOtherLabel;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Barnvecka'**
+  String get usualWeeksDefaultFirst;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Egen vecka'**
+  String get usualWeeksDefaultSecond;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Fortsätt'**
+  String get usualWeeksNext;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla i hushållet ser de vanliga veckorna.'**
+  String get usualWeeksSharedNotice;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Till exempel Semestervecka'**
+  String get usualWeeksNameHint;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Namn'**
+  String get usualWeeksNameLabel;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vilka äter'**
+  String get usualWeeksWhoEats;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Antal som äter'**
+  String get usualWeeksCountRow;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Klar'**
+  String get usualWeeksDone;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Spara'**
+  String get usualWeeksSaveName;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt namn'**
+  String get usualWeeksRename;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort veckan'**
+  String get usualWeeksRemove;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} är borttagen'**
+  String usualWeeksRemoved(String name);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'När byter ni vecka?'**
+  String get usualWeeksWhenTitle;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Varannan vecka'**
+  String get usualWeeksEveryOther;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Jag byter själv'**
+  String get usualWeeksISwitch;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytesdag'**
+  String get usualWeeksChangeDay;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Börjar {date}'**
+  String usualWeeksStarts(String date);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Bytet gäller från middagen.'**
+  String get usualWeeksFromDinner;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vilken vecka är det?'**
+  String get usualWeeksPickTitle;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla äter'**
+  String get usualWeeksEveryoneEats;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'{names} äter'**
+  String usualWeeksNamesEat(String names);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'{count} äter'**
+  String usualWeeksCountEats(int count);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'middag {days}'**
+  String usualWeeksDinnerOn(String days);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'{name} från {day}'**
+  String usualWeeksFrom(String name, String day);
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt'**
+  String get usualWeeksSwap;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Någon annan hann ändra de vanliga veckorna. Spara igen för att behålla din ändring.'**
+  String get usualWeeksChangedMeanwhile;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att spara. Försök igen.'**
+  String get usualWeeksSaveFailed;
+
+  /// BUT-2539: several usual weeks.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tar du bort en vecka slutar hushållet dela, och dina egna sparade veckor gäller igen.'**
+  String get usualWeeksOwnReturn;
 }
 
 class _AppLocalizationsDelegate

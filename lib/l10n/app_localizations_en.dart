@@ -27703,4 +27703,138 @@ class AppLocalizationsEn extends AppLocalizations {
   String partyUncheckedDiet(String recipe) {
     return 'The diet is not checked for $recipe.';
   }
+
+  @override
+  String get usualWeeksMore => 'More usual weeks';
+
+  @override
+  String get usualWeeksMoreSubtitle => 'For example children every other week';
+
+  @override
+  String get usualWeeksTitle => 'Usual weeks';
+
+  @override
+  String get usualWeeksSwitches => 'Changes';
+
+  @override
+  String usualWeeksEveryOtherOn(String day) {
+    return 'Every other week, on ${day}s';
+  }
+
+  @override
+  String get usualWeeksByHand => 'You change it yourself';
+
+  @override
+  String get usualWeeksNewWeek => 'New week';
+
+  @override
+  String get usualWeeksTwoTitle => 'Two usual weeks';
+
+  @override
+  String get usualWeeksCurrentLabel => 'The week you have now';
+
+  @override
+  String get usualWeeksOtherLabel => 'The other week';
+
+  @override
+  String get usualWeeksDefaultFirst => 'Week with children';
+
+  @override
+  String get usualWeeksDefaultSecond => 'Own week';
+
+  @override
+  String get usualWeeksNext => 'Continue';
+
+  @override
+  String get usualWeeksSharedNotice =>
+      'Everyone in the household sees the usual weeks.';
+
+  @override
+  String get usualWeeksNameHint => 'For example Holiday week';
+
+  @override
+  String get usualWeeksNameLabel => 'Name';
+
+  @override
+  String get usualWeeksWhoEats => 'Who is eating';
+
+  @override
+  String get usualWeeksCountRow => 'Number eating';
+
+  @override
+  String get usualWeeksDone => 'Done';
+
+  @override
+  String get usualWeeksSaveName => 'Save';
+
+  @override
+  String get usualWeeksRename => 'Rename';
+
+  @override
+  String get usualWeeksRemove => 'Remove the week';
+
+  @override
+  String usualWeeksRemoved(String name) {
+    return '$name is removed';
+  }
+
+  @override
+  String get usualWeeksWhenTitle => 'When do you change week?';
+
+  @override
+  String get usualWeeksEveryOther => 'Every other week';
+
+  @override
+  String get usualWeeksISwitch => 'I change it myself';
+
+  @override
+  String get usualWeeksChangeDay => 'Change day';
+
+  @override
+  String usualWeeksStarts(String date) {
+    return 'Starts $date';
+  }
+
+  @override
+  String get usualWeeksFromDinner => 'The change applies from dinner.';
+
+  @override
+  String get usualWeeksPickTitle => 'Which week is it?';
+
+  @override
+  String get usualWeeksEveryoneEats => 'Everyone eats';
+
+  @override
+  String usualWeeksNamesEat(String names) {
+    return '$names eating';
+  }
+
+  @override
+  String usualWeeksCountEats(int count) {
+    return '$count eating';
+  }
+
+  @override
+  String usualWeeksDinnerOn(String days) {
+    return 'dinner $days';
+  }
+
+  @override
+  String usualWeeksFrom(String name, String day) {
+    return '$name from $day';
+  }
+
+  @override
+  String get usualWeeksSwap => 'Change';
+
+  @override
+  String get usualWeeksChangedMeanwhile =>
+      'Someone else changed the usual weeks. Save again to keep your change.';
+
+  @override
+  String get usualWeeksSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String get usualWeeksOwnReturn =>
+      'If you remove a week the household stops sharing, and your own saved weeks apply again.';
 }
