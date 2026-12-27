@@ -237,19 +237,29 @@ extension WeeklyMenuPlanParties on WeeklyMenuPlan {
 
   /// [parties] as the next save stores them. Needs go two days after their
   /// day and not at midnight, so that a phone with the wrong date does not
-  /// take tonight's needs from the whole household.
+  /// take tonight's needs from the whole household. A need a dish at the party
+  /// was chosen for stays: the server takes the two together the next Monday
+  /// (`purge-passed-party-needs.ts`), and finds the dish's reason by the need.
   WeekParties? get storableParties {
     final stored = parties;
     if (stored == null) return null;
     final limit = clock.now().subtract(const Duration(days: 1));
-    bool gone(DayOfWeek day) =>
-        stored[day]!.isNotEmpty && _isBefore(day, limit);
-    if (!stored.keys.any(gone)) return stored;
-    return {
+    final kept = {
       for (final MapEntry(key: day, value: needs) in stored.entries)
-        day: gone(day) ? const {} : needs,
+        day: _isBefore(day, limit)
+            ? needs.intersection(_reasonsAtParty(day))
+            : needs,
     };
+    return kept.entries.every((e) => e.value.length == stored[e.key]!.length)
+        ? stored
+        : kept;
   }
+
+  Set<String> _reasonsAtParty(DayOfWeek day) => {
+    for (final e in entries)
+      if (e.day == day && (e.slot == MealSlot.middag || e.course != null))
+        for (final v in e.variants) ?v.reasonKey,
+  };
 
   bool _isBefore(DayOfWeek day, DateTime now) {
     final monday = weekStartDate;

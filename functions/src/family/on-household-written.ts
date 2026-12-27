@@ -34,7 +34,8 @@
  *   (`household-week-handover.ts`).
  * - A member leaves: they are taken out of the remaining members' own weeks
  *   and usual weeks, and the household's people out of theirs, except those
- *   who still share another household (`own-weeks-people-scrub.ts`).
+ *   who still share another household. What they avoid goes as a reason on the
+ *   dishes there too (`own-weeks-people-scrub.ts`).
  *
  * Who departed is read from the event's before and after, so a retry finds
  * the same uids, and a write that removes nobody reads nothing; someone who
@@ -68,6 +69,7 @@ import { deleteDepartedAway } from "./household-away";
 import { scrubDepartedFromUsualWeeks } from "./usual-weeks-scrub";
 import { scrubOwnWeeksAfterLeave } from "./own-weeks-people-scrub";
 import { scrubDepartedFromWeeks } from "./week-people-scrub";
+import { Wait } from "./week-reason-scrub";
 import {
   CASCADE_TIMEOUT_MS,
   CASCADE_TIMEOUT_SECONDS,
@@ -151,7 +153,7 @@ export async function handleHouseholdWritten(
   before: DocumentData | undefined,
   after: DocumentData | undefined,
   now: Date = new Date(),
-  run: { eventTime?: string; startedAtMs?: number; clock?: () => number } = {},
+  run: { eventTime?: string; startedAtMs?: number; clock?: () => number; wait?: Wait } = {},
 ): Promise<void> {
   const clock = run.clock ?? Date.now;
   const budget = {
@@ -234,7 +236,7 @@ export async function handleHouseholdWritten(
     });
     return;
   }
-  await scrubOwnWeeksAfterLeave(db, householdId, before, after, budget);
+  await scrubOwnWeeksAfterLeave(db, householdId, before, after, budget, run.wait);
 }
 
 export const onHouseholdWritten = onDocumentWritten(

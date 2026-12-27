@@ -79,6 +79,12 @@ on:
       - "lib/models/shared_recipe.dart"
       - "lib/models/shared_menu.dart"
       - "lib/models/menu/week_template_entry.dart"
+      # BUT-2748: week-reason-wiring reads what the app stores on a week.
+      - "lib/models/menu/weekly_menu_plan_serialization.dart"
+      - "lib/models/menu/entry_variant.dart"
+      - "lib/models/menu/lunchbox_plan.dart"
+      - "lib/models/menu/box_swaps.dart"
+      - "lib/models/menu/week_parties.dart"
       - "lib/services/unified/operations/menu_share_writes.dart"
       # BUT-2115: the reaction-key guard reads both of these.
       - "lib/widgets/common/emoji_reaction_picker.dart"
@@ -143,6 +149,12 @@ on:
       - "lib/models/shared_recipe.dart"
       - "lib/models/shared_menu.dart"
       - "lib/models/menu/week_template_entry.dart"
+      # BUT-2748: week-reason-wiring reads what the app stores on a week.
+      - "lib/models/menu/weekly_menu_plan_serialization.dart"
+      - "lib/models/menu/entry_variant.dart"
+      - "lib/models/menu/lunchbox_plan.dart"
+      - "lib/models/menu/box_swaps.dart"
+      - "lib/models/menu/week_parties.dart"
       - "lib/services/unified/operations/menu_share_writes.dart"
       - "lib/core/constants/firestore_collections.dart"
       # BUT-1875: the meal-type migration test compares its synonym table
