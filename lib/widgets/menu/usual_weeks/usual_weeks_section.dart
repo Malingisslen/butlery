@@ -13,9 +13,8 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/usual_week_pattern.dart';
 import 'package:butlery/models/menu/usual_weeks.dart';
 import 'package:butlery/services/menu/usual_weeks_service.dart';
-import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/menu/usual_weeks_viewmodel.dart';
-import 'package:butlery/widgets/common/buttons/action_buttons.dart';
+import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/dialogs/base_dialog.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
@@ -144,17 +143,11 @@ class _UsualWeeksSectionState extends State<UsualWeeksSection> {
         if (mayChange && usual.weeks.length < UsualWeeks.maxWeeks)
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: ActionButtons.textButton(
-              context,
+            child: ButleryTextButton(
               key: const ValueKey('usual-weeks-new'),
               label: l.usualWeeksNewWeek,
               icon: ButleryIcons.plus,
-              // The icon lines up with the page margin.
-              style: TextButton.styleFrom(
-                padding: const EdgeInsetsDirectional.only(
-                  end: AppDimensions.space16,
-                ),
-              ),
+              atMargin: true,
               onPressed: () => unawaited(
                 showAddUsualWeekSheets(context, _vm, boxes: _boxes),
               ),
