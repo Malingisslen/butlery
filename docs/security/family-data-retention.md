@@ -108,6 +108,10 @@ people they still share a household with. The triggers are `onHouseholdWritten` 
 `onDinerProfileDeleted`; for own weeks and for a deleted diner a failed run is tried again for an
 hour, then given up with an error in the log.
 
+When somebody leaves and no adult is left, `onHouseholdWritten` deletes the children's diner profiles
+(BUT-2764, `children-without-adult.ts`). The weekly family sweep does the same for a household whose
+event was lost. A member whose age is not known keeps them.
+
 What can remain after that:
 
 - "Behåll min" on a person's own week, when the week was open while the server cleaned it,

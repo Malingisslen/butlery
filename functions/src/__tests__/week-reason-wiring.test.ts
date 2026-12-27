@@ -53,6 +53,7 @@ const JUDGED: Record<string, string> = {
   "account/cascade/group-handover.ts": "gives an erased owner's group to a member; family.ts takes the owner out",
   "account/cascade/own-account-data.ts": "way out: an erased account's shares are deleted",
   "account/request-account-deletion.ts": "runs family.ts and own-account-data.ts",
+  "family/children-without-adult.ts": "way out: the children's profiles are deleted when no adult is left",
   "family/dormant-household-warning.ts": "writes a notice to the members, nothing about who they are",
   "family/family-card-averages.ts": "writes rating averages for the members",
   "family/group-household.ts": "way out: deletes the shares of those who leave a group's household",

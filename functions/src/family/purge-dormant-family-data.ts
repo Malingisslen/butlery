@@ -45,6 +45,10 @@ import { FieldPath, FieldValue, Firestore, QueryDocumentSnapshot, QuerySnapshot,
 import { commitInChunks } from "../shared/batch-update";
 import { Collections } from "../shared/collections";
 import {
+  deleteChildProfilesWithoutAdult,
+  isChildProfile,
+} from "./children-without-adult";
+import {
   DormancyDeps,
   defaultDormancyDeps,
   warnAndSchedulePurge,
@@ -237,10 +241,20 @@ async function processHousehold(
       )
     : [];
 
-  const [diners, ratings] = await Promise.all([
-    db.collection("diner_profiles").where("householdId", "==", hid).get(),
+  const dinersQuery =
+    db.collection("diner_profiles").where("householdId", "==", hid);
+  const [listed, ratings] = await Promise.all([
+    dinersQuery.get(),
     db.collection("family_ratings").where("householdId", "==", hid).get(),
   ]);
+
+  // BUT-2764: `onHouseholdWritten` deletes the children's profiles when the
+  // last adult leaves. This takes those a lost event left behind, before the
+  // ratings below, which then go with them.
+  const orphaned = listed.docs.some((d) => isChildProfile(d.data())) &&
+    (await deleteChildProfilesWithoutAdult(
+      db, hid, now.getUTCFullYear())).length > 0;
+  const diners = orphaned ? await dinersQuery.get() : listed;
 
   // BUT-1600: prune ratings whose rater left the roster (and refresh the
   // affected recipe cards) before any dormancy judgement — an orphan's activity

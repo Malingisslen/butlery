@@ -1,6 +1,7 @@
 // lib/views/social/group_detail/group_detail_actions.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/core/di/child_profile_warning_from_locator.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/friend_category.dart';
@@ -18,6 +19,18 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 /// GroupDetailActions - Group action methods
 /// Handles group-related actions like adding/removing members, editing, deleting.
 class GroupDetailActions {
+  static bool _checkingRemoval = false;
+
+  /// Null while an earlier tap is still being checked, so a second one stacks
+  /// no dialog.
+  static Future<bool?> _warnsBeforeRemoval(FriendCategory group) async {
+    if (_checkingRemoval) return null;
+    _checkingRemoval = true;
+    return childProfileWarningFromLocator()
+        .forMinorActingOn(group)
+        .whenComplete(() => _checkingRemoval = false);
+  }
+
   /// Report a member's profile / behavior within a group context.
   ///
   /// BUT-511 (Apple 1.2 / Play UGC): every member surface needs a report
@@ -58,13 +71,17 @@ class GroupDetailActions {
   ) async {
     if (members.isEmpty) return null;
 
+    final warnsChildProfiles = await _warnsBeforeRemoval(group);
+    if (warnsChildProfiles == null || !context.mounted) return null;
+
     final shouldRemove = await CommonDialogActions.showActionConfirmation(
       context: context,
       title: context.l10n.groupRemoveMember,
-      message: context.l10n.groupRemoveMultipleConfirm(
-        members.length,
-        group.name,
-      ),
+      message: [
+        context.l10n.groupRemoveMultipleConfirm(members.length, group.name),
+        // Several can be picked, so the sentence names nobody.
+        if (warnsChildProfiles) context.l10n.childProfilesDeletedIfNoAdultLeft,
+      ].join('\n\n'),
       confirmText: context.l10n.groupRemoveFromGroup,
       isDangerous: true,
     );
@@ -120,13 +137,19 @@ class GroupDetailActions {
     UserProfile member,
     FriendCategory group,
   ) async {
+    final warnsChildProfiles = await _warnsBeforeRemoval(group);
+    if (warnsChildProfiles == null || !context.mounted) return false;
+
     final shouldRemove = await CommonDialogActions.showActionConfirmation(
       context: context,
       title: context.l10n.groupRemoveMember,
-      message: context.l10n.groupRemoveMemberConfirm(
-        member.displayName,
-        group.name,
-      ),
+      message: [
+        context.l10n.groupRemoveMemberConfirm(member.displayName, group.name),
+        if (warnsChildProfiles)
+          context.l10n.memberChildProfilesDeletedIfLastAdult(
+            member.displayName,
+          ),
+      ].join('\n\n'),
       confirmText: context.l10n.groupRemoveFromGroup,
       isDangerous: true,
     );

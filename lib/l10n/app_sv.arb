@@ -8461,6 +8461,39 @@
   },
   "householdYouLeft": "Du har lämnat hushållet",
   "householdLeaveFailed": "Det gick inte att lämna hushållet.",
+  "childProfilesDeletedIfLastAdult": "Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.",
+  "@childProfilesDeletedIfLastAdult": {
+    "description": "Extra line in a confirmation an adult sees before leaving the household or deleting the account"
+  },
+  "memberChildProfilesDeletedIfLastAdult": "Är {name} den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.",
+  "@memberChildProfilesDeletedIfLastAdult": {
+    "description": "Extra line when a minor removes a member from the household group",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "childProfilesDeletedIfNoAdultLeft": "Finns ingen vuxen kvar i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.",
+  "@childProfilesDeletedIfNoAdultLeft": {
+    "description": "Extra line when a minor deletes the household group"
+  },
+  "childProfilesDeletedWithAccount": "Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna, när kontot raderas.",
+  "@childProfilesDeletedWithAccount": {
+    "description": "Extra line in the account deletion confirmation; the deletion can be undone for seven days, so it says nothing about undo"
+  },
+  "householdUnmarkTitle": "Sluta vara hushåll?",
+  "@householdUnmarkTitle": {
+    "description": "Title of the question a minor gets before unmarking a household group"
+  },
+  "householdUnmarkMessage": "De andra lämnar hushållet.",
+  "@householdUnmarkMessage": {
+    "description": "First line of that question"
+  },
+  "householdUnmarkConfirm": "Sluta vara hushåll",
+  "@householdUnmarkConfirm": {
+    "description": "Button that unmarks the household group"
+  },
   "householdLeaveWeekCopyNote": "Har ni en gemensam vecka får du en kopia av veckans och kommande veckors rätter som din egen vecka. Listan, skafferiet och matlådorna stannar i hushållet. Recept från andra kan du inte öppna längre.",
   "@householdLeaveWeekCopyNote": {
     "description": "Extra paragraph in the leave-group confirmation for a household group: the household week is copied to the leaver as their own weeks."

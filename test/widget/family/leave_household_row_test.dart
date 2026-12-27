@@ -2,6 +2,8 @@
 // group through the same questions as the group's own page, in the
 // household's words, and reads nothing before it is tapped.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -10,15 +12,19 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/friend_category.dart';
+import 'package:butlery/models/household.dart';
 import 'package:butlery/models/social/group_hand_over_outcome.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/firebase/friends/friend_category_repository.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/unified/unified_friends_service.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/viewmodels/social_group_detail_viewmodel.dart';
+import 'package:butlery/widgets/social/groups/leave_group_flow.dart';
 import 'package:butlery/widgets/family/leave_household_row.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
+import '../../infrastructure/helpers/child_warning_fixture.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../views/helpers/view_test_helpers.dart';
@@ -223,4 +229,122 @@ void main() {
       expect(find.text('Lämna hushållet'), findsOneWidget);
     });
   }
+
+  // BUT-2764: the children's profiles go with the last adult.
+  void markAsHousehold({required String ownerId, bool child = true}) {
+    when(() => friends.getCategoryById('g1')).thenReturn(
+      FriendCategory(
+        id: 'g1',
+        name: 'Familjen',
+        ownerId: ownerId,
+        friendUserIds: const ['me', 'erik'],
+        isHousehold: true,
+        createdAt: _at,
+        updatedAt: _at,
+      ),
+    );
+    ChildWarningFixture(
+      child: child,
+      groupOwnerId: ownerId,
+    ).register(permission: false);
+  }
+
+  for (final child in [true, false]) {
+    testWidgets('leaving a household with${child ? '' : 'out'} a child '
+        'profile', (tester) async {
+      markAsHousehold(ownerId: 'erik', child: child);
+      await open(tester);
+      expect(
+        find.textContaining(sv.childProfilesDeletedIfLastAdult),
+        child ? findsOneWidget : findsNothing,
+      );
+    });
+
+    testWidgets('an owner leaving a household with${child ? '' : 'out'} a '
+        'child profile', (tester) async {
+      permissions.setGroupAdmin(isAdmin: true);
+      markAsHousehold(ownerId: 'me', child: child);
+      final shows = child ? findsOneWidget : findsNothing;
+      await open(tester);
+      expect(find.text(sv.childProfilesDeletedIfLastAdult), shows);
+      await tester.tap(find.text('Erik'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lämna hushållet?'), findsOneWidget);
+      expect(find.textContaining(sv.childProfilesDeletedIfLastAdult), shows);
+    });
+  }
+
+  /// The leave flow behind a button that stays on screen, so it can be started
+  /// again, as from the group's own page.
+  Future<void> pumpFlow(
+    WidgetTester tester, {
+    required bool asHousehold,
+  }) async {
+    final viewModel = SocialGroupDetailViewModel.forGroup('g1');
+    addTearDown(viewModel.dispose);
+    await viewModel.loadGroupData();
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        child: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => LeaveGroupFlow.run(
+              context,
+              viewModel: viewModel,
+              group: viewModel.group!,
+              asHousehold: asHousehold,
+              onDeleteEmptyGroup: () async {},
+              onLeft: (_) {},
+            ),
+            child: const Text('Mer'),
+          ),
+        ),
+      ),
+    );
+  }
+
+  for (final child in [true, false]) {
+    testWidgets('"Lämna gruppen" on a household with${child ? '' : 'out'} a '
+        'child profile', (tester) async {
+      markAsHousehold(ownerId: 'erik', child: child);
+      await pumpFlow(tester, asHousehold: false);
+      await tester.tap(find.text('Mer'));
+      await tester.pumpAndSettle();
+      expect(find.text(sv.groupLeaveTitle), findsOneWidget);
+      expect(
+        find.textContaining(sv.childProfilesDeletedIfLastAdult),
+        child ? findsOneWidget : findsNothing,
+      );
+    });
+  }
+
+  testWidgets('after Avbryt the question is asked again', (tester) async {
+    markAsHousehold(ownerId: 'erik');
+    await pumpFlow(tester, asHousehold: true);
+    await tester.tap(find.text('Mer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(sv.commonCancel));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lämna hushållet?'), findsOneWidget);
+  });
+
+  // The read is held open, so both taps fall inside it.
+  testWidgets('a second tap while the household is checked asks once', (
+    tester,
+  ) async {
+    markAsHousehold(ownerId: 'erik');
+    final read = Completer<List<Household>>();
+    final fixture = ChildWarningFixture()..register(permission: false);
+    when(
+      () => fixture.households.getForUser(any()),
+    ).thenAnswer((_) => read.future);
+    await pumpFlow(tester, asHousehold: true);
+    await tester.tap(find.text('Mer'));
+    await tester.pump();
+    await tester.tap(find.text('Mer'));
+    read.complete([warningHousehold()]);
+    await tester.pumpAndSettle();
+    expect(find.text('Lämna hushållet?'), findsOneWidget);
+  });
 }

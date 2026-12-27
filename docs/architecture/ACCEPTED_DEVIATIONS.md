@@ -10513,3 +10513,25 @@ Malin's decision. There is no Linear issue.
   another device, in the household shares too. Keeping an allergy from the week's wish made that easier to hit,
   since the list is not on screen there.
 - **Not compared.** The display switches and "visa okända i menyn": the later save wins, as before.
+
+### No adult left: the children's diner profiles are deleted (BUT-2764, 2026-12-27)
+
+SUPERSEDES, for a household with no adult member left, "the child's allergens stay" in the villkor 13 entry
+(2026-12-07) and "a household where only minors remain (BUT-2764)" as not caught in the BUT-2751 entry.
+Malin 2026-12-27: "Ja" to "ska barnens matprofiler raderas när sista vuxna lämnar hushållet?". The rest is default taken.
+
+- **What.** When somebody has left a household, `onHouseholdWritten` deletes every diner profile whose band is not
+  `adult`, if every member's stored `birthYear` says minor by the year count the rules use
+  (`children-without-adult.ts`). The weekly family sweep does the same, for an event that was lost.
+- **At once, with no days to regret it.** The app says so before the adult leaves. It cannot see whether another member
+  is an adult, and telling members would disclose who is a minor, so the sentence is conditional ("Är du den sista vuxna").
+- **A member of unknown age keeps the profiles**, `isMinor` without a birth year included, since nothing clears that flag
+  without one. So does a household that lists no members. The log warns. The profiles then stay until the age is known.
+- **A minor who owns the group can cause it** by removing the adult or ending the group, though they may not delete a
+  profile themselves. They are warned; the adult who is removed is not.
+- **Somebody who turns 18 later this year counts as an adult**, as in the rules, so the profiles stay.
+- **Adult guests' profiles stay.** They hold no allergies or diets.
+- **What outlives the profile:** the child's ratings until the next sweep (at most 28 days), the child as cook on a week
+  (H-86) and on a dish wish for 28 days, all by id only. Also the child's id in a departed adult's own private weeks, when
+  two adults leave in separate writes and the later event runs first, or the run that deleted fails after the delete.
+- **An erasure can report done before the profiles are gone**, since the trigger runs after it.

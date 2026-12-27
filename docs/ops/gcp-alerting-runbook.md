@@ -260,7 +260,7 @@ several, so list every log line with that message since the incident opened. The
 | `onDinerProfileDeleted`, `onDinerProfileUpdated` | A child's allergy or diet as the reason for a dish, in the household's weeks and the members' own | The clean-up below |
 | `onHouseholdAllergenShareWritten own weeks` | The same, for an adult who left, stopped sharing or erased their account, in the others' own weeks. The household's weeks are still being tried | The clean-up below |
 | `onHouseholdWritten own weeks` | The household's allergies and diets in the leaver's own weeks | The clean-up below |
-| `onHouseholdWritten` | An earlier step fails, and it is still being tried. Someone who left may still be able to open recipes. If the household was deleted, its weeks, list and pantry may be left with nobody to read them | Find the error for `onHouseholdWritten` at that time and fix it first. Then the clean-up below, which shows such weeks as `orphanedWeeks` |
+| `onHouseholdWritten` | An earlier step fails, and it is still being tried. Someone who left may still be able to open recipes. If the household was deleted, its weeks, list and pantry may be left with nobody to read them. If the last adult left, the children's diner profiles are left until the next weekly family sweep | Find the error for `onHouseholdWritten` at that time and fix it first. Then the clean-up below, which shows such weeks as `orphanedWeeks` |
 | `onIngredientSoftDeleted`, `onIngredientPropertiesChanged` | Recipes with allergens worked out from the ingredient as it was; `ingredientId` names it | Not the clean-up below: find the error, then change the ingredient again or call `bulkMarkForRetagging` |
 
 **The clean-up** takes every allergy and diet nobody has now out of all weeks, and

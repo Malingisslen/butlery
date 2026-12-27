@@ -12782,6 +12782,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get householdLeaveFailed => 'Couldn\'t leave the household.';
 
   @override
+  String get childProfilesDeletedIfLastAdult =>
+      'If you are the last adult in the household, the children\'s food profiles are also deleted, allergies included. This cannot be undone.';
+
+  @override
+  String memberChildProfilesDeletedIfLastAdult(String name) {
+    return 'If $name is the last adult in the household, the children\'s food profiles are also deleted, allergies included. This cannot be undone.';
+  }
+
+  @override
+  String get childProfilesDeletedIfNoAdultLeft =>
+      'If no adult is left in the household, the children\'s food profiles are also deleted, allergies included. This cannot be undone.';
+
+  @override
+  String get childProfilesDeletedWithAccount =>
+      'If you are the last adult in the household, the children\'s food profiles are also deleted, allergies included, when the account is deleted.';
+
+  @override
+  String get householdUnmarkTitle => 'Stop being a household?';
+
+  @override
+  String get householdUnmarkMessage => 'The others leave the household.';
+
+  @override
+  String get householdUnmarkConfirm => 'Stop being a household';
+
+  @override
   String get householdLeaveWeekCopyNote =>
       'If you share a week, you get a copy of this week\'s and coming weeks\' dishes as your own week. The list, the pantry and the meal boxes stay with the household. You can no longer open recipes from others.';
 

@@ -1,6 +1,7 @@
 // lib/widgets/social/groups/group_dialogs.dart
 
 import 'package:flutter/material.dart';
+import 'package:butlery/core/di/child_profile_warning_from_locator.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
@@ -49,6 +50,8 @@ class GroupDialogs {
     );
   }
 
+  static bool _checkingDelete = false;
+
   /// Deletes the group from inside the shared destructive dialog, so a
   /// failure stays in the dialog with Försök igen.
   static Future<bool> showDeleteGroupDialog(
@@ -56,11 +59,21 @@ class GroupDialogs {
     required FriendCategory group,
   }) async {
     final l10n = context.l10n;
+    // A second tap during the read would stack a second dialog.
+    if (_checkingDelete) return false;
+    _checkingDelete = true;
+    final warnsChildProfiles = await childProfileWarningFromLocator()
+        .forMinorActingOn(group)
+        .whenComplete(() => _checkingDelete = false);
+    if (!context.mounted) return false;
     final result = await DestructiveConfirmationDialog.show(
       context,
       title: l10n.groupDeleteConfirmTitle,
       itemName: group.name,
-      warning: l10n.groupDeleteWarning,
+      warning: [
+        l10n.groupDeleteWarning,
+        if (warnsChildProfiles) l10n.childProfilesDeletedIfNoAdultLeft,
+      ].join('\n\n'),
       irreversible: true,
       primaryActionText: l10n.groupDeleteTheGroup,
       onConfirm: () async {

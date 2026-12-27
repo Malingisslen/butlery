@@ -12689,6 +12689,32 @@ class AppLocalizationsSv extends AppLocalizations {
   String get householdLeaveFailed => 'Det gick inte att lämna hushållet.';
 
   @override
+  String get childProfilesDeletedIfLastAdult =>
+      'Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.';
+
+  @override
+  String memberChildProfilesDeletedIfLastAdult(String name) {
+    return 'Är $name den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.';
+  }
+
+  @override
+  String get childProfilesDeletedIfNoAdultLeft =>
+      'Finns ingen vuxen kvar i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.';
+
+  @override
+  String get childProfilesDeletedWithAccount =>
+      'Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna, när kontot raderas.';
+
+  @override
+  String get householdUnmarkTitle => 'Sluta vara hushåll?';
+
+  @override
+  String get householdUnmarkMessage => 'De andra lämnar hushållet.';
+
+  @override
+  String get householdUnmarkConfirm => 'Sluta vara hushåll';
+
+  @override
   String get householdLeaveWeekCopyNote =>
       'Har ni en gemensam vecka får du en kopia av veckans och kommande veckors rätter som din egen vecka. Listan, skafferiet och matlådorna stannar i hushållet. Recept från andra kan du inte öppna längre.';
 

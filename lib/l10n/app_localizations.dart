@@ -19661,6 +19661,48 @@ abstract class AppLocalizations {
   /// **'Det gick inte att lämna hushållet.'**
   String get householdLeaveFailed;
 
+  /// Extra line in a confirmation an adult sees before leaving the household or deleting the account
+  ///
+  /// In sv, this message translates to:
+  /// **'Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.'**
+  String get childProfilesDeletedIfLastAdult;
+
+  /// Extra line when a minor removes a member from the household group
+  ///
+  /// In sv, this message translates to:
+  /// **'Är {name} den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.'**
+  String memberChildProfilesDeletedIfLastAdult(String name);
+
+  /// Extra line when a minor deletes the household group
+  ///
+  /// In sv, this message translates to:
+  /// **'Finns ingen vuxen kvar i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.'**
+  String get childProfilesDeletedIfNoAdultLeft;
+
+  /// Extra line in the account deletion confirmation; the deletion can be undone for seven days, so it says nothing about undo
+  ///
+  /// In sv, this message translates to:
+  /// **'Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna, när kontot raderas.'**
+  String get childProfilesDeletedWithAccount;
+
+  /// Title of the question a minor gets before unmarking a household group
+  ///
+  /// In sv, this message translates to:
+  /// **'Sluta vara hushåll?'**
+  String get householdUnmarkTitle;
+
+  /// First line of that question
+  ///
+  /// In sv, this message translates to:
+  /// **'De andra lämnar hushållet.'**
+  String get householdUnmarkMessage;
+
+  /// Button that unmarks the household group
+  ///
+  /// In sv, this message translates to:
+  /// **'Sluta vara hushåll'**
+  String get householdUnmarkConfirm;
+
   /// Extra paragraph in the leave-group confirmation for a household group: the household week is copied to the leaver as their own weeks.
   ///
   /// In sv, this message translates to:

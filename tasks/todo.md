@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-27): barnens matprofiler raderas när sista vuxna lämnar (BUT-2764)
+
+Se `tasks/but-2764-plan.md`.
+
 # Aktiv plan (2026-12-27): minnas ett ja på allergifrågan i veckans önskemål
 
 Se `tasks/allergisvar-plan.md`.

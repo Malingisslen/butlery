@@ -8,6 +8,8 @@
  * BUT-2332: read-only count of groups whose `ownerId` names a different account
  * than the one they are stored under, which only the retired
  * `transferOwnership` could leave behind.
+ * BUT-2764: read-only count of households that hold a child's diner profile and
+ * have no adult member, which the weekly family sweep would delete.
  *
  * Prints counts only, never a uid, so the job log can be read by anyone with
  * access to the repository. Writes nothing.
@@ -24,6 +26,14 @@
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { requireProject } = require("../lib/admin/require-project");
+const {
+  currentUtcYear,
+  isAdultProfile,
+} = require("../lib/account/cascade/household-successor");
+const {
+  isChildProfile,
+  isKnownMinor,
+} = require("../lib/family/children-without-adult");
 
 initializeApp({ projectId: requireProject() });
 const db = getFirestore();
@@ -93,6 +103,48 @@ async function main() {
   console.log(`friend_categories_docs=${userGroups}`);
   console.log(`friend_categories_owner_mismatch=${ownerMismatch}`);
   console.log(`friend_categories_owner_missing=${ownerMissing}`);
+
+  const diners = await db.collection("diner_profiles").select("householdId", "ageBand").get();
+  const children = diners.docs.filter((d) => isChildProfile(d.data()));
+  const byHousehold = new Map();
+  for (const doc of children) {
+    const hid = doc.get("householdId");
+    if (typeof hid === "string" && hid !== "") {
+      byHousehold.set(hid, (byHousehold.get(hid) ?? 0) + 1);
+    }
+  }
+  const year = currentUtcYear();
+  let minorsOnly = 0;
+  let minorsOnlyProfiles = 0;
+  let unknownAge = 0;
+  let noHousehold = 0;
+  for (const [hid, count] of byHousehold) {
+    const household = await db.collection("households").doc(hid).get();
+    if (!household.exists) {
+      noHousehold++;
+      continue;
+    }
+    const ids = [...new Set([
+      ...(household.get("memberUserIds") ?? []),
+      ...(household.get("members") ?? []).map((m) => m?.userId),
+    ])].filter((id) => typeof id === "string" && id !== "");
+    const users = ids.length === 0 ? [] :
+      (await db.getAll(...ids.map((id) => db.collection("users").doc(id)),
+        { fieldMask: ["birthYear", "isMinor"] })).map((u) => u.data());
+    if (users.some((u) => isAdultProfile(u, year))) continue;
+    if (users.length > 0 && users.every((u) => isKnownMinor(u, year))) {
+      minorsOnly++;
+      minorsOnlyProfiles += count;
+    } else {
+      unknownAge++;
+    }
+  }
+  console.log(`child_diner_profiles=${children.length}`);
+  console.log(`child_profile_households=${byHousehold.size}`);
+  console.log(`child_profile_households_minors_only=${minorsOnly}`);
+  console.log(`child_profiles_in_minors_only_households=${minorsOnlyProfiles}`);
+  console.log(`child_profile_households_no_adult_age_unknown=${unknownAge}`);
+  console.log(`child_profile_households_missing=${noHousehold}`);
 }
 
 main().catch((err) => {
