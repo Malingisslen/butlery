@@ -282,6 +282,7 @@ class _CoverKindPicker extends StatelessWidget {
     };
     return Wrap(
       spacing: AppDimensions.space8,
+      runSpacing: AppDimensions.space8,
       children: [
         for (final kind in const [
           CookbookCoverKind.photo,

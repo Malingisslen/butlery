@@ -115,6 +115,7 @@ class _MovePickerSheetState extends State<MovePickerSheet> {
             const SizedBox(height: AppDimensions.space8),
             Wrap(
               spacing: AppDimensions.space8,
+              runSpacing: AppDimensions.space8,
               children: [
                 for (final day in DayOfWeek.values)
                   ButleryChoiceChip(
@@ -134,6 +135,7 @@ class _MovePickerSheetState extends State<MovePickerSheet> {
             const SizedBox(height: AppDimensions.space8),
             Wrap(
               spacing: AppDimensions.space8,
+              runSpacing: AppDimensions.space8,
               children: [
                 for (final slot in MealSlot.values)
                   ButleryChoiceChip(

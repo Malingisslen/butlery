@@ -151,6 +151,7 @@ class _CookHistoryContentState extends State<_CookHistoryContent> {
           padding: const EdgeInsets.only(top: AppDimensions.space8),
           child: Wrap(
             spacing: AppDimensions.space8,
+            runSpacing: AppDimensions.space8,
             children: [
               for (final f in CookHistoryFilter.values)
                 ButleryFilterChip(

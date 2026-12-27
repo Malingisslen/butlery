@@ -243,6 +243,7 @@ class _StatusControl extends StatelessWidget {
     ];
     return Wrap(
       spacing: AppDimensions.space8,
+      runSpacing: AppDimensions.space8,
       children: [
         for (final (label, status) in options)
           ButleryChoiceChip(
