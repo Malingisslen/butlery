@@ -20,6 +20,8 @@ class EatersChoice {
     required this.count,
     this.wholeDay = false,
     this.openRecipe = false,
+    this.openParty = false,
+    this.changed = true,
   });
 
   final List<String>? memberIds;
@@ -27,6 +29,20 @@ class EatersChoice {
   final int? count;
   final bool wholeDay;
   final bool openRecipe;
+
+  /// Closed by "Gör till bjudning" or "Bjudning" (BUT-2546). [changed] is
+  /// false when there is then nothing to save first.
+  final bool openParty;
+  final bool changed;
+
+  EatersChoice forParty({required bool changed}) => EatersChoice(
+    memberIds: memberIds,
+    awayIds: awayIds,
+    count: count,
+    wholeDay: wholeDay,
+    openParty: true,
+    changed: changed,
+  );
 
   /// How many eat: the count, else the ticked members.
   int eaters(int rosterSize) => count ?? memberIds?.length ?? rosterSize;

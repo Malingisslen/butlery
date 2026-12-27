@@ -77,7 +77,10 @@ class ManualAddCheck {
   /// same household resolution as generation; when that read fails the check
   /// falls back to the common-allergen safety floor, never to no check. A failed
   /// dislikes read leaves dislikes out, since a dislike is not a safety control.
-  Future<List<ManualAddFinding>> check(List<Recipe> recipes) async {
+  Future<List<ManualAddFinding>> check(
+    List<Recipe> recipes, {
+    Set<String> guestNeeds = const {},
+  }) async {
     if (recipes.isEmpty) return const [];
     UserAllergenPreferences prefs;
     try {
@@ -101,6 +104,7 @@ class ManualAddCheck {
       recipes,
       prefs: prefs,
       dislikes: MealDislikes(dislikesByMember: dislikesByMember, plan: null),
+      guestNeeds: guestNeeds,
     );
   }
 
@@ -120,6 +124,7 @@ class ManualAddCheck {
     List<Recipe> recipes, {
     required UserAllergenPreferences prefs,
     required MealDislikes dislikes,
+    Set<String> guestNeeds = const {},
   }) {
     final findings = <ManualAddFinding>[];
     for (final recipe in recipes) {
@@ -129,6 +134,7 @@ class ManualAddCheck {
         dislikes: dislikes,
         day: DayOfWeek.mon,
         slot: mapMealTypeToSlot(recipe.mealType),
+        guestNeeds: guestNeeds,
       );
       if (!finding.isEmpty) findings.add(finding);
     }

@@ -182,7 +182,7 @@ void main() {
     await seed({'zhoug': 'onion'});
     expect(await _repo(fs, _stranger).watchForUser(_admin).isEmpty, isTrue);
     final own = await _repo(fs, _viewer).watchForUser(_viewer).first;
-    expect(own.single.ingredientMeanings, {'zhoug': 'onion'});
+    expect(own.households.single.ingredientMeanings, {'zhoug': 'onion'});
     expect(await _repo(fs, _stranger).readForUserFromServer(_admin), isEmpty);
   });
 }

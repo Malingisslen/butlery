@@ -127,6 +127,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   which household-week changes this device has shown; no Firebase, never throws)
 - `lib/services/menu/usual_week_days.dart` (ChangeNotifier-only: the usual week's days in
   memory for the signed-in account, over `lunchbox_days_store.dart`; no Firebase)
+- `lib/services/family/own_households.dart` (ChangeNotifier-only: the signed-in account's
+  households in memory from one listener, for every service that asks; no Firebase handle)
 - `lib/services/menu/usual_week.dart` (pure function — lays the usual week over a parsed
   wish; no async, no Firebase)
 - `lib/services/menu/recurring_rule_pins.dart` (pure function — turns saved fixed days into

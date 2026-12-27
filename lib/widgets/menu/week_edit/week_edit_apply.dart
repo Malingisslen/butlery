@@ -11,6 +11,7 @@ import 'package:butlery/viewmodels/menu/week_edit_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/undo_or_offer.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
+import 'package:butlery/widgets/menu/party/party_entry.dart';
 import 'package:butlery/widgets/menu/week_edit/week_edit_labels.dart';
 
 /// The tap on Byt, Byt ändå, Ta bort or Ändra: the manual-add check when the
@@ -28,6 +29,14 @@ Future<bool> applyWeekEdit(
     if (!await confirmManualAdd(
           context,
           [recipe],
+          guestNeeds: switch (field.preview) {
+            SwapPreview(:final entry) => guestNeedsAt(
+              week,
+              entry.day,
+              entry.meal,
+            ),
+            _ => const {},
+          },
           findingsFor: findingsFor,
         ) ||
         !context.mounted) {

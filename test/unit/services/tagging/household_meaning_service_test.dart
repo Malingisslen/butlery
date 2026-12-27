@@ -14,6 +14,7 @@ import 'package:butlery/repositories/firebase/firebase_ingredient_repository.dar
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
 import 'package:butlery/repositories/interfaces/household_meaning_repository.dart';
 import 'package:butlery/repositories/interfaces/ingredient_repository.dart';
+import 'package:butlery/services/family/own_households.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/services/tagging/household_answers.dart';
@@ -40,8 +41,10 @@ class _FakeRepository implements HouseholdMeaningRepository {
   void Function()? onServerRead;
 
   @override
-  Stream<List<Household>> watchForUser(String userId) =>
-      (streams[userId] = StreamController<List<Household>>()).stream;
+  Stream<HouseholdsSnapshot> watchForUser(String userId) =>
+      (streams[userId] = StreamController<List<Household>>()).stream.map(
+        (households) => (households: households, fromCache: false),
+      );
 
   @override
   Future<List<Household>> readForUserFromServer(String userId) async {
@@ -157,6 +160,7 @@ void main() {
   void Function()? onSaved;
   late List<String> created;
   late List<(String, String)> answered;
+  late OwnHouseholds ownHouseholds;
   late HouseholdMeaningService service;
 
   setUpAll(() async {
@@ -193,16 +197,20 @@ void main() {
     answered = [];
     tagging = _Tagging(tag);
     realTagging = null;
+    ownHouseholds = OwnHouseholds(
+      repository: repository,
+      homeHouseholdFor: (_) => homeId,
+      currentUserId: () => uid,
+      accountChanges: account.stream,
+    );
     service = HouseholdMeaningService(
       repository: repository,
       ingredients: registry,
-      homeHouseholdFor: (_) => homeId,
+      households: ownHouseholds,
       ensureHousehold: (userId) async {
         created.add(userId);
         return 'new-home';
       },
-      currentUserId: () => uid,
-      accountChanges: account.stream,
       lookup: () => lookup,
       tagging: () => realTagging ?? tagging,
       ownRecipes: () => own,
@@ -220,6 +228,7 @@ void main() {
 
   tearDown(() async {
     await service.dispose();
+    ownHouseholds.dispose();
     HouseholdAnswers.readAs(null);
     await account.close();
     await TestServiceLocator.reset();
@@ -286,7 +295,7 @@ void main() {
       ]);
       expect(service.currentStamp('zhoug'), startsWith('persilja#'));
       homeId = 'a';
-      service.homeHouseholdChanged();
+      ownHouseholds.homeHouseholdChanged();
       await settle();
       expect(service.currentStamp('zhoug'), startsWith('koriander#'));
     });
@@ -346,7 +355,7 @@ void main() {
         expect(milk(r), TriState.free);
         registry.failure = StateError('offline');
         homeId = 'b';
-        service.homeHouseholdChanged();
+        ownHouseholds.homeHouseholdChanged();
         expect(milk(r), TriState.unknown);
         await settle();
         expect(milk(r), TriState.unknown);
@@ -416,13 +425,18 @@ void main() {
           ),
         ),
       );
+      final unread = OwnHouseholds(
+        repository: repository,
+        homeHouseholdFor: (_) => homeId,
+        currentUserId: () => uid,
+        accountChanges: const Stream.empty(),
+      );
+      addTearDown(unread.dispose);
       final fresh = HouseholdMeaningService(
         repository: repository,
         ingredients: registry,
-        homeHouseholdFor: (_) => homeId,
+        households: unread,
         ensureHousehold: (_) async => 'new-home',
-        currentUserId: () => uid,
-        accountChanges: const Stream.empty(),
         lookup: () => lookup,
         tagging: () => tagging,
         ownRecipes: () => own,
@@ -431,7 +445,7 @@ void main() {
       await fresh.initialize();
       addTearDown(fresh.dispose);
 
-      fresh.homeHouseholdChanged();
+      unread.homeHouseholdChanged();
       await pumpEventQueue();
 
       expect(await fresh.answersDiffer(r), isFalse);
