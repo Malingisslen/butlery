@@ -16,6 +16,7 @@ import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/theme/component_themes.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
+import 'package:butlery/widgets/common/dialogs/butlery_alert_dialog.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_actions_stack.dart';
 import 'package:butlery/widgets/common/dialogs/dialog_cancel_button.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
@@ -175,10 +176,11 @@ class ButleryDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return ButleryAlertDialog(
       scrollable: scrollable,
+      titleScrolls: true,
       title: Text(title),
-      content:
+      body:
           content ??
           (message == null
               ? null

@@ -110,7 +110,13 @@ class HemTonightCard extends StatelessWidget {
         l10n.hemMetaPortions(recipe!.portions!),
       if (cooked) l10n.recipeLastCookedToday,
       if (cooksTonight && !cooked) l10n.hemCookingTonight,
-    ].join(' · ');
+    ];
+    // A line that wraps breaks between the parts, never inside one.
+    final shownMeta = meta
+        .map((part) => part.replaceAll(' ', '\u00A0'))
+        .join(' · ')
+        .toUpperCase();
+    final spokenMeta = meta.join(' · ');
 
     final photo = recipe == null ? null : CookbookViewModel.recipePhoto(recipe);
     // After "Inte i kväll" the swap is a named button beside "Laga den".
@@ -147,7 +153,7 @@ class HemTonightCard extends StatelessWidget {
     ];
 
     final metaLine = Semantics(
-      label: meta,
+      label: spokenMeta,
       child: ExcludeSemantics(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -159,7 +165,7 @@ class HemTonightCard extends StatelessWidget {
             const SizedBox(width: AppDimensions.space8),
             Expanded(
               child: Text(
-                meta.toUpperCase(),
+                shownMeta,
                 style: AppTextStyles.labelMedium.copyWith(
                   color: context.modeColors.accentOnInk,
                   letterSpacing: 1,
@@ -222,6 +228,94 @@ class HemTonightCard extends StatelessWidget {
             ),
           );
 
+    final text = <Widget>[
+      metaLine,
+      const SizedBox(height: AppDimensions.space4),
+      // At large text the button goes under the name, which
+      // would otherwise get a narrow column beside it.
+      if (isLargeText(context)) ...[
+        heading,
+        if (start != null) ...[
+          const SizedBox(height: AppDimensions.space8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: start,
+          ),
+        ],
+      ] else
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(child: heading),
+            if (start != null) ...[
+              const SizedBox(
+                width: AppDimensions.space8,
+              ),
+              start,
+            ],
+          ],
+        ),
+      if (party != null) ...[
+        const SizedBox(height: AppDimensions.space8),
+        HemPartyRow(party: party!, onOpen: onOpenParty),
+      ],
+    ];
+    final actions = Wrap(
+      alignment: WrapAlignment.end,
+      spacing: AppDimensions.space8,
+      children: topActions,
+    );
+    // On a photo the text is one block at the foot, and the fade is drawn from
+    // its height. Without one the free height is shared out over the rows.
+    final content = photo == null
+        ? Padding(
+            padding: const EdgeInsets.all(AppDimensions.space12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                actions,
+                const SizedBox(height: AppDimensions.space8),
+                ...text,
+              ],
+            ),
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Listed from the foot, so the buttons are painted over the part
+            // of the fade that reaches up to them.
+            verticalDirection: VerticalDirection.up,
+            children: [
+              CustomPaint(
+                key: fadeKey,
+                painter: const HemPhotoFade(),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppDimensions.space12,
+                    0,
+                    AppDimensions.space12,
+                    AppDimensions.space12,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: text,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppDimensions.space12,
+                  AppDimensions.space12,
+                  AppDimensions.space12,
+                  AppDimensions.space8,
+                ),
+                child: actions,
+              ),
+            ],
+          );
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppDimensions.layoutMargin,
@@ -236,67 +330,13 @@ class HemTonightCard extends StatelessWidget {
           color: cs.primary,
           child: Stack(
             children: [
-              if (photo != null) ...[
+              if (photo != null)
                 Positioned.fill(child: NetworkImageWidget(imageUrl: photo)),
-                Positioned.fill(
-                  child: DecoratedBox(
-                    key: fadeKey,
-                    decoration: BoxDecoration(
-                      // The party row pushes the text up (HM-16).
-                      gradient: party == null
-                          ? AppShadows.photoFade
-                          : AppShadows.photoFadeRaised,
-                    ),
-                  ),
-                ),
-              ],
               ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: _cardHeight),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppDimensions.space12),
-                  child: FocusRingSurface(
-                    brightness: Brightness.dark,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Wrap(
-                          alignment: WrapAlignment.end,
-                          spacing: AppDimensions.space8,
-                          children: topActions,
-                        ),
-                        const SizedBox(height: AppDimensions.space8),
-                        metaLine,
-                        const SizedBox(height: AppDimensions.space4),
-                        // At large text the button goes under the name, which
-                        // would otherwise get a narrow column beside it.
-                        if (isLargeText(context)) ...[
-                          heading,
-                          if (start != null) ...[
-                            const SizedBox(height: AppDimensions.space8),
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: start,
-                            ),
-                          ],
-                        ] else
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(child: heading),
-                              if (start != null) ...[
-                                const SizedBox(width: AppDimensions.space8),
-                                start,
-                              ],
-                            ],
-                          ),
-                        if (party != null) ...[
-                          const SizedBox(height: AppDimensions.space8),
-                          HemPartyRow(party: party!, onOpen: onOpenParty),
-                        ],
-                      ],
-                    ),
-                  ),
+                child: FocusRingSurface(
+                  brightness: Brightness.dark,
+                  child: content,
                 ),
               ),
             ],
@@ -315,6 +355,31 @@ class HemTonightCard extends StatelessWidget {
     final text = DateFormat('EEEE', locale).format(day);
     return text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
   }
+}
+
+/// The fade behind the card's text block, which it covers from a little above
+/// to the bottom.
+class HemPhotoFade extends CustomPainter {
+  const HemPhotoFade();
+
+  /// How far above the text the fade starts.
+  static const double lead = AppDimensions.spacingXxl;
+
+  /// The gradient over a block [height] high, from [lead] above it.
+  static LinearGradient gradient(double height) =>
+      AppShadows.photoFade(lead: lead, height: height);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTRB(0, -lead, size.width, size.height);
+    canvas.drawRect(
+      rect,
+      Paint()..shader = gradient(size.height).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(HemPhotoFade oldDelegate) => false;
 }
 
 /// Tonight's party (BUT-2546): how many dishes and eaters, whether one of the
