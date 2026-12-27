@@ -191,21 +191,22 @@ abstract final class CuisineScoring {
     final name = food.swedish.toLowerCase();
     // A word of the cuisine's own goes before a shared one ("majstortilla" is
     // tortilla), then the shortest ("fetaost" is feta).
+    final words = [for (final k in cuisine.ingredientKeywords) k.toLowerCase()]
+      ..sort((a, b) {
+        final byLength = a.length - b.length;
+        return byLength != 0 ? byLength : a.compareTo(b);
+      });
     _Evidence? best;
-    for (final keyword in cuisine.ingredientKeywords) {
-      final word = keyword.toLowerCase();
+    for (final word in words) {
       // "sake" also sits inside "grönsaker".
       final named = word == 'sake'
           ? TitleKeywordRules.titleHasWord(name, word)
           : name.contains(word);
       if (!named) continue;
-      final found = (word: word, distinctive: !commonKeywords.contains(word));
-      if (best == null ||
-          (found.distinctive != best.distinctive
-              ? found.distinctive
-              : word.length < best.word.length)) {
-        best = found;
+      if (!commonKeywords.contains(word)) {
+        return (word: word, distinctive: true);
       }
+      best ??= (word: word, distinctive: false);
     }
     if (best != null) return best;
 

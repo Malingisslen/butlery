@@ -179,6 +179,30 @@ void main() {
       }
     });
 
+    test('two keywords of one length give one reason, in either order', () {
+      final recipe = RecipeBuilder().withTitle('Middag').build();
+      final lookup = TaggingTestHelper.createLookup([
+        TaggingTestHelper.ingredient('oliv med feta', 'protein/dairy', {}),
+        TaggingTestHelper.ingredient('feta', 'protein/dairy', {}),
+      ]);
+      for (final keywords in [
+        ['feta', 'oliv'],
+        ['oliv', 'feta'],
+      ]) {
+        final cuisines = CuisineScoring.detect(recipe, lookup, [
+          (
+            tag: 'grekisk',
+            titleKeywords: const [],
+            ingredientKeywords: keywords,
+            ingredientGroups: const [],
+            minIngredientMatches: 2,
+            matchMode: CuisineMatchMode.titleOrIngredients,
+          ),
+        ]);
+        expect(cuisines, isEmpty, reason: '$keywords');
+      }
+    });
+
     test('words every kitchen shares do not name a cuisine on their own', () {
       expectNo('argentinsk', [
         ('vitlök', 'vegetable/onion-family'),
