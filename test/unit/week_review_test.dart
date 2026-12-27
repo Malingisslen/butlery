@@ -23,6 +23,8 @@ import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/week_review_repository.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/menu/week_review/week_review_service.dart';
 
 import '../test_support/invited_recipes.dart';
@@ -119,7 +121,7 @@ class _Call {
 }
 
 class _Harness {
-  _Harness() {
+  _Harness({bool wired = true}) {
     when(
       () => repo.readWeekFromServer(
         householdId: any(named: 'householdId'),
@@ -192,6 +194,7 @@ class _Harness {
       },
       enabled: () => enabled,
       householdSize: (_) => 4,
+      portionHousehold: wired ? (_) async => portions : null,
     );
   }
 
@@ -202,6 +205,9 @@ class _Harness {
   String? householdId;
   String? pantryHouseholdId;
   bool enabled = true;
+
+  /// Null where the household could not be read.
+  PortionHousehold? portions = PortionHousehold.off;
   bool otherThrows = false;
   WeeklyMenuPlan? serverWeek = _week();
   Object? readWeekThrows;
@@ -382,6 +388,124 @@ void main() {
       });
 
       expect(h.takesOf(h.settles.single).map((t) => t.itemId), ['oat']);
+    });
+
+    group('a swap on one portion', () {
+      WeeklyMenuPlan swapped({String line = '2.0 dl mjöl'}) => _week(
+        entries: [
+          _entry('e1', DayOfWeek.mon, 'r1').copyWith(
+            variants: [
+              EntryVariant(
+                kind: EntryVariantKind.portionSwap,
+                ingredientIndex: 0,
+                lineHash: LineChoices.hashOf(line),
+                chosen: '2 dl havremjöl',
+                reasonKey: 'gluten',
+              ),
+            ],
+          ),
+        ],
+      );
+      final household = PortionHousehold(
+        on: true,
+        eaters: const [
+          PortionEater(memberId: 'elsa', allergens: {'gluten'}, diets: {}),
+        ],
+        people: {
+          for (final id in ['u1', 'erik', 'liv', 'elsa'])
+            id: UserAllergenPreferences.none,
+        },
+      );
+      final stock = [
+        _flour(10),
+        PantryItem(
+          id: 'oat',
+          ingredientName: 'havremjöl',
+          quantity: 10,
+          unit: 'dl',
+          location: PantryLocation.pantry,
+          addedAt: DateTime.utc(2026, 1, 1),
+        ),
+      ];
+
+      Future<WeekReviewState> thursday(_Harness h) =>
+          at(_thursday, () => h.service.check(sundayDinnerCooked: false));
+
+      test('waits for a household that cannot be read, then takes both '
+          'foods', () async {
+        h
+          ..serverWeek = swapped()
+          ..pantry = stock
+          ..portions = null;
+
+        expect(await thursday(h), isA<WeekReviewNone>());
+        expect(h.settles, isEmpty);
+
+        h.portions = household;
+        expect(await thursday(h), isA<WeekReviewBand>());
+        expect(
+          {for (final t in h.takesOf(h.settles.single)) t.itemId},
+          {'flour', 'oat'},
+        );
+      });
+
+      test('waits also where no household reader is wired', () async {
+        final bare = _Harness(wired: false)
+          ..serverWeek = swapped()
+          ..pantry = stock;
+        addTearDown(bare.service.dispose);
+
+        expect(await thursday(bare), isA<WeekReviewNone>());
+        expect(bare.settles, isEmpty);
+      });
+
+      test(
+        'on a row rewritten since has lapsed and holds nothing up',
+        () async {
+          h
+            ..serverWeek = swapped(line: '3 dl mjöl')
+            ..pantry = stock
+            ..portions = null;
+
+          expect(await thursday(h), isA<WeekReviewBand>());
+          expect(
+            h.takesOf(h.settles.single).map((t) => t.itemId),
+            ['flour'],
+          );
+        },
+      );
+
+      test('the answered card can be answered again once it is read', () async {
+        h
+          ..serverWeek = swapped()
+          ..pantry = stock
+          ..portions = null;
+
+        await at(DateTime(2026, 12, 21, 10), () async {
+          final card = await h.card();
+          await expectLater(
+            h.service.answer(card, {'e1'}),
+            throwsStateError,
+          );
+          expect(h.settles, isEmpty);
+          h.portions = household;
+          await h.service.answer(await h.card(), {'e1'});
+        });
+
+        expect(h.settles, hasLength(1));
+      });
+
+      test('that nobody ticked as cooked holds nothing up', () async {
+        h
+          ..serverWeek = swapped()
+          ..portions = null;
+
+        await at(DateTime(2026, 12, 21, 10), () async {
+          await h.service.answer(await h.card(), const {});
+        });
+
+        expect(h.settles, hasLength(1));
+      });
     });
 
     test('every dinner already cooked: settles with nothing to take and '

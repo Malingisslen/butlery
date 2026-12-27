@@ -2,6 +2,8 @@
 /// household. A failed read answers null, which nobody may take for safe.
 library;
 
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -22,6 +24,7 @@ import 'package:butlery/services/family/household_links.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/household_service.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/viewmodels/menu/portion_household_reader.dart';
 
 class _Flags extends Mock implements FeatureFlagService {}
@@ -309,6 +312,140 @@ void main() {
     final now = await reads.forPlan(_week(const [_milkSwap]), fresh: true);
     expect(now!.eaters, isEmpty);
     expect(reads.latest(_week(const []))!.eaters, isEmpty);
+  });
+
+  group('two reads at once', () {
+    late List<Completer<List<DinerProfile>>> asked;
+
+    DinerProfile elsa(Set<String> allergens) => DinerProfile(
+      id: 'd-elsa',
+      householdId: _hh,
+      name: 'Elsa',
+      ageBand: DinerAgeBand.child,
+      createdBy: _me,
+      allergenPreferences: UserAllergenPreferences(
+        trackedAllergens: allergens,
+        trackedDietary: const {},
+      ),
+    );
+
+    setUp(() {
+      asked = [];
+      when(() => diners.getByHousehold(_hh)).thenAnswer((_) {
+        final answer = Completer<List<DinerProfile>>();
+        asked.add(answer);
+        return answer.future;
+      });
+    });
+
+    final swapped = _week(const [_milkSwap]);
+    Set<String> needs(PortionHousehold? home) => home!.eaters.single.allergens;
+
+    test('the one that began first never replaces the later one', () async {
+      final reads = reader();
+      final ordinary = reads.forPlan(swapped);
+      await pumpEventQueue();
+      final fresh = reads.forPlan(swapped, fresh: true);
+      await pumpEventQueue();
+      expect(asked, hasLength(2), reason: 'premise');
+
+      asked[1].complete([
+        elsa({'mjölk', 'gluten'}),
+      ]);
+      expect(needs(await fresh), {'mjölk', 'gluten'});
+      asked[0].complete([
+        elsa({'mjölk'}),
+      ]);
+
+      expect(needs(await ordinary), {'mjölk', 'gluten'});
+      expect(needs(reads.latest(swapped)), {'mjölk', 'gluten'});
+      expect(needs(await reads.forPlan(swapped)), {'mjölk', 'gluten'});
+    });
+
+    test('an ordinary one waits for a fresh one on its way', () async {
+      final reads = reader();
+      final fresh = reads.forPlan(swapped, fresh: true);
+      final ordinary = reads.forPlan(swapped);
+      await pumpEventQueue();
+      expect(asked, hasLength(1));
+
+      asked.single.complete([
+        elsa({'gluten'}),
+      ]);
+      expect(await ordinary, same(await fresh));
+    });
+
+    test('and reads for itself when the fresh one fails', () async {
+      final reads = reader();
+      final fresh = reads.forPlan(swapped, fresh: true);
+      final ordinary = reads.forPlan(swapped);
+      await pumpEventQueue();
+      asked.single.completeError(StateError('x'));
+
+      expect(await fresh, isNull);
+      await pumpEventQueue();
+      expect(asked, hasLength(2));
+      asked[1].complete([
+        elsa({'mjölk'}),
+      ]);
+      expect(needs(await ordinary), {'mjölk'});
+    });
+
+    test('a fresh one that fails leaves what was read', () async {
+      final reads = reader();
+      final ordinary = reads.forPlan(swapped);
+      await pumpEventQueue();
+      asked.single.complete([
+        elsa({'mjölk'}),
+      ]);
+      await ordinary;
+      final fresh = reads.forPlan(swapped, fresh: true);
+      await pumpEventQueue();
+      asked[1].completeError(StateError('x'));
+
+      expect(await fresh, isNull);
+      expect(needs(reads.latest(swapped)), {'mjölk'});
+    });
+
+    test('one under way when the household changed is not kept', () async {
+      final reads = reader();
+      final ordinary = reads.forPlan(swapped);
+      await pumpEventQueue();
+      reads.invalidate();
+      asked.single.complete([
+        elsa({'mjölk'}),
+      ]);
+      await ordinary;
+      expect(reads.latest(swapped), isNull);
+    });
+
+    test('a later answer without people does not stand in the way of who has '
+        'the need', () async {
+      setting(MealFit.allFit);
+      final reads = reader();
+      final carrying = reads.read(_hh, carries: true);
+      await pumpEventQueue();
+      expect((await reads.read(_hh))!.readAt, isNull);
+      asked.single.complete([
+        elsa({'mjölk'}),
+      ]);
+      await carrying;
+      expect(reads.latest(swapped)!.explains('mjölk'), isTrue);
+    });
+
+    test('an answer from before the setting went off never turns it on '
+        'again', () async {
+      final reads = reader();
+      final carrying = reads.read(_hh, carries: true);
+      await pumpEventQueue();
+      setting(MealFit.allFit);
+      expect((await reads.read(_hh))!.on, isFalse);
+      asked.single.complete([
+        elsa({'mjölk'}),
+      ]);
+      expect((await carrying)!.on, isFalse);
+      expect(reads.latest(swapped)!.on, isFalse);
+    });
   });
 
   test('a household that is not in the answer takes no swap away', () async {

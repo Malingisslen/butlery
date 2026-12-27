@@ -27247,6 +27247,34 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String adaptIdle(String swap) {
+    return '$swap is not used';
+  }
+
+  @override
+  String get adaptIdleWhy =>
+      'The swap is for some of the portions only and is not made at this meal.';
+
+  @override
+  String get a11yAdaptRemoveIdle => 'Remove the swap that is not used';
+
+  @override
+  String portionWhoAnother(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count other people in the household',
+      one: 'another person in the household',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String portionWhoNth(String who, int nth) {
+    return '$who ($nth)';
+  }
+
+  @override
   String get adaptNothing => 'There is nothing to swap in this recipe.';
 
   @override

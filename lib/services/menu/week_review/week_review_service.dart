@@ -18,6 +18,7 @@ import 'package:butlery/services/menu/week_review/week_review_plan.dart';
 import 'package:butlery/services/menu/week_review/week_review_store.dart';
 import 'package:butlery/services/menu/week_review/week_review_window.dart';
 import 'package:butlery/services/shopping/cooked_portions.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 
 export 'package:butlery/services/menu/week_review/week_review_plan.dart'
     show WeekReviewDinner;
@@ -333,11 +334,15 @@ class WeekReviewService with ErrorHandlingMixin {
         : ticked;
     final dishes =
         <({Recipe recipe, List<EntryVariant> variants, int? portions})>[];
-    final household =
-        await _portionHousehold?.call(week) ?? PortionHousehold.off;
+    final household = await _portionHousehold?.call(week);
     for (final d in taking) {
       final recipe = await _recipeOf(uid, d.entry);
       if (recipe != null) {
+        // Whose portion had the swap is not known, so what was used is not.
+        if (household == null &&
+            SwappedRows.portionsIn(recipe, d.entry.variants).isNotEmpty) {
+          throw StateError('Week review: the household could not be read');
+        }
         final portions = leftoverBatchPortions(
           week,
           d.entry,
@@ -346,7 +351,7 @@ class WeekReviewService with ErrorHandlingMixin {
         );
         dishes.add((
           recipe: recipe,
-          variants: household
+          variants: (household ?? PortionHousehold.off)
               .portionsAt(week, d.entry, recipe, total: portions)
               .shown,
           portions: portions,

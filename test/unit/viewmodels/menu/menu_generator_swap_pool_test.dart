@@ -9,11 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
+import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/menu_week_scope.dart';
 import 'package:butlery/models/menu/week_admission.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/cooking/dish_adaptations.dart';
+import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu_service.dart';
 import 'package:butlery/viewmodels/menu/menu_generator.dart';
@@ -259,6 +261,103 @@ void main() {
       );
       expect(ids(dishes), {'rice'});
       expect(shared.lastDishSwaps, isEmpty);
+    });
+  });
+
+  group('with a swap for one person', () {
+    PortionHousehold home({
+      Set<String> elsa = const {'mjölk'},
+      Set<String> erik = const {},
+      bool on = true,
+    }) => PortionHousehold(
+      on: on,
+      eaters: [
+        PortionEater(memberId: 'elsa', allergens: elsa, diets: const {}),
+      ],
+      people: {
+        for (final (id, keys) in [
+          ('malin', const <String>{}),
+          ('erik', erik),
+          ('elsa', elsa),
+        ])
+          id: UserAllergenPreferences(
+            trackedAllergens: keys,
+            trackedDietary: const {},
+          ),
+      },
+    );
+    WeekAdmission admits(
+      PortionHousehold? portions, {
+      Set<String> shared = const {'mjölk'},
+      int room = 8,
+    }) => WeekAdmission(
+      householdId: 'hh1',
+      shared: UserAllergenPreferences(
+        trackedAllergens: shared,
+        trackedDietary: const {},
+      ),
+      swapRoom: room,
+      portions: portions,
+    );
+
+    late Recipe topped;
+
+    setUp(() async {
+      topped = (await rig.dish('topped', ['4 dl ris', '1 dl gräddfil']))
+          .copyWith(
+            title: 'Ris med gräddfil',
+            portions: 4,
+            instructions: ['Koka riset.', 'Servera med gräddfil.'],
+          );
+    });
+
+    Future<SuggestedSwap?> swapOf(Recipe dish, WeekAdmission admission) async {
+      final g = generator([dish, rice]);
+      final dishes = await generate(g, admission: admission);
+      final swap = g.lastDishSwaps[dish.id];
+      expect(ids(dishes).contains(dish.id), swap != null);
+      return swap;
+    }
+
+    test('a dish served apart is swapped on that portion alone', () async {
+      final swap = await swapOf(topped, admits(home()));
+      expect(swap!.onPortion, isTrue);
+      expect(swap.householdId, 'hh1');
+      expect(swap.variants.single.isPortionSwap, isTrue);
+      expect(swap.variants.single.reasonKey, 'mjölk');
+      expect(swap.variants.single.personId, isNull);
+    });
+
+    test(
+      'nobody is swapped for alone without the household\'s choice',
+      () async {
+        for (final portions in [null, home(on: false)]) {
+          final swap = await swapOf(topped, admits(portions));
+          expect(swap!.onPortion, isFalse);
+          expect(
+            swap.variants.map((v) => v.kind),
+            everyElement(EntryVariantKind.swap),
+          );
+        }
+      },
+    );
+
+    test('a dish that cannot be served apart is swapped whole', () async {
+      final swap = await swapOf(cream.copyWith(portions: 4), admits(home()));
+      expect(swap!.onPortion, isFalse);
+    });
+
+    test('a need another person has makes it the whole dish', () async {
+      final swap = await swapOf(topped, admits(home(erik: {'mjölk'})));
+      expect(swap!.onPortion, isFalse);
+    });
+
+    test('a need that is not shared causes none (H-82)', () async {
+      expect(await swapOf(topped, admits(home(), shared: const {})), isNull);
+    });
+
+    test('nor does a week without room', () async {
+      expect(await swapOf(topped, admits(home(), room: 0)), isNull);
     });
   });
 

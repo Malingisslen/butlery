@@ -2,6 +2,8 @@
 /// for, and the read that finds out without a save ever waiting for it.
 library;
 
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -313,6 +315,46 @@ void main() {
       ]);
       expect(identical(both[0], both[1]), isTrue);
       verify(() => diners.getByHousehold(_hh)).called(1);
+    });
+
+    test('a read that began first never replaces a later one', () async {
+      final asked = <Completer<List<DinerProfile>>>[];
+      when(() => diners.getByHousehold(_hh)).thenAnswer((_) {
+        final answer = Completer<List<DinerProfile>>();
+        asked.add(answer);
+        return answer.future;
+      });
+      final ordinary = sources.ensure(_hh);
+      final fresh = sources.ensure(_hh, fresh: true);
+      final waiting = sources.ensure(_hh);
+      expect(asked, hasLength(2));
+
+      asked[1].complete([
+        _diner('Maja', allergens: {'ägg', 'gluten'}),
+      ]);
+      final newest = await fresh;
+      asked[0].complete([
+        _diner('Maja', allergens: {'ägg'}),
+      ]);
+
+      expect(await ordinary, same(newest));
+      expect(await waiting, same(newest));
+      expect(sources.latest(_hh), same(newest));
+    });
+
+    test('an ordinary read makes its own when the fresh one it waited for '
+        'fails', () async {
+      var calls = 0;
+      when(() => diners.getByHousehold(_hh)).thenAnswer((_) async {
+        if (++calls == 1) throw StateError('x');
+        return [
+          _diner('Maja', allergens: {'ägg'}),
+        ];
+      });
+      final fresh = sources.ensure(_hh, fresh: true);
+      final ordinary = sources.ensure(_hh);
+      expect(await fresh, isNull);
+      expect((await ordinary)!.whoFor('ägg')!.names, ['Maja']);
     });
 
     test('reads again once the ttl has passed', () async {

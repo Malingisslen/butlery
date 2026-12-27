@@ -101,6 +101,7 @@ Future<void> showEntryActions(
   final on = open && dishSwapsOn;
   final found = vm.resolveForNavigation(entry.recipeId);
   final recipe = on || swaps.isNotEmpty ? found : null;
+  final idle = idleSwaps(vm, entry, found);
   // Outside the builder, which runs again whenever the sheet is dragged. The
   // sheet disposes of it.
   final adapt = on && recipe != null
@@ -125,6 +126,7 @@ Future<void> showEntryActions(
       swapBackTitle: _swapBackTitle(vm, entry),
       whoCanOpen: _whoCanOpen(l10n, vm, entry, household),
       swaps: swaps,
+      idleSwaps: idle.shown,
       unnamedSwaps: found == null
           ? [for (final v in entry.variants.where(isDishSwap)) v.chosen]
           : const [],
@@ -173,7 +175,9 @@ Future<void> showEntryActions(
         portionFor: result.portionFor,
       );
     case DishAction.removeSwaps:
-      await removeDishSwaps(context, vm, entry);
+      await removeDishSwaps(context, vm, entry, keep: idle.stored);
+    case DishAction.removeIdleSwaps:
+      await removeDishSwaps(context, vm, entry, only: idle.stored);
     case DishAction.saveOwn:
       await saveSwappedRecipe(
         context,

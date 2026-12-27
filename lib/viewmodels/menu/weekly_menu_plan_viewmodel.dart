@@ -344,7 +344,12 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     unawaited(
       reader.forPlan(plan).then((now) {
         if (isDisposed || now == null || identical(now, before)) return;
-        if (before == null && !now.on) return;
+        // Until this answer a swap was shown as made, for somebody.
+        if (before == null &&
+            !now.on &&
+            !PortionHouseholdReader.carriesSwap(plan)) {
+          return;
+        }
         // Who eats what has changed under the marks.
         _allergenMarks?.invalidate();
         notifyListeners();
@@ -1877,8 +1882,17 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   /// "Ta bort bytet": the dish is cooked as the recipe says on [rows], or on
   /// every row.
-  Future<bool> removeSwaps(String entryId, {Set<int>? rows}) => _writeEntries(
-    (current) => EntryChoiceWriter.withoutSwaps(current, entryId, rows: rows),
+  Future<bool> removeSwaps(
+    String entryId, {
+    Set<int>? rows,
+    List<EntryVariant>? only,
+  }) => _writeEntries(
+    (current) => EntryChoiceWriter.withoutSwaps(
+      current,
+      entryId,
+      rows: rows,
+      only: only,
+    ),
     errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
   );
 

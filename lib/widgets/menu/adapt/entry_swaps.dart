@@ -9,6 +9,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
+import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/adapt/adapt_labels.dart';
 import 'package:butlery/widgets/menu/adapt/portion_labels.dart';
@@ -36,6 +37,32 @@ List<EntryVariant> shownVariants(
 ) => entry.variants.any((v) => v.isPortionSwap)
     ? vm.variantsToShow(entry, recipe: recipe)
     : entry.variants;
+
+/// The swaps on one person's portion that are stored on [entry] but not made at
+/// its meal: the household keeps to one dish for all, the person is away, or
+/// too few portions are cooked. Empty while the household is not read, since
+/// [shownVariants] then has them all, and where [recipe] is not loaded.
+({List<EntryVariant> stored, List<ShownSwap> shown}) idleSwaps(
+  WeeklyMenuPlanViewModel vm,
+  WeeklyMenuPlanEntry entry,
+  Recipe? recipe,
+) {
+  final portions = recipe == null
+      ? const <EntryVariant>[]
+      : SwappedRows.portionsIn(recipe, entry.variants);
+  if (recipe == null || portions.isEmpty) {
+    return (stored: const [], shown: const []);
+  }
+  final made = {
+    for (final v in shownVariants(vm, entry, recipe))
+      if (v.isPortionSwap) (v.ingredientIndex, v.chosen),
+  };
+  final idle = [
+    for (final v in portions)
+      if (!made.contains((v.ingredientIndex, v.chosen))) v,
+  ];
+  return (stored: idle, shown: ShownSwaps.onPortions(recipe, idle));
+}
 
 /// The swaps on [entry]'s recipe as it is written now; empty when the recipe
 /// is not loaded here.

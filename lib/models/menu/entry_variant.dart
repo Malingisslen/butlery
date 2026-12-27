@@ -40,12 +40,15 @@ enum EntryVariantKind { choice, swap, portionSwap, unreadable }
 /// on the phone each time the dish is shown: `self` is the signed-in person,
 /// `names` those whose name may be shown, `unnamed` how many more there are.
 /// `portions` of `total` get the swap. `group` tells those who eat with other
-/// swaps apart when the rest is the same, as for two people with no name.
+/// swaps apart when the rest is the same, as for two people with no name. `nth`
+/// is 1, and counts on for each further group with nobody to name, so that its
+/// rows can say "en annan i hushållet"; it says nothing of who they are.
 typedef PortionShare = ({
   int group,
   bool self,
   List<String> names,
   int unnamed,
+  int nth,
   int portions,
   int total,
 });
@@ -247,6 +250,7 @@ class EntryVariant {
   static bool _sameShare(PortionShare? a, PortionShare? b) =>
       a?.self == b?.self &&
       a?.unnamed == b?.unnamed &&
+      a?.nth == b?.nth &&
       a?.portions == b?.portions &&
       a?.total == b?.total &&
       const DeepCollectionEquality().equals(a?.names, b?.names);

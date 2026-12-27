@@ -26977,6 +26977,34 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String adaptIdle(String swap) {
+    return '$swap används inte';
+  }
+
+  @override
+  String get adaptIdleWhy =>
+      'Bytet gäller bara en del av portionerna och görs inte vid den här måltiden.';
+
+  @override
+  String get a11yAdaptRemoveIdle => 'Ta bort bytet som inte används';
+
+  @override
+  String portionWhoAnother(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count andra i hushållet',
+      one: 'en annan i hushållet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String portionWhoNth(String who, int nth) {
+    return '$who ($nth)';
+  }
+
+  @override
   String get adaptNothing => 'Det finns inget att byta i det här receptet.';
 
   @override

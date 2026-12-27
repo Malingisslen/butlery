@@ -6,16 +6,22 @@ import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
 
 /// "dig", "Elsa och en till", "en i hushållet": the signed-in person first and
-/// those whose name may not be shown counted last.
+/// those whose name may not be shown counted last. With nobody to name, [nth]
+/// above 1 tells them from an earlier group: "en annan i hushållet".
 String whoText(
   AppLocalizations l10n, {
   required bool self,
   required List<String> names,
   required int unnamed,
+  int nth = 1,
 }) {
   final parts = [if (self) l10n.weeklyMenuChoiceWhoYou, ...names];
   if (parts.isEmpty) {
-    parts.add(l10n.weeklyMenuChoiceWhoUnnamed(unnamed));
+    parts.add(switch (nth) {
+      1 => l10n.weeklyMenuChoiceWhoUnnamed(unnamed),
+      2 => l10n.portionWhoAnother(unnamed),
+      _ => l10n.portionWhoNth(l10n.weeklyMenuChoiceWhoUnnamed(unnamed), nth),
+    });
   } else if (unnamed > 0) {
     parts.add(l10n.weeklyMenuChoiceWhoMore(unnamed));
   }
@@ -35,6 +41,7 @@ String shareWho(AppLocalizations l10n, PortionShare? share) => share == null
         self: share.self,
         names: share.names,
         unnamed: share.unnamed,
+        nth: share.nth,
       );
 
 /// Swedish adds no s after s, x or z: "Elsas", but "Jonas".
