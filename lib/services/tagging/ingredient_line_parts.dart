@@ -5,6 +5,8 @@ import 'package:butlery/models/tagging/ingredient_line.dart';
 import 'package:butlery/services/tagging/foods_beside.dart';
 import 'package:butlery/services/tagging/match_certainty.dart';
 import 'package:butlery/services/tagging/merged_row.dart';
+import 'package:butlery/services/tagging/plus_food.dart';
+import 'package:butlery/services/tagging/words_beside.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
 import 'package:butlery/utils/text/ingredient_normalizer.dart';
 import 'package:butlery/utils/text/ingredient_parser.dart';
@@ -76,7 +78,7 @@ abstract final class IngredientLineParts {
     List<ChoiceNames>? choice,
   })
   read(String raw, {Set<String>? additionalKnown, Set<String>? joins}) {
-    raw = _withoutEnglishTail(raw.replaceAll(_fullStop, ', '))
+    raw = PlusFood.asAnd(_withoutEnglishTail(raw.replaceAll(_fullStop, ', ')))
         .replaceAll(RegExp(r'\ssamt\s', caseSensitive: false), ' och ')
         .replaceAllMapped(_pure, (m) => m[1]!)
         .replaceAllMapped(_garlicClove, (m) => m[1]!);
@@ -149,6 +151,11 @@ abstract final class IngredientLineParts {
       for (final part in found) {
         // "kokt, kall och skalad": words about a food, none of them a food.
         if (IngredientAlternatives.describesOnly(part.parsed)) continue;
+        // "Drained and cut into 4 slices", "i skivor / bitar": its shape.
+        if (WordsBeside.isCutInto(part.parsed) ||
+            alternatives.length > 1 && WordsBeside.isShape(part.parsed)) {
+          continue;
+        }
         if (_names(part, isKnown)) {
           if (own.add(part.normalized)) names.add(part);
           // "vatten, mjölk" is two foods: the parser keeps one name and the
