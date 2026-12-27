@@ -50,7 +50,7 @@ added here.
 
 | Field | Purpose | Lawful basis | Retention |
 |---|---|---|---|
-| `mode` | Which call type (extract/enhance/spoken/ingredientLines/ocr) | Art 6(1)(f) — legitimate interest (product quality) | 30d TTL |
+| `mode` | Which call type (extract/enhance/spoken/post/ingredientLines/ocr/pageLines/skippedLines/shadow) | Art 6(1)(f) — legitimate interest (product quality) | 30d TTL |
 | `inputKind` | `text` or `image` | Art 6(1)(f) | 30d TTL |
 | `scrubbedInput` | Scrubbed model input (null for image) — find parser-handleable cases | Art 6(1)(f) | 30d TTL |
 | `scrubbedInputLength` | True pre-truncation length | Art 6(1)(f) | 30d TTL |
@@ -102,3 +102,11 @@ address out, and its call is then sampled like pasted text. A screenshot of a vi
 `ocrRecipeImage` and sampled like any photo. Reason: YouTube's developer policies do
 not let us keep its text to improve our own reading. Pinned by
 `functions/src/__tests__/youtube-sample-stop.test.ts`.
+
+## 2026-12-27 — a web page's lines (BUT-2609)
+
+`structureRecipe` has two new modes, `pageLines` and `skippedLines`. Their sample holds the page
+the model was given, line by line and scrubbed, and an answer that is line numbers and short
+quotes from the page. Same purpose, basis (consent), scrubbing and TTL as the other modes, and a
+page whose source address is YouTube's is not sampled. Pinned by
+`functions/src/__tests__/structure-recipe-page-lines.test.ts`. The app does not call them yet.

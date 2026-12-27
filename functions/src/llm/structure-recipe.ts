@@ -5,7 +5,6 @@
  * and returns a structured recipe object.
  */
 
-import { getFirestore } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { withGuestImportQuota } from "./guest-import-quota";
 import { withAiConsent } from "./ai-consent";
@@ -43,18 +42,39 @@ import { scrubPii, scrubUrlParams } from "./pii-scrubber";
 import { hashUid } from "../shared/hash-uid";
 import { captureLlmSample, domainFromUrl, isYoutubeSource } from "./llm-sample-capture";
 import { WEB_CALLABLE_ORIGINS } from "../shared/web-origins";
+import { isPageLinesMode, runPageLines } from "./page-lines-call";
+import type { PointedRecipe, SkippedLineVerdict } from "./page-lines";
+import {
+  asCallableError,
+  killSwitchRefusal,
+  type KillSwitchConfig,
+  type LoadKillSwitch,
+} from "./structure-recipe-shared";
+
+export type { KillSwitchConfig, LoadKillSwitch };
 
 // =============================================================================
 // Request/Response Types
 // =============================================================================
 
 export interface StructureRecipeRequest {
-  /** Raw text to extract recipe from */
+  /** Raw text to extract recipe from. The page-line modes read `lines` instead. */
   text: string;
   /** Optional partial data to enhance (for enhancement mode) */
   partialData?: Partial<ExtractedRecipe>;
-  /** Extraction mode: 'extract' (default), 'enhance', 'spoken', 'post', or 'ingredientLines' */
-  mode?: "extract" | "enhance" | "spoken" | "post" | "ingredientLines";
+  /** Extraction mode, 'extract' when absent; see `structureRecipe`. */
+  mode?: "extract" | "enhance" | "spoken" | "post" | "ingredientLines" | "pageLines" | "skippedLines";
+  /**
+   * Page-line modes: the page, one entry per line of text. Never one joined
+   * string: the answer names lines by their index here.
+   */
+  lines?: string[];
+  /** Page-line modes: the page's own title. */
+  pageTitle?: string;
+  /** `skippedLines`: the ingredient lines the first question chose. */
+  chosenLines?: number[];
+  /** `skippedLines`: the lines it left out that look like food. */
+  askedLines?: number[];
   /** Source URL for reference */
   sourceUrl?: string;
   /**
@@ -76,7 +96,13 @@ export interface StructureRecipeRequest {
 export interface StructureRecipeResponse {
   success: boolean;
   recipe?: ExtractedRecipe;
+  /** `pageLines`: which lines are the recipe. */
+  pageLines?: PointedRecipe;
+  /** `skippedLines`: one verdict for each asked line. */
+  skippedLines?: SkippedLineVerdict[];
   error?: string;
+  /** Page-line modes: why `success` is false, for the app to act on. */
+  reason?: string;
   /** Estimated cost in USD */
   estimatedCost: number;
   /** Prompt version used for this extraction */
@@ -102,6 +128,8 @@ export interface StructureRecipeResponse {
  * - spoken: Extract from video transcript
  * - post: Extract from the text under a video or post, whose steps may be missing
  * - ingredientLines: Parse individual ingredient lines
+ * - pageLines: Point out which of a web page's lines are the recipe
+ * - skippedLines: Judge food lines that pageLines left out
  */
 export const structureRecipe = onCall<StructureRecipeRequest>(
   {
@@ -120,28 +148,13 @@ export const structureRecipe = onCall<StructureRecipeRequest>(
   }))))
 );
 
-/**
- * BUT-439: kill-switch flag bag, returned by the test seam below. Both
- * fields are optional; missing/undefined means "not killed" (fail open).
- */
-export interface KillSwitchConfig {
-  aiEnabled?: boolean;
-  llmParserEnabled?: boolean;
-}
-
-/**
- * Test seam for the BUT-439 kill-switch lookup. Production resolves to a
- * Firestore read of `system/config`; tests inject a stub returning the
- * desired flag combination.
- */
-export type LoadKillSwitch = () => Promise<KillSwitchConfig | undefined>;
-
-async function defaultLoadKillSwitch(): Promise<KillSwitchConfig | undefined> {
-  const configDoc = await getFirestore().doc("system/config").get();
-  if (!configDoc.exists) return undefined;
-  const data = configDoc.data() as KillSwitchConfig | undefined;
-  return data;
-}
+const TEXT_MODES: readonly string[] = [
+  "extract",
+  "enhance",
+  "spoken",
+  "post",
+  "ingredientLines",
+];
 
 export interface RunStructureRecipeDeps {
   /** Test seam for the kill-switch lookup. */
@@ -173,6 +186,14 @@ export async function runStructureRecipe(
   authUidHash: string,
   deps?: RunStructureRecipeDeps
 ): Promise<StructureRecipeResponse> {
+  if (isPageLinesMode(req.mode)) {
+    return runPageLines(req.mode, req, authUidHash, deps);
+  }
+  // An app newer than this server must not get another mode's answer.
+  if (req.mode != null && !TEXT_MODES.includes(req.mode)) {
+    throw new HttpsError("invalid-argument", "Okänt läge.", { reason: "unknown_mode" });
+  }
+
   const {
     text,
     partialData,
@@ -238,34 +259,12 @@ export async function runStructureRecipe(
   }
 
   try {
-    // BUT-439: dual-control kill switch.
-    //   - `aiEnabled` (master): kills ALL Vertex calls across the app.
-    //   - `llmParserEnabled` (per-feature): kills ONLY the recipe-parse
-    //     pipeline (structureRecipe + the OCR text-mode retry path).
-    //     Use this when AI is functional but a specific prompt regression
-    //     is producing junk output and the parse pipeline must be paused
-    //     without taking down OCR vision and other LLM-fronted features.
-    //
-    // Both flags fail open on missing doc / missing field — this is a
-    // resilience choice (see docs/ops/llm-kill-switch-runbook.md). On
-    // Firestore unreachable the outer catch turns it into an `internal`
-    // HttpsError (fail closed for the user, but not silently bypassed).
-    const loadKillSwitch = deps?.loadKillSwitch ?? defaultLoadKillSwitch;
-    const config = await loadKillSwitch();
-    if (config?.aiEnabled === false) {
-      emitTiming(false, { reason: "kill_switch_ai" });
+    const refusal = await killSwitchRefusal(deps?.loadKillSwitch);
+    if (refusal) {
+      emitTiming(false, { reason: refusal.reason });
       return {
         success: false,
-        error: "AI-funktioner är tillfälligt avstängda.",
-        estimatedCost: 0,
-        modelId: MODEL_ID,
-      };
-    }
-    if (config?.llmParserEnabled === false) {
-      emitTiming(false, { reason: "kill_switch_llm_parser" });
-      return {
-        success: false,
-        error: "AI-receptolkning är tillfälligt avstängd.",
+        error: refusal.error,
         estimatedCost: 0,
         modelId: MODEL_ID,
       };
@@ -529,25 +528,9 @@ export async function runStructureRecipe(
     // See docs/architecture/ADR-001-gemini-retry-policy.md.
     logger.error("[structureRecipe] Error:", describeError(error));
 
-    if (error instanceof HttpsError) {
-      emitTiming(false, { reason: "https_error", code: error.code });
-      throw error;
-    }
-
-    // Check for rate limiting
-    if (error instanceof Error && error.message.includes("rate limit")) {
-      emitTiming(false, { reason: "rate_limited" });
-      throw new HttpsError(
-        "resource-exhausted",
-        "AI-tjänsten är tillfälligt överbelastad. Försök igen om en stund."
-      );
-    }
-
-    emitTiming(false, { reason: "internal_error" });
-    throw new HttpsError(
-      "internal",
-      "Ett fel uppstod vid AI-bearbetning. Försök igen."
-    );
+    const mapped = asCallableError(error);
+    emitTiming(false, mapped.log);
+    throw mapped.error;
   }
 }
 

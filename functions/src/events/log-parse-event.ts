@@ -214,6 +214,7 @@ interface ParseEventData {
   estimatedCostUsd?: number;
   tierAttempts?: TierAttemptEntry[];
   unknownDomain?: boolean;
+  noRecipeData?: boolean;
 }
 
 /**
@@ -251,6 +252,9 @@ export function sanitizeParseEvent(data: ParseEventData) {
     estimatedCostUsd: typeof data.estimatedCostUsd === "number" ? clamp(data.estimatedCostUsd, 0, 1) : null,
     ...(tierAttempts ? { tierAttempts } : {}),
     ...(data.unknownDomain === true ? { unknownDomain: true } : {}),
+    // The page had no whole recipe data, whoever read it then: with `usedLlm`
+    // it tells how large a share of links still needs the AI.
+    ...(typeof data.noRecipeData === "boolean" ? { noRecipeData: data.noRecipeData } : {}),
   };
 }
 

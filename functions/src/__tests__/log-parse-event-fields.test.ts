@@ -105,6 +105,22 @@ const cases: UnitCase[] = [
     },
   },
   {
+    name: "whether the page lacked recipe data is kept only as true or false",
+    fn: async () => {
+      const kept = (noRecipeData: unknown) =>
+        (sanitizeParseEvent({ ...failure, noRecipeData } as never) as Record<string, unknown>)
+          .noRecipeData;
+      assertEqual(kept(true), true, "true");
+      assertEqual(kept(false), false, "false");
+      for (const odd of [undefined, null, "yes", 1]) {
+        const f = sanitizeParseEvent({ ...failure, noRecipeData: odd } as never);
+        assertEqual("noRecipeData" in f, false, String(odd));
+      }
+      const f = sanitizeParseEvent({ ...failure, successfulTier: "PageLines" } as never);
+      assertEqual(f.successfulTier, "PageLines", "the tier name");
+    },
+  },
+  {
     name: "a link event keeps its url and derives the domain from it",
     fn: async () => {
       const f = sanitizeParseEvent({
