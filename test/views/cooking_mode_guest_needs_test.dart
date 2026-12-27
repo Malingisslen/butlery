@@ -191,6 +191,10 @@ void main() {
 
     await pump(tester, safeDish, const GuestNeeds.unread());
     expect(find.textContaining('Veckan gick inte att läsa.'), findsOneWidget);
+
+    await pump(tester, nutDish, const GuestNeeds.partlyRead(nutFree));
+    expect(find.text(nutsText), findsOneWidget);
+    expect(find.textContaining('Veckan gick inte att läsa.'), findsOneWidget);
   });
 
   testWidgets('nothing for a dish that is right, or outside a party', (

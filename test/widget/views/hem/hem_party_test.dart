@@ -3,11 +3,14 @@
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/models/menu/guest_needs.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/menu/next_week_service.dart';
 import 'package:butlery/services/menu/seen_changes_store.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
@@ -54,6 +57,8 @@ WeeklyMenuPlan _tonightParty({String? householdId}) => partyWeek(
   parties: {_thu: const {}},
   counts: {_thu: 8},
 );
+
+class _MockNextWeek extends Mock implements NextWeekService {}
 
 class _World {
   _World(this.plan, {this.photo});
@@ -292,6 +297,48 @@ void main() {
     });
   });
 
+  test(
+    'a trade that would leave the guests leftovers is not written',
+    () async {
+      await withClock(Clock.fixed(_now), () async {
+        final week = PartyWeek(
+          partyWeek(
+            entries: [partyDish('e-tonight', _sat, recipeId: 'safe')],
+            parties: {_sat: nutFree},
+          ).withBox(
+            (day: DayOfWeek.sun, slot: MealSlot.middag),
+            const Lunchbox(
+              source: LunchboxSource.suggestion,
+              recipeId: 'nut',
+              recipeTitle: 'nut',
+            ),
+          ),
+        );
+        addTearDown(week.dispose);
+
+        Future<HemDishWrite> write({required bool leavesParty}) =>
+            hemMoveDinner(
+              week.service,
+              HemDinnerMove(
+                weekOf: partyMonday,
+                entryId: 'e-tonight',
+                title: 'safe',
+                from: _sat,
+                to: DayOfWeek.sun,
+                leavesParty: leavesParty,
+              ),
+              recipeById: (id) => partyRecipes[id],
+              profile: () => null,
+            );
+
+        expect(await write(leavesParty: true), HemDishWrite.changed);
+        expect(week.saves, 0);
+        // The same move of a dinner that is not leaving a party is written.
+        expect(await write(leavesParty: false), HemDishWrite.saved);
+      });
+    },
+  );
+
   testWidgets('a teen opens a party and can change nothing', (tester) async {
     await atNow(tester, () async {
       final week = PartyWeek(
@@ -412,6 +459,211 @@ void main() {
       });
     });
   }
+
+  group('Ändra and Ångra once the dinner is a party\'s main dish', () {
+    /// Hem over [week], with tonight's dinner put on Saturday's party by hand.
+    Future<HemViewModel> onSaturday(
+      WidgetTester tester,
+      PartyWeek week, {
+      NextWeekService? nextWeek,
+    }) async {
+      addTearDown(week.dispose);
+      final vm = HemViewModel(
+        readWeek: week.service.readWeek,
+        recipeById: (id) => partyRecipes[id],
+        pantry: () async => const [],
+        isOnline: () => true,
+        householdPrefs: () async => UserAllergenPreferences.none,
+        moveDinner: (move) => hemMoveDinner(
+          week.service,
+          move,
+          recipeById: (id) => partyRecipes[id],
+          profile: () => null,
+        ),
+        moveEnabled: () => true,
+        fixedDinnerDays: () => const {DayOfWeek.fri, DayOfWeek.sun},
+        isAdult: () => true,
+        partyEnabled: () => true,
+        strikeDinner: (_, {required undo}) async => HemDishWrite.saved,
+        nextWeek: () => nextWeek,
+      );
+      await vm.load();
+      await tester.pumpWidget(_section(vm));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(HemTonightCard.notTonightKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('hem-not-tonight-day-sat')));
+      await tester.pumpAndSettle();
+      expect(week.stored.entryAt(_sat, MealSlot.middag)?.id, 'e-tonight');
+      return vm;
+    }
+
+    Future<void> change(WidgetTester tester, DayOfWeek day) async {
+      await tester.tap(find.byKey(HemDinnerMovedBand.changeKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('hem-not-tonight-day-${day.name}')));
+      await tester.pumpAndSettle();
+    }
+
+    PartyWeek week({
+      String tonight = 'safe',
+      Map<DayOfWeek, String> others = const {},
+      WeekParties parties = const {_sat: nutFree},
+    }) => PartyWeek(
+      partyWeek(
+        entries: [
+          partyDish('e-tonight', _thu, recipeId: tonight),
+          for (final MapEntry(key: day, value: id) in others.entries)
+            partyDish('e-${day.name}', day, recipeId: id),
+        ],
+        parties: parties,
+        counts: {_sat: 8},
+      ),
+    );
+
+    for (final accept in [false, true]) {
+      testWidgets('the dish that takes its place is asked about, accepted '
+          '$accept', (tester) async {
+        await atNow(tester, () async {
+          final stored = week(others: {DayOfWeek.fri: 'nut'});
+          await onSaturday(tester, stored);
+          await change(tester, DayOfWeek.fri);
+
+          expect(find.textContaining('nut innehåller'), findsOneWidget);
+          expect(
+            stored.stored.entryAt(_sat, MealSlot.middag)?.id,
+            'e-tonight',
+          );
+          await tester.tap(find.text(accept ? 'Lägg till ändå' : 'Avbryt'));
+          await tester.pumpAndSettle();
+
+          expect(
+            stored.stored.entryAt(_sat, MealSlot.middag)?.id,
+            accept ? 'e-fri' : 'e-tonight',
+          );
+          expect(stored.stored.needsOn(_sat), nutFree);
+          expect(stored.stored.isPartyOn(DayOfWeek.fri), isFalse);
+        });
+      });
+    }
+
+    testWidgets('a dish the guests can eat takes its place unasked', (
+      tester,
+    ) async {
+      await atNow(tester, () async {
+        final stored = week(others: {DayOfWeek.fri: 'roast'});
+        await onSaturday(tester, stored);
+        await change(tester, DayOfWeek.fri);
+
+        expect(find.text('Lägg till ändå'), findsNothing);
+        expect(stored.stored.entryAt(_sat, MealSlot.middag)?.id, 'e-fri');
+      });
+    });
+
+    testWidgets('traded with another party it is asked about there, and both '
+        'parties stay on their days, Ångra included', (tester) async {
+      await atNow(tester, () async {
+        final stored = week(
+          tonight: 'nut',
+          others: {DayOfWeek.sun: 'roast'},
+          parties: {_sat: const {}, DayOfWeek.sun: nutFree},
+        );
+        await onSaturday(tester, stored);
+        await change(tester, DayOfWeek.sun);
+        expect(find.textContaining('nut innehåller'), findsOneWidget);
+        await tester.tap(find.text('Lägg till ändå'));
+        await tester.pumpAndSettle();
+        expect(
+          stored.stored.entryAt(DayOfWeek.sun, MealSlot.middag)?.id,
+          'e-tonight',
+        );
+
+        await tester.tap(find.byKey(HemDinnerMovedBand.undoKey));
+        await tester.pumpAndSettle();
+
+        expect(stored.stored.entryAt(_thu, MealSlot.middag)?.id, 'e-tonight');
+        expect(stored.stored.isPartyOn(_thu), isFalse);
+        expect(stored.stored.isPartyOn(_sat), isTrue);
+        expect(stored.stored.needsOn(DayOfWeek.sun), nutFree);
+      });
+    });
+
+    for (final accept in [false, true]) {
+      testWidgets('Ångra asks about a dish planned tonight since, accepted '
+          '$accept', (tester) async {
+        await atNow(tester, () async {
+          final stored = week();
+          final vm = await onSaturday(tester, stored);
+          stored.stored = stored.stored.copyWith(
+            entries: [
+              ...stored.stored.entries,
+              partyDish('e-new', _thu, recipeId: 'nut'),
+            ],
+          );
+          await vm.load();
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(HemDinnerMovedBand.undoKey));
+          await tester.pumpAndSettle();
+
+          expect(find.textContaining('nut innehåller'), findsOneWidget);
+          await tester.tap(find.text(accept ? 'Lägg till ändå' : 'Avbryt'));
+          await tester.pumpAndSettle();
+          expect(
+            stored.stored.entryAt(_sat, MealSlot.middag)?.id,
+            accept ? 'e-new' : 'e-tonight',
+          );
+        });
+      });
+    }
+
+    testWidgets('"Nästa vecka" from Ändra asks about the dish planned tonight '
+        'since, before anything moves', (tester) async {
+      await atNow(tester, () async {
+        final stored = week();
+        final nextWeek = _MockNextWeek();
+        registerFallbackValue(stored.stored);
+        registerFallbackValue(stored.stored.entries.first);
+        when(() => nextWeek.canMarkEntry(any(), any())).thenReturn(true);
+        final vm = await onSaturday(tester, stored, nextWeek: nextWeek);
+        stored.stored = stored.stored.copyWith(
+          entries: [
+            ...stored.stored.entries,
+            partyDish('e-new', _thu, recipeId: 'nut'),
+          ],
+        );
+        await vm.load();
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(HemDinnerMovedBand.changeKey));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(HemDinnerMovedBand.nextWeekKey));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('nut innehåller'), findsOneWidget);
+        await tester.tap(find.text('Avbryt'));
+        await tester.pumpAndSettle();
+        expect(stored.stored.entryAt(_sat, MealSlot.middag)?.id, 'e-tonight');
+        verifyNever(() => nextWeek.markEntry(any(), any()));
+      });
+    });
+
+    testWidgets('an evening of leftovers is not offered, as it would be the '
+        'guests\' dinner', (tester) async {
+      await atNow(tester, () async {
+        final stored = week();
+        stored.stored = stored.stored.withBox(
+          (day: DayOfWeek.sun, slot: MealSlot.middag),
+          const Lunchbox(
+            source: LunchboxSource.suggestion,
+            recipeId: 'nut',
+            recipeTitle: 'nut',
+          ),
+        );
+        final vm = await onSaturday(tester, stored);
+
+        expect(vm.dinnerMover.otherDays, [DayOfWeek.fri]);
+      });
+    });
+  });
 
   testWidgets('a party gone by the time it is opened says so', (tester) async {
     await atNow(tester, () async {
