@@ -285,7 +285,7 @@ class HemTonightCard extends StatelessWidget {
                           ),
                         if (party != null) ...[
                           const SizedBox(height: AppDimensions.space8),
-                          _partyRow(context, party!),
+                          HemPartyRow(party: party!, onOpen: onOpenParty),
                         ],
                       ],
                     ),
@@ -299,14 +299,42 @@ class HemTonightCard extends StatelessWidget {
     );
   }
 
-  Widget _partyRow(BuildContext context, HemParty party) {
+  static const double _cardHeight = 156;
+
+  static String _weekday(BuildContext context, int isoWeekday) {
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    // 2024-01-01 is a Monday.
+    final day = DateTime(2024, 1, isoWeekday);
+    final text = DateFormat('EEEE', locale).format(day);
+    return text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+  }
+}
+
+/// Tonight's party (BUT-2546): how many dishes and eaters, whether one of the
+/// dishes does not fit the guests, and the way to its page.
+class HemPartyRow extends StatelessWidget {
+  const HemPartyRow({
+    required this.party,
+    required this.onOpen,
+    this.saysTonight = false,
+    super.key,
+  });
+
+  final HemParty party;
+  final VoidCallback? onOpen;
+
+  /// For the row on its own, where no card says that it is tonight.
+  final bool saysTonight;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final eaters = party.eaters;
     return FocusRingSurface(
       brightness: Theme.of(context).brightness,
       child: ButleryCardSurface(
         child: ButleryItemRow(
-          key: partyKey,
+          key: HemTonightCard.partyKey,
           leadingIcon: ButleryIcons.users,
           title: l10n.partyRow,
           subtitleWidget: Column(
@@ -315,6 +343,7 @@ class HemTonightCard extends StatelessWidget {
             children: [
               Text(
                 [
+                  if (saysTonight) l10n.hemTonight,
                   l10n.partyDishCount(party.dishes),
                   if (eaters != null) l10n.weeklyMenuCellEaters(eaters),
                 ].join(' · '),
@@ -327,19 +356,9 @@ class HemTonightCard extends StatelessWidget {
             ],
           ),
           showChevron: true,
-          onTap: onOpenParty,
+          onTap: onOpen,
         ),
       ),
     );
-  }
-
-  static const double _cardHeight = 156;
-
-  static String _weekday(BuildContext context, int isoWeekday) {
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    // 2024-01-01 is a Monday.
-    final day = DateTime(2024, 1, isoWeekday);
-    final text = DateFormat('EEEE', locale).format(day);
-    return text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
   }
 }
