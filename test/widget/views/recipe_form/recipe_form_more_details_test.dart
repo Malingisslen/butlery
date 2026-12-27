@@ -188,6 +188,8 @@ void main() {
       await tester.tap(moreRow);
       await tester.pumpAndSettle();
       expect(source, findsNothing);
+      // Folded, the row still says what it holds.
+      expect(find.text('ica.se'), findsOneWidget);
 
       await tester.enterText(
         fieldLabelled('Titel'),

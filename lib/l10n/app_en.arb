@@ -4018,6 +4018,17 @@
   "recipeSave": "Save recipe",
   "recipeSaving": "Saving recipe …",
   "recipeFormMoreDetails": "More details",
+  "recipeFormMoreDetailsRating": "Rating {rating}",
+  "@recipeFormMoreDetailsRating": {
+    "description": "Summary on the Fler uppgifter row: the recipe's rating",
+    "placeholders": {"rating": {"type": "String"}}
+  },
+  "recipeFormMoreDetailsSource": "Source",
+  "recipeFormMoreDetailsTags": "{count, plural, =1{1 tag} other{{count} tags}}",
+  "@recipeFormMoreDetailsTags": {
+    "description": "Summary on the Fler uppgifter row: number of tags",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "searchFiltersActive": "{count, plural, =1{1 filter active} other{{count} filters active}}",
   "@searchFiltersActive": {
     "placeholders": {
