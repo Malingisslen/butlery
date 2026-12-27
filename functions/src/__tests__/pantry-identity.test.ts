@@ -69,6 +69,9 @@ const DIFFERENT: [string, string][] = [
   ["laktosreducerad mjölk", "laktosfri mjölk"], ["låglaktos mjölk", "mjölk"],
   ["grädde laktosbefriad", "grädde"],
   ["grädde (L)", "grädde"], ["sojasås (G)", "sojasås"], ["pasta, L", "pasta"],
+  ["mjölk (l)", "laktosfri mjölk"], ["mjölk (L)", "laktosfri mjölk"], ["mjöl (g)", "glutenfritt mjöl"],
+  ["sojasås g", "glutenfri sojasås"], ["glass (m)", "mjölkfri glass"], ["glass M", "mjölkfri glass"],
+  ["pasta (mg)", "glutenfri mjölkfri pasta"], ["mjölk (L)", "lmjölk"], ["grädde (L)", "grädde (ej L)"],
   ["korv (V)", "vegansk korv"], ["korv (V)", "vegetarisk korv"], ["glass (DF)", "glass"],
 ];
 
@@ -151,7 +154,7 @@ const cases: UnitCase[] = [
         ["_sameProduct", dartStrings(DART.identity, "_sameProduct"), flat(LISTS.SAME_PRODUCT)],
         ["_notJoined", dartStrings(DART.identity, "_notJoined"), [...LISTS.NOT_JOINED]],
         ["_markWords", dartStrings(DART.marks, "_markWords"), flat(LISTS.MARK_WORDS)],
-        ["_letterMarks", dartStrings(DART.marks, "_letterMarks"), flat(LISTS.LETTER_MARKS)],
+        ["_letterFreeFrom", dartStrings(DART.marks, "_letterFreeFrom"), flat(LISTS.LETTER_FREE_FROM)],
         ["_notLetterCodes", dartStrings(DART.marks, "_notLetterCodes"), [...LISTS.NOT_LETTER_CODES]],
         ["_joinedFoods", dartStrings(DART.marks, "_joinedFoods"), [...LISTS.JOINED_FOODS]],
         ["_saidAfterM", dartStrings(DART.marks, "_saidAfterM"), [...LISTS.SAID_AFTER_M]],
@@ -230,6 +233,8 @@ const cases: UnitCase[] = [
         ["yoghurt m svensk, flytande honung", "mjölkfri yoghurt"],
         ["yoghurt m naturell, rostad müsli", "mjölkfri yoghurt"],
         ["glass m mörk choklad", "mjölkfri glass"],
+        ["mjölk (l)", "laktosfri mjölk"], ["mjölk (l)", "mjölk"], ["mjöl (g)", "glutenfritt mjöl"],
+        ["L-grädde", "grädde"], ["L-grädde", "laktosfri grädde"], ["pasta (mg)", "glutenfri mjölkfri pasta"],
       ]) assertEqual(sameItem(marked, "x", other, "x"), false, `same id: ${marked} / ${other}`);
       for (const [name, plain] of [
         ["mjölk 1 l, kall", "mjölk"], ["räkor strl L, skalade", "räkor"], ["räkor strl M/L", "räkor"],
