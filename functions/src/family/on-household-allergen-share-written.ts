@@ -22,6 +22,7 @@
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
 import { DocumentData, Firestore, getFirestore } from "firebase-admin/firestore";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
 import { Collections } from "../shared/collections";
 import { hashUid } from "../shared/hash-uid";
 import { isValidDocId } from "../shared/valid-doc-id";
@@ -92,10 +93,7 @@ export async function handleHouseholdAllergenShareWritten(
   // Only this step gives up on an old event; the household's weeks are tried
   // for as long as the platform delivers it.
   if (isCascadeEventExpired(run.eventTime)) {
-    logger.error("cascade.abandoned", {
-      cascade: "onHouseholdAllergenShareWritten own weeks",
-      eventTime: run.eventTime,
-    });
+    logCascadeAbandoned("onHouseholdAllergenShareWritten own weeks", run.eventTime);
   } else {
     const counts = await scrubOthersOwnWeeks(db, householdId, before?.userId, removed, budget);
     logger.info("[onHouseholdAllergenShareWritten] own weeks follow the share", {

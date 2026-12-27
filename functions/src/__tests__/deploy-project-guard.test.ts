@@ -309,6 +309,7 @@ const PRODUCTION_CLOUD_WORKFLOWS = [
   "measure-production.yml",
   "migrate-meal-type.yml",
   "repair-feature-retention.yml",
+  "rerun-week-reason-cleanup.yml",
   "reset-user-data-dry-run.yml",
   "seed-nutrition-lv.yml",
   "seed-tag-configs.yml",

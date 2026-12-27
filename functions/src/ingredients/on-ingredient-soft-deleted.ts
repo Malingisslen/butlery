@@ -11,6 +11,7 @@
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
 import {
   changedAt,
   ingredientNames,
@@ -95,11 +96,7 @@ export const onIngredientSoftDeleted = onDocumentUpdated(
     // `retry: true` re-delivers for up to 7 days. Stop a deterministically
     // failing cascade from re-writing pages for a week.
     if (isCascadeEventExpired(event.time)) {
-      logger.error("cascade.abandoned", {
-        cascade: "onIngredientSoftDeleted",
-        ingredientId,
-        eventTime: event.time,
-      });
+      logCascadeAbandoned("onIngredientSoftDeleted", event.time, { ingredientId });
       return;
     }
 

@@ -10391,6 +10391,38 @@ Malin 2026-12-27, card "Hur ska allergier fungera för en vuxen utan eget konto?
 - **Not caught:** an adult entered as "tonåring", health data under another key from a hand-rolled client, and a minor
   account holder ticking as the guardian (BUT-2751).
 
+### A cleanup that gives up is heard, and can be run again (BUT-2753, 2026-12-27)
+
+SUPERSEDES, in the BUT-2748 entry, "**LAUNCH BLOCKER, BUT-2753.** ... Nothing alerts on that and nothing runs it again" and
+"it does not tell of them either" about the erasure receipt. Defaults taken while building, not Malin's decisions.
+
+- **One line, one alert.** All six places that give up after an hour log through `logCascadeAbandoned`: the four household and
+  diner triggers and the two ingredient cascades, where recipes keep allergens worked out from the ingredient as it was. The
+  policy "Cleanup gave up" matches the line and mails at most once an hour. The line is written with `logger.write`, because
+  `logger.error` puts a stack trace in the message and an exact match then never finds it. "Account erasure incomplete" (BUT-2512) had that fault and is written the same way now; a test
+  refuses `logger.error` for any text a policy matches. **The policy must still be created
+  in the project; until then nobody is told.**
+- **`onHouseholdWritten`** also logs it when a step before the own weeks fails for over an hour. Before, that ended without a word.
+- **Nothing is stored about what was left.** A record with the ids and the keys would make an exact repeat possible, but it is
+  new health data about somebody who has just been removed, with its own erasure, export and retention. The line therefore
+  names the cascade and the time only (for an ingredient, its id in the registry).
+- **So the clean-up judges everything.** `rerun-week-reason-cleanup` looks at every reason in every week and takes those nobody
+  has the need for now, by the triggers' own functions. It counts only, unless `apply` is ticked, and before it writes it waits
+  ten seconds and reads the needs again for each week. A source that cannot be read takes nothing and makes the run fail.
+- **What it takes that the triggers do not**, in people's own weeks: a reason the week's owner has withdrawn from their own
+  list, one from the week's wish ("utan nötter"), one from the common-allergen floor, and one a coming party's guests need
+  (not on a portion). They cannot be told from a removed person's. So `found` above 0 does not by itself show a failed cleanup.
+- **The first of those breaks a published promise.** BUT-2569 leaves it, and the privacy policy says it stays until the week or
+  the account is deleted. A ticked run cannot be undone either, so it needs Malin's yes each time.
+- **The food.** In an own week it stays, except a swap on a portion nobody needs. In a household's week a choice nobody needs goes
+  whole and the dish follows the recipe as written, which is H-84's outcome on any day.
+- **Weeks under a deleted household** are counted apart (`orphanedWeeks`) and deleted with `apply`, as `onHouseholdWritten` does
+  when it succeeds. Nobody gets the dishes as a copy first, since who lived there is no longer known.
+- **What it does not take.** People in who eats: only an event says which id is gone (BUT-2729). A deleted household's list,
+  pantry and boxes.
+- **The erasure receipt.** The app's texts say nothing of other people's weeks. The row in `deletion_audit_logs` listed the step
+  `others_weekly_menu_plans` beside `gdprCompliant: true`, which could be read as covering the reasons there. It now carries
+  `notCovered: ["allergy_reasons_in_others_weeks"]`. `gdprCompliant` still follows `failedCollections` alone.
 ### Dried lasagne sheets are not meat (BUT-2743, 2026-12-27)
 
 Malin's decision, card "Får jag ta bort köttvarningen på torkade lasagneplattor?", answer "Ja, ta bort den". The card said

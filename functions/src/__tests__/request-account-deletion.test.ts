@@ -54,6 +54,7 @@ interface RecordedAuditRow {
   deletedCollections: string[];
   failedCollections: string[];
   gdprCompliant: boolean;
+  notCovered?: string[];
   expireAt: unknown;
   deletionTimestamp: unknown;
 }
@@ -883,6 +884,9 @@ test("BUT-788: audit log row preserves the deletion_audit_logs schema", async ()
   }
   if (!Array.isArray(row.deletedCollections)) {
     throw new Error("deletedCollections must be an array");
+  }
+  if (JSON.stringify(row.notCovered) !== '["allergy_reasons_in_others_weeks"]') {
+    throw new Error(`the row must say what it does not cover: ${JSON.stringify(row.notCovered)}`);
   }
   if (result.auditLogId === null || typeof result.auditLogId !== "string") {
     throw new Error("auditLogId must be returned in the response");

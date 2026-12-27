@@ -60,3 +60,4 @@ same drift tripwire as the core digest (`knowledge.digestFiles`).
 - Hosting lämnar bort sina headers på en 404 som kommer från en funktion, och emulatorn visar det inte: funktionen sätter dem själv, och felsvaren kontrolleras på den publicerade adressen (BUT-681, 2026-12-27)
 - En uppdelning av fri text får aldrig visa mindre än den ouppdelade läsningen: läs texten båda vägarna och lägg till det som bara den gamla gav, i stället för att laga en textform i taget (inklistrad text, 2026-12-27)
 - En oklippt mening som behålls som rad får inte ersätta de mätta rader en senare spärr räknar; prova uppdelningen genom hela länkimporten (BUT-2749, 2026-12-27)
+- Ett larm som matchar loggtexten exakt hittar aldrig en `logger.error`-rad, för den får ett stackspår i meddelandet: skriv raden med `logger.write` och låt testet läsa det som skrivs ut (BUT-2753, 2026-12-27)

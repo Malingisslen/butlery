@@ -14,6 +14,7 @@
 import { onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions/logger";
 import { DocumentData, Firestore, getFirestore } from "firebase-admin/firestore";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
 import { Collections } from "../shared/collections";
 import { hashUid } from "../shared/hash-uid";
 import { isValidDocId } from "../shared/valid-doc-id";
@@ -76,10 +77,7 @@ export const onDinerProfileUpdated = onDocumentUpdated(
   },
   async (event) => {
     if (isCascadeEventExpired(event.time)) {
-      logger.error("cascade.abandoned", {
-        cascade: "onDinerProfileUpdated",
-        eventTime: event.time,
-      });
+      logCascadeAbandoned("onDinerProfileUpdated", event.time);
       return;
     }
     await handleDinerProfileUpdated(
