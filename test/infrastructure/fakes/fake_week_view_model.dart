@@ -12,6 +12,8 @@ class FakeWeekViewModel extends ChangeNotifier
   FakeWeekViewModel(List<WeeklyMenuPlanEntry> entries)
     : _plan = _planOf(entries);
 
+  FakeWeekViewModel.of(WeeklyMenuPlan plan) : _plan = plan;
+
   static WeeklyMenuPlan _planOf(List<WeeklyMenuPlanEntry> entries) =>
       WeeklyMenuPlan(
         id: 'u_2026-W50',
@@ -22,7 +24,7 @@ class FakeWeekViewModel extends ChangeNotifier
         updatedAt: DateTime(2026, 12, 1),
       );
 
-  WeeklyMenuPlan _plan;
+  WeeklyMenuPlan? _plan;
   bool _disposed = false;
 
   @override
@@ -39,6 +41,12 @@ class FakeWeekViewModel extends ChangeNotifier
 
   void change(List<WeeklyMenuPlanEntry> entries) {
     _plan = _planOf(entries);
+    notifyListeners();
+  }
+
+  /// Null as when the week could not be read.
+  void changePlan(WeeklyMenuPlan? plan) {
+    _plan = plan;
     notifyListeners();
   }
 

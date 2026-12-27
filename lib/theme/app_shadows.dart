@@ -69,6 +69,15 @@ abstract class AppShadows {
     colors: [Color(0x00000000), Color(0xDB000000)],
   );
 
+  /// [photoFade] for a card whose text reaches high up, as with the party row
+  /// under the name.
+  static const LinearGradient photoFadeRaised = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    stops: [0, 0.3, 1],
+    colors: [Color(0x00000000), Color(0x99000000), Color(0xDB000000)],
+  );
+
   /// Under small text lying on a photo of unknown brightness.
   static const List<Shadow> onPhotoText = [
     Shadow(color: Color(0x99000000), blurRadius: 6),

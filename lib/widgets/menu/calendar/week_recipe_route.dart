@@ -5,9 +5,12 @@ library;
 import 'package:flutter/widgets.dart';
 
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/services/menu/guest_dish_verdict.dart';
 import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
 
 abstract final class WeekRecipeRoute {
@@ -30,7 +33,19 @@ abstract final class WeekRecipeRoute {
         : week?.week.variantsToShow(entry, recipe: recipe) ?? entry.variants,
     _entryId: ?entry?.id,
     'weekDish': ?week,
+    'guestNeeds': ?_guestNeeds(entry, week),
   };
+
+  static GuestNeeds? _guestNeeds(
+    WeeklyMenuPlanEntry? entry,
+    WeekDishLink? week,
+  ) => entry == null
+      ? null
+      : GuestDishVerdict.needsOf(
+          week?.week.plan,
+          entry,
+          on: partyDinnerEnabled(),
+        );
 
   /// The recipe page for [recipe] opened from the dish [entry].
   static RouteSettings settings(

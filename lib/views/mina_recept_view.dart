@@ -454,6 +454,7 @@ class _MinaReceptViewContentState extends State<_MinaReceptViewContent> {
                             portions: context
                                 .read<HemViewModel>()
                                 .cookedPortionsOf(recipe),
+                            guestNeeds: context.read<HemViewModel>().guestNeeds,
                           ),
                       onOpenMenu: () =>
                           mainTabSwitchRequest.value = LayoutScaffolds.menuTab,

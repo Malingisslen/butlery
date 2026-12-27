@@ -27590,6 +27590,20 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String guestNeedsBroken(String contains) {
+    return 'Passar inte bjudningen. $contains';
+  }
+
+  @override
+  String guestNeedsUnchecked(String foods) {
+    return 'Ej kontrollerat för bjudningen: $foods';
+  }
+
+  @override
+  String get guestNeedsUnread =>
+      'Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.';
+
+  @override
   String get weekTemplateDietUnchecked => 'Kosten ej kontrollerad';
 
   @override

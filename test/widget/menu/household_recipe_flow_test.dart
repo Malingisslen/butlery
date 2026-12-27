@@ -3,20 +3,25 @@
 /// each outcome.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/core/router/recipe_detail_route_args.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/family_rating.dart' show HouseholdMemberType;
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
+import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/viewmodels/menu/household_recipe_opener.dart';
 import 'package:butlery/widgets/menu/calendar/household_recipe_flow.dart';
 import 'package:butlery/widgets/menu/household_recipe_notice.dart';
@@ -25,6 +30,8 @@ import '../../infrastructure/di/test_service_locator.dart';
 import '../../infrastructure/helpers/widget_test_app.dart';
 import '../../test_support/base_unit_test.dart';
 import 'household_week_harness.dart';
+
+class _MockFlags extends Mock implements FeatureFlagService {}
 
 class _MockRecipeRepository extends Mock implements RecipeRepository {}
 
@@ -240,6 +247,29 @@ void main() {
       expect(decodeRecipeDetailRouteArgs(pushed?.arguments).weekVariants, [
         swap,
       ]);
+    });
+
+    testWidgets("a party dish takes the guests' needs along", (tester) async {
+      production.ServiceLocator.initialize(DIContainer());
+      final flags = _MockFlags();
+      when(() => flags.isEnabled(any())).thenReturn(true);
+      TestServiceLocator.registerMock<FeatureFlagService>(flags);
+      final party = plan.copyWith(
+        parties: {
+          DayOfWeek.mon: {'nötter'},
+        },
+      );
+
+      final pushed = await withClock(
+        Clock.fixed(plan.weekStartDate),
+        () => tapWith(tester, () async => _recipe(), onWeek: party),
+      );
+      TestServiceLocator.unregister<FeatureFlagService>();
+
+      expect(
+        decodeRecipeDetailRouteArgs(pushed?.arguments).guestNeeds,
+        const GuestNeeds({'nötter'}),
+      );
     });
 
     testWidgets('a dish with no choices opens the detail with none', (

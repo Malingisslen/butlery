@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/services/menu/entry_choices.dart';
+import 'package:butlery/services/menu/guest_dish_verdict.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/recipe/batch_size.dart';
 import 'package:butlery/models/recipe/ingredient_display_row.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
@@ -29,6 +31,12 @@ class CookingModeViewModel extends ChangeNotifier {
   Recipe get recipe => _recipe;
 
   final List<EntryVariant> _weekVariants;
+
+  final GuestNeeds? _guestNeeds;
+
+  /// What the dish is to the party's guests; null when nothing is to be said.
+  GuestDishVerdict? get guestVerdict =>
+      GuestDishVerdict.of(_recipe, _guestNeeds, shown: _weekVariants);
 
   /// [recipe] with the week dish's swapped rows in place, worked out again
   /// whenever the recipe changes. Never saved.
@@ -107,12 +115,14 @@ class CookingModeViewModel extends ChangeNotifier {
   CookingModeViewModel({
     required Recipe recipe,
     List<EntryVariant> weekVariants = const [],
+    GuestNeeds? guestNeeds,
     this.presentServings,
     int? chosenPortions,
     BatchSize batch = BatchSize.one,
     int initialStepIndex = 0,
   }) : _recipe = recipe,
-       _weekVariants = weekVariants {
+       _weekVariants = weekVariants,
+       _guestNeeds = guestNeeds {
     if (initialStepIndex > 0 && initialStepIndex < totalSteps) {
       _currentStepIndex = initialStepIndex;
       _maxVisitedIndex = initialStepIndex;

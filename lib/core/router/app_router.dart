@@ -6,6 +6,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/animation_utils.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/repositories/firebase/firebase_auth_repository.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/theme/app_dimensions.dart';
@@ -318,6 +319,7 @@ class AppRouter {
           var batch = BatchSize.one;
           var copyInsteadOfEdit = false;
           var weekVariants = const <EntryVariant>[];
+          GuestNeeds? guestNeeds;
           if (cookingArgs is Recipe) {
             recipe = cookingArgs;
           } else if (cookingArgs is Map<String, dynamic>) {
@@ -326,6 +328,7 @@ class AppRouter {
             chosenPortions = cookingArgs['chosenPortions'] as int?;
             weekVariants =
                 cookingArgs['weekVariants'] as List<EntryVariant>? ?? const [];
+            guestNeeds = cookingArgs['guestNeeds'] as GuestNeeds?;
             batch = cookingArgs['batch'] as BatchSize? ?? BatchSize.one;
             // Q6-05 = C: from recipe detail, someone else's recipe.
             copyInsteadOfEdit =
@@ -338,6 +341,7 @@ class AppRouter {
             CookingModeView(
               recipe: recipe,
               weekVariants: weekVariants,
+              guestNeeds: guestNeeds,
               presentServings: presentServings,
               chosenPortions: chosenPortions,
               batch: batch,

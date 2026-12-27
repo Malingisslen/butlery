@@ -12,6 +12,7 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/hem/hem_dinner_mover.dart';
@@ -22,6 +23,7 @@ import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
+import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/widgets/menu/next_week/next_week_messages.dart';
 
 String hemDayName(BuildContext context, DayOfWeek day) {
@@ -107,12 +109,29 @@ Future<void> _pickByHand(BuildContext context, HemDinnerMover mover) async {
     ),
   );
   if (picked == null || !context.mounted) return;
+  if (picked is DayOfWeek &&
+      !await _confirmGuests(context, mover.guestQuestion(picked))) {
+    return;
+  }
   final result = picked is DayOfWeek
       ? await mover.moveTonight(day: picked)
       : picked == _nextWeek
       ? await mover.takeNextWeek()
       : await mover.strikeTonight();
   if (context.mounted) _report(context, result);
+}
+
+/// The week's own question before a dish the guests may not eat is put on
+/// their party by hand.
+Future<bool> _confirmGuests(
+  BuildContext context,
+  ({Recipe recipe, Set<String> needs})? ask,
+) async {
+  if (ask == null) return true;
+  final ok = await confirmManualAdd(context, [
+    ask.recipe,
+  ], guestNeeds: ask.needs);
+  return ok && context.mounted;
 }
 
 const Object _strike = 'strike';
@@ -270,6 +289,10 @@ class HemDinnerMovedBand extends StatelessWidget {
       ),
     );
     if (picked == null || !context.mounted) return;
+    if (picked is DayOfWeek &&
+        !await _confirmGuests(context, mover.movedGuestQuestion(picked))) {
+      return;
+    }
     final result = picked is DayOfWeek
         ? await mover.moveTo(picked)
         : await mover.takeMovedNextWeek();
