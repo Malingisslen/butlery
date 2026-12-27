@@ -8409,6 +8409,47 @@
   },
   "householdYouLeft": "You have left the household",
   "householdLeaveFailed": "Couldn't leave the household.",
+  "childProfilesDeletedIfLastAdult": "If you are the last adult in the household, the children's food profiles are also deleted, allergies included. This cannot be undone.",
+  "@childProfilesDeletedIfLastAdult": {
+    "description": "Extra line in a confirmation an adult sees before leaving the household or deleting the account"
+  },
+  "childProfilesDeletedWithAccount": "If you are the last adult in the household, the children's food profiles are also deleted, allergies included, when the account is deleted.",
+  "@childProfilesDeletedWithAccount": {
+    "description": "Extra line in the account deletion confirmation; the deletion can be undone for seven days, so it says nothing about undo"
+  },
+  "groupMemberRemoveFailedOnlyAdult": "Only an adult can remove {name} from the household. {name} can leave the group themselves.",
+  "@groupMemberRemoveFailedOnlyAdult": {
+    "description": "Why a member could not be removed from a household group whose owner is under 18",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "householdCannotEndTitle": "You can't end the household yet",
+  "@householdCannotEndTitle": {
+    "description": "Title of the notice an owner under 18 gets when they try to end a household others are in"
+  },
+  "householdCannotEndMessage": "If you are under 18, you can end the household only when nobody else is left in the group. The others can leave on their own. You can also hand the group over to someone else and leave it.",
+  "@householdCannotEndMessage": {
+    "description": "Body of that notice"
+  },
+  "householdMarkTitle": "Make this group your household?",
+  "@householdMarkTitle": {
+    "description": "Title of the question an owner under 18 gets before marking a group with others in it as the household"
+  },
+  "householdMarkMessage": "While you are under 18, you can't remove adults from the household, and you can end it only when nobody else is left.",
+  "@householdMarkMessage": {
+    "description": "Body of that question"
+  },
+  "householdMarkConfirm": "Make it the household",
+  "@householdMarkConfirm": {
+    "description": "Button that marks the group as the household"
+  },
+  "householdChangeFailed": "Couldn't change the household.",
+  "@householdChangeFailed": {
+    "description": "Snackbar when the household switch could not be saved"
+  },
   "householdLeaveWeekCopyNote": "If you share a week, you get a copy of this week's and coming weeks' dishes as your own week. The list, the pantry and the meal boxes stay with the household. You can no longer open recipes from others.",
   "@householdLeaveWeekCopyNote": {
     "description": "Extra paragraph in the leave-group confirmation for a household group: the household week is copied to the leaver as their own weeks."

@@ -14,6 +14,7 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/di/interfaces/di_module.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/auth/mfa_types.dart';
 import 'package:butlery/models/auth/provider_sign_in_types.dart';
 import 'package:butlery/services/account/pending_retention_notice_store.dart';
@@ -27,6 +28,7 @@ import 'package:butlery/views/auth/mfa_challenge_view.dart';
 import 'package:butlery/widgets/common/profile/dialogs/profile_dialogs.dart';
 import 'package:butlery/widgets/common/profile/handlers/auth_action_handler.dart';
 
+import '../../infrastructure/helpers/child_warning_fixture.dart';
 import '../../infrastructure/helpers/field_finder.dart';
 
 class _FakeProfileViewModel implements ProfileViewModel {
@@ -213,6 +215,25 @@ Future<void> _request(WidgetTester tester, {String reason = ''}) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   tearDown(() => DIContainer().reset());
+
+  // BUT-2764: through the handler, which is where the warning is read.
+  for (final child in [true, false]) {
+    testWidgets('a household with${child ? '' : 'out'} a child profile', (
+      tester,
+    ) async {
+      await _setUp([]);
+      ChildWarningFixture(child: child).register();
+      await tester.pumpWidget(_host());
+      await tester.tap(find.text('delete'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('accountDeletion.reason')), findsOne);
+      expect(
+        find.text(AppLocalizationsSv().childProfilesDeletedWithAccount),
+        child ? findsOneWidget : findsNothing,
+      );
+    });
+  }
 
   group('the reason comes first', () {
     testWidgets('the typed reason reaches the deletion request', (

@@ -13,6 +13,17 @@ void main() {
     ('Använd 2-3 msk smör eller olja', ['2-3 msk smör eller olja']),
     ('Räkor, 200 g, som du skalar', ['200 g Räkor']),
     ('Rör i 1 msk. smör', ['1 msk. smör']),
+    // "About" is no distance between a food and its amount, and "ca." ends no
+    // sentence.
+    ('Klicka pesto på dem, cirka 1 msk per styck.', ['1 msk pesto']),
+    ('Klicka pesto på dem, ca. 1 msk per styck.', ['1 msk pesto']),
+    ('Pesto på toppen, ungefär 1 msk.', ['1 msk Pesto']),
+    ('Add pesto on top, about 1 tbsp each.', ['1 tbsp pesto']),
+    ('Blanda med grädde (ca. 2 dl).', ['2 dl grädde']),
+    ('Ca. 2 dl grädde', ['2 dl grädde']),
+    ('Koka grädde. Häll på 2 dl.', <String>[]),
+    ('Koka grädde i 10 min. Häll på 2 dl.', <String>[]),
+    ('Strö över jordnötter, 1 dl max. Servera med ris.', ['1 dl jordnötter']),
     ('Add half a cup of milk', ['half a cup of milk']),
     ('Köp en liter grädde', ['en liter grädde']),
     ('Grädda i 25 minuter', <String>[]),

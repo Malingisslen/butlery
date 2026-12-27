@@ -13,6 +13,7 @@ import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/social/groups/create_group_dialog.dart';
 import 'package:butlery/widgets/social/groups/edit_group_dialog.dart';
+import 'package:butlery/widgets/social/groups/household_switch_flow.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
 import 'package:butlery/widgets/common/dialogs/destructive_confirmation_dialog.dart';
@@ -55,6 +56,10 @@ class GroupDialogs {
     BuildContext context, {
     required FriendCategory group,
   }) async {
+    if (HouseholdSwitchFlow.keepsHousehold(group)) {
+      await HouseholdSwitchFlow.showCannotEnd(context);
+      return false;
+    }
     final l10n = context.l10n;
     final result = await DestructiveConfirmationDialog.show(
       context,

@@ -1,5 +1,5 @@
 # BUT-2278, BUT-2260, BUT-2031, BUT-1814, BUT-2332, BUT-2109, BUT-1441,
-# BUT-2110, BUT-1224, BUT-1655, BUT-2574, BUT-2661, BUT-2605 and BUT-2484: read-only measurements against production.
+# BUT-2110, BUT-1224, BUT-1655, BUT-2574, BUT-2661, BUT-2605, BUT-2484 and BUT-2764: read-only measurements against production.
 #
 # Writes nothing to Firestore or anywhere else in the project. Prints counts
 # only, never a uid or a log line's text, because the onUserDeleted error line
@@ -67,7 +67,7 @@ jobs:
           [ "$WIF_PROJECT_ID" = "$FIREBASE_PROJECT_ID" ]             || { echo "::error::The WIF token belongs to '$WIF_PROJECT_ID', not '$FIREBASE_PROJECT_ID'." >&2; exit 1; }
           echo "GOOGLE_CLOUD_PROJECT=$FIREBASE_PROJECT_ID" >> "$GITHUB_ENV"
 
-      - name: "BUT-2278, BUT-2260 and BUT-2332: minor profiles, recipe cache, group owners"
+      - name: "BUT-2278, BUT-2260, BUT-2332 and BUT-2764: minor profiles, recipe cache, group owners, children without an adult"
         working-directory: functions
         run: |
           set -o pipefail

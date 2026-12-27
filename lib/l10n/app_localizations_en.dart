@@ -12783,6 +12783,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get householdLeaveFailed => 'Couldn\'t leave the household.';
 
   @override
+  String get childProfilesDeletedIfLastAdult =>
+      'If you are the last adult in the household, the children\'s food profiles are also deleted, allergies included. This cannot be undone.';
+
+  @override
+  String get childProfilesDeletedWithAccount =>
+      'If you are the last adult in the household, the children\'s food profiles are also deleted, allergies included, when the account is deleted.';
+
+  @override
+  String groupMemberRemoveFailedOnlyAdult(String name) {
+    return 'Only an adult can remove $name from the household. $name can leave the group themselves.';
+  }
+
+  @override
+  String get householdCannotEndTitle => 'You can\'t end the household yet';
+
+  @override
+  String get householdCannotEndMessage =>
+      'If you are under 18, you can end the household only when nobody else is left in the group. The others can leave on their own. You can also hand the group over to someone else and leave it.';
+
+  @override
+  String get householdMarkTitle => 'Make this group your household?';
+
+  @override
+  String get householdMarkMessage =>
+      'While you are under 18, you can\'t remove adults from the household, and you can end it only when nobody else is left.';
+
+  @override
+  String get householdMarkConfirm => 'Make it the household';
+
+  @override
+  String get householdChangeFailed => 'Couldn\'t change the household.';
+
+  @override
   String get householdLeaveWeekCopyNote =>
       'If you share a week, you get a copy of this week\'s and coming weeks\' dishes as your own week. The list, the pantry and the meal boxes stay with the household. You can no longer open recipes from others.';
 

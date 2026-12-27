@@ -113,7 +113,7 @@ class GuardianConsent {
 /// A household member who eats at the table but does NOT hold an app account
 /// — primarily children under the account age (ADR-0001 floor 15), but also
 /// adult guests. Shared across the household so every household member sees
-/// and edits the same profile, and family ratings merge.
+/// the same profile, and family ratings merge.
 ///
 /// Storage is household-scoped (see `DinerProfileRepository`) and isolated by
 /// security rules to current household members only. Allergen data, when

@@ -23,6 +23,7 @@ import 'package:butlery/widgets/social/groups/group_shared_content_section.dart'
 // Import ViewModel and new dialogs
 import 'package:butlery/viewmodels/social_group_detail_viewmodel.dart';
 import 'package:butlery/widgets/social/groups/leave_group_flow.dart';
+import 'package:butlery/widgets/social/groups/household_switch_flow.dart';
 import 'package:butlery/views/social/group_detail/group_share_actions.dart';
 import 'package:butlery/views/social/group_detail/group_share_section.dart';
 import 'package:butlery/widgets/common/buttons/hero_button.dart';
@@ -57,6 +58,7 @@ class _GroupDetailViewState extends State<GroupDetailView>
   // Local UI state (not part of business logic)
   bool _isNavigating = false;
   bool _reloading = false;
+  bool _changingHousehold = false;
 
   @override
   void initState() {
@@ -128,8 +130,32 @@ class _GroupDetailViewState extends State<GroupDetailView>
       group,
       isAdmin: _viewModel.isAdmin,
       isHousehold: _viewModel.isHousehold,
-      onToggleHousehold: (value) => _viewModel.toggleHousehold(value),
+      onToggleHousehold: (value) => _toggleHousehold(group, value),
     );
+  }
+
+  Future<void> _toggleHousehold(FriendCategory group, bool value) async {
+    // A second tap while the first is still being checked asks nothing twice.
+    if (_changingHousehold) return;
+    _changingHousehold = true;
+    try {
+      if (await HouseholdSwitchFlow.mayChange(
+            context,
+            group: group,
+            value: value,
+          ) &&
+          mounted) {
+        final saved = await _viewModel.toggleHousehold(value);
+        if (!saved && mounted) {
+          SnackBarUtils.showFailure(
+            context,
+            what: context.l10n.householdChangeFailed,
+          );
+        }
+      }
+    } finally {
+      _changingHousehold = false;
+    }
   }
 
   void _handleMenuAction(String action, FriendCategory group) {

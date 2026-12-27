@@ -214,7 +214,9 @@ class WeeksStore {
   async runTransaction<T>(fn: (tx: unknown) => Promise<T>): Promise<T> {
     const pending: { path: string; data: Doc }[] = [];
     const tx = {
-      get: async (ref: { path: string }) => {
+      get: async (ref: { path: string; get?: () => Promise<unknown> }) => {
+        // A query has no path; the diner profiles are read by one.
+        if (ref.path === undefined) return ref.get?.();
         this.reads++;
         this.txReads.push(ref.path);
         return this.snap(ref.path);

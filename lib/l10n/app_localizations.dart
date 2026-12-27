@@ -19661,6 +19661,60 @@ abstract class AppLocalizations {
   /// **'Det gick inte att lämna hushållet.'**
   String get householdLeaveFailed;
 
+  /// Extra line in a confirmation an adult sees before leaving the household or deleting the account
+  ///
+  /// In sv, this message translates to:
+  /// **'Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna. Det går inte att ångra.'**
+  String get childProfilesDeletedIfLastAdult;
+
+  /// Extra line in the account deletion confirmation; the deletion can be undone for seven days, so it says nothing about undo
+  ///
+  /// In sv, this message translates to:
+  /// **'Är du den sista vuxna i hushållet raderas också barnens matprofiler, med allergierna, när kontot raderas.'**
+  String get childProfilesDeletedWithAccount;
+
+  /// Why a member could not be removed from a household group whose owner is under 18
+  ///
+  /// In sv, this message translates to:
+  /// **'Bara en vuxen kan ta bort {name} ur hushållet. {name} kan lämna gruppen själv.'**
+  String groupMemberRemoveFailedOnlyAdult(String name);
+
+  /// Title of the notice an owner under 18 gets when they try to end a household others are in
+  ///
+  /// In sv, this message translates to:
+  /// **'Du kan inte avsluta hushållet än'**
+  String get householdCannotEndTitle;
+
+  /// Body of that notice
+  ///
+  /// In sv, this message translates to:
+  /// **'Den som är under 18 kan avsluta hushållet först när ingen annan är kvar i gruppen. De andra kan lämna själva. Du kan också lämna över gruppen till någon annan och lämna den.'**
+  String get householdCannotEndMessage;
+
+  /// Title of the question an owner under 18 gets before marking a group with others in it as the household
+  ///
+  /// In sv, this message translates to:
+  /// **'Göra gruppen till ert hushåll?'**
+  String get householdMarkTitle;
+
+  /// Body of that question
+  ///
+  /// In sv, this message translates to:
+  /// **'Så länge du är under 18 kan du inte ta bort vuxna ur hushållet, och du kan avsluta det först när ingen annan är kvar.'**
+  String get householdMarkMessage;
+
+  /// Button that marks the group as the household
+  ///
+  /// In sv, this message translates to:
+  /// **'Gör till hushåll'**
+  String get householdMarkConfirm;
+
+  /// Snackbar when the household switch could not be saved
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att ändra hushållet.'**
+  String get householdChangeFailed;
+
   /// Extra paragraph in the leave-group confirmation for a household group: the household week is copied to the leaver as their own weeks.
   ///
   /// In sv, this message translates to:

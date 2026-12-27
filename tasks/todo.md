@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-27): barnens matprofiler raderas när sista vuxna lämnar (BUT-2764)
+
+Se `tasks/but-2764-plan.md`.
+
 # Aktiv plan (2026-12-27): skarpare andra fråga om överhoppade matrader (BUT-2609)
 
 Se `tasks/skipped-lines-plan.md`.

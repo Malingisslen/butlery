@@ -161,8 +161,14 @@
   integration tests, retry-safe.
 - **Residual:** Low.
 - **No adult left (added 2026-12-27, BUT-2751):** when only minors remain in a household, nobody can change, withdraw
-  or delete a child's profile in the app. The profile goes with the household or on request to the controller. Open
-  ticket: BUT-2764.
+  or delete a child's profile in the app.
+- **SUPERSEDED the same day (BUT-2764, Malin "Ja").** Retired verbatim: "The profile goes with the household or on
+  request to the controller." The children's profiles, allergies included, are now deleted by the server when the last
+  adult leaves, is removed or erases the account (`children-without-adult.ts`). A teenager who owns the household's group
+  cannot remove an adult from it (`firestore.rules`, Malin 2026-12-27). It takes proof that
+  every member is a minor: with an unknown age the profiles stay. An event that is lost is made up for by the weekly
+  sweep. The child's ratings go in that sweep (at most 28 days); the child's id stays as cook on a week and on a dish
+  wish for 28 days. An erasure can report done before the profiles are gone.
 - **SUPERSEDED in part 2026-12-07 (villkor 13).** Retired verbatim: "their diner
   profiles are **re-homed** to a remaining member (never orphaned)". The account
   deletion re-homes them to the household's `createdBy` when that stays a member,

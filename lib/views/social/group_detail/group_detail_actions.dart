@@ -14,6 +14,7 @@ import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/widgets/social/report_content_dialog.dart';
 import 'package:butlery/core/events/group_events.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/views/social/group_detail/group_member_card.dart';
 
 /// GroupDetailActions - Group action methods
 /// Handles group-related actions like adding/removing members, editing, deleting.
@@ -102,9 +103,19 @@ class GroupDetailActions {
           context.l10n.groupMembersRemoved(removed.length),
         );
       } else if (removed.isEmpty) {
+        // One name stands for them all when several were refused.
+        final onlyAdult = failed
+            .where((m) => reasons[m.uid] == MemberRemovalFailure.onlyAdult)
+            .firstOrNull;
         SnackBarUtils.showFailure(
           context,
-          what: context.l10n.groupMembersRemoveNone,
+          what: onlyAdult == null
+              ? context.l10n.groupMembersRemoveNone
+              : GroupMemberCard.removalFailureText(
+                  context,
+                  MemberRemovalFailure.onlyAdult,
+                  name: onlyAdult.displayName,
+                ),
           preserved: context.l10n.selectionFailedKept,
         );
       }
@@ -134,13 +145,11 @@ class GroupDetailActions {
     if (shouldRemove == true) {
       try {
         final categoriesService = ServiceLocator.get<FriendsActions>();
-        final success = await categoriesService.categories
-            .removeFriendFromCategory(
-              member.uid,
-              group.id,
-            );
+        final reason = await categoriesService.categories
+            .removeFriendFromCategoryWithReason(member.uid, group.id);
 
-        if (success && context.mounted) {
+        if (!context.mounted) return reason == null;
+        if (reason == null) {
           SnackBarUtils.showSuccess(
             context,
             context.l10n.groupMemberRemoved(member.displayName),
@@ -148,9 +157,19 @@ class GroupDetailActions {
           GroupEventBus.memberRemoved();
           return true;
         }
+        SnackBarUtils.showFailure(
+          context,
+          what: reason == MemberRemovalFailure.onlyAdult
+              ? GroupMemberCard.removalFailureText(
+                  context,
+                  reason,
+                  name: member.displayName,
+                )
+              : context.l10n.groupRemoveMemberFailed,
+        );
       } catch (e) {
+        AppLogger.error('Failed to remove group member', e);
         if (context.mounted) {
-          AppLogger.error('Failed to remove group member', e);
           SnackBarUtils.showFailure(
             context,
             what: context.l10n.groupRemoveMemberFailed,
