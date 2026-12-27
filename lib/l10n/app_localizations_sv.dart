@@ -27725,4 +27725,39 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get usualWeeksOwnReturn =>
       'Tar du bort en vecka slutar hushållet dela, och dina egna sparade veckor gäller igen.';
+
+  @override
+  String get weeklyMenuPairedNextWeek => 'Nästa vecka är också fylld';
+
+  @override
+  String get weeklyMenuPairedThisWeek => 'Denna vecka är också fylld';
+
+  @override
+  String weeklyMenuPairedWeek(int week) {
+    return 'Vecka $week är också fylld';
+  }
+
+  @override
+  String get weeklyMenuPairedShow => 'Visa';
+
+  @override
+  String a11yWeeklyMenuPairedShow(int week) {
+    return 'Visa vecka $week';
+  }
+
+  @override
+  String shoppingMergeSummaryWeeks(
+    int recipes,
+    String from,
+    String to,
+    String items,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      recipes,
+      locale: localeName,
+      other: '$recipes rätter',
+      one: '1 rätt',
+    );
+    return '$_temp0, $from till $to. Efter sammanslagning blir det $items.';
+  }
 }
