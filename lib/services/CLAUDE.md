@@ -97,6 +97,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/menu/party_edits.dart`, `party_merge.dart` and `party_needs_verdict.dart` (pure
   functions — how a party in the week is made and changed, how two saves of one are joined, and
   whether a dish is what its food must be; no async, no Firebase)
+- `lib/services/menu/guest_dish_verdict.dart` (pure function — the guests' verdict on a recipe
+  opened from a party; no async, no Firebase)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for
   the weekdays that need a lunchbox or a middag; no Firebase, never throws)
 - `lib/services/menu/dish_familiarity.dart`, `menu_draw.dart` and `wish_tally.dart` beside it, and
