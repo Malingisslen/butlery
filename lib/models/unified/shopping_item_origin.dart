@@ -197,18 +197,18 @@ class ShoppingItemOrigins {
     ];
     final dishOrder = <String, int>{};
     for (final origin in valid) {
-      dishOrder.putIfAbsent(origin.recipeId, () => dishOrder.length);
+      dishOrder.putIfAbsent(origin.dishKey, () => dishOrder.length);
     }
     final firsts = <int>[];
     final repeats = <int>[];
     final seen = <String>{};
     for (final (index, origin) in valid.indexed) {
-      (seen.add(origin.recipeId) ? firsts : repeats).add(index);
+      (seen.add(origin.dishKey) ? firsts : repeats).add(index);
     }
     final keptIndexes = [...firsts, ...repeats].take(maxEntries).toList()
       ..sort((a, b) {
-        final byDish = dishOrder[valid[a].recipeId]!.compareTo(
-          dishOrder[valid[b].recipeId]!,
+        final byDish = dishOrder[valid[a].dishKey]!.compareTo(
+          dishOrder[valid[b].dishKey]!,
         );
         return byDish != 0 ? byDish : a.compareTo(b);
       });
@@ -311,7 +311,7 @@ class ShoppingItemOrigins {
   }
 
   int get _leftOutDishes {
-    final n = dishCount - {for (final e in entries) e.recipeId}.length;
+    final n = dishCount - {for (final e in entries) e.dishKey}.length;
     return n < 0 ? 0 : n;
   }
 
@@ -378,13 +378,13 @@ class ShoppingItemOrigins {
     );
   }
 
-  /// [origin] within the bounds, or null when it cannot be kept: no usable
-  /// recipe id, an empty name, an amount that is not a finite quantity, or a
+  /// [origin] within the bounds, or null when it cannot be kept: a recipe id
+  /// too long, an empty name, an amount that is not a finite quantity, or a
   /// unit longer than any real one. A long name is cut, not dropped, and an
   /// [ShoppingItemOrigin.insteadOf] out of bounds is dropped alone.
   static ShoppingItemOrigin? _bounded(ShoppingItemOrigin origin) {
     final id = origin.recipeId;
-    if (id.isEmpty || id.length > maxIdLength) return null;
+    if (id.length > maxIdLength) return null;
     final name = _cut(origin.recipeName.trim(), maxNameLength);
     if (name.isEmpty) return null;
     if (!_isAmount(origin.amount)) return null;

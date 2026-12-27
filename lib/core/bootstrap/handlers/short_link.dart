@@ -46,13 +46,16 @@ Future<String?> resolveShortLink(
 }
 
 /// The code of an open recipe link (BUT-681), or null when [uri] is not one:
-/// `app.butlery.se/s/<code>` or `butlery.se/r/<code>`. The query is ignored.
+/// `app.butlery.se/s/<code>`, `butlery.se/r/<code>` or its photo's address
+/// `butlery.se/r/<code>/bild`. The query is ignored.
 String? recipeLinkCodeOf(Uri uri) {
   if (uri.scheme != 'https' || !_hosts.contains(uri.host)) return null;
   final segments = [...uri.pathSegments.where((s) => s.isNotEmpty)];
   final path = uri.host == appLinkHost ? 's' : 'r';
-  if (segments.length != 2 || segments.first != path) return null;
-  return isRecipeLinkCode(segments.last) ? segments.last : null;
+  final photo = path == 'r' && segments.length == 3 && segments.last == 'bild';
+  if (!photo && segments.length != 2) return null;
+  if (segments.first != path) return null;
+  return isRecipeLinkCode(segments[1]) ? segments[1] : null;
 }
 
 /// As [recipeLinkCodeOf] for a link a person typed or pasted, which may lack
@@ -60,8 +63,11 @@ String? recipeLinkCodeOf(Uri uri) {
 String? recipeLinkCodeIn(String? link) {
   final text = link.orEmpty().trim();
   if (text.isEmpty || text.contains(RegExp(r'\s'))) return null;
-  final address = text.startsWith(RegExp('https?://'))
-      ? text.replaceFirst('http://', 'https://')
+  final address = text.startsWith(RegExp('https?://', caseSensitive: false))
+      ? text.replaceFirst(
+          RegExp('^http://', caseSensitive: false),
+          'https://',
+        )
       : 'https://$text';
   final uri = Uri.tryParse(address);
   return uri == null ? null : recipeLinkCodeOf(uri);

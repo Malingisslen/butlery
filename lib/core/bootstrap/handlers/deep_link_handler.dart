@@ -297,17 +297,17 @@ class DeepLinkHandler {
       }
 
       final path = uri.path;
-      final params = uri.queryParameters;
 
-      // Ahead of everything that reads the query, which a recipe link has no
-      // use for.
-      final recipeCode =
-          recipeLinkCodeOf(uri) ??
-          (path.startsWith('/import') || uri.host == 'import'
-              ? recipeLinkCodeIn(
-                  importLinkIn((params['url'] ?? params['text']).orEmpty()),
-                )
-              : null);
+      // Ahead of everything that reads the query: a recipe link has no use
+      // for it, and a broken one throws.
+      var recipeCode = recipeLinkCodeOf(uri);
+      if (recipeCode == null &&
+          (path.startsWith('/import') || uri.host == 'import')) {
+        final query = uri.queryParameters;
+        recipeCode = recipeLinkCodeIn(
+          importLinkIn((query['url'] ?? query['text']).orEmpty()),
+        );
+      }
       if (recipeCode != null) {
         if (!RecipeLinkReadiness.isReady(authRepo.currentUser?.uid)) {
           _pendingDeepLink = deepLinkUrl;
@@ -318,6 +318,8 @@ class DeepLinkHandler {
         if (navigator != null) openLinkedRecipe(navigator, recipeCode);
         return;
       }
+
+      final params = uri.queryParameters;
 
       // P8-21: Campaign attribution from UTM parameters
       _trackCampaignAttribution(params);
@@ -367,7 +369,9 @@ class DeepLinkHandler {
         _handleImportLink(params, context);
       }
     } catch (e) {
-      AppLogger.warning('Deep link processing failed: $e');
+      // The type only: the error may quote the link, and a recipe link's
+      // code opens the recipe.
+      AppLogger.warning('Deep link processing failed: ${e.runtimeType}');
       if (context.mounted) {
         _showDeepLinkNotice(context, context.l10n.deepLinkUnavailable);
       }

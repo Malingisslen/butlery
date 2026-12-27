@@ -291,6 +291,19 @@ void main() {
       expect(find.text('hem'), findsOneWidget);
       expect(RecipeLinkReadiness.isReady('uid-guest'), isTrue);
     });
+
+    testWidgets('signing out leaves nobody ready', (tester) async {
+      addTearDown(RecipeLinkReadiness.reset);
+      await setUpWrapper(anonymous: false);
+      await pumpHost(tester);
+      RecipeLinkReadiness.markReady('uid-guest');
+
+      auth.setUser(null);
+      await tester.pump();
+      tester.takeException();
+
+      expect(RecipeLinkReadiness.isReady('uid-guest'), isFalse);
+    });
   });
 
   group('campaign channel (BUT-2406)', () {
