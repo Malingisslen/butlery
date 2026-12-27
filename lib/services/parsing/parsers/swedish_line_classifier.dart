@@ -373,7 +373,9 @@ class SwedishLineClassifier {
             // "it's an ingredient" so a real allergen-bearing line is never
             // dropped from tagging input.
             // "Portioner:" beside its buttons heads no part.
-            if (_portionsLabel.hasMatch(text)) break;
+            if (_portionsLabel.hasMatch(text) || _headsNoPart.hasMatch(text)) {
+              break;
+            }
             final role = LineRoles.of(text);
             if (role.kind == LineRoleKind.ingredient) {
               // BUT-1714: the colon-stripped label, so lookup can resolve it.
@@ -400,8 +402,6 @@ class SwedishLineClassifier {
             final step = line.text.trim();
             // "Såsen kommer här:" is a heading over steps, not one.
             if (!_headsSteps(step)) instructions.add(step);
-            // Its time is all a page with no total states.
-            if (line.type == LineType.metadata) totalTime ??= _timeIn(step);
             break;
           case LineType.metadata:
             portions = _portionsIn(line.text) ?? portions;
@@ -485,6 +485,7 @@ class SwedishLineClassifier {
           amongSteps = belowRow;
         case LineType.noise || LineType.title:
           if (saysWhatToDo() ||
+              underHeading && _seasonsOrServes.hasMatch(text) ||
               underHeading &&
                   _sentence.hasMatch(text) &&
                   text.split(_whitespaceSplit).length >= 3) {
@@ -500,7 +501,10 @@ class SwedishLineClassifier {
           }
         case LineType.metadata:
           // "Grädda i ugnen i 30–35 min." is a step, not the page's time.
-          if (saysWhatToDo()) {
+          if (saysWhatToDo() ||
+              underHeading &&
+                  text.split(_whitespaceSplit).length >= 3 &&
+                  IngredientRowJudge.opensOnVerb(text)) {
             found.add(i);
           }
         case LineType.empty:
@@ -513,11 +517,12 @@ class SwedishLineClassifier {
       for (var i = last + 1; i < lines.length; i++) {
         final text = lines[i].text.trim();
         if (text.isEmpty) continue;
-        if (lines[i].type == LineType.ingredient ||
-            !_sentence.hasMatch(text) ||
-            !_cooksInOven(text) &&
-                (!IngredientRowJudge.opensOnVerb(text) ||
-                    !PageTextRows.namesFood(text))) {
+        if (lines[i].type == LineType.ingredient) break;
+        if (!_seasonsOrServes.hasMatch(text) &&
+            (!_sentence.hasMatch(text) ||
+                !_cooksInOven(text) &&
+                    (!IngredientRowJudge.opensOnVerb(text) ||
+                        !PageTextRows.namesFood(text)))) {
           break;
         }
         found.add(i);
@@ -555,6 +560,13 @@ class SwedishLineClassifier {
     }
     return found;
   }
+
+  /// "Salt och peppar" and "Serveras med ris" among the steps.
+  static final _seasonsOrServes = RegExp(
+    r'^(?:salta?|peppar|peppra|krydda|smaka av|serveras?)(?!\p{L})',
+    caseSensitive: false,
+    unicode: true,
+  );
 
   /// "När degen har jäst formar du bullar. Grädda dem i 180 grader."
   static bool _cooksInOven(String text) => text
@@ -627,15 +639,32 @@ class SwedishLineClassifier {
   /// What a blogger writes under the last step ("Klicka här", a row of
   /// hearts): lines that are steps only because they stand below some.
   static Iterable<int> _talkBelowSteps(List<ClassifiedLine> lines) {
+    final steps = [
+      for (final (i, line) in lines.indexed)
+        if (line.type == LineType.instruction) i,
+    ];
+    bool isLink(int i) => _recipeElsewhere.hasMatch(lines[i].text.trim());
+    final firstStep = steps.where((i) => !isLink(i)).firstOrNull;
+    final links = {
+      if (firstStep != null)
+        for (var i = firstStep; i < lines.length; i++)
+          if (lines[i].type != LineType.ingredient && isLink(i)) i,
+    };
+    final fromFirstLink = links.isEmpty
+        ? const <int>{}
+        : {...links, ...steps.where((i) => i > links.first)};
+    if (links.length > 2 && links.length * 2 > fromFirstLink.length) {
+      return fromFirstLink;
+    }
     final found = <int>[];
-    for (var i = lines.length - 1; i >= 0; i--) {
-      if (lines[i].type != LineType.instruction) continue;
+    for (final i in steps.reversed) {
       final text = lines[i].text.trim();
       final isStep =
           instance.classifyLine(text).type == LineType.instruction ||
           IngredientRowJudge.opensOnVerb(text) ||
           _cooksInOven(text) ||
           _tip.hasMatch(text) ||
+          _seasonsOrServes.hasMatch(text) ||
           text.split(_whitespaceSplit).length <= 12 &&
               PageTextRows.namesFood(text);
       if (isStep) return found;
@@ -643,6 +672,14 @@ class SwedishLineClassifier {
     }
     return const [];
   }
+
+  /// "Pannkakor är ju en klassiker! Receptet hittar ni här."
+  static final _recipeElsewhere = RegExp(
+    r'(?<!\p{L})recept(?:et)?(?:\s+(?:hittar|finns|ser|får)(?:\s+(?:du|ni|man))?)?'
+    r'\s+här\s*[.!]?$',
+    caseSensitive: false,
+    unicode: true,
+  );
 
   static final _tip = RegExp(
     r'^tips?(?!\p{L})',
@@ -661,10 +698,25 @@ class SwedishLineClassifier {
     caseSensitive: false,
   );
 
+  /// "Så här gör jag mina bullar" over the list, "Ugn: 200 grader" in it.
+  static final _headsNoPart = RegExp(
+    r'^(?:så här (?:gör|bakar|lagar) (?:jag|vi|du|man)'
+    r'(?: (?:min|mitt|mina|vår|vårt|våra|den|det|de)(?: [a-zåäöé]+){1,3})?:?'
+    r'|ugn(?:en|svärme|stemperatur)?\s*:?\s*\d{2,3}\s*(?:°\s*c?|grader))$',
+    caseSensitive: false,
+  );
+
+  static final _asFollows = RegExp(
+    r'^\p{L}+(?: \p{L}+)? på följande sätt\s*[:.]?$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
   static bool _headsSteps(String text) =>
+      _asFollows.hasMatch(text) ||
       text.endsWith(':') &&
-      text.split(_whitespaceSplit).length <= 4 &&
-      !IngredientRowJudge.opensOnVerb(text);
+          text.split(_whitespaceSplit).length <= 4 &&
+          !IngredientRowJudge.opensOnVerb(text);
 
   /// A page built for both phone and computer, or with tabs, can hold its
   /// method twice. Two steps alike are the cook's own ("Vispa väl.").

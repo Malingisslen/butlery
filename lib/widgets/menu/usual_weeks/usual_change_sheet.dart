@@ -178,7 +178,7 @@ class _UsualChangeSheetState extends State<UsualChangeSheet>
             ),
             Text(
               l.usualWeeksFromDinner,
-              style: AppTextStyles.bodySmall.copyWith(
+              style: AppTextStyles.captionBase.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),

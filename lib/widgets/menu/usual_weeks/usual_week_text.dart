@@ -7,6 +7,8 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/usual_weeks.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/widgets/common/feedback/partial_outcome.dart'
+    show PartialOutcome;
 
 /// "fredag", for a sentence.
 String usualWeekdayName(DayOfWeek day, String locale) =>
@@ -20,7 +22,7 @@ DateTime nextUsualChange(DayOfWeek day, DateTime now) => DateTime(
   now.day + (day.isoWeekday - now.weekday) % DateTime.daysPerWeek,
 );
 
-/// "Alla äter", "Anna, Erik äter" or "2 äter". Nothing is claimed about names
+/// "Alla äter", "Anna och Erik äter" or "2 äter". Nothing is claimed about names
 /// while the [roster] is unread.
 String usualWeekEaters(
   AppLocalizations l,
@@ -33,10 +35,10 @@ String usualWeekEaters(
   final ids = week.eatersOf([for (final m in roster) m.memberId]);
   if (ids == null) return l.usualWeeksEveryoneEats;
   return l.usualWeeksNamesEat(
-    [
+    PartialOutcome.joinNames([
       for (final m in roster)
         if (ids.contains(m.memberId)) m.displayName,
-    ].join(', '),
+    ], l.partialOutcomeListAnd),
   );
 }
 

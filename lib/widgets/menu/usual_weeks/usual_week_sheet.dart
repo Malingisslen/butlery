@@ -11,7 +11,6 @@ import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/viewmodels/menu/usual_weeks_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/list/butlery_item_row.dart';
-import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_card.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
@@ -94,21 +93,25 @@ class _UsualWeekSheetState extends State<UsualWeekSheet> with UsualSheetSaving {
         ],
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeading(l.usualWeeksWhoEats),
-        EaterChipRow(
-          roster: roster,
-          initials: distinctInitials([for (final m in roster) m.displayName]),
-          ticked: {
-            for (final m in roster)
-              if (!_week.away.contains(m.memberId)) m.memberId,
-          },
-          conflicting: const {},
-          onToggle: _toggleEater,
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.only(top: AppDimensions.space8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppDimensions.space8,
+        children: [
+          SectionHeading(l.usualWeeksWhoEats),
+          EaterChipRow(
+            roster: roster,
+            initials: distinctInitials([for (final m in roster) m.displayName]),
+            ticked: {
+              for (final m in roster)
+                if (!_week.away.contains(m.memberId)) m.memberId,
+            },
+            conflicting: const {},
+            onToggle: _toggleEater,
+          ),
+        ],
+      ),
     );
   }
 
@@ -166,16 +169,20 @@ class _UsualWeekSheetState extends State<UsualWeekSheet> with UsualSheetSaving {
               ButlerySheetCard(
                 margin: false,
                 rows: [
-                  ButleryListRow(
-                    label: l.usualWeeksRename,
-                    leading: ButleryIcons.pencil,
+                  ButleryItemRow(
+                    padded: false,
+                    leadingIcon: ButleryIcons.pencil,
+                    title: l.usualWeeksRename,
                     onTap: () {
                       rename(_week);
                       Navigator.of(context).pop();
                     },
                   ),
-                  ButleryListRow.danger(
-                    label: l.usualWeeksRemove,
+                  ButleryItemRow(
+                    padded: false,
+                    leadingIcon: ButleryIcons.trash2,
+                    title: l.usualWeeksRemove,
+                    danger: true,
                     onTap: () {
                       remove();
                       Navigator.of(context).pop();

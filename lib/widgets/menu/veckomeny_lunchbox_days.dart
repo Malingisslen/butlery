@@ -74,7 +74,7 @@ class VeckomenyLunchboxDays extends StatelessWidget {
           const SizedBox(height: AppDimensions.space8),
           Text(
             text,
-            style: AppTextStyles.bodySmall.copyWith(
+            style: AppTextStyles.captionBase.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),

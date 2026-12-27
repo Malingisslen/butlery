@@ -88,6 +88,9 @@ class RecipeSectionDetector {
     caseSensitive: false,
   );
 
+  static final _partLead = RegExp(r'^(?:och )?(?:så )?(?:till |för )?');
+  static final _partNumber = RegExp(r' \d$');
+
   /// The one audited "is this a component sub-heading?" heuristic, shared by
   /// the rule-based line classifier and the schema.org import tier. Returns
   /// the group label ("Deg", "Fyllning", "Till servering") for a heading line,
@@ -122,6 +125,13 @@ class RecipeSectionDetector {
     if (HeadingWordLists.genericBlockMarkers.contains(label.toLowerCase())) {
       return null;
     }
+
+    // "Till fyllning 1", "Till pensling": a heading word with what binds it.
+    final part = label
+        .toLowerCase()
+        .replaceFirst(_partLead, '')
+        .replaceFirst(_partNumber, '');
+    if (sectionHeaders.contains(part)) return label;
 
     // Any digit or unit token ⇒ treat as an ingredient, never a heading.
     if (RegExp(r'\d').hasMatch(label)) return null;

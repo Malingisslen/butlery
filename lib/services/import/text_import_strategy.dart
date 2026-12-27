@@ -30,12 +30,15 @@ import 'package:butlery/services/import/parsers/page_text_rows.dart';
 import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/import/parsers/recipe_time_extractor.dart';
 import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
+import 'package:butlery/services/import/post_text/run_on_listed_rows.dart';
+import 'package:butlery/services/import/post_text/run_on_recipe_text.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
 import 'package:butlery/utils/text/ingredient_processor.dart';
 import 'package:butlery/utils/text/ocr_error_corrector.dart';
 import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 /// Strategy for importing recipes from text (social media, manual input, structured/unstructured text).
 /// Uses TextImportNormalizer for text preprocessing and RecipeSectionDetector for section classification.
@@ -61,8 +64,13 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   TextImportStrategy({
     IngredientParsingStrategy? Function() ingredientStrategy = _noStrategy,
     ParsedRecipeCache? Function() parsedRecipeCache = _noCache,
+    @visibleForTesting this.breaksLines = true,
   }) : _lookUpIngredientStrategy = ingredientStrategy,
        _lookUpParsedRecipeCache = parsedRecipeCache;
+
+  /// Off, the text is read as before lines were broken: what it then gives is
+  /// what no breaking may lose.
+  final bool breaksLines;
 
   static IngredientParsingStrategy? _noStrategy() => null;
 
@@ -120,28 +128,23 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     final unstored = options?[unstoredTextOption] == true;
     try {
       final post = options?[postTextOption] == true;
-      final text = post ? PostTextCleaner.clean(input) : input;
-      final normalized = normalizeText(
-        text,
-      ).replaceAllMapped(_misreadMethodHeading, (m) => 'Gör så här${m[1]}');
-      final preprocessed = TextImportNormalizer.preprocessText(normalized);
-
-      // Title from `normalized` (pre-preprocess), NOT `preprocessed`: the
-      // ingredient/instruction splitters in preprocessText can cut a line
-      // apart. The original first line is the real title; the body still
-      // parses from `preprocessed`.
-      final result = await _parseTextToRecipe(
-        preprocessed,
-        // A title the page broke at a hyphen ("Roquefort-" / "potatis") reads
-        // whole here, as it does in the body, so the body copy of it is
-        // recognised and consumed instead of becoming an ingredient.
-        joinHyphenatedWords(normalized),
-        // Raw input: normalizeText strips ★ with the rest of the symbol
-        // block, so a rating written as stars is gone afterwards.
-        rating: extractRating(text),
-        photoPage: options?[RecipeTitlePicker.photoPageOption] == true,
-        givenTitle: options?[titleOption] as String?,
-        post: post,
+      final written = (post ? PostTextCleaner.clean(input) : input).replaceAll(
+        '\r\n',
+        '\n',
+      );
+      final split = breaksLines
+          ? RunOnRecipeText.split(written)
+          : (text: written, rows: const <String>[]);
+      // Breaking the lines may cost no food, so the rows are held against
+      // those the text gives as it was written.
+      final uncut = split.text == written && split.rows.isEmpty
+          ? null
+          : await _asWritten._read(written, options);
+      final result = await _read(
+        split.text,
+        options,
+        listed: split.rows,
+        uncut: uncut?.recipe.ingredients ?? const [],
       );
 
       if (result == null) {
@@ -199,7 +202,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         metadata: {
           'strategy': strategyName,
           'textLength': input.length,
-          'preprocessedLength': preprocessed.length,
+          'preprocessedLength': result.length,
         },
       );
     } catch (e) {
@@ -210,6 +213,49 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         metadata: {'strategy': strategyName},
       );
     }
+  }
+
+  /// Reads [text] as it stands. No ingredient cascade: only the rows are used.
+  static final _asWritten = TextImportStrategy(breaksLines: false);
+
+  Future<({Recipe recipe, List<ParseConfidence>? confidences, int length})?>
+  _read(
+    String text,
+    Map<String, dynamic>? options, {
+    List<String> listed = const [],
+    List<String> uncut = const [],
+  }) async {
+    final normalized = normalizeText(
+      text,
+    ).replaceAllMapped(_misreadMethodHeading, (m) => 'Gör så här${m[1]}');
+    final preprocessed = TextImportNormalizer.preprocessText(normalized);
+
+    // Title from `normalized` (pre-preprocess), NOT `preprocessed`: the
+    // ingredient/instruction splitters in preprocessText can cut a line
+    // apart. The original first line is the real title; the body still
+    // parses from `preprocessed`.
+    final result = await _parseTextToRecipe(
+      preprocessed,
+      // A title the page broke at a hyphen ("Roquefort-" / "potatis") reads
+      // whole here, as it does in the body, so the body copy of it is
+      // recognised and consumed instead of becoming an ingredient.
+      joinHyphenatedWords(normalized),
+      // Raw input: normalizeText strips ★ with the rest of the symbol
+      // block, so a rating written as stars is gone afterwards.
+      rating: extractRating(text),
+      photoPage: options?[RecipeTitlePicker.photoPageOption] == true,
+      givenTitle: options?[titleOption] as String?,
+      post: options?[postTextOption] == true,
+      listed: listed,
+      uncut: uncut,
+    );
+    return result == null
+        ? null
+        : (
+            recipe: result.recipe,
+            confidences: result.confidences,
+            length: preprocessed.length,
+          );
   }
 
   /// "Gör så här" alone on its line with the wrong marks over its vowels, as
@@ -628,8 +674,22 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   );
 
   bool _opensMethodBlock(String line) =>
-      RecipeSectionDetector.isInstructionHeader(line.toLowerCase()) ||
-      _stepNumber.hasMatch(line);
+      _isMethodHeading(line) || _stepNumber.hasMatch(line);
+
+  /// [RecipeSectionDetector.isInstructionHeader] finds its words anywhere on
+  /// the line, and a heading is dropped. "2 ägg till steg 2" is a row.
+  bool _isMethodHeading(String line, {bool inList = false}) =>
+      RecipeSectionDetector.isInstructionHeader(line.toLowerCase()) &&
+      (!breaksLines ||
+          !PageTextRows.opensWithAmountOfFood(line) &&
+              !(inList &&
+                  !_opensOnMethodWord.hasMatch(line) &&
+                  PageTextRows.namesFood(line)));
+
+  static final _opensOnMethodWord = RegExp(
+    r'^[^a-zåäö]*(?:så|gör|instru[ck]tion|tillredning|steg|method|directions)',
+    caseSensitive: false,
+  );
 
   /// Stricter than [_looksLikeStep]: "Ta del av våra erbjudanden" under a
   /// button opens on a verb too.
@@ -1025,10 +1085,14 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   /// [text] is the preprocessed body used for ingredient/instruction parsing.
   /// [titleSource] is the pre-preprocess text used ONLY for the title, so the
   /// ingredient/instruction splitters can't truncate a compound title.
+  /// [listed] is what [RunOnRecipeText] found in a list it broke into lines,
+  /// [uncut] the rows the text gives without it.
   Future<({Recipe recipe, List<ParseConfidence>? confidences})?>
   _parseTextToRecipe(
     String text,
     String titleSource, {
+    List<String> listed = const [],
+    List<String> uncut = const [],
     double? rating,
     bool photoPage = false,
     String? givenTitle,
@@ -1332,7 +1396,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         continue;
       }
 
-      if (RecipeSectionDetector.isInstructionHeader(lowerLine)) {
+      if (_isMethodHeading(line, inList: inIngredients)) {
         inIngredients = false;
         inInstructions = true;
         listReopened = false;
@@ -1740,13 +1804,67 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       instructions.insertAll(0, introSteps);
     }
 
+    // A line no rule took whole keeps only what STAGE 1 cut out of it. When it
+    // lists more food than that, it stays as it was written. The heading the
+    // loop ended on is not its own.
+    currentSection = null;
+    part = null;
+    shown = null;
+    for (final at in {for (final r in ingredients) r.line}) {
+      final cutOut = ingredients.where((r) => r.line == at);
+      final line = lines[at].trim();
+      if (!breaksLines ||
+          cutOut.any((r) => r.listed) ||
+          stepLines.contains(line) ||
+          !RunOnRecipeText.listsMoreThan(line, cutOut.map((r) => r.text))) {
+        continue;
+      }
+      takeIngredient(at, _parseIngredientLine(line) ?? line, rescued: true);
+    }
+
     // STAGE 4: FINAL CLEANUP
     // STAGE 1 read the measured rows ahead of the rest; the page's order is
     // the recipe's.
-    ingredients.sort(
-      (a, b) => a.line != b.line ? a.line - b.line : a.seq - b.seq,
+    List<_IngredientRow> inOrder() => _deduplicateIngredients(
+      _joinBrokenRows(
+        ingredients..sort(
+          (a, b) => a.line != b.line ? a.line - b.line : a.seq - b.seq,
+        ),
+      ),
     );
-    final keptRows = _deduplicateIngredients(_joinBrokenRows(ingredients));
+    var keptRows = inOrder();
+    // A food in a list that was broken into lines is in a row, whatever its
+    // line was taken for: a title, a heading, a sentence, a fragment.
+    var from = 0;
+    var isRescued = false;
+    for (final row in listed) {
+      final at = lines.indexWhere((l) => l.contains(row), from);
+      if (at >= 0) from = at;
+      if (!RunOnListedRows.namesMoreThan(row, keptRows.map((r) => r.text))) {
+        continue;
+      }
+      isRescued = true;
+      final parsed = _parseIngredientLine(row);
+      final text =
+          parsed == null || RunOnListedRows.namesMoreThan(row, [parsed])
+          ? row
+          : parsed;
+      ingredients
+        ..removeWhere(
+          (r) =>
+              r.line == at && row.toLowerCase().contains(r.text.toLowerCase()),
+        )
+        ..add(_IngredientRow(from, text, listed: true, rescued: true));
+    }
+    if (isRescued) keptRows = inOrder();
+    keptRows = [
+      ...keptRows,
+      for (final row in RunOnListedRows.lostFrom(
+        uncut,
+        keptRows.map((r) => r.text),
+      ))
+        _IngredientRow(lines.length, row),
+    ];
     final cleanedIngredients = [for (final row in keptRows) row.text];
     final sections = [for (final row in keptRows) row.shown];
     final cleanedInstructions = _joinParagraphSteps(
@@ -2181,13 +2299,16 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   /// The preprocessor cuts what a food is for, and "1 ägg till pensling +
   /// sesamfrön" has a food after that. It also cuts a very long row short
   /// (BUT-2699).
-  static String _withFoodCutOff(String line, String cleaned) {
+  String _withFoodCutOff(String line, String cleaned) {
     final whole = line
         .replaceAll(_parenthesis, ' ')
         .replaceAll(_whitespace, ' ')
         .trim();
     final cutsFood =
         whole.length > _preprocessorCap ||
+        // "till såsen 3 ägg 1,5 dl mjölk": more rows, cut off mid-number.
+        breaksLines &&
+            _cutPurpose.allMatches(whole).any((m) => m[0]!.contains(_digit)) ||
         _cutPurpose
             .allMatches(whole)
             .map((cut) => _oneMore.firstMatch(cut.group(0)!)?.group(1))

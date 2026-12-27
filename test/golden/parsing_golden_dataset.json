@@ -61,15 +61,15 @@
   {
     "id": "rulebased-morotskaka-temp-time",
     "tier": "ruleBased",
-    "_note": "Exercises temperature mention (175°C as instruction) and total-time extraction from 'i 35 minuter'.",
+    "_note": "Exercises temperature mention (175°C as instruction). 'i 35 minuter' is the time of one step, not the recipe's (BUT-2609).",
     "text": "Saftig morotskaka\n\nDu behöver:\n3 ägg\n3 dl strösocker\n3 dl rivna morötter\n2 dl mjöl\n1 tsk bakpulver\n1 tsk vaniljsocker\n1/2 tsk kanel\n1 dl matolja\n\nGör så här:\n1. Sätt ugnen på 175°C.\n2. Vispa ägg och socker pösigt.\n3. Blanda i morötter och olja.\n4. Sikta ner mjöl, bakpulver, vaniljsocker och kanel.\n5. Häll smeten i en smord form.\n6. Grädda i mitten av ugnen i 35 minuter.",
     "expected": {
       "titleContains": "morotskaka",
       "ingredientCountMin": 8,
       "ingredientSubstrings": ["ägg", "strösocker", "morötter", "bakpulver", "1/2 tsk kanel"],
       "instructionCountMin": 4,
-      "instructionSubstrings": ["175°c"],
-      "totalTimeMinutes": 35,
+      "instructionSubstrings": ["175°c", "35 minuter"],
+      "totalTimeMinutes": null,
       "minQuality": 0.3
     }
   },

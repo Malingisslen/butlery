@@ -5,7 +5,7 @@
  */
 
 import { IngredientRow, RecipeLinkView, Section } from "./recipe-link-view";
-import { linkUrl } from "./recipe-link-store";
+import { linkPhotoUrl, linkUrl } from "./recipe-link-store";
 
 const SITE = "https://butlery.se";
 /** Opens the app when it is installed. */
@@ -108,7 +108,7 @@ export function recipeLinkHtml(view: RecipeLinkView, code: string, hasPhoto: boo
   const url = linkUrl(code);
   const title = esc(view.title);
   const facts = esc(view.facts.join(" · "));
-  const image = hasPhoto ? `${url}/bild` : `${SITE}/delat-recept.png`;
+  const image = hasPhoto ? linkPhotoUrl(code) : `${SITE}/delat-recept.png`;
   const head = `<meta property="og:type" content="article">
 <meta property="og:locale" content="sv_SE">
 <meta property="og:site_name" content="Butlery">
