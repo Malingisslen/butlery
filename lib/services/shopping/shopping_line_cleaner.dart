@@ -22,9 +22,19 @@ abstract final class ShoppingLineCleaner {
   );
   // BUT-2744: what is left of "(500 g)" when the amount has been read. A
   // "(burk)" says how the food is sold, so it stays.
+  static const _about = r'(?:(?:ca|cirka|about)\b\.?)?\s*';
+  static const _measure =
+      r'(?:kg|hg|g|gram|dl|cl|ml|l|msk|tsk|krm|st|oz|lbs?|cups?)';
   static final _emptyParenthesis = RegExp(
-    r'\(\s*(?:(?:ca|cirka|about)\b\.?)?\s*'
-    r'(?:kg|hg|g|gram|dl|cl|ml|l|msk|tsk|krm|st|oz|lbs?|cups?)?\.?\s*\)',
+    // swedish-boundary-ok: "and", "ca", "cirka" and "about" end in ASCII letters
+    '\\(\\s*$_about(?:and\\b\\s*)?$_measure?\\.?\\s*\\)',
+    caseSensitive: false,
+  );
+  // "400 ml (about 1 and 2/3 cup) stock": the amount once more. After the
+  // name, "(400 g)" says which tin to buy.
+  static final _amountAgain = RegExp(
+    '^\\(\\s*$_about[\\d½¼¾⅓⅔⅛.,/]+\\s*(?:and\\s+[\\d/]+\\s*)?'
+    '$_measure\\.?\\s*\\)\\s*(?=\\S)',
     caseSensitive: false,
   );
   // "grädde (L)" and "sojasås (G)" can mean laktosfri and glutenfri.
@@ -50,10 +60,20 @@ abstract final class ShoppingLineCleaner {
     'råa',
   };
 
-  // BUT-2639. Not in [PreparationWords], which the server's pantry key reads.
+  // "skalade och skurna i skivor": how to cut it, however it is sold.
+  static final _cutInto = RegExp(
+    r'(?<=^|[\s,])(?:fin|grov)?(?:skur(?:en|et|na)|dela(?:d|t|de))\s+i\s+'
+    r'(?:(?:tunna|tjocka|små|stora|grova|mindre)\s+)?'
+    r'(?:bitar|skivor|klyftor|tärningar|kuber|strimlor|stavar|ringar|'
+    r'slantar|halvor)(?=$|[\s,])',
+    caseSensitive: false,
+  );
+
+  // Neither set is in [PreparationWords], which the server's pantry key reads
+  // (BUT-2639).
   static const _roomWarm = {'rumsvarm', 'rumsvarmt', 'rumsvarma'};
-  static final _roomWarmFirst = RegExp(
-    r'^rumsvarm[ta]?\s+(.+)$',
+  static final _stateFirst = RegExp(
+    r'^(?:rumsvarm[ta]?|medelstor[ta]?)\s+(.+)$',
     caseSensitive: false,
   );
 
@@ -129,10 +149,12 @@ abstract final class ShoppingLineCleaner {
   /// [name] without an empty parenthesis and the words an amount left in
   /// front of it: "of butter", "med stora räkor", "frp saffran".
   static ({String name, bool inPacks}) _withoutLeftovers(String name) {
-    var rest = name.replaceAllMapped(
-      _emptyParenthesis,
-      (m) => _freeFromLetter.hasMatch(m[0]!) ? m[0]! : ' ',
-    );
+    var rest = name
+        .replaceFirst(_amountAgain, '')
+        .replaceAllMapped(
+          _emptyParenthesis,
+          (m) => _freeFromLetter.hasMatch(m[0]!) ? m[0]! : ' ',
+        );
     if (rest != name) rest = rest.replaceAll(_whitespace, ' ').trim();
     if (rest.isEmpty) return (name: name, inPacks: false);
     final leftover = _leftover.firstMatch(rest)?[0];
@@ -163,7 +185,7 @@ abstract final class ShoppingLineCleaner {
   /// [IngredientIdentity.nameKey] reads the same product without them, so
   /// "rökt", "torkad", "krossad" and "laktosfri" all stay.
   static String _withoutPreparation(String written) {
-    final name = _roomWarmFirst.firstMatch(written)?[1] ?? written;
+    final name = _stateFirst.firstMatch(written)?[1] ?? written;
     final match = _tail.firstMatch(name);
     if (match == null) return name;
     final product = match[1]!;
@@ -171,8 +193,13 @@ abstract final class ShoppingLineCleaner {
       IngredientIdentity.nameKey(product).split(' ').last,
     );
     final said = [
-      for (final word in match[2]!.toLowerCase().split(RegExp(r'[\s,]+')))
-        if (word != 'och' &&
+      for (final word
+          in match[2]!
+              .toLowerCase()
+              .replaceAll(_cutInto, ' ')
+              .split(RegExp(r'[\s,]+')))
+        if (word.isNotEmpty &&
+            word != 'och' &&
             !_roomWarm.contains(word) &&
             !(isCitrus && _citrusParts.contains(word)))
           word,

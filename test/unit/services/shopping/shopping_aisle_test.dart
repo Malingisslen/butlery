@@ -129,4 +129,31 @@ void main() {
     _expectAisle(ShoppingCategory.dairy, ['smör- rapsolja', 'smör och olja']);
     _expectAisle(ShoppingCategory.fish, ['tonfisk i olja']);
   });
+
+  group('what to do with the food does not decide', () {
+    _expectAisle(ShoppingCategory.dryGoods, [
+      'torkade vita bönor som du själv blötlägger och kokar i förväg',
+      'gröna linser som du blötlägger',
+      'gula ärtor som blötläggs',
+      'torkade kidneybönor',
+    ]);
+    _expectAisle(ShoppingCategory.canned, ['vita bönor']);
+    _expectAisle(ShoppingCategory.meat, ['kalvlägg', 'fläsklägg', 'oxlägg']);
+    _expectAisle(ShoppingCategory.dairy, ['vaktelägg', 'helägg', 'äggulor']);
+  });
+
+  group('soya and English coriander and cauliflower', () {
+    _expectAisle(ShoppingCategory.pantry, ['soya', 'japansk soya', 'soja']);
+    _expectAisle(ShoppingCategory.dairy, ['soya milk', 'soyamjölk']);
+    _expectAisle(ShoppingCategory.canned, ['soyabönor']);
+    _expectAisle(ShoppingCategory.spices, [
+      'ground coriander',
+      'coriander seeds',
+    ]);
+    _expectAisle(ShoppingCategory.veg, [
+      'fresh chopped coriander',
+      'coriander',
+      'cauliflower florets',
+    ]);
+  });
 }

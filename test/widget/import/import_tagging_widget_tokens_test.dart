@@ -17,6 +17,8 @@ import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/personal_tag_viewmodel.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/import/components/add_item_field.dart';
 import 'package:butlery/widgets/import/confidence_indicator.dart';
 import 'package:butlery/widgets/import/text_line_selector.dart';
@@ -306,6 +308,26 @@ void main() {
           _glyphColor(tester, find.byIcon(ButleryIcons.tag)),
           AppModeColors.textDisabled(theme.brightness),
         );
+      });
+
+      testWidgets('the empty state is a card without an edge', (tester) async {
+        await _pump(
+          tester,
+          theme,
+          PersonalTagSelector(selectedTagIds: const [], onChanged: (_) {}),
+        );
+
+        final glyph = find.byIcon(ButleryIcons.tag);
+        expect(
+          find.ancestor(of: glyph, matching: find.byType(ButleryCardSurface)),
+          findsOneWidget,
+        );
+        final box = tester.widget<ButleryOutlinedBox>(
+          find
+              .ancestor(of: glyph, matching: find.byType(ButleryOutlinedBox))
+              .first,
+        );
+        expect(box.borderColor, isNull);
       });
     });
   }

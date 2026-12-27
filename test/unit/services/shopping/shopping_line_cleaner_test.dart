@@ -99,6 +99,53 @@ void main() {
     });
   });
 
+  group('how the food is cut', () {
+    for (final (name, expected) in [
+      ('medelstora morötter, skalade och skurna i skivor', 'morötter'),
+      // As saved before the row was read whole.
+      ('medelstora morötter, och skurna i skivor', 'morötter'),
+      ('gul lök, skalad och skuren i tunna klyftor', 'gul lök'),
+      ('medelstor gul lök', 'gul lök'),
+      // What names another product survives.
+      (
+        'ost, laktosfri och skuren i bitar',
+        'ost, laktosfri och skuren i bitar',
+      ),
+      ('lax, rökt och skuren i skivor', 'lax, rökt och skuren i skivor'),
+      ('kyckling, skuren i bitar med ben', 'kyckling, skuren i bitar med ben'),
+    ]) {
+      test('"$name" reads "$expected"', () => expect(_clean(name), expected));
+    }
+  });
+
+  group('English metric units', () {
+    test('milliliters sum with ml under the Swedish name', () {
+      final row = _rows([
+        '500 milliliters vegetable stock',
+        '250 ml vegetable stock',
+      ]).single;
+      expect(
+        (row.name, row.amount, row.unit),
+        ('grönsaksbuljong', 7.5, 'dl'),
+      );
+    });
+
+    test('the amount in cups goes, the food and its footnote stay', () {
+      final row = _rows([
+        '400-500 milliliters ( about 1 and 2/3 cup) vegetable stock *if thick',
+      ]).single;
+      expect(
+        (row.name, row.amount, row.unit),
+        ('vegetable stock *if thick', 5, 'dl'),
+      );
+      expect(_clean('(about and cup) vegetable stock'), 'grönsaksbuljong');
+    });
+
+    test('a size after the name still says which tin to buy', () {
+      expect(_clean('krossade tomater (400 g)'), 'krossade tomater (400 g)');
+    });
+  });
+
   group('brand and origin', () {
     test('the measured butter line is butter', () {
       final row = _rows(['50 g smör', '20 g Svenskt Smör från Arla®']).single;

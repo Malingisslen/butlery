@@ -480,7 +480,8 @@ figcaption { font-size: 12.5px; font-weight: 600; margin-top: 8px; color: var(--
 .phone .mer-rows .b-section:nth-of-type(4) { padding-top: 16px; }
 .phone .mer-rows .b-overline { padding-bottom: 2px; }
 .phone[data-theme="dark"].ml-phone, [data-theme="dark"] .phone.ml-phone { background: var(--butlery-palette-ink-deep, #17251D) !important; }
-.phone[data-theme="dark"] .ml-mic, [data-theme="dark"] .phone .ml-mic { background: rgba(0, 0, 0, .12); }
+.phone .ml-mic { box-sizing: border-box; background: var(--cs-ink); border: 1px solid var(--butlery-border-on-ink); border-radius: var(--butlery-radius-control); }
+.phone[data-theme="dark"] .ml-mic, [data-theme="dark"] .phone .ml-mic { background: var(--cs-surface); }
 .golden-frame { display: none; }
 .golden-on .screens > figure:has(.golden-img) { display: flex; gap: 12px; align-items: flex-start; }
 .golden-on .screens.only-light > .fig-dark, .golden-on .screens.only-dark > .fig-light { display: none; }

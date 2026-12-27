@@ -87,7 +87,7 @@ class IngredientParser {
   /// Tidies spaces and units and writes a leading number word as a numeral.
   static String _normalizeWhitespace(String text) {
     return _spokenAmountToNumerals(
-      text.trim().replaceAll(RegExp(r'\s+'), ' '),
+      UnitDefinitions.withMetric(text.trim()).replaceAll(RegExp(r'\s+'), ' '),
     ).replaceAllMapped(
       RegExp(r'(\d)([a-zåäöA-ZÅÄÖ])'),
       (m) => '${m[1]} ${m[2]}',

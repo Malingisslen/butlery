@@ -40563,3 +40563,7 @@ a space, the stored one is trimmed again by `_bounded`, so `dishKey` differs.
 Copied lib, test, pubspec.*, analysis_options.yaml, assets and .dart_tool (116 MB) to the session scratchpad and ran
 `flutter test --no-pub test/unit/services/tagging/cuisine_scoring_test.dart` there per mutant, clearing
 `.dart_tool/flutter_build` and `build` between runs. HEAD's cuisine_scoring.dart: +16 -7. Seven single-rule mutants: each red.
+
+### 2026-12-27 — prov14 small faults: colour-name guards (trigger: review of CrfIngredientParser post-processing)
+
+The staged real-model rows left the `lastIndexWhere`, `labels[at + 1] != other`, `isColorDescriptor` and `at > 0` conditions of `_extendColourName`, and the `medelstor`/`medelstort` entries of `_readAs`, green under deletion. Stubbed-decoder cases and two rows turned each red (probed in a scratch copy). Deleting `or` from `CompoundHead._bottle` was already red, because the lookup also tries the plural "sprayflaskor".

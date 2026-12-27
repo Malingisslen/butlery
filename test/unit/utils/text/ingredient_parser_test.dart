@@ -812,4 +812,26 @@ void main() {
       expect(parse('Ett stort knippe bladpersilja').unit, 'knippe');
     });
   });
+
+  test('English metric units are read as the Swedish ones', () {
+    for (final (row, quantity, unit, name) in [
+      (
+        '500 milliliters vegetable stock',
+        500.0,
+        'milliliter',
+        'vegetable stock',
+      ),
+      ('250 millilitres double cream', 250.0, 'milliliter', 'double cream'),
+      ('1/2 litre milk', 0.5, 'liter', 'milk'),
+      ('500grams flour', 500.0, 'gram', 'flour'),
+      ('2 Kilograms potatoes', 2.0, 'kg', 'potatoes'),
+    ]) {
+      final parsed = IngredientParser.parseIngredient(row);
+      expect(
+        (parsed.quantity, parsed.unit, parsed.name),
+        (quantity, unit, name),
+        reason: row,
+      );
+    }
+  });
 }
