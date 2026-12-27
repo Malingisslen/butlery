@@ -40572,3 +40572,10 @@ Copied lib, test, pubspec.*, analysis_options.yaml, assets and .dart_tool (116 M
 ### 2026-12-27 — prov14 small faults: colour-name guards (trigger: review of CrfIngredientParser post-processing)
 
 The staged real-model rows left the `lastIndexWhere`, `labels[at + 1] != other`, `isColorDescriptor` and `at > 0` conditions of `_extendColourName`, and the `medelstor`/`medelstort` entries of `_readAs`, green under deletion. Stubbed-decoder cases and two rows turned each red (probed in a scratch copy). Deleting `or` from `CompoundHead._bottle` was already red, because the lookup also tries the plural "sprayflaskor".
+
+### 2026-12-27 — a restored sentence end broke "tål inte\nägg" (BUT-2767)
+Trigger: parser change that puts sentence marks back for count readers. `_Sentence.left` turns the
+mark into "," beside taken words, so "bjudning på lördag för 8 vi tål inte\nägg" lost `ägg` from
+`globalAllergenAvoid` (left only as an allergy doubt). The existing allergy group only put the break
+right after the guest count, never between the negator and the food, so all of it was green.
+Found by running HEAD and the working tree over generated wishes and diffing the allergen sets.

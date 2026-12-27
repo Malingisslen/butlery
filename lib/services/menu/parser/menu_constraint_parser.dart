@@ -12,7 +12,7 @@ import 'package:butlery/services/menu/parser/agreed_wish.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/clause_parser.dart';
 import 'package:butlery/services/menu/parser/day_pin_extractor.dart';
-import 'package:butlery/services/menu/parser/eater_count_extractor.dart';
+import 'package:butlery/services/menu/parser/eaters_reader.dart';
 import 'package:butlery/services/menu/parser/fish_wish.dart';
 import 'package:butlery/services/menu/parser/foods_in_doubt.dart';
 import 'package:butlery/services/menu/parser/global_extractor.dart';
@@ -20,7 +20,6 @@ import 'package:butlery/services/menu/parser/leftover_reader.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/novelty_reader.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
-import 'package:butlery/services/menu/parser/party_reader.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
 import 'package:butlery/services/menu/parser/thrift_reader.dart';
 import 'package:butlery/services/menu/parser/two_week_reader.dart';
@@ -82,6 +81,7 @@ class MenuConstraintParser {
       readsParties,
       hasAgreedDiet,
       weeks: weeks,
+      typed: prompt,
     );
     if (said == null) return wish.copyWith(rawPrompt: prompt);
     final trace = wish.trace;
@@ -108,6 +108,7 @@ class MenuConstraintParser {
     bool readsParties,
     bool hasAgreedDiet, {
     int weeks = 1,
+    String? typed,
   }) {
     ParsedMenuRequest read(Lexicon words) => _read(
       prompt,
@@ -116,6 +117,7 @@ class MenuConstraintParser {
       readsParties,
       hasAgreedDiet,
       weeks,
+      typed ?? prompt,
     );
     final strict = read(lexicon);
     if (!mayWishForFish(prompt, strict, lexicon)) return strict;
@@ -130,6 +132,7 @@ class MenuConstraintParser {
     bool readsParties,
     bool hasAgreedDiet,
     int weeks,
+    String typed,
   ) {
     if (prompt.trim().isEmpty) return ParsedMenuRequest.empty(prompt);
 
@@ -201,11 +204,14 @@ class MenuConstraintParser {
     final dinnerDaysOff = <int>{};
     bool skipFrukost = false;
 
-    if (readsParties) {
-      working = extractParties(working, lexicon, eaterCounts, understood);
-    }
-    working = extractEaterCounts(working, lexicon, eaterCounts, understood);
-    working = extractSpokenCounts(working, lexicon, eaterCounts, understood);
+    working = readEaters(
+      working,
+      typed,
+      lexicon,
+      eaterCounts,
+      understood,
+      readsParties: readsParties,
+    );
     final usualWeek = extractUsualWeek(
       working,
       lexicon,

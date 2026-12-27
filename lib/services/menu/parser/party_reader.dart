@@ -10,6 +10,7 @@ import 'package:butlery/models/menu/slot_count_map.dart';
 import 'package:butlery/services/menu/parser/eater_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/phrase_taking.dart';
+import 'package:butlery/services/menu/parser/sentence_ends.dart';
 
 // Any kalas is a party, but an "inbjudning" is a letter.
 final _party = RegExp(
@@ -41,9 +42,14 @@ final _elsewhere = RegExp(
   '$wordStart(?:(?:ska|går|åker|kör)\\s+dit|inställd|inställt)$wordEnd',
 );
 
-final _sentence = RegExp(r'[^.!?;\n]+');
+final _stretch = RegExp('[^;]+');
 final _countsGuests = RegExp('gäster|besök');
-final _partEnd = RegExp(r'\s*,\s*|\s+(?:och|men|samt)\s+');
+
+/// A sentence that ends parts the words as a comma does: "Bjudning på lördag.
+/// Vi blir 8" is one party. The comma of "3,5" parts nothing.
+final _partEnd = RegExp(
+  r'\s*(?:(?<!\d),|,(?!\d)|\.)\s*|\s+(?:och|men|samt)\s+',
+);
 final _wordBefore = RegExp(r'([a-zåäö]+)\s+$');
 
 /// Words that say nothing of the food, so a part of only these goes whole.
@@ -141,15 +147,61 @@ String extractSpokenCounts(
   List<EaterCountPin> pins,
   List<TraceEntry> understood,
 ) => _bySentence(text, lexicon, (sentence) {
-  final days = [for (final p in sentence.parts) ...p.days];
+  // "Bjudning på lördag för 8. Fisk på fredag": in a sentence that names one
+  // day, a number said beside it is of that day. "Gäster på lördag, 4 st fisk på
+  // fredag" says two days in one, and when other days are said a dish may not
+  // stand between the number and the day.
+  final saysOneDay = sentence.parts.expand((p) => p.days).length == 1;
+  final saysOneNumber = sentence.parts.expand((p) => p.people).length == 1;
+  if (!sentence.hasEnds && !(saysOneDay && saysOneNumber)) return;
+  final beside = [
+    for (final p in sentence.parts)
+      if (p.days.length == 1 &&
+          p.people.length == 1 &&
+          (saysOneDay ||
+              sentence.daysAround(p).length == 1 &&
+                  p.saysNothingBetween(p.days.single, p.people.single)))
+        p,
+  ];
+  if (beside.isNotEmpty) {
+    for (final part in beside) {
+      _pinSpoken(
+        sentence,
+        part.days.single,
+        part.people.single,
+        pins,
+        understood,
+      );
+    }
+    return;
+  }
+  final day = [for (final p in sentence.parts) ...p.days].singleOrNull;
+  if (day == null || sentence.parts[day.part].people.isNotEmpty) return;
   final counts = [for (final p in sentence.parts) ...p.people];
-  if (days.length != 1 || counts.length != 1) return;
-  final day = days.single;
-  final people = counts.single;
+  // "Vi är fyra, fisk på fredag" says who lives there. "Kalas på söndag! 12 st
+  // kommer" is of the day just said.
+  final people =
+      counts.where((people) => people.isBecoming).singleOrNull ??
+      counts
+          .where(
+            (people) =>
+                people.part == day.part + 1 &&
+                sentence.parts[people.part].joint.contains(sentenceEnd),
+          )
+          .singleOrNull;
+  if (people == null) return;
+  _pinSpoken(sentence, day, people, pins, understood);
+});
+
+void _pinSpoken(
+  _Sentence sentence,
+  _Day day,
+  _People people,
+  List<EaterCountPin> pins,
+  List<TraceEntry> understood,
+) {
   final dayPart = sentence.parts[day.part];
   final peoplePart = sentence.parts[people.part];
-  // "Vi är fyra, fisk på fredag" says who lives there.
-  if (day.part != people.part && !people.isBecoming) return;
   if (people.areGuests ||
       !isValidEaterCount(people.count) ||
       _denied.hasMatch(dayPart.text) ||
@@ -171,7 +223,7 @@ String extractSpokenCounts(
   );
   dayPart.take(day.start, day.end, leave: 'på ${day.name}');
   peoplePart.take(people.start, people.end);
-});
+}
 
 String _bySentence(
   String text,
@@ -179,7 +231,7 @@ String _bySentence(
   void Function(_Sentence sentence) read,
 ) {
   final words = eaterWordsOf(lexicon);
-  return text.replaceAllMapped(_sentence, (m) {
+  return text.replaceAllMapped(_stretch, (m) {
     final said = m.group(0)!;
     final sentence = _Sentence(
       withDaysApart(withFamiliesSummed(said, words), words),
@@ -228,6 +280,25 @@ class _Sentence {
     parts.add(_Part(parts.length, joint, text.substring(start), words));
   }
 
+  /// Whether the wish is read with its sentences apart.
+  bool get hasEnds => parts.any((p) => p.joint.contains(sentenceEnd));
+
+  /// The days said between the sentence ends around [part].
+  List<_Day> daysAround(_Part part) {
+    bool starts(_Part p) => p.joint.contains(sentenceEnd);
+    var from = part.index;
+    while (from > 0 && !starts(parts[from])) {
+      from--;
+    }
+    return [
+      for (final p in [
+        ...parts.sublist(from, part.index + 1),
+        ...parts.skip(part.index + 1).takeWhile((p) => !starts(p)),
+      ])
+        ...p.days,
+    ];
+  }
+
   /// The day of [part], or the sentence's single day when that is said on
   /// its own: "fisk på fredag och en bjudning" gives the party no day.
   _Day? dayFor(_Part part) {
@@ -241,11 +312,15 @@ class _Sentence {
   /// fredag, vi blir 12". "Vi är fyra, kalas på fredag" is who lives there.
   _People? peopleFor(_Part part, _Day day) {
     if (part.people.isNotEmpty) return part.people.singleOrNull;
-    final people = [for (final p in parts) ...p.people].singleOrNull;
-    if (people == null) return null;
-    final isOfOtherDay = parts[people.part].days.any((d) => d != day);
-    final isAfter = people.part > part.index;
-    return !isOfOtherDay && (isAfter || people.isBecoming) ? people : null;
+    if (!hasEnds && parts.expand((p) => p.people).length != 1) return null;
+    final said = [
+      for (final p in parts)
+        if (!p.days.any((d) => d != day))
+          for (final people in p.people)
+            if (p.index > part.index || people.isBecoming) people,
+    ];
+    return said.singleOrNull ??
+        said.where((people) => people.isBecoming).singleOrNull;
   }
 }
 
@@ -277,6 +352,13 @@ class _Part {
 
   bool saysOnly(int start, int end) =>
       _isFiller('${text.substring(0, start)} ${text.substring(end)}');
+
+  bool saysNothingBetween(_Day day, _People people) {
+    final (from, to) = day.end <= people.start
+        ? (day.end, people.start)
+        : (people.end, day.start);
+    return from >= to || _isFiller(text.substring(from, to));
+  }
 
   static bool _isFiller(String text) => RegExp(
     '[a-zåäöé0-9]+',

@@ -101,6 +101,343 @@ void main() {
     expect(same.globalAllergenAvoid, contains('nötter'));
   });
 
+  group('the guests are read when more follows the sentence (BUT-2767)', () {
+    for (final end in ['. ', '! ', '? ', '... ', '\n', '.\n', ', ', '.']) {
+      final shown = end.replaceAll('\n', r'\n');
+      for (final next in ['soy free', 'tacos', 'Vi är fyra']) {
+        test('bjudning på lördag för 8$shown$next', () {
+          final wish = 'bjudning på lördag för 8$end$next';
+          expect(pinsOf(read(wish)), '6 middag 8 party');
+          // With a comma the two numbers were never told apart.
+          if (end == ', ' && next == 'Vi är fyra') return;
+          expect(pinsOf(read(wish, readsParties: false)), '6 middag 8');
+        });
+      }
+      test('kalas på fredag, vi blir 12${shown}fisk på söndag', () {
+        final wish = 'kalas på fredag, vi blir 12${end}fisk på söndag';
+        expect(pinsOf(read(wish)), '5 middag 12 party');
+      });
+    }
+
+    const said = {
+      'bjudning på lördag för 8. fisk på fredag': '6 middag 8 party',
+      'bjudning på lördag för 8 pers. tacos': '6 middag 8 party',
+      'bjudning på lördag för ca. 8 personer. tacos': '6 middag 8 party',
+      'bjudning på lördag. vi blir 8. tacos': '6 middag 8 party',
+      'bjudning på lördag.\n8 personer\ntacos': '6 middag 8 party',
+      'bjudning på\nlördag för\n8 personer': '6 middag 8 party',
+      'två veckor\nbjudning på lördag för 8\ntacos': '6 middag 8 party',
+      'vi är fyra. bjudning på lördag för 8': '6 middag 8 party',
+      'vi är 4 personer. lördag är vi 10': '6 middag 10',
+      'lördag. vi är 10. tacos': '6 middag 10',
+      'lör. 8 pers. tacos': '6 middag 8',
+      'vi blir 8. på lördag': '6 middag 8',
+    };
+    said.forEach((wish, pins) {
+      test(wish.replaceAll('\n', r'\n'), () {
+        final read = MenuConstraintParser.parse(
+          wish,
+          lexicon,
+          readsParties: true,
+          readsWeeks: true,
+        );
+        expect(pinsOf(read), pins);
+      });
+    });
+
+    test('a no still holds over the full stop', () {
+      for (final wish in [
+        'vi skulle haft bjudning på lördag för 8. den är inställd',
+        'ingen bjudning på lördag. tacos',
+      ]) {
+        expect(read(wish).eaterCounts.where((p) => p.isParty), isEmpty);
+      }
+    });
+  });
+
+  group('a number of something else is no guests', () {
+    for (final wish in [
+      'bjudning på lördag. 20 min. tacos',
+      'bjudning på lördag. max 20 min. tacos',
+      'bjudning på lördag vecka 8. tacos',
+      'bjudning på lördag. vecka 8. tacos',
+      'bjudning på lördag kl. 18. tacos',
+      'bjudning på lördag för 200 kr. tacos',
+      'bjudning på lördag för 3.5 personer',
+      'bjudning på lördag för 3,5 personer',
+      'bjudning på lördag för 8.5 timmar',
+      'bjudning på lördag för 8,5 timmar',
+    ]) {
+      test(wish, () {
+        expect(pinsOf(read(wish)), '6 middag null party');
+        expect(pinsOf(read(wish, readsParties: false)), isEmpty);
+      });
+    }
+
+    test('nor of dishes, when it is minutes', () {
+      for (final wish in ['20 min', 'bjudning på lördag för 8. 20 min.']) {
+        final asked = read(wish);
+        expect(asked.slotRequests, isEmpty, reason: wish);
+        expect(asked.weekMaxTimeMinutes, 20, reason: wish);
+      }
+    });
+  });
+
+  group('what follows the full stop is kept out or asked about', () {
+    for (final parties in [true, false]) {
+      for (final end in ['. ', '! ', '\n']) {
+        String after(String said) => 'bjudning på lördag för 8$end$said';
+        ParsedMenuRequest wish(String said) =>
+            read(after(said), readsParties: parties);
+        final name = '${end.replaceAll('\n', r'\n')}parties: $parties';
+
+        test('allergies, $name', () {
+          expect(wish('utan nötter').globalAllergenAvoid, {'nötter'});
+          expect(wish('Glutenfritt').globalAllergenAvoid, {'gluten'});
+          expect(wish('Tål inte ägg').globalAllergenAvoid, {'ägg'});
+          expect(wish('Nötallergi').globalAllergenAvoid, {'nötter'});
+        });
+
+        test('a doubt is still asked, $name', () {
+          final doubt = wish('soy free').trace.allergyDoubts.single;
+          expect(doubt.suggestedAllergen, 'soja');
+          expect(doubt.phrase, endsWith('soy free'));
+        });
+
+        test('a diet is of the whole week, not of that day, $name', () {
+          expect(wish('Vegetariskt').globalDietaryRequire, {'vegetarisk'});
+          expect(wish('Veganskt tack').globalDietaryRequire, {'vegansk'});
+        });
+      }
+    }
+  });
+
+  group('a no broken off by a new line still keeps the food out, when the '
+      'guests before it are read', () {
+    const said = {
+      'bjudning på lördag för 8 vi tål inte\nägg': 'ägg',
+      'bjudning på lördag för 8 en är allergisk mot\nnötter': 'nötter',
+      'bjudning på lördag för 8 undvik\njordnötter': 'jordnötter',
+      'bjudning på lördag för 8 inga\nnötter': 'nötter',
+    };
+    said.forEach((wish, allergen) {
+      test(wish.replaceAll('\n', r'\n'), () {
+        expect(read(wish).globalAllergenAvoid, contains(allergen));
+      });
+    });
+  });
+
+  // What stands on either side of a break may be a no and its food, so every
+  // place a sentence can end is tried.
+  group('a sentence that ends anywhere takes no demand away', () {
+    const guests = ['bjudning på lördag för 8', 'kalas på fredag, vi blir 12'];
+    const demands = {
+      'vi tål inte ägg': 'ägg',
+      'en är allergisk mot nötter': 'nötter',
+      'undvik jordnötter': 'jordnötter',
+      'utan gluten och mjölk': 'mjölk',
+      'allt ska vara glutenfritt': 'gluten',
+      'bara vegetariskt': 'vegetarisk',
+      'helt veganskt': 'vegansk',
+    };
+    demands.forEach((said, demand) {
+      test(said, () {
+        for (final guest in guests) {
+          for (final wish in ['$guest $said', '$said. $guest']) {
+            final words = wish.split(' ');
+            for (var i = 1; i < words.length; i++) {
+              for (final end in ['. ', '! ', '\n']) {
+                final broken =
+                    '${words.take(i).join(' ')}$end${words.skip(i).join(' ')}';
+                for (final readsParties in [true, false]) {
+                  final asked = read(broken, readsParties: readsParties);
+                  expect(
+                    {
+                      ...asked.globalAllergenAvoid,
+                      ...asked.globalDietaryRequire,
+                      for (final slot in asked.slotRequests)
+                        for (final dish in slot.subRequests) ...[
+                          ...dish.allergenFree,
+                          ...dish.dietaryFree,
+                        ],
+                    },
+                    contains(demand),
+                    reason: '$broken, parties: $readsParties',
+                  );
+                }
+              }
+            }
+          }
+        }
+      });
+    });
+
+    test('an allergy question is still asked', () {
+      final wish = read('allergisk mot\nbjudning på lördag för 8\nräkor');
+      expect(
+        wish.trace.allergyDoubts.map((d) => d.suggestedAllergen),
+        contains('kräftdjur'),
+      );
+    });
+
+    test('a food said no to is still left out', () {
+      final wish = read('inga\nkalas på fredag, 3 vuxna och 2 barn\nbröd');
+      expect(wish.globalExcludedTags, contains('bröd'));
+    });
+
+    test('and the guests are read beside a demand that was broken off', () {
+      final wish = read(
+        'vi tål inte.\nkalas på lördag, 3 vuxna och 2 barn.\nägg',
+      );
+      expect(wish.globalAllergenAvoid, {'ägg'});
+      expect(pinsOf(wish), '6 middag 5 party');
+    });
+  });
+
+  // Only who eats is read with the sentences apart. Everything else is what
+  // the wish says when nobody broke it, wherever it was broken.
+  group('a sentence end changes nothing but who eats', () {
+    String allButEaters(ParsedMenuRequest wish) {
+      String dish(RecipeConstraint c) => [
+        c.count, c.dietaryFree, c.allergenFree, c.requiredTags, //
+        c.excludedTags, c.requiredCuisines, c.maxTimeMinutes, c.isSoft,
+        c.cheap,
+        if (c.firm case final firm?) dish(firm),
+      ].join(' ');
+      return [
+        for (final slot in wish.slotRequests)
+          for (final sub in slot.subRequests) '${slot.mealType} ${dish(sub)}',
+        for (final pin in wish.dayPins)
+          '${pin.weekdayIndex} ${pin.mealType} ${dish(pin.constraint)}',
+        wish.globalAllergenAvoid,
+        wish.globalDietaryRequire,
+        wish.globalExcludedTags,
+        wish.dinnerDaysOff,
+        wish.weekMaxTimeMinutes,
+        wish.fillsWeek,
+        wish.cheapWeek,
+        wish.trace.notUnderstood,
+        for (final d in wish.trace.allergyDoubts)
+          '${d.phrase} ${d.suggestedAllergen} ${d.suggestedDiet}',
+      ].join('\n');
+    }
+
+    const guests = [
+      'bjudning på lördag för 8',
+      'kalas på fredag, vi blir 12',
+      'vi blir 8',
+      'lördag är vi 10',
+    ];
+    const rest = [
+      'kyckling 2 gånger',
+      'tacos 2 ggr',
+      '5 middagar och glutenfri middag på lördag',
+      '3 italienska middagar, gärna billiga',
+      'nötfri tårta på lördag',
+      'utan gluten och mjölk',
+      'vegetariskt',
+      'soy free',
+      'fisk på fredag',
+    ];
+    for (final said in rest) {
+      test(said, () {
+        for (final guest in guests) {
+          for (final wish in ['$guest $said', '$said $guest']) {
+            final words = wish.split(' ');
+            for (var i = 1; i < words.length; i++) {
+              for (final end in ['. ', '! ', '\n']) {
+                final broken =
+                    '${words.take(i).join(' ')}$end${words.skip(i).join(' ')}';
+                for (final readsParties in [true, false]) {
+                  expect(
+                    allButEaters(read(broken, readsParties: readsParties)),
+                    allButEaters(read(wish, readsParties: readsParties)),
+                    reason: broken,
+                  );
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    test('and the guests are read beside dishes that are counted', () {
+      for (final (wish, count) in [
+        ('bjudning på lördag för 8. kyckling 2 gånger', 8),
+        ('bjudning på lördag för 8!\nkyckling 2 gånger', 8),
+        ('bjudning på lördag, vi blir 12. tacos 2 ggr', 12),
+      ]) {
+        final asked = read(wish);
+        final dishes = [
+          for (final slot in asked.slotRequests) ...slot.subRequests,
+        ];
+        expect(dishes.single.count, 2, reason: wish);
+        expect(dishes.single.requiredTags, isNotEmpty, reason: wish);
+        expect(asked.eaterCounts.single.count, count, reason: wish);
+      }
+    });
+  });
+
+  // A demand of a dish needs a recipe known to be free. The week's own demand
+  // lets one without tags through, so it does not make up for a lost one.
+  group('as many dishes carry a demand as before the guests were read', () {
+    int dishesFree(ParsedMenuRequest wish, String allergen) => [
+      for (final slot in wish.slotRequests)
+        for (final dish in slot.subRequests)
+          if (dish.allergenFree.contains(allergen)) dish.count,
+      for (final pin in wish.dayPins)
+        if (pin.constraint.allergenFree.contains(allergen)) 1,
+    ].fold(0, (a, b) => a + b);
+
+    const said = {
+      '5 middagar. Vi blir 8. glutenfri middag på lördag': ('gluten', 5),
+      'Vi blir 8. 5 middagar. nötfri tårta på lördag': ('nötter', 5),
+      '5 middagar.\nVi blir 8.\nglutenfri middag på lördag': ('gluten', 5),
+      'Lördag är vi 10.2 glutenfria middagar': ('gluten', 2),
+    };
+    said.forEach((wish, demand) {
+      final (allergen, dishes) = demand;
+      test(wish.replaceAll('\n', r'\n'), () {
+        for (final readsParties in [true, false]) {
+          final asked = read(wish, readsParties: readsParties);
+          expect(dishesFree(asked, allergen), greaterThanOrEqualTo(dishes));
+          expect(asked.eaterCounts.single.count, wish.contains('8') ? 8 : 10);
+        }
+      });
+    });
+  });
+
+  test('two numbers no sentence tells apart give no number', () {
+    expect(pinsOf(read('på söndag, vi är 4, vi blir 12')), isEmpty);
+    expect(
+      pinsOf(read('kalas på fredag, vi är 4, vi blir 12')),
+      '5 middag null party',
+    );
+  });
+
+  test('a line broken inside the number changes nothing', () {
+    expect(
+      pinsOf(read('kalas på lördag, 3 vuxna\noch 2\nbarn')),
+      '6 middag 5 party',
+    );
+    expect(pinsOf(read('bjudning på lördag för. 8')), '6 middag 8 party');
+  });
+
+  test('a broken line moves no lunch to the evening', () {
+    expect(pinsOf(read('på söndag är vi 8\ntill lunch')), '7 lunch 8');
+    expect(pinsOf(read('middag för 6\npå lördag')), '6 middag 6');
+  });
+
+  test('a number beside another day is not moved to that day', () {
+    const wish = 'gäster på lördag, 4 st fisk på fredag';
+    expect(pinsOf(read(wish, readsParties: false)), isEmpty);
+    expect(
+      pinsOf(read('gäster på lördag, 4 st. Fisk på fredag')),
+      '6 middag 4 party beside',
+    );
+  });
+
   test('with parties switched off the words are read as before', () {
     final wish = read('bjudning på lördag för 10', readsParties: false);
     expect(wish.eaterCounts.where((p) => p.isParty), isEmpty);

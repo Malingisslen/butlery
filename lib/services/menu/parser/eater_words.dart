@@ -5,6 +5,7 @@ library;
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/phrase_taking.dart';
+import 'package:butlery/services/menu/parser/sentence_ends.dart';
 
 typedef EaterWords = ({
   Map<String, int?> days,
@@ -25,7 +26,8 @@ EaterWords eaterWordsOf(Lexicon lexicon) {
   final numbers = lexicon.of(LexiconCategory.numbers);
   final dayAlt = days.keys.map(RegExp.escape).join('|');
   final numAlt = [
-    r'\d{1,2}',
+    // Not half of a decimal: "3.5", "3,5".
+    '(?<!\\d[$decimalPoint,])\\d{1,2}(?![$decimalPoint,]\\d)',
     ...numbers.keys
         .where((k) => int.tryParse(numbers[k]!) != null)
         .map(RegExp.escape),

@@ -48,7 +48,7 @@ String extractEaterCounts(
     ),
     // (på) lördag(en) (lunch) 8 personer
     RegExp(
-      '$_l(?:på\\s+)?($dayAlt)(?:en)?$bareMeal\\s*[:,]?\\s+$_only($numAlt)'
+      '$_l(?:på\\s+)?($dayAlt)(?:en)?$bareMeal\\s*[:,.]?\\s+$_only($numAlt)'
       '$people$_meal$_r',
     ),
   ];
