@@ -132,7 +132,9 @@ void main() {
     Iterable<String> lines, {
     bool withParser = true,
     String? scraped,
+    String? html,
   }) async {
+    final source = html ?? _page(lines);
     final ingredients = IngredientParsingStrategy();
     final parser = RecipeParserService(
       getCurrentUserId: () => 'test-user',
@@ -146,7 +148,7 @@ void main() {
     await parser.init();
     final scraper = _MockScraper();
     when(() => scraper.fetchPage(any(), any())).thenAnswer(
-      (_) async => scraped == null ? null : (html: _page(lines), text: scraped),
+      (_) async => scraped == null ? null : (html: source, text: scraped),
     );
     when(scraper.dispose).thenReturn(null);
     return UrlImportStrategy(
@@ -154,7 +156,7 @@ void main() {
       ingredientStrategy: () => ingredients,
       httpClient: MockClient(
         (_) async => http.Response.bytes(
-          utf8.encode(_page(lines)),
+          utf8.encode(source),
           200,
           headers: {'content-type': 'text/html; charset=utf-8'},
         ),
@@ -179,6 +181,42 @@ void main() {
       expect(result.metadata?['successfulTier'], 'RuleBased');
       expect(result.recipe!.ingredients, _recipeRows);
     });
+  });
+
+  test('a post is read before all that the browser shows of its page', () async {
+    const rows = ['Torsk', 'Citron, skivad', 'Salt och peppar'];
+    const steps = [
+      'Sätt ugnen på 200 grader.',
+      'Krydda torsken med salt och peppar och lägg den i ett fat.',
+      'Låt den bakas i ugnen i 15 minuter.',
+    ];
+    const more = [
+      'Missa inte detta',
+      'Test: ny luftfritös',
+      '29 september 2026',
+    ];
+    final result = await import(
+      const [],
+      withParser: false,
+      html:
+          '<html><head><title>Ugnsbakad torsk - Sidan</title></head><body>'
+          '<h1>Ugnsbakad torsk</h1><div class="entry-content">'
+          '<h2>Ingredienser</h2><ul>${rows.map((r) => '<li>$r</li>').join()}</ul>'
+          '<h2>Tillagning</h2>${steps.map((s) => '<p>$s</p>').join()}</div>'
+          '<div>${more.map((m) => '<p>$m</p>').join()}</div></body></html>',
+      scraped: [
+        'Ugnsbakad torsk',
+        'Ingredienser',
+        ...rows,
+        'Tillagning',
+        ...steps,
+        ...more,
+      ].join('\n'),
+    );
+
+    expect(result.metadata?['successfulTier'], 'HtmlTextParse');
+    expect(result.recipe!.ingredients, hasLength(rows.length));
+    expect(result.recipe!.instructions.join(), isNot(contains('luftfritös')));
   });
 
   group('a row stands apart from its neighbours (BUT-2632)', () {

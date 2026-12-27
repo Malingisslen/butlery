@@ -40,6 +40,16 @@ void main() {
       expect(page.title, isNull);
     });
 
+    test('is not the heading for screen readers, with the site in it', () {
+      final page = _read(
+        '<h1>Linsgryta</h1><p>2 dl linser</p>'
+        '<h2 class="screen-reader-text">Linsgryta – Matbloggen</h2>',
+        name: 'Linsgryta – Matbloggen',
+      );
+
+      expect(page.title, 'Linsgryta');
+    });
+
     test('is not a heading that only begins the first word', () {
       expect(_read('<h2>Lins</h2>').title, isNull);
     });
@@ -61,6 +71,16 @@ void main() {
       _read('<p>2 dl linser</p>', name: 'Linsgryta | Matbloggen').title,
       isNull,
     );
+  });
+
+  test('the words under a picture are not in the recipe', () {
+    final html = _read(
+      '<h1>Linsgryta</h1><h3>Ingredienser</h3><p>2 dl linser</p>'
+      '<figure><figcaption>Voila, en god gryta.</figcaption></figure>',
+    ).html;
+
+    expect(html, contains('2 dl linser'));
+    expect(html, isNot(contains('Voila')));
   });
 
   group('headings in the list', () {
