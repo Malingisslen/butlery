@@ -212,7 +212,7 @@ class _FreePlaceSheetState extends State<FreePlaceSheet> {
                 ),
                 child: Text(
                   widget.emptyText!(_pool!),
-                  style: AppTextStyles.bodySmall.copyWith(
+                  style: AppTextStyles.captionBase.copyWith(
                     color: cs.onSurfaceVariant,
                   ),
                 ),
@@ -227,7 +227,7 @@ class _FreePlaceSheetState extends State<FreePlaceSheet> {
                 ),
                 child: Text(
                   notice,
-                  style: AppTextStyles.bodySmall.copyWith(
+                  style: AppTextStyles.captionBase.copyWith(
                     color: cs.onSurfaceVariant,
                   ),
                 ),

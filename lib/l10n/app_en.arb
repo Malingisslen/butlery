@@ -20788,7 +20788,7 @@
   "@weeklyMealSheetSuggestionsUnreadable": {"description": "Dish sheet: the swap suggestions could not be loaded"},
   "weeklyMealEmptyTitle": "Add to {meal}",
   "@weeklyMealEmptyTitle": {"description": "Empty place sheet title", "placeholders": {"meal": {"type": "String"}}},
-  "weeklyMealEmptyWish": "What do you fancy? For example something quick with fish",
+  "weeklyMealEmptyWish": "What do you fancy? For example fish",
   "@weeklyMealEmptyWish": {"description": "Empty place sheet: wish field hint"},
   "weeklyMealEmptyWishMissed": "Nothing in your recipes matched. Here are other suggestions.",
   "@weeklyMealEmptyWishMissed": {"description": "Empty place sheet: shown when the wish matched no recipe"},

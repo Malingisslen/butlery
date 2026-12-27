@@ -24756,8 +24756,7 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
-  String get weeklyMealEmptyWish =>
-      'Vad vill du ha? Till exempel något snabbt med fisk';
+  String get weeklyMealEmptyWish => 'Vad vill du ha? Till exempel fisk';
 
   @override
   String get weeklyMealEmptyWishMissed =>

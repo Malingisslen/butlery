@@ -24982,8 +24982,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get weeklyMealEmptyWish =>
-      'What do you fancy? For example something quick with fish';
+  String get weeklyMealEmptyWish => 'What do you fancy? For example fish';
 
   @override
   String get weeklyMealEmptyWishMissed =>
