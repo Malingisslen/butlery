@@ -200,6 +200,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         setError: setError,
         refresh: _onWeekWritten,
         suitsLunchbox: _suitsLunchbox,
+        readRosterIds: _trips.readRosterIds,
       ),
     );
     if (allergenScope != null) {

@@ -146,6 +146,7 @@ on:
       - "functions/src/__tests__/household-recipe-share.integration.test.ts"
       - "functions/src/__tests__/family-card-sync.integration.test.ts"
       - "functions/src/__tests__/household-week-cooked.integration.test.ts"
+      - "functions/src/__tests__/diner-profile-deleted.integration.test.ts"
       - "functions/src/__tests__/enforce-group-minor-membership.integration.test.ts"
       - "functions/src/__tests__/delivered-notifications-rules.test.ts"
       - "functions/src/__tests__/analyze-corrections-alias.test.ts"
@@ -310,6 +311,7 @@ on:
       - "functions/src/__tests__/household-recipe-share.integration.test.ts"
       - "functions/src/__tests__/family-card-sync.integration.test.ts"
       - "functions/src/__tests__/household-week-cooked.integration.test.ts"
+      - "functions/src/__tests__/diner-profile-deleted.integration.test.ts"
       - "functions/src/__tests__/enforce-group-minor-membership.integration.test.ts"
       - "functions/src/__tests__/delivered-notifications-rules.test.ts"
       - "functions/src/__tests__/analyze-corrections-alias.test.ts"
@@ -342,7 +344,7 @@ jobs:
     if: github.event.pull_request.draft != true
     name: Rules unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       # BUT-1677: full history so the coverage gate can diff the match blocks

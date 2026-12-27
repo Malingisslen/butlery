@@ -61,6 +61,7 @@ void main() {
   late HouseholdWeekLiveService live;
   late WeeklyMenuPlanViewModel viewModel;
   late List<WeeklyMenuPlan> saved;
+  late List<String>? rosterNow;
 
   final soup = mergeDish('a', DayOfWeek.mon, MealSlot.middag, 'r1');
   final lunch = mergeDish('l', DayOfWeek.mon, MealSlot.lunch, 'r2');
@@ -102,7 +103,9 @@ void main() {
       recipeService: recipes,
       shoppingListGenerator: _MockMenuShoppingListGenerator(),
       householdLive: live,
+      tripRoster: () async => rosterNow,
     );
+    rosterNow = null;
     await viewModel.loadWeek(DateTime(2026, 12, 7));
   });
 
@@ -154,6 +157,41 @@ void main() {
     expect(conflicts, isEmpty);
     expect(merges.single.outcome, HouseholdMergeOutcome.merged);
     expect(viewModel.error, isNull);
+  });
+
+  test('a merge asks who lives there now, not the roster the calendar holds, '
+      'so one removed since stays out (BUT-2729)', () async {
+    Map<DayOfWeek, Map<MealSlot, List<String>>> eats(List<String> ids) => {
+      DayOfWeek.mon: {MealSlot.middag: ids},
+    };
+    final ticked = theySave(
+      [soup, lunch],
+    ).copyWith(presenceBySlot: eats(['anna', 'bo', 'child'])).nextRevision();
+    watcher.keep(ticked);
+    watcher.weeks.add(ticked);
+    await Future<void>.delayed(Duration.zero);
+    viewModel.tripOverlay.setRoster(['anna', 'bo', 'child']);
+    rosterNow = ['anna', 'bo'];
+    final scrubbed = ticked
+        .copyWith(presenceBySlot: eats(['anna', 'bo']))
+        .nextRevision();
+    var refused = false;
+    when(
+      () => service.saveRevision(any(), previous: any(named: 'previous')),
+    ).thenAnswer((inv) async {
+      if (!refused) {
+        refused = true;
+        throw WeekPlanConflictException(scrubbed);
+      }
+      saved.add(inv.positionalArguments.first);
+    });
+
+    await viewModel.setSlotPresence(DayOfWeek.mon, MealSlot.middag, [
+      'anna',
+      'child',
+    ]);
+
+    expect(saved.single.presenceBySlot, eats(['anna']));
   });
 
   test('someone else\'s save replaces the week and is reported', () async {

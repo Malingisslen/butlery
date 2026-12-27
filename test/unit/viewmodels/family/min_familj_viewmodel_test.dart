@@ -349,6 +349,37 @@ void main() {
       expect(ok, isTrue);
       expect(vm.familyMembers, isEmpty);
     });
+
+    test('a diner saved, changed or deleted is told to the rosters on '
+        'screen, a refused save is not (BUT-2729)', () async {
+      var told = 0;
+      final sub = TestServiceLocator.get<HouseholdRosterService>().dinersChanged
+          .listen((_) => told++);
+      addTearDown(sub.cancel);
+      final vm = _vm();
+      await vm.load();
+
+      await vm.saveFamilyMember(
+        name: 'Liam',
+        ageBand: DinerAgeBand.child,
+        guardianConsentGiven: false,
+        allergenConsentGiven: false,
+      );
+      await pumpEventQueue();
+      expect(told, 0);
+
+      final liam = await seedLiam(vm);
+      await pumpEventQueue();
+      expect(told, 1);
+
+      await vm.withdrawAllergenConsent(liam);
+      await pumpEventQueue();
+      expect(told, 2);
+
+      await vm.deleteFamilyMember(liam.id);
+      await pumpEventQueue();
+      expect(told, 3);
+    });
   });
 
   void actAs(String uid) {

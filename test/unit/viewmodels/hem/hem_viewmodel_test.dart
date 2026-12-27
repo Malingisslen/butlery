@@ -599,6 +599,7 @@ void main() {
       String? cookId,
       List<Recipe> library, {
       UserAllergenPreferences prefs = UserAllergenPreferences.none,
+      bool rosterUnread = false,
     }) {
       final swaps = <HemDishSwap>[];
       final reads = <int>[];
@@ -617,7 +618,7 @@ void main() {
         },
         householdRoster: () async {
           reads.add(1);
-          return [kid, adult];
+          return rosterUnread ? null : [kid, adult];
         },
       );
       return (vm: vm, swaps: swaps, reads: reads);
@@ -650,6 +651,26 @@ void main() {
       expect(h.vm.canSwapDish, isTrue);
       expect(await swapTargets(h.vm, h.swaps), {'q20', 'q30'});
       expect(h.reads, hasLength(1), reason: 'one roster read per load');
+      h.vm.dispose();
+    });
+
+    // Accepted (BUT-2729): `readHouseholdRoster` answers null as soon as one
+    // of two households is unread. It is about cooking time, never allergens.
+    test('a child cook while the roster is unread is offered the whole safe '
+        'pool', () async {
+      final h = build(
+        'kid',
+        [
+          _tagged('cur', TriState.free, minutes: 20),
+          _tagged('q20', TriState.free, minutes: 20),
+          _tagged('s40', TriState.free, minutes: 40),
+          _tagged('glutenQuick', TriState.contains, minutes: 15),
+        ],
+        prefs: _glutenAllergy,
+        rosterUnread: true,
+      );
+      await withClock(Clock.fixed(_thursday), h.vm.load);
+      expect(await swapTargets(h.vm, h.swaps), {'q20', 's40'});
       h.vm.dispose();
     });
 

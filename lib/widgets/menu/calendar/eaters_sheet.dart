@@ -46,6 +46,7 @@ export 'package:butlery/widgets/menu/calendar/eaters_state.dart'
 /// keep the map sparse; the count is stored only when it differs from the
 /// ticks. When the week already has a menu, a notice explains that placed
 /// dishes stay put. A meal with a dish also offers the dish itself (B-40).
+/// [freshRoster], a read already under way, takes the place of [roster].
 Future<void> openEatersForMeal(
   BuildContext context, {
   required WeeklyMenuPlanViewModel vm,
@@ -55,18 +56,20 @@ Future<void> openEatersForMeal(
   required bool perMealAllergens,
   required Future<void> Function(WeeklyMenuPlanEntry entry, int? servings)
   openRecipe,
+  Future<List<HouseholdRosterMember>>? freshRoster,
   MealEaterAllergenReader? reader,
   HouseholdWeekViewModel? household,
   bool Function() partyEnabled = partyDinnerEnabled,
 }) async {
   // Hushållet del 5b: the trips are read when the sheet opens (kort A1).
   await vm.refreshTrips();
+  final members = await freshRoster ?? roster;
   if (!context.mounted) return;
   final travellers = vm.tripOverlay.travellersOn(vm.plan, day, slot);
   final entry = vm.plan?.entryAt(day, slot);
   final allergens = entry == null
       ? null
-      : await _checkDish(vm, roster, entry, reader);
+      : await _checkDish(vm, members, entry, reader);
   if (!context.mounted) return;
   final locale = Localizations.localeOf(context).toString();
   final date = vm.currentWeekStart.add(Duration(days: day.index));
@@ -95,7 +98,7 @@ Future<void> openEatersForMeal(
     context,
     partyLabel: partyLabel,
     partySubtitle: partySubtitle,
-    roster: roster,
+    roster: members,
     subtitle: slotLabel,
     presentIds: vm.presentMemberIdsFor(day, slot),
     count: vm.eaterCountFor(day, slot),
@@ -107,7 +110,7 @@ Future<void> openEatersForMeal(
   if (choice == null || !context.mounted) return;
   if (choice.openRecipe) {
     if (entry == null) return;
-    return openRecipe(entry, _servingsShown(vm, roster, day, slot));
+    return openRecipe(entry, _servingsShown(vm, members, day, slot));
   }
 
   Future<void> party() =>

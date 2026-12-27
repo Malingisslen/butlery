@@ -44,6 +44,7 @@ const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
 const CASCADES = [
   "functions/src/ingredients/on-ingredient-soft-deleted.ts",
   "functions/src/ingredients/on-ingredient-properties-changed.ts",
+  "functions/src/family/on-diner-profile-deleted.ts",
 ];
 
 /**
@@ -111,6 +112,20 @@ for (const cascade of CASCADES) {
     },
   });
 }
+
+cases.push({
+  name: "on-household-written.ts hands its event's time to the own-weeks age guard",
+  fn: () => {
+    const src = readCode("functions/src/family/on-household-written.ts");
+    assert(
+      /isCascadeEventExpired\(\s*run\.eventTime\s*\)/.test(src) &&
+        /\beventTime:\s*event\.time\b/.test(src),
+      "the trigger does not pass `eventTime: event.time` to the guard — an " +
+        "absent time fails open, so a failing own-weeks step would be " +
+        "re-delivered for up to 7 days (BUT-2729)",
+    );
+  },
+});
 
 cases.push({
   name: "the guard fires below the declared platform timeout",

@@ -6593,7 +6593,7 @@
         {
           "from": "vm-weekly-plan",
           "to": "vm-week-conflicts",
-          "payload": "BUT-2561 del 2b: varje sparning går via WeekConflictManager.save, en nekad (WeekPlanConflictException) till onConflict. Egen vecka: serverns vecka visas med ”Behåll min” (BUT-2215). Hushållets vecka: min ändring läggs på deras (HouseholdWeekMerge, trevägs mot revisionen jag byggde på) och sparas på den, högst maxAttempts gånger inom retryBudget, sedan ”Veckan kunde inte sparas”. Ångra efter Rensa veckan nekas när en sparning som hann före lagt något på en rensad måltid; då erbjuds ”Lägg tillbaka” (HouseholdPutBack.onTop: en ledig måltid får tillbaka sin rätt, en upptagen lägger den i brickan, ingen rätt två gånger); Rensa veckan tar bort veckans bjudningar och Ångra lägger tillbaka dem, och två ändringar av samma bjudning slås ihop av PartyMerge (BUT-2546)",
+          "payload": "BUT-2561 del 2b: varje sparning går via WeekConflictManager.save, en nekad (WeekPlanConflictException) till onConflict. Egen vecka: serverns vecka visas med ”Behåll min” (BUT-2215). Hushållets vecka: min ändring läggs på deras (HouseholdWeekMerge, trevägs mot revisionen jag byggde på) och sparas på den; nämns någon i den revisionen men ingenstans i deras läses familjelistan (readRosterIds, högst en gång per sammanslagning), och den som inte heller finns där tas ur båda sidorna så att en borttagen person inte skrivs tillbaka (BUT-2729), högst maxAttempts gånger inom retryBudget, sedan ”Veckan kunde inte sparas”. Ångra efter Rensa veckan nekas när en sparning som hann före lagt något på en rensad måltid; då erbjuds ”Lägg tillbaka” (HouseholdPutBack.onTop: en ledig måltid får tillbaka sin rätt, en upptagen lägger den i brickan, ingen rätt två gånger); Rensa veckan tar bort veckans bjudningar och Ångra lägger tillbaka dem, och två ändringar av samma bjudning slås ihop av PartyMerge (BUT-2546)",
           "transport": "method call",
           "verified": true
         },
@@ -6635,7 +6635,7 @@
         {
           "from": "v-eaters-sheet",
           "to": "vm-week-trip-overlay",
-          "payload": "del 5b: openEatersForMeal läser resorna först (refreshTrips, kort A1); resenären visas som låst \"Bortrest\" utanför antalet, och sparningen tar bara med det den vuxna själv ändrat, aldrig resan i awayBySlot",
+          "payload": "del 5b: openEatersForMeal läser resorna först (refreshTrips, kort A1) och familjelistan på nytt (CalendarRoster.forSheet, högst 2 sekunders väntan; en misslyckad läsning byter inget, BUT-2729); resenären visas som låst \"Bortrest\" utanför antalet, och sparningen tar bara med det den vuxna själv ändrat, aldrig resan i awayBySlot",
           "transport": "method call (refreshTrips)",
           "verified": true
         },
@@ -6747,7 +6747,7 @@
         {
           "from": "v-veckomeny",
           "to": "vm-household-week",
-          "payload": "BUT-2561 del 2c: en vecka med householdId visar toppraden ”Hushållets vecka · namn” och ”Ändrad av {namn} i dag/i går” under annans rätt (en rad överst när en sparning ändrat tre rätter eller fler); ett konto som inte är vuxet får vyn utan ändringsknappar: Kalender/Lista finns kvar, men inte önskemålsraden, ”Börja planera om”, Fasta dagar, Rensa veckan, Spara veckan eller dra-handtagen, och en tom rad i Lista säger ”Inga rätter ännu”. Namnen kommer ur samma rosterläsning som kalendern gör, 0 extra läsningar",
+          "payload": "BUT-2561 del 2c: en vecka med householdId visar toppraden ”Hushållets vecka · namn” och ”Ändrad av {namn} i dag/i går” under annans rätt (en rad överst när en sparning ändrat tre rätter eller fler); ett konto som inte är vuxet får vyn utan ändringsknappar: Kalender/Lista finns kvar, men inte önskemålsraden, ”Börja planera om”, Fasta dagar, Rensa veckan, Spara veckan eller dra-handtagen, och en tom rad i Lista säger ”Inga rätter ännu”. Namnen kommer ur samma rosterläsning som kalendern gör; den görs om när ”Vilka äter?” eller matlådans ark öppnas och när Mitt hushåll sparat eller raderat en matgäst (dinersChanged, BUT-2729)",
           "transport": "provider (HouseholdWeekViewModel)",
           "verified": true
         },
@@ -8376,7 +8376,7 @@
         {
           "from": "vm-social-group-detail",
           "to": "svc-unified-friends",
-          "payload": "removeFriendFromCategory (lämna grupp), från gruppsidan eller raden Lämna hushållet i Mitt hushåll (LeaveGroupFlow); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar",
+          "payload": "removeFriendFromCategory (lämna grupp), från gruppsidan eller raden Lämna hushållet i Mitt hushåll (LeaveGroupFlow); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar; samma trigger tar den som lämnat ur hushållets veckor och ur de kvarvarandes egna och vanliga veckor, och tvärtom, utom dem man fortfarande delar ett hushåll med (BUT-2729)",
           "transport": "call",
           "verified": true
         },
