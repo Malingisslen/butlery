@@ -51,7 +51,11 @@ String? firstLinkIn(String text) => _link
 final _markedText = RegExp(r'#?:~:text=.*$');
 
 // Chrome puts marked text in quotes, with the page's link on the next line.
-final _markedShare = RegExp(r'^"(.*)"\s*https?://\S+$', dotAll: true);
+final _markedShare = RegExp(
+  r'^"(.*)"\s*https?://\S+$',
+  dotAll: true,
+  caseSensitive: false,
+);
 
 String _withoutQuotes(String text) =>
     _markedShare.firstMatch(text)?.group(1)?.trim() ?? text;

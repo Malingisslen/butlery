@@ -90,6 +90,9 @@
 - **A WRITER-side filter (skip empty titles) behind a READER-side one (`fromJson` drops empty names) is mutation-equivalent through `store.load`** — a test reading the draft back cannot see the writer filter go; decode the raw stored JSON string to pin it (BUT-2157).
 - Round-trips must drive the REAL serializer, never `copyWith`; a DateTime sentinel needs zone
   normalisation checked via round trip.
+- A key compared between a fresh value and its stored copy needs an IDEMPOTENT normalizer: the
+  stored side runs it again. Trim-then-cut is not (a space at the cut point is trimmed on the second
+  pass), so put the fixture exactly there, beside the plain over-long one (BUT-2759).
 - A hand-built narrow write payload needs BOTH the carried and omitted keys pinned — for the
   omission, drive a mutator that moves the excluded key as its OWNER.
 - Firestore whole-number aggregates store as `int` — `as double?` throws and silently drops the row.

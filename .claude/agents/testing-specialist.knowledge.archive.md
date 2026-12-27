@@ -40552,3 +40552,9 @@ Staged `run_on_sentence.dart` moved an uncut prose line out of the rows and adde
 
 ### 2026-12-27 — BUT-2761: Stryk test saw no suggestion (trigger: Hem fixture, strike/move tonight)
 A `HemViewModel` built with `library` and `householdPrefs` but no `replaceDish` left `hero` null after "Stryk": `_suggest` wants the pool only when the hero is null or `replaceDish`/a freed recipe exists, and `_load(keepPool: true)` with a null hero calls `_showSuggestion` alone. Adding `replaceDish` to the fixture gave the suggestion.
+
+### 2026-12-27 — BUT-2759: trim-then-cut is not idempotent (trigger: fresh vs stored dish key)
+`ShoppingOriginParts.nameOf` began using `ShoppingItemOrigins.boundedName` (trim, then cut to 80).
+A test with an outer-spaced, 112-char title with no inner space went red before the fix and green
+after. A scratch probe with `'a' * 79 + ' soppa'` stayed red after the fix: the fresh name ends in
+a space, the stored one is trimmed again by `_bounded`, so `dishKey` differs.

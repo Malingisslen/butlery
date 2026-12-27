@@ -113,10 +113,12 @@ class InputDetector {
     );
   }
 
+  static final _httpScheme = RegExp(r'^https?://', caseSensitive: false);
+
   /// Tries to parse the input as a URL.
   Uri? _tryParseUrl(String input) {
     // Check if it looks like a URL
-    if (!input.startsWith('http://') && !input.startsWith('https://')) {
+    if (!_httpScheme.hasMatch(input)) {
       // Try adding https:// if it looks like a domain
       if (looksLikeDomain(input)) {
         input = 'https://$input';
