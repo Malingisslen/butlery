@@ -3,9 +3,11 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
@@ -21,7 +23,9 @@ import 'package:butlery/services/voice/tts_service.dart';
 import 'package:butlery/services/voice/voice_capture_service.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/cooking_mode_viewmodel.dart';
+import 'package:butlery/views/cooking_mode/cooking_step_card.dart';
 import 'package:butlery/views/cooking_mode_view.dart';
+import 'package:butlery/widgets/common/swipe_hint_banner.dart';
 import 'package:butlery/widgets/menu/party/guest_needs_notice.dart';
 
 import '../infrastructure/mocks/production_mocks.dart';
@@ -82,6 +86,8 @@ void main() {
   late StepTimerService timers;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    SwipeHintBanner.startNewRunForTest();
     final getIt = GetIt.instance;
     if (getIt.isRegistered<PersistenceService>()) {
       getIt.unregister<PersistenceService>();
@@ -210,6 +216,56 @@ void main() {
     expect(vm.guestVerdict!.broken, nutFree);
   });
 
+  /// The first line of the step is inside what the step scrolls in.
+  void expectFirstStepLineVisible(WidgetTester tester) {
+    final step = find.descendant(
+      of: find.byType(CookingStepCard),
+      matching: find.textContaining(
+        nutDish.instructions.first,
+        findRichText: true,
+      ),
+    );
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find
+          .descendant(
+            of: step,
+            matching: find.byType(RichText),
+            matchRoot: true,
+          )
+          .first,
+    );
+    final line = paragraph
+        .getBoxesForSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 1),
+        )
+        .first
+        .toRect()
+        .shift(paragraph.localToGlobal(Offset.zero));
+    final viewport = tester.getRect(
+      find
+          .ancestor(
+            of: find.byType(CookingStepCard),
+            matching: find.byType(SingleChildScrollView),
+          )
+          .first,
+    );
+    expect(line.top, greaterThanOrEqualTo(viewport.top));
+    expect(line.bottom, lessThanOrEqualTo(viewport.bottom));
+  }
+
+  testWidgets('a guest warning holds the step hint back for next time', (
+    tester,
+  ) async {
+    await pump(tester, nutDish, const GuestNeeds(nutFree));
+    expect(find.byType(SwipeHintBanner), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getKeys(), isEmpty);
+
+    await pump(tester, safeDish, const GuestNeeds(nutFree));
+    expect(find.byType(SwipeHintBanner), findsOneWidget);
+    expect(find.textContaining('Håll inne steget'), findsOneWidget);
+  });
+
   for (final brightness in Brightness.values) {
     for (final (name, size) in [
       ('a phone lying down', const Size(740, 360)),
@@ -228,6 +284,7 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.byKey(GuestNeedsNotice.brokenKey), findsOneWidget);
         expect(find.byKey(GuestNeedsNotice.uncheckedKey), findsOneWidget);
+        expectFirstStepLineVisible(tester);
       });
     }
   }

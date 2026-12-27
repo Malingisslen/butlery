@@ -56,7 +56,10 @@ WeeklyMenuPlan _tonightParty({String? householdId}) => partyWeek(
 );
 
 class _World {
-  _World(this.plan);
+  _World(this.plan, {this.photo});
+
+  /// Given to every dish, for the tests of what lies on the photo.
+  final String? photo;
 
   WeeklyMenuPlan plan;
   final writes = <HemDinnerMove>[];
@@ -64,7 +67,11 @@ class _World {
   Future<HemViewModel> vm({bool partyOn = true}) async {
     final vm = HemViewModel(
       readWeek: (_) async => WeeklyMenuPlanRead(plan: plan, readFailed: false),
-      recipeById: (id) => partyRecipes[id],
+      recipeById: (id) {
+        final recipe = partyRecipes[id];
+        if (recipe == null || photo == null) return recipe;
+        return recipe.copyWith(imageUrls: [photo!]);
+      },
       pantry: () async => const [],
       isOnline: () => true,
       householdPrefs: () async => UserAllergenPreferences.none,
@@ -128,6 +135,37 @@ void main() {
       expect(find.byKey(HemTonightCard.partyKey), findsOneWidget);
       expect(find.text('Bjudning'), findsOneWidget);
       expect(find.text('3 rätter · 8 äter'), findsOneWidget);
+    });
+  });
+
+  testWidgets('the photo is dark behind the eyebrow above the party row', (
+    tester,
+  ) async {
+    await atNow(tester, () async {
+      tester.view.physicalSize = const Size(360, 1600);
+      final vm = await _World(
+        _tonightParty(),
+        photo: 'https://example.com/stek.jpg',
+      ).vm();
+      await tester.pumpWidget(_section(vm));
+      await tester.pump();
+
+      final card = tester.getRect(find.byKey(HemTonightCard.cardKey));
+      final eyebrow = tester.getRect(find.textContaining('IKVÄLL'));
+      final box = tester.widget<DecoratedBox>(
+        find.byKey(HemTonightCard.fadeKey),
+      );
+      final fade =
+          (box.decoration as BoxDecoration).gradient! as LinearGradient;
+      final at = (eyebrow.top - card.top) / card.height;
+      final upper = fade.stops!.indexWhere((stop) => stop >= at);
+      final alpha = Color.lerp(
+        fade.colors[upper - 1],
+        fade.colors[upper],
+        (at - fade.stops![upper - 1]) /
+            (fade.stops![upper] - fade.stops![upper - 1]),
+      )!.a;
+      expect(alpha, greaterThanOrEqualTo(0.4), reason: 'eyebrow at $at');
     });
   });
 

@@ -70,6 +70,7 @@ class HemTonightCard extends StatelessWidget {
   static const Key startCookingKey = ValueKey('hem-start-cooking');
   static const Key swapKey = ValueKey('hem-swap-dish');
   static const Key cardKey = ValueKey('hem-tonight-card');
+  static const Key fadeKey = ValueKey('hem-tonight-fade');
 
   @override
   Widget build(BuildContext context) {
@@ -228,9 +229,15 @@ class HemTonightCard extends StatelessWidget {
             children: [
               if (photo != null) ...[
                 Positioned.fill(child: NetworkImageWidget(imageUrl: photo)),
-                const Positioned.fill(
+                Positioned.fill(
                   child: DecoratedBox(
-                    decoration: BoxDecoration(gradient: AppShadows.photoFade),
+                    key: fadeKey,
+                    decoration: BoxDecoration(
+                      // The party row pushes the text up (HM-16).
+                      gradient: party == null
+                          ? AppShadows.photoFade
+                          : AppShadows.photoFadeRaised,
+                    ),
                   ),
                 ),
               ],
