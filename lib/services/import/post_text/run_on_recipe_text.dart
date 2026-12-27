@@ -16,8 +16,11 @@ import 'package:butlery/services/import/post_text/run_together_text.dart';
 /// numbers, emoji, slashes, dashes and commas. A list without any is cut by
 /// [RunTogetherText], and when that is in doubt it stays as it was written.
 abstract final class RunOnRecipeText {
-  /// [text] with its lines broken, and what the list in them held.
-  static ({String text, List<String> rows}) split(String text) {
+  /// [text] with its lines broken, what the list in them held, and what stood
+  /// over the list on its own line in a text with no heading over a list.
+  static ({String text, List<String> rows, List<String> over}) split(
+    String text,
+  ) {
     final written = text.replaceAll(_oddBreak, '\n').split('\n');
     final first = written.indexWhere((l) => l.trim().isNotEmpty);
     final alone = written.where((l) => l.trim().isNotEmpty).length == 1;
@@ -39,12 +42,13 @@ abstract final class RunOnRecipeText {
       listed.add(
         written[i],
         broken,
+        isFirst: i == first,
         isMarked:
             cells.length > 1 ||
             _cutAt(written[i], RunOnHeadings.hardSeparator).length > 2,
       );
     }
-    return (text: lines.join('\n'), rows: listed.rows);
+    return (text: lines.join('\n'), rows: listed.rows, over: listed.over);
   }
 
   static final _oddBreak = RegExp('\r\n?|[\u2028\u2029\u0085\v]');

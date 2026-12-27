@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-27): mat före listan i ett recept på en rad (BUT-2742)
+
+Se `tasks/but-2742-plan.md`.
+
 # Aktiv plan (2026-12-26): tre fel i inköpslistan för två veckor (BUT-2732)
 
 Se `tasks/but-2548-plan.md`.
