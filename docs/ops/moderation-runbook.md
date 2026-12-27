@@ -172,6 +172,8 @@ There is no "undo" button. If a content deletion was made in error:
 Every report creation triggers a `system_events` document of type
 `content_report`. If the reported user passes the five-reports
 threshold, a `moderation_threshold_reached` event is also written.
+The same event is written when closing a reported recipe link takes its
+owner past the threshold (BUT-2731).
 Admin actions (status transitions, deletes) currently rely on
 Firestore's built-in audit logs only; a richer moderator-action log is
 tracked in a follow-up ticket.

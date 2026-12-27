@@ -344,6 +344,29 @@ void main() {
       expect((await server())['marker'], 'kept');
     });
 
+    test('sent again later without normalized ingredients still counts as '
+        'done (BUT-2715)', () async {
+      final created = Recipe(
+        core: recipe('Linsgryta').core.copyWith(
+          ingredientsNormalized: null,
+          updatedAt: _t0,
+        ),
+        type: RecipeType.personal,
+      );
+      expect(created.core.ingredientsNormalized, isNull, reason: 'premise');
+
+      await at(() => repository.createOnce(created));
+      final later = Clock.fixed(_t0.add(const Duration(hours: 1)));
+      expect(
+        await withClock(later, () => repository.createOnce(created)),
+        0,
+      );
+      expect(
+        (await server())['core']['updatedAt'],
+        Timestamp.fromDate(_t0),
+      );
+    });
+
     test('sent again after another device saved neither replaces that save '
         'nor resets its revision', () async {
       await seed('Från min andra enhet', rev: 1);

@@ -47,8 +47,8 @@ export interface FakeFirestoreOptions {
   /** Return true to make `delete()` on that path reject (grpc code 13). */
   failDeleteAt?: (path: string) => boolean;
   /**
-   * Return true to make a transaction that updates that path reject (grpc code
-   * 13), its message holding the path as Firestore's does.
+   * Return true to make an update of that path reject, in a transaction or
+   * not (grpc code 13), its message holding the path as Firestore's does.
    */
   failUpdateAt?: (path: string) => boolean;
   /** Make every `collection().add()` reject. */
@@ -325,6 +325,13 @@ export class FakeFirestore {
     this.now = options.now ?? Timestamp.fromMillis(1_700_000_000_000);
   }
 
+  private refuseUpdate(path: string): void {
+    if (!this.options.failUpdateAt?.(path)) return;
+    throw Object.assign(new Error(`fake-firestore: update refused at ${path}`), {
+      code: 13,
+    });
+  }
+
   /** The SUT-facing handle. */
   get db(): Firestore {
     return this as unknown as Firestore;
@@ -420,11 +427,7 @@ export class FakeFirestore {
       if (write.op === "update" && !this.docs.has(write.path)) {
         throw notFound(write.path);
       }
-      if (write.op === "update" && this.options.failUpdateAt?.(write.path)) {
-        throw Object.assign(new Error(`fake-firestore: update refused at ${write.path}`), {
-          code: 13,
-        });
-      }
+      if (write.op === "update") this.refuseUpdate(write.path);
     }
     for (const write of pending) this.apply(write);
     return result;
@@ -501,7 +504,10 @@ export class FakeFirestore {
         rejectSetOptions(options);
         return this.apply({ op: "set", path, data });
       },
-      update: async (data: FakeDoc) => this.apply({ op: "update", path, data }),
+      update: async (data: FakeDoc) => {
+        this.refuseUpdate(path);
+        this.apply({ op: "update", path, data });
+      },
       delete: async () => {
         if (this.options.failDeleteAt?.(path)) {
           throw Object.assign(new Error(`fake-firestore: delete refused at ${path}`), {

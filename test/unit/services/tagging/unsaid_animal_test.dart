@@ -22,6 +22,28 @@ void main() {
   bool marked(String written, IngredientData hit) =>
       UnsaidAnimal.mark(written, hit).hasProperty(UnsaidAnimal.property);
 
+  bool maltMarked(String row, IngredientData hit) =>
+      UnsaidAnimal.mark(row, hit).hasProperty(UnsaidAnimal.maltProperty);
+
+  test('malt powder is marked unless it is the baker\'s', () {
+    final malt = food('korn', id: 'barley', properties: {'gluten'});
+    for (final row in [
+      '2 msk maltpulver',
+      '1 tsk maltpulver (ej diastatiskt)',
+      // Only one of the two is the baker's.
+      '1 tsk diastatiskt maltpulver eller 2 msk maltpulver',
+    ]) {
+      expect(maltMarked(row, malt), isTrue, reason: row);
+    }
+    expect(maltMarked('1 tsk diastatiskt maltpulver', malt), isFalse);
+    expect(maltMarked('2 msk malt', malt), isFalse);
+  });
+
+  test('another food on a row with malt powder is not marked as malt', () {
+    final flour = food('vetemjöl', id: 'wheat-flour', properties: {'gluten'});
+    expect(maltMarked('5 dl vetemjöl och maltpulver', flour), isFalse);
+  });
+
   test('a cut with no animal before it is marked', () {
     for (final row in [
       'rökt bog',

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:rxdart/rxdart.dart';
@@ -15,6 +17,7 @@ import 'package:butlery/repositories/firebase/friends/incoming_invitations.dart'
 import 'package:butlery/repositories/firebase/invited_mine_write.dart';
 import 'package:butlery/repositories/firebase/invited_recipe_mapper.dart';
 import 'package:butlery/repositories/firebase/modules/recipe_tag_operations.dart';
+import 'package:butlery/repositories/firebase/modules/removed_recipe_tags.dart';
 import 'package:butlery/repositories/firebase/queued_write.dart';
 import 'package:butlery/repositories/firebase/sent_recipe_invitations_mapper.dart';
 import 'package:butlery/repositories/interfaces/invited_recipe_repository.dart';
@@ -329,7 +332,75 @@ class FirebaseInvitedRecipeRepository extends BaseFirebaseRepository<Recipe>
   Future<void> setPersonalTags(
     String copyId,
     List<RecipePersonalTag> tags,
-  ) async => _writeMine(copyId, InvitedMineWrite.personalTags(tags));
+  ) async {
+    // Too many are refused before anything is read.
+    final asAsked = InvitedMineWrite.personalTags(tags);
+    final left = await _tagsLeft(copyId, tags);
+    await _writeMine(
+      copyId,
+      left == null ? asAsked : InvitedMineWrite.personalTags(left),
+    );
+  }
+
+  /// [tags] without those deleted since the screen read the copy, and under
+  /// the names they have now (BUT-2715): the rules leave `mine` no room for
+  /// the marks an own recipe has. A tag the server's copy holds is not asked
+  /// for. One nobody could answer for stays, since a tag made offline is not
+  /// uploaded yet; null when the copy itself could not be read.
+  Future<List<RecipePersonalTag>?> _tagsLeft(
+    String copyId,
+    List<RecipePersonalTag> tags,
+  ) async {
+    final own = firestore
+        .collection(FirestoreCollections.users)
+        .doc(requireCurrentUserId())
+        .collection(FirestoreCollections.userPersonalTags);
+    final copy = await _answered(getCollectionRef().doc(copyId));
+    if (copy == null) return null;
+    final mine = copy.data()?['mine'];
+    final held = mine is Map ? mine['personalTags'] : null;
+    final names = <String, String>{
+      if (held is List)
+        for (final tag in held)
+          if (tag case {'tagId': final String id, 'name': final String name})
+            id: name,
+    };
+    final asked = {
+      for (final tag in tags)
+        if (tag.tagId.isNotEmpty && !names.containsKey(tag.tagId)) tag.tagId,
+    }.toList();
+    final answers = await Future.wait([
+      for (final id in asked) _answered(own.doc(id)),
+    ]);
+    final gone = <String>{};
+    for (final (i, answer) in answers.indexed) {
+      if (answer == null) continue;
+      if (!answer.exists) {
+        gone.add(asked[i]);
+      } else if (answer.data()?['name'] case final String name) {
+        names[asked[i]] = name;
+      }
+    }
+    return RemovedRecipeTags.withNames([
+      for (final tag in tags)
+        if (!gone.contains(tag.tagId)) tag,
+    ], names);
+  }
+
+  /// Null when nobody could say: no connection, or a missing document the
+  /// phone only knows of from its own cache.
+  Future<DocumentSnapshot<Map<String, dynamic>>?> _answered(
+    DocumentReference<Map<String, dynamic>> ref,
+  ) async {
+    try {
+      final snap = await ref.get().timeout(queuedWritePatience);
+      return snap.exists || !snap.metadata.isFromCache ? snap : null;
+    } on FirebaseException {
+      return null;
+    } on TimeoutException {
+      return null;
+    }
+  }
 
   late final RecipeTagOperations _tags = RecipeTagOperations(
     firestore: firestore,

@@ -1816,14 +1816,14 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           // BUT-2215: caught here, before `_executeWrite`'s error handler, so
           // BUT-2132's one message is not touched. The server's week goes on
           // screen and the generated week waits behind "Behåll min"; a
-          // household week is merged instead, so its tray stays.
-          final household = next.householdId != null;
-          if (!household && !isDisposed && identical(_plan, next)) {
+          // week that is merged instead keeps its tray.
+          final merges = _conflicts.merges(next, e);
+          if (!merges && !isDisposed && identical(_plan, next)) {
             restoreApplyState();
           }
           if (await _conflicts.onConflict(next, e)) return;
           // The other week is on screen: tray and badges name dishes not in it.
-          if (household && !isDisposed) restoreApplyState();
+          if (merges && !isDisposed) restoreApplyState();
           rethrow;
         } catch (_) {
           // Every piece this method set, including the parsed request the
@@ -2263,8 +2263,8 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         try {
           await _conflicts.save(cleared);
         } on WeekPlanConflictException catch (e) {
-          // A household week's clear is merged, so its Ångra stays armed.
-          final merges = cleared.householdId != null;
+          // A clear that is merged keeps its Ångra armed.
+          final merges = _conflicts.merges(cleared, e);
           if (!merges && !isDisposed && identical(_plan, cleared)) {
             _setTray(previousOverflow);
             _preClearEntries = null;
@@ -2338,7 +2338,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         try {
           await _conflicts.save(restored, undoing: snapshot);
         } on WeekPlanConflictException catch (e) {
-          final merges = restored.householdId != null;
+          final merges = _conflicts.merges(restored, e);
           if (!merges && !isDisposed && identical(_plan, restored)) {
             _setTray(previousOverflow);
           }
@@ -2702,7 +2702,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         try {
           await _conflicts.save(next);
         } on WeekPlanConflictException catch (e) {
-          if (next.householdId != null &&
+          if (_conflicts.merges(next, e) &&
               await _conflicts.onConflict(next, e)) {
             return;
           }

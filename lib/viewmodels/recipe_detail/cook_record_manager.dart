@@ -34,6 +34,12 @@ class CookRecordManager {
   /// week. Null where the service is not registered.
   final WeekReviewService? _weekReview;
   Future<WeekCookedMarkRef?>? _mark;
+  Future<bool> _markChange = Future.value(false);
+
+  /// Completes when the last cook or Ångra has written the household week's
+  /// mark, true when there was a mark to set or take off. Neither call waits
+  /// for it, since offline it would hold up the screen.
+  Future<bool> get weekMarkChange => _markChange;
 
   CookUndoToken? _undoToken;
 
@@ -71,6 +77,7 @@ class CookRecordManager {
     _undoToken = token;
     // Not awaited: the cook stands whether or not the mark is written.
     _mark = _weekReview?.markCooked(before.id);
+    _markChange = _mark?.then((m) => m != null) ?? Future.value(false);
 
     final now = current();
     if (now.core.cookCount != before.core.cookCount) return now;
@@ -100,11 +107,10 @@ class CookRecordManager {
     final mark = _mark;
     _mark = null;
     if (mark != null) {
-      unawaited(
-        mark.then((m) async {
-          if (m != null) await _weekReview?.unmarkCooked(m);
-        }),
-      );
+      _markChange = mark.then((m) async {
+        if (m != null) await _weekReview?.unmarkCooked(m);
+        return m != null;
+      });
     }
 
     final now = current();
