@@ -47,6 +47,7 @@ import 'package:butlery/services/persistence_service.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_links.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/shopping/two_week_pair_store.dart';
 import 'package:butlery/services/unified/unified_shopping_service.dart';
 import 'package:butlery/services/unified/unified_recipe_service.dart';
 import 'package:butlery/services/user_service.dart';
@@ -263,6 +264,7 @@ class VeckomenyFlowHarness {
   late final MemoryPlanRepository repository;
   late final HeldMenuService menu;
   late final WeeklyMenuPlanService planService;
+  late final TwoWeekPairStore weekPairs;
   late final UserProfile user;
   late final MockUnifiedRecipeService _recipes;
   final FlowConnectivity connectivity = FlowConnectivity();
@@ -288,6 +290,10 @@ class VeckomenyFlowHarness {
     HouseholdTripService? householdTrips,
   }) async {
     SharedPreferences.setMockInitialValues({});
+    weekPairs = TwoWeekPairStore(
+      await SharedPreferences.getInstance(),
+      () => flowUserId,
+    );
     await TestServiceLocator.initialize();
     prod.ServiceLocator.initialize(DIContainer());
 
@@ -359,6 +365,7 @@ class VeckomenyFlowHarness {
         service: planService,
         recipeService: recipes,
         shoppingListGenerator: MenuShoppingListGenerator(links: _flowLinks()),
+        weekPairs: weekPairs,
         readDislikes: readDislikes,
         stockLunchFill: stockLunchFill,
         householdTrips: householdTrips,

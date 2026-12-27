@@ -86,3 +86,40 @@ Rörs inte: `weekly_menu_plan_viewmodel.dart`, `calendar_weekly_menu_widget.dart
 Inget syns i appen än. När det slås på: skriver du "meny för två veckor" fylls de tomma dagarna i veckan du tittar på
 och i veckan efter, utan att rätterna upprepas i onödan, och en Ångra tar tillbaka båda. Störst risk är att den andra
 veckan får fel ätare eller allergier; därför görs varje vecka för sig med samma kontroll som i dag.
+
+---
+
+# BUT-2548 steg B3b: båda veckorna till en inköpslista
+
+Bygger på den godkända planen (BUT-2545, "Del 2") och byggplanen A4, A5. Räkningen, listans namn, `generatedForWeek`,
+uppslaget efter skickade veckor, kvittot över två skrivningar, följningen, exporten och omvandlingen till delad lista
+finns redan sedan B3a. **Läsningen av "två veckor" förblir avstängd**, så inget här når appen.
+Intressentroutern på filerna: tier single (Product Manager, Software Architect), inga högriskträffar.
+
+## Ändringar
+
+1. **Inställningen.** Ny `lib/services/shopping/two_week_pair_store.dart`: ett par per konto på telefonen (första veckan och
+   hushållets id). `account_pref_keys.dart` tömmer den vid utloggning. Registreras i `content_module.dart` och ges till
+   vymodellen i `ui_module.dart` (utanför byggplanens lista, men vymodellen skapas där).
+2. **Skicka.** Ny del av vymodellen, `weekly_menu_plan_week_pair.dart`: `shoppingSource` frågar efter båda veckorna, med en
+   läsning av hushållets resor. "Min resa" skickar sin vecka ensam. Arkets mål och "uppdaterar" gäller båda veckorna.
+3. **Sätts** när en önskan fyllt två veckor (`veckomeny_placement_flow.dart`, en rad). **Rensas** när paret skickats, vid
+   Ångra för förslaget (`two_week_rewind.dart`), när en av veckorna töms, när vecka 2 är slut och vid utloggning.
+4. **Bara vecka 2 har en lista.** `week_lists.dart`: paret får en ny lista med båda veckornas namn och vecka 2:s egen lista
+   töms, i stället för att vecka 1 läggs på en lista som heter "vecka 1".
+
+Rörs inte: `calendar_weekly_menu_widget.dart`, arkets text och kvitton (B4), `firestore.rules`, `functions/`.
+
+## Prov
+
+- [x] `two_week_pair_store_test`, `weekly_menu_plan_week_pair_test`, `two_week_rewind_test`, `veckomeny_two_weeks_flow_test`
+- [x] `device_prefs_classified_test`, `local_user_data_registry_test`
+- [x] `menu_shopping_list_writer_two_weeks_test`: bara vecka 2 har en lista; vecka 2:s val, byten och tomma måltider
+- [x] Befintliga: `week_list_follower_test`, `household_list_merge_test`, export och omvandling
+- [x] `flutter analyze`, `node tools/check_loften.mjs`
+
+## För Malin
+
+Inget syns i appen än. När det slås på: har du fyllt två veckor med en önskan gäller "Till inköpslistan" båda veckorna
+första gången, och de blir en lista. Tills du skickat vet bara din telefon att veckorna hör ihop. Är ingen hemma vid en
+måltid köps inget till den, i båda veckorna.
