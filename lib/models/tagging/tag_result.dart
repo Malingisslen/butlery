@@ -32,6 +32,13 @@ const String kAllUnknownMarker = 'all_unknown';
 /// have changed since. The server writes the same one.
 const String kStalePropertiesMarker = 'stale-properties';
 
+/// The markers set on a finished answer that has since gone out of date.
+const Set<String> kStaleTagMarkers = {
+  kStalePropertiesMarker,
+  'stale-ingredient',
+  'outdated',
+};
+
 /// MED-2: Maximum length for errorReason field to prevent Firestore issues.
 /// Longer reasons are truncated with ellipsis.
 const int kMaxErrorReasonLength = 500;
@@ -854,10 +861,7 @@ class TagResult {
   /// when a tagging that did not is saved over it.
   bool get hasAnswer {
     final stamp = TaggerStamp.parse(generatorVersion);
-    return stamp.version != null ||
-        stamp.marker == kStalePropertiesMarker ||
-        stamp.marker == 'stale-ingredient' ||
-        stamp.marker == 'outdated';
+    return stamp.version != null || kStaleTagMarkers.contains(stamp.marker);
   }
 
   /// The recipe had no ingredients, as [TagResult.empty].

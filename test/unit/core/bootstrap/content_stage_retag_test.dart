@@ -6,9 +6,21 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:butlery/core/bootstrap/retagging_start.dart';
 import 'package:butlery/core/bootstrap/stages/content_stage.dart';
 import 'package:butlery/core/di/di_container.dart';
+import 'package:butlery/core/di/modules/content_module.dart';
+import 'package:butlery/services/offline_service.dart';
+import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/unified/unified_menu_service.dart';
+import 'package:butlery/services/menu_service.dart';
+import 'package:butlery/services/search_service.dart';
+import 'package:butlery/services/share_service.dart';
+import 'package:butlery/services/storage_service.dart';
+import 'package:butlery/services/image_picker_service.dart';
+import 'package:butlery/services/backup_service.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/core/rate_limiting/rate_limiter.dart';
 import 'package:butlery/models/recipe/recipe_ingredient.dart';
@@ -19,6 +31,7 @@ import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/ingredients/ingredient_id_resolver.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
+import 'package:butlery/services/tagging/retagging_scheduler.dart';
 import 'package:butlery/services/tagging/tag_generator.dart'
     show kTagGeneratorVersion;
 import 'package:butlery/services/tagging/tagging_service.dart';
@@ -33,6 +46,24 @@ import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 
 class _MockTagging extends Mock implements TaggingService {}
+
+class _MockPermission extends Mock implements PermissionService {}
+
+class _MockOffline extends Mock implements OfflineService {}
+
+class _MockMenus extends Mock implements UnifiedMenuService {}
+
+class _MockMenuService extends Mock implements MenuService {}
+
+class _MockSearch extends Mock implements SearchService {}
+
+class _MockShare extends Mock implements ShareService {}
+
+class _MockStorage extends Mock implements StorageService {}
+
+class _MockPicker extends Mock implements ImagePickerService {}
+
+class _MockBackup extends Mock implements BackupService {}
 
 class _MockTagRules extends Mock implements PersonalTagService {}
 
@@ -76,6 +107,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(RecipeFactory.build());
     registerFallbackValue(<RecipeIngredient>[]);
+    registerFallbackValue(() {});
   });
 
   setUp(() async {
@@ -244,6 +276,75 @@ void main() {
     expect(server.writes, unorderedEquals(['r0', 'r2']));
     expect(library.map((r) => r.id), ['r0', 'r2']);
   });
+
+  test('a batch still running when the account changes saves nothing', () {
+    var uid = 'user-1';
+    final permission = _MockPermission();
+    when(() => permission.currentUserId).thenAnswer((_) => uid);
+    getIt.registerSingleton<PermissionService>(permission);
+    addStale(3);
+    when(() => tagging.generateTags(any())).thenAnswer((_) async {
+      uid = 'user-2';
+      return _tags(kTagGeneratorVersion);
+    });
+
+    fakeAsync((async) {
+      ContentStage().execute();
+      async.elapse(const Duration(minutes: 1));
+    });
+
+    verify(() => tagging.generateTags(any())).called(3);
+    expect(server.writes, isEmpty);
+  });
+
+  // BUT-2718: the scheduler listens to the app-wide ingredient list, so it
+  // must go with the account and come back for the next one.
+  test('sign-out disposes the scheduler, and a new sign-in starts one', () {
+    fakeAsync((async) {
+      getIt.pushNewScope();
+      startRetagging();
+      expect(getIt.isRegistered<RetaggingScheduler>(), isTrue);
+      clearInteractions(tagging);
+
+      getIt.popScope();
+      async.flushMicrotasks();
+      verify(() => tagging.removeIngredientsListener(any())).called(1);
+      expect(getIt.isRegistered<RetaggingScheduler>(), isFalse);
+
+      getIt.pushNewScope();
+      startRetagging();
+      expect(getIt.isRegistered<RetaggingScheduler>(), isTrue);
+    });
+  });
+
+  // A new sign-in runs the modules' initialize() again, not the app stages.
+  test(
+    'the content module starts the retag for the signed-in account',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final offline = _MockOffline();
+      when(offline.initialize).thenAnswer((_) async => true);
+      final menus = _MockMenus();
+      when(menus.initialize).thenAnswer((_) async => true);
+      final service = getIt<UnifiedRecipeService>();
+      when(service.initialize).thenAnswer((_) async => true);
+      getIt
+        ..pushNewScope()
+        ..registerSingleton<OfflineService>(offline)
+        ..registerSingleton<UnifiedMenuService>(menus)
+        ..registerSingleton<MenuService>(_MockMenuService())
+        ..registerSingleton<SearchService>(_MockSearch())
+        ..registerSingleton<ShareService>(_MockShare())
+        ..registerSingleton<StorageService>(_MockStorage())
+        ..registerSingleton<ImagePickerService>(_MockPicker())
+        ..registerSingleton<BackupService>(_MockBackup());
+
+      await ContentModule().initialize();
+
+      expect(getIt.isRegistered<RetaggingScheduler>(), isTrue);
+      await getIt.popScope();
+    },
+  );
 
   test('a recipe that was not saved stays unchecked and is taken again by '
       'the next run, alone', () {

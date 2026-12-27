@@ -332,13 +332,7 @@ class OfflineUserStorage {
     // The newer app's to tag; the queue would only be told to keep it.
     if (tagResult.isFromNewerTagger) return false;
 
-    const markers = {
-      'failed',
-      'pending',
-      'stale-ingredient',
-      kStalePropertiesMarker,
-      'outdated',
-    };
+    const markers = {'failed', 'pending', ...kStaleTagMarkers};
     if (markers.contains(
       TaggerStamp.parse(tagResult.generatorVersion).marker,
     )) {

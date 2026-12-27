@@ -6,6 +6,8 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:flutter/widgets.dart';
+import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/pantry/pantry_item.dart';
 import 'package:butlery/models/recipe_unified.dart';
@@ -14,6 +16,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/cooking/dish_adaptations.dart';
 import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/viewmodels/menu/adapt_dish_viewmodel.dart';
+import 'package:butlery/widgets/menu/adapt/adapt_portion_choice.dart';
 
 const _oat = SwapOption(name: 'havregrädde', row: '2 dl havregrädde');
 const _soy = SwapOption(name: 'sojagrädde', row: '2 dl sojagrädde');
@@ -115,6 +118,30 @@ void main() {
     expect(vm.failed, isFalse);
     expect(vm.first!.single.swaps, {0: '2 dl havregrädde'});
     expect(vm.first!.single.usable, isTrue);
+  });
+
+  test('two people without a name are told apart', () {
+    PortionOffer offer(String id, {String? name}) => (
+      who: [
+        PortionEater(
+          memberId: id,
+          allergens: const {'mjölk'},
+          diets: const {},
+          name: name,
+        ),
+      ],
+      needs: const {},
+    );
+    final all = [offer('a'), null, offer('elsa', name: 'Elsa'), offer('b')];
+    final l10n = lookupAppLocalizations(const Locale('sv'));
+
+    expect(
+      [
+        for (final o in all.nonNulls)
+          offerWho(l10n, o, nth: nthNameless(o, all)),
+      ],
+      ['en i hushållet', 'Elsa', 'en annan i hushållet'],
+    );
   });
 
   group('a swap on one portion', () {

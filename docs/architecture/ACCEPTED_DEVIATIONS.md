@@ -8966,6 +8966,8 @@ först": at least 14 reads per removed photo, and photos removed offline are del
 - Accepted: with no connection and the app closed after sign-out, the old account's notices still arrive until the app is opened online.
 - Accepted: iOS gives the app no way through the plugin in use to remove remote notices already shown, so they stay until swiped away. Android removes the shown ones, never a running cooking timer.
 
+**2026-12-27 — the person is told (BUT-2672, Malin).** A sign-out from the account area or the e-mail confirmation whose token deletion failed shows one line, "Notiser kan fortsätta komma tills du öppnar appen med nät.", on the sign-in screen until closed. Nothing is said online, at a guest sign-out or at account deletion. The token handling above is unchanged.
+
 ## A recipe shared from a friend's or a group's page takes the ordinary share path (BUT-2649, 2026-12-22, default taken, awaiting Malin)
 
 SUPERSEDES, in the BUT-1797 entry, `_grantAccessOnReshare` and its "Members already present keep the permission they hold", and, for recipes shared from a friend's or a group's page, BUT-1812's "one row per share" (Malin 2026-08-16).

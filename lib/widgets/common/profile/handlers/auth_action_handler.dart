@@ -1,5 +1,7 @@
 // lib/widgets/common/profile/handlers/auth_action_handler.dart
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:butlery/core/constants/support_mail.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -14,7 +16,9 @@ import 'package:butlery/services/moderation/report_service.dart';
 import 'package:butlery/viewmodels/profile/profile_viewmodel.dart';
 import 'package:butlery/widgets/common/profile/dialogs/deletion_schedule_dialogs.dart';
 import 'package:butlery/widgets/common/profile/dialogs/profile_dialogs.dart';
+import 'package:butlery/core/utils/captured_snackbars.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
+import 'package:butlery/services/notifications/push_token_ownership.dart';
 import 'package:butlery/models/auth/provider_sign_in_types.dart';
 import 'package:butlery/views/auth/mfa_challenge_view.dart';
 import 'package:butlery/widgets/guest/guest_erasure.dart';
@@ -143,6 +147,7 @@ class AuthActionHandler {
     final guard = guardFactory();
     final pending = await guard.pendingForCurrentUser();
     if (!context.mounted) return false;
+    final notice = _PushNotice.capture(context, authService);
     if (!pending.isEmpty) {
       final choice = await ProfileDialogs.showPendingChangesDialog(
         context,
@@ -166,6 +171,8 @@ class AuthActionHandler {
       }
     }
     await authService.signOut();
+    // No navigation here: the auth gate swaps the screen itself.
+    unawaited(notice.showIfNeeded());
     return true;
   }
 
@@ -242,6 +249,10 @@ class AuthActionHandler {
   static Future<void> _performLogout(BuildContext context) async {
     try {
       final profileViewModel = ServiceLocator.get<ProfileViewModel>();
+      final notice = _PushNotice.capture(
+        context,
+        ServiceLocator.tryGet<AuthService>(),
+      );
       await profileViewModel.logout();
       if (context.mounted) {
         Navigator.pushNamedAndRemoveUntil(
@@ -250,6 +261,9 @@ class AuthActionHandler {
           (route) => false,
         );
       }
+      // After the navigation, never before: the check can wait on the network,
+      // and a route change clears the snackbars on screen.
+      unawaited(notice.showIfNeeded());
     } catch (e) {
       AppLogger.error('Logout failed', e);
       if (context.mounted) {
@@ -408,5 +422,42 @@ class AuthActionHandler {
       AppLogger.error('Could not open the mail app', e);
     }
     if (context.mounted) SnackBarUtils.showFailure(context, what: fallback);
+  }
+}
+
+/// BUT-2672: a sign-out without a connection leaves the phone's push token at
+/// Google, so the account's notices can go on arriving. Says so, once.
+class _PushNotice {
+  _PushNotice._(this._userId, this._authService, this._bars, this._message);
+
+  /// Everything the notice needs, read while the screen is still there.
+  factory _PushNotice.capture(BuildContext context, AuthService? authService) {
+    return _PushNotice._(
+      authService?.currentUserId,
+      authService,
+      CapturedSnackBars.capture(context),
+      context.l10n.signOutNotificationsMayContinue,
+    );
+  }
+
+  final String? _userId;
+  final AuthService? _authService;
+  final CapturedSnackBars _bars;
+  final String _message;
+
+  /// Call after the sign-out. Shows the line when the old account's token is
+  /// still this phone's.
+  Future<void> showIfNeeded() async {
+    final userId = _userId;
+    final ownership = ServiceLocator.tryGet<PushTokenOwnership>();
+    if (userId == null || ownership == null) return;
+    if (_authService?.currentUser != null) return;
+    if (!await ownership.isHeldBy(userId)) return;
+    // Still marked: ask for the deletion the sign-out asks for, so that a
+    // token not yet deleted while online is not reported.
+    if (await ownership.releaseFor(userId)) return;
+    // Someone may have signed in while this waited; the line is not theirs.
+    if (_authService?.currentUser != null) return;
+    _bars.showConfirmation(_message, showCloseButton: true);
   }
 }

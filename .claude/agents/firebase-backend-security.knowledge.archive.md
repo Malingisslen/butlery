@@ -12113,3 +12113,10 @@ url reach only the share sheet, the clipboard and the Ångra closure; logs carry
 `runtimeType`, and analytics the recipe id and method. Filed as Medium: "Stäng av länken" lives only in the sheet
 behind `RecipeLinksGate`, so Remote Config off with `system/config.recipeLinksEnabled` on leaves open links that the
 owner has no control to close.
+
+## 2026-12-27: BUT-2672/BUT-2718, push-token notice at sign-out and a user-scoped retag scheduler (pass)
+
+`_PushNotice` reads the uid before sign-out and asks `releaseFor(uid)` afterwards, so it cannot take the next account's
+token. `kStaleTagMarkers` leaves `_needsRetagging`'s marker set as it was. Filed as Medium: the batch in flight when
+`RetaggingScheduler` is disposed still saves. `UnifiedRecipeService.dispose` leaves its recipe list filled, so
+`getRecipeById` does not notice the account change, and `saveRecipeRaw` reads the current uid at save time.

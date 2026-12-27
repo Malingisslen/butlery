@@ -11313,6 +11313,16 @@ class AppLocalizationsSv extends AppLocalizations {
   String get textImportSourceUrl => 'Importerat från text';
 
   @override
+  String get signOutNotificationsMayContinue =>
+      'Notiser kan fortsätta komma tills du öppnar appen med nät.';
+
+  @override
+  String get taggingTagsKept => 'De tidigare taggarna behölls.';
+
+  @override
+  String get photoImportSourceUrl => 'Importerat från foto';
+
+  @override
   String get assistedImportSelectInstructionsError =>
       'Välj minst en instruktion';
 
