@@ -5,6 +5,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -42,6 +43,7 @@ import '../../infrastructure/factories/mock_factory.dart';
 import '../../infrastructure/factories/recipe_factory.dart';
 import '../../infrastructure/mocks/production_mocks.dart';
 import '../../infrastructure/mocks/widget_mocks.dart';
+import '../../views/design_states/state_harness.dart' show loadButlerySans;
 import '../../views/helpers/view_test_helpers.dart';
 
 class _LinkedService extends Mock implements LinkedRecipeService {}
@@ -148,8 +150,11 @@ void main() {
     }
   }
 
-  Future<void> pumpLink(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(420, 1400);
+  Future<void> pumpLink(
+    WidgetTester tester, {
+    Size size = const Size(420, 1400),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -278,6 +283,46 @@ void main() {
       isEmpty,
     );
     expect(find.text(_sv.recipeRatingUnrated), findsNothing);
+  });
+
+  testWidgets('at 200 % text "Spara" shows whole, over the head and in the '
+      'collapsed bar', (tester) async {
+    await loadButlerySans();
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    opens(answer());
+    await pumpLink(tester, size: const Size(360, 800));
+
+    final save = find.byKey(const ValueKey('test-recipe-detail-save-copy'));
+    void expectWhole() {
+      final label = tester.renderObject<RenderParagraph>(
+        find.descendant(of: save, matching: find.byType(RichText)),
+      );
+      expect(
+        label.size.height,
+        greaterThanOrEqualTo(label.getMaxIntrinsicHeight(label.size.width)),
+      );
+      final button = tester.getRect(save);
+      final more = tester.getRect(
+        find.byKey(const ValueKey('test-recipe-detail-more')),
+      );
+      expect(button.right, lessThanOrEqualTo(more.left));
+      expect(more.right, lessThanOrEqualTo(360));
+      expect(tester.takeException(), isNull);
+    }
+
+    expectWhole();
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    final title = tester.getRect(
+      find.descendant(
+        of: find.byType(RecipeCollapsedTitle),
+        matching: find.text('Dillkött'),
+      ),
+    );
+    expect(title.right, lessThanOrEqualTo(tester.getRect(save).left));
+    expectWhole();
   });
 
   testWidgets('a missing part is named, with nothing to do about it', (
