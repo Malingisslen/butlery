@@ -110,7 +110,9 @@ typedef ConfigBackedPhases = ({
 /// or rum (BUT-2722).
 /// 2.4.30: dried lasagne sheets are not meat (BUT-2743).
 /// 2.4.31: cuisine tags (BUT-2745).
-const String kTagGeneratorVersion = '2.4.31';
+/// 2.4.32: a bottle ("sprayflaska") is not read as pork, and English metric
+/// units are read as units.
+const String kTagGeneratorVersion = '2.4.32';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

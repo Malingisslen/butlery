@@ -34,13 +34,17 @@ abstract final class CompoundHead {
       _inflections.contains(rest) &&
       (rest != 't' || _endsInVowel.hasMatch(word));
 
+  static final _bottle = RegExp(r'flask(?:a|or)$');
+
   /// Whether [key] only happens to end the word it is found in: "gammal" and
   /// "mellanmål" hold no catfish, "malna" is ground, "grovmalen" holds no ale,
-  /// and "räksmörgås" no goose (BUT-2700).
+  /// and "räksmörgås" no goose (BUT-2700). Folded, "sprayflaska" is spelled
+  /// like "fläsk" and "läsk" with an ending.
   static bool _onlySharesLetters(String word, String key, int before) =>
       switch (key) {
         'mal' || 'ale' || 'rye' => word != key,
         'gas' => word.substring(0, before).endsWith('smor'),
+        'flask' || 'lask' => _bottle.hasMatch(word),
         _ => false,
       };
 
