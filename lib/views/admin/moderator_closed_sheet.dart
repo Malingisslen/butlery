@@ -11,6 +11,7 @@ import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/tinted_note.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
+import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 
 /// "Beslut": one decided report. Pops with true when the moderator asks to
 /// open it again; the caller confirms and does it.
@@ -31,20 +32,11 @@ class ModeratorClosedSheet extends StatelessWidget {
         : report.decision == ModeratorDecision.contentRemoved
         ? l10n.moderatorClosedRemovedBand
         : null;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        AppDimensions.space16,
-        0,
-        AppDimensions.space16,
-        AppDimensions.space16,
-      ),
+    return ButlerySheetFrame(
+      title: l10n.moderatorClosedSheetTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.moderatorClosedSheetTitle,
-            style: AppTextStyles.titleMedium,
-          ),
           ButleryListSection(
             rows: [
               ButleryListRow.info(
