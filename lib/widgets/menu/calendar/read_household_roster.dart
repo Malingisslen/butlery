@@ -7,7 +7,8 @@ import 'package:butlery/services/permission_service.dart';
 
 /// Read-only roster resolution (mirrors the generator's path — opening the
 /// menu must never CREATE a household). Null when there is no household or
-/// any read fails: presence is an optional layer, never a blocker.
+/// any read fails, one of two households included: a roster missing people
+/// must never stand in for the whole one (BUT-2729).
 Future<List<HouseholdRosterMember>?> readHouseholdRoster() async {
   try {
     final permission = ServiceLocator.tryGet<PermissionService>();
@@ -19,7 +20,7 @@ Future<List<HouseholdRosterMember>?> readHouseholdRoster() async {
     }
     final households = await householdRepo.eatingHouseholdsFor(uid);
     if (households.isEmpty) return null;
-    return await rosterService.getRosters(households.map((h) => h.id));
+    return await rosterService.tryGetRosters(households.map((h) => h.id));
   } catch (_) {
     return null;
   }

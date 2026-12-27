@@ -956,6 +956,59 @@ void main() {
       );
     });
 
+    test('the id of someone removed from the household never takes a real '
+        'person\'s allergens away (BUT-2729)', () async {
+      Map<DayOfWeek, Map<MealSlot, List<String>>> monday(List<String> ids) => {
+        DayOfWeek.mon: {MealSlot.middag: ids},
+      };
+      Lunchbox boxFor(List<String> ids) => Lunchbox(
+        source: LunchboxSource.prepDay,
+        recipeId: 'x',
+        takerIds: ids,
+      );
+      final empty = WeeklyMenuPlan.empty(
+        userId: 'u1',
+        date: DateTime(2026, 3, 2),
+      );
+      const everyone = {'selleri', 'mjölk', 'sesam', 'fisk'};
+
+      final present = await resolve(
+        plan: empty.copyWith(
+          presenceBySlot: monday(['u1', 'u2', kid, kid2, 'gone']),
+        ),
+      );
+      final away = await resolve(
+        plan: empty.copyWith(awayBySlot: monday(['gone'])),
+      );
+      for (final scope in [present, away]) {
+        expect(
+          scope.prefsAt(DayOfWeek.mon, MealSlot.middag).trackedAllergens,
+          everyone,
+        );
+      }
+
+      final box = await resolve(
+        plan: empty.copyWith(
+          lunchboxes: {
+            BoxSlots.lunch(DayOfWeek.mon): boxFor(['u2', 'gone']),
+            BoxSlots.lunch(DayOfWeek.tue): boxFor(['gone']),
+          },
+        ),
+      );
+      final milk = _dish('milk', allergen: {'mjölk': TriState.contains});
+      expect(box.safeForLunchbox(milk, DayOfWeek.mon), isFalse);
+      expect(box.safeForLunchbox(milk, DayOfWeek.tue), isFalse);
+
+      when(() => roster.tryGetRoster('hh1')).thenAnswer((_) async => null);
+      final unread = await resolve(
+        plan: empty.copyWith(awayBySlot: monday(['gone'])),
+      );
+      expect(
+        unread.prefsAt(DayOfWeek.mon, MealSlot.middag).trackedAllergens,
+        containsAll(everyone),
+      );
+    });
+
     test('a teen\'s trip laid over the week takes them out of lunch and '
         'middag on its days, as an adult\'s unticking does (hushållet del '
         '5b, kort 10)', () async {

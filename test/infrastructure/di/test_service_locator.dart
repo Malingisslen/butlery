@@ -398,6 +398,9 @@ class TestServiceLocator {
     when(
       () => rosterService.getRoster(any()),
     ).thenAnswer((_) async => const <HouseholdRosterMember>[]);
+    when(
+      () => rosterService.dinersChanged,
+    ).thenAnswer((_) => const Stream<void>.empty());
     getIt.registerSingleton<HouseholdRosterService>(rosterService);
 
     final familyRatingService = _MockFamilyRatingService();

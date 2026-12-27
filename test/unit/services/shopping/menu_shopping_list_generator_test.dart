@@ -44,6 +44,7 @@ import 'package:butlery/services/analytics/trackers/shopping_events_tracker.dart
 import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/pantry/pantry_service.dart';
+import 'package:butlery/services/menu/household_week_removed_people.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
 import 'package:butlery/services/shopping/week_list_follow_notice.dart';
 import 'package:butlery/services/shopping/week_list_follower.dart';
@@ -1356,13 +1357,20 @@ void main() {
 
     Future<double> shoppedMilk({
       required MealSlot slot,
-      required Map<DayOfWeek, Map<MealSlot, int>> eaterCounts,
+      Map<DayOfWeek, Map<MealSlot, int>> eaterCounts = const {},
+      Map<DayOfWeek, Map<MealSlot, List<String>>> presence = const {},
+      Set<String> removed = const {},
     }) async {
       when(() => menuService.readWeek(any())).thenAnswer(
         (_) async => _read(
-          _planWith([
-            _entry('r1', DayOfWeek.mon, slot),
-          ], eaterCounts: eaterCounts),
+          HouseholdWeekRemovedPeople.without(
+            _planWith(
+              [_entry('r1', DayOfWeek.mon, slot)],
+              presenceBySlot: presence,
+              eaterCounts: eaterCounts,
+            ),
+            removed,
+          ),
         ),
       );
       recipeService.setRecipeState(
@@ -1392,6 +1400,29 @@ void main() {
         },
       );
       expect(amount, 8);
+    });
+
+    test('someone removed from the household is one portion less, with and '
+        'without a stored count (BUT-2729)', () async {
+      const middag = MealSlot.middag;
+      const ticked = {
+        DayOfWeek.mon: {
+          middag: ['anna', 'bo', 'child'],
+        },
+      };
+      Future<double> milk(Set<String> removed, {int? count}) => shoppedMilk(
+        slot: middag,
+        presence: ticked,
+        eaterCounts: {
+          if (count != null) DayOfWeek.mon: {middag: count},
+        },
+        removed: removed,
+      );
+
+      expect(await milk({}), 3);
+      expect(await milk({'child'}), 2);
+      expect(await milk({}, count: 5), 5);
+      expect(await milk({'child'}, count: 5), 4);
     });
 
     test('a stored count of 2 halves a lunch authored for 4', () async {

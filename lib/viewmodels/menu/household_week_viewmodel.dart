@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 
 import 'package:butlery/models/household_roster_member.dart';
@@ -24,17 +26,27 @@ class HouseholdWeekViewModel extends BaseViewModel {
     required String? Function() currentUserId,
     required bool Function() isAdult,
     required SeenChangesStore seen,
+    Stream<void>? dinersChanged,
   }) : _loadRoster = loadRoster,
        _currentUserId = currentUserId,
        _isAdult = isAdult,
-       _seen = seen;
+       _seen = seen {
+    _dinersSub = dinersChanged?.listen((_) {
+      if (_rosterRead != null) unawaited(refreshRoster());
+    });
+  }
 
   final Future<List<HouseholdRosterMember>?> Function() _loadRoster;
   final String? Function() _currentUserId;
   final bool Function() _isAdult;
   final SeenChangesStore _seen;
+  StreamSubscription<void>? _dinersSub;
 
   Future<List<HouseholdRosterMember>?>? _rosterRead;
+
+  /// The number of the newest read started, and of the one [_roster] is from.
+  int _rosterRound = 0;
+  int _rosterFrom = 0;
   List<HouseholdRosterMember> _roster = const [];
   WeeklyMenuPlan? _shown;
   String? _loadedFor;
@@ -52,6 +64,9 @@ class HouseholdWeekViewModel extends BaseViewModel {
   bool get isTeen => active && !_isAdult();
 
   List<HouseholdRosterMember> get roster => _roster;
+
+  /// Whether [roster] has been read, empty or not.
+  bool get rosterKnown => _rosterFrom > 0;
 
   String? get currentUserId => _currentUserId();
 
@@ -72,17 +87,28 @@ class HouseholdWeekViewModel extends BaseViewModel {
     return null;
   }
 
-  /// One read of the roster for the calendar and the top row alike.
-  Future<List<HouseholdRosterMember>?> sharedRoster() {
-    final read = _rosterRead ??= _loadRoster().then((roster) {
-      if (roster != null && !isDisposed) {
-        _roster = roster;
-        _computedFor = null;
-        notifyListeners();
-      }
-      return roster;
-    });
-    return read;
+  /// One read of the roster for the calendar and the top row alike. A first
+  /// read that failed is made again on the next call.
+  Future<List<HouseholdRosterMember>?> sharedRoster() =>
+      _rosterRead ??= _readRoster();
+
+  /// Reads the roster again (BUT-2729). A failed read replaces nothing: the
+  /// answer is then the roster already known, or null when there is none.
+  Future<List<HouseholdRosterMember>?> refreshRoster() =>
+      _rosterRead = _readRoster();
+
+  Future<List<HouseholdRosterMember>?> _readRoster() async {
+    final round = ++_rosterRound;
+    final read = await _loadRoster();
+    // An older read that answers last must not replace a newer one.
+    if (read != null && round > _rosterFrom && !isDisposed) {
+      _roster = read;
+      _rosterFrom = round;
+      _computedFor = null;
+      notifyListeners();
+    }
+    if (!rosterKnown && round == _rosterRound) _rosterRead = null;
+    return rosterKnown ? _roster : null;
   }
 
   /// The week menu shows [plan]. Called after a frame, never from build.
@@ -194,6 +220,7 @@ class HouseholdWeekViewModel extends BaseViewModel {
 
   @override
   void dispose() {
+    unawaited(_dinersSub?.cancel());
     _seen.dispose();
     super.dispose();
   }

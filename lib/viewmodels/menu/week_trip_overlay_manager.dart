@@ -50,6 +50,11 @@ class WeekTripOverlayManager {
     _onChanged();
   }
 
+  /// The household's roster ids read now, for a merge that must know who is
+  /// gone (BUT-2729); null when they cannot be read. The roster in use here
+  /// is left alone: it changes together with the calendar's.
+  Future<List<String>?> readRosterIds() => _loadRoster();
+
   /// Reads the trips of [plan]'s household afresh, and the roster when the
   /// calendar has not handed one over. A personal week reads nothing.
   Future<void> refresh(WeeklyMenuPlan? plan) async {

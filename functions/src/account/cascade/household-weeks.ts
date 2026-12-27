@@ -41,6 +41,7 @@ export interface ErasedWeekPatch {
   awayBySlot?: Record<string, unknown>;
   usualEaters?: Record<string, unknown>;
   lunchboxes?: Record<string, unknown>;
+  eaterCounts?: Record<string, unknown>;
   entries?: Record<string, unknown>[];
   /** True when `contributorUserIds` names the uid. */
   removeContributor: boolean;
@@ -127,6 +128,9 @@ export function planErasedWeekScrub(
       ? { usualEaters: roles.usualEaters }
       : {}),
     ...(roles?.lunchboxes !== undefined ? { lunchboxes: roles.lunchboxes } : {}),
+    ...(roles?.eaterCounts !== undefined
+      ? { eaterCounts: roles.eaterCounts }
+      : {}),
     ...(entries !== null ? { entries } : {}),
     removeContributor,
     removeLastChanged,

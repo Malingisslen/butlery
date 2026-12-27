@@ -191,6 +191,7 @@ class MinFamiljViewModel extends BaseViewModel {
         );
       }
 
+      _rosterService.notifyDinersChanged();
       await _safeRefresh(householdId);
     }, errorPrefix: AppLocale.current.familyMemberSaveFailed);
   }
@@ -212,6 +213,7 @@ class MinFamiljViewModel extends BaseViewModel {
           ),
         ),
       );
+      _rosterService.notifyDinersChanged();
       await _safeRefresh(householdId);
     }, errorPrefix: AppLocale.current.familyConsentRevokeFailed);
   }
@@ -224,6 +226,7 @@ class MinFamiljViewModel extends BaseViewModel {
         throw StateError('Ingen aktiv hushållssession');
       }
       await _dinerProfileRepository.delete(dinerProfileId);
+      _rosterService.notifyDinersChanged();
       await _safeRefresh(householdId);
     }, errorPrefix: AppLocale.current.familyMemberRemoveFailed);
   }

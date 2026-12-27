@@ -46,6 +46,11 @@ export interface FakeWrite {
 export interface FakeFirestoreOptions {
   /** Return true to make `delete()` on that path reject (grpc code 13). */
   failDeleteAt?: (path: string) => boolean;
+  /**
+   * Return true to make a transaction that updates that path reject (grpc code
+   * 13), its message holding the path as Firestore's does.
+   */
+  failUpdateAt?: (path: string) => boolean;
   /** Make every `collection().add()` reject. */
   failAdds?: boolean;
   /** The value every `serverTimestamp()` sentinel resolves to. */
@@ -88,6 +93,10 @@ export interface FakeDocRef {
 
 export interface FakeQuery {
   limit(n: number): FakeQuery;
+  /** `documentId()` only; any other field throws. */
+  orderBy(field: string | FieldPath, direction?: "asc" | "desc"): FakeQuery;
+  /** The rows after [snap] in the query's order. */
+  startAfter(snap: { ref: { path: string } }): FakeQuery;
   /**
    * PROJECTS, like the real thing: after `select(...f)` a snapshot's `data()`
    * holds only `f` (`{}` for the field-less form) and `get()` returns
@@ -411,6 +420,11 @@ export class FakeFirestore {
       if (write.op === "update" && !this.docs.has(write.path)) {
         throw notFound(write.path);
       }
+      if (write.op === "update" && this.options.failUpdateAt?.(write.path)) {
+        throw Object.assign(new Error(`fake-firestore: update refused at ${write.path}`), {
+          code: 13,
+        });
+      }
     }
     for (const write of pending) this.apply(write);
     return result;
@@ -537,8 +551,17 @@ export class FakeFirestore {
       limit: number | null,
       filters: Filter[],
       fields: string[] | null = null,
+      page: { desc: boolean; after: string | null } = { desc: false, after: null },
     ): FakeQuery => ({
-      limit: (n: number) => query(n, filters, fields),
+      limit: (n: number) => query(n, filters, fields, page),
+      orderBy: (field: string | FieldPath, direction = "asc") => {
+        if (typeof field === "string" || !field.isEqual(FieldPath.documentId())) {
+          throw new Error("fake-firestore: orderBy is modelled for documentId() only");
+        }
+        return query(limit, filters, fields, { ...page, desc: direction === "desc" });
+      },
+      startAfter: (snap: { ref: { path: string } }) =>
+        query(limit, filters, fields, { ...page, after: snap.ref.path }),
       select: (...f: string[]) => {
         // Dotted paths would answer wrong QUIETLY in both directions: a flat
         // `"a.b"` key where the real thing nests, and `get("a.b")` reading
@@ -551,7 +574,7 @@ export class FakeFirestore {
             );
           }
         }
-        return query(limit, filters, f);
+        return query(limit, filters, f, page);
       },
       where: (field: string | FieldPath, op: string, value: unknown) => {
         let name: string;
@@ -562,10 +585,13 @@ export class FakeFirestore {
         } else {
           throw new Error("fake-firestore: a FieldPath other than documentId() is not modelled");
         }
-        return query(limit, [...filters, { field: name, op, value }], fields);
+        return query(limit, [...filters, { field: name, op, value }], fields, page);
       },
       get: async () => {
-        const matching = candidates().filter((p) => {
+        const after = page.after;
+        const ordered = page.desc ? [...candidates()].reverse() : candidates();
+        const matching = ordered.filter((p) => {
+          if (after !== null && (page.desc ? p >= after : p <= after)) return false;
           const stored = this.docs.get(p);
           return (
             stored !== undefined &&
@@ -576,10 +602,10 @@ export class FakeFirestore {
             )
           );
         });
-        const page = (limit === null ? matching : matching.slice(0, limit)).map(
+        const rows = (limit === null ? matching : matching.slice(0, limit)).map(
           (p) => this.snapshot(p, fields),
         );
-        return { size: page.length, empty: page.length === 0, docs: page };
+        return { size: rows.length, empty: rows.length === 0, docs: rows };
       },
     });
     return query(null, []);

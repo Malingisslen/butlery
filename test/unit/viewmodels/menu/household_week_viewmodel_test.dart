@@ -1,6 +1,8 @@
 // What the household week shows beyond the week: "Ändrad av", the one line
 // for a big save, who may edit, and the notice for someone else's save.
 
+import 'dart:async';
+
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -287,6 +289,76 @@ void main() {
 
     expect(reads, 1);
     expect(vm.memberNames, ['Erik']);
+  });
+
+  group('a roster read again (BUT-2729)', () {
+    late List<Future<List<HouseholdRosterMember>?>> answers;
+    late StreamController<void> diners;
+    late HouseholdWeekViewModel vm;
+    final both = [_member('erik', 'Erik'), _member('barn', 'Elsa')];
+    final one = [_member('erik', 'Erik')];
+
+    setUp(() {
+      answers = [];
+      diners = StreamController<void>.broadcast();
+      vm = HouseholdWeekViewModel(
+        loadRoster: () => answers.removeAt(0),
+        currentUserId: () => 'me',
+        isAdult: () => true,
+        seen: SeenChangesStore(writeDelay: Duration.zero),
+        dinersChanged: diners.stream,
+      );
+    });
+
+    tearDown(() async {
+      vm.dispose();
+      await diners.close();
+    });
+
+    test('replaces the one known, for later callers too', () async {
+      answers = [Future.value(both), Future.value(one)];
+      await vm.sharedRoster();
+      expect(await vm.refreshRoster(), one);
+      expect(await vm.sharedRoster(), one);
+      expect(vm.memberNames, ['Erik']);
+    });
+
+    test('that fails replaces nothing', () async {
+      answers = [Future.value(both), Future.value()];
+      await vm.sharedRoster();
+      expect(await vm.refreshRoster(), both);
+      expect(await vm.sharedRoster(), both);
+      expect(vm.memberNames, ['Erik', 'Elsa']);
+    });
+
+    test('after a first read that failed is a new read', () async {
+      answers = [Future.value(), Future.value(both)];
+      expect(await vm.sharedRoster(), isNull);
+      expect(vm.rosterKnown, isFalse);
+      expect(await vm.sharedRoster(), both);
+    });
+
+    test('that answers after a newer one is dropped', () async {
+      final slow = Completer<List<HouseholdRosterMember>?>();
+      answers = [Future.value(both), slow.future, Future.value(one)];
+      await vm.sharedRoster();
+      final older = vm.refreshRoster();
+      await vm.refreshRoster();
+      slow.complete(both);
+      expect(await older, one);
+      expect(vm.memberNames, ['Erik']);
+    });
+
+    test('follows a diner saved or deleted on this device, once the roster '
+        'has been asked for', () async {
+      diners.add(null);
+      await pumpEventQueue();
+      answers = [Future.value(both), Future.value(one)];
+      await vm.sharedRoster();
+      diners.add(null);
+      await pumpEventQueue();
+      expect(vm.memberNames, ['Erik']);
+    });
   });
 
   group('someone else\'s save replacing the week on screen', () {

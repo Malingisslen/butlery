@@ -124,6 +124,10 @@ class ConflictScreen {
         setError: errors.add,
         refresh: refreshed.add,
         suitsLunchbox: (_) => true,
+        readRosterIds: () {
+          rosterReads++;
+          return readRoster();
+        },
       ),
     );
     manager.weekConflicts.listen(conflicts.add);
@@ -140,6 +144,10 @@ class ConflictScreen {
 
   WeeklyMenuPlan? plan;
   bool disposed = false;
+
+  /// Who lives in the household when a merge asks.
+  Future<List<String>?> Function() readRoster = () async => null;
+  int rosterReads = 0;
   final errors = <String>[];
   final refreshed = <String?>[];
   final traces = <String>[];

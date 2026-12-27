@@ -14,6 +14,7 @@ import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/services/menu/seen_changes_store.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
@@ -144,6 +145,9 @@ Future<HouseholdWeekRig> pumpHouseholdCalendar(
   WeeklyMenuPlan plan, {
   bool adult = true,
   bool asList = false,
+  Future<List<HouseholdRosterMember>?> Function()? loadRoster,
+  Stream<void>? dinersChanged,
+  HouseholdTripService? trips,
 }) async {
   final service = HouseholdWeekService();
   addTearDown(service.writes.close);
@@ -157,11 +161,13 @@ Future<HouseholdWeekRig> pumpHouseholdCalendar(
     service: service,
     recipeService: recipes,
     shoppingListGenerator: MockShopping(),
+    householdTrips: trips,
   );
   addTearDown(vm.dispose);
   final seen = SeenChangesStore(writeDelay: Duration.zero);
   final household = HouseholdWeekViewModel(
-    loadRoster: () async => hhRoster,
+    loadRoster: loadRoster ?? () async => hhRoster,
+    dinersChanged: dinersChanged,
     currentUserId: () => 'me',
     isAdult: () => adult,
     seen: seen,
