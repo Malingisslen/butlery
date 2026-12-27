@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:butlery/services/user_service/own_allergen_list_base.dart';
 import 'package:butlery/widgets/common/list/butlery_checkbox_grid.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
 import 'package:butlery/core/di/di_container.dart';
@@ -39,10 +40,14 @@ void main() {
   setUp(() async {
     await GetIt.instance.reset();
     registerFallbackValue(UserAllergenPreferences.defaults);
+    registerFallbackValue(OwnAllergenListBase(UserAllergenPreferences.none));
     userService = MockUserService();
     stubOwnPreferences(userService, _seedPrefs);
     when(
-      () => userService.updateAllergenPreferences(any()),
+      () => userService.updateAllergenPreferences(
+        any(),
+        builtOn: any(named: 'builtOn'),
+      ),
     ).thenAnswer((_) async => true);
     GetIt.instance.registerSingleton<UserService>(userService);
     prod.ServiceLocator.initialize(DIContainer());
@@ -83,7 +88,10 @@ void main() {
 
   UserAllergenPreferences lastSaved() =>
       verify(
-            () => userService.updateAllergenPreferences(captureAny()),
+            () => userService.updateAllergenPreferences(
+              captureAny(),
+              builtOn: any(named: 'builtOn'),
+            ),
           ).captured.last
           as UserAllergenPreferences;
 
@@ -385,7 +393,12 @@ void main() {
 
     verify(userService.withdrawAllergenConsent).called(1);
     expect(find.text(sv.ownAllergenRemoved), findsOneWidget);
-    verifyNever(() => userService.updateAllergenPreferences(any()));
+    verifyNever(
+      () => userService.updateAllergenPreferences(
+        any(),
+        builtOn: any(named: 'builtOn'),
+      ),
+    );
   });
 
   testWidgets('a failed removal says so, not that the choices are gone', (
@@ -417,7 +430,12 @@ void main() {
     await tester.pumpAndSettle();
 
     verifyNever(userService.withdrawAllergenConsent);
-    verifyNever(() => userService.updateAllergenPreferences(any()));
+    verifyNever(
+      () => userService.updateAllergenPreferences(
+        any(),
+        builtOn: any(named: 'builtOn'),
+      ),
+    );
   });
 
   group('consent before the first stored choice (BUT-2569)', () {
@@ -448,7 +466,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(eggTicked(tester), isFalse);
-      verifyNever(() => userService.updateAllergenPreferences(any()));
+      verifyNever(
+        () => userService.updateAllergenPreferences(
+          any(),
+          builtOn: any(named: 'builtOn'),
+        ),
+      );
     });
 
     testWidgets('agreeing saves the tick with its record, and the next tick '
@@ -485,14 +508,22 @@ void main() {
     ) async {
       stubOwnPreferences(userService, UserAllergenPreferences.none);
       when(
-        () => userService.updateAllergenPreferences(any()),
+        () => userService.updateAllergenPreferences(
+          any(),
+          builtOn: any(named: 'builtOn'),
+        ),
       ).thenAnswer((_) async => false);
       await pumpView(tester);
 
       await tapEgg(tester);
       await tester.tap(find.text(sv.ownAllergenConsentAgree));
       await tester.pumpAndSettle();
-      verify(() => userService.updateAllergenPreferences(any())).called(1);
+      verify(
+        () => userService.updateAllergenPreferences(
+          any(),
+          builtOn: any(named: 'builtOn'),
+        ),
+      ).called(1);
       expect(find.text(sv.allergenUsuallyRule), findsNothing);
     });
 
@@ -583,7 +614,12 @@ void main() {
       await tester.pumpAndSettle();
 
       verify(userService.retryLoadProfile).called(1);
-      verifyNever(() => userService.updateAllergenPreferences(any()));
+      verifyNever(
+        () => userService.updateAllergenPreferences(
+          any(),
+          builtOn: any(named: 'builtOn'),
+        ),
+      );
     });
   });
 

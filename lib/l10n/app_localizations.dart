@@ -37038,6 +37038,48 @@ abstract class AppLocalizations {
   /// **'Ja, utan {allergen}'**
   String menuAllergyDoubtUseSuggestion(String allergen);
 
+  /// After a yes to the allergy question in the week's wish: offer to keep the allergen in the user's own list.
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till {allergen} i dina allergier?'**
+  String menuAllergyKeepTitle(String allergen);
+
+  /// Says the offer is about the user's own allergy only, and where a child's belongs.
+  ///
+  /// In sv, this message translates to:
+  /// **'Säg bara ja om du själv inte tål {allergen}. Då gäller det varje vecka.\n\nÄr det någon annan, till exempel ett barn eller en gäst, svarar du nej. Den här veckan planeras utan {allergen} ändå. Ett barns allergier kan en vuxen lägga till under Mitt hushåll.'**
+  String menuAllergyKeepBody(String allergen);
+
+  /// Accepts the offer to keep the allergen.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ja, lägg till'**
+  String get menuAllergyKeepYes;
+
+  /// Declines the offer; the wish still leaves the allergen out.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nej, bara den här veckan'**
+  String get menuAllergyKeepNo;
+
+  /// Confirmation after the allergen was added to the user's own list.
+  ///
+  /// In sv, this message translates to:
+  /// **'Tillagt. Du ändrar dina allergier under Allergener & kost.'**
+  String get menuAllergyKept;
+
+  /// The save failed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att lägga till {allergen}'**
+  String menuAllergyKeepFailedTitle(String allergen);
+
+  /// The save failed: the list is unchanged, the wish still applies.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dina allergier är inte ändrade. Den här veckan planeras utan {allergen} ändå. Du kan lägga till det under Allergener & kost.'**
+  String menuAllergyKeepFailedBody(String allergen);
+
   /// Meny-rutan del 1: close and go back to the wish field; no menu is made.
   ///
   /// In sv, this message translates to:

@@ -24,6 +24,7 @@ import 'package:butlery/services/user_service/home_household_writer.dart';
 import 'package:butlery/services/user_service/profile_cache.dart';
 import 'package:butlery/services/user_service/profile_lookups.dart';
 import 'package:butlery/services/user_service/own_profile_port.dart';
+import 'package:butlery/services/user_service/own_allergen_list_base.dart';
 import 'package:butlery/services/user_service/own_allergen_settings_writer.dart';
 import 'package:butlery/services/user_service/own_profile_loader.dart';
 import 'package:butlery/services/user_service/profile_status_writer.dart';
@@ -381,8 +382,10 @@ class UserService extends ChangeNotifier
       _settings.updateNotificationSettings(enabled);
 
   @override
-  Future<bool> updateAllergenPreferences(UserAllergenPreferences preferences) =>
-      _allergens.update(preferences);
+  Future<bool> updateAllergenPreferences(
+    UserAllergenPreferences preferences, {
+    required OwnAllergenListBase builtOn,
+  }) => _allergens.update(preferences, builtOn: builtOn);
 
   @override
   Future<bool> withdrawAllergenConsent() => _allergens.withdraw();

@@ -13,6 +13,7 @@ import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'package:butlery/services/user_service/own_allergen_list_base.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/firebase/firebase_auth_repository.dart';
@@ -135,6 +136,9 @@ void main() {
                   showOnDetail: false,
                   showCoverage: false,
                 ).withOwnConsent(DateTime.utc(2026, 12, 21)),
+                builtOn: OwnAllergenListBase(
+                  b.allergenPreferences ?? UserAllergenPreferences.none,
+                ),
               ),
               isTrue,
             ),

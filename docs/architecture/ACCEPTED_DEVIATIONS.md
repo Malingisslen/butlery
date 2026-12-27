@@ -10484,3 +10484,16 @@ Defaults taken while mending small faults from a chain test, not Malin's decisio
 - **English metric units read as the Swedish ones.** "500 milliliters vegetable stock" gets the verdict of "500 ml vegetable
   stock". That can be FREE where the row was unknown, because the unit was read as part of the food's name. The line is
   rewritten before it is read (`UnitDefinitions.withMetric`), since the server mirrors the table of short forms.
+
+### A changed allergy list refuses an old copy (2026-12-27)
+
+SUPERSEDES "refused when the stored consent changed on another device" in the BUT-2569 entry. Default taken, not
+Malin's decision. There is no Linear issue.
+
+- **What.** `updateAllergenPreferences` compares the stored allergens, diets and consent with the list the edit was
+  built on (`isSameListAs`). If the stored list is neither that one nor the new one, nothing is written and the
+  profile shows the stored list.
+- **Why.** Each save replaces the whole list. A phone that had been open a while could drop an allergy added on
+  another device, in the household shares too. Keeping an allergy from the week's wish made that easier to hit,
+  since the list is not on screen there.
+- **Not compared.** The display switches and "visa okända i menyn": the later save wins, as before.

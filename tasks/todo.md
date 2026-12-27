@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-27): minnas ett ja på allergifrågan i veckans önskemål
+
+Se `tasks/allergisvar-plan.md`.
+
 # Aktiv plan (2026-12-27): bara vuxna godkänner ett barns matprofil (BUT-2751)
 
 Se `tasks/but-2751-plan.md`.

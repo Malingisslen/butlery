@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/services/user_service/own_allergen_list_base.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as prod;
 import 'package:butlery/l10n/app_localizations.dart';
@@ -55,7 +56,12 @@ Future<void> _pumpWithSaveError(WidgetTester tester, ThemeData theme) async {
       ),
     ),
   );
-  when(() => service.updateAllergenPreferences(any())).thenAnswer(
+  when(
+    () => service.updateAllergenPreferences(
+      any(),
+      builtOn: any(named: 'builtOn'),
+    ),
+  ).thenAnswer(
     (_) async => false,
   );
   GetIt.instance.registerSingleton<UserService>(service);
@@ -93,6 +99,7 @@ void main() {
   setUp(() async {
     await GetIt.instance.reset();
     registerFallbackValue(UserAllergenPreferences.defaults);
+    registerFallbackValue(OwnAllergenListBase(UserAllergenPreferences.none));
   });
 
   tearDown(() async {
