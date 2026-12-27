@@ -33,6 +33,7 @@ import 'package:butlery/services/import/parsers/recipe_time_extractor.dart';
 import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
 import 'package:butlery/services/import/post_text/run_on_listed_rows.dart';
 import 'package:butlery/services/import/post_text/run_on_recipe_text.dart';
+import 'package:butlery/services/import/post_text/run_on_sentence.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
@@ -1819,13 +1820,34 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     for (final at in {for (final r in ingredients) r.line}) {
       final cutOut = ingredients.where((r) => r.line == at);
       final line = lines[at].trim();
-      if (!breaksLines ||
-          cutOut.any((r) => r.listed) ||
-          stepLines.contains(line) ||
-          !RunOnRecipeText.listsMoreThan(line, cutOut.map((r) => r.text))) {
+      if (!breaksLines || stepLines.contains(line)) continue;
+      final isTaken = cutOut.any((r) => r.listed);
+      final losesFood =
+          !isTaken &&
+          RunOnRecipeText.listsMoreThan(line, cutOut.map((r) => r.text));
+      if (!losesFood && !RunOnSentence.opensOnLead(line)) continue;
+      final parted = _rowsCutFrom(line);
+      if (parted == null) {
+        if (losesFood) {
+          takeIngredient(at, _parseIngredientLine(line) ?? line, rescued: true);
+        }
         continue;
       }
-      takeIngredient(at, _parseIngredientLine(line) ?? line, rescued: true);
+      final stoodAs = cutOut.first;
+      ingredients
+        ..removeWhere((r) => r.line == at)
+        ..addAll([
+          for (final row in parted)
+            _IngredientRow(
+              at,
+              row,
+              section: stoodAs.section,
+              part: RunOnSentence.partIn(line) ?? stoodAs.part,
+              shown: stoodAs.shown,
+              listed: true,
+              rescued: true,
+            ),
+        ]);
     }
 
     // STAGE 4: FINAL CLEANUP
@@ -1851,16 +1873,28 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       }
       isRescued = true;
       final parsed = _parseIngredientLine(row);
-      final text =
-          parsed == null || RunOnListedRows.namesMoreThan(row, [parsed])
-          ? row
-          : parsed;
+      final texts =
+          _rowsCutFrom(row) ??
+          [
+            parsed == null || RunOnListedRows.namesMoreThan(row, [parsed])
+                ? row
+                : parsed,
+          ];
       ingredients
         ..removeWhere(
           (r) =>
               r.line == at && row.toLowerCase().contains(r.text.toLowerCase()),
         )
-        ..add(_IngredientRow(from, text, listed: true, rescued: true));
+        ..addAll([
+          for (final text in texts)
+            _IngredientRow(
+              from,
+              text,
+              part: RunOnSentence.partIn(row),
+              listed: true,
+              rescued: true,
+            ),
+        ]);
     }
     if (isRescued) keptRows = inOrder();
     keptRows = [
@@ -1960,6 +1994,16 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     );
     return (recipe: recipe, confidences: structured.confidences);
   }
+
+  /// [RunOnSentence.rowsIn] as rows read, each as it was written when the
+  /// reading leaves out a word: "1 krm salt (och zhoug)".
+  List<String>? _rowsCutFrom(String line) =>
+      RunOnSentence.rowsIn(line)?.map((row) {
+        final parsed = _parseIngredientLine(row);
+        return parsed != null && RunOnSentence.keepsAllOf(row, parsed)
+            ? parsed
+            : row;
+      }).toList();
 
   List<_IngredientRow> _joinBrokenRows(List<_IngredientRow> rows) {
     final joined = <_IngredientRow>[];
