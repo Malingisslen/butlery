@@ -30,6 +30,7 @@ import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_frame.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
+import 'package:butlery/widgets/menu/calendar/week_range_label.dart';
 
 part 'shopping_merge_sheet_parts.dart';
 part 'shopping_merge_target_row.dart';

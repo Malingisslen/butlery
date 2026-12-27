@@ -28011,4 +28011,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get usualWeeksOwnReturn =>
       'If you remove a week the household stops sharing, and your own saved weeks apply again.';
+
+  @override
+  String get weeklyMenuPairedNextWeek => 'Next week is filled too';
+
+  @override
+  String get weeklyMenuPairedThisWeek => 'This week is filled too';
+
+  @override
+  String weeklyMenuPairedWeek(int week) {
+    return 'Week $week is filled too';
+  }
+
+  @override
+  String get weeklyMenuPairedShow => 'Show';
+
+  @override
+  String a11yWeeklyMenuPairedShow(int week) {
+    return 'Show week $week';
+  }
+
+  @override
+  String shoppingMergeSummaryWeeks(
+    int recipes,
+    String from,
+    String to,
+    String items,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      recipes,
+      locale: localeName,
+      other: '$recipes dishes',
+      one: '1 dish',
+    );
+    return '$_temp0, $from to $to. After merging it becomes $items.';
+  }
 }

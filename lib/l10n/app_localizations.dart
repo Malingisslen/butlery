@@ -41969,6 +41969,47 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Tar du bort en vecka slutar hushållet dela, och dina egna sparade veckor gäller igen.'**
   String get usualWeeksOwnReturn;
+
+  /// BUT-2548: line under the week header when next week was filled by the same wish.
+  ///
+  /// In sv, this message translates to:
+  /// **'Nästa vecka är också fylld'**
+  String get weeklyMenuPairedNextWeek;
+
+  /// BUT-2548: weeklyMenuPairedNextWeek seen from the later week.
+  ///
+  /// In sv, this message translates to:
+  /// **'Denna vecka är också fylld'**
+  String get weeklyMenuPairedThisWeek;
+
+  /// BUT-2548: weeklyMenuPairedNextWeek when the other week is neither this nor next.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vecka {week} är också fylld'**
+  String weeklyMenuPairedWeek(int week);
+
+  /// BUT-2548: goes to the other filled week.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa'**
+  String get weeklyMenuPairedShow;
+
+  /// BUT-2548: what a screen reader says for weeklyMenuPairedShow.
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa vecka {week}'**
+  String a11yWeeklyMenuPairedShow(int week);
+
+  /// BUT-2548: shoppingMergeSummary when two weeks are sent together; {items} is shoppingMergeItemCount.
+  ///
+  /// In sv, this message translates to:
+  /// **'{recipes, plural, =1{1 rätt} other{{recipes} rätter}}, {from} till {to}. Efter sammanslagning blir det {items}.'**
+  String shoppingMergeSummaryWeeks(
+    int recipes,
+    String from,
+    String to,
+    String items,
+  );
 }
 
 class _AppLocalizationsDelegate

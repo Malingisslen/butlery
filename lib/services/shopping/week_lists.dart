@@ -39,6 +39,32 @@ class WeekLists {
             _ownWeekLists.expand(WeekListReconciler.menuRows),
       );
 
+  /// The week sent to the list together with [week] that still has something
+  /// to buy there; null when there is none, also once all of it is ticked. The
+  /// nearest one after [week] comes first.
+  DateTime? sentBeside(DateTime week) {
+    final rows = household()?.items ?? rowsOn(_ownWeekLists.toList());
+    final sent = SentWeeks.of([week], rows);
+    final key = keyOf(week);
+    if (sent == null || !sent.weeks.contains(key)) return null;
+    // A week emptied after the send keeps its place in the range. Only rows
+    // the week's follow would take off with it say it still has dishes: a
+    // ticked or hand-changed row stays on the list for good.
+    final toBuy = {
+      for (final row in WeekListReconciler.rowsOf(rows, ShoppingRowOrigin.plan))
+        if (!WeekListReconciler.isSettled(row))
+          ...?ShoppingItemOrigins.weeksOf(row.origins)?.keys,
+    };
+    final others = [
+      for (final other in sent.weeks)
+        if (other != key && toBuy.contains(other)) other,
+    ];
+    final beside =
+        others.where((other) => other.compareTo(key) > 0).firstOrNull ??
+        others.lastOrNull;
+    return beside == null ? null : IsoWeekUtils.weekStartOfKey(beside);
+  }
+
   /// The list [weeks] are on; null when none of them has one.
   UnifiedShoppingList? listOf(List<String> weeks, {bool ownWeek = false}) {
     final shared = household(ownWeek: ownWeek);

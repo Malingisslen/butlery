@@ -23225,5 +23225,32 @@
   "usualWeeksSaveFailed": "Det gick inte att spara. Försök igen.",
   "@usualWeeksSaveFailed": {"description": "BUT-2539: several usual weeks."},
   "usualWeeksOwnReturn": "Tar du bort en vecka slutar hushållet dela, och dina egna sparade veckor gäller igen.",
-  "@usualWeeksOwnReturn": {"description": "BUT-2539: several usual weeks."}
+  "@usualWeeksOwnReturn": {"description": "BUT-2539: several usual weeks."},
+  "weeklyMenuPairedNextWeek": "Nästa vecka är också fylld",
+  "@weeklyMenuPairedNextWeek": {
+    "description": "BUT-2548: line under the week header when next week was filled by the same wish."
+  },
+  "weeklyMenuPairedThisWeek": "Denna vecka är också fylld",
+  "@weeklyMenuPairedThisWeek": {
+    "description": "BUT-2548: weeklyMenuPairedNextWeek seen from the later week."
+  },
+  "weeklyMenuPairedWeek": "Vecka {week} är också fylld",
+  "@weeklyMenuPairedWeek": {
+    "description": "BUT-2548: weeklyMenuPairedNextWeek when the other week is neither this nor next.",
+    "placeholders": {"week": {"type": "int"}}
+  },
+  "weeklyMenuPairedShow": "Visa",
+  "@weeklyMenuPairedShow": {
+    "description": "BUT-2548: goes to the other filled week."
+  },
+  "a11yWeeklyMenuPairedShow": "Visa vecka {week}",
+  "@a11yWeeklyMenuPairedShow": {
+    "description": "BUT-2548: what a screen reader says for weeklyMenuPairedShow.",
+    "placeholders": {"week": {"type": "int"}}
+  },
+  "shoppingMergeSummaryWeeks": "{recipes, plural, =1{1 rätt} other{{recipes} rätter}}, {from} till {to}. Efter sammanslagning blir det {items}.",
+  "@shoppingMergeSummaryWeeks": {
+    "description": "BUT-2548: shoppingMergeSummary when two weeks are sent together; {items} is shoppingMergeItemCount.",
+    "placeholders": {"recipes": {"type": "int"}, "from": {"type": "String"}, "to": {"type": "String"}, "items": {"type": "String"}}
+  }
 }
