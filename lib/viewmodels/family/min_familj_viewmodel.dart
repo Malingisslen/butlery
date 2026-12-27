@@ -10,6 +10,7 @@ import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/permission_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/base_viewmodel.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 
@@ -27,12 +28,14 @@ class MinFamiljViewModel extends BaseViewModel {
   final DinerProfileRepository _dinerProfileRepository;
   final HouseholdRosterService _rosterService;
   final PermissionService _permissionService;
+  final OwnProfileReader? _ownProfile;
 
   MinFamiljViewModel({
     HouseholdRepository? householdRepository,
     DinerProfileRepository? dinerProfileRepository,
     HouseholdRosterService? rosterService,
     PermissionService? permissionService,
+    OwnProfileReader? ownProfile,
   }) : _householdRepository =
            householdRepository ?? ServiceLocator.get<HouseholdRepository>(),
        _dinerProfileRepository =
@@ -41,7 +44,16 @@ class MinFamiljViewModel extends BaseViewModel {
        _rosterService =
            rosterService ?? ServiceLocator.get<HouseholdRosterService>(),
        _permissionService =
-           permissionService ?? ServiceLocator.get<PermissionService>();
+           permissionService ?? ServiceLocator.get<PermissionService>(),
+       _ownProfile = ownProfile ?? ServiceLocator.tryGet<OwnProfileReader>() {
+    _ownProfile?.addListener(notifyListeners);
+  }
+
+  @override
+  void dispose() {
+    _ownProfile?.removeListener(notifyListeners);
+    super.dispose();
+  }
 
   Household? _household;
   List<HouseholdRosterMember> _roster = const [];
@@ -56,6 +68,24 @@ class MinFamiljViewModel extends BaseViewModel {
   List<DinerProfile> get familyMembers => _familyMembers;
 
   String? get householdId => _household?.id;
+
+  /// Whether the signed-in person may add, change or remove a child: a child's
+  /// profile rests on a guardian's consent, which a minor cannot give
+  /// (BUT-2751). `firestore.rules` holds the same line.
+  bool get canManageChildren =>
+      _ownProfile?.currentUserProfile?.isAccountAdult ?? false;
+
+  /// A loaded profile that is under 18, as opposed to one not loaded yet.
+  bool get isTeen =>
+      _ownProfile?.currentUserProfile != null && !canManageChildren;
+
+  void _requireAdultForChild({required bool child}) {
+    if (child && !canManageChildren) {
+      throw StateError(
+        'Bara en vuxen får spara eller ta bort ett barns profil.',
+      );
+    }
+  }
 
   /// The group the household is left through (H-66), or null when there is
   /// none or nobody else in it.
@@ -126,6 +156,10 @@ class MinFamiljViewModel extends BaseViewModel {
       if (householdId == null || uid == null) {
         throw StateError('Ingen aktiv hushållssession');
       }
+
+      _requireAdultForChild(
+        child: ageBand.isMinor || (existing?.isMinor ?? false),
+      );
 
       final trimmed = name.trim();
       if (trimmed.isEmpty) {
@@ -210,6 +244,7 @@ class MinFamiljViewModel extends BaseViewModel {
       if (householdId == null) {
         throw StateError('Ingen aktiv hushållssession');
       }
+      _requireAdultForChild(child: profile.isMinor);
       await _dinerProfileRepository.update(
         profile.copyWith(
           allergenPreferences: null,
@@ -224,13 +259,14 @@ class MinFamiljViewModel extends BaseViewModel {
   }
 
   /// Permanently remove a family member (and, via the cascade, their ratings).
-  Future<bool> deleteFamilyMember(String dinerProfileId) async {
+  Future<bool> deleteFamilyMember(DinerProfile profile) async {
     return executeAsyncVoid(() async {
       final householdId = _household?.id;
       if (householdId == null) {
         throw StateError('Ingen aktiv hushållssession');
       }
-      await _dinerProfileRepository.delete(dinerProfileId);
+      _requireAdultForChild(child: profile.isMinor);
+      await _dinerProfileRepository.delete(profile.id);
       _rosterService.notifyDinersChanged();
       await _safeRefresh(householdId);
     }, errorPrefix: AppLocale.current.familyMemberRemoveFailed);

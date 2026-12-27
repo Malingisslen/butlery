@@ -659,6 +659,20 @@ service cloud.firestore {
               || data.guardianConsent.get('includesAllergenConsent', false) == true);
     }
 
+    // BUT-2765: a consent is recorded in the writer's own name. One that was
+    // already stored keeps its giver through another member's edit, as long as
+    // the edit does not widen it.
+    function dinerConsentGiverOk(data, stored) {
+      let c = data.get('guardianConsent', null);
+      let s = stored.get('guardianConsent', null);
+      return c == null
+        || c.get('byUid', null) == request.auth.uid
+        || (s != null
+            && c.diff(s).affectedKeys().hasOnly(['includesAllergenConsent'])
+            && (c.get('includesAllergenConsent', false) == false
+                || s.get('includesAllergenConsent', false) == true));
+    }
+
     // USER DATA - Private to each user
     
     // User's private data (recipes, friends, etc.)
@@ -2620,21 +2634,33 @@ service cloud.firestore {
     }
 
     match /diner_profiles/{profileId} {
-      // Any household member may read/create/update/delete profiles in their
-      // household. The consent invariant is replicated server-side, and
+      // Any household member may read the profiles in their household and
+      // write an adult's. The consent invariant is replicated server-side, and
       // householdId is immutable (no re-parenting a child's profile).
+      //
+      // BUT-2751: a child's profile rests on a guardian's consent, so only an
+      // adult member writes or deletes it. The band is compared first, so a
+      // write of an adult's profile costs no extra read.
       allow read: if isHouseholdMember(resource.data.householdId);
 
       allow create: if isHouseholdMember(request.resource.data.householdId)
         && hasRequiredFields(['householdId', 'name', 'ageBand',
              'createdBy', 'createdAt', 'updatedAt'])
-        && dinerConsentValid(request.resource.data);
+        && request.resource.data.createdBy == request.auth.uid
+        && dinerConsentValid(request.resource.data)
+        && dinerConsentGiverOk(request.resource.data, {})
+        && (request.resource.data.ageBand == 'adult' || isAccountAdult());
 
       allow update: if isHouseholdMember(resource.data.householdId)
         && cannotModify(['householdId', 'createdBy', 'createdAt'])
-        && dinerConsentValid(request.resource.data);
+        && dinerConsentValid(request.resource.data)
+        && dinerConsentGiverOk(request.resource.data, resource.data)
+        && ((resource.data.get('ageBand', null) == 'adult'
+              && request.resource.data.ageBand == 'adult')
+            || isAccountAdult());
 
-      allow delete: if isHouseholdMember(resource.data.householdId);
+      allow delete: if isHouseholdMember(resource.data.householdId)
+        && (resource.data.get('ageBand', null) == 'adult' || isAccountAdult());
     }
 
     match /family_ratings/{ratingId} {

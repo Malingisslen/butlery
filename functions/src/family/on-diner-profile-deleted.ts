@@ -6,7 +6,7 @@
  * need (BUT-2740).
  *
  * On the server and not in the app that deletes, since a member may not write
- * another member's own weeks, and a teen may delete a profile but not write
+ * another member's own weeks, and a teen may delete an adult guest but not write
  * the household's week.
  *
  * A diner profile's id can be another person's account id: `firestore.rules`

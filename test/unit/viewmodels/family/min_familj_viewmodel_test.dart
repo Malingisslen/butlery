@@ -21,10 +21,12 @@ import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
 import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/services/user_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/viewmodels/family/min_familj_viewmodel.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/factories/mock_factory.dart';
+import '../../../infrastructure/mocks/fake_own_profile.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/base_unit_test.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
@@ -65,6 +67,10 @@ void main() {
     );
     TestServiceLocator.registerSingleton<PermissionService>(
       MockFactory.createPermissionService(currentUserId: _malin),
+    );
+
+    TestServiceLocator.registerSingleton<OwnProfileReader>(
+      FakeOwnProfile.adult(),
     );
 
     fs = FakeFirebaseFirestore();
@@ -374,7 +380,7 @@ void main() {
       await vm.load();
       final liam = await seedLiam(vm);
 
-      final ok = await vm.deleteFamilyMember(liam.id);
+      final ok = await vm.deleteFamilyMember(liam);
 
       expect(ok, isTrue);
       expect(vm.familyMembers, isEmpty);
@@ -406,9 +412,94 @@ void main() {
       await pumpEventQueue();
       expect(told, 2);
 
-      await vm.deleteFamilyMember(liam.id);
+      await vm.deleteFamilyMember(liam);
       await pumpEventQueue();
       expect(told, 3);
+    });
+  });
+
+  group('only an adult manages a child (BUT-2751)', () {
+    void signInAs(OwnProfileReader own) =>
+        TestServiceLocator.registerSingleton<OwnProfileReader>(own);
+
+    Future<bool> save(
+      MinFamiljViewModel vm,
+      DinerAgeBand band, {
+      DinerProfile? existing,
+    }) => vm.saveFamilyMember(
+      existing: existing,
+      name: 'Liam',
+      ageBand: band,
+      guardianConsentGiven: true,
+      allergenConsentGiven: false,
+    );
+
+    for (final band in DinerAgeBand.values.where((b) => b.isMinor)) {
+      test('a teenager cannot add a ${band.name}', () async {
+        signInAs(FakeOwnProfile.teen());
+        final vm = _vm();
+        await vm.load();
+
+        expect(vm.isTeen, isTrue);
+        expect(await save(vm, band), isFalse);
+        expect(await dinerRepo.getByHousehold(vm.householdId!), isEmpty);
+      });
+    }
+
+    test('a teenager can add an adult guest', () async {
+      signInAs(FakeOwnProfile.teen());
+      final vm = _vm();
+      await vm.load();
+
+      expect(await save(vm, DinerAgeBand.adult), isTrue);
+      expect(vm.familyMembers.single.ageBand, DinerAgeBand.adult);
+      expect(await vm.deleteFamilyMember(vm.familyMembers.single), isTrue);
+    });
+
+    test('a teenager cannot change, withdraw for or remove a child', () async {
+      final adult = _vm();
+      await adult.load();
+      expect(await save(adult, DinerAgeBand.child), isTrue);
+      final liam = adult.familyMembers.single;
+
+      signInAs(FakeOwnProfile.teen());
+      final vm = _vm();
+      await vm.load();
+      expect(await save(vm, DinerAgeBand.child, existing: liam), isFalse);
+      expect(await save(vm, DinerAgeBand.adult, existing: liam), isFalse);
+      expect(await vm.withdrawAllergenConsent(liam), isFalse);
+      expect(await vm.deleteFamilyMember(liam), isFalse);
+
+      final stored = await dinerRepo.getByHousehold(vm.householdId!);
+      expect(stored.single.ageBand, DinerAgeBand.child);
+    });
+
+    test('a teenager cannot turn an adult guest into a child', () async {
+      signInAs(FakeOwnProfile.teen());
+      final vm = _vm();
+      await vm.load();
+      await save(vm, DinerAgeBand.adult);
+      final guest = vm.familyMembers.single;
+
+      expect(await save(vm, DinerAgeBand.child, existing: guest), isFalse);
+      expect(vm.familyMembers.single.ageBand, DinerAgeBand.adult);
+    });
+
+    test('a profile that loads late opens it for the adult', () async {
+      final own = FakeOwnProfile.notLoaded();
+      signInAs(own);
+      final vm = _vm();
+      await vm.load();
+      expect(vm.isTeen, isFalse);
+      expect(vm.canManageChildren, isFalse);
+      expect(await save(vm, DinerAgeBand.child), isFalse);
+
+      var told = 0;
+      vm.addListener(() => told++);
+      own.loadAdult();
+      expect(told, 1);
+      expect(vm.canManageChildren, isTrue);
+      vm.dispose();
     });
   });
 

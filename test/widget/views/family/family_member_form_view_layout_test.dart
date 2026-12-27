@@ -13,6 +13,7 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/views/family/family_member_form_view.dart';
 import 'package:butlery/views/family/profile_colors.dart';
@@ -22,6 +23,7 @@ import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
+import '../../../infrastructure/mocks/fake_own_profile.dart';
 import '../../../test_support/base_unit_test.dart';
 
 class _MockHouseholdRepository extends Mock implements HouseholdRepository {}
@@ -58,6 +60,9 @@ void main() {
   setUp(() async {
     await BaseUnitTest.setupUnitWithProductionLocator();
 
+    TestServiceLocator.registerSingleton<OwnProfileReader>(
+      FakeOwnProfile.adult(),
+    );
     final householdRepo = _MockHouseholdRepository();
     when(
       () => householdRepo.ensureForUser(any()),
@@ -79,6 +84,27 @@ void main() {
   tearDown(() async {
     await TestServiceLocator.reset();
     prod_di.ServiceLocator.reset();
+  });
+
+  testWidgets('a teenager is offered an adult guest only (BUT-2751)', (
+    tester,
+  ) async {
+    TestServiceLocator.registerSingleton<OwnProfileReader>(
+      FakeOwnProfile.teen(),
+    );
+    final sv = AppLocalizationsSv();
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        wrapInScaffold: false,
+        child: const FamilyMemberFormView(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(sv.familyChildrenAdultsOnly), findsOneWidget);
+    expect(find.text('Vuxen'), findsOneWidget);
+    expect(find.text(sv.ageBandChild), findsNothing);
+    expect(find.text(sv.familyConsentSectionTitle), findsNothing);
   });
 
   testWidgets('a short add form starts right under the top bar', (
