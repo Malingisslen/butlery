@@ -123,7 +123,6 @@ Future<void> showEntryActions(
       mayChange &&
       partyAllowed(vm, household) &&
       !dayHasPassed(plan!, day);
-  final needsLine = atMiddag ? partyDishLine(context, vm, entry) : null;
   final on = open && dishSwapsOn;
   final found = vm.resolveForNavigation(entry.recipeId);
   final recipe = on || swaps.isNotEmpty ? found : null;
@@ -155,7 +154,9 @@ Future<void> showEntryActions(
       showRecipe: canOpen,
       showWhoEats: openPresence != null,
       cookValue: cookValue,
-      allergenLine: needsLine ?? mealAllergenLine(context, vm, entry),
+      allergenLine:
+          partyDishLine(context, vm, entry) ??
+          mealAllergenLine(context, vm, entry),
       swapBackTitle: _swapBackTitle(vm, entry),
       whoCanOpen: _whoCanOpen(l10n, vm, entry, household),
       swaps: swaps,

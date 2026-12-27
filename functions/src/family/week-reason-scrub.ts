@@ -121,13 +121,13 @@ export function keysNotHeld(keys: ReadonlySet<string>, held: HeldKeys): Set<stri
 const PARTY_DIETS: ReadonlySet<string> = new Set(["vegetarisk", "vegansk"]);
 
 /**
- * What the guests need of the dish a [row] of [week] is on: a middag, a
- * party's other dishes included, on a day that is not over.
+ * What the guests need of the dish a [row] of [week] is on, at any meal of a
+ * party day that is not over (`PartyNeedsVerdict.needsAt` in the app).
  */
 function guestNeeds(week: DocumentData, weekId: string, row: unknown, today: string): string[] {
   if (typeof week.partyNeeds !== "string") return [];
   const dish = dishOf(week, row);
-  if (dish === undefined || (dish.slot !== "middag" && dish.course == null)) return [];
+  if (dish === undefined) return [];
   const coming = withoutPassedNeeds(week.partyNeeds, mondayOfWeekId(weekId), today) ?? week.partyNeeds;
   return coming.split(";")
     .map((part) => part.split(":"))

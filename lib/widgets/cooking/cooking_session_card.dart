@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/core/constants/routes.dart';
-import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/l10n/app_localizations.dart';
@@ -171,11 +170,5 @@ void openCookingSessionRecipe(BuildContext context, CookingSession session) {
   final service = ServiceLocator.tryGet<UnifiedRecipeService>();
   final recipe = service?.libraryRecipeById(session.recipeId);
   if (recipe == null) return;
-  Navigator.pushNamed(
-    context,
-    Routes.recipeDetail,
-    arguments: partyDinnerEnabled()
-        ? <String, dynamic>{'recipe': recipe, 'findGuestNeeds': true}
-        : recipe,
-  );
+  Navigator.pushNamed(context, Routes.recipeDetail, arguments: recipe);
 }

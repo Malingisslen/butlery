@@ -130,6 +130,8 @@ Future<WeeklyMenuPlan> _seedWeek(
 }
 
 void main() {
+  setUpAll(() => registerFallbackValue(const GetOptions()));
+
   group('HouseholdWeekId', () {
     test('of and weekKeyOf round-trip, zero-padded', () {
       final id = HouseholdWeekId.of(_hid, _feb);
@@ -244,6 +246,28 @@ void main() {
         isNull,
       );
     });
+
+    test(
+      'fetchFreshWeek reads the same week and refuses the same people',
+      () async {
+        final firestore = FakeFirebaseFirestore();
+        await _seedHousehold(firestore);
+        await _seedWeek(firestore, _feb, entries: [_entry('r1')]);
+
+        final read = await _repo(
+          firestore,
+        ).fetchFreshWeek(userId: _hid, weekStart: _feb);
+        expect(read.week!.entries.single.recipeId, 'r1');
+        expect(read.fromServer, isTrue);
+        await expectLater(
+          _repo(
+            firestore,
+            authedUserId: _carol,
+          ).fetchFreshWeek(userId: _hid, weekStart: _feb),
+          throwsA(isA<PermissionDeniedException>()),
+        );
+      },
+    );
 
     test('a non-member is refused and nothing is written', () async {
       final firestore = FakeFirebaseFirestore();
@@ -578,46 +602,105 @@ void main() {
   test(
     'a week read the server refuses becomes PermissionDeniedException',
     () async {
-      registerFallbackValue(const GetOptions());
-      final firestore = _MockFirestore();
-      final households = _MockCollection();
-      final household = _MockDoc();
-      final weeks = _MockCollection();
       final week = _MockDoc();
-      final householdSnap = _MockSnap();
-      when(
-        () => firestore.collection(FirestoreCollections.households),
-      ).thenReturn(households);
-      when(() => households.doc(_hid)).thenReturn(household);
-      when(() => household.get(any())).thenAnswer((_) async => householdSnap);
-      when(() => householdSnap.exists).thenReturn(true);
-      when(() => householdSnap.data()).thenReturn({
-        'memberUserIds': [_alice, _bob],
-      });
-      when(
-        () => household.collection(FirestoreCollections.householdWeeks),
-      ).thenReturn(weeks);
-      when(() => weeks.doc(any())).thenReturn(week);
-      when(() => week.get()).thenThrow(
+      when(() => week.get(any())).thenThrow(
         FirebaseException(plugin: 'cloud_firestore', code: 'permission-denied'),
       );
-      final auth = FakeAuthRepository()
-        ..setAuthState(
-          user: FakeUser(uid: _alice),
-          userId: _alice,
-          isAuthenticated: true,
-        );
-      final repo = FirebaseHouseholdWeekPlanRepository(
-        homeHouseholdFor: (_) => null,
-        firestore: firestore,
-        authRepository: auth,
-      );
       await expectLater(
-        repo.fetchForWeek(userId: _hid, weekStart: DateTime(2026, 2, 2)),
+        _repoOverWeek(
+          week,
+        ).fetchForWeek(userId: _hid, weekStart: DateTime(2026, 2, 2)),
         throwsA(isA<PermissionDeniedException>()),
       );
     },
   );
+
+  test('a watched week answers fetchForWeek, but a fresh read asks the '
+      'server and says when only the cache answered', () async {
+    final stored = FakeFirebaseFirestore();
+    await _seedHousehold(stored);
+    await _seedWeek(stored, _feb, entries: [_entry('r1')]);
+    final weeks = _weeks(stored);
+    final real = await weeks.doc('2026-W06').get();
+    final live = _MockSnap();
+    when(() => live.exists).thenReturn(true);
+    when(live.data).thenReturn(real.data());
+    when(() => live.id).thenReturn(real.id);
+    when(() => live.reference).thenReturn(real.reference);
+    when(() => live.metadata).thenReturn(_Metadata(isFromCache: false));
+    final copy = _MockSnap();
+    when(() => copy.exists).thenReturn(false);
+    when(() => copy.metadata).thenReturn(_Metadata(isFromCache: true));
+    final ref = _MockDoc();
+    when(ref.snapshots).thenAnswer((_) => Stream.value(live));
+    when(() => ref.get(any())).thenAnswer((_) async => copy);
+    final repo = _repoOverWeek(ref);
+
+    await repo.live.watchWeek(userId: _hid, weekStart: _feb);
+    final watched = await repo.fetchForWeek(userId: _hid, weekStart: _feb);
+    expect(watched!.entries.single.recipeId, 'r1');
+    verifyNever(() => ref.get(any()));
+
+    // The listener is not told that the connection is gone.
+    final fresh = await repo.fetchFreshWeek(userId: _hid, weekStart: _feb);
+    expect(fresh.fromServer, isFalse);
+    await repo.fetchFreshWeek(
+      userId: _hid,
+      weekStart: _feb,
+      copyOnly: true,
+    );
+    expect(
+      [
+        for (final o in verify(() => ref.get(captureAny())).captured)
+          (o as GetOptions).source,
+      ],
+      [Source.serverAndCache, Source.cache],
+    );
+    repo.live.stopWatching();
+  });
+}
+
+/// A member's repository whose every week is [week].
+FirebaseHouseholdWeekPlanRepository _repoOverWeek(_MockDoc week) {
+  final firestore = _MockFirestore();
+  final households = _MockCollection();
+  final household = _MockDoc();
+  final weeks = _MockCollection();
+  final householdSnap = _MockSnap();
+  when(
+    () => firestore.collection(FirestoreCollections.households),
+  ).thenReturn(households);
+  when(() => households.doc(_hid)).thenReturn(household);
+  when(() => household.get(any())).thenAnswer((_) async => householdSnap);
+  when(() => householdSnap.exists).thenReturn(true);
+  when(householdSnap.data).thenReturn({
+    'memberUserIds': [_alice, _bob],
+  });
+  when(
+    () => household.collection(FirestoreCollections.householdWeeks),
+  ).thenReturn(weeks);
+  when(() => weeks.doc(any())).thenReturn(week);
+  final auth = FakeAuthRepository()
+    ..setAuthState(
+      user: FakeUser(uid: _alice),
+      userId: _alice,
+      isAuthenticated: true,
+    );
+  return FirebaseHouseholdWeekPlanRepository(
+    homeHouseholdFor: (_) => null,
+    firestore: firestore,
+    authRepository: auth,
+  );
+}
+
+class _Metadata extends Fake implements SnapshotMetadata {
+  _Metadata({required this.isFromCache});
+
+  @override
+  final bool isFromCache;
+
+  @override
+  bool get hasPendingWrites => false;
 }
 
 class _MockFirestore extends Mock implements FirebaseFirestore {}

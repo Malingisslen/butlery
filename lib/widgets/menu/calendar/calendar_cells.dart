@@ -334,6 +334,10 @@ class _DayCells {
     );
   }
 
+  /// The day has a party whose guests need something, so a mark there may be
+  /// for a guest and not for "någon hemma".
+  bool get _guestsNeed => plan.needsOn(day).isNotEmpty;
+
   Widget _mealCell(BuildContext context, MealSlot slot) {
     if (plan.boxAt(day, slot) != null) return _boxCell(context, slot);
     final entry = plan.entryAt(day, slot);
@@ -403,7 +407,7 @@ class _DayCells {
           allergenUnsafe: state == null
               ? vm.isAllergenUnsafe(entry.id)
               : state == PartyDishState.unsafe,
-          party: party,
+          party: party || _guestsNeed,
           fixedDayBroken: dishes.any((e) => vm.isFixedDayBroken(e.id)),
           unjudged: state == null
               ? vm.isAllergenUnchecked(entry.id)
@@ -597,6 +601,7 @@ class _DayCells {
         marks: CalendarCellMarks(
           isNew: entries.any((e) => vm.isRecentlyPlaced(e.id)),
           allergenUnsafe: entries.any((e) => vm.isAllergenUnsafe(e.id)),
+          party: _guestsNeed,
           fixedDayBroken: entries.any((e) => vm.isFixedDayBroken(e.id)),
           unjudged: entries.any((e) => vm.isAllergenUnchecked(e.id)),
           placementOrder: order,
