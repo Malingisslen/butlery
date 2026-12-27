@@ -9,12 +9,18 @@ import 'package:flutter/material.dart';
 import 'package:butlery/widgets/common/buttons/choice_option.dart';
 import 'package:butlery/widgets/common/layout/butlery_divider.dart';
 
+import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/core/utils/contextual_time_formatter.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/widgets/common/press_fill.dart';
 import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/input/butlery_checkbox.dart';
 import 'package:butlery/widgets/common/list/butlery_disclosure_row.dart';
+import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
+import 'package:butlery/widgets/common/icons/butlery_icons.dart';
+import 'package:butlery/widgets/common/input/styled_input.dart';
+import 'package:butlery/widgets/common/layout/tinted_note.dart';
 
 /// The small capitals above a field: "NAMN", "FÄRG".
 class FormFieldLabel extends StatelessWidget {
@@ -27,6 +33,75 @@ class FormFieldLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppDimensions.space8),
       child: SectionHeading(text),
+    );
+  }
+}
+
+/// A text field under the same grey heading as the pickers. The shared
+/// field's own label is the dark one, so it is given none.
+class FormTextField extends StatelessWidget {
+  const FormTextField({
+    required this.label,
+    required this.hint,
+    required this.controller,
+    super.key,
+  });
+
+  final String label;
+  final String hint;
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The field takes the name itself, so it is read once.
+        ExcludeSemantics(child: SectionHeading(label)),
+        const SizedBox(
+          height: AppDimensions.space8 - AppDimensions.fieldTapPad,
+        ),
+        StyledInput(
+          semanticLabel: label,
+          hint: hint,
+          controller: controller,
+        ),
+      ],
+    );
+  }
+}
+
+/// When the stored guardian consent was given.
+class FormConsentNote extends StatelessWidget {
+  const FormConsentNote({required this.givenAt, super.key});
+
+  final DateTime givenAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final color = Theme.of(context).colorScheme.onSurface;
+    final date = ContextualTimeFormatter.shortDateWithYear(
+      givenAt,
+      localeName: l10n.localeName,
+    );
+    return TintedNote(
+      child: Row(
+        children: [
+          ButleryIcon(
+            ButleryIcons.shieldCheck,
+            size: AppDimensions.iconSize18,
+            color: color,
+          ),
+          const SizedBox(width: AppDimensions.space8),
+          Expanded(
+            child: Text(
+              '${l10n.familyConsentGivenPrefix} $date',
+              style: TintedNote.textStyle(context),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

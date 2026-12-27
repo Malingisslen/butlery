@@ -358,10 +358,6 @@ class StyledInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Wrap with Semantics when a semanticLabel is provided but no visible label
-    final effectiveSemanticLabel =
-        semanticLabel ?? (label == null ? hint : null);
-
     final borders = styledInputBorders(
       context,
       square: square,
@@ -435,19 +431,24 @@ class StyledInput extends StatelessWidget {
       return LabeledField(label: label, child: textField);
     }
 
-    // BUT-539: with no label, an explicit Semantics wrapper carries the
-    // screen-reader name, hint and current value.
-    final field = LabeledField(child: textField);
-    if (effectiveSemanticLabel != null) {
-      return Semantics(
-        label: effectiveSemanticLabel,
-        hint: hint,
-        value: controller?.text,
-        textField: true,
-        child: field,
-      );
+    // BUT-539: with no label the field is still named for a screen reader.
+    final name = semanticLabel ?? hint;
+    // A hint with the same words already names the field while it shows. The
+    // name is '' then, not null, so the tree keeps its shape and the focus.
+    Widget named(String text) => LabeledField(
+      semanticLabel: name != hint || text.isNotEmpty || name == null
+          ? name
+          : '',
+      child: textField,
+    );
+    final typed = controller;
+    // Nothing tells when such a field is typed in, so it is always named.
+    if (typed == null) {
+      return LabeledField(semanticLabel: name, child: textField);
     }
-
-    return field;
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: typed,
+      builder: (context, value, _) => named(value.text),
+    );
   }
 }

@@ -23077,7 +23077,7 @@ abstract class AppLocalizations {
   /// No description provided for @familyNameHint.
   ///
   /// In sv, this message translates to:
-  /// **'Smeknamn eller initial räcker – vi behöver inte fullständigt namn.'**
+  /// **'Smeknamn eller initial räcker'**
   String get familyNameHint;
 
   /// No description provided for @familyColorLabel.
@@ -23119,7 +23119,7 @@ abstract class AppLocalizations {
   /// No description provided for @familyAdultSwitchTitle.
   ///
   /// In sv, this message translates to:
-  /// **'Byta till Vuxen?'**
+  /// **'Byta till vuxen?'**
   String get familyAdultSwitchTitle;
 
   /// No description provided for @familyAdultSwitchBody.
