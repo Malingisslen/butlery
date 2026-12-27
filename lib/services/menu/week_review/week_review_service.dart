@@ -18,6 +18,7 @@ import 'package:butlery/services/menu/week_review/week_review_plan.dart';
 import 'package:butlery/services/menu/week_review/week_review_store.dart';
 import 'package:butlery/services/menu/week_review/week_review_window.dart';
 import 'package:butlery/services/shopping/cooked_portions.dart';
+import 'package:butlery/services/shopping/lunchbox_shopping_portions.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
 
 export 'package:butlery/services/menu/week_review/week_review_plan.dart'
@@ -343,12 +344,24 @@ class WeekReviewService with ErrorHandlingMixin {
             SwappedRows.portionsIn(recipe, d.entry.variants).isNotEmpty) {
           throw StateError('Week review: the household could not be read');
         }
-        final portions = leftoverBatchPortions(
-          week,
-          d.entry,
-          recipe,
-          householdSize: _householdSize?.call(week),
-        );
+        // With nobody home the list bought for the lunchboxes alone (BUT-2733).
+        final portions = week.nobodyHome(d.entry.day, d.entry.meal)
+            ? cookedPortionsFor(
+                week,
+                d.entry,
+                recipe,
+                LunchboxShoppingPortions.of(
+                  week,
+                  (_) => null,
+                  householdSize: null,
+                ),
+              )
+            : leftoverBatchPortions(
+                week,
+                d.entry,
+                recipe,
+                householdSize: _householdSize?.call(week),
+              );
         dishes.add((
           recipe: recipe,
           variants: (household ?? PortionHousehold.off)
