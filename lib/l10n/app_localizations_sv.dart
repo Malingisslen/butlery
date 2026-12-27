@@ -27518,4 +27518,138 @@ class AppLocalizationsSv extends AppLocalizations {
   String partyUncheckedDiet(String recipe) {
     return 'Kosten är inte kontrollerad för $recipe.';
   }
+
+  @override
+  String get usualWeeksMore => 'Fler vanliga veckor';
+
+  @override
+  String get usualWeeksMoreSubtitle => 'Till exempel barn varannan vecka';
+
+  @override
+  String get usualWeeksTitle => 'Vanliga veckor';
+
+  @override
+  String get usualWeeksSwitches => 'Byter';
+
+  @override
+  String usualWeeksEveryOtherOn(String day) {
+    return 'Varannan vecka, på ${day}ar';
+  }
+
+  @override
+  String get usualWeeksByHand => 'Du byter själv';
+
+  @override
+  String get usualWeeksNewWeek => 'Ny vecka';
+
+  @override
+  String get usualWeeksTwoTitle => 'Två vanliga veckor';
+
+  @override
+  String get usualWeeksCurrentLabel => 'Veckan du har nu';
+
+  @override
+  String get usualWeeksOtherLabel => 'Den andra veckan';
+
+  @override
+  String get usualWeeksDefaultFirst => 'Barnvecka';
+
+  @override
+  String get usualWeeksDefaultSecond => 'Egen vecka';
+
+  @override
+  String get usualWeeksNext => 'Fortsätt';
+
+  @override
+  String get usualWeeksSharedNotice =>
+      'Alla i hushållet ser de vanliga veckorna.';
+
+  @override
+  String get usualWeeksNameHint => 'Till exempel Semestervecka';
+
+  @override
+  String get usualWeeksNameLabel => 'Namn';
+
+  @override
+  String get usualWeeksWhoEats => 'Vilka äter';
+
+  @override
+  String get usualWeeksCountRow => 'Antal som äter';
+
+  @override
+  String get usualWeeksDone => 'Klar';
+
+  @override
+  String get usualWeeksSaveName => 'Spara';
+
+  @override
+  String get usualWeeksRename => 'Byt namn';
+
+  @override
+  String get usualWeeksRemove => 'Ta bort veckan';
+
+  @override
+  String usualWeeksRemoved(String name) {
+    return '$name är borttagen';
+  }
+
+  @override
+  String get usualWeeksWhenTitle => 'När byter ni vecka?';
+
+  @override
+  String get usualWeeksEveryOther => 'Varannan vecka';
+
+  @override
+  String get usualWeeksISwitch => 'Jag byter själv';
+
+  @override
+  String get usualWeeksChangeDay => 'Bytesdag';
+
+  @override
+  String usualWeeksStarts(String date) {
+    return 'Börjar $date';
+  }
+
+  @override
+  String get usualWeeksFromDinner => 'Bytet gäller från middagen.';
+
+  @override
+  String get usualWeeksPickTitle => 'Vilken vecka är det?';
+
+  @override
+  String get usualWeeksEveryoneEats => 'Alla äter';
+
+  @override
+  String usualWeeksNamesEat(String names) {
+    return '$names äter';
+  }
+
+  @override
+  String usualWeeksCountEats(int count) {
+    return '$count äter';
+  }
+
+  @override
+  String usualWeeksDinnerOn(String days) {
+    return 'middag $days';
+  }
+
+  @override
+  String usualWeeksFrom(String name, String day) {
+    return '$name från $day';
+  }
+
+  @override
+  String get usualWeeksSwap => 'Byt';
+
+  @override
+  String get usualWeeksChangedMeanwhile =>
+      'Någon annan hann ändra de vanliga veckorna. Spara igen för att behålla din ändring.';
+
+  @override
+  String get usualWeeksSaveFailed => 'Det gick inte att spara. Försök igen.';
+
+  @override
+  String get usualWeeksOwnReturn =>
+      'Tar du bort en vecka slutar hushållet dela, och dina egna sparade veckor gäller igen.';
 }

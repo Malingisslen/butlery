@@ -7,6 +7,9 @@
   before reaching the collaborator; a sibling method in the same suite usually already has that
   case to copy. Same shape as the guard-POSITION rule above, wearing an error-reporting costume
   (BUT-1718).
+- **A retry or refresh called from `initState` can notify a SHARED source synchronously, during
+  build.** Pin it with the other listener already mounted underneath; a view pumped alone never
+  sees it (BUT-2539).
 - **A test asserting that a value SURVIVES a rebuild cannot tell "carried through" from "never
   rebuilt"** — the fixture REACHING the branch is a separate fact from the assertion
   DISCRIMINATING it. Pin the rebuild itself beside the carry (BUT-1971).
