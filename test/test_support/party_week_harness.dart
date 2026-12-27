@@ -1,0 +1,120 @@
+/// A real week view model over one stored week, for the party tests
+/// (BUT-2546). The unit locator has to be set up first.
+library;
+
+import 'dart:async';
+
+import 'package:mocktail/mocktail.dart';
+
+import 'package:butlery/models/menu/weekly_menu_plan.dart';
+import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/models/user_profile.dart';
+import 'package:butlery/repositories/interfaces/auth_repository.dart';
+import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
+import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
+import 'package:butlery/services/shopping/menu_shopping_list_generator.dart';
+import 'package:butlery/services/unified/unified_recipe_service.dart';
+import 'package:butlery/services/user_service.dart';
+import 'package:butlery/viewmodels/menu/meal_allergen_scope.dart';
+import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+
+import '../infrastructure/di/test_service_locator.dart';
+import '../infrastructure/mocks/production_mocks.dart';
+import 'own_recipes_only.dart';
+import 'party_fixtures.dart';
+import 'week_wish_fixtures.dart';
+
+class _MockRepo extends Mock implements WeeklyMenuPlanRepository {}
+
+class _MockUserService extends Mock implements UserService {}
+
+class _MockRecipes extends Mock
+    with OwnRecipesOnly
+    implements UnifiedRecipeService {}
+
+class _MockShopping extends Mock implements MenuShoppingListGenerator {}
+
+class _FakeWeeklyMenuPlan extends Fake implements WeeklyMenuPlan {}
+
+final partyRecipes = <String, Recipe>{
+  for (final r in [
+    nutDish,
+    unknownDish,
+    safeDish,
+    wishRecipe('soup', title: 'Soppa'),
+    wishRecipe('cake', title: 'Kaka', mealType: 'Dessert'),
+    wishRecipe('roast', title: 'Stek'),
+  ])
+    r.id: r,
+};
+
+/// Tracks nothing and lets unknown dishes through, so only the guests' needs
+/// decide.
+const partyHousehold = UserAllergenPreferences(
+  trackedAllergens: {},
+  trackedDietary: {},
+  includeUnknownInMenu: true,
+);
+
+class PartyWeek {
+  PartyWeek(WeeklyMenuPlan first) : stored = first {
+    final userService = _MockUserService();
+    when(() => userService.currentUserProfile).thenReturn(
+      UserProfile(
+        uid: 'u',
+        displayName: 'Test',
+        email: 't@example.com',
+        joinedAt: DateTime(2026),
+        lastActiveAt: DateTime(2026),
+      ),
+    );
+    registerFallbackValue(_FakeWeeklyMenuPlan());
+    final repo = _MockRepo();
+    when(() => repo.save(any())).thenAnswer((inv) async {
+      saves++;
+      stored = inv.positionalArguments.first as WeeklyMenuPlan;
+      await serverAnswer?.future;
+    });
+    when(
+      () => repo.fetchForWeek(
+        userId: any(named: 'userId'),
+        weekStart: any(named: 'weekStart'),
+      ),
+    ).thenAnswer((_) async => stored);
+    (TestServiceLocator.get<AuthRepository>() as FakeAuthRepository)
+        .setAuthState(userId: 'u');
+    service = WeeklyMenuPlanService(repository: repo, userService: userService);
+    final recipes = _MockRecipes();
+    when(() => recipes.stateStream).thenAnswer((_) => const Stream.empty());
+    when(() => recipes.getRecipeById(any())).thenAnswer(
+      (inv) => partyRecipes[inv.positionalArguments.single],
+    );
+    vm = WeeklyMenuPlanViewModel(
+      service: service,
+      recipeService: recipes,
+      shoppingListGenerator: _MockShopping(),
+      readDislikes: () async => const {},
+      allergenScope: (_) async => MealAllergenScope(
+        household: partyHousehold,
+      ),
+      allergenScopeOn: () => false,
+    );
+  }
+
+  WeeklyMenuPlan stored;
+  int saves = 0;
+
+  /// Set to hold the server's answer to a save: never completed is a phone
+  /// that is offline.
+  Completer<void>? serverAnswer;
+  late final WeeklyMenuPlanService service;
+  late final WeeklyMenuPlanViewModel vm;
+
+  Future<void> load() => vm.loadWeek(partyMonday);
+
+  Future<void> dispose() async {
+    vm.dispose();
+    await service.onDispose();
+  }
+}

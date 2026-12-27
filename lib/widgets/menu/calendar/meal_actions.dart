@@ -4,21 +4,20 @@ library;
 
 import 'dart:async';
 
-import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import 'package:butlery/core/extensions/localization_extension.dart';
+import 'package:butlery/widgets/menu/party/party_labels.dart';
+import 'package:butlery/widgets/menu/party/party_entry.dart';
+import 'package:butlery/widgets/menu/party/party_dish_status.dart';
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
-import 'package:butlery/services/menu/cook_quick_pool.dart';
-import 'package:butlery/services/menu/day_suggestion_picker.dart';
-import 'package:butlery/services/menu/dish_shortfall.dart';
-import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/viewmodels/menu/adapt_dish_factory.dart';
 import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
@@ -30,13 +29,12 @@ import 'package:butlery/widgets/menu/adapt/entry_swaps.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_slot_cells.dart';
 import 'package:butlery/widgets/menu/calendar/cook_picker_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/dish_sheet.dart';
+import 'package:butlery/widgets/menu/calendar/meal_swap_suggestions.dart';
 import 'package:butlery/widgets/menu/calendar/move_picker.dart';
 import 'package:butlery/widgets/menu/calendar/move_with_undo.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_row_meta.dart';
 import 'package:butlery/widgets/menu/calendar/undo_or_offer.dart';
 import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
-import 'package:butlery/widgets/menu/calendar/week_wish_of.dart';
-import 'package:butlery/widgets/menu/day_suggestion_sheet.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 
 /// The rows for the dish at [day] / [slot]. Does nothing when the meal holds
@@ -50,6 +48,7 @@ Future<void> showMealActions(
   PresenceTapCallback? openPresence,
   @visibleForTesting Future<List<Recipe>> Function()? swapSuggestions,
   HouseholdWeekViewModel? household,
+  bool Function() partyEnabled = partyDinnerEnabled,
 }) async {
   final at = vm.entriesAt(day, slot);
   if (at.isEmpty) return;
@@ -61,6 +60,7 @@ Future<void> showMealActions(
     openPresence: openPresence,
     swapSuggestions: swapSuggestions,
     household: household,
+    partyEnabled: partyEnabled,
   );
 }
 
@@ -74,6 +74,10 @@ Future<void> showEntryActions(
   PresenceTapCallback? openPresence,
   @visibleForTesting Future<List<Recipe>> Function()? swapSuggestions,
   HouseholdWeekViewModel? household,
+  bool Function() partyEnabled = partyDinnerEnabled,
+
+  /// False when the sheet is opened from the party's own page.
+  bool offerParty = true,
 }) async {
   final (day, slot) = (entry.day, entry.meal);
   final title = vm.entryTitle(entry);
@@ -88,6 +92,7 @@ Future<void> showEntryActions(
   final eaters = vm.eaterCountFor(day, slot);
   final dayLabel = toBeginningOfSentenceCase(day.displayLabel);
   final meal = mealName(context, slot);
+  final part = entry.course == null ? meal : courseLabel(l10n, entry.course!);
   // An adult on a household week; a teen opens no dish sheet at all.
   final cookValue = household?.active == true && !household!.isTeen
       ? _cookValue(l10n, household, entry.cookId)
@@ -98,6 +103,27 @@ Future<void> showEntryActions(
   // A week that has passed shows its swaps and changes none.
   final plan = vm.plan;
   final open = plan != null && mayChangeDishes(plan, household);
+  final course = entry.course;
+  // The middag, or a dish of a party that is eaten at it.
+  final atMiddag =
+      slot == MealSlot.middag &&
+      (entry.slot == MealSlot.middag || course != null);
+  final isParty =
+      offerParty &&
+      atMiddag &&
+      partyEnabled() &&
+      mayChange &&
+      plan != null &&
+      plan.isPartyOn(day);
+  final canMakeParty =
+      offerParty &&
+      atMiddag &&
+      !isParty &&
+      partyEnabled() &&
+      mayChange &&
+      partyAllowed(vm, household) &&
+      !dayHasPassed(plan!, day);
+  final needsLine = atMiddag ? partyDishLine(context, vm, entry) : null;
   final on = open && dishSwapsOn;
   final found = vm.resolveForNavigation(entry.recipeId);
   final recipe = on || swaps.isNotEmpty ? found : null;
@@ -117,12 +143,19 @@ Future<void> showEntryActions(
     builder: (_) => DishSheet(
       title: title,
       subtitle: eaters == null
-          ? l10n.weeklyMealSheetSubtitle(dayLabel, meal)
-          : l10n.weeklyMealSheetSubtitleEaters(dayLabel, meal, eaters),
+          ? l10n.weeklyMealSheetSubtitle(dayLabel, part)
+          : l10n.weeklyMealSheetSubtitleEaters(dayLabel, part, eaters),
+      partyLabel: isParty
+          ? l10n.partyRow
+          : canMakeParty
+          ? l10n.partyMakeRow
+          : null,
+      partySubtitle: canMakeParty ? l10n.partyMakeSubtitle : null,
+      offerSwaps: course == null || course == PartyCourse.dessert,
       showRecipe: canOpen,
       showWhoEats: openPresence != null,
       cookValue: cookValue,
-      allergenLine: mealAllergenLine(context, vm, entry),
+      allergenLine: needsLine ?? mealAllergenLine(context, vm, entry),
       swapBackTitle: _swapBackTitle(vm, entry),
       whoCanOpen: _whoCanOpen(l10n, vm, entry, household),
       swaps: swaps,
@@ -139,7 +172,7 @@ Future<void> showEntryActions(
           (swaps.isEmpty || swaps.any((s) => !s.onPortion)),
       adapt: adapt,
       loadSuggestions: swapSuggestions == null
-          ? () => _swapSuggestions(vm, day, entry.slot, entry, household)
+          ? () => swapSuggestionsFor(vm, day, entry.slot, entry, household)
           : () async => SwapOffer(await swapSuggestions()),
     ),
   );
@@ -152,6 +185,13 @@ Future<void> showEntryActions(
   switch (result.action!) {
     case DishAction.recipe:
       openRecipe(entry);
+    case DishAction.party:
+      await makeAndOpenParty(
+        context,
+        vm: vm,
+        day: day,
+        household: household,
+      );
     case DishAction.whoEats:
       openPresence?.call(day, slot);
     case DishAction.cook:
@@ -250,74 +290,6 @@ Future<void> _pickCook(
   await vm.setEntryCook(entry.id, pick.cookId);
 }
 
-/// One middag for [day] from the same pool and rules as a dish's swaps; null
-/// when the pool has none.
-Future<Recipe?> suggestDinner(
-  WeeklyMenuPlanViewModel vm,
-  DayOfWeek day,
-  HouseholdWeekViewModel? household,
-) async => (await _swapSuggestions(
-  vm,
-  day,
-  MealSlot.middag,
-  null,
-  household,
-)).dishes.firstOrNull;
-
-/// Three dishes from the allergen-safe pool, picked by the same rules as the
-/// empty-cell suggestions, all within the week's wish; quick ones when a child
-/// cooks the dish.
-Future<SwapOffer> _swapSuggestions(
-  WeeklyMenuPlanViewModel vm,
-  DayOfWeek day,
-  MealSlot slot,
-  WeeklyMenuPlanEntry? entry,
-  HouseholdWeekViewModel? household,
-) async {
-  // A party's starter is stored as övrigt but eaten at the middag.
-  final meal = entry?.meal ?? slot;
-  final wish = await weekWishOf(vm.plan);
-  final (:pool, :hidden) = await DaySuggestionSheet.readPoolWithHidden();
-  const wanted = 3;
-  final dishes = DaySuggestionPicker.pick(
-    pool: cookQuickPool(
-      pool: [
-        for (final r in pool)
-          if (wish.fits(r, meal) &&
-              PartyNeedsVerdict.allows(vm.plan, r, day, meal))
-            r,
-      ],
-      cookId: household?.active == true ? entry?.cookId : null,
-      roster: household?.roster ?? const [],
-    ),
-    plan: vm.plan,
-    day: day,
-    slot: slot,
-    now: clock.now(),
-    count: wanted,
-    preference: await dayPreferenceOf(
-      vm.plan,
-      wish,
-      pool: pool,
-      replacing: entry?.id,
-    ),
-  );
-  return SwapOffer(
-    dishes,
-    shortfall: dishes.length >= wanted
-        ? null
-        : DishShortfall.count(
-            hidden: hidden,
-            pool: pool,
-            meal: slot.name,
-            fitsWish: (r) => wish.fits(r, meal),
-            inWeekIds: {...?vm.plan?.entries.map((e) => e.recipeId)},
-            // The dish being swapped is no answer to why there are few others.
-            offered: {for (final r in dishes) r.id, ?entry?.recipeId},
-          ),
-  );
-}
-
 Future<void> _swapDish(
   BuildContext context,
   WeeklyMenuPlanViewModel vm,
@@ -325,7 +297,9 @@ Future<void> _swapDish(
   String title,
   Recipe recipe,
 ) async {
-  if (!await confirmManualAdd(context, [recipe]) || !context.mounted) return;
+  if (!await _confirmAt(context, vm, entry, recipe) || !context.mounted) {
+    return;
+  }
   await _applyReplacement(context, vm, entry, title, recipe);
 }
 
@@ -337,12 +311,16 @@ Future<void> _replaceDish(
 ) async {
   final picked = await RecipeSelectionDialogs.showMenuRecipeSelector(
     context,
-    categoryName: mealName(context, entry.slot),
+    categoryName: entry.course == null
+        ? mealName(context, entry.slot)
+        : courseLabel(context.l10n, entry.course!),
   );
   if (!context.mounted || picked == null || picked.isEmpty) return;
   final recipe = picked.first;
   if (recipe.id == entry.recipeId) return;
-  if (!await confirmManualAdd(context, [recipe]) || !context.mounted) return;
+  if (!await _confirmAt(context, vm, entry, recipe) || !context.mounted) {
+    return;
+  }
   await _applyReplacement(context, vm, entry, title, recipe);
 }
 
@@ -358,8 +336,24 @@ Future<void> swapBackWithUndo(
   final recipe = id == null ? null : vm.resolveForNavigation(id);
   if (recipe == null) return;
   final title = vm.entryTitle(entry);
-  if (!await confirmManualAdd(context, [recipe]) || !context.mounted) return;
+  if (!await _confirmAt(context, vm, entry, recipe) || !context.mounted) {
+    return;
+  }
   await _applyReplacement(context, vm, entry, title, recipe);
+}
+
+Future<bool> _confirmAt(
+  BuildContext context,
+  WeeklyMenuPlanViewModel vm,
+  WeeklyMenuPlanEntry entry,
+  Recipe recipe,
+) async {
+  final ok = await confirmManualAdd(
+    context,
+    [recipe],
+    guestNeeds: guestNeedsAt(vm, entry.day, entry.meal),
+  );
+  return ok && context.mounted;
 }
 
 Future<void> _applyReplacement(

@@ -22,6 +22,7 @@ import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/services/menu/week_wish.dart';
 import 'package:butlery/services/search/typed_wish.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
+import 'package:butlery/widgets/menu/party/party_entry.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/widgets/common/dialogs/recipe_selection_dialogs.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
@@ -31,7 +32,9 @@ import 'package:butlery/widgets/menu/calendar/week_wish_of.dart';
 import 'package:butlery/widgets/menu/day_suggestion_sheet.dart';
 
 /// [place] puts the picked dishes on the place after the usual allergen
-/// confirmation; [openLunchbox] opens the lunchbox editor.
+/// confirmation; [openLunchbox] opens the lunchbox editor. A party (BUT-2546)
+/// passes [forParty], and for its dessert also [title], [only] and the
+/// [pickSlot] the suggestions are drawn for.
 Future<void> showEmptyCellFlow(
   BuildContext context, {
   required WeeklyMenuPlanViewModel vm,
@@ -40,9 +43,13 @@ Future<void> showEmptyCellFlow(
   required Future<void> Function(List<Recipe> picked) place,
   required Future<void> Function() openLunchbox,
   @visibleForTesting Future<List<Recipe>> Function()? readPool,
+  bool forParty = false,
+  String? title,
+  bool Function(Recipe recipe)? only,
+  MealSlot? pickSlot,
 }) async {
   final plan = vm.plan;
-  final meal = mealName(context, slot);
+  final meal = title ?? mealName(context, slot);
   Future<void> search() async {
     final picked = await RecipeSelectionDialogs.showMenuRecipeSelector(
       context,
@@ -67,7 +74,10 @@ Future<void> showEmptyCellFlow(
     preference = await dayPreferenceOf(plan, wish, pool: pool);
     return [
       for (final r in pool)
-        if (wish.keepsOut(r) && PartyNeedsVerdict.allows(plan, r, day, slot)) r,
+        if (wish.keepsOut(r) &&
+            PartyNeedsVerdict.allows(plan, r, day, slot) &&
+            (only?.call(r) ?? true))
+          r,
     ];
   }
 
@@ -76,7 +86,7 @@ Future<void> showEmptyCellFlow(
         pool: pool.toList(),
         plan: plan,
         day: day,
-        slot: slot,
+        slot: pickSlot ?? slot,
         now: clock.now(),
         count: count,
         preference: preference,
@@ -95,7 +105,9 @@ Future<void> showEmptyCellFlow(
   final result = await showButlerySheet<EmptyCellResult>(
     context: context,
     builder: (_) => FreePlaceSheet(
-      title: context.l10n.weeklyMealEmptyTitle(meal),
+      title: title ?? context.l10n.weeklyMealEmptyTitle(meal),
+      emptyText: forParty ? context.l10n.partyNoSafeSuggestions : null,
+      failedText: forParty ? context.l10n.partySuggestionsFailed : null,
       subtitle: context.l10n.weeklyMealSheetSubtitle(
         toBeginningOfSentenceCase(day.displayLabel),
         meal,
@@ -169,7 +181,14 @@ Future<void> placePicked(
   // Only the recipes that will actually be placed are checked, in one
   // dialog, before the first assign.
   final toAdd = slot.isMulti ? picked : [picked.first];
-  if (!await confirmManualAdd(context, toAdd) || !context.mounted) return;
+  if (!await confirmManualAdd(
+        context,
+        toAdd,
+        guestNeeds: guestNeedsAt(vm, day, slot),
+      ) ||
+      !context.mounted) {
+    return;
+  }
   // For lunch/middag take the first; for övrigt accept all and queue them.
   if (slot.isMulti) {
     for (final recipe in toAdd) {

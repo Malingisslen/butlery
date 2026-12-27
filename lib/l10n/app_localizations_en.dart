@@ -27530,4 +27530,177 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mealFitSaveFailed => 'Could not change it. Try again.';
+
+  @override
+  String partyTitle(String day) {
+    return 'Dinner party on $day';
+  }
+
+  @override
+  String get partyRow => 'Dinner party';
+
+  @override
+  String get partyMakeRow => 'Make it a dinner party';
+
+  @override
+  String get partyPlanRow => 'Plan a dinner party';
+
+  @override
+  String get partyMakeSubtitle => 'More dishes and guests';
+
+  @override
+  String get partyDayQuestion => 'Which day is the dinner party?';
+
+  @override
+  String partyGuests(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'of which $count guests',
+      one: 'of which 1 guest',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partyNeedsRow => 'The food must be';
+
+  @override
+  String get partyNeedsChoose => 'Choose';
+
+  @override
+  String partyNeedsIntro(String day) {
+    return 'Applies to every dish on $day. The app never saves who it is for.';
+  }
+
+  @override
+  String partyNeedName(String key) {
+    String _temp0 = intl.Intl.selectLogic(
+      key,
+      {
+        'gluten': 'Gluten free',
+        'milk': 'Milk free',
+        'egg': 'Egg free',
+        'fish': 'Fish free',
+        'crustacean': 'Crustacean free',
+        'mollusc': 'Mollusc free',
+        'treeNut': 'Tree nut free',
+        'peanut': 'Peanut free',
+        'soy': 'Soy free',
+        'sesame': 'Sesame free',
+        'celery': 'Celery free',
+        'mustard': 'Mustard free',
+        'lupin': 'Lupin free',
+        'sulphites': 'Sulphite free',
+        'lactose': 'Lactose free',
+        'shellfish': 'Shellfish free',
+        'nuts': 'Nut free',
+        'vegetarian': 'Vegetarian',
+        'vegan': 'Vegan',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get partyNeedsShowMore => 'Show more';
+
+  @override
+  String get partyDishes => 'Dishes';
+
+  @override
+  String get partyCourseStarter => 'Starter';
+
+  @override
+  String get partyCourseMain => 'Main course';
+
+  @override
+  String get partyCourseSide => 'Side';
+
+  @override
+  String get partyCourseDessert => 'Dessert';
+
+  @override
+  String partyAddCourse(String course) {
+    return 'Add $course';
+  }
+
+  @override
+  String partyContains(String names) {
+    return 'Contains $names';
+  }
+
+  @override
+  String get partyContainsVegetarian => 'meat or fish';
+
+  @override
+  String get partyContainsVegan => 'something from animals';
+
+  @override
+  String get partyUnchecked => 'Not checked';
+
+  @override
+  String partyWithFood(String food) {
+    return 'With $food';
+  }
+
+  @override
+  String partyFree(String needs) {
+    return '$needs according to the ingredient lists';
+  }
+
+  @override
+  String get partyReadPackage => 'Always read the packaging.';
+
+  @override
+  String get partyMore => 'More choices for the dinner party';
+
+  @override
+  String get partyMove => 'Move to another day';
+
+  @override
+  String get partyEnd => 'Remove the dinner party';
+
+  @override
+  String get partyEndSubtitle => 'The main course stays';
+
+  @override
+  String get partyEnded => 'The dinner party was removed';
+
+  @override
+  String get partyGone => 'There is no dinner party here any more.';
+
+  @override
+  String partyAdded(String title, String day) {
+    return '$title is on for $day';
+  }
+
+  @override
+  String partyAddedMany(int count, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dishes are on for $day',
+      one: '1 dish is on for $day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String partyAlreadyThere(String title) {
+    return '$title is already part of the dinner party';
+  }
+
+  @override
+  String get partyNoSafeSuggestions =>
+      'None of your recipes is safe to suggest. Search yourself, or change what the food must be.';
+
+  @override
+  String get partySuggestionsFailed => 'The suggestions could not be loaded';
+
+  @override
+  String partyUncheckedDiet(String recipe) {
+    return 'The diet is not checked for $recipe.';
+  }
 }

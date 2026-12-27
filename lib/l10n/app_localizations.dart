@@ -41339,6 +41339,228 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Det gick inte att ändra. Försök igen.'**
   String get mealFitSaveFailed;
+
+  /// BUT-2546: title of a dinner party page; day is a weekday name
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjudning på {day}'**
+  String partyTitle(String day);
+
+  /// row that opens an existing dinner party
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjudning'**
+  String get partyRow;
+
+  /// row on a dinner that makes it a dinner party
+  ///
+  /// In sv, this message translates to:
+  /// **'Gör till bjudning'**
+  String get partyMakeRow;
+
+  /// week menu overflow row
+  ///
+  /// In sv, this message translates to:
+  /// **'Planera en bjudning'**
+  String get partyPlanRow;
+
+  /// line under partyPlanRow and partyMakeRow
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler rätter och gäster'**
+  String get partyMakeSubtitle;
+
+  /// title of the day sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Vilken dag är bjudningen?'**
+  String get partyDayQuestion;
+
+  /// how many of the eaters are beside the household
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{varav 1 gäst} other{varav {count} gäster}}'**
+  String partyGuests(int count);
+
+  /// row and sheet title: allergens and diets for the guests
+  ///
+  /// In sv, this message translates to:
+  /// **'Maten ska vara'**
+  String get partyNeedsRow;
+
+  /// value when nothing is chosen
+  ///
+  /// In sv, this message translates to:
+  /// **'Välj'**
+  String get partyNeedsChoose;
+
+  /// under the needs sheet title
+  ///
+  /// In sv, this message translates to:
+  /// **'Gäller alla rätter på {day}. Appen sparar aldrig vem det gäller.'**
+  String partyNeedsIntro(String day);
+
+  /// what the food at a dinner party must be; key from choiceAdjectiveIds
+  ///
+  /// In sv, this message translates to:
+  /// **'{key, select, gluten{Glutenfri} milk{Mjölkfri} egg{Äggfri} fish{Fiskfri} crustacean{Kräftdjursfri} mollusc{Blötdjursfri} treeNut{Trädnötsfri} peanut{Jordnötsfri} soy{Sojafri} sesame{Sesamfri} celery{Sellerifri} mustard{Senapsfri} lupin{Lupinfri} sulphites{Sulfitfri} lactose{Laktosfri} shellfish{Skaldjursfri} nuts{Nötfri} vegetarian{Vegetarisk} vegan{Vegansk} other{}}'**
+  String partyNeedName(String key);
+
+  /// shows the rest of the need chips
+  ///
+  /// In sv, this message translates to:
+  /// **'Visa fler'**
+  String get partyNeedsShowMore;
+
+  /// section heading
+  ///
+  /// In sv, this message translates to:
+  /// **'Rätter'**
+  String get partyDishes;
+
+  /// course
+  ///
+  /// In sv, this message translates to:
+  /// **'Förrätt'**
+  String get partyCourseStarter;
+
+  /// course
+  ///
+  /// In sv, this message translates to:
+  /// **'Varmrätt'**
+  String get partyCourseMain;
+
+  /// course
+  ///
+  /// In sv, this message translates to:
+  /// **'Tillbehör'**
+  String get partyCourseSide;
+
+  /// course
+  ///
+  /// In sv, this message translates to:
+  /// **'Efterrätt'**
+  String get partyCourseDessert;
+
+  /// what a screen reader says for an add row
+  ///
+  /// In sv, this message translates to:
+  /// **'Lägg till {course}'**
+  String partyAddCourse(String course);
+
+  /// a dish a guest cannot eat
+  ///
+  /// In sv, this message translates to:
+  /// **'Innehåller {names}'**
+  String partyContains(String names);
+
+  /// what a dish holds that a vegetarian cannot eat
+  ///
+  /// In sv, this message translates to:
+  /// **'kött eller fisk'**
+  String get partyContainsVegetarian;
+
+  /// what a dish holds that a vegan cannot eat
+  ///
+  /// In sv, this message translates to:
+  /// **'något från djur'**
+  String get partyContainsVegan;
+
+  /// a dish nobody could check
+  ///
+  /// In sv, this message translates to:
+  /// **'Ej kontrollerat'**
+  String get partyUnchecked;
+
+  /// a dish cooked with a swapped ingredient
+  ///
+  /// In sv, this message translates to:
+  /// **'Med {food}'**
+  String partyWithFood(String food);
+
+  /// every dish passes the chosen needs
+  ///
+  /// In sv, this message translates to:
+  /// **'{needs} enligt ingredienslistorna'**
+  String partyFree(String needs);
+
+  /// shown when needs are chosen
+  ///
+  /// In sv, this message translates to:
+  /// **'Läs alltid förpackningen.'**
+  String get partyReadPackage;
+
+  /// overflow button
+  ///
+  /// In sv, this message translates to:
+  /// **'Fler val för bjudningen'**
+  String get partyMore;
+
+  /// overflow row and title of its day sheet
+  ///
+  /// In sv, this message translates to:
+  /// **'Flytta till en annan dag'**
+  String get partyMove;
+
+  /// overflow row
+  ///
+  /// In sv, this message translates to:
+  /// **'Ta bort bjudningen'**
+  String get partyEnd;
+
+  /// line under partyEnd
+  ///
+  /// In sv, this message translates to:
+  /// **'Varmrätten står kvar'**
+  String get partyEndSubtitle;
+
+  /// notice with undo
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjudningen är borttagen'**
+  String get partyEnded;
+
+  /// page body after the party was removed or moved away
+  ///
+  /// In sv, this message translates to:
+  /// **'Det finns ingen bjudning här längre.'**
+  String get partyGone;
+
+  /// notice with undo after adding a dish
+  ///
+  /// In sv, this message translates to:
+  /// **'{title} är med på {day}'**
+  String partyAdded(String title, String day);
+
+  /// notice after adding several sides
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 rätt är med på {day}} other{{count} rätter är med på {day}}}'**
+  String partyAddedMany(int count, String day);
+
+  /// notice
+  ///
+  /// In sv, this message translates to:
+  /// **'{title} är redan med på bjudningen'**
+  String partyAlreadyThere(String title);
+
+  /// no suggestion for a party dish
+  ///
+  /// In sv, this message translates to:
+  /// **'Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.'**
+  String get partyNoSafeSuggestions;
+
+  /// row with retry
+  ///
+  /// In sv, this message translates to:
+  /// **'Förslagen gick inte att läsa'**
+  String get partySuggestionsFailed;
+
+  /// manual add dialog line
+  ///
+  /// In sv, this message translates to:
+  /// **'Kosten är inte kontrollerad för {recipe}.'**
+  String partyUncheckedDiet(String recipe);
 }
 
 class _AppLocalizationsDelegate

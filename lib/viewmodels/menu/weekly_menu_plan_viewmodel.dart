@@ -29,6 +29,7 @@ import 'package:butlery/services/menu/dish_portions.dart';
 import 'package:butlery/services/menu/entry_choice_writer.dart';
 import 'package:butlery/services/menu/meal_dislikes.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/menu/party_edits.dart';
 import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/services/menu_service.dart' show ChoiceAdmitted;
@@ -805,7 +806,18 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     List<String>? memberIds, {
     List<String> away = const [],
     int? count,
-  }) => _setPresence(day, [slot], memberIds, away: away, count: count);
+    bool whenShown = false,
+  }) => _answered(
+    whenShown,
+    (shown) => _setPresence(
+      day,
+      [slot],
+      memberIds,
+      away: away,
+      count: count,
+      onPublished: shown,
+    ),
+  );
 
   /// BUT-1611 "Hela dagen": set the same selection on both meal slots of
   /// [day]. Null clears both back to the "everyone" default.
@@ -817,7 +829,18 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     List<String>? memberIds, {
     List<String> away = const [],
     int? count,
-  }) => _setPresence(day, kPresenceSlots, memberIds, away: away, count: count);
+    bool whenShown = false,
+  }) => _answered(
+    whenShown,
+    (shown) => _setPresence(
+      day,
+      kPresenceSlots,
+      memberIds,
+      away: away,
+      count: count,
+      onPublished: shown,
+    ),
+  );
 
   Future<bool> _setPresence(
     DayOfWeek day,
@@ -825,6 +848,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     List<String>? memberIds, {
     required List<String> away,
     required int? count,
+    void Function()? onPublished,
   }) async {
     if (_readFailed) return false;
     if (_warmEvenings() case final same? when !await same) return false;
@@ -841,7 +865,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
           count: count,
         );
         if (isDisposed) return;
-        await _publishThenSave(updated, current);
+        await _publishThenSave(updated, current, onPublished: onPublished);
       },
       errorPrefix: AppLocale.current.weeklyMenuWhoIsHomeSaveFailed,
       guarded: false,
@@ -1022,7 +1046,103 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
 
   Future<bool> _writeLunchboxes(
     WeeklyMenuPlan Function(WeeklyMenuPlan plan) edit,
-  ) async {
+  ) => _writeWeek(edit, errorPrefix: AppLocale.current.lunchboxSaveFailed);
+
+  /// BUT-2546: saves a party edit ([PartyEdits], `withoutParty`) of the week on
+  /// screen. False when [edit] changed nothing or the save was refused. Who
+  /// may change the week is the caller's to check, as for a lunchbox.
+  Future<bool> editParty(
+    WeeklyMenuPlan Function(WeeklyMenuPlan plan) edit,
+  ) => _shownWeek(edit, errorPrefix: AppLocale.current.weeklyMenuSaveFailed);
+
+  Future<bool> _shownWeek(
+    WeeklyMenuPlan Function(WeeklyMenuPlan plan) edit, {
+    required String errorPrefix,
+  }) => _answered(
+    true,
+    (shown) => _writeWeek(edit, errorPrefix: errorPrefix, onPublished: shown),
+  );
+
+  /// Runs [write]. With [whenShown] it answers once the change is on screen,
+  /// not once the server has it, so what follows it (a party made or opened)
+  /// works offline. A later refusal still rolls the week back and shows the
+  /// write's error.
+  Future<bool> _answered(
+    bool whenShown,
+    Future<bool> Function(void Function()? onPublished) write,
+  ) {
+    if (!whenShown) return write(null);
+    final answer = Completer<bool>();
+    unawaited(
+      write(() => answer.complete(true)).then((ok) {
+        if (!answer.isCompleted) answer.complete(ok);
+      }),
+    );
+    return answer.future;
+  }
+
+  /// [recipe] as [course] of the party on [day].
+  Future<bool> addPartyDish({
+    required DayOfWeek day,
+    required PartyCourse course,
+    required Recipe recipe,
+  }) => _shownWeek(
+    (plan) => PartyEdits.addCourse(
+      plan,
+      day: day,
+      course: course,
+      dish: _service.newDish(
+        plan: plan,
+        day: day,
+        slot: MealSlot.ovrigt,
+        recipe: recipe,
+      ),
+    ),
+    errorPrefix: AppLocale.current.weeklyMenuAddRecipeFailed,
+  );
+
+  /// Ångra for a move that broke up a party or took a dish out of one: [old]
+  /// goes back and the party is as [before] had it. [tradedId] is the dish
+  /// that changed places with [old] when that was the same day's middag.
+  Future<bool> undoPartyMove(
+    WeeklyMenuPlanEntry old, {
+    required WeeklyMenuPlan before,
+    String? tradedId,
+  }) => _writeEntries((current) {
+    bool has(String id) => current.entries.any((e) => e.id == id);
+    if (current.id != before.id || !has(old.id)) return current;
+    if (old.course != null && tradedId != null && has(tradedId)) {
+      return _service.moveEntry(
+        plan: current,
+        entryId: tradedId,
+        toDay: old.day,
+        toSlot: MealSlot.middag,
+      );
+    }
+    final back = _service.moveEntry(
+      plan: current,
+      entryId: old.id,
+      toDay: old.day,
+      toSlot: old.slot,
+    );
+    if (old.course == null) {
+      return PartyEdits.restore(back, before: before, day: old.day);
+    }
+    return back.copyWith(
+      entries: [
+        for (final e in back.entries)
+          e.id == old.id
+              ? PartyEdits.fitted(back, e.withCourse(old.course))
+              : e,
+      ],
+    );
+  }, errorPrefix: AppLocale.current.weeklyMenuMoveRecipeFailed);
+
+  Future<bool> _writeWeek(
+    WeeklyMenuPlan Function(WeeklyMenuPlan plan) edit, {
+    required String errorPrefix,
+    void Function()? onPublished,
+  }) async {
     if (_readFailed) return false;
     if (_warmEvenings() case final same? when !await same) return false;
     final current = _plan;
@@ -1032,9 +1152,9 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     return _executeWrite(
       () async {
         if (isDisposed) return;
-        await _publishThenSave(updated, current);
+        await _publishThenSave(updated, current, onPublished: onPublished);
       },
-      errorPrefix: AppLocale.current.lunchboxSaveFailed,
+      errorPrefix: errorPrefix,
     );
   }
 
@@ -1083,6 +1203,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     WeeklyMenuPlan updated,
     WeeklyMenuPlan previous, {
     bool settleEvenings = true,
+    void Function()? onPublished,
   }) async {
     // BUT-2215: the published copy is the one saved, so a second quick edit,
     // offline too, names this copy's revId as its base. BUT-2483: a new
@@ -1103,6 +1224,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     // Released HERE, not when the save acks. A guard held across the save
     // lasts the whole outage and allows exactly one offline edit.
     _publishInFlight = false;
+    onPublished?.call();
     try {
       await _conflicts.save(next, previous: previous);
     } on WeekPlanConflictException catch (e) {

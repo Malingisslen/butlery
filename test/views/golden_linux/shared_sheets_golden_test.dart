@@ -55,6 +55,8 @@ import 'package:butlery/widgets/menu/adapt/by_food_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/dish_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/leftover_evening_sheet.dart';
 import 'package:butlery/widgets/menu/calendar/eaters_sheet.dart';
+import 'package:butlery/widgets/menu/party/party_day_sheet.dart';
+import 'package:butlery/widgets/menu/party/party_needs_sheet.dart';
 import 'package:butlery/widgets/menu/shopping_merge_sheet.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
@@ -530,6 +532,40 @@ final _shots = <_Shot>[
       await tester.pumpAndSettle();
       await tester.tap(find.text('Upphovsrättsintrång'));
     },
+  ),
+  _Shot(
+    'ark_bjudning_dag',
+    open: (context) {
+      final week = _MockWeekViewModel();
+      const dinner = WeeklyMenuPlanEntry(
+        id: 'e1',
+        day: DayOfWeek.sat,
+        slot: MealSlot.middag,
+        recipeId: 'r1',
+        recipeTitle: 'Linsgryta',
+      );
+      when(() => week.plan).thenReturn(
+        WeeklyMenuPlan.empty(
+          userId: 'u',
+          date: IsoWeekUtils.weekStartOf(_now),
+        ).copyWith(entries: const [dinner]),
+      );
+      when(() => week.entryTitle(dinner)).thenReturn('Linsgryta');
+      return showPartyDaySheet(
+        context,
+        vm: week,
+        title: 'Vilken dag är bjudningen?',
+        days: const [DayOfWeek.wed, DayOfWeek.fri, DayOfWeek.sat],
+      );
+    },
+  ),
+  _Shot(
+    'ark_bjudning_mat',
+    open: (context) => showPartyNeedsSheet(
+      context,
+      dayName: 'lördag',
+      chosen: const {'nötter'},
+    ),
   ),
 ];
 

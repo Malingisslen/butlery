@@ -152,7 +152,9 @@
     ],
     "lib/widgets/tagging/tag_result_display/tag_decision_sheet.dart": [
       "ark_varfor"
-    ]
+    ],
+    "lib/widgets/menu/party/party_day_sheet.dart": ["ark_bjudning_dag"],
+    "lib/widgets/menu/party/party_needs_sheet.dart": ["ark_bjudning_mat"]
   },
   "noPictureYet": {
     "lib/app/auth/auth_wrapper.dart": 1,

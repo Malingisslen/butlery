@@ -26,6 +26,15 @@ Future<void> moveDishWithUndo(
   final other = occupant == null || occupant.id == entry.id
       ? null
       : vm.entryTitle(occupant);
+  // A move that breaks up a party, or takes a dish out of one, is not taken
+  // back by moving the dish back.
+  final before = vm.plan;
+  final breaksParty =
+      before != null &&
+      (entry.course != null ||
+          (entry.slot == MealSlot.middag &&
+              toSlot != MealSlot.middag &&
+              before.isPartyOn(entry.day)));
   final moved = await vm.moveEntry(
     entryId: entry.id,
     toDay: toDay,
@@ -50,11 +59,19 @@ Future<void> moveDishWithUndo(
         asLeft: (plan) => plan.entries.any(
           (e) => e.id == entry.id && e.day == toDay && e.slot == toSlot,
         ),
-        apply: () => vm.moveEntry(
-          entryId: entry.id,
-          toDay: entry.day,
-          toSlot: entry.slot,
-        ),
+        apply: () => breaksParty
+            ? vm.undoPartyMove(
+                entry,
+                before: before,
+                tradedId: toDay == entry.day && toSlot == MealSlot.middag
+                    ? occupant?.id
+                    : null,
+              )
+            : vm.moveEntry(
+                entryId: entry.id,
+                toDay: entry.day,
+                toSlot: entry.slot,
+              ),
       ),
     ),
   );

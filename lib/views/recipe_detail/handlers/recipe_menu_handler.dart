@@ -11,6 +11,7 @@ import 'package:butlery/viewmodels/recipe_detail_viewmodel.dart';
 import 'package:butlery/widgets/common/dialogs/slot_picker_dialog.dart';
 import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/widgets/menu/next_week/next_week_messages.dart';
+import 'package:butlery/widgets/menu/party/party_entry.dart';
 
 /// BUT-999: weekly-menu action handler for the recipe detail view.
 ///
@@ -39,7 +40,22 @@ class RecipeMenuHandler {
     }
     if (selection == null) return;
     if (!context.mounted) return;
-    if (!await confirmManualAdd(context, [recipe]) || !context.mounted) return;
+    final needs = await guestNeedsInWeek(
+      selection.weekStart,
+      selection.targets,
+    );
+    if (!context.mounted) return;
+    if (needs == null) {
+      SnackBarUtils.showFailure(
+        context,
+        what: context.l10n.weekTemplatePreviewFailed,
+      );
+      return;
+    }
+    if (!await confirmManualAdd(context, [recipe], guestNeeds: needs) ||
+        !context.mounted) {
+      return;
+    }
 
     try {
       final service = ServiceLocator.get<WeeklyMenuPlanService>();
