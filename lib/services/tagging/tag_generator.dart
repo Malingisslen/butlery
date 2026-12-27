@@ -112,9 +112,11 @@ typedef ConfigBackedPhases = ({
 /// 2.4.31: cuisine tags (BUT-2745).
 /// 2.4.32: a bottle ("sprayflaska") is not read as pork, and English metric
 /// units are read as units.
-/// 2.4.33: "white" and "unsweetened" after another food warn for no egg and
+/// 2.4.33: malt powder is never free of milk, and "räksmörgås" holds shellfish
+/// and gluten (BUT-2702).
+/// 2.4.34: "white" and "unsweetened" after another food warn for no egg and
 /// no milk (BUT-2758).
-const String kTagGeneratorVersion = '2.4.33';
+const String kTagGeneratorVersion = '2.4.34';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

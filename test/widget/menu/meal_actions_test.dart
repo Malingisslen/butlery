@@ -40,6 +40,13 @@ void main() {
   setUp(() {
     calls.clear();
     vm = _MockVm();
+    when(
+      () => vm.guestDishesOfMove(
+        any(),
+        toDay: any(named: 'toDay'),
+        toSlot: any(named: 'toSlot'),
+      ),
+    ).thenReturn(const {});
     when(() => vm.isAllergenUnsafe(any())).thenReturn(false);
     when(() => vm.isAllergenUnchecked(any())).thenReturn(false);
     soppa = WeeklyMenuPlanEntry.create(

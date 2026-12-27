@@ -20,6 +20,7 @@ import 'package:butlery/models/menu/group_weekly_menu_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/repositories/interfaces/auth_repository.dart';
+import 'package:butlery/repositories/interfaces/fresh_week_reader.dart';
 import 'package:butlery/repositories/interfaces/group_weekly_menu_plan_repository.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/group_weekly_menu_plan_service.dart';
@@ -31,6 +32,9 @@ import '../../../infrastructure/mocks/production_mocks.dart';
 import '../../../test_support/base_unit_test.dart';
 
 class _MockRepo extends Mock implements WeeklyMenuPlanRepository {}
+
+class _MockFreshRepo extends Mock
+    implements WeeklyMenuPlanRepository, FreshWeekReader {}
 
 class _MockGroupRepo extends Mock implements GroupWeeklyMenuPlanRepository {}
 
@@ -63,6 +67,83 @@ void main() {
     (TestServiceLocator.get<AuthRepository>() as FakeAuthRepository)
         .setAuthState(userId: userId);
   }
+
+  group('WeeklyMenuPlanService.readWeekFromServer (BUT-2761)', () {
+    late _MockFreshRepo repo;
+    late WeeklyMenuPlanService service;
+
+    setUp(() {
+      repo = _MockFreshRepo();
+      final userService = _MockUserService();
+      when(() => userService.currentUserProfile).thenReturn(_profile('u'));
+      authenticateAs('u');
+      service = WeeklyMenuPlanService(
+        repository: repo,
+        userService: userService,
+      );
+    });
+
+    void answers(
+      Future<FreshWeek> Function() read, {
+      bool copyOnly = false,
+    }) => when(
+      () => repo.fetchFreshWeek(
+        userId: any(named: 'userId'),
+        weekStart: any(named: 'weekStart'),
+        copyOnly: copyOnly,
+      ),
+    ).thenAnswer((_) => read());
+
+    for (final fromServer in [true, false]) {
+      test(
+        'no week from the ${fromServer ? 'server is no week' : 'cache is '
+                  'an unread week'}',
+        () async {
+          answers(() async => (week: null, fromServer: fromServer));
+
+          final read = await service.readWeekFromServer(date);
+
+          expect(read.readFailed, !fromServer);
+          expect(read.plan.entries, isEmpty);
+          verifyNever(
+            () => repo.fetchForWeek(
+              userId: any(named: 'userId'),
+              weekStart: any(named: 'weekStart'),
+            ),
+          );
+        },
+      );
+    }
+
+    test('a copy comes with the plan and says it was not read', () async {
+      final copy = WeeklyMenuPlan.empty(userId: 'u', date: weekStart);
+      answers(() async => (week: copy, fromServer: false));
+
+      final read = await service.readWeekFromServer(date);
+
+      expect(identical(read.plan, copy), isTrue);
+      expect(read.readFailed, isTrue);
+    });
+
+    test(
+      'readWeekCopy asks for the copy only, and never calls it read',
+      () async {
+        final copy = WeeklyMenuPlan.empty(userId: 'u', date: weekStart);
+        answers(() async => (week: copy, fromServer: false), copyOnly: true);
+
+        final read = await service.readWeekCopy(date);
+
+        expect(identical(read.plan, copy), isTrue);
+        expect(read.readFailed, isTrue);
+      },
+    );
+
+    test('a read that throws is an unread week', () async {
+      answers(() async => throw Exception('offline'));
+
+      expect((await service.readWeekFromServer(date)).readFailed, isTrue);
+    });
+  });
 
   group('WeeklyMenuPlanService.readWeek mints readFailed', () {
     late _MockRepo repo;

@@ -10370,7 +10370,7 @@
   "@recipeUsedInSectionTitle": {
     "description": "BUT-1057: heading for the reverse-link section showing recipes that link to this one."
   },
-  "recipeRelatedLinkButton": "+ Länka relaterat recept",
+  "recipeRelatedLinkButton": "Länka relaterat recept",
   "@recipeRelatedLinkButton": {
     "description": "BUT-1057: button label that opens the related-recipe picker in the edit form."
   },
@@ -20243,6 +20243,20 @@
       }
     }
   },
+  "menuAllergyKeepTitle": "Lägg till {allergen} i dina allergier?",
+  "@menuAllergyKeepTitle": {"description": "After a yes to the allergy question in the week's wish: offer to keep the allergen in the user's own list.", "placeholders": {"allergen": {"type": "String"}}},
+  "menuAllergyKeepBody": "Säg bara ja om du själv inte tål {allergen}. Då gäller det varje vecka.\n\nÄr det någon annan, till exempel ett barn eller en gäst, svarar du nej. Den här veckan planeras utan {allergen} ändå. Ett barns allergier kan en vuxen lägga till under Mitt hushåll.",
+  "@menuAllergyKeepBody": {"description": "Says the offer is about the user's own allergy only, and where a child's belongs.", "placeholders": {"allergen": {"type": "String"}}},
+  "menuAllergyKeepYes": "Ja, lägg till",
+  "@menuAllergyKeepYes": {"description": "Accepts the offer to keep the allergen."},
+  "menuAllergyKeepNo": "Nej, bara den här veckan",
+  "@menuAllergyKeepNo": {"description": "Declines the offer; the wish still leaves the allergen out."},
+  "menuAllergyKept": "Tillagt. Du ändrar dina allergier under Allergener & kost.",
+  "@menuAllergyKept": {"description": "Confirmation after the allergen was added to the user's own list."},
+  "menuAllergyKeepFailedTitle": "Det gick inte att lägga till {allergen}",
+  "@menuAllergyKeepFailedTitle": {"description": "The save failed.", "placeholders": {"allergen": {"type": "String"}}},
+  "menuAllergyKeepFailedBody": "Dina allergier är inte ändrade. Den här veckan planeras utan {allergen} ändå. Du kan lägga till det under Allergener & kost.",
+  "@menuAllergyKeepFailedBody": {"description": "The save failed: the list is unchanged, the wish still applies.", "placeholders": {"allergen": {"type": "String"}}},
   "menuAllergyDoubtEdit": "Ändra önskemålet",
   "@menuAllergyDoubtEdit": {
     "description": "Meny-rutan del 1: close and go back to the wish field; no menu is made."

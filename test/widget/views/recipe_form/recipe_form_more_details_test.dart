@@ -1,6 +1,8 @@
 // The one recipe form: "Fler uppgifter" folds Betyg, Källa and Taggar, a bad
 // value in it is caught while it is folded, one save text, X closes.
 
+import 'package:butlery/widgets/recipe/related_recipes_editor.dart';
+import 'package:butlery/theme/app_dimensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -197,6 +199,33 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(source, findsNothing);
+    });
+
+    testWidgets('the summary is on the row only while it is closed', (
+      tester,
+    ) async {
+      await pumpForm(
+        tester,
+        EditRecipeViewForTest.of(own(sourceUrl: 'https://ica.se/recept')),
+      );
+      expect(find.text('ica.se'), findsNothing);
+
+      await tester.ensureVisible(moreRow);
+      await tester.tap(moreRow);
+      await tester.pumpAndSettle();
+
+      expect(find.text('ica.se'), findsOneWidget);
+    });
+
+    testWidgets('the related-recipes link keeps a field gap to Fler '
+        'uppgifter', (tester) async {
+      await pumpForm(tester, EditRecipeViewForTest.of(own()));
+
+      expect(
+        tester.getRect(moreRow).top -
+            tester.getRect(find.byType(RelatedRecipesEditor)).bottom,
+        AppDimensions.formBlockGap,
+      );
     });
 
     testWidgets('Spara with a bad source while the section is closed opens '

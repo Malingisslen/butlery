@@ -141,20 +141,26 @@ extension WeeklyMenuPlanParties on WeeklyMenuPlan {
         if (e.day == day && e.course == course) e,
   ];
 
-  /// The dishes guests with needs get to eat in this week that were not on
-  /// the table of guests with those needs in [before], the same week earlier.
+  /// The dishes to ask about because of the guests in this week, [before]
+  /// being the same week earlier: those that became one of a party's dishes,
+  /// and those that came to a party's day at another meal, where the guests'
+  /// needs were not theirs already. A dish that stays where it was when a
+  /// party comes to its day is marked by the week and not asked about.
   List<WeeklyMenuPlanEntry> newGuestDishesSince(WeeklyMenuPlan before) {
     bool atParty(WeeklyMenuPlanEntry e) =>
         e.slot == MealSlot.middag || e.course != null;
-    final had = {
-      for (final e in before.entries)
-        if (atParty(e)) e.id: before.needsOn(e.day),
-    };
-    return [
-      for (final e in entries)
-        if (atParty(e) && !(had[e.id] ?? const {}).containsAll(needsOn(e.day)))
-          e,
-    ];
+    final was = {for (final e in before.entries) e.id: e};
+    bool isNew(WeeklyMenuPlanEntry e) {
+      final old = was[e.id];
+      final had = old == null || (atParty(e) && !atParty(old))
+          ? const <String>{}
+          // A party moved on from a day that is over brings its own dishes.
+          : before.storedNeedsOn(old.day);
+      if (had.containsAll(needsOn(e.day))) return false;
+      return atParty(e) || old?.day != e.day;
+    }
+
+    return [...entries.where(isNew)];
   }
 
   /// The parties of the days [keep] accepts; null stays null.
@@ -257,7 +263,7 @@ extension WeeklyMenuPlanParties on WeeklyMenuPlan {
 
   /// [parties] as the next save stores them. Needs go two days after their
   /// day and not at midnight, so that a phone with the wrong date does not
-  /// take tonight's needs from the whole household. A need a dish at the party
+  /// take tonight's needs from the whole household. A need a dish of that day
   /// was chosen for stays: the server takes the two together the next Monday
   /// (`purge-passed-party-needs.ts`), and finds the dish's reason by the need.
   WeekParties? get storableParties {
@@ -267,7 +273,7 @@ extension WeeklyMenuPlanParties on WeeklyMenuPlan {
     final kept = {
       for (final MapEntry(key: day, value: needs) in stored.entries)
         day: _isBefore(day, limit)
-            ? needs.intersection(_reasonsAtParty(day))
+            ? needs.intersection(_reasonsOn(day))
             : needs,
     };
     return kept.entries.every((e) => e.value.length == stored[e.key]!.length)
@@ -275,9 +281,9 @@ extension WeeklyMenuPlanParties on WeeklyMenuPlan {
         : kept;
   }
 
-  Set<String> _reasonsAtParty(DayOfWeek day) => {
+  Set<String> _reasonsOn(DayOfWeek day) => {
     for (final e in entries)
-      if (e.day == day && (e.slot == MealSlot.middag || e.course != null))
+      if (e.day == day)
         for (final v in e.variants) ?v.reasonKey,
   };
 

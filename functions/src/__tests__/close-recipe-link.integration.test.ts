@@ -187,6 +187,29 @@ async function appeal(): Promise<void> {
   check("a link its owner closed meanwhile stays closed", !linkWorks(await linkOf(shut.code)));
 }
 
+/** BUT-2731: the moderator is alerted at five strikes on this path too. */
+async function threshold(): Promise<void> {
+  const { uid, code } = await opened();
+  const alert = () => db.doc(`system_events/moderation_threshold_${uid}`).get();
+  await db.doc(`user_moderation/${uid}`).set({ totalReports: 3 });
+  await close(code);
+  check("four strikes alert nobody", (await strikesOf(uid)) === 4 && !(await alert()).exists);
+
+  const [report] = await casesOf(uid);
+  await runReopenReportWithDb(db, ADMIN, report.id);
+  await decideAgain(report.id, null);
+  await db.doc(`user_moderation/${uid}`).set({ totalReports: 4 });
+  await close(code);
+  const event = await alert();
+  check("the fifth, from a closed link, is an alert", (await strikesOf(uid)) === 5 &&
+    event.get("type") === "moderation_threshold_reached" && event.get("severity") === "critical" &&
+    event.get("details.userId") === uid && event.get("details.totalReports") === 5, event.data());
+
+  await event.ref.delete();
+  await close(code);
+  check("closing it again alerts nobody anew", !(await alert()).exists);
+}
+
 /** What the app's close writes on a reopened case, and the decision that follows. */
 async function decideAgain(id: string, action: string | null): Promise<void> {
   const ref = db.doc(`reports/${id}`);
@@ -237,6 +260,7 @@ async function main(): Promise<void> {
   await closing();
   await appeal();
   await reopening();
+  await threshold();
   console.log(`\n${run - failed}/${run} passed`);
   if (failed > 0) process.exit(1);
 }

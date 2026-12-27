@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:butlery/services/user_service/own_allergen_list_base.dart';
 import 'package:butlery/models/menu/menu_wish.dart';
 import 'package:butlery/models/menu/recurring_day_rule.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
@@ -2660,7 +2661,13 @@ void main() {
       test(
         'the save hands the repository the share with the new list',
         () async {
-          expect(await userService.updateAllergenPreferences(prefs), isTrue);
+          expect(
+            await userService.updateAllergenPreferences(
+              prefs,
+              builtOn: OwnAllergenListBase(UserAllergenPreferences.none),
+            ),
+            isTrue,
+          );
 
           final captured =
               verify(
@@ -2680,7 +2687,13 @@ void main() {
       test('a share that cannot be read stops the save', () async {
         when(() => shares.getOwn(any())).thenThrow(StateError('offline'));
 
-        expect(await userService.updateAllergenPreferences(prefs), isFalse);
+        expect(
+          await userService.updateAllergenPreferences(
+            prefs,
+            builtOn: OwnAllergenListBase(UserAllergenPreferences.none),
+          ),
+          isFalse,
+        );
         verifyNever(
           () => mockUserRepository.updateAllergenPreferences(
             any(),

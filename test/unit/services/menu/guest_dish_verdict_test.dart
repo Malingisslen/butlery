@@ -32,7 +32,22 @@ void main() {
       }
     });
 
-    test('nothing with the switch off, without needs, at another meal, or '
+    test('so do the day\'s lunch and övrigt, and without a week no dish is '
+        'known to have none', () {
+      for (final slot in [MealSlot.lunch, MealSlot.ovrigt]) {
+        final dish = partyDish('l', DayOfWeek.sat, slot: slot);
+        expect(
+          GuestDishVerdict.needsOf(party, dish, on: true),
+          const GuestNeeds(nutFree),
+        );
+        expect(
+          GuestDishVerdict.needsOf(null, dish, on: true),
+          const GuestNeeds.unread(),
+        );
+      }
+    });
+
+    test('nothing with the switch off, without needs, on another day, or '
         'once the day is over', () {
       final main = entry('e-main');
       expect(GuestDishVerdict.needsOf(party, main, on: false), isNull);
@@ -41,7 +56,7 @@ void main() {
       expect(
         GuestDishVerdict.needsOf(
           party,
-          partyDish('l', DayOfWeek.sat, slot: MealSlot.lunch),
+          partyDish('l', DayOfWeek.fri, slot: MealSlot.lunch),
           on: true,
         ),
         isNull,
@@ -67,14 +82,14 @@ void main() {
         },
       );
       expect(
-        GuestDishVerdict.needsOfRecipe(week, 'r'),
+        GuestDishVerdict.needsOfRecipe(week, {'r'}),
         const GuestNeeds({'nötter', 'vegetarisk'}),
       );
-      expect(GuestDishVerdict.needsOfRecipe(week, 'none'), isNull);
+      expect(GuestDishVerdict.needsOfRecipe(week, {'none'}), isNull);
       withClock(
         Clock.fixed(DateTime(2099, 1, 10, 9)),
         () => expect(
-          GuestDishVerdict.needsOfRecipe(week, 'r'),
+          GuestDishVerdict.needsOfRecipe(week, {'r'}),
           const GuestNeeds({'vegetarisk'}),
         ),
       );

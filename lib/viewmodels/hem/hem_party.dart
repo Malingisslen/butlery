@@ -12,7 +12,8 @@ import 'package:butlery/viewmodels/hem/hem_hero.dart';
 import 'package:butlery/viewmodels/menu/party_dish_verdict.dart';
 import 'package:butlery/viewmodels/menu/party_week_view.dart';
 
-/// [guests] is the worst any dish is to what the guests need. It says nothing
+/// [dishes] are the party's own. [guests] is the worst any dish of the day is
+/// to what the guests need, its lunch and övrigt too (V-250). It says nothing
 /// of the household's own allergies, which Hem does not read for a planned
 /// dish.
 typedef HemParty = ({
@@ -40,15 +41,15 @@ HemParty? hemPartyTonight(
       ? hero!.entry!.day
       : hemTodayIn(plan, clock.now());
   if (day == null || !partyShownOn(plan, day, on: on)) return null;
-  final dishes = partyDishesOn(plan, day);
+  final today = plan.entries.where((e) => e.day == day);
   final (:unsafe, :unchecked) = PartyNeedsVerdict.marks(plan, recipeById);
   return (
     day: day,
-    dishes: dishes.length,
+    dishes: partyDishesOn(plan, day).length,
     eaters: plan.eaterCountFor(day, MealSlot.middag),
-    guests: dishes.any((e) => unsafe.contains(e.id))
+    guests: today.any((e) => unsafe.contains(e.id))
         ? PartyDishState.unsafe
-        : dishes.any((e) => unchecked.contains(e.id))
+        : today.any((e) => unchecked.contains(e.id))
         ? PartyDishState.unchecked
         : PartyDishState.fine,
   );

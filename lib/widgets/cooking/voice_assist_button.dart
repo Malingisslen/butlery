@@ -8,6 +8,8 @@ import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/indicators/plate_line.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_ink_box.dart';
+import 'package:butlery/widgets/cooking/cooking_base.dart';
 import 'package:butlery/theme/app_motion.dart';
 import 'package:butlery/theme/app_text_styles.dart';
 import 'package:butlery/viewmodels/cooking/cooking_voice_controller.dart';
@@ -17,7 +19,7 @@ import 'package:butlery/viewmodels/cooking/cooking_voice_controller.dart';
 /// drives a [CookingVoiceController]. Icon/color track the controller's
 /// state; the button owns nothing of the voice logic itself.
 ///
-/// Square design language throughout (no `BorderRadius`). The pulsing
+/// The pulsing
 /// "listening" animation only ever runs while [CookingVoiceController.state]
 /// is [VoiceAssistState.listening], and is skipped entirely under
 /// `MediaQuery.disableAnimations` (reduced motion) in favor of a static
@@ -40,14 +42,15 @@ class VoiceAssistButton extends StatefulWidget {
   /// granted, since the underlying check short-circuits.
   final Future<bool> Function() onEnsurePermission;
 
+  /// The side of the button, for the room its surroundings leave.
+  static const double edge = 56;
+
   @override
   State<VoiceAssistButton> createState() => _VoiceAssistButtonState();
 }
 
 class _VoiceAssistButtonState extends State<VoiceAssistButton>
     with SingleTickerProviderStateMixin {
-  static const double _buttonEdge = 56;
-
   late final AnimationController _pulse = AnimationController(
     duration: AppMotion.pulseHalf,
     vsync: this,
@@ -152,7 +155,7 @@ class _VoiceAssistButtonState extends State<VoiceAssistButton>
     late final String label;
     switch (state) {
       case VoiceAssistState.idle:
-        background = cs.primary;
+        background = cookingBase(cs);
         content = ButleryIcon(
           ButleryIcons.mic,
           color: cs.onPrimary,
@@ -170,7 +173,7 @@ class _VoiceAssistButtonState extends State<VoiceAssistButton>
         // stop label) rather than minting a near-duplicate key.
         label = l10n.voicePromptStop;
       case VoiceAssistState.transcribing:
-        background = cs.primary;
+        background = cookingBase(cs);
         // The plate line, not a spinner. It stands
         // still under reduced motion (PlateLine).
         content = PlateLine(
@@ -179,7 +182,7 @@ class _VoiceAssistButtonState extends State<VoiceAssistButton>
         );
         label = l10n.voicePromptTranscribing;
       case VoiceAssistState.speaking:
-        background = cs.primary;
+        background = cookingBase(cs);
         content = ButleryIcon(
           ButleryIcons.volume,
           color: cs.onPrimary,
@@ -188,11 +191,13 @@ class _VoiceAssistButtonState extends State<VoiceAssistButton>
         label = l10n.voiceAssistMicTooltip;
     }
 
-    final square = Container(
-      width: _buttonEdge,
-      height: _buttonEdge,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: background),
+    // Filled with the page's own colour, so step text behind it does not show
+    // through.
+    final square = ButleryInkBox(
+      width: VoiceAssistButton.edge,
+      height: VoiceAssistButton.edge,
+      color: background,
+      outlined: state != VoiceAssistState.listening,
       child: content,
     );
 

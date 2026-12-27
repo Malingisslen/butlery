@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:butlery/services/user_service/own_allergen_list_base.dart';
 import 'package:butlery/viewmodels/allergen_preferences_viewmodel.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/models/user_profile.dart';
@@ -28,6 +29,7 @@ void main() {
     setUpAll(() async {
       await BaseUnitTest.setupUnit();
       registerFallbackValue(UserAllergenPreferences.defaults);
+      registerFallbackValue(OwnAllergenListBase(UserAllergenPreferences.none));
     });
 
     setUp(() async {
@@ -41,7 +43,10 @@ void main() {
         () => mockUserService.allergenPreferences,
       ).thenReturn(UserAllergenPreferences.defaults);
       when(
-        () => mockUserService.updateAllergenPreferences(any()),
+        () => mockUserService.updateAllergenPreferences(
+          any(),
+          builtOn: any(named: 'builtOn'),
+        ),
       ).thenAnswer((_) async => true);
 
       TestServiceLocator.registerMock<UserService>(mockUserService);
@@ -233,7 +238,10 @@ void main() {
 
         expect(result, isTrue);
         verify(
-          () => mockUserService.updateAllergenPreferences(any()),
+          () => mockUserService.updateAllergenPreferences(
+            any(),
+            builtOn: any(named: 'builtOn'),
+          ),
         ).called(1);
       });
 
@@ -248,7 +256,10 @@ void main() {
 
       test('should set hasError when service returns false', () async {
         when(
-          () => mockUserService.updateAllergenPreferences(any()),
+          () => mockUserService.updateAllergenPreferences(
+            any(),
+            builtOn: any(named: 'builtOn'),
+          ),
         ).thenAnswer((_) async => false);
 
         viewModel.toggleAllergen('gluten');
@@ -261,7 +272,10 @@ void main() {
 
       test('should keep hasChanges when save fails', () async {
         when(
-          () => mockUserService.updateAllergenPreferences(any()),
+          () => mockUserService.updateAllergenPreferences(
+            any(),
+            builtOn: any(named: 'builtOn'),
+          ),
         ).thenAnswer((_) async => false);
 
         viewModel.toggleAllergen('gluten');
@@ -273,7 +287,10 @@ void main() {
 
       test('an ordinary failure keeps the edit on screen', () async {
         when(
-          () => mockUserService.updateAllergenPreferences(any()),
+          () => mockUserService.updateAllergenPreferences(
+            any(),
+            builtOn: any(named: 'builtOn'),
+          ),
         ).thenAnswer((_) async => false);
         viewModel.toggleAllergen('ägg');
 
@@ -286,7 +303,10 @@ void main() {
       test('a refusal after the consent changed elsewhere resets to the stored '
           'list, so the next tap cannot write the old one', () async {
         when(
-          () => mockUserService.updateAllergenPreferences(any()),
+          () => mockUserService.updateAllergenPreferences(
+            any(),
+            builtOn: any(named: 'builtOn'),
+          ),
         ).thenAnswer((_) async {
           stubOwnPreferences(mockUserService, UserAllergenPreferences.none);
           return false;
@@ -303,7 +323,10 @@ void main() {
 
       test('should set hasError when service throws', () async {
         when(
-          () => mockUserService.updateAllergenPreferences(any()),
+          () => mockUserService.updateAllergenPreferences(
+            any(),
+            builtOn: any(named: 'builtOn'),
+          ),
         ).thenThrow(Exception('Network error'));
 
         viewModel.toggleAllergen('gluten');
@@ -321,7 +344,10 @@ void main() {
 
         final captured =
             verify(
-                  () => mockUserService.updateAllergenPreferences(captureAny()),
+                  () => mockUserService.updateAllergenPreferences(
+                    captureAny(),
+                    builtOn: any(named: 'builtOn'),
+                  ),
                 ).captured.single
                 as UserAllergenPreferences;
 
@@ -354,7 +380,10 @@ void main() {
 
     UserAllergenPreferences lastSaved() =>
         verify(
-              () => mockUserService.updateAllergenPreferences(captureAny()),
+              () => mockUserService.updateAllergenPreferences(
+                captureAny(),
+                builtOn: any(named: 'builtOn'),
+              ),
             ).captured.last
             as UserAllergenPreferences;
 

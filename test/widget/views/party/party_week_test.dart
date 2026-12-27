@@ -2,6 +2,8 @@
 /// that a dish not drawn on its own still warns.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,6 +11,7 @@ import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_cells.dart';
 import 'package:butlery/widgets/menu/calendar/calendar_markers.dart';
+import 'package:butlery/widgets/menu/calendar/meal_actions.dart';
 import 'package:butlery/widgets/menu/calendar/move_with_undo.dart';
 import 'package:butlery/widgets/menu/week_list/week_meal_list.dart';
 
@@ -210,6 +213,65 @@ void main() {
     await pump(tester, saturdayParty(needs: nutFree, main: 'unknown'), list);
 
     expect(find.text('En rätt är inte kontrollerad'), findsOneWidget);
+  });
+
+  /// The party with a nut dish at that day's [slot].
+  WeeklyMenuPlan withNutAt(MealSlot slot) {
+    final full = saturdayParty(needs: nutFree);
+    return full.copyWith(
+      entries: [
+        ...full.entries,
+        partyDish('nut', DayOfWeek.sat, slot: slot),
+      ],
+    );
+  }
+
+  for (final slot in [MealSlot.lunch, MealSlot.ovrigt]) {
+    testWidgets('a ${slot.name} the guests cannot eat marks its cell without '
+        'blaming someone at home', (tester) async {
+      await pump(tester, withNutAt(slot), table);
+
+      expect(find.byKey(CalendarAllergenMark.markKey), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('någon hemma')), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp('En rätt passar inte alla')),
+        findsOneWidget,
+      );
+    });
+  }
+
+  testWidgets('the list\'s Lunch says what the dish contains', (tester) async {
+    await pump(tester, withNutAt(MealSlot.lunch), list);
+    await tester.tap(find.textContaining(RegExp('^Lunch')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Innehåller nötter'), findsOneWidget);
+  });
+
+  testWidgets('so does the dish\'s own sheet', (tester) async {
+    late BuildContext context;
+    final week = await pump(
+      tester,
+      withNutAt(MealSlot.lunch),
+      (_) => Builder(
+        builder: (c) {
+          context = c;
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+    unawaited(
+      showMealActions(
+        context,
+        vm: week.vm,
+        day: DayOfWeek.sat,
+        slot: MealSlot.lunch,
+        openRecipe: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Innehåller nötter'), findsOneWidget);
   });
 
   testWidgets('dragging an övrigt dish the guests cannot eat onto the party '

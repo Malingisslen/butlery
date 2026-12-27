@@ -75,8 +75,8 @@ class AgreedWish {
 
   /// [wish], read from [typed], with what was agreed to asked of the whole
   /// week and no longer asked about. As when typed right, a diet is demanded
-  /// of every dish, and here of the dishes with a day of their own too: the
-  /// week's own check lets a recipe without tags through.
+  /// of every dish, those with a day of their own too: the week's own check
+  /// lets a recipe without tags through.
   ParsedMenuRequest addTo(ParsedMenuRequest wish, Lexicon lexicon) {
     if (diets.isEmpty && allergens.isEmpty) return wish;
     final trace = wish.trace;

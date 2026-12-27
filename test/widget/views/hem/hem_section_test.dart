@@ -25,6 +25,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/l10n/app_localizations.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/lunchbox_plan.dart';
+import 'package:butlery/models/menu/week_review.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
@@ -32,6 +34,8 @@ import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/hem/hem_viewmodel.dart';
+import 'package:butlery/viewmodels/menu/leftover_evening_view.dart';
+import 'package:butlery/viewmodels/menu/weekly_allergen_marks.dart';
 import 'package:butlery/widgets/common/state/hem_empty_state.dart';
 import 'package:butlery/views/hem/hem_plan_states.dart';
 import 'package:butlery/views/hem/hem_section.dart';
@@ -96,12 +100,13 @@ Future<HemViewModel> _vm(
   DayOfWeek day = DayOfWeek.thu,
   bool online = true,
   Completer<WeeklyMenuPlanRead>? pending,
+  bool planned = true,
 }) async {
   final vm = HemViewModel(
     readWeek: (_) async {
       if (pending != null) return pending.future;
       return WeeklyMenuPlanRead(
-        plan: _plan([_dinner(day)]),
+        plan: _plan([if (planned) _dinner(day)]),
         readFailed: status == HemPlanStatus.failed,
       );
     },
@@ -110,7 +115,7 @@ Future<HemViewModel> _vm(
       for (final name in ['svamp', 'pasta', 'salt']) pantryRow(name),
     ],
     isOnline: () => online,
-    library: () => [_recipe(), _other()],
+    library: () => planned ? [_recipe(), _other()] : const [],
     householdPrefs: () async => UserAllergenPreferences.none,
     replaceDish: _saveSwap,
   );
@@ -235,6 +240,172 @@ void main() {
 
     expect(calls.variants.single, const [swap]);
     vm.dispose();
+  });
+
+  group('after tonight\'s dish is cooked', () {
+    final thursday = _dinner(DayOfWeek.thu);
+
+    Future<HemViewModel> load({
+      required Recipe Function() recipe,
+      bool householdMark = false,
+    }) async {
+      final plan = _plan([thursday]);
+      final vm = HemViewModel(
+        readWeek: (_) async => WeeklyMenuPlanRead(
+          plan: householdMark
+              ? WeeklyMenuPlan(
+                  id: plan.id,
+                  userId: plan.userId,
+                  weekStartDate: plan.weekStartDate,
+                  entries: plan.entries,
+                  createdAt: plan.createdAt,
+                  updatedAt: plan.updatedAt,
+                  cooked: WeekCookedMarks({thursday.id: true}),
+                )
+              : plan,
+          readFailed: false,
+        ),
+        recipeById: (_) => recipe(),
+        pantry: () async => const [],
+        isOnline: () => true,
+        library: () => [recipe(), _other()],
+        householdPrefs: () async => UserAllergenPreferences.none,
+        replaceDish: _saveSwap,
+        moveDinner: (_) async => HemDishWrite.changed,
+        moveEnabled: () => true,
+        isAdult: () => true,
+      );
+      await withClock(Clock.fixed(_now), vm.load);
+      return vm;
+    }
+
+    Future<void> pump(WidgetTester tester, HemViewModel vm) =>
+        withClock(Clock.fixed(_now), () async {
+          await tester.pumpWidget(_app(_section(vm, _Calls())));
+          await tester.pumpAndSettle();
+        });
+
+    void expectCooked() {
+      expect(find.textContaining('LAGAD I DAG'), findsOneWidget);
+      expect(find.byKey(HemTonightCard.startCookingKey), findsNothing);
+      expect(find.byKey(HemTonightCard.swapKey), findsNothing);
+      expect(find.byKey(HemTonightCard.notTonightKey), findsNothing);
+    }
+
+    testWidgets('the card says so and offers no cook, swap or move', (
+      tester,
+    ) async {
+      final recipe = _recipe()..core.lastCookedAt = _now;
+      final vm = await load(recipe: () => recipe);
+      await pump(tester, vm);
+      expectCooked();
+      vm.dispose();
+    });
+
+    testWidgets('a household mark counts, without the recipe being stamped', (
+      tester,
+    ) async {
+      final vm = await load(recipe: _recipe, householdMark: true);
+      await pump(tester, vm);
+      expectCooked();
+      vm.dispose();
+    });
+
+    testWidgets('yesterday\'s cook leaves Börja laga', (tester) async {
+      final recipe = _recipe()
+        ..core.lastCookedAt = _now.subtract(const Duration(days: 1));
+      final vm = await load(recipe: () => recipe);
+      await pump(tester, vm);
+      expect(find.byKey(HemTonightCard.startCookingKey), findsOneWidget);
+      expect(find.byKey(HemTonightCard.swapKey), findsOneWidget);
+      expect(find.byKey(HemTonightCard.notTonightKey), findsOneWidget);
+      expect(find.textContaining('LAGAD I DAG'), findsNothing);
+      vm.dispose();
+    });
+
+    testWidgets('a cooked suggestion stays on the card, without Börja laga '
+        'and with Byt förslag', (tester) async {
+      var cooked = false;
+      Recipe stamped(Recipe r) => cooked ? (r..core.lastCookedAt = _now) : r;
+      final vm = HemViewModel(
+        readWeek: (_) async =>
+            WeeklyMenuPlanRead(plan: _plan(const []), readFailed: false),
+        recipeById: (id) => stamped(id == 'r1' ? _recipe() : _other()),
+        pantry: () async => const [],
+        isOnline: () => true,
+        library: () => [_recipe(), _other()],
+        householdPrefs: () async => UserAllergenPreferences.none,
+      );
+      await withClock(Clock.fixed(_now), vm.load);
+      await pump(tester, vm);
+      expect(find.byKey(HemTonightCard.startCookingKey), findsOneWidget);
+      final shown = vm.hero;
+
+      cooked = true;
+      await withClock(Clock.fixed(_now), () async {
+        await vm.cooksChanged();
+        await tester.pumpAndSettle();
+      });
+
+      expect(vm.hero, same(shown));
+      expect(find.textContaining('LAGAD I DAG'), findsOneWidget);
+      expect(find.byKey(HemTonightCard.startCookingKey), findsNothing);
+      expect(find.byKey(HemTonightCard.swapKey), findsOneWidget);
+      vm.dispose();
+    });
+
+    test('a later day\'s dish and leftovers are never "cooked tonight"', () {
+      final recipe = _recipe()..core.lastCookedAt = _now;
+      bool cookedFor(HemHero hero) =>
+          hemCookedTonight(hero, plan: null, recipe: recipe, now: _now);
+
+      // Control: the same recipe counts as tonight's planned dish.
+      expect(cookedFor(HemHero(entry: thursday, isTonight: true)), isTrue);
+      expect(
+        cookedFor(HemHero(entry: _dinner(DayOfWeek.sat), isTonight: false)),
+        isFalse,
+      );
+      expect(
+        cookedFor(
+          HemHero.leftovers(
+            LeftoverEveningView(
+              day: DayOfWeek.thu,
+              fromDay: DayOfWeek.wed,
+              portions: 2,
+              reason: LeftoverDinner.values.first,
+              verdict: LunchboxVerdict.unjudged,
+              recipe: recipe,
+            ),
+            isTonight: true,
+          ),
+        ),
+        isFalse,
+      );
+    });
+
+    testWidgets('a cook landing in the library redraws the card, and Ångra '
+        'brings Börja laga back', (tester) async {
+      var recipe = _recipe();
+      final vm = await load(recipe: () => recipe);
+      await pump(tester, vm);
+      expect(find.byKey(HemTonightCard.startCookingKey), findsOneWidget);
+
+      // Only pumps from here: a new tree would redraw on its own.
+      Future<void> redraw(Future<void> Function() change) =>
+          withClock(Clock.fixed(_now), () async {
+            await change();
+            await tester.pumpAndSettle();
+          });
+
+      recipe = _recipe()..core.lastCookedAt = _now;
+      await redraw(vm.resolveRecipe);
+      expectCooked();
+
+      recipe = _recipe();
+      await redraw(vm.cooksChanged);
+      expect(find.byKey(HemTonightCard.startCookingKey), findsOneWidget);
+      vm.dispose();
+    });
   });
 
   group('default (#hemrecept)', () {
@@ -593,7 +764,7 @@ void main() {
       testWidgets('Välkommen, one saffron action, three shortcuts ($mode)', (
         tester,
       ) async {
-        final vm = await _vm(HemPlanStatus.ready);
+        final vm = await _vm(HemPlanStatus.ready, planned: false);
         await tester.pumpWidget(
           _app(
             Scaffold(
@@ -629,6 +800,36 @@ void main() {
           expect(find.byKey(ValueKey('hem-shortcut-$route')), findsOneWidget);
         }
         expect(find.text('Ställ in allergener'), findsOneWidget);
+        vm.dispose();
+      });
+    }
+
+    for (final status in [HemPlanStatus.loading, HemPlanStatus.failed]) {
+      testWidgets('says nothing of a week that is ${status.name}', (
+        tester,
+      ) async {
+        final vm = await _vm(
+          status,
+          pending: status == HemPlanStatus.loading ? Completer() : null,
+        );
+        await tester.pumpWidget(
+          _app(
+            HemSection(
+              viewModel: vm,
+              now: _now,
+              firstName: 'Malin',
+              libraryEmpty: true,
+              isOnline: true,
+              onStartCooking: (_, _) {},
+              onOpenMenu: () {},
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Välkommen, Malin'), findsOneWidget);
+        expect(find.byType(HemPlanLoading), findsNothing);
+        expect(find.text('Försök igen'), findsNothing);
         vm.dispose();
       });
     }
@@ -828,6 +1029,24 @@ void main() {
     ) async {
       await pump(tester, await cookVm(cookId: 'me', me: 'me'));
       expect(find.textContaining('DU LAGAR I KVÄLL'), findsOneWidget);
+    });
+
+    testWidgets('is not said once the dish is cooked', (tester) async {
+      final vm = HemViewModel(
+        readWeek: (_) async => WeeklyMenuPlanRead(
+          plan: _plan([_dinner(DayOfWeek.thu).withCook('me')]),
+          readFailed: false,
+        ),
+        recipeById: (_) => _recipe()..core.lastCookedAt = _now,
+        pantry: () async => const [],
+        isOnline: () => true,
+        currentUserId: () => 'me',
+      );
+      await withClock(Clock.fixed(_now), vm.load);
+      await withClock(Clock.fixed(_now), () => pump(tester, vm));
+      expect(find.textContaining('LAGAD I DAG'), findsOneWidget);
+      expect(find.textContaining('DU LAGAR'), findsNothing);
+      vm.dispose();
     });
 
     testWidgets('is not said when someone else cooks, and names nobody', (

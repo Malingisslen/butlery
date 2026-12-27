@@ -1007,9 +1007,9 @@ class FirebaseUserRepository extends BaseFirebaseRepository<UserProfile>
         final stored = map is Map<String, dynamic>
             ? UserAllergenPreferences.fromOwnSettings(map)
             : UserAllergenPreferences.none;
-        if (!stored.hasSameConsentAs(replaces) &&
-            !stored.hasSameConsentAs(preferences)) {
-          throw AllergenConsentChangedException(stored);
+        if (!stored.isSameListAs(replaces) &&
+            !stored.isSameListAs(preferences)) {
+          throw AllergenListChangedException(stored);
         }
       }
       tx.set(_settingsDoc(userId), {

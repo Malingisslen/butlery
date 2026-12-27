@@ -42,7 +42,7 @@ från": "coconut milk (unsweetened)" är inte längre fri från gluten, och rece
 ## Ändringar
 - [x] `lib/utils/text/lone_description.dart` (ny, ren funktion): punkt 1 och 2.
 - [x] `lib/services/tagging/ingredient_lookup_service.dart`: punkt 3 till 5, och spärren mot "fri från".
-- [x] `lib/services/tagging/tag_generator.dart`: `kTagGeneratorVersion` 2.4.33.
+- [x] `lib/services/tagging/tag_generator.dart`: `kTagGeneratorVersion` 2.4.34.
 - [x] `.claude/rules/accepted-deviations.md` och `docs/architecture/ACCEPTED_DEVIATIONS.md` i samma ändring: Malins
       beslut, vad det gäller, och att raden blir "vet inte".
 

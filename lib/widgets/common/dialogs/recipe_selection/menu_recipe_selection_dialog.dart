@@ -180,32 +180,39 @@ class _MenuRecipeSelectionDialogState extends State<MenuRecipeSelectionDialog> {
                     }
                   },
                 )
-              : ListView.separated(
-                  itemCount: filteredRecipes.length,
-                  separatorBuilder: (_, _) => const ButleryDivider(spacing: 1),
-                  itemBuilder: (context, index) {
-                    final unifiedRecipe = filteredRecipes[index];
-                    final isSelected = _selectedRecipeIds.contains(
-                      unifiedRecipe.id,
-                    );
+              // A row's colour is painted on the nearest Material and clipped
+              // to that, not to the list. On the dialog's own it would show
+              // over the buttons below.
+              : Material(
+                  type: MaterialType.transparency,
+                  child: ListView.separated(
+                    itemCount: filteredRecipes.length,
+                    separatorBuilder: (_, _) =>
+                        const ButleryDivider(spacing: 1),
+                    itemBuilder: (context, index) {
+                      final unifiedRecipe = filteredRecipes[index];
+                      final isSelected = _selectedRecipeIds.contains(
+                        unifiedRecipe.id,
+                      );
 
-                    return MenuRecipeListItem(
-                      key: ValueKey(unifiedRecipe.id),
-                      recipe: unifiedRecipe,
-                      isSelected: isSelected,
-                      onSelectionChanged: (selected) {
-                        if (mounted) {
-                          setState(() {
-                            if (selected) {
-                              _selectedRecipeIds.add(unifiedRecipe.id);
-                            } else {
-                              _selectedRecipeIds.remove(unifiedRecipe.id);
-                            }
-                          });
-                        }
-                      },
-                    );
-                  },
+                      return MenuRecipeListItem(
+                        key: ValueKey(unifiedRecipe.id),
+                        recipe: unifiedRecipe,
+                        isSelected: isSelected,
+                        onSelectionChanged: (selected) {
+                          if (mounted) {
+                            setState(() {
+                              if (selected) {
+                                _selectedRecipeIds.add(unifiedRecipe.id);
+                              } else {
+                                _selectedRecipeIds.remove(unifiedRecipe.id);
+                              }
+                            });
+                          }
+                        },
+                      );
+                    },
+                  ),
                 ),
         ),
       ],

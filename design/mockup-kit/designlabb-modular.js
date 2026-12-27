@@ -30,6 +30,7 @@ const COMPONENT_MAP = {
   'b-hairline-tile': ['HairlineTile', 'lib/widgets/common/list/hairline_tile.dart'],
   'b-chip-choice': ['ChoiceOption', 'lib/widgets/common/buttons/choice_option.dart'],
   'b-card-surface': ['ButleryCardSurface / ButlerySheetCard / ButlerySheetListCard', 'lib/widgets/common/'],
+  'b-inkbox': ['ButleryInkBox', 'lib/widgets/common/surfaces/butlery_ink_box.dart'],
   'b-btn-provider': ['ProviderButton', 'lib/widgets/common/brand/provider_button.dart'],
   'b-snackbar-action': ['InkSnackBarAction', 'lib/widgets/common/feedback/ink_snack_bar_action.dart'],
   'b-topbar-select': ['ButleryTopBar', 'lib/widgets/common/butlery_top_bar.dart'],

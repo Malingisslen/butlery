@@ -177,9 +177,6 @@ class RecipeDetailView extends StatefulWidget {
   /// See [RecipeDetailRouteArgs.guestNeeds].
   final GuestNeeds? guestNeeds;
 
-  /// See [RecipeDetailRouteArgs.findGuestNeeds].
-  final bool findGuestNeeds;
-
   /// See [RecipeDetailRouteArgs.receivedCopy].
   final SharedRecipe? receivedCopy;
 
@@ -204,7 +201,6 @@ class RecipeDetailView extends StatefulWidget {
     this.weekVariants,
     this.weekDish,
     this.guestNeeds,
-    this.findGuestNeeds = false,
     this.receivedCopy,
     this.link,
   });
@@ -229,7 +225,6 @@ class RecipeDetailView extends StatefulWidget {
             ? args.weekDish! as WeekDishLink
             : null,
         guestNeeds: args.guestNeeds,
-        findGuestNeeds: args.findGuestNeeds,
         receivedCopy: args.receivedCopy,
       );
 
@@ -311,7 +306,6 @@ class _RecipeDetailViewState extends State<RecipeDetailView> {
           cookbookNote: widget.cookbookNote,
           householdRecipe: widget.householdRecipe,
           householdOwnerName: widget.householdOwnerName,
-          findGuestNeeds: widget.findGuestNeeds,
         ),
       ),
     );
@@ -339,7 +333,6 @@ class _RecipeDetailViewContent extends StatefulWidget {
   final bool householdRecipe;
   final String? householdOwnerName;
   final SharedRecipe? receivedCopy;
-  final bool findGuestNeeds;
   final OpenRecipeLink? link;
 
   const _RecipeDetailViewContent({
@@ -357,7 +350,6 @@ class _RecipeDetailViewContent extends StatefulWidget {
     this.householdRecipe = false,
     this.householdOwnerName,
     this.receivedCopy,
-    this.findGuestNeeds = false,
     this.link,
   });
 
@@ -437,11 +429,9 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
 
     // LA-08: a step left on before the app was closed arrives from the device.
     CookingStepMemory.load(widget.recipe.id).then((_) {
-      if (!mounted) return;
-      _findGuestsForResume();
-      setState(() {});
+      if (mounted) setState(() {});
     });
-    if (widget.findGuestNeeds) findGuests(context.read());
+    _findGuests();
   }
 
   bool _offersResume(Recipe recipe) {
@@ -449,12 +439,13 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
     return step > 0 && step < recipe.instructions.length;
   }
 
-  /// "Fortsätt laga" goes on with a dish that may be a party's. A page opened
-  /// from the week has been told.
-  void _findGuestsForResume() {
-    final page = context.read<RecipeDetailViewModel>();
+  /// Any recipe may stand on a party. A page opened from the week has been
+  /// told, and someone else's open link gets an id of its own each time it is
+  /// read, which no week can hold.
+  void _findGuests() {
+    if (widget.link != null) return;
     if (recipeAdaptOf(context)?.fromWeek ?? false) return;
-    if (_offersResume(page.recipe)) findGuests(page);
+    findGuests(context.read());
   }
 
   /// Q4-03 = A (produktbeslut 2026-09-24; content-style-guide.md:76,
@@ -575,7 +566,7 @@ class _RecipeDetailViewContentState extends State<_RecipeDetailViewContent>
           if (!context.mounted) return;
           // The step cooking mode left on, or none after Klart.
           setState(() {});
-          _findGuestsForResume();
+          if (_offersResume(viewModel.recipe)) _findGuests();
           switch (exit) {
             // "Klart": who ate, record the cook, pantry, then a snackbar with
             // Ångra. The per-day debounce stays in the flow. A dish in the
