@@ -17,6 +17,7 @@ import 'dart:io';
 import 'package:butlery/models/ingredient_meanings.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/group_weekly_menu_plan.dart';
+import 'package:butlery/models/menu/usual_weeks.dart';
 import 'package:butlery/models/tagging/household_tag_result.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -214,6 +215,32 @@ void main() {
         ).firstMatch(body('_householdVariantRowOk'));
         expect(chosen, isNotNull, reason: 'no length bound on chosen');
         expect(int.parse(chosen!.group(1)!), kMaxVariantChosenLength);
+      });
+
+      test('usual weeks', () {
+        final b = body('usualWeeksOk');
+        int sizeCap(String body, String list) {
+          final match = RegExp(
+            '\\b[uw]\\.$list\\.size\\(\\)\\s*<=\\s*(\\d+)',
+          ).firstMatch(body);
+          expect(match, isNotNull, reason: 'no `<=` bound on $list');
+          return int.parse(match!.group(1)!);
+        }
+
+        expect(sizeCap(b, 'weeks'), UsualWeeks.maxWeeks);
+        expect(sizeCap(b, 'people'), UsualWeeks.maxPeople);
+        expect(sizeCap(b, 'picks'), UsualWeeks.maxPicks);
+        expect(
+          RegExp(
+            r'usualWeekOk\(u\.weeks\[(\d+)\]',
+          ).allMatches(b).map((m) => int.parse(m.group(1)!)).toSet(),
+          {for (var i = 0; i < UsualWeeks.maxWeeks; i++) i},
+          reason: 'a week the count cap admits is never checked',
+        );
+        final week = body('usualWeekOk');
+        expect(sizeCap(week, 'away'), UsualWeeks.maxPeople);
+        expect(week, contains('^.{1,${NamedUsualWeek.maxNameLength}}\$'));
+        expect(week, contains('|${UsualWeeks.maxPeople})\$'));
       });
 
       test('free keys', () {

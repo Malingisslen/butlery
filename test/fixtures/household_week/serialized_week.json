@@ -82,6 +82,14 @@
       "__timestamp": "2026-01-31T18:00:00.000Z"
     },
     "userId": "hh-fixture",
+    "usualEaters": {
+      "wed": {
+        "lunch": 2,
+        "middag": [
+          "hw-fixture-adult"
+        ]
+      }
+    },
     "weekStartDate": {
       "__timestamp": "2026-02-02T00:00:00.000Z"
     }

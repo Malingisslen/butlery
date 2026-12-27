@@ -604,9 +604,9 @@ async function main(): Promise<void> {
   );
   const purgedUsual = await hhData(usualElapsed);
   assert(
-    purgedUsual?.usualWeeks === undefined && purgedUsual?.usualWeeksEpoch === 3 &&
+    purgedUsual?.usualWeeks === undefined && purgedUsual?.usualWeeksEpoch === 4 &&
       purgedUsual?.familyDataPurgedAt !== undefined,
-    "usual weeks only, grace elapsed: the usual weeks purged, the epoch and the household kept"
+    "usual weeks only, grace elapsed: the usual weeks purged, the epoch raised, the household kept"
   );
   const warnedUsual = await hhData(usualFresh);
   assert(
