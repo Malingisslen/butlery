@@ -21928,6 +21928,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The app found no complete recipe on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.';
 
   @override
+  String get textAiConsentBodyAiLinks =>
+      'The app could not read the whole recipe reliably on its own. If you say yes, the text is sent to Google to be read. Your yes covers AI reading in the app until you change it under Privacy.';
+
+  @override
   String get textAiConsentAccept => 'Yes, read the text';
 
   @override

@@ -142,6 +142,26 @@ void main() {
       ('mjölkfri yoghurt', 'yoghurt m svensk, flytande honung'),
       ('mjölkfri yoghurt', 'yoghurt m naturell, rostad müsli'),
       ('mjölkfri glass', 'glass m mörk choklad'),
+      ('laktosfri mjölk', 'mjölk (l)'),
+      ('laktosfri grädde', '2 dl grädde (l)'),
+      ('mjölk (l)', 'mjölk'),
+      ('laktosfri mjölk', 'mjölk (L)'),
+      ('laktosfri grädde', '2 dl grädde (L)'),
+      ('mjölk (L)', 'mjölk'),
+      ('laktosfri mjölk', 'mjölk l'),
+      ('laktosfri grädde', '2 dl grädde l'),
+      ('mjölk l', 'mjölk'),
+      ('glutenfritt mjöl', '500 g mjöl (g)'),
+      ('tamari', 'sojasås (g)'),
+      ('sojasås (g)', 'sojasås'),
+      ('glutenfritt mjöl', '500 g mjöl (G)'),
+      ('tamari', 'sojasås (G)'),
+      ('sojasås (G)', 'sojasås'),
+      ('glutenfritt mjöl', '500 g mjöl g'),
+      ('tamari', 'sojasås g'),
+      ('sojasås g', 'sojasås'),
+      ('mjölkfri glass', 'glass (m)'),
+      ('glutenfri mjölkfri pasta', 'pasta (mg)'),
     ]) {
       test('"$special" shares no key with "$ordinary"', () async {
         final specialKeys = await keys(special);
@@ -348,6 +368,13 @@ void main() {
       ('2 dl Lgrädde', 'grädde (L)'),
       ('Lsmör', 'smör (L)'),
       ('400 g Gpasta', 'pasta (G)'),
+      ('ris (G)', 'ris (G)'),
+      // "(G)" would say more than this row does.
+      ('havregryn (g)', 'havregryn (g)'),
+      ('grädde (ej L)', 'grädde (ej L)'),
+      ('ris (ej g)', 'ris (ej g)'),
+      ('glass (inte M)', 'glass (ej M)'),
+      ('mjölk (ej laktosfri)', 'ej laktosfri mjölk'),
     ]) {
       final names = await service.resolveIngredientNames(
         (await keys(row)).toList(),
