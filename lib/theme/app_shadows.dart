@@ -60,23 +60,30 @@ abstract class AppShadows {
       ),
   ];
 
-  /// HM-16: a photo is left as it is down to 30 % of the height and then
-  /// darkens to 86 % black, so paper text on its lower part stays readable.
-  static const LinearGradient photoFade = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    stops: [0.3, 1],
-    colors: [Color(0x00000000), Color(0xDB000000)],
-  );
+  /// The black behind text on a photo at its top line. It holds accent text on
+  /// ink at 4.5:1 over a white photo.
+  static const Color photoFadeAtText = Color(0xC4000000);
 
-  /// [photoFade] for a card whose text reaches high up, as with the party row
-  /// under the name.
-  static const LinearGradient photoFadeRaised = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    stops: [0, 0.3, 1],
-    colors: [Color(0x00000000), Color(0x99000000), Color(0xDB000000)],
-  );
+  /// HM-16: the fade behind a text block [height] high lying at the foot of a
+  /// photo. It starts [lead] above the block, reaches [photoFadeAtText] at the
+  /// block's top and ends at 86 % black; the photo above is left as it is.
+  static LinearGradient photoFade({
+    required double lead,
+    required double height,
+  }) {
+    final total = lead + height;
+    return LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      stops: [0, lead / 2 / total, lead / total, 1],
+      colors: const [
+        Color(0x00000000),
+        Color(0x59000000),
+        photoFadeAtText,
+        Color(0xDB000000),
+      ],
+    );
+  }
 
   /// Under small text lying on a photo of unknown brightness.
   static const List<Shadow> onPhotoText = [

@@ -103,6 +103,20 @@ class SliverContentSizedGrid extends StatelessWidget {
   }
 }
 
+/// The width a grid gives each card. A card cannot measure it itself: its row
+/// asks it for its height before it has a width.
+class GridCell extends InheritedWidget {
+  const GridCell({required this.width, required super.child, super.key});
+
+  final double width;
+
+  static double? widthOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<GridCell>()?.width;
+
+  @override
+  bool updateShouldNotify(GridCell oldWidget) => oldWidget.width != width;
+}
+
 int _rowCount(int itemCount, int columns) =>
     (itemCount + columns - 1) ~/ columns;
 
@@ -119,24 +133,33 @@ Widget _row(
   final isLastRow = rowIndex == rowCount - 1;
   return Padding(
     padding: EdgeInsets.only(bottom: isLastRow ? 0 : spacing),
-    child: IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var column = 0; column < columns; column++) ...[
-            if (column > 0) SizedBox(width: spacing),
-            Expanded(
-              // The last row can be short. Its empty cells are still
-              // laid out, so the cards in it keep the width they have in
-              // every other row — without them a lone final card would
-              // stretch across the screen.
-              child: firstIndex + column < itemCount
-                  ? itemBuilder(context, firstIndex + column)
-                  : const SizedBox.shrink(),
-            ),
-          ],
-        ],
-      ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final width =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var column = 0; column < columns; column++) ...[
+                if (column > 0) SizedBox(width: spacing),
+                Expanded(
+                  // The last row can be short. Its empty cells are still
+                  // laid out, so the cards in it keep the width they have in
+                  // every other row — without them a lone final card would
+                  // stretch across the screen.
+                  child: firstIndex + column < itemCount
+                      ? GridCell(
+                          width: width,
+                          child: itemBuilder(context, firstIndex + column),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     ),
   );
 }

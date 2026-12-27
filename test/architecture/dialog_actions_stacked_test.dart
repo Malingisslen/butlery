@@ -5,13 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// Files that own the stacked layout itself and so may mention raw actions.
 const _allowlist = <String>{
   'lib/widgets/common/dialogs/dialog_actions_stack.dart',
+  // Passes on the actions it is given; its callers are read as AlertDialogs.
+  'lib/widgets/common/dialogs/butlery_alert_dialog.dart',
 };
 
 /// Returns one message per `AlertDialog(` whose `actions:` argument is not
 /// wrapped in `stackedDialogActions(`.
 List<String> findUnstackedAlertDialogs(String source, String label) {
   final problems = <String>[];
-  for (final m in RegExp(r'\bAlertDialog\(').allMatches(source)) {
+  for (final m in RegExp(r'\b(?:Butlery)?AlertDialog\(').allMatches(source)) {
     var depth = 1;
     var i = m.end;
     while (depth > 0 && i < source.length) {

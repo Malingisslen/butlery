@@ -67,8 +67,8 @@
     },
     {
       "kitClass": "b-dialog",
-      "widget": "ButleryDialog",
-      "path": "lib/widgets/common/dialogs/butlery_dialog.dart"
+      "widget": "ButleryDialog / ButleryAlertDialog",
+      "path": "lib/widgets/common/dialogs/"
     },
     {
       "kitClass": "b-sheet",

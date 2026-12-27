@@ -29,6 +29,7 @@ import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../test_support/base_unit_test.dart';
 import '../../../test_support/party_fixtures.dart';
 import '../../../test_support/party_week_harness.dart';
+import 'hem_photo_contrast.dart';
 
 // Thursday of the fixtures' week, at 18:00.
 final _now = DateTime(2099, 1, 8, 18);
@@ -700,7 +701,7 @@ void main() {
     });
   });
 
-  testWidgets('the photo is dark behind the eyebrow above the party row', (
+  testWidgets('the eyebrow above the party row reads over a white photo', (
     tester,
   ) async {
     await atNow(tester, () async {
@@ -712,22 +713,7 @@ void main() {
       await tester.pumpWidget(_section(vm));
       await tester.pump();
 
-      final card = tester.getRect(find.byKey(HemTonightCard.cardKey));
-      final eyebrow = tester.getRect(find.textContaining('IKVÄLL'));
-      final box = tester.widget<DecoratedBox>(
-        find.byKey(HemTonightCard.fadeKey),
-      );
-      final fade =
-          (box.decoration as BoxDecoration).gradient! as LinearGradient;
-      final at = (eyebrow.top - card.top) / card.height;
-      final upper = fade.stops!.indexWhere((stop) => stop >= at);
-      final alpha = Color.lerp(
-        fade.colors[upper - 1],
-        fade.colors[upper],
-        (at - fade.stops![upper - 1]) /
-            (fade.stops![upper] - fade.stops![upper - 1]),
-      )!.a;
-      expect(alpha, greaterThanOrEqualTo(0.4), reason: 'eyebrow at $at');
+      expect(metaContrastOverWhite(tester), greaterThanOrEqualTo(4.5));
     });
   });
 

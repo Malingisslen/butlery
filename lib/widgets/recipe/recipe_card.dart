@@ -1,5 +1,7 @@
 import 'package:butlery/theme/span_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:butlery/widgets/common/layout/word_fit.dart';
+import 'package:butlery/widgets/common/content_sized_grid.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/theme/app_text_styles.dart';
@@ -91,6 +93,13 @@ class RecipeCard extends StatelessWidget {
 
   static const double _gridPhotoAspectRatio = 16 / 9;
 
+  static const EdgeInsets _gridPadding = EdgeInsets.fromLTRB(
+    AppDimensions.space12,
+    AppDimensions.space8,
+    AppDimensions.space12,
+    AppDimensions.space12,
+  );
+
   bool get _hasPhoto => showImage && recipe.displayThumbnailUrl != null;
 
   @override
@@ -136,7 +145,7 @@ class RecipeCard extends StatelessWidget {
               child: ButleryAncestorFocusRing(
                 borderRadius: radius,
                 child: grid
-                    ? _buildGridLayout(context)
+                    ? _buildGridLayout(context, edge: rest.padding.horizontal)
                     : _buildRowLayout(context),
               ),
             ),
@@ -172,7 +181,7 @@ class RecipeCard extends StatelessWidget {
     );
   }
 
-  Widget _buildGridLayout(BuildContext context) {
+  Widget _buildGridLayout(BuildContext context, {required double edge}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       // The tile sizes to this Column (BUT-1911): its caller lays the grid
@@ -191,14 +200,7 @@ class RecipeCard extends StatelessWidget {
             child: _buildPhoto(context),
           ),
         Padding(
-          padding:
-              padding ??
-              const EdgeInsets.fromLTRB(
-                AppDimensions.space12,
-                AppDimensions.space8,
-                AppDimensions.space12,
-                AppDimensions.space12,
-              ),
+          padding: padding ?? _gridPadding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -208,7 +210,7 @@ class RecipeCard extends StatelessWidget {
                 _buildInitialPlate(),
                 const SizedBox(height: AppDimensions.space8),
               ],
-              _buildTitle(context, reserveTwoLines: true),
+              _buildTitle(context, reserveTwoLines: true, edge: edge),
               ..._buildOwnerLine(),
               if (showMetadata && _hasAnyMetadata) ...[
                 const SizedBox(height: AppDimensions.space4),
@@ -347,16 +349,30 @@ class RecipeCard extends StatelessWidget {
   /// [reserveTwoLines] keeps the cards of one grid row the same height: the
   /// list stretches nothing past its swipe wrapper, so a one-line title would
   /// otherwise leave its card shorter than its neighbour's.
-  Widget _buildTitle(BuildContext context, {bool reserveTwoLines = false}) {
+  Widget _buildTitle(
+    BuildContext context, {
+    bool reserveTwoLines = false,
+    double edge = 0,
+  }) {
     final style = AppTextStyles.recipeCardTitle.copyWith(
       color: Theme.of(context).colorScheme.onSurface,
     );
-    final title = Text(
-      recipe.title,
-      style: style,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-    );
+    // Null outside a grid, where the card is wide enough for any word.
+    final cell = reserveTwoLines ? GridCell.widthOf(context) : null;
+    final title = cell == null
+        ? Text(
+            recipe.title,
+            style: style,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          )
+        : WholeWordText(
+            recipe.title,
+            style: style,
+            maxLines: 2,
+            width:
+                cell - edge - (padding?.horizontal ?? _gridPadding.horizontal),
+          );
     if (!reserveTwoLines) return title;
     final lineHeight = MediaQuery.textScalerOf(
       context,
