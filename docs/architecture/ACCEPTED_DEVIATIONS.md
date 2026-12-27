@@ -10423,3 +10423,17 @@ SUPERSEDES, in the BUT-2748 entry, "**LAUNCH BLOCKER, BUT-2753.** ... Nothing al
 - **The erasure receipt.** The app's texts say nothing of other people's weeks. The row in `deletion_audit_logs` listed the step
   `others_weekly_menu_plans` beside `gdprCompliant: true`, which could be read as covering the reasons there. It now carries
   `notCovered: ["allergy_reasons_in_others_weeks"]`. `gdprCompliant` still follows `failedCollections` alone.
+### Dried lasagne sheets are not meat (BUT-2743, 2026-12-27)
+
+Malin's decision, card "Får jag ta bort köttvarningen på torkade lasagneplattor?", answer "Ja, ta bort den". The card said
+that the milk warning stays.
+
+- **What.** `kTagGeneratorVersion` is 2.4.30. `IngredientNormalizer` shortens "torkade lasagneplattor" to "lasagne", and the
+  lookup then finds the ready-made dish `lasagne-ready` (meat, milk, gluten). `DriedLasagneSheets` takes `meat` off that match
+  when the row names dried sheets and nothing else. The row can then read as free of kött, fläsk and nötkött and as
+  vegetarian, as "9 lasagneplattor" does.
+- **The milk warning stays on purpose.** Dried sheets hold no milk as a rule, and "9 lasagneplattor" does not warn for it.
+  Mending the normalizer would take that warning away too, which she has not said yes to. Do not do it as a cleanup.
+- **A closed list of words.** Amounts, "gröna", "glutenfria", "okokta" and the like. Any other word keeps the meat warning.
+- **Unchanged.** Ready-made lasagne, "torkad lasagne", and the rows that are sheets but do not say dried and still warn for
+  meat: "färska lasagneplattor", "gröna lasagneplattor", "lasagneark", "lasagne sheets".

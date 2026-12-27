@@ -9674,6 +9674,24 @@ abstract class AppLocalizations {
   /// **'Fler uppgifter'**
   String get recipeFormMoreDetails;
 
+  /// Summary on the Fler uppgifter row: the recipe's rating
+  ///
+  /// In sv, this message translates to:
+  /// **'Betyg {rating}'**
+  String recipeFormMoreDetailsRating(String rating);
+
+  /// No description provided for @recipeFormMoreDetailsSource.
+  ///
+  /// In sv, this message translates to:
+  /// **'Källa'**
+  String get recipeFormMoreDetailsSource;
+
+  /// Summary on the Fler uppgifter row: number of tags
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 tagg} other{{count} taggar}}'**
+  String recipeFormMoreDetailsTags(int count);
+
   /// No description provided for @searchFiltersActive.
   ///
   /// In sv, this message translates to:
