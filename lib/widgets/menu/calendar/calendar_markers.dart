@@ -71,13 +71,19 @@ class CalendarChangedDot extends StatelessWidget {
 /// alone: the tooltip and the screen-reader label say what is wrong and name
 /// nobody.
 class CalendarAllergenMark extends StatelessWidget {
-  const CalendarAllergenMark({super.key});
+  const CalendarAllergenMark({super.key, this.party = false});
+
+  /// The mark is for a party (BUT-2546), where it may be a guest and not
+  /// someone at home, and any of the dishes.
+  final bool party;
 
   static const Key markKey = ValueKey('menu-allergen-warning');
 
   @override
   Widget build(BuildContext context) {
-    final label = context.l10n.menuAllergenUnsafeAtMeal;
+    final label = party
+        ? context.l10n.partyListUnsafe
+        : context.l10n.menuAllergenUnsafeAtMeal;
     return Tooltip(
       message: label,
       excludeFromSemantics: true,

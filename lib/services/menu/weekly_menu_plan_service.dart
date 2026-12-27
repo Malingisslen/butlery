@@ -1457,17 +1457,21 @@ class WeeklyMenuPlanService extends BaseService {
   /// A party (BUT-2546) goes whole with its main dish to another middag; its
   /// main dish moved to a lunch or övrigt ends it ([PartyEdits.restore] is
   /// the way back), and another of its dishes moved becomes an ordinary one.
+  /// Nothing moves when what the guests need would end with it
+  /// ([WeeklyMenuPlanParties.moveEndsNeeds]), except for Ångra ([takingBack]).
   WeeklyMenuPlan moveEntry({
     required WeeklyMenuPlan plan,
     required String entryId,
     required DayOfWeek toDay,
     required MealSlot toSlot,
+    bool takingBack = false,
   }) {
     final source = plan.entries.firstWhere(
       (e) => e.id == entryId,
       orElse: () => throw StateError('Entry $entryId not found'),
     );
     if (source.day == toDay && source.slot == toSlot) return plan;
+    if (!takingBack && plan.moveEndsNeeds(source, toDay, toSlot)) return plan;
     if (plan.hasBoxAt(toDay, toSlot)) {
       final sourceAt = (day: source.day, slot: source.slot);
       if (!source.slot.isMulti) {
@@ -1475,6 +1479,7 @@ class WeeklyMenuPlanService extends BaseService {
           plan: plan,
           from: (day: toDay, slot: toSlot),
           to: sourceAt,
+          takingBack: takingBack,
         );
       }
       // From övrigt the dish must move itself, as a box joins övrigt's
@@ -1534,7 +1539,8 @@ class WeeklyMenuPlanService extends BaseService {
     required WeeklyMenuPlan plan,
     required BoxSlot from,
     required BoxSlot to,
-  }) => plan.withBoxMoved(from, to);
+    bool takingBack = false,
+  }) => plan.withBoxMoved(from, to, takingBack: takingBack);
 
   /// [moveBox] from [fromDay]'s lunch to [toDay]'s lunch.
   WeeklyMenuPlan moveLunchbox({

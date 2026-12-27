@@ -62,8 +62,9 @@ class FreePlaceSheet extends StatefulWidget {
     this.failedText,
   });
 
-  /// Said when the pool gives no suggestion at all; null says nothing.
-  final String? emptyText;
+  /// Said when the pool, which it is given, holds no suggestion; null says
+  /// nothing.
+  final String Function(List<Recipe> pool)? emptyText;
 
   /// Said with "Försök igen" when the pool cannot be read, instead of an
   /// empty list; null leaves the list empty.
@@ -210,7 +211,7 @@ class _FreePlaceSheetState extends State<FreePlaceSheet> {
                   0,
                 ),
                 child: Text(
-                  widget.emptyText!,
+                  widget.emptyText!(_pool!),
                   style: AppTextStyles.bodySmall.copyWith(
                     color: cs.onSurfaceVariant,
                   ),

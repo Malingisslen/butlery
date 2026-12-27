@@ -63,6 +63,9 @@ class _MockNextWeek extends Mock implements NextWeekService {}
 class _World {
   _World(this.plan, {this.photo});
 
+  /// False while the library has not been read yet.
+  bool libraryLoaded = true;
+
   /// Given to every dish, for the tests of what lies on the photo.
   final String? photo;
 
@@ -73,7 +76,7 @@ class _World {
     final vm = HemViewModel(
       readWeek: (_) async => WeeklyMenuPlanRead(plan: plan, readFailed: false),
       recipeById: (id) {
-        final recipe = partyRecipes[id];
+        final recipe = libraryLoaded ? partyRecipes[id] : null;
         if (recipe == null || photo == null) return recipe;
         return recipe.copyWith(imageUrls: [photo!]);
       },
@@ -140,6 +143,109 @@ void main() {
       expect(find.byKey(HemTonightCard.partyKey), findsOneWidget);
       expect(find.text('Bjudning'), findsOneWidget);
       expect(find.text('3 rätter · 8 äter'), findsOneWidget);
+    });
+  });
+
+  const unsafeLine = 'En rätt passar inte alla';
+  const uncheckedLine = 'En rätt är inte kontrollerad';
+
+  /// Tonight's party for guests who avoid nuts, with [starter] and [main].
+  WeeklyMenuPlan nutFreeTonight({
+    String starter = 'soup',
+    String main = 'roast',
+    Set<String> needs = nutFree,
+  }) => partyWeek(
+    entries: [
+      partyDish('e-main', _thu, recipeId: main),
+      partyDish(
+        'e-start',
+        _thu,
+        recipeId: starter,
+        course: PartyCourse.starter,
+      ),
+    ],
+    parties: {_thu: needs},
+    counts: {_thu: 8},
+  );
+
+  for (final (name, plan, line) in [
+    (
+      'the starter has nuts and the main dish is unchecked',
+      nutFreeTonight(starter: 'nut', main: 'unknown'),
+      unsafeLine,
+    ),
+    ('the main dish has nuts', nutFreeTonight(main: 'nut'), unsafeLine),
+    (
+      'the starter is unchecked',
+      nutFreeTonight(starter: 'unknown'),
+      uncheckedLine,
+    ),
+    (
+      'the starter\'s recipe is not on this phone',
+      nutFreeTonight(starter: 'gone'),
+      uncheckedLine,
+    ),
+    ('every dish is free', nutFreeTonight(), null),
+    (
+      'the guests avoid nothing',
+      nutFreeTonight(starter: 'nut', needs: const {}),
+      null,
+    ),
+  ]) {
+    testWidgets('the card says ${line ?? 'nothing'} when $name', (
+      tester,
+    ) async {
+      await atNow(tester, () async {
+        final vm = await _World(plan).vm();
+        await tester.pumpWidget(_section(vm));
+        await tester.pumpAndSettle();
+
+        final row = find.byKey(HemTonightCard.partyKey);
+        Finder said(String text) =>
+            find.descendant(of: row, matching: find.text(text));
+        expect(row, findsOneWidget);
+        for (final text in [unsafeLine, uncheckedLine]) {
+          expect(said(text), text == line ? findsOneWidget : findsNothing);
+        }
+      });
+    });
+  }
+
+  testWidgets('the card warns of what the library says once it is read', (
+    tester,
+  ) async {
+    await atNow(tester, () async {
+      final world = _World(nutFreeTonight(starter: 'nut'))
+        ..libraryLoaded = false;
+      final vm = await world.vm();
+      await tester.pumpWidget(_section(vm));
+      await tester.pumpAndSettle();
+      expect(find.text(uncheckedLine), findsOneWidget);
+
+      world.libraryLoaded = true;
+      await vm.resolveRecipe();
+      await tester.pumpAndSettle();
+
+      expect(find.text(unsafeLine), findsOneWidget);
+      expect(find.text(uncheckedLine), findsNothing);
+    });
+  });
+
+  testWidgets('the card follows a recipe that changes after it was drawn', (
+    tester,
+  ) async {
+    await atNow(tester, () async {
+      final vm = await _World(nutFreeTonight(starter: 'late')).vm();
+      await tester.pumpWidget(_section(vm));
+      await tester.pumpAndSettle();
+      expect(find.text(uncheckedLine), findsOneWidget);
+
+      partyRecipes['late'] = nutDish;
+      addTearDown(() => partyRecipes.remove('late'));
+      await vm.resolveRecipe();
+      await tester.pumpAndSettle();
+
+      expect(find.text(unsafeLine), findsOneWidget);
     });
   });
 

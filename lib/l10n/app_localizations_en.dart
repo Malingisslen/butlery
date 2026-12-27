@@ -27882,6 +27882,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'None of your recipes is safe to suggest. Search yourself, or change what the food must be.';
 
   @override
+  String get partySafeAllInWeek =>
+      'What is safe is already in the week. Search yourself, or change what the food must be.';
+
+  @override
+  String get partySafeOffWish =>
+      'What is safe is already in the week or does not follow the week\'s wish. Search yourself.';
+
+  @override
+  String get partyMovePassedDay =>
+      'The dinner party can\'t be moved to a day that is over, because “The food must be” would stop applying.';
+
+  @override
   String get partySuggestionsFailed => 'The suggestions could not be loaded';
 
   @override

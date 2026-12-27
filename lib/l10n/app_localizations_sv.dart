@@ -27611,6 +27611,18 @@ class AppLocalizationsSv extends AppLocalizations {
       'Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.';
 
   @override
+  String get partySafeAllInWeek =>
+      'Det som passar säkert finns redan i veckan. Sök själv, eller ändra vad maten ska vara.';
+
+  @override
+  String get partySafeOffWish =>
+      'Det som passar säkert finns redan i veckan eller följer inte önskemålet för veckan. Sök själv.';
+
+  @override
+  String get partyMovePassedDay =>
+      'Bjudningen kan inte flyttas till en dag som har varit, för då slutar ”Maten ska vara” att gälla.';
+
+  @override
   String get partySuggestionsFailed => 'Förslagen gick inte att läsa';
 
   @override

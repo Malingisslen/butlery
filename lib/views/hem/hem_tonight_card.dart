@@ -28,6 +28,8 @@ import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_disc.dart';
 import 'package:butlery/widgets/image/simple_image_widget.dart';
+import 'package:butlery/viewmodels/menu/party_dish_verdict.dart';
+import 'package:butlery/widgets/menu/party/party_row_meta.dart';
 
 /// The "Ikväll" card at the top of Hem (HM-15–HM-19): the dish's photo, or
 /// surface.ink without one, with paper text on a dark fade and the saffron
@@ -307,10 +309,23 @@ class HemTonightCard extends StatelessWidget {
           key: partyKey,
           leadingIcon: ButleryIcons.users,
           title: l10n.partyRow,
-          subtitle: [
-            l10n.partyDishCount(party.dishes),
-            if (eaters != null) l10n.weeklyMenuCellEaters(eaters),
-          ].join(' · '),
+          subtitleWidget: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                [
+                  l10n.partyDishCount(party.dishes),
+                  if (eaters != null) l10n.weeklyMenuCellEaters(eaters),
+                ].join(' · '),
+                style: AppTextStyles.captionBase.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (party.guests != PartyDishState.fine)
+                PartyStateLine(party.guests),
+            ],
+          ),
           showChevron: true,
           onTap: onOpenParty,
         ),

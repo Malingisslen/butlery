@@ -2046,6 +2046,7 @@ void main() {
             plan: any(named: 'plan'),
             from: any(named: 'from'),
             to: any(named: 'to'),
+            takingBack: any(named: 'takingBack'),
           ),
         ).thenAnswer(
           (inv) => (inv.namedArguments[#plan] as WeeklyMenuPlan).withBoxMoved(

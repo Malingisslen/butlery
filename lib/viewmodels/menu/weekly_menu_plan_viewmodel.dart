@@ -989,12 +989,23 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// The box at [from] moves to [to], trading places with what stands there
   /// (`WeeklyMenuPlanLunchboxes.withBoxMoved`). A middag that trades places
   /// takes its leftovers along, as any middag move does. False when the box
-  /// cannot go there. Ångra is the move back, `moveBox(from: to, to: from)`.
-  Future<bool> moveBox({required BoxSlot from, required BoxSlot to}) =>
-      _writeLunchboxes(
-        (plan) =>
-            _followed(plan, _service.moveBox(plan: plan, from: from, to: to)),
-      );
+  /// cannot go there. Ångra is the move back, `moveBox(from: to, to: from)`
+  /// with [takingBack].
+  Future<bool> moveBox({
+    required BoxSlot from,
+    required BoxSlot to,
+    bool takingBack = false,
+  }) => _writeLunchboxes(
+    (plan) => _followed(
+      plan,
+      _service.moveBox(
+        plan: plan,
+        from: from,
+        to: to,
+        takingBack: takingBack,
+      ),
+    ),
+  );
 
   /// Whether the box at [from] may move to [to]: false for a day on or
   /// before the middag a box of leftovers is cooked from.
@@ -1139,6 +1150,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       entryId: traded?.id ?? old.id,
       toDay: traded?.day ?? old.day,
       toSlot: traded?.slot ?? old.slot,
+      takingBack: true,
     );
     // [old] was made the main dish of a party that stood there, so going
     // home it must not take that party along.
@@ -1887,11 +1899,13 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// conflicting or no-op move gives false so a caller offers no Ångra. With
   /// [whenShown] it is true once the move is on screen, so Ångra is offered
   /// offline too; a later refusal rolls the week back and shows the error.
+  /// [takingBack] is Ångra.
   Future<bool> moveEntry({
     required String entryId,
     required DayOfWeek toDay,
     required MealSlot toSlot,
     bool whenShown = false,
+    bool takingBack = false,
   }) => _answered(
     whenShown,
     (shown) => _writeEntries(
@@ -1900,6 +1914,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         entryId: entryId,
         toDay: toDay,
         toSlot: toSlot,
+        takingBack: takingBack,
       ),
       errorPrefix: AppLocale.current.weeklyMenuMoveRecipeFailed,
       onPublished: shown,

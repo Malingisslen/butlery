@@ -3,9 +3,11 @@
 /// becomes one of the party's.
 library;
 
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/models/menu/lunchbox_plan.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/repositories/interfaces/weekly_menu_plan_repository.dart';
 import 'package:butlery/services/menu/weekly_menu_plan_service.dart';
@@ -105,4 +107,31 @@ void main() {
       expect(moved.parties, {_sat: nutFree});
     });
   }
+
+  test('a box from a day that is over does not send the party there, and '
+      'Ångra still can', () {
+    final week = party.withBox(
+      (day: _fri, slot: _middag),
+      const Lunchbox(
+        source: LunchboxSource.suggestion,
+        recipeId: 'nut',
+        recipeTitle: 'nut',
+      ),
+    );
+    const from = (day: _fri, slot: _middag);
+    const to = (day: _sat, slot: _middag);
+    // Saturday and Friday of the fixtures' week.
+    withClock(Clock.fixed(DateTime(2099, 1, 10, 12)), () {
+      expect(week.canMoveBox(from, to), isFalse);
+      expect(move(week, 'e-main', _fri), same(week));
+      expect(
+        service.moveBox(plan: week, from: from, to: to, takingBack: true),
+        isNot(same(week)),
+      );
+    });
+    withClock(Clock.fixed(DateTime(2099, 1, 9, 12)), () {
+      expect(week.canMoveBox(from, to), isTrue);
+      expect(move(week, 'e-main', _fri).needsOn(_fri), nutFree);
+    });
+  });
 }
