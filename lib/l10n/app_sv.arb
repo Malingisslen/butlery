@@ -5693,7 +5693,7 @@
   "onboardingWelcomeTitle": "Välkommen. Vi sköter veckan.",
   "onboardingWelcomeDescription": "Samla recepten du redan lagar, så lägger vi veckomenyn och inköpslistan utifrån dem.",
   "onboardingWelcomeNote": "Två frågor kvar. Sedan är du inne.",
-  "onboardingAllergenTitle": "Något ni undviker?",
+  "onboardingAllergenTitle": "Något du undviker?",
   "onboardingAllergenDescription": "Då filtrerar vi bort det ur recept, meny och inköpslista. Kontrollera ändå alltid förpackningen.",
   "onboardingAllergenGluten": "Gluten",
   "onboardingAllergenMilk": "Mjölk",
@@ -5717,9 +5717,9 @@
   "onboardingAgeGateParentTitle": "En vuxen kan skapa kontot",
   "onboardingAgeGateParentBody": "En förälder skapar ett eget konto och lägger till dig som matgäst i hushållet. Då planeras maten med dig i räkningen.",
   "onboardingAgeGateNothingSaved": "Kontot du började skapa tas bort. Inget sparas.",
-  "onboardingWelcomeQuestionAllergens": "Vad hushållet inte tål",
+  "onboardingWelcomeQuestionAllergens": "Vad du inte tål",
   "onboardingWelcomeQuestionRecipe": "Ett recept du redan lagar",
-  "onboardingAllergenNote": "Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.",
+  "onboardingAllergenNote": "Det här gäller dig. Barns allergier lägger du in senare under Mitt hushåll. Andra vuxna delar sina från sitt eget konto. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.",
   "onboardingImportLinkHeld": "Receptet öppnas när introduktionen är klar.",
   "onboardingImportFromClipboard": "Hämtad ur ditt urklipp. Byt om det var fel länk.",
   "onboardingImportSkipNote": "{kind, select, one{Hoppar du över får du ett startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} two{Hoppar du över får du två startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} three{Hoppar du över får du tre startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} four{Hoppar du över får du fyra startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} five{Hoppar du över får du fem startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} six{Hoppar du över får du sex startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} seven{Hoppar du över får du sju startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} eight{Hoppar du över får du åtta startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} nine{Hoppar du över får du nio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} ten{Hoppar du över får du tio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} other{Hoppar du över får du {count} startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.}}",
@@ -13186,7 +13186,7 @@
   "@hemEmptyWriteBody": {
     "description": "HEM-HERO: Hem. Empty state shortcut explanation."
   },
-  "hemEmptyAllergyNote": "Har hushållet allergier? Ställ in dem först, så filtrerar Butlery bort dem ur veckomenyn. Kontrollera ändå alltid förpackningen.",
+  "hemEmptyAllergyNote": "Har du allergier? Ställ in dem först, så filtrerar Butlery bort dem ur veckomenyn. Barns allergier lägger du in under Mitt hushåll. Kontrollera ändå alltid förpackningen.",
   "@hemEmptyAllergyNote": {
     "description": "HEM-HERO: Hem. Empty state allergy reminder."
   },
@@ -15519,11 +15519,11 @@
   "@guestNotNow": {
     "description": "Guest mode: dismiss button of the guest sheets (BUT-920)"
   },
-  "guestAllergyTitle": "Har någon i hushållet allergier?",
+  "guestAllergyTitle": "Har du allergier?",
   "@guestAllergyTitle": {
     "description": "Guest mode: allergy card title on Hem (BUT-920)"
   },
-  "guestAllergyBody": "Ställ in dem så filtrerar Butlery bort dem ur recept och veckomeny. Kontrollera ändå alltid förpackningen.",
+  "guestAllergyBody": "Ställ in dem så filtrerar Butlery bort dem ur recept och veckomeny. Barns allergier kan du lägga in när du har ett konto. Kontrollera ändå alltid förpackningen.",
   "@guestAllergyBody": {
     "description": "Guest mode: allergy card body on Hem (BUT-920)"
   },

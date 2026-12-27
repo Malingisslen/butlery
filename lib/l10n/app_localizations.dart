@@ -13325,7 +13325,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingAllergenTitle.
   ///
   /// In sv, this message translates to:
-  /// **'Något ni undviker?'**
+  /// **'Något du undviker?'**
   String get onboardingAllergenTitle;
 
   /// No description provided for @onboardingAllergenDescription.
@@ -13469,7 +13469,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingWelcomeQuestionAllergens.
   ///
   /// In sv, this message translates to:
-  /// **'Vad hushållet inte tål'**
+  /// **'Vad du inte tål'**
   String get onboardingWelcomeQuestionAllergens;
 
   /// No description provided for @onboardingWelcomeQuestionRecipe.
@@ -13481,7 +13481,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingAllergenNote.
   ///
   /// In sv, this message translates to:
-  /// **'Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.'**
+  /// **'Det här gäller dig. Barns allergier lägger du in senare under Mitt hushåll. Andra vuxna delar sina från sitt eget konto. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.'**
   String get onboardingAllergenNote;
 
   /// No description provided for @onboardingImportLinkHeld.
@@ -27271,7 +27271,7 @@ abstract class AppLocalizations {
   /// HEM-HERO: Hem. Empty state allergy reminder.
   ///
   /// In sv, this message translates to:
-  /// **'Har hushållet allergier? Ställ in dem först, så filtrerar Butlery bort dem ur veckomenyn. Kontrollera ändå alltid förpackningen.'**
+  /// **'Har du allergier? Ställ in dem först, så filtrerar Butlery bort dem ur veckomenyn. Barns allergier lägger du in under Mitt hushåll. Kontrollera ändå alltid förpackningen.'**
   String get hemEmptyAllergyNote;
 
   /// HEM-HERO: Hem. Empty state allergy link.
@@ -30181,13 +30181,13 @@ abstract class AppLocalizations {
   /// Guest mode: allergy card title on Hem (BUT-920)
   ///
   /// In sv, this message translates to:
-  /// **'Har någon i hushållet allergier?'**
+  /// **'Har du allergier?'**
   String get guestAllergyTitle;
 
   /// Guest mode: allergy card body on Hem (BUT-920)
   ///
   /// In sv, this message translates to:
-  /// **'Ställ in dem så filtrerar Butlery bort dem ur recept och veckomeny. Kontrollera ändå alltid förpackningen.'**
+  /// **'Ställ in dem så filtrerar Butlery bort dem ur recept och veckomeny. Barns allergier kan du lägga in när du har ett konto. Kontrollera ändå alltid förpackningen.'**
   String get guestAllergyBody;
 
   /// Guest mode: allergy card button that opens the allergen settings (BUT-920)

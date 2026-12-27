@@ -10,7 +10,7 @@ Alla regler nedan har antingen ett exempel eller ett uttryckligt undantag. En re
 
 Butlery är en lugn, kunnig hjälp i köket. Skriver kort, konkret och utan pekpinnar.
 
-- **Du** till användaren. **Undantag:** i hushållsdelade flöden tilltalas hushållet som **ni** ("Något ni undviker?", "Vad tyckte ni?") — plural syftar då på personerna i hushållet, aldrig på användaren ensam. "Man" används aldrig.
+- **Du** till användaren. **Undantag:** i hushållsdelade flöden tilltalas hushållet som **ni** ("Vad tyckte ni?") — plural syftar då på personerna i hushållet, aldrig på användaren ensam. "Man" används aldrig.
 - **"Vi" är tillåtet** som Butlerys kollektiva tjänsteröst i systemsvar om vad tjänsten gjort eller inte kunde göra: "Vi hittade tre rätter", "Vi kunde inte läsa länken". Aldrig "vi" i beröm, marknadston eller om användarens egna handlingar. (Beslutet ersätter V1.0-regeln "aldrig vi utom juridiskt", som skärmarna aldrig följde.)
 - Aktiv form: "Vi hittade tre rätter" — inte "tre rätter hittades".
 - Inga utropstecken. Ingen humor på användarens bekostnad. **Inga emoji i systemtext** — inte i knappar, rubriker, tomma lägen, notiser, etiketter eller ikoner (det utesluter `📊` i omröstningsbubblan).
