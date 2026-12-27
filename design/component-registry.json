@@ -116,6 +116,11 @@
       "path": "lib/widgets/common/"
     },
     {
+      "kitClass": "b-inkbox",
+      "widget": "ButleryInkBox",
+      "path": "lib/widgets/common/surfaces/butlery_ink_box.dart"
+    },
+    {
       "kitClass": "b-btn-provider",
       "widget": "ProviderButton",
       "path": "lib/widgets/common/brand/provider_button.dart"

@@ -10257,7 +10257,7 @@
   "@recipeUsedInSectionTitle": {
     "description": "BUT-1057: heading for the reverse-link section showing recipes that link to this one."
   },
-  "recipeRelatedLinkButton": "+ Link related recipe",
+  "recipeRelatedLinkButton": "Link related recipe",
   "@recipeRelatedLinkButton": {
     "description": "BUT-1057: button label that opens the related-recipe picker in the edit form."
   },

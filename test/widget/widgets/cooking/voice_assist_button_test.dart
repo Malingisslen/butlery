@@ -9,6 +9,12 @@
 /// surfaces the last transcript once a command cycle resolves.
 library;
 
+import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/theme/app_dimensions.dart';
+import 'package:butlery/theme/app_mode_colors.dart';
+import 'package:butlery/theme/app_theme.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
+import 'package:butlery/widgets/cooking/cooking_base.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -150,13 +156,63 @@ void main() {
     timers.dispose();
   });
 
-  Widget buttonApp({required Future<bool> Function() onEnsurePermission}) {
+  Widget buttonApp({
+    required Future<bool> Function() onEnsurePermission,
+    ThemeData? theme,
+  }) {
     return createLocalizedTestApp(
-      child: VoiceAssistButton(
-        controller: controller,
-        onEnsurePermission: onEnsurePermission,
+      child: Theme(
+        data: theme ?? AppTheme.lightTheme,
+        child: VoiceAssistButton(
+          controller: controller,
+          onEnsurePermission: onEnsurePermission,
+        ),
       ),
     );
+  }
+
+  ButleryOutlinedBox micBox(WidgetTester tester) => tester.widget(
+    find.descendant(
+      of: find.byType(VoiceAssistButton),
+      matching: find.byType(ButleryOutlinedBox),
+    ),
+  );
+
+  for (final (mode, theme) in [
+    ('light', AppTheme.lightTheme),
+    ('dark', AppTheme.darkTheme),
+  ]) {
+    testWidgets('at rest it is drawn like the other cooking buttons ($mode)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          locale: const Locale('sv'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: VoiceAssistButton(
+              controller: controller,
+              onEnsurePermission: () async => true,
+            ),
+          ),
+        ),
+      );
+
+      final box = tester.widget<ButleryOutlinedBox>(
+        find.descendant(
+          of: find.byType(VoiceAssistButton),
+          matching: find.byType(ButleryOutlinedBox),
+        ),
+      );
+      // The page's own colour, so nothing shows as a darker square.
+      expect(box.color, cookingBase(theme.colorScheme));
+      expect(box.borderColor, AppModeColors.borderOnInk());
+      expect(box.radius, AppDimensions.radiusControl);
+      expect(box.width, 56);
+      expect(box.height, 56);
+    });
   }
 
   testWidgets('idle renders the mic icon with its localized tooltip', (
@@ -206,6 +262,8 @@ void main() {
       expect(controller.state, VoiceAssistState.listening);
       expect(find.byIcon(ButleryIcons.stop), findsOneWidget);
       expect(find.text('Säg ett kommando …'), findsOneWidget);
+      expect(micBox(tester).borderColor, isNull);
+      expect(micBox(tester).color, AppTheme.lightTheme.colorScheme.error);
     },
   );
 
@@ -238,7 +296,12 @@ void main() {
   testWidgets('transcribing shows the plate line, not a spinner (P4-U06)', (
     tester,
   ) async {
-    await tester.pumpWidget(buttonApp(onEnsurePermission: () async => true));
+    await tester.pumpWidget(
+      buttonApp(
+        onEnsurePermission: () async => true,
+        theme: AppTheme.darkTheme,
+      ),
+    );
 
     await tester.tap(find.byIcon(ButleryIcons.mic)); // idle -> listening
     await tester.pump();
@@ -250,6 +313,7 @@ void main() {
     await tester.pump();
 
     expect(controller.state, VoiceAssistState.transcribing);
+    expect(micBox(tester).color, cookingBase(AppTheme.darkTheme.colorScheme));
     expect(find.byType(PlateLine), findsOneWidget);
 
     // Resolve so the pending Future doesn't leak into the next test.
