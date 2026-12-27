@@ -588,8 +588,14 @@ shares given under consent wording `v3` only:
   (`purgePassedPartyNeeds`). Backups keep their own schedule. It is in the Art. 15 export of
   the household's weeks and the person's own.
 - **Who reads it:** every member of the household, teens and later members included.
-- **Open before a screen uses it:** the Art. 9 basis when the need concerns one identifiable
-  guest, decided by Malin with a lawyer, and the privacy-policy sentence, approved by Malin.
+- **Privacy policy:** version 1.96 describes it (section 5.1). Malin approved the Swedish text
+  2026-12-27.
+- **Open before launch:** the Art. 9 basis when the need concerns one identifiable guest,
+  decided by Malin with a lawyer.
+- **SUPERSEDED 2026-12-27.** Retired verbatim: "Open before a screen uses it: the Art. 9 basis
+  when the need concerns one identifiable guest, decided by Malin with a lawyer, and the
+  privacy-policy sentence, approved by Malin." The lawyer goes through the whole app before
+  launch, and enabling the feature does not wait for it (Malin 2026-12-24).
 - **Residual:** not yet put to the controller.
 
 ### R17 — A usual week shows where a child lives, and when (2026-12-26, BUT-2539)

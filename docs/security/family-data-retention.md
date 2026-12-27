@@ -90,7 +90,7 @@ own schedule.
 | `presenceBySlot` / `awayBySlot` / `usualEaters` / `eaterCounts` | Who eats and who is away per meal, teens included (Art. 8 context). A person's id goes when they leave or their diner profile is deleted, see below | Art. 6(1)(b) | No |
 | `lunchboxes` (`takerIds`) | Who takes a lunch box; the id goes in the same way | Art. 6(1)(b) | No |
 | `parties`, `entries[].course` (BUT-2546) | Which dinners are a party and which part of it a dish is; kept with the week | Art. 6(1)(b) | No |
-| `partyNeeds` (BUT-2546) | What the food at a party must be ("free of nuts"), so that every dish is checked. No name, no number of guests, no free text | Open: Art. 6 and 9 bases to be decided by Malin with a lawyer before `enable_party_dinner` goes on | **Possibly**: with a single extra guest it can point at that person's health |
+| `partyNeeds` (BUT-2546) | What the food at a party must be ("free of nuts"), so that every dish is checked. No name, no number of guests, no free text | Open before launch: Art. 6 and 9 bases to be decided with a lawyer (Malin 2026-12-24; BUT-2780) | **Possibly**: with a single extra guest it can point at that person's health |
 | `contributorUserIds` | Finds the week again for a member's erasure after they leave | Art. 6(1)(c) | No (uids) |
 | `userId` / `householdId` / `revId` / `baseRevId` / `createdAt` / `updatedAt` | Scope, save conflicts, lifecycle; `updatedAt` contributes to the dormancy signal | Art. 6(1)(b) | N/A (housekeeping) |
 
