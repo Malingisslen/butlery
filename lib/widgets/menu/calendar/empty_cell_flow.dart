@@ -16,6 +16,7 @@ import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/menu/day_suggestion_picker.dart';
+import 'package:butlery/services/menu/meal_slot_mapper.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/party_needs_verdict.dart';
@@ -102,11 +103,25 @@ Future<void> showEmptyCellFlow(
     ];
   }
 
+  // The pool holds only what is safe, so a dish in it was left out for another
+  // reason, and the text must not call it unsafe.
+  final l10n = context.l10n;
+  String whyNone(List<Recipe> pool) {
+    final inWeek = {for (final e in plan.entries) e.recipeId};
+    final safe = pool.where(
+      (r) => fitsMealSlot(r.mealType, (pickSlot ?? slot).name),
+    );
+    if (safe.isEmpty) return l10n.partyNoSafeSuggestions;
+    return safe.every((r) => inWeek.contains(r.id))
+        ? l10n.partySafeAllInWeek
+        : l10n.partySafeOffWish;
+  }
+
   final result = await showButlerySheet<EmptyCellResult>(
     context: context,
     builder: (_) => FreePlaceSheet(
       title: title ?? context.l10n.weeklyMealEmptyTitle(meal),
-      emptyText: forParty ? context.l10n.partyNoSafeSuggestions : null,
+      emptyText: forParty ? whyNone : null,
       failedText: forParty ? context.l10n.partySuggestionsFailed : null,
       subtitle: context.l10n.weeklyMealSheetSubtitle(
         toBeginningOfSentenceCase(day.displayLabel),

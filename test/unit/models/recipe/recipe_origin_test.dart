@@ -67,6 +67,7 @@ void main() {
     });
     expect(RecipeOrigin.copyFrom(null, publicRecipeId: _public), isNull);
     expect(RecipeOrigin.copyFrom('system', publicRecipeId: _public), isNull);
+    expect(RecipeOrigin.copyFrom(RecipeOrigin.linkCreator), isNull);
   });
 
   test('a dish cannot bring an origin with it', () {

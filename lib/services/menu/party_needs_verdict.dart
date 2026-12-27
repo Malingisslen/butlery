@@ -3,6 +3,7 @@
 import 'package:butlery/models/menu/entry_variant.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
+import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/household_choice_verdict.dart';
 import 'package:butlery/services/tagging/swapped_dish.dart';
@@ -126,4 +127,24 @@ abstract final class PartyNeedsVerdict {
     DayOfWeek day,
     MealSlot meal,
   ) => meal == MealSlot.middag ? plan.needsOn(day) : const {};
+
+  /// [people]'s allergens and diets with what the guests at [entry] need.
+  static UserAllergenPreferences withGuests(
+    UserAllergenPreferences people,
+    WeeklyMenuPlan plan,
+    WeeklyMenuPlanEntry entry,
+  ) {
+    final needs = needsAt(plan, entry.day, entry.meal);
+    if (needs.isEmpty) return people;
+    return people.copyWith(
+      trackedAllergens: {
+        ...people.trackedAllergens,
+        ...needs.intersection(PartyNeeds.allergens),
+      },
+      trackedDietary: {
+        ...people.trackedDietary,
+        ...needs.intersection(PartyNeeds.diets),
+      },
+    );
+  }
 }

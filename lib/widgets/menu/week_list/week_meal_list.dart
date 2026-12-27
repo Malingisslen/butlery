@@ -112,8 +112,10 @@ class _WeekMealListState extends State<WeekMealList> {
     final days = _days;
     final entry = _entryAt(days[from]);
     if (widget.readOnly || entry == null || to == from) return;
-    // The party's guests are asked about first, as for a drag in the calendar.
-    if (widget.plan.makesPartyMain(entry, days[to], _slot)) {
+    // The party's guests are asked about first, or the move refused with a
+    // reason, as for a drag in the calendar.
+    if (widget.plan.makesPartyMain(entry, days[to], _slot) ||
+        widget.plan.moveEndsNeeds(entry, days[to], _slot)) {
       unawaited(
         moveDishWithUndo(
           context,
@@ -290,13 +292,15 @@ class _WeekMealListState extends State<WeekMealList> {
                         ],
                       ),
                 // A read-only empty meal is no button.
-                onTap: widget.readOnly && entry == null
+                onTap: widget.readOnly && entry == null && !party
                     ? null
                     : () {
                         if (entry != null) {
                           widget.household?.markEntrySeen(entry);
                         }
-                        if (widget.readOnly) {
+                        if (widget.readOnly && party) {
+                          widget.onTapMeal(day, _slot);
+                        } else if (widget.readOnly) {
                           // As the read-only calendar: a recipe this device
                           // can read, or one whose owner shared it, and
                           // nothing else.

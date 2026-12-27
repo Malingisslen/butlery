@@ -9,6 +9,7 @@
  * (with the Firestore emulator running).
  */
 
+import { PrintedLine, printedErrorLines } from "./_printed-error-lines";
 import * as http from "http";
 import { createHash } from "crypto";
 
@@ -44,24 +45,12 @@ const tasks = require("../scheduled/scheduled-task-subscribers");
 const { resolveDeletionReason } = require("../account/request-account-deletion");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { ERASURE_GAVE_UP_LOG } = require("../account/erasure-alert-log");
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const functionsLogger = require("firebase-functions/logger").logger;
 
-/** Every `logger.error` call made while `run` runs. */
-async function captureErrorLogs(
-  run: () => Promise<unknown>,
-): Promise<Array<{ message: unknown; data: unknown }>> {
-  const original = functionsLogger.error;
-  const seen: Array<{ message: unknown; data: unknown }> = [];
-  functionsLogger.error = (message: unknown, data: unknown) => {
-    seen.push({ message, data });
-  };
-  try {
-    await run();
-  } finally {
-    functionsLogger.error = original;
-  }
-  return seen;
+/** Every error line printed while `run` runs, as the alert policy sees it. */
+async function captureErrorLogs(run: () => Promise<unknown>): Promise<PrintedLine[]> {
+  const { lines, error } = await printedErrorLines(run);
+  if (error !== undefined) throw error;
+  return lines;
 }
 
 const RUN = Date.now().toString(36);
@@ -518,7 +507,7 @@ test("runDue: giving up logs the line the erasure alert fires on", async () => {
   );
   const line = logged.find((l) => l.message === ERASURE_GAVE_UP_LOG);
   assert(line !== undefined, `no give-up line in ${JSON.stringify(logged.map((l) => l.message))}`);
-  const payload = JSON.stringify(line?.data);
+  const payload = JSON.stringify(line);
   assert(!payload.includes(uid), `the give-up line must carry a uid prefix only: ${payload}`);
 });
 

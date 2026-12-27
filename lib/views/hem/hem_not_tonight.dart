@@ -22,6 +22,7 @@ import 'package:butlery/widgets/common/list/butlery_item_row.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet.dart';
 import 'package:butlery/widgets/common/sheets/butlery_sheet_header.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
+import 'package:butlery/widgets/menu/manual_add_confirm.dart';
 import 'package:butlery/widgets/menu/next_week/next_week_messages.dart';
 
 String hemDayName(BuildContext context, DayOfWeek day) {
@@ -107,12 +108,31 @@ Future<void> _pickByHand(BuildContext context, HemDinnerMover mover) async {
     ),
   );
   if (picked == null || !context.mounted) return;
+  if (picked is DayOfWeek &&
+      !await _confirmGuests(context, mover.guestQuestions(picked))) {
+    return;
+  }
   final result = picked is DayOfWeek
       ? await mover.moveTonight(day: picked)
       : picked == _nextWeek
       ? await mover.takeNextWeek()
       : await mover.strikeTonight();
   if (context.mounted) _report(context, result);
+}
+
+/// The week's own question before a dish the guests may not eat is put on
+/// their party by hand, one for each party a dish lands on.
+Future<bool> _confirmGuests(
+  BuildContext context,
+  List<HemGuestQuestion> questions,
+) async {
+  for (final ask in questions) {
+    final ok = await confirmManualAdd(context, [
+      ask.recipe,
+    ], guestNeeds: ask.needs);
+    if (!ok || !context.mounted) return false;
+  }
+  return true;
 }
 
 const Object _strike = 'strike';
@@ -200,6 +220,12 @@ class HemDinnerMovedBand extends StatelessWidget {
                   key: undoKey,
                   label: l10n.hemNotTonightUndo,
                   onPressed: () async {
+                    if (!await _confirmGuests(
+                      context,
+                      mover.undoGuestQuestions(),
+                    )) {
+                      return;
+                    }
                     final result = await mover.undo();
                     if (context.mounted) _report(context, result);
                   },
@@ -270,6 +296,11 @@ class HemDinnerMovedBand extends StatelessWidget {
       ),
     );
     if (picked == null || !context.mounted) return;
+    // "Nästa vecka" takes the move back first.
+    final questions = picked is DayOfWeek
+        ? mover.movedGuestQuestions(picked)
+        : mover.undoGuestQuestions();
+    if (!await _confirmGuests(context, questions)) return;
     final result = picked is DayOfWeek
         ? await mover.moveTo(picked)
         : await mover.takeMovedNextWeek();

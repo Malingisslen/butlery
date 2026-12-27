@@ -8966,6 +8966,8 @@ först": at least 14 reads per removed photo, and photos removed offline are del
 - Accepted: with no connection and the app closed after sign-out, the old account's notices still arrive until the app is opened online.
 - Accepted: iOS gives the app no way through the plugin in use to remove remote notices already shown, so they stay until swiped away. Android removes the shown ones, never a running cooking timer.
 
+**2026-12-27 — the person is told (BUT-2672, Malin).** A sign-out from the account area or the e-mail confirmation whose token deletion failed shows one line, "Notiser kan fortsätta komma tills du öppnar appen med nät.", on the sign-in screen until closed. Nothing is said online, at a guest sign-out or at account deletion. The token handling above is unchanged.
+
 ## A recipe shared from a friend's or a group's page takes the ordinary share path (BUT-2649, 2026-12-22, default taken, awaiting Malin)
 
 SUPERSEDES, in the BUT-1797 entry, `_grantAccessOnReshare` and its "Members already present keep the permission they hold", and, for recipes shared from a friend's or a group's page, BUT-1812's "one row per share" (Malin 2026-08-16).
@@ -10302,3 +10304,169 @@ in the owner's weeks" (BUT-2486, already narrowed for erasure by BUT-2514), "Lea
 Default taken, not Malin's decision.
 
 - `getLinkedRecipe` (the app's read of an open recipe link) asks for sign-in, App Check and a rate limit but neither age nor account age, and guests may call it: the public page shows the same fields to anyone (BUT-681 part 3, 2026-12-27, default taken)
+
+### A deleted diner's allergy is no longer a dish's reason (BUT-2740, 2026-12-27)
+
+SUPERSEDES "A deleted or changed diner profile starts no server run; the next calendar save takes those choices, as before."
+(H-84); "and a deleted diner's allergy as the reason in `variants` until the next save (BUT-2740)" (BUT-2729); and, for a
+diner who is deleted or loses a need, that `reasonKey` stays in the owner's weeks (BUT-2483 week choices). Defaults taken by the project coordinator
+after a privacy review, not Malin's decisions.
+
+- **Why own weeks too.** The household's week applies only in a household linked to a group with two or more accounts that has
+  started it. Everyone else plans in their own week, where choices are made against the whole household, and nothing took
+  the reason off a choice there.
+- **What runs.** `onDinerProfileDeleted`, and `onDinerProfileUpdated` for a profile that loses an allergen or a diet, as when
+  the consent is withdrawn. The second is needed for the first: a profile deleted after its consent was withdrawn no longer
+  holds the keys. Only keys the event names are judged, since a share under renewal is gone for some seconds.
+- **Who still has a need.** Current members' shares and the diner profiles; for an own week also the owner's own list, even
+  without its consent record, and every household they are in. A source that cannot be read stops the removal; the people
+  are taken out all the same, and the run is tried again for an hour.
+- **What happens to the food.** Own week: a choice or a swap stays without its reason, a swap on one person's portion goes.
+  Household's week: as H-84, because `firestore.rules` and the app refuse a choice without a reason there.
+- **A party's guests**, in the share trigger too. A need in `partyNeeds` counts as held for that day's middag while the day
+  is not over, on the server (`guestNeeds`) and in the app's own cleanup at the next save (`EntryChoiceWriter.withoutUnexplained`,
+  `withoutGonePortions`, on the household's week and for portions on an own week). An app from before this change still takes the
+  row, and the party's dish is then marked. New automatic choices on a household week still come from its members alone (H-82).
+- **A choice kept for guests alone is quiet.** The dish reads as free for them and is not marked, since the choice makes it so.
+  On a household week the row under it (`WeekEntryChoices.noteFor`) names who at home a choice is for and shows nothing when
+  that is nobody; the recipe page, cooking mode and the shopping list follow the choice.
+- **A dish with a swap**, in the share trigger too. The server reads the recipe as written, so a swapped cream made it say
+  the dish was not free of milk and dropped the margarine a remaining person needed. On such a dish the choice stays under
+  a key somebody holds, which can be one the dish does not meet, until the app judges it as cooked at its next save.
+- **What is left.** Own weeks, the others' and the leaver's, when an adult leaves, stops sharing or erases their account, and
+  members' own weeks when a dormant household is purged: both to be solved before public launch. Rows stored before this
+  for a diner already gone: not counted, no cleanup. A phone that writes back: "Behåll min" on an own week (BUT-2738), a queued
+  save, or a dish added on household data some minutes old; the household's week loses it at a later save, an own week does not.
+
+### An adult who leaves, stops sharing or erases their account is no dish's reason in anyone's own weeks (BUT-2748, 2026-12-27)
+
+SUPERSEDES, in the BUT-2740 entry, "Own weeks, the others' and the leaver's, when an adult leaves, stops sharing or erases
+their account, and members' own weeks when a dormant household is purged: both to be solved before public launch", and its
+guest rule for own weeks; and, in the BUT-2483 week-choices entry (2026-12-09), that `reasonKey` stays in the owner's weeks
+after a member's erasure. `personId` is unchanged: no app code sets it. Defaults taken by the project coordinator after a
+privacy review, not Malin's decisions.
+
+- **A premise that was wrong.** A dormant purge deletes the diner profiles but never the household document, so
+  `onDinerProfileDeleted` finds the members and takes a diner's need out of their weeks. Measured in the emulator before and
+  after this change; a test holds it. The purge leaves the adults' own shares, and so their reasons.
+- **The others' weeks.** Every way out deletes or shrinks the share, and the event still holds its keys, so
+  `onHouseholdAllergenShareWritten` cleans the other current members' own weeks after the household's. It never touches the
+  sharer's own weeks (BUT-2569).
+- **The leaver's weeks.** Every reason in them is judged by the leaver's own list, all their current households and, for a
+  portion swap, a coming party. When two leave together the other one's share is gone before its keys could be read, so the
+  keys an event names are not enough. Ten seconds are waited first for a consent being renewed.
+- **Someone who stops sharing but still lives there** is treated as one who has left: swaps made for their portion go at once
+  from the others' own weeks, as H-118 and the published policy say. Keeping them until the week was over was built first
+  and dropped the same day: on the others' phones such a swap reads "används inte" (V-280), as nobody the phone knows of has
+  the need, so keeping it changed no food and only kept the health data.
+- **A party's guests.** In an own week a choice or a whole swap loses its reason at once and keeps its food. A portion swap,
+  and a choice in the household's week, keeps it while the day is not over. `purgePassedPartyNeeds` takes the needs and those
+  reasons in one revision on Monday; when who has the need cannot be read it leaves both. The phone keeps a passed day's need
+  as long as a dish at that party names it (`storableParties`), so the server finds it.
+- **Which need names a choice.** The household's before the guests', on the server (`keyStillServed`) and the phone. One
+  household week that always fails no longer stops the older ones.
+- **LAUNCH BLOCKER, BUT-2753.** The own-weeks step gives up after an hour of retries and logs `cascade.abandoned`. Nothing
+  alerts on that and nothing runs it again, so the reasons stay: a portion swap until the phone saves the week again, the
+  rest until the week is deleted.
+- **The erasure receipt** does not wait for the others' weeks. Neither the app's texts nor the server's answer mentions
+  them, so it claims nothing wrong; it does not tell of them either.
+- **What is left.** A consent renewal slower than ten seconds looks like someone who stopped sharing. It can cost a portion
+  swap in the household's weeks (H-84, as before), in the others' own weeks, and in a leaver's own weeks when the renewal is
+  in another household of theirs; choices and whole swaps keep their food in an own week. A phone that writes an older week
+  back, as BUT-2740. A person in more than 50 households keeps every reason. Rows from people already gone: not counted, no
+  cleanup.
+- **The guard.** `week-reason-wiring.test.ts` fails on new server code that touches a household's people and writes, on a
+  source of needs without triggers, and on a week field nobody has classified. A new way out inside a file already listed is
+  not noticed.
+
+### 2026-12-27: an adult's diner profile holds no allergies or diets (BUT-2724)
+
+SUPERSEDES, for adults, the 2026-12-26 entry "a diet on a diner profile rides on the allergen consent" (BUT-2488 del 4).
+Malin 2026-12-27, card "Hur ska allergier fungera för en vuxen utan eget konto?": "Bara barn kan ha allergier i matprofil".
+
+- The only consent was the host's tick. Nobody can consent for another adult (GDPR Art. 4(11), 9(2)(a)); a guardian can for a child.
+- **The field is refused, not just its contents.** The app reads an empty `allergenPreferences` map as its default allergens,
+  so an adult with `{}` would steer the menu by needs nobody entered.
+- **An adult keeps no consent record either.** Kept, it would be pre-ticked and reused if the profile were made a child's.
+- **Child to adult asks first**, since the menu stops keeping the food safe for that person. Adult to child asks for a new consent.
+- **Stored ones** are deleted once by `strip-adult-diner-health-data` (dry run first); `onDinerProfileUpdated` clears the weeks.
+- **Not caught:** an adult entered as "tonåring", health data under another key from a hand-rolled client, and a minor
+  account holder ticking as the guardian (BUT-2751).
+
+### A cleanup that gives up is heard, and can be run again (BUT-2753, 2026-12-27)
+
+SUPERSEDES, in the BUT-2748 entry, "**LAUNCH BLOCKER, BUT-2753.** ... Nothing alerts on that and nothing runs it again" and
+"it does not tell of them either" about the erasure receipt. Defaults taken while building, not Malin's decisions.
+
+- **One line, one alert.** All six places that give up after an hour log through `logCascadeAbandoned`: the four household and
+  diner triggers and the two ingredient cascades, where recipes keep allergens worked out from the ingredient as it was. The
+  policy "Cleanup gave up" matches the line and mails at most once an hour. The line is written with `logger.write`, because
+  `logger.error` puts a stack trace in the message and an exact match then never finds it. "Account erasure incomplete" (BUT-2512) had that fault and is written the same way now; a test
+  refuses `logger.error` for any text a policy matches. **The policy must still be created
+  in the project; until then nobody is told.**
+- **`onHouseholdWritten`** also logs it when a step before the own weeks fails for over an hour. Before, that ended without a word.
+- **Nothing is stored about what was left.** A record with the ids and the keys would make an exact repeat possible, but it is
+  new health data about somebody who has just been removed, with its own erasure, export and retention. The line therefore
+  names the cascade and the time only (for an ingredient, its id in the registry).
+- **So the clean-up judges everything.** `rerun-week-reason-cleanup` looks at every reason in every week and takes those nobody
+  has the need for now, by the triggers' own functions. It counts only, unless `apply` is ticked, and before it writes it waits
+  ten seconds and reads the needs again for each week. A source that cannot be read takes nothing and makes the run fail.
+- **What it takes that the triggers do not**, in people's own weeks: a reason the week's owner has withdrawn from their own
+  list, one from the week's wish ("utan nötter"), one from the common-allergen floor, and one a coming party's guests need
+  (not on a portion). They cannot be told from a removed person's. So `found` above 0 does not by itself show a failed cleanup.
+- **The first of those breaks a published promise.** BUT-2569 leaves it, and the privacy policy says it stays until the week or
+  the account is deleted. A ticked run cannot be undone either, so it needs Malin's yes each time.
+- **The food.** In an own week it stays, except a swap on a portion nobody needs. In a household's week a choice nobody needs goes
+  whole and the dish follows the recipe as written, which is H-84's outcome on any day.
+- **Weeks under a deleted household** are counted apart (`orphanedWeeks`) and deleted with `apply`, as `onHouseholdWritten` does
+  when it succeeds. Nobody gets the dishes as a copy first, since who lived there is no longer known.
+- **What it does not take.** People in who eats: only an event says which id is gone (BUT-2729). A deleted household's list,
+  pantry and boxes.
+- **The erasure receipt.** The app's texts say nothing of other people's weeks. The row in `deletion_audit_logs` listed the step
+  `others_weekly_menu_plans` beside `gdprCompliant: true`, which could be read as covering the reasons there. It now carries
+  `notCovered: ["allergy_reasons_in_others_weeks"]`. `gdprCompliant` still follows `failedCollections` alone.
+### Dried lasagne sheets are not meat (BUT-2743, 2026-12-27)
+
+Malin's decision, card "Får jag ta bort köttvarningen på torkade lasagneplattor?", answer "Ja, ta bort den". The card said
+that the milk warning stays.
+
+- **What.** `kTagGeneratorVersion` is 2.4.30. `IngredientNormalizer` shortens "torkade lasagneplattor" to "lasagne", and the
+  lookup then finds the ready-made dish `lasagne-ready` (meat, milk, gluten). `DriedLasagneSheets` takes `meat` off that match
+  when the row names dried sheets and nothing else. The row can then read as free of kött, fläsk and nötkött and as
+  vegetarian, as "9 lasagneplattor" does.
+- **The milk warning stays on purpose.** Dried sheets hold no milk as a rule, and "9 lasagneplattor" does not warn for it.
+  Mending the normalizer would take that warning away too, which she has not said yes to. Do not do it as a cleanup.
+- **A closed list of words.** Amounts, "gröna", "glutenfria", "okokta" and the like. Any other word keeps the meat warning.
+- **Unchanged.** Ready-made lasagne, "torkad lasagne", and the rows that are sheets but do not say dried and still warn for
+  meat: "färska lasagneplattor", "gröna lasagneplattor", "lasagneark", "lasagne sheets".
+
+### A cuisine needs two different foods, one of its own (BUT-2745, 2026-12-27)
+
+Defaults taken while mending the bug, not Malin's decisions. Her points rule (2026-10-30) stands: the title counts most, a
+word that does not belong rules a cuisine out, at most two cuisines.
+
+- **What.** `kTagGeneratorVersion` is 2.4.31. `CuisineScoring` counts different reasons among the ingredients, not
+  ingredients, and one reason must be a word outside `commonKeywords`. Title and schema.org cuisine work as before.
+- **In the code, not in the config.** The cuisine config also lives in Firestore, so `commonKeywords` and the list of
+  Italian pasta and bread are in `cuisine_scoring.dart` and hold for both copies.
+- **The broad cuisines are exempt.** `medelhavsmat` and `asiatisk` need three different foods but none of their own, so
+  olive oil, lemon and garlic still make a dish `medelhavsmat`, and it can stand before a specific cuisine with two.
+- **Left as it is.** A dish with one food of a cuisine's own and one shared one is still named: jalapeño and coriander
+  read as `mexikansk` whatever the dish is. Asking for two of its own would lose fish sauce and coriander for Thai.
+- **Fewer tags on purpose.** Of 171 real recipes, 96 had a cuisine before and 77 after. No cuisine is the lesser error.
+### 2026-12-27: only an adult manages a child's diner profile (BUT-2751)
+
+SUPERSEDES, in "an adult's diner profile holds no allergies or diets" (BUT-2724), "a minor account holder ticking as the
+guardian (BUT-2751)" under "Not caught". Malin 2026-12-27, card "Vem ska få godkänna ett barns allergier i matprofil?":
+"Bara vuxna i hushållet".
+
+- **What.** Create, update and delete of a profile whose stored or new `ageBand` is not `adult` needs `isAccountAdult()`.
+  Every member reads. One extra read per such write.
+- **Delete is included**, as Malin was told: a deleted profile silently ends the allergy filter for that child.
+- **An adult guest without allergies stays open to teenagers.** Malin 2026-12-21: they are limited only where the law asks.
+- **The repository checks membership only.** The rule is the authority; the viewmodel explains it.
+- **The giver is the writer (BUT-2765).** `createdBy` and a new or widened consent must name the signed-in person. Another
+  adult's edit keeps the stored giver and may withdraw, not widen.
+- **Not caught:** an adult who is not the guardian, a self-declared birth year, someone who turns 18 later
+  this year (only the year is stored), a child entered as an adult guest, and a
+  household where only minors remain (BUT-2764).

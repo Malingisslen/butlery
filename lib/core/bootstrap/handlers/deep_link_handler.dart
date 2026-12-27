@@ -7,6 +7,7 @@ library;
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
+import 'package:butlery/core/bootstrap/handlers/recipe_link_handler.dart';
 import 'package:butlery/core/bootstrap/handlers/short_link.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
@@ -110,6 +111,9 @@ class DeepLinkHandler {
       _isInitialized = true;
     }
   }
+
+  /// Keeps [link] until [processPendingDeepLink].
+  void holdLink(String link) => _pendingDeepLink = link;
 
   /// Process any pending deep link with the provided context.
   /// This should be called once the app is fully initialized and has
@@ -293,6 +297,28 @@ class DeepLinkHandler {
       }
 
       final path = uri.path;
+
+      // Ahead of everything that reads the query: a recipe link has no use
+      // for it, and a broken one throws.
+      var recipeCode = recipeLinkCodeOf(uri);
+      if (recipeCode == null &&
+          (path.startsWith('/import') || uri.host == 'import')) {
+        final query = uri.queryParameters;
+        recipeCode = recipeLinkCodeIn(
+          importLinkIn((query['url'] ?? query['text']).orEmpty()),
+        );
+      }
+      if (recipeCode != null) {
+        if (!RecipeLinkReadiness.isReady(authRepo.currentUser?.uid)) {
+          _pendingDeepLink = deepLinkUrl;
+          return;
+        }
+        final navigator =
+            appNavigatorKey.currentState ?? Navigator.maybeOf(context);
+        if (navigator != null) openLinkedRecipe(navigator, recipeCode);
+        return;
+      }
+
       final params = uri.queryParameters;
 
       // P8-21: Campaign attribution from UTM parameters
@@ -343,7 +369,9 @@ class DeepLinkHandler {
         _handleImportLink(params, context);
       }
     } catch (e) {
-      AppLogger.warning('Deep link processing failed: $e');
+      // The type only: the error may quote the link, and a recipe link's
+      // code opens the recipe.
+      AppLogger.warning('Deep link processing failed: ${e.runtimeType}');
       if (context.mounted) {
         _showDeepLinkNotice(context, context.l10n.deepLinkUnavailable);
       }
@@ -582,6 +610,7 @@ class DeepLinkHandler {
   void reset() {
     _isInitialized = false;
     _pendingDeepLink = null;
+    RecipeLinkReadiness.reset();
     _lastResetCode = null;
     _lastResetAt = null;
     _startLink = null;
@@ -595,7 +624,6 @@ class DeepLinkHandler {
       ? {
           'initialized': _isInitialized,
           'has_pending_link': _pendingDeepLink != null,
-          'pending_link': _pendingDeepLink,
         }
       : {};
 }

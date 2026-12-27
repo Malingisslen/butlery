@@ -235,9 +235,9 @@ class RecipeDetailActions {
   }
 
   /// Share recipe functionality
-  Future<void> shareRecipe(BuildContext context) async {
+  Future<void> shareRecipe(BuildContext context, {bool withLink = true}) async {
     if (offerAccountIfGuest(context, GuestAccountReason.share)) return;
-    await RecipeManagementHandler.shareRecipe(context);
+    await RecipeManagementHandler.shareRecipe(context, withLink: withLink);
   }
 
   Future<void> copyRecipeLink(BuildContext context) async {

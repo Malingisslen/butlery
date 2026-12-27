@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
@@ -241,6 +242,29 @@ void main() {
 
       expect(assessment.isGoodQuality, isTrue);
       expect(assessment.issues, isEmpty);
+    });
+  });
+
+  // BUT-2706: a sharp screenshot can be well under the byte floor.
+  group('OCRExtractionService - image size gate', () {
+    Uint8List png(int width, int height) =>
+        img.encodePng(img.Image(width: width, height: height));
+
+    test('a small file with enough pixels is read', () async {
+      final bytes = png(1080, 1920);
+      expect(bytes.length, lessThan(50 * 1024), reason: 'premise');
+
+      final result = await OCRExtractionService.createForTesting()
+          .assessImageQuality(bytes);
+
+      expect(result.isRejected, isFalse);
+    });
+
+    test('too few pixels are still refused', () async {
+      final result = await OCRExtractionService.createForTesting()
+          .assessImageQuality(png(200, 400));
+
+      expect(result.isRejected, isTrue);
     });
   });
 

@@ -4,6 +4,7 @@ import 'package:butlery/viewmodels/menu/household_week_viewmodel.dart';
 import 'package:butlery/viewmodels/menu/weekly_menu_plan_viewmodel.dart';
 import 'package:butlery/widgets/menu/calendar/week_dish_link.dart';
 import 'package:butlery/core/constants/routes.dart';
+import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/utils/snackbar_utils.dart';
@@ -11,6 +12,7 @@ import 'package:butlery/models/household_roster_member.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/repositories/interfaces/recipe_repository.dart';
+import 'package:butlery/services/menu/guest_dish_verdict.dart';
 import 'package:butlery/viewmodels/menu/household_recipe_opener.dart';
 import 'package:butlery/widgets/common/layout/detail_pane.dart';
 
@@ -101,6 +103,11 @@ Future<void> openHouseholdRecipe(
           'weekVariants':
               week?.variantsToShow(entry, recipe: recipe) ?? entry.variants,
           'weekEntryId': entry.id,
+          'guestNeeds': ?GuestDishVerdict.needsOf(
+            week?.plan ?? plan,
+            entry,
+            on: partyDinnerEnabled(),
+          ),
           if (week != null)
             'weekDish': WeekDishLink(
               week: week,

@@ -174,6 +174,24 @@
   ],
   "nodes": [
     {
+      "id": "cf-get-linked-recipe",
+      "label": "getLinkedRecipe (receptlänk i appen)",
+      "context": "cloud-function",
+      "path": "functions/src/social/get-linked-recipe.ts, functions/src/recipes/recipe-link-view.ts"
+    },
+    {
+      "id": "v-linked-recipe",
+      "label": "Mottaget recept från en länk",
+      "context": "view",
+      "path": "lib/views/linked_recipe_view.dart, lib/viewmodels/linked_recipe_viewmodel.dart, lib/services/recipe/linked_recipe_service.dart"
+    },
+    {
+      "id": "svc-recipe-link-handler",
+      "label": "Receptlänk i appen (väntar tills huvudsidorna syns)",
+      "context": "service",
+      "path": "lib/core/bootstrap/handlers/recipe_link_handler.dart, lib/core/bootstrap/handlers/short_link.dart"
+    },
+    {
       "id": "cf-recipe-page",
       "label": "recipePage (butlery.se/r/{kod})",
       "context": "cloud-function",
@@ -1497,7 +1515,7 @@
       "id": "svc-menu-shopping-aggregator",
       "label": "Ingrediensaggregering (städar raden så samma vara slås ihop, valda alternativ och byten ur veckans variants)",
       "context": "service",
-      "path": "lib/services/shopping/menu_shopping_aggregator.dart, lib/services/shopping/fresh_row_split.dart, lib/services/shopping/week_buckets.dart, lib/services/shopping/buy_later.dart, lib/services/shopping/shopping_line_cleaner.dart, lib/services/shopping/shopping_origin_parts.dart, lib/models/unified/shopping_item_origin.dart, lib/services/tagging/swapped_rows.dart"
+      "path": "lib/services/shopping/menu_shopping_aggregator.dart, lib/services/shopping/shopping_aisle.dart, lib/services/shopping/fresh_row_split.dart, lib/services/shopping/week_buckets.dart, lib/services/shopping/buy_later.dart, lib/services/shopping/shopping_line_cleaner.dart, lib/services/shopping/shopping_origin_parts.dart, lib/models/unified/shopping_item_origin.dart, lib/services/tagging/swapped_rows.dart"
     },
     {
       "id": "svc-unified-shopping",
@@ -1645,7 +1663,7 @@
     },
     {
       "id": "v-min-familj",
-      "label": "Min familj (hushållsdelning av allergier, barn-/gästprofiler)",
+      "label": "Min familj (hushållsdelning av allergier, barnprofiler)",
       "context": "view",
       "path": "lib/views/family/min_familj_view.dart, lib/views/settings/widgets/household_allergen_sharing_tile.dart"
     },
@@ -3097,9 +3115,9 @@
     },
     {
       "id": "cf-household-allergen-share-written",
-      "label": "onHouseholdAllergenShareWritten: byten i hushållets vecka när en delning tas bort eller krymper",
+      "label": "onHouseholdAllergenShareWritten: allergin som skäl i hushållets och de andras egna veckor när en delning tas bort eller krymper",
       "context": "cloud-function",
-      "path": "functions/src/family/on-household-allergen-share-written.ts"
+      "path": "functions/src/family/on-household-allergen-share-written.ts, functions/src/family/week-reason-scrub.ts, functions/src/family/own-weeks-people-scrub.ts"
     },
     {
       "id": "cf-household-away",
@@ -3244,9 +3262,99 @@
       "label": "Färdiga förslag på byten för en rätt",
       "context": "service",
       "path": "lib/services/cooking/dish_adaptations.dart, lib/services/cooking/substitution_safety_filter.dart"
+    },
+    {
+      "id": "v-recipe-link-sheet",
+      "label": "Delningsrutan med receptlänk (AV bakom RecipeLinksGate)",
+      "context": "view",
+      "path": "lib/views/recipe_detail/recipe_share_flow.dart, lib/widgets/recipe/recipe_link_sheet.dart"
+    },
+    {
+      "id": "vm-recipe-link-sheet",
+      "label": "RecipeLinkSheetViewModel",
+      "context": "viewmodel",
+      "path": "lib/viewmodels/recipe_link_sheet_viewmodel.dart"
+    },
+    {
+      "id": "svc-own-recipe-link",
+      "label": "OwnRecipeLinkService — eget recepts länk (+ RecipeLinksGate)",
+      "context": "service",
+      "path": "lib/services/recipe/own_recipe_link_service.dart, lib/services/feature_flags/recipe_links_gate.dart"
+    },
+    {
+      "id": "repo-recipe-link",
+      "label": "FirebaseRecipeLinkRepository",
+      "context": "repository",
+      "path": "lib/repositories/firebase/firebase_recipe_link_repository.dart"
+    },
+    {
+      "id": "cf-recipe-link",
+      "label": "createRecipeLink · closeRecipeLink",
+      "context": "cloud-function",
+      "path": "functions/src/social/recipe-link.ts, functions/src/recipes/recipe-link-store.ts"
+    },
+    {
+      "id": "ds-own-recipe-links",
+      "label": "users/{uid}/recipe_links/{receptId}",
+      "context": "datastore",
+      "path": "Firestore"
     }
   ],
   "actions": [
+    {
+      "id": "flow-soc-recipe-link-app",
+      "label": "öppna en delad receptlänk i appen",
+      "description": "En inklistrad, delad eller tryckt receptlänk öppnar receptet i appen i stället för att importeras, och kan sparas som en kopia utan foto. Servern svarar nej så länge spaken recipeLinksEnabled är av.",
+      "features": [
+        "SOC-06",
+        "SOC-21"
+      ],
+      "steps": [
+        {
+          "from": "v-smart-import",
+          "to": "svc-recipe-link-handler",
+          "payload": "inklistrad eller delad receptlänk",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-recipe-link-handler",
+          "to": "v-linked-recipe",
+          "payload": "koden, efter inloggning och introduktion",
+          "transport": "route /receptLank",
+          "verified": true
+        },
+        {
+          "from": "v-linked-recipe",
+          "to": "cf-get-linked-recipe",
+          "payload": "{code}, inte för egna länkar",
+          "transport": "callable (App Check)",
+          "verified": true
+        },
+        {
+          "from": "cf-get-linked-recipe",
+          "to": "ds-recipe-links",
+          "payload": "är länken öppen och inte spärrad?",
+          "transport": "Admin SDK read",
+          "verified": true
+        },
+        {
+          "from": "cf-get-linked-recipe",
+          "to": "ds-recipes",
+          "payload": "receptet, bara de tillåtna fälten",
+          "transport": "Admin SDK read",
+          "verified": true
+        },
+        {
+          "from": "v-linked-recipe",
+          "to": "ds-recipes",
+          "payload": "sparad kopia utan foto och avsändaruppgifter",
+          "transport": "repository write",
+          "verified": true
+        }
+      ],
+      "area": "socialt"
+    },
     {
       "id": "flow-soc-recipe-link-page",
       "label": "öppna en delad receptlänk",
@@ -5362,7 +5470,14 @@
         {
           "from": "cf-household-allergen-share-written",
           "to": "ds-household-weeks",
-          "payload": "byten för en allergi eller kost som ingen kvar har tas bort ur hushållets veckor; ett byte som någon annan också behöver står kvar under den personens nyckel",
+          "payload": "byten för en allergi eller kost som ingen kvar har tas bort ur hushållets veckor; ett byte som någon annan, eller gästerna på en kommande bjudning den dagen, också behöver står kvar under den nyckeln",
+          "transport": "Firestore transaction",
+          "verified": true
+        },
+        {
+          "from": "cf-household-allergen-share-written",
+          "to": "ds-weekly-plans",
+          "payload": "de andra medlemmarnas egna veckor glömmer skälet, maten står kvar; aldrig den delandes egna (BUT-2569). Ett byte på den personens portion försvinner direkt, också när hen bor kvar (BUT-2748)",
           "transport": "Firestore transaction",
           "verified": true
         },
@@ -6578,7 +6693,7 @@
         {
           "from": "vm-weekly-plan-tray",
           "to": "svc-weekly-plan",
-          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring; flyttas en bjudnings huvudrätt till en annan middag följer bjudningen med, till lunch eller övrigt upphör den (BUT-2546, bakom enable_party_dinner); läggs eller flyttas en rätt till en bjudning med gästkrav frågar appen först om gästerna (drag, listdrag, brickplacering, flytta och välj-och-flytta), och veckan kan fråga \"Blir det bjudning?\" i ett kort (PartyAskCard, minns svaret på enheten)",
+          "payload": "varje placering, ersättning eller flytt sparas för sig som en vanlig kalenderändring; flyttas en bjudnings huvudrätt till en annan middag följer bjudningen med, till lunch eller övrigt upphör den (BUT-2546, bakom enable_party_dinner); en flytt eller ett byte som skulle ta en bjudning med gästkrav till en passerad dag nekas, Ångra undantaget; läggs eller flyttas en rätt till en bjudning med gästkrav frågar appen först om gästerna (drag, listdrag, brickplacering, flytta och välj-och-flytta), och veckan kan fråga \"Blir det bjudning?\" i ett kort (PartyAskCard, minns svaret på enheten); Hem visar raden \"Bjudning\" på kvällens kort, och ett recept öppnat från en bjudning (även Laga) varnar på receptsidan och i lagningsläget för gästernas allergier och kost, aldrig \"fritt\" när det är okänt; samma varning när receptet öppnas för \"Fortsätt laga\" eller från \"Hushållet just nu\", och då läser sidan veckan själv; en sparning av den egna veckan från en annan skärm (bjudningssidan via Hem) syns direkt på Meny via WeeklyMenuPlanService.revisions och tas tillbaka där om den nekas",
           "transport": "method call",
           "verified": true
         },
@@ -7416,7 +7531,7 @@
     {
       "id": "flow-menu-shopping-allergy-reminders",
       "label": "Allergipåminnelser i inköpslistan",
-      "description": "BUT-2494 (2026-11-24): under en öppen rad i den egna och den delade inköpslistan visas en ruta, t.ex. \"Laktos i hushållet, välj laktosfri\" eller \"Innehåller ofta X, kolla innehållet\", när varans ingrediensdata kan innehålla något hushållet undviker. Allt räknas ut på telefonen och sparas aldrig på listan. Hushållets val är användarens egna inställningar, andras delade allergier under samtycke v2 (utan namn) eller v3 (med medlemmens namn) och barn-/gästprofiler under vårdnadshavarsamtycke v2; ingen golvnivå och en källa som inte kan läsas lägger inte till något. Rutan avfärdas med bock och Ångra; avfärdade påminnelser sparas per konto på enheten och rensas vid utloggning. När en ruta syns står \"Påminnelser kan saknas. Läs alltid innehållet.\" överst.",
+      "description": "BUT-2494 (2026-11-24): under en öppen rad i den egna och den delade inköpslistan visas en ruta, t.ex. \"Laktos i hushållet, välj laktosfri\" eller \"Innehåller ofta X, kolla innehållet\", när varans ingrediensdata kan innehålla något hushållet undviker. Allt räknas ut på telefonen och sparas aldrig på listan. Hushållets val är användarens egna inställningar, andras delade allergier under samtycke v2 (utan namn) eller v3 (med medlemmens namn) och barnprofiler under vårdnadshavarsamtycke v2; ingen golvnivå och en källa som inte kan läsas lägger inte till något. Rutan avfärdas med bock och Ångra; avfärdade påminnelser sparas per konto på enheten och rensas vid utloggning. När en ruta syns står \"Påminnelser kan saknas. Läs alltid innehållet.\" överst.",
       "features": [
         "MENU-11",
         "MENU-13"
@@ -7461,7 +7576,7 @@
         {
           "from": "vm-household-shopping-choices",
           "to": "svc-household",
-          "payload": "delade allergier (v2 utan namn, v3 med showsMemberName) och barn-/gästprofiler (vårdnadshavarsamtycke v2) via HouseholdLinks",
+          "payload": "delade allergier (v2 utan namn, v3 med showsMemberName) och barnprofiler (vårdnadshavarsamtycke v2) via HouseholdLinks",
           "transport": "method call",
           "verified": true
         },
@@ -8410,7 +8525,7 @@
         {
           "from": "vm-social-group-detail",
           "to": "svc-unified-friends",
-          "payload": "removeFriendFromCategory (lämna grupp), från gruppsidan eller raden Lämna hushållet i Mitt hushåll (LeaveGroupFlow); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar; samma trigger tar den som lämnat ur hushållets veckor och ur de kvarvarandes egna och vanliga veckor, och tvärtom, utom dem man fortfarande delar ett hushåll med (BUT-2729)",
+          "payload": "removeFriendFromCategory (lämna grupp), från gruppsidan eller raden Lämna hushållet i Mitt hushåll (LeaveGroupFlow); i en hushållsgrupp med hushållets vecka på säger bekräftelsen att veckans och kommande veckors rätter blir egna veckor (onHouseholdWritten → handOverHouseholdWeek) och att listan, skafferiet och matlådorna stannar; samma trigger tar den som lämnat ur hushållets veckor och ur de kvarvarandes egna och vanliga veckor, och tvärtom, utom dem man fortfarande delar ett hushåll med (BUT-2729); skälen på rätterna i de egna veckorna följer med ut åt båda håll (BUT-2748)",
           "transport": "call",
           "verified": true
         },
@@ -9894,7 +10009,7 @@
         {
           "from": "svc-bootstrap-content-stage",
           "to": "svc-retag-scheduler",
-          "payload": "appstart → scheduleRetaggingCheck efter 5s, sedan startPeriodicChecks var 24:e timme (endast om användarsession finns)",
+          "payload": "startRetagging() (retagging_start.dart) vid appstart och efter ny inloggning (ContentModule) → scheduleRetaggingCheck efter 5s, sedan startPeriodicChecks var 24:e timme (endast om användarsession finns). Schemaläggaren ligger i användarens GetIt-scope: utloggning stoppar den, och inget sparas under ett annat konto",
           "transport": "method call",
           "verified": true
         },
@@ -11032,6 +11147,95 @@
         }
       ],
       "area": "meny & inköp"
+    },
+    {
+      "id": "flow-soc-recipe-link-share",
+      "label": "skicka, kopiera och stäng av en receptlänk",
+      "description": "”Dela” i receptmenyn. Länkraderna finns bara när RecipeLinksGate är på (byggkonstant och Remote Config enable_recipe_links, av från start); är den av visas samma delningsruta som förut. Servern har en egen spak, system/config.recipeLinksEnabled, för att öppna en länk; att stänga går alltid. Länk erbjuds bara för ett eget personligt recept utan medlemmar.",
+      "features": [
+        "SOC-06",
+        "SOC-21"
+      ],
+      "steps": [
+        {
+          "from": "v-recipe-detail",
+          "to": "v-recipe-link-sheet",
+          "payload": "Dela → openRecipeShare(recept, publicCopy), när grinden är på",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-link-sheet",
+          "to": "vm-recipe-link-sheet",
+          "payload": "load() när arket öppnas; ”Skicka länk”/”Kopiera länk” → open(), ”Stäng av länken” → close(), Ångra → reopen(kod). Gästen får kontoarket i stället",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "vm-recipe-link-sheet",
+          "to": "svc-own-recipe-link",
+          "payload": "read(recipeId), open(recipeId, reopenCode?), close(recipeId); open nekas när grinden är av, close frågar aldrig grinden",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "svc-own-recipe-link",
+          "to": "repo-recipe-link",
+          "payload": "readOwnLink (från servern, högst 5 s), createRecipeLink, closeRecipeLink",
+          "transport": "method call",
+          "verified": true
+        },
+        {
+          "from": "repo-recipe-link",
+          "to": "ds-own-recipe-links",
+          "payload": "finns det en öppen länk?",
+          "transport": "Firestore read",
+          "verified": true
+        },
+        {
+          "from": "repo-recipe-link",
+          "to": "cf-recipe-link",
+          "payload": "{recipeId, reopenCode?}",
+          "transport": "callable (App Check)",
+          "verified": true
+        },
+        {
+          "from": "cf-recipe-link",
+          "to": "ds-recipes",
+          "payload": "vid öppning: receptet finns, är inte delat och har inga grova ord",
+          "transport": "Admin SDK read",
+          "verified": true
+        },
+        {
+          "from": "cf-recipe-link",
+          "to": "ds-public-profiles",
+          "payload": "vid öppning: profilen finns och är inte dold",
+          "transport": "Admin SDK read",
+          "verified": true
+        },
+        {
+          "from": "cf-recipe-link",
+          "to": "ds-own-recipe-links",
+          "payload": "kod och open; stängning sätter open=false",
+          "transport": "Admin SDK transaction",
+          "verified": true
+        },
+        {
+          "from": "cf-recipe-link",
+          "to": "ds-recipe-links",
+          "payload": "den publika raden {ownerId, recipeId, open}",
+          "transport": "Admin SDK transaction",
+          "verified": true
+        },
+        {
+          "from": "v-recipe-link-sheet",
+          "to": "ext-os-share-sheet",
+          "payload": "”Skicka länk”: ShareService.shareOpenLink med titel och adress (”Kopiera länk” lägger adressen i urklipp)",
+          "transport": "method call",
+          "verified": true
+        }
+      ],
+      "area": "socialt"
     }
   ]
 }</script>

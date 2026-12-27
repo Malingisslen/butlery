@@ -1,5 +1,6 @@
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/firebase_tag_config.dart';
+import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/models/tagging/ingredient_lookup_result.dart';
 import 'package:butlery/services/tagging/config/tagging_thresholds.dart';
 import 'package:butlery/services/tagging/title_keyword_rules.dart';
@@ -14,6 +15,9 @@ typedef CuisineCandidate = ({
   int minIngredientMatches,
   CuisineMatchMode matchMode,
 });
+
+/// One reason among the ingredients to name a cuisine.
+typedef _Evidence = ({String word, bool distinctive});
 
 /// Picks a recipe's cuisines by points (Malin 2026-10-30, kärnflöde steg 5
 /// beslut 4): the title counts most, a word that does not belong in the
@@ -48,6 +52,61 @@ abstract final class CuisineScoring {
   /// Cuisines that name a region rather than one kitchen; on equal points the
   /// specific one comes first.
   static const generalCuisines = {'asiatisk', 'medelhavsmat'};
+
+  /// Ingredient keywords that many kitchens share: they count towards a cuisine
+  /// (BUT-2745).
+  static const commonKeywords = {
+    'vitlök',
+    'persilja',
+    'oregano',
+    'paprika',
+    'chili',
+    'koriander',
+    'kummin',
+    'spiskummin',
+    'kardemumma',
+    'kanel',
+    'ingefära',
+    'yoghurt',
+    'mynta',
+    'olivolja',
+    'citron',
+    'majs',
+  };
+
+  /// The registry keeps pasta, bread, cakes and Asian noodles in one group.
+  static const _pastaBreadGroup = 'pasta-bread';
+
+  /// The foods in [_pastaBreadGroup] that may count for a cuisine naming it.
+  static const _italianPastaAndBread = [
+    'pasta',
+    'spagetti',
+    'spaghetti',
+    'penne',
+    'lasagne',
+    'tagliatelle',
+    'fettuccine',
+    'pappardelle',
+    'ravioli',
+    'tortellini',
+    'gnocchi',
+    'rigatoni',
+    'fusilli',
+    'farfalle',
+    'linguine',
+    'orecchiette',
+    'vermicelli',
+    'orzo',
+    'risoni',
+    'snäckor',
+    'makaron',
+    'cannelloni',
+    'ciabatta',
+    'focaccia',
+    'grissini',
+    'pizzadeg',
+    'savoiardi',
+  ];
 
   /// [candidates] in priority order: on equal points an earlier one wins.
   ///
@@ -84,12 +143,15 @@ abstract final class CuisineScoring {
           schema != null &&
           schema.isNotEmpty &&
           cuisine.titleKeywords.any((kw) => schema.contains(kw.toLowerCase()));
-      final ingredientHits = ingredientsCount
-          ? _ingredientHits(cuisine, lookup)
-          : 0;
+      final evidence = ingredientsCount
+          ? _evidence(cuisine, lookup)
+          : const <_Evidence>{};
 
       final ingredientMatch =
-          ingredientsCount && ingredientHits >= cuisine.minIngredientMatches;
+          ingredientsCount &&
+          evidence.length >= cuisine.minIngredientMatches &&
+          (generalCuisines.contains(cuisine.tag) ||
+              evidence.any((e) => e.distinctive));
       final eligible =
           schemaHit ||
           switch (cuisine.matchMode) {
@@ -103,7 +165,7 @@ abstract final class CuisineScoring {
         cuisine,
         (titleHit ? titlePoints : 0) +
             (schemaHit ? schemaPoints : 0) +
-            ingredientHits * ingredientPoints,
+            evidence.length * ingredientPoints,
       ));
     }
 
@@ -118,17 +180,45 @@ abstract final class CuisineScoring {
     return {for (final (c, _) in scored.take(maxCuisines)) c.tag};
   }
 
-  /// Matched ingredients that name or group-match the cuisine; one ingredient
-  /// counts once even when both its name and its group match.
-  static int _ingredientHits(
+  /// What the ingredients say for [cuisine]. A set, so the same food on two
+  /// lines or in two forms ("paprikapulver", "röd paprika") counts once.
+  static Set<_Evidence> _evidence(
     CuisineCandidate cuisine,
     IngredientLookupResult lookup,
-  ) => lookup.matched.where((i) {
-    final name = i.swedish.toLowerCase();
-    final group = i.group.toLowerCase();
-    return cuisine.ingredientKeywords.any(
-          (kw) => name.contains(kw.toLowerCase()),
-        ) ||
-        cuisine.ingredientGroups.any((g) => group.contains(g.toLowerCase()));
-  }).length;
+  ) => {for (final i in lookup.matched) ?_evidenceOf(cuisine, i)};
+
+  static _Evidence? _evidenceOf(CuisineCandidate cuisine, IngredientData food) {
+    final name = food.swedish.toLowerCase();
+    // A word of the cuisine's own goes before a shared one ("majstortilla" is
+    // tortilla), then the shortest ("fetaost" is feta).
+    final words = [for (final k in cuisine.ingredientKeywords) k.toLowerCase()]
+      ..sort((a, b) {
+        final byLength = a.length - b.length;
+        return byLength != 0 ? byLength : a.compareTo(b);
+      });
+    _Evidence? best;
+    for (final word in words) {
+      // "sake" also sits inside "grönsaker".
+      final named = word == 'sake'
+          ? TitleKeywordRules.titleHasWord(name, word)
+          : name.contains(word);
+      if (!named) continue;
+      if (!commonKeywords.contains(word)) {
+        return (word: word, distinctive: true);
+      }
+      best ??= (word: word, distinctive: false);
+    }
+    if (best != null) return best;
+
+    final foodGroup = food.group.toLowerCase();
+    if (foodGroup.contains(_pastaBreadGroup) &&
+        !_italianPastaAndBread.any(name.contains)) {
+      return null;
+    }
+    for (final group in cuisine.ingredientGroups) {
+      final word = group.toLowerCase();
+      if (foodGroup.contains(word)) return (word: word, distinctive: false);
+    }
+    return null;
+  }
 }

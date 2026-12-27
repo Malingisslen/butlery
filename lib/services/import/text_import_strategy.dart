@@ -33,7 +33,9 @@ import 'package:butlery/services/import/parsers/recipe_time_extractor.dart';
 import 'package:butlery/services/import/post_text/post_text_cleaner.dart';
 import 'package:butlery/services/import/post_text/run_on_listed_rows.dart';
 import 'package:butlery/services/import/post_text/run_on_recipe_text.dart';
+import 'package:butlery/services/import/post_text/run_on_sentence.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
+import 'package:butlery/services/parsing/parsers/ingredient_block.dart';
 import 'package:butlery/services/parsing/yield_portions.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
 import 'package:butlery/utils/text/ingredient_processor.dart';
@@ -910,6 +912,97 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   bool _isFoodRowAfterPart(String line) =>
       _isOnlyFoodRow(line) || (!line.trim().endsWith('.') && _isFoodRow(line));
 
+  /// A row over the method that no shorter rule knows, in a list with no
+  /// heading over it: "1 Tbsp red wine vinegar", "Bread for dunking". Not taken
+  /// here it becomes the description, and its allergens go unread. The word
+  /// lists know little English, so the form of the line is enough too.
+  bool _isRowOverMethod(
+    String line, {
+    required bool afterRow,
+    required bool rowBelow,
+  }) {
+    if (_sentenceMark.hasMatch(line) ||
+        _saidToReader.hasMatch(line) ||
+        _isTillHeading(line) ||
+        _englishStep.hasMatch(line.replaceFirst(_itemMark, '')) ||
+        IngredientRowJudge.opensOnVerb(line) ||
+        IngredientRowJudge.hasInnerVerb(line)) {
+      return false;
+    }
+    final counts =
+        _leadingQuantity.hasMatch(line.replaceFirst(_bulletPrefix, '')) &&
+        (!_opensOnTime.hasMatch(line) || PageTextRows.namesFood(line)) &&
+        // "4 portionsbitar lax" counts portions of food.
+        (!_yieldLabel.hasMatch(line) || PageTextRows.namesFood(line));
+    if (counts) return afterRow || rowBelow;
+    return afterRow &&
+        (rowBelow || _rowRemark.hasMatch(line) || PageTextRows.namesFood(line));
+  }
+
+  /// "grovt hackade valnötter" under "1 päron", and "Mandelmassa, vispgrädde"
+  /// under "Fyllning till semlorna", in a list that stands below the method.
+  /// Read as a step it is never read for allergens.
+  bool _isFoodBelowMethod(List<String> lines, int i, int? lastRow) {
+    final line = lines[i].trim();
+    var above = i - 1;
+    while (above >= 0 && lines[above].trim().isEmpty) {
+      above--;
+    }
+    if (IngredientBlock.isFoodsAfterPart(
+      line,
+      above: above < 0 ? null : lines[above],
+    )) {
+      return true;
+    }
+    final below = lines.skip(i + 1).where((l) => l.trim().isNotEmpty);
+    return (lastRow != null && lastRow == above ||
+            PageTextRows.opensWithAmountOfFood(line) &&
+                below.isNotEmpty &&
+                PageTextRows.namesFood(below.first) &&
+                !_isMethodLine(below.first) ||
+            below.isNotEmpty &&
+                PageTextRows.opensWithAmountOfFood(below.first) &&
+                !_isMethodLine(below.first)) &&
+        PageTextRows.namesFood(line) &&
+        !_sentenceMark.hasMatch(line) &&
+        !_isTillHeading(line) &&
+        !_yieldLabel.hasMatch(line) &&
+        !_isMethodLine(line) &&
+        !_englishStep.hasMatch(line.replaceFirst(_itemMark, '')) &&
+        !IngredientRowJudge.opensOnVerb(line) &&
+        // "1 päron, gärna conference" has a word that sentences use.
+        !IngredientRowJudge.hasInnerVerb(
+          PageTextRows.opensWithAmountOfFood(line)
+              ? line.split(',').first
+              : line,
+        );
+  }
+
+  static final _itemMark = RegExp(r'^(?:[•\-*]+|\d{1,2}[.)])\s*');
+
+  static final _opensOnTime = RegExp(
+    r'^(?:ca\.?\s+)?\d+(?:\s*[-–]\s*\d+)?\s*'
+    r'(?:min|minut|minuter|minutes?|mins|timm(?:e|ar)|tim|hours?|hrs?)\b',
+    caseSensitive: false,
+  );
+
+  static final _englishStep = RegExp(
+    // Not "brown", "toast" or "top": "Brown sugar, for sprinkling" is a row.
+    r'^(?:add|bake|beat|boil|bring|chop|combine|cook|cover|cut|drain|fold|fry|'
+    r'heat|in (?:a|the)|knead|let|mash|melt|mix|peel|place|pour|preheat|put|'
+    r'remove|saute|sauté|serve|simmer|slice|spread|sprinkle|stir|toss|'
+    r'transfer|turn|whisk|once|when|while|meanwhile,?|'
+    // "Roast beef" is a row.
+    r'(?:grill|rinse|roast|season)\s+(?:both|for|in|on|the|until|with))\s',
+    caseSensitive: false,
+  );
+
+  static final _rowRemark = RegExp(
+    r'\b(?:to taste|as needed|optional|for (?:\w+ing|garnish)|'
+    r'efter smak|valfritt)\b|\((?:see )?notes?\b',
+    caseSensitive: false,
+  );
+
   /// A step, the rest of a sentence, or a wish to the reader.
   bool _isMethodLine(String line) {
     final text = line.trim();
@@ -1590,6 +1683,16 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
       var verdict = IngredientRowJudge.judge(line);
       if (verdict == RowVerdict.noise) continue;
+      if (inInstructions &&
+          !photoPage &&
+          _isFoodBelowMethod(lines, i, rowBelowMethod)) {
+        final ingredient = _parseIngredientLine(line);
+        if (ingredient != null && _isValidRow(line)) {
+          takeIngredient(i, ingredient, vouched: true);
+          rowBelowMethod = i;
+          continue;
+        }
+      }
       // "Zhoug (koriander, chili, vitlök, olivolja, citron)" is no sentence for
       // what the parenthesis lists.
       final rowBelow = i + 1 < lines.length && _isQuantityRow(lines[i + 1]);
@@ -1624,6 +1727,34 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         final ingredient = _parseIngredientLine(line);
         if (ingredient != null) {
           takeIngredient(i, ingredient, rescued: true);
+          afterIngredientRow = true;
+          continue;
+        }
+      }
+      if (!inIngredients &&
+          !inInstructions &&
+          instructions.isEmpty &&
+          // A photo leaves loose words and halves of steps among the rows.
+          !(photoPage &&
+              (verdict == RowVerdict.step || !PageTextRows.namesFood(line))) &&
+          // The first line of a step the page broke in two.
+          !(i + 1 < lines.length &&
+              !startsBlock[i + 1] &&
+              _opensInLowerCase.hasMatch(lines[i + 1].trim()) &&
+              !_isFoodRow(lines[i + 1])) &&
+          _isValidRow(line) &&
+          _isRowOverMethod(
+            line,
+            afterRow: afterIngredientRow,
+            rowBelow:
+                rowBelow ||
+                i + 1 < lines.length &&
+                    (_isFoodRow(lines[i + 1]) ||
+                        PageTextRows.opensWithAmountOfFood(lines[i + 1])),
+          )) {
+        final ingredient = _parseIngredientLine(line);
+        if (ingredient != null) {
+          takeIngredient(i, ingredient, vouched: true);
           afterIngredientRow = true;
           continue;
         }
@@ -1819,13 +1950,34 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     for (final at in {for (final r in ingredients) r.line}) {
       final cutOut = ingredients.where((r) => r.line == at);
       final line = lines[at].trim();
-      if (!breaksLines ||
-          cutOut.any((r) => r.listed) ||
-          stepLines.contains(line) ||
-          !RunOnRecipeText.listsMoreThan(line, cutOut.map((r) => r.text))) {
+      if (!breaksLines || stepLines.contains(line)) continue;
+      final isTaken = cutOut.any((r) => r.listed);
+      final losesFood =
+          !isTaken &&
+          RunOnRecipeText.listsMoreThan(line, cutOut.map((r) => r.text));
+      if (!losesFood && !RunOnSentence.opensOnLead(line)) continue;
+      final parted = _rowsCutFrom(line);
+      if (parted == null) {
+        if (losesFood) {
+          takeIngredient(at, _parseIngredientLine(line) ?? line, rescued: true);
+        }
         continue;
       }
-      takeIngredient(at, _parseIngredientLine(line) ?? line, rescued: true);
+      final stoodAs = cutOut.first;
+      ingredients
+        ..removeWhere((r) => r.line == at)
+        ..addAll([
+          for (final row in parted)
+            _IngredientRow(
+              at,
+              row,
+              section: stoodAs.section,
+              part: RunOnSentence.partIn(line) ?? stoodAs.part,
+              shown: stoodAs.shown,
+              listed: true,
+              rescued: true,
+            ),
+        ]);
     }
 
     // STAGE 4: FINAL CLEANUP
@@ -1851,16 +2003,28 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       }
       isRescued = true;
       final parsed = _parseIngredientLine(row);
-      final text =
-          parsed == null || RunOnListedRows.namesMoreThan(row, [parsed])
-          ? row
-          : parsed;
+      final texts =
+          _rowsCutFrom(row) ??
+          [
+            parsed == null || RunOnListedRows.namesMoreThan(row, [parsed])
+                ? row
+                : parsed,
+          ];
       ingredients
         ..removeWhere(
           (r) =>
               r.line == at && row.toLowerCase().contains(r.text.toLowerCase()),
         )
-        ..add(_IngredientRow(from, text, listed: true, rescued: true));
+        ..addAll([
+          for (final text in texts)
+            _IngredientRow(
+              from,
+              text,
+              part: RunOnSentence.partIn(row),
+              listed: true,
+              rescued: true,
+            ),
+        ]);
     }
     if (isRescued) keptRows = inOrder();
     keptRows = [
@@ -1960,6 +2124,16 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     );
     return (recipe: recipe, confidences: structured.confidences);
   }
+
+  /// [RunOnSentence.rowsIn] as rows read, each as it was written when the
+  /// reading leaves out a word: "1 krm salt (och zhoug)".
+  List<String>? _rowsCutFrom(String line) =>
+      RunOnSentence.rowsIn(line)?.map((row) {
+        final parsed = _parseIngredientLine(row);
+        return parsed != null && RunOnSentence.keepsAllOf(row, parsed)
+            ? parsed
+            : row;
+      }).toList();
 
   List<_IngredientRow> _joinBrokenRows(List<_IngredientRow> rows) {
     final joined = <_IngredientRow>[];

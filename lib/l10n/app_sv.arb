@@ -1214,6 +1214,33 @@
   "recipeShareExternal": "Dela externt",
   "recipeCopyLink": "Kopiera länk",
   "recipeLinkCopied": "Länken kopierades",
+  "recipeShareSheetTitle": "Dela receptet",
+  "recipeShareSendLink": "Skicka länk",
+  "recipeShareAsText": "Skicka som text",
+  "recipeLinkStop": "Stäng av länken",
+  "recipeLinkEveryone": "Alla som har länken kan se receptet.",
+  "recipeLinkIsCopied": "Länken är kopierad",
+  "recipeLinkStopped": "Länken är avstängd",
+  "recipeLinkWorking": "Arbetar med länken",
+  "recipeLinkStateUnknown": "Det gick inte att se om länken är på.",
+  "recipeLinkOnNotHandedOut": "Länken är på, men den hann inte hämtas. Försök igen.",
+  "recipeLinkStillOn": "Länken är fortfarande på.",
+  "recipeLinkCloseUnknown": "Det gick inte att se om länken stängdes av. Försök igen.",
+  "recipeLinkReopenFailed": "Länken kunde inte slås på igen.",
+  "recipeLinkReopenUnknown": "Det gick inte att se om länken slogs på igen. Öppna Dela för att se.",
+  "recipeLinkFailLinksOff": "Länkar är avstängda just nu.",
+  "recipeLinkFailRecipeGone": "Receptet finns inte sparat online, så det kan inte få en länk.",
+  "recipeLinkFailRecipeShared": "Andra är med i receptet, så det kan inte få en länk.",
+  "recipeLinkFailAccountGone": "Det här kontot kan inte skapa länkar.",
+  "recipeLinkFailBlocked": "Länken har stoppats och kan inte slås på.",
+  "recipeLinkFailCoarseWords": "Receptet har ord som inte får delas med en länk.",
+  "recipeLinkFailGuest": "Skapa ett konto för att dela med en länk.",
+  "recipeLinkFailAccountTooNew": "Kontot är nytt. Bekräfta din e-post eller försök igen om en timme.",
+  "recipeLinkFailNotAllowed": "Ditt konto kan inte dela med en länk.",
+  "recipeLinkFailRateLimited": "Du har skapat många länkar på kort tid. Försök igen senare.",
+  "recipeLinkFailOffline": "Servern svarade inte. Kontrollera uppkopplingen och försök igen.",
+  "recipeLinkFailSignedOut": "Logga in igen för att dela med en länk.",
+  "recipeLinkFailOther": "Det gick inte just nu. Försök igen om en stund.",
   "recipeSourceFrom": "Från {host}",
   "@recipeSourceFrom": {
     "placeholders": {
@@ -4010,6 +4037,17 @@
   "recipeSave": "Spara recept",
   "recipeSaving": "Sparar recept …",
   "recipeFormMoreDetails": "Fler uppgifter",
+  "recipeFormMoreDetailsRating": "Betyg {rating}",
+  "@recipeFormMoreDetailsRating": {
+    "description": "Summary on the Fler uppgifter row: the recipe's rating",
+    "placeholders": {"rating": {"type": "String"}}
+  },
+  "recipeFormMoreDetailsSource": "Källa",
+  "recipeFormMoreDetailsTags": "{count, plural, =1{1 tagg} other{{count} taggar}}",
+  "@recipeFormMoreDetailsTags": {
+    "description": "Summary on the Fler uppgifter row: number of tags",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "searchFiltersActive": "{count, plural, =1{1 filter aktivt} other{{count} filter aktiva}}",
   "@searchFiltersActive": {
     "placeholders": {
@@ -5655,7 +5693,7 @@
   "onboardingWelcomeTitle": "Välkommen. Vi sköter veckan.",
   "onboardingWelcomeDescription": "Samla recepten du redan lagar, så lägger vi veckomenyn och inköpslistan utifrån dem.",
   "onboardingWelcomeNote": "Två frågor kvar. Sedan är du inne.",
-  "onboardingAllergenTitle": "Något ni undviker?",
+  "onboardingAllergenTitle": "Något du undviker?",
   "onboardingAllergenDescription": "Då filtrerar vi bort det ur recept, meny och inköpslista. Kontrollera ändå alltid förpackningen.",
   "onboardingAllergenGluten": "Gluten",
   "onboardingAllergenMilk": "Mjölk",
@@ -5679,9 +5717,10 @@
   "onboardingAgeGateParentTitle": "En vuxen kan skapa kontot",
   "onboardingAgeGateParentBody": "En förälder skapar ett eget konto och lägger till dig som matgäst i hushållet. Då planeras maten med dig i räkningen.",
   "onboardingAgeGateNothingSaved": "Kontot du började skapa tas bort. Inget sparas.",
-  "onboardingWelcomeQuestionAllergens": "Vad hushållet inte tål",
+  "onboardingWelcomeQuestionAllergens": "Vad du inte tål",
   "onboardingWelcomeQuestionRecipe": "Ett recept du redan lagar",
-  "onboardingAllergenNote": "Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.",
+  "onboardingAllergenNote": "Det här gäller dig. Barns allergier lägger du in senare under Mitt hushåll. Andra vuxna delar sina från sitt eget konto. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.",
+  "onboardingImportLinkHeld": "Receptet öppnas när introduktionen är klar.",
   "onboardingImportFromClipboard": "Hämtad ur ditt urklipp. Byt om det var fel länk.",
   "onboardingImportSkipNote": "{kind, select, one{Hoppar du över får du ett startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} two{Hoppar du över får du två startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} three{Hoppar du över får du tre startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} four{Hoppar du över får du fyra startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} five{Hoppar du över får du fem startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} six{Hoppar du över får du sex startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} seven{Hoppar du över får du sju startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} eight{Hoppar du över får du åtta startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} nine{Hoppar du över får du nio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} ten{Hoppar du över får du tio startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.} other{Hoppar du över får du {count} startrecept och en färdig exempelvecka. Du börjar aldrig i en tom app.}}",
   "@onboardingImportSkipNote": {
@@ -7308,6 +7347,12 @@
   "tiktokOriginalText": "Originaltext från TikTok:",
   "tiktokIdentifiedIngredients": "Identifierade ingredienser:",
   "textImportSourceUrl": "Importerat från text",
+  "signOutNotificationsMayContinue": "Notiser kan fortsätta komma tills du öppnar appen med nät.",
+  "@signOutNotificationsMayContinue": {},
+  "taggingTagsKept": "De tidigare taggarna behölls.",
+  "@taggingTagsKept": {},
+  "photoImportSourceUrl": "Importerat från foto",
+  "@photoImportSourceUrl": {},
   "assistedImportSelectInstructionsError": "Välj minst en instruktion",
   "assistedImportEnterRecipeName": "Ange ett receptnamn",
   "assistedImportAddIngredientError": "Lägg till minst en ingrediens",
@@ -10367,10 +10412,23 @@
   "familyAddTitle": "Lägg till matgäst",
   "familyEditTitle": "Redigera matgäst",
   "familyNameLabel": "Namn",
-  "familyNameHint": "Smeknamn eller initial räcker – vi behöver inte fullständigt namn.",
+  "familyNameHint": "Smeknamn eller initial räcker",
   "familyColorLabel": "Färg",
   "familyAgeBandLabel": "Åldersband",
   "familyAgeBandHint": "Vi lagrar aldrig födelsedatum – bara ett ungefärligt band.",
+  "familyChildrenAdultsOnly": "Bara en vuxen i hushållet kan lägga in, ändra eller ta bort ett barn.",
+  "@familyChildrenAdultsOnly": {
+    "description": "Mitt hushåll, shown to a teenager: under the people list and in the diner form (BUT-2751)"
+  },
+  "familyDislikesLine": "Gillar inte {items}",
+  "@familyDislikesLine": {
+    "description": "A child's row that does not open, for a teenager: the disliked foods, comma-separated",
+    "placeholders": { "items": { "type": "String" } }
+  },
+  "familyAdultAllergenNote": "En vuxen delar sina allergier från sitt eget konto. Kommer en gäst? Skriv behovet i veckans önskemål, till exempel ”utan nötter”.",
+  "familyAdultSwitchTitle": "Byta till vuxen?",
+  "familyAdultSwitchBody": "Allergier och specialkost tas bort när du sparar, för en vuxen måste själv godkänna att de sparas. Veckomenyn slutar ta hänsyn till dem, och rätter som redan ligger i veckan kan ändras.",
+  "familyAdultSwitchConfirm": "Byt och ta bort",
   "familyConsentSectionTitle": "Vårdnadshavarsamtycke",
   "familyConsentRequiredBadge": "Krävs",
   "familyGuardianConsentText": "Jag är vårdnadshavare och samtycker till att {name}s namn och åldersgrupp sparas för att planera måltider åt hushållet. Betyg som sätts på måltider bidrar anonymt till receptens allmänna snittbetyg.",
@@ -10411,7 +10469,6 @@
     }
   },
   "familyConsentChildWord": "barnet",
-  "familyConsentPersonWord": "personen",
   "a11yColorSwatch": "Avatarfärg {index}",
   "@a11yColorSwatch": {
     "placeholders": {
@@ -13144,7 +13201,7 @@
   "@hemEmptyWriteBody": {
     "description": "HEM-HERO: Hem. Empty state shortcut explanation."
   },
-  "hemEmptyAllergyNote": "Har hushållet allergier? Ställ in dem först, så filtrerar Butlery bort dem ur veckomenyn. Kontrollera ändå alltid förpackningen.",
+  "hemEmptyAllergyNote": "Har du allergier? Ställ in dem först, så filtrerar Butlery bort dem ur veckomenyn. Barns allergier lägger du in under Mitt hushåll. Kontrollera ändå alltid förpackningen.",
   "@hemEmptyAllergyNote": {
     "description": "HEM-HERO: Hem. Empty state allergy reminder."
   },
@@ -15477,11 +15534,11 @@
   "@guestNotNow": {
     "description": "Guest mode: dismiss button of the guest sheets (BUT-920)"
   },
-  "guestAllergyTitle": "Har någon i hushållet allergier?",
+  "guestAllergyTitle": "Har du allergier?",
   "@guestAllergyTitle": {
     "description": "Guest mode: allergy card title on Hem (BUT-920)"
   },
-  "guestAllergyBody": "Ställ in dem så filtrerar Butlery bort dem ur recept och veckomeny. Kontrollera ändå alltid förpackningen.",
+  "guestAllergyBody": "Ställ in dem så filtrerar Butlery bort dem ur recept och veckomeny. Barns allergier kan du lägga in när du har ett konto. Kontrollera ändå alltid förpackningen.",
   "@guestAllergyBody": {
     "description": "Guest mode: allergy card body on Hem (BUT-920)"
   },
@@ -23112,6 +23169,12 @@
   "@partyAlreadyThere": {"description": "notice", "placeholders": {"title": {"type": "String"}}},
   "partyNoSafeSuggestions": "Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.",
   "@partyNoSafeSuggestions": {"description": "no suggestion for a party dish"},
+  "partySafeAllInWeek": "Det som passar säkert finns redan i veckan. Sök själv, eller ändra vad maten ska vara.",
+  "@partySafeAllInWeek": {"description": "no suggestion for a party dish: every safe one is planned already"},
+  "partySafeOffWish": "Det som passar säkert finns redan i veckan eller följer inte önskemålet för veckan. Sök själv.",
+  "@partySafeOffWish": {"description": "no suggestion for a party dish: the safe ones are planned already or do not follow the week's wish"},
+  "partyMovePassedDay": "Bjudningen kan inte flyttas till en dag som har varit, för då slutar ”Maten ska vara” att gälla.",
+  "@partyMovePassedDay": {"description": "notice when a party with chosen needs is moved to a day that is over; quotes partyNeedsRow"},
   "partySuggestionsFailed": "Förslagen gick inte att läsa",
   "@partySuggestionsFailed": {"description": "row with retry"},
   "partyUncheckedDiet": "Kosten är inte kontrollerad för {recipe}.",
@@ -23140,6 +23203,12 @@
   "@partyAskKept": {"placeholders": {"day": {"type": "String"}, "count": {"type": "int"}}},
   "partyLostInMerge": "Bjudningen på {day} kom inte med, eftersom veckan ändrades samtidigt.",
   "@partyLostInMerge": {"placeholders": {"day": {"type": "String"}}},
+  "guestNeedsBroken": "Passar inte bjudningen. {contains}",
+  "@guestNeedsBroken": {"description": "recipe page and cooking mode, a dish on a dinner party that holds what a guest cannot eat; contains is partyContains", "placeholders": {"contains": {"type": "String"}}},
+  "guestNeedsUnchecked": "Ej kontrollerat för bjudningen: {foods}",
+  "@guestNeedsUnchecked": {"description": "recipe page and cooking mode; names the foods nobody could rule out, never a claim of free from", "placeholders": {"foods": {"type": "String"}}},
+  "guestNeedsUnread": "Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.",
+  "@guestNeedsUnread": {"description": "recipe page and cooking mode, when the week the dish was opened from could not be read"},
   "weekTemplateDietUnchecked": "Kosten ej kontrollerad",
   "@weekTemplateDietUnchecked": {},
   "usualWeeksMore": "Fler vanliga veckor",
@@ -23220,6 +23289,28 @@
   "@usualWeeksSaveFailed": {"description": "BUT-2539: several usual weeks."},
   "usualWeeksOwnReturn": "Tar du bort en vecka slutar hushållet dela, och dina egna sparade veckor gäller igen.",
   "@usualWeeksOwnReturn": {"description": "BUT-2539: several usual weeks."},
+  "linkedRecipePageTitle": "Recept",
+  "linkedRecipeLoading": "Hämtar receptet …",
+  "linkedRecipeGoneTitle": "Här finns inget recept",
+  "linkedRecipeGoneBody": "Länken kan ha stängts av.",
+  "linkedRecipeOfflineTitle": "Du är offline",
+  "linkedRecipeOfflineBody": "Anslut till internet och försök igen.",
+  "linkedRecipeRateTitle": "Vänta en stund",
+  "linkedRecipeRateBody": "Du har öppnat många länkar på kort tid. Försök igen senare.",
+  "linkedRecipeErrorTitle": "Receptet kunde inte öppnas",
+  "linkedRecipeErrorBody": "Försök igen om en stund.",
+  "linkedRecipeReport": "Anmäl",
+  "linkedRecipeReportSubject": "Anmälan av ett recept",
+  "linkedRecipeReportBody": "Beskriv vad som är fel med receptet:",
+  "linkedRecipeMailFailed": "Kunde inte öppna e-postklienten",
+  "linkedRecipeMissingPart": "Receptet på ”{name}” saknas här.",
+  "@linkedRecipeMissingPart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "weeklyMenuPairedNextWeek": "Nästa vecka är också fylld",
   "@weeklyMenuPairedNextWeek": {
     "description": "BUT-2548: line under the week header when next week was filled by the same wish."

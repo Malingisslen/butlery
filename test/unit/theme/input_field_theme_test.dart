@@ -13,6 +13,12 @@ Color _fill(ThemeData t, Set<WidgetState> states) =>
 
 BorderSide _side(InputBorder? b) => (b! as OutlineInputBorder).borderSide;
 
+double _contrast(Color fg, Color bg) {
+  final a = Color.alphaBlend(fg, bg).computeLuminance();
+  final b = bg.computeLuminance();
+  return a > b ? (a + 0.05) / (b + 0.05) : (b + 0.05) / (a + 0.05);
+}
+
 void main() {
   for (final entry in {
     'light': AppTheme.lightTheme,
@@ -28,6 +34,13 @@ void main() {
         expect(_fill(t, {}), white);
         expect(_fill(t, {WidgetState.focused}), white);
         expect(_fill(t, {WidgetState.disabled}), cs.surfaceContainerHighest);
+      });
+
+      test('the hint and the typed text reach 4.5:1 on the resting fill', () {
+        final fill = _fill(t, {});
+        for (final color in [theme.hintStyle!.color!, cs.onSurface]) {
+          expect(_contrast(color, fill), greaterThanOrEqualTo(4.5));
+        }
       });
 
       test('has no resting edge', () {

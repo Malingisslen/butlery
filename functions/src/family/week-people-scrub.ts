@@ -55,6 +55,8 @@ export interface WeekScrubPatch {
   eaterCounts?: Record<string, unknown>;
   /** `entries` without the departed's `changedBy`/`changedAt` pairs. */
   entries?: unknown[];
+  /** What [WeekScrubOptions.rewriteVariants] made of them; may be empty. */
+  variants?: unknown[];
   /** Set when `lastChangedBy` names one of the departed. */
   removeLastChanged?: true;
   revId: string;
@@ -249,11 +251,16 @@ export interface WeekScrubOptions {
    * named as cook stays on the dish as long as the week exists (H-86).
    */
   keepMarks?: boolean;
+  /**
+   * The week's `variants` as they are to be, or null to leave them; [weekId]
+   * is the document's id. In the same write as the people (BUT-2740).
+   */
+  rewriteVariants?: (week: DocumentData, weekId: string) => unknown[] | null;
 }
 
 /**
  * The write that takes [departed] out of [week]'s role fields, the numbers
- * that follow them, and its change stamps, or null when the week does not name any of them there. Pure:
+ * that follow them, and its change stamps, or null when nothing changes. Pure:
  * [mintRevId] supplies the new `revId`.
  */
 export function planDepartedWeekScrub(
@@ -261,8 +268,11 @@ export function planDepartedWeekScrub(
   departed: ReadonlySet<string>,
   mintRevId: () => string = randomUUID,
   options: WeekScrubOptions = {},
+  weekId = "",
 ): WeekScrubPatch | null {
-  if (week === undefined || departed.size === 0) return null;
+  if (week === undefined) return null;
+  const variants = options.rewriteVariants?.(week, weekId) ?? null;
+  if (departed.size === 0 && variants === null) return null;
   const presenceBySlot = scrubSlotMemberMap(week.presenceBySlot, departed);
   const awayBySlot = scrubSlotMemberMap(week.awayBySlot, departed);
   const usualEaters = scrubSlotMemberMap(week.usualEaters, departed, true);
@@ -277,7 +287,7 @@ export function planDepartedWeekScrub(
     departed.has(week.lastChangedBy);
   if (
     presenceBySlot === null && awayBySlot === null && usualEaters === null &&
-    lunchboxes === null && entries === null && !removeLastChanged
+    lunchboxes === null && entries === null && variants === null && !removeLastChanged
   ) {
     return null;
   }
@@ -288,6 +298,7 @@ export function planDepartedWeekScrub(
     ...(lunchboxes !== null ? { lunchboxes } : {}),
     ...(eaterCounts !== null ? { eaterCounts } : {}),
     ...(entries !== null ? { entries } : {}),
+    ...(variants !== null ? { variants } : {}),
     ...(removeLastChanged ? { removeLastChanged: true as const } : {}),
     revId: mintRevId(),
     baseRevId: typeof week.revId === "string" ? week.revId : null,
@@ -347,11 +358,12 @@ async function scrubWeek(
 ): Promise<boolean> {
   return db.runTransaction(async (tx) => {
     const fresh = await tx.get(ref);
-    const patch = planDepartedWeekScrub(fresh.data(), gone, randomUUID, options);
+    const patch = planDepartedWeekScrub(fresh.data(), gone, randomUUID, options, ref.id);
     if (!fresh.exists || patch === null) return false;
     const { removeLastChanged, baseRevId, ...fields } = patch;
     tx.update(ref, {
       ...fields,
+      ...(fields.variants?.length === 0 ? { variants: FieldValue.delete() } : {}),
       baseRevId: baseRevId ?? FieldValue.delete(),
       ...(removeLastChanged ? lastChangedDeletes() : {}),
     });
@@ -389,7 +401,7 @@ export async function scrubWeekPages(
     }
     scanned += page.size;
     for (const doc of page.docs) {
-      if (planDepartedWeekScrub(doc.data(), gone, randomUUID, options) === null) {
+      if (planDepartedWeekScrub(doc.data(), gone, randomUUID, options, doc.id) === null) {
         continue;
       }
       if (!budgetLeft(options.budget)) throw ScrubStepError.outOfTime(step);

@@ -9,6 +9,7 @@ import 'package:butlery/core/utils/snackbar_utils.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/recipe/cooked_amount.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/cook_snap_service.dart';
@@ -65,6 +66,7 @@ class CookedFinishFlow {
     Recipe recipe, {
     List<EntryVariant> variants = const [],
     int? portions,
+    GuestNeeds? guestNeeds,
     VoidCallback? onCooksChanged,
   }) async {
     final navigator = Navigator.of(
@@ -77,18 +79,20 @@ class CookedFinishFlow {
         'recipe': recipe,
         'weekVariants': variants,
         'presentServings': ?portions,
+        'guestNeeds': ?guestNeeds,
       },
     );
     if (exit == null || !context.mounted) return;
     if (exit is! CookedAmount) {
       await navigator.pushNamed<Object?>(
         Routes.recipeDetail,
-        arguments: variants.isEmpty && portions == null
+        arguments: variants.isEmpty && portions == null && guestNeeds == null
             ? recipe
             : {
                 'recipe': recipe,
                 'weekVariants': variants,
                 'cookedPortions': ?portions,
+                'guestNeeds': ?guestNeeds,
               },
       );
       return;

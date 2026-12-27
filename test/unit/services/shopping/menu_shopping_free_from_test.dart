@@ -61,6 +61,37 @@ void main() {
     );
   });
 
+  test('a letter in a parenthesis keeps its row and is not covered', () {
+    final rows = _rows([
+      _dl(2, 'grädde', 'cream'),
+      _dl(3, 'grädde (L)', 'cream'),
+      _dl(1, 'sojasås', 'soy-sauce'),
+      _dl(2, 'sojasås (G)', 'soy-sauce'),
+    ]);
+    expect(
+      {for (final row in rows) row.name: row.amount},
+      {'grädde': 2, 'grädde (L)': 3, 'sojasås': 1, 'sojasås (G)': 2},
+    );
+
+    final pass = MenuShoppingMergePlanner.againstPantry(rows, [
+      PantryItem(
+        id: 'p',
+        ingredientName: 'Sojasås',
+        ingredientId: 'soy-sauce',
+        quantity: 10,
+        unit: 'dl',
+        location: PantryLocation.pantry,
+        addedAt: clock.now().subtract(const Duration(days: 1)),
+      ),
+    ]);
+    expect(pass.lines.map((l) => l.name), [
+      'grädde',
+      'grädde (L)',
+      'sojasås (G)',
+    ]);
+    expect(pass.coveredAtHome, ['sojasås']);
+  });
+
   test('ordinary stock at home does not cover a free-from row', () {
     final pass = MenuShoppingMergePlanner.againstPantry(
       _rows([_dl(3, 'mjölk (laktosfri)', 'milk'), _dl(2, 'mjölk', 'milk')]),

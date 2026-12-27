@@ -9,6 +9,8 @@
 /// - Edge cases and malformed HTML
 library;
 
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 
 // Production imports
@@ -976,6 +978,56 @@ grädda sedan."]}
       ]) {
         expect(read(body, extra: own)['recipeYield'], isNull, reason: body);
       }
+    });
+  });
+
+  group('a block the site closes wrong', () {
+    test('is read without its loose commas and brackets', () {
+      expect(decodeJsonLd('{"a": ["b, }", 1,],\n},\n}'), {
+        'a': ['b, }', 1],
+      });
+    });
+
+    test('is not read when more than brackets follows', () {
+      expect(() => decodeJsonLd('{"a": 1} {"b": 2}'), throwsFormatException);
+    });
+  });
+
+  group('a HowTo beside the recipe', () {
+    String page(Map<String, Object?> recipe, int guides) => [
+      jsonEncode({'@type': 'Recipe', 'name': 'Lax', ...recipe}),
+      for (var i = 0; i < guides; i++)
+        jsonEncode({
+          '@type': 'HowTo',
+          'step': [
+            {
+              '@type': 'HowToStep',
+              'name': 'Potatis',
+              'text': 'Skala potatisen.',
+            },
+          ],
+        }),
+    ].map((s) => '<script type="application/ld+json">$s</script>').join();
+    List<String> steps(String html) => recipeInstructionTexts(
+      extractRecipeFromHtml(html)!['recipeInstructions'],
+    );
+
+    test('is the method the recipe lacks', () {
+      expect(steps(page({}, 1)), ['Skala potatisen.']);
+    });
+
+    test('is left when the recipe has steps, or there are two', () {
+      expect(
+        steps(
+          page({
+            'recipeInstructions': ['Koka laxen.'],
+          }, 1),
+        ),
+        [
+          'Koka laxen.',
+        ],
+      );
+      expect(steps(page({}, 2)), isEmpty);
     });
   });
 }

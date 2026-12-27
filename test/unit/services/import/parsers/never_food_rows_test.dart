@@ -93,4 +93,21 @@ void main() {
     }
     expect(NeverFoodRows.meals.intersection(KnownIngredients.all), isEmpty);
   });
+
+  test('an English pan is a utensil, and food with "pan" in it is not', () {
+    for (final line in ['Pyrex 26cm Sautepan', 'Frying pan', 'saucepan']) {
+      expect(NeverFoodRows.isUtensil(line), isTrue, reason: line);
+    }
+    for (final line in [
+      'Pan',
+      'Pan de cristal',
+      '200 ml milk, warmed in a saucepan',
+      '2 eggs fried in a frying pan',
+      'butter saucepan',
+      '1 marzipan',
+      'Pan drippings',
+    ]) {
+      expect(NeverFoodRows.isUtensil(line), isFalse, reason: line);
+    }
+  });
 }

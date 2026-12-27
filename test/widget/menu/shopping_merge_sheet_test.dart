@@ -499,6 +499,29 @@ void main() {
     );
   });
 
+  testWidgets('no figure label word is split at text scale 2 on a 360 dp '
+      'phone', (tester) async {
+    await _open(tester);
+    tester.view.physicalSize = const Size(720, 2400);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    for (final label in ['slås samman', 'konverteras', 'finns hemma']) {
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+      for (final word in RegExp(r'\S+').allMatches(label)) {
+        final lines = paragraph
+            .getBoxesForSelection(
+              TextSelection(baseOffset: word.start, extentOffset: word.end),
+            )
+            .map((box) => box.top)
+            .toSet();
+        expect(lines, hasLength(1), reason: '"${word[0]}" is split');
+      }
+    }
+  });
+
   testWidgets('fits a 320 dp phone with details open, without overflow', (
     tester,
   ) async {

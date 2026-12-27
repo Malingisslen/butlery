@@ -329,6 +329,14 @@ typedef SavedHouseholdWeek = ({
   List<WeeklyMenuPlanEntry> added,
 });
 
+/// One [WeeklyMenuPlanService.saveRevision]: [to] stands where [from] did.
+/// [takenBack] when the save was refused and [to] is the week before it.
+typedef WeekRevision = ({
+  WeeklyMenuPlan from,
+  WeeklyMenuPlan to,
+  bool takenBack,
+});
+
 class WeeklyMenuPlanService extends BaseService {
   final WeeklyMenuPlanRepository _repository;
   final OwnProfileReader _userService;
@@ -404,6 +412,22 @@ class WeeklyMenuPlanService extends BaseService {
     };
   });
 
+  final StreamController<WeekRevision> _revisions =
+      StreamController<WeekRevision>.broadcast();
+
+  /// The weeks [saveRevision] is saving, told before the server answers, so
+  /// another screen showing the same week follows without reading it again.
+  Stream<WeekRevision> get revisions => _revisions.stream;
+
+  void _tellRevision(
+    WeeklyMenuPlan from,
+    WeeklyMenuPlan to, {
+    bool takenBack = false,
+  }) {
+    if (_revisions.isClosed) return;
+    _revisions.add((from: from, to: to, takenBack: takenBack));
+  }
+
   final StreamController<SavedHouseholdWeek> _savedHouseholdWeeks =
       StreamController<SavedHouseholdWeek>.broadcast();
 
@@ -438,6 +462,7 @@ class WeeklyMenuPlanService extends BaseService {
   Future<void> onDispose() async {
     await _weekWrites.close();
     await _savedWeeks.close();
+    await _revisions.close();
     await _savedHouseholdWeeks.close();
     await _plannedWeeks.close();
     await _lateConflicts.close();
@@ -620,7 +645,14 @@ class WeeklyMenuPlanService extends BaseService {
     WeeklyMenuPlan plan, {
     WeeklyMenuPlan? previous,
   }) async {
-    final added = await _write(plan, previous: previous);
+    if (previous != null) _tellRevision(previous, plan);
+    final List<WeeklyMenuPlanEntry> added;
+    try {
+      added = await _write(plan, previous: previous);
+    } catch (_) {
+      if (previous != null) _tellRevision(plan, previous, takenBack: true);
+      rethrow;
+    }
     _announceSaved(plan);
     if (plan.householdId != null && !_savedHouseholdWeeks.isClosed) {
       _savedHouseholdWeeks.add((week: plan, added: added));
@@ -1457,17 +1489,21 @@ class WeeklyMenuPlanService extends BaseService {
   /// A party (BUT-2546) goes whole with its main dish to another middag; its
   /// main dish moved to a lunch or övrigt ends it ([PartyEdits.restore] is
   /// the way back), and another of its dishes moved becomes an ordinary one.
+  /// Nothing moves when what the guests need would end with it
+  /// ([WeeklyMenuPlanParties.moveEndsNeeds]), except for Ångra ([takingBack]).
   WeeklyMenuPlan moveEntry({
     required WeeklyMenuPlan plan,
     required String entryId,
     required DayOfWeek toDay,
     required MealSlot toSlot,
+    bool takingBack = false,
   }) {
     final source = plan.entries.firstWhere(
       (e) => e.id == entryId,
       orElse: () => throw StateError('Entry $entryId not found'),
     );
     if (source.day == toDay && source.slot == toSlot) return plan;
+    if (!takingBack && plan.moveEndsNeeds(source, toDay, toSlot)) return plan;
     if (plan.hasBoxAt(toDay, toSlot)) {
       final sourceAt = (day: source.day, slot: source.slot);
       if (!source.slot.isMulti) {
@@ -1475,6 +1511,7 @@ class WeeklyMenuPlanService extends BaseService {
           plan: plan,
           from: (day: toDay, slot: toSlot),
           to: sourceAt,
+          takingBack: takingBack,
         );
       }
       // From övrigt the dish must move itself, as a box joins övrigt's
@@ -1534,7 +1571,8 @@ class WeeklyMenuPlanService extends BaseService {
     required WeeklyMenuPlan plan,
     required BoxSlot from,
     required BoxSlot to,
-  }) => plan.withBoxMoved(from, to);
+    bool takingBack = false,
+  }) => plan.withBoxMoved(from, to, takingBack: takingBack);
 
   /// [moveBox] from [fromDay]'s lunch to [toDay]'s lunch.
   WeeklyMenuPlan moveLunchbox({

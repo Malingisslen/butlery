@@ -367,8 +367,8 @@ class OCRExtractionService extends BaseService {
     final qualityAssessment = await assessImageQuality(imageBytes);
 
     // BUT-660: hard-reject before any preprocessing or OCR call, on inputs
-    // that cannot yield usable text (bytes too small, resolution below
-    // [_minOcrShortEdgePx]).
+    // that cannot yield usable text (resolution below [_minOcrShortEdgePx],
+    // or undecodable and very few bytes).
     if (qualityAssessment.isRejected) {
       return OCRResult.failure(
         method: 'pre_ocr_quality_gate',
@@ -605,7 +605,7 @@ class OCRExtractionService extends BaseService {
   /// Evaluates image quality metrics including size, resolution, and format to determine
   /// OCR readiness and provide actionable recommendations for improving extraction success.
   /// **Quality Assessment Process:**
-  /// - Size validation: Too large (>10MB) or too small (<50KB) detection
+  /// - Size validation: too large (>10MB), or too few pixels to read
   /// - Format validation: Optimal JPEG/PNG format checking
   /// - Quality scoring: 0.0-1.0 score based on image characteristics
   /// - Recommendation generation: Specific suggestions for improvement
@@ -624,35 +624,32 @@ class OCRExtractionService extends BaseService {
       recommendations.add(AppLocale.current.ocrCompressImage);
       qualityScore -= 0.2;
     }
-    if (imageBytes.length < UploadConstants.minOcrImageBytes) {
-      // BUT-660: bytes below minOcrImageBytes (50 KB) is a hard reject. OCR
-      // backends produce garbage on inputs this small.
-      issues.add(AppLocale.current.ocrImageTooSmall);
-      recommendations.add(AppLocale.current.ocrUseHigherResolution);
-      qualityScore -= 0.3;
-      isRejected = true;
-      rejectionReason = AppLocale.current.ocrImageRejected;
-    }
     if (!ImageFormatUtils.isSupportedImage(imageBytes)) {
       issues.add(AppLocale.current.ocrImageFormatNotOptimal);
       recommendations.add(AppLocale.current.ocrUseJpegOrPng);
       qualityScore -= 0.1;
     }
 
-    // BUT-660: short-edge resolution check — images below
-    // [_minOcrShortEdgePx] reliably fail OCR even when bytes pass the size
-    // gate (e.g. a heavily-compressed 800 KB JPEG can still be 400px wide).
-    // Skip the decode when the bytes-size gate already rejected (saves the
-    // decode cost on guaranteed-fail inputs).
-    if (!isRejected) {
-      final shortEdge = _shortEdgePixels(imageBytes);
-      if (shortEdge != null && shortEdge < _minOcrShortEdgePx) {
-        issues.add(AppLocale.current.ocrImageResolutionTooLow);
-        recommendations.add(AppLocale.current.ocrUseHigherResolution);
-        qualityScore -= 0.3;
-        isRejected = true;
-        rejectionReason = AppLocale.current.ocrImageRejected;
-      }
+    // Pixels decide whether OCR can read an image: a sharp screenshot can be
+    // well under the byte floor. Bytes are judged only when the dimensions
+    // cannot be decoded.
+    final shortEdge = _shortEdgePixels(imageBytes);
+    final String? tooSmallIssue;
+    if (shortEdge != null) {
+      tooSmallIssue = shortEdge < _minOcrShortEdgePx
+          ? AppLocale.current.ocrImageResolutionTooLow
+          : null;
+    } else {
+      tooSmallIssue = imageBytes.length < UploadConstants.minOcrImageBytes
+          ? AppLocale.current.ocrImageTooSmall
+          : null;
+    }
+    if (tooSmallIssue != null) {
+      issues.add(tooSmallIssue);
+      recommendations.add(AppLocale.current.ocrUseHigherResolution);
+      qualityScore -= 0.3;
+      isRejected = true;
+      rejectionReason = AppLocale.current.ocrImageRejected;
     }
 
     return ImageQualityAssessment(

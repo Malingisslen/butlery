@@ -112,6 +112,15 @@ void main() {
     });
   });
 
+  group('recipeSourceUrl', () {
+    test('takes the label a photo import writes, in both languages', () {
+      final validate = FormValidators.recipeSourceUrl();
+
+      expect(validate('Importerat från foto'), isNull);
+      expect(validate('Imported from photo'), isNull);
+    });
+  });
+
   group('rating / portions / cookingTime — preset ranges', () {
     test('rating accepts 0-5', () {
       expect(FormValidators.rating()('3'), isNull);

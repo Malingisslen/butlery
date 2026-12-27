@@ -115,6 +115,7 @@ void main() {
     );
     mover = HemDinnerMover(
       write: (move) async => throw UnimplementedError(),
+      recipeById: (id) => recipes[id],
       strike: (strike, {required undo}) => hemStrikeDinner(
         weeks,
         strike,

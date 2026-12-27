@@ -180,6 +180,10 @@ Rationale: every external party listed in privacy-policy §6.1 is a **data proce
 
 > "Sharing" refers to transferring user data collected from your app to a third party. ... It does NOT include transfers to a "service provider" who processes data on the developer's behalf and as instructed.
 
+An open recipe link (BUT-681) does not change the answer: Play also exempts a transfer that the
+user starts and reasonably expects. The user creates the link, and the share sheet says "Alla som har länken kan se
+receptet" before the first tap.
+
 Processors (no sharing flag triggered):
 
 | Processor | Function | Region | DPA |

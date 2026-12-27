@@ -12,6 +12,7 @@ import 'package:butlery/models/unified/unified_shopping_item.dart';
 import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/viewmodels/unified_shopping_viewmodel.dart';
 import 'package:butlery/views/unified_shopping/widgets/shopping_list_content.dart';
+import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
 
 import '../../../infrastructure/factories/shopping_list_factory.dart';
 import '../../../test_support/semantics_announcement.dart';
@@ -54,6 +55,7 @@ Future<void> _pump(
   UnifiedShoppingViewModel vm, {
   Brightness brightness = Brightness.light,
   Locale locale = const Locale('sv'),
+  void Function(UnifiedShoppingItem)? onItemTap,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -71,7 +73,7 @@ Future<void> _pump(
       home: Scaffold(
         body: ShoppingListContentWidget(
           viewModel: vm,
-          onItemTap: (_) {},
+          onItemTap: onItemTap ?? (_) {},
           onEditItem: (_) {},
           onDeleteItem: (_) {},
           onCreateList: () {},
@@ -218,5 +220,26 @@ void main() {
     await tester.tap(_header(ShoppingCategory.dairy));
     await tester.pumpAndSettle();
     expect(find.textContaining('Vara d'), findsNothing);
+  });
+
+  // BUT-2728: on the web a tap on a row's circle was seen to fold the
+  // category. Not reproduced here; this keeps the circle apart from the band.
+  testWidgets('a tap on a row\'s circle, at its edges too, ticks and never '
+      'folds', (tester) async {
+    final ticked = <String>[];
+    await _pump(tester, _vm(items), onItemTap: (i) => ticked.add(i.id));
+
+    for (final box in find.byType(ButleryAnimatedOutlinedBox).evaluate()) {
+      final rect = tester.getRect(find.byWidget(box.widget));
+      for (final point in [rect.topCenter, rect.center]) {
+        await tester.tapAt(point);
+        await tester.pumpAndSettle();
+      }
+    }
+
+    expect(ticked, ['a', 'a', 'b', 'b', 'd', 'd']);
+    for (final id in ['a', 'b', 'd']) {
+      expect(find.textContaining('Vara $id'), findsOneWidget);
+    }
   });
 }

@@ -34,7 +34,8 @@
  *   (`household-week-handover.ts`).
  * - A member leaves: they are taken out of the remaining members' own weeks
  *   and usual weeks, and the household's people out of theirs, except those
- *   who still share another household (`own-weeks-people-scrub.ts`).
+ *   who still share another household. What they avoid goes as a reason on the
+ *   dishes there too (`own-weeks-people-scrub.ts`).
  *
  * Who departed is read from the event's before and after, so a retry finds
  * the same uids, and a write that removes nobody reads nothing; someone who
@@ -55,6 +56,7 @@ import {
   Firestore,
   getFirestore,
 } from "firebase-admin/firestore";
+import { logCascadeAbandoned } from "../shared/cascade-abandoned";
 import { Collections } from "../shared/collections";
 import { isValidDocId } from "../shared/valid-doc-id";
 import { memberIdsOf } from "./group-household";
@@ -68,6 +70,7 @@ import { deleteDepartedAway } from "./household-away";
 import { scrubDepartedFromUsualWeeks } from "./usual-weeks-scrub";
 import { scrubOwnWeeksAfterLeave } from "./own-weeks-people-scrub";
 import { scrubDepartedFromWeeks } from "./week-people-scrub";
+import { Wait } from "./week-reason-scrub";
 import {
   CASCADE_TIMEOUT_MS,
   CASCADE_TIMEOUT_SECONDS,
@@ -144,14 +147,40 @@ async function dropDepartedMergeStamps(
   });
 }
 
-/** Dependency-injected core, exposed for tests. */
+type HouseholdRun = {
+  eventTime?: string; startedAtMs?: number; clock?: () => number; wait?: Wait;
+};
+
+/**
+ * Dependency-injected core, exposed for tests. A step before the own weeks
+ * that fails keeps them from being reached, and the platform drops the event
+ * in silence when it stops retrying, so a failing old event is reported too.
+ */
 export async function handleHouseholdWritten(
   db: Firestore,
   householdId: string,
   before: DocumentData | undefined,
   after: DocumentData | undefined,
   now: Date = new Date(),
-  run: { eventTime?: string; startedAtMs?: number; clock?: () => number } = {},
+  run: HouseholdRun = {},
+): Promise<void> {
+  try {
+    await followHousehold(db, householdId, before, after, now, run);
+  } catch (err) {
+    if (isCascadeEventExpired(run.eventTime)) {
+      logCascadeAbandoned("onHouseholdWritten", run.eventTime);
+    }
+    throw err;
+  }
+}
+
+async function followHousehold(
+  db: Firestore,
+  householdId: string,
+  before: DocumentData | undefined,
+  after: DocumentData | undefined,
+  now: Date,
+  run: HouseholdRun,
 ): Promise<void> {
   const clock = run.clock ?? Date.now;
   const budget = {
@@ -228,13 +257,10 @@ export async function handleHouseholdWritten(
   // Last, so a failure here holds back nothing above. Only this step gives up
   // on an old event: the others include closing recipes to a leaver.
   if (isCascadeEventExpired(run.eventTime)) {
-    logger.error("cascade.abandoned", {
-      cascade: "onHouseholdWritten own weeks",
-      eventTime: run.eventTime,
-    });
+    logCascadeAbandoned("onHouseholdWritten own weeks", run.eventTime);
     return;
   }
-  await scrubOwnWeeksAfterLeave(db, householdId, before, after, budget);
+  await scrubOwnWeeksAfterLeave(db, householdId, before, after, budget, run.wait);
 }
 
 export const onHouseholdWritten = onDocumentWritten(

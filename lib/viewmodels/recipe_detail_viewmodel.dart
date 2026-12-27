@@ -61,10 +61,12 @@ import 'package:clock/clock.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'dart:async';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/recipe/recipe_ownership.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/tagging/tag_overrides.dart';
+import 'package:butlery/services/menu/guest_dish_verdict.dart';
 import 'package:butlery/services/tagging/allergen_confirmation_service.dart';
 import 'package:butlery/services/tagging/correction_trust.dart';
 import 'package:butlery/services/tagging/swapped_dish.dart';
@@ -119,6 +121,23 @@ class RecipeDetailViewModel extends BaseViewModel {
     notifyListeners();
   }
 
+  /// See `RecipeDetailRouteArgs.guestNeeds`.
+  GuestNeeds? get guestNeeds => _guestNeeds;
+  GuestNeeds? _guestNeeds;
+
+  void showGuestNeeds(GuestNeeds? needs) {
+    if (needs == _guestNeeds) return;
+    _guestNeeds = needs;
+    notifyListeners();
+  }
+
+  /// What the dish is to the party's guests; null when nothing is to be said.
+  GuestDishVerdict? get guestVerdict => GuestDishVerdict.of(
+    _recipe,
+    _guestNeeds,
+    shown: weekVariants ?? const [],
+  );
+
   /// Initializes recipe detail ViewModel with comprehensive service integration and reactive state coordination.
   /// [recipe] Recipe instance for detailed display and interaction management
   /// [recipeService] Optional UnifiedRecipeService instance for dependency injection
@@ -134,8 +153,10 @@ class RecipeDetailViewModel extends BaseViewModel {
     CookEventRepository? cookEventRepository,
     bool logView = true,
     List<EntryVariant>? weekVariants,
+    GuestNeeds? guestNeeds,
   }) : _recipe = recipe,
        _weekVariants = weekVariants,
+       _guestNeeds = guestNeeds,
        _recipeService =
            recipeService ?? ServiceLocator.get<UnifiedRecipeService>(),
        _analyticsService =

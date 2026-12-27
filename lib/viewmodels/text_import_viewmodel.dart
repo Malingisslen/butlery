@@ -36,6 +36,8 @@
 
 // lib/viewmodels/text_import_viewmodel.dart
 
+import 'package:butlery/services/import/photo_import_strategy.dart';
+import 'package:butlery/core/bootstrap/handlers/short_link.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/utils/text/import_fractions.dart';
 import 'package:butlery/viewmodels/import/ai_consent_mixin.dart';
@@ -233,7 +235,9 @@ class TextImportViewModel extends ImportBaseViewModel
     // Preserve the prior source-URL attribution.
     final url = sourceUrl;
     final recipes = url == null
-        ? parsed
+        ? textIsFromPhoto
+              ? parsed.map(PhotoImportStrategy.labelledAsPhoto).toList()
+              : parsed
         : parsed.map((r) => r.copyWith(sourceUrl: url)).toList();
 
     _parsedRecipes.addAll(recipes);
@@ -299,7 +303,8 @@ class TextImportViewModel extends ImportBaseViewModel
   /// );
   /// ```
   void updateTextAndSource(String text, {String? sourceUrl}) {
-    updateInputText(text);
+    // A recipe link would be stored with the recipe's source (BUT-681).
+    updateInputText(withoutRecipeLinks(text));
     if (sourceUrl != null) {
       setSourceUrl(sourceUrl);
     }

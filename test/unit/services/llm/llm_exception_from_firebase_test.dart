@@ -46,6 +46,18 @@ void main() {
       expect(ex.message, isNot(contains('FirebaseFunctionsException')));
     });
 
+    // BUT-2698: with somebody signed in the server refused the App Check
+    // token, and "log in" would send them in circles.
+    test('unauthenticated while signed in is not told to log in', () {
+      final ex = LlmException.fromFirebase(
+        Exception('unauthenticated'),
+        signedIn: true,
+      );
+
+      expect(ex.code, 'unauthenticated');
+      expect(ex.message, AppLocale.current.llmTemporarilyUnavailable);
+    });
+
     test('maps resource-exhausted with rate-limit metadata', () {
       final ex = LlmException.fromFirebase(
         Exception('code=resource-exhausted slow down'),

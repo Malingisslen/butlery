@@ -1,3 +1,4 @@
+import 'package:butlery/core/bootstrap/handlers/short_link.dart';
 import 'package:butlery/services/import/post_text/recipe_place_phrases.dart';
 
 /// A page a post points to for its recipe.
@@ -105,6 +106,8 @@ abstract final class RecipeLinkFinder {
     if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
       return false;
     }
+    // A shared recipe is opened as a copy, never read as a web page (BUT-681).
+    if (recipeLinkCodeIn(url) != null) return false;
     final host = uri.host.toLowerCase().replaceFirst(RegExp(r'\.$'), '');
     if (_notPages.any((h) => host == h || host.endsWith('.$h'))) return false;
     final labels = host.split('.');

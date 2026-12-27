@@ -647,4 +647,89 @@ void main() {
     expect(en, contains("about the person's health or beliefs"));
     expect(en, contains('dietary choices are then deleted at once'));
   });
+
+  test('the policy lets only a child have allergies in a food profile', () {
+    final sv = File('assets/legal/privacy_policy_sv.md').readAsStringSync();
+    final en = File('assets/legal/privacy_policy_en.md').readAsStringSync();
+
+    expect(sv, contains('Allergier och kostval kan du bara ange för ett barn'));
+    expect(sv, contains('En vuxen delar sina allergier från sitt eget konto'));
+    expect(sv, isNot(contains('barns eller en gästs')));
+    expect(en, contains('can be entered for a child only'));
+    expect(en, contains('An adult shares their allergies from their own'));
+    expect(en, isNot(contains("child's or guest's")));
+  });
+
+  test('the guideline version in the code is the one the guidelines carry', () {
+    final code = RegExp(r"kCurrentGuidelineVersion = '([\d-]+)'").firstMatch(
+      File('lib/models/social/content_report.dart').readAsStringSync(),
+    );
+    expect(code, isNotNull);
+    for (final name in ['community_guidelines_sv', 'community_guidelines_en']) {
+      expect(
+        File('assets/legal/$name.md').readAsStringSync(),
+        contains('\nVersion: ${code!.group(1)}\n'),
+        reason: name,
+      );
+    }
+  });
+
+  // BUT-681: Malin's texts of 2026-12-27, published before the links go on.
+  test('the legal texts say what an open recipe link does', () {
+    String read(String name) =>
+        File('assets/legal/$name.md').readAsStringSync();
+    Map<String, dynamic> labels(String lang) =>
+        jsonDecode(File('lib/l10n/app_$lang.arb').readAsStringSync())
+            as Map<String, dynamic>;
+    final sv = read('privacy_policy_sv');
+    final en = read('privacy_policy_en');
+    final svLabels = labels('sv');
+    final enLabels = labels('en');
+
+    expect(
+      sv,
+      contains(
+        'med ”${svLabels['recipeShareSendLink']}” eller '
+        '”${svLabels['recipeCopyLink']}”. Alla som har länken kan läsa '
+        'receptet på en webbsida på butlery.se, utan konto',
+      ),
+    );
+    expect(sv, contains('med ”${svLabels['recipeLinkStop']}”. Sidan kan'));
+    expect(
+      en,
+      contains(
+        'with "${enLabels['recipeShareSendLink']}" or '
+        '"${enLabels['recipeCopyLink']}". Everyone who has the link can read '
+        'the recipe on a web page on butlery.se, without an account',
+      ),
+    );
+    expect(en, contains('with "${enLabels['recipeLinkStop']}". The page may'));
+
+    expect(sv, contains('Det gäller även när den som skapar länken är 15–17'));
+    expect(en, contains('the person who creates the link is 15 to 17 years'));
+    expect(sv, contains('Den som är 15–17 år kan skapa en öppen länk'));
+    expect(en, contains('People aged 15 to 17 can create an open link to'));
+
+    expect(sv, contains('i 12 månader efter beslutet i ärendet och raderas'));
+    expect(en, contains('for 12 months after the decision in the case and is'));
+    expect(sv, contains('| Tekniska loggar när någon öppnar en öppen länk'));
+    expect(en, contains('| Technical logs when someone opens an open link'));
+
+    expect(
+      read('terms_of_service_sv'),
+      contains('Du kan skapa en öppen länk till ett av dina egna recept'),
+    );
+    expect(
+      read('terms_of_service_en'),
+      contains('You can create an open link to one of your own recipes'),
+    );
+    expect(
+      read('community_guidelines_sv'),
+      contains('Ett recept bakom en öppen länk anmäler du med ”Anmäl”'),
+    );
+    expect(
+      read('community_guidelines_en'),
+      contains('You report a recipe behind an open link with "Report"'),
+    );
+  });
 }

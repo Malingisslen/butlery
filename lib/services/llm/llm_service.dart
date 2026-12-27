@@ -40,6 +40,7 @@ class LlmService extends BaseService {
   final ConsentService _consentService;
   final GuestImportSession? _guestSession;
   final bool Function() _isGuest;
+  final bool Function() _isSignedIn;
 
   /// BUT-589: shared circuit breaker for the Vertex/Gemini backend.
   /// Trips after [_failureThreshold] consecutive Cloud Function failures and
@@ -70,12 +71,14 @@ class LlmService extends BaseService {
     CircuitBreaker? backendBreaker,
     GuestImportSession? guestSession,
     bool Function()? isGuest,
+    bool Function()? isSignedIn,
     Duration retryDelay = const Duration(seconds: 1),
   }) : _rateLimiter = rateLimiter,
        _retryDelay = retryDelay,
        _consentService = consentService,
        _guestSession = guestSession,
        _isGuest = isGuest ?? (() => false),
+       _isSignedIn = isSignedIn ?? (() => false),
        _functions = functions ?? FirebaseFunctions.instanceFor(region: _region),
        _backendBreaker =
            backendBreaker ??
@@ -453,7 +456,7 @@ class LlmService extends BaseService {
 
       return response;
     } on FirebaseFunctionsException catch (e) {
-      final error = LlmException.fromFirebase(e);
+      final error = LlmException.fromFirebase(e, signedIn: _isSignedIn());
       if (error.code == LlmException.guestImportLimitCode ||
           error.code == LlmException.guestCallLimitCode) {
         AppLogger.warning('LlmService: ${error.code}');

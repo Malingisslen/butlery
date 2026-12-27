@@ -323,7 +323,10 @@ class BaseActionDialogState<W extends BaseActionDialog<T>, T> extends State<W> {
                 theme.filledButtonTheme.style,
               )
             : actionStyle,
-        child: Text(isLoading ? (busyLabel ?? name) : name),
+        child: Text(
+          isLoading ? (busyLabel ?? name) : name,
+          textAlign: TextAlign.center,
+        ),
       ),
     );
   }

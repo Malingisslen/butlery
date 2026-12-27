@@ -16,6 +16,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Core interfaces
+import 'package:butlery/core/bootstrap/retagging_start.dart';
 import 'package:butlery/services/cooking/shown_swaps.dart';
 import 'package:butlery/services/tagging/swapped_rows.dart';
 import 'package:butlery/core/di/leftover_dinners_from_locator.dart';
@@ -28,14 +29,19 @@ import 'package:butlery/core/di/share_links_from_locator.dart';
 import 'package:butlery/repositories/firebase/firebase_shared_recipe_repository.dart';
 import 'package:butlery/core/di/modules/import_registrations.dart';
 import 'package:butlery/core/di/modules/offline_registrations.dart';
+import 'package:butlery/core/di/modules/recipe_link_registrations.dart';
 import 'package:butlery/core/di/modules/trash_registrations.dart';
 import 'package:butlery/core/di/modules/week_plan_registrations.dart';
+import 'package:butlery/repositories/interfaces/recipe_link_repository.dart';
 import 'package:butlery/repositories/interfaces/trash_repository.dart';
 import 'package:butlery/repositories/interfaces/comments_repository.dart';
 import 'package:butlery/services/social/blocking/blocked_user_filter.dart';
 import 'package:butlery/repositories/interfaces/notifications_repository.dart';
 import 'package:butlery/services/tagging/tagging_service.dart';
 import 'package:butlery/services/tagging/personal_tag_service.dart';
+import 'package:butlery/services/feature_flags/recipe_links_gate.dart';
+import 'package:butlery/services/recipe/linked_recipe_service.dart';
+import 'package:butlery/services/recipe/own_recipe_link_service.dart';
 import 'package:butlery/services/trash/trash_service.dart';
 import 'package:butlery/core/di/interfaces/service_health.dart';
 
@@ -298,6 +304,11 @@ class ContentModule implements DIModule {
     // BUT-907: deleted own recipes, kept 30 days
     TrashRepository,
     TrashService,
+    // BUT-681: recipes behind an open link
+    RecipeLinkRepository,
+    LinkedRecipeService,
+    RecipeLinksGate,
+    OwnRecipeLinkService,
   ];
 
   @override
@@ -451,6 +462,7 @@ class ContentModule implements DIModule {
         consentService: container<ConsentService>(),
         guestSession: container<GuestImportSession>(),
         isGuest: () => container<AuthService>().isGuest,
+        isSignedIn: () => app<PermissionService>().currentUserId != null,
       ),
     );
 
@@ -603,6 +615,7 @@ class ContentModule implements DIModule {
       );
 
       TrashRegistrations.register(container);
+      RecipeLinkRegistrations.register(container);
 
       // PermissionService - comprehensive authorization system
       // Moved from CollaborationModule to ContentModule to ensure availability in SocialModule
@@ -1081,6 +1094,9 @@ class ContentModule implements DIModule {
           if (container.isRegistered<RecipeParserService>())
             container<RecipeParserService>().init(),
         ]);
+
+        // Here and not only at app start: this also runs after a new sign-in.
+        startRetagging();
       }
 
       // Validate app-scoped services are accessible

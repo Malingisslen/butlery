@@ -3,64 +3,47 @@
  * about a guest's health, so it goes once the day is over. The app stops
  * using and storing it by itself; this takes the weeks nobody saves again.
  *
+ * BUT-2748: a dish chosen for the guests keeps their need as its reason until
+ * the day is over (`week-reason-scrub.ts`). It goes in the same write as the
+ * needs, unless somebody at home has the need too. When that cannot be read
+ * both stay for the next run: without the needs nothing says which reason to
+ * look for.
+ *
  * Runs on Mondays, when every passed day but one of the running week lies in
- * a week that has ended, so no phone is editing what is rewritten here. The
- * day comes from the document's id, never from `weekStartDate`, which is the
- * saving phone's midnight. Logs counts only.
+ * a week that has ended, so no phone is editing what is rewritten here. Logs
+ * counts only.
  */
 
 import { randomUUID } from "crypto";
 import { logger } from "firebase-functions/logger";
 import {
+  DocumentData,
   DocumentReference,
   FieldValue,
   Firestore,
   Query,
   QueryDocumentSnapshot,
   QuerySnapshot,
+  Transaction,
   getFirestore,
 } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
+import { isValidDocId } from "../shared/valid-doc-id";
 import { stockholmDay } from "./household-away";
+import { HeldIn, heldAround, heldOnce } from "./own-weeks-people-scrub";
+import { mondayOfWeekId, withoutPassedNeeds } from "./party-need-days";
+import {
+  heldInHousehold,
+  householdRowsWithoutReasons,
+  keysNotHeld,
+  ownRowsWithoutReasons,
+} from "./week-reason-scrub";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+export { mondayOfWeekId, withoutPassedNeeds };
+
 const PAGE_SIZE = 300;
 /** Below the weekly chain's limit per task, which would stop the whole chain. */
 const BUDGET_MS = 45 * 1000;
-const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-const WEEK_KEY = /(?:^|_)(\d{4})-W(0[1-9]|[1-4]\d|5[0-3])$/;
-
-/** The Monday, as UTC midnight, of the ISO week [id] ends with; else null. */
-export function mondayOfWeekId(id: string): number | null {
-  const match = WEEK_KEY.exec(id);
-  if (match === null) return null;
-  // 4 January is always in ISO week 1.
-  const jan4 = new Date(Date.UTC(Number(match[1]), 0, 4));
-  const weekday = jan4.getUTCDay() || 7;
-  return jan4.getTime() + (1 - weekday + (Number(match[2]) - 1) * 7) * DAY_MS;
-}
-
-/**
- * [needs] without the days before [today] ("YYYY-MM-DD"), or null when no day
- * has passed. A part that names no weekday goes as well: nothing can tell when
- * its day is. A week without a date ([weekMonday] null) loses them all: the app
- * reads no such week, and what is kept there would never go.
- */
-export function withoutPassedNeeds(
-  needs: string,
-  weekMonday: number | null,
-  today: string,
-): string | null {
-  if (weekMonday === null) return "";
-  const parts = needs.split(";").filter((p) => p.trim() !== "");
-  const kept = parts.filter((part) => {
-    const day = DAYS.indexOf(part.split(":")[0].trim());
-    if (day < 0) return false;
-    return new Date(weekMonday + day * DAY_MS).toISOString().slice(0, 10) >= today;
-  });
-  return kept.length === parts.length ? null : kept.map((p) => `${p};`).join("");
-}
-
 export interface PartyNeedsPurge {
   read: number;
   rewritten: number;
@@ -71,25 +54,64 @@ export interface PartyNeedsPurge {
   outOfTime: boolean;
 }
 
+/** The keys [needs] holds, day names left out. */
+function needKeys(needs: string): string[] {
+  return needs.split(";")
+    .flatMap((part) => (part.split(":")[1] ?? "").split(","))
+    .map((key) => key.trim())
+    .filter((key) => key !== "");
+}
+
+/** [week]'s rows without those of [keys] nobody has, or null when none goes. */
+type Rows = (tx: Transaction, week: DocumentData, keys: Set<string>) => Promise<unknown[] | null>;
+
+/** Reads who has a need around the week at [ref]. A read that fails throws. */
+async function judgeOf(
+  db: Firestore, ref: DocumentReference, userId: unknown, heldIn: HeldIn, now: Date,
+): Promise<Rows> {
+  const household = ref.parent.parent;
+  if (household !== null) {
+    const { held, members } = await heldInHousehold(db, household.id);
+    return (tx, week, keys) => householdRowsWithoutReasons(
+      db, tx, week, ref.id, { gone: keysNotHeld(keys, held), held, members }, stockholmDay(now));
+  }
+  const held = isValidDocId(userId) ? await heldAround(db, userId, heldIn) : null;
+  return async (_tx, week, keys) => held === null ? null : ownRowsWithoutReasons(
+    week, ref.id, new Set([...keys].filter((key) => !held.has(key))), now);
+}
+
 async function purgeWeek(
   db: Firestore,
   ref: DocumentReference,
   monday: number | null,
-  today: string,
+  now: Date,
+  heldIn: HeldIn,
 ): Promise<boolean> {
-  return db.runTransaction(async (tx) => {
+  const today = stockholmDay(now);
+  const attempt = (judge?: Rows) => db.runTransaction(async (tx) => {
     const week = (await tx.get(ref)).data();
-    if (typeof week?.partyNeeds !== "string") return false;
+    if (typeof week?.partyNeeds !== "string") return { done: false };
     const left = withoutPassedNeeds(week.partyNeeds, monday, today);
-    if (left === null) return false;
+    if (left === null) return { done: false };
+    const coming = new Set(needKeys(left));
+    const passed = new Set(needKeys(week.partyNeeds).filter((key) => !coming.has(key)));
+    const reasoned = Array.isArray(week.variants) &&
+      week.variants.some((row) => passed.has(row?.reasonKey));
+    // Few weeks have such a dish, and only they cost the reads.
+    if (reasoned && judge === undefined) return { judge: week.userId as unknown };
+    const rows = reasoned && judge !== undefined ? await judge(tx, week, passed) : null;
     // `updatedAt` stays: a household's dormancy is read from it.
     tx.update(ref, {
+      ...(rows === null ? {} : { variants: rows.length > 0 ? rows : FieldValue.delete() }),
       partyNeeds: left === "" ? FieldValue.delete() : left,
       revId: randomUUID(),
       baseRevId: typeof week.revId === "string" ? week.revId : null,
     });
-    return true;
+    return { done: true };
   });
+  let result = await attempt();
+  if ("judge" in result) result = await attempt(await judgeOf(db, ref, result.judge, heldIn, now));
+  return result.done === true;
 }
 
 function isHouseholdWeek(ref: DocumentReference): boolean {
@@ -111,6 +133,7 @@ export async function purgePassedPartyNeeds(
 ): Promise<PartyNeedsPurge> {
   const deadline = Date.now() + budgetMs;
   const today = stockholmDay(now);
+  const heldIn = heldOnce(db);
   const result: PartyNeedsPurge = { read: 0, rewritten: 0, failed: 0, deferred: 0, outOfTime: false };
   const sources: { query: Query; mine: (ref: DocumentReference) => boolean }[] = [
     { query: db.collection("weekly_menu_plans"), mine: () => true },
@@ -133,7 +156,7 @@ export async function purgePassedPartyNeeds(
           continue;
         }
         try {
-          if (await purgeWeek(db, doc.ref, monday, today)) result.rewritten++;
+          if (await purgeWeek(db, doc.ref, monday, now, heldIn)) result.rewritten++;
         } catch (err) {
           result.failed++;
           logger.error("party_needs.week_failed", {

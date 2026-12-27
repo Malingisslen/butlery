@@ -4,6 +4,7 @@ import 'package:butlery/constants/preparation_words.dart';
 import 'package:butlery/services/parsing/swedish_units.dart';
 import 'package:butlery/services/parsing/parsers/ingredient_block.dart';
 import 'package:butlery/services/parsing/parsers/viterbi_context_processor.dart';
+import 'package:butlery/services/import/parsers/heading_word_lists.dart';
 import 'package:butlery/services/import/parsers/ingredient_row_judge.dart';
 import 'package:butlery/services/import/parsers/line_role.dart';
 import 'package:butlery/services/import/parsers/page_text_rows.dart';
@@ -101,7 +102,11 @@ class SwedishLineClassifier {
 
   /// Patterns for ingredient section headers.
   static final _ingredientHeaders = [
-    RegExp(r'^ingrediens(er)?:?\s*$', caseSensitive: false),
+    RegExp(
+      r'^ingrediens(er)?(?:\s+(?:för|till)\s+\d{1,2}(?:\s*[-–]\s*\d{1,2})?'
+      r'(?:\s+(?:personer|portioner|pers\.?|port\.?))?)?:?\s*$',
+      caseSensitive: false,
+    ),
     RegExp(r'^du behöver:?\s*$', caseSensitive: false),
     RegExp(r'^detta behövs:?\s*$', caseSensitive: false),
     RegExp(r'^det här behöver du:?\s*$', caseSensitive: false),
@@ -122,6 +127,10 @@ class SwedishLineClassifier {
     RegExp(r'^framställning:?\s*$', caseSensitive: false),
     RegExp(r'^steg:?\s*$', caseSensitive: false),
     RegExp(r'^metod:?\s*$', caseSensitive: false),
+    RegExp(
+      '^(?:${HeadingWordLists.nordicMethodHeadings.join('|')}):?\\s*\$',
+      caseSensitive: false,
+    ),
   ];
 
   /// Swedish measurement units for ingredient detection — shared with the

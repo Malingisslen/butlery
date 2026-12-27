@@ -297,6 +297,7 @@ class UIModule implements DIModule {
         () => WeeklyMenuPlanViewModel(
           portionHousehold: container<PortionHouseholdReader>(),
           service: container<WeeklyMenuPlanService>(),
+          revisions: container<WeeklyMenuPlanService>().revisions,
           recipeService: container<UnifiedRecipeService>(),
           shoppingListGenerator: container<MenuShoppingListGenerator>(),
           weekPairs: container<TwoWeekPairStore>(),

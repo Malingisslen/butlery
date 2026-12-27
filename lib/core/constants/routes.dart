@@ -41,6 +41,9 @@ class Routes {
   /// Recipe detail route. URL value kept (BUT-967).
   static const String recipeDetail = '/receptDetalj';
 
+  /// The recipe behind an open link; the argument is its code (BUT-681).
+  static const String linkedRecipe = '/receptLank';
+
   /// Recipe editing route. URL value kept (BUT-967).
   static const String editRecipe = '/redigeraRecept';
 
@@ -136,6 +139,7 @@ class Routes {
     smartImport,
     fileImport,
     recipeDetail,
+    linkedRecipe,
     editRecipe,
     weeklyMenu,
     realtimeMenu,
@@ -291,6 +295,7 @@ class Routes {
     smartImport,
     fileImport,
     recipeDetail,
+    linkedRecipe,
     editRecipe,
 
     // Menu & Shopping

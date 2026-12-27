@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
@@ -8,7 +9,6 @@ import 'package:butlery/models/diner_profile.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_text_styles.dart';
-import 'package:butlery/theme/app_mode_colors.dart';
 import 'package:butlery/viewmodels/family/min_familj_viewmodel.dart';
 import 'package:butlery/views/family/family_form_parts.dart';
 import 'package:butlery/views/family/family_widgets.dart';
@@ -16,10 +16,7 @@ import 'package:butlery/views/family/profile_colors.dart';
 import 'package:butlery/widgets/common/butlery_tap_target.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
 import 'package:butlery/widgets/common/dialogs/confirmation_dialogs.dart';
-import 'package:butlery/widgets/common/icons/butlery_glyph.dart';
-import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
-import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/widgets/common/list/butlery_checkbox_grid.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_outlined_box.dart';
@@ -113,11 +110,17 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
   void initState() {
     super.initState();
     _vm = MinFamiljViewModel()..load();
-    final e = _existing = widget.existing;
+    final stored = widget.existing;
+    // Only a minor's guardian can have consented, so what an adult's profile
+    // still holds counts as nothing here and goes at the next save (BUT-2724).
+    final e = _existing = stored == null || stored.isMinor
+        ? stored
+        : stored.copyWith(allergenPreferences: null, guardianConsent: null);
     _name = TextEditingController(text: (e?.name).orEmpty())
       ..addListener(() => setState(() {}));
     _color = canonicalProfileColor(e?.avatarColor ?? kProfileColors.first);
-    _band = e?.ageBand ?? DinerAgeBand.child;
+    _band =
+        e?.ageBand ?? (_vm.isTeen ? DinerAgeBand.adult : DinerAgeBand.child);
     _allergens = {...?e?.allergenPreferences?.trackedAllergens};
     _diets = {...?e?.allergenPreferences?.trackedDietary};
     _dislikes = {...?e?.dislikedIngredients};
@@ -140,6 +143,32 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
   ].join('|');
 
   bool get _dirty => _snapshot() != _initialSnapshot;
+
+  /// Nobody can consent for another adult, so the allergens go when a child
+  /// becomes one. Asked first: the menu stops keeping the food safe for them.
+  Future<void> _changeBand(DinerAgeBand band) async {
+    if (!band.isMinor && _hasSensitive) {
+      final l10n = context.l10n;
+      final confirmed =
+          await ConfirmationDialogs.showDestructiveConfirmationDialog(
+            context,
+            title: l10n.familyAdultSwitchTitle,
+            message: l10n.familyAdultSwitchBody,
+            confirmText: l10n.familyAdultSwitchConfirm,
+            cancelText: l10n.commonCancel,
+          );
+      if (!confirmed || !mounted) return;
+    }
+    setState(() {
+      _band = band;
+      if (!band.isMinor) {
+        _allergens = {};
+        _diets = {};
+        _allergenConsent = false;
+        _allergenConsentRenewed = false;
+      }
+    });
+  }
 
   Future<void> _confirmLeave() async {
     final discard = await CommonDialogActions.showUnsavedChangesConfirmation(
@@ -209,7 +238,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
           cancelText: l10n.commonCancel,
         );
     if (!confirmed || !mounted) return;
-    final ok = await _vm.deleteFamilyMember(e.id);
+    final ok = await _vm.deleteFamilyMember(e);
     if (ok && mounted) Navigator.of(context).pop(true);
   }
 
@@ -244,8 +273,8 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  StyledInput(
-                    label: l10n.familyNameLabel.toUpperCase(),
+                  FormTextField(
+                    label: l10n.familyNameLabel,
                     hint: l10n.familyNameHint,
                     controller: _name,
                   ),
@@ -254,11 +283,15 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
                   const SizedBox(height: AppDimensions.space16),
                   _ageBandPicker(context),
                   const SizedBox(height: AppDimensions.space16),
-                  if (_isMinor) _guardianConsentSection(context),
-                  _allergenSection(context),
+                  if (_isMinor) ...[
+                    _guardianConsentSection(context),
+                    _allergenSection(context),
+                  ],
                   _dislikesSection(context),
-                  if (_isEdit && _existing?.guardianConsent != null)
-                    _consentGivenInfo(context),
+                  if (_isMinor && _existing?.guardianConsent != null)
+                    FormConsentNote(
+                      givenAt: _existing!.guardianConsent!.at,
+                    ),
                   if (_vm.hasError) _errorBox(context),
                 ],
               ),
@@ -354,21 +387,38 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FormFieldLabel(l10n.familyAgeBandLabel),
-        UnderlineTabs<DinerAgeBand>(
-          values: DinerAgeBand.values.reversed.toList(),
-          selected: _band,
-          labelOf: (band) => ageBandLabel(l10n, band),
-          onChanged: (band) => setState(() => _band = band),
-        ),
+        // A teenager can only enter an adult guest (BUT-2751).
+        if (_vm.isTeen && !_isMinor)
+          Text(
+            toBeginningOfSentenceCase(ageBandLabel(l10n, _band)),
+            style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
+          )
+        else
+          UnderlineTabs<DinerAgeBand>(
+            values: DinerAgeBand.values.reversed.toList(),
+            selected: _band,
+            labelOf: (band) => ageBandLabel(l10n, band),
+            onChanged: _changeBand,
+          ),
         Padding(
           padding: const EdgeInsets.only(top: AppDimensions.space8),
           child: Text(
-            l10n.familyAgeBandHint,
+            _vm.isTeen ? l10n.familyChildrenAdultsOnly : l10n.familyAgeBandHint,
             style: AppTextStyles.captionText.copyWith(
               color: cs.onSurfaceVariant,
             ),
           ),
         ),
+        if (!_isMinor)
+          Padding(
+            padding: const EdgeInsets.only(top: AppDimensions.space8),
+            child: Text(
+              l10n.familyAdultAllergenNote,
+              style: AppTextStyles.captionText.copyWith(
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+          ),
         const SizedBox(height: AppDimensions.space16),
       ],
     );
@@ -377,13 +427,9 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
   /// The name to show in a consent sentence — the typed/edited name, or a
   /// neutral fallback so the sentence stays grammatical before the field is
   /// filled (save is gated on a non-empty name anyway).
-  String _consentName({required bool minorContext}) {
+  String _consentName() {
     final typed = _name.text.trim();
-    if (typed.isNotEmpty) return typed;
-    final l10n = context.l10n;
-    return minorContext
-        ? l10n.familyConsentChildWord
-        : l10n.familyConsentPersonWord;
+    return typed.isNotEmpty ? typed : context.l10n.familyConsentChildWord;
   }
 
   Widget _fold({
@@ -414,7 +460,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
       children: [
         FormCheckRow(
           label: l10n.familyGuardianConsentText(
-            _consentName(minorContext: true),
+            _consentName(),
           ),
           value: _guardianConsent,
           onChanged: (v) => setState(() {
@@ -453,10 +499,10 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
           // a new consent is given to the text that names the shopping list.
           label: _offersRenewal
               ? l10n.familyAllergenConsentText(
-                  _consentName(minorContext: false),
+                  _consentName(),
                 )
               : l10n.familyAllergenConsentTextV2(
-                  _consentName(minorContext: false),
+                  _consentName(),
                 ),
           value: _allergenConsent,
           onChanged: (v) => setState(() {
@@ -470,7 +516,7 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
         if (_offersRenewal)
           FormCheckRow(
             label: l10n.familyAllergenConsentRenewText(
-              _consentName(minorContext: false),
+              _consentName(),
             ),
             value: _allergenConsentRenewed,
             onChanged: (v) => setState(() => _allergenConsentRenewed = v),
@@ -557,42 +603,6 @@ class _FamilyMemberFormViewState extends State<FamilyMemberFormView> {
                 }),
               ),
           ],
-        ),
-      ],
-    );
-  }
-
-  Widget _consentGivenInfo(BuildContext context) {
-    final l10n = context.l10n;
-    final cs = Theme.of(context).colorScheme;
-    final consent = _existing!.guardianConsent!;
-    final d = consent.at;
-    final date =
-        '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(AppDimensions.space8),
-          color: context.modeColors.heroPaleGreen,
-          child: Row(
-            children: [
-              ButleryIcon(
-                ButleryIcons.shieldCheck,
-                size: AppDimensions.iconSize18,
-                color: cs.onSurface,
-              ),
-              const SizedBox(width: AppDimensions.space8),
-              Expanded(
-                child: Text(
-                  '${l10n.familyConsentGivenPrefix} $date · ${consent.consentVersion}',
-                  style: AppTextStyles.captionText.copyWith(
-                    color: cs.onSurface,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ],
     );

@@ -10,15 +10,18 @@ import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 /// that the allergens cannot be checked until it is in (BUT-2518/2519 del 5).
 /// The words "Ej kontrollerat" come from the allergen badge beside it; the
 /// state is carried by text, never by colour alone.
+///
+/// Without [onAddNow] the reader is not the owner (BUT-681): the band says
+/// what the link's web page says, and offers nothing to do about it.
 class MissingPartViewBand extends StatelessWidget {
   const MissingPartViewBand({
     required this.parts,
-    required this.onAddNow,
+    this.onAddNow,
     super.key,
   });
 
   final List<EmbeddedPart> parts;
-  final VoidCallback onAddNow;
+  final VoidCallback? onAddNow;
 
   @override
   Widget build(BuildContext context) {
@@ -42,23 +45,31 @@ class MissingPartViewBand extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              context.l10n.missingPartViewBand(missing.join(', ')),
-              style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
-            ),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: AppDimensions.minTouchTarget,
-                ),
-                child: ButleryTextButton(
-                  key: const ValueKey('missing_part_view_action'),
-                  label: context.l10n.missingPartViewAction,
-                  onPressed: onAddNow,
+            for (final line in [
+              if (onAddNow == null)
+                for (final name in missing)
+                  context.l10n.linkedRecipeMissingPart(name)
+              else
+                context.l10n.missingPartViewBand(missing.join(', ')),
+            ])
+              Text(
+                line,
+                style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurface),
+              ),
+            if (onAddNow != null)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppDimensions.minTouchTarget,
+                  ),
+                  child: ButleryTextButton(
+                    key: const ValueKey('missing_part_view_action'),
+                    label: context.l10n.missingPartViewAction,
+                    onPressed: onAddNow,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

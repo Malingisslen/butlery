@@ -28,6 +28,12 @@ accounts).
    (Art. 6/8: name + age band) and a *separate, unbundled, not-pre-ticked*
    explicit consent for allergens (Art. 9 health data). Versioned, timestamped,
    one-tap withdrawable (withdrawal erases the allergen data).
+   *Amended 2026-12-27 (Malin, BUT-2724):* the allergen consent exists for
+   children only. An adult guest's profile holds no allergies or diets, since
+   the host cannot consent for another adult.
+   *Amended 2026-12-27 (Malin, BUT-2751):* only an adult member adds, changes
+   or deletes a child's profile, since a minor cannot give a guardian's consent.
+   A teenager in the household sees it.
 3. **Household-shared, co-controlled:** both adult members see/edit the same
    diner profile; ratings merge.
 4. **Ratings feed the public counter anonymously:** each rater (account users +

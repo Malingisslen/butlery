@@ -12105,3 +12105,33 @@ The timeout sits on the callable, so `deleteUserAccount` returns without signing
 server is already running goes on. `assertRecentSignIn` exempts guests, and `isAbandonedGuest` counts from
 `lastRefreshTime`, so a guest who signs out unconfirmed is found after 30 days. The unconfirmed way out calls
 `AuthService.signOut` without `resetNotificationsForLogout`, as the e-mail confirmation's sign-out does.
+
+## 2026-12-27: BUT-681 PR C, the share sheet for open recipe links (pass)
+
+Client callers of `createRecipeLink`/`closeRecipeLink` and a server-source read of the own `recipe_links` row. Code and
+url reach only the share sheet, the clipboard and the Ångra closure; logs carry `e.code`, the failure name or
+`runtimeType`, and analytics the recipe id and method. Filed as Medium: "Stäng av länken" lives only in the sheet
+behind `RecipeLinksGate`, so Remote Config off with `system/config.recipeLinksEnabled` on leaves open links that the
+owner has no control to close.
+
+## 2026-12-27: BUT-2672/BUT-2718, push-token notice at sign-out and a user-scoped retag scheduler (pass)
+
+`_PushNotice` reads the uid before sign-out and asks `releaseFor(uid)` afterwards, so it cannot take the next account's
+token. `kStaleTagMarkers` leaves `_needsRetagging`'s marker set as it was. Filed as Medium: the batch in flight when
+`RetaggingScheduler` is disposed still saves. `UnifiedRecipeService.dispose` leaves its recipe list filled, so
+`getRecipeById` does not notice the account change, and `saveRecipeRaw` reads the current uid at save time.
+
+## 2026-12-27 - BUT-2752, follow-ups to the open recipe link (gate review, clean)
+
+A linked recipe that is not saved gives `origins.entries[].recipeId: ''` instead of a random id. No rule reads
+inside `origins`, `exportOrigins` passes scalars as stored, and erasure never looks at the entry's recipe id.
+`ShoppingItemOrigin.dishKey` tells such dishes apart by name. The catch in `processDeepLink` logs the runtime
+type only, since a `FormatException` quotes the link and the link's code opens the recipe.
+
+## 2026-12-27 - BUT-681 part 4, legal texts for open recipe links, terms 1.7 (gate review)
+
+Checked the policy's sentences about the link against the writers: `recipe_links/{code}` and the owner's row
+(`recipe-link-store.ts`), the fields the page shows (`linkFields`), the five-minute cache twice over
+(`recipe-page.ts`), erasure, export section `recipe_links`. The app's version constants match the texts. Two
+retention promises rest on no code: the report mail is deleted by hand after 12 months, and the function log's
+30 days is the Cloud Logging default, unverified in butlery-prod. The retention record says both.

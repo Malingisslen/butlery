@@ -7,6 +7,7 @@ import 'package:butlery/services/connectivity_monitoring_service.dart';
 // and asserts fills, borders and glyph colours.
 
 import 'package:flutter/material.dart';
+import 'package:butlery/core/bootstrap/handlers/deep_link_handler.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -28,6 +29,7 @@ import 'package:butlery/theme/app_theme.dart';
 import 'package:butlery/views/onboarding/onboarding_import_page.dart';
 import 'package:butlery/widgets/common/icons/butlery_icons.dart';
 
+import '../../../infrastructure/factories/linked_recipe_answer.dart';
 import '../../../infrastructure/factories/recipe_factory.dart';
 import '../../../infrastructure/mocks/production_mocks.dart';
 
@@ -384,6 +386,34 @@ void main() {
 
       expect(routes.last, Routes.manualEntry);
     });
+  });
+
+  testWidgets('a recipe link is held for after the introduction, not read '
+      '(BUT-681)', (tester) async {
+    DeepLinkHandler().reset();
+    addTearDown(DeepLinkHandler().reset);
+    final routes = <String?>[];
+    await _pump(tester, AppTheme.lightTheme, routes: routes);
+
+    await tester.enterText(
+      find.byType(TextField),
+      'https://butlery.se/r/$linkedRecipeCode',
+    );
+    await tester.pump();
+    await tester.tap(find.byType(OutlinedButton).first);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Receptet öppnas när introduktionen är klar.'),
+      findsOneWidget,
+    );
+    expect(routes, isEmpty);
+    expect(DeepLinkHandler().debugInfo['has_pending_link'], isTrue);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+    );
+    verifyZeroInteractions(manager);
   });
 
   testWidgets('a link saved for later is said so and leaves the field', (

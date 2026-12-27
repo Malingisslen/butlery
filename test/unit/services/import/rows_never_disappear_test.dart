@@ -139,6 +139,238 @@ void main() {
     }
   });
 
+  for (final row in [
+    '1 Tbsp red wine vinegar',
+    'Freshly ground black pepper, to taste',
+    'Bread for dunking',
+    'Croutons (Note 4)',
+    'Cream or extra virgin olive oil, for drizzling',
+    'parmaskinka eller annat gott kallskuret som t.ex salami eller breasola',
+  ]) {
+    test('"$row" with no heading over the list is a row', () async {
+      final read = await pasted(
+        'Kvällsmat\n\n1 tbsp butter\n$row\n1 cup cream\n\n'
+        'Vispa allt och grädda i ugnen.',
+      );
+      expect(read.ingredients, hasLength(3));
+      expect(
+        read.ingredients[1].toLowerCase(),
+        startsWith(
+          row
+              .toLowerCase()
+              .split(' ')
+              .take(2)
+              .join(' ')
+              .replaceFirst(' (note', ''),
+        ),
+      );
+    });
+  }
+
+  test('a first row that counts food is a row and no title or yield', () async {
+    for (final next in [
+      '4 dl grädde',
+      '500 g färsk lång pasta, gärna fransk',
+    ]) {
+      final read = await pasted(
+        'Kvällsmat\n\n4 portionsbitar lax\n$next\nsalt\n\n'
+        'Vispa allt och grädda i ugnen.',
+      );
+      expect(read.ingredients.first, '4 portionsbitar lax');
+    }
+  });
+
+  test('an English step broken over two lines is no row', () async {
+    final read = await pasted(
+      'Kvällsmat\n\n1 tbsp butter\n\n1 cup cream\n\n1 egg yolk\n\n'
+      'Boil the potatoes in lightly salted water for about\n'
+      '20 minutes. Pour off the water and mash the potatoes.\n',
+    );
+    expect(read.ingredients, ['1 tbsp butter', '1 cup cream', '1 egg yolk']);
+    expect(read.instructions.first, startsWith('Boil the potatoes'));
+  });
+
+  test('a last row that only its remark tells is kept', () async {
+    for (final row in ['Croutons (Note 4)', 'Sumac, to taste']) {
+      final read = await pasted(
+        'Kvällsmat\n\n1 tbsp butter\n1 cup cream\n$row\n\n'
+        'Vispa allt och grädda i ugnen.',
+      );
+      expect(read.ingredients, hasLength(3), reason: row);
+    }
+  });
+
+  test('a step under the rows is no row, broken or not', () async {
+    const rows = '1 tbsp butter\n2 chicken breasts\n1 cup cream\n\n';
+    const steps = {
+      'Season the chicken all over with salt and leave it in the fridge for\n'
+          'at least an hour. Roast until golden.': [
+        'Season the chicken',
+        'an hour',
+      ],
+      'Under tiden kokar du riset enligt anvisningen på\n'
+          'förpackningen. Häll av vattnet.': [
+        'Under tiden',
+        'Häll av vattnet',
+      ],
+      'This is where the chicken goes with its marinade into\n'
+          'your deepest bowl. Leave it overnight.': [
+        'This is where',
+      ],
+      '1) Add the cream to the pan and\nstir it through.': <String>[],
+      '1) Add the cream to the pan with some butter\n'
+              '2) Fry the chicken in the butter until golden':
+          <String>[],
+      'Allt det marinerade från kvällen innan ned i grytan med smör, olja, '
+          'vitlök, citron, lite grädde och resten av den svarta pepparn\n'
+          'In i ugnen med alltihop': [
+        'kvällen innan',
+      ],
+      'Season the chicken with salt and pepper\n'
+          'Roast in the oven until golden': [
+        'Season the chicken',
+      ],
+    };
+    for (final MapEntry(:key, :value) in steps.entries) {
+      final read = await pasted('Kvällsmat\n\n$rows$key');
+      expect(read.ingredients, [
+        '1 tbsp butter',
+        '2 chicken breasts',
+        '1 cup cream',
+      ], reason: key);
+      for (final part in value) {
+        expect(
+          read.instructions.join(' ').toLowerCase(),
+          contains(part.toLowerCase()),
+        );
+      }
+    }
+  });
+
+  test('the fillings under a list in one paragraph are rows', () async {
+    const text =
+        'Semlor\n\n100 g smör, 3 dl mjölk, 50 g jäst, ½ tsk salt, 1 dl socker, '
+        '1 ägg, knappt 1 liter vetemjöl, 1 ägg till pensling,\n\n'
+        'Fyllning 1: 150 g mandelmassa\n\n'
+        'Fyllning 2: 125 g sötmandel, inkråm, 1 dl socker\n\n'
+        'Garnering: 2 dl vispgrädde, florsocker\n\n'
+        'Gör så här:\n\nVispa allt och grädda i ugnen.';
+    for (final rows in [
+      (await pasted(text)).ingredients,
+      page(text).ingredients,
+    ]) {
+      final all = rows.join('\n').toLowerCase();
+      for (final food in ['smör', 'mandelmassa', 'sötmandel', 'vispgrädde']) {
+        expect(all, contains(food));
+      }
+    }
+  });
+
+  test('foods with commas under a part below the method are rows', () async {
+    for (final (list, method) in [
+      ('', ''),
+      ('Ingredienser\n\n', 'Gör så här\n\n'),
+    ]) {
+      final text =
+          'Semlor\n\n${list}100 g smör\n\n3 dl mjölk\n\n$method'
+          'Smula ner jästen i en bunke. Grädda bullarna i 250 grader.\n\n'
+          'Fyllning till semlorna\n\n'
+          'Mandelmassa, vispgrädde, brödet från semlorna\n\n'
+          'Skär av locken på semlorna, och vispa grädden.';
+      for (final rows in [
+        (await pasted(text)).ingredients,
+        page(text).ingredients,
+      ]) {
+        expect(
+          _lower(rows),
+          contains('mandelmassa, vispgrädde, brödet från semlorna'),
+          reason: text,
+        );
+      }
+    }
+  });
+
+  test('a step among the steps that names food is no row', () async {
+    for (final step in [
+      'Bröd, ost och sallad serveras till soppan',
+      'Under tiden kokar du potatis och ägg',
+      '2 ägg vispas med mjölken och en nypa salt',
+      'Smör, mjölk och ost blandas i en kastrull',
+      'Potatisen ska vara helt mjuk innan grädden hälls i',
+    ]) {
+      final core = await pasted(
+        'Kvällsmat\n\nIngredienser\n1 msk smör\n2 dl grädde\n\nGör så här\n'
+        'Vispa allt och grädda i ugnen.\n$step\nServera direkt.',
+      );
+      expect(core.ingredients, ['1 msk smör', '2 dl grädde']);
+      expect(core.instructions.join(), contains(step));
+    }
+  });
+
+  test('a step beside the list of a variant is no row', () async {
+    for (final (step, below) in [
+      ('Potatisen ska vara helt mjuk innan du fortsätter', '1 päron'),
+      ('2 ägg ska vispas med mjölken i en stor bunke', 'Valnötter och päron'),
+    ]) {
+      final core = await pasted(
+        'Kvällsmat\nIngredienser\n1 msk smör\n2 dl grädde\nGör så här\n'
+        'Vispa allt och grädda i ugnen\n$step\n$below\nServera direkt.',
+      );
+      expect(_lower(core.ingredients), isNot(contains(step.toLowerCase())));
+      expect(core.instructions.join(), contains(step));
+    }
+  });
+
+  test('a time alone on its line under the rows is no row', () async {
+    final read = await pasted(
+      'Kvällsmat\n\n1 tbsp butter\n1 cup cream\n20 minutes\n\n'
+      'Vispa allt och grädda i ugnen.',
+    );
+    expect(read.ingredients, ['1 tbsp butter', '1 cup cream']);
+    final prep = await pasted(
+      'Kvällsmat\n\n1 tbsp butter\n1 cup cream\n30 minutes prep time\n\n'
+      'Vispa allt och grädda i ugnen.',
+    );
+    expect(prep.ingredients, ['1 tbsp butter', '1 cup cream']);
+  });
+
+  test('the list of a variant below the method keeps its bare foods', () async {
+    for (final gap in ['\n', '\n\n']) {
+      final text = [
+        'Pizza',
+        'Ingredienser',
+        '5 dl mjöl',
+        'Gör så här',
+        'Arbeta degen i tio minuter.',
+        'Grädda pizzan i ugnen.',
+        '1 päron, gärna conference',
+        'grovt hackade valnötter',
+        'flytande honung',
+        'Skiva päron och lägg på pizzan.',
+      ].join(gap);
+      final core = await pasted(text);
+      for (final rows in [page(text).ingredients, core.ingredients]) {
+        expect(rows, contains('grovt hackade valnötter'), reason: gap);
+        expect(rows, contains('flytande honung'), reason: gap);
+      }
+      expect(core.instructions.last, startsWith('Skiva päron'));
+    }
+  });
+
+  test('a yield beside such a list is no row', () async {
+    const text =
+        'Pizza\nIngredienser\n5 dl mjöl\nGör så här\n'
+        'Arbeta degen i tio minuter.\nLasagne, 4 portioner\n1 päron\nvalnötter\n'
+        'Skiva päron och lägg på pizzan.';
+    for (final rows in [
+      page(text).ingredients,
+      (await pasted(text)).ingredients,
+    ]) {
+      expect(rows, contains('valnötter'));
+    }
+    expect(page(text).ingredients, isNot(contains('Lasagne, 4 portioner')));
+  });
+
   test('"Övrigt:" groups the rows below it and is no row', () async {
     await expectRows(
       'Provrätt\nIngredienser\n2 dl grädde\nÖvrigt:\nräkor\nGör så här\n'

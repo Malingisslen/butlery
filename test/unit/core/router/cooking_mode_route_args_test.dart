@@ -12,6 +12,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/app_router.dart';
 import 'package:butlery/models/menu/entry_variant.dart';
+import 'package:butlery/models/menu/guest_needs.dart';
 import 'package:butlery/models/recipe/batch_size.dart';
 import 'package:butlery/views/cooking_mode_view.dart';
 
@@ -97,5 +98,22 @@ void main() {
             as MaterialPageRoute<dynamic>;
 
     expect((route.builder(_Context()) as CookingModeView).weekVariants, swaps);
+  });
+
+  test("cooking mode gets what a party's guests need", () {
+    const needs = GuestNeeds({'nötter'});
+    final route =
+        AppRouter.generateRoute(
+              RouteSettings(
+                name: Routes.cookingMode,
+                arguments: <String, dynamic>{
+                  'recipe': RecipeFactory.build(),
+                  'guestNeeds': needs,
+                },
+              ),
+            )
+            as MaterialPageRoute<dynamic>;
+
+    expect((route.builder(_Context()) as CookingModeView).guestNeeds, needs);
   });
 }

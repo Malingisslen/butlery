@@ -403,6 +403,7 @@ class _DayCells {
           allergenUnsafe: state == null
               ? vm.isAllergenUnsafe(entry.id)
               : state == PartyDishState.unsafe,
+          party: party,
           fixedDayBroken: dishes.any((e) => vm.isFixedDayBroken(e.id)),
           unjudged: state == null
               ? vm.isAllergenUnchecked(entry.id)
@@ -429,7 +430,9 @@ class _DayCells {
         selectionMode: selecting,
         selected: vm.isSelected(entry.id),
         onTap: _seenThen(entry, () {
-          if (_readOnly) {
+          if (_readOnly && party && onTapMeal != null) {
+            onTapMeal!(day, slot);
+          } else if (_readOnly) {
             // A recipe this device can already read opens, and so may one
             // whose owner shared it with the household.
             if (vm.resolveForNavigation(entry.recipeId) != null ||
@@ -473,6 +476,7 @@ class _DayCells {
       metaIcon: ButleryIcons.users,
       marks: CalendarCellMarks(
         allergenUnsafe: state == PartyDishState.unsafe,
+        party: true,
         unjudged: state == PartyDishState.unchecked,
       ),
       semanticsLabel: lit
@@ -487,7 +491,7 @@ class _DayCells {
       onTap: () {
         if (lit) {
           onTapEmptySlot(day, MealSlot.middag);
-        } else if (!vm.selectionMode && !_readOnly) {
+        } else if (!vm.selectionMode) {
           onTapMeal?.call(day, MealSlot.middag);
         }
       },

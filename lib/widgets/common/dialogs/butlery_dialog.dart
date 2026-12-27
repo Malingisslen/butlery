@@ -75,13 +75,15 @@ class ButleryDialogPrimary extends StatelessWidget {
             ? PlateLineButton.busyStyle(own, theme.filledButtonTheme.style)
             : own,
         child: icon == null
-            ? Text(label)
+            ? Text(label, textAlign: TextAlign.center)
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ButleryIcon(icon!),
                   const SizedBox(width: AppDimensions.space8),
-                  Flexible(child: Text(label)),
+                  Flexible(
+                    child: Text(label, textAlign: TextAlign.center),
+                  ),
                 ],
               ),
       ),

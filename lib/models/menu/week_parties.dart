@@ -205,6 +205,26 @@ extension WeeklyMenuPlanParties on WeeklyMenuPlan {
               !isPartyOn(entry.day) &&
               entryAt(day, MealSlot.middag) == null));
 
+  /// Whether [entry], moved to [day]'s [slot], would take a party whose guests
+  /// need something to a day that is over, where [needsOn] says nothing and
+  /// the next save drops it.
+  bool moveEndsNeeds(
+    WeeklyMenuPlanEntry entry,
+    DayOfWeek day,
+    MealSlot slot,
+  ) =>
+      entry.slot == MealSlot.middag &&
+      slot == MealSlot.middag &&
+      !makesPartyMain(entry, day, slot) &&
+      tradeEndsNeeds(entry.day, day);
+
+  /// [moveEndsNeeds] for the parties of [a] and [b] trading days.
+  bool tradeEndsNeeds(DayOfWeek a, DayOfWeek b) {
+    bool ends(DayOfWeek from, DayOfWeek to) =>
+        needsOn(from).isNotEmpty && _isBefore(to, clock.now());
+    return ends(a, b) || ends(b, a);
+  }
+
   /// The parties of [a] and [b] on each other's day, with their other dishes
   /// and how many eat. Who is home that evening belongs to the evening and
   /// stays. Nothing without a party.
@@ -237,19 +257,29 @@ extension WeeklyMenuPlanParties on WeeklyMenuPlan {
 
   /// [parties] as the next save stores them. Needs go two days after their
   /// day and not at midnight, so that a phone with the wrong date does not
-  /// take tonight's needs from the whole household.
+  /// take tonight's needs from the whole household. A need a dish at the party
+  /// was chosen for stays: the server takes the two together the next Monday
+  /// (`purge-passed-party-needs.ts`), and finds the dish's reason by the need.
   WeekParties? get storableParties {
     final stored = parties;
     if (stored == null) return null;
     final limit = clock.now().subtract(const Duration(days: 1));
-    bool gone(DayOfWeek day) =>
-        stored[day]!.isNotEmpty && _isBefore(day, limit);
-    if (!stored.keys.any(gone)) return stored;
-    return {
+    final kept = {
       for (final MapEntry(key: day, value: needs) in stored.entries)
-        day: gone(day) ? const {} : needs,
+        day: _isBefore(day, limit)
+            ? needs.intersection(_reasonsAtParty(day))
+            : needs,
     };
+    return kept.entries.every((e) => e.value.length == stored[e.key]!.length)
+        ? stored
+        : kept;
   }
+
+  Set<String> _reasonsAtParty(DayOfWeek day) => {
+    for (final e in entries)
+      if (e.day == day && (e.slot == MealSlot.middag || e.course != null))
+        for (final v in e.variants) ?v.reasonKey,
+  };
 
   bool _isBefore(DayOfWeek day, DateTime now) {
     final monday = weekStartDate;

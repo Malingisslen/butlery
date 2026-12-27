@@ -59,8 +59,8 @@ final _filler =
 
 /// Reads the parties of [text] into [pins], each with a chip in [understood],
 /// and gives back what is left of the wish. "8 gäster" are eight beside the
-/// household. A lunch, a no, a party without one clear day or with a count out
-/// of bounds is left as written.
+/// household. A lunch, a no or a party without one clear day is left as written.
+/// With a count out of bounds the party is read and the count left in the text.
 String extractParties(
   String text,
   Lexicon lexicon,

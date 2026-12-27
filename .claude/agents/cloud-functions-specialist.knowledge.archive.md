@@ -21770,3 +21770,10 @@ With `metadata()` bounds of 25 MP / 150 MB and `pLimit(1)`, jpeg/png/webp peaked
 declaring 100x100 with four embedded 81 MP PNGs peaked at 1990 MiB (its `metadata()` alone: 87), and AVIF at 520-581.
 Upload declares the type itself; `moderateUpload` removes the file only afterwards and fails open on a head-read error.
 A `metadata().format` list of jpeg/png/webp stopped it in a scratch copy. Verdict: fail (1 blocking).
+
+### 2026-12-27 — page-line modes, first gate review [llm][cost][allergen]
+Staged part 1 of `tasks/ai-lines-plan.md`. Local probe through ts-node: `preparePageLines` on 50
+lines of 10 000 "a" took 4.7 s before answering `page_too_long`, since the total is checked after
+`scrubPii`. Four lines of "a1 1 1 1 …" (39 939 numbered chars, inside every cap) cost about 0.5 s per
+quote "1" in `holdsWhole`, so some 120 such quotes fill the 60 s timeout after the model was paid.
+`{"l":[5,99]}` gave `unplacedIngredients: 0` while the plain `[5,99]` gave 1. Verdict: fail, 3 High.

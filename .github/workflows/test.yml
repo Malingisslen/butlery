@@ -41,11 +41,11 @@ on:
     - cron: '0 1 * * 0'
   workflow_dispatch:
 
-# A scheduled run must not share a group with push runs: main merges every few
-# hours, and cancel-in-progress used to kill the 4-hour nightly each time
-# (11-12 and 11-13 were lost that way).
+# A scheduled or manual run must not share a group with push runs: main merges
+# every few minutes on a busy day, and cancel-in-progress would kill the run
+# that takes hours. A newer manual run still replaces an older one.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'schedule' && format('-{0}', github.event.schedule) || '' }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'schedule' && format('-{0}', github.event.schedule) || github.event_name == 'workflow_dispatch' && '-manual' || '' }}
   cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 env:

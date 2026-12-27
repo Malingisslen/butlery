@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/import/import_manager.dart';
 import 'package:butlery/services/import/waiting_links_store.dart';
@@ -18,6 +19,7 @@ import 'package:butlery/views/recipe_web_search_view.dart';
 import 'package:butlery/views/smart_import_view.dart';
 
 import '../../infrastructure/di/test_service_locator.dart';
+import '../../infrastructure/factories/linked_recipe_answer.dart';
 import '../../test_support/base_unit_test.dart';
 import 'import_box_support.dart';
 
@@ -192,6 +194,46 @@ void main() {
       [for (final link in await WaitingLinksStore().load()) link.url],
       [_link],
     );
+    held.complete(ImportManagerResult.failure('nej'));
+    await tester.pumpAndSettle();
+  });
+  // BUT-681: the link is neither queued nor left on the device.
+  testWidgets('a recipe link given while an import runs opens its recipe', (
+    tester,
+  ) async {
+    await setUpBox();
+    final job = BackgroundImport(
+      persists: false,
+      createViewModel: () => SmartImportViewModel(importManager: manager),
+    );
+    addTearDown(job.dispose);
+    TestServiceLocator.registerMock<BackgroundImport>(job);
+    final held = Completer<ImportManagerResult>();
+    when(
+      () => manager.autoImport(
+        _other,
+        onProgress: any(named: 'onProgress'),
+        options: any(named: 'options'),
+      ),
+    ).thenAnswer((_) => held.future);
+    job.viewModel.updateInput(_other);
+    unawaited(job.start());
+    final pushed = <RouteSettings>[];
+
+    await pumpImportBox(
+      tester,
+      const SmartImportView(
+        initialText: 'https://butlery.se/r/$linkedRecipeCode',
+      ),
+      pushed: pushed,
+      settle: false,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(pushed.single.name, Routes.linkedRecipe);
+    expect(pushed.single.arguments, linkedRecipeCode);
+    expect(await WaitingLinksStore().load(), isEmpty);
     held.complete(ImportManagerResult.failure('nej'));
     await tester.pumpAndSettle();
   });

@@ -23,6 +23,7 @@ import 'package:butlery/models/menu/week_admission.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
+import 'package:butlery/services/shopping/lunchbox_shopping_portions.dart';
 import 'package:butlery/services/family/household_trip_service.dart';
 import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/services/menu/dish_portions.dart';
@@ -129,6 +130,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     List<RecurringDayRule> Function()? fixedDayRules,
     Future<Lexicon> Function()? fixedDayLexicon,
     HouseholdWeekLiveService? householdLive,
+    Stream<WeekRevision>? revisions,
     HouseholdChoiceSources? householdChoices,
     PortionHouseholdReader? portionHousehold,
     HouseholdTripService? householdTrips,
@@ -191,6 +193,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       },
     );
     _weekWritesSub = _service.weekWrites.listen(_onWeekWritten);
+    _revisionsSub = revisions?.listen(_onRevision);
     _conflicts = WeekConflictManager(
       service: service,
       live: householdLive ?? ServiceLocator.tryGet<HouseholdWeekLiveService>(),
@@ -387,7 +390,21 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (week == null || dish == null || household == null) {
       return entry.variants;
     }
-    return household.portionsAt(week, entry, dish).shown;
+    // The portions the shopping list buys, the lunch boxes' included, so a
+    // swap the list bought is not called unused.
+    final boxes = LunchboxShoppingPortions.of(
+      week,
+      _recipeService.libraryRecipeById,
+      householdSize: _evenings.judge.householdSize(week),
+    );
+    return household
+        .portionsAt(
+          week,
+          entry,
+          dish,
+          total: cookedPortionsFor(week, entry, dish, boxes),
+        )
+        .shown;
   }
 
   /// Who eats [entry]'s [recipe], for a swap on one person's portion. Null when
@@ -563,6 +580,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// rules refuse it, and the user is told the week was saved on another
   /// device.
   late final StreamSubscription<String?> _weekWritesSub;
+  StreamSubscription<WeekRevision>? _revisionsSub;
 
   WeeklyMenuPlan? _plan;
 
@@ -989,12 +1007,23 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// The box at [from] moves to [to], trading places with what stands there
   /// (`WeeklyMenuPlanLunchboxes.withBoxMoved`). A middag that trades places
   /// takes its leftovers along, as any middag move does. False when the box
-  /// cannot go there. Ångra is the move back, `moveBox(from: to, to: from)`.
-  Future<bool> moveBox({required BoxSlot from, required BoxSlot to}) =>
-      _writeLunchboxes(
-        (plan) =>
-            _followed(plan, _service.moveBox(plan: plan, from: from, to: to)),
-      );
+  /// cannot go there. Ångra is the move back, `moveBox(from: to, to: from)`
+  /// with [takingBack].
+  Future<bool> moveBox({
+    required BoxSlot from,
+    required BoxSlot to,
+    bool takingBack = false,
+  }) => _writeLunchboxes(
+    (plan) => _followed(
+      plan,
+      _service.moveBox(
+        plan: plan,
+        from: from,
+        to: to,
+        takingBack: takingBack,
+      ),
+    ),
+  );
 
   /// Whether the box at [from] may move to [to]: false for a day on or
   /// before the middag a box of leftovers is cooked from.
@@ -1139,6 +1168,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
       entryId: traded?.id ?? old.id,
       toDay: traded?.day ?? old.day,
       toSlot: traded?.slot ?? old.slot,
+      takingBack: true,
     );
     // [old] was made the main dish of a party that stood there, so going
     // home it must not take that party along.
@@ -1306,6 +1336,21 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     if (weekId != null && weekId != shown.id) return;
     unawaited(_refreshShown(shown));
   }
+
+  /// Another screen's save of the own week shown here. The household week
+  /// has its own listener. A save of this view model's is already on screen,
+  /// so only a copy taken from here is ever taken back.
+  void _onRevision(WeekRevision r) {
+    final shown = _plan;
+    if (isDisposed || shown == null || shown.householdId != null) return;
+    if (r.takenBack && !identical(shown, _fromElsewhere)) return;
+    if (shown.id != r.to.id || shown.revId != r.from.revId) return;
+    _plan = _fromElsewhere = r.to;
+    notifyListeners();
+    _refreshHouseholdChoices(r.to);
+  }
+
+  WeeklyMenuPlan? _fromElsewhere;
 
   /// Quiet: no spinner and no error. A failed read leaves [shown] as it was,
   /// and an edit made meanwhile is newer than this read, so it wins.
@@ -1887,11 +1932,13 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
   /// conflicting or no-op move gives false so a caller offers no Ångra. With
   /// [whenShown] it is true once the move is on screen, so Ångra is offered
   /// offline too; a later refusal rolls the week back and shows the error.
+  /// [takingBack] is Ångra.
   Future<bool> moveEntry({
     required String entryId,
     required DayOfWeek toDay,
     required MealSlot toSlot,
     bool whenShown = false,
+    bool takingBack = false,
   }) => _answered(
     whenShown,
     (shown) => _writeEntries(
@@ -1900,6 +1947,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         entryId: entryId,
         toDay: toDay,
         toSlot: toSlot,
+        takingBack: takingBack,
       ),
       errorPrefix: AppLocale.current.weeklyMenuMoveRecipeFailed,
       onPublished: shown,
@@ -2024,18 +2072,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
         _allergenMarks?.scopeFor(week) ?? await _allergenScope?.call(week);
     final own =
         scope?.prefsAt(entry.day, entry.meal) ?? UserAllergenPreferences.none;
-    final needs = PartyNeedsVerdict.needsAt(week, entry.day, entry.meal);
-    if (needs.isEmpty) return own;
-    return own.copyWith(
-      trackedAllergens: {
-        ...own.trackedAllergens,
-        ...needs.intersection(PartyNeeds.allergens),
-      },
-      trackedDietary: {
-        ...own.trackedDietary,
-        ...needs.intersection(PartyNeeds.diets),
-      },
-    );
+    return PartyNeedsVerdict.withGuests(own, week, entry);
   }
 
   /// "Ta bort bytet": the dish is cooked as the recipe says on [rows], or on
@@ -2838,6 +2875,7 @@ class WeeklyMenuPlanViewModel extends BaseViewModel {
     CorrectionTrust.changes.removeListener(notifyListeners);
     _stopPendingTray();
     unawaited(_weekWritesSub.cancel());
+    unawaited(_revisionsSub?.cancel());
     _conflicts.dispose();
     unawaited(_trayDropped.close());
     super.dispose();

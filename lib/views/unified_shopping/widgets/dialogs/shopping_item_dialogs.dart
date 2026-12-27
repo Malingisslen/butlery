@@ -15,7 +15,7 @@ import 'package:butlery/core/providers/application_provider.dart'
     show ServiceLocator;
 import 'package:butlery/services/pantry/pantry_service.dart';
 import 'package:butlery/services/parsing/ingredient_registry_service.dart';
-import 'package:butlery/services/shopping/ingredient_categorizer.dart';
+import 'package:butlery/services/shopping/shopping_aisle.dart';
 import 'package:butlery/services/shopping/shopping_item_suggester.dart';
 import 'package:butlery/widgets/common/input/styled_input.dart';
 import 'package:butlery/core/utils/swedish_decimal_input.dart';
@@ -286,11 +286,10 @@ class _EditItemDialogState extends State<_EditItemDialog> {
   }
 }
 
-/// Category auto-suggestion for the item-name field, delegating to the
-/// maintained engine in `lib/services/shopping/ingredient_categorizer.dart`
-/// (BUT-1890). The same engine builds the shopping list from the weekly menu.
+/// Category auto-suggestion for the item-name field, from [ShoppingAisle]
+/// (BUT-2744). It also builds the shopping list from the weekly menu.
 ///
-/// `categorize` returns [ShoppingCategory.other] for no match, never null,
+/// [ShoppingAisle.of] returns [ShoppingCategory.other] for no match, never null,
 /// and the caller relies on null to leave the field alone — so `other` is
 /// mapped back to null here rather than stamped into every unknown item.
 class _CategorySuggester {
@@ -298,7 +297,7 @@ class _CategorySuggester {
   /// guess (BUT-2137).
   static String? suggest(String itemName, {String? savedCategory}) {
     if (savedCategory != null) return savedCategory;
-    final category = IngredientCategorizer.categorize(itemName);
+    final category = ShoppingAisle.of(itemName);
     return category == ShoppingCategory.other ? null : category;
   }
 }

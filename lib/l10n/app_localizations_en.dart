@@ -1855,6 +1855,100 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeLinkCopied => 'Link copied';
 
   @override
+  String get recipeShareSheetTitle => 'Share the recipe';
+
+  @override
+  String get recipeShareSendLink => 'Send link';
+
+  @override
+  String get recipeShareAsText => 'Send as text';
+
+  @override
+  String get recipeLinkStop => 'Turn off the link';
+
+  @override
+  String get recipeLinkEveryone => 'Anyone with the link can see the recipe.';
+
+  @override
+  String get recipeLinkIsCopied => 'The link is copied';
+
+  @override
+  String get recipeLinkStopped => 'The link is turned off';
+
+  @override
+  String get recipeLinkWorking => 'Working on the link';
+
+  @override
+  String get recipeLinkStateUnknown =>
+      'Could not check whether the link is on.';
+
+  @override
+  String get recipeLinkOnNotHandedOut =>
+      'The link is on, but it could not be fetched. Try again.';
+
+  @override
+  String get recipeLinkStillOn => 'The link is still on.';
+
+  @override
+  String get recipeLinkCloseUnknown =>
+      'Could not check whether the link was turned off. Try again.';
+
+  @override
+  String get recipeLinkReopenFailed => 'The link could not be turned on again.';
+
+  @override
+  String get recipeLinkReopenUnknown =>
+      'Could not check whether the link was turned on again. Open Share to see.';
+
+  @override
+  String get recipeLinkFailLinksOff => 'Links are turned off right now.';
+
+  @override
+  String get recipeLinkFailRecipeGone =>
+      'The recipe is not saved online, so it cannot have a link.';
+
+  @override
+  String get recipeLinkFailRecipeShared =>
+      'Others are part of the recipe, so it cannot have a link.';
+
+  @override
+  String get recipeLinkFailAccountGone => 'This account cannot create links.';
+
+  @override
+  String get recipeLinkFailBlocked =>
+      'The link has been stopped and cannot be turned on.';
+
+  @override
+  String get recipeLinkFailCoarseWords =>
+      'The recipe has words that cannot be shared with a link.';
+
+  @override
+  String get recipeLinkFailGuest => 'Create an account to share with a link.';
+
+  @override
+  String get recipeLinkFailAccountTooNew =>
+      'The account is new. Verify your email or try again in an hour.';
+
+  @override
+  String get recipeLinkFailNotAllowed =>
+      'Your account cannot share with a link.';
+
+  @override
+  String get recipeLinkFailRateLimited =>
+      'You have created many links in a short time. Try again later.';
+
+  @override
+  String get recipeLinkFailOffline =>
+      'The server did not answer. Check your connection and try again.';
+
+  @override
+  String get recipeLinkFailSignedOut => 'Sign in again to share with a link.';
+
+  @override
+  String get recipeLinkFailOther =>
+      'That did not work right now. Try again in a while.';
+
+  @override
   String recipeSourceFrom(String host) {
     return 'From $host';
   }
@@ -6133,6 +6227,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeFormMoreDetails => 'More details';
 
   @override
+  String recipeFormMoreDetailsRating(String rating) {
+    return 'Rating $rating';
+  }
+
+  @override
+  String get recipeFormMoreDetailsSource => 'Source';
+
+  @override
+  String recipeFormMoreDetailsTags(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tags',
+      one: '1 tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String searchFiltersActive(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -8607,15 +8720,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'The account you started creating is deleted. Nothing is saved.';
 
   @override
-  String get onboardingWelcomeQuestionAllergens =>
-      'What the household can\'t eat';
+  String get onboardingWelcomeQuestionAllergens => 'What you can\'t eat';
 
   @override
   String get onboardingWelcomeQuestionRecipe => 'A recipe you already cook';
 
   @override
   String get onboardingAllergenNote =>
-      'This applies to you. You can add allergies for others in the household later. If you choose any, recipes with unknown allergen content are never planned automatically.';
+      'This applies to you. You add children\'s allergies later under My household. Other adults share theirs from their own account. If you choose any, recipes with unknown allergen content are never planned automatically.';
+
+  @override
+  String get onboardingImportLinkHeld =>
+      'The recipe opens when the introduction is done.';
 
   @override
   String get onboardingImportFromClipboard =>
@@ -11279,6 +11395,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textImportSourceUrl => 'Imported from text';
+
+  @override
+  String get signOutNotificationsMayContinue =>
+      'Notifications may keep arriving until you open the app with a connection.';
+
+  @override
+  String get taggingTagsKept => 'The earlier tags were kept.';
+
+  @override
+  String get photoImportSourceUrl => 'Imported from photo';
 
   @override
   String get assistedImportSelectInstructionsError =>
@@ -14813,8 +14939,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get familyNameLabel => 'name';
 
   @override
-  String get familyNameHint =>
-      'A nickname or initial is enough – we don\'t need a full name.';
+  String get familyNameHint => 'A nickname or initial is enough';
 
   @override
   String get familyColorLabel => 'colour';
@@ -14825,6 +14950,29 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get familyAgeBandHint =>
       'Coarse age group only – no birth date is stored.';
+
+  @override
+  String get familyChildrenAdultsOnly =>
+      'Only an adult in the household can add, change or remove a child.';
+
+  @override
+  String familyDislikesLine(String items) {
+    return 'Does not like $items';
+  }
+
+  @override
+  String get familyAdultAllergenNote =>
+      'An adult shares their allergies from their own account. Having a guest? Put the need in the week’s wish, for example “utan nötter”.';
+
+  @override
+  String get familyAdultSwitchTitle => 'Change to adult?';
+
+  @override
+  String get familyAdultSwitchBody =>
+      'Allergies and special diets are deleted when you save, since an adult has to agree to storing them in person. The weekly menu stops taking them into account, and dishes already in the week can change.';
+
+  @override
+  String get familyAdultSwitchConfirm => 'Change and delete';
 
   @override
   String get familyConsentSectionTitle => 'consent';
@@ -14886,9 +15034,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyConsentChildWord => 'the child';
-
-  @override
-  String get familyConsentPersonWord => 'the person';
 
   @override
   String a11yColorSwatch(int index) {
@@ -17666,7 +17811,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hemEmptyAllergyNote =>
-      'Does the household have allergies? Set them first, and Butlery will filter them out of the weekly menu. Always check the packaging as well.';
+      'Do you have allergies? Set them first, and Butlery will filter them out of the weekly menu. You add children\'s allergies under My household. Always check the packaging as well.';
 
   @override
   String get hemEmptyAllergyLink => 'Set allergens';
@@ -19543,12 +19688,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guestNotNow => 'Not now';
 
   @override
-  String get guestAllergyTitle =>
-      'Does anyone in the household have allergies?';
+  String get guestAllergyTitle => 'Do you have allergies?';
 
   @override
   String get guestAllergyBody =>
-      'Set them up and Butlery will filter them out of recipes and the weekly menu. Always check the packaging as well.';
+      'Set them up and Butlery will filter them out of recipes and the weekly menu. You can add children\'s allergies once you have an account. Always check the packaging as well.';
 
   @override
   String get guestAllergyAction => 'Set up';
@@ -27784,6 +27928,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'None of your recipes is safe to suggest. Search yourself, or change what the food must be.';
 
   @override
+  String get partySafeAllInWeek =>
+      'What is safe is already in the week. Search yourself, or change what the food must be.';
+
+  @override
+  String get partySafeOffWish =>
+      'What is safe is already in the week or does not follow the week\'s wish. Search yourself.';
+
+  @override
+  String get partyMovePassedDay =>
+      'The dinner party can\'t be moved to a day that is over, because “The food must be” would stop applying.';
+
+  @override
   String get partySuggestionsFailed => 'The suggestions could not be loaded';
 
   @override
@@ -27860,6 +28016,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String partyLostInMerge(String day) {
     return 'The dinner party on $day was not saved, because the week was changed at the same time.';
   }
+
+  @override
+  String guestNeedsBroken(String contains) {
+    return 'Not right for the dinner party. $contains';
+  }
+
+  @override
+  String guestNeedsUnchecked(String foods) {
+    return 'Not checked for the dinner party: $foods';
+  }
+
+  @override
+  String get guestNeedsUnread =>
+      'The week could not be read. If this is for a dinner party, the dish is not checked for the guests.';
 
   @override
   String get weekTemplateDietUnchecked => 'Diet not checked';
@@ -27997,6 +28167,56 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get usualWeeksOwnReturn =>
       'If you remove a week the household stops sharing, and your own saved weeks apply again.';
+
+  @override
+  String get linkedRecipePageTitle => 'Recipe';
+
+  @override
+  String get linkedRecipeLoading => 'Fetching the recipe …';
+
+  @override
+  String get linkedRecipeGoneTitle => 'There is no recipe here';
+
+  @override
+  String get linkedRecipeGoneBody => 'The link may have been turned off.';
+
+  @override
+  String get linkedRecipeOfflineTitle => 'You are offline';
+
+  @override
+  String get linkedRecipeOfflineBody =>
+      'Connect to the internet and try again.';
+
+  @override
+  String get linkedRecipeRateTitle => 'Wait a moment';
+
+  @override
+  String get linkedRecipeRateBody =>
+      'You have opened many links in a short time. Try again later.';
+
+  @override
+  String get linkedRecipeErrorTitle => 'The recipe could not be opened';
+
+  @override
+  String get linkedRecipeErrorBody => 'Try again in a little while.';
+
+  @override
+  String get linkedRecipeReport => 'Report';
+
+  @override
+  String get linkedRecipeReportSubject => 'Report of a recipe';
+
+  @override
+  String get linkedRecipeReportBody =>
+      'Describe what is wrong with the recipe:';
+
+  @override
+  String get linkedRecipeMailFailed => 'Could not open the email client';
+
+  @override
+  String linkedRecipeMissingPart(String name) {
+    return 'The recipe for “$name” is missing here.';
+  }
 
   @override
   String get weeklyMenuPairedNextWeek => 'Next week is filled too';

@@ -35,7 +35,7 @@ function assert(cond: boolean, msg: string): void {
 }
 
 async function clear(): Promise<void> {
-  for (const col of ["weekly_menu_plans", "households", "other"]) {
+  for (const col of ["weekly_menu_plans", "households", "other", "users", "diner_profiles", "household_allergen_shares"]) {
     await db.recursiveDelete(db.collection(col));
   }
 }
@@ -52,6 +52,60 @@ const week = (partyNeeds: string, extra: Record<string, unknown> = {}) => ({
   updatedAt: SAVED,
   ...extra,
 });
+
+/** BUT-2748: what a dish was chosen for goes with the guests' need. */
+async function reasonsGoWithTheNeeds(run: (from?: typeof db) => Promise<string>): Promise<void> {
+  const row = (kind: string, reasonKey: string | null, i: number) => ({
+    entryId: "e1", ingredientIndex: i, lineHash: "0123456789abcdef",
+    chosen: "margarin", kind, reasonKey, auto: true, personId: null,
+  });
+  const rows = [row("choice", "mjölk", 0), row("swap", "mjölk", 1), row("portionSwap", "mjölk", 2), row("choice", "ägg", 3)];
+  const [userId, hid] = [`${RUN}u`, `${RUN}h`];
+  const mine = own("u", "2027-W01");
+  const ourWeek = shared("h", "2027-W01");
+  const seed = async () => {
+    await clear();
+    await mine.set(week("sat:mjölk;", { userId, variants: rows }));
+    await ourWeek.set(week("sat:mjölk;", { userId: hid, variants: rows }));
+    await db.doc(`households/${hid}`).set({ memberUserIds: [userId] });
+    await db.doc(`users/${userId}/settings/preferences`).set({ allergenPreferences: { trackedAllergens: [], trackedDietary: [] } });
+  };
+  const kinds = async (ref: FirebaseFirestore.DocumentReference) =>
+    ((await ref.get()).get("variants") as { kind: string; reasonKey: string }[])
+      .map((r) => `${r.kind}:${r.reasonKey}`).join(" ");
+  const all = rows.map((r) => `${r.kind}:${r.reasonKey}`).join(" ");
+
+  await seed();
+  assert(await run() === "", "the run with reasons finishes");
+  assert(await kinds(mine) === "choice:null swap:null choice:ägg", `own week: the food stays, the guests' need goes (${await kinds(mine)})`);
+  assert((await mine.get()).get("baseRevId") === "rev-old", "in the one revision that took the need");
+  assert((await mine.get()).get("partyNeeds") === undefined, "and the need is gone too");
+  assert(await kinds(ourWeek) === "swap:null choice:ägg", `the household's week: a choice without a reason goes (${await kinds(ourWeek)})`);
+
+  await seed();
+  await db.doc(`diner_profiles/${RUN}k`).set({ householdId: hid, allergenPreferences: { trackedAllergens: ["mjölk"] } });
+  await run();
+  assert(await kinds(mine) === all && await kinds(ourWeek) === all, "somebody at home has the need: every reason stays");
+  assert((await mine.get()).get("partyNeeds") === undefined, "and only the guests' need goes");
+
+  await seed();
+  const blind = new Proxy(db, {
+    get(target, key) {
+      if (key === "collection") {
+        return (name: string) => name !== "diner_profiles" ? target.collection(name) : {
+          where: () => ({ get: async () => { throw Object.assign(new Error("unavailable"), { code: 14 }); } }),
+        };
+      }
+      const value = Reflect.get(target, key);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  assert((await run(blind)).includes("2 failed"), "who has the need cannot be read: the run fails");
+  assert(await kinds(mine) === all && (await mine.get()).get("partyNeeds") === "sat:mjölk;",
+    "and both the reason and the need are left, so the next run finds them");
+  await run();
+  assert(await kinds(mine) === "choice:null swap:null choice:ägg", "which it does");
+}
 
 async function main(): Promise<void> {
   const iso = (id: string) => {
@@ -155,6 +209,8 @@ async function main(): Promise<void> {
   const spent = await runPurgePassedPartyNeeds({ db, now: MONDAY, budgetMs: 0 })
     .then(() => "", (err: Error) => err.message);
   assert(spent.includes("1 deferred"), "a run out of time fails the task");
+  await clear();
+  await reasonsGoWithTheNeeds(run);
   await clear();
 
   console.log(failed === 0 ? "\nAll passed" : `\n${failed} failed`);

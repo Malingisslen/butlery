@@ -245,7 +245,7 @@ void main() {
       expect(summary.left, greaterThanOrEqualTo(16));
       expect(summary.right, lessThanOrEqualTo(width - 16));
       expect(summary.height, lessThan(min));
-      final row = tester.getRect(find.byType(Wrap).first);
+      final row = tester.getRect(find.byType(ButleryFactLine));
       expect(row.right, lessThanOrEqualTo(width - 16));
     });
   }

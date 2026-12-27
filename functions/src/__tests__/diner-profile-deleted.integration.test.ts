@@ -4,6 +4,10 @@
  * with a phone saving a week in the middle, and a phone holding the usual
  * weeks from before the deletion, which the rules refuse.
  *
+ * Also BUT-2740: a consent withdrawn from a phone, as the app writes it, and a
+ * deletion, take the allergy out of the weeks as a reason, and the rules then
+ * take the phone's next save of both weeks.
+ *
  * NOT covered: the page query over the household's weeks. It reads the newest
  * first, and the emulator answers every such query with "Firestore does not
  * support descending key scans", whatever index is declared. [newestFirst]
@@ -30,6 +34,12 @@ const db = getFirestore();
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { handleDinerProfileDeleted } = require("../family/on-diner-profile-deleted");
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { handleDinerProfileUpdated } = require("../family/on-diner-profile-updated");
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { stripAdultDinerHealthData } = require("../family/strip-adult-diner-health-data");
 
 const RULES_PATH = process.env.RULES_PATH ??
   path.resolve(__dirname, "../../../firestore.rules");
@@ -110,6 +120,8 @@ const dbForTrigger = new Proxy(db, {
       return typeof value === "function" ? value.bind(target) : value;
     }
     return (name: string) => name !== "households" ? target.collection(name) : {
+      where: (field: string, op: FirebaseFirestore.WhereFilterOp, value: unknown) =>
+        target.collection(name).where(field, op, value),
       doc: (id: string) => {
         const ref = target.collection(name).doc(id);
         return Object.assign(ref, {
@@ -130,6 +142,124 @@ async function deliver(profileId: string, profile: Doc): Promise<void> {
       if (attempt === 5) throw err;
     }
   }
+}
+
+const row = (kind: string, reasonKey: string | null, ingredientIndex: number): Doc => ({
+  entryId: "e1", ingredientIndex, lineHash: "0123456789abcdef",
+  chosen: "margarin", kind, reasonKey, auto: true, personId: null,
+});
+
+/** BUT-2740, after the deletions above: Anna and Bo are left, and Kim is added again. */
+async function reasonsLeaveTheWeeks(
+  phone: (uid: string) => firebase.firestore.Firestore,
+): Promise<void> {
+  const [kim] = CHILDREN;
+  const kimsPath = `diner_profiles/${kim}`;
+  // `DinerProfile.toFirestore`, and what "Ta tillbaka samtycket" sets instead.
+  const base = { householdId: HID, name: "Kim", ageBand: "child", createdBy: ANNA, createdAt: CREATED, updatedAt: SAVED, schemaVersion: 1 };
+  const consent = { byUid: ANNA, at: CREATED, consentVersion: "v2" };
+  const withMilk: Doc = {
+    ...base,
+    allergenPreferences: {
+      trackedAllergens: ["mjölk"], trackedDietary: [],
+      showOnDetail: true, showCoverage: true, includeUnknownInMenu: null,
+    },
+    guardianConsent: { ...consent, includesAllergenConsent: true },
+  };
+  const withdrawn: Doc = { ...base, guardianConsent: { ...consent, includesAllergenConsent: false } };
+
+  const key = KEYS[0];
+  const ours = `households/${HID}/weeks/${key}`;
+  const annas = `weekly_menu_plans/${ANNA}_${key}`;
+  const rows = [row("choice", "mjölk", 0), row("swap", "mjölk", 1), row("portionSwap", "mjölk", 2)];
+  const stored = (userId: string, extra: Doc = {}): Doc => ({
+    userId,
+    entries: [{ id: "e1", day: "wed", slot: "middag", recipeId: "r1", recipeTitle: "Kaka" }],
+    variants: rows,
+    createdAt: CREATED, updatedAt: SAVED, revId: "old", ...extra,
+  });
+  const read = async (p: string) => (await db.doc(p).get()).data() as Doc;
+  /** The phone saves the week it now reads, with [change], as the app does. */
+  const saveAgain = async (p: string, change: Doc = {}) => {
+    const now = await read(p);
+    return refused(phone(ANNA).doc(p).set({
+      ...now, createdAt: CREATED, updatedAt: new Date(), revId: `phone-${now.revId}`, baseRevId: now.revId, ...change,
+    }));
+  };
+
+  for (const way of ["withdrawn", "deleted"]) {
+    await db.doc(kimsPath).delete();
+    assert(!(await refused(phone(ANNA).doc(kimsPath).set(withMilk))), `${way}: the profile is saved with its allergy`);
+    await db.doc(ours).set(stored(HID, { householdId: HID, contributorUserIds: [ANNA] }));
+    await db.doc(annas).set(stored(ANNA));
+
+    if (way === "withdrawn") {
+      assert(!(await refused(phone(ANNA).doc(kimsPath).set(withdrawn))), "the consent is withdrawn from a phone");
+      const after = await read(kimsPath);
+      assert(!("allergenPreferences" in after), "the profile holds no allergy any more");
+      await handleDinerProfileUpdated(dbForTrigger, withMilk, after);
+    } else {
+      assert(!(await refused(phone(ANNA).doc(kimsPath).delete())), "the profile is deleted from a phone");
+      await deliver(kim, withMilk);
+    }
+
+    const [household, own] = [await read(ours), await read(annas)];
+    const sorted = (v: unknown) => json((v as Doc[]).map((r) => Object.entries(r).sort(([a], [b]) => (a < b ? -1 : 1))));
+    assert(sorted(household.variants) === sorted([row("swap", null, 1)]),
+      `${way}: the household's week keeps the swap alone: ${json(household.variants)}`);
+    assert(sorted(own.variants) === sorted([row("choice", null, 0), row("swap", null, 1)]),
+      `${way}: Anna's own week keeps the food, not the reason: ${json(own.variants)}`);
+    assert(await saveAgain(ours, { variants: [row("choice", null, 0)] }),
+      `${way}: the household's week refuses a choice without a reason`);
+    assert(!(await saveAgain(ours)), `${way}: the household's week can be saved afterwards`);
+    assert(!(await saveAgain(annas)), `${way}: Anna's own week can be saved afterwards`);
+  }
+}
+
+/** BUT-2724: the one-time clean-up touches adults alone, and only with `apply`. */
+async function adultsLoseHealthData(): Promise<void> {
+  const profiles = db.collection("diner_profiles");
+  for (const doc of (await profiles.get()).docs) await doc.ref.delete();
+  const allergenPreferences = { trackedAllergens: ["gluten"], trackedDietary: [] };
+  const guardianConsent = { byUid: ANNA, at: CREATED, includesAllergenConsent: true };
+  const held: Record<string, Doc> = {
+    farmor: { ageBand: "adult", allergenPreferences, guardianConsent },
+    farfar: { ageBand: "adult", guardianConsent },
+    moster: { ageBand: "adult" },
+    kim: { ageBand: "child", allergenPreferences, guardianConsent },
+    lo: { ageBand: "teen", allergenPreferences, guardianConsent },
+  };
+  for (const [id, data] of Object.entries(held)) {
+    await profiles.doc(id).set({ householdId: HID, name: id, ...data });
+  }
+  const keysOf = async (id: string) =>
+    Object.keys((await profiles.doc(id).get()).data() as Doc)
+      .filter((k) => k === "allergenPreferences" || k === "guardianConsent").length;
+
+  const dry = await stripAdultDinerHealthData(db, { apply: false });
+  assert(json(dry) === json({ adults: 3, withAllergenField: 1, found: 2, stripped: 0 }), `dry run counts: ${json(dry)}`);
+  assert((await keysOf("farmor")) === 2, "a dry run writes nothing");
+  // The household makes the profile a child's after the query, before the delete.
+  const racing = {
+    collection: (name: string) => db.collection(name),
+    runTransaction: async (body: (tx: FirebaseFirestore.Transaction) => Promise<boolean>) => {
+      await profiles.doc("farmor").update({ ageBand: "child" });
+      return db.runTransaction(body);
+    },
+  };
+  await profiles.doc("farfar").update({ ageBand: "teen" });
+  const raced = await stripAdultDinerHealthData(racing, { apply: true });
+  assert(raced.found === 1 && raced.stripped === 0, `a profile just made a child's is skipped: ${json(raced)}`);
+  assert((await keysOf("farmor")) === 2, "a profile just made a child's keeps its allergies");
+  for (const id of ["farmor", "farfar"]) await profiles.doc(id).update({ ageBand: "adult" });
+
+  const done = await stripAdultDinerHealthData(db, { apply: true });
+  assert(done.stripped === 2, `two adults are stripped: ${json(done)}`);
+  assert((await keysOf("farmor")) + (await keysOf("farfar")) === 0, "the adults hold neither field");
+  assert((await keysOf("kim")) === 2 && (await keysOf("lo")) === 2, "the children keep theirs");
+  assert((await profiles.doc("farmor").get()).get("name") === "farmor", "the rest of the profile stays");
+  const again = await stripAdultDinerHealthData(db, { apply: true });
+  assert(again.found === 0 && again.stripped === 0, "a second run finds nothing");
 }
 
 async function main(): Promise<void> {
@@ -230,6 +360,9 @@ async function main(): Promise<void> {
     assert(await saveUsual(p, 0, []), `${p}: refused for its epoch, whoever it names`);
     assert(!(await saveUsual(p, epoch, [])), `${p}: a save built on today's is taken`);
   }
+
+  await reasonsLeaveTheWeeks(phone);
+  await adultsLoseHealthData();
 
   await env.cleanup();
   console.log(failed === 0 ? "\nall passed" : `\n${failed} failed`);

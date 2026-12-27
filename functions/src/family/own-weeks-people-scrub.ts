@@ -2,7 +2,7 @@
  * Taking people who are gone out of what accounts keep for themselves: their
  * own weeks (`weekly_menu_plans`) and their own usual weeks
  * (`users/{uid}/settings/preferences`). Used when a member leaves a household
- * and when a diner profile is deleted.
+ * or stops sharing, and when a diner profile is deleted or loses a need.
  *
  * Usual weeks go first: until they are done, a phone with an older copy can
  * save the id again.
@@ -18,7 +18,7 @@ import {
 } from "firebase-admin/firestore";
 import { Collections } from "../shared/collections";
 import { hashUid } from "../shared/hash-uid";
-import { MAX_HOUSEHOLDS_PER_USER } from "./active-household";
+import { MAX_HOUSEHOLDS_PER_USER, userSettingsRef } from "./active-household";
 import { memberIdsOf } from "./group-household";
 import { WEEKLY_MENU_PLANS } from "./household-week-handover";
 import { scrubPeopleFromOwnUsualWeeks } from "./usual-weeks-scrub";
@@ -30,6 +30,16 @@ import {
   budgetLeft,
   scrubWeekPages,
 } from "./week-people-scrub";
+import {
+  HeldKeys,
+  KeySet,
+  RENEWAL_WAIT_MS,
+  Wait,
+  heldInHousehold,
+  keysOf,
+  ownRowsWithoutReasons,
+  realWait,
+} from "./week-reason-scrub";
 
 /** How many accounts are scrubbed at a time. */
 const ACCOUNTS_AT_A_TIME = 5;
@@ -38,25 +48,41 @@ const ACCOUNTS_AT_A_TIME = 5;
 export interface AccountScrub {
   uid: string;
   gone: ReadonlySet<string>;
+  /**
+   * Allergen and diet keys somebody no longer has. Those that neither the
+   * account nor anyone it lives with has come off the reasons in its weeks.
+   * "any" judges every reason in them: whoever has left has nothing more to do
+   * with the household's needs, and when two leave together the other one's
+   * share is gone before its keys can be read.
+   */
+  reasons?: ReadonlySet<string> | "any";
 }
 
 /**
  * Takes [gone] out of every own week of [uid], past ones too: "Kopiera veckan"
  * takes who eats from an older week. `entries` is left alone, since only a
- * household's week holds change stamps and cooks.
+ * household's week holds change stamps and cooks. The reasons in [lost] come
+ * out of the dishes' `variants` in the same write.
  */
 export async function scrubPeopleFromOwnWeeks(
   db: Firestore,
   uid: string,
   gone: ReadonlySet<string>,
   budget?: TimeBudget,
+  lost?: KeySet,
 ): Promise<WeekScrubCount> {
-  if (gone.size === 0) return { scanned: 0, changed: 0 };
+  if (gone.size === 0 && lost === undefined) return { scanned: 0, changed: 0 };
+  const now = new Date();
   const weeks = db.collection(WEEKLY_MENU_PLANS)
     .where("userId", "==", uid)
     .orderBy(FieldPath.documentId());
   const { scanned, changed, capped } = await scrubWeekPages(
-    db, weeks, gone, "own weeks", { keepMarks: true, budget });
+    db, weeks, gone, "own weeks", {
+      keepMarks: true,
+      budget,
+      rewriteVariants: (week, weekId) =>
+        lost === undefined ? null : ownRowsWithoutReasons(week, weekId, lost, now),
+    });
   if (capped) {
     logger.warn("[own-weeks-people-scrub] own week scan reached its cap", {
       cap: WEEK_SCAN_CAP,
@@ -104,17 +130,88 @@ export async function scrubAccountsUsualWeeks(
   return changed;
 }
 
-/** The own weeks of every account in [accounts]. */
+export type HeldIn = (householdId: string) => Promise<HeldKeys>;
+
+/** What each household's people avoid, read once however many accounts ask. */
+export function heldOnce(db: Firestore): HeldIn {
+  const read = new Map<string, Promise<HeldKeys>>();
+  return (householdId) => {
+    const known = read.get(householdId) ??
+      heldInHousehold(db, householdId).then(({ held }) => held);
+    read.set(householdId, known);
+    return known;
+  };
+}
+
+/** The keys on [uid]'s own list. */
+async function ownKeys(db: Firestore, uid: string): Promise<string[]> {
+  const settings = await userSettingsRef(db, uid).get();
+  // Also a list stored without its consent record: kept too long is a smaller
+  // fault than a swap taken from someone who needs it.
+  return keysOf(settings.data()?.allergenPreferences);
+}
+
+/**
+ * What [uid] and everyone it lives with avoid, or null when it is in more
+ * households than are read. A read that fails throws, so nothing unread counts
+ * as gone.
+ */
+export async function heldAround(
+  db: Firestore,
+  uid: string,
+  heldIn: HeldIn,
+): Promise<ReadonlySet<string> | null> {
+  const households = await householdsNow(db, uid);
+  if (households === null) {
+    logger.warn("[own-weeks-people-scrub] too many households; reasons kept");
+    return null;
+  }
+  const all = await Promise.all(households.map(({ id }) => heldIn(id)));
+  return new Set([
+    ...await ownKeys(db, uid),
+    ...all.flatMap((h) => [...h.allergens, ...h.diets]),
+  ]);
+}
+
+/** The reasons [scrub] is to take, less those somebody around it still has. */
+async function lostReasons(
+  db: Firestore,
+  { uid, reasons }: AccountScrub,
+  heldIn: HeldIn,
+): Promise<KeySet | undefined> {
+  if (reasons === undefined || (reasons !== "any" && reasons.size === 0)) return undefined;
+  const held = await heldAround(db, uid, heldIn);
+  if (held === null) return undefined;
+  if (reasons === "any") return { has: (key) => !held.has(key) };
+  const gone = new Set([...reasons].filter((key) => !held.has(key)));
+  return gone.size > 0 ? gone : undefined;
+}
+
+/**
+ * The own weeks of every account in [accounts]. When it cannot be read who
+ * still has a need, the people are taken out all the same and the run fails
+ * afterwards, so that a repeated one takes the reasons.
+ */
 export async function scrubAccountsOwnWeeks(
   db: Firestore,
   accounts: readonly AccountScrub[],
   budget: TimeBudget,
 ): Promise<WeekScrubCount> {
   const total = { scanned: 0, changed: 0 };
-  await forEachAccount(accounts, "own weeks", budget, async ({ uid, gone }) => {
-    const { scanned, changed } = await scrubPeopleFromOwnWeeks(db, uid, gone, budget);
+  const heldIn = heldOnce(db);
+  await forEachAccount(accounts, "own weeks", budget, async (account) => {
+    let lost: KeySet | undefined;
+    let unread: ScrubStepError | undefined;
+    try {
+      lost = await lostReasons(db, account, heldIn);
+    } catch (err) {
+      unread = ScrubStepError.from("reasons in own weeks", err);
+    }
+    const { scanned, changed } =
+      await scrubPeopleFromOwnWeeks(db, account.uid, account.gone, budget, lost);
     total.scanned += scanned;
     total.changed += changed;
+    if (unread !== undefined) throw unread;
   });
   return total;
 }
@@ -137,6 +234,9 @@ async function householdsNow(
  * and a leaver loses the other members and the household's diner profiles.
  * Whoever the account still shares a household with stays, which covers a
  * leaver who has rejoined.
+ *
+ * A leaver's weeks also lose the household's needs. What a leaver shared goes
+ * out of the others' weeks in `onHouseholdAllergenShareWritten`.
  */
 async function accountsAfterLeave(
   db: Firestore,
@@ -175,7 +275,13 @@ async function accountsAfterLeave(
     const shared = new Set([uid, ...households.flatMap((h) => h.members)]);
     const gone = new Set((left ? [...was, ...diners] : departed)
       .filter((id) => !shared.has(id)));
-    if (gone.size > 0) accounts.push({ uid, gone });
+    if (left) {
+      // Even with nobody to take out: two who still share another household may
+      // no longer share this one's diners.
+      accounts.push({ uid, gone, reasons: "any" });
+    } else if (gone.size > 0) {
+      accounts.push({ uid, gone });
+    }
   });
   return accounts;
 }
@@ -187,6 +293,7 @@ export async function scrubOwnWeeksAfterLeave(
   before: DocumentData | undefined,
   after: DocumentData | undefined,
   budget: TimeBudget,
+  wait: Wait = realWait,
 ): Promise<void> {
   const accounts = await accountsAfterLeave(db, householdId, before, after, budget);
   if (accounts.length === 0) return;
@@ -197,6 +304,9 @@ export async function scrubOwnWeeksAfterLeave(
   } catch (err) {
     failure = err;
   }
+  // Reasons no event names are judged here, so a consent somebody is renewing
+  // right now must be back before it counts as gone.
+  await wait(RENEWAL_WAIT_MS);
   const weeks = await scrubAccountsOwnWeeks(db, accounts, budget);
   if (failure !== undefined) throw failure;
   logger.info("[onHouseholdWritten] own weeks follow who left", {

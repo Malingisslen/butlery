@@ -57,11 +57,11 @@ signal + notice lead-time are part of what the DPO confirms.
 
 | Field | Purpose | Lawful basis | Special category? |
 |---|---|---|---|
-| `name` | Identify the non-account diner (child/guest) within the household | Art. 6(1)(a) — guardian consent | No |
+| `name` | Identify the non-account diner (child/guest) within the household | A child: Art. 6(1)(a) — guardian consent. An adult guest: open, for the lawyer (BUT-2575); no consent is asked | No |
 | `ageBand` | Coarse age band (toddler/child/teen/adult); drives the minor-consent gate | Art. 6(1)(a); Art. 8 (children) | No |
 | `avatarColor` | UI personalisation only | Art. 6(1)(a) | No |
-| `allergenPreferences.trackedAllergens` | Present-aware allergen filtering / safety | **Art. 9(2)(a) — explicit consent** (health data) | **YES (Art. 9)** |
-| `allergenPreferences.trackedDietary` | Diet filtering of the household's menu, swaps in a recipe (BUT-2488) | **Art. 9(2)(a) — explicit consent**, the same as the allergens | **YES (Art. 9)**: health, and halal or kosher can hint at belief |
+| `allergenPreferences.trackedAllergens` | Present-aware allergen filtering / safety | **Art. 9(2)(a) — the guardian's explicit consent** (health data). A child only: an adult's profile cannot hold it since 2026-12-27 (BUT-2724) | **YES (Art. 9)** |
+| `allergenPreferences.trackedDietary` | Diet filtering of the household's menu, swaps in a recipe (BUT-2488) | **Art. 9(2)(a) — the guardian's explicit consent**, the same as the allergens, a child only | **YES (Art. 9)**: health, and halal or kosher can hint at belief |
 | `guardianConsent.byUid` | Which adult granted consent (consent demonstrability) | Art. 7(1) — demonstrate consent | No (a UID) |
 | `guardianConsent.at` / `consentVersion` / `includesAllergenConsent` | Versioned, timestamped consent record | Art. 7(1) | No |
 | `householdId` / `createdBy` | Scope the profile to its household + custodian | Art. 6(1)(a) | No |
@@ -117,8 +117,34 @@ What can remain after that:
 - A diner deleted at the same moment as a member leaves can stay in that member's own weeks:
   each of the two triggers then reads a household the other has already changed.
 - A child named as cook stays on the dish as long as the week exists (policy 1.55).
-- `attendeeMemberIds` in old cookings (BUT-2739), and an allergy or diet as the reason for a swap
-  in `variants`, which names nobody, until the week is saved next (BUT-2740).
+- `attendeeMemberIds` in old cookings (BUT-2739).
+
+**The allergy or diet a dish was chosen for** (`variants[].reasonKey`, Art. 9 data that names
+nobody) is taken off when a diner profile is deleted (`onDinerProfileDeleted`) or loses it, as when
+the consent is withdrawn (`onDinerProfileUpdated`), in the household's weeks and the members' own
+(BUT-2740). An adult who leaves, stops sharing or erases their account has the same effect
+(BUT-2748): `onHouseholdAllergenShareWritten` for the household's weeks and the others' own,
+`onHouseholdWritten` for the leaver's own. The own weeks of someone who only stops sharing are left
+alone. It stays while anyone else has the need: a share, another diner, and for an own week the
+owner's own list and the other households they are in; a coming party whose guests need it keeps it
+that day where the food would otherwise change, and it goes with their needs the Monday after
+(`purgePassedPartyNeeds`). When any of that cannot be read nothing is taken, and the run is tried again for an hour.
+In an own week the food stays as it was chosen, without the reason. What can remain:
+
+- **A run that fails for an hour** gives up and logs `cascade.abandoned`. The alert "Cleanup gave up"
+  mails the operator, once its policy has been created in the project, and the clean-up is then run by
+  hand (`rerun-week-reason-cleanup`, BUT-2753; `docs/ops/gcp-alerting-runbook.md`). Until then the
+  reasons stay. The clean-up takes the reasons, not the people in who eats, and deletes weeks left under a
+  household that is gone. Each run that writes needs Malin's yes.
+- **A consent renewed more slowly than ten seconds** can cost a swap on a portion in the household's
+  weeks, in the others' own weeks, and in a leaver's own weeks for another household.
+- **A dormant household that is purged:** the diners' needs leave the members' own weeks, as the
+  household document stays. The adults' own shares are not purged, so their needs stay too.
+- **Rows stored before this change** for a diner who was already gone: in the household's week until
+  its next save, in an own week until the week is deleted. Not counted and not cleaned.
+- **A phone writing back:** "Behåll min" on an own week (BUT-2738), a week save queued before the
+  removal, or a dish added on household data some minutes old. The household's week loses it at a
+  later save, an own week does not, except a swap on one person's portion.
 
 ## Per-field record (Art. 30) — the household list and pantry (BUT-2561, BUT-2491)
 

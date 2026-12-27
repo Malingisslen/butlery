@@ -1,6 +1,7 @@
 import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -13,15 +14,18 @@ import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
 import 'package:butlery/repositories/interfaces/household_repository.dart';
 import 'package:butlery/services/family/household_roster_service.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/views/family/family_member_form_view.dart';
 import 'package:butlery/views/family/profile_colors.dart';
 import 'package:butlery/widgets/common/butlery_top_bar.dart';
-import 'package:butlery/widgets/common/input/styled_input.dart';
+import 'package:butlery/widgets/common/layout/tinted_note.dart';
+import 'package:butlery/widgets/common/section_heading.dart';
 import 'package:butlery/widgets/common/surfaces/butlery_card_surface.dart';
 
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
+import '../../../infrastructure/mocks/fake_own_profile.dart';
 import '../../../test_support/base_unit_test.dart';
 
 class _MockHouseholdRepository extends Mock implements HouseholdRepository {}
@@ -58,6 +62,9 @@ void main() {
   setUp(() async {
     await BaseUnitTest.setupUnitWithProductionLocator();
 
+    TestServiceLocator.registerSingleton<OwnProfileReader>(
+      FakeOwnProfile.adult(),
+    );
     final householdRepo = _MockHouseholdRepository();
     when(
       () => householdRepo.ensureForUser(any()),
@@ -79,6 +86,27 @@ void main() {
   tearDown(() async {
     await TestServiceLocator.reset();
     prod_di.ServiceLocator.reset();
+  });
+
+  testWidgets('a teenager is offered an adult guest only (BUT-2751)', (
+    tester,
+  ) async {
+    TestServiceLocator.registerSingleton<OwnProfileReader>(
+      FakeOwnProfile.teen(),
+    );
+    final sv = AppLocalizationsSv();
+    await tester.pumpWidget(
+      createLocalizedTestApp(
+        wrapInScaffold: false,
+        child: const FamilyMemberFormView(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(sv.familyChildrenAdultsOnly), findsOneWidget);
+    expect(find.text('Vuxen'), findsOneWidget);
+    expect(find.text(sv.ageBandChild), findsNothing);
+    expect(find.text(sv.familyConsentSectionTitle), findsNothing);
   });
 
   testWidgets('a short add form starts right under the top bar', (
@@ -108,11 +136,11 @@ void main() {
       reason: 'the form must be shorter than the body or centring is invisible',
     );
 
-    final firstField = tester.getRect(find.byType(StyledInput).first);
+    final firstHeading = tester.getRect(find.byType(SectionHeading).first);
     expect(
-      firstField.top - appBarRect.bottom,
+      firstHeading.top - appBarRect.bottom,
       lessThanOrEqualTo(AppDimensions.space16 + 4),
-      reason: 'no empty band between the top bar and the first field',
+      reason: 'no empty band between the top bar and the first heading',
     );
   });
 
@@ -275,7 +303,7 @@ void main() {
       id: 'd1',
       householdId: 'h1',
       name: 'Siri',
-      ageBand: DinerAgeBand.adult,
+      ageBand: DinerAgeBand.child,
       avatarColor: kProfileColors.first,
       createdBy: 'test-user-123',
       allergenPreferences: UserAllergenPreferences(
@@ -346,6 +374,146 @@ void main() {
         expect(renewRow, findsOneWidget);
       },
     );
+
+    Future<void> tapText(WidgetTester tester, String text) async {
+      await tester.ensureVisible(find.text(text).last);
+      await tester.tap(find.text(text).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a child with allergies becomes an adult only after a yes', (
+      tester,
+    ) async {
+      await open(tester, diner('v2', diets: {'vegetarisk'}));
+
+      await tapText(tester, sv.ageBandAdult);
+      expect(find.text(sv.familyAdultSwitchBody), findsOneWidget);
+      await tapText(tester, sv.commonCancel);
+      expect(ticked(tester, 'Ägg'), isTrue);
+      expect(find.text(sv.familyAdultAllergenNote), findsNothing);
+
+      await tapText(tester, sv.ageBandAdult);
+      await tapText(tester, sv.familyAdultSwitchConfirm);
+      expect(find.text(sv.familyAdultAllergenNote), findsOneWidget);
+      expect(find.text(sv.familyAllergenSectionTitle), findsNothing);
+      expect(find.textContaining(sv.familyConsentGivenPrefix), findsNothing);
+
+      final saved = await save(tester);
+      expect(saved.ageBand, DinerAgeBand.adult);
+      expect(saved.allergenPreferences, isNull);
+      expect(saved.guardianConsent, isNull);
+    });
+
+    testWidgets('a child without allergies becomes an adult unasked', (
+      tester,
+    ) async {
+      await open(tester, null);
+      await tapText(tester, sv.ageBandAdult);
+
+      expect(find.text(sv.familyAdultSwitchBody), findsNothing);
+      expect(find.text(sv.familyAdultAllergenNote), findsOneWidget);
+    });
+
+    Future<void> openAdult(WidgetTester tester, String version) async {
+      tester.view.physicalSize = const Size(420, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          wrapInScaffold: false,
+          child: FamilyMemberFormView(
+            existing: diner(
+              version,
+              diets: {'vegetarisk'},
+            ).copyWith(ageBand: DinerAgeBand.adult),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(sv.familyAllergenSectionTitle), findsNothing);
+    }
+
+    testWidgets("an adult's old consent does not carry over to a child", (
+      tester,
+    ) async {
+      await openAdult(tester, 'v1');
+
+      await tapText(tester, sv.ageBandChild);
+      await tapText(tester, sv.familyAllergenSectionTitle);
+      expect(ticked(tester, sv.familyGuardianConsentText('Siri')), isFalse);
+      expect(ticked(tester, sv.familyAllergenConsentTextV2('Siri')), isFalse);
+
+      await tapText(tester, sv.familyAllergenConsentTextV2('Siri'));
+      expect(find.text(sv.familyAllergenConsentText('Siri')), findsNothing);
+      expect(renewRow, findsNothing);
+      expect(find.text(sv.familyWithdrawAllergenConsent), findsNothing);
+      expect(find.textContaining('Samtycke givet'), findsNothing);
+    });
+
+    testWidgets('saving an adult stored with allergies clears them', (
+      tester,
+    ) async {
+      await openAdult(tester, 'v2');
+
+      final saved = await save(tester);
+
+      expect(saved.allergenPreferences, isNull);
+      expect(saved.guardianConsent, isNull);
+    });
+
+    testWidgets('the consent note is rounded, dated as the app writes dates '
+        'and names no version', (tester) async {
+      await open(tester, diner('v2'));
+
+      final note = find.text('${sv.familyConsentGivenPrefix} 1 maj 2026');
+      expect(note, findsOneWidget);
+      expect(
+        find.ancestor(of: note, matching: find.byType(TintedNote)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the name heading is drawn like the other headings', (
+      tester,
+    ) async {
+      await open(tester, diner('v2'));
+
+      TextStyle style(String label) =>
+          tester.widget<Text>(find.text(label.toUpperCase())).style!;
+      expect(style(sv.familyNameLabel), style(sv.familyColorLabel));
+      expect(style(sv.familyNameLabel), style(sv.familyAgeBandLabel));
+    });
+
+    testWidgets('the name field says its name, empty and filled', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      tester.view.physicalSize = const Size(420, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        createLocalizedTestApp(
+          wrapInScaffold: false,
+          child: const FamilyMemberFormView(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      SemanticsData field() => tester
+          .getSemantics(find.byType(EditableText).first)
+          .getSemanticsData();
+      for (final typed in ['', 'Siri']) {
+        await tester.enterText(find.byType(EditableText).first, typed);
+        await tester.pumpAndSettle();
+        expect(field().hasAction(SemanticsAction.tap), isTrue);
+        expect(
+          sv.familyNameLabel.allMatches(field().label),
+          hasLength(1),
+          reason: typed,
+        );
+      }
+      handle.dispose();
+    });
 
     testWidgets('a v2 consent offers no renewal', (tester) async {
       await open(tester, diner('v2'));

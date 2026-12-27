@@ -15,6 +15,7 @@ import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/line_choices.dart';
 import 'package:butlery/models/user_allergen_preferences.dart';
 import 'package:butlery/services/menu/entry_choices.dart';
+import 'package:butlery/services/menu/party_needs_verdict.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/household_choice_verdict.dart';
 import 'package:butlery/services/tagging/swapped_dish.dart';
@@ -75,11 +76,14 @@ abstract final class EntryChoiceWriter {
   static int maxVariantsOn(WeeklyMenuPlan plan) =>
       plan.householdId != null ? kMaxHouseholdWeekVariants : kMaxWeekVariants;
 
-  /// [plan] without each choice made for a key [avoided] does not hold. A
-  /// choice stores only the first key it was made for, so one that also
-  /// serves a key still avoided stays, under that key instead; that takes the
-  /// recipe in memory ([recipeFor]). Returns [plan] itself when every choice
-  /// is explained.
+  /// [plan] without each choice made for a key neither [avoided] nor the guests
+  /// of a party at that dish hold (the server's own rule, `guestNeeds` in
+  /// `week-reason-scrub.ts`). A choice stores only the first key it was made
+  /// for, so one that also serves a key still held stays, under that key
+  /// instead; that takes the recipe in memory ([recipeFor]). One only the
+  /// guests explain goes under a key of the household's when it serves one, as
+  /// the guests' needs are over with the day. Returns [plan] itself when nothing
+  /// changes.
   ///
   /// Only choices are taken away: without its swap a dish would be judged as
   /// the recipe is written (BUT-2488). A choice on a dish whose swap cannot
@@ -89,12 +93,12 @@ abstract final class EntryChoiceWriter {
     required UserAllergenPreferences avoided,
     required Recipe? Function(String recipeId) recipeFor,
   }) {
-    final explained = {...avoided.trackedAllergens, ...avoided.trackedDietary};
+    final held = {...avoided.trackedAllergens, ...avoided.trackedDietary};
     var changed = false;
     final entries = [
       for (final entry in plan.entries)
         if (entry.variants.every(
-          (v) => !v.isChoice || explained.contains(v.reasonKey),
+          (v) => !v.isChoice || held.contains(v.reasonKey),
         ))
           entry
         else
@@ -106,10 +110,22 @@ abstract final class EntryChoiceWriter {
             final kept = [
               for (final v in entry.variants)
                 if (!v.isChoice ||
-                    explained.contains(v.reasonKey) ||
+                    held.contains(v.reasonKey) ||
                     cooked?.settled == false)
                   v
-                else if (_keyStillServed(cooked?.recipe, entry, v, avoided)
+                else if (_keyStillServed(
+                          cooked?.recipe,
+                          entry,
+                          v,
+                          household: avoided,
+                          all: PartyNeedsVerdict.withGuests(
+                            avoided,
+                            plan,
+                            entry,
+                          ),
+                          orGuests: !_guestsNeed(plan, entry, v),
+                        ) ??
+                        (_guestsNeed(plan, entry, v) ? v.reasonKey : null)
                     case final key?)
                   EntryVariant(
                     ingredientIndex: v.ingredientIndex,
@@ -134,24 +150,45 @@ abstract final class EntryChoiceWriter {
     return changed ? plan.copyWith(entries: entries) : plan;
   }
 
-  /// The first key in [avoided], allergens before diets, that [variant] helps
-  /// make [entry] free of; null when there is none or the recipe is unknown.
+  /// Whether the guests of a party at [entry] need what [variant] is for.
+  static bool _guestsNeed(
+    WeeklyMenuPlan plan,
+    WeeklyMenuPlanEntry entry,
+    EntryVariant variant,
+  ) => PartyNeedsVerdict.needsAt(
+    plan,
+    entry.day,
+    entry.meal,
+  ).contains(variant.reasonKey);
+
+  /// The first key that [variant] helps make [entry] free of: one of
+  /// [household]'s, allergens before diets, and with [orGuests] then one of the
+  /// guests'. [all] is what both avoid. Null when there is none or the recipe is
+  /// unknown. The server's `keyStillServed` tries them in the same order.
   static String? _keyStillServed(
     Recipe? recipe,
     WeeklyMenuPlanEntry entry,
-    EntryVariant variant,
-    UserAllergenPreferences avoided,
-  ) {
+    EntryVariant variant, {
+    required UserAllergenPreferences household,
+    required UserAllergenPreferences all,
+    required bool orGuests,
+  }) {
     if (recipe == null || variant.reasonKey == null) return null;
     final verdict = AllergenVerdict.forEntry(
       recipe,
       entry.variants,
-      allergens: avoided.trackedAllergens,
-      diets: avoided.trackedDietary,
+      allergens: all.trackedAllergens,
+      diets: all.trackedDietary,
     );
-    for (final byKey in [verdict.allergens, verdict.diets]) {
-      for (final key in byKey.keys.toList()..sort()) {
-        if (byKey[key]!.picks.containsKey(variant.ingredientIndex)) return key;
+    final home = {...household.trackedAllergens, ...household.trackedDietary};
+    for (final atHome in [true, if (orGuests) false]) {
+      for (final byKey in [verdict.allergens, verdict.diets]) {
+        for (final key in byKey.keys.toList()..sort()) {
+          if (home.contains(key) == atHome &&
+              byKey[key]!.picks.containsKey(variant.ingredientIndex)) {
+            return key;
+          }
+        }
       }
     }
     return null;
@@ -272,23 +309,27 @@ abstract final class EntryChoiceWriter {
   }
 
   /// [plan] without each swap on one person's portion whose need nobody has
-  /// any more ([explains] says no). The dish is then cooked for that person as
-  /// for the others, and its row must not go on telling a need.
+  /// any more: [explains] says no, and no guest of a party at the dish has it.
+  /// The dish is then cooked for that person as for the others, and its row must
+  /// not go on telling a need.
   static WeeklyMenuPlan withoutGonePortions(
     WeeklyMenuPlan plan,
     bool Function(String need) explains,
   ) {
-    bool gone(EntryVariant v) =>
-        v.isPortionSwap && !explains(v.reasonKey.orEmpty());
-    if (!plan.entries.any((e) => e.variants.any(gone))) return plan;
+    bool gone(WeeklyMenuPlanEntry e, EntryVariant v) =>
+        v.isPortionSwap &&
+        !explains(v.reasonKey.orEmpty()) &&
+        !_guestsNeed(plan, e, v);
+    bool anyGone(WeeklyMenuPlanEntry e) => e.variants.any((v) => gone(e, v));
+    if (!plan.entries.any(anyGone)) return plan;
     return plan.copyWith(
       entries: [
         for (final e in plan.entries)
-          if (e.variants.any(gone))
+          if (anyGone(e))
             e.copyWith(
               variants: List.unmodifiable([
                 for (final v in e.variants)
-                  if (!gone(v)) v,
+                  if (!gone(e, v)) v,
               ]),
             )
           else

@@ -36,6 +36,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   row does not say; no async, no Firebase)
 - `lib/services/tagging/dried_fruit.dart` (pure functions — whether a row is dried fruit that may
   hold sulfites; no async, no Firebase)
+- `lib/services/tagging/dried_lasagne_sheets.dart` (pure function — whether a row read as ready-made
+  lasagne names dried sheets only; no async, no Firebase)
 - `lib/services/tagging/household_meaning_key.dart`, `household_lookup_reader.dart` and
   `household_statuses.dart` beside it (pure functions — which line the household may answer for
   and under which key, and what its answers make of a lookup and of the statuses; no async, no
@@ -77,6 +79,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   hemma" writes, how many days a food lasts in the fridge, and what the pantry takes off a list; no async, no Firebase). The table is made by
   `dart run tools/food_keeping_build.dart` from the ingredient registry
 - `lib/services/shopping/ingredient_categorizer.dart` (pure-compute rule engine — no async, no Firebase)
+- `lib/services/shopping/shopping_aisle.dart` (pure function — which aisle a shopping row goes
+  under, around `ingredient_categorizer.dart`; no async, no Firebase)
 - `lib/services/shopping/shopping_dietary_hints.dart` (pure function — which allergy reminder
   a shopping row gets from its ingredient properties; no async, no Firebase)
 - `lib/services/shopping/shopping_item_suggester.dart` (pure function — which items "Lägg till vara" offers while the name is typed, from names it is handed; no async, no Firebase, no AI)
@@ -97,6 +101,10 @@ These services intentionally don't extend `BaseService` because they're pure-com
 - `lib/services/menu/party_edits.dart`, `party_merge.dart` and `party_needs_verdict.dart` (pure
   functions — how a party in the week is made and changed, how two saves of one are joined, and
   whether a dish is what its food must be; no async, no Firebase)
+- `lib/services/menu/guest_dish_verdict.dart` (pure function — the guests' verdict on a recipe
+  opened from a party; no async, no Firebase)
+- `lib/services/menu/recipe_guest_needs.dart` (top-level lookup that reads the week through the
+  `readWeek` function it is given, for a recipe opened outside the week)
 - `lib/services/menu/lunchbox_days_store.dart` (device-local SharedPreferences store for
   the weekdays that need a lunchbox or a middag; no Firebase, never throws)
 - `lib/services/menu/dish_familiarity.dart`, `menu_draw.dart` and `wish_tally.dart` beside it, and

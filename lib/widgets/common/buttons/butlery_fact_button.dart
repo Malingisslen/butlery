@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import 'package:butlery/theme/app_dimensions.dart';
 import 'package:butlery/theme/app_mode_colors.dart';
@@ -140,7 +141,7 @@ class ButleryFactLine extends StatelessWidget {
       '\u00b7',
       style: AppTextStyles.bodySmall.copyWith(color: cs.onSurfaceVariant),
     );
-    return Wrap(
+    return _FactWrap(
       spacing: AppDimensions.space4,
       // A wrapped line keeps room between the two rows of touch targets.
       runSpacing: AppDimensions.space16,
@@ -152,5 +153,82 @@ class ButleryFactLine extends StatelessWidget {
         ],
       ],
     );
+  }
+}
+
+/// A [Wrap] of facts with a separator at every odd child, drawn only between
+/// two facts that share its line.
+class _FactWrap extends Wrap {
+  const _FactWrap({
+    required super.spacing,
+    required super.runSpacing,
+    required super.crossAxisAlignment,
+    required super.children,
+  });
+
+  @override
+  RenderWrap createRenderObject(BuildContext context) => _RenderFactWrap(
+    spacing: spacing,
+    runSpacing: runSpacing,
+    crossAxisAlignment: crossAxisAlignment,
+    textDirection: Directionality.of(context),
+  );
+}
+
+class _RenderFactWrap extends RenderWrap {
+  _RenderFactWrap({
+    super.spacing,
+    super.runSpacing,
+    super.crossAxisAlignment,
+    super.textDirection,
+  });
+
+  final _hidden = <RenderBox>{};
+
+  static Rect _rectOf(RenderBox child) =>
+      (child.parentData! as WrapParentData).offset & child.size;
+
+  static bool _sameLine(RenderBox a, RenderBox b) =>
+      _rectOf(a).top < _rectOf(b).bottom && _rectOf(b).top < _rectOf(a).bottom;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    _hidden.clear();
+    final children = getChildrenAsList();
+    for (var i = 1; i < children.length - 1; i += 2) {
+      final dot = children[i];
+      final before = _sameLine(children[i - 1], dot);
+      final after = _sameLine(dot, children[i + 1]);
+      if (before && after) continue;
+      _hidden.add(dot);
+      if (!before && !after) {
+        // Alone on its line: the line goes with it.
+        final gone = dot.size.height + runSpacing;
+        for (final child in children.skip(i + 1)) {
+          (child.parentData! as WrapParentData).offset -= Offset(0, gone);
+        }
+        size = constraints.constrain(Size(size.width, size.height - gone));
+      }
+      if (before || !after) continue;
+      // The separator opens the line, so the facts on it move up to the edge.
+      final step = dot.size.width + spacing;
+      final shift = textDirection == TextDirection.rtl ? step : -step;
+      for (final child in children.skip(i + 1)) {
+        if (!_sameLine(dot, child)) break;
+        (child.parentData! as WrapParentData).offset += Offset(shift, 0);
+      }
+    }
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      if (_hidden.contains(child)) continue;
+      context.paintChild(
+        child,
+        (child.parentData! as WrapParentData).offset + offset,
+      );
+    }
   }
 }

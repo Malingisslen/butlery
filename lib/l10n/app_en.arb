@@ -1208,6 +1208,33 @@
   "recipeShareExternal": "Share externally",
   "recipeCopyLink": "Copy link",
   "recipeLinkCopied": "Link copied",
+  "recipeShareSheetTitle": "Share the recipe",
+  "recipeShareSendLink": "Send link",
+  "recipeShareAsText": "Send as text",
+  "recipeLinkStop": "Turn off the link",
+  "recipeLinkEveryone": "Anyone with the link can see the recipe.",
+  "recipeLinkIsCopied": "The link is copied",
+  "recipeLinkStopped": "The link is turned off",
+  "recipeLinkWorking": "Working on the link",
+  "recipeLinkStateUnknown": "Could not check whether the link is on.",
+  "recipeLinkOnNotHandedOut": "The link is on, but it could not be fetched. Try again.",
+  "recipeLinkStillOn": "The link is still on.",
+  "recipeLinkCloseUnknown": "Could not check whether the link was turned off. Try again.",
+  "recipeLinkReopenFailed": "The link could not be turned on again.",
+  "recipeLinkReopenUnknown": "Could not check whether the link was turned on again. Open Share to see.",
+  "recipeLinkFailLinksOff": "Links are turned off right now.",
+  "recipeLinkFailRecipeGone": "The recipe is not saved online, so it cannot have a link.",
+  "recipeLinkFailRecipeShared": "Others are part of the recipe, so it cannot have a link.",
+  "recipeLinkFailAccountGone": "This account cannot create links.",
+  "recipeLinkFailBlocked": "The link has been stopped and cannot be turned on.",
+  "recipeLinkFailCoarseWords": "The recipe has words that cannot be shared with a link.",
+  "recipeLinkFailGuest": "Create an account to share with a link.",
+  "recipeLinkFailAccountTooNew": "The account is new. Verify your email or try again in an hour.",
+  "recipeLinkFailNotAllowed": "Your account cannot share with a link.",
+  "recipeLinkFailRateLimited": "You have created many links in a short time. Try again later.",
+  "recipeLinkFailOffline": "The server did not answer. Check your connection and try again.",
+  "recipeLinkFailSignedOut": "Sign in again to share with a link.",
+  "recipeLinkFailOther": "That did not work right now. Try again in a while.",
   "recipeSourceFrom": "From {host}",
   "@recipeSourceFrom": {
     "placeholders": {
@@ -3991,6 +4018,17 @@
   "recipeSave": "Save recipe",
   "recipeSaving": "Saving recipe …",
   "recipeFormMoreDetails": "More details",
+  "recipeFormMoreDetailsRating": "Rating {rating}",
+  "@recipeFormMoreDetailsRating": {
+    "description": "Summary on the Fler uppgifter row: the recipe's rating",
+    "placeholders": {"rating": {"type": "String"}}
+  },
+  "recipeFormMoreDetailsSource": "Source",
+  "recipeFormMoreDetailsTags": "{count, plural, =1{1 tag} other{{count} tags}}",
+  "@recipeFormMoreDetailsTags": {
+    "description": "Summary on the Fler uppgifter row: number of tags",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "searchFiltersActive": "{count, plural, =1{1 filter active} other{{count} filters active}}",
   "@searchFiltersActive": {
     "placeholders": {
@@ -5648,9 +5686,10 @@
   "onboardingAgeGateParentTitle": "An adult can create the account",
   "onboardingAgeGateParentBody": "A parent creates their own account and adds you as a guest in the household. Then meals are planned with you in mind.",
   "onboardingAgeGateNothingSaved": "The account you started creating is deleted. Nothing is saved.",
-  "onboardingWelcomeQuestionAllergens": "What the household can't eat",
+  "onboardingWelcomeQuestionAllergens": "What you can't eat",
   "onboardingWelcomeQuestionRecipe": "A recipe you already cook",
-  "onboardingAllergenNote": "This applies to you. You can add allergies for others in the household later. If you choose any, recipes with unknown allergen content are never planned automatically.",
+  "onboardingAllergenNote": "This applies to you. You add children's allergies later under My household. Other adults share theirs from their own account. If you choose any, recipes with unknown allergen content are never planned automatically.",
+  "onboardingImportLinkHeld": "The recipe opens when the introduction is done.",
   "onboardingImportFromClipboard": "Taken from your clipboard. Change it if it was the wrong link.",
   "onboardingImportSkipNote": "{kind, select, one{If you skip, you get one starter recipe and a ready-made example week. You never start in an empty app.} other{If you skip, you get {count} starter recipes and a ready-made example week. You never start in an empty app.}}",
   "@onboardingImportSkipNote": {
@@ -7256,6 +7295,12 @@
   "tiktokOriginalText": "Original text from TikTok:",
   "tiktokIdentifiedIngredients": "Identified ingredients:",
   "textImportSourceUrl": "Imported from text",
+  "signOutNotificationsMayContinue": "Notifications may keep arriving until you open the app with a connection.",
+  "@signOutNotificationsMayContinue": {},
+  "taggingTagsKept": "The earlier tags were kept.",
+  "@taggingTagsKept": {},
+  "photoImportSourceUrl": "Imported from photo",
+  "@photoImportSourceUrl": {},
   "assistedImportSelectInstructionsError": "Select at least one instruction",
   "assistedImportEnterRecipeName": "Enter a recipe name",
   "assistedImportAddIngredientError": "Add at least one ingredient",
@@ -10254,10 +10299,23 @@
   "familyAddTitle": "Add guest",
   "familyEditTitle": "Edit guest",
   "familyNameLabel": "name",
-  "familyNameHint": "A nickname or initial is enough – we don't need a full name.",
+  "familyNameHint": "A nickname or initial is enough",
   "familyColorLabel": "colour",
   "familyAgeBandLabel": "age group",
   "familyAgeBandHint": "Coarse age group only – no birth date is stored.",
+  "familyChildrenAdultsOnly": "Only an adult in the household can add, change or remove a child.",
+  "@familyChildrenAdultsOnly": {
+    "description": "Mitt hushåll, shown to a teenager: under the people list and in the diner form (BUT-2751)"
+  },
+  "familyDislikesLine": "Does not like {items}",
+  "@familyDislikesLine": {
+    "description": "A child's row that does not open, for a teenager: the disliked foods, comma-separated",
+    "placeholders": { "items": { "type": "String" } }
+  },
+  "familyAdultAllergenNote": "An adult shares their allergies from their own account. Having a guest? Put the need in the week’s wish, for example “utan nötter”.",
+  "familyAdultSwitchTitle": "Change to adult?",
+  "familyAdultSwitchBody": "Allergies and special diets are deleted when you save, since an adult has to agree to storing them in person. The weekly menu stops taking them into account, and dishes already in the week can change.",
+  "familyAdultSwitchConfirm": "Change and delete",
   "familyConsentSectionTitle": "consent",
   "familyConsentRequiredBadge": "required",
   "familyGuardianConsentText": "I am the guardian and consent to {name}'s name and age group being stored to plan the household's meals. Meal ratings contribute anonymously to recipes' public average ratings.",
@@ -10298,7 +10356,6 @@
     }
   },
   "familyConsentChildWord": "the child",
-  "familyConsentPersonWord": "the person",
   "a11yColorSwatch": "Avatar colour {index}",
   "@a11yColorSwatch": {
     "placeholders": {
@@ -12820,7 +12877,7 @@
   "@hemEmptyWriteBody": {
     "description": "HEM-HERO: Hem. Empty state shortcut explanation."
   },
-  "hemEmptyAllergyNote": "Does the household have allergies? Set them first, and Butlery will filter them out of the weekly menu. Always check the packaging as well.",
+  "hemEmptyAllergyNote": "Do you have allergies? Set them first, and Butlery will filter them out of the weekly menu. You add children's allergies under My household. Always check the packaging as well.",
   "@hemEmptyAllergyNote": {
     "description": "HEM-HERO: Hem. Empty state allergy reminder."
   },
@@ -14925,11 +14982,11 @@
   "@guestNotNow": {
     "description": "Guest mode: dismiss button of the guest sheets (BUT-920)"
   },
-  "guestAllergyTitle": "Does anyone in the household have allergies?",
+  "guestAllergyTitle": "Do you have allergies?",
   "@guestAllergyTitle": {
     "description": "Guest mode: allergy card title on Hem (BUT-920)"
   },
-  "guestAllergyBody": "Set them up and Butlery will filter them out of recipes and the weekly menu. Always check the packaging as well.",
+  "guestAllergyBody": "Set them up and Butlery will filter them out of recipes and the weekly menu. You can add children's allergies once you have an account. Always check the packaging as well.",
   "@guestAllergyBody": {
     "description": "Guest mode: allergy card body on Hem (BUT-920)"
   },
@@ -23100,6 +23157,12 @@
   "@partyAlreadyThere": {"description": "notice", "placeholders": {"title": {"type": "String"}}},
   "partyNoSafeSuggestions": "None of your recipes is safe to suggest. Search yourself, or change what the food must be.",
   "@partyNoSafeSuggestions": {"description": "no suggestion for a party dish"},
+  "partySafeAllInWeek": "What is safe is already in the week. Search yourself, or change what the food must be.",
+  "@partySafeAllInWeek": {"description": "no suggestion for a party dish: every safe one is planned already"},
+  "partySafeOffWish": "What is safe is already in the week or does not follow the week's wish. Search yourself.",
+  "@partySafeOffWish": {"description": "no suggestion for a party dish: the safe ones are planned already or do not follow the week's wish"},
+  "partyMovePassedDay": "The dinner party can't be moved to a day that is over, because “The food must be” would stop applying.",
+  "@partyMovePassedDay": {"description": "notice when a party with chosen needs is moved to a day that is over; quotes partyNeedsRow"},
   "partySuggestionsFailed": "The suggestions could not be loaded",
   "@partySuggestionsFailed": {"description": "row with retry"},
   "partyUncheckedDiet": "The diet is not checked for {recipe}.",
@@ -23128,6 +23191,12 @@
   "@partyAskKept": {"placeholders": {"day": {"type": "String"}, "count": {"type": "int"}}},
   "partyLostInMerge": "The dinner party on {day} was not saved, because the week was changed at the same time.",
   "@partyLostInMerge": {"placeholders": {"day": {"type": "String"}}},
+  "guestNeedsBroken": "Not right for the dinner party. {contains}",
+  "@guestNeedsBroken": {"description": "recipe page and cooking mode, a dish on a dinner party that holds what a guest cannot eat; contains is partyContains", "placeholders": {"contains": {"type": "String"}}},
+  "guestNeedsUnchecked": "Not checked for the dinner party: {foods}",
+  "@guestNeedsUnchecked": {"description": "recipe page and cooking mode; names the foods nobody could rule out, never a claim of free from", "placeholders": {"foods": {"type": "String"}}},
+  "guestNeedsUnread": "The week could not be read. If this is for a dinner party, the dish is not checked for the guests.",
+  "@guestNeedsUnread": {"description": "recipe page and cooking mode, when the week the dish was opened from could not be read"},
   "weekTemplateDietUnchecked": "Diet not checked",
   "@weekTemplateDietUnchecked": {},
   "usualWeeksMore": "More usual weeks",
@@ -23208,6 +23277,28 @@
   "@usualWeeksSaveFailed": {"description": "BUT-2539: several usual weeks."},
   "usualWeeksOwnReturn": "If you remove a week the household stops sharing, and your own saved weeks apply again.",
   "@usualWeeksOwnReturn": {"description": "BUT-2539: several usual weeks."},
+  "linkedRecipePageTitle": "Recipe",
+  "linkedRecipeLoading": "Fetching the recipe …",
+  "linkedRecipeGoneTitle": "There is no recipe here",
+  "linkedRecipeGoneBody": "The link may have been turned off.",
+  "linkedRecipeOfflineTitle": "You are offline",
+  "linkedRecipeOfflineBody": "Connect to the internet and try again.",
+  "linkedRecipeRateTitle": "Wait a moment",
+  "linkedRecipeRateBody": "You have opened many links in a short time. Try again later.",
+  "linkedRecipeErrorTitle": "The recipe could not be opened",
+  "linkedRecipeErrorBody": "Try again in a little while.",
+  "linkedRecipeReport": "Report",
+  "linkedRecipeReportSubject": "Report of a recipe",
+  "linkedRecipeReportBody": "Describe what is wrong with the recipe:",
+  "linkedRecipeMailFailed": "Could not open the email client",
+  "linkedRecipeMissingPart": "The recipe for “{name}” is missing here.",
+  "@linkedRecipeMissingPart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "weeklyMenuPairedNextWeek": "Next week is filled too",
   "@weeklyMenuPairedNextWeek": {
     "description": "BUT-2548: line under the week header when next week was filled by the same wish."

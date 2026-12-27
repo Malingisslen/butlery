@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:butlery/viewmodels/recipe_form/clip_description.dart';
+import 'package:butlery/core/bootstrap/handlers/recipe_link_handler.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -275,7 +276,14 @@ class _OnboardingImportContentState extends State<_OnboardingImportContent> {
     }
     if (!mounted) return;
 
-    if (result is ImportSavedForLater) {
+    if (result is ImportRecipeLink) {
+      // Opening it here would cover the introduction.
+      holdRecipeLink(result.code);
+      _urlController.clear();
+      viewModel.clearInput();
+      setState(() => _fromClipboard = false);
+      SnackBarUtils.showInfo(context, context.l10n.onboardingImportLinkHeld);
+    } else if (result is ImportSavedForLater) {
       _urlController.clear();
       setState(() => _fromClipboard = false);
       SnackBarUtils.showInfo(context, context.l10n.importWaitingSaved);

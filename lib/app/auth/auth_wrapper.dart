@@ -20,6 +20,7 @@ import 'package:butlery/core/bootstrap/handlers/acquisition_flush_handler.dart';
 import 'package:butlery/core/bootstrap/handlers/deep_link_handler.dart';
 import 'package:butlery/services/analytics/pending_acquisition.dart';
 import 'package:butlery/core/bootstrap/handlers/incoming_share_handler.dart';
+import 'package:butlery/core/bootstrap/handlers/recipe_link_handler.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/providers/application_provider.dart';
@@ -146,6 +147,9 @@ class _AuthWrapperState extends State<AuthWrapper> {
         AppLogger.debug('AuthWrapper: User signed out');
         // A channel learned for one person must not follow the next one.
         if (_wasAuthenticated) PendingAcquisition.clear();
+        // The next sign-in answers the terms and the introduction again
+        // before a linked recipe may open (BUT-681).
+        RecipeLinkReadiness.reset();
       }
       _wasAuthenticated = user != null;
     }
@@ -322,7 +326,10 @@ class _AuthWrapperState extends State<AuthWrapper> {
     return TermsCheckpoint(
       key: ValueKey(user.uid),
       uid: user.uid,
-      child: AuthWrapper.mainMenuBuilder(context),
+      child: RecipeLinkCheckpoint(
+        uid: user.uid,
+        child: AuthWrapper.mainMenuBuilder(context),
+      ),
     );
   }
 }

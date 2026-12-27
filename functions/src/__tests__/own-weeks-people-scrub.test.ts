@@ -11,6 +11,10 @@
  * - A failed week does not stop the others, a repeat lowers nothing twice, and
  *   a week or an account deleted meanwhile is not created again.
  * - No log row and no error holds an id.
+ * - BUT-2740: an allergy nobody has any more is no dish's reason, after a
+ *   deletion or a withdrawn consent (`onDinerProfileUpdated`).
+ * - BUT-2748: nor after an adult leaves, erases their account or stops sharing
+ *   (`onHouseholdAllergenShareWritten`).
  *
  * Run with: npm run test:own-weeks-people-scrub
  */
@@ -21,15 +25,22 @@ import { getApps, initializeApp } from "firebase-admin/app";
 import { runTests, assertEqual, UnitCase } from "./_unit-runner";
 import { FakeFirestore, FakeFirestoreOptions } from "./_fake-firestore";
 import { handleDinerProfileDeleted } from "../family/on-diner-profile-deleted";
-import { handleHouseholdWritten } from "../family/on-household-written";
+import { handleDinerProfileUpdated, onDinerProfileUpdated } from "../family/on-diner-profile-updated";
+import { handleHouseholdWritten as handleWritten } from "../family/on-household-written";
+import { handleHouseholdAllergenShareWritten } from "../family/on-household-allergen-share-written";
 import { mayWriteOver } from "../family/household-week-handover";
 import { scrubPeopleFromOwnWeeks } from "../family/own-weeks-people-scrub";
 import { WEEK_PAGE_SIZE } from "../family/week-people-scrub";
+import { RENEWAL_WAIT_MS } from "../family/week-reason-scrub";
 import { CASCADE_MAX_EVENT_AGE_MS, CASCADE_TIMEOUT_MS } from "../shared/with-timeout";
 
 if (!getApps().length) {
   initializeApp({ projectId: "butlery-test-own-weeks-people-scrub" });
 }
+
+/** The real handler without the seconds it gives a consent being renewed. */
+const handleHouseholdWritten = (...[db, id, before, after, now, run]: Parameters<typeof handleWritten>) =>
+  handleWritten(db, id, before, after, now, { wait: async () => undefined, ...run });
 
 type Doc = Record<string, unknown>;
 
@@ -148,7 +159,232 @@ function checkScrubbed(before: Doc, after: Doc | undefined, id: string, label: s
   assertEqual(json(after.entries), json(before.entries), `${label} dishes and cook`);
 }
 
+/** A diner profile as the app writes it (`DinerProfile.toFirestore`). */
+const profileWith = (allergens: string[], diets: string[] = []): Doc => ({
+  householdId: HID,
+  name: "Kim",
+  ageBand: "child",
+  allergenPreferences: {
+    trackedAllergens: allergens, trackedDietary: diets,
+    showOnDetail: true, showCoverage: true, includeUnknownInMenu: null,
+  },
+  guardianConsent: {
+    byUid: ANNA, at: STAMP, consentVersion: "v2", includesAllergenConsent: true,
+  },
+  createdBy: ANNA, createdAt: STAMP, updatedAt: STAMP, schemaVersion: 1,
+});
+
+/** The same profile after "Ta tillbaka samtycket": the whole document, set. */
+const withdrawn = (profile: Doc): Doc => {
+  const { allergenPreferences: _gone, ...rest } = profile;
+  return {
+    ...rest,
+    guardianConsent: { ...(rest.guardianConsent as Doc), includesAllergenConsent: false },
+  };
+};
+
+const row = (kind: string, reasonKey: string | null, extra: Doc = {}): Doc => ({
+  entryId: "e1", ingredientIndex: 0, lineHash: "0123456789abcdef",
+  chosen: "margarin", kind, reasonKey, auto: true, personId: null, ...extra,
+});
+const ROWS = [
+  row("choice", "mjölk"),
+  row("swap", "mjölk", { ingredientIndex: 1 }),
+  row("portionSwap", "mjölk", { ingredientIndex: 2 }),
+  row("choice", "ägg", { ingredientIndex: 3 }),
+];
+const WITHOUT_REASON = [
+  row("choice", null), row("swap", null, { ingredientIndex: 1 }), ROWS[3],
+];
+
+/** [family] where every week holds [ROWS] and Bo shares that he avoids eggs. */
+function familyWithChoices(options: FakeFirestoreOptions = {}, extra: Doc = {}): FakeFirestore {
+  const fs = family(options);
+  for (const path of [shared(), own(ANNA), own(BO)]) {
+    Object.assign(fs.docs.get(path) as Doc, { variants: ROWS, ...extra });
+  }
+  fs.seed(`household_allergen_shares/${HID}_${BO}`, {
+    householdId: HID, userId: BO, trackedAllergens: ["ägg"], trackedDietary: [], consentVersion: "v3",
+  });
+  return fs;
+}
+
+const variantsAt = (fs: FakeFirestore, path: string): string => json(fs.read(path)?.variants);
+const milk = profileWith(["mjölk"]);
+const deleteKim = (fs: FakeFirestore) => handleDinerProfileDeleted(fs.db, CHILD, milk);
+/** Kim's stored profile loses its allergies, and the trigger is delivered. */
+const withdrawKim = (fs: FakeFirestore) => {
+  fs.seed(`diner_profiles/${CHILD}`, withdrawn(milk));
+  return handleDinerProfileUpdated(fs.db, milk, withdrawn(milk));
+};
+const bothWays: [string, (fs: FakeFirestore) => Promise<void>][] =
+  [["deleted", deleteKim], ["consent withdrawn", withdrawKim]];
+
 const cases: UnitCase[] = [
+  {
+    name: "an allergy nobody has is no reason in any week: own food stays, a portion's swap goes",
+    fn: async () => {
+      for (const [label, run] of bothWays) {
+        const fs = familyWithChoices();
+        await run(fs);
+        for (const uid of [ANNA, BO]) {
+          const stored = fs.read(own(uid)) as Doc;
+          assertEqual(json(stored.variants), json(WITHOUT_REASON), `${label}: ${uid}'s week`);
+          assertEqual(stored.baseRevId, "old", `${label}: one new revision, people and reasons together`);
+          assertEqual((stored.updatedAt as Timestamp).isEqual(STAMP), true, `${label}: updatedAt`);
+        }
+        // The household's week refuses a choice without a reason (H-84).
+        assertEqual(variantsAt(fs, shared()), json(WITHOUT_REASON.slice(1)), `${label}: the household's week`);
+        assertEqual(names(fs.read(own(ANNA)), CHILD), label !== "deleted", `${label}: who eats`);
+        const writes = fs.writes.length;
+        await run(fs);
+        assertEqual(
+          fs.writes.slice(writes).filter((w) => w.path.includes("20")).length, 0,
+          `${label}: a second delivery writes no week`);
+      }
+    },
+  },
+  {
+    name: "a need somebody still has stays the reason: a sibling's, a member's, one's own or another household's",
+    fn: async () => {
+      const kept: [string, (fs: FakeFirestore) => void, string[]][] = [
+        ["a sibling", (fs) => fs.seed("diner_profiles/lo", milk), [shared(), own(ANNA), own(BO)]],
+        ["Bo's share", (fs) => fs.seed(`household_allergen_shares/${HID}_${BO}`, {
+          householdId: HID, userId: BO, trackedAllergens: ["ägg", "mjölk"], trackedDietary: [],
+        }), [shared(), own(ANNA), own(BO)]],
+        ["Anna's own list, not shared", (fs) => fs.seed(prefsOf(ANNA), {
+          allergenPreferences: { trackedAllergens: ["mjölk"], trackedDietary: [] },
+        }), [own(ANNA)]],
+        ["Anna's other household", (fs) => {
+          fs.seed(`households/${OTHER_HID}`, household([ANNA]));
+          fs.seed("diner_profiles/mio", { ...milk, householdId: OTHER_HID });
+        }, [own(ANNA)]],
+      ];
+      for (const [way, run] of bothWays) {
+        for (const [label, seed, stays] of kept) {
+          const fs = familyWithChoices();
+          seed(fs);
+          await run(fs);
+          for (const path of [shared(), own(ANNA), own(BO)]) {
+            assertEqual(variantsAt(fs, path) === json(ROWS), stays.includes(path), `${way}, ${label}: ${path}`);
+          }
+        }
+      }
+    },
+  },
+  {
+    name: "a portion's swap a party's guests need stays in one's own week; the choice keeps its food, not its reason",
+    fn: async () => {
+      for (const [label, run] of bothWays) {
+        // A week far ahead, so the party is never over when this runs.
+        const path = own(ANNA, "2090-W10");
+        const fs = familyWithChoices();
+        fs.seed(path, week(ANNA, [ANNA], { variants: ROWS, partyNeeds: "mon:mjölk;" }));
+        await run(fs);
+        assertEqual(variantsAt(fs, path),
+          json([WITHOUT_REASON[0], WITHOUT_REASON[1], ROWS[2], ROWS[3]]), label);
+        assertEqual(variantsAt(fs, own(ANNA)), json(WITHOUT_REASON), `${label}: the week without a party`);
+      }
+    },
+  },
+  {
+    name: "when it cannot be read who has a need no reason goes, the people still do, and the next run finishes",
+    fn: async () => {
+      for (const unread of ["household_allergen_shares", "diner_profiles"]) {
+        const fs = familyWithChoices();
+        let broken = true;
+        const real = fs.collection.bind(fs);
+        fs.collection = ((name: string) => {
+          const col = real(name);
+          return !broken || name !== unread ? col : {
+            ...col,
+            where: () => ({ get: async () => { throw Object.assign(new Error(`refused at ${name}/x`), { code: 14 }); } }),
+          };
+        }) as typeof fs.collection;
+        const failure = await failureOf(deleteKim(fs));
+        assertEqual(failure.includes("did not finish (code 14)"), true, failure);
+        for (const word of [unread, "mjölk", HID, ANNA]) {
+          assertEqual(failure.includes(`${word}/`) || failure.includes(ANNA), false, failure);
+        }
+        for (const path of [shared(), own(ANNA), own(BO)]) {
+          assertEqual(variantsAt(fs, path), json(ROWS), `${unread}: ${path} reasons`);
+          assertEqual(names(fs.read(path), CHILD), false, `${unread}: ${path} people`);
+        }
+        broken = false;
+        await deleteKim(fs);
+        assertEqual(variantsAt(fs, own(ANNA)), json(WITHOUT_REASON), `${unread}: the next run`);
+        assertEqual(variantsAt(fs, shared()), json(WITHOUT_REASON.slice(1)), `${unread}: the household's week`);
+      }
+    },
+  },
+  {
+    name: "a profile that loses nothing, or gets it back before the run, changes nothing",
+    fn: async () => {
+      const fs = familyWithChoices();
+      const before = snapshot(fs);
+      fs.collection = (() => { throw new Error("nothing is to be read"); }) as typeof fs.collection;
+      await handleDinerProfileUpdated(fs.db, milk, { ...milk, name: "Kimmy" });
+      await handleDinerProfileUpdated(fs.db, milk, profileWith(["mjölk", "ägg"], ["vegansk"]));
+      await handleDinerProfileUpdated(fs.db, withdrawn(milk), milk);
+      await handleDinerProfileUpdated(fs.db, undefined, undefined);
+      assertEqual(snapshot(fs), before, "untouched");
+
+      const back = familyWithChoices();
+      back.seed(`diner_profiles/${CHILD}`, milk);
+      await handleDinerProfileUpdated(back.db, milk, withdrawn(milk));
+      assertEqual(back.writes.length, 0, "the need is back");
+    },
+  },
+  {
+    name: "a dish added between the page and the transaction stays, and only the reason leaves",
+    fn: async () => {
+      let edited = false;
+      const fs = familyWithChoices({
+        retryTransactions: 2,
+        onTransactionAttempt: (_n, store) => {
+          const doc = store.docs.get(own(ANNA)) as Doc;
+          if (!edited) (doc.entries as Doc[]).push({ id: "e2", day: "tue", slot: "middag", recipeId: "r2", recipeTitle: "Paj" });
+          edited = true;
+        },
+      });
+      await withdrawKim(fs);
+      assertEqual((fs.read(own(ANNA))?.entries as Doc[]).length, 2, "the new dish");
+      assertEqual(variantsAt(fs, own(ANNA)), json(WITHOUT_REASON), "rows");
+    },
+  },
+  {
+    name: "a week left without rows has no `variants` field",
+    fn: async () => {
+      const fs = familyWithChoices({}, { variants: [ROWS[2]] });
+      await withdrawKim(fs);
+      for (const path of [shared(), own(ANNA)]) {
+        assertEqual("variants" in (fs.read(path) as Doc), false, path);
+      }
+    },
+  },
+  {
+    name: "no log row of a removed reason holds the key or an id",
+    fn: async () => {
+      for (const [label, run] of bothWays) {
+        const out = await logged(() => run(familyWithChoices()));
+        assertEqual(out.length > 0, true, `${label} logs`);
+        for (const word of ["mjölk", HID, ANNA, BO, CHILD, "weekly_menu_plans"]) {
+          assertEqual(out.includes(word), false, `${label}: ${out}`);
+        }
+      }
+    },
+  },
+  {
+    name: "onDinerProfileUpdated listens to the profiles and is retried",
+    fn: () => {
+      const { eventTrigger } = (onDinerProfileUpdated as unknown as {
+        __endpoint: { eventTrigger: { retry: boolean; eventType: string; eventFilterPathPatterns: { document: string } } };
+      }).__endpoint;
+      assertEqual(eventTrigger.eventFilterPathPatterns.document, "diner_profiles/{profileId}", "path");
+      assertEqual(eventTrigger.eventType.endsWith(".updated"), true, eventTrigger.eventType);
+      assertEqual(eventTrigger.retry, true, "retry");
+    },
+  },
   {
     name: "a deleted diner profile leaves every week and usual week, and stays as cook",
     fn: async () => {
@@ -369,6 +605,130 @@ const cases: UnitCase[] = [
       assertEqual((fs.read(prefsOf(ANNA)) as Doc).usualWeeksEpoch, 3, "Anna's epoch");
       const since = STAMP.toMillis() + 60 * 60 * 1000;
       assertEqual(mayWriteOver(annas, since), mayWriteOver(before, since), "a handover decides as before");
+    },
+  },
+  {
+    name: "a leaver's own weeks lose every reason but those of their own list, another household or a coming party",
+    fn: async () => {
+      const keys = ["ägg", "mjölk", "nötter", "fisk", "soja"];
+      const portions = keys.map((key, i) => row("portionSwap", key, { ingredientIndex: i }));
+      const start = () => {
+        const fs = family();
+        // Bo has eggs himself, Mio in his other household nuts, and his guests fish.
+        fs.seed(prefsOf(BO), { allergenPreferences: { trackedAllergens: ["ägg"], trackedDietary: [] } });
+        fs.seed(`households/${OTHER_HID}`, household([BO]));
+        fs.seed("diner_profiles/mio", { householdId: OTHER_HID, allergenPreferences: { trackedAllergens: ["nötter"] } });
+        fs.seed(own(BO, "2090-W10"), week(BO, [BO], {
+          variants: [...portions, row("choice", "mjölk", { ingredientIndex: 9 })], partyNeeds: "mon:fisk;",
+        }));
+        fs.seed(`households/${HID}`, household([ANNA]));
+        return fs;
+      };
+      const kept = json([portions[0], portions[2], portions[3], row("choice", null, { ingredientIndex: 9 })]);
+      const fs = start();
+      await handleHouseholdWritten(fs.db, HID, household([ANNA, BO]), household([ANNA]), NOW);
+      assertEqual(variantsAt(fs, own(BO, "2090-W10")), kept, "Bo's week");
+
+      // Mio's parent renews the consent just then: the need is away while the
+      // people are taken out, and back before the reasons are judged.
+      const renewing = start();
+      const mio = renewing.read("diner_profiles/mio") as Doc;
+      renewing.docs.delete("diner_profiles/mio");
+      const waits: number[] = [];
+      await handleWritten(renewing.db, HID, household([ANNA, BO]), household([ANNA]), NOW, {
+        wait: async (ms) => { waits.push(ms); renewing.seed("diner_profiles/mio", mio); },
+      });
+      assertEqual(waits.join(), String(RENEWAL_WAIT_MS), "one wait");
+      assertEqual(variantsAt(renewing, own(BO, "2090-W10")), kept, "a renewal under way costs nothing");
+
+      const unread = start();
+      const real = unread.collection.bind(unread);
+      unread.collection = ((name: string) => name !== "diner_profiles" ? real(name) : {
+        ...real(name),
+        where: (...where: unknown[]) => where[2] === HID ?
+          (real(name) as unknown as { where: (...a: unknown[]) => unknown }).where(...where) :
+          { get: async () => { throw Object.assign(new Error("away"), { code: 14 }); } },
+      }) as typeof unread.collection;
+      const failure = await failureOf(
+        handleHouseholdWritten(unread.db, HID, household([ANNA, BO]), household([ANNA]), NOW));
+      assertEqual(failure.includes("did not finish (code 14)"), true, failure);
+      assertEqual((unread.read(own(BO, "2090-W10"))?.variants as Doc[]).length, 6, "an unread household takes nothing");
+    },
+  },
+  {
+    name: "a leaver who shares another household with everyone still loses the first one's diners' needs",
+    fn: async () => {
+      const fs = familyWithChoices();
+      fs.seed(prefsOf(BO), { allergenPreferences: { trackedAllergens: ["ägg"] } });
+      fs.seed(`households/${HID}`, household([ANNA]));
+      fs.seed(`households/${OTHER_HID}`, household([ANNA, BO]));
+      await handleHouseholdWritten(fs.db, HID, household([ANNA, BO]), household([ANNA]), NOW);
+      assertEqual(variantsAt(fs, own(BO)), json(WITHOUT_REASON), "Bo's");
+      assertEqual(variantsAt(fs, own(ANNA)), json(ROWS), "Anna's: nobody has left her");
+    },
+  },
+  {
+    name: "someone stops sharing: the others' own weeks forget it at once, a swap on their portion too",
+    fn: async () => {
+      const coming = own(ANNA, "2090-W10");
+      const start = () => {
+        const fs = familyWithChoices();
+        fs.seed(prefsOf(ANNA), { allergenPreferences: { trackedAllergens: ["ägg"] } });
+        fs.docs.delete(`diner_profiles/${CHILD}`);
+        fs.seed(own(ANNA, "2025-W10"), week(ANNA, [ANNA], { variants: ROWS }));
+        fs.seed(coming, week(ANNA, [ANNA], { variants: ROWS }));
+        return fs;
+      };
+      const shared = { householdId: HID, userId: BO, trackedAllergens: ["mjölk"], trackedDietary: [] };
+      const stop = (fs: FakeFirestore, run = {}, wait = async () => undefined) =>
+        handleHouseholdAllergenShareWritten(fs.db, shared, undefined, wait, undefined, run);
+
+      const fs = start();
+      await stop(fs);
+      assertEqual(variantsAt(fs, coming), json(WITHOUT_REASON), "a week that is not over");
+      assertEqual(variantsAt(fs, own(ANNA, "2025-W10")), json(WITHOUT_REASON), "a week that is");
+      assertEqual(variantsAt(fs, own(BO)), json(ROWS), "Bo's own weeks are his (BUT-2569)");
+      const writes = fs.writes.length;
+      await stop(fs);
+      assertEqual(fs.writes.length, writes, "a second delivery writes nothing");
+
+      const renewing = start();
+      await stop(renewing, {}, async () => {
+        renewing.seed(`household_allergen_shares/${HID}_${BO}`, shared);
+      });
+      assertEqual(variantsAt(renewing, coming), json(ROWS), "a consent renewed within the wait costs nothing");
+
+      const needed = start();
+      needed.seed(`diner_profiles/${CHILD}`, { householdId: HID, allergenPreferences: { trackedAllergens: ["mjölk"] } });
+      await stop(needed);
+      assertEqual(variantsAt(needed, coming), json(ROWS), "somebody else at home has the need");
+
+      const old = start();
+      await stop(old, { eventTime: new Date(Date.now() - CASCADE_MAX_EVENT_AGE_MS - 60_000).toISOString() });
+      assertEqual(variantsAt(old, coming), json(ROWS), "an old event gives up on the own weeks");
+      assertEqual(variantsAt(old, `households/${HID}/weeks/2026-W52`), json(WITHOUT_REASON.slice(1)),
+        "but not on the household's");
+    },
+  },
+  {
+    name: "when the household's weeks fail the others' own are done all the same, and the run fails",
+    fn: async () => {
+      const fs = familyWithChoices();
+      const real = fs.collection.bind(fs);
+      fs.collection = ((name: string) => {
+        const col = real(name);
+        return name !== "households" ? col : {
+          ...col,
+          where: (col as unknown as { where: unknown }).where,
+          doc: (id: string) => Object.assign(col.doc(id), {
+            collection: () => { throw Object.assign(new Error("refused"), { code: 9 }); },
+          }),
+        };
+      }) as typeof fs.collection;
+      const failure = await failureOf(handleHouseholdAllergenShareWritten(
+        fs.db, { householdId: HID, userId: BO, trackedAllergens: ["mjölk"] }, undefined, async () => undefined));
+      assertEqual(failure.includes("reasons in household weeks did not finish (code 9)"), true, failure);
+      assertEqual(variantsAt(fs, own(ANNA, "2026-W52")) === json(ROWS), false, "Anna's own week is done");
     },
   },
   {

@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+
+import 'package:butlery/constants/preparation_words.dart';
+
 /// BUT-2631: the words in an ingredient name that say it is not the ordinary
 /// product: "laktosfri", "glutenfritt", "växtbaserad", "Alpro", or "(havre)"
 /// after "mjölk". Merging such a row with the ordinary one hides an allergen,
@@ -12,14 +16,22 @@ class FreeFromMarks {
   /// of it ("ca 2 st", "hackad") is dropped.
   factory FreeFromMarks.of(String name) {
     var text = name.toLowerCase().replaceAll(_whitespace, ' ').trim();
-    text = text
+    text = _lettersSpelled(text.replaceAll(_minusL, 'laktosfri'))
+        .replaceAllMapped(
+          _withoutEnglish,
+          (m) => '${_swedish[m[1]] ?? m[1]}fri',
+        )
         .replaceAllMapped(_freeFrom, (m) => '${m[1]}fri')
         .replaceAllMapped(_without, (m) => '${m[1]}fri')
         .replaceAllMapped(_apart, (m) => '${m[1]}fri')
-        .replaceAllMapped(_english, (m) => '${_swedish[m[1]] ?? m[1]}fri')
-        .replaceAll(_minusL, 'laktosfri')
-        .replaceAll(_plantBased, 'växtbaserad')
-        .replaceAllMapped(_negated, (m) => 'ej${m[1]}');
+        .replaceAllMapped(_english, (m) {
+          final of = m[1] ?? m[2]!;
+          return '${_swedish[of] ?? of}fri';
+        })
+        .replaceAll(_plantBased, 'växtbaserad ')
+        .replaceAllMapped(_negated, (m) => 'ej${m[1]}')
+        .replaceAllMapped(_markAhead, (m) => '${m[1] ?? m[2] ?? m[3] ?? m[4]} ')
+        .replaceAll(_beforeMark, ' ');
 
     final marks = <String>{};
     for (final match in _parenthetical.allMatches(text)) {
@@ -75,6 +87,45 @@ class FreeFromMarks {
       FreeFromMarks.of(a).marks.join(' ') ==
       FreeFromMarks.of(b).marks.join(' ');
 
+  /// BUT-2760: "grädde (L)" and "pasta, G" with the letter written out. A
+  /// letter that states an amount, a size or what the food contains stays.
+  static String _lettersSpelled(String text) => text
+      .replaceAllMapped(_letterFree, (m) => _letterMarks[m[1]]!)
+      .replaceAllMapped(
+        _letterCode,
+        (m) => _isLetterMark(m[1]!, m.input, m.start, m.end)
+            ? [for (final c in m[1]!.split('')) _letterMarks[c]].join(' ')
+            : m[1]!,
+      );
+
+  static bool _isLetterMark(String code, String text, int start, int end) {
+    if (_notLetterCodes.contains(code) ||
+        code.split('').toSet().length < code.length) {
+      return false;
+    }
+    final before = text.substring(0, start);
+    final after = text.substring(end);
+    // Only the tail: the pattern is slow on a long name.
+    if (_saysAmount.hasMatch(before.substring(math.max(0, start - 24))) ||
+        _contains.hasMatch(before) ||
+        _isSize.hasMatch(after)) {
+      return false;
+    }
+    if ((code == 'l' || code == 'm') &&
+        (_eggBefore.hasMatch(before) ||
+            _onlyAmount.hasMatch(before) && _eggAhead.hasMatch(after))) {
+      return false;
+    }
+    if (code != 'm') return true;
+    // "m.m." is "med mera", "lax m skinn" is "med", "ost M riven" is a mark.
+    if (_afterM.hasMatch(before)) return false;
+    if (before.trim().isEmpty || _endsPart.hasMatch(after)) {
+      return true;
+    }
+    final next = _nextWord.firstMatch(after)?[1];
+    return next != null && PreparationWords.shouldRemove(next);
+  }
+
   static String? _markOf(String word) {
     if (_anySort.contains(word)) return null;
     final free = _freeWord.firstMatch(word);
@@ -100,6 +151,16 @@ class FreeFromMarks {
     'vego': 'vego',
     'lf': 'laktosfri',
     'gf': 'glutenfri',
+    'df': 'mejerifri',
+    'mf': 'mjölkfri',
+    'ef': 'äggfri',
+    'nf': 'nötfri',
+    'vl': 'låglaktos',
+    've': 'vegansk',
+    'vgn': 'vegansk',
+    // Vegan to some and vegetarian to others, so neither is assumed.
+    'v': 'v',
+    'vg': 'vg',
     'alpro': 'alpro',
     'valio': 'valio',
     'oatly': 'oatly',
@@ -113,6 +174,14 @@ class FreeFromMarks {
     'laktosbefriad': 'laktosfri',
     'laktosbefriat': 'laktosfri',
     'laktosbefriade': 'laktosfri',
+  };
+
+  // As Finland-Swedish recipes mark a food.
+  static const _letterMarks = {
+    'l': 'laktosfri',
+    'g': 'glutenfri',
+    'm': 'mjölkfri',
+    'v': 'v',
   };
 
   static const _plantBrands = {
@@ -159,6 +228,16 @@ class FreeFromMarks {
     'oat',
     'almond',
     'coconut',
+    'lactose',
+    'milk',
+    'dairy',
+    'egg',
+    'eggs',
+    'nut',
+    'nuts',
+    'peanut',
+    'peanuts',
+    'wheat',
   };
 
   static const _swedish = {
@@ -170,6 +249,9 @@ class FreeFromMarks {
     'soy': 'soja',
     'sugar': 'socker',
   };
+
+  // Units, and codes [_markWords] reads whole.
+  static const _notLetterCodes = {'ml', 'mg', 'vl', 'vg', 'v'};
 
   // Dart's \b and \w do not know å, ä and ö.
   static final _whitespace = RegExp(r'\s+');
@@ -195,13 +277,70 @@ class FreeFromMarks {
   );
   static final _apart = RegExp(
     '(?<![a-zåäöéü])(gluten|laktos|mjölkprotein|mjölk|mejeri|ägg|jordnöt|nöt|'
-    'soja|vete)[ -](?:fritt|fria|fri)(?![a-zåäöéü])',
+    'soja|vete|råg|korn|sesam|senap|selleri|lupin|fisk|skaldjur)'
+    '[ -](?:fritt|fria|fri)(?![a-zåäöéü])',
   );
-  static final _english = RegExp('([a-z]+)[ -]free(?![a-zåäöéü])');
+  static const _englishFood =
+      'lactose|gluten|dairy|milk|egg|peanut|nut|soy|wheat';
+  static final _english = RegExp(
+    '(?:([a-z]+)[ -]|(?<![a-zåäöéü])($_englishFood))free(?![a-zåäöéü])',
+  );
+  static final _withoutEnglish = RegExp(
+    '(?<![a-zåäöéü])(?:non|no|without|free from|free of)[ -]?'
+    '($_englishFood)s?(?![a-zåäöéü])',
+  );
   static final _minusL = RegExp('(?<![a-zåäöéü])minus l(?![a-zåäöéü])');
   static final _negated = RegExp(
     '(?<![a-zåäöéü])(?:ej|inte|icke) ([a-zåäöéü]+(?:fritt|fria|fri))'
     '(?![a-zåäöéü])',
   );
-  static final _plantBased = RegExp('(?<![a-zåäöéü])plant[ -]?based');
+  static final _plantBased = RegExp('(?<![a-zåäöéü])plant[ -]?based-?');
+
+  // "glutenfri-pasta", "vegan,riven", "df-pasta" and "dfpasta": the mark is a
+  // word of its own.
+  static final _markAhead = RegExp(
+    '(?<![a-zåäöéü0-9])(?:([a-zåäöéü]{2,}(?:fritt|fria|fri))-(?=[a-zåäöéü]{2})|'
+    '([a-zåäöéü]{2,}(?:fritt|fria|fri|baserade|baserad|baserat)|'
+    '${_markWords.keys.join('|')})[,;/&+.](?=[a-zåäöéü])|'
+    '(lf|gf|df|mf|nf|vgn)-?(?=[a-zåäöéü]{3})|'
+    '(vegan|vl|vg|ve|ef|v)-(?=[a-zåäöéü]{3}))',
+  );
+  // "pasta,glutenfri", "pasta/vegan" and "pasta-gf".
+  static final _beforeMark = RegExp(
+    '(?<=[a-zåäöéü])[,;/&+.-](?='
+    '(?:[a-zåäöéü]{2,}(?:fritt|fria|fri|baserade|baserad|baserat)|'
+    '${_markWords.keys.join('|')})(?![a-zà-öø-ÿ0-9_]))',
+  );
+
+  static final _letterFree = RegExp(
+    '(?<![a-zåäöéü0-9])([lgm])[ -](?:fritt|fria|fri|free)(?![a-zåäöéü])',
+  );
+  static final _letterCode = RegExp(
+    "(?<![a-zà-öø-ÿ0-9_'’])([lgmv]{1,4})(?![a-zà-öø-ÿ0-9_'’])",
+  );
+  // "1 l", "1 (l)", "5 g/l", "kr/l", "en halv l", "strl L" and "o.l.".
+  static final _saysAmount = RegExp(
+    '(?:[0-9½¼¾⅓⅔⅛⅜⅝⅞](?: ?[a-zåäö]{1,4}/)?|'
+    '(?<![a-zåäöéü])(?:en|ett|två|tre|fyra|fem|halv|halvt|halva|hel|par|'
+    'några|ca|cirka|kr|per|strl|stl|storlek|size)[.:/]?|'
+    '(?<![a-zåäöéü])[eo][.]|'
+    '(?:strl|stl|storlek|size)[.:]? ?(?:[sml](?: ?[/-] ?| eller ))+)'
+    r'[ (\[-]*$',
+  );
+  static final _contains = RegExp(r'(?:innehåll|contains)[^()\[\]]*$');
+  static final _endsPart = RegExp(
+    r'^\.? *(?:$|[,;/&+)\](\[*}-]|och |and |[lgv](?![a-zåäöéü0-9]))',
+  );
+  static final _afterM = RegExp(r'(?<![a-zåäöéü])m\. ?$');
+  static final _nextWord = RegExp('^ ([a-zåäöéü]+)');
+  static final _isSize = RegExp('^-?(?:storlek|size)');
+  // Sizes of egg: "ägg (L)", "ägg M/L, kokta" and "L-ägg".
+  static final _eggBefore = RegExp(
+    '^(?:[0-9]+ )?(?:st )?'
+    '(?:(?:ekologiska|frigående|stora|svenska|färska) )*'
+    '(?:ägg|äggen|äggul(?:a|or)|äggvit(?:a|or)|eggs?)'
+    r'[ ,(\[]+(?:[sml](?: ?[/-] ?|, ?| eller ))*$',
+  );
+  static final _onlyAmount = RegExp(r'^(?:[0-9]+ )?(?:st )?$');
+  static final _eggAhead = RegExp('^[ -]ägg(?![a-zåäöéü])');
 }

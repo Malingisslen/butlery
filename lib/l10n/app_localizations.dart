@@ -2834,6 +2834,168 @@ abstract class AppLocalizations {
   /// **'Länken kopierades'**
   String get recipeLinkCopied;
 
+  /// No description provided for @recipeShareSheetTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Dela receptet'**
+  String get recipeShareSheetTitle;
+
+  /// No description provided for @recipeShareSendLink.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skicka länk'**
+  String get recipeShareSendLink;
+
+  /// No description provided for @recipeShareAsText.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skicka som text'**
+  String get recipeShareAsText;
+
+  /// No description provided for @recipeLinkStop.
+  ///
+  /// In sv, this message translates to:
+  /// **'Stäng av länken'**
+  String get recipeLinkStop;
+
+  /// No description provided for @recipeLinkEveryone.
+  ///
+  /// In sv, this message translates to:
+  /// **'Alla som har länken kan se receptet.'**
+  String get recipeLinkEveryone;
+
+  /// No description provided for @recipeLinkIsCopied.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är kopierad'**
+  String get recipeLinkIsCopied;
+
+  /// No description provided for @recipeLinkStopped.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är avstängd'**
+  String get recipeLinkStopped;
+
+  /// No description provided for @recipeLinkWorking.
+  ///
+  /// In sv, this message translates to:
+  /// **'Arbetar med länken'**
+  String get recipeLinkWorking;
+
+  /// No description provided for @recipeLinkStateUnknown.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att se om länken är på.'**
+  String get recipeLinkStateUnknown;
+
+  /// No description provided for @recipeLinkOnNotHandedOut.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är på, men den hann inte hämtas. Försök igen.'**
+  String get recipeLinkOnNotHandedOut;
+
+  /// No description provided for @recipeLinkStillOn.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken är fortfarande på.'**
+  String get recipeLinkStillOn;
+
+  /// No description provided for @recipeLinkCloseUnknown.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att se om länken stängdes av. Försök igen.'**
+  String get recipeLinkCloseUnknown;
+
+  /// No description provided for @recipeLinkReopenFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken kunde inte slås på igen.'**
+  String get recipeLinkReopenFailed;
+
+  /// No description provided for @recipeLinkReopenUnknown.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte att se om länken slogs på igen. Öppna Dela för att se.'**
+  String get recipeLinkReopenUnknown;
+
+  /// No description provided for @recipeLinkFailLinksOff.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länkar är avstängda just nu.'**
+  String get recipeLinkFailLinksOff;
+
+  /// No description provided for @recipeLinkFailRecipeGone.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet finns inte sparat online, så det kan inte få en länk.'**
+  String get recipeLinkFailRecipeGone;
+
+  /// No description provided for @recipeLinkFailRecipeShared.
+  ///
+  /// In sv, this message translates to:
+  /// **'Andra är med i receptet, så det kan inte få en länk.'**
+  String get recipeLinkFailRecipeShared;
+
+  /// No description provided for @recipeLinkFailAccountGone.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det här kontot kan inte skapa länkar.'**
+  String get recipeLinkFailAccountGone;
+
+  /// No description provided for @recipeLinkFailBlocked.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken har stoppats och kan inte slås på.'**
+  String get recipeLinkFailBlocked;
+
+  /// No description provided for @recipeLinkFailCoarseWords.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet har ord som inte får delas med en länk.'**
+  String get recipeLinkFailCoarseWords;
+
+  /// No description provided for @recipeLinkFailGuest.
+  ///
+  /// In sv, this message translates to:
+  /// **'Skapa ett konto för att dela med en länk.'**
+  String get recipeLinkFailGuest;
+
+  /// No description provided for @recipeLinkFailAccountTooNew.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kontot är nytt. Bekräfta din e-post eller försök igen om en timme.'**
+  String get recipeLinkFailAccountTooNew;
+
+  /// No description provided for @recipeLinkFailNotAllowed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Ditt konto kan inte dela med en länk.'**
+  String get recipeLinkFailNotAllowed;
+
+  /// No description provided for @recipeLinkFailRateLimited.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har skapat många länkar på kort tid. Försök igen senare.'**
+  String get recipeLinkFailRateLimited;
+
+  /// No description provided for @recipeLinkFailOffline.
+  ///
+  /// In sv, this message translates to:
+  /// **'Servern svarade inte. Kontrollera uppkopplingen och försök igen.'**
+  String get recipeLinkFailOffline;
+
+  /// No description provided for @recipeLinkFailSignedOut.
+  ///
+  /// In sv, this message translates to:
+  /// **'Logga in igen för att dela med en länk.'**
+  String get recipeLinkFailSignedOut;
+
+  /// No description provided for @recipeLinkFailOther.
+  ///
+  /// In sv, this message translates to:
+  /// **'Det gick inte just nu. Försök igen om en stund.'**
+  String get recipeLinkFailOther;
+
   /// No description provided for @recipeSourceFrom.
   ///
   /// In sv, this message translates to:
@@ -9512,6 +9674,24 @@ abstract class AppLocalizations {
   /// **'Fler uppgifter'**
   String get recipeFormMoreDetails;
 
+  /// Summary on the Fler uppgifter row: the recipe's rating
+  ///
+  /// In sv, this message translates to:
+  /// **'Betyg {rating}'**
+  String recipeFormMoreDetailsRating(String rating);
+
+  /// No description provided for @recipeFormMoreDetailsSource.
+  ///
+  /// In sv, this message translates to:
+  /// **'Källa'**
+  String get recipeFormMoreDetailsSource;
+
+  /// Summary on the Fler uppgifter row: number of tags
+  ///
+  /// In sv, this message translates to:
+  /// **'{count, plural, =1{1 tagg} other{{count} taggar}}'**
+  String recipeFormMoreDetailsTags(int count);
+
   /// No description provided for @searchFiltersActive.
   ///
   /// In sv, this message translates to:
@@ -13145,7 +13325,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingAllergenTitle.
   ///
   /// In sv, this message translates to:
-  /// **'Något ni undviker?'**
+  /// **'Något du undviker?'**
   String get onboardingAllergenTitle;
 
   /// No description provided for @onboardingAllergenDescription.
@@ -13289,7 +13469,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingWelcomeQuestionAllergens.
   ///
   /// In sv, this message translates to:
-  /// **'Vad hushållet inte tål'**
+  /// **'Vad du inte tål'**
   String get onboardingWelcomeQuestionAllergens;
 
   /// No description provided for @onboardingWelcomeQuestionRecipe.
@@ -13301,8 +13481,14 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingAllergenNote.
   ///
   /// In sv, this message translates to:
-  /// **'Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.'**
+  /// **'Det här gäller dig. Barns allergier lägger du in senare under Mitt hushåll. Andra vuxna delar sina från sitt eget konto. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.'**
   String get onboardingAllergenNote;
+
+  /// No description provided for @onboardingImportLinkHeld.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet öppnas när introduktionen är klar.'**
+  String get onboardingImportLinkHeld;
 
   /// No description provided for @onboardingImportFromClipboard.
   ///
@@ -17592,6 +17778,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Importerat från text'**
   String get textImportSourceUrl;
+
+  /// No description provided for @signOutNotificationsMayContinue.
+  ///
+  /// In sv, this message translates to:
+  /// **'Notiser kan fortsätta komma tills du öppnar appen med nät.'**
+  String get signOutNotificationsMayContinue;
+
+  /// No description provided for @taggingTagsKept.
+  ///
+  /// In sv, this message translates to:
+  /// **'De tidigare taggarna behölls.'**
+  String get taggingTagsKept;
+
+  /// No description provided for @photoImportSourceUrl.
+  ///
+  /// In sv, this message translates to:
+  /// **'Importerat från foto'**
+  String get photoImportSourceUrl;
 
   /// No description provided for @assistedImportSelectInstructionsError.
   ///
@@ -22873,7 +23077,7 @@ abstract class AppLocalizations {
   /// No description provided for @familyNameHint.
   ///
   /// In sv, this message translates to:
-  /// **'Smeknamn eller initial räcker – vi behöver inte fullständigt namn.'**
+  /// **'Smeknamn eller initial räcker'**
   String get familyNameHint;
 
   /// No description provided for @familyColorLabel.
@@ -22893,6 +23097,42 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Vi lagrar aldrig födelsedatum – bara ett ungefärligt band.'**
   String get familyAgeBandHint;
+
+  /// Mitt hushåll, shown to a teenager: under the people list and in the diner form (BUT-2751)
+  ///
+  /// In sv, this message translates to:
+  /// **'Bara en vuxen i hushållet kan lägga in, ändra eller ta bort ett barn.'**
+  String get familyChildrenAdultsOnly;
+
+  /// A child's row that does not open, for a teenager: the disliked foods, comma-separated
+  ///
+  /// In sv, this message translates to:
+  /// **'Gillar inte {items}'**
+  String familyDislikesLine(String items);
+
+  /// No description provided for @familyAdultAllergenNote.
+  ///
+  /// In sv, this message translates to:
+  /// **'En vuxen delar sina allergier från sitt eget konto. Kommer en gäst? Skriv behovet i veckans önskemål, till exempel ”utan nötter”.'**
+  String get familyAdultAllergenNote;
+
+  /// No description provided for @familyAdultSwitchTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byta till vuxen?'**
+  String get familyAdultSwitchTitle;
+
+  /// No description provided for @familyAdultSwitchBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Allergier och specialkost tas bort när du sparar, för en vuxen måste själv godkänna att de sparas. Veckomenyn slutar ta hänsyn till dem, och rätter som redan ligger i veckan kan ändras.'**
+  String get familyAdultSwitchBody;
+
+  /// No description provided for @familyAdultSwitchConfirm.
+  ///
+  /// In sv, this message translates to:
+  /// **'Byt och ta bort'**
+  String get familyAdultSwitchConfirm;
 
   /// No description provided for @familyConsentSectionTitle.
   ///
@@ -22983,12 +23223,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'barnet'**
   String get familyConsentChildWord;
-
-  /// No description provided for @familyConsentPersonWord.
-  ///
-  /// In sv, this message translates to:
-  /// **'personen'**
-  String get familyConsentPersonWord;
 
   /// No description provided for @a11yColorSwatch.
   ///
@@ -27067,7 +27301,7 @@ abstract class AppLocalizations {
   /// HEM-HERO: Hem. Empty state allergy reminder.
   ///
   /// In sv, this message translates to:
-  /// **'Har hushållet allergier? Ställ in dem först, så filtrerar Butlery bort dem ur veckomenyn. Kontrollera ändå alltid förpackningen.'**
+  /// **'Har du allergier? Ställ in dem först, så filtrerar Butlery bort dem ur veckomenyn. Barns allergier lägger du in under Mitt hushåll. Kontrollera ändå alltid förpackningen.'**
   String get hemEmptyAllergyNote;
 
   /// HEM-HERO: Hem. Empty state allergy link.
@@ -29977,13 +30211,13 @@ abstract class AppLocalizations {
   /// Guest mode: allergy card title on Hem (BUT-920)
   ///
   /// In sv, this message translates to:
-  /// **'Har någon i hushållet allergier?'**
+  /// **'Har du allergier?'**
   String get guestAllergyTitle;
 
   /// Guest mode: allergy card body on Hem (BUT-920)
   ///
   /// In sv, this message translates to:
-  /// **'Ställ in dem så filtrerar Butlery bort dem ur recept och veckomeny. Kontrollera ändå alltid förpackningen.'**
+  /// **'Ställ in dem så filtrerar Butlery bort dem ur recept och veckomeny. Barns allergier kan du lägga in när du har ett konto. Kontrollera ändå alltid förpackningen.'**
   String get guestAllergyBody;
 
   /// Guest mode: allergy card button that opens the allergen settings (BUT-920)
@@ -41628,6 +41862,24 @@ abstract class AppLocalizations {
   /// **'Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.'**
   String get partyNoSafeSuggestions;
 
+  /// no suggestion for a party dish: every safe one is planned already
+  ///
+  /// In sv, this message translates to:
+  /// **'Det som passar säkert finns redan i veckan. Sök själv, eller ändra vad maten ska vara.'**
+  String get partySafeAllInWeek;
+
+  /// no suggestion for a party dish: the safe ones are planned already or do not follow the week's wish
+  ///
+  /// In sv, this message translates to:
+  /// **'Det som passar säkert finns redan i veckan eller följer inte önskemålet för veckan. Sök själv.'**
+  String get partySafeOffWish;
+
+  /// notice when a party with chosen needs is moved to a day that is over; quotes partyNeedsRow
+  ///
+  /// In sv, this message translates to:
+  /// **'Bjudningen kan inte flyttas till en dag som har varit, för då slutar ”Maten ska vara” att gälla.'**
+  String get partyMovePassedDay;
+
   /// row with retry
   ///
   /// In sv, this message translates to:
@@ -41711,6 +41963,24 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Bjudningen på {day} kom inte med, eftersom veckan ändrades samtidigt.'**
   String partyLostInMerge(String day);
+
+  /// recipe page and cooking mode, a dish on a dinner party that holds what a guest cannot eat; contains is partyContains
+  ///
+  /// In sv, this message translates to:
+  /// **'Passar inte bjudningen. {contains}'**
+  String guestNeedsBroken(String contains);
+
+  /// recipe page and cooking mode; names the foods nobody could rule out, never a claim of free from
+  ///
+  /// In sv, this message translates to:
+  /// **'Ej kontrollerat för bjudningen: {foods}'**
+  String guestNeedsUnchecked(String foods);
+
+  /// recipe page and cooking mode, when the week the dish was opened from could not be read
+  ///
+  /// In sv, this message translates to:
+  /// **'Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.'**
+  String get guestNeedsUnread;
 
   /// No description provided for @weekTemplateDietUnchecked.
   ///
@@ -41951,6 +42221,96 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Tar du bort en vecka slutar hushållet dela, och dina egna sparade veckor gäller igen.'**
   String get usualWeeksOwnReturn;
+
+  /// No description provided for @linkedRecipePageTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Recept'**
+  String get linkedRecipePageTitle;
+
+  /// No description provided for @linkedRecipeLoading.
+  ///
+  /// In sv, this message translates to:
+  /// **'Hämtar receptet …'**
+  String get linkedRecipeLoading;
+
+  /// No description provided for @linkedRecipeGoneTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Här finns inget recept'**
+  String get linkedRecipeGoneTitle;
+
+  /// No description provided for @linkedRecipeGoneBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Länken kan ha stängts av.'**
+  String get linkedRecipeGoneBody;
+
+  /// No description provided for @linkedRecipeOfflineTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du är offline'**
+  String get linkedRecipeOfflineTitle;
+
+  /// No description provided for @linkedRecipeOfflineBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Anslut till internet och försök igen.'**
+  String get linkedRecipeOfflineBody;
+
+  /// No description provided for @linkedRecipeRateTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Vänta en stund'**
+  String get linkedRecipeRateTitle;
+
+  /// No description provided for @linkedRecipeRateBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Du har öppnat många länkar på kort tid. Försök igen senare.'**
+  String get linkedRecipeRateBody;
+
+  /// No description provided for @linkedRecipeErrorTitle.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet kunde inte öppnas'**
+  String get linkedRecipeErrorTitle;
+
+  /// No description provided for @linkedRecipeErrorBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Försök igen om en stund.'**
+  String get linkedRecipeErrorBody;
+
+  /// No description provided for @linkedRecipeReport.
+  ///
+  /// In sv, this message translates to:
+  /// **'Anmäl'**
+  String get linkedRecipeReport;
+
+  /// No description provided for @linkedRecipeReportSubject.
+  ///
+  /// In sv, this message translates to:
+  /// **'Anmälan av ett recept'**
+  String get linkedRecipeReportSubject;
+
+  /// No description provided for @linkedRecipeReportBody.
+  ///
+  /// In sv, this message translates to:
+  /// **'Beskriv vad som är fel med receptet:'**
+  String get linkedRecipeReportBody;
+
+  /// No description provided for @linkedRecipeMailFailed.
+  ///
+  /// In sv, this message translates to:
+  /// **'Kunde inte öppna e-postklienten'**
+  String get linkedRecipeMailFailed;
+
+  /// No description provided for @linkedRecipeMissingPart.
+  ///
+  /// In sv, this message translates to:
+  /// **'Receptet på ”{name}” saknas här.'**
+  String linkedRecipeMissingPart(String name);
 
   /// BUT-2548: line under the week header when next week was filled by the same wish.
   ///

@@ -202,6 +202,36 @@ void main() {
         expect(viewModel.parsedRecipe?.title, 'AI');
       });
 
+      // BUT-2698: a text typed up from a photo keeps the photo as its source.
+      test('a text that came from a photo says so on the recipe', () async {
+        reason = null;
+        when(
+          () => mockImportManager.autoParseMulti(
+            any(),
+            preferredStrategy: any(named: 'preferredStrategy'),
+            options: any(named: 'options'),
+            aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
+          ),
+        ).thenAnswer((_) async {
+          final recipe = RecipeFactory.build(
+            title: 'Reglerna',
+          ).copyWith(sourceUrl: AppLocale.current.textImportSourceUrl);
+          return BatchImportResult(
+            results: [ImportManagerResult.success(recipe)],
+            successfulRecipes: [recipe],
+            errors: const [],
+            totalProcessed: 1,
+            successCount: 1,
+            failureCount: 0,
+          );
+        });
+        viewModel.textIsFromPhoto = true;
+
+        await viewModel.parseText();
+
+        expect(viewModel.parsedRecipe?.sourceUrl, 'Importerat från foto');
+      });
+
       test('a no keeps what the rules read', () async {
         await viewModel.parseText();
 
@@ -1115,6 +1145,14 @@ Grädda i våffeljärn tills gyllene.''';
     });
 
     group('Text and Source Management', () {
+      test('should never keep a recipe link in the text', () {
+        viewModel.updateTextAndSource(
+          'Pasta\nhttps://butlery.se/r/abcdefghijklmnopqrstuv',
+        );
+        expect(viewModel.inputText, contains('Pasta'));
+        expect(viewModel.inputText, isNot(contains('abcdefghij')));
+      });
+
       test('should update text and source URL together', () {
         // Arrange
         var notificationCount = 0;

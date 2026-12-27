@@ -1818,6 +1818,101 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeLinkCopied => 'Länken kopierades';
 
   @override
+  String get recipeShareSheetTitle => 'Dela receptet';
+
+  @override
+  String get recipeShareSendLink => 'Skicka länk';
+
+  @override
+  String get recipeShareAsText => 'Skicka som text';
+
+  @override
+  String get recipeLinkStop => 'Stäng av länken';
+
+  @override
+  String get recipeLinkEveryone => 'Alla som har länken kan se receptet.';
+
+  @override
+  String get recipeLinkIsCopied => 'Länken är kopierad';
+
+  @override
+  String get recipeLinkStopped => 'Länken är avstängd';
+
+  @override
+  String get recipeLinkWorking => 'Arbetar med länken';
+
+  @override
+  String get recipeLinkStateUnknown => 'Det gick inte att se om länken är på.';
+
+  @override
+  String get recipeLinkOnNotHandedOut =>
+      'Länken är på, men den hann inte hämtas. Försök igen.';
+
+  @override
+  String get recipeLinkStillOn => 'Länken är fortfarande på.';
+
+  @override
+  String get recipeLinkCloseUnknown =>
+      'Det gick inte att se om länken stängdes av. Försök igen.';
+
+  @override
+  String get recipeLinkReopenFailed => 'Länken kunde inte slås på igen.';
+
+  @override
+  String get recipeLinkReopenUnknown =>
+      'Det gick inte att se om länken slogs på igen. Öppna Dela för att se.';
+
+  @override
+  String get recipeLinkFailLinksOff => 'Länkar är avstängda just nu.';
+
+  @override
+  String get recipeLinkFailRecipeGone =>
+      'Receptet finns inte sparat online, så det kan inte få en länk.';
+
+  @override
+  String get recipeLinkFailRecipeShared =>
+      'Andra är med i receptet, så det kan inte få en länk.';
+
+  @override
+  String get recipeLinkFailAccountGone =>
+      'Det här kontot kan inte skapa länkar.';
+
+  @override
+  String get recipeLinkFailBlocked =>
+      'Länken har stoppats och kan inte slås på.';
+
+  @override
+  String get recipeLinkFailCoarseWords =>
+      'Receptet har ord som inte får delas med en länk.';
+
+  @override
+  String get recipeLinkFailGuest => 'Skapa ett konto för att dela med en länk.';
+
+  @override
+  String get recipeLinkFailAccountTooNew =>
+      'Kontot är nytt. Bekräfta din e-post eller försök igen om en timme.';
+
+  @override
+  String get recipeLinkFailNotAllowed =>
+      'Ditt konto kan inte dela med en länk.';
+
+  @override
+  String get recipeLinkFailRateLimited =>
+      'Du har skapat många länkar på kort tid. Försök igen senare.';
+
+  @override
+  String get recipeLinkFailOffline =>
+      'Servern svarade inte. Kontrollera uppkopplingen och försök igen.';
+
+  @override
+  String get recipeLinkFailSignedOut =>
+      'Logga in igen för att dela med en länk.';
+
+  @override
+  String get recipeLinkFailOther =>
+      'Det gick inte just nu. Försök igen om en stund.';
+
+  @override
   String recipeSourceFrom(String host) {
     return 'Från $host';
   }
@@ -6046,6 +6141,25 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recipeFormMoreDetails => 'Fler uppgifter';
 
   @override
+  String recipeFormMoreDetailsRating(String rating) {
+    return 'Betyg $rating';
+  }
+
+  @override
+  String get recipeFormMoreDetailsSource => 'Källa';
+
+  @override
+  String recipeFormMoreDetailsTags(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count taggar',
+      one: '1 tagg',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String searchFiltersActive(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -8428,7 +8542,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get onboardingWelcomeNote => 'Två frågor kvar. Sedan är du inne.';
 
   @override
-  String get onboardingAllergenTitle => 'Något ni undviker?';
+  String get onboardingAllergenTitle => 'Något du undviker?';
 
   @override
   String get onboardingAllergenDescription =>
@@ -8507,14 +8621,18 @@ class AppLocalizationsSv extends AppLocalizations {
       'Kontot du började skapa tas bort. Inget sparas.';
 
   @override
-  String get onboardingWelcomeQuestionAllergens => 'Vad hushållet inte tål';
+  String get onboardingWelcomeQuestionAllergens => 'Vad du inte tål';
 
   @override
   String get onboardingWelcomeQuestionRecipe => 'Ett recept du redan lagar';
 
   @override
   String get onboardingAllergenNote =>
-      'Det här gäller dig. Allergier för fler i hushållet lägger du till senare. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.';
+      'Det här gäller dig. Barns allergier lägger du in senare under Mitt hushåll. Andra vuxna delar sina från sitt eget konto. Har du valt något planeras recept med okänt allergeninnehåll aldrig automatiskt.';
+
+  @override
+  String get onboardingImportLinkHeld =>
+      'Receptet öppnas när introduktionen är klar.';
 
   @override
   String get onboardingImportFromClipboard =>
@@ -11212,6 +11330,16 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get textImportSourceUrl => 'Importerat från text';
+
+  @override
+  String get signOutNotificationsMayContinue =>
+      'Notiser kan fortsätta komma tills du öppnar appen med nät.';
+
+  @override
+  String get taggingTagsKept => 'De tidigare taggarna behölls.';
+
+  @override
+  String get photoImportSourceUrl => 'Importerat från foto';
 
   @override
   String get assistedImportSelectInstructionsError =>
@@ -14691,8 +14819,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get familyNameLabel => 'Namn';
 
   @override
-  String get familyNameHint =>
-      'Smeknamn eller initial räcker – vi behöver inte fullständigt namn.';
+  String get familyNameHint => 'Smeknamn eller initial räcker';
 
   @override
   String get familyColorLabel => 'Färg';
@@ -14703,6 +14830,29 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get familyAgeBandHint =>
       'Vi lagrar aldrig födelsedatum – bara ett ungefärligt band.';
+
+  @override
+  String get familyChildrenAdultsOnly =>
+      'Bara en vuxen i hushållet kan lägga in, ändra eller ta bort ett barn.';
+
+  @override
+  String familyDislikesLine(String items) {
+    return 'Gillar inte $items';
+  }
+
+  @override
+  String get familyAdultAllergenNote =>
+      'En vuxen delar sina allergier från sitt eget konto. Kommer en gäst? Skriv behovet i veckans önskemål, till exempel ”utan nötter”.';
+
+  @override
+  String get familyAdultSwitchTitle => 'Byta till vuxen?';
+
+  @override
+  String get familyAdultSwitchBody =>
+      'Allergier och specialkost tas bort när du sparar, för en vuxen måste själv godkänna att de sparas. Veckomenyn slutar ta hänsyn till dem, och rätter som redan ligger i veckan kan ändras.';
+
+  @override
+  String get familyAdultSwitchConfirm => 'Byt och ta bort';
 
   @override
   String get familyConsentSectionTitle => 'Vårdnadshavarsamtycke';
@@ -14764,9 +14914,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get familyConsentChildWord => 'barnet';
-
-  @override
-  String get familyConsentPersonWord => 'personen';
 
   @override
   String a11yColorSwatch(int index) {
@@ -17525,7 +17672,7 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get hemEmptyAllergyNote =>
-      'Har hushållet allergier? Ställ in dem först, så filtrerar Butlery bort dem ur veckomenyn. Kontrollera ändå alltid förpackningen.';
+      'Har du allergier? Ställ in dem först, så filtrerar Butlery bort dem ur veckomenyn. Barns allergier lägger du in under Mitt hushåll. Kontrollera ändå alltid förpackningen.';
 
   @override
   String get hemEmptyAllergyLink => 'Ställ in allergener';
@@ -19371,11 +19518,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get guestNotNow => 'Inte nu';
 
   @override
-  String get guestAllergyTitle => 'Har någon i hushållet allergier?';
+  String get guestAllergyTitle => 'Har du allergier?';
 
   @override
   String get guestAllergyBody =>
-      'Ställ in dem så filtrerar Butlery bort dem ur recept och veckomeny. Kontrollera ändå alltid förpackningen.';
+      'Ställ in dem så filtrerar Butlery bort dem ur recept och veckomeny. Barns allergier kan du lägga in när du har ett konto. Kontrollera ändå alltid förpackningen.';
 
   @override
   String get guestAllergyAction => 'Ställ in';
@@ -27512,6 +27659,18 @@ class AppLocalizationsSv extends AppLocalizations {
       'Inget av dina recept passar säkert. Sök själv, eller ändra vad maten ska vara.';
 
   @override
+  String get partySafeAllInWeek =>
+      'Det som passar säkert finns redan i veckan. Sök själv, eller ändra vad maten ska vara.';
+
+  @override
+  String get partySafeOffWish =>
+      'Det som passar säkert finns redan i veckan eller följer inte önskemålet för veckan. Sök själv.';
+
+  @override
+  String get partyMovePassedDay =>
+      'Bjudningen kan inte flyttas till en dag som har varit, för då slutar ”Maten ska vara” att gälla.';
+
+  @override
   String get partySuggestionsFailed => 'Förslagen gick inte att läsa';
 
   @override
@@ -27588,6 +27747,20 @@ class AppLocalizationsSv extends AppLocalizations {
   String partyLostInMerge(String day) {
     return 'Bjudningen på $day kom inte med, eftersom veckan ändrades samtidigt.';
   }
+
+  @override
+  String guestNeedsBroken(String contains) {
+    return 'Passar inte bjudningen. $contains';
+  }
+
+  @override
+  String guestNeedsUnchecked(String foods) {
+    return 'Ej kontrollerat för bjudningen: $foods';
+  }
+
+  @override
+  String get guestNeedsUnread =>
+      'Veckan gick inte att läsa. Är rätten till en bjudning är den inte kontrollerad för gästerna.';
 
   @override
   String get weekTemplateDietUnchecked => 'Kosten ej kontrollerad';
@@ -27725,6 +27898,54 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get usualWeeksOwnReturn =>
       'Tar du bort en vecka slutar hushållet dela, och dina egna sparade veckor gäller igen.';
+
+  @override
+  String get linkedRecipePageTitle => 'Recept';
+
+  @override
+  String get linkedRecipeLoading => 'Hämtar receptet …';
+
+  @override
+  String get linkedRecipeGoneTitle => 'Här finns inget recept';
+
+  @override
+  String get linkedRecipeGoneBody => 'Länken kan ha stängts av.';
+
+  @override
+  String get linkedRecipeOfflineTitle => 'Du är offline';
+
+  @override
+  String get linkedRecipeOfflineBody => 'Anslut till internet och försök igen.';
+
+  @override
+  String get linkedRecipeRateTitle => 'Vänta en stund';
+
+  @override
+  String get linkedRecipeRateBody =>
+      'Du har öppnat många länkar på kort tid. Försök igen senare.';
+
+  @override
+  String get linkedRecipeErrorTitle => 'Receptet kunde inte öppnas';
+
+  @override
+  String get linkedRecipeErrorBody => 'Försök igen om en stund.';
+
+  @override
+  String get linkedRecipeReport => 'Anmäl';
+
+  @override
+  String get linkedRecipeReportSubject => 'Anmälan av ett recept';
+
+  @override
+  String get linkedRecipeReportBody => 'Beskriv vad som är fel med receptet:';
+
+  @override
+  String get linkedRecipeMailFailed => 'Kunde inte öppna e-postklienten';
+
+  @override
+  String linkedRecipeMissingPart(String name) {
+    return 'Receptet på ”$name” saknas här.';
+  }
 
   @override
   String get weeklyMenuPairedNextWeek => 'Nästa vecka är också fylld';

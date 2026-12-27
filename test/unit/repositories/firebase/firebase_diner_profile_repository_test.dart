@@ -178,6 +178,47 @@ void main() {
       expect(created.isMinor, isFalse);
     });
 
+    test('an adult never holds allergen data, consent or not', () async {
+      final fs = FakeFirebaseFirestore();
+      await _seedHousehold(fs);
+      final repo = _repo(fs);
+      final refused = throwsA(isA<SecurityViolationException>());
+
+      for (final prefs in const [
+        UserAllergenPreferences(
+          trackedAllergens: {'nötter'},
+          trackedDietary: {},
+        ),
+        UserAllergenPreferences(
+          trackedAllergens: {},
+          trackedDietary: {'halal'},
+        ),
+        UserAllergenPreferences(trackedAllergens: {}, trackedDietary: {}),
+      ]) {
+        final adult = _kid(
+          consent: _consent(allergens: true),
+          allergens: prefs,
+          ageBand: DinerAgeBand.adult,
+        );
+        await expectLater(() => repo.create(adult), refused);
+        await expectLater(() => repo.createBatch([adult]), refused);
+      }
+
+      final child = await repo.create(
+        _kid(
+          consent: _consent(allergens: true),
+          allergens: const UserAllergenPreferences(
+            trackedAllergens: {'nötter'},
+            trackedDietary: {},
+          ),
+        ),
+      );
+      await expectLater(
+        () => repo.update(child.copyWith(ageBand: DinerAgeBand.adult)),
+        refused,
+      );
+    });
+
     test('update also enforces the consent guard', () async {
       final fs = FakeFirebaseFirestore();
       await _seedHousehold(fs);

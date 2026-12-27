@@ -131,6 +131,14 @@ export const REAUTH_MAX_AGE_SECONDS = 5 * 60;
 /** GDPR Art. 5(1)(e) — aligns with `cleanup-audit-logs.ts` expireAt TTL. */
 const AUDIT_LOG_RETENTION_DAYS = 180;
 
+/**
+ * BUT-2753: what the row in `deletion_audit_logs` does not answer for, so that
+ * `gdprCompliant` is not read as covering it. The allergy or diet a dish in
+ * somebody else's week was chosen for is taken off by the household triggers
+ * after this run, and `cascade.abandoned` says when they gave up.
+ */
+export const ERASURE_NOT_COVERED = ["allergy_reasons_in_others_weeks"] as const;
+
 export interface RequestAccountDeletionRequest {
   /** Free-text reason supplied by the user; surfaces in the audit log. */
   reason?: string;
@@ -821,6 +829,7 @@ export async function writeDeletionAuditLog(
     // it into this flag would report a correct erasure as a broken one with
     // nothing able to clear the record.
     gdprCompliant: result.failedCollections.length === 0,
+    notCovered: [...ERASURE_NOT_COVERED],
     retained: result.retained.map((r) => ({
       resourceType: r.resourceType,
       legalBasis: r.legalBasis,

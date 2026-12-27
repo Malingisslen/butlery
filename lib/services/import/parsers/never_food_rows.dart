@@ -64,7 +64,17 @@ abstract final class NeverFoodRows {
   static bool matches(String line) =>
       isUtensil(line) || headings.contains(_word(line));
 
-  static bool isUtensil(String line) => utensils.contains(_word(line));
+  static bool isUtensil(String line) =>
+      utensils.contains(_word(line)) || _pan.hasMatch(line.trim());
+
+  /// "Pyrex Attraction 26cm Sautepan". Any other word before it can be food:
+  /// "200 ml milk, warmed in a saucepan".
+  static final _pan = RegExp(
+    r'^(?:pyrex\s+(?:\p{L}+\s+)?)?(?:\d+\s?cm\s+)?'
+    r'(?:saut[eé]|frying|sauce)[ -]?pan$',
+    caseSensitive: false,
+    unicode: true,
+  );
 
   static String _word(String line) {
     final word = line.trim().toLowerCase();

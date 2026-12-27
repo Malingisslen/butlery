@@ -1,3 +1,4 @@
+import 'package:butlery/core/bootstrap/handlers/short_link.dart';
 import 'package:butlery/core/constants/routes.dart';
 
 /// `settings.arguments` for `Routes.smartImport`, the import box. A plain
@@ -30,7 +31,10 @@ class SmartImportRouteArgs {
 /// Where a shared text lands, and with what.
 typedef SharedImportRoute = ({String route, Object arguments});
 
-final _link = RegExp(r'https?://[^\s<>"{}|\\^`\[\]]+');
+final _link = RegExp(
+  r'https?://[^\s<>"{}|\\^`\[\]]+',
+  caseSensitive: false,
+);
 
 // Sentence punctuation around a link in a caption ("(https://…).") is not
 // part of it.
@@ -47,7 +51,11 @@ String? firstLinkIn(String text) => _link
 final _markedText = RegExp(r'#?:~:text=.*$');
 
 // Chrome puts marked text in quotes, with the page's link on the next line.
-final _markedShare = RegExp(r'^"(.*)"\s*https?://\S+$', dotAll: true);
+final _markedShare = RegExp(
+  r'^"(.*)"\s*https?://\S+$',
+  dotAll: true,
+  caseSensitive: false,
+);
 
 String _withoutQuotes(String text) =>
     _markedShare.firstMatch(text)?.group(1)?.trim() ?? text;
@@ -57,24 +65,40 @@ String _withoutQuotes(String text) =>
 /// no link, or when the words around it run to several lines and so are the
 /// recipe themselves.
 String? importLinkIn(String text) {
+  // A recipe link typed without its scheme is still that link (BUT-681).
+  if (recipeLinkCodeIn(text) != null) return firstLinkIn(text) ?? text.trim();
   final link = firstLinkIn(text);
   if (link == null || _linesAround(text.trim()) >= _recipeLines) return null;
   return link;
 }
 
-/// Shared text opens the import box: on the link alone when the words around
+/// The code when [text] is a recipe link to open rather than import.
+String? recipeLinkCodeOfShared(String text) =>
+    recipeLinkCodeIn(importLinkIn(text.trim()));
+
+/// The first link in [text] that may be kept as a recipe's source. A recipe
+/// link is not: its code opens the owner's recipe.
+String? sourceLinkIn(String text) {
+  final link = firstLinkIn(text);
+  return recipeLinkCodeIn(link) == null ? link : null;
+}
+
+/// A recipe link opens its recipe (BUT-681). Other shared text opens the
+/// import box: on the link alone when the words around
 /// it are a blurb, otherwise on the whole text with any link kept as the
 /// source. Null for blank text.
 SharedImportRoute? routeForSharedText(String text, {bool autoStart = true}) {
   final trimmed = text.trim();
   if (trimmed.isEmpty) return null;
   final link = importLinkIn(trimmed);
+  final code = recipeLinkCodeIn(link);
+  if (code != null) return (route: Routes.linkedRecipe, arguments: code);
   return (
     route: Routes.smartImport,
     arguments: SmartImportRouteArgs(
       link ?? _withoutQuotes(trimmed),
       autoStart: autoStart,
-      sourceUrl: link == null ? firstLinkIn(trimmed) : null,
+      sourceUrl: link == null ? sourceLinkIn(trimmed) : null,
     ),
   );
 }

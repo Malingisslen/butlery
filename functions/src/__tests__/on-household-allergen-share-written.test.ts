@@ -83,7 +83,7 @@ class Store {
   private snap(path: string) {
     const stored = this.docs.get(path);
     const data = stored === undefined ? undefined : clone(stored);
-    return { ref: { path }, exists: data !== undefined, data: () => data };
+    return { id: path.split("/").pop(), ref: { path }, exists: data !== undefined, data: () => data };
   }
 
   collection(path: string): any { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -147,11 +147,13 @@ class Store {
 
 async function run(
   store: Store, before: Doc | undefined, after: Doc | undefined, onWait: () => void = () => undefined,
+  now?: Date,
 ): Promise<number[]> {
   const waits: number[] = [];
   await handleHouseholdAllergenShareWritten(
     store as unknown as Firestore, before, after,
     async (ms) => { waits.push(ms); onWait(); },
+    now,
   );
   return waits;
 }
@@ -333,6 +335,133 @@ const cases: UnitCase[] = [
       await run(s, share(["laktos", "mjolk"]), undefined);
       assertEqual(JSON.stringify((s.docs.get(WEEK) as Doc).variants),
         JSON.stringify([portion("mjolk")]), "rows");
+    },
+  },
+  {
+    name: "on a dish with a swap, a choice someone still needs stays though the recipe as written carries the key",
+    fn: async () => {
+      for (const kind of ["swap", "portionSwap"]) {
+        const s = new Store();
+        const w = week("laktos");
+        const swapped = {
+          ...choice("mjolk"), ingredientIndex: 1, chosen: "2 dl havregrädde", kind,
+          reasonKey: kind === "swap" ? null : "mjolk",
+        };
+        w.variants = [...(w.variants as Doc[]), swapped];
+        s.docs.set(WEEK, w);
+        // The cream on the other row is why the recipe is not free of milk.
+        s.docs.set(RECIPE, cake({ freeAllergens: [], freeDiets: [] }));
+        s.docs.set(`household_allergen_shares/${HID}_b`, share(["mjolk"], [], { userId: "b" }));
+        await run(s, share(["laktos"]), undefined);
+        assertEqual(JSON.stringify((s.docs.get(WEEK) as Doc).variants),
+          JSON.stringify([choice("mjolk"), swapped]), kind);
+      }
+    },
+  },
+  {
+    name: "what a party's guests need stays on that day's middag, until the day is over",
+    fn: async () => {
+      const portion = { ...choice("laktos", "e2"), chosen: "2 dl havregrädde", kind: "portionSwap" };
+      const start = (entry: Doc, partyNeeds: string): Store => {
+        const s = new Store();
+        const w = week("laktos");
+        w.entries = (w.entries as Doc[]).map((e) => ({ ...e, day: "fri", slot: "middag", ...entry }));
+        w.variants = [choice("laktos"), portion];
+        w.partyNeeds = partyNeeds;
+        s.docs.set(WEEK, w);
+        s.docs.set(RECIPE, cake());
+        return s;
+      };
+      const rows = (s: Store) => JSON.stringify((s.docs.get(WEEK) as Doc).variants);
+      const before = new Date("2026-12-24T12:00:00Z");
+      const kept = start({}, "thu:gluten;fri:gluten,laktos;");
+      await run(kept, share(["laktos"]), undefined, undefined, before);
+      assertEqual(rows(kept), JSON.stringify([choice("laktos"), portion]), "both stay for the guests");
+      assertEqual(kept.writes, 0, "no write");
+      const dessert = start({ slot: "ovrigt", course: "dessert" }, "fri:laktos;");
+      await run(dessert, share(["laktos"]), undefined, undefined, before);
+      assertEqual(dessert.writes, 0, "a party's other dishes are eaten at the middag");
+      // The guests avoid milk, and the margarine helps them too.
+      const renamed = start({}, "fri:mjolk;");
+      await run(renamed, share(["laktos"]), undefined, undefined, before);
+      assertEqual(rows(renamed), JSON.stringify([choice("mjolk")]), "the choice stays under the guests' need");
+      for (const [label, s, now] of [
+        ["another day's party", start({}, "sat:laktos;"), before],
+        ["the lunch the same day", start({ slot: "lunch" }, "fri:laktos;"), before],
+        ["a party that is over", start({}, "fri:laktos;"), new Date("2026-12-26T12:00:00Z")],
+      ] as [string, Store, Date][]) {
+        await run(s, share(["laktos"]), undefined, undefined, now);
+        assertEqual(s.keys(), "(no field)", label);
+      }
+    },
+  },
+  {
+    // `EntryChoiceWriter` on the phone tries them in the same order.
+    name: "a need at home names the choice before a guest's, whose is over with the day",
+    fn: async () => {
+      const friday = new Date("2026-12-24T12:00:00Z");
+      for (const [reason, home, guests, want] of [
+        // The guests' key sorts first, but only they have it.
+        ["notter", [["mjolk"], []], "laktos", "mjolk"],
+        ["notter", [[], ["vegansk"]], "mjolk", "vegansk"],
+        ["laktos", [["mjolk"], []], "laktos", "mjolk"],
+        // The margarine does nothing for soy.
+        ["laktos", [["soja"], []], "laktos", "laktos"],
+      ] as [string, [string[], string[]], string, string][]) {
+        const s = new Store();
+        const w = week(reason);
+        w.entries = (w.entries as Doc[]).map((e) => ({ ...e, day: "fri", slot: "middag" }));
+        w.partyNeeds = `fri:${guests};`;
+        s.docs.set(WEEK, w);
+        s.docs.set(RECIPE, cake());
+        s.docs.set(`household_allergen_shares/${HID}_b`, share(...home, { userId: "b" }));
+        await run(s, share([reason]), undefined, undefined, friday);
+        assertEqual(s.keys(), want, `${reason}, home ${home}, guests ${guests}`);
+        const { writes } = s;
+        await run(s, share([reason]), undefined, undefined, friday);
+        assertEqual(s.writes, writes, "a second delivery writes nothing");
+      }
+    },
+  },
+  {
+    name: "a week that always fails does not stop the older ones, and the run still fails",
+    fn: async () => {
+      const s = new Store();
+      const older = `households/${HID}/weeks/2026-W40`;
+      s.docs.set(WEEK, week("mjolk"));
+      s.docs.set(older, week("mjolk"));
+      let attempts = 0;
+      s.beforeTx = () => {
+        // The newest week comes first.
+        if (attempts++ === 0) throw Object.assign(new Error(`refused at ${WEEK}`), { code: 9 });
+      };
+      const failure = await run(s, share(["mjolk"]), undefined).then(() => "", (err: Error) => err.message);
+      assertEqual(s.keys(older), "(no field)", "the older week");
+      assertEqual(s.keys(), "mjolk", "the one that failed");
+      assertEqual(failure, "reasons in household weeks did not finish (code 9)", "the error");
+    },
+  },
+  {
+    name: "no log row and no error holds the key, an id or a path",
+    fn: async () => {
+      let out = "";
+      const streams = [process.stdout, process.stderr];
+      const real = streams.map((x) => x.write);
+      streams.forEach((x) => { x.write = ((c: unknown) => { out += String(c); return true; }) as typeof x.write; });
+      try {
+        const ok = new Store();
+        ok.docs.set(WEEK, week("laktos"));
+        await run(ok, share(["laktos"]), undefined);
+        const bad = new Store();
+        bad.failOn = "diner_profiles";
+        await run(bad, share(["laktos"]), undefined).catch((err: Error) => { out += `${err.message}${err.stack}`; });
+      } finally {
+        streams.forEach((x, i) => { x.write = real[i]; });
+      }
+      assertEqual(out.includes("did not finish"), true, out);
+      for (const word of ["laktos", HID, "diner_profiles/", "users/"]) {
+        assertEqual(out.includes(word), false, `${word}: ${out}`);
+      }
     },
   },
   {
