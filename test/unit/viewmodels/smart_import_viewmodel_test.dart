@@ -292,6 +292,29 @@ void main() {
       },
     );
 
+    test(
+      'a recipe link inside pasted text never reaches the importer',
+      () async {
+        viewModel.updateInput(
+          'Pasta\n2 dl mjöl\nVispa ihop och stek.\nhttps://butlery.se/r/abcdefghijklmnopqrstuv',
+        );
+        await viewModel.startImport();
+
+        final sent =
+            verify(
+                  () => mockImportManager.autoImport(
+                    captureAny(),
+                    onProgress: any(named: 'onProgress'),
+                    aiWhenFewIngredients: any(named: 'aiWhenFewIngredients'),
+                    options: any(named: 'options'),
+                  ),
+                ).captured.single
+                as String;
+        expect(sent, contains('2 dl mjöl'));
+        expect(sent, isNot(contains('abcdefghijklmnopqrstuv')));
+      },
+    );
+
     test('canImport flips with non-empty input', () {
       expect(viewModel.canImport, isFalse);
       viewModel.updateInput('  ');
@@ -1826,6 +1849,24 @@ Blanda allt och rulla till bollar.''';
       expect(captured.single, {'skipLlm': true});
     });
 
+    // BUT-681: the retry without AI strips a recipe link as the first try does.
+    test('a recipe link in pasted text is not sent on the retry', () async {
+      viewModel.updateInput(
+        'Gryta\n1 kg kött\nhttps://app.butlery.se/s/abcdefghijklmnopqrstuv',
+      );
+
+      await viewModel.retryWithoutLlm();
+
+      final sent = verify(
+        () => mockImportManager.autoImport(
+          captureAny(),
+          options: any(named: 'options'),
+          onProgress: any(named: 'onProgress'),
+        ),
+      ).captured.single;
+      expect(sent, 'Gryta\n1 kg kött');
+    });
+
     test('refuses to retry with empty input', () async {
       final r = await viewModel.retryWithoutLlm();
       expect(r, isA<ImportFailed>());
@@ -1877,6 +1918,18 @@ Blanda allt och rulla till bollar.''';
       final help = viewModel.lastResult as ImportNeedsUserHelp;
       expect(help.sourceUrl, isNull);
       expect(help.extractedText, '3 ägg\n2 dl mjölk');
+    });
+
+    // BUT-681: the code in a recipe link opens the owner's recipe.
+    test('a recipe link in pasted text is not carried into manual import', () {
+      viewModel.updateInput(
+        'Gryta\n1 kg kött\nhttps://butlery.se/r/abcdefghijklmnopqrstuv',
+      );
+      viewModel.triggerManualImport();
+
+      final help = viewModel.lastResult as ImportNeedsUserHelp;
+      expect(help.extractedText, 'Gryta\n1 kg kött');
+      expect(help.sourceUrl, isNull);
     });
 
     /// Empty input must short-circuit — no state change.

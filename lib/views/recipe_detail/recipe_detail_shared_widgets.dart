@@ -21,6 +21,7 @@ import 'package:butlery/views/mina_recept/invited_recipe_actions.dart';
 import 'package:butlery/widgets/recipe/copied_from_line.dart';
 import 'package:butlery/widgets/recipe/invited_owner_line.dart';
 import 'package:provider/provider.dart';
+import 'package:butlery/models/recipe/recipe_origin.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/recipe/recipe_completeness.dart';
 import 'package:butlery/viewmodels/recipe/recipe_choice_reading.dart';
@@ -82,12 +83,14 @@ abstract final class RecipeDetailSharedWidgets {
     final url = recipe.sourceUrl;
     if (url == null || url.isEmpty) return const SizedBox.shrink();
 
+    // A link's answer may name the site without an address to open.
+    final siteOnly = recipe.createdBy == RecipeOrigin.linkCreator;
     if (!isSafeExternalUrl(url)) {
       // Plain text: no link semantics, no tap target, no icon, and NOT wrapped
       // in `recipeSourceFrom` — the raw value already reads as a sentence, and
       // that wrapper is what produced "Från ".
       return Text(
-        url,
+        siteOnly ? context.l10n.recipeSourceFrom(url) : url,
         style: AppTextStyles.bodyMedium.copyWith(color: cs.onSurfaceVariant),
       );
     }
@@ -202,10 +205,11 @@ abstract final class RecipeDetailSharedWidgets {
           RecipeHeadCard(children: [?waitingRow]),
           if (!publicCopy && invitation == null)
             FamilyRatingBreakdown(recipe: recipe),
-          if (canAddPhoto && recipe.hasMissingParts)
+          if (recipe.hasMissingParts &&
+              (canAddPhoto || recipe.createdBy == RecipeOrigin.linkCreator))
             MissingPartViewBand(
               parts: recipe.core.embeddedParts ?? const [],
-              onAddNow: () => actions.editRecipe(context),
+              onAddNow: canAddPhoto ? () => actions.editRecipe(context) : null,
             ),
         ],
       ),

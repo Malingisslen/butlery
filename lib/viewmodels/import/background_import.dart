@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:butlery/core/extensions/default_value_extensions.dart';
+import 'package:butlery/core/router/shared_import_route.dart';
 import 'package:butlery/services/import/pending_import_store.dart';
 import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/viewmodels/import/waiting_list.dart';
@@ -89,7 +90,8 @@ class BackgroundImport extends ChangeNotifier {
     _outcome = null;
     _link = vm.input.trim();
     final isLink = vm.detection?.isUrl == true;
-    if (isLink && persists) {
+    // A recipe link is not fetched, and is never written on the device.
+    if (isLink && persists && recipeLinkCodeOfShared(_link) == null) {
       unawaited(_store.saveRunning(_link, restarts: restarts));
     }
 

@@ -16,6 +16,8 @@ import 'package:butlery/services/import/waiting_links_store.dart';
 import 'package:butlery/core/extensions/default_value_extensions.dart';
 import 'package:butlery/core/utils/logger.dart';
 import 'package:butlery/core/providers/application_provider.dart';
+import 'package:butlery/core/bootstrap/handlers/short_link.dart';
+import 'package:butlery/core/router/shared_import_route.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/services/connectivity_monitoring_service.dart';
 import 'package:butlery/services/import/import_cancel.dart';
@@ -80,6 +82,12 @@ class ImportSucceeded extends SmartImportResult {
 class ImportSucceededMultiple extends SmartImportResult {
   final List<Recipe> recipes;
   const ImportSucceededMultiple(this.recipes);
+}
+
+/// The input is a recipe link (BUT-681): its recipe is opened, never imported.
+class ImportRecipeLink extends SmartImportResult {
+  final String code;
+  const ImportRecipeLink(this.code);
 }
 
 /// Import needs user assistance - show AssistedImportDialog.
@@ -429,6 +437,9 @@ class SmartImportViewModel extends BaseViewModel
     _importedRecipe = null;
     _withoutAi = null;
 
+    final linkCode = recipeLinkCodeOfShared(_input);
+    if (linkCode != null) return ImportRecipeLink(linkCode);
+
     // Pre-check connectivity before starting network-dependent import
     if (!isOnline && _detection?.isUrl == true) return _saveForLater();
 
@@ -443,7 +454,8 @@ class SmartImportViewModel extends BaseViewModel
 
       // Text holding several recipes takes the text import's path, so two
       // pasted recipes become two instead of one merged recipe.
-      final input = _input.trim();
+      // A link inside pasted text would be stored with the recipe's source.
+      final input = withoutRecipeLinks(_input).trim();
       if (_detection?.isUrl != true &&
           ImportManager.recipeBlocks(input).length > 1) {
         _setPhase(ImportPhase.analyzing);
@@ -827,7 +839,7 @@ class SmartImportViewModel extends BaseViewModel
       // Execute import with skipLlm option and real phase callbacks
       final result = await _inTime(
         () => _importManager.autoImport(
-          _input.trim(),
+          withoutRecipeLinks(_input).trim(),
           options: {'skipLlm': true},
           onProgress: (step) {
             if (!cancelled()) _progressTracker.onProgress(step);
@@ -859,7 +871,7 @@ class SmartImportViewModel extends BaseViewModel
     _lastStepBeforeError = 0;
     _setPhase(ImportPhase.needsHelp);
     final helpResult = ImportNeedsUserHelp(
-      extractedText: _input.trim(),
+      extractedText: withoutRecipeLinks(_input).trim(),
       sourceUrl: _detection?.isUrl == true ? _input.trim() : null,
     );
     _lastResult = helpResult;

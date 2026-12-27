@@ -21,6 +21,15 @@ void main() {
     }
   });
 
+  test('a shared recipe link is never read as a page', () {
+    for (final link in [
+      'https://butlery.se/r/abcdefghijklmnopqrstuv',
+      'https://app.butlery.se/s/abcdefghijklmnopqrstuv',
+    ]) {
+      expect(RecipeLinkFinder.find('Hela receptet: $link'), isNull);
+    }
+  });
+
   test('a link without such a word is not followed', () {
     for (final text in [
       page,

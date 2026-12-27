@@ -92,6 +92,8 @@ Alla som har länken kan se receptet.
 
 Ordning ut: PR A och D i valfri följd, sedan en appversion med B och C. Spaken slås på i del 4 när den versionen är ute.
 
+Granskningen av PR B lämnade småsaker i BUT-2752, att rätta före påslaget.
+
 ## C. Mekaniskt
 Export i `index.ts`, taktgräns, testlistor, Remote Config-standardvärde, texter på svenska och engelska, löftesrader
 R-94 och R-95, arbetskartan.

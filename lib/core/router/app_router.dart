@@ -20,6 +20,7 @@ import 'package:butlery/core/router/modules/social_deferred_module.dart';
 import 'package:butlery/core/router/modules/messaging_deferred_module.dart';
 
 // Auth view (eager - always needed)
+import 'package:butlery/views/linked_recipe_view.dart';
 import 'package:butlery/views/auth_view.dart';
 import 'package:butlery/views/auth/set_new_password_view.dart';
 
@@ -237,6 +238,15 @@ class AppRouter {
           }
           return _buildRoute(
             RecipeDetailView.fromRouteArgs(args),
+            settings,
+            Routes.getAnimationType(routeName),
+          );
+
+        case Routes.linkedRecipe:
+          final code = settings.arguments;
+          if (code is! String) return errorRoute();
+          return _buildRoute(
+            LinkedRecipeView(code: code),
             settings,
             Routes.getAnimationType(routeName),
           );

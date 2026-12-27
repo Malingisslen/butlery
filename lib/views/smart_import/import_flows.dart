@@ -6,6 +6,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:butlery/core/bootstrap/handlers/recipe_link_handler.dart';
+import 'package:butlery/core/bootstrap/handlers/short_link.dart';
 import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/core/constants/routes.dart';
 import 'package:butlery/core/router/photo_part_route.dart';
@@ -40,10 +42,10 @@ import 'package:butlery/widgets/import/batch_import_preview.dart';
 
 /// Parses the recipe text in [viewModel] and takes the user on to the recipe.
 abstract final class PastedTextImport {
-  /// Typed text survives leaving the box (BUT-915).
+  /// Typed text survives leaving the box (BUT-915), without any recipe link.
   static AutoSaveManager<String> draft() => AutoSaveManager<String>(
     storageKey: LocalUserDataRegistry.textImportDraftKey,
-    encode: (text) => text,
+    encode: withoutRecipeLinks,
     decode: (raw) => raw,
     logLabel: 'SmartImportView',
   );
@@ -271,6 +273,7 @@ abstract final class LinkImportFlow {
 
   /// One link is fetched at a time: [link] goes to "Väntar" to wait its turn.
   static Future<void> queueLink(BuildContext context, String link) async {
+    if (openPastedRecipeLink(context, link)) return;
     final added = await WaitingLinksStore().add(link);
     if (!context.mounted) return;
     switch (added) {
@@ -309,7 +312,7 @@ abstract final class LinkImportFlow {
     BackgroundImport job,
     SmartImportResult result, {
     required Future<void> Function() onRead,
-    required VoidCallback onSavedForLater,
+    required VoidCallback forgetInput,
   }) async {
     final viewModel = job.viewModel;
     switch (result) {
@@ -321,30 +324,27 @@ abstract final class LinkImportFlow {
           recipe,
           relatedNames: relatedNames,
         );
-
+      case ImportRecipeLink(:final code):
+        forgetInput();
+        openLinkedRecipe(Navigator.of(context), code);
       case ImportSucceededMultiple(:final recipes):
         await ImportResultHandler.pickAndSaveMultiple(
           context,
           viewModel,
           recipes,
         );
-
       case ImportNeedsUserHelp():
         await askForHelp(context, viewModel, result);
-
       case ImportAiNotRead(:final reason):
         final readWithAi = await askAboutAiReading(context, reason);
         if (!context.mounted) return;
         // The next answer comes back as this one did.
         await (readWithAi ? job.readWithAi() : job.goOnWithoutAi());
-
       case ImportRateLimited(:final rateLimitResult):
         await showRateLimitDialog(context, job, rateLimitResult);
-
       case ImportSavedForLater():
-        onSavedForLater();
+        forgetInput();
         SnackBarUtils.showInfo(context, context.l10n.importWaitingSaved);
-
       case ImportFailed():
         // Error is shown in UI — no additional action needed
         break;
@@ -379,7 +379,6 @@ abstract final class LinkImportFlow {
         viewModel.postWithoutRecipe != null) {
       return;
     }
-
     // With no text there is nothing to finish by hand, whatever the reason.
     if (helpResult.needsScreenshot || helpResult.extractedText.trim().isEmpty) {
       await showNeedsScreenshotDialog(context, helpResult);
@@ -441,6 +440,7 @@ abstract final class LinkImportFlow {
           ),
         );
       case ImportNeedsUserHelp() ||
+          ImportRecipeLink() ||
           ImportSavedForLater() ||
           ImportAiNotRead() ||
           ImportRateLimited() ||

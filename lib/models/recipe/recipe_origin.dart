@@ -16,6 +16,10 @@ class RecipeOrigin {
     this.copiedFromRecipeId,
   });
 
+  /// Stands in `createdBy` on a recipe read through an open link (BUT-681),
+  /// since the link never says whose recipe it is. Not an account's id.
+  static const String linkCreator = 'recipe_link';
+
   static const String invitedFromIdKey = 'invitedFromId';
   static const String copiedFromUserIdKey = 'copiedFromUserId';
   static const String copiedFromRecipeIdKey = 'copiedFromRecipeId';
@@ -57,10 +61,12 @@ class RecipeOrigin {
   }
 
   /// The origin of a new copy of [userId]'s recipe. A starter recipe is
-  /// nobody's. [publicRecipeId] is given only when it was saved from the
-  /// recipe on their profile.
+  /// nobody's, and a link never says whose recipe it is. [publicRecipeId] is
+  /// given only when it was saved from the recipe on their profile.
   static RecipeOrigin? copyFrom(String? userId, {String? publicRecipeId}) =>
-      userId == 'system' ? null : _orNull(null, userId, publicRecipeId);
+      userId == 'system' || userId == linkCreator
+      ? null
+      : _orNull(null, userId, publicRecipeId);
 
   /// Reads a stored recipe. A flat map is a menu's dish or a bare core, which
   /// has no origin of its own.
