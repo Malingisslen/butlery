@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-27): skarpare andra fråga om överhoppade matrader (BUT-2609)
+
+Se `tasks/skipped-lines-plan.md`.
+
 # Aktiv plan (2026-12-27): en okänd vara efter "och" ska göra receptet osäkert (BUT-2771)
 
 - [x] `foods_beside_amount.dart`: ett okänt ord direkt efter en känd vara med mängd blir en rad, också
