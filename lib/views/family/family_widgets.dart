@@ -201,10 +201,11 @@ class FamilyAccountRow extends StatelessWidget {
   }
 }
 
-/// Tappable row for a non-account family member (opens the edit form).
+/// Row for a non-account family member. It opens the edit form through [onTap];
+/// without one it only shows the person, and then says what they dislike too.
 class FamilyMemberRow extends StatelessWidget {
   final DinerProfile profile;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final String? initials;
 
   const FamilyMemberRow({
@@ -225,6 +226,26 @@ class FamilyMemberRow extends StatelessWidget {
       ...?prefs?.trackedDietary.map(AllergenPreferenceOptions.getDietaryLabel),
     ].join(', ');
 
+    final dislikes = (profile.dislikedIngredients.toList()..sort()).join(', ');
+    final row = _FamilyRowContent(
+      avatar: FamilyAvatar(
+        round: true,
+        name: profile.name,
+        color: parseAvatarColor(context, profile.avatarColor),
+        size: _avatarSize,
+        initials: initials,
+      ),
+      name: profile.name,
+      subtitle: _subtitle([
+        ageBandLabel(l10n, profile.ageBand),
+        if (avoids.isNotEmpty) avoids,
+        if (onTap == null && dislikes.isNotEmpty)
+          l10n.familyDislikesLine(dislikes),
+      ]),
+      chevron: onTap != null,
+    );
+    if (onTap == null) return Semantics(container: true, child: row);
+
     return Semantics(
       container: true,
       button: true,
@@ -233,21 +254,7 @@ class FamilyMemberRow extends StatelessWidget {
         surface: PressSurface.base,
         child: InkWell(
           onTap: onTap,
-          child: _FamilyRowContent(
-            avatar: FamilyAvatar(
-              round: true,
-              name: profile.name,
-              color: parseAvatarColor(context, profile.avatarColor),
-              size: _avatarSize,
-              initials: initials,
-            ),
-            name: profile.name,
-            subtitle: _subtitle([
-              ageBandLabel(l10n, profile.ageBand),
-              if (avoids.isNotEmpty) avoids,
-            ]),
-            chevron: true,
-          ),
+          child: row,
         ),
       ),
     );

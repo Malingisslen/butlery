@@ -10454,3 +10454,19 @@ word that does not belong rules a cuisine out, at most two cuisines.
 - **Left as it is.** A dish with one food of a cuisine's own and one shared one is still named: jalapeño and coriander
   read as `mexikansk` whatever the dish is. Asking for two of its own would lose fish sauce and coriander for Thai.
 - **Fewer tags on purpose.** Of 171 real recipes, 96 had a cuisine before and 77 after. No cuisine is the lesser error.
+### 2026-12-27: only an adult manages a child's diner profile (BUT-2751)
+
+SUPERSEDES, in "an adult's diner profile holds no allergies or diets" (BUT-2724), "a minor account holder ticking as the
+guardian (BUT-2751)" under "Not caught". Malin 2026-12-27, card "Vem ska få godkänna ett barns allergier i matprofil?":
+"Bara vuxna i hushållet".
+
+- **What.** Create, update and delete of a profile whose stored or new `ageBand` is not `adult` needs `isAccountAdult()`.
+  Every member reads. One extra read per such write.
+- **Delete is included**, as Malin was told: a deleted profile silently ends the allergy filter for that child.
+- **An adult guest without allergies stays open to teenagers.** Malin 2026-12-21: they are limited only where the law asks.
+- **The repository checks membership only.** The rule is the authority; the viewmodel explains it.
+- **The giver is the writer (BUT-2765).** `createdBy` and a new or widened consent must name the signed-in person. Another
+  adult's edit keeps the stored giver and may withdraw, not widen.
+- **Not caught:** an adult who is not the guardian, a self-declared birth year, someone who turns 18 later
+  this year (only the year is stored), a child entered as an adult guest, and a
+  household where only minors remain (BUT-2764).
