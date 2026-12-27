@@ -43,6 +43,13 @@ void main() {
   setUp(() {
     taps.clear();
     vm = _MockVm();
+    when(
+      () => vm.guestDishesOfMove(
+        any(),
+        toDay: any(named: 'toDay'),
+        toSlot: any(named: 'toSlot'),
+      ),
+    ).thenReturn(const {});
     when(() => vm.tripOverlay).thenReturn(noTrips());
     entries = [
       _e(DayOfWeek.mon, MealSlot.middag, 'Soppa'),

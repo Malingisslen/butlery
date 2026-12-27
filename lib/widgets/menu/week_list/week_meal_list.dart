@@ -115,7 +115,10 @@ class _WeekMealListState extends State<WeekMealList> {
     // The party's guests are asked about first, or the move refused with a
     // reason, as for a drag in the calendar.
     if (widget.plan.makesPartyMain(entry, days[to], _slot) ||
-        widget.plan.moveEndsNeeds(entry, days[to], _slot)) {
+        widget.plan.moveEndsNeeds(entry, days[to], _slot) ||
+        widget.vm
+            .guestDishesOfMove(entry, toDay: days[to], toSlot: _slot)
+            .isNotEmpty) {
       unawaited(
         moveDishWithUndo(
           context,

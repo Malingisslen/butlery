@@ -53,16 +53,23 @@ List<WeeklyMenuPlanEntry> partyDishesOn(WeeklyMenuPlan plan, DayOfWeek day) {
   ];
 }
 
-/// Whether "… enligt ingredienslistorna" may be said: there are needs, there
-/// are dishes and every one of them is checked and passes.
+/// The day's lunch and övrigt, which are no dishes of the party but must be
+/// what its guests need too (V-250).
+List<WeeklyMenuPlanEntry> otherDishesOn(WeeklyMenuPlan plan, DayOfWeek day) => [
+  for (final e in plan.entries)
+    if (e.day == day && e.meal != MealSlot.middag) e,
+]..sort((a, b) => a.meal.index.compareTo(b.meal.index));
+
+/// Whether "… enligt ingredienslistorna" may be said: there are needs, the
+/// party has dishes, and every dish of the day is checked and passes.
 bool partyVerifiedFree(WeeklyMenuPlanViewModel vm, DayOfWeek day) {
   final plan = vm.plan;
   if (plan == null || plan.needsOn(day).isEmpty) return false;
-  // A box at the middag is food this check does not read.
-  if (plan.hasBoxAt(day, MealSlot.middag)) return false;
+  // A box is food this check does not read.
+  if (plan.lunchboxes.keys.any((at) => at.day == day)) return false;
   final dishes = partyDishesOn(plan, day);
   return dishes.isNotEmpty &&
-      dishes.every(
+      [...dishes, ...otherDishesOn(plan, day)].every(
         (e) => partyDishVerdict(vm, e).state == PartyDishState.fine,
       );
 }

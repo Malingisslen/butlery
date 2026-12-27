@@ -21,28 +21,27 @@ class GuestDishVerdict {
 
   /// The needs of [entry]'s meal in [plan], the week it was opened from. Null
   /// when there are none, and with the party switch off ([on]). Without a
-  /// week, a dish that may stand on a party is not known to have none.
+  /// week, no dish is known to have none.
   static GuestNeeds? needsOf(
     WeeklyMenuPlan? plan,
     WeeklyMenuPlanEntry entry, {
     required bool on,
   }) {
     if (!on) return null;
-    if (plan == null) {
-      return entry.meal == MealSlot.middag ? const GuestNeeds.unread() : null;
-    }
+    if (plan == null) return const GuestNeeds.unread();
     final needs = PartyNeedsVerdict.needsAt(plan, entry.day, entry.meal);
     return needs.isEmpty ? null : GuestNeeds(needs, variants: entry.variants);
   }
 
-  /// [needsOf] for a recipe opened outside [plan], by the parties it stands
-  /// on: all their needs together, and the first one's choices.
-  static GuestNeeds? needsOfRecipe(WeeklyMenuPlan plan, String recipeId) {
+  /// [needsOf] for a recipe opened outside [plan], which may name it by any of
+  /// [recipeIds], by the party days it stands on: all their needs together,
+  /// and the first one's choices.
+  static GuestNeeds? needsOfRecipe(WeeklyMenuPlan plan, Set<String> recipeIds) {
     final dishes =
         plan.entries
             .where(
               (e) =>
-                  e.recipeId == recipeId &&
+                  recipeIds.contains(e.recipeId) &&
                   PartyNeedsVerdict.needsAt(plan, e.day, e.meal).isNotEmpty,
             )
             .toList()

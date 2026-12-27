@@ -33,14 +33,11 @@ Future<void> moveDishWithUndo(
       : vm.entryTitle(occupant);
   bool makesPartyMain(WeeklyMenuPlan? plan) =>
       plan?.makesPartyMain(entry, toDay, toSlot) ?? false;
-  if (makesPartyMain(vm.plan) &&
-      !await confirmForGuests(
-        context,
-        vm,
-        day: toDay,
-        slot: toSlot,
-        recipe: vm.resolveForNavigation(entry.recipeId),
-      )) {
+  if (!await confirmDishesForGuests(
+    context,
+    vm,
+    vm.guestDishesOfMove(entry, toDay: toDay, toSlot: toSlot),
+  )) {
     return;
   }
   final before = vm.plan;

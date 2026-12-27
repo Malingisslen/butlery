@@ -89,8 +89,8 @@ class HemSection extends StatefulWidget {
   /// The profile's first name, or null.
   final String? firstName;
 
-  /// The library has no recipes: the greeting is "Välkommen" and the plan
-  /// is not shown (row 4; #hemtom).
+  /// The library has no recipes: the greeting is "Välkommen", and the plan is
+  /// shown only when it has something to say (#hemtom, S-97).
   final bool libraryEmpty;
 
   /// Whether the device is online; offline, the plan carries its fetch time.
@@ -135,11 +135,20 @@ class _HemSectionState extends State<HemSection> {
           // Not const: a parent rebuild is what re-reads the friend groups.
           // ignore: prefer_const_constructors
           if (!libraryEmpty) HemHousehold(),
-          if (!libraryEmpty) ..._plan(context),
+          if (!libraryEmpty || _hasPlan) ..._plan(context),
         ],
       ),
     );
   }
+
+  /// A household member without recipes of their own still has the household's
+  /// dinner. Nothing is said while the week is read or when it cannot be.
+  bool get _hasPlan =>
+      viewModel.status == HemPlanStatus.ready &&
+      (viewModel.hero != null ||
+          viewModel.party != null ||
+          viewModel.dinnerMover.moved != null ||
+          viewModel.dinnerMover.struck != null);
 
   List<Widget> _plan(BuildContext context) {
     switch (viewModel.status) {

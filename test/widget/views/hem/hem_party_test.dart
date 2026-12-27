@@ -100,20 +100,23 @@ class _World {
   }
 }
 
-Widget _section(HemViewModel vm, {HemPartyOpener Function()? opener}) =>
-    createLocalizedTestApp(
-      wrapInScrollView: true,
-      child: HemSection(
-        viewModel: vm,
-        now: _now,
-        firstName: 'Malin',
-        libraryEmpty: false,
-        isOnline: true,
-        onStartCooking: (_, _) {},
-        onOpenMenu: () {},
-        createPartyOpener: opener ?? HemPartyOpener.new,
-      ),
-    );
+Widget _section(
+  HemViewModel vm, {
+  HemPartyOpener Function()? opener,
+  bool libraryEmpty = false,
+}) => createLocalizedTestApp(
+  wrapInScrollView: true,
+  child: HemSection(
+    viewModel: vm,
+    now: _now,
+    firstName: 'Malin',
+    libraryEmpty: libraryEmpty,
+    isOnline: true,
+    onStartCooking: (_, _) {},
+    onOpenMenu: () {},
+    createPartyOpener: opener ?? HemPartyOpener.new,
+  ),
+);
 
 void main() {
   setUpAll(() async {
@@ -211,6 +214,107 @@ void main() {
       });
     });
   }
+
+  for (final (recipeId, line) in [
+    ('nut', unsafeLine),
+    ('unknown', uncheckedLine),
+    ('safe', null),
+  ]) {
+    testWidgets('a $recipeId lunch the same day gives ${line ?? 'nothing'}, '
+        'and is no dish of the party', (tester) async {
+      await atNow(tester, () async {
+        final plan = nutFreeTonight();
+        final vm = await _World(
+          plan.copyWith(
+            entries: [
+              ...plan.entries,
+              partyDish('e-l', _thu, slot: MealSlot.lunch, recipeId: recipeId),
+            ],
+          ),
+        ).vm();
+        await tester.pumpWidget(_section(vm));
+        await tester.pumpAndSettle();
+
+        expect(find.text('2 rätter · 8 äter'), findsOneWidget);
+        for (final text in [unsafeLine, uncheckedLine]) {
+          expect(
+            find.text(text),
+            text == line ? findsOneWidget : findsNothing,
+          );
+        }
+      });
+    });
+  }
+
+  group('no recipes of one\'s own (S-97)', () {
+    /// The household's week names dishes this phone has no recipe for.
+    Future<HemViewModel> show(WidgetTester tester, WeeklyMenuPlan plan) async {
+      final vm = await (_World(plan)..libraryLoaded = false).vm();
+      await tester.pumpWidget(_section(vm, libraryEmpty: true));
+      await tester.pumpAndSettle();
+      expect(find.text('Välkommen, Malin'), findsOneWidget);
+      return vm;
+    }
+
+    testWidgets('tonight\'s dish is on the card by name, not to be cooked, '
+        'and the party is not checked', (tester) async {
+      await atNow(tester, () async {
+        await show(tester, nutFreeTonight());
+
+        expect(find.byKey(HemTonightCard.cardKey), findsOneWidget);
+        expect(
+          tester
+              .widget<Text>(find.byKey(const ValueKey('hem-tonight-title')))
+              .data,
+          'roast',
+        );
+        expect(find.text('Börja laga'), findsNothing);
+        expect(find.text('2 rätter · 8 äter'), findsOneWidget);
+        expect(find.text(uncheckedLine), findsOneWidget);
+        expect(find.text(unsafeLine), findsNothing);
+      });
+    });
+
+    testWidgets('a party without a main dish has its row', (tester) async {
+      await atNow(tester, () async {
+        await show(
+          tester,
+          partyWeek(parties: {_thu: nutFree}, counts: {_thu: 8}),
+        );
+
+        expect(find.byKey(HemTonightCard.partyKey), findsOneWidget);
+        expect(find.byKey(HemTonightCard.cardKey), findsNothing);
+      });
+    });
+
+    testWidgets('a dinner moved away can still be taken back', (tester) async {
+      await atNow(tester, () async {
+        final world = _World(
+          partyWeek(entries: [partyDish('e', _thu, recipeId: 'roast')]),
+        )..libraryLoaded = false;
+        final vm = await world.vm();
+        await tester.pumpWidget(_section(vm, libraryEmpty: true));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(HemTonightCard.notTonightKey));
+        await tester.pumpAndSettle();
+        world.plan = partyWeek();
+        await vm.load();
+        await tester.pumpAndSettle();
+
+        expect(vm.hero, isNull);
+        expect(find.byKey(HemDinnerMovedBand.undoKey), findsOneWidget);
+      });
+    });
+
+    testWidgets('an empty week shows nothing', (tester) async {
+      await atNow(tester, () async {
+        await show(tester, partyWeek());
+
+        expect(find.byKey(HemTonightCard.partyKey), findsNothing);
+        expect(find.byKey(HemTonightCard.cardKey), findsNothing);
+      });
+    });
+  });
 
   group('tonight\'s party without a main dish', () {
     /// Only a dessert, for guests who avoid nuts. [later] plans Friday, which
