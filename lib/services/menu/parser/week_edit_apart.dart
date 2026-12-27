@@ -7,6 +7,7 @@ import 'package:butlery/models/menu/week_edit_request.dart';
 import 'package:butlery/models/menu/weekly_menu_plan.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
+import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
 import 'package:butlery/services/menu/parser/week_edit_dish.dart';
 import 'package:butlery/services/menu/parser/week_edit_refusal.dart';
 import 'package:butlery/services/search/denied_food.dart';
@@ -92,6 +93,20 @@ abstract final class WeekEditApart {
       final allergen = DeniedFood.allergenOf(WishText.fold(word), nouns);
       if (!week.allergens.contains(allergen) && !week.words.contains(word)) {
         return null;
+      }
+    }
+    // "Selleri/nötfri": the food read as the dish may be refused as well. In
+    // "räkor, vi tål inte nötter" the no is a sentence of its own.
+    final said = WishText.tokens(rest).map(WishText.fold);
+    if (!_someone.contains(said.firstOrNull)) {
+      final read = MenuConstraintParser.parse(asOne, lexicon);
+      final named = WishText.tokens(
+        dish,
+      ).where((w) => !_joiners.contains(w) && !_binders.contains(w)).toSet();
+      for (final doubt in read.trace.allergyDoubts) {
+        if (WishText.tokens(doubt.phrase).any(named.contains)) {
+          return AllergyQuestion(doubt);
+        }
       }
     }
     final whole = WeekEditDish.read(_trim(asOne), lexicon).$1?.want;

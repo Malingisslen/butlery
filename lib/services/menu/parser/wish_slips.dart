@@ -97,6 +97,13 @@ class WishSlips {
     return '$kept$gap${kept.isEmpty ? '' : ' '}${slip.read}$after';
   }
 
+  /// Whether a "utan" or "inte" stands before [word] in its sentence, or
+  /// [word] does not stand in [text] as written.
+  static bool isRefused(String word, String text) {
+    final place = placeOf(word, text);
+    return place == null || _openNo.hasMatch(text.substring(0, place.start));
+  }
+
   static const _no =
       '(?<![a-zåäö])(?:utan|inte|ej|inga|inget|ingen|slipp|slippa|aldrig|varken)';
   static final _openNo = RegExp(
@@ -291,6 +298,8 @@ class WishSlips {
   /// are allergic to, or a word that may refuse one.
   bool _saysNo(String typed, String folded) =>
       isAllergyWord(typed, _lexicon) ||
+      // Not "fre", as in "fisk fre".
+      typed == 'free' ||
       _risk.near(folded).isNotEmpty ||
       _risk.startOf(folded) != null ||
       _risk.nearAllergyWord(folded) != null ||

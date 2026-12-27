@@ -215,7 +215,10 @@ void main() {
 
     expect(host.asked, isTrue);
     expect(host.answered, {'nöttfri'});
-    expect(host.promptController.text, '5 middagar, utan nötter');
+    expect(
+      host.promptController.text,
+      '5 middagar, nöttfri\nTillägg: utan nötter',
+    );
     final ids = await menuIds(tester, host, MenuGenerationEnd.completed);
     expect(ids, hasLength(5));
     expect(ids, everyElement(startsWith('safe')));
@@ -265,6 +268,33 @@ void main() {
     expect(ids, everyElement(startsWith('safe')));
   });
 
+  testWidgets('a yes to the eggs of "ägg och nötfritt" keeps the nuts out '
+      'too', (tester) async {
+    final host = await open(tester, '5 middagar, ägg och nötfritt');
+    await tester.tap(find.text('Ja, utan ägg'));
+    await tester.pumpAndSettle();
+
+    expect(host.asked, isTrue, reason: 'the nuts are no question');
+    final parsed = await tester.runAsync(
+      () => MenuService(
+        lexiconProvider: const CodeLexiconProvider(),
+      ).parsePrompt(host.promptController.text),
+    );
+    expect(parsed!.globalAllergenAvoid, {'ägg', 'nötter'});
+  });
+
+  testWidgets('every unread word is asked about, however many', (tester) async {
+    final words = [for (final c in 'abcdefghijkl'.split('')) 'or${c}ofritt'];
+    final host = await open(tester, '5 middagar, ${words.join(', ')}');
+    for (final word in words) {
+      expect(host.asked, isFalse, reason: word);
+      await tester.tap(find.text('Det är ingen allergi'));
+      await tester.pumpAndSettle();
+    }
+    expect(host.asked, isTrue);
+    expect(host.answered, words.toSet());
+  });
+
   testWidgets('an allergen no negation reached is asked about, and the '
       'answer keeps it out', (tester) async {
     final host = await open(tester, '5 middagar, utan lök, en massa nötter');
@@ -295,7 +325,10 @@ void main() {
     await tester.tap(find.text('Ja, veganskt'));
     await tester.pumpAndSettle();
 
-    expect(host.promptController.text, '5 middagar, utan nötter, veganskt');
+    expect(
+      host.promptController.text,
+      '5 middagar, nöttfri, veganskt\nTillägg: utan nötter',
+    );
   });
 
   testWidgets('a misspelled diet makes no menu until it is answered', (

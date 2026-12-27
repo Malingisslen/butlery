@@ -495,7 +495,7 @@
       "id": "svc-menu",
       "label": "MenuService — sv. NLP + viktad poäng",
       "context": "service",
-      "path": "lib/services/menu_service.dart, lib/services/menu/menu_draw.dart, lib/services/menu/dish_familiarity.dart, lib/services/menu/parser/novelty_reader.dart, lib/services/menu/parser/leftover_reader.dart"
+      "path": "lib/services/menu_service.dart, lib/services/menu/menu_draw.dart, lib/services/menu/dish_familiarity.dart, lib/services/menu/parser/novelty_reader.dart, lib/services/menu/parser/leftover_reader.dart, lib/services/menu/parser/agreed_wish.dart, lib/services/menu/parser/foods_in_doubt.dart, lib/services/menu/parser/wish_foods.dart"
     },
     {
       "id": "v-week-edit",
@@ -3682,21 +3682,21 @@
         {
           "from": "vm-menu",
           "to": "svc-menu",
-          "payload": "allergyDoubtsFor → parsePrompt(prompt): parsern (allergy_words, week_wide) lämnar ExtractionTrace.allergyDoubts, utan att något genereras",
+          "payload": "allergyDoubtsFor → parsePrompt(prompt): parsern (allergy_words, foods_in_doubt, week_wide; raden ”Tillägg:” tas bort före läsningen och läggs sedan på hela veckan) lämnar ExtractionTrace.allergyDoubts, utan att något genereras",
           "transport": "method call",
           "verified": true
         },
         {
           "from": "svc-menu",
           "to": "vm-menu",
-          "payload": "parsad förfrågan; trace.allergyDoubts = olästa allergiliknande ord (efter utan/inte/-fri/allergi)",
+          "payload": "parsad förfrågan; trace.allergyDoubts = olästa allergiliknande ord (efter utan/inte/-fri/allergi), och mat som står bredvid ett nej eller ett allergiord och varken hålls borta eller kan tolkas (BUT-2750)",
           "transport": "in-memory return",
           "verified": true
         },
         {
           "from": "v-veckomeny",
           "to": "v-allergy-doubt-dialog",
-          "payload": "AllergyDoubtDialog för varje öppet ord: ”Ja, utan X” skriver om önskemålet och läser det igen, ”Det är ingen allergi” går vidare, ”Ändra önskemålet” stoppar så att ingen meny görs",
+          "payload": "AllergyDoubtDialog för varje öppet ord: ”Ja, utan X” lägger till det på en egen sista rad, ”Tillägg: …”, och önskemålet läses igen (BUT-2750, AgreedWish; bara en felstavad kost utan ”utan” före rättas där den står), samma ord frågas inte två gånger, ”Det är ingen allergi” går vidare, ”Ändra önskemålet” stoppar så att ingen meny görs",
           "transport": "dialog",
           "verified": true
         },
