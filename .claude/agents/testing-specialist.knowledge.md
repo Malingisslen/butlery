@@ -178,6 +178,7 @@ and a probe would only return an untrustworthy green.**
   (3) `test/`-side replica (`_zz_probe_test.dart`, deleted after; for a VIEW a state-matrix host
   mounts, copy it under `test/` minus the fix and repoint the host's import); (4) mutate the INJECTION, not
   `lib/`; (5) only then a real `lib/` revert.
+- No repo write: copy `lib test pubspec.* .dart_tool` to scratch, probe there (`--no-pub`).
 - **Writing a mutant into `lib/`/`functions/src` is REFUSED by the auto-mode classifier (content-, not
   command-sensitive)** — the Edit applies silently and the NEXT run is refused. On a dirty file: `cp
   -p` first, restore via reverse Edit, `cmp`/md5 verify. On a clean file: Edit-mutate, restore with

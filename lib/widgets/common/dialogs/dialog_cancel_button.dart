@@ -24,7 +24,10 @@ class DialogCancelButton extends StatelessWidget {
       onPressed: enabled
           ? (onPressed ?? () => Navigator.of(context).pop())
           : null,
-      child: Text(label ?? context.l10n.commonCancel),
+      child: Text(
+        label ?? context.l10n.commonCancel,
+        textAlign: TextAlign.center,
+      ),
     );
   }
 }

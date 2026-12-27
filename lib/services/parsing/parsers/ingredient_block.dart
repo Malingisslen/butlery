@@ -73,7 +73,11 @@ abstract final class IngredientBlock {
         if (measured ||
             counted ||
             underHeader ||
-            !pageText.contains(i) && _isFoodsAfterPart(lines, i) ||
+            !pageText.contains(i) &&
+                isFoodsAfterPart(
+                  text,
+                  above: _neighbour(lines, i, -1)?.text,
+                ) ||
             _isBetweenAmounts(lines, i, pageText) ||
             methodSeen && _isFoodBesideAmount(lines, i, pageText)) {
           found.add(i);
@@ -190,18 +194,16 @@ abstract final class IngredientBlock {
   /// "Fyllning 1: 150 g mandelmassa", or "Mandelmassa, vispgrädde" under
   /// "Fyllning till semlorna". Below a line that closed the list the part's
   /// name is all that says these are rows.
-  static bool _isFoodsAfterPart(List<ClassifiedLine> lines, int i) {
-    final text = lines[i].text.trim();
+  static bool isFoodsAfterPart(String text, {required String? above}) {
     if (_sentenceEnd.hasMatch(text)) return false;
     final label = _partLabel.firstMatch(text)?.group(0);
     if (label != null) {
       return LineRoles.isPartHeading(label.replaceFirst(_partNumber, ':')) &&
           PageTextRows.opensWithAmountOfFood(text.substring(label.length));
     }
-    final above = _neighbour(lines, i, -1);
     final parts = text.split(RegExp(r',\s+'));
     return above != null &&
-        LineRoles.isPartHeading(above.text.trim().replaceFirst(_ofWhat, '')) &&
+        LineRoles.isPartHeading(above.trim().replaceFirst(_ofWhat, '')) &&
         parts.where(PageTextRows.namesFood).length >= 2 &&
         parts.every((part) => part.split(' ').length <= 4) &&
         !IngredientRowJudge.opensOnVerb(text) &&

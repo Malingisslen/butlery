@@ -11,7 +11,7 @@ import 'package:butlery/services/menu/parser/text_normalizer.dart';
 // "frit" is the common slip for "fritt" ("glutenfrit"). It is read only in
 // front of a known allergen noun, like the other endings; "pommes frit" and
 // "fritt val" have none, and an unknown stem ("räkfrit") is asked about.
-const _freeEndings = ['fritt', 'frit', 'fria', 'fri'];
+const _freeEndings = ['fritt', 'frit', 'fria', 'fri', 'free'];
 
 const _allergyEndings = [
   'allergiker',
@@ -44,6 +44,22 @@ String? allergenFreeKey(String token, Lexicon lexicon) {
   return null;
 }
 
+/// [text] without the "glutenfree" that [keptOut] already holds, and with one
+/// said of a single dish as "glutenfri", so what is read is not asked about as
+/// an unknown word too. "Nutfree" names no allergen here and stays.
+String withoutReadFree(String text, Lexicon lexicon, Set<String> keptOut) =>
+    text
+        .replaceAllMapped(
+          RegExp(r'(?<![a-zåäö0-9])([a-zåäö]+)free(?![a-zåäö0-9])'),
+          (m) => switch (allergenFreeKey(m[0]!, lexicon)) {
+            null => m[0]!,
+            final key when keptOut.contains(key) => '',
+            _ => '${m[1]}fri',
+          },
+        )
+        .replaceAll(RegExp(' {2,}'), ' ')
+        .trim();
+
 /// Every allergen the "-fri" words of [text] keep out.
 Set<String> allergenFreeKeysIn(String text, Lexicon lexicon) => {
   for (final word in text.split(RegExp(r'[\s\-_]+')))
@@ -51,7 +67,9 @@ Set<String> allergenFreeKeysIn(String text, Lexicon lexicon) => {
 };
 
 // Coeliac disease ("celiaki") and those who have it mean no gluten.
-const _celiacWords = {'celiaki', 'celiaker', 'celiakiker', 'celiakier'};
+const _celiacWords = {
+  'celiaki', 'celiaker', 'celiakiker', 'celiakier', 'coeliaki', //
+};
 
 /// The allergen an "-allergi" or "-intolerans" word names ("nötallergi",
 /// "laktosintolerant", or "celiaki" for gluten), or null.

@@ -19,6 +19,7 @@ import 'package:butlery/services/menu/parser/week_edit_dish.dart';
 import 'package:butlery/services/menu/parser/week_edit_places.dart';
 import 'package:butlery/services/menu/parser/week_edit_refusal.dart';
 import 'package:butlery/services/menu/parser/wish_slips.dart';
+import 'package:butlery/services/search/wish_text.dart';
 
 // Dart's \b is ASCII-only, so Swedish words are bounded by lookarounds.
 const _r = r'(?![a-zåäö0-9])';
@@ -163,7 +164,10 @@ abstract final class WeekEditReader {
 
   static String _clean(String text, Lexicon lexicon, WeekEditPlaces words) {
     final said = stripPolitePreamble(
-      stripSpokenFillers(normalize(text)).replaceAll(_edgePunctRe, ''),
+      // "Mandel och selleri-fritt" is one list, as "sellerifritt" is.
+      stripSpokenFillers(
+        WishText.joinEndings(normalize(text)),
+      ).replaceAll(_edgePunctRe, ''),
       lexicon.of(LexiconCategory.politePreamble).keys,
     );
     // "byt tisdag, nej onsdag, till pasta": the shared last-wins rule, with

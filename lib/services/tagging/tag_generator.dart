@@ -109,7 +109,8 @@ typedef ConfigBackedPhases = ({
 /// 2.4.29: "blood orange" and other English names are not read as meat
 /// or rum (BUT-2722).
 /// 2.4.30: dried lasagne sheets are not meat (BUT-2743).
-const String kTagGeneratorVersion = '2.4.30';
+/// 2.4.31: cuisine tags (BUT-2745).
+const String kTagGeneratorVersion = '2.4.31';
 
 /// Orchestrates the 5-phase tag generation process.
 ///

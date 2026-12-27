@@ -10,9 +10,17 @@ import 'package:butlery/widgets/common/butlery_focus_ring.dart';
 /// its errors carry the glyph too.
 class LabeledField extends StatelessWidget {
   final String? label;
+
+  /// Names the field where no [label] is drawn.
+  final String? semanticLabel;
   final Widget child;
 
-  const LabeledField({super.key, this.label, required this.child});
+  const LabeledField({
+    super.key,
+    this.label,
+    this.semanticLabel,
+    required this.child,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +32,10 @@ class LabeledField extends StatelessWidget {
       bounds: FocusRingBounds.textFieldVisualBox,
       child: child,
     );
-    if (label == null) return field;
+    if (label == null) {
+      if (semanticLabel == null) return field;
+      return Semantics(label: semanticLabel, child: field);
+    }
 
     // The visible label is excluded and the field takes its name from a
     // Semantics label, so the text field node reads the label and value

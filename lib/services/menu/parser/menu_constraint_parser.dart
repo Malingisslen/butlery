@@ -8,11 +8,13 @@ library;
 
 import 'package:butlery/models/menu/leftover_wish.dart';
 import 'package:butlery/models/menu/parsed_menu_request.dart';
+import 'package:butlery/services/menu/parser/agreed_wish.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/clause_parser.dart';
 import 'package:butlery/services/menu/parser/day_pin_extractor.dart';
 import 'package:butlery/services/menu/parser/eater_count_extractor.dart';
 import 'package:butlery/services/menu/parser/fish_wish.dart';
+import 'package:butlery/services/menu/parser/foods_in_doubt.dart';
 import 'package:butlery/services/menu/parser/global_extractor.dart';
 import 'package:butlery/services/menu/parser/leftover_reader.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
@@ -33,6 +35,8 @@ final _hardSepRe = RegExp(r'[,;]');
 final _softSepRe = RegExp(r' och | samt | plus ');
 final _subdivRe = RegExp(r'\b(varav|där|dar|vilka|den ena)\b');
 final _wordsRe = RegExp(r'[a-zåäö]+');
+// "räkor o musslor", "ägg å mjölk".
+final _shortAndRe = RegExp(r'(?<=[a-zåäö0-9)] )[oå](?= [a-zåäö0-9])');
 final _leadingSubdivRe = RegExp(r'^(varav|där|dar|vilka)(?![a-zåäö])');
 
 class MenuConstraintParser {
@@ -52,12 +56,15 @@ class MenuConstraintParser {
     bool readsParties = false,
     bool readsWeeks = false,
   }) {
+    final agreed = AgreedWish.of(prompt, lexicon);
+    final hasDiet = agreed.diets.isNotEmpty;
     ParsedMenuRequest read(String text, Lexicon words) => readsWeeks
-        ? _readWeeksWish(text, words, readsLeftovers, readsParties)
-        : _readWish(text, words, readsLeftovers, readsParties);
-    return readsSlips
-        ? WishSlips(lexicon, read).read(prompt)
-        : read(prompt, lexicon);
+        ? _readWeeksWish(text, words, readsLeftovers, readsParties, hasDiet)
+        : _readWish(text, words, readsLeftovers, readsParties, hasDiet);
+    final wish = readsSlips
+        ? WishSlips(lexicon, read).read(agreed.typed)
+        : read(agreed.typed, lexicon);
+    return agreed.addTo(wish, lexicon);
   }
 
   static ParsedMenuRequest _readWeeksWish(
@@ -65,6 +72,7 @@ class MenuConstraintParser {
     Lexicon lexicon,
     bool readsLeftovers,
     bool readsParties,
+    bool hasAgreedDiet,
   ) {
     final (:text, :weeks, :asked, :said) = readWeeks(prompt, lexicon);
     final wish = _readWish(
@@ -72,6 +80,7 @@ class MenuConstraintParser {
       lexicon,
       readsLeftovers,
       readsParties,
+      hasAgreedDiet,
       weeks: weeks,
     );
     if (said == null) return wish.copyWith(rawPrompt: prompt);
@@ -96,11 +105,18 @@ class MenuConstraintParser {
     String prompt,
     Lexicon lexicon,
     bool readsLeftovers,
-    bool readsParties, {
+    bool readsParties,
+    bool hasAgreedDiet, {
     int weeks = 1,
   }) {
-    ParsedMenuRequest read(Lexicon words) =>
-        _read(prompt, words, readsLeftovers, readsParties, weeks);
+    ParsedMenuRequest read(Lexicon words) => _read(
+      prompt,
+      words,
+      readsLeftovers,
+      readsParties,
+      hasAgreedDiet,
+      weeks,
+    );
     final strict = read(lexicon);
     if (!mayWishForFish(prompt, strict, lexicon)) return strict;
     final withFish = read(withFishAsDish(lexicon));
@@ -112,11 +128,14 @@ class MenuConstraintParser {
     Lexicon lexicon,
     bool readsLeftovers,
     bool readsParties,
+    bool hasAgreedDiet,
     int weeks,
   ) {
     if (prompt.trim().isEmpty) return ParsedMenuRequest.empty(prompt);
 
-    var working = normalize(WishText.readSigns(prompt));
+    var working = WishText.joinEndings(
+      normalize(WishText.readSigns(prompt)),
+    ).replaceAll(_shortAndRe, 'och');
     // Spoken-register passes (voice prompts, but harmless for typed text):
     // fillers out first so they can't mask a correction marker, then
     // last-wins self-correction resolution within same-vocabulary tokens.
@@ -309,9 +328,11 @@ class MenuConstraintParser {
         ),
     ];
     final guard = _NegatedAllergenGuard(rewritten, lexicon);
+    String unread(String said) =>
+        withoutReadFree(said, lexicon, globalAllergenAvoid);
     addUnreadRefusals(
-      withoutThrift,
-      notUnderstood,
+      unread(withoutThrift),
+      notUnderstood.map(unread).where((part) => part.isNotEmpty).toList(),
       lexicon,
       allergyDoubts,
       afterNo: guard.saidNoBefore,
@@ -332,6 +353,13 @@ class MenuConstraintParser {
         ?guard.stripPin(_withinTime(pin, weekMaxTime))?.cheapAsWish(cheapTag),
     ];
     guard.askAbout(globalAllergenAvoid, allergyDoubts);
+    addFoodsInDoubt(
+      withoutThrift,
+      lexicon,
+      allergyDoubts,
+      keptOut: globalAllergenAvoid,
+      leftOut: globalExcludedTags,
+    );
     return ParsedMenuRequest(
       slotRequests: safeSlots,
       globalAllergenAvoid: globalAllergenAvoid,
@@ -343,7 +371,8 @@ class MenuConstraintParser {
       lunchboxDayChange: usualWeek.lunchbox,
       weekMaxTimeMinutes: weekMaxTime,
       fillsWeek:
-          (weekWide.hasLook ||
+          (hasAgreedDiet ||
+              weekWide.hasLook ||
               !novelty.isNone ||
               isCheapWeek ||
               weeks > 1 ||

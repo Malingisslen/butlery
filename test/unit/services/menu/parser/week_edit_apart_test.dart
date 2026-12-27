@@ -104,6 +104,37 @@ void main() {
     }
   });
 
+  // BUT-2750. The first food may be refused too, so the swap never looks for
+  // it unasked, however the "-fri" word is spelled.
+  group('a food in the same list as a "-fri" word is asked about', () {
+    for (final (dish, food) in const [
+      ('mandel och selleri-fritt', 'mandel'),
+      ('mandel och sellerifritt', 'mandel'),
+      ('selleri/nöt-fri', 'selleri'),
+      ('selleri/nötfri', 'selleri'),
+      ('soja/skaldjur-fritt', 'soja'),
+      ('ägg- och nötallergi', 'ägg'),
+      ('nuts- and glutenfree', 'nuts'),
+      ('shrimp- or gluten-free for 2 weeks', 'shrimp'),
+    ]) {
+      test(dish, () {
+        final read = WeekEditReader.read('byt tisdag till $dish', lexicon);
+        expect((read! as AllergyQuestion).doubt.phrase, contains(food));
+      });
+    }
+
+    for (final dish in [
+      'räkor, vi tål inte nötter',
+      'pasta med ägg och nötfritt',
+      'räkor med ris, nötfritt',
+    ]) {
+      test('"$dish" names the dish and is no question', () {
+        final read = WeekEditReader.read('byt tisdag till $dish', lexicon);
+        expect((read! as SwapRequest).want.allergenFree, {'nötter'});
+      });
+    }
+  });
+
   group('the name of an own recipe is one dish', () {
     for (final (title, free) in const [
       ('Kladdkaka (utan ägg)', 'ägg'),

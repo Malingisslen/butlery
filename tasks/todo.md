@@ -1,3 +1,7 @@
+# Aktiv plan (2026-12-27): bara vuxna godkänner ett barns matprofil (BUT-2751)
+
+Se `tasks/but-2751-plan.md`.
+
 # Aktiv plan (2026-12-27): AI pekar ut raderna på receptsidor utan receptdata, serverdelen (BUT-2609)
 
 Se `tasks/ai-lines-plan.md`, del 1.

@@ -267,20 +267,57 @@ void main() {
   });
 
   test('foods with commas under a part below the method are rows', () async {
-    const text =
-        'Semlor\n\n100 g smör\n\n3 dl mjölk\n\n'
-        'Smula ner jästen i en bunke. Grädda bullarna i 250 grader.\n\n'
-        'Fyllning till semlorna\n\n'
-        'Mandelmassa, vispgrädde, brödet från semlorna\n\n'
-        'Skär av locken på semlorna, och vispa grädden.';
-    for (final rows in [
-      (await pasted(text)).ingredients,
-      page(text).ingredients,
+    for (final (list, method) in [
+      ('', ''),
+      ('Ingredienser\n\n', 'Gör så här\n\n'),
     ]) {
-      expect(
-        _lower(rows),
-        contains('mandelmassa, vispgrädde, brödet från semlorna'),
+      final text =
+          'Semlor\n\n${list}100 g smör\n\n3 dl mjölk\n\n$method'
+          'Smula ner jästen i en bunke. Grädda bullarna i 250 grader.\n\n'
+          'Fyllning till semlorna\n\n'
+          'Mandelmassa, vispgrädde, brödet från semlorna\n\n'
+          'Skär av locken på semlorna, och vispa grädden.';
+      for (final rows in [
+        (await pasted(text)).ingredients,
+        page(text).ingredients,
+      ]) {
+        expect(
+          _lower(rows),
+          contains('mandelmassa, vispgrädde, brödet från semlorna'),
+          reason: text,
+        );
+      }
+    }
+  });
+
+  test('a step among the steps that names food is no row', () async {
+    for (final step in [
+      'Bröd, ost och sallad serveras till soppan',
+      'Under tiden kokar du potatis och ägg',
+      '2 ägg vispas med mjölken och en nypa salt',
+      'Smör, mjölk och ost blandas i en kastrull',
+      'Potatisen ska vara helt mjuk innan grädden hälls i',
+    ]) {
+      final core = await pasted(
+        'Kvällsmat\n\nIngredienser\n1 msk smör\n2 dl grädde\n\nGör så här\n'
+        'Vispa allt och grädda i ugnen.\n$step\nServera direkt.',
       );
+      expect(core.ingredients, ['1 msk smör', '2 dl grädde']);
+      expect(core.instructions.join(), contains(step));
+    }
+  });
+
+  test('a step beside the list of a variant is no row', () async {
+    for (final (step, below) in [
+      ('Potatisen ska vara helt mjuk innan du fortsätter', '1 päron'),
+      ('2 ägg ska vispas med mjölken i en stor bunke', 'Valnötter och päron'),
+    ]) {
+      final core = await pasted(
+        'Kvällsmat\nIngredienser\n1 msk smör\n2 dl grädde\nGör så här\n'
+        'Vispa allt och grädda i ugnen\n$step\n$below\nServera direkt.',
+      );
+      expect(_lower(core.ingredients), isNot(contains(step.toLowerCase())));
+      expect(core.instructions.join(), contains(step));
     }
   });
 
@@ -297,35 +334,41 @@ void main() {
     expect(prep.ingredients, ['1 tbsp butter', '1 cup cream']);
   });
 
-  test('the list of a variant below the method keeps its bare foods', () {
+  test('the list of a variant below the method keeps its bare foods', () async {
     for (final gap in ['\n', '\n\n']) {
-      final rows = page(
-        [
-          'Pizza',
-          'Ingredienser',
-          '5 dl mjöl',
-          'Gör så här',
-          'Arbeta degen i tio minuter.',
-          'Grädda pizzan i ugnen.',
-          '1 päron, gärna conference',
-          'grovt hackade valnötter',
-          'flytande honung',
-          'Skiva päron och lägg på pizzan.',
-        ].join(gap),
-      ).ingredients;
-      expect(rows, contains('grovt hackade valnötter'), reason: gap);
-      expect(rows, contains('flytande honung'), reason: gap);
+      final text = [
+        'Pizza',
+        'Ingredienser',
+        '5 dl mjöl',
+        'Gör så här',
+        'Arbeta degen i tio minuter.',
+        'Grädda pizzan i ugnen.',
+        '1 päron, gärna conference',
+        'grovt hackade valnötter',
+        'flytande honung',
+        'Skiva päron och lägg på pizzan.',
+      ].join(gap);
+      final core = await pasted(text);
+      for (final rows in [page(text).ingredients, core.ingredients]) {
+        expect(rows, contains('grovt hackade valnötter'), reason: gap);
+        expect(rows, contains('flytande honung'), reason: gap);
+      }
+      expect(core.instructions.last, startsWith('Skiva päron'));
     }
   });
 
-  test('a yield beside such a list is no row', () {
-    final rows = page(
-      'Pizza\nIngredienser\n5 dl mjöl\nGör så här\n'
-      'Arbeta degen i tio minuter.\nLasagne, 4 portioner\n1 päron\nvalnötter\n'
-      'Skiva päron och lägg på pizzan.',
-    ).ingredients;
-    expect(rows, contains('valnötter'));
-    expect(rows, isNot(contains('Lasagne, 4 portioner')));
+  test('a yield beside such a list is no row', () async {
+    const text =
+        'Pizza\nIngredienser\n5 dl mjöl\nGör så här\n'
+        'Arbeta degen i tio minuter.\nLasagne, 4 portioner\n1 päron\nvalnötter\n'
+        'Skiva päron och lägg på pizzan.';
+    for (final rows in [
+      page(text).ingredients,
+      (await pasted(text)).ingredients,
+    ]) {
+      expect(rows, contains('valnötter'));
+    }
+    expect(page(text).ingredients, isNot(contains('Lasagne, 4 portioner')));
   });
 
   test('"Övrigt:" groups the rows below it and is no row', () async {

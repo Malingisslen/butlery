@@ -6,6 +6,9 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:butlery/models/diner_profile.dart';
+import 'package:butlery/repositories/interfaces/diner_profile_repository.dart';
+import 'package:butlery/services/user_service/user_service_roles.dart';
 import 'package:butlery/widgets/social/household_allergens_sheet.dart';
 import 'package:butlery/views/family/family_member_form_view.dart';
 import 'package:mocktail/mocktail.dart';
@@ -34,6 +37,7 @@ import 'package:butlery/views/family/household_portions_sheet.dart';
 import 'package:butlery/views/family/min_familj_view.dart';
 import 'package:butlery/widgets/common/list/butlery_list.dart';
 
+import '../../../infrastructure/mocks/fake_own_profile.dart';
 import '../../../infrastructure/di/test_service_locator.dart';
 import '../../../infrastructure/helpers/widget_test_app.dart';
 import '../../../views/helpers/view_test_helpers.dart';
@@ -56,6 +60,9 @@ class _MockPermissionService extends Mock implements PermissionService {}
 class _MockFeatureFlags extends Mock implements FeatureFlagService {}
 
 class _MockHouseholdRepository extends Mock implements HouseholdRepository {}
+
+class _MockDinerProfileRepository extends Mock
+    implements DinerProfileRepository {}
 
 class _MockShareRepository extends Mock
     implements HouseholdAllergenShareRepository {}
@@ -349,6 +356,69 @@ void main() {
       findsNothing,
       reason: 'stopping asks nothing',
     );
+  });
+
+  group('a diner in the list (BUT-2751)', () {
+    Future<void> pumpWithDiner(
+      WidgetTester tester,
+      OwnProfileReader own, {
+      DinerAgeBand band = DinerAgeBand.child,
+    }) {
+      final households = _MockHouseholdRepository();
+      when(
+        () => households.ensureForUser(any()),
+      ).thenAnswer((_) async => Household.create(creatorId: 'u1'));
+      final diners = _MockDinerProfileRepository();
+      when(() => diners.getByHousehold(any())).thenAnswer(
+        (_) async => [
+          DinerProfile.create(
+            householdId: 'h',
+            name: 'Liam',
+            ageBand: band,
+            createdBy: 'u1',
+          ),
+        ],
+      );
+      TestServiceLocator.registerSingleton<HouseholdRepository>(households);
+      TestServiceLocator.registerSingleton<DinerProfileRepository>(diners);
+      TestServiceLocator.registerSingleton<OwnProfileReader>(own);
+      return pump(tester, hasHousehold: false);
+    }
+
+    testWidgets('does not open for a teenager, who is told why', (
+      tester,
+    ) async {
+      await pumpWithDiner(tester, FakeOwnProfile.teen());
+
+      expect(find.textContaining('Bara en vuxen'), findsOneWidget);
+      await tester.tap(find.text('Liam'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FamilyMemberFormView), findsNothing);
+    });
+
+    testWidgets('an adult guest opens for a teenager, with no such line', (
+      tester,
+    ) async {
+      await pumpWithDiner(
+        tester,
+        FakeOwnProfile.teen(),
+        band: DinerAgeBand.adult,
+      );
+
+      expect(find.textContaining('Bara en vuxen'), findsNothing);
+      await tester.tap(find.text('Liam'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FamilyMemberFormView), findsOneWidget);
+    });
+
+    testWidgets('opens for an adult, with no such line', (tester) async {
+      await pumpWithDiner(tester, FakeOwnProfile.adult());
+
+      expect(find.textContaining('Bara en vuxen'), findsNothing);
+      await tester.tap(find.text('Liam'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FamilyMemberFormView), findsOneWidget);
+    });
   });
 
   testWidgets('the add row opens the new-member form', (tester) async {
