@@ -37,6 +37,7 @@ const Map<String, (_Scope, String)> _classified = {
     'about one account',
   ),
   'sessions_revoked_seen_ms_v1': (_Scope.perAccount, 'about one account'),
+  'ai_reading_no_v1': (_Scope.perAccount, 'about one account'),
   'sessions_revoked_checked_signin_ms_v1': (
     _Scope.perAccount,
     'about one account',

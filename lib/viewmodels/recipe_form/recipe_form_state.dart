@@ -1009,7 +1009,7 @@ class RecipeFormState extends ChangeNotifier {
       _parts.load([
         ...drafted,
         for (final p in partsBefore ?? const <EmbeddedPart>[])
-          if ((p.isMissing || !draftData.containsKey('embeddedParts')) &&
+          if ((p.withholdsFree || !draftData.containsKey('embeddedParts')) &&
               !draftedKeys.contains(jsonEncode(p.toMap())))
             p,
       ]);

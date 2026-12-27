@@ -461,6 +461,17 @@ void main() {
         expect(gluten(built), TriState.free);
       });
 
+      test("the import's signal of a food left unread comes along", () {
+        final built = build(
+          resultOf(
+            recipe('old'),
+            recipe('new', parts: const [EmbeddedPart.unreadFood]),
+          ),
+        );
+        expect(built.hasMissingParts, isTrue);
+        expect(gluten(built), TriState.unknown);
+      });
+
       test("the import's missing part comes along", () {
         final built = build(
           resultOf(recipe('old'), recipe('new', parts: [part(missing)])),

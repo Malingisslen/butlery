@@ -410,6 +410,10 @@ class LlmEnhancementService extends BaseService {
     }
   }
 
+  /// See [LlmService.askAboutPageLines].
+  Future<PageLinesResponse> askAboutPageLines(PageLinesRequest request) =>
+      _llmService.askAboutPageLines(request);
+
   /// Check if LLM enhancement is available (not rate limited).
   Future<bool> isAvailable() => _llmService.isAvailable();
 

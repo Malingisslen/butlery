@@ -28,6 +28,10 @@ class ImportEvent {
   final List<Map<String, dynamic>>? tierAttempts;
   final bool unknownDomain;
 
+  /// Whether the page lacked whole recipe data, whoever read it then. Null
+  /// when it was not looked at (`enable_ai_page_lines` off, or no web page).
+  final bool? noRecipeData;
+
   const ImportEvent({
     required this.channel,
     required this.strategy,
@@ -43,6 +47,7 @@ class ImportEvent {
     this.errorCode,
     this.tierAttempts,
     this.unknownDomain = false,
+    this.noRecipeData,
   });
 
   bool get success => outcome == 'recipe';
@@ -67,6 +72,7 @@ class ImportEvent {
     final attempts = meta['tierAttempts'];
     final tier = meta['successfulTier'];
     final version = meta['parserVersion'];
+    final noRecipeData = meta['noRecipeData'];
     return ImportEvent(
       channel: channel,
       strategy: strategyId(result.strategy),
@@ -84,6 +90,7 @@ class ImportEvent {
           ? attempts.whereType<Map<String, dynamic>>().toList()
           : null,
       unknownDomain: meta['unknownDomain'] == true,
+      noRecipeData: noRecipeData is bool ? noRecipeData : null,
     );
   }
 
@@ -127,5 +134,6 @@ class ImportEvent {
     'errorCode': ?errorCode,
     'tierAttempts': ?tierAttempts,
     if (unknownDomain) 'unknownDomain': true,
+    'noRecipeData': ?noRecipeData,
   };
 }
