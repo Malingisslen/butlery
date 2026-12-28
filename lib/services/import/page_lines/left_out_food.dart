@@ -98,6 +98,11 @@ class LeftOutFood {
   static bool _contains(TriState? status) => status == TriState.contains;
   static bool _notFree(TriState? status) => status != TriState.free;
 
+  static Set<String> _containsIn(Map<String, TriState> said) => {
+    for (final allergen in AllergenConfig.all)
+      if (_contains(said[allergen.key])) allergen.key,
+  };
+
   /// Whether the tagger knows [food] and reads it as free from everything.
   Future<bool> isFreeFromAll(String food) async =>
       (await _where([food], _notFree))?.isEmpty ?? false;
@@ -143,6 +148,86 @@ class LeftOutFood {
     }
     return false;
   }
+
+  /// Whether any text in [texts] (a step, the title, or the description)
+  /// mentions an allergen-bearing food — with or without an amount — that
+  /// [rows] does not safely account for (BUT-2609).
+  ///
+  /// Uses the tagger first so known non-allergen foods (such as "nötfärs" or
+  /// "coconut milk") never cause false doubt, and falls back to
+  /// [DishNameAllergens.addsOne] only when the tagger leaves a food word
+  /// unknown.
+  Future<bool> mentionsLeaveDoubt(
+    Iterable<String> texts,
+    List<String> rows,
+  ) async {
+    for (final text in texts) {
+      if (text.trim().isEmpty) continue;
+      if (await _textLeavesDoubt(text, rows)) return true;
+    }
+    return false;
+  }
+
+  Future<bool> _textLeavesDoubt(String text, List<String> rows) async {
+    final missing = ReadingCover.foodsMissing(text, rows);
+    if (missing.isEmpty) return false;
+    for (final clause in PostFoodWords.withoutLinks(
+      text,
+    ).split(_clauseBreak)) {
+      final words = PostFoodWords.wordsOf(clause);
+      final hits = PostFoodWords.foodsAt(words);
+      var i = 0;
+      while (i < hits.length) {
+        final run = [hits[i]];
+        var end = hits[i].at + hits[i].food.split(' ').length;
+        i++;
+        while (i < hits.length && hits[i].at == end) {
+          run.add(hits[i]);
+          end = hits[i].at + hits[i].food.split(' ').length;
+          i++;
+        }
+        if (await _runLeavesDoubt(run, missing, rows)) return true;
+      }
+    }
+    return false;
+  }
+
+  Future<bool> _runLeavesDoubt(
+    List<({int at, String food})> run,
+    Set<String> missing,
+    List<String> rows,
+  ) async {
+    final active = [
+      for (final (:food, at: _) in run)
+        if (!ReadingCover.isCookingWord(food) &&
+            PostFoodWords.wordsOf(food).any(missing.contains))
+          food,
+    ];
+    if (active.isEmpty) return false;
+    final kept = [
+      for (final (:food, at: _) in run)
+        if (!ReadingCover.isCookingWord(food)) food,
+    ];
+    if (kept.length == 1) return _foodWordLeavesDoubt(kept.single, rows);
+    final said = await _reading([kept.join(' ')]);
+    if (said == null) return true;
+    if (await _isNewTo(rows, _containsIn(said))) return true;
+    if (!said.values.contains(TriState.unknown)) return false;
+    for (final food in active) {
+      if (await _foodWordLeavesDoubt(food, rows)) return true;
+    }
+    return false;
+  }
+
+  Future<bool> _foodWordLeavesDoubt(String span, List<String> rows) async {
+    final said = await _reading([span]);
+    if (said == null) return true;
+    if (await _isNewTo(rows, _containsIn(said))) return true;
+    return said.values.contains(TriState.unknown) &&
+        DishNameAllergens.addsOne(span, rows);
+  }
+
+  static final _clauseBreak = RegExp(r'[,;.!?():/\[\]–—]+');
 
   /// Whether [food] may have an allergen that [rows] lack.
   Future<bool> _adds(String food, List<String> rows, _Reads reads) async {
