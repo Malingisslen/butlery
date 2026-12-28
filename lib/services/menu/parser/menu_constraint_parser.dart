@@ -22,6 +22,7 @@ import 'package:butlery/services/menu/parser/novelty_reader.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
 import 'package:butlery/services/menu/parser/text_normalizer.dart';
 import 'package:butlery/services/menu/parser/thrift_reader.dart';
+import 'package:butlery/services/menu/parser/trailing_allergy.dart';
 import 'package:butlery/services/menu/parser/two_week_reader.dart';
 import 'package:butlery/services/menu/parser/unread_refusal.dart';
 import 'package:butlery/services/search/wish_text.dart';
@@ -136,8 +137,9 @@ class MenuConstraintParser {
   ) {
     if (prompt.trim().isEmpty) return ParsedMenuRequest.empty(prompt);
 
+    final englishRewritten = rewriteEnglishAllergyPhrasing(prompt);
     var working = WishText.joinEndings(
-      normalize(WishText.readSigns(prompt)),
+      normalize(WishText.readSigns(englishRewritten)),
     ).replaceAll(_shortAndRe, 'och');
     // Spoken-register passes (voice prompts, but harmless for typed text):
     // fillers out first so they can't mask a correction marker, then
@@ -270,6 +272,8 @@ class MenuConstraintParser {
       globalDietaryRequire,
       understood,
     );
+    final refusedSpans = <RefusedSpan>[];
+    final workingBeforeNegs = working;
     working = extractAllergenNegations(
       working,
       lexicon,
@@ -277,6 +281,7 @@ class MenuConstraintParser {
       globalExcludedTags,
       understood,
       doubts: allergyDoubts,
+      refusedSpans: refusedSpans,
     );
     working = _extractAllergyCompounds(
       working,
@@ -373,6 +378,14 @@ class MenuConstraintParser {
       keptOut: globalAllergenAvoid,
       leftOut: globalExcludedTags,
     );
+    final resolvedTrailing = resolveTrailingAllergy(
+      originalPrompt: typed,
+      working: workingBeforeNegs,
+      refusedSpans: refusedSpans,
+      doubts: allergyDoubts,
+      notUnderstood: notUnderstood,
+      lexicon: lexicon,
+    );
     return ParsedMenuRequest(
       slotRequests: safeSlots,
       globalAllergenAvoid: globalAllergenAvoid,
@@ -397,9 +410,9 @@ class MenuConstraintParser {
       leftovers: leftovers,
       trace: ExtractionTrace(
         understood: understood,
-        notUnderstood: notUnderstood,
+        notUnderstood: resolvedTrailing.notUnderstood,
         warnings: warnings,
-        allergyDoubts: List.unmodifiable(allergyDoubts),
+        allergyDoubts: List.unmodifiable(resolvedTrailing.doubts),
       ),
       rawPrompt: prompt,
     );

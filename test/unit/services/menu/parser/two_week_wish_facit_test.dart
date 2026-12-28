@@ -97,6 +97,16 @@ void main() {
         '${w.text}, två veckor',
         '${w.text} i två veckor',
         '${w.text}. Två veckor tack!',
+        'dubbla veckor, ${w.text}',
+        'dubbla veckor ${w.text}',
+        'veckomeny x2, ${w.text}',
+        '${w.text}, veckomeny x2',
+        '${w.text} veckomeny x2',
+        '14d, ${w.text}',
+        'nästa vecka och den därpå, ${w.text}',
+        '${w.text} nästa vecka och den därpå',
+        'en meny för den här veckan och en för nästa, ${w.text}',
+        'two week menu, ${w.text}',
       ]) {
         final both = read(said);
         final (a, b) = (_keptOut(alone), _keptOut(both));
@@ -134,6 +144,11 @@ void main() {
         'vecka 3 och 4 ${w.text}',
         'vecka 3-4 ${w.text}',
         '4 - två veckor ${w.text}',
+        '14 middagar ${w.text}',
+        '14d ${w.text}',
+        'dubbla veckor-${w.text}',
+        'veckomeny x2 ${w.text}',
+        'a two week ${w.text} menu',
       ]) {
         tried++;
         final (on, off) = (read(said), read(said, readsWeeks: false));

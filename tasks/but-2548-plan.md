@@ -123,3 +123,47 @@ Rörs inte: `calendar_weekly_menu_widget.dart`, arkets text och kvitton (B4), `f
 Inget syns i appen än. När det slås på: har du fyllt två veckor med en önskan gäller "Till inköpslistan" båda veckorna
 första gången, och de blir en lista. Tills du skickat vet bara din telefon att veckorna hör ihop. Är ingen hemma vid en
 måltid köps inget till den, i båda veckorna.
+
+---
+
+# BUT-2548 steg B1b: fler sätt att be om två veckor
+
+Trimmar ordläsaren från B1 efter blindprovet: 136 av 150 rätt (90,7 %), Malins golv är 95 %. Ingen allergi tappades
+eller hittades på. **Läsningen förblir avstängd** (`readsWeeks`), så inget här når appen.
+Intressentroutern på filerna: tier single (Product Manager, Security Architect), inga högriskträffar.
+Godkänd av den ledande tråden 2026-12-27 som en del av den godkända planen, inte frågad till Malin på nytt.
+
+Inga öppna frågor som ändrar bygget. Hellre en vecka för lite än två när en menades.
+
+## Ändringar
+
+`two_week_reader.dart` och `week_mention_judge.dart`, inga nya filer. Klasser av uttryck, inte enskilda meningar:
+
+1. **Antal middagar.** Precis 14, 21 eller 28 middagar eller kvällar är två, tre eller fyra veckor, när inget annat
+   antal veckor och ingen enskild vecka nämns. Antalet rätter står kvar i önskan. Inte "14 måltider", "14 luncher och
+   middagar", "vecka 14 middagar", "14 middagar i månaden" eller middagar till frysen.
+2. **Korta dagar.** "14d", "14 dgr", "14-dagsmeny".
+3. **Dubbelt.** "Dubbla veckor", "dubbelvecka", "en halv månad", "veckomeny x2". Inte "dubbla veckomenyn", "x2 pers"
+   eller "fisk i veckan x2".
+4. **Två veckor i par.** "Nästa vecka och den därpå", "en meny för den här veckan och en för nästa".
+5. **Engelska.** "Two week menu", "two weeks", "fortnight", bara intill ett ord för meny eller ensamt.
+6. **Bara talet.** "Planera varje vecka, ta två i ett svep", "bara en vecka, jag ville ha två".
+7. **Läst för mycket.** "Veckans meny" är en vecka. En kost eller ett test som varar i två veckor berättas, det beställs inte.
+   "Två veckor är vi borta" ber inte om något.
+8. Valet mellan flera nämnda veckor flyttas till `week_mention_judge.dart`, så att läsaren håller sig under 500 rader.
+
+Rörs inte: numrerade veckor ("vecka 27 och 28"), som läses som i dag och är en egen fråga till Malin.
+
+## Prov
+
+- [x] `two_week_reader_test`: egna meningar per klass, med motexempel som ska förbli en vecka
+- [x] `two_week_wish_facit_test`: de nya uttrycken runt allergifacit tappar eller hittar inte på någon allergi eller kost
+- [x] Alla prov i `test/unit/services/menu` och `test/unit/viewmodels/menu`, `flutter analyze` på ändrade filer
+- [x] Blindprovets 14 missar körda om: 10 rätt, de 4 kvar är numrerade veckor. De övriga 136 meningarna är inte körda om
+- [ ] Nytt blindprov med osedda meningar innan läsningen slås på (V-275)
+
+## För Malin
+
+Inget syns i appen än. När läsningen slås på förstår appen fler sätt att be om två veckor, till exempel "14 middagar",
+"dubbla veckor" och "nästa vecka och den därpå". Störst risk är att den fyller två veckor när du menade en. Därför
+läser den en vecka när den är osäker. Innan den slås på görs ett nytt prov med meningar den aldrig har sett.

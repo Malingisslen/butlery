@@ -36,6 +36,10 @@ class _WishReader extends Fake implements MenuViewModel {
   @override
   Future<List<AllergyDoubt>> allergyDoubtsFor(String prompt) async =>
       (await _menu.parsePrompt(prompt.trim()))?.trace.allergyDoubts ?? const [];
+
+  @override
+  Future<Set<String>> selfAllergensFor(String prompt) =>
+      _menu.selfAllergensFor(prompt.trim());
 }
 
 class _Host extends StatefulWidget {
@@ -358,6 +362,45 @@ void main() {
     expect(host.answered, {'vegna'});
     expect(saved, isEmpty);
   });
+
+  testWidgets('"inga nötter, jag är allergisk" asks before saving and keeps '
+      'existing allergies on yes', (tester) async {
+    store(eggsWithConsent.withOwnConsent(DateTime.utc(2026, 12, 1)));
+    final host = await open(tester, 'inga nötter, jag är allergisk');
+    expect(find.text(offer), findsOneWidget);
+    await tap(tester, 'Ja, lägg till');
+    expect(saved.single.trackedAllergens, {'ägg', 'nötter'});
+    expect(host.answered, isEmpty);
+  });
+
+  testWidgets('"no" on "inga nötter, jag är allergisk" stores nothing and '
+      'asks again on the next wish', (tester) async {
+    for (var week = 0; week < 2; week++) {
+      await tester.pumpWidget(const SizedBox());
+      final host = await open(tester, 'inga nötter, jag är allergisk');
+      expect(find.text(offer), findsOneWidget, reason: 'week $week');
+      await tap(tester, 'Nej, bara den här veckan');
+      expect(host.answered, isEmpty);
+      expect(host.promptController.text, 'inga nötter, jag är allergisk');
+    }
+    expect(saved, isEmpty);
+  });
+
+  for (final wish in [
+    'inga nötter, Lisa är allergisk',
+    'inga nötter, min gäst är allergisk',
+    'ingen kiwi, jag är allergisk',
+  ]) {
+    testWidgets('"$wish" never asks to save to own profile and has no doubt', (
+      tester,
+    ) async {
+      final host = await open(tester, wish);
+      expect(find.textContaining('i dina allergier?'), findsNothing);
+      expect(find.textContaining('Vi förstod inte'), findsNothing);
+      expect(host.answered, isEmpty);
+      expect(saved, isEmpty);
+    });
+  }
 
   test('every allergen the wish can suggest is one the list can hold', () {
     final suggested = {
