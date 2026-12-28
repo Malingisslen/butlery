@@ -308,4 +308,22 @@ void main() {
     );
     expect(unexplained('falukorv', 'falukorv ring', sausage), isNull);
   });
+
+  test(
+    'a two-word own name checks past describing words up to a link word',
+    () {
+      final lfMilk = food(
+        'laktosfri mjölk',
+        aliases: ['minus l', 'laktosfri'],
+        group: 'dairy/milk',
+        properties: {'dairy'},
+      );
+      expect(unexplained('minus l', 'minus l', lfMilk), isNull);
+      expect(unexplained('minus l färsk', 'minus l', lfMilk), isNull);
+      expect(unexplained('minus l mjölk', 'minus l', lfMilk), isNull);
+      expect(unexplained('minus l med ost', 'minus l', lfMilk), isNull);
+      expect(unexplained('minus l pasta', 'minus l', lfMilk), 'minus l');
+      expect(unexplained('minus l färsk pasta', 'minus l', lfMilk), 'minus l');
+    },
+  );
 }
