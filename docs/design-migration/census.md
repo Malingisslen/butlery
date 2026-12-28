@@ -10,7 +10,7 @@ Q8-01 = A: package 8 is done when the tests are green and every known failure ha
 - **Migration complete:** YES
 - Known failures: 0 ()
   Each list counts at its own grain (a transition, a control state, a check, a view case), so one cause can appear in more than one list.
-- Accepted failures, counted apart (D5 = B): 11
+- Accepted failures, counted apart (D5 = B): 10
 - Resting transition requirements, counted apart: 4
 - Tickets: 0 registered in Linear
 - Failures without a ticket: 0
@@ -54,7 +54,7 @@ Declared pairs: 39. Measured in both modes: 39, of which under their floor: 0; u
 
 Known findings: 0 (ceiling 0) in 0 cases (view, state, mode, width, text scale).
 - Host-bound text contrast (glyph rasteriser): linux 0, windows 0
-- Accepted findings, not known failures: 11 (ceiling 11; BUT-2196 11)
+- Accepted findings, not known failures: 10 (ceiling 10; BUT-2196 10)
 - By check: 
 - By view: 
 
