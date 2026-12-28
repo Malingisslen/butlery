@@ -7,8 +7,10 @@ import 'package:butlery/services/analytics/usage_tally_service.dart';
 import 'package:butlery/services/menu/parser/agreed_wish.dart';
 import 'package:butlery/services/menu/parser/code_lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/wish_slips.dart';
+import 'package:butlery/viewmodels/menu_viewmodel.dart';
 import 'package:butlery/widgets/common/buttons/butlery_text_button.dart';
 import 'package:butlery/widgets/common/dialogs/butlery_dialog.dart';
+import 'package:butlery/widgets/consent/own_allergen_offer.dart';
 import 'package:flutter/material.dart';
 
 /// What the user answered about one word that may name an allergy.
@@ -47,6 +49,50 @@ Future<AllergyDoubtAnswer> askAboutAllergyDoubt(
     );
   }
   return answer;
+}
+
+/// Runs the week screen's allergy-doubt question loop on [controller], offering
+/// [OwnAllergenOffer] for confirmed suggestions and unambiguous 1st-person
+/// singular self-attributed allergens. Returns null when no menu should be made.
+Future<Set<String>?> runAllergyDoubtLoop({
+  required BuildContext context,
+  required MenuViewModel menuVm,
+  required TextEditingController controller,
+  required bool Function() isMounted,
+}) async {
+  final answered = <String>{};
+  final offered = <String>{};
+  var mayOffer = true;
+  while (true) {
+    final doubts = await menuVm.allergyDoubtsFor(controller.text);
+    if (!isMounted()) return null;
+    final open = doubts.where((d) => !answered.contains(d.phrase));
+    if (open.isEmpty) {
+      if (mayOffer) {
+        final self = await menuVm.selfAllergensFor(controller.text);
+        if (!isMounted()) return null;
+        for (final allergen in self) {
+          if (!isMounted() || !mayOffer || !offered.add(allergen)) continue;
+          if (!context.mounted) return null;
+          mayOffer = await OwnAllergenOffer.show(context, allergen);
+        }
+      }
+      return isMounted() ? answered : null;
+    }
+    if (!context.mounted) return null;
+    final doubt = open.first;
+    final answer = await askAboutAllergyDoubt(context, doubt);
+    if (!isMounted() || answer == AllergyDoubtAnswer.editWish) return null;
+    answered.add(doubt.phrase);
+    if (answer == AllergyDoubtAnswer.useSuggestion) {
+      controller.text = rewriteWishForAllergen(controller.text, doubt);
+      final allergen = doubt.suggestedAllergen;
+      if (allergen == null || !mayOffer || !offered.add(allergen)) continue;
+      if (!context.mounted) return null;
+      mayOffer = await OwnAllergenOffer.show(context, allergen);
+      if (!isMounted()) return null;
+    }
+  }
 }
 
 /// The wish after a yes to [doubt]. What was agreed to goes in the wish's

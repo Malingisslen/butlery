@@ -50,7 +50,7 @@ class _WeeksReader {
     for (final m in mentions) {
       judgeWeekMention(_text, m);
     }
-    final chosen = _chosen(mentions);
+    final chosen = chosenWeeks(_text, mentions);
     final weeks = chosen?.weeks ?? 1;
     final text = _without(mentions, isTwo: weeks > 1);
     if (text == null && weeks == 1) return _asTyped;
@@ -98,7 +98,15 @@ class _WeeksReader {
       '(?:veckor(?:na|s)?(?:-?$_menuEnding)?|matveckor(?:na)?|'
       'vecko(?:menyer|scheman|matsedlar))$_end';
   static const _weekNoun = '(?:vecka|veckas|v(?!\\s*\\d))$_end';
-  static const _dayNoun = '(?:dagar(?:na|s)?(?:-?$_menuEnding)?|dar|dygn)$_end';
+  static const _dayNoun =
+      '(?:dagar(?:na|s)?(?:-?$_menuEnding)?|dags-?$_menuEnding|dar|dygn|dgr|'
+      '(?<=[0-9])d(?!\\s+(?:vitamin|batteri|kupa|tablett|dropp|kapsel|cm|mm|kg|ml|dl|kr|sek)[a-zåäö]*$_end)|'
+      '(?<=[\\s-])d(?=\\s*(?:\$|[.,;!?:)\\n]|'
+      '(?:framåt|framöver|frammåt|i\\s+rad|i\\s+sträck|tack|pls|plz|please|snälla|'
+      'meny|matsedel|mat|matplan|matlista|plan|schema|utan|med|inget|ingen|inga|'
+      'för|till|ej|inte|allergisk|allergi|vegetarisk|vegansk|snabb|billig|lätt)[a-zåäö]*$_end|'
+      '[a-zåäö]+(?:fri|fritt|frit|fria|allergi|intoleran)[a-zåäö]*$_end)))'
+      '$_end';
   static const _plainWords =
       '(?:hela?|enda|fulla|kommande|närmaste|närmsta|nästa|följande|nästkommande|'
       'extra|vanliga?|stycken|st|lugna?|olika|ny|bra)';
@@ -132,48 +140,120 @@ class _WeeksReader {
     '$_lead(?<low>$_number)\\s*(?:-|–|eller|till)\\s*',
   );
 
-  static final _oneAndAHalf = RegExp(
-    '$_start$_lead(?:en\\s+och\\s+en\\s+halv|1[,.]5)\\s+vecka$_end$_tail',
-  );
-
   static const _next =
       '(?:nästa|nästnästa|kommande|nästkommande|följande)(?:\\s+vecka)?$_end';
   static const _calendarWeek =
       '(?:jul|jullovs|nyårs|mellandags|påsk|påsklovs|sportlovs|höstlovs|lovs?|'
       'midsommar|semester|arbets|skol)veckan';
 
-  /// "Den här och nästa vecka", "nästa vecka och veckan efter".
+  static const _weekAfter =
+      '(?:(?:veckan|den)\\s+(?:direkt\\s+)?(?:efter|därpå|därefter)'
+      '(?:\\s+(?:de[tn]|nästa))?|den\\s+(?:efter|på)följande(?:\\s+veckan)?)$_end';
+
+  /// "Den här och nästa vecka", "nästa vecka och den därpå".
   static final _pair = RegExp(
-    '$_start$_lead(?:(?:hela\\s+|resten\\s+av\\s+)?'
+    '$_start$_lead(?:(?:både\\s+)?(?:hela\\s+|resten\\s+av\\s+)?'
     '(?:(?:den\\s+här|denna)(?:\\s+veckan?)?|nästa(?:\\s+vecka)?|'
     '(?:den\\s+)?(?:veckan|$_calendarWeek))'
     '\\s+(?:och|o|samt|plus|\\+|&)\\s+(?:(?:även|också|hela|sen|sedan)\\s+)*'
-    '(?:$_next|$_calendarWeek$_end|veckan\\s+(?:efter|därpå|därefter)(?:\\s+de[tn])?$_end)'
+    '(?:$_next|$_calendarWeek$_end|$_weekAfter)'
     '|(?:båda|bägge)\\s+veckorna$_end)$_tail',
   );
 
-  static const _and = '\\s*(?:och|o|samt|till|,|&|\\+|-|–)\\s*';
-  static const _weekSaid = '(?:vecka|v)\\.?\\s*';
-  static const _countsNothing =
-      '(?!\\s*(?:(?!(?:med|utan|och)\\s)[a-zåäö]+\\s+)?[a-zåäö]*'
-      '(?:middag|lunch|rätt|frukost|vux|barn|pers|portion|gäst))';
-  static const _runEnds =
-      '(?=\\s*(?:\$|[.,;!?:)\\n]|(?:tack|pls|snälla|framåt|framöver)$_end|'
-      'för\\s+\\d+\\s*(?:pers|vux|barn)))';
+  static const _menuNoun =
+      '(?:meny|matsedel|matplan|vecko(?:meny|matsedel|schema|plan|planering))';
 
-  /// "Vecka 2 och 3", "v 2 och v 3", "v. 2-4". A number that does not say
-  /// "vecka" itself may be dishes ("vecka 42, 3 vegetariska"), so it is a week
-  /// only where nothing follows that it could count.
+  /// "En meny för den här veckan och en för nästa". "En för nu och en för sen"
+  /// says nothing of weeks alone, and only goes with weeks named elsewhere.
+  static final _oneEach = RegExp(
+    '$_start(?:en|1)(?:\\s+$_menuNoun)?\\s+(?:för|till)\\s+'
+    '(?:den\\s+här(?:\\s+veckan)?|denna(?:\\s+vecka)?|nästa(?:\\s+vecka)?|(?<now>nu))'
+    '\\s*(?:,|och|o|å|samt|plus|\\+|&)\\s*(?:en|1)(?:\\s+$_menuNoun)?\\s+'
+    '(?:för|till)\\s+(?:$_next|$_weekAfter|(?<later>sen|sedan|senare)$_end)',
+  );
+
+  /// "Dubbla veckor", "en halv månad", "en och en halv vecka". "Dubbla
+  /// veckomenyn" is about how much to cook.
+  static final _doubled = RegExp(
+    '$_start$_lead(?:dubbla\\s+(?:veckor|vecko(?:menyer|scheman|matsedlar))|'
+    '(?:en\\s+)?dubbel(?:\\s*vecka|veckor|\\s*vecko(?:meny|matsedel|schema|plan))|'
+    'en\\s+halv\\s+månad|(?:en\\s+och\\s+en\\s+halv|1[,.]5)\\s+vecka)$_end$_tail',
+  );
+
+  /// "Veckomeny x2", "2 x veckomeny". Two only: a higher number is as likely
+  /// how many eat, as is one with people or dishes after it. "Fisk i veckan
+  /// x2" is how often.
+  static final _twice = RegExp(
+    '$_start(?:(?:(?:en|1)\\s+)?(?:vecko(?:meny|matsedel|schema|plan|planering)|'
+    '(?<=(?:^|[.,;!?\\n]|$_s(?:planera|meny|matsedel|för|en|1|hela?))\\s*)veckan?)'
+    '\\s*(?:x|×|\\*|gånger|ggr)\\s*(?:2|två)$_end'
+    '(?=\\s*(?:\$|[.,;!?:)\\n]|(?:tack|pls|plz|please|snälla|framåt|framöver|med|'
+    'utan|för|till|och|men|inga|inget|ingen)$_end|[a-zåäö]*(?:fri|fritt|skt)$_end))'
+    '|(?:2|två)\\s*(?:x|×|\\*|gånger|ggr)\\s*vecko(?:meny|matsedel|schema|plan)$_end)',
+  );
+
+  static const _englishMenu =
+      '(?:menus?|meals?|meal\\s?plan|plan|food|dinners?|meny|matsedel)$_end';
+  static const _weeksEnglish =
+      '(?:(?:for|för|a|the|next|coming)\\s+)*'
+      "(?:(?:[1-4]|one|two|three|four)[\\s-]*weeks?|fortnight)(?:['’]s?)?$_end";
+
+  /// "A two week menu", "meals for the next two weeks": only beside a word for
+  /// a menu, or alone. What stands between them ("nut free") is not matched, so
+  /// it stays in the wish.
+  static final _english = RegExp(
+    '$_start$_weeksEnglish(?:\\s+(?:menu|meal\\s?plan)$_end|(?=\\s+(?:[a-z-]+\\s+){0,4}$_englishMenu)|'
+    '(?<=$_englishMenu\\s+$_weeksEnglish)|(?<=^\\s*$_weeksEnglish)'
+    '(?=\\s*(?:please|pls|plz|thanks|tack)?[\\s.!?]*\$))',
+  );
+
+  /// "Orkar inte planera varje vecka, ta två i ett svep". A bare count after
+  /// "planera varje vecka" ("planera varje vecka, fixa 5") asks for dishes in
+  /// each week unless reluctance or a multi-week batch phrase signals weeks.
+  static const _reluctance =
+      '(?:inte|ej|aldrig|slippa|slipp|trött\\s+på|less\\s+på)';
+  static const _atOnce =
+      '(?:i\\s+ett\\s+svep|på\\s+en\\s+gång|på\\s+raken|åt\\s+gången|på\\s+samma\\s+gång)';
+  late final _insteadOfEach = RegExp(
+    '(?:(?<=$_s$_reluctance\\s+(?:[a-zåäö]+\\s+)?(?:planera[r]?|göra?\\s+(?:en\\s+)?$_menuNoun)\\s+varje\\s+vecka'
+    '\\s*[.,;!?]?\\s*(?:(?:så|men)\\s+)?)'
+    '$_start(?:ta|gör|kör|planera|fixa|fyll)\\s+(?<n1>$_number)(?:\\s+$_smallWords)*'
+    '|(?<=$_s(?:planera[r]?|göra?\\s+(?:en\\s+)?$_menuNoun)\\s+varje\\s+vecka'
+    '\\s*[.,;!?]?\\s*(?:(?:så|men)\\s+)?)'
+    '$_start(?:ta|gör|kör|planera|fixa|fyll)\\s+(?<n2>$_number)(?:\\s+$_smallWords)*\\s+$_atOnce(?:\\s+$_smallWords)*)'
+    '(?=\\s*(?:\$|[.,;!?\\n]))',
+  );
+
+  /// "14 middagar": as many as two weeks have evenings. They are dishes too, so
+  /// they stay in the wish. "14 måltider" and "14 luncher och middagar" may be
+  /// one week's, and "vecka 14 middagar" is.
+  late final _dinners = RegExp(
+    '$_start(?<!(?:$_s(?:vecka|veckorna|v)\\.?|[-–/+]|$_s(?:till|eller|och))\\s*)'
+    '(?<n>$_number)\\s*(?:(?:st|stycken|[a-zåäö]+[ae])\\s+){0,2}'
+    '(?:middagar|middagsrätter|middagsmål|kvällar)$_end'
+    '(?!\\s*(?:och|eller|/|&|\\+)\\s*(?:lunch|frukost))'
+    '(?!\\s*(?:/|(?:per|i|varje|om|på|under)$_e)\\s*(?:(?:en|1|samma|hela?)\\s+)?'
+    '(?:vecka|veckan|månad|månaden|år|året|dag|dagen|helg|helgen|gång|[a-zåäö]+dag)$_end)',
+  );
+
+  static const _and = '\\s*(?:och|o|samt|till|and|,|&|\\+|-|–)\\s*';
+  static const _andNotComma = '\\s*(?:och|o|samt|till|and|&|\\+|-|–)\\s*';
+  static const _weekSaid = '(?:vecka|weeks?|v)\\.?\\s*';
+  static const _countsNothing =
+      '(?!\\s*(?:(?!(?:med|utan|och|with|without|and)\\s)[a-zåäö]+\\s+)?[a-zåäö]*'
+      '(?:middag|lunch|rätt|frukost|vux|barn|pers|portion|gäst|dinner|meal|serving|guest|adult|kid)|'
+      '\\s*(?:g|kg|dl|cl|ml|kr|min|tim)$_end)';
+
+  /// "Vecka 2 och 3", "v 2 och v 3", "v. 2-4", "week 40 and 41".
   late final _numbered = RegExp(
-    '$_start(?<!$_s(?:$_number|per|varje|varannan|denna|nästa|här)\\s*)'
-    '(?:(?:för|till|i|på|under|av|över)\\s+)?(?:veckorna|veckor|vecka|v)\\.?\\s*'
+    '$_start(?<!$_s(?:$_number|per|varje|varannan|denna|nästa|här|every|each|next|this)\\s*)'
+    '(?:(?:för|till|i|på|under|av|över|for|in)\\s+)?(?:veckorna|veckor|vecka|weeks?|v)\\.?\\s*'
     '(?<from>\\d{1,2})(?<rest>'
     '[-–]\\d{1,2}$_end$_countsNothing'
-    '|(?:$_and(?:$_weekSaid)?\\d{1,2}$_end)+$_runEnds'
-    '|(?:$_and$_weekSaid\\d{1,2}$_end)+)$_tail',
+    '|(?:$_and(?:$_weekSaid)?\\d{1,2}$_end)+$numberedRunEnds'
+    '|(?:$_and$_weekSaid\\d{1,2}$_end)+'
+    '|(?:$_andNotComma\\d{1,2}$_end)+$_countsNothing)$_tail',
   );
-  static final _numberedItem = RegExp('(vecka|v)?\\.?\\s*(\\d+)');
-  static final _rangeSign = RegExp('-|–|till');
 
   static final _month = RegExp(
     '$_start$_lead(?:(?:(?:en|1)\\s+)?hel(?:a)?\\s+månad(?:en)?|(?:en|1)\\s+månad|'
@@ -183,27 +263,6 @@ class _WeeksReader {
     '$_start$_lead(?<n>$_number)\\s+månader$_end$_tail',
   );
 
-  /// The number of weeks "vecka 52 till 1" names, null when the numbers cannot
-  /// all be weeks that follow each other.
-  static int? _weeksNumbered(RegExpMatch m) {
-    var last = int.parse(m.namedGroup('from')!);
-    final rest = m.namedGroup('rest')!;
-    final items = _numberedItem.allMatches(rest).toList();
-    var span = 1;
-    for (final item in items) {
-      final week = int.parse(item.group(2)!);
-      if (last < 1 || last > 53 || week < 1 || week > 53) return null;
-      // A new year may come between.
-      final step = week > last ? week - last : week + 52 - last;
-      if (step > _nearWeeks && item.group(1) == null) return null;
-      span += step;
-      last = week;
-    }
-    return _rangeSign.hasMatch(rest) ? span : items.length + 1;
-  }
-
-  static const _nearWeeks = 8;
-
   List<WeekMention> _mentions() {
     final found = <WeekMention>[];
     void add(WeekMention m) {
@@ -212,22 +271,32 @@ class _WeeksReader {
       }
     }
 
-    for (final m in _pair.allMatches(_text)) {
+    for (final m in [
+      ..._pair.allMatches(_text),
+      ..._oneEach
+          .allMatches(_text)
+          .where((m) => (m.namedGroup('now') ?? m.namedGroup('later')) == null),
+      ..._doubled.allMatches(_text),
+      ..._twice.allMatches(_text),
+    ]) {
       add(WeekMention(m, 2));
     }
-    for (final m in _numbered.allMatches(_text)) {
-      final weeks = _weeksNumbered(m);
-      if (weeks != null) add(WeekMention(m, weeks));
-    }
-    for (final m in _oneAndAHalf.allMatches(_text)) {
-      add(WeekMention(m, 2));
-    }
-    for (final m in _month.allMatches(_text)) {
-      add(WeekMention(m, 4));
-    }
-    for (final m in _months.allMatches(_text)) {
-      final value = _valueOf(m.namedGroup('n')!);
-      if (value != null) add(WeekMention(m, value * 4));
+    for (final (m, weeks) in [
+      for (final m in _english.allMatches(_text)) (m, weeksInEnglish(m)),
+      for (final m in _insteadOfEach.allMatches(_text))
+        (
+          m,
+          switch (_valueOf((m.namedGroup('n1') ?? m.namedGroup('n2'))!)) {
+            final n? when n >= 2 && n <= 4 => n,
+            _ => null,
+          },
+        ),
+      for (final m in _numbered.allMatches(_text)) (m, weeksNumbered(_text, m)),
+      for (final m in _month.allMatches(_text)) (m, 4),
+      for (final m in _months.allMatches(_text))
+        (m, (_valueOf(m.namedGroup('n')!) ?? 0) * 4),
+    ]) {
+      if (weeks != null && weeks > 0) add(WeekMention(m, weeks));
     }
     for (final m in [
       // "4 - två veckor" is two weeks and four of something else.
@@ -256,8 +325,13 @@ class _WeeksReader {
         ),
       );
     }
-    if (found.isEmpty) return found;
-    _bare(found).forEach(add);
+    if (found.isNotEmpty) _bare(found).forEach(add);
+    for (final m in _dinners.allMatches(_text)) {
+      final count = _numbers.read(m.namedGroup('n'));
+      if (count == 14 || count == 21 || count == 28) {
+        add(WeekMention(m, count! ~/ 7, isDinners: true));
+      }
+    }
     return found..sort((a, b) => a.start.compareTo(b.start));
   }
 
@@ -275,7 +349,8 @@ class _WeeksReader {
   }
 
   static const _smallWords =
-      '(?:nej|nä|nja|ja|jo|eller|jag|vi|menar|förresten|inte|ej|gör|ta|tar|kör|det|'
+      '(?:i\\s+ett\\s+svep|på\\s+en\\s+gång|på\\s+raken|samtidigt|ville|'
+      'nej|nä|nja|ja|jo|eller|jag|vi|menar|förresten|inte|ej|gör|ta|tar|kör|det|'
       'räcker|blir|bara|endast|med|på|hellre|helst|istället|i\\s+stället|idag|i\\s+dag|nu|'
       'den|här|gången|tack|just|utan|alltså|dvs|vill|ha|bra|fint|snarare|'
       'förlåt|vänta|ursäkta|st|stycken|pls|snälla)';
@@ -317,36 +392,10 @@ class _WeeksReader {
   static RegExp _asWord(RegExpMatch m) =>
       RegExp('$_s${RegExp.escape(m.namedGroup('n')!)}$_e');
 
-  static final _namesOneWeek = RegExp(
-    '(?<!$_s(?:i|per|varje|om)\\s)$_s(?:(?:nästa|den\\s+här|denna)\\s+veckan?|veckan|'
-    'veckomeny[a-zåäö]*|vecka\\s+(?:ett|en|\\d+))$_e',
-  );
-
-  /// The last weeks asked for stand, and a single week named after two only
-  /// when it takes them back: "en räcker", not "en vecka med fisk och en vecka
-  /// med kött".
-  WeekMention? _chosen(List<WeekMention> mentions) {
-    WeekMention? chosen;
-    final asked = mentions.where((m) => m.kind == WeekMentionKind.asked);
-    final sharesOut = asked.where((m) => m.weeks == 1 && !m.isBare).length > 1;
-    for (final m in asked) {
-      if (chosen == null || m.weeks > 1 || m.changesMind && !sharesOut) {
-        chosen = m;
-      }
-    }
-    if (chosen != null) return chosen;
-    final told = mentions
-        .where((m) => m.kind == WeekMentionKind.told)
-        .lastOrNull;
-    if (told == null) return null;
-    final others = _text.replaceRange(told.start, told.end, ' ');
-    return _namesOneWeek.hasMatch(others) ? null : told;
-  }
-
   // --- Taking the words out ---
 
   static final _compound = RegExp(
-    '^(?:veckors|dagars)-?(?:meny|matsedel|schema|plan|period)',
+    '^(?:veckors|dagars|dags)-?(?:meny|matsedel|schema|plan|period)',
   );
   static final _perWeek = RegExp(
     '$_start(?:(?:per|varje|i\\s+varje|vardera)\\s+vecka|i\\s+varje(?=\\s*(?:\$|[,.])))$_end',
@@ -368,12 +417,11 @@ class _WeeksReader {
     var text = _text;
     var changed = false;
     for (final m in mentions.reversed) {
-      if (m.weeks == 1 && !isTwo && !m.isBare) continue;
+      if (m.isDinners || m.weeks == 1 && !isTwo && !m.isBare) continue;
       final number = m.number;
       final isTaken = m.isBare
           ? _endsSentence(m.end) || !m.saysNot
-          : (m.kind != WeekMentionKind.elsewhere ||
-                    m.match.namedGroup('short') != null) &&
+          : (m.kind != WeekMentionKind.elsewhere || m.isTooFew) &&
                 (mayTakePhrase(text, m.match, false, isNo) ||
                     _isLastWords(m, isNo));
       if (isTaken) {
@@ -395,7 +443,10 @@ class _WeeksReader {
     }
     if (!changed) return null;
     if (isTwo) {
-      for (final m in _perWeek.allMatches(text).toList().reversed) {
+      for (final m in [
+        ..._perWeek.allMatches(text),
+        ..._oneEach.allMatches(text),
+      ]..sort((a, b) => b.start.compareTo(a.start))) {
         if (_times.hasMatch(text.substring(0, m.start))) continue;
         if (mayTakePhrase(text, m, false, isNo)) {
           text = withoutPhrase(text, m, '');

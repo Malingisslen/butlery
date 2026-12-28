@@ -80,6 +80,7 @@ abstract final class IngredientLineParts {
   read(String raw, {Set<String>? additionalKnown, Set<String>? joins}) {
     raw = PlusFood.asAnd(_withoutEnglishTail(raw.replaceAll(_fullStop, ', ')))
         .replaceAll(RegExp(r'\ssamt\s', caseSensitive: false), ' och ')
+        .replaceFirstMapped(_toServe, (m) => m[1]!)
         .replaceAllMapped(_pure, (m) => m[1]!)
         .replaceAllMapped(_garlicClove, (m) => m[1]!);
     if (_otherChocolate.hasMatch(raw)) {
@@ -355,6 +356,13 @@ abstract final class IngredientLineParts {
     }
     return text;
   }
+
+  /// "Krossat vete till servering": the food is what stands before it.
+  static final _toServe = RegExp(
+    r'(\p{L})\s+till\s+(?:servering|garnering|dekoration)\s*$',
+    caseSensitive: false,
+    unicode: true,
+  );
 
   /// "1 egg, lightly beaten" and "1 cup butter (room temperature)" without the
   /// description, which the parser otherwise keeps in the name. A description
