@@ -109,12 +109,16 @@ jobs:
         run: |
           set -uo pipefail
           # These log lines carry chain, task, durationMs and error codes only.
+          # Substring match `:` (plus the jq `is_msg` helper below) catches both
+          # clean `logger.write` lines and legacy `logger.error` lines prefixed
+          # with `"Error: "` + stack trace within the 30-day window (BUT-2763).
           if gcloud logging read \
-                'jsonPayload.message=("maintenance.task_complete" OR "maintenance.task_failed" OR "maintenance.task_skipped" OR "maintenance.chain_complete")' \
+                'jsonPayload.message:("maintenance.task_complete" OR "maintenance.task_failed" OR "maintenance.task_skipped" OR "maintenance.chain_complete")' \
                 --project "$FIREBASE_PROJECT_ID" --freshness=30d --limit=20000 \
                 --format=json >"$RUNNER_TEMP/chain.json" 2>"$RUNNER_TEMP/logging.err"; then
             jq -r '
               def pct(p): (sort | .[((length - 1) * p | floor)]);
+              def is_msg(m): (.message == m) or ((.message | type) == "string" and (.message | startswith("Error: " + m + "\n")));
               map(.jsonPayload) as $rows
               | ($rows | map(select(.message == "maintenance.task_complete"))
                  | group_by(.chain + "/" + .task)
@@ -122,9 +126,9 @@ jobs:
                         d: map(.durationMs)})
                  | map("\(.key) runs=\(.d | length) p50=\(.d | pct(0.5))ms p95=\(.d | pct(0.95))ms max=\(.d | max)ms")
                  | .[]),
-                ($rows | map(select(.message == "maintenance.task_failed"))
+                ($rows | map(select(is_msg("maintenance.task_failed")))
                  | map("FAILED \(.chain)/\(.task) timedOut=\(.timedOut) durationMs=\(.durationMs) errCode=\(.errCode)") | .[]),
-                ($rows | map(select(.message == "maintenance.task_skipped"))
+                ($rows | map(select(is_msg("maintenance.task_skipped")))
                  | map("SKIPPED \(.chain)/\(.task) availableMs=\(.availableMs)") | .[]),
                 ($rows | map(select(.message == "maintenance.chain_complete"))
                  | group_by(.chain)
