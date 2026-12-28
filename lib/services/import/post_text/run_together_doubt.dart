@@ -40,7 +40,7 @@ abstract final class RunTogetherDoubt {
         return 'amount-only';
       }
       final body = bare.substring(a?.end ?? 0);
-      for (final m in RunTogetherSigns.innerAmount.allMatches(body)) {
+      for (final m in RunTogetherSigns.wholeAmount.allMatches(body)) {
         final before = body.substring(0, m.start);
         if (a == null && foods.isNotEmpty) continue;
         if (before.trim().isNotEmpty &&

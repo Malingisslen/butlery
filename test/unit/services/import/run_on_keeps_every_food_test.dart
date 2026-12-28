@@ -101,7 +101,26 @@ void main() {
       final before = await import(text, breaksLines: false);
       final after = await import(text);
       if ('${before?.ingredients}' != '${after?.ingredients}') broken++;
-      final gone = foodsOf(before).difference(foodsOf(after));
+      final gone = foodsOf(before).difference(foodsOf(after))
+        // "Sås:" is a heading in these texts, and no food.
+        ..remove('sås');
+      // "crème" is there in "crème fraiche".
+      gone.removeWhere(
+        (food) =>
+            foodsOf(after).any((other) => other.split(' ').contains(food)),
+      );
+      // What a tip names is no ingredient (BUT-2746), unless a row names it.
+      final steps = after?.instructions.join(' ') ?? '';
+      if (text.split(' Tips: ') case [
+        final list,
+        final tip,
+      ] when steps.contains('Tips: ')) {
+        gone.removeAll(
+          PostFoodWords.foodsIn(
+            tip,
+          ).toSet().difference(PostFoodWords.foodsIn(list).toSet()),
+        );
+      }
       if (gone.isNotEmpty) {
         lost.add(
           '$gone: "$text"\n  ${before?.ingredients}\n  ${after?.ingredients}',

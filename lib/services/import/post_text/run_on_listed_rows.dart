@@ -4,6 +4,8 @@ import 'package:butlery/services/import/parsers/recipe_section_detector.dart';
 import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/post_text/run_on_headings.dart';
 import 'package:butlery/services/import/post_text/run_together_signs.dart';
+import 'package:butlery/services/import/post_text/unknown_words.dart';
+import 'package:butlery/services/tagging/merged_row.dart';
 
 /// What stood in the list of the lines `RunOnRecipeText` broke.
 ///
@@ -85,16 +87,20 @@ class RunOnListedRows {
 
   /// What [read] lacks of [uncut], the rows the text gives as it was written:
   /// a row whose food is nowhere, and by name alone a food that stands only in
-  /// a row that is several rows in one, since the tagger reads such a row for
-  /// one of its foods. Which amount is whose is not known there.
+  /// a piece of a row with several foods in it, since the tagger reads such a
+  /// piece for one of them. Which amount is whose is not known there.
   static List<String> lostFrom(Iterable<String> uncut, Iterable<String> read) {
     final anywhere = <String>{};
     final alone = <String>{};
     void note(String row) {
       final foods = PostFoodWords.foodsIn(row);
       anywhere.addAll(foods);
-      final tagged = row.split(_whatFor).first;
-      if (_amountsIn(row) < 2) alone.addAll(PostFoodWords.foodsIn(tagged));
+      final isOne = _amountsIn(row) < 2;
+      // The tagger reads a row with several amounts piece by piece.
+      for (final piece in isOne ? [row] : MergedRow.pieces(row)) {
+        final tagged = PostFoodWords.foodsIn(piece.split(_whatFor).first);
+        if (isOne || tagged.length == 1) alone.addAll(tagged);
+      }
     }
 
     read.forEach(note);
@@ -123,17 +129,25 @@ class RunOnListedRows {
     '(?=${RunTogetherSigns.num}\\s*${RunTogetherSigns.unit}(?!\\p{L}))',
   );
 
-  /// Without "till såsen", which the parser drops.
-  static Set<String> _foodsOf(String row) =>
-      PostFoodWords.foodsIn(row.replaceAll(_whatFor, '')).toSet();
+  /// Without "till såsen", which the parser drops, and the heading "Sås:",
+  /// which would bring the whole list back as one row.
+  static Set<String> _foodsOf(String row) => PostFoodWords.foodsIn(
+    row.replaceAll(_whatFor, '').replaceAll(_sauceHead, ''),
+  ).toSet();
 
+  static final _sauceHead = RunTogetherSigns.signOf(r'(?<!\p{L})sås:');
   static final _whatFor = RunTogetherSigns.signOf(r'(?<=\s)till \p{L}+');
 
   /// Whether [row] names a food that is in none of the [read] rows. "ägg" is
   /// not in "äggplanta".
-  static bool namesMoreThan(String row, Iterable<String> read) => !{
-    for (final r in read) ...PostFoodWords.foodsIn(r),
-  }.containsAll(_foodsOf(row));
+  static bool namesMoreThan(String row, Iterable<String> read) =>
+      foodsMissing(row, read).isNotEmpty;
+
+  /// Those foods.
+  static Set<String> foodsMissing(String row, Iterable<String> read) =>
+      _foodsOf(
+        row,
+      ).difference({for (final r in read) ...PostFoodWords.foodsIn(r)});
 
   /// "Mandel:" over "50 g" is a row that was cut, "Sås:" is a heading.
   static String? _foodBeforeColon(String line) {
@@ -161,10 +175,30 @@ class RunOnListedRows {
         !_opensOnVerb(line) &&
         !_stepNumber.hasMatch(line) &&
         _amountsIn(line) > 1) {
-      rows.add(line);
+      rows.add(_withoutTitle(line, isFirst: isFirst));
       if (isFirst) _over.add(line.substring(0, _digit.firstMatch(line)!.start));
     }
   }
+
+  /// "Fisksoppa ingredienser 2 dl grädde …" from the list on. The parser breaks
+  /// that line at the heading too, and the title's "fisk" would bring the whole
+  /// line back as a row beside its own list. Not where a word may be a food
+  /// nobody knows, which the tagger can pass by in a long row. What stands over the list on the
+  /// first line is also in [over].
+  static String _withoutTitle(String line, {required bool isFirst}) {
+    final head = _innerHead.firstMatch(line);
+    if (head == null) return line;
+    final title = line.substring(0, head.start);
+    return _amountsIn(title) == 0 &&
+            (isFirst || !PostFoodWords.namesFood(title)) &&
+            !UnknownWords.areIn(line.substring(head.end))
+        ? line.substring(head.end)
+        : line;
+  }
+
+  static final _innerHead = RunTogetherSigns.signOf(
+    '(?<![\\p{L}#])${RunOnHeadings.listWord}\\s*(?:\\([^)]*\\)\\s*)?:?\\s+',
+  );
 
   /// Not "200 grader" and "40 min", which a step gives.
   static int _amountsIn(String line) => _digit

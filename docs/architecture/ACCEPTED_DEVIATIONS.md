@@ -10756,6 +10756,43 @@ SUPERSEDES "`kTagGeneratorVersion` is 2.4.37." in the BUT-2758 entry above, "The
   - After adding unambiguous Swedish words (`alltför`, `aning`, `bricka`, `dm`, `grön`, `hela`, `jämnstor`, `kokhett`, `kuvert`, `ljum`, `långsmala`, `nystötta`, `några`, `röd`, `skalet`, `skalremsor`, `späd`, `späda`, `strån`, `stånd`, `thailändsk`, `uppbunden`, `vispbar`): `cov1 = 250` (verified `206`, -4), `allKnown = 211` (verified `173`, -2), `knownLines = 3 704`. The 4 verified recipes losing `cov1` are `Den glada sillen` (`inte`), `Fisk à la Madame Junod` (`herbamare-salt`), `Sura jordpäron från Österrike` (`fett`) and `Prickad potatis` (OCR typo `söderklämda`); only `Den glada sillen` and `Prickad potatis` lose `allKnown`.
 - **Not covered / left unknown on purpose.** `fett`, `inte`, `herbamare`, `reko`, `söderklämda` and `lättmajonnäs + gräddfil` stay unknown. `alpro` is still stripped by `GroceryBrands`, and exact registry entry `griljerad-skinka` (`"griljerad skinka"`) lacks `gluten`/`egg`/`mustard` in the registry itself (so `WordsBefore` is never asked for it, though `griljerad` before other foods such as `"griljerad lax"` or `"julgriljerad skinka"` is rejected). Malin approved the corpus uncertainty delta on 2026-12-28.
 
+### Light margarine, and what a pasted list keeps (BUT-2716, BUT-2746, 2026-12-27)
+
+SUPERSEDES "`kTagGeneratorVersion` is 2.4.38." in the BUT-2779 entry above. Defaults taken while mending the two tickets,
+not Malin's decisions.
+
+- **What.** `kTagGeneratorVersion` is 2.4.39, so every recipe is tagged once more.
+- **Light margarine has milk.** "Margarin (lätt)", "margarin, lätt", "margarine (low fat)" and "low fat margarine" are read
+  as lättmargarin, as margarine under 60 % fat already is. They read as free of milk before. How it is prepared is not
+  read so: "margarin, lätt smält", "margarin (lätt rumstempererat)", "margarin (lättsaltat)". The import keeps "(lätt)"
+  right after its own food. When a word or an amount follows ("margarin (lätt) 1 pkt.") the row says
+  "lättmargarin 1 pkt." instead, since the tagger can stop at a parenthesis and hide that it did not understand the rest.
+- **Nothing opens a list.** A recipe with no rows is free of nothing; one row makes it read as free of every food in the
+  text that was left out. So a rescue may add to a list that already has a row, and never give a text its first one. Three
+  versions of this change broke that, each with a false "free".
+- **A tip is a step.** "Tips: servera med räkor" after the list goes last among the steps. A food named only there is not
+  read for allergens, as the decision about foods a text only mentions (FO-22, Malin 2026-12-22). It is moved only when it
+  reads as plain sentences to its end (`ListTip`), every other food the text names outside its steps is in a row, and no
+  word in the list may be a food nobody knows ("zhoug", `UnknownWords`). Else it
+  stays among the rows: as a row it also keeps the recipe from reading as free of a food that was lost, and a warning too
+  many is better than one too few. After a tip that goes on as a list ("Tips: servera med bröd Till såsen: sojasås") the
+  foods are added by name, to a list that has rows.
+- **A list no sign could split stays one row.** The foods the tagger reads in it itself are no longer added by name under it.
+  In such a row an allergen can go from contains to unknown, since the split that gave it was wrong. It does not become free.
+- **A row under a row below the method.** "Lite sojasås" right under "2 dl grädde" there is a row.
+- **Dairy foods in a sentence.** Crème fraiche and other common dairy foods are in `DishNameAllergens`, so a list that is hard
+  to part no longer loses them and reads as free of milk. They join a list that has a row. Aged cheese is only in the half
+  that says it may hold milk: it says nothing of lactose.
+- **Measured** 2026-12-27 against main with BUT-2754 in it, on 82 565 generated texts, 16 507 of them made after the last
+  change; 45 000 have foods without amounts under a title or a heading. The 9 136 texts that give no rows on main give none
+  here. No text got a wrong "free" for a food it names that main did not give. Texts with one: 6 905 (main 8 581), nearly
+  all among those 45 000. The texts are generated, not real recipes.
+- **Not covered, and as before.** "Mandel 1 förpackning" is cut in two. "Kaka ingredienser jordnötter" over measured rows
+  loses the food. Foods without an amount over measured rows under a title, and the first food after "Ingredienser:" on
+  its line, can be lost while other rows are read, and the recipe then reads as free of them (lists without amounts or
+  "Ingredienser" were mended in BUT-2781). A food the app does not know below the method ("Zhoug"); a list on one line
+  that mixes orders.
+
 ### A group that vanishes with its owner's account does not empty the household (BUT-2776, 2026-12-27)
 
 Default taken; follows villkor 13 (Malin 2026-12-07, "Ja, hushållet lever vidare").

@@ -78,6 +78,11 @@ abstract final class IngredientLineParts {
     List<ChoiceNames>? choice,
   })
   read(String raw, {Set<String>? additionalKnown, Set<String>? joins}) {
+    // Before the English tail goes, "(low fat)" among it.
+    raw = raw.replaceAllMapped(_lightMargarine, (m) {
+      final open = m[1] ?? m[2];
+      return open == null ? 'lättmargarin' : 'lättmargarin $open';
+    });
     raw = PlusFood.asAnd(_withoutEnglishTail(raw.replaceAll(_fullStop, ', ')))
         .replaceAll(RegExp(r'\ssamt\s', caseSensitive: false), ' och ')
         .replaceFirstMapped(_toServe, (m) => m[1]!)
@@ -477,8 +482,27 @@ abstract final class IngredientLineParts {
     caseSensitive: false,
   );
   static final _margarine = RegExp(
-    r'(?<![a-zåäö])(?:lätt\s+|växt|bak|bords)?margarin(?:et|e)?'
-    r'(?![a-zåäö])',
+    '(?<![a-zåäö])$_margarineName(?![a-zåäö])',
+    caseSensitive: false,
+  );
+  static const _margarineName =
+      r'(?:lätt[\s-]+|växt|bak|bords)?margarin(?:et|e)?';
+
+  static const _light = '(?:lätt|light|low[ -]fat|reduced[ -]fat)';
+
+  /// "margarin (lätt)", "margarin, lätt", "margarine (unsalted, low fat)"
+  /// (BUT-2716). Not "margarin, lätt smält", which says how it is prepared.
+  /// The groups keep what else stands inside "(lätt, laktosfri)" or
+  /// "(unsalted, low fat)".
+  static final _lightMargarine = RegExp(
+    '(?<![a-zåäö])$_light[\\s-]+$_margarineName(?![a-zåäö])|'
+    '(?<![a-zåäö])$_margarineName'
+    '(?:\\s*\\(\\s*$_light\\s*\\)|'
+    '\\s*(\\()\\s*$_light\\s*,|'
+    '\\s*(\\([^(),;/]*),\\s*$_light(?=\\s*[,;/)])|'
+    '(?:(?:\\s*,\\s*(?:rumsvarmt?|mjukt?|osaltat|unsalted|salted|softened|melted))*'
+    '\\s*,\\s*|\\s+)$_light'
+    r'(?=\s*(?:$|[.,;/()\d]|(?:eller|or|och|and|plus)\s)))',
     caseSensitive: false,
   );
 
