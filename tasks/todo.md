@@ -1,3 +1,21 @@
+# Aktiv plan (2026-12-27): en lista utan mängder och rubrik ska läsas hel (BUT-2781)
+
+Router: single, Data / Integrations Engineer.
+
+- [x] `text_import_strategy.dart`: rader med bara varor under varandra är en lista när texten varken har
+  mängder eller en ingrediensrubrik; titelraden, meningar och menyer blir ingen rad
+- [x] `text_import_strategy.dart`: engelsk lista utan receptnamn (och sås/krydda som `Soy sauce`/`Sojasås` med
+  saknad allergen) tappar inte första varan; upprepad engelsk vara tappar inte raden
+- [x] `dish_name_allergens.dart`: `forell`, `öring`, `ål`, `rödspätta`, `abborre`, `baguette`, `ciabatta`,
+  `croissant`, `tzatziki`, `sojasås`/`soy sauce` (gluten), `crab` och `oyster` inlagda (utan falska träffar på t.ex. `kål`, `skål`, `omröring`); `_extraBareFoods` täcker vanliga allergensåser utan träff i registret (`peanut sauce`, `jordnötssås`, `oyster sauce`, `crab sauce`, `krabbsås`, `sesamsås`, `fish sauce`)
+- [x] Rubriker i pyntade bokstäver läses också i inklistrad text (`StyledLetters`, som redan finns)
+- [x] Mätt före och efter: riktiga recept med mängderna borttagna, recepttexterna, de sparade sidorna
+- [x] Tester, rad FO-85 i `docs/loften/formularet.md`
+- [ ] Granskning, PR, koordinatorns klartecken
+
+För Malin: klistrade man in ett recept där ingredienserna stod utan mängder kunde appen läsa bara en av
+dem och visa receptet som fritt från resten. Nu läses hela listan.
+
 # Aktiv plan (2026-12-27): "zhoug ur burken" och "senap plus zhoug" ska vara osäkra (BUT-2773)
 
 Router: single, Data / ML Engineer (parsing & tagging). Villkor: versionen höjs, mätning före och efter.
