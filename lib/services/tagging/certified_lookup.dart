@@ -15,6 +15,7 @@ import 'package:butlery/services/tagging/merged_row.dart';
 import 'package:butlery/services/tagging/rival_name.dart';
 import 'package:butlery/services/tagging/unsaid_animal.dart';
 import 'package:butlery/services/tagging/unshown_food.dart';
+import 'package:butlery/services/tagging/unsure_free_from.dart';
 
 /// A recipe line as read: its text, the names in it and the choice it offers.
 typedef IngredientLineRead = ({
@@ -98,7 +99,11 @@ IngredientLookupResult certifiedLookup(
       part.normalized,
       UnsaidAnimal.mark(
         part.parsed,
-        DriedLasagneSheets.mark(raw, line.ingredients.single),
+        UnsureFreeFrom.mark(
+          raw,
+          part.parsed,
+          DriedLasagneSheets.mark(raw, line.ingredients.single),
+        ),
         line: raw,
       ),
       others: others,

@@ -43,6 +43,28 @@ abstract final class ShoppingLineCleaner {
   // never lactose-free cream either (FreeFromMarks).
   static final _freeFromLetter = RegExp(r'\(\s*[LG]\s*\.?\s*\)');
   static final _anyCaseLetter = RegExp(r'\(\s*[lg]\s*\.?\s*\)');
+  // "2 dl (L) mjölk": the amount has its unit, so the letter is no rest of it.
+  static final _lettersAhead = RegExp(
+    r'^((?:\(\s*[lg]\s*\.?\s*\)\s*)+)(\S.*)$',
+    caseSensitive: false,
+  );
+  // "3 (L) tortillabröd" and "1 cup (L) mjölk": the parser lowercases name,
+  // so check raw for uppercase "(L)"/"(G)" before the food.
+  static final _capitalLetterAhead = RegExp(
+    r'^[\d½¼¾⅓⅔⅛⅜⅝⅞.,/\s-]*(?:(?:[a-zåäö]+\.?\s+){0,2})?\(\s*[LG]\s*\.?\s*\)',
+  );
+  // "8 oz (g) mozzarella" does hold such a rest: a converted amount.
+  static const _englishMeasures = {
+    'cup',
+    'oz',
+    'fl oz',
+    'lb',
+    'tbsp',
+    'tsp',
+    'pint',
+    'quart',
+    'gallon',
+  };
   static final _nameBefore = RegExp(r'\p{L}', unicode: true);
   static final _amountBefore = RegExp(r'[\d½¼¾⅓⅔⅛⅜⅝⅞]\s*$');
   static final _leftover = RegExp(
@@ -133,8 +155,20 @@ abstract final class ShoppingLineCleaner {
     String name, {
     String unit = '',
     bool hasAmount = true,
+    String raw = '',
   }) {
-    final (name: whole, :inPacks) = _withoutLeftovers(name);
+    final hasCapitalAhead =
+        raw.isNotEmpty && _capitalLetterAhead.hasMatch(raw.trim());
+    final (name: whole, :inPacks) = _withoutLeftovers(
+      hasAmount &&
+              !hasCapitalAhead &&
+              (unit.isEmpty || _englishMeasures.contains(unit))
+          ? name
+          : name.replaceFirstMapped(
+              _lettersAhead,
+              (m) => '${m[2]} ${m[1]!.trim()}',
+            ),
+    );
     final plain = _saysMoreThanTheKey(whole)
         ? whole
         : _withoutOrigin(

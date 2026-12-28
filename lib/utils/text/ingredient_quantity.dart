@@ -38,6 +38,14 @@ class IngredientQuantity {
     caseSensitive: false,
   );
   static final RegExp _digitRe = RegExp(r'[\d½¼¾⅓⅔⅛⅜⅝⅞]');
+
+  // "L grädde" and "MG pasta" are marks for free from something, which the
+  // parser takes for litres and milligrams. "Några l mjölk" is litres.
+  static const _letterUnits = {'l', 'g', 'mg'};
+  static final RegExp _letterAsUnitRe = RegExp(
+    r'^\s*(?!(?:några|flera)\s)(?:[^\s\d½¼¾⅓⅔⅛⅜⅝⅞]+\s+)?(?:l|g|mg)(?:\s|$)',
+    caseSensitive: false,
+  );
   static final RegExp _numberRe = RegExp(r'^\d+(?:[,.]\d+)?$');
 
   static IngredientQuantity read(String line) {
@@ -75,6 +83,12 @@ class IngredientQuantity {
     RecipeIngredient entry,
   ) {
     final quantity = read(entry.raw);
+    if (quantity.isUnknown &&
+        entry.isStructured &&
+        _letterUnits.contains(entry.unit?.toLowerCase()) &&
+        _letterAsUnitRe.hasMatch(entry.raw)) {
+      return (name: entry.raw.trim(), unit: '', amount: null);
+    }
     if (entry.isStructured) {
       final stored = entry.amount?.toDouble();
       final amount = switch (stored) {

@@ -11,6 +11,7 @@ import 'package:butlery/services/pantry/pantry_purchase.dart';
 import 'package:butlery/services/shopping/menu_shopping_aggregator.dart';
 import 'package:butlery/services/shopping/menu_shopping_merge.dart';
 import 'package:butlery/services/shopping/recipe_pantry_check.dart';
+import 'package:butlery/utils/text/structured_ingredient_deriver.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 RecipeIngredient _dl(double amount, String name, String id) => RecipeIngredient(
@@ -126,6 +127,21 @@ void main() {
       ('2 dl mjölkfri glass', '1 dl glass m', 'glass m'),
       ('2 dl mjölkfri glutenfri pasta', '1 dl pasta (mg)', 'pasta (mg)'),
       ('2 dl mjölk (l)', '1 dl laktosfri mjölk', 'laktosfri mjölk'),
+      ('2 dl Lfri mjölk', '1 dl mjölk', 'mjölk'),
+      ('2 dl mjölk (Lfri)', '1 dl mjölk', 'mjölk'),
+      ('2 dl Lfri mjölk', '1 dl laktosfri mjölk', 'laktosfri mjölk'),
+      ('2 dl laktosfritt smör', '1 dl Lfritt smör', 'Lfritt smör'),
+      ('2 dl laktosfri mjölk', '1 dl mjölk (LF)', 'LF mjölk'),
+      ('2 dl LF mjölk', '1 dl laktosfri mjölk', 'laktosfri mjölk'),
+      ('2 dl mjölk (LF)', '1 dl mjölk', 'mjölk'),
+      ('2 dl nötfri choklad', '1 dl choklad (NF)', 'NF choklad'),
+      ('2 dl mjölkfri glass', '1 dl glass MF', 'glass MF'),
+      ('2 dl pasta MG', '1 dl pasta', 'pasta'),
+      ('2 dl MG pasta', '1 dl pasta', 'pasta'),
+      ('2 dl (L) mjölk', '1 dl mjölk', 'mjölk'),
+      ('2 dl (l.) mjölk', '1 dl mjölk', 'mjölk'),
+      ('2 dl (L)(G) pasta', '1 dl pasta (G)', 'pasta (G)'),
+      ('2 dl laktosfri mjölk', '1 dl (L) mjölk', 'mjölk (L)'),
     ]) {
       test('"$marked" is not covered by "$atHome"', () {
         final lines = [
@@ -163,6 +179,61 @@ void main() {
       }
     });
   });
+
+  // Saving a recipe reads the letter as the unit: "L grädde" is 1 l grädde.
+  test('a saved row without an amount keeps the letter it starts with', () {
+    for (final (row, atHome) in [
+      ('L grädde', 'grädde'),
+      ('(L) grädde', 'grädde'),
+      ('l mjölk', 'mjölk'),
+      ('G pasta', 'pasta'),
+      ('MG pasta', 'pasta'),
+      ('pasta MG', 'pasta'),
+      ('lite L grädde', 'grädde'),
+    ]) {
+      final rows = _rows([StructuredIngredientDeriver.derive(row)]);
+      expect(rows, hasLength(1), reason: row);
+      expect(rows.single.amount, isNull, reason: row);
+      final pass = MenuShoppingMergePlanner.againstPantry(rows, [
+        PantryItem(
+          id: 'p',
+          ingredientName: atHome,
+          quantity: null,
+          unit: '',
+          location: PantryLocation.pantry,
+          addedAt: clock.now().subtract(const Duration(days: 1)),
+        ),
+      ]);
+      expect(pass.lines, hasLength(1), reason: row);
+    }
+  });
+
+  test(
+    'ticking off an uncertain mark leaves the ordinary and the free one',
+    () {
+      for (final (bought, atHome) in [
+        ('Lfri mjölk', 'mjölk'),
+        ('mjölk (Lfri)', 'mjölk'),
+        ('Lfritt smör', 'laktosfritt smör'),
+        ('mjölk (LF)', 'laktosfri mjölk'),
+        ('LF mjölk', 'mjölk'),
+        ('pasta MG', 'pasta'),
+        ('MG pasta', 'pasta'),
+      ]) {
+        final change = PantryPurchase.checkOff(
+          UnifiedShoppingItem(
+            name: bought,
+            amount: 1,
+            unit: 'dl',
+            ingredientId: 'x',
+          ),
+          [_atHome(atHome).copyWith(ingredientId: 'x')],
+          clock.now(),
+        );
+        expect(change, isNull, reason: '$bought / $atHome');
+      }
+    },
+  );
 
   test('ticking off "mjölk (l)" does not grow the lactose-free milk', () {
     for (final (bought, atHome) in [

@@ -100,6 +100,29 @@ void main() {
       expect(line.name, 'krossade tomater');
     });
 
+    test('a letter in front without an amount is no unit', () {
+      for (final row in ['L grädde', 'MG pasta', 'G pasta', 'lite L grädde']) {
+        for (final entry in [
+          StructuredIngredientDeriver.derive(row),
+          RecipeIngredient.rawOnly(row),
+        ]) {
+          final line = IngredientQuantity.shoppingLine(entry);
+          expect((line.name, line.amount), (row, null), reason: row);
+        }
+      }
+      for (final (row, unit) in [
+        ('2 l mjölk', 'l'),
+        ('en l mjölk', 'l'),
+        ('några l mjölk', 'l'),
+        ('400 g pasta', 'g'),
+      ]) {
+        final line = IngredientQuantity.shoppingLine(
+          StructuredIngredientDeriver.derive(row),
+        );
+        expect(line.unit, unit, reason: row);
+      }
+    });
+
     test('a unit written out in full comes back as its short form', () {
       // The list sums rows by unit, so "matsked" and "msk" must meet.
       for (final MapEntry(key: raw, value: unit) in {

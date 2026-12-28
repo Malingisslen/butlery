@@ -339,6 +339,119 @@ void main() {
       }
     });
 
+    test('MG without a parenthesis is two letters, except as an amount', () {
+      for (final name in [
+        ...['pasta MG', 'MG pasta', 'pasta mg', 'pasta, MG', 'pasta MG, kokt'],
+        ...['pasta MG ekologisk', '400 g pasta MG', '400 g MG pasta'],
+      ]) {
+        expect(
+          FreeFromMarks.of(name).marks,
+          ['gbokstav', 'mbokstav'],
+          reason: name,
+        );
+      }
+      for (final name in [
+        ...['salt 200 mg', 'salt mg/100 g', 'salt mg per dag', 'salt mg/dag'],
+        ...['koffein 200 mg, tablett', 'pasta (innehåller mg)'],
+      ]) {
+        expect(FreeFromMarks.of(name).marks, isEmpty, reason: name);
+      }
+    });
+
+    test('"Lfri" is neither the ordinary, the free nor the "(L)" product', () {
+      for (final (mark, letter, word, spellings) in [
+        ('lfri', 'L', 'laktosfri', ['Lfri', 'lfri', 'Lfritt', 'Lfria']),
+        ('lfri', 'L', 'laktosfri', ['Lfree', 'L.fri', 'L–fri']),
+        ('gfri', 'G', 'glutenfri', ['Gfri', 'gfri', 'Gfritt', 'Gfria']),
+        ('mfri', 'M', 'mjölkfri', ['Mfri', 'mfri', 'Mfritt', 'Mfria']),
+      ]) {
+        for (final said in spellings) {
+          for (final name in [
+            ...['$said grädde', 'grädde $said', 'grädde ($said)'],
+            ...['grädde, $said', '2 dl $said grädde', '$said-grädde'],
+          ]) {
+            expect(FreeFromMarks.of(name).marks, [mark], reason: name);
+            for (final other in [
+              ...['grädde', '$word grädde', 'grädde ($letter)'],
+            ]) {
+              expect(
+                IngredientIdentity.sameItem(name, 'x', other, 'x'),
+                isFalse,
+                reason: '$name / $other',
+              );
+            }
+          }
+        }
+      }
+      for (final name in ['L-fri grädde', 'grädde (l-fri)']) {
+        expect(FreeFromMarks.of(name).marks, ['laktosfri'], reason: name);
+      }
+    });
+
+    // "Low fat", "milk fat" and "non-fat" are written LF, MF and NF too.
+    test('LF, MF and NF are neither the ordinary nor the free product', () {
+      for (final (code, word) in [
+        ('LF', 'laktosfri'),
+        ('MF', 'mjölkfri'),
+        ('NF', 'nötfri'),
+      ]) {
+        final mark = code.toLowerCase();
+        for (final said in [code, mark, '${code[0]}.F.']) {
+          for (final name in [
+            ...['$said yoghurt', 'yoghurt $said', 'yoghurt ($said)'],
+            ...['yoghurt, $said', '2 dl $said yoghurt', 'yoghurt $said, kall'],
+          ]) {
+            expect(FreeFromMarks.of(name).marks, [mark], reason: name);
+          }
+        }
+        for (final name in ['$code-yoghurt', '${mark}yoghurt']) {
+          expect(FreeFromMarks.of(name).marks, [mark], reason: name);
+        }
+        for (final name in [
+          ...['yoghurt ($code)', '$code yoghurt', '$code-yoghurt'],
+          ...['yoghurt (ej $code)', 'ej $code-yoghurt'],
+        ]) {
+          for (final other in ['yoghurt', '$word yoghurt']) {
+            expect(
+              IngredientIdentity.sameItem(name, 'x', other, 'x'),
+              isFalse,
+              reason: '$name / $other',
+            );
+          }
+        }
+        expect(
+          IngredientIdentity.sameItem(
+            'yoghurt ($code)',
+            'x',
+            'yoghurt (ej $code)',
+            'x',
+          ),
+          isFalse,
+        );
+      }
+      // The word beside the code says it.
+      expect(FreeFromMarks.of('laktosfri mjölk (LF)').marks, ['laktosfri']);
+    });
+
+    test('GF, DF and EF are free, and not after "ej"', () {
+      for (final (code, mark) in [
+        ('GF', 'glutenfri'),
+        ('DF', 'mejerifri'),
+        ('EF', 'äggfri'),
+      ]) {
+        expect(FreeFromMarks.of('våffla ($code)').marks, [mark]);
+        expect(FreeFromMarks.of('våffla (ej $code)').marks, ['ej$mark']);
+        expect(FreeFromMarks.of('ej $code våffla').marks, ['ej$mark']);
+      }
+    });
+
+    test('an M between the amount and the food is a mark', () {
+      for (final name in ['2 dl M glass', '1/2 l M glass', '1 förp M glass']) {
+        expect(FreeFromMarks.of(name).marks, ['mbokstav'], reason: name);
+      }
+      expect(FreeFromMarks.of('2 dl glass m nötter').marks, isEmpty);
+    });
+
     // "(l)" and "(g)" can be litres and grams, "(L)" and "(M)" sizes.
     test('a letter by itself is neither the ordinary nor the free product', () {
       const free = {'L': 'laktosfri', 'G': 'glutenfri', 'M': 'mjölkfri'};

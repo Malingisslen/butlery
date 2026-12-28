@@ -36,6 +36,8 @@ These services intentionally don't extend `BaseService` because they're pure-com
   row does not say; no async, no Firebase)
 - `lib/services/tagging/dried_fruit.dart` (pure functions — whether a row is dried fruit that may
   hold sulfites; no async, no Firebase)
+- `lib/services/tagging/unsure_free_from.dart` (pure functions — whether a row matched to a lactose-free
+  or gluten-free food says so in words; no async, no Firebase)
 - `lib/services/tagging/dried_lasagne_sheets.dart` (pure function — whether a row read as ready-made
   lasagne names dried sheets only; no async, no Firebase)
 - `lib/services/tagging/household_meaning_key.dart`, `household_lookup_reader.dart` and

@@ -579,13 +579,13 @@ class IngredientLookupService extends BaseService {
       if (lone != null) {
         final food = (raw: raw, names: read(lone.food).names, choice: null);
         if (await _isMisreadAs(
-          lone.word,
+          lone,
           whole,
           food,
           enrichedKnown,
           userId: userId,
         )) {
-          described[raw] = lone.word.name;
+          described[raw] = food.names.first.normalized;
           reads.add(food);
           continue;
         }
@@ -638,14 +638,17 @@ class IngredientLookupService extends BaseService {
   /// description, does not. Every name in [food] is the registry's own: "royal
   /// icing" is only read as an icing, so "royal icing (white)" still warns.
   Future<bool> _isMisreadAs(
-    LoneDescription word,
+    LoneRead lone,
     IngredientLineRead whole,
     IngredientLineRead food,
     Set<String>? enrichedKnown, {
     String? userId,
   }) async {
-    for (final part in food.names) {
-      final name = part.normalized
+    for (final named in [
+      ?lone.name,
+      for (final part in food.names) part.normalized,
+    ]) {
+      final name = named
           .split(' ')
           .skipWhile(LoneDescription.isDescribing)
           .join(' ');
@@ -657,17 +660,18 @@ class IngredientLookupService extends BaseService {
         return false;
       }
     }
+    final holdsByMistake = lone.kind.properties;
     final own = await _judged([food], enrichedKnown, userId: userId);
     final kept = {for (final hit in own.matched) ...hit.properties};
-    if (own.matched.isEmpty || kept.any(word.properties.contains)) return false;
+    if (own.matched.isEmpty || kept.any(holdsByMistake.contains)) return false;
     final today = await _judged([whole], enrichedKnown, userId: userId);
     var warns = false;
     for (final hit in today.matched) {
-      final holds = hit.properties.any(word.properties.contains);
+      final holds = hit.properties.any(holdsByMistake.contains);
       warns = warns || holds;
       final lost = hit.properties.intersection(_warnsFor).difference({
         ...kept,
-        ...word.properties,
+        ...holdsByMistake,
         // Said of egg and milk themselves.
         if (holds) 'animal-product',
       });
