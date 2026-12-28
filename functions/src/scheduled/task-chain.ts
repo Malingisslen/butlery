@@ -116,7 +116,11 @@ export async function runTaskChain(
           : "insufficient_budget";
       result.skipped.push(task.name);
       result.skipReasons[task.name] = reason;
-      logger.error("maintenance.task_skipped", {
+      // `logger.write`, since `logger.error` appends a stack trace to `message`,
+      // so `measure-production.yml`'s `jsonPayload.message` match missed it (BUT-2763).
+      logger.write({
+        severity: "ERROR",
+        message: "maintenance.task_skipped",
         chain: chainName,
         task: task.name,
         index,
@@ -153,7 +157,11 @@ export async function runTaskChain(
       // `compute-feature-retention.ts` explicitly forbids re-adding `message`
       // after four separate reports. The aggregate throw below names the failed
       // tasks, so nothing diagnostic is lost.
-      logger.error("maintenance.task_failed", {
+      // `logger.write` keeps `message` exact without a stack trace (BUT-2763),
+      // matching `cascade-abandoned.ts` (BUT-2753).
+      logger.write({
+        severity: "ERROR",
+        message: "maintenance.task_failed",
         chain: chainName,
         task: task.name,
         index,
