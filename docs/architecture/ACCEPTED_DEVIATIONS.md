@@ -10693,3 +10693,53 @@ tonåringar tar aldrig bort vuxna", with or without children's profiles. The res
 - **An owner whose account has neither a birth year nor `isMinor`** counts as an adult in the app and not in the rules
   (`UserProfile.isAccountAdult`), and learns of the limit from the refusal.
 - **An app from before this change** shows the refusal without a reason.
+
+### "Coconut milk (400ml)", "soy milk, plain" and "white or yellow onion" (BUT-2758, 2026-12-27)
+
+SUPERSEDES the last point of the earlier BUT-2758 entry on "white" and "unsweetened", "Not covered, since the yes does not
+reach them". Malin's decision 2026-12-27, card "Får jag ta bort felvarningen även på de tre raderna som finns kvar?", answer
+"Ja, ta bort dem". Her yes covers the false warning on rows of these three shapes. Reading them as unknown, not free, was a
+condition of the task.
+
+- **What.** `kTagGeneratorVersion` is 2.4.37. "Coconut milk (400ml)" and "soy milk, plain" no longer warn for milk and lactose,
+  and "1 white or yellow onion" no longer for egg. Each row is unknown for every allergen and diet the food itself does not
+  hold, as in that entry, so "coconut milk (400ml)" loses the "free from gluten" it had.
+- **A warning comes back.** "Soy milk, plain" now warns for soy and "oat milk, plain" for gluten. Before, "milk" was read in
+  their place and both allergens showed as unknown.
+- **"Plain", "vanilla" or an amount:** after the first comma or parenthesis, alone or with words of the closed list, and when the row's
+  whole food is a registry name that ends in "milk" and holds no milk. "Dill sauce or soy milk, plain", "soy milk, vanilla yogurt" and "fish balls (400g)"
+  warn as before, since the sauce, yogurt and fish balls may hold real milk.
+- **"White or" / "white, yellow or":** followed by "yellow", "brown" or "red" and one word for the food, with an amount or words of the closed list
+  before it. The shape decides, not the food, so "1 white or yellow cheese" and "white or brown sugar" no longer warn for egg
+  either. The cheese still warns for milk. "1 white or brown egg", "1 white or 2 yolks", "1 egg white or yellow onion", "1 egg white, yellow or red onion" and "1
+  white or yellow onion, 1 egg" warn for egg as before. "White or dark chocolate" (and "white or milk chocolate", "white / dark chocolate", without egg-white words before "white") is read as white chocolate and dark/milk chocolate, so it warns for milk and lactose instead of egg and loses the false free-from milk/lactose it had before; "1 egg white and/or dark chocolate" and "1 beaten white and/or dark chocolate" still warn for egg.
+- **The cost.** Someone who means an egg white or a yellow onion gets unknown instead of egg.
+- **The name shown as unknown** on these rows, and on those of that entry, is the food ("onion"), not the describing word
+  ("white").
+- **Not covered:** "soy yogurt, plain" and "coconut milk (400ml can)" still warn for milk, and "white and yellow onion" and "1 white or yellow bell pepper" for egg.
+
+### "LF mjölk" and "pasta, ej glutenfri" are not free (BUT-2760, 2026-12-27)
+
+SUPERSEDES "An exact registry name keeps full verdict authority" in the BUT-2483 entry of 2026-12-21 and in the BUT-2608 entry,
+for the rows below. Default taken on Malin's standing rule that a false "free from" is fixed directly. She was shown no card.
+
+- **What was wrong.** The registry has "LF grädde", "lf mjölk" and "LF yoghurt" as names of the lactose-free products, so such
+  a row read as free of laktos, "ej LF mjölk" too. LF is also short for low fat. "Mjölk, ej laktosfri" and "pasta, ej glutenfri"
+  were matched to the lactose-free milk and the gluten-free pasta, and read as free.
+- **What.** When a row is matched to a registry food named "laktosfri" or "glutenfri" and the row holds a code or letter that can
+  mean something else, or a no before the word or its own code (`ej L`, `ej LF`, `ej Lfri`, `ej G`, `ej GF`, `ej Gfri`), its
+  laktos or gluten is unknown (`UnsureFreeFrom`), even when the word "laktosfri"/"glutenfri" also stands on the line. So is each
+  diet that rules it out. The row's other verdicts stand: "LF mjölk" still contains mjölk and is still free of gluten.
+- **"Minus L" before another food.** `MatchCertainty._openedAnotherFood` now checks past an exact two-word own name and any
+  describing words after it, so "2 dl minus L pasta", "2 dl minus L färsk pasta" and "2 dl minus L pasta plus salt" are unknown
+  instead of free of gluten or lactose, while "2 dl minus L" and "2 dl minus L mjölk" stay lactose-free.
+- **Shopping list letters.** `ShoppingLineCleaner.clean` checks `raw` for uppercase `(L)`/`(G)` right before the food, so
+  "3 (L) tortillabröd" and "1 cup (L) mjölk" keep `(l)` on the list instead of being covered by ordinary stock.
+- **The word wins.** "Laktosfri mjölk (LF)" and "LF mjölk (laktosfri)" are free as before, and so is "GF pasta", since GF has no
+  other plausible meaning in a recipe.
+- **The registry is unchanged,** so the rule works with the registry already in Firestore.
+- **The version** is 2.4.37, shared with the BUT-2758 entry above, so both changes reach stored results in one retagging.
+- **The cost.** Someone who writes "LF mjölk" for lactose-free milk gets "Ej kontrollerat" for laktos.
+- **Not covered:** lowercase "2 (l) mjölk" and "200 (g) mozzarella" stay indistinguishable from litres and grams after a bare
+  number, and `(ML)` stays read as millilitres (existing `shopping_line_cleaner_test.dart` expectation and mirrored in
+  `functions/src/family/free-from-marks.ts`, where `lib/services/ingredients/free_from_marks.dart` is at 500 lines).

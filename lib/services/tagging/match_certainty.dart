@@ -312,6 +312,11 @@ abstract final class MatchCertainty {
     return cut;
   }
 
+  static const _linkWords = {
+    'med', 'with', 'i', 'pa', 'in', 'on', 'till', 'for', 'to', //
+    'utan', 'without', 'och', 'and', 'eller', 'or', 'samt',
+  };
+
   /// Describing words come before the food in Swedish, so a bare word right
   /// after it makes another product of the two ("chili cheese"). Read from
   /// the line, because the saved name keeps only the first of them.
@@ -320,6 +325,10 @@ abstract final class MatchCertainty {
       for (final n in _namesOf(hit))
         for (final word in _words(n))
           if (!describes(word)) _fold(word),
+    };
+    final ownPairs = {
+      for (final n in _namesOf(hit))
+        if (_words(n) case [final a, final b]) '${_fold(a)} ${_fold(b)}',
     };
     bool isOwn(String word) => own.any(
       (n) => _same(_fold(word), n) || (n.length > 3 && _fold(word).endsWith(n)),
@@ -332,6 +341,15 @@ abstract final class MatchCertainty {
             // "Kebab krydda" is the kebab spice itself.
             !isOwnName('${words[i]} ${words[i + 1]}', hit)) {
           return !describes(words[i + 1]);
+        }
+        // "2 dl minus L (färsk) pasta": "l" describes alone, so check past an
+        // exact two-word own name and any describing words after it, stopping
+        // at a link word ("krossade tomater med basilika") (BUT-2760).
+        if (ownPairs.contains('${_fold(words[i])} ${_fold(words[i + 1])}')) {
+          for (var j = i + 2; j < words.length; j++) {
+            if (_linkWords.contains(_fold(words[j]))) break;
+            if (!isOwn(words[j]) && !describes(words[j])) return true;
+          }
         }
       }
     }

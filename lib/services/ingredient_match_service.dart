@@ -226,11 +226,13 @@ class IngredientMatchService extends BaseService {
   }
 
   /// Learned aliases are left out: they are collected from what users typed,
-  /// so one can tie "laktosfri kvarg" to the ordinary quark.
+  /// so one can tie "laktosfri kvarg" to the ordinary quark. "LF mjölk" is an
+  /// alias of the lactose-free milk but can be low-fat milk, so a code that can
+  /// be either needs the entry's own name.
   static bool _carries(IngredientData entry, Set<String> marks) =>
       [
         entry.swedish,
-        ...entry.aliasesSv,
+        if (!marks.any(FreeFromMarks.unsureCodes.contains)) ...entry.aliasesSv,
       ].any(
         (name) =>
             ProductMarks.join(ProductMarks.of(name).marks) ==

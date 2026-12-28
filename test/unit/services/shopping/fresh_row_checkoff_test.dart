@@ -41,18 +41,21 @@ class _Users extends Mock implements UserService {}
 
 const _uid = 'u1';
 
+String _line(double? grams) =>
+    grams == null ? 'kycklingfilé' : '$grams g kycklingfilé';
+
 Recipe _chicken(String id, double? grams) => Recipe(
   core: RecipeCore(
     id: id,
     title: id,
     description: '',
-    ingredients: ['${grams ?? ''} g kycklingfilé'],
+    ingredients: [_line(grams)],
     structuredIngredients: [
       RecipeIngredient(
         amount: grams,
         unit: 'g',
         name: 'kycklingfilé',
-        raw: '${grams ?? ''} g kycklingfilé',
+        raw: _line(grams),
       ),
     ],
     instructions: const ['x'],

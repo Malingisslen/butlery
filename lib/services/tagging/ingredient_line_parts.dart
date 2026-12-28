@@ -85,6 +85,12 @@ abstract final class IngredientLineParts {
     if (_otherChocolate.hasMatch(raw)) {
       raw = raw.replaceAllMapped(_darkChocolate, (m) => m[1]!);
     }
+    raw = raw.replaceAllMapped(
+      _whiteOrChocolate,
+      (m) => _eggWhiteWord.hasMatch(raw.substring(0, m.start))
+          ? m[0]!
+          : '${m[1]} chocolate ${m[2]} ${m[3]}',
+    );
     if (_lowFat.hasMatch(raw)) {
       raw = raw.replaceAll(_margarine, 'lättmargarin');
     }
@@ -440,6 +446,19 @@ abstract final class IngredientLineParts {
   );
   static final _darkChocolate = RegExp(
     r'(?<![a-zåäö])mörk\s+(choklad)(?![a-zåäö])',
+    caseSensitive: false,
+  );
+  // "white or dark chocolate" names white chocolate too (dairy), not egg white.
+  // Never fire on "and" or after egg-white words ("1 egg white or dark chocolate").
+  static final _whiteOrChocolate = RegExp(
+    r'(?<![a-zåäö])(white)\s+(or|/)\s+((?:dark|milk)\s+chocolate)'
+    r'(?![a-zåäö])',
+    caseSensitive: false,
+  );
+  static final _eggWhiteWord = RegExp(
+    r'(?<![a-zåäö])(?:eggs?|yolks?|albumen|beaten|whisked|whipped|'
+    r'separated|stiff|soft|frothy|fluffy|large|medium|small|extra[- ]large)'
+    r'(?![a-zåäö])',
     caseSensitive: false,
   );
 
