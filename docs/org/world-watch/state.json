@@ -61,16 +61,16 @@
           "type": "release-notes"
         }
       ],
-      "lastScan": "2026-12-21",
+      "lastScan": "2026-12-28",
       "snapshot": {
-        "https://github.com/talsec/Free-RASP-Flutter/releases.atom": "2026-12-07: direct fetch succeeded -- freeRASP 9.1.0 (2026-11-25) and 9.0.0 (2026-11-13) both newer than baseline; app has freeRASP fully removed (c49a51281), so not material. Issue #1293 (9.0.0 breaking release) stays moot.",
-        "https://github.com/OWASP/owasp-mastg/releases.atom": "2026-12-07: direct fetch succeeded -- still v2.0.0 (2026-06-30). No change.",
-        "https://developer.apple.com/news/upcoming-requirements/": "2026-12-07: direct fetch succeeded -- same gates as prior cycle (iOS 13 min since Sep 9 2026, Xcode 26/iOS 26 SDK since Apr 28 2026, privacy manifest since May 2024); nothing newly dated. No new gate.",
-        "https://github.com/advisories.atom?query=ecosystem%3Apub": "2026-12-07: direct fetch returned HTTP 406 again (3rd straight cycle) -- carried forward from 2026-11-23 baseline (standing CVE-2026-27704 Zip Slip, Low, below material bar). Re-verify next cycle.",
-        "https://docs.cloud.google.com/support/bulletins": "2026-12-07: direct fetch succeeded -- new bulletins GCP-2026-082 through 091 since baseline (OpenJDK RCE, PHP session RCE, NGINX HTTP/2, Linux kernel TCP DoS on GKE, VMware x3, Dataform/BigQuery path traversal, Application Integration deserialization). All target Java/PHP/NGINX/VMware/GKE/Dataform workloads butlery doesn't run (Cloud Functions are Node/TS; no GKE/VMware/Dataform use). No ticket.",
-        "https://dart.dev/tools/pub/security-advisories": "2026-12-07: direct fetch succeeded but page is still static docs with no actual advisory list. Can't independently verify; carried forward, below material bar regardless.",
-        "https://support.google.com/googleplay/android-developer/answer/16550159": "2026-12-07: direct fetch succeeded -- financial-features declaration still dated Oct 30 2025 (not live), nothing new. No ticket.",
-        "https://github.com/ggml-org/whisper.cpp/releases.atom": "2026-12-07: direct fetch succeeded -- v1.9.6 (2026-11-30) newer than v1.9.5 baseline, more OOB-read/write fixes (Metal SOLVE_TRI, MoltenVK/Vulkan, Metal FA output buffer, NVFP4 scale lookup) and a ggml_roll signed-overflow fix. whisper_ggml_plus stays pinned at 1.5.2 (vendors 1.8.3); issue #234 gap widened again, same no-new-ticket pattern."
+        "https://github.com/talsec/Free-RASP-Flutter/releases.atom": "2026-12-28: fetched; v9.2.1 newest, freeRASP removed from app, not material",
+        "https://github.com/OWASP/owasp-mastg/releases.atom": "2026-12-28: fetched; still v2.0.0",
+        "https://developer.apple.com/news/upcoming-requirements/": "2026-12-28: fetched; no change",
+        "https://github.com/advisories.atom?query=ecosystem%3Apub": "2026-12-28: blocked, HTTP 406 (4th cycle); not checked",
+        "https://docs.cloud.google.com/support/bulletins": "2026-12-28: fetched in part; GCP-2026-101 is Node 26 only, app on Node 22",
+        "https://dart.dev/tools/pub/security-advisories": "2026-12-28: fetched; static page, no advisories listed",
+        "https://support.google.com/googleplay/android-developer/answer/16550159": "2026-12-28: fetched; no change",
+        "https://github.com/ggml-org/whisper.cpp/releases.atom": "2026-12-28: fetched in part; v1.9.6 memory-safety fixes, extends open issue #234; bundled version not re-verified"
       },
       "_lastScanCoverage": "7/8 sources checked this cycle, 1 chronic blocked (pub advisories, egress 406, 3rd straight cycle)",
       "_janitorLeanScans": [
@@ -133,6 +133,11 @@
           "date": "2026-12-14",
           "via": "weekly-janitor-sweep (cloud sandbox, no Linear)",
           "note": "Lean WebSearch pass (cloud sandbox, no Linear). Dart/pub ecosystem: only the standing CVE-2026-27704 (Zip Slip, path traversal, fixed in Dart SDK >=3.11.0/Flutter >=3.41.0) found, nothing new since baseline. whisper.cpp: search couldn't confirm any release past v1.9.6 (already recorded 2026-11-30). freeRASP source skipped -- dependency fully removed from the app, issue #1293 stays moot. No new GCP bulletin surfaced beyond the baseline (OpenJDK/PHP/NGINX/VMware/GKE/Dataform items, already confirmed not applicable -- Node/TS functions only). No new material item this cycle. No issues filed."
+        },
+        {
+          "date": "2026-12-28",
+          "via": "weekly-janitor-sweep (cloud sandbox, no Linear)",
+          "note": "7/8 checked. whisper.cpp v1.9.6 extends open issue #234 (no comment posted). No new ticket."
         }
       ]
     },
@@ -187,15 +192,15 @@
           "type": "regulator"
         }
       ],
-      "lastScan": "2026-11-23",
+      "lastScan": "2026-12-28",
       "snapshot": {
-        "https://developer.apple.com/news/upcoming-requirements/": "2026-11-23: direct fetch succeeded — unchanged from baseline. No delta.",
-        "https://developer.apple.com/news/rss/news.rss": "2026-11-23: direct fetch succeeded — Oct 16 policy update strengthens App Review against nonconsensual intimate imagery (incl. AI-generated) and requires UGC apps to filter/report/block. Butlery has report_service/moderation already; no photo-UGC feature resembling the targeted risk identified, so watched only, not ticketed. Nov 2 new age-rating descriptors (Shared Location, Dating and Relationships, due Jan 12 2027) — grepped lib/ and AndroidManifest, butlery has no location-sharing or dating feature, confirmed inapplicable.",
-        "https://www.imy.se/nyheter/rss/": "2026-11-23: WebSearch (direct fetch not attempted this cycle) — Miljödata GDPR fine (unrelated third party), ICA drug-testing inquiry (unrelated), anonymisation guidelines still in consultation (no butlery anonymisation feature to check). No delta.",
-        "https://support.google.com/googleplay/android-developer/announcements/13412212": "2026-11-23: not independently re-fetched this cycle (same underlying announcement set covered via the Play policy answer page this run) — carried forward from 2026-08-31 baseline, item (b) already cross-referenced to issue #220. Re-verify next cycle.",
-        "https://www.konsumentverket.se/marknadsratt-foretag/marknadsforingslagen-for-foretag/": "2026-11-23: WebSearch — nothing dated to November 2026 found; most recent relevant items are from 2025 or earlier. No delta.",
-        "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022R2065": "2026-11-23: not independently re-checked this cycle (static reference, historically blocked) — carried forward from 2026-08-31 baseline. Re-verify next cycle.",
-        "https://www.edpb.europa.eu/news/news_en": "2026-11-23: direct fetch succeeded — new items (onward-transfer SCCs, Korea adequacy statement, smart-glasses statement, kids-online-safety) are process/guidance items, none specific to butlery's recipe-import or data flows. No delta beyond the already-ticketed web-scraping guidelines (issue #224)."
+        "https://developer.apple.com/news/upcoming-requirements/": "2026-12-28: fetched; no change",
+        "https://developer.apple.com/news/rss/news.rss": "2026-12-28: fetched; age assurance ticketed #2193",
+        "https://www.imy.se/nyheter/rss/": "2026-12-28: fetched; 2026-12-10 guidance on model-agnostic AI services, report body not read, not ticketed",
+        "https://support.google.com/googleplay/android-developer/announcements/13412212": "2026-12-28: fetched truncated; nothing applicable seen",
+        "https://www.konsumentverket.se/marknadsratt-foretag/marknadsforingslagen-for-foretag/": "2026-12-28: fetched; review stamp only",
+        "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32022R2065": "2026-12-28: empty response; not checked",
+        "https://www.edpb.europa.eu/news/news_en": "2026-12-28: fetched; nothing app-specific"
       },
       "_lastScanCoverage": "4/7 sources fetched directly or via search, 3 carried forward (blocked/not re-checked)",
       "_janitorLeanScans": [
@@ -208,6 +213,11 @@
           "date": "2026-10-12",
           "via": "weekly-janitor-sweep (cloud sandbox, no Linear)",
           "note": "Lean WebSearch pass; this role's lastScan had been stuck at 2026-08-31 for several weekly cycles (only Security Architect and Release/Compliance got refreshed) — 42 days overdue vs the monthly cadence, now caught up. Apple App Store Review Guidelines: no October 2026 change found beyond the already-known June 9 2026 alt-distribution wording update. Google Play policy: Oct 28 2026 changes (Child Safety Standards extended to anonymous/random-chat apps, new Contacts Permissions policy) confirmed inapplicable — Butlery is not a chat app and does not request broad contacts access. Konsumentverket/MFL: no 2026 Swedish amendment found; EU Digital Fairness Act still only proposed, not adopted. EDPB/IMY: no new item beyond what's already tracked (web-scraping/anonymisation guidelines still in consultation to 2026-10-30, already filed). No new issues filed this cycle."
+        },
+        {
+          "date": "2026-12-28",
+          "via": "weekly-janitor-sweep (cloud sandbox, no Linear)",
+          "note": "6/7 checked. Age assurance ticketed #2193; IMY AI guidance noted, unread."
         }
       ]
     },
@@ -263,15 +273,15 @@
           "type": "rss"
         }
       ],
-      "lastScan": "2026-12-21",
+      "lastScan": "2026-12-28",
       "snapshot": {
-        "https://developer.apple.com/news/rss/news.rss": "2026-12-07: direct fetch succeeded -- three items since baseline: Dec 3 App Store Awards (not applicable), Nov 17 tax/price updates (several African countries + Jan 2027 CA sales tax on some categories, not applicable), Nov 16 macOS 27.3 Device Control/Full Disk Access permission UI split (butlery requests neither entitlement). No App Review guideline or age-rating change. No ticket.",
-        "https://developer.apple.com/news/upcoming-requirements/": "2026-12-07: direct fetch succeeded -- same gates as prior cycle (iOS 13 min since Sep 9 2026, Xcode 26/iOS 26 SDK since Apr 28 2026, privacy manifest since May 2024); nothing newly dated. No new gate.",
-        "https://developer.android.com/distribute/play-policies": "2026-12-07: direct fetch succeeded -- full timeline unchanged in substance from baseline (Sep 30 2026 developer verification tracked as issue #223; Jan/Apr/Aug 2027 items already reviewed and confirmed not applicable -- no geofencing, broad contacts, call-log, or core fine-location). No new item beyond baseline. No ticket.",
-        "https://developer.apple.com/news/releases/rss/releases.rss": "2026-12-07: direct fetch succeeded -- routine OS/Xcode/TestFlight/App Store Connect API version churn only (27.3 betas, point releases). No compliance/security detail. No change.",
-        "https://developer.apple.com/documentation/bundleresources/adding-a-privacy-manifest-to-your-app-or-third-party-sdk": "2026-12-07: not independently re-checked -- page still JS-rendered, text extraction returns only the title. Carried forward, no dated delta capturable from this source.",
-        "https://support.google.com/googleplay/android-developer/answer/10787469": "2026-12-07: direct fetch succeeded -- no new data type or disclosure rule since March 2023. No change.",
-        "https://play.google.com/about/developer-content-policy/": "2026-12-07: direct fetch succeeded (redirects to play.google/developer-content-policy) -- banner still references the Oct 29 2026 policy update and 'PolicyBytes - October 2026' video, no new specifics; also surfaces an already-passed Dec 7 2023 data-deletion deadline reminder. Covered by the Play policies hub items above, no separate new item. No ticket."
+        "https://developer.apple.com/news/rss/news.rss": "2026-12-28: fetched; 2026-12-23 age assurance item, ticketed #2193",
+        "https://developer.apple.com/news/upcoming-requirements/": "2026-12-28: fetched; no change",
+        "https://developer.android.com/distribute/play-policies": "2026-12-28: fetched; new 2027-02-15 memory/DEX thresholds, ticketed #2192",
+        "https://developer.apple.com/news/releases/rss/releases.rss": "2026-12-28: fetched; OS releases only",
+        "https://developer.apple.com/documentation/bundleresources/adding-a-privacy-manifest-to-your-app-or-third-party-sdk": "2026-12-28: title only; not checked",
+        "https://support.google.com/googleplay/android-developer/answer/10787469": "2026-12-28: fetched; no change",
+        "https://play.google.com/about/developer-content-policy/": "2026-12-28: fetched; Dec 9 2026 update banner, details not shown"
       },
       "_lastScanCoverage": "7/7 sources checked this cycle",
       "_janitorLeanScans": [
@@ -334,6 +344,11 @@
           "date": "2026-12-14",
           "via": "weekly-janitor-sweep (cloud sandbox, no Linear)",
           "note": "Lean WebSearch pass (cloud sandbox, no Linear). Apple: no App Review Guidelines revision found past the Oct 16 2026 one (nonconsensual-intimate-imagery ban, 2.3.14 discount-price creative-assets restriction) already reviewed/judged not material -- no nudify/explicit-image feature, no discount-price creative assets. Google Play: no new announcement past the Jul 15 2026 wave; the Jan 27 2027 Location-button and Contacts-Picker deadlines, the Android developer-verification deadline (issue #223, past its own Sep 30 2026 date and still open -- same open item flagged last run, still worth Malin's eyes), and the geofencing/anonymous-chat items were all already reviewed and confirmed inapplicable or already tracked. No new material item beyond issues #215/#220/#223/#235 already tracked. No new issues filed."
+        },
+        {
+          "date": "2026-12-28",
+          "via": "weekly-janitor-sweep (cloud sandbox, no Linear)",
+          "note": "Filed #2192 (Play memory/DEX deadline) and #2193 (Apple age assurance)."
         }
       ]
     }
