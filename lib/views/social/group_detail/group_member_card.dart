@@ -162,6 +162,7 @@ class GroupMemberCard {
       MemberRemovalFailure.noPermission =>
         l.groupMemberRemoveFailedNoPermission,
       MemberRemovalFailure.notSaved => l.groupMemberRemoveFailedNotSaved,
+      MemberRemovalFailure.offline => l.errorNetwork,
       MemberRemovalFailure.onlyAdult => l.groupMemberRemoveFailedOnlyAdult(
         name,
       ),

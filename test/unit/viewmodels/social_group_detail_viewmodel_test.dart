@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:butlery/services/unified/operations/friend_categories_operations.dart';
 import 'package:butlery/viewmodels/social_group_detail_viewmodel.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/group_invitation.dart';
@@ -120,8 +121,9 @@ void main() {
       mockPermissionService.setGroupAdmin(isAdmin: true);
 
       when(
-        () => mockCategoriesOps.removeFriendFromCategory(any(), any()),
-      ).thenAnswer((_) async => true);
+        () =>
+            mockCategoriesOps.removeFriendFromCategoryWithReason(any(), any()),
+      ).thenAnswer((_) async => null);
 
       when(
         () => mockCategoryRepo.handOverGroup(any(), any()),
@@ -384,37 +386,38 @@ void main() {
     group('leaveGroup', () {
       test('successfully leaves group', () async {
         when(
-          () => mockCategoriesOps.removeFriendFromCategory(
+          () => mockCategoriesOps.removeFriendFromCategoryWithReason(
             testUserId,
             testGroupId,
           ),
-        ).thenAnswer((_) async => true);
+        ).thenAnswer((_) async => null);
 
         await viewModel.loadGroupData();
         final result = await viewModel.leaveGroup();
 
-        expect(result, isTrue);
+        expect(result, isNull);
         expect(viewModel.group, isNull);
         verify(
-          () => mockCategoriesOps.removeFriendFromCategory(
+          () => mockCategoriesOps.removeFriendFromCategoryWithReason(
             testUserId,
             testGroupId,
           ),
         ).called(1);
       });
 
-      test('returns false when leave fails', () async {
+      test('hands on why the leave failed and keeps the group', () async {
         when(
-          () => mockCategoriesOps.removeFriendFromCategory(
+          () => mockCategoriesOps.removeFriendFromCategoryWithReason(
             testUserId,
             testGroupId,
           ),
-        ).thenAnswer((_) async => false);
+        ).thenAnswer((_) async => MemberRemovalFailure.offline);
 
         await viewModel.loadGroupData();
         final result = await viewModel.leaveGroup();
 
-        expect(result, isFalse);
+        expect(result, MemberRemovalFailure.offline);
+        expect(viewModel.group, isNotNull);
       });
 
       test('throws StateError when group is null', () async {

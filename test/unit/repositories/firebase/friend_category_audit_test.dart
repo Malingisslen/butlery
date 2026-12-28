@@ -88,6 +88,7 @@ FirebaseFirestore _offlineDb() {
   when(() => users.doc(_alice)).thenReturn(userDoc);
   when(() => userDoc.collection('friend_categories')).thenReturn(groups);
   when(() => groups.doc('c1')).thenReturn(groupDoc);
+  when(() => groupDoc.id).thenReturn('c1');
   when(() => groupDoc.get(any())).thenAnswer((_) async => snap);
   when(() => metadata.isFromCache).thenReturn(true);
   when(() => snap.metadata).thenReturn(metadata);

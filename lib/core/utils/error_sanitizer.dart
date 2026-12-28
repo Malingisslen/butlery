@@ -1,10 +1,14 @@
 /// Converts a raw exception to a user-friendly Swedish message without BuildContext.
 /// Mirrors SnackBarUtils.userFriendlyMessage logic for use in setError() paths.
+import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 
 String sanitizeErrorForUser(dynamic error) {
   final s = error.toString().toLowerCase();
   final locale = AppLocale.current;
+
+  // Its text says "permission", but the cause is the connection.
+  if (error is OfflineAccessControlChangeException) return locale.errorNetwork;
 
   // Network errors
   if (s.contains('socketexception') ||

@@ -1069,4 +1069,79 @@ void main() {
       expect(ops.getCurrentUserDisplayNameInternal(), 'Unknown');
     });
   });
+
+  group('setHouseholdInternal (BUT-2777)', () {
+    Future<void> call() => ops.setHouseholdInternal(
+      'new',
+      isHousehold: true,
+      clear: {'old'},
+    );
+
+    When<Future<void>> whenWrite() => when(
+      () => categoryRepo.setHousehold(
+        any(),
+        any(),
+        isHousehold: any(named: 'isHousehold'),
+        clear: any(named: 'clear'),
+      ),
+    );
+
+    void savedMarkIs(bool mark) =>
+        when(
+          () => categoryRepo.getCategory(currentUserId, 'new'),
+        ).thenAnswer(
+          (_) async => _cat(
+            id: 'new',
+            ownerId: currentUserId,
+          ).copyWith(isHousehold: mark),
+        );
+
+    final assertion = StateError('FIRESTORE INTERNAL ASSERTION FAILED');
+
+    test('passes the signed-in owner and the change on', () async {
+      whenWrite().thenAnswer((_) async {});
+
+      await call();
+
+      verify(
+        () => categoryRepo.setHousehold(
+          currentUserId,
+          'new',
+          isHousehold: true,
+          clear: {'old'},
+        ),
+      ).called(1);
+    });
+
+    test('an assertion error after a write that landed is a success', () async {
+      whenWrite().thenThrow(assertion);
+      savedMarkIs(true);
+
+      await expectLater(call(), completes);
+    });
+
+    test('an assertion error with the mark not saved is rethrown', () async {
+      whenWrite().thenThrow(assertion);
+      savedMarkIs(false);
+
+      await expectLater(call(), throwsA(same(assertion)));
+    });
+
+    test('an assertion error whose read fails is rethrown', () async {
+      whenWrite().thenThrow(assertion);
+      when(
+        () => categoryRepo.getCategory(any(), any()),
+      ).thenThrow(StateError('read failed'));
+
+      await expectLater(call(), throwsA(same(assertion)));
+    });
+
+    test('another error is rethrown without a read', () async {
+      final offline = OfflineAccessControlChangeException('no connection');
+      whenWrite().thenThrow(offline);
+
+      await expectLater(call(), throwsA(same(offline)));
+      verifyNever(() => categoryRepo.getCategory(any(), any()));
+    });
+  });
 }

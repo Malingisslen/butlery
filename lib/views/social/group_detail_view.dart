@@ -33,6 +33,7 @@ import 'package:butlery/core/extensions/localization_extension.dart';
 import 'package:butlery/widgets/common/layout/butlery_page.dart';
 import 'package:butlery/widgets/common/layout/layout_containers.dart';
 import 'package:butlery/widgets/common/buttons/action_buttons.dart';
+import 'package:butlery/services/unified/operations/friend_categories_operations.dart';
 
 /// Group detail view with member management and sharing capabilities.
 class GroupDetailView extends StatefulWidget {
@@ -145,11 +146,13 @@ class _GroupDetailViewState extends State<GroupDetailView>
             value: value,
           ) &&
           mounted) {
-        final saved = await _viewModel.toggleHousehold(value);
-        if (!saved && mounted) {
+        final change = await _viewModel.toggleHousehold(value);
+        if (change != HouseholdChange.saved && mounted) {
           SnackBarUtils.showFailure(
             context,
-            what: context.l10n.householdChangeFailed,
+            what: change == HouseholdChange.offline
+                ? context.l10n.errorNetwork
+                : context.l10n.householdChangeFailed,
           );
         }
       }

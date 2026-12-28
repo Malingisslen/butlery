@@ -10792,3 +10792,17 @@ not Malin's decisions.
   its line, can be lost while other rows are read, and the recipe then reads as free of them (lists without amounts or
   "Ingredienser" were mended in BUT-2781). A food the app does not know below the method ("Zhoug"); a list on one line
   that mixes orders.
+
+### A group that vanishes with its owner's account does not empty the household (BUT-2776, 2026-12-27)
+
+Default taken; follows villkor 13 (Malin 2026-12-07, "Ja, hushållet lever vidare").
+- **What.** The erasure hands the group over or unlinks the household before it deletes the group, but every step goes on after a
+  failure. A household still linked when the group went lost everybody but the erased owner. Now `onHouseholdGroupWritten` asks whether the
+  owner is erased: a marker in `erasures_in_progress` under an hour old, or no Auth account. A `group_moves` row means a handover and is
+  left alone. If erased, whoever was on the group's last member list stays, whoever had already left goes out with their share,
+  the group and chat links go, and `deleteFamilyData` takes the owner out. A failure throws, so the event is retried, which also
+  covers "Radera nu", that has no retry of its own.
+- **Not keeping the group for a re-run.** That would leave the erased person's group standing after "Radera nu", and a re-run would hand it
+  over without the open-report check, since the first run cleared the chat's pointer to the group.
+- **A missing `users/{uid}` is not proof of erasure**, since what follows deletes that person's household data.
+- **Accepted gap.** The marker's write and every unlink fail, and the trigger runs in the seconds before the Auth account is gone.

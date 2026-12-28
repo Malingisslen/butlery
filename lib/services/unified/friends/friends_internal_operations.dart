@@ -224,6 +224,49 @@ class FriendsInternalOperations {
     }
   }
 
+  /// The current user's household mark on [categoryId], and off [clear], in
+  /// one write.
+  Future<void> setHouseholdInternal(
+    String categoryId, {
+    required bool isHousehold,
+    required Set<String> clear,
+  }) async {
+    final ownerId = _authRepository.currentUser?.uid;
+    if (ownerId == null) {
+      throw StateError('Cannot change household: not authenticated');
+    }
+    try {
+      await _categoryRepository.setHousehold(
+        ownerId,
+        categoryId,
+        isHousehold: isHousehold,
+        clear: clear,
+      );
+    } catch (e) {
+      // BUG-016: the web SDK can throw this after a write that landed. The
+      // write is one batch, so one of its groups answers for all.
+      if (e.toString().contains('INTERNAL ASSERTION') &&
+          await _householdMarkIs(ownerId, categoryId, isHousehold)) {
+        return;
+      }
+      rethrow;
+    }
+  }
+
+  Future<bool> _householdMarkIs(
+    String ownerId,
+    String categoryId,
+    bool expected,
+  ) async {
+    try {
+      final saved = await _categoryRepository.getCategory(ownerId, categoryId);
+      return saved?.isHousehold == expected;
+    } catch (e) {
+      AppLogger.warning('Could not verify household change: $e');
+      return false;
+    }
+  }
+
   Future<void> deleteCategoryFromFirebaseInternal(String categoryId) async {
     try {
       final currentUserId = _authRepository.currentUser?.uid;

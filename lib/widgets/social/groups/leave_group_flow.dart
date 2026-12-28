@@ -14,6 +14,7 @@ import 'package:butlery/services/feature_flags/feature_flag_service.dart';
 import 'package:butlery/viewmodels/social_group_detail_viewmodel.dart';
 import 'package:butlery/widgets/social/groups/empty_group_delete_dialog.dart';
 import 'package:butlery/widgets/social/groups/ownership_transfer_dialog.dart';
+import 'package:butlery/services/unified/operations/friend_categories_operations.dart';
 
 /// The questions a person answers to leave a group, asked from the group's
 /// own page and from "Lämna hushållet" in Mitt hushåll, where the household
@@ -131,18 +132,22 @@ abstract final class LeaveGroupFlow {
       return;
     }
 
-    var success = false;
+    MemberRemovalFailure? failure = MemberRemovalFailure.notSaved;
     try {
-      success = await viewModel.leaveGroup();
+      failure = await viewModel.leaveGroup();
     } catch (e) {
       AppLogger.error('Leaving the group failed', e);
     }
     if (!context.mounted) return;
     final l10n = context.l10n;
-    if (!success) {
+    if (failure != null) {
       SnackBarUtils.showFailure(
         context,
-        what: asHousehold ? l10n.householdLeaveFailed : l10n.groupLeaveFailed,
+        what: failure == MemberRemovalFailure.offline
+            ? l10n.errorNetwork
+            : asHousehold
+            ? l10n.householdLeaveFailed
+            : l10n.groupLeaveFailed,
       );
       return;
     }

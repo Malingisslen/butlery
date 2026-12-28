@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/core/exceptions/permission_exceptions.dart';
 import 'package:butlery/core/l10n/app_locale.dart';
 import 'package:butlery/core/utils/error_sanitizer.dart';
 
@@ -62,6 +63,22 @@ void main() {
   });
 
   group('permission', () {
+    test('an access change refused offline → errorNetwork', () {
+      expect(
+        sanitizeErrorForUser(
+          OfflineAccessControlChangeException('needs a connection'),
+        ),
+        l.errorNetwork,
+      );
+    });
+
+    test('a plain PermissionDeniedException → errorPermissionDenied', () {
+      expect(
+        sanitizeErrorForUser(PermissionDeniedException('permission refused')),
+        l.errorPermissionDenied,
+      );
+    });
+
     test('"permission" → errorPermissionDenied', () {
       expect(
         sanitizeErrorForUser('permission denied'),

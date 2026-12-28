@@ -230,12 +230,6 @@ abstract class AppLocalizations {
   /// **'Laddar …'**
   String get commonLoading;
 
-  /// No description provided for @commonDeleting.
-  ///
-  /// In sv, this message translates to:
-  /// **'Tar bort …'**
-  String get commonDeleting;
-
   /// No description provided for @commonYou.
   ///
   /// In sv, this message translates to:
@@ -5738,24 +5732,6 @@ abstract class AppLocalizations {
   /// **'Receptet ”{title}” har importerats'**
   String groupRecipeImportedSuccess(String title);
 
-  /// No description provided for @groupRemoveMemberConfirmPrefix.
-  ///
-  /// In sv, this message translates to:
-  /// **'Är du säker på att du vill ta bort '**
-  String get groupRemoveMemberConfirmPrefix;
-
-  /// No description provided for @groupRemoveMemberFromGroup.
-  ///
-  /// In sv, this message translates to:
-  /// **' från gruppen '**
-  String get groupRemoveMemberFromGroup;
-
-  /// No description provided for @groupRemoveMemberWarning.
-  ///
-  /// In sv, this message translates to:
-  /// **'Medlemmen kommer att förlora åtkomst till gruppens innehåll.'**
-  String get groupRemoveMemberWarning;
-
   /// No description provided for @groupSelectedMembers.
   ///
   /// In sv, this message translates to:
@@ -10322,12 +10298,6 @@ abstract class AppLocalizations {
   /// **'Inbjudan från {name}'**
   String groupInvitationFrom(String name);
 
-  /// No description provided for @groupLeaveGroup.
-  ///
-  /// In sv, this message translates to:
-  /// **'Lämna grupp'**
-  String get groupLeaveGroup;
-
   /// No description provided for @groupMemberCount.
   ///
   /// In sv, this message translates to:
@@ -10705,18 +10675,6 @@ abstract class AppLocalizations {
   /// In sv, this message translates to:
   /// **'Lämna'**
   String get groupLeave;
-
-  /// No description provided for @groupLeaveGroupConfirm.
-  ///
-  /// In sv, this message translates to:
-  /// **'Vill du lämna gruppen {name}?'**
-  String groupLeaveGroupConfirm(String name);
-
-  /// No description provided for @groupLeftGroup.
-  ///
-  /// In sv, this message translates to:
-  /// **'Du har lämnat gruppen'**
-  String get groupLeftGroup;
 
   /// No description provided for @groupMemberRemoved.
   ///

@@ -21,7 +21,7 @@ void main() {
     expect(end, greaterThan(start), reason: 'leave anchors out of order');
 
     final tail = source.substring(start, end);
-    final failureBranch = tail.indexOf('!success');
+    final failureBranch = tail.indexOf('failure != null');
     expect(failureBranch, greaterThan(-1), reason: 'no failure branch');
     expect(
       tail.substring(failureBranch),
