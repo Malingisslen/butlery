@@ -16,20 +16,30 @@ abstract final class FoodsBesideAmount {
   /// The rows of [line], or none when its list names no food beside those in
   /// the [read] rows. [cut] is what was read of the line before: a row that says
   /// the same amount of the same food takes its place, and the rest stay.
+  /// [hasRows] says that the recipe has a row already.
   static ({List<String> rows, List<String> replaced}) of(
     String line, {
     required List<String> cut,
     required List<String> read,
+    bool hasRows = true,
+    bool Function(String) mayHoldOne = DishNameAllergens.mayHoldOne,
   }) {
+    const none = (rows: <String>[], replaced: <String>[]);
+    if (!hasRows) {
+      const opens = DishNameAllergens.mayOpenList;
+      if (of(line, cut: cut, read: read, mayHoldOne: opens).rows.isEmpty) {
+        return none;
+      }
+    }
     // Nothing beside the amount: "3 ägg" alone was judged as the row it is.
     if (!_between.hasMatch(line.trim()) && _itemIn(line)?.text == line.trim()) {
-      return (rows: const [], replaced: const []);
+      return none;
     }
     final rows = <String>[];
     final replaced = <String>[];
     var isMissing = false;
     for (final sentence in _spelled(line).split(_sentenceEnd)) {
-      final (:listed, :hasAmount) = _listedIn(sentence);
+      final (:listed, :hasAmount) = _listedIn(sentence, mayHoldOne);
       final from = rows.length;
       for (final row in listed) {
         final same = cut
@@ -49,7 +59,8 @@ abstract final class FoodsBesideAmount {
         if (isNew || same.isNotEmpty) rows.add(row.said);
       }
       if (!hasAmount) continue;
-      final rest = _unread(sentence, [...read, ...cut, ...rows]).toList();
+      final known = [...read, ...cut, ...rows];
+      final rest = _unread(sentence, known, mayHoldOne).toList();
       isMissing |= rest.isNotEmpty;
       // In the order they were written: "Jordnötter.2 dl mjölk".
       final said = sentence.toLowerCase();
@@ -72,21 +83,23 @@ abstract final class FoodsBesideAmount {
         }
       }
     }
-    return isMissing
-        ? (rows: rows, replaced: replaced)
-        : (rows: const [], replaced: const []);
+    return isMissing ? (rows: rows, replaced: replaced) : none;
   }
 
   /// What the list ended before, "och sen grädde" or "tillsammans med selleri":
   /// a food that no row names and that could make the recipe read as free.
-  static Iterable<String> _unread(String sentence, List<String> read) {
+  static Iterable<String> _unread(
+    String sentence,
+    List<String> read,
+    bool Function(String) mayHoldOne,
+  ) {
     return FoodsOverList.missingFrom([
       '',
       _withoutRefused(sentence),
     ], read).where(
       (food) => // "Doppa chokladbollen i 1 dl pärlsocker": the dish itself.
           !DishNameAllergens.addNothing(food, read) &&
-          PostFoodWords.wordsOf(food).any(DishNameAllergens.mayHoldOne),
+          PostFoodWords.wordsOf(food).any(mayHoldOne),
     );
   }
 
@@ -149,7 +162,7 @@ abstract final class FoodsBesideAmount {
   /// [line] with no full stop that ends an abbreviation and not a sentence.
   static String _spelled(String line) => line
       .replaceAll(WordsBesideAmount.forExample, ' ')
-      .replaceAllMapped(_shortened, (m) => '${m[1]} ');
+      .replaceAllMapped(WordsBesideAmount.shortened, (m) => '${m[1]} ');
 
   /// Whether [line] was cut in two after its measure: "1 msk. Dijonsenap".
   static bool endsOnMeasure(String line) =>
@@ -168,11 +181,11 @@ abstract final class FoodsBesideAmount {
   /// "Zhoug sist.", "Dukkah på toppen": the form says that something is put in,
   /// also when no list knows the word.
   static bool isAddedLast(String line) {
-    final what = _addedLast.firstMatch(line.trim())?.group(1);
+    final what = WordsBesideAmount.addedLast.firstMatch(line.trim())?.group(1);
     return what != null &&
         !IngredientRowJudge.opensOnVerb('$what,') &&
         !WordsBesideAmount.verb.hasMatch(what) &&
-        !_refusal.hasMatch(what) &&
+        !WordsBesideAmount.refusal.hasMatch(what) &&
         what.split(' ').any((w) => !_saysNoFood(w));
   }
 
@@ -188,7 +201,10 @@ abstract final class FoodsBesideAmount {
         ' ${PostFoodWords.wordsOf(food).join(' ')} ',
       );
 
-  static ({List<_Item> listed, bool hasAmount}) _listedIn(String sentence) {
+  static ({List<_Item> listed, bool hasAmount}) _listedIn(
+    String sentence,
+    bool Function(String) mayHoldOne,
+  ) {
     final parts = sentence.split(_between);
     final items = List<_Item?>.filled(parts.length, null);
     final label = _partLabel.firstMatch(sentence);
@@ -239,7 +255,7 @@ abstract final class FoodsBesideAmount {
               !WordsBesideAmount.cookingWater.hasMatch(i.text) &&
                   PostFoodWords.wordsOf(
                     i.text,
-                  ).any(DishNameAllergens.mayHoldOne),
+                  ).any(mayHoldOne),
         );
     return (listed: counts ? listed : const [], hasAmount: hasAmount);
   }
@@ -249,7 +265,7 @@ abstract final class FoodsBesideAmount {
     for (var i = at + 1; i < parts.length; i++) {
       if (parts[i].trim().isEmpty) continue;
       // "citronsaft i både biffar och sås": the pair says where it goes.
-      final said = parts[i].trim().split(_goesOn);
+      final said = parts[i].trim().split(WordsBesideAmount.goesOn);
       if (WordsBesideAmount.opensPair.hasMatch(parts[i - 1])) break;
       final after = said.first.replaceFirst(WordsBesideAmount.next, '');
       if (_ends(after)) break;
@@ -291,7 +307,7 @@ abstract final class FoodsBesideAmount {
   static void _readBefore(List<String> parts, int at, List<_Item?> items) {
     for (var i = at - 1; i >= 0 && items[i] == null; i--) {
       final part = parts[i].trim();
-      if (_refusal.hasMatch(part)) return;
+      if (WordsBesideAmount.refusal.hasMatch(part)) return;
       final words = part.split(_spaces);
       final foods = PostFoodWords.foodsAt(PostFoodWords.wordsOf(part));
       // "Jag tar zhoug och 1 msk senap".
@@ -316,7 +332,7 @@ abstract final class FoodsBesideAmount {
   /// The food [part] opens on, with its amount and what is said of it: "lite
   /// riven selleri" of "lite riven selleri i min gryta".
   static _Item? _itemIn(String part) {
-    final text = part.trim().split(_goesOn).first.trim();
+    final text = part.trim().split(WordsBesideAmount.goesOn).first.trim();
     final amount = _amountAt(text) ?? 0;
     final what = text.substring(amount).replaceFirst(_signs, '');
     if (_ends(what)) return null;
@@ -344,7 +360,7 @@ abstract final class FoodsBesideAmount {
   /// tool and a description is one, since a food that is missed reads as free
   /// and a word too many only as unknown.
   static _Item? _unknownIn(String part) {
-    final text = part.trim().split(_goesOn).first.trim();
+    final text = part.trim().split(WordsBesideAmount.goesOn).first.trim();
     // "Och 1 tsk zhoug", "och två skedar zhoug".
     final amount = _amountAt(text) ?? 0;
     // "A drizzle of zhoug" is no step.
@@ -389,7 +405,7 @@ abstract final class FoodsBesideAmount {
       IngredientRowJudge.opensOnVerb('${part.trim()},') ||
       WordsBesideAmount.verb.hasMatch(part) ||
       WordsBesideAmount.isStep(part) ||
-      _refusal.hasMatch(part);
+      WordsBesideAmount.refusal.hasMatch(part);
 
   /// Where in [part] an amount of food begins.
   static int? _amountOfFoodIn(String part) {
@@ -411,7 +427,7 @@ abstract final class FoodsBesideAmount {
 
   static int? _amountAt(String text) =>
       RunTogetherSigns.amount.firstMatch(text)?.end ??
-      _spelledOut.firstMatch(text)?.end;
+      WordsBesideAmount.spelledOut.firstMatch(text)?.end;
 
   static RegExp _re(String s) => RunTogetherSigns.signOf(s);
 
@@ -428,26 +444,6 @@ abstract final class FoodsBesideAmount {
   static final _partLabel = _re(
     r'^\s*(?:till|för|for)\s+(?:the\s+)?\p{L}+\s*(?::|\s[–-])\s*(?!\d)',
   );
-  static final _spelledOut = _re(
-    r'^(?:(?:en|ett|två|tre|fyra|fem|sex|ett par|någon|något|några|a|an|a couple of|a few|one|two|three|four|'
-    r'five|six|half a)\s+(?:\p{L}+\s+){0,2}'
-    r'(?:(?:mat|te)?sked(?:ar)?|spoon(?:ful)?s?|deciliter|näve|nävar|handfull|skvätt|klick|klunk|'
-    r'handfuls?|pinch|splash|dollop|knob|'
-    '${RunTogetherSigns.unit})(?!\\p{L})(?:\\s+of(?!\\p{L}))?|'
-    r'(?:(?:två|tre|fyra|fem|sex|two|three|four|five|six)\s+|'
-    r'(?:ett|en|an|one)\s+(?=ägg|egg)))',
-  );
-
-  /// Where what is said of the food goes over into the rest of the sentence.
-  static final _goesOn = _re(
-    r'[.!?:]|(?:^|\s)(?:i|på|till|för|som|när|så|innan|tills|om|per|in|on|to|for|'
-    r'into|when|until|as|if|ur|från|from|which|brukar)(?!\p{L})|\sthat(?!\p{L})',
-  );
-
-  static final _refusal = _re(
-    r'(?<!\p{L})(?:utan|inte|ej|aldrig|ingen|inga|inget|men|istället|stället|'
-    r'mot|without|not|no|never|but|instead)(?!\p{L})',
-  );
 
   static const _no = {
     'inte', 'ej', 'aldrig', 'ingen', 'inga', 'inget', 'not', 'no', 'never', //
@@ -463,15 +459,6 @@ abstract final class FoodsBesideAmount {
     'bara', 'minst', 'för', 'så', 'mycket', 'glömma', 'only', 'just', 'too', //
     'much', 'forget',
   };
-  static final _shortened = _re(
-    r'(?<!\p{L})(ca|ev|msk|tsk|krm|dl|cl|ml|st|kg|hg|g|gr|pkt|förp|tbsp|tsp|'
-    r'oz|lbs?)\.(?=\s*[\p{L}\d(])',
-  );
-  static final _addedLast = _re(
-    r'^((?:lite\s+)?\p{L}{3,}(?:\s\p{L}{3,})?)\s+(?:(?:allra\s|till\s)?sist|'
-    r'till\s(?:servering|garnering|topping)|på\stoppen|efter\ssmak|'
-    r'on\stop|to\sserve|to\staste|to\sgarnish)\.?$',
-  );
   static final _onlyLetters = _re(r'\p{L}{3}');
   static final _word = _re(r"\p{L}+(?:[-'’]\p{L}+)*");
   static final _signs = _re(r'^[^\p{L}]+');

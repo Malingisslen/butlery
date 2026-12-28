@@ -162,6 +162,6 @@ void main() {
   });
 
   test('tag generator version is bumped past 2.4.36', () {
-    expect(kTagGeneratorVersion, '2.4.38');
+    expect(kTagGeneratorVersion, '2.4.39');
   });
 }

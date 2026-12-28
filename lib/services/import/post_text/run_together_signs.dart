@@ -48,12 +48,7 @@ abstract final class RunTogetherSigns {
     r'(?![\p{L}])\.?)?(?![\p{L}\d°%]|\s?-\p{L}|\s*(?:mån(?:ader)?|min(?:uter|utes?)?|tim(?:me|mar)?|hours?|hrs?|cm|mm|x|×|inch(?:es)?|grader|degrees)(?!\p{L}))',
   );
 
-  static final innerAmount = signOf(
-    r'(?<![\d.,/])(?:\d|[' + frac + r'])\s*' + unit + r'(?![\p{L}])',
-  );
-
-  /// Any amount with a unit, "1,5 dl" and "100 g" too, which [innerAmount]
-  /// passes by.
+  /// Any amount with a unit, "1,5 dl" and "100 g" too.
   static final wholeAmount = signOf(
     r'(?<![\d.,/])(?:\d+(?:[.,/]\d+)?|[' +
         frac +

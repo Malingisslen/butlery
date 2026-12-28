@@ -35,6 +35,14 @@ abstract final class DishNameAllergens {
   static bool mayHoldOne(String word) =>
       _allergens.any((a) => a.named.hasMatch(word));
 
+  /// [mayHoldOne] for a text with no row yet: a food of [_joinsOnly] is added
+  /// to a list and opens none. A text with no rows reads as free of nothing,
+  /// and one row makes it read as free of every food that was left out.
+  static bool mayOpenList(String word) =>
+      mayHoldOne(word.replaceAll(_joinsOnly, ''));
+
+  static final _joinsOnly = _re(_dairy);
+
   /// Whether [word] names a food with an allergen that no row in [rows] has,
   /// so that leaving it out could let the recipe read as free from it. Aged
   /// cheese says nothing of lactose.
@@ -98,15 +106,23 @@ abstract final class DishNameAllergens {
     r'(?<!\p{L})(?:utan|kokos|havre|ris|mandel|cashew|soja)\s',
   );
 
+  static const _dairy =
+      r'fra[iî]che|smetana|kesella|kefir|skyr|yogurt|^(?:lång)?fil$|'
+      'brie|camembert|gorgonzola|burrata|paneer|chèvre|'
+      // Not among the rows' own foods below: aged, they say nothing of lactose.
+      'cheddar|gouda|gruyère|manchego|emmentaler|pecorino|västerbotten';
+
   static final _allergens = [
     for (final (named, food) in const [
       (
         'köttbull|pannbiff|kladdkak|mjölk|grädd|smör|ost|pesto|yoghurt|kvarg|keso|choklad|kola|fudge|mozz|parm|'
-            'feta|halloumi|ricotta|mascarpone|tzatziki|milk|butter|cream|cheese',
+            'feta|halloumi|ricotta|mascarpone|tzatziki|milk|butter|cream|cheese|$_dairy',
         '(?:standard|lätt|mellan|kärn|fil)?mjölk|(?:visp|mat|lag)?grädde|'
             'gräddfil|smör|(?:feta|färsk|grädd|get|präst|hushålls)?ost|'
-            'yoghurt|kvarg|keso|parmesan|mozzarella|halloumi|ricotta|'
-            'mascarpone|tzatziki',
+            'yogh?urt|kvarg|keso|parmesan|mozzarella|halloumi|ricotta|'
+            '(?:cr[eèé]me)?fra[iî]che|smetana|kesella|kefir|skyr|(?:lång)?fil|'
+            'brie|camembert|gorgonzola|burrata|paneer|chèvre|mascarpone|'
+            'tzatziki',
       ),
       (
         'köttbull|pannbiff|kladdkak|ostpaj|ägg|majonnäs|mayo|aioli|omelett|maräng|egg',
