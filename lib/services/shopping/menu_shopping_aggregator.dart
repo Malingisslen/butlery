@@ -156,6 +156,7 @@ class MenuShoppingAggregator {
           alternative ?? line.name,
           unit: line.unit,
           hasAmount: hasAmount,
+          raw: alternative == null ? entry.raw : '',
         );
         if (displayName.isEmpty) continue;
         final nameKey = IngredientIdentity.nameKey(displayName);

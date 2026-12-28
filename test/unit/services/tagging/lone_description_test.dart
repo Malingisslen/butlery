@@ -1,6 +1,6 @@
 /// BUT-2758: "white" and "unsweetened" are registry names of egg white and
-/// evaporated milk, and on English rows they mostly describe another food. Run
-/// over the committed registry snapshot, the real lookup and the real tagger.
+/// evaporated milk, and on English rows they mostly describe another food. So
+/// do "plain" and an amount after a plant milk. Run over the committed registry snapshot, the real lookup and the real tagger.
 library;
 
 import 'package:butlery/models/recipe_unified.dart';
@@ -47,6 +47,24 @@ void main() {
       ),
       ('coconut milk, unsweetened', ['mjölk', 'laktos']),
       ('soy milk (unsweetened)', ['mjölk', 'laktos']),
+      ('coconut milk (400ml)', ['mjölk', 'laktos', 'gluten']),
+      ('1 can coconut milk (400ml)', ['mjölk', 'laktos']),
+      ('2 cans full fat coconut milk (400ml)', ['mjölk', 'laktos']),
+      ('soy milk, plain', ['mjölk', 'laktos', 'gluten']),
+      ('1 1/2 cups soy milk, plain', ['mjölk', 'laktos']),
+      ('soy milk, vanilla', ['mjölk', 'laktos', 'gluten']),
+      ('1 cup soy milk, vanilla', ['mjölk', 'laktos']),
+      ('soy milk (vanilla)', ['mjölk', 'laktos']),
+      ('coconut milk, vanilla', ['mjölk', 'laktos', 'gluten']),
+      ('oat milk, vanilla', ['mjölk', 'laktos']),
+      ('oat milk (plain, unsweetened)', ['mjölk', 'laktos']),
+      ('1 white or yellow onion', ['ägg', 'gluten']),
+      ('1 large white or red onion, chopped', ['ägg']),
+      ('½ white or yellow onion, diced', ['ägg']),
+      ('2 cups white or brown onions (300g)', ['ägg']),
+      ('1 white, yellow or red onion', ['ägg', 'gluten']),
+      ('1 white, yellow or red onion, chopped', ['ägg']),
+      ('2 white, yellow or red onions', ['ägg']),
     ]) {
       test('$row is unknown, not free', () async {
         final tags = await tagsOf([row]);
@@ -58,8 +76,56 @@ void main() {
     }
   });
 
+  group('the food itself still warns', () {
+    for (final (row, key) in [
+      ('soy milk, plain', 'soja'),
+      ('soy milk, vanilla', 'soja'),
+      ('soy milk (400ml)', 'soja'),
+      ('oat milk, plain', 'gluten'),
+      ('oat milk, vanilla', 'gluten'),
+      ('almond milk, vanilla', 'trädnötter'),
+      ('1 white or yellow cheese', 'mjölk'),
+      ('1 cup white or red wine', 'sulfiter'),
+      ('white or dark chocolate', 'mjölk'),
+      ('white or dark chocolate', 'laktos'),
+      ('100 g white or dark chocolate', 'laktos'),
+      ('200g white or dark chocolate, chopped', 'mjölk'),
+      ('white or dark chocolate chips', 'mjölk'),
+    ]) {
+      test('$row holds $key', () async {
+        final tags = await tagsOf([row]);
+        expect(tags.allergenStatus[key], TriState.contains);
+      });
+    }
+  });
+
   group('egg still warns', () {
     for (final row in [
+      'egg white or yolk',
+      '1 white or yolk',
+      '1 white or 2 yolks',
+      '1 white or yellow yolk',
+      '1 white or brown egg',
+      '2 whites or yellow onion',
+      '1 egg white or yellow onion',
+      '1 beaten white or yellow onion',
+      '1 white or yellow onion, 1 egg',
+      '1 egg white, yellow or red onion',
+      '1 white, yellow or red egg',
+      '1 white, yellow or red onion, 1 egg',
+      '1 white or dark egg',
+      '1 egg white and dark chocolate',
+      'egg white and dark chocolate',
+      '1 egg white or dark chocolate',
+      '1 egg white / milk chocolate',
+      '1 beaten white and dark chocolate',
+      '1 beaten white or dark chocolate',
+      '1 large white or dark chocolate',
+      '1 white or yellow onion, separated',
+      '1 white or yellow onion, whites',
+      '1 white or yellow onion with egg',
+      '1 white or yellow onion or egg',
+      'egg or 1 white or yellow onion',
       '3 whites',
       '3 whites, beaten',
       '1 white',
@@ -95,6 +161,24 @@ void main() {
 
   group('milk still warns', () {
     for (final row in [
+      'coconut milk, milk',
+      'coconut milk (milk)',
+      'coconut milk (400ml, milk)',
+      'coconut milk (400ml), milk',
+      'soy milk or milk',
+      'soy milk, plain, or milk',
+      'milk or soy milk, plain',
+      'dill sauce or soy milk, plain',
+      'dill sauce and coconut milk, plain',
+      'milk (400ml)',
+      'milk, plain',
+      'milk, vanilla',
+      'soy milk, vanilla yogurt',
+      'yogurt, plain',
+      'buttermilk (400ml)',
+      'goat milk (400ml)',
+      'evaporated milk (400ml)',
+      'fish balls (400g)',
       'milk (unsweetened)',
       'evaporated milk',
       'evaporated milk (400ml, unsweetened)',
@@ -157,4 +241,25 @@ void main() {
     expect(tags.allergenStatus['ägg'], TriState.free);
     expect(tags.allergenStatus['gluten'], TriState.free);
   });
+
+  test(
+    'white or dark chocolate drops the false egg warning and keeps dairy',
+    () async {
+      for (final row in [
+        'white or dark chocolate',
+        '100 g white or dark chocolate',
+        '200g white or dark chocolate, chopped',
+        'white or dark chocolate chips',
+      ]) {
+        final tags = await tagsOf([row]);
+        expect(
+          tags.allergenStatus['ägg'],
+          isNot(TriState.contains),
+          reason: row,
+        );
+        expect(tags.allergenStatus['mjölk'], TriState.contains, reason: row);
+        expect(tags.allergenStatus['laktos'], TriState.contains, reason: row);
+      }
+    },
+  );
 }

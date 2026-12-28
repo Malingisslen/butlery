@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:butlery/models/recipe/embedded_part.dart';
 import 'package:butlery/models/recipe_unified.dart';
 import 'package:butlery/models/tagging/tri_state.dart';
 import 'package:butlery/services/import/import_cancel.dart';
@@ -114,12 +115,14 @@ Future<PageLinesOutcome> _read(
     );
 
 Recipe _byRules({
+  String title = 'Reglernas titel',
+  String description = '',
   List<String> ingredients = const [],
   List<String> steps = const [],
   int? portions,
 }) => Recipe.personal(
-  title: 'Reglernas titel',
-  description: '',
+  title: title,
+  description: description,
   mealType: 'Middag',
   ingredients: ingredients,
   instructions: steps,
@@ -1057,5 +1060,247 @@ void main() {
     );
 
     expect(outcome.result!.recipe!.ingredients, hasLength(3));
+  });
+
+  group('an allergen mentioned without an amount (BUT-2609)', () {
+    for (final (what, page, rows, steps, title, ruled, allergen) in [
+      (
+        'Swedish step mentions mandelflarn without amount',
+        [
+          'Kycklinggryta',
+          '500 g kyckling',
+          '1 gul lök',
+          '2 dl grädde',
+          '1 krm salt',
+          'Koka ihop grytan.',
+          'Ris med mandelflarn är gott till.',
+        ],
+        const [1, 2, 3, 4],
+        const [5, 6],
+        const [0],
+        null,
+        'nötter',
+      ),
+      (
+        'English step mentions almond flakes without amount',
+        [
+          'Chicken stew',
+          '500 g chicken',
+          '1 onion',
+          '200 ml cream',
+          '5 g salt',
+          'Simmer until done.',
+          'Rice with almond flakes goes well with it.',
+        ],
+        const [1, 2, 3, 4],
+        const [5, 6],
+        const [0],
+        null,
+        'nötter',
+      ),
+      (
+        'Swedish title mentions mandelflarn without amount',
+        ['Lax med mandelflarn', '500 g kyckling', '2 dl grädde', 'Koka ihop.'],
+        const [1, 2],
+        const [3],
+        const [0],
+        null,
+        'nötter',
+      ),
+      (
+        'English title fallback from rules mentions almond flakes',
+        ['Dinner', '500 g chicken', '200 ml cream', 'Simmer.'],
+        const [1, 2],
+        const [3],
+        const <int>[],
+        _byRules(title: 'Salmon with almond flakes'),
+        'nötter',
+      ),
+      (
+        'Swedish description from rules mentions mandelflarn',
+        ['Kycklinggryta', '500 g kyckling', '2 dl grädde', 'Koka ihop.'],
+        const [1, 2],
+        const [3],
+        const [0],
+        _byRules(description: 'Serveras gärna med rostade mandelflarn.'),
+        'nötter',
+      ),
+      (
+        'English step fallback from rules mentions almond flakes',
+        ['Chicken stew', '500 g chicken', '200 ml cream'],
+        const [1, 2],
+        const <int>[],
+        const [0],
+        _byRules(steps: ['Serve with rice and almond flakes.']),
+        'nötter',
+      ),
+    ]) {
+      test(what, () async {
+        final llm = _Llm(
+          (_) => _recipe(
+            [_rows(rows)],
+            steps: [
+              for (final i in steps) PointedRow([i]),
+            ],
+            title: title,
+          ),
+        );
+        final outcome = await _read(page, llm, ruled: ruled);
+        final recipe = outcome.result!.recipe!;
+
+        expect(recipe.ingredients, [for (final i in rows) page[i]]);
+        expect(recipe.core.embeddedParts, const [EmbeddedPart.unreadFood]);
+        expect(recipe.hasMissingParts, isTrue);
+        expect(llm.asked, hasLength(1));
+
+        // Prove the same rows would falsely read FREE without the unread guard.
+        final withoutGuard = Recipe(
+          core: recipe.core.copyWith(embeddedParts: const []),
+          type: recipe.type,
+        );
+        final unguarded = withoutGuard.copyWith(
+          tagResult: await _tagger.readTags(withoutGuard),
+        );
+        expect(
+          AllergenVerdict.forAllergen(unguarded, allergen).effective,
+          TriState.free,
+        );
+
+        final tagged = recipe.copyWith(
+          tagResult: await _tagger.readTags(recipe),
+        );
+        expect(
+          AllergenVerdict.forAllergen(tagged, allergen).effective,
+          TriState.unknown,
+        );
+        expect(
+          AllergenVerdict.forAllergen(tagged, 'trädnötter').effective,
+          TriState.unknown,
+        );
+        expect(
+          AllergenVerdict.forAllergen(tagged, 'mjölk').effective,
+          TriState.contains,
+        );
+      });
+    }
+
+    test('unquoted allergen text on a pointed step line still holds back '
+        'free-from', () async {
+      const page = [
+        'Kycklinggryta',
+        '500 g kyckling',
+        '2 dl grädde',
+        'Koka ihop grytan. Ris med mandelflarn är gott till.',
+      ];
+      final llm = _Llm(
+        (_) => _recipe(
+          [
+            _rows([1, 2]),
+          ],
+          steps: const [
+            PointedRow(
+              [3],
+              [
+                PointedQuote('Koka ihop grytan.', [3]),
+              ],
+            ),
+          ],
+        ),
+      );
+
+      final outcome = await _read(page, llm);
+      final recipe = outcome.result!.recipe!;
+      final tagged = recipe.copyWith(tagResult: await _tagger.readTags(recipe));
+
+      expect(recipe.ingredients, ['500 g kyckling', '2 dl grädde']);
+      expect(recipe.core.embeddedParts, const [EmbeddedPart.unreadFood]);
+      expect(
+        AllergenVerdict.forAllergen(tagged, 'nötter').effective,
+        TriState.unknown,
+      );
+    });
+
+    test('non-allergen and already-accounted mentions keep free-from '
+        'verdicts', () async {
+      for (final (page, rows, steps, description, nutExpected) in [
+        (
+          const [
+            'Kycklinggryta',
+            '500 g kyckling',
+            '1 gul lök',
+            '1 krm salt',
+            'Servera med kokt ris, kokosmjölk och färsk persilja.',
+          ],
+          const [1, 2, 3],
+          const [4],
+          'En enkel vardagsgryta.',
+          TriState.free,
+        ),
+        (
+          const [
+            'Chicken stew',
+            '500 g chicken',
+            '1 onion',
+            '5 g salt',
+            'Serve with steamed rice, coconut milk and fresh parsley.',
+          ],
+          const [1, 2, 3],
+          const [4],
+          'A simple weeknight dinner.',
+          TriState.free,
+        ),
+        (
+          const [
+            'Kycklinggryta',
+            '500 g kyckling',
+            '50 g mandel',
+            '1 krm salt',
+            'Ris med mandelflarn är gott till.',
+          ],
+          const [1, 2, 3],
+          const [4],
+          '',
+          TriState.contains,
+        ),
+        (
+          const [
+            'Chicken stew',
+            '500 g chicken',
+            '50 g almonds',
+            '5 g salt',
+            'Rice with almond flakes goes well with it.',
+          ],
+          const [1, 2, 3],
+          const [4],
+          '',
+          TriState.contains,
+        ),
+      ]) {
+        final outcome = await _read(
+          page,
+          _Llm(
+            (_) => _recipe(
+              [_rows(rows)],
+              steps: [
+                for (final i in steps) PointedRow([i]),
+              ],
+            ),
+          ),
+          ruled: _byRules(description: description),
+        );
+        final recipe = outcome.result!.recipe!;
+        final tagged = recipe.copyWith(
+          tagResult: await _tagger.readTags(recipe),
+        );
+
+        expect(recipe.hasMissingParts, isFalse, reason: page.join(' | '));
+        expect(
+          AllergenVerdict.forAllergen(tagged, 'nötter').effective,
+          nutExpected,
+          reason:
+              '${page.join(' | ')} unknown=${tagged.tagResult?.unknownIngredients} cov=${tagged.tagResult?.coverage}',
+        );
+      }
+    });
   });
 }

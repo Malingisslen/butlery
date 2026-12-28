@@ -341,4 +341,142 @@ void main() {
       isFalse,
     );
   });
+
+  group('mentionsLeaveDoubt without an amount (BUT-2609)', () {
+    test('flags allergen-bearing foods in Swedish and English', () async {
+      final food = LeftOutFood(allergensOf, title: 'Kycklinggryta');
+      const svRows = ['500 g kyckling', '1 gul lök', '1 krm salt'];
+      const enRows = ['500 g chicken', '1 onion', '1 tsp salt'];
+
+      expect(
+        await food.mentionsLeaveDoubt([
+          'Ris med mandelflarn är gott till.',
+        ], svRows),
+        isTrue,
+      );
+      expect(
+        await food.mentionsLeaveDoubt(['Lax med mandelflarn'], svRows),
+        isTrue,
+      );
+      expect(
+        await food.mentionsLeaveDoubt([
+          'Serveras gärna med rostade mandelflarn.',
+        ], svRows),
+        isTrue,
+      );
+      expect(
+        await food.mentionsLeaveDoubt([
+          'Rice with almond flakes goes well with it.',
+        ], enRows),
+        isTrue,
+      );
+      expect(
+        await food.mentionsLeaveDoubt(['Top with walnut crumbs.'], enRows),
+        isTrue,
+      );
+      expect(
+        await food.mentionsLeaveDoubt(['Serve with peanut sauce.'], enRows),
+        isTrue,
+      );
+      expect(
+        await food.mentionsLeaveDoubt(['Butter chicken'], enRows),
+        isTrue,
+      );
+      expect(
+        await food.mentionsLeaveDoubt(
+          ['Serve with shrimp pasta.'],
+          ['200 g shrimp'],
+        ),
+        isTrue,
+      );
+      expect(
+        await food.mentionsLeaveDoubt(
+          ['Lussekatter'],
+          ['1 dl socker', '1 krm salt'],
+        ),
+        isTrue,
+      );
+    });
+
+    test('does not falsely flag accounted, non-allergen, or plant-milk '
+        'mentions', () async {
+      final food = LeftOutFood(allergensOf, title: 'Kycklinggryta');
+      const svRows = ['500 g kyckling', '1 gul lök', '1 krm salt'];
+      const enRows = ['500 g chicken', '1 onion', '1 tsp salt'];
+
+      expect(
+        await food.mentionsLeaveDoubt([
+          'Servera med kokt ris och färsk persilja.',
+        ], svRows),
+        isFalse,
+      );
+      expect(
+        await food.mentionsLeaveDoubt([
+          'Serve with steamed rice and fresh parsley.',
+        ], enRows),
+        isFalse,
+      );
+      expect(
+        await food.mentionsLeaveDoubt(
+          ['Ris med mandelflarn är gott till.'],
+          [...svRows, '50 g mandel'],
+        ),
+        isFalse,
+      );
+      expect(
+        await food.mentionsLeaveDoubt(
+          ['Rice with almond flakes goes well with it.'],
+          [...enRows, '50 g almonds'],
+        ),
+        isFalse,
+      );
+      expect(
+        await food.mentionsLeaveDoubt(
+          ['Stek i smör.'],
+          [...svRows, '6 dl mjölk'],
+        ),
+        isFalse,
+      );
+      expect(
+        await food.mentionsLeaveDoubt(['Rör ner kokosmjölk.'], svRows),
+        isFalse,
+      );
+      expect(
+        await food.mentionsLeaveDoubt(['Stir in coconut milk.'], enRows),
+        isFalse,
+      );
+      expect(
+        await food.mentionsLeaveDoubt(
+          ['Serve with almond milk.'],
+          [...enRows, '50 g almonds'],
+        ),
+        isFalse,
+      );
+      expect(
+        await food.mentionsLeaveDoubt(
+          ['Serve with peanut butter.'],
+          [...enRows, '2 tbsp peanuts'],
+        ),
+        isFalse,
+      );
+      expect(
+        await food.mentionsLeaveDoubt(
+          ['Servera med nötfärs.'],
+          ['500 g köttfärs', '1 gul lök'],
+        ),
+        isFalse,
+      );
+    });
+
+    test('fails safe when the tagger gives no answer', () async {
+      final food = LeftOutFood((_) async => null, title: 'Kaka');
+      expect(
+        await food.mentionsLeaveDoubt(
+          ['Servera med kokt ris.'],
+          ['1 dl socker'],
+        ),
+        isTrue,
+      );
+    });
+  });
 }

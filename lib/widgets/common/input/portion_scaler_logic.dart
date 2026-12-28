@@ -6,6 +6,7 @@ import 'package:butlery/utils/text/text_formatting.dart';
 import 'package:butlery/utils/text/ingredient_parser.dart';
 import 'package:butlery/utils/text/quantity_parser.dart';
 import 'package:butlery/utils/text/unit_converter.dart';
+import 'package:butlery/services/shopping/english_ingredient_names.dart';
 import 'package:butlery/utils/text/swedish_pluralization.dart';
 
 /// Contains the business logic for portion scaling and unit conversion
@@ -185,7 +186,7 @@ class PortionScalerLogic {
       );
       return '$formatted ${converted.unit} ${entry.name}$note';
     }
-    return '${SwedishPluralization.formatIngredient(entry.name, converted.quantity)}$note';
+    return '${_formatCountedIngredient(entry.name, converted.quantity)}$note';
   }
 
   /// Shared two-pass unit conversion: optional American→Swedish, then the
@@ -222,9 +223,9 @@ class PortionScalerLogic {
   static final RegExp _leadingRange = RegExp(
     r'^\s*((?:ca\.?|cirka|ungefär|ungef\.|ev\.?)\s+)?'
     '(${QuantityParser.amountPattern})'
-    r'\s*['
+    r'(?:\s+(to|till)\s+|\s*['
     '${QuantityParser.rangeDashes}'
-    r']\s*(?:(?:ca|ev)\.?\s+)?'
+    r']\s*)(?:(?:ca|ev)\.?\s+)?'
     '(${QuantityParser.amountPattern})'
     r'(?=\s|[a-zåäö]|$)(.*)$',
     caseSensitive: false,
@@ -234,14 +235,51 @@ class PortionScalerLogic {
     final match = _leadingRange.firstMatch(line);
     if (match == null) return null;
     final from = QuantityParser.amountValue(match.group(2)!);
-    final to = QuantityParser.amountValue(match.group(3)!);
+    final to = QuantityParser.amountValue(match.group(4)!);
     if (from == null || to == null || to < from) return null;
     final low = from * factor;
     final high = to * factor;
-    final rest = match.group(4).orEmpty();
+    final word = match.group(3);
+    final sep = word != null ? ' ${word.toLowerCase()} ' : '-';
+    final rest = match.group(5).orEmpty();
     return '${match.group(1).orEmpty()}'
         '${TextFormatting.toSwedishHalfFraction(low)}'
-        '-${TextFormatting.toSwedishHalfFraction(high)}$rest';
+        '$sep${TextFormatting.toSwedishHalfFraction(high)}$rest';
+  }
+
+  /// Swedish count nouns in `SwedishPluralization._specialCases` that are not
+  /// in `SwedishPluralization.irregularPlurals`.
+  static const Set<String> _extraSwedishCountNouns = {
+    'burk',
+    'påse',
+    'förpackning',
+    'ask',
+  };
+
+  /// Formats a unitless counted ingredient without adding Swedish plural
+  /// endings to unknown or English words (e.g. "½ leek", not "½ leekar"),
+  /// and keeps fractional amounts in (0, 1] singular ("½ morot", "½ lime").
+  static String _formatCountedIngredient(String name, double quantity) {
+    final qtyStr = TextFormatting.toSwedishHalfFraction(quantity);
+    if (quantity > 0 && quantity <= 1.0) {
+      return '$qtyStr $name';
+    }
+    final lower = name.trim().toLowerCase();
+    // Multi-word inputs are already guarded inside SwedishPluralization
+    // (it preserves measurement units and leaves unknown nouns as written).
+    if (lower.contains(' ')) {
+      return SwedishPluralization.formatIngredient(name, quantity);
+    }
+    if (englishIngredientNames.containsKey(lower)) {
+      return '$qtyStr $name';
+    }
+    if (lower.endsWith('platt') ||
+        SwedishPluralization.irregularPlurals.containsKey(lower) ||
+        _extraSwedishCountNouns.contains(lower) ||
+        (lower.endsWith('a') && lower.length > 1)) {
+      return SwedishPluralization.formatIngredient(name, quantity);
+    }
+    return '$qtyStr $name';
   }
 
   /// Scales a single ingredient by the given scale factor
@@ -288,7 +326,7 @@ class PortionScalerLogic {
       return '$formattedQuantity ${converted.unit} ${parsed.name}';
     } else {
       // Use pluralization for ingredients without unit
-      return SwedishPluralization.formatIngredient(parsed.name, scaledQuantity);
+      return _formatCountedIngredient(parsed.name, scaledQuantity);
     }
   }
 }

@@ -31,7 +31,11 @@
  * Run with: npx ts-node src/__tests__/maintenance-dispatchers.test.ts
  */
 
+import * as fs from "fs";
+import * as path from "path";
 import { getApps, initializeApp } from "firebase-admin/app";
+import { logger } from "firebase-functions/logger";
+import { printedErrorLines } from "./_printed-error-lines";
 
 if (getApps().length === 0) {
   initializeApp({ projectId: "butlery-test-maintenance-dispatchers" });
@@ -446,6 +450,132 @@ async function testCleanChainReportsCompleted(): Promise<void> {
   );
 }
 
+async function testMaintenanceLogShapesMatchMeasureProduction(): Promise<void> {
+  const workflow = fs.readFileSync(
+    path.resolve(__dirname, "../../../.github/workflows/measure-production.yml"),
+    "utf8",
+  );
+  const expectedFilter =
+    'jsonPayload.message:("maintenance.task_complete" OR "maintenance.task_failed" OR "maintenance.task_skipped" OR "maintenance.chain_complete")';
+  record(
+    "BUT-2763: measure-production.yml filters maintenance messages with ':' so legacy and clean error lines both match",
+    workflow.includes(expectedFilter),
+  );
+  const expectedJqDef =
+    'def is_msg(m): (.message == m) or ((.message | type) == "string" and (.message | startswith("Error: " + m + "\\n")));';
+  record(
+    "BUT-2763: measure-production.yml jq selects task_failed and task_skipped with is_msg",
+    workflow.includes(expectedJqDef) &&
+      workflow.includes('is_msg("maintenance.task_failed")') &&
+      workflow.includes('is_msg("maintenance.task_skipped")'),
+  );
+
+  // Mirror of the jq `is_msg` rule to check against real printed stderr lines.
+  const isMsg = (msg: unknown, target: string): boolean =>
+    msg === target ||
+    (typeof msg === "string" && msg.startsWith(`Error: ${target}\n`));
+
+  const failedRun = await printedErrorLines(() =>
+    runTaskChain(
+      [
+        task("boom", async () => {
+          throw Object.assign(new Error("users/secret-uid/doc"), {
+            code: "UNAVAILABLE",
+          });
+        }),
+      ],
+      "dailyAnalytics",
+    ),
+  );
+  const failedLine = failedRun.lines.find(
+    (l) => l.message === "maintenance.task_failed",
+  );
+  record(
+    "BUT-2763: throwing task writes exact maintenance.task_failed without stack trace or error message",
+    failedLine != null &&
+      failedLine.severity === "ERROR" &&
+      failedLine.chain === "dailyAnalytics" &&
+      failedLine.task === "boom" &&
+      failedLine.timedOut === false &&
+      failedLine.errCode === "UNAVAILABLE" &&
+      !JSON.stringify(failedRun.lines).includes("secret-uid") &&
+      isMsg(failedLine.message, "maintenance.task_failed"),
+    JSON.stringify(failedRun.lines),
+  );
+
+  const timeoutRun = await printedErrorLines(() =>
+    runTaskChain(
+      [
+        task(
+          "slow",
+          () =>
+            new Promise((resolve) => {
+              setTimeout(resolve, 5_000).unref();
+            }),
+          30,
+        ),
+        task("afterSlow", async () => {}),
+      ],
+      "dailyAnalytics",
+    ),
+  );
+  const timedOutLine = timeoutRun.lines.find(
+    (l) => l.message === "maintenance.task_failed" && l.task === "slow",
+  );
+  record(
+    "BUT-2763: timed-out task writes exact maintenance.task_failed with timedOut=true",
+    timedOutLine != null &&
+      timedOutLine.severity === "ERROR" &&
+      timedOutLine.timedOut === true &&
+      isMsg(timedOutLine.message, "maintenance.task_failed"),
+    JSON.stringify(timeoutRun.lines),
+  );
+
+  let clock = 0;
+  const skippedRun = await printedErrorLines(() =>
+    runTaskChain(
+      [
+        task("first", async () => {
+          clock = CHAIN_DEADLINE_MS;
+        }),
+        task("neverStarted", async () => {}),
+      ],
+      "dailyAnalytics",
+      CHAIN_DEADLINE_MS,
+      () => clock,
+    ),
+  );
+  const skippedLine = skippedRun.lines.find(
+    (l) => l.message === "maintenance.task_skipped",
+  );
+  record(
+    "BUT-2763: budget-skipped task writes exact maintenance.task_skipped without stack trace",
+    skippedLine != null &&
+      skippedLine.severity === "ERROR" &&
+      skippedLine.chain === "dailyAnalytics" &&
+      skippedLine.task === "neverStarted" &&
+      skippedLine.reason === "chain_budget_exhausted" &&
+      isMsg(skippedLine.message, "maintenance.task_skipped"),
+    JSON.stringify(skippedRun.lines),
+  );
+
+  // Verify the legacy `logger.error` shape produced live by firebase-functions
+  // also matches `is_msg`, while a different message name does not.
+  const legacyRun = await printedErrorLines(() => {
+    logger.error("maintenance.task_failed", { chain: "dailyAnalytics", task: "old" });
+  });
+  const legacyMsg = legacyRun.lines[0]?.message;
+  record(
+    "BUT-2763: legacy logger.error output matches is_msg and unrelated names do not",
+    typeof legacyMsg === "string" &&
+      legacyMsg.startsWith("Error: maintenance.task_failed\n") &&
+      isMsg(legacyMsg, "maintenance.task_failed") &&
+      !isMsg("Error: maintenance.task_failed_other\n    at x", "maintenance.task_failed") &&
+      !isMsg("maintenance.task_failed_other", "maintenance.task_failed"),
+    JSON.stringify(legacyMsg),
+  );
+}
+
 async function testDrainFailureIsNeverSilent(): Promise<void> {
   // The defect this pins: merging the two per-minute rating drains into one
   // job made it possible to swallow a whole-queue failure. Each queue is the
@@ -494,6 +624,7 @@ async function main(): Promise<void> {
   await testInsufficientSliceSkipsAndContinues();
   await testDrainFailureIsNeverSilent();
   await testCleanChainReportsCompleted();
+  await testMaintenanceLogShapesMatchMeasureProduction();
 
   console.log(`\n${totalRun - totalFailed}/${totalRun} checks passed`);
   if (totalFailed > 0) {

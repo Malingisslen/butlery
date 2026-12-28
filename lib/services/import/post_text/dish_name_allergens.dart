@@ -102,11 +102,11 @@ abstract final class DishNameAllergens {
     for (final (named, food) in const [
       (
         'köttbull|pannbiff|kladdkak|mjölk|grädd|smör|ost|pesto|yoghurt|kvarg|keso|choklad|kola|fudge|mozz|parm|'
-            'feta|halloumi|ricotta|mascarpone|milk|butter|cream|cheese',
+            'feta|halloumi|ricotta|mascarpone|tzatziki|milk|butter|cream|cheese',
         '(?:standard|lätt|mellan|kärn|fil)?mjölk|(?:visp|mat|lag)?grädde|'
             'gräddfil|smör|(?:feta|färsk|grädd|get|präst|hushålls)?ost|'
             'yoghurt|kvarg|keso|parmesan|mozzarella|halloumi|ricotta|'
-            'mascarpone',
+            'mascarpone|tzatziki',
       ),
       (
         'köttbull|pannbiff|kladdkak|ostpaj|ägg|majonnäs|mayo|aioli|omelett|maräng|egg',
@@ -116,23 +116,34 @@ abstract final class DishNameAllergens {
         'vete|mjöl(?!k)|råg|korn|havre|dinkel|bröd|deg|paj|pizz|tårt|kak(?!ao)|'
             'muffin|kex|köttbull|pannbiff|'
             'pasta|nud(?:el|l)|spag|makaron|lasagn|ravioli|gnocchi|bulgur|'
-            'couscous|toast|smörgås|burgar|tortilla|panerad|bread|noodle',
+            'couscous|toast|smörgås|burgar|tortilla|panerad|'
+            'baguett|ciabatt|croissant|sojasås|soy\\s*sauce|bread|noodle',
         'vetemjöl|rågmjöl|dinkelmjöl|grahamsmjöl|kornmjöl|ströbröd|pasta|'
             'spaghetti|tagliatelle|penne|linguine|fettuccine|makaroner|'
-            'lasagneplattor|bulgur|couscous',
+            'lasagneplattor|bulgur|couscous|'
+            '(?:surdegs)?baguett(?:e|en|er|erna)?|'
+            'ciabatt(?:a|an|or|orna|abröd)?|croissant(?:en|er|erna)?',
       ),
       (
         'fisk|lax|torsk|sej|kolja|sill|strömming|tonfisk|gös|makrill|'
-            'ansjovis|sardell|sardin|röding|fish|salmon|tuna',
+            'ansjovis|sardell|sardin|röding|forell|'
+            r'(?<!\p{L})(?:lax|havs|sjö|bäck|regnbågs)?öring|'
+            r'(?<!\p{L})(?:glas|havs|konger|sötvattens|jul)?ål(?:en|ar|arna|s|'
+            r'filé(?:er)?|soppa|gryta|kaka|spett|smörgås|macka)?(?!\p{L})|'
+            'rödspätt|abborr|fish|salmon|tuna',
         '(?:lax|torsk|sej|kolja|sill|strömming|tonfisk|gös|makrill|ansjovis|'
-            'sardell|röding)(?:filé(?:er)?|en|er|ar)?',
+            'sardell|röding|(?:regnbågs)?forell|'
+            '(?:lax|havs|sjö|bäck|regnbågs)?öring|'
+            '(?:glas|havs|konger|sötvattens)?ål)(?:filé(?:er)?|en|er|ar|arna)?|'
+            'rödspätt(?:a|an|or|orna|afilé(?:er)?)|'
+            '(?:havs)?abborr(?:e|en|ar|arna|filé(?:er)?)',
       ),
       (
-        'räk|kräft|krabb|hummer|scampi|skaldjur|shrimp|prawn',
-        'räk(?:a|or|orna)|kräftstjärtar|kräftor|krabba|hummer|scampi',
+        'räk|kräft|krabb|hummer|scampi|skaldjur|shrimp|prawn|crab',
+        'räk(?:a|or|orna)|kräftstjärtar|kräftor|krabba|hummer|scampi|crab',
       ),
       (
-        'muss(?:el|l)|ostron|bläckfisk|skaldjur|vongole',
+        'muss(?:el|l)|ostron|bläckfisk|skaldjur|vongole|oyster',
         '(?:blå)?muss(?:la|lor)|ostron|bläckfisk(?:ar)?',
       ),
       ('jordnöt|satay|peanut', r'jordnöt(?:ter)?|jordnötssmör'),
