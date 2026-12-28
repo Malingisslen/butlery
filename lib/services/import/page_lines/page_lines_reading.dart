@@ -198,13 +198,31 @@ class PageLinesReading {
     if (rows.isEmpty) {
       return PageLinesOutcome._(cost: cost, reachedAi: true);
     }
+    final title = reading.title.isNotEmpty
+        ? reading.title
+        : ruled?.title ?? pageTitle;
+    final description = (ruled?.description).orEmpty();
+    final instructions = reading.steps.isNotEmpty
+        ? reading.steps
+        : ruled?.instructions ?? const [];
+    final mayLackFood =
+        reading.mayLackFood ||
+        whole.mayLackFood ||
+        await food.mentionsLeaveDoubt(
+          [
+            if (reading.title.isEmpty && title.isNotEmpty) title,
+            if (description.isNotEmpty) description,
+            if (reading.steps.isEmpty) ...instructions,
+          ],
+          [for (final row in rows) row.name],
+        );
     final recipe = _recipe(
       reading,
       rows,
       ruled: ruled,
       pageTitle: pageTitle,
       url: url,
-      mayLackFood: reading.mayLackFood || whole.mayLackFood,
+      mayLackFood: mayLackFood,
     );
     return PageLinesOutcome._(
       result: ImportResult.success(
