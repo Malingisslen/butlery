@@ -129,4 +129,40 @@ void main() {
       expect(names({}), isNot(contains('pastaskålor')));
     });
   });
+
+  group('light margarine', () {
+    const margarineKnown = {...known, 'margarin', 'lättmargarin'};
+    List<String> readNames(String line) => [
+      for (final n in IngredientLineParts.read(
+        line,
+        additionalKnown: margarineKnown,
+      ).names)
+        n.normalized,
+    ];
+
+    test('rewrites light margarine forms and preserves inner parentheses', () {
+      expect(readNames('50 g margarin (lätt)'), ['lättmargarin']);
+      expect(readNames('50 g margarin (light)'), ['lättmargarin']);
+      expect(readNames('50 g margarine (low fat)'), ['lättmargarin']);
+      expect(readNames('50 g low-fat margarine'), ['lättmargarin']);
+      expect(readNames('50 g lätt växtmargarin'), ['lättmargarin']);
+      expect(readNames('50 g margarin, lätt'), ['lättmargarin']);
+      expect(readNames('50 g margarine, softened, low fat'), ['lättmargarin']);
+      expect(readNames('50 g margarine (unsalted, low fat)'), ['lättmargarin']);
+      expect(
+        readNames('50 g margarin (lätt) eller smör'),
+        unorderedEquals(['lättmargarin', 'smör']),
+      );
+      expect(
+        readNames('50 g margarin (lätt, smör)'),
+        unorderedEquals(['lättmargarin', 'smör']),
+      );
+      expect(readNames('50 g margarin (lätt, utan smör)'), ['lättmargarin']);
+    });
+
+    test('keeps preparation words on ordinary margarine', () {
+      expect(readNames('50 g margarin, lätt smält'), ['margarin']);
+      expect(readNames('50 g margarin (lättsaltat)'), ['margarin']);
+    });
+  });
 }

@@ -38,7 +38,7 @@ abstract final class FoodsOverList {
             .replaceAll(_without, ' ')
             .replaceAllMapped(
               _replaced,
-              (m) => DishNameAllergens.mayHoldOne(m[1]!) ? m[0]! : ' ',
+              (m) => DishNameAllergens.mayOpenList(m[1]!) ? m[0]! : ' ',
             ),
       );
       final missing = <String>{};

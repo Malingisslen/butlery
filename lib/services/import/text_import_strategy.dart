@@ -14,6 +14,7 @@ import 'package:butlery/models/recipe/source_artefact.dart';
 import 'package:butlery/services/tagging/composite_food.dart';
 import 'package:butlery/services/import/post_text/dish_name_allergens.dart';
 import 'package:butlery/services/import/post_text/foods_over_list.dart';
+import 'package:butlery/services/import/post_text/list_tip.dart';
 import 'package:butlery/services/import/post_text/post_food_words.dart';
 import 'package:butlery/services/import/post_text/post_ingredient_block.dart';
 import 'package:butlery/services/import/recipe_title_picker.dart';
@@ -38,6 +39,8 @@ import 'package:butlery/services/import/post_text/run_on_listed_rows.dart';
 import 'package:butlery/services/import/post_text/run_on_recipe_text.dart';
 import 'package:butlery/services/import/post_text/styled_letters.dart';
 import 'package:butlery/services/import/post_text/run_on_sentence.dart';
+import 'package:butlery/services/import/post_text/run_together_signs.dart';
+import 'package:butlery/services/import/post_text/unknown_words.dart';
 import 'package:butlery/services/parsing/ingredient_parsing_strategy.dart';
 import 'package:butlery/services/parsing/parsers/ingredient_block.dart';
 import 'package:butlery/services/parsing/yield_portions.dart';
@@ -142,21 +145,34 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
                 '\r\n',
                 '\n',
               );
-      final split = breaksLines
-          ? RunOnRecipeText.split(written)
-          : (text: written, rows: const <String>[], over: const <String>[]);
-      // Breaking the lines may cost no food, so the rows are held against
-      // those the text gives as it was written.
-      final uncut = split.text == written && split.rows.isEmpty
-          ? null
-          : await _asWritten._read(written, options);
-      final result = await _read(
-        split.text,
-        options,
-        listed: split.rows,
-        over: post ? const [] : split.over,
-        uncut: uncut?.recipe.ingredients ?? const [],
-      );
+      var result = await _readBroken(written, options, isPost: post);
+      if (result != null && breaksLines) {
+        // A tip that was read as a row is the last step (BUT-2746), where the
+        // rest is read whole: as a row it also keeps the recipe from reading as
+        // free of a food that was left out.
+        final (:text, :tips) = ListTip.outOf(
+          written,
+          result.recipe.ingredients,
+        );
+        final list = tips.isEmpty
+            ? null
+            : await _readBroken(text, options, isPost: post);
+        if (list != null &&
+            list.isWhole &&
+            list.recipe.ingredients.isNotEmpty) {
+          result = (
+            recipe: list.recipe.copyWith(
+              instructions: [
+                ...list.recipe.instructions,
+                ...tips.map(_parseInstructionLine).nonNulls,
+              ],
+            ),
+            confidences: list.confidences,
+            length: result.length,
+            isWhole: true,
+          );
+        }
+      }
 
       if (result == null) {
         return ImportResult.failure(
@@ -229,8 +245,30 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   /// Reads [text] as it stands. No ingredient cascade: only the rows are used.
   static final _asWritten = TextImportStrategy(breaksLines: false);
 
-  Future<({Recipe recipe, List<ParseConfidence>? confidences, int length})?>
-  _read(
+  /// Reads [written] with the lines of its list broken.
+  Future<_Reading?> _readBroken(
+    String written,
+    Map<String, dynamic>? options, {
+    required bool isPost,
+  }) async {
+    final split = breaksLines
+        ? RunOnRecipeText.split(written)
+        : (text: written, rows: const <String>[], over: const <String>[]);
+    // Breaking the lines may cost no food, so the rows are held against
+    // those the text gives as it was written.
+    final uncut = split.text == written && split.rows.isEmpty
+        ? null
+        : await _asWritten._read(written, options);
+    return _read(
+      split.text,
+      options,
+      listed: split.rows,
+      over: isPost ? const [] : split.over,
+      uncut: uncut?.recipe.ingredients ?? const [],
+    );
+  }
+
+  Future<_Reading?> _read(
     String text,
     Map<String, dynamic>? options, {
     List<String> listed = const [],
@@ -268,6 +306,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
             recipe: result.recipe,
             confidences: result.confidences,
             length: preprocessed.length,
+            isWhole: result.isWhole,
           );
   }
 
@@ -935,6 +974,29 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   }
 
   static final _trailingPunctuation = RegExp(r'(?<![.,;!*])[.,;!*]+$');
+  static final _bareLead = RegExp(
+    r'^(?:lite|litet|några|gärna|ev\.?|eventuellt|'
+    r'en\s+(?:nypa|näve|skvätt|klick)|'
+    r'(?:a\s+)?(?:little|pinch\s+of|handful\s+of|splash\s+of|dash\s+of)|'
+    r'some|optional)\s+',
+    caseSensitive: false,
+    unicode: true,
+  );
+  static final _bareTail = RegExp(
+    r'(?:,?\s+(?:to\s+taste|for\s+(?:serving|garnish)|optional))$',
+    caseSensitive: false,
+  );
+
+  static bool _isBareRowBelowMethod(String line) {
+    if (_isBareListFood(line)) return true;
+    final stripped = line
+        .trim()
+        .replaceFirst(_bulletPrefix, '')
+        .replaceFirst(_bareLead, '')
+        .replaceFirst(_bareTail, '')
+        .trim();
+    return stripped != line.trim() && _isBareListFood(stripped);
+  }
 
   static const _extraBareFoods = {
     'wheat',
@@ -1408,7 +1470,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
   /// [listed] is what [RunOnRecipeText] found in a list it broke into lines,
   /// [over] what stood over that list, [uncut] the rows the text gives without
   /// it.
-  Future<({Recipe recipe, List<ParseConfidence>? confidences})?>
+  Future<({Recipe recipe, List<ParseConfidence>? confidences, bool isWhole})?>
   _parseTextToRecipe(
     String text,
     String titleSource, {
@@ -1621,6 +1683,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     // back: the page's intro if a list follows it, the steps if none does.
     bool listStarted = false;
     final introLines = <String>[];
+    final passedTips = <int>[];
     final stepLines = <String>{};
     final aboveFirstAmount = _aboveFirstAmount(lines, titleKey, startsBlock);
     final postRows = post
@@ -1803,6 +1866,8 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         }
       }
 
+      if (!inInstructions && ListTip.goingOn(line) != null) passedTips.add(i);
+
       if (aboveFirstAmount.contains(i) || postRows.contains(i)) {
         final ingredient = _parseIngredientLine(line, post: post);
         if (ingredient != null) {
@@ -1858,6 +1923,18 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
           final ingredient = _parseIngredientLine(line);
           if (ingredient != null) {
             takeIngredient(i, ingredient, vouched: true);
+            rowBelowMethod = i;
+            continue;
+          }
+        }
+        // "Lite sojasås", "A little soy sauce" right under "2 dl grädde" (BUT-2716).
+        if (rowBelowMethod == i - 1 &&
+            !startsBlock[i] &&
+            !RecipeSectionDetector.isSectionHeader(line) &&
+            _isBareRowBelowMethod(line)) {
+          final ingredient = _parseIngredientLine(line);
+          if (ingredient != null) {
+            takeIngredient(i, ingredient, vouched: true, rescued: true);
             rowBelowMethod = i;
             continue;
           }
@@ -2267,7 +2344,13 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     // Against every row read: a line that is no row of the list still lists
     // food beside its amount (BUT-2754). It can only add.
     if (breaksLines &&
-        _takeFoodsBesideAmounts(lines, ingredients, stepLines, titleKey)) {
+        _takeFoodsBesideAmounts(
+          lines,
+          ingredients,
+          stepLines,
+          titleKey,
+          hasRows: keptRows.isNotEmpty,
+        )) {
       keptRows = inOrder();
     }
     keptRows = [
@@ -2278,6 +2361,22 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       ))
         _IngredientRow(lines.length, row),
     ];
+    // "Tips: servera med bröd Till såsen: sojasås" may go on as the list it
+    // stands under. It opens none: one row makes the recipe read as free of
+    // every food that was left out.
+    if (breaksLines) {
+      for (final at in passedTips) {
+        if (!keptRows.any((r) => r.line <= at)) continue;
+        // By name, since the tagger reads nothing after "till såsen".
+        keptRows.addAll([
+          for (final food in RunOnListedRows.foodsMissing(
+            ListTip.goingOn(lines[at].trim())!,
+            keptRows.map((r) => r.text),
+          ))
+            _IngredientRow(at, food),
+        ]);
+      }
+    }
     // Last, so that it can only add to the rows. On top, since the form shows a
     // row at the end under the heading above it.
     keptRows = [
@@ -2288,7 +2387,35 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
         _IngredientRow(0, row.toLowerCase()),
       ...keptRows,
     ];
-    final cleanedIngredients = [for (final row in keptRows) row.text];
+    final rowTexts = [for (final row in keptRows) row.text];
+    // Whether every food the text names outside its steps is in a row. A dish
+    // name counts for the allergen it has, unless a parenthesis says more of
+    // its food, "margarin (lätt)", or it stands first in the list.
+    final isWhole = lines.indexed.every((l) {
+      final line = l.$2.trim();
+      if (stepLines.contains(line) && !_isBareRowBelowMethod(line)) return true;
+      final isTitle =
+          _titleKey(line) == titleKey &&
+          !line.contains('(') &&
+          (l.$1 == 0 ||
+              !RunOnListedRows.wholeHead.hasMatch(lines[l.$1 - 1].trim()));
+      return isTitle
+          ? !PostFoodWords.wordsOf(
+              line,
+            ).any((w) => DishNameAllergens.addsOne(w, rowTexts))
+          : !RunOnListedRows.namesMoreThan(line, rowTexts) &&
+                !(_mayList(line) && UnknownWords.areIn(line));
+    });
+    // Last, so that the word decides nothing about which lines are rows.
+    final cleanedIngredients = [
+      for (final row in keptRows)
+        !breaksLines
+            ? row.text
+            : _withLightSaid(
+                row.line < lines.length ? lines[row.line] : text,
+                row.text,
+              ),
+    ];
     final sections = [for (final row in keptRows) row.shown];
     final cleanedInstructions = _joinParagraphSteps(
       _dropRepeatedStepRuns(
@@ -2365,7 +2492,11 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
       ),
       type: RecipeType.personal,
     );
-    return (recipe: recipe, confidences: structured.confidences);
+    return (
+      recipe: recipe,
+      confidences: structured.confidences,
+      isWhole: isWhole,
+    );
   }
 
   /// Adds to [ingredients] what [FoodsBesideAmount] finds in the [lines] that
@@ -2374,8 +2505,9 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     List<String> lines,
     List<_IngredientRow> ingredients,
     Set<String> stepLines,
-    String titleKey,
-  ) {
+    String titleKey, {
+    required bool hasRows,
+  }) {
     final listedAt = {
       for (final r in ingredients)
         if (r.listed) r.line,
@@ -2414,6 +2546,7 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
                 for (final r in ingredients)
                   if (r.line != at) r.text,
               ],
+              hasRows: hasRows || isFound,
             );
       if (found.rows.isEmpty) continue;
       isFound = true;
@@ -2713,6 +2846,57 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
 
   static final _parenthesis = RegExp(r'\(([^()]*)\)');
   static final _percent = RegExp(r'\d\s*(?:%|procent)');
+
+  /// The word before "(lätt)" (also "(lätt, laktosfri)", "(unsalted, low fat)"),
+  /// and the parenthesis.
+  static final _light = RegExp(
+    r'([^\s()]+)\s*(\(\s*(?:[^(),;/]*[,;/]\s*)*'
+    r'(?:lätt|light|low[ -]fat|reduced[ -]fat)'
+    r'(?:\s*[,;/][^()]*)?\s*\))',
+    caseSensitive: false,
+  );
+
+  static final _margarine = RegExp(
+    r'^\p{L}*margarin(?:et|e)?$',
+    caseSensitive: false,
+    unicode: true,
+  );
+  static final _saysMore = RegExp(
+    r'^\s*(?!(?:och|eller|samt|till|för|and|or|for|to)(?!\p{L}))[\p{L}\d]',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// [row] with the "(lätt)" that the preprocessor drops from [line] back after
+  /// its own food: "margarin (lätt)" often has milk, and at the end of a row
+  /// with several foods it would be said of another (BUT-2716).
+  static String _withLightSaid(String line, String row) {
+    var text = row;
+    var from = 0;
+    for (final m in _light.allMatches(line)) {
+      final food = text.toLowerCase().indexOf(m[1]!.toLowerCase(), from);
+      if (food < 0) continue;
+      final rest = text.substring(food + m[1]!.length);
+      if (rest.trimLeft().toLowerCase().startsWith(m[2]!.toLowerCase())) {
+        continue;
+      }
+      // The tagger can read no further than a parenthesis, so "margarin (lätt)
+      // 1 pkt." would hide that it does not understand the rest.
+      final said = !_saysMore.hasMatch(rest)
+          ? '${text.substring(food, food + m[1]!.length)} ${m[2]}'
+          : _margarine.hasMatch(m[1]!)
+          ? 'lättmargarin'
+          : m[1]!;
+      text = '${text.substring(0, food)}$said$rest';
+      from = food + said.length;
+    }
+    return text;
+  }
+
+  /// Whether [line] has an amount or is too short to be talk.
+  static bool _mayList(String line) =>
+      line.contains(RunTogetherSigns.number) || line.split(' ').length < 7;
+
   static final _measure = RegExp(
     r'^(?:ca\.?\s*|cirka\s+|à\s*)?\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*'
     r'(?:g|gram|hg|kg|ml|cl|dl|l|liter|oz|lbs?|st|tärning(?:ar)?)$',
@@ -3012,6 +3196,13 @@ class TextImportStrategy extends ImportStrategy with ImportValidationMixin {
     return tags;
   }
 }
+
+typedef _Reading = ({
+  Recipe recipe,
+  List<ParseConfidence>? confidences,
+  int length,
+  bool isWhole,
+});
 
 /// An ingredient row and the source line it was read from.
 class _IngredientRow {

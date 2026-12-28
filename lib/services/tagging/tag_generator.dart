@@ -124,7 +124,8 @@ typedef ConfigBackedPhases = ({
 /// (BUT-2758); "LF mjölk" is not read as free of lactose (BUT-2760).
 /// 2.4.38: an unknown word directly before a known food ("zhoug mjölk",
 /// "zhoug filet") proves nothing free (BUT-2779).
-const String kTagGeneratorVersion = '2.4.38';
+/// 2.4.39: margarine said to be light holds milk (BUT-2716).
+const String kTagGeneratorVersion = '2.4.39';
 
 /// Orchestrates the 5-phase tag generation process.
 ///
