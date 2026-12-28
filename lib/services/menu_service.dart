@@ -28,6 +28,7 @@ import 'package:butlery/services/menu/recurring_rule_pins.dart';
 import 'package:butlery/services/menu/usual_week.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/menu_constraint_parser.dart';
+import 'package:butlery/services/menu/parser/trailing_allergy.dart';
 import 'package:butlery/services/tagging/allergen_verdict.dart';
 import 'package:butlery/services/tagging/config/cuisine_config.dart';
 import 'package:butlery/services/tagging/household_choice_verdict.dart';
@@ -289,6 +290,16 @@ class MenuService extends BaseService {
       scope,
       lexicon,
     );
+  }
+
+  /// Tracked allergens that [input] explicitly attributes to the user
+  /// themselves (`"inga nötter, jag är allergisk"`, `"I am allergic to
+  /// peanuts"`), never to someone else (`"Lisa är allergisk"`).
+  Future<Set<String>> selfAllergensFor(String input) async {
+    final lexicon = await _loadLexicon();
+    if (lexicon == null) return const {};
+    final parsed = _parse(input, lexicon);
+    return selfAllergensToOffer(input, parsed, lexicon);
   }
 
   // Generation and [parsePrompt] both go through this, so the chips and the

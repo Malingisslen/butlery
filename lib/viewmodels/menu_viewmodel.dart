@@ -578,6 +578,18 @@ class MenuViewModel extends BaseViewModel {
     }
   }
 
+  /// Tracked allergens the user explicitly attributed to themselves in
+  /// [prompt] (`"inga nötter, jag är allergisk"`), so the view can offer to
+  /// add them without ever saving automatically or saving someone else's.
+  Future<Set<String>> selfAllergensFor(String prompt) async {
+    try {
+      return await _menuService.selfAllergensFor(prompt.trim());
+    } catch (e) {
+      AppLogger.error('Could not read self-attributed allergens', e);
+      return const {};
+    }
+  }
+
   /// The misspelled words [prompt] was read with put right.
   Future<List<WishSlip>> wishSlipsFor(String prompt) async {
     try {

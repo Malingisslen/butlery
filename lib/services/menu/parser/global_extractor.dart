@@ -7,6 +7,7 @@ import 'package:butlery/models/menu/parsed_menu_request.dart';
 import 'package:butlery/services/menu/parser/allergy_words.dart';
 import 'package:butlery/services/menu/parser/lexicon_provider.dart';
 import 'package:butlery/services/menu/parser/parser_utils.dart';
+import 'package:butlery/services/menu/parser/trailing_allergy.dart';
 import 'package:butlery/services/search/denied_food.dart';
 import 'package:butlery/services/search/wish_text.dart';
 
@@ -222,6 +223,7 @@ String extractAllergenNegations(
   Set<String> excludeTags,
   List<TraceEntry> understood, {
   List<AllergyDoubt>? doubts,
+  List<RefusedSpan>? refusedSpans,
 }) {
   final negs = lexicon.of(LexiconCategory.negationWords).keys.toList()
     ..sort((a, b) => b.length.compareTo(a.length));
@@ -272,6 +274,18 @@ String extractAllergenNegations(
           cursor = skipSpaces(result, cursor + tok.length);
           continue;
         }
+        // "ingen kiwi, Lisa är allergisk", "ingen kiwi, min gäst är allergisk",
+        // "ingen kiwi, allergisk mot den": stop before the allergy clause so
+        // the person/pronoun is never swallowed as a food to exclude.
+        if (sep != null && startsAllergyClause(result, cursor)) break;
+        if (sep == null &&
+            (neg.contains('allerg') ||
+                neg.contains('intoler') ||
+                neg.contains('överkänslig') ||
+                neg.contains('overkanslig')) &&
+            backRefPronouns.contains(tok)) {
+          break;
+        }
         // Check allergen nouns first, then format/theme tags
         final nounKey = nouns[tok] ?? inflectedAllergenNoun(tok, lexicon);
         final freeKey = nounKey == null ? allergenFreeKey(tok, lexicon) : null;
@@ -294,6 +308,12 @@ String extractAllergenNegations(
           }
         } else if (allergenKey != null) {
           avoid.add(allergenKey);
+          refusedSpans?.add((
+            token: tok,
+            allergen: allergenKey,
+            start: cursor,
+            end: cursor + tok.length,
+          ));
           understood.add(
             TraceEntry(
               label: 'inget $tok',
@@ -303,6 +323,12 @@ String extractAllergenNegations(
         } else if (formatKey != null || themeKey != null) {
           final tag = formatKey ?? themeKey!;
           excludeTags.add(tag);
+          refusedSpans?.add((
+            token: tok,
+            allergen: null,
+            start: cursor,
+            end: cursor + tok.length,
+          ));
           understood.add(
             TraceEntry(
               label: 'inget $tok',
@@ -330,6 +356,12 @@ String extractAllergenNegations(
           final named = DeniedFood.allergenNamed(WishText.fold(tok), folded);
           final isAllergen = named != null && !DeniedFood.isNoAllergen(named);
           if (isAllergen) avoid.add(named);
+          refusedSpans?.add((
+            token: tok,
+            allergen: isAllergen ? named : null,
+            start: cursor,
+            end: cursor + tok.length,
+          ));
           understood.add(
             TraceEntry(
               label: 'inget $tok',
