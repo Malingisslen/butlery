@@ -73,8 +73,9 @@ IngredientLookupResult certifiedLookup(
   IngredientLine judged(
     String raw,
     ({String parsed, String normalized}) part,
-    Iterable<String> others,
-  ) {
+    Iterable<String> others, {
+    Set<String> knownHere = const {},
+  }) {
     final line =
         byName[part.normalized] ??
         IngredientLine(
@@ -143,7 +144,7 @@ IngredientLookupResult certifiedLookup(
             written: part.parsed,
             name: part.normalized,
             hit: hit,
-            isFood: foods.contains,
+            isFood: (word) => foods.contains(word) || knownHere.contains(word),
           );
     return IngredientLine(
       names: line.names,
@@ -165,16 +166,33 @@ IngredientLookupResult certifiedLookup(
             if (other != part) other.parsed,
         ]),
     ];
-    final parts = [
+    // A compound food on the same row may already be read in full as its own
+    // part ("grytkött" in "500 g grytkött i kycklingbuljong") without standing
+    // verbatim in [foods]; re-judge the combined part with those exact names.
+    final knownHere = {
       for (final p in judgedParts)
-        if (!merged && _readInFull(p, read.names, judgedParts))
+        if (p.known && p.names.length == 1 && !p.names.single.contains(' '))
+          p.names.single,
+    };
+    final parts = [
+      for (var i = 0; i < judgedParts.length; i++)
+        if (!merged && _readInFull(judgedParts[i], read.names, judgedParts))
           IngredientLine(
-            names: p.names,
-            ingredients: p.ingredients,
+            names: judgedParts[i].names,
+            ingredients: judgedParts[i].ingredients,
             known: true,
           )
+        else if (!merged &&
+            !judgedParts[i].known &&
+            judgedParts[i].ingredients.isNotEmpty &&
+            knownHere.isNotEmpty &&
+            read.names[i].normalized.contains(' '))
+          judged(read.raw, read.names[i], [
+            for (final other in read.names)
+              if (other != read.names[i]) other.parsed,
+          ], knownHere: knownHere)
         else
-          p,
+          judgedParts[i],
     ];
     for (final p in parts) {
       (p.known ? certain : unmatched).add(p.partialName ?? p.names.single);

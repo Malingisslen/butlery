@@ -2,6 +2,7 @@ import 'package:butlery/constants/grocery_brands.dart';
 import 'package:butlery/models/tagging/ingredient_data.dart';
 import 'package:butlery/services/tagging/describing_words.dart';
 import 'package:butlery/services/tagging/foods_beside.dart';
+import 'package:butlery/services/tagging/words_before.dart';
 import 'package:butlery/utils/text/ingredient_alternatives.dart';
 
 /// Whether a registry match accounts for the food a recipe line names.
@@ -54,16 +55,6 @@ abstract final class MatchCertainty {
   static bool describesInEnglish(String word) =>
       DescribingWords.english.contains(word) ||
       DescribingWords.alsoEnglish.contains(word);
-
-  static const _dishHeads = {
-    'sallad', 'rora', 'soppa', 'gryta', 'gratang', 'paj', 'pudding', //
-    'stuvning', 'cocktail', 'pastej', 'tarta', 'risotto', 'lasagne',
-  };
-
-  /// First parts that name a kind of the same food ("fiberhavregryn").
-  static const _kindStems = {
-    'fiber', 'raror', 'ror', 'lant', 'mat', 'form', 'hushalls', //
-  };
 
   /// Endings that only say what a row of that kind already is
   /// ("roquefort|ost", "tabasco|sås").
@@ -121,15 +112,6 @@ abstract final class MatchCertainty {
         : name;
   }
 
-  /// What says which leaf a salad is, so "isbergs sallad" is still the leaf.
-  static const _leaves = {
-    'isbergs', 'isberg', 'romaine', 'roman', 'huvud', 'krisp', 'krispig', //
-    'ruccola', 'rucola', 'spenat', 'babyspenat', 'mache', 'frise', 'frisee',
-    'blad', 'ekblad', 'ekblads', 'ekbladig', 'plock', 'spets', 'mixed',
-    'valfri', 'mixad', 'babyleaf', 'leaf', 'rosso', 'lollo', 'knaprig',
-    'knapriga', 'skoljd', 'skoljda', 'lite', 'mycket', 'hjart', 'frillice',
-  };
-
   /// "Grekisk sallad" is a dish, unlike "färsk sallad".
   static final _kitchen = RegExp(r'^(?!farska?$|svenska?$).+ska?$');
 
@@ -145,9 +127,10 @@ abstract final class MatchCertainty {
       for (var i = 1; i < words.length; i++) {
         final dish = _fold(words[i]);
         final before = _fold(words[i - 1]);
-        if (!_dishHeads.any((d) => _same(dish, d)) ||
+        if (!DescribingWords.dishHeads.any((d) => _same(dish, d)) ||
             (describes(words[i - 1]) && !_kitchen.hasMatch(before)) ||
-            (_same(dish, 'sallad') && _leaves.contains(before))) {
+            (_same(dish, 'sallad') &&
+                DescribingWords.leaves.contains(before))) {
           continue;
         }
         final whole = '$before$dish';
@@ -376,7 +359,9 @@ abstract final class MatchCertainty {
     final names = telling.isEmpty ? name : telling;
     final folded = [for (final n in names) _fold(n)];
     final joined = [for (final n in name) _fold(n)].join();
+    final isSalad = folded.any((n) => _same(n, 'sallad') || _same(n, 'sallat'));
     var found = false;
+    var unread = false;
     for (final phrase in text.split(_break)) {
       for (final word in _words(phrase)) {
         final reading = _read(
@@ -395,10 +380,15 @@ abstract final class MatchCertainty {
             !describes(word) &&
             !_isFoodOrLinked(word, isFood)) {
           return false;
+        } else if (!found &&
+            !_isFoodOrLinked(word, isFood) &&
+            !WordsBefore.describe(word, text) &&
+            !(isSalad && DescribingWords.leaves.contains(_fold(word)))) {
+          unread = true;
         }
       }
     }
-    return found;
+    return found && !unread;
   }
 
   /// True when [word] is the matched food, false when it is something else,
@@ -428,13 +418,13 @@ abstract final class MatchCertainty {
       if (!_isPart(rest) && !_saysItsKind(rest, hit)) continue;
       if (at == 0) return true;
       // "räk|sallad" is a dish with more in it than the salad.
-      if (_dishHeads.contains(n)) return null;
+      if (DescribingWords.dishHeads.contains(n)) return null;
       final stem = word.substring(0, at);
       if (FoodsBeside.isLeftOut(stem, hit.properties)) return null;
       if (_overrunsAFood(stem, isFood)) return null;
       if (composed &&
           !_isFoodOrLinked(stem, isFood) &&
-          !_kindStems.contains(_fold(stem)) &&
+          !DescribingWords.kindStems.contains(_fold(stem)) &&
           !describes(stem)) {
         return null;
       }
