@@ -582,6 +582,53 @@ test("two writes in one batch CANNOT take an adult out", async () => {
   await assertFails(batch.commit());
 });
 
+// BUT-2777: changing household is one batch over two groups.
+async function swapHousehold(owner: string) {
+  await seedHousehold(owner, [OTHER_TEEN]);
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await ctx
+      .firestore()
+      .doc(`users/${owner}/friend_categories/new-group`)
+      .set(validCategoryBody({ ownerId: owner, friendUserIds: [owner] }));
+  });
+  const db = env.authenticatedContext(owner).firestore();
+  const batch = db.batch();
+  const mark = (id: string, isHousehold: boolean) =>
+    batch.update(db.doc(`users/${owner}/friend_categories/${id}`), {
+      isHousehold,
+      updatedAt: Date.now(),
+    });
+  mark("household-group", false);
+  mark("new-group", true);
+  return batch.commit();
+}
+
+async function expectMarks(owner: string, expected: boolean[]): Promise<void> {
+  const actual: unknown[] = [];
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    for (const id of ["household-group", "new-group"]) {
+      const doc = await ctx
+        .firestore()
+        .doc(`users/${owner}/friend_categories/${id}`)
+        .get();
+      actual.push(doc.data()?.isHousehold);
+    }
+  });
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(`household marks ${actual}, expected ${expected}`);
+  }
+}
+
+test("an adult owner can swap household in one batch", async () => {
+  await assertSucceeds(swapHousehold(ADULT));
+  await expectMarks(ADULT, [false, true]);
+});
+
+test("a teen owner's swap is refused whole, neither group changes", async () => {
+  await assertFails(swapHousehold(TEEN));
+  await expectMarks(TEEN, [true, false]);
+});
+
 async function run(): Promise<void> {
   console.log("Friend-categories rules tests (BUT-464)\n");
   console.log("=============================\n");

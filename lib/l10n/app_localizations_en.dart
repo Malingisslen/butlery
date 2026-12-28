@@ -84,9 +84,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonLoading => 'Loading …';
 
   @override
-  String get commonDeleting => 'Deleting …';
-
-  @override
   String get commonYou => 'You';
 
   @override
@@ -3746,17 +3743,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get groupRemoveMemberConfirmPrefix =>
-      'Are you sure you want to remove ';
-
-  @override
-  String get groupRemoveMemberFromGroup => ' from the group ';
-
-  @override
-  String get groupRemoveMemberWarning =>
-      'The member will lose access to the group\'s content.';
-
-  @override
   String groupSelectedMembers(int count) {
     return 'Selected members ($count)';
   }
@@ -6723,9 +6709,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get groupLeaveGroup => 'Leave group';
-
-  @override
   String groupMemberCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6961,14 +6944,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupLeave => 'Leave';
-
-  @override
-  String groupLeaveGroupConfirm(String name) {
-    return 'Do you want to leave the group $name?';
-  }
-
-  @override
-  String get groupLeftGroup => 'You have left the group';
 
   @override
   String groupMemberRemoved(String name) {

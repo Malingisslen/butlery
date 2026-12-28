@@ -41,6 +41,7 @@ import 'package:butlery/services/analytics_service.dart';
 import 'package:butlery/models/social/group_hand_over_outcome.dart';
 import 'package:butlery/viewmodels/social_group_detail/group_meal_vote_manager.dart';
 import 'package:butlery/viewmodels/social_group_detail/leave_group_decision.dart';
+import 'package:butlery/services/unified/operations/friend_categories_operations.dart';
 
 export 'package:butlery/viewmodels/social_group_detail/leave_group_decision.dart';
 
@@ -130,9 +131,8 @@ class SocialGroupDetailViewModel extends ChangeNotifier
   bool get isHousehold => _group?.isHousehold ?? false;
 
   /// Toggle household status. Only one group can be household at a time.
-  /// False when the change was not saved.
-  Future<bool> toggleHousehold(bool value) async {
-    if (_group == null) return false;
+  Future<HouseholdChange> toggleHousehold(bool value) async {
+    if (_group == null) return HouseholdChange.notSaved;
     return executeAsync(() async {
       final saved = await _friendsService.categories.toggleHousehold(
         _group!.id,
@@ -344,9 +344,8 @@ class SocialGroupDetailViewModel extends ChangeNotifier
   }
 
   /// Leave the group (after any required ownership transfer).
-  /// Returns true if successfully left the group.
-  /// Throws exception if fails.
-  Future<bool> leaveGroup() async {
+  /// Null when the person left the group, otherwise why they did not.
+  Future<MemberRemovalFailure?> leaveGroup() async {
     if (_group == null) {
       throw StateError('Cannot leave group without loaded group');
     }
@@ -357,12 +356,10 @@ class SocialGroupDetailViewModel extends ChangeNotifier
     }
 
     try {
-      final success = await _friendsService.categories.removeFriendFromCategory(
-        currentUserId,
-        groupId,
-      );
+      final failure = await _friendsService.categories
+          .removeFriendFromCategoryWithReason(currentUserId, groupId);
 
-      if (success) {
+      if (failure == null) {
         await ServiceLocator.tryGet<AnalyticsService>()?.social.logGroupLeft(
           groupId: groupId,
         );
@@ -370,7 +367,7 @@ class SocialGroupDetailViewModel extends ChangeNotifier
         notifyListeners();
       }
 
-      return success;
+      return failure;
     } catch (e) {
       AppLogger.error('Failed to leave group', e);
       rethrow;

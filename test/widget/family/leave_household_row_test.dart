@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:butlery/services/unified/operations/friend_categories_operations.dart';
 import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations_sv.dart';
@@ -74,8 +75,8 @@ void main() {
       ),
     );
     when(
-      () => categories.removeFriendFromCategory(any(), any()),
-    ).thenAnswer((_) async => true);
+      () => categories.removeFriendFromCategoryWithReason(any(), any()),
+    ).thenAnswer((_) async => null);
     permissions.setPermissionState(currentUserId: 'me', isAuthenticated: true);
     permissions.setGroupAdmin(isAdmin: false);
     TestServiceLocator.registerMock<UnifiedFriendsService>(friends);
@@ -128,7 +129,9 @@ void main() {
 
     await tester.tap(find.text('Lämna'));
     await tester.pumpAndSettle();
-    verify(() => categories.removeFriendFromCategory('me', 'g1')).called(1);
+    verify(
+      () => categories.removeFriendFromCategoryWithReason('me', 'g1'),
+    ).called(1);
     expect(find.text('Mer'), findsOneWidget);
     expect(find.text('Du har lämnat hushållet'), findsOneWidget);
   });
@@ -137,19 +140,21 @@ void main() {
     await open(tester);
     await tester.tap(find.text('Avbryt'));
     await tester.pumpAndSettle();
-    verifyNever(() => categories.removeFriendFromCategory(any(), any()));
+    verifyNever(
+      () => categories.removeFriendFromCategoryWithReason(any(), any()),
+    );
     expect(find.text('Lämna hushållet'), findsOneWidget);
   });
 
   for (final (name, answer) in [
-    ('refuses', () async => false),
-    ('throws', () async => throw StateError('offline')),
+    ('refuses', () async => MemberRemovalFailure.notSaved),
+    ('throws', () async => throw StateError('boom')),
   ]) {
     testWidgets('a leave the server $name is said and the page stays', (
       tester,
     ) async {
       when(
-        () => categories.removeFriendFromCategory(any(), any()),
+        () => categories.removeFriendFromCategoryWithReason(any(), any()),
       ).thenAnswer((_) => answer());
       await open(tester);
       await tester.tap(find.text('Lämna'));
@@ -161,6 +166,22 @@ void main() {
       expect(find.text('Lämna hushållet'), findsOneWidget);
     });
   }
+
+  testWidgets('leaving without a connection says so and the page stays', (
+    tester,
+  ) async {
+    when(
+      () => categories.removeFriendFromCategoryWithReason(any(), any()),
+    ).thenAnswer((_) async => MemberRemovalFailure.offline);
+    await open(tester);
+    await tester.tap(find.text('Lämna'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(AppLocalizationsSv().errorNetwork),
+      findsOneWidget,
+    );
+    expect(find.text('Lämna hushållet'), findsOneWidget);
+  });
 
   testWidgets('a group that cannot be read is said, and nothing is asked', (
     tester,
@@ -197,7 +218,9 @@ void main() {
     await tester.tap(find.text('Lämna'));
     await tester.pumpAndSettle();
     verify(() => groups.handOverGroup('g1', 'erik')).called(1);
-    verifyNever(() => categories.removeFriendFromCategory(any(), any()));
+    verifyNever(
+      () => categories.removeFriendFromCategoryWithReason(any(), any()),
+    );
     expect(find.text('Mer'), findsOneWidget);
     expect(find.text('Du har lämnat hushållet'), findsOneWidget);
   });

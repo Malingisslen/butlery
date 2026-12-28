@@ -45,7 +45,6 @@
     "description": "Fallback body on the maintenance blocker when the server provides no message (BUT-1430)"
   },
   "commonLoading": "Laddar …",
-  "commonDeleting": "Tar bort …",
   "commonYou": "Du",
   "commonSend": "Skicka",
   "shoppingRenameList": "Byt namn på lista",
@@ -2407,9 +2406,6 @@
       }
     }
   },
-  "groupRemoveMemberConfirmPrefix": "Är du säker på att du vill ta bort ",
-  "groupRemoveMemberFromGroup": " från gruppen ",
-  "groupRemoveMemberWarning": "Medlemmen kommer att förlora åtkomst till gruppens innehåll.",
   "groupSelectedMembers": "Valda medlemmar ({count})",
   "@groupSelectedMembers": {
     "placeholders": {
@@ -4330,7 +4326,6 @@
       }
     }
   },
-  "groupLeaveGroup": "Lämna grupp",
   "groupMemberCount": "{count, plural, =1{1 person} other{{count} personer}}",
   "@groupMemberCount": {
     "placeholders": {
@@ -4456,15 +4451,6 @@
   "groupInvitationCancelled": "Inbjudan avbruten",
   "groupInvitationExpires": "Inbjudan går ut",
   "groupLeave": "Lämna",
-  "groupLeaveGroupConfirm": "Vill du lämna gruppen {name}?",
-  "@groupLeaveGroupConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "groupLeftGroup": "Du har lämnat gruppen",
   "groupMemberRemoved": "{name} har tagits bort",
   "@groupMemberRemoved": {
     "placeholders": {

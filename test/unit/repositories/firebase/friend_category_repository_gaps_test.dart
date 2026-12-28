@@ -10,7 +10,8 @@
 /// - searchCategories (name + description text search)
 /// - getEmptyCategories, getLargestCategories
 /// - categoryNameExists (case-insensitive + excludeId)
-/// - bulkUpdateCategories (batch write)
+/// - setHousehold (one batch for the new mark and the old ones)
+/// - the offline refusals of the changes that must reach the server
 // ignore_for_file: subtype_of_sealed_class
 library;
 
@@ -48,6 +49,62 @@ class _MockMetadata extends Mock implements SnapshotMetadata {}
 
 class _MockSnapshot extends Mock
     implements DocumentSnapshot<Map<String, dynamic>> {}
+
+class _MockBatch extends Mock implements WriteBatch {}
+
+/// What the read before a write answers.
+enum _Read { server, cache, unavailable, denied }
+
+/// Alice's groups behind mocks, so a read can say where it came from.
+class _Server {
+  _Server(Map<String, _Read> reads) {
+    registerFallbackValue(_MockDoc());
+    registerFallbackValue(<String, dynamic>{});
+    final db = _MockFirestore();
+    final users = _MockCollection();
+    final userDoc = _MockDoc();
+    final groups = _MockCollection();
+    when(() => db.collection('users')).thenReturn(users);
+    when(() => db.batch()).thenReturn(batch);
+    when(() => users.doc(_alice)).thenReturn(userDoc);
+    when(() => userDoc.collection('friend_categories')).thenReturn(groups);
+    when(() => batch.commit()).thenAnswer((_) async {});
+    for (final MapEntry(key: id, value: read) in reads.entries) {
+      final doc = _MockDoc();
+      docs[id] = doc;
+      when(() => groups.doc(id)).thenReturn(doc);
+      when(() => doc.id).thenReturn(id);
+      when(() => doc.update(any())).thenAnswer((_) async {});
+      when(doc.delete).thenAnswer((_) async {});
+      when(() => doc.get(any())).thenAnswer((_) async {
+        if (read == _Read.unavailable || read == _Read.denied) {
+          throw FirebaseException(
+            plugin: 'cloud_firestore',
+            code: read == _Read.denied ? 'permission-denied' : 'unavailable',
+          );
+        }
+        final metadata = _MockMetadata();
+        when(() => metadata.isFromCache).thenReturn(read == _Read.cache);
+        final snap = _MockSnapshot();
+        when(() => snap.metadata).thenReturn(metadata);
+        when(() => snap.exists).thenReturn(true);
+        when(() => snap.reference).thenReturn(doc);
+        return snap;
+      });
+    }
+    final auth = FakeAuthRepository()
+      ..setAuthState(
+        user: FakeUser(uid: _alice),
+        userId: _alice,
+        isAuthenticated: true,
+      );
+    repo = FriendCategoryRepository(firestore: db, authRepository: auth);
+  }
+
+  final batch = _MockBatch();
+  final docs = <String, _MockDoc>{};
+  late final FriendCategoryRepository repo;
+}
 
 const _alice = 'user-alice';
 const _bob = 'user-bob';
@@ -611,52 +668,253 @@ void main() {
     });
   });
 
-  group('bulkUpdateCategories', () {
-    test('batch-updates multiple categories', () async {
+  group('setHousehold (BUT-2777)', () {
+    Future<Map<String, dynamic>?> read(
+      FakeFirebaseFirestore firestore,
+      String id,
+    ) async =>
+        (await firestore.doc('users/$_alice/friend_categories/$id').get())
+            .data();
+
+    Future<FakeFirebaseFirestore> seeded() async {
       final firestore = FakeFirebaseFirestore();
-      final repo = _repo(firestore);
-      await _seed(
-        firestore,
-        ownerId: _alice,
-        category: _cat(id: 'c1', name: 'A'),
-      );
-      await _seed(
-        firestore,
-        ownerId: _alice,
-        category: _cat(id: 'c2', name: 'B'),
+      for (final (id, mark) in [
+        ('new', false),
+        ('old', true),
+        ('old2', true),
+      ]) {
+        await _seed(
+          firestore,
+          ownerId: _alice,
+          category: _cat(id: id, name: id).copyWith(isHousehold: mark),
+        );
+      }
+      return firestore;
+    }
+
+    test('marks one group, unmarks the others and stamps each', () async {
+      final firestore = await seeded();
+      final before = (await read(firestore, 'old'))!['updatedAt'];
+
+      await _repo(firestore).setHousehold(
+        _alice,
+        'new',
+        isHousehold: true,
+        clear: {'old', 'old2'},
       );
 
-      await repo.bulkUpdateCategories(_alice, {
-        'c1': {'name': 'A-updated'},
-        'c2': {'name': 'B-updated'},
-      });
-
-      final c1 = await firestore
-          .collection('users')
-          .doc(_alice)
-          .collection('friend_categories')
-          .doc('c1')
-          .get();
-      final c2 = await firestore
-          .collection('users')
-          .doc(_alice)
-          .collection('friend_categories')
-          .doc('c2')
-          .get();
-      expect(c1.data()?['name'], 'A-updated');
-      expect(c2.data()?['name'], 'B-updated');
+      for (final (id, mark) in [
+        ('new', true),
+        ('old', false),
+        ('old2', false),
+      ]) {
+        final data = (await read(firestore, id))!;
+        expect(data['isHousehold'], mark, reason: id);
+        expect(data['updatedAt'], isNot(before), reason: id);
+        expect(data['name'], id);
+      }
     });
 
-    test('rejects when current user is not target user', () async {
-      final repo = _repo(FakeFirebaseFirestore(), authedUserId: _bob);
+    test(
+      'a cleared group deleted meanwhile is skipped and the rest saved',
+      () async {
+        final firestore = await seeded();
+
+        await _repo(firestore).setHousehold(
+          _alice,
+          'new',
+          isHousehold: true,
+          clear: {'gone', 'old'},
+        );
+
+        expect((await read(firestore, 'new'))!['isHousehold'], isTrue);
+        expect((await read(firestore, 'old'))!['isHousehold'], isFalse);
+        expect(await read(firestore, 'gone'), isNull);
+      },
+    );
+
+    test('refuses another account\'s groups', () async {
+      final firestore = await seeded();
 
       await expectLater(
-        () => repo.bulkUpdateCategories(_alice, {
-          'c1': {'name': 'x'},
-        }),
+        _repo(firestore, authedUserId: _bob).setHousehold(
+          _alice,
+          'new',
+          isHousehold: true,
+          clear: {'old'},
+        ),
         throwsA(isA<PermissionDeniedException>()),
       );
+
+      expect((await read(firestore, 'new'))!['isHousehold'], isFalse);
+      expect((await read(firestore, 'old'))!['isHousehold'], isTrue);
     });
+
+    test('writes through one batch, never the target twice', () async {
+      final server = _Server({'new': _Read.server, 'old': _Read.server});
+
+      await server.repo.setHousehold(
+        _alice,
+        'new',
+        isHousehold: true,
+        clear: {'new', 'old'},
+      );
+
+      final written = verify(
+        () => server.batch.update<Map<String, dynamic>>(
+          captureAny(),
+          captureAny(),
+        ),
+      ).captured;
+      expect(written.length, 4);
+      expect(written[0], same(server.docs['old']));
+      expect((written[1] as Map)['isHousehold'], isFalse);
+      expect(written[2], same(server.docs['new']));
+      expect((written[3] as Map)['isHousehold'], isTrue);
+      verify(() => server.batch.commit()).called(1);
+    });
+
+    for (final (name, reads) in [
+      ('the marked group', {'new': _Read.cache, 'old': _Read.server}),
+      ('a cleared group', {'new': _Read.server, 'old': _Read.cache}),
+      ('a group never cached', {'new': _Read.server, 'old': _Read.unavailable}),
+    ]) {
+      test('offline on $name writes nothing', () async {
+        final server = _Server(reads);
+
+        await expectLater(
+          server.repo.setHousehold(
+            _alice,
+            'new',
+            isHousehold: true,
+            clear: {'old'},
+          ),
+          throwsA(isA<OfflineAccessControlChangeException>()),
+        );
+
+        verifyNever(() => server.batch.commit());
+      });
+    }
+  });
+
+  group('changes that need the server (BUT-2778)', () {
+    final previous = _cat(id: 'c1', name: 'Friends', members: [_alice, _bob]);
+
+    final refused =
+        <
+          (
+            String,
+            Future<void> Function(FriendCategoryRepository),
+            void Function(_Server),
+          )
+        >[
+          (
+            'deleting a group',
+            (r) => r.deleteCategory(_alice, 'c1'),
+            (s) {
+              verify(() => s.docs['c1']!.delete()).called(1);
+              verifyNever(() => s.docs['c1']!.update(any()));
+              verifyNever(() => s.batch.commit());
+            },
+          ),
+          (
+            'taking a member out through an owner update',
+            (r) => r.updateOwnedCategory(
+              _alice,
+              previous,
+              previous.removeFriend(_bob),
+            ),
+            (s) {
+              final data =
+                  verify(
+                        () => s.docs['c1']!.update(captureAny()),
+                      ).captured.single
+                      as Map<String, dynamic>;
+              expect(
+                data.keys,
+                unorderedEquals(['friendUserIds', 'updatedAt']),
+              );
+              expect(data['friendUserIds'], isA<FieldValue>());
+              verifyNever(() => s.docs['c1']!.delete());
+              verifyNever(() => s.batch.commit());
+            },
+          ),
+          (
+            'removing a member',
+            (r) => r.removeFriendFromCategory(_alice, 'c1', _bob),
+            (s) {
+              final data =
+                  verify(
+                        () => s.docs['c1']!.update(captureAny()),
+                      ).captured.single
+                      as Map<String, dynamic>;
+              expect(
+                data.keys,
+                unorderedEquals(['friendUserIds', 'updatedAt']),
+              );
+              expect(data['friendUserIds'], isA<FieldValue>());
+              verifyNever(() => s.docs['c1']!.delete());
+              verifyNever(() => s.batch.commit());
+            },
+          ),
+        ];
+
+    for (final (name, change, expectWrite) in refused) {
+      for (final read in [_Read.cache, _Read.unavailable]) {
+        test('$name is refused when the read is ${read.name}', () async {
+          final server = _Server({'c1': read});
+
+          await expectLater(
+            change(server.repo),
+            throwsA(isA<OfflineAccessControlChangeException>()),
+          );
+
+          verifyNever(() => server.docs['c1']!.delete());
+          verifyNever(() => server.docs['c1']!.update(any()));
+          verifyNever(() => server.batch.commit());
+        });
+      }
+
+      test('$name goes through when the server answers', () async {
+        final server = _Server({'c1': _Read.server});
+
+        await change(server.repo);
+
+        verify(() => server.docs['c1']!.get(any())).called(1);
+        expectWrite(server);
+      });
+    }
+
+    test('another error from the read is not called offline', () async {
+      final server = _Server({'c1': _Read.denied});
+
+      await expectLater(
+        server.repo.deleteCategory(_alice, 'c1'),
+        throwsA(
+          isA<FirebaseException>().having(
+            (e) => e.code,
+            'code',
+            'permission-denied',
+          ),
+        ),
+      );
+
+      verifyNever(() => server.docs['c1']!.delete());
+    });
+
+    for (final (name, updated) in [
+      ('a rename', previous.copyWith(name: 'Vänner')),
+      ('an added member', previous.addFriend('user-carol')),
+    ]) {
+      test('$name is written without asking the server first', () async {
+        final server = _Server({'c1': _Read.cache});
+
+        await server.repo.updateOwnedCategory(_alice, previous, updated);
+
+        verify(() => server.docs['c1']!.update(any())).called(1);
+        verifyNever(() => server.docs['c1']!.get(any()));
+      });
+    }
   });
 
   group('updateOwnedCategory (BUT-2326)', () {
@@ -855,6 +1113,7 @@ void main() {
       when(() => users.doc(_alice)).thenReturn(userDoc);
       when(() => userDoc.collection('friend_categories')).thenReturn(groups);
       when(() => groups.doc('c1')).thenReturn(groupDoc);
+      when(() => groupDoc.id).thenReturn('c1');
       when(() => groupDoc.get(any())).thenAnswer((_) async => snap);
       final metadata = _MockMetadata();
       when(() => metadata.isFromCache).thenReturn(true);

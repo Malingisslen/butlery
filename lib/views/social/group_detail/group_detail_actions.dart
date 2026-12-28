@@ -8,7 +8,6 @@ import 'package:butlery/models/social/content_type.dart';
 import 'package:butlery/models/user_profile.dart';
 import 'package:butlery/services/unified/operations/friend_categories_operations.dart';
 import 'package:butlery/services/unified/friends/friends_service_roles.dart';
-import 'package:butlery/services/permission_service.dart';
 import 'package:butlery/core/providers/application_provider.dart';
 import 'package:butlery/core/utils/common_dialog_actions.dart';
 import 'package:butlery/widgets/social/report_content_dialog.dart';
@@ -104,17 +103,17 @@ class GroupDetailActions {
         );
       } else if (removed.isEmpty) {
         // One name stands for them all when several were refused.
-        final onlyAdult = failed
-            .where((m) => reasons[m.uid] == MemberRemovalFailure.onlyAdult)
+        final told = failed
+            .where((m) => _saysWhy.contains(reasons[m.uid]))
             .firstOrNull;
         SnackBarUtils.showFailure(
           context,
-          what: onlyAdult == null
+          what: told == null
               ? context.l10n.groupMembersRemoveNone
               : GroupMemberCard.removalFailureText(
                   context,
-                  MemberRemovalFailure.onlyAdult,
-                  name: onlyAdult.displayName,
+                  reasons[told.uid] ?? MemberRemovalFailure.notSaved,
+                  name: told.displayName,
                 ),
           preserved: context.l10n.selectionFailedKept,
         );
@@ -124,6 +123,12 @@ class GroupDetailActions {
     if (removed.isNotEmpty) GroupEventBus.memberRemoved();
     return outcome;
   }
+
+  /// The failures whose own text stands alone in a snackbar.
+  static const _saysWhy = {
+    MemberRemovalFailure.onlyAdult,
+    MemberRemovalFailure.offline,
+  };
 
   /// Remove member from group
   static Future<bool> removeMember(
@@ -159,7 +164,7 @@ class GroupDetailActions {
         }
         SnackBarUtils.showFailure(
           context,
-          what: reason == MemberRemovalFailure.onlyAdult
+          what: _saysWhy.contains(reason)
               ? GroupMemberCard.removalFailureText(
                   context,
                   reason,
@@ -173,54 +178,6 @@ class GroupDetailActions {
           SnackBarUtils.showFailure(
             context,
             what: context.l10n.groupRemoveMemberFailed,
-          );
-        }
-      }
-    }
-
-    return false;
-  }
-
-  /// Leave group
-  static Future<bool> leaveGroup(
-    BuildContext context,
-    FriendCategory group,
-  ) async {
-    final shouldLeave = await CommonDialogActions.showActionConfirmation(
-      context: context,
-      title: context.l10n.groupLeaveGroup,
-      message: context.l10n.groupLeaveGroupConfirm(group.name),
-      confirmText: context.l10n.groupLeave,
-      isDangerous: true,
-    );
-
-    if (shouldLeave == true) {
-      try {
-        final categoriesService = ServiceLocator.get<FriendsActions>();
-        final permissionService = ServiceLocator.get<PermissionService>();
-        final currentUserId = permissionService.currentUserId;
-
-        if (currentUserId != null) {
-          final success = await categoriesService.categories
-              .removeFriendFromCategory(
-                currentUserId,
-                group.id,
-              );
-
-          if (success && context.mounted) {
-            SnackBarUtils.showSuccess(context, context.l10n.groupLeftGroup);
-            GroupEventBus.memberRemoved();
-            // Pop back to groups tab
-            Navigator.pop(context, {'navigateToGroups': true});
-            return true;
-          } else {}
-        } else {}
-      } catch (e) {
-        if (context.mounted) {
-          AppLogger.error('Failed to leave group', e);
-          SnackBarUtils.showFailure(
-            context,
-            what: context.l10n.groupLeaveFailed,
           );
         }
       }

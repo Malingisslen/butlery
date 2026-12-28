@@ -14,6 +14,7 @@ import 'package:butlery/core/di/di_container.dart';
 import 'package:butlery/core/di/service_roles_registration.dart';
 import 'package:butlery/core/providers/application_provider.dart' as production;
 import 'package:butlery/l10n/app_localizations.dart';
+import 'package:butlery/l10n/app_localizations_sv.dart';
 import 'package:butlery/models/friend_category.dart';
 import 'package:butlery/models/group_invitation.dart';
 import 'package:butlery/models/user_profile.dart';
@@ -581,5 +582,50 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  final network = AppLocalizationsSv().errorNetwork;
+
+  testWidgets('an offline failure in a partial removal says the network, in '
+      'the row and in the outcome', (tester) async {
+    when(
+      () => categories.removeFriendFromCategoryWithReason('johan', 'g1'),
+    ).thenAnswer((_) async => null);
+    when(
+      () => categories.removeFriendFromCategoryWithReason('sara', 'g1'),
+    ).thenAnswer((_) async => MemberRemovalFailure.offline);
+
+    await pumpList(tester);
+    await selectBothAndRemove(tester);
+
+    for (final place in [
+      saraRowFinder,
+      find.byKey(PartialOutcome.itemKey('sara')),
+    ]) {
+      expect(
+        find.descendant(of: place, matching: find.textContaining(network)),
+        findsOneWidget,
+      );
+    }
+  });
+
+  testWidgets('a bulk removal where all failed offline says the network', (
+    tester,
+  ) async {
+    when(
+      () => categories.removeFriendFromCategoryWithReason(any(), 'g1'),
+    ).thenAnswer((_) async => MemberRemovalFailure.offline);
+
+    await pumpList(tester);
+    await selectBothAndRemove(tester);
+
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.textContaining(network),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('2 valda'), findsOneWidget);
   });
 }

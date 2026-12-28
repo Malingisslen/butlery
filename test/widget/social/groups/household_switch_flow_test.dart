@@ -183,6 +183,14 @@ void main() {
       );
     });
 
+    testWidgets('one removal without a connection says the network', (
+      tester,
+    ) async {
+      refuse(MemberRemovalFailure.offline);
+      await remove(tester);
+      expect(find.textContaining(sv.errorNetwork), findsOneWidget);
+    });
+
     testWidgets('a removal that went through says so', (tester) async {
       when(
         () => categories.removeFriendFromCategoryWithReason('erik', 'g1'),

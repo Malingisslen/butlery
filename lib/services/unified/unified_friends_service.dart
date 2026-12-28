@@ -403,6 +403,7 @@ class UnifiedFriendsService
       removeCategoryInternal: removeCategoryInternal,
       addFriendToCategoryInternal: addFriendToCategoryInternal,
       syncCategoryToFirebaseInternal: syncCategoryToFirebaseInternal,
+      setHouseholdInternal: setHouseholdInternal,
       deleteCategoryFromFirebaseInternal: deleteCategoryFromFirebaseInternal,
       refresh: refresh,
       getManagement: () => _managementOps,

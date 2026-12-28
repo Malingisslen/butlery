@@ -45,7 +45,6 @@
     "description": "Fallback body on the maintenance blocker when the server provides no message (BUT-1430)"
   },
   "commonLoading": "Loading …",
-  "commonDeleting": "Deleting …",
   "commonYou": "You",
   "commonSend": "Send",
   "shoppingRenameList": "Rename list",
@@ -2401,9 +2400,6 @@
       }
     }
   },
-  "groupRemoveMemberConfirmPrefix": "Are you sure you want to remove ",
-  "groupRemoveMemberFromGroup": " from the group ",
-  "groupRemoveMemberWarning": "The member will lose access to the group's content.",
   "groupSelectedMembers": "Selected members ({count})",
   "@groupSelectedMembers": {
     "placeholders": {
@@ -4311,7 +4307,6 @@
       }
     }
   },
-  "groupLeaveGroup": "Leave group",
   "groupMemberCount": "{count, plural, =1{1 person} other{{count} people}}",
   "@groupMemberCount": {
     "placeholders": {
@@ -4437,15 +4432,6 @@
   "groupInvitationCancelled": "Invitation cancelled",
   "groupInvitationExpires": "Invitation expires",
   "groupLeave": "Leave",
-  "groupLeaveGroupConfirm": "Do you want to leave the group {name}?",
-  "@groupLeaveGroupConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "groupLeftGroup": "You have left the group",
   "groupMemberRemoved": "{name} has been removed",
   "@groupMemberRemoved": {
     "placeholders": {
